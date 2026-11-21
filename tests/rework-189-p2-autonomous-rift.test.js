@@ -73,7 +73,7 @@ function born(withResidence=false){
   // exterior room. Not inferred from the riftsurvey facility or a free grant.
   Core.event(s,'story','The resident shows the existing dry, ward-exterior private room they already occupy.',{origin:residence.WITNESS,actorId:p.actorId,individualOriginHash:p.originHash,site:'ruins',minute:s.world.minutes,presenceHash:p.shift.hash,existingPersonalRoomAndAccess:'Existing personal room with a secure door outside the protected breach; the resident already holds access.',outsideSealedBreach:true,noNewOwnershipPaymentOrPermission:true});
   const before=JSON.stringify(combatant),rng=p.rngState;
-  A.equal(Rules.act(s,{system:'rift',operation:'npcExistingResidence',params:{actorId:p.actorId,witnessIndex:s.log.length-1}}).recorded,true);
+  A.equal(residence.register(s,{actorId:p.actorId,witnessIndex:s.log.length-1}).recorded,true);
   A.equal(JSON.stringify(combatant),before);A.equal(p.rngState,rng);
  }
  return {s,p,combatant};

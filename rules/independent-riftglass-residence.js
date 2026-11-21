@@ -38,7 +38,7 @@ function verify(s,p){
  return true;
 }
 function register(s,{actorId,witnessIndex,...extra}={}){
- if(s.mechanicsVersion!==2||Object.keys(extra).length||!Number.isInteger(witnessIndex)||s.world.location!=='ruins'||s.battle||s.encounter)throw Error('An actual current Riftglass residence witness is required');
+ if(s.mechanicsVersion!==2||Object.keys(extra).length||!Number.isInteger(witnessIndex)||s.world.location!=='ruins'||s.battle||s.encounter||s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))throw Error('An actual current Riftglass residence witness is required');
  if(typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||witnessIndex<0)throw Error('An actual current Riftglass residence witness is required');
  const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],minute=s.world.minutes,b=p&&s.table?.combatants?.['npc_'+p.id],event=s.log?.[witnessIndex];
  const seen=p&&Presence.resolve(w,actorId,'ruins',Math.floor(minute/1440),minute%1440)?.presence;

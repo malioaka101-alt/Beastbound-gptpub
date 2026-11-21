@@ -171,18 +171,20 @@ console.log('P2 actual early Rift PASS: '+sessions+' Sense sessions, '+failed+' 
   // exterior room. Not inferred from the riftsurvey facility or a free grant.
   Core.event(s,'story','The resident shows the existing dry, ward-exterior private room they already occupy.',{origin:residence.WITNESS,actorId:p.actorId,individualOriginHash:p.originHash,site:'ruins',minute:s.world.minutes,presenceHash:p.shift.hash,existingPersonalRoomAndAccess:'Existing personal room with a secure door outside the protected breach; the resident already holds access.',outsideSealedBreach:true,noNewOwnershipPaymentOrPermission:true});
   const before=JSON.stringify(combatant),rng=p.rngState;
-  A.equal(Rules.act(s,{system:'rift',operation:'npcExistingResidence',params:{actorId:p.actorId,witnessIndex:s.log.length-1}}).recorded,true);
+  A.equal(residence.register(s,{actorId:p.actorId,witnessIndex:s.log.length-1}).recorded,true);
   A.equal(JSON.stringify(combatant),before);A.equal(p.rngState,rng);
  }
  return {s,p,combatant};
 }
- const {s:home,p:resident,combatant}=born(false),Residence=require('../rules/independent-riftglass-residence'),call=(state,params)=>Rules.act(state,{system:'rift',operation:'npcExistingResidence',params});
+ const {s:home,p:resident,combatant}=born(false),Residence=require('../rules/independent-riftglass-residence'),call=(state,params)=>Residence.register(state,params);
  const params={actorId:resident.actorId,witnessIndex:home.log.length};
  const snapshot=JSON.stringify(home);A.throws(()=>call(home,params),/source-witnessed/);A.equal(JSON.stringify(home),snapshot);
  C.event(home,'story','The resident shows their existing dry and secure private exterior room.',{origin:Residence.WITNESS,actorId:resident.actorId,individualOriginHash:resident.originHash,site:'ruins',minute:home.world.minutes,presenceHash:resident.shift.hash,existingPersonalRoomAndAccess:'Existing private room with a secure exterior door and already held access.',outsideSealedBreach:true,noNewOwnershipPaymentOrPermission:true});
  params.witnessIndex=home.log.length-1;
- for(const mutate of [x=>{x.world.location='crossing'},x=>{x.log[params.witnessIndex].details.noNewOwnershipPaymentOrPermission=false},x=>{x.log[params.witnessIndex].details.outsideSealedBreach=false},x=>{x.log[params.witnessIndex].details.minute++},x=>{x.log[params.witnessIndex].details.presenceHash='f'.repeat(64)}]){const invalid=structuredClone(home);mutate(invalid);const before=JSON.stringify(invalid);A.throws(()=>call(invalid,params));A.equal(JSON.stringify(invalid),before);}
+ const isolated=JSON.stringify(home);A.throws(()=>Rules.act(home,{system:'rift',operation:'npcExistingResidence',params}),/Unsupported mechanics version/);A.equal(JSON.stringify(home),isolated);
+ const legacy=structuredClone(home);delete legacy.mechanicsVersion;const prior=JSON.stringify(legacy);A.throws(()=>Residence.register(legacy,params),/actual current/);A.equal(JSON.stringify(legacy),prior);
+ for(const mutate of [x=>{x.world.location='crossing'},x=>{x.world.planeId='foreign'},x=>{x.log[params.witnessIndex].details.noNewOwnershipPaymentOrPermission=false},x=>{x.log[params.witnessIndex].details.outsideSealedBreach=false},x=>{x.log[params.witnessIndex].details.minute++},x=>{x.log[params.witnessIndex].details.presenceHash='f'.repeat(64)}]){const invalid=structuredClone(home);mutate(invalid);const before=JSON.stringify(invalid);A.throws(()=>call(invalid,params));A.equal(JSON.stringify(invalid),before);}
  const before=JSON.stringify(combatant),rng=resident.rngState,minute=home.world.minutes,player=JSON.stringify(home.player);A.equal(call(home,params).recorded,true);A.equal(JSON.stringify(combatant),before);A.equal(resident.rngState,rng);A.equal(home.world.minutes,minute);A.equal(JSON.stringify(home.player),player);A.equal(Residence.verify(home,resident),true);
  const sealed=JSON.stringify(home);A.throws(()=>call(home,params));A.equal(JSON.stringify(home),sealed);A.throws(()=>call(home,{...params,accepted:true}));A.equal(JSON.stringify(home),sealed);
- console.log('P2 witnessed candidate residence dispatcher PASS: no free room, false permission, remote or stale witness, duplicate, player effect or caller-selected sleep');
+ console.log('P2 witnessed candidate residence owner and live version guard PASS: no free room, false permission, remote or stale witness, duplicate, player effect or caller-selected sleep');
 }

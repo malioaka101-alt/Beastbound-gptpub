@@ -459,7 +459,6 @@ function act(s,{system,operation,params={}}={}){
   case 'soul.perceive':return Senses.perceive(s,params);
   case 'rift.senseStatus':return Senses.riftStatus(s,params);
   case 'rift.sense':return Senses.senseRift(s,params);
-  case 'rift.npcExistingResidence':return require('./independent-riftglass-residence').register(s,params);
   case 'rift.anchorStatus':return RiftAnchors.status(s);
   case 'rift.anchorWork':return RiftAnchors.mark(s,params);
   case 'rift.orient':return RiftAnchors.orient(s,params);
