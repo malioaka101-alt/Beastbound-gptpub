@@ -84,6 +84,7 @@ function modifier(s){
 }
 function prerequisites(s){
  firstProof(s);validScene(s);
+ if(s.mechanicsVersion===2&&s.player.rift.step===1)require('./rift-early-capability').permanent(s);
  if(s.player.rift.step!==1)
   throw Error('Marking a new Step II anchor requires genuinely completed Step I, not a claimed higher rank');
  if(s.player.rift.anchorProof||
