@@ -34,7 +34,11 @@ function readPlayer(s){
  if(expressed.includes('silent-furnace-physique')){
   const f=baseline?.force||null;
   const bound=f?P.metabolicForce(phenotype,{baseline:f,nutrition:1000,tissue:1000,thermalHeadroom:1000}):null;
+  const meal=require('./candidate-meal-support').read(s);
+  // Recency is only partial evidence, not the nutrition parameter. Never
+  // promote this ceiling to current force without local tissue/heat/budget.
   channels.metabolic={unrefinedReference:f,idealUnrefinedForceCeiling:bound?.force||null,
+   recentConsumedFoodSupport:meal,
    actualForce:null,sustainedWork:null,noCultivationMultiplierStacked:true,
    missing:['actual-nutrition','local-metabolic-tissue-condition','thermal-headroom','finite-metabolic-work-budget']};
  }
