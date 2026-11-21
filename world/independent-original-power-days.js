@@ -361,7 +361,7 @@ function night(s,ctx){
  // an actual successful temporary site and a distinct independent human
  // choice to sleep there. Mere wardstones or a rift survey facility are
  // never automatic shelter; no other wilderness site becomes free lodging.
- let witnessed=null,field=null;
+ let witnessed=null,field=null,lodging=null;
  if(loc.biome==='settlement'){
   const Health=require('../rules/unified');
   if(!Health.verifyNpcNightHistory(s,p.actorId))
@@ -371,8 +371,13 @@ function night(s,ctx){
    x.source.location===ctx.site&&x.source.day<ctx.workDay).at(-1);
   if(!witnessed)return null;
  }else if(ctx.site==='ruins'&&p.regionId==='riftglass'){
-  field=require('../rules/independent-riftglass-field-refuge').propose(s,ctx);
-  if(!field?.accepted)return null;
+  if(s.mechanicsVersion===2&&p.candidateRiftglassResidence){
+   lodging=require('../rules/independent-riftglass-residence').propose(s,ctx);
+   if(!lodging?.accepted)return null;
+  }else{
+   field=require('../rules/independent-riftglass-field-refuge').propose(s,ctx);
+   if(!field?.accepted)return null;
+  }
  }else return null;
  // The completed real night is 16:00–00:00 before this day boundary,
  // never another E.advance(s,480). Same Combat owner, one night.
@@ -382,6 +387,7 @@ function night(s,ctx){
   proof={origin:REST,actorId:p.actorId,personOriginHash:p.originHash,
    physicalEntrySeal:body.npcOrigin.seal,
    ...(witnessed?{originalWitnessedShelterHash:witnessed.sourceHash}:{}),
+   ...(lodging?{candidateResidenceSeal:lodging.residenceSeal,candidateResidenceDecisionSeal:lodging.decisionSeal}:{}),
    ...(field?{originalFieldSurveyHash:field.originalSurveySourceHash,
     originalFieldNightChoiceHash:field.originalNightChoiceSourceHash}:{}),
    independentDailySourceHash:ctx.dailySourceHash,
@@ -448,7 +454,8 @@ function verifyNights(s,p,archivedRows=null){
    typeof q.site!=='string'||q.site.length<2||
    !/^[a-f0-9]{64}$/.test(q.originalShiftHash||'')||
    !/^[a-f0-9]{64}$/.test(q.independentDailySourceHash||'')||
-   !(q.site==='ruins'?
+   !(s.mechanicsVersion===2&&q.site==='ruins'&&q.candidateResidenceSeal!==undefined?
+    /^[a-f0-9]{64}$/.test(q.candidateResidenceSeal)&&/^[a-f0-9]{64}$/.test(q.candidateResidenceDecisionSeal)&&q.originalFieldSurveyHash===undefined&&q.originalFieldNightChoiceHash===undefined&&q.originalWitnessedShelterHash===undefined:q.site==='ruins'?
     /^[a-f0-9]{64}$/.test(q.originalFieldSurveyHash||'')&&
     /^[a-f0-9]{64}$/.test(q.originalFieldNightChoiceHash||'')&&
     q.originalWitnessedShelterHash===undefined:
@@ -477,8 +484,9 @@ function verifyNights(s,p,archivedRows=null){
   // settlement room, must expire after 18h and requires BOTH a completed
   // Survival survey AND an independently accepted personal sleep choice.
   if(q.site==='ruins'){
-   if(!require('../rules/independent-riftglass-field-refuge').
-    verifiedNight(s,p,q))return false;
+   if(s.mechanicsVersion===2&&q.candidateResidenceSeal!==undefined){
+    if(!require('../rules/independent-riftglass-residence').verifiedNight(s,p,q))return false;
+   }else if(!require('../rules/independent-riftglass-field-refuge').verifiedNight(s,p,q))return false;
   }else if(!require('../rules/unified').verifyNpcNightHistory(s,p.actorId)||
    !(p.originalOvernightRestDecisions||[]).some(x=>
     x.sourceHash===q.originalWitnessedShelterHash&&
@@ -525,7 +533,7 @@ function afterDaily(s,w,life,activity,day){
    if(s.mechanicsVersion===2){
     // A fatigued ordinary actor may use their existing Recover allowance
     // before risking a costly survey. One selected rest-day action path.
-    if(ctx.body.stamina<=Math.floor(ctx.body.maxStamina/2)){
+    if(!ctx.actor.candidateRiftglassResidence&&ctx.body.stamina<=Math.floor(ctx.body.maxStamina/2)){
      const recovered=Recover.afterRestDay(s,ctx);if(recovered)return recovered;
     }
     if(ctx.body.stamina===ctx.body.maxStamina&&!ctx.body.wounds.some(x=>x>0))return null;

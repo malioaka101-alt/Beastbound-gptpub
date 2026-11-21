@@ -14,7 +14,7 @@ const A=require('node:assert/strict'),E=require('../engine.js'),
  Power=require('../world/independent-original-power-days');
 function next(n){n>>>=0;n^=n<<13;n^=n>>>17;n^=n<<5;
  return (n>>>0)||0x91e10da5;}
-function born(){
+function born(withResidence=false){
  const s=require('../scripts/new-campaign').createIsolatedCandidate({seed:941011,slug:'candidate_autonomous_rift',mode:'guided',age:18,path:'undecided'}).state;
  const w=Realm.ensure(s),people=People.ensure(w);
  const region=Atlas.regions.find(r=>{
@@ -67,6 +67,15 @@ function born(){
  A.equal((p.originalOvernightRestDecisions||[]).length,0);
  A.equal((p.originalOffscreenCombatNights||[]).length,0);
  A.equal(p.originalFirstPowerMilestones,undefined);
+ if(withResidence){
+  const residence=require('../rules/independent-riftglass-residence'),Core=require('../rules/core');
+  // Explicit authored scenario: this person already has a personally held
+  // exterior room. Not inferred from the riftsurvey facility or a free grant.
+  Core.event(s,'story','The resident shows the existing dry, ward-exterior private room they already occupy.',{origin:residence.WITNESS,actorId:p.actorId,individualOriginHash:p.originHash,site:'ruins',minute:s.world.minutes,presenceHash:p.shift.hash,existingPersonalRoomAndAccess:'Existing personal room with a secure door outside the protected breach; the resident already holds access.',outsideSealedBreach:true,noNewOwnershipPaymentOrPermission:true});
+  const before=JSON.stringify(combatant),rng=p.rngState;
+  A.equal(residence.register(s,{actorId:p.actorId,witnessIndex:s.log.length-1}).recorded,true);
+  A.equal(JSON.stringify(combatant),before);A.equal(p.rngState,rng);
+ }
  return {s,p,combatant};
 }
 
@@ -76,7 +85,16 @@ const Early=require('../rules/independent-original-discipline-preparation'),
  Field=require('../rules/independent-riftglass-field-refuge'),
  Recover=require('../rules/independent-original-riftglass-one-recover'),
  Law=require('../rules/rift-shared-original-exterior-sense');
-const {s,p,combatant}=born(),skill=structuredClone(s.player.skills.arcana),playerRift=structuredClone(s.player.rift);
+// Preserve a separate unassisted wilderness case; no automatic residence.
+{
+ const wild=born(),minute=wild.s.world.minutes;
+ E.advance(wild.s,120*1440);World.finalizeTime(wild.s,minute);
+ A.equal(wild.p.candidateRiftglassResidence,undefined);
+ A.equal(Field.verify(wild.s,wild.p),true);A.equal(Recover.verify(wild.s,wild.p),true);A.equal(Power.verifyNights(wild.s,wild.p),true);
+ const rows=wild.p.originalOffscreenCombatNights||[];A.ok(rows.every(x=>Field.verifiedNight(wild.s,wild.p,x.source)));
+ console.log('P2 unsupported wilderness control '+JSON.stringify({stamina:wild.combatant.stamina,surveys:wild.p.originalRiftglassFieldRest?.attempts.length||0,nights:rows.length,noAutomaticLodging:true}));
+}
+const {s,p,combatant}=born(true),skill=structuredClone(s.player.skills.arcana),playerRift=structuredClone(s.player.rift);
 let days=0;
 for(let i=0;i<160&&!p.originalRiftMeasuredSense?.successfulReading;i++){
  const start=s.world.minutes;E.advance(s,30*1440);World.finalizeTime(s,start);days+=30;
@@ -85,13 +103,18 @@ for(let i=0;i<160&&!p.originalRiftMeasuredSense?.successfulReading;i++){
  A.deepEqual(s.player.skills.arcana,skill);A.deepEqual(s.player.rift,playerRift);
  if(i%12===11){const r=p.originalEarlyDisciplinePreparation?.rift;
   console.log('P2 autonomous Rift sample '+JSON.stringify({days,points:r?.points,facets:r?.candidateFacets,skill:r?.candidateSkill,rows:r?.sessions.length,stamina:combatant.stamina,wounds:combatant.wounds,surveys:p.originalRiftglassFieldRest?.attempts.length,nights:p.originalOffscreenCombatNights?.length}));}
- if(combatant.stamina===0&&combatant.recoverUses===1&&!p.originalFirstPowerMilestones?.rift)break;
+ // A genuine resident can still accept a later rest even at zero stamina.
 }
 const r=p.originalEarlyDisciplinePreparation?.rift,step=p.originalFirstPowerMilestones?.rift;
 A.ok(r,'Actual Rift practice required');
 const surveys=p.originalRiftglassFieldRest?.attempts||[],nights=p.originalOffscreenCombatNights||[];
 A.equal((p.originalOvernightRestDecisions||[]).length,0);
-for(const row of nights)A.equal(Field.verifiedNight(s,p,row.source),true);
+const Residence=require('../rules/independent-riftglass-residence');
+A.equal(Residence.verify(s,p),true);A.ok(nights.length>0);
+for(const row of nights)A.equal(Residence.verifiedNight(s,p,row.source),true);
+A.equal(surveys.length,0);
+const changed=structuredClone(s),cp=Realm.peek(changed).emergentPeople.people[p.id];
+cp.candidateRiftglassResidence.source.event.details.site='invented';A.equal(Residence.verify(changed,cp),false);
 let known=null,fieldSkill={rank:0,xp:0};
 for(const row of surveys){const q=row.source;A.equal(q.candidateOrdinarySurvivalSurvey,true);A.equal(q.originalReadingSourceHash,null);
  A.equal(q.candidatePriorTerrainSurveyHash,known?.seal||null);A.equal(q.scoutStaminaSpent,known?1:3);
@@ -130,7 +153,7 @@ for(let i=0;i<160&&!p.originalRiftExteriorAnchor?.completed;i++){
  const start=s.world.minutes;E.advance(s,30*1440);World.finalizeTime(s,start);anchorDays+=30;
  for(const owner of [Early,Sense,Field,Recover,Anchor])A.equal(owner.verify(s,p),true);
  A.equal(Power.verifyNights(s,p),true);
- if(combatant.stamina===0&&combatant.recoverUses===1)break;
+ // No assumed outcome; allow actual later rest decisions.
 }
 const a=p.originalRiftExteriorAnchor;
 A.ok(a?.completed,'Genuine Anchor II required; actual physical bottleneck '+JSON.stringify({anchorDays,stamina:combatant.stamina,axes:a?.candidateAxes,strain:a?.strain,attempts:a?.attempts.length}));
