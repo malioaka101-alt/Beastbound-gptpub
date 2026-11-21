@@ -15,6 +15,8 @@ const QUICK=[
  'meridian-shared-existing-advanced-ladder.test.js',
  'meridian-shared-existing-stage-four-sea.test.js',
  'meridian-shared-existing-stage-five-web.test.js',
+ 'living-npc-original-meridian-practice.test.js',
+ 'living-npc-original-meridian-stage-one-rite.test.js',
  'meridian-shared-ladder-npc-stage-two.test.js',
  'meridian-reused-original-108-gate-npc.test.js',
  'meridian-npc-stage-four-five-isolated-source-contract.test.js',
