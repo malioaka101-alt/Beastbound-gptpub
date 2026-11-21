@@ -100,7 +100,7 @@ A.equal(Pair.read(s).eligible,true);
 A.equal(mixed.supportedIntrinsicRelative,null);
 A.deepEqual(mixed.supportedPartialRelative,{});
 const initialSignature=Pair.read(s).signature;
-function countertest(channel,interaction,boundedForceTask){
+function countertest(channel,interaction,boundedForceTask,boundedMovementTask){
  C.event(s,'story','A controlled passive structural test compares the two separately earned structures and then their actual joint function.',{
   origin:Pair.SOURCE,actorId:s.player.capabilityProfile.grouped.source.actorId,
   location:s.world.location,structureSignature:Pair.read(s).signature,channel,
@@ -109,13 +109,13 @@ function countertest(channel,interaction,boundedForceTask){
   actualJointTask:'The individual performs the actual bounded test with both passive structures functioning and without active reinforcement.',
   interferenceCountertest:'The examiner compares the combined result against separate supported output and checks for interference.',
   sharedSupportLimit:'Only the tested functional channel under this support condition can be reconciled; no multiplier is stacked.',
-  observedInteraction:interaction,noActiveReinforcement:true,noReserveConversion:true,...(boundedForceTask?{boundedForceTask}:{})});
+  observedInteraction:interaction,noActiveReinforcement:true,noReserveConversion:true,...(boundedForceTask?{boundedForceTask}:{}),...(boundedMovementTask?{boundedMovementTask}:{})});
  return s.log.length-1;
 }
-function actualTrial(channel,interaction,boundedForceTask){
+function actualTrial(channel,interaction,boundedForceTask,boundedMovementTask){
  if(s.player.stamina<2||s.table.combatants.player.wounds.some(n=>n>0))U.sleep(s,{hours:8});
  const before=s.world.minutes,stock=s.player.stamina,qi=s.player.qi,mana=s.player.mana;
- const index=countertest(channel,interaction,boundedForceTask);
+ const index=countertest(channel,interaction,boundedForceTask,boundedMovementTask);
  const t=Pair.attempt(s,{witnessIndex:index});
  A.equal(s.world.minutes,before+30);A.equal(s.player.stamina,stock-2);
  A.equal(s.player.qi,qi);A.equal(s.player.mana,mana);
@@ -194,3 +194,31 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  A.deepEqual(Physical.readPlayer(s).verifiedFunctionalEvidence,{});
  A.ok(Physical.readPlayer(s).boundedForceReadiness.blockers.includes('no-current-structurally-applicable-force-evidence'));
  console.log('P2 bounded passive force task PASS: actual earned paired anatomy, calibrated 100 N resistance, one real check and 2 Stamina, no maximum/damage inference, forged load rejected, incompatibility revokes current evidence');
+
+ // Same genuinely earned actor, actual controlled ramp: 4 m in 2 s
+ // from rest, target 4 m/s and 2 m/s². Separate locomotion evidence
+ // does not certify the whole speed/acceleration envelope.
+ const motion={course:'A measured straight four metre lane with a marked acceleration endpoint.',
+  stableFooting:'Dry level firm ground with a clear unobstructed controlled practice lane.',
+  clearRunout:'Separate unobstructed runout with enough space for gradual ordinary stopping.',
+  distance:Q.make('distance','4000'),elapsed:Q.make('elapsed','2000000'),
+  fromRestConstantRamp:true,noAssistedOutput:true,noInjuryIntent:true};
+ if(s.player.stamina<2)U.sleep(s,{hours:8});
+ const over=countertest('speed','compatible',null,{...motion,distance:Q.make('distance','100000'),elapsed:Q.make('elapsed','1000000')});
+ const unchangedMotion=JSON.stringify(s);
+ A.throws(()=>Pair.attempt(s,{witnessIndex:over}),/movement exceeds supported/);
+ A.equal(JSON.stringify(s),unchangedMotion);
+ let moved;
+ for(let i=0;i<8;i++){moved=actualTrial('speed','compatible',null,motion);if(moved.compatible)break;}
+ A.ok(moved.compatible,'Actual bounded movement success required');
+ const movementView=Physical.readPlayer(s),movementProof=movementView.verifiedFunctionalEvidence.movement;
+ A.deepEqual(movementProof.demand,{speed:Q.make('speed','4000'),acceleration:Q.make('acceleration','2000')});
+ A.equal(movementView.supportedPartialRelative.speed,undefined);A.equal(movementView.supportedPartialRelative.acceleration,undefined);
+ A.equal(movementView.operationalCapabilities,null);
+ const changedMotion=structuredClone(s),mr=changedMotion.table.candidatePassiveCompatibility.at(-1);
+ mr.source.movementTask.demand.acceleration=Q.make('acceleration','1');
+ mr.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(mr.source)).digest('hex');
+ A.throws(()=>Pair.read(changedMotion),/Inconsistent original bounded movement receipt/);
+ actualTrial('speed','interfering',null,motion);
+ A.equal(Physical.readPlayer(s).verifiedFunctionalEvidence.movement,undefined);
+ console.log('P2 bounded movement ramp PASS: one original check, exact 4000 mm / 2000000 us ramp, 4000 mm/s and 2000 mm/s2 demanded, no full envelope or braking inference, excessive course and resealed false acceleration rejected');

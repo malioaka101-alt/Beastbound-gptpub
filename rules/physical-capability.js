@@ -115,6 +115,7 @@ function readPlayer(s){
  const remainingEnduranceReference=modelledIntrinsic&&c.status==='ok'&&!injuryUnresolved?
   Q.make('elapsed',Q.validate(modelledIntrinsic.endurance)*BigInt(condition.remainingStaminaPermille)/1000n):null;
  const forceEvidence=onlyPair&&blockers.every(x=>x==='overlapping-structures-require-compatibility')&&passiveCompatibility.latest.force?.boundedForceEvidence?.age===p.age?passiveCompatibility.latest.force.boundedForceEvidence:null;
+ const movementEvidence=onlyPair&&blockers.every(x=>x==='overlapping-structures-require-compatibility')&&passiveCompatibility.latest.speed?.boundedMovementEvidence?.age===p.age?passiveCompatibility.latest.speed.boundedMovementEvidence:null;
  const mundaneExperience=require('./mundane-physical-experience').read(s);
  const congenital=require('./congenital-capability').readPlayer(s);
  return {version:2,actorId:p.capabilityProfile.grouped.source.actorId,source:'original-early-structural-owners',
@@ -123,7 +124,7 @@ function readPlayer(s){
   unresolvedCompatibility:blockers,condition,
   modelledBaseline:baseline,modelledIntrinsic,modelledNotMeasured:true,
   passiveCompatibility,supportedPartialRelative,modelledPartialIntrinsic,
-  verifiedFunctionalEvidence:forceEvidence?{force:forceEvidence}:{},
+  verifiedFunctionalEvidence:{...(forceEvidence?{force:forceEvidence}:{}),...(movementEvidence?{movement:movementEvidence}:{})},
   boundedForceReadiness:boundedForceReadiness(s,c,p,forceEvidence),
   congenital,mundaneExperience,remainingEnduranceReference,notAnActualSustainableDuration:true,
   absoluteMeasurements:null,operationalCapabilities:null,operationalBlockers,

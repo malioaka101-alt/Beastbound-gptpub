@@ -7,7 +7,7 @@ const Crypto=require('node:crypto'),C=require('./core'),E=require('../engine'),
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const SOURCE='candidate-passive-meridian-arcane-countertest-v2';
-const CHANNELS=Object.freeze(['force','processing','sense']);
+const CHANNELS=Object.freeze(['force','processing','sense','speed']);
 const MINUTES=30,STA=2;
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function structures(s){
@@ -33,6 +33,32 @@ function forceTask(d){
   throw Error('Actual calibrated bounded passive force task required');
  return t;
 }
+// Controlled constant-acceleration ramp from rest, not arbitrary travel
+// inferred from timestamps. A witnessed calibrated course specifies the
+// ramp, clear runout, footing and separate safe deceleration. Completion
+// proves only the prescribed task, not peak sprint or braking ability.
+function movementTask(d){
+ if(d.boundedMovementTask===undefined)return null;
+ const t=d.boundedMovementTask;
+ if(d.channel!=='speed'||!t||Object.keys(t).sort().join('|')!=='clearRunout|course|distance|elapsed|fromRestConstantRamp|noAssistedOutput|noInjuryIntent|stableFooting'||
+  t.distance?.kind!=='distance'||t.elapsed?.kind!=='elapsed'||!prose(t.course)||!prose(t.clearRunout)||!prose(t.stableFooting)||
+  t.fromRestConstantRamp!==true||t.noAssistedOutput!==true||t.noInjuryIntent!==true)
+  throw Error('Actual calibrated bounded movement task required');
+ const distance=Q.validate(t.distance),elapsed=Q.validate(t.elapsed);
+ // The first narrow test is straight-line, within a real controlled site,
+ // not a shortcut for cross-region movement or a subsecond combat tick.
+ if(distance<1000n||distance>100000n||elapsed<1000000n||elapsed>30000000n)
+  throw Error('Bounded movement course outside supported extent or duration');
+ const ceil=(n,d)=>(n+d-1n)/d;
+ return {task:t,demand:{speed:Q.make('speed',ceil(2n*distance*1000000n,elapsed)),
+  acceleration:Q.make('acceleration',ceil(2n*distance*1000000000000n,elapsed*elapsed))}};
+}
+function movementReference(s,p,age){
+ const baseline=require('./individual-physical-baseline').atAge(s.player.capabilityProfile.physicalBaseline.matureReference,age);
+ if(!baseline)throw Error('Age-specific individual movement reference unavailable');
+ const scale=require('./physical-capability').scale;
+ return Object.fromEntries(['speed','acceleration'].map(k=>[k,scale(k,baseline[k],Math.max(p.m.relativePermille[k],p.a.relativePermille[k]))]));
+}
 function forceReference(s,p,age){
  const baseline=require('./individual-physical-baseline').atAge(s.player.capabilityProfile.physicalBaseline.matureReference,age);
  if(!baseline)throw Error('Age-specific individual force reference unavailable');
@@ -49,7 +75,8 @@ function compatibleSource(s,proof,w,minute,location,actorId){
   !['compatible','interfering'].includes(d.observedInteraction)||
   d.noActiveReinforcement!==true||d.noReserveConversion!==true)
   throw Error('Actual witnessed individual and combined passive channel countertest required');
- forceTask(d);
+ forceTask(d);movementTask(d);
+ if(d.channel==='speed'&&!movementTask(d))throw Error('Calibrated movement task required for speed countertest');
  return d;
 }
 function read(s,known){
@@ -81,16 +108,32 @@ function read(s,known){
     (x.signature===p.signature&&!eq(x.forceTask.reference,forceReference(s,p,age))))
     throw Error('Inconsistent original bounded force receipt');
   }else if(x.forceTask!==undefined)throw Error('Unwitnessed bounded force receipt');
+  const motion=movementTask(d);
+  if(motion){
+   const life=s.player.livedYears,day=Math.floor(x.started/1440),
+    age=life.age+(day>=life.nextBirthdayInDays?1+Math.floor((day-life.nextBirthdayInDays)/365):0),m=x.movementTask;
+   if(!m||m.age!==age||!eq(m.demand,motion.demand)||!eq(m.distance,motion.task.distance)||!eq(m.elapsed,motion.task.elapsed)||
+    !m.reference||['speed','acceleration'].some(k=>m.reference[k]?.kind!==k||Q.compare(m.demand[k],m.reference[k])>0)||
+    m.completed!==x.accepted||m.noPeakOrBrakingInference!==true||
+    (x.signature===p.signature&&!eq(m.reference,movementReference(s,p,age))))
+    throw Error('Inconsistent original bounded movement receipt');
+  }else if(x.movementTask!==undefined)throw Error('Unwitnessed bounded movement receipt');
   if(x.signature===p.signature)latest[d.channel]={accepted:x.accepted,
    sourceSeal:row.seal,quality:check.degree,observedInteraction:d.observedInteraction,
    ...(task&&x.accepted?{boundedForceEvidence:{resistance:structuredClone(x.forceTask.resistance),age:x.forceTask.age,
     location:x.location,completedMinute:x.finished,sourceSeal:row.seal,
     apparatus:task.apparatus,controlledContact:task.controlledContact,
-    historicalOnly:true,noMaximumOrDamageInference:true}}:{})};
+    historicalOnly:true,noMaximumOrDamageInference:true}}:{}),
+   ...(motion&&x.accepted?{boundedMovementEvidence:{distance:structuredClone(x.movementTask.distance),elapsed:structuredClone(x.movementTask.elapsed),
+    demand:structuredClone(motion.demand),age:x.movementTask.age,location:x.location,completedMinute:x.finished,sourceSeal:row.seal,
+    course:motion.task.course,stableFooting:motion.task.stableFooting,clearRunout:motion.task.clearRunout,
+    historicalOnly:true,noPeakOrBrakingInference:true}}:{})};
   used.add(x.witnessHash);last=x.finished;
  }
  const eligible=p.m.earnedEarlyStructures.includes('awakening')&&p.a.earnedEarlyStructures.includes('circle1');
- const channels=eligible?Object.keys(latest).filter(k=>latest[k].accepted):[];
+ const channels=eligible?Object.keys(latest).filter(k=>latest[k].accepted&&k!=='speed'):[];
+ // The ramp is bounded functional evidence only, NOT proof that the full
+ // theoretical speed or acceleration envelope is compatible at all loads.
  return {eligible,signature:p.signature,verifiedChannels:channels,latest,attemptCount:rows.length,
   noActiveOutputOrReserveConversion:true,noNewRankOrGeneralCompatibility:true};
 }
@@ -106,17 +149,25 @@ function attempt(s,{witnessIndex,...extra}={}){
   witnessHash=hash(w);
  if((s.table.candidatePassiveCompatibility||[]).some(r=>r.source.witnessHash===witnessHash))
   throw Error('This original passive countertest has already been resolved');
- const task=forceTask(d);let bounded=null;
- if(task){
+ const task=forceTask(d),motion=movementTask(d);let bounded=null,movement=null;
+ if(task||motion){
   const Physical=require('./physical-capability'),view=Physical.readPlayer(s),age=s.player.age;
   if(Physical.currentTaskBlockers(s,c,s.player.conditions||[],STA).length)
-   throw Error('Current physical and environmental condition does not permit the bounded force test');
+   throw Error('Current physical and environmental condition does not permit the bounded functional test');
   if(Object.keys(view.contributions).length!==2||!view.contributions.meridian||!view.contributions.arcane||
    view.unresolvedCompatibility.some(k=>k!=='overlapping-structures-require-compatibility'))
-   throw Error('Exact two-structure passive force task required');
-  const reference=forceReference(s,proof,age);
-  if(Q.compare(task.calibratedResistance,reference)>0)throw Error('Calibrated resistance exceeds supported candidate reference');
-  bounded={age,resistance:structuredClone(task.calibratedResistance),reference,noMaximumOrDamageInference:true};
+   throw Error('Exact two-structure passive functional task required');
+  if(task){
+   const reference=forceReference(s,proof,age);
+   if(Q.compare(task.calibratedResistance,reference)>0)throw Error('Calibrated resistance exceeds supported candidate reference');
+   bounded={age,resistance:structuredClone(task.calibratedResistance),reference,noMaximumOrDamageInference:true};
+  }else{
+   const reference=movementReference(s,proof,age);
+   if(['speed','acceleration'].some(k=>Q.compare(motion.demand[k],reference[k])>0))
+    throw Error('Calibrated movement exceeds supported candidate reference');
+   movement={age,distance:structuredClone(motion.task.distance),elapsed:structuredClone(motion.task.elapsed),
+    demand:motion.demand,reference,noPeakOrBrakingInference:true};
+  }
  }
  const wis=s.player.attributes.wis,int=s.player.attributes.int,
   cul=s.player.skills.cultivation.rank,arc=s.player.skills.arcana.rank,
@@ -128,7 +179,8 @@ function attempt(s,{witnessIndex,...extra}={}){
  const source={actorId,signature:proof.signature,location,started:minute,finished:s.world.minutes,
   witness:w,witnessHash,wis,int,cul,arc,law,rngBefore,rngAfter,check,
   staminaBefore,staminaAfter:s.player.stamina,accepted:check.success&&d.observedInteraction==='compatible',
-  ...(bounded?{forceTask:{...bounded,completed:check.success&&d.observedInteraction==='compatible'}}:{})};
+  ...(bounded?{forceTask:{...bounded,completed:check.success&&d.observedInteraction==='compatible'}}:{}),
+  ...(movement?{movementTask:{...movement,completed:check.success&&d.observedInteraction==='compatible'}}:{})};
  (s.table.candidatePassiveCompatibility||=[]).push({source,seal:hash(source)});
  return {check,compatible:source.accepted,channel:d.channel,minutes:MINUTES,staminaSpent:STA,status:read(s)};
 }
