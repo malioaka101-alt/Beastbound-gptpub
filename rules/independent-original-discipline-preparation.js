@@ -60,6 +60,9 @@ function candidateMeridianDay(p){
   p.originalMeridianLadder?.awakening?.lastAttemptDay??-1,
   p.originalMeridianGates?.sessions?.at(-1)?.source?.day??-1);
 }
+function candidateUsedDay(p){
+ return Math.max(candidateMeridianDay(p),...Object.values(p.originalEarlyDisciplinePreparation||{}).map(r=>r.lastAttemptDay??-1),p.originalBodyCycleTwo?.lastAttemptDay??-1,p.originalRiftMeasuredSense?.lastPracticeDay??-1,p.originalRiftExteriorAnchor?.lastPracticeDay??-1);
+}
 function verify(s,p){
  if(!p?.originalEarlyDisciplinePreparation)return p?.originalArcaneCore===undefined&&
   p?.originalFirstPowerMilestones===undefined;
@@ -318,7 +321,6 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
   throw Error('Original independent NPC practice accepts actorId and discipline only; no chosen method, result, dice or costs');
  const candidate=s.mechanicsVersion===2;
  if(candidate&&!['arcane','soul','body','rift'].includes(system))throw Error('Candidate independent discipline requires its versioned source owner');
- const spec=trainingSpec(system);
  // An original already-made personal decision cannot be disguised as a new
  // attempt just because that decision itself inflicted a real wound.
  // Verify the stored original source FIRST, then enforce no reroll before
@@ -326,24 +328,26 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
  const preliminary=require('../world/simulation').peek(s)
   ?.emergentPeople?.people?.[actorId.slice('emergent:'.length)];
  const today=Math.floor(s.world.minutes/1440);
+ const circle=candidate&&system==='arcane'&&preliminary?.originalArcaneCore?.circles===0;
+ const spec=trainingSpec(system,circle?'circle1':TARGETS[system]);
  if(preliminary?.actorId===actorId){
   if(preliminary.originalEarlyDisciplinePreparation&&!verify(s,preliminary))
    throw Error('Original individual early discipline proof was altered');
   const history=preliminary.originalEarlyDisciplinePreparation||{};
   if(Object.values(history).some(r=>r.lastAttemptDay>=today)||
-   preliminary.meridianTraining?.lastAttemptDay>=today||candidate&&candidateMeridianDay(preliminary)>=today)
+   preliminary.meridianTraining?.lastAttemptDay>=today||candidate&&candidateUsedDay(preliminary)>=today)
    throw Error('This original person already chose whether to train today');
  }
  const ctx=Disc.originalActorSessionContext(s,{actorId,system,target:spec.target,witnessIndex,action:'practice'}),
   {person:p,combatant:body,day,minute,presence:present,sceneWitness}=ctx;
  if(!verify(s,p))throw Error('Original individual early discipline proof was altered');
- if(p.originalArcaneCore?.coreIgnited&&system==='arcane')
+ if(p.originalArcaneCore?.coreIgnited&&system==='arcane'&&!circle)
   throw Error('The original individual has already earned their Mana Core; separate Circle I practice requires its own source owner');
  if(p.originalFirstPowerMilestones?.[system])
   throw Error('The original individual has completed this first power-system milestone; next stage needs a separate source owner');
  const records=p.originalEarlyDisciplinePreparation||{};
  if(Object.values(records).some(r=>r.lastAttemptDay>=day)||
-  p.meridianTraining?.lastAttemptDay>=day||candidate&&candidateMeridianDay(p)>=day)
+  p.meridianTraining?.lastAttemptDay>=day||candidate&&candidateUsedDay(p)>=day)
   throw Error('This original person already chose whether to train today');
  const old=records[system];
  if(candidate?candidateReady(old):old?.points>=spec.required)
@@ -369,7 +373,8 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
  if(accepted){
   methodNumber=Core.die(p,spec.methods.length);
   method=spec.methods[methodNumber-1];
-  const prior=record.sessions.filter(x=>x.source.accepted).map(row=>({
+  const resetAt=candidate?record.sessions.findLastIndex(x=>['backlash','ignited'].includes(x.source.outcome)):-1;
+  const prior=record.sessions.slice(resetAt+1).filter(x=>x.source.accepted&&(!candidate||x.source.origin===ORIGIN&&x.source.target===spec.target)).map(row=>({
    system,target:spec.target,method:row.source.method,
    minutes:120,startMinute:row.source.startMinute,eventHash:row.seal}));
   const dc=Difficulty.disciplinePractice(s,{system,method,record,
@@ -431,4 +436,4 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
   elapsedMinutes:minutes,actualOriginalCheck:accepted,
   stageOrTechniqueEarned:false,privateProgressNotDisclosed:true};
 }
-module.exports={ORIGIN,TARGETS,METHODS,chance,hash,verify,privateStatus,practice,candidateReady,candidatePractice,candidateFields,candidateMeridianDay};
+module.exports={ORIGIN,TARGETS,METHODS,chance,hash,verify,privateStatus,practice,candidateReady,candidatePractice,candidateFields,candidateMeridianDay,candidateUsedDay};

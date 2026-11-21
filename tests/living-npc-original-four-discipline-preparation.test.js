@@ -205,7 +205,7 @@ for(const accepted of [true,false]){
  const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id];
  fp.originalEarlyDisciplinePreparation.arcane.candidateSkill.xp++;
  A.equal(Early.verify(forged,fp),false);
- A.throws(()=>require('../rules/independent-original-arcane-core').practice(s,{actorId:p.actorId}),/versioned source owner/);
+ A.throws(()=>require('../rules/independent-original-arcane-core').practice(s,{actorId:p.actorId}),/already (made|chose)|cannot be rerolled|requires.*points|milestone requires/);
  A.equal(JSON.stringify(s),snapshot);
 }
 console.log('P2 candidate independent Arcane preparation PASS: natural own aptitude and learned skill, personal choice, one actual check on acceptance, no legacy rite or free Core');
@@ -234,7 +234,7 @@ for(const accepted of [true,false]){
  const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id];
  fp.originalEarlyDisciplinePreparation.soul.candidateFacets.selfPerception++;
  A.equal(Early.verify(forged,fp),false);
- A.throws(()=>require('../rules/independent-original-first-milestones').practice(s,{actorId:p.actorId,system:'soul'}),/versioned source owner/);
+ A.throws(()=>require('../rules/independent-original-first-milestones').practice(s,{actorId:p.actorId,system:'soul'}),/already (made|chose)|cannot be rerolled|requires.*points|milestone requires/);
  A.equal(JSON.stringify(s),before);
 }
 console.log('P2 candidate independent Soul preparation PASS: distinct source faculties, independently chosen work, no unsolicited perception or free reserve');
@@ -262,7 +262,7 @@ for(const accepted of [true,false]){
  const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id];
  fp.originalEarlyDisciplinePreparation.body.candidateFacets.tendon++;
  A.equal(Early.verify(forged,fp),false);
- A.throws(()=>require('../rules/independent-original-first-milestones').practice(s,{actorId:p.actorId,system:'body'}),/versioned source owner/);
+ A.throws(()=>require('../rules/independent-original-first-milestones').practice(s,{actorId:p.actorId,system:'body'}),/already (made|chose)|cannot be rerolled|requires.*points|milestone requires/);
  A.equal(JSON.stringify(s),before);
 }
 console.log('P2 candidate independent Body preparation PASS: separate original tissue faculties, actual body cost, independent choice, no unearned physical transformation');
@@ -291,7 +291,7 @@ for(const accepted of [true,false]){
   A.equal(Early.verify(altered,ap),false);
  }else{A.equal(r.points,0);A.equal(q.candidateSpatialSnapshot,undefined);}
  const before=JSON.stringify(s);A.equal(Early.verify(s,p),true);A.equal(JSON.stringify(s),before);
- A.throws(()=>require('../rules/independent-original-first-milestones').practice(s,{actorId:p.actorId,system:'rift'}),/versioned source owner/);
+ A.throws(()=>require('../rules/independent-original-first-milestones').practice(s,{actorId:p.actorId,system:'rift'}),/already (made|chose)|cannot be rerolled|requires.*points|milestone requires/);
  A.equal(JSON.stringify(s),before);
 }
 console.log('P2 candidate independent Rift preparation PASS: original exterior field, distinct boundary and orientation work, no free Sense or travel');

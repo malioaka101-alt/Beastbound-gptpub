@@ -118,7 +118,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess,candidat
 // Canonical ORIGINAL Arcane Core is a single source-earned individual event,
 // not a GM assignable circle or saved ordinary-study familiarity.
 function practice(s,{actorId,witnessIndex,...untrusted}={}){
- if(s.mechanicsVersion===2)throw Error('Candidate Arcane ignition requires its versioned source owner');
+ const candidate=s.mechanicsVersion===2;
  if(Object.keys(untrusted).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Original independent Arcane rite accepts only an authentic actorId, never result, dice, stage, fee or consent');
@@ -128,51 +128,55 @@ function practice(s,{actorId,witnessIndex,...untrusted}={}){
   today=Math.floor(s.world.minutes/1440);
  if(!p||!Early.verify(s,p))
   throw Error('Original independent Arcane source or preparation has been altered');
- if(p.originalArcaneCore?.coreIgnited)
+ const circle=candidate&&p.originalArcaneCore?.coreIgnited===true;
+ if(p.originalArcaneCore?.coreIgnited&&(!candidate||p.originalArcaneCore.circles!==0))
   throw Error('This person has already earned their original Arcane Mana Core');
+ const target=circle?'circle1':'core',dc=Disc.KEYS.arcane.tracks[target][1]+5;
+ const origin=circle?CIRCLE:ORIGIN;
  // The past original decision must not become a new opportunity just
  // because an actual failed rite reduced preparation or inflicted a wound.
  if(r?.lastAttemptDay>=today||
-  p.meridianTraining?.lastAttemptDay>=today||
+  p.meridianTraining?.lastAttemptDay>=today||candidate&&Early.candidateUsedDay(p)>=today||
   Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x!==r&&x.lastAttemptDay>=today))
   throw Error('An independent original discipline or rite decision cannot be rerolled today');
- if(!r||r.target!=='core'||r.points!==Disc.KEYS.arcane.tracks.core[0]||
-  Object.keys(r.methods).filter(k=>r.methods[k]>0).length<2)
-  throw Error('Arcane Core ignition requires 40 genuine points and two distinct original methods');
+ if(!r||r.target!==target||(candidate?!Early.candidateReady(r):r.points!==Disc.KEYS.arcane.tracks.core[0]||Object.keys(r.methods).filter(k=>r.methods[k]>0).length<2))
+  throw Error(circle?'First Circle requires genuine geometric preparation and two successful methods':'Arcane Core ignition requires 40 genuine points and two distinct original methods');
  if(today<r.cooldownUntil)
   throw Error('Original Arcane tissue and energy recovery cooldown prevents an ignition attempt');
  if(r.sessions.length>=480)
   throw Error('Original source-owned Arcane training journal must be reconciled before a rite');
  const ctx=Disc.originalActorSessionContext(s,{
-  actorId,system:'arcane',target:'core',witnessIndex,action:'rite'}),
+  actorId,system:'arcane',target,witnessIndex,action:'rite'}),
   {combatant:c,minute,presence:present,sceneWitness}=ctx;
  if(c.status!=='ok'||c.stamina<1||c.wounds.some(x=>x!==0))
   throw Error('The original Arcane rite requires a physically capable, uninjured practitioner');
  if(minute<8*60||minute+180>18*60)
   throw Error('A genuine uninterrupted three-hour daylight Arcane ignition is required');
- if(!sceneWitness&&!s.chatRuntime?.scene?.includes(p.name+' begins a prepared Arcane Mana Core ignition rite'))
+ if(!sceneWitness&&!s.chatRuntime?.scene?.includes(p.name+(circle?' begins a prepared Arcane First Circle formation rite':' begins a prepared Arcane Mana Core ignition rite')))
   throw Error('Current scene must witness this particular person preparing the original Mana Core rite');
  const start=s.world.minutes,beforeRng=p.rngState,
   choiceChance=chance(p),choiceD100=Core.die(p,100),
   accepted=choiceD100<=choiceChance,
   training=Disc.originalActorTrainingProfile(s,{
-   actorId,system:'arcane',target:'core'}),
+   actorId,system:'arcane',target}),
   bodyWounds=[...c.wounds],
   methodsBefore={...r.methods},beforePoints=r.points,
   beforeCooldown=r.cooldownUntil;
  let check=null,outcome='declined',minutes=5,
   nextPoints=r.points,nextMethods=r.methods,cooldown=r.cooldownUntil,
-  currentMana=null,geometry=null,injury=false;
+  currentMana=null,geometry=null,injury=false,channels=null,maxComplexity=null;
+ const rankBonus=candidate?2*r.candidateSkill.rank:0,priorMana=candidate?(p.originalArcaneCore?.currentMana??0):null;
  if(accepted){
   minutes=180;
-  const actual=Core.check(s,{modifier:training.modifier,dc:DC(),
+  const actual=Core.check(s,{modifier:candidate?training.naturalModifier+rankBonus:training.modifier,dc,
    label:p.name+' independently ignites an original Arcane Mana Core',
    independentRngOwner:p,privateDisplay:true});
   check={roll:actual.roll,modifier:actual.modifier,
    dc:actual.dc,degree:actual.degree,success:actual.success};
   if(actual.success){
-   outcome='ignited';currentMana=originalMana();geometry='seeded core';
+   outcome=circle?'circle-formed':'ignited';currentMana=circle?Build.arcaneProfile(1).mana:originalMana();geometry=circle?circleGeometry(p):'seeded core';
+   if(circle){const profile=Build.arcaneProfile(1);channels=profile.channels;maxComplexity=profile.maxComplexity;}
    nextPoints=0;nextMethods={};
   }else if(actual.degree==='setback'){
    outcome='stalled';cooldown=today+12;
@@ -180,11 +184,11 @@ function practice(s,{actorId,witnessIndex,...untrusted}={}){
    outcome='stalled';cooldown=today+24;
   }else{
    outcome='backlash';cooldown=today+30;
-   nextPoints=Math.floor(nextPoints*.75);
+   nextPoints=candidate?0:Math.floor(nextPoints*.75);if(candidate)nextMethods={};
    Combat.harm(s,c,2);injury=true;
   }
  }
- const source={origin:ORIGIN,actorId,system:'arcane',target:'core',
+ const source={origin,actorId,system:'arcane',target,
   individualOriginHash:p.originHash,
   originalFoundationSeal:p.mechanicalFoundation.seal,
   originalCombatEntrySeal:c.npcOrigin.seal,
@@ -195,7 +199,7 @@ function practice(s,{actorId,witnessIndex,...untrusted}={}){
   rngBefore:beforeRng,rngAfter:p.rngState,
   personalityAtAttempt:p.personality,fatigueAtAttempt:p.fatigue,
   choiceD100,choiceChance,accepted,
-  originalRiteDC:DC(),originalSkillRankBonus:0,
+  originalRiteDC:dc,originalSkillRankBonus:rankBonus,
   originalPotentialDimension:training.potential.dimension,
   originalPotentialBonus:training.potential.modifier,
   pointsBefore:beforePoints,distinctMethodsBefore:Object.keys(methodsBefore).length,
@@ -206,16 +210,20 @@ function practice(s,{actorId,witnessIndex,...untrusted}={}){
   woundsBefore:accepted?bodyWounds:null,
   woundsAfter:accepted?[...c.wounds]:null,
   insightSpent:0,feeTalons:0,
-  noCircleSpellOrTechniqueGranted:true};
+  ...(circle?{noLearnedSpellOrTechniqueGranted:true,originalPriorCoreSourceHash:p.originalArcaneCore.originalSourceHash,channelsAfter:channels,maxComplexityAfter:maxComplexity}:{noCircleSpellOrTechniqueGranted:true})};
  r.sessions.push({source,seal:hash(source)});
  r.points=nextPoints;r.methods=nextMethods;r.cooldownUntil=cooldown;
  r.lastAttemptDay=today;
- if(outcome==='ignited'){
+ if(candidate&&['ignited','circle-formed','backlash'].includes(outcome))r.successfulMethods=[];
+ if(outcome==='circle-formed'){
+  r.target='circle-one-earned';p.originalArcaneCore={coreIgnited:true,circles:1,geometry,structuredMana:currentMana,originalSourceHash:p.originalArcaneCore.originalSourceHash,noLearnedSpells:true,originalCircleOneSourceHash:hash(source),channels,maxComplexity};
+ }else if(outcome==='ignited'){
   r.target='circle1';
   p.originalArcaneCore={coreIgnited:true,circles:0,
    geometry:'seeded core',structuredMana:currentMana,
    originalSourceHash:hash(source),noLearnedSpells:true};
  }
+ if(candidate&&['ignited','circle-formed'].includes(outcome))p.originalArcaneCore.currentMana=priorMana;
  if(!Early.verify(s,p))
   throw Error('Original independent Arcane ignition failed complete source replay');
  E.advance(s,minutes);World.finalizeTime(s,start);
@@ -223,6 +231,7 @@ function practice(s,{actorId,witnessIndex,...untrusted}={}){
   p.name+' independently declines the prepared Arcane ignition rite.':
   outcome==='ignited'?
   p.name+' completes a genuine Arcane Mana Core ignition without constructing a Circle.':
+  outcome==='circle-formed'?p.name+' completes a genuine First Circle without acquiring an unlearned spell.':
   p.name+' attempts an Arcane Mana Core ignition with genuine physical consequences.',{
    origin:ORIGIN,actorId,originalSourceHash:hash(source),
    privateOriginalDiceAndAptitude:true,observedOutcome:outcome,
@@ -232,7 +241,7 @@ function practice(s,{actorId,witnessIndex,...untrusted}={}){
   verifiedOriginalCoreGMOnly:outcome==='ignited',
   playerKnownExactCore:false,elapsedMinutes:minutes,
   actualOriginalCheck:accepted,realBacklash:injury,
-  noCircleSpellOrTechniqueAwarded:true};
+  ...(candidate?{noUnlearnedSpellOrTechniqueAwarded:true,verifiedFirstCircleGMOnly:outcome==='circle-formed'}:{noCircleSpellOrTechniqueAwarded:true})};
 }
 
 // Stage I First Circle uses the existing player breakthrough DC, Core
