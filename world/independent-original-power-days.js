@@ -513,7 +513,7 @@ function afterDaily(s,w,life,activity,day){
  // separate original shelter/night rules above. No extra training day.
  if(require('../rules/independent-original-higher-architectures').usedDay(ctx.actor,ctx.workDay))return null;
  const system=activity.source.focus;
- if(system==='academic')return require('../rules/independent-original-civic-practice').afterDaily(s,ctx);
+ if(['academic','martial'].includes(system))return require('../rules/independent-original-civic-practice').afterDaily(s,ctx);
  if(activity.source.action==='study')return system==='arcane'?
   require('../rules/independent-original-basic-techniques').afterDaily(s,ctx):
   require('../rules/independent-original-qi-strike').afterDaily(s,ctx);

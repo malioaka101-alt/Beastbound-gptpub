@@ -214,6 +214,8 @@ A.equal(HumanEvolution.spec(0,90,12,6),null);
 
 A.equal(CivicNPC.autonomousJob('crossing','academic','practice'),'ferry_route_survey');
 A.equal(CivicNPC.autonomousJob('academy','academic','study'),'lumenfall_clinic_quality');
-A.equal(CivicNPC.autonomousJob('crossing','martial','practice'),null);
+A.equal(CivicNPC.autonomousJob('crossing','martial','practice'),'martial');
+A.equal(CivicNPC.autonomousJob('crossing','martial','study'),null);
+A.equal(CivicNPC.autonomousJob('ruins','martial','practice'),null);
 A.equal(CivicNPC.autonomousJob('ruins','academic','study'),null);
 A.equal(CivicNPC.autonomousJob('academy','academic','rest'),null);

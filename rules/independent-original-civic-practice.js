@@ -29,6 +29,9 @@ function spec(p,jobId,minutes,rank,penalty){
 // A completed personal choice can support a real ordinary practicum at
 // the actual local source. No fabricated observer, patient or teacher.
 function autonomousJob(site,focus,action){
+ // Solo footwork and controlled weapon forms only, no imaginary sparring
+ // partner or public combat. The actual paid weapon is checked separately.
+ if(focus==='martial'&&action==='practice'&&['crossing','academy'].includes(site))return 'martial';
  if(!['practice','study'].includes(action)||focus!=='academic')return null;
  return site==='crossing'?'ferry_route_survey':site==='academy'?'lumenfall_clinic_quality':null;
 }
@@ -38,8 +41,8 @@ function autonomousEvidence(s,p,q){
   a.origin!=='independent-person-daily-life-v1'||a.actorId!==p.actorId||a.identityHash!==p.originHash||
   a.day!==q.day+1||a.day>life.lastDay||!life.interests.includes(a.focus)||
   q.witnessHash!==hash(a)||q.minute!==q.day*1440+600||
-  autonomousJob(q.site,a.focus,a.action)!==q.jobId||q.origin!==ORIGIN||q.witness!==null||
-  q.minutes!==Lore.J[q.jobId].minutes||q.choice!==null||q.chance!==null||q.accepted!==true)return false;
+  autonomousJob(q.site,a.focus,a.action)!==q.jobId||q.origin!==(q.jobId==='martial'?MARTIAL:ORIGIN)||q.witness!==null||
+  q.minutes!==(q.jobId==='martial'?require('./specialist-weapon-intent').trainingSpec(10,0).minutes:Lore.J[q.jobId]?.minutes)||q.choice!==null||q.chance!==null||q.accepted!==true)return false;
  const found=life.history.find(x=>x.source.day===a.day);
  return found?found.seal===q.witnessHash&&eq(found.source,a):
   !!life.history.length&&a.day<life.history[0].source.day;
@@ -138,16 +141,19 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
 }
 function afterDaily(s,ctx){
  const p=ctx.actor,body=ctx.body,day=ctx.workDay,site=ctx.site,minute=day*1440+600,
-  jobId=autonomousJob(site,ctx.dailyActivity.focus,ctx.dailyActivity.action),job=Lore.J[jobId];
+  jobId=autonomousJob(site,ctx.dailyActivity.focus,ctx.dailyActivity.action),martial=jobId==='martial',
+  weapon=martial?weaponAt(s,p,minute):null,
+  job=martial?(weapon?{skill:'combat',minutes:require('./specialist-weapon-intent').trainingSpec(10,0).minutes}:null):Lore.J[jobId];
  if(!job||ctx.condition.workAndOrdinaryPracticeBlocked||body.wounds.some(x=>x!==0)||
   s.world.minutes!==(day+1)*1440||body.npcOrigin.worldMinute>minute||
   require('./independent-original-higher-architectures').usedDay(p,day))return null;
  const rows=p.originalCivicPractice||[],skills=replay(s,p);
  if(!skills)throw Error('Original independent skill history altered');
- const before=skills[job.skill]||{rank:0,xp:0},law=spec(p,jobId,job.minutes,before.rank,0);
+ const before=skills[job.skill]||{rank:0,xp:0},law=martial?martialSpec(p,weapon.actualMundaneAction,before.rank):spec(p,jobId,job.minutes,before.rank,0);
  if(!law||body.stamina<law.stamina||rows.at(-1)?.source.day>=day)return null;
- const q={origin:ORIGIN,actorId:p.actorId,identityOriginHash:p.originHash,
+ const q={origin:martial?MARTIAL:ORIGIN,actorId:p.actorId,identityOriginHash:p.originHash,
   combatSeal:body.npcOrigin.seal,minute,day,site,jobId,minutes:job.minutes,law,
+  ...(martial?{weaponSourceHash:weapon.originalSourceHash,actionId:weapon.actualMundaneAction.id}:{}),
   shift:structuredClone(ctx.originalShift),witness:null,witnessHash:ctx.dailySourceHash,
   dailyActivity:structuredClone(ctx.dailyActivity),skillBefore:structuredClone(before),
   staminaBefore:body.stamina,wounds:[...body.wounds],rngBefore:p.rngState,
@@ -162,7 +168,7 @@ function afterDaily(s,ctx){
  q.rngAfter=p.rngState;q.elapsedMinutes=law.minutes;
  rows.push({source:q,seal:hash(q)});p.originalCivicPractice=rows;
  if(!replay(s,p))throw Error('Original autonomous ordinary practice failed replay');
- return {kind:ORIGIN,system:job.skill,actualOriginalCheck:true};
+ return {kind:q.origin,system:job.skill,actualOriginalCheck:true};
 }
 function rankAt(s,p,skill,minute){const v=replay(s,p,minute);return v?v[skill]?.rank||0:null;}
 module.exports={ORIGIN,MARTIAL,spec,martialSpec,practice,privateStatus,rankAt,autonomousJob,afterDaily};
