@@ -62,5 +62,49 @@ A.equal(JSON.stringify(s),before);
 const changed=structuredClone(s);changed.player.capabilityProfile.congenitalPhenotype.loci.find(l=>l.templateId==='silent-furnace-physique').expression='dormant';
 A.throws(()=>Character.candidatePhenotype(changed),/phenotype is not verified/);
 A.equal(Object.hasOwn(old.player.capabilityProfile,'congenitalPhenotype'),false);
+const Capability=require('../rules/congenital-capability'),Physical=require('../rules/physical-capability');
+const original=JSON.stringify(s),silentProjection=Capability.readPlayer(s);
+A.equal(JSON.stringify(s),original);
+A.deepEqual(silentProjection.expressedTemplates,['silent-furnace-physique']);
+A.deepEqual(silentProjection.conduits,{qi:false,mana:false});
+A.equal(silentProjection.channels.metabolic.actualForce,null);
+A.equal(silentProjection.channels.metabolic.sustainedWork,null);
+const m=silentProjection.channels.metabolic;
+A.equal(Q.validate(m.idealUnrefinedForceCeiling),2n*Q.validate(m.unrefinedReference));
+A.deepEqual(Physical.readPlayer(s).congenital,silentProjection);
+A.equal(Physical.readPlayer(s).operationalCapabilities,null);
+A.equal(Physical.readPlayer(s).modelledIntrinsic,null);
+const tired=structuredClone(s);tired.player.stamina=tired.table.combatants.player.stamina=0;
+const depleted=Capability.readPlayer(tired);
+A.deepEqual(depleted.channels,silentProjection.channels);
+A.equal(depleted.knownCondition.stamina,0);
+A.equal(depleted.channels.metabolic.actualForce,null);
+A.throws(()=>Capability.readPlayer(changed),/phenotype is not verified/);
+// Fixed independently calculated source fixtures. These are isolated test
+// identities, not rerolls or constitution choices for existing campaigns.
+for(const [slug,template,expressed,channel] of [
+ ['rework_constitution_389','iron-reed-tendons',true,'tendon'],
+ ['rework_constitution_1525','iron-reed-tendons',false,'tendon'],
+ ['rework_constitution_5403','facet-sight-membrane',true,'manaBoundary'],
+ ['rework_constitution_16590','facet-sight-membrane',false,'manaBoundary']]){
+ const actor=N.createIsolatedCandidate({...options,slug}).state;
+ const current=Character.candidatePhenotype(actor),before=JSON.stringify(actor);
+ A.equal(current.loci.find(x=>x.templateId===template).expression,expressed?'expressed':'dormant');
+ const projection=Physical.readPlayer(actor);
+ A.equal(JSON.stringify(actor),before);
+ A.equal(Object.hasOwn(projection.congenital.channels,channel),expressed);
+ A.deepEqual(projection.congenital.conduits,{qi:true,mana:true});
+ A.equal(projection.operationalCapabilities,null);
+ if(expressed&&channel==='tendon'){
+  const c=projection.congenital.channels.tendon;
+  A.equal(c.idealCapturePermille,350);A.equal(c.actualCapture,null);A.equal(c.supportedWorkCap,null);
+ }
+ if(expressed&&channel==='manaBoundary'){
+  const c=projection.congenital.channels.manaBoundary;
+  A.equal(c.idealRangeLimit.value,'3000');A.equal(c.actualDetection,null);
+ }
+ A.equal(Object.hasOwn(Character.publicStatus(actor),'congenital'),false);
+}
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
+console.log('P2 congenital integration PASS: original expressed/dormant founders, conditional channels, no blanket bonus, no invented metabolic support or actual detection');
 console.log('P1 congenital phenotype PASS: fixed expression and dormancy, typed directional absorption, bounded available signal, metabolic force and original learned attack profile restrictions; isolated only');
