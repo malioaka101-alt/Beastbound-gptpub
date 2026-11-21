@@ -47,7 +47,7 @@ function verify(s,p){
   !Number.isInteger(world?.worldSeed))return false;
  const candidate=s.mechanicsVersion===2;
  let earnedSkill=initialSkill(),known=null,previous=-1;
- const shared=candidate?require('./independent-candidate-skills').timeline(p):null;
+ let shared=null;try{shared=candidate?require('./independent-candidate-skills').timeline(p):null;}catch{return false;}
  for(const row of record.attempts){
   const q=row?.source,sh=q?.originalShiftProof,
    daily=q?.originalIndependentRestDay;

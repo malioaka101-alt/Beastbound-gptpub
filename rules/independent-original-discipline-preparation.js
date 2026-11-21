@@ -71,7 +71,7 @@ function verify(s,p){
   !require('../world/person-mechanical-foundations').verify(w,p)||
   !entries||typeof entries!=='object'||Array.isArray(entries)||
   Object.keys(entries).some(x=>!Object.hasOwn(TARGETS,x)))return false;
- const shared=s.mechanicsVersion===2?require('./independent-candidate-skills').timeline(p):null;
+ let shared=null;try{shared=s.mechanicsVersion===2?require('./independent-candidate-skills').timeline(p):null;}catch{return false;}
  const condition=require('./unified').currentNpcWoundCondition(s,p.actorId),
   body=condition?Combat.get(s,condition.combatantId):null;
  if(!body?.npcOrigin?.seal)return false;

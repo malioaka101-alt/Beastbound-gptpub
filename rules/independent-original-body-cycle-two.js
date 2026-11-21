@@ -44,7 +44,7 @@ function verify(s,p){
  if(offscreen.length&&!Offscreen.verifyEvidenceBatch(s,p,offscreen))return false;
  const candidate=s.mechanicsVersion===2,first=p.originalEarlyDisciplinePreparation.body.sessions.find(x=>x.seal===r.originalCycleOneSourceHash);
  if(candidate&&!first)return false;
- const record=candidate?{...candidateFields(p),points:0}:null,shared=candidate?require('./independent-candidate-skills').timeline(p):null;
+ const record=candidate?{...candidateFields(p),points:0}:null;let shared=null;try{shared=candidate?require('./independent-candidate-skills').timeline(p):null;}catch{return false;}
  let points=0,methods={},cooldown=0,completed=false,previousDay=-1,
   previousEnd=candidate?first.source.startMinute+first.source.actualMinutes:0,sourceHash=null;
  const prior=[];

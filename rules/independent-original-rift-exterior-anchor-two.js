@@ -62,7 +62,7 @@ function verify(s,p){
  if(!body?.npcOrigin?.seal||!Number.isInteger(worldSeed))return false;
  const candidate=s.mechanicsVersion===2,score=candidate?Response.profile(s,'spatialBearing',p.actorId).score:null;
  let milli=candidate?Candidate.empty():null,earnedSkill=candidate?structuredClone(skill(p)):null;
- const shared=candidate?require('./independent-candidate-skills').timeline(p):null;
+ let shared=null;try{shared=candidate?require('./independent-candidate-skills').timeline(p):null;}catch{return false;}
  let axes=blank(),strain=0,integrated=false,completed=false,
   formedIntegrity=null,lastDay=-1,lastMinute=0;
  for(const row of r.attempts){

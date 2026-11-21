@@ -1503,7 +1503,7 @@ function verifyNpcMeridian(s,person){
  if(rec===undefined)return true;
  const candidate=s.mechanicsVersion===2;
  let skill={rank:0,xp:0};const successfulMethods=new Set();
- const shared=candidate?require('./independent-candidate-skills').timeline(person):null;
+ let shared=null;try{shared=candidate?require('./independent-candidate-skills').timeline(person):null;}catch{return false;}
  const score=candidate?require('./capability-response').profile(s,'fineGate',person.actorId).score:null;
  if(!rec||rec.origin!==NPC_MERIDIAN||
   !['foundation','awakening'].includes(rec.target)||

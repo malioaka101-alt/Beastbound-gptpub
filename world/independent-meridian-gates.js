@@ -70,7 +70,7 @@ function verify(s,p){
  if(state===undefined)return true;
  const candidate=s.mechanicsVersion===2,previous=p.originalMeridianLadder;
  const score=candidate?require('../rules/capability-response').profile(s,'fineGate',p.actorId).score:null;
- const shared=candidate?require('../rules/independent-candidate-skills').timeline(p):null;
+ let shared=null;try{shared=candidate?require('../rules/independent-candidate-skills').timeline(p):null;}catch{return false;}
  if(!previous||previous.stage!==2||
   !Ladder.verify(s,p)||
   !state||state.origin!==ORIGIN||

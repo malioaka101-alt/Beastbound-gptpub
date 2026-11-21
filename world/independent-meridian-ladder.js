@@ -59,7 +59,7 @@ function verify(s,p){
  if(r===undefined)return true;
  const candidate=s.mechanicsVersion===2,successfulMethods=new Set();
  let skill=candidate?structuredClone(p.meridianTraining?.candidateSkill):null;
- const shared=candidate?require('../rules/independent-candidate-skills').timeline(p):null;
+ let shared=null;try{shared=candidate?require('../rules/independent-candidate-skills').timeline(p):null;}catch{return false;}
  const score=candidate?require('../rules/capability-response').profile(s,'fineGate',p.actorId).score:null;
  const previous=foundationSeal(p),foundationRite=p?.meridianTraining?.sessions?.at(-1)?.source;
  if(!previous||!num(foundationRite?.startMinute)||!num(foundationRite?.actualMinutes)||

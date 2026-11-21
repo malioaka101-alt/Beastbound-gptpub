@@ -34,7 +34,7 @@ function verify(s,p){
   Offscreen=require('../world/independent-original-power-days'),
   worldSeed=s.table?.realm?.worldSeed;
  if(!body?.npcOrigin?.seal||!Number.isInteger(worldSeed))return false;
- const candidate=s.mechanicsVersion===2,shared=candidate?require('./independent-candidate-skills').timeline(p):null;
+ const candidate=s.mechanicsVersion===2;let shared=null;try{shared=candidate?require('./independent-candidate-skills').timeline(p):null;}catch{return false;}
  const firstRite=p.originalEarlyDisciplinePreparation?.rift?.sessions.find(x=>x.seal===first(p).originalSourceHash);
  if(s.mechanicsVersion===2&&!firstRite)return false;
  let lastDay=-1,lastMinute=s.mechanicsVersion===2?firstRite.source.startMinute+firstRite.source.actualMinutes:0,success=null;
