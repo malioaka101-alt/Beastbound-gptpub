@@ -108,7 +108,7 @@ A.equal(p.originalArcaneCore.structuredMana,Build.arcaneProfile(1).mana);
 A.ok(p.originalArcaneCore.currentMana>=0&&p.originalArcaneCore.currentMana<=p.originalArcaneCore.structuredMana);
 A.equal(p.originalArcaneCore.channels,1);
 A.equal(p.originalArcaneCircleTwo,undefined);
-A.equal(combatant.maxStamina,baseStamina+(p.meridianTraining?.earnedStage===1?Build.meridianProfile(1).bonuses.stamina:0));
+A.equal(combatant.maxStamina,baseStamina+(p.meridianTraining?.earnedStage===1?Build.meridianProfile(1).bonuses.stamina:0)+(p.originalFirstPowerMilestones?.body?2:0));
 A.deepEqual(p.knownTechniques,[]);
 const snapshot=JSON.stringify(s);A.equal(Early.verify(s,p),true);A.equal(JSON.stringify(s),snapshot);
 const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id];

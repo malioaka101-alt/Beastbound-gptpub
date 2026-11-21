@@ -238,3 +238,31 @@ for(const accepted of [true,false]){
  A.equal(JSON.stringify(s),before);
 }
 console.log('P2 candidate independent Soul preparation PASS: distinct source faculties, independently chosen work, no unsolicited perception or free reserve');
+
+// Independent Body practice works actual tissue, not generic progress.
+for(const accepted of [true,false]){
+ const {s,p,body}=fixture('body',accepted,accepted?921304:921305,true);
+ const stock=body.stamina,prng=s.rngState,minute=s.world.minutes,skill=structuredClone(s.player.skills.survival);
+ const out=Early.practice(s,{actorId:p.actorId,system:'body'});
+ A.equal(out.independentChoice,accepted?'practised':'declined');
+ A.equal(s.world.minutes,minute+(accepted?120:5));A.equal(body.stamina,stock-(accepted?1:0));A.equal(s.rngState,prng);
+ A.deepEqual(s.player.skills.survival,skill);
+ const r=p.originalEarlyDisciplinePreparation.body,q=r.sessions[0].source;
+ A.equal(Early.verify(s,p),true);
+ A.equal(p.originalFirstPowerMilestones,undefined);
+ A.equal(require('../rules/physical-capability').readNpc(s,p.actorId).contributions.body,undefined);
+ if(accepted){
+  const resolved=Core.resolvedCheck(q.check.roll,q.check.modifier,q.check.dc);
+  A.equal(q.check.modifier,Math.floor((p.mechanicalFoundation.baselineAttributes.con-10)/2));
+  const expected=require('../rules/body-early-capability').response(s,'cycle1',q.method,0,resolved,{muscle:0,tendon:0},p.actorId);
+  A.deepEqual(q.candidateResponse,expected);A.deepEqual(r.candidateFacets,expected.facets);
+  A.equal(r.candidateSkill.xp,resolved.success?2:1);
+ }else{A.equal(r.points,0);A.deepEqual(r.candidateFacets,{muscle:0,tendon:0});}
+ const before=JSON.stringify(s);A.equal(Early.verify(s,p),true);A.equal(JSON.stringify(s),before);
+ const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id];
+ fp.originalEarlyDisciplinePreparation.body.candidateFacets.tendon++;
+ A.equal(Early.verify(forged,fp),false);
+ A.throws(()=>require('../rules/independent-original-first-milestones').practice(s,{actorId:p.actorId,system:'body'}),/versioned source owner/);
+ A.equal(JSON.stringify(s),before);
+}
+console.log('P2 candidate independent Body preparation PASS: separate original tissue faculties, actual body cost, independent choice, no unearned physical transformation');

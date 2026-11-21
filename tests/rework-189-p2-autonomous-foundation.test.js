@@ -98,7 +98,7 @@ A.ok(done,'Actual autonomous candidate Foundation must be earned within assessme
 const success=record.sessions.find(x=>x.source.outcome==='breakthrough').source;
 A.equal(success.staminaBefore,success.staminaAfter);
 A.equal(success.maxStaminaAfter,success.maxStaminaBefore+Build.meridianProfile(1).bonuses.stamina);
-A.equal(combatant.maxStamina,base+Build.meridianProfile(1).bonuses.stamina);
+A.equal(combatant.maxStamina,base+Build.meridianProfile(1).bonuses.stamina+(p.originalFirstPowerMilestones?.body?2:0));
 A.ok(record.candidateSkill.rank>=1);
 A.ok(record.sessions.every(x=>x.source.offscreenOpportunity));
 // The next stage may already have begun during the final 30-day sample.
@@ -131,7 +131,7 @@ A.ok(ladder?.stage===2,'Actual independent Awakening required: '+JSON.stringify(
 A.equal(ladder.primaryMapped,12);A.equal(ladder.awareness,12);
 A.equal(ladder.awakening.sessions.at(-1).source.energyAfter.currentQi,0);
 A.ok(ladder.energy.maxQi>0);A.ok(ladder.energy.currentQi<=ladder.energy.maxQi);
-A.equal(combatant.maxStamina,base+Build.meridianProfile(1).bonuses.stamina);
+A.equal(combatant.maxStamina,base+Build.meridianProfile(1).bonuses.stamina+(p.originalFirstPowerMilestones?.body?2:0));
 A.ok(ladder.awakening.candidateSkill.rank>=record.candidateSkill.rank);
 const earned=ladder.awakening.sessions.at(-1),viewBefore=JSON.stringify(s),view=Phys.readNpc(s,p.actorId);
 A.equal(JSON.stringify(s),viewBefore);
@@ -161,7 +161,7 @@ A.equal(receipt.candidateResponse.complete,true);
 A.equal(receipt.energyBefore.currentQi,receipt.energyAfter.currentQi);
 A.equal(receipt.originalForceChoice,false);
 A.equal(receipt.originalSkillRankBonus,2*ladder.awakening.candidateSkill.rank);
-A.equal(combatant.maxStamina,base+Build.meridianProfile(1).bonuses.stamina);
+A.equal(combatant.maxStamina,base+Build.meridianProfile(1).bonuses.stamina+(p.originalFirstPowerMilestones?.body?2:0));
 const finalBefore=JSON.stringify(s),final=Phys.readNpc(s,p.actorId);
 A.equal(JSON.stringify(s),finalBefore);
 A.deepEqual(final.contributions.meridian.earnedEarlyStructures,['foundation','awakening','gate-1']);

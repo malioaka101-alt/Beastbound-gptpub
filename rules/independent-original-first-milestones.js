@@ -49,11 +49,11 @@ function effect(system,p,bodyBefore,candidate=false){
    !Number.isInteger(bodyBefore.maxStamina)||!Number.isInteger(bodyBefore.offM))
    throw Error('Original Body refinement requires witnessed current human anatomy');
   return {kind:'body-muscle-tendon-cycle-one',completedCycle:'Muscle-Tendon Cycle',
-   naturalStrengthIncrease:1,
-   staminaBefore:bodyBefore.stamina,staminaAfter:bodyBefore.stamina+2,
+   naturalStrengthIncrease:candidate?0:1,
+   staminaBefore:bodyBefore.stamina,staminaAfter:bodyBefore.stamina+(candidate?0:2),
    maxStaminaBefore:bodyBefore.maxStamina,
    maxStaminaAfter:bodyBefore.maxStamina+2,
-   offMBefore:bodyBefore.offM,offMAfter:Math.max(bodyBefore.offM,1),
+   offMBefore:bodyBefore.offM,offMAfter:candidate?bodyBefore.offM:Math.max(bodyBefore.offM,1),
    originalBirthAttributesRemainImmutable:true};
  }
  if(system==='rift')
@@ -66,7 +66,7 @@ function effect(system,p,bodyBefore,candidate=false){
 // Pure replay: no time, dice, injury or milestones mutate during validation.
 function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false,candidateSkill,successfulMethods,candidateFacets}={}){
  const candidate=s.mechanicsVersion===2;
- if(candidate&&(q?.system!=='soul'||!Early.candidateReady({target:'phase1',points,successfulMethods,candidateFacets})))return null;
+ if(candidate&&(!['soul','body'].includes(q?.system)||!Early.candidateReady({target:q.target,points,successfulMethods,candidateFacets})))return null;
  const rule=TRACKS[q?.system];
  if(!rule||priorSuccess)return null;
  const sp=spec(q.system);
@@ -132,9 +132,10 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false,ca
     verifiedEffect=effect(q.system,p,{
      stamina:q.effect.staminaBefore,
      maxStamina:q.effect.maxStaminaBefore,
-     offM:q.effect.offMBefore});
+     offM:q.effect.offMBefore},candidate);
+    if(candidate&&(!Number.isInteger(q.effect.staminaBefore)||q.effect.staminaBefore<1||q.effect.staminaBefore>q.effect.maxStaminaBefore||q.effect.offMBefore!==body.offM))return null;
    }else verifiedEffect=effect(q.system,p,undefined,candidate);
-   if(candidate&&verifiedEffect.maxSoulReserve<1)return null;
+   if(candidate&&q.system==='soul'&&verifiedEffect.maxSoulReserve<1)return null;
    if(JSON.stringify(q.effect)!==JSON.stringify(verifiedEffect)||
     q.woundsAfter.some((x,i)=>x!==q.woundsBefore[i])||
     q.originalPhysicalBacklash!==false)

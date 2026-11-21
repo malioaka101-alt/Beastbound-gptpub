@@ -116,8 +116,8 @@ function readNpc(s,actorId){
  const D=require('./disciplines'),condition=require('./unified').currentNpcWoundCondition(s,actorId);
  const rec=p.meridianTraining;
  if(!condition||!D.verifyNpcMeridian(s,p))throw Error('Original independent physical condition and cultivation proof required');
- if((p.originalMeridianGates?.gates?.length||0)>1||p.originalMeridianSea||p.originalMeridianWeb||p.originalMeridianAdvanced||Object.keys(p.originalEarlyDisciplinePreparation||{}).some(k=>!['arcane','soul'].includes(k))||p.originalArcaneCircleTwo||p.originalArcaneMatrix||p.originalArcaneHigherArchitecture||
-  Object.keys(p.originalFirstPowerMilestones||{}).some(k=>k!=='soul')||p.originalSoulThreadTwo||p.originalSoulLatticeThree||p.originalSoulHigherArchitecture||p.originalHumanEvolution||p.practicedDisciplines?.length||p.knownTechniques?.length)
+ if((p.originalMeridianGates?.gates?.length||0)>1||p.originalMeridianSea||p.originalMeridianWeb||p.originalMeridianAdvanced||Object.keys(p.originalEarlyDisciplinePreparation||{}).some(k=>!['arcane','soul','body'].includes(k))||p.originalArcaneCircleTwo||p.originalArcaneMatrix||p.originalArcaneHigherArchitecture||
+  Object.keys(p.originalFirstPowerMilestones||{}).some(k=>!['soul','body'].includes(k))||p.originalBodyCycleTwo||p.originalBodyOrganCycleThree||p.originalBodyNerveSenseFour||p.originalBodyLivingPhysiques||p.originalSoulThreadTwo||p.originalSoulLatticeThree||p.originalSoulHigherArchitecture||p.originalHumanEvolution||p.practicedDisciplines?.length||p.knownTechniques?.length)
   throw Error('Independent later or additional structures need candidate physiological reconciliation');
  const earned=rec?.earnedStage===1,ladder=p.originalMeridianLadder,awakened=ladder?.stage===2;
  const rite=awakened?ladder.awakening.sessions.at(-1):null,gate=p.originalMeridianGates?.gates?.[0]||null;
@@ -128,7 +128,8 @@ function readNpc(s,actorId){
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true}:null;
  const arcane=require('./arcane-early-capability').permanentNpc(s,p);
  const soul=require('./soul-early-capability').permanentNpc(s,p);
- const contributions={...(contribution?{meridian:contribution}:{}),...(arcane?{arcane}:{}),...(soul?{soul}:{})};
+ const bodyContribution=require('./body-early-capability').permanentNpc(s,p);
+ const contributions={...(contribution?{meridian:contribution}:{}),...(arcane?{arcane}:{}),...(soul?{soul}:{}),...(bodyContribution?{body:bodyContribution}:{})};
  const ceiling=envelope(Object.values(contributions).map(x=>x.relativePermille)),body=s.table.combatants[condition.combatantId],
   phenotype=p.mechanicalFoundation.congenitalPhenotype,
   expressed=phenotype.loci.some(x=>x.expression==='expressed');

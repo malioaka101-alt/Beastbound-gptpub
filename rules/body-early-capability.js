@@ -18,12 +18,12 @@ function checked(c){
  if(Object.keys(expected).some(k=>c[k]!==expected[k]))throw Error('Inconsistent original Body check');
 }
 function empty(sp){return Object.fromEntries(sp.fields.map(k=>[k,0]));}
-function response(s,target,method,previous,check,facets){
+function response(s,target,method,previous,check,facets,actorId='player'){
  const sp=spec(target);checked(check);
  if(![...sp.fields,'recovery'].includes(method)||!facets||Object.keys(facets).length!==2||
   sp.fields.some(k=>!Number.isSafeInteger(facets[k])||facets[k]<0||facets[k]>sp.limit)||
   previous!==sp.fields.reduce((n,k)=>n+facets[k],0))throw Error('Original Body preparation required');
- const score=R.profile(s,'tissue').score;
+ const score=R.profile(s,'tissue',actorId).score;
  // Recovery work can refine previously loaded tissue preparation, not
  // establish unworked tissue, heal canonical wounds or substitute for sleep.
  const facet=method==='recovery'?sp.fields.filter(k=>facets[k]>0&&facets[k]<sp.limit)
@@ -86,6 +86,9 @@ function permanent(s){
   if(!h||h.quality!==x.check.degree||h.change!==sp.change)throw Error('Missing original Body history');
   prior=x.started+180;
  }
+ return relative(rows);
+}
+function relative(rows){
  // D14 ideal relative envelopes; separate signed increments preserve
  // original tissue quality. Permanent strength does not mean free healing,
  // full exertion with empty Stamina or guaranteed physical durability.
@@ -98,4 +101,12 @@ function permanent(s){
  return {version:2,system:'body',earnedEarlyStructures:rows.map(r=>r.source.cycle),relativePermille,
   absoluteMeasurements:null,notASecondWoundOrResourcePool:true,actualConditionStillApplies:true};
 }
-module.exports=Object.freeze({SPEC,response,preparation,recordPractice,rite,permanent});
+function permanentNpc(s,p){
+ if(s.mechanicsVersion!==2||!require('./independent-original-discipline-preparation').verify(s,p))
+  throw Error('Original independently earned Body proof required');
+ const row=p.originalEarlyDisciplinePreparation?.body?.sessions.find(x=>x.source.outcome==='breakthrough');
+ if(!row)return null;
+ const result=relative([{source:{...row.source,cycle:row.source.effect.completedCycle}}]);
+ return {...result,sourceSeal:row.seal,privateToGM:true};
+}
+module.exports=Object.freeze({SPEC,response,preparation,recordPractice,rite,permanent,permanentNpc});
