@@ -25,7 +25,7 @@ const kindOf=w=>({[PC.MAP]:'map',[PC.WORK]:'work',[PC.CARE]:'care',
  [PC.TISSUE_WORK]:'tissue-work',[PC.TISSUE_CARE]:'tissue-care',[PC.SUSTAIN]:'sustain'})[w?.details?.origin];
 function witnessValid(w,p,cycle,kind,site,minute){
  const d=w?.details,sp=Law.SPEC[cycle];
- if(!sp||w?.type!=='story'||!text(w.text,16)||!w.text.includes(p.name)||
+ if(!sp||w?.type!=='story'||typeof w.text!=='string'||!w.text.trim()||
   w.day!==Math.floor(minute/1440)+1||w.time!==E.clock({world:{minutes:minute}})||
   d?.actorId!==p.actorId||d.location!==site||d.cycle!==cycle||kindOf(w)!==kind)
   return false;
@@ -193,7 +193,7 @@ function expressionState(rows,minute){
 }
 function expressionWitness(w,p,kind,site,minute){
  const d=w?.details;
- return w?.type==='story'&&text(w.text,16)&&w.text.includes(p.name)&&
+ return w?.type==='story'&&typeof w.text==='string'&&!!w.text.trim()&&
   w.day===Math.floor(minute/1440)+1&&w.time===E.clock({world:{minutes:minute}})&&
   d?.actorId===p.actorId&&d.location===site&&d.cycle===6&&
   d.origin===(kind==='assume'?PC.ASSUME:PC.RELEASE)&&
@@ -265,7 +265,7 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
  if(!p||!People.verify(w,p)||p.status!=='active'||!earned||!verify(s,p)||
   !present?.presence||body?.npcOrigin?.location!==site||!Places.location(s)||
   s.battle||s.encounter||body.status!=='ok'||body.stamina<1||body.wounds.some(x=>x!==0)||
-  !s.chatRuntime?.scene?.includes(p.name)||!expressionWitness(witness,p,kind,site,start)||
+  !expressionWitness(witness,p,kind,site,start)||
   (kind==='assume'?minutes!==witness.details.safeMinutes:minutes!==undefined))
   throw Error('Actual present uninjured adult with verified Adaptive VI and fresh measured original witness required');
  const rows=r.expressions||[],witnessHash=hash(witness),old=expressionState(rows,start);
@@ -312,8 +312,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={}){
   !prior(p)||!Three.verify(s,p)||!Four.verify(s,p)||!verify(s,p)||
   !present?.presence||body?.npcOrigin?.location!==site||
   !Places.location(s)||s.battle||s.encounter||!Health.currentNpcWoundCondition(s,actorId)||
-  body.status!=='ok'||body.stamina<1||body.wounds.some(x=>x!==0)||
-  !s.chatRuntime?.scene?.includes(p.name))
+  body.status!=='ok'||body.stamina<1||body.wounds.some(x=>x!==0))
   throw Error('Actual present original Organ III adult, consistent uninjured body and independent individual witness required');
  const r=p.originalBodyLivingPhysiques||{origin:ORIGIN,organSourceHash:prior(p),
   cycles:{},sessions:[],lastAttemptDay:-1},

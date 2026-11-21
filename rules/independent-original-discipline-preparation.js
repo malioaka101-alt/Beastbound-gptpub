@@ -95,6 +95,11 @@ function verify(s,p){
    // Ordinary off-screen life can only open an ORIGINAL check if its
    // independently chosen day is genuinely source-replayed. Nearby PC
    // presence is neither required nor falsely claimed for that history.
+   if(q.gmSceneWitness!==undefined&&
+    (q.offscreenOpportunity!==undefined||
+     !Disc.disciplineSceneWitness(q.gmSceneWitness,p.actorId,system,active.target,
+      q.origin===ORIGIN?'practice':'rite',q.startMinute)||
+     q.originalSceneHash!==hash(q.gmSceneWitness)))return false;
    if(q.offscreenOpportunity!==undefined&&
     !require('../world/independent-original-power-days')
      .verifyEvidence(s,p,q))return false;
@@ -256,7 +261,7 @@ function privateStatus(s,actorId){
   noArcaneCircleOrUnearnedOtherStageOrTechnique:p.originalArcaneCore?.circles!==1,
    noFreeSpellOrTechniqueByCircle:true};
 }
-function practice(s,{actorId,system,...untrusted}={}){
+function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
  if(Object.keys(untrusted).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Original independent NPC practice accepts actorId and discipline only; no chosen method, result, dice or costs');
@@ -276,8 +281,8 @@ function practice(s,{actorId,system,...untrusted}={}){
    preliminary.meridianTraining?.lastAttemptDay>=today)
    throw Error('This original person already chose whether to train today');
  }
- const ctx=Disc.originalActorSessionContext(s,{actorId,system,target:spec.target}),
-  {person:p,combatant:body,day,minute,presence:present}=ctx;
+ const ctx=Disc.originalActorSessionContext(s,{actorId,system,target:spec.target,witnessIndex,action:'practice'}),
+  {person:p,combatant:body,day,minute,presence:present,sceneWitness}=ctx;
  if(!verify(s,p))throw Error('Original individual early discipline proof was altered');
  if(p.originalArcaneCore?.coreIgnited&&system==='arcane')
   throw Error('The original individual has already earned their Mana Core; separate Circle I practice requires its own source owner');
@@ -300,6 +305,7 @@ function practice(s,{actorId,system,...untrusted}={}){
   sessions:[],lastAttemptDay:-1,cooldownUntil:0};
  if(record.sessions.length>=480)
   throw Error('Original chronological training journal needs review');
+ const pointsBefore=record.points,cooldownBefore=record.cooldownUntil;
  const start=s.world.minutes,initialRng=p.rngState,startingStamina=body.stamina,
   choiceChance=chance(p),choiceD100=Core.die(p,100),
   accepted=choiceD100<=choiceChance;
@@ -338,7 +344,8 @@ function practice(s,{actorId,system,...untrusted}={}){
   originalFoundationSeal:p.mechanicalFoundation.seal,
   originalCombatEntrySeal:body.npcOrigin.seal,
   originalShiftHash:present.presence.hash,
-  originalSceneHash:hash(s.chatRuntime.scene),
+  originalSceneHash:hash(sceneWitness||s.chatRuntime.scene),
+  ...(sceneWitness?{gmSceneWitness:sceneWitness}:{}),
   day,startMinute:start,actualMinutes:minutes,
   rngBefore:initialRng,rngAfter:p.rngState,
   personalityAtAttempt:p.personality,fatigueAtAttempt:p.fatigue,
@@ -348,8 +355,8 @@ function practice(s,{actorId,system,...untrusted}={}){
   staminaCost:spent,staminaBefore:accepted?startingStamina:null,
   maxStaminaAtAttempt:accepted?body.maxStamina:null,
   staminaAfter:accepted?startingStamina-spent:null,
-  pointsBefore:old?.points||0,pointsAfter:record.points,
-  cooldownBefore:old?.cooldownUntil||0,cooldownUntil:cooldown,
+  pointsBefore,pointsAfter:record.points,
+  cooldownBefore,cooldownUntil:cooldown,
   originalSkillRankBonus:0,noAutomaticStageOrTechnique:true};
  const row={source:proof,seal:hash(proof)};
  record.sessions.push(row);record.cooldownUntil=cooldown;

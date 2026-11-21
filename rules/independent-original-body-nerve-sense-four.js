@@ -34,8 +34,8 @@ function systemsValid(systems,min){
 }
 function witnessValid(w,p,kind,site,plan){
  const d=w?.details;
- if(w?.type!=='story'||!phrase(w.text,16)||d?.actorId!==p.actorId||
-  d.location!==site||mode(w,!!plan)!==kind||!w.text.includes(p.name))return false;
+ if(w?.type!=='story'||typeof w.text!=='string'||!w.text.trim()||d?.actorId!==p.actorId||
+  d.location!==site||mode(w,!!plan)!==kind)return false;
  if(kind==='map'||kind==='extend'){
   if(!phrase(d.clinicalObservation)||!phrase(d.independentCountertest)||
    !systemsValid(d.systems,kind==='map'?2:1))return false;
@@ -169,8 +169,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={}){
   body?.npcOrigin?.location!==site||
   !Places.location(s)||s.battle||s.encounter||
   !Health.currentNpcWoundCondition(s,actorId)||body.status!=='ok'||
-  body.stamina<1||body.wounds.some(x=>x!==0)||
-  typeof s.chatRuntime?.scene!=='string'||!s.chatRuntime.scene.includes(p.name))
+  body.stamina<1||body.wounds.some(x=>x!==0))
   throw Error('A genuinely present independent uninjured Organ III adult and original anatomical witness are required');
  const r=p.originalBodyNerveSenseFour||{...blank(),origin:ORIGIN,
   originalOrganSourceHash:previous(p),sessions:[],lastAttemptDay:-1,completionSourceHash:null};

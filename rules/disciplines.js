@@ -473,7 +473,7 @@ function originalActorSessionContext(s,{actorId='player',system,target,method,wi
   life=w?.independentPersonLives?.people?.[id];
  if(!p||p.actorId!==actorId||!People.verify(w,p)||
   !Foundation.verify(w,p)||!life||!Lives.verifyEntry(w,life)||
-  !life.interests.includes(system)||life.focus!==system||
+  !life.interests.includes(system)||(witnessIndex===undefined&&life.focus!==system)||
   p.status!=='active'||p.ageBand!=='adult, exact birthday not established')
   throw Error('Genuine current original independent '+system[0].toUpperCase()+system.slice(1)+' interest and physically active adult are required');
  const condition=U.currentNpcWoundCondition(s,actorId);
@@ -1851,6 +1851,7 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
   lastAttemptDay:-1,cooldownUntil:0};
  if(target.sessions.length>=480)
   throw Error('Original personal session journal must be reviewed before continuing');
+ const pointsBefore=target.points;
  const chance=npcSessionChance(p),start=s.world.minutes,
   rngBefore=p.rngState,physicalBefore=body.stamina,
   decision=C.die(p,100),accepted=decision<=chance;
@@ -1902,7 +1903,7 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
   staminaCost:spent,staminaBefore:accepted?physicalBefore:null,
   maxStaminaAtAttempt:accepted?body.maxStamina:null,
   staminaAfter:accepted?physicalBefore-spent:null,
-  check,complicationRoll,pointsBefore:rec?.points||0,
+  check,complicationRoll,pointsBefore,
   pointsAfter:target.points,cooldownUntil:newCooldown,
   noAutomaticRankOrStage:true};
  const row={source:proof,seal:npcHash(proof)};
@@ -2056,4 +2057,4 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
   privateDiceAndPotentialNotDisclosed:true,
   noFreeQiOrTechnique:true};
 }
-module.exports={originalActorTrainingProfile,originalActorSessionContext,npcMeridianStageOneRite,npcMeridianPractice,npcMeridianPrivateStatus,verifyNpcMeridian,difficultyPreview,KEYS,currentTarget,status,practice,breakthrough,gatePractice,arcaneCircleWork,seaStatus,seaWork,matrixStatus,matrixWork,verifyThirdCircle,organStatus,organWork,organEarned};
+module.exports={originalActorTrainingProfile,originalActorSessionContext,disciplineSceneWitness,npcMeridianStageOneRite,npcMeridianPractice,npcMeridianPrivateStatus,verifyNpcMeridian,difficultyPreview,KEYS,currentTarget,status,practice,breakthrough,gatePractice,arcaneCircleWork,seaStatus,seaWork,matrixStatus,matrixWork,verifyThirdCircle,organStatus,organWork,organEarned};

@@ -115,7 +115,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess}={}){
 }
 // Canonical ORIGINAL Arcane Core is a single source-earned individual event,
 // not a GM assignable circle or saved ordinary-study familiarity.
-function practice(s,{actorId,...untrusted}={}){
+function practice(s,{actorId,witnessIndex,...untrusted}={}){
  if(Object.keys(untrusted).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Original independent Arcane rite accepts only an authentic actorId, never result, dice, stage, fee or consent');
@@ -142,13 +142,13 @@ function practice(s,{actorId,...untrusted}={}){
  if(r.sessions.length>=480)
   throw Error('Original source-owned Arcane training journal must be reconciled before a rite');
  const ctx=Disc.originalActorSessionContext(s,{
-  actorId,system:'arcane',target:'core'}),
-  {combatant:c,minute,presence:present}=ctx;
+  actorId,system:'arcane',target:'core',witnessIndex,action:'rite'}),
+  {combatant:c,minute,presence:present,sceneWitness}=ctx;
  if(c.status!=='ok'||c.stamina<1||c.wounds.some(x=>x!==0))
   throw Error('The original Arcane rite requires a physically capable, uninjured practitioner');
  if(minute<8*60||minute+180>18*60)
   throw Error('A genuine uninterrupted three-hour daylight Arcane ignition is required');
- if(!s.chatRuntime?.scene?.includes(p.name+' begins a prepared Arcane Mana Core ignition rite'))
+ if(!sceneWitness&&!s.chatRuntime?.scene?.includes(p.name+' begins a prepared Arcane Mana Core ignition rite'))
   throw Error('Current scene must witness this particular person preparing the original Mana Core rite');
  const start=s.world.minutes,beforeRng=p.rngState,
   choiceChance=chance(p),choiceD100=Core.die(p,100),
@@ -186,7 +186,8 @@ function practice(s,{actorId,...untrusted}={}){
   originalFoundationSeal:p.mechanicalFoundation.seal,
   originalCombatEntrySeal:c.npcOrigin.seal,
   originalShiftHash:present.presence.hash,
-  originalSceneHash:hash(s.chatRuntime.scene),
+  originalSceneHash:hash(sceneWitness||s.chatRuntime.scene),
+  ...(sceneWitness?{gmSceneWitness:sceneWitness}:{}),
   startMinute:start,day:today,actualMinutes:minutes,
   rngBefore:beforeRng,rngAfter:p.rngState,
   personalityAtAttempt:p.personality,fatigueAtAttempt:p.fatigue,

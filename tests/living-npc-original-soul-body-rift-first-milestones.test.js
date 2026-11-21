@@ -208,7 +208,11 @@ for(const system of ['soul','body','rift']){
   A.throws(()=>choose(s,p,system,{success:true}),
    /accepts actorId and power system only/);
   A.equal(E.exportGame(s),old);
-  const resolved=choose(s,p,system);
+  s.chatRuntime.scene='The surroundings are ready.';
+  Core.event(s,'story','They consider beginning the prepared procedure.',{
+   origin:'gm-witnessed-original-discipline-opportunity-v1',actorId:p.actorId,
+   system,target:First.spec(system).target,action:'rite'});
+  const resolved=choose(s,p,system,{witnessIndex:s.log.length-1});
   A.equal(resolved.observedOutcome,want);
   A.equal(resolved.actualOriginalCheck,want!=='declined');
   A.equal(resolved.realBacklash,want==='backlash');
@@ -224,6 +228,7 @@ for(const system of ['soul','body','rift']){
   const rec=p.originalEarlyDisciplinePreparation[system],
    row=rec.sessions.at(-1),q=row.source,sp=First.spec(system);
   A.equal(q.origin,First.ORIGIN);A.equal(q.rngBefore,beforeRng);
+  A.equal(q.originalSceneHash,hash(q.gmSceneWitness));
   A.equal(q.originalRiteDC,sp.dc);A.equal(q.pointsBefore,sp.required);
   A.ok(q.distinctMethodsBefore>=2);
   A.equal(q.noOtherSystemOrTechniqueGranted,true);
