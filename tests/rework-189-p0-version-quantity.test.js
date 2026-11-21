@@ -15,7 +15,7 @@ for(const seed of [1,2,189,4294967295,18000,42,2718,314159]){
  ok(E.importGame(E.exportGame(explicit)).mechanicsVersion===1,"explicit v1 preserved");
  for(const bad of [2,0,3,"1",null,false,{},[]]){
    const x=JSON.parse(text);x.mechanicsVersion=bad;const before=JSON.stringify(x);
-   rejects(()=>E.importGame(x),"unsupported import");rejects(()=>E.exportGame(x),"unsupported export");
+   rejects(()=>E.importGame(x),"unsupported import");rejects(()=>E.exportGame(x),"unsupported export");rejects(()=>E.dispatch(x,"look"),"unsupported legacy dispatch");
    ok(JSON.stringify(x)===before,"rejected export mutated state");
  }
 }
