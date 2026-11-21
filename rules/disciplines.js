@@ -1450,7 +1450,7 @@ function verifyNpcMeridian(s,person){
  // their gains at the historical completion time, never from today's body.
  // Every referenced receipt must first pass its own original source owner.
  const gains=[];
- if(bodyProof)gains.push({minute:bodyProof.source.startMinute,amount:2});
+ if(bodyProof)gains.push({minute:bodyProof.source.startMinute+bodyProof.source.actualMinutes,amount:2});
  const organ=person.originalBodyOrganCycleThree,nerve=person.originalBodyNerveSenseFour,
   living=person.originalBodyLivingPhysiques;
  if(organ&&!require('./independent-original-body-organ-cycle-three').verify(s,person))return false;
@@ -1474,7 +1474,9 @@ function verifyNpcMeridian(s,person){
   if(!q||q.cycle!==Number(cycle)||q.kind!=='form'||!q.accepted||!q.check?.success||!Number.isInteger(amount))return false;
   gains.push({minute:q.minute+q.actualMinutes,amount});
  }
- const bodyEarnedBefore=time=>gains.reduce((n,g)=>n+(g.minute<time?g.amount:0),0);
+ // A gain is available from the end of its completed original action,
+ // including an immediately subsequent action at that exact minute.
+ const bodyEarnedBefore=time=>gains.reduce((n,g)=>n+(g.minute<=time?g.amount:0),0);
  if(!combatant.npcOrigin.originalUnarmouredHumanBaseline||
   firstMaximum<1||
   combatant.maxStamina<firstMaximum+bodyEarnedBefore(s.world.minutes+1)+
@@ -1682,6 +1684,24 @@ function verifyNpcMeridian(s,person){
    return false;
   lastDay=q.day;lastPracticeDay=q.day;lastMinute=q.startMinute;
   previousEnd=q.startMinute+q.actualMinutes;
+ }
+ // The awakening ledger shares this same historical physical body. Its
+ // own replay validates dice, costs and methods, but does not independently
+ // derive the previous maximum from the original Body and Foundation gains.
+ // Check the capacity at each paid preparation/rite, never today's maximum.
+ if(person.originalMeridianLadder!==undefined){
+  const sessions=person.originalMeridianLadder?.awakening?.sessions;
+  if(earntStage!==1||!Array.isArray(sessions))return false;
+  const foundationBonus=Build.meridianProfile(1).bonuses.stamina;
+  for(const row of sessions){
+   const q=row?.source;
+   if(!q||!Number.isInteger(q.startMinute)||q.startMinute<previousEnd)return false;
+   if(!q.accepted)continue;
+   const expected=firstMaximum+foundationBonus+bodyEarnedBefore(q.startMinute);
+   const actual=q.target==='awakening'&&q.origin==='original-independent-meridian-awakening-practice-v1'?
+    q.maxStaminaAtAttempt:q.maxStaminaBefore;
+   if(actual!==expected)return false;
+  }
  }
  return rec.points===points&&rec.lastAttemptDay===lastPracticeDay&&
   rec.cooldownUntil===cooldown&&
