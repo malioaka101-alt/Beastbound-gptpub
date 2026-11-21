@@ -15,12 +15,12 @@ function environment(s){
  if(s.world.location!=='ruins'||s.encounter||s.battle)throw Error('Actual Riftglass exterior anomaly required');
  return Law.snapshot(require('../world/simulation').peek(s),Math.floor(s.world.minutes/1440));
 }
-function response(s,target,method,previous,check,facets){
+function response(s,target,method,previous,check,facets,actorId='player'){
  checked(check);
  if(target!=='sense'||!Object.hasOwn(METHODS,method)||!facets||
   Object.keys(facets).length!==2||Object.keys(empty()).some(k=>!Number.isSafeInteger(facets[k])||facets[k]<0||facets[k]>LIMIT)||
   previous!==facets.boundary+facets.orientation)throw Error('Original Rift preparation required');
- const score=R.profile(s,'spatialBearing').score,facet=METHODS[method],left=LIMIT-facets[facet];
+ const score=R.profile(s,'spatialBearing',actorId).score,facet=METHODS[method],left=LIMIT-facets[facet];
  const q=check.success?[0,600,850,1000][check.progress]:0;
  const relevance=method==='anchor-theory'?500:1000;
  const gain=!q?0:method!=='anchor-theory'&&left<=check.progress*1000?left:Math.min(left,Math.max(1,R.correction(left,score,q,relevance,1000)));
@@ -82,6 +82,9 @@ function permanent(s){
   q=({exceptional:1000,strong:850,success:650})[x.check.degree];
  }
  if(r.step===2)anchor=require('./rift-anchors').earned(s);
+ return relative(rows,q,anchor);
+}
+function relative(rows,q,anchor=null){
  const keys=['force','speed','acceleration','latency','impactTolerance','endurance','recovery','processing','sense','senescence'];
  const ideal=[1250,1125,1250,775,1500,1500,1200,1400,1800,970],
  second=[2000,1375,1750,625,3000,2000,1500,2000,3500,900];
@@ -90,4 +93,28 @@ function permanent(s){
  return {version:2,system:'rift',earnedEarlyStructures:[...rows.map(x=>x.source.target),...(anchor?['anchor']:[])],
   relativePermille,absoluteMeasurements:null,noTeleportation:true,notASecondWoundOrResourcePool:true};
 }
-module.exports=Object.freeze({environment,response,preparation,recordPractice,rite,permanent});
+// For off-screen actions sample the actual living field when the day is
+// resolved, not a fictional earlier player visit. Witnessed work samples now.
+function npcSnapshot(s,p,day,offscreen=false){
+ if(p.regionId!=='riftglass'||(!offscreen&&s.world.location!=='ruins'))throw Error('Actual independent Riftglass exterior required');
+ return Law.snapshot(require('../world/simulation').peek(s),day+(offscreen?1:0));
+}
+function verifyNpcSnapshot(s,p,q){
+ if(q.system!=='rift'||!q.accepted)return q.candidateSpatialSnapshot===undefined;
+ const v=q.candidateSpatialSnapshot,off=q.offscreenOpportunity;
+ try{
+  return !!v&&p.regionId==='riftglass'&&(!off||(off.sourceRegionId==='riftglass'&&off.privatePhysicalSite==='ruins'))&&
+   v.worldSeed===s.table.realm.worldSeed&&v.day===q.day+(off?1:0)&&
+   !!Law.risk(v);
+ }catch{return false;}
+}
+function permanentNpc(s,p){
+ if(s.mechanicsVersion!==2||!require('./independent-original-discipline-preparation').verify(s,p))
+  throw Error('Original independently earned Rift proof required');
+ const row=p.originalEarlyDisciplinePreparation?.rift?.sessions.find(x=>x.source.outcome==='breakthrough');
+ if(!row)return null;
+ if(!require('./independent-original-rift-sense-observation').verify(s,p))throw Error('Unverified independent exterior measurement');
+ const q=({exceptional:1000,strong:850,success:650})[row.source.check.degree];
+ return {...relative([row],q),sourceSeal:row.seal,privateToGM:true};
+}
+module.exports=Object.freeze({environment,response,preparation,recordPractice,rite,permanent,permanentNpc,npcSnapshot,verifyNpcSnapshot});

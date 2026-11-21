@@ -266,3 +266,32 @@ for(const accepted of [true,false]){
  A.equal(JSON.stringify(s),before);
 }
 console.log('P2 candidate independent Body preparation PASS: separate original tissue faculties, actual body cost, independent choice, no unearned physical transformation');
+
+// Original exterior source is required even for early spatial practice.
+for(const accepted of [true,false]){
+ const {s,p,body}=fixture('rift',accepted,accepted?921404:921405,true);
+ const stock=body.stamina,prng=s.rngState,minute=s.world.minutes,skill=structuredClone(s.player.skills.arcana);
+ const out=Early.practice(s,{actorId:p.actorId,system:'rift'});
+ A.equal(out.independentChoice,accepted?'practised':'declined');
+ A.equal(s.world.minutes,minute+(accepted?120:5));
+ A.equal(body.stamina,stock-(accepted?1:0));A.equal(s.rngState,prng);
+ A.deepEqual(s.player.skills.arcana,skill);
+ const r=p.originalEarlyDisciplinePreparation.rift,q=r.sessions[0].source;
+ A.equal(Early.verify(s,p),true);
+ A.equal(p.originalFirstPowerMilestones,undefined);
+ A.equal(require('../rules/physical-capability').readNpc(s,p.actorId).contributions.rift,undefined);
+ if(accepted){
+  const resolved=Core.resolvedCheck(q.check.roll,q.check.modifier,q.check.dc);
+  const expected=require('../rules/rift-early-capability').response(s,'sense',q.method,0,resolved,{boundary:0,orientation:0},p.actorId);
+  A.deepEqual(q.candidateResponse,expected);A.deepEqual(r.candidateFacets,expected.facets);
+  A.equal(q.candidateSpatialSnapshot.siteId,'riftglass_vault');
+  A.equal(q.candidateSpatialSnapshot.day,q.day);
+  const altered=structuredClone(s),ap=Realm.peek(altered).emergentPeople.people[p.id],row=ap.originalEarlyDisciplinePreparation.rift.sessions[0];
+  row.source.candidateSpatialSnapshot.siteId='invented';row.seal=hash(row.source);
+  A.equal(Early.verify(altered,ap),false);
+ }else{A.equal(r.points,0);A.equal(q.candidateSpatialSnapshot,undefined);}
+ const before=JSON.stringify(s);A.equal(Early.verify(s,p),true);A.equal(JSON.stringify(s),before);
+ A.throws(()=>require('../rules/independent-original-first-milestones').practice(s,{actorId:p.actorId,system:'rift'}),/versioned source owner/);
+ A.equal(JSON.stringify(s),before);
+}
+console.log('P2 candidate independent Rift preparation PASS: original exterior field, distinct boundary and orientation work, no free Sense or travel');

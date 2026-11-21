@@ -66,7 +66,7 @@ function effect(system,p,bodyBefore,candidate=false){
 // Pure replay: no time, dice, injury or milestones mutate during validation.
 function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false,candidateSkill,successfulMethods,candidateFacets}={}){
  const candidate=s.mechanicsVersion===2;
- if(candidate&&(!['soul','body'].includes(q?.system)||!Early.candidateReady({target:q.target,points,successfulMethods,candidateFacets})))return null;
+ if(candidate&&(!['soul','body','rift'].includes(q?.system)||!Early.candidateReady({target:q.target,points,successfulMethods,candidateFacets})))return null;
  const rule=TRACKS[q?.system];
  if(!rule||priorSuccess)return null;
  const sp=spec(q.system);

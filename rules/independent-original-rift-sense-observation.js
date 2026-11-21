@@ -34,7 +34,9 @@ function verify(s,p){
   Offscreen=require('../world/independent-original-power-days'),
   worldSeed=s.table?.realm?.worldSeed;
  if(!body?.npcOrigin?.seal||!Number.isInteger(worldSeed))return false;
- let lastDay=-1,lastMinute=0,success=null;
+ const firstRite=p.originalEarlyDisciplinePreparation?.rift?.sessions.find(x=>x.seal===first(p).originalSourceHash);
+ if(s.mechanicsVersion===2&&!firstRite)return false;
+ let lastDay=-1,lastMinute=s.mechanicsVersion===2?firstRite.source.startMinute+firstRite.source.actualMinutes:0,success=null;
  for(const row of r.attempts){
   const q=row?.source;
   if(!q||row.seal!==hash(q)||success||
@@ -138,7 +140,7 @@ function afterDaily(s,ctx){
  if(r.attempts.length>=480||r.lastPracticeDay>=ctx.workDay||
   Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay)||
-  p.meridianTraining?.lastAttemptDay>=ctx.workDay)return null;
+  p.meridianTraining?.lastAttemptDay>=ctx.workDay||s.mechanicsVersion===2&&Early.candidateMeridianDay(p)>=ctx.workDay)return null;
  const chance=Early.chance(p),rngBefore=p.rngState,
   choiceD100=Core.die(p,100),accepted=choiceD100<=chance,
   staminaBefore=body.stamina,originalWounds=[...body.wounds],

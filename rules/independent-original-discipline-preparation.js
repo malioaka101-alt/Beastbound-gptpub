@@ -39,21 +39,22 @@ function trainingSpec(system,target=TARGETS[system]){
 function candidateReady(r){
  if(r?.target==='phase1')return r.points===100&&r.candidateFacets?.selfPerception===50000&&r.candidateFacets?.selfStability===50000&&r.successfulMethods?.length>=2;
  if(r?.target==='cycle1')return r.points===150&&r.candidateFacets?.muscle===75000&&r.candidateFacets?.tendon===75000&&['muscle','tendon'].every(k=>r.successfulMethods?.includes(k));
+ if(r?.target==='sense')return r.points===50&&r.candidateFacets?.boundary===25000&&r.candidateFacets?.orientation===25000&&['boundaries','orientation'].every(k=>r.successfulMethods?.includes(k));
  const essential={core:'mana-attunement',circle1:'core-geometry'}[r?.target];
  return !!essential&&r.points===Disc.KEYS.arcane.tracks[r.target][0]&&
   Array.isArray(r.successfulMethods)&&r.successfulMethods.includes(essential)&&r.successfulMethods.length>=2;
 }
 function candidatePractice(s,p,record,method,check,day){
  const before=structuredClone(record.candidateSkill);
- const isSoul=record.target==='phase1',isBody=['cycle1','cycle2'].includes(record.target);
- const response=isBody?require('./body-early-capability').response(s,record.target,method,Math.round(record.points*1000),check,record.candidateFacets,p.actorId):isSoul?require('./soul-early-capability').response(s,record.target,method,Math.round(record.points*1000),check,record.candidateFacets,p.actorId):require('./arcane-early-capability').response(s,record.target,method,
+ const isSoul=record.target==='phase1',isBody=['cycle1','cycle2'].includes(record.target),isRift=record.target==='sense';
+ const response=isRift?require('./rift-early-capability').response(s,record.target,method,Math.round(record.points*1000),check,record.candidateFacets,p.actorId):isBody?require('./body-early-capability').response(s,record.target,method,Math.round(record.points*1000),check,record.candidateFacets,p.actorId):isSoul?require('./soul-early-capability').response(s,record.target,method,Math.round(record.points*1000),check,record.candidateFacets,p.actorId):require('./arcane-early-capability').response(s,record.target,method,
   Math.round(record.points*1000),check,p.actorId);
- if(isSoul||isBody)record.candidateFacets=response.facets;
+ if(isSoul||isBody||isRift)record.candidateFacets=response.facets;
  E.applySkillPractice(record.candidateSkill,check.success?2:1,Math.floor(day/6));
  if(check.success&&!record.successfulMethods.includes(method))record.successfulMethods.push(method);
  return {candidateResponse:response,skillBefore:before,skillAfter:structuredClone(record.candidateSkill)};
 }
-function candidateFields(system){return {candidateSkill:{rank:0,xp:0},successfulMethods:[],...(system==='soul'?{candidateFacets:require('./soul-early-capability').empty()}:system==='body'?{candidateFacets:{muscle:0,tendon:0}}:{})};}
+function candidateFields(system){return {candidateSkill:{rank:0,xp:0},successfulMethods:[],...(system==='soul'?{candidateFacets:require('./soul-early-capability').empty()}:system==='body'?{candidateFacets:{muscle:0,tendon:0}}:system==='rift'?{candidateFacets:{boundary:0,orientation:0}}:{})};}
 function candidateMeridianDay(p){
  return Math.max(p.meridianTraining?.lastAttemptDay??-1,
   p.originalMeridianLadder?.awakening?.lastAttemptDay??-1,
@@ -72,7 +73,7 @@ function verify(s,p){
  if(!body?.npcOrigin?.seal)return false;
  for(const [system,r] of Object.entries(entries)){
   const candidate=s.mechanicsVersion===2;
-  if(candidate&&!((system==='arcane'&&['core','circle1','circle-one-earned'].includes(r?.target))||(system==='soul'&&['phase1','earned-first-milestone'].includes(r?.target))||(system==='body'&&['cycle1','earned-first-milestone'].includes(r?.target))))return false;
+  if(candidate&&!((system==='arcane'&&['core','circle1','circle-one-earned'].includes(r?.target))||(system==='soul'&&['phase1','earned-first-milestone'].includes(r?.target))||(system==='body'&&['cycle1','earned-first-milestone'].includes(r?.target))||(system==='rift'&&['sense','earned-first-milestone'].includes(r?.target))))return false;
   const replayRecord=candidate?{...candidateFields(system),points:0}:null;
   const spec=trainingSpec(system),track=Disc.KEYS[system];
   if(!r||r.origin!==ORIGIN||
@@ -118,7 +119,7 @@ function verify(s,p){
     (q.origin===ORIGIN&&q.noAutomaticStageOrTechnique!==true)||
     q.originalSkillRankBonus!==(candidate?2*replayRecord.candidateSkill.rank:0)||typeof q.accepted!=='boolean')
     return false;
-   if(circleOne||otherMilestone||candidate&&q.origin===FIRST_OTHER_RITE&&!['soul','body'].includes(system))return false;
+   if(circleOne||otherMilestone||candidate&&q.origin===FIRST_OTHER_RITE&&!['soul','body','rift'].includes(system))return false;
    if(candidate&&q.offscreenOpportunity!==undefined&&q.startMinute+q.actualMinutes>s.world.minutes)return false;
    // Neither a successful original Core ignition nor a completed distinct
    // Soul/Body/Rift milestone may be followed by more same-target prep.
@@ -133,6 +134,7 @@ function verify(s,p){
    if(!candidate&&q.offscreenOpportunity!==undefined&&
     !require('../world/independent-original-power-days')
      .verifyEvidence(s,p,q))return false;
+   if(candidate&&!require('./rift-early-capability').verifyNpcSnapshot(s,p,q))return false;
    const roller={rngState:q.rngBefore};
    if(q.origin===ARCANE_RITE){
     if(system!=='arcane'||ignited)return false;
@@ -315,7 +317,7 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Original independent NPC practice accepts actorId and discipline only; no chosen method, result, dice or costs');
  const candidate=s.mechanicsVersion===2;
- if(candidate&&!['arcane','soul','body'].includes(system))throw Error('Candidate independent discipline requires its versioned source owner');
+ if(candidate&&!['arcane','soul','body','rift'].includes(system))throw Error('Candidate independent discipline requires its versioned source owner');
  const spec=trainingSpec(system);
  // An original already-made personal decision cannot be disguised as a new
  // attempt just because that decision itself inflicted a real wound.
@@ -361,6 +363,7 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
   choiceChance=chance(p),choiceD100=Core.die(p,100),
   accepted=choiceD100<=choiceChance;
  const rankBonus=candidate?2*record.candidateSkill.rank:0;let candidateProof=null;
+ const spatial=candidate&&system==='rift'&&accepted?require('./rift-early-capability').npcSnapshot(s,p,day):undefined;
  let method=null,methodNumber=null,check=null,complicationRoll=null,
   injury=false,spent=0,minutes=5,cooldown=record.cooldownUntil;
  if(accepted){
@@ -410,7 +413,7 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
   staminaAfter:accepted?startingStamina-spent:null,
   pointsBefore,pointsAfter:record.points,
   cooldownBefore,cooldownUntil:cooldown,
-  originalSkillRankBonus:rankBonus,...(candidateProof||{}),noAutomaticStageOrTechnique:true};
+  originalSkillRankBonus:rankBonus,...(candidateProof||{}),...(spatial?{candidateSpatialSnapshot:spatial}:{}),noAutomaticStageOrTechnique:true};
  const row={source:proof,seal:hash(proof)};
  record.sessions.push(row);record.cooldownUntil=cooldown;
  record.lastAttemptDay=day;
