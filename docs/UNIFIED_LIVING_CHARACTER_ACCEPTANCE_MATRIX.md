@@ -118,6 +118,8 @@ This matrix distinguishes **connected code**, **focused exact-owner tests**, **i
 
 - Exact previous fe3d9620: all seven draft checks passed, including one actual independent application/collection and one personally chosen original paid study. Current regression now requires an actual successful private study followed by actual original mapping, for PC and NPC independently; checks benefit, costs, no rights, no player RNG contamination, rejection of unearned/forged theory and save replay. Positive acceptance awaits exact-head results.
 
+- 541af668 engine smoke failed in the expanded sampling fixture before the native study roll (paid physical preflight). Skip candidates without sufficient actual body Stamina, condition or daylight; do not alter their body or bypass the existing work gate. Exact-head recheck required.
+
 ## Acceptance invariant
 
 A skill, anatomical stage, witnessed breakthrough, weapon readiness, beast bond, spell or human evolution becomes GM-known **only after its original and current source owners jointly verify it**. Historical source seals and genuine resource costs are necessary but **not automatically sufficient**: identity, place, opportunity, personal consent, clinical countertests and physical exhaustion must also be real.

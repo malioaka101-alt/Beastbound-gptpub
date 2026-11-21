@@ -342,6 +342,9 @@ function seed(seed=87001){return E.newGame({seed,name:'Ordinary Resident Social 
   s.chatRuntime||={};s.chatRuntime.scene=scene;
   const linked=R.act(s,{system:'health',operation:'linkWitnessedHuman',params:{npcId:p.actorId,witness:scene}}),
    body=Combat.get(s,linked.id);
+  // A native body can have insufficient stamina for the full reading.
+  // Sample the next independently generated candidate instead of granting rest.
+  if(body.stamina<2||body.status!=='ok'||body.wounds.some(x=>x!==0)||s.world.minutes%1440+60>1080)continue;
   witness(s,letter,p.actorId);
   const args={actorId:p.actorId,witnessIndex:s.log.length-1,minutes:60},
    originalStamina=body.stamina,oldMinute=s.world.minutes,playerRng=s.rngState,
