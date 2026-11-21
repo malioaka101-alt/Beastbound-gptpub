@@ -171,3 +171,49 @@ const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id
 fp.originalMeridianGates.sessions.find(x=>x.seal===gate.sourceHash).source.candidateResponse.next=2999;
 A.equal(Disc.verifyNpcMeridian(forged,fp),false);
 console.log('P2 autonomous candidate first Gate PASS: '+JSON.stringify({gateDays,quality:gate.quality,acceptedPractice:gateState.sessions.filter(x=>x.source.accepted).length,qiBefore:receipt.energyBefore.currentQi,qiAfter:receipt.energyAfter.currentQi,relative:final.contributions.meridian.relativePermille}));
+
+// After an actual opening, verify ordinary source-owned recovery separately.
+// The 30-day sampling may already include a genuinely accepted later night.
+// Capacity creation cannot itself fill the reserve or create a second Gate.
+A.ok(receipt.energyAfter.maxQi>0);
+A.equal(receipt.energyBefore.currentQi,0);
+let recoveryDays=0;
+for(let i=0;i<12&&!(gateState.rests||[]).length;i++){
+ const start=s.world.minutes;
+ E.advance(s,15*1440);World.finalizeTime(s,start);recoveryDays+=15;
+ A.equal(Disc.verifyNpcMeridian(s,p),true);
+ A.equal(Power.verifyNights(s,p),true);
+}
+const nights=gateState.rests||[];
+A.ok(nights.length>0,'An actual personally accepted completed night must restore some earned Qi: '+JSON.stringify({recoveryDays,energy:gateState.energy,condition:combatant.status}));
+const Night=require('../world/independent-meridian-night-qi'),Crypto=require('node:crypto');
+let current=receipt.energyAfter.currentQi,previousEnd=receipt.startMinute+receipt.actualMinutes;
+const daysSeen=new Set();
+for(const row of nights){
+ const q=row.source;
+ A.equal(q.origin,Night.ORIGIN);
+ A.ok(q.completedMinute>previousEnd);
+ A.equal(daysSeen.has(q.completedDay),false);
+ daysSeen.add(q.completedDay);
+ A.equal(q.energyBefore.currentQi,current);
+ A.equal(q.restoredQi,Math.min(Night.RECOVER,q.energyBefore.maxQi-current));
+ A.ok(q.restoredQi>0);
+ current+=q.restoredQi;
+ A.equal(q.energyAfter.currentQi,current);
+ previousEnd=q.completedMinute;
+}
+A.equal(gateState.energy.currentQi,current);
+A.ok(current>receipt.energyAfter.currentQi&&current<=gateState.energy.maxQi);
+A.equal(gateState.gates.length,1);
+A.equal(gateState.gates[0].sourceHash,gate.sourceHash);
+A.deepEqual(s.player.skills.cultivation,skill);
+A.equal(s.player.meridian.stage,stage);
+const replayBefore=JSON.stringify(s);
+A.equal(Disc.verifyNpcMeridian(s,p),true);
+A.equal(JSON.stringify(s),replayBefore);
+const tamperedRest=structuredClone(s),tp=Realm.peek(tamperedRest).emergentPeople.people[p.id];
+const changedRest=tp.originalMeridianGates.rests[0];
+changedRest.source.restoredQi++;
+changedRest.seal=Crypto.createHash('sha256').update(JSON.stringify(changedRest.source)).digest('hex');
+A.equal(Disc.verifyNpcMeridian(tamperedRest,tp),false);
+console.log('P2 autonomous candidate post-Gate recovery PASS: '+JSON.stringify({recoveryDays,verifiedPositiveNights:nights.length,openingQi:receipt.energyAfter.currentQi,currentQi:current,maxQi:gateState.energy.maxQi,noAdditionalGate:true}));
