@@ -301,6 +301,7 @@ function milestone(s,ctx,system){
    Combat.harm(s,body,2);injury=true;
   }
  }
+ const priorMana=candidate&&isArcane?(p.originalArcaneCore?.currentMana??0):null;
  const source={...base,rngAfter:p.rngState,check,outcome,
   pointsAfter:nextPoints,methodsAfter:{...nextMethods},
   cooldownUntil:endCooldown,
@@ -333,7 +334,7 @@ function milestone(s,ctx,system){
   p.originalFirstPowerMilestones[system]={
    originalSourceHash:hash(source),...effect};
  }
- if(candidate&&['ignited','circle-formed'].includes(outcome))p.originalArcaneCore.currentMana=0;
+ if(candidate&&['ignited','circle-formed'].includes(outcome))p.originalArcaneCore.currentMana=priorMana;
  if(!Early.verify(s,p))throw Error('Offscreen original milestone failed source replay');
  return {kind:'milestone',system,accepted,outcome,sourceHash:seal,
   minutes:accepted?180:5,noPlayerKnowledge:true};
@@ -399,7 +400,7 @@ function night(s,ctx){
    .afterNight(s,p,originalNight):
   require('../rules/independent-original-soul-thread-two')
    .afterNight(s,p,originalNight);
- const arcaneMana=s.mechanicsVersion===2?null:p.originalArcaneHigherArchitecture!==undefined?
+ const arcaneMana=s.mechanicsVersion===2?require('./independent-arcane-night-mana').afterNight(s,p,originalNight):p.originalArcaneHigherArchitecture!==undefined?
   require('../rules/independent-original-higher-architectures').afterNight(s,p,originalNight,'arcane'):
   p.originalArcaneMatrix!==undefined?
   require('../rules/independent-original-arcane-matrix-three')

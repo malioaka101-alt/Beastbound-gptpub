@@ -253,10 +253,11 @@ function verify(s,p){
       noLearnedSpells:true};
     if(circleOne){expected.originalCircleOneSourceHash=circleSourceHash;
      expected.channels=profile.channels;expected.maxComplexity=profile.maxComplexity;}
-    if(candidate)expected.currentMana=0; // capacity only, recovery remains a separate future owner
+    if(candidate){const reserve=require('../world/independent-arcane-night-mana').replay(s,p,r);
+     if(!reserve)return false;expected.currentMana=reserve.currentMana;}
     if(JSON.stringify(p.originalArcaneCore)!==JSON.stringify(expected))
      return false;
-   }else if(p.originalArcaneCore!==undefined)return false;
+   }else if(p.originalArcaneCore!==undefined||candidate&&r.manaRests!==undefined)return false;
   }
  }
  if(!entries.arcane&&p.originalArcaneCore!==undefined)return false;

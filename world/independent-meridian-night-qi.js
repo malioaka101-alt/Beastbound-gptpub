@@ -192,5 +192,5 @@ function afterNight(s,p,night){return recover(s,p,night,'offscreen');}
 function afterWitnessedNight(s,p,night){
  return recover(s,p,night,'witnessed');
 }
-module.exports={ORIGIN,RECOVER,active,replayUntil,afterNight,
+module.exports={ORIGIN,RECOVER,active,replayUntil,verifiedNight,afterNight,
  afterWitnessedNight};

@@ -269,4 +269,4 @@ function afterNight(s,p,nightRow){
  if(!verify(s,p))throw Error('Original Arcane rested Mana source replay failed');
  return {actualOriginalManaRestored:after-before,noFreeReplenishment:true};
 }
-module.exports={ORIGIN,RECOVERY,verify,privateStatus,ensureLedger,afterDaily,afterNight};
+module.exports={ORIGIN,RECOVERY,ORIGINAL_EIGHT_HOUR_MANA_RECOVERY,verify,privateStatus,ensureLedger,afterDaily,afterNight};

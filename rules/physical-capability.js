@@ -116,7 +116,7 @@ function readNpc(s,actorId){
  const D=require('./disciplines'),condition=require('./unified').currentNpcWoundCondition(s,actorId);
  const rec=p.meridianTraining;
  if(!condition||!D.verifyNpcMeridian(s,p))throw Error('Original independent physical condition and cultivation proof required');
- if((p.originalMeridianGates?.gates?.length||0)>1||p.originalMeridianSea||p.originalMeridianWeb||p.originalMeridianAdvanced||p.originalEarlyDisciplinePreparation||
+ if((p.originalMeridianGates?.gates?.length||0)>1||p.originalMeridianSea||p.originalMeridianWeb||p.originalMeridianAdvanced||Object.keys(p.originalEarlyDisciplinePreparation||{}).some(k=>k!=='arcane')||p.originalArcaneCircleTwo||p.originalArcaneMatrix||p.originalArcaneHigherArchitecture||
   p.originalFirstPowerMilestones||p.originalHumanEvolution||p.practicedDisciplines?.length||p.knownTechniques?.length)
   throw Error('Independent later or additional structures need candidate physiological reconciliation');
  const earned=rec?.earnedStage===1,ladder=p.originalMeridianLadder,awakened=ladder?.stage===2;
@@ -126,11 +126,13 @@ function readNpc(s,actorId){
   earnedGates:gate?[{number:gate.number,band:gate.band,quality:gate.quality}]:[],
   sourceSeal:gate?gate.sourceHash:awakened?rite.seal:rec.sessions.findLast(x=>x.source.outcome==='breakthrough').seal,
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true}:null;
- const ceiling=envelope(contribution?[contribution.relativePermille]:[]),body=s.table.combatants[condition.combatantId],
+ const arcane=require('./arcane-early-capability').permanentNpc(s,p);
+ const contributions={...(contribution?{meridian:contribution}:{}),...(arcane?{arcane}:{})};
+ const ceiling=envelope(Object.values(contributions).map(x=>x.relativePermille)),body=s.table.combatants[condition.combatantId],
   phenotype=p.mechanicalFoundation.congenitalPhenotype,
   expressed=phenotype.loci.some(x=>x.expression==='expressed');
- return {version:2,actorId,contributions:contribution?{meridian:contribution}:{},
-  overlapEnvelopePermille:ceiling,supportedIntrinsicRelative:expressed?null:ceiling,
+ return {version:2,actorId,contributions,
+  overlapEnvelopePermille:ceiling,supportedIntrinsicRelative:expressed||Object.keys(contributions).length>1?null:ceiling,
   matureReference:structuredClone(p.mechanicalFoundation.physicalBaseline.matureReference),
   ageBand:p.ageBand,exactAge:null,modelledBaseline:null,modelledIntrinsic:null,
   absoluteMeasurements:null,operationalCapabilities:null,privateToGM:true,

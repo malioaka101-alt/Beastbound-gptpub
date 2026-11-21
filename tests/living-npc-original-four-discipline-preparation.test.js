@@ -191,6 +191,8 @@ for(const accepted of [true,false]){
  const record=p.originalEarlyDisciplinePreparation.arcane,row=record.sessions[0],q=row.source;
  A.equal(q.originalSkillRankBonus,0);
  A.equal(p.originalArcaneCore,undefined);
+ const physical=require('../rules/physical-capability').readNpc(s,p.actorId);
+ A.equal(physical.contributions.arcane,undefined);
  A.deepEqual(p.knownTechniques,[]);
  if(accepted){
   const result=Core.resolvedCheck(q.check.roll,q.check.modifier,q.check.dc);

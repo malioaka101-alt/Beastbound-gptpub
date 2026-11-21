@@ -1,0 +1,58 @@
+'use strict';
+// Candidate early Arcane reserve is one replayed resource, not a second
+// Circle, abstract progression track, or new physical-night owner.
+const Crypto=require('node:crypto'),Build=require('../rules/build'),
+ Night=require('./independent-meridian-night-qi');
+const ORIGIN='candidate-independent-early-arcane-verified-night-mana-v2';
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+function replay(s,p,r){
+ if(s.mechanicsVersion!==2||!Array.isArray(r?.sessions))return null;
+ const rows=r.manaRests===undefined?[]:r.manaRests;
+ if(!Array.isArray(rows)||rows.length>480)return null;
+ const rites=r.sessions.filter(x=>['ignited','circle-formed'].includes(x.source?.outcome));
+ if(!rites.length)return rows.length?null:{currentMana:0,maxMana:0};
+ let currentMana=0,lastEnd=0,stage=0,maxMana=0;
+ const checkedHistory={offscreen:false,witnessed:false},days=new Set();
+ for(const row of rows){
+  const q=row?.source;
+  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||
+   q.individualOriginHash!==p.originHash||q.originalCombatEntrySeal!==s.table?.combatants?.['npc_'+p.id]?.npcOrigin?.seal||
+   !Number.isInteger(q.completedMinute)||q.completedMinute>s.world.minutes||
+   q.completedMinute-480<lastEnd||days.has(q.completedDay)||
+   !Night.verifiedNight(s,p,q,checkedHistory))return null;
+  while(stage<rites.length&&rites[stage].source.startMinute+rites[stage].source.actualMinutes<=q.completedMinute-480){
+   maxMana=Build.arcaneProfile(stage).mana;stage++;
+  }
+  if(!stage||q.structureSeal!==rites[stage-1].seal||
+   r.sessions.some(x=>x.source.startMinute<q.completedMinute&&x.source.startMinute+x.source.actualMinutes>q.completedMinute-480))return null;
+  const restored=Math.min(require('../rules/independent-original-arcane-circle-two').ORIGINAL_EIGHT_HOUR_MANA_RECOVERY,maxMana-currentMana);
+  if(restored<=0||q.manaBefore!==currentMana||q.capacity!==maxMana||
+   q.restoredMana!==restored||q.manaAfter!==currentMana+restored)return null;
+  currentMana+=restored;lastEnd=q.completedMinute;days.add(q.completedDay);
+ }
+ maxMana=Build.arcaneProfile(rites.length-1).mana;
+ return {currentMana,maxMana};
+}
+function recover(s,p,night,sourceKind){
+ if(s.mechanicsVersion!==2||!p.originalArcaneCore)return null;
+ const Early=require('../rules/independent-original-discipline-preparation');
+ if(!Early.verify(s,p))throw Error('Original candidate Arcane proof required before recovery');
+ const r=p.originalEarlyDisciplinePreparation.arcane,a=p.originalArcaneCore;
+ if(a.currentMana===a.structuredMana)return null;
+ const stamp=sourceKind==='offscreen'?{originalNightSeal:night.seal,completedDay:night.source.completedDay,completedMinute:night.source.endMinute,originalNightSource:structuredClone(night.source)}:
+  {originalNightSeal:night.sourceHash,completedDay:Math.floor(night.result.endedMinute/1440),completedMinute:night.result.endedMinute};
+ const receipt={origin:ORIGIN,actorId:p.actorId,individualOriginHash:p.originHash,
+  originalCombatEntrySeal:s.table.combatants['npc_'+p.id].npcOrigin.seal,
+  sourceKind,...stamp,structureSeal:a.originalCircleOneSourceHash||a.originalSourceHash,
+  manaBefore:a.currentMana,capacity:a.structuredMana,
+  restoredMana:Math.min(require('../rules/independent-original-arcane-circle-two').ORIGINAL_EIGHT_HOUR_MANA_RECOVERY,a.structuredMana-a.currentMana)};
+ receipt.manaAfter=receipt.manaBefore+receipt.restoredMana;
+ const row={source:receipt,seal:hash(receipt)};
+ const trial={...r,manaRests:[...(r.manaRests||[]),row]};
+ const result=replay(s,p,trial);
+ if(!result||result.currentMana!==receipt.manaAfter)throw Error('Actual candidate Arcane night recovery failed source replay');
+ r.manaRests=trial.manaRests;a.currentMana=result.currentMana;
+ if(!Early.verify(s,p))throw Error('Candidate Arcane resource did not reconcile');
+ return {actualOriginalManaRestored:receipt.restoredMana,noAdditionalTime:true};
+}
+module.exports={ORIGIN,replay,afterNight:(s,p,n)=>recover(s,p,n,'offscreen'),afterWitnessedNight:(s,p,n)=>recover(s,p,n,'witnessed')};

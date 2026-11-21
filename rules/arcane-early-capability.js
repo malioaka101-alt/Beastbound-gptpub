@@ -86,6 +86,10 @@ function permanent(s){
    (a.circles&&(a.channels!==b.channels||a.maxComplexity!==b.maxComplexity)))
    throw Error('Original Arcane capacity or channels conflict with earned structure');
  }
+ return relativeFromRites(rows);
+}
+// Identical permanent structural response for PC and independently earned NPC rites.
+function relativeFromRites(rows){
  const keys=['force','speed','acceleration','latency','impactTolerance','endurance','recovery','processing','sense','senescence'];
  const base=[1000,1000,1000,1000,1000,1000,1000,1000,1000,1000],
  core=[2000,1250,1250,850,2000,2000,1300,1200,1200,950],
@@ -95,4 +99,11 @@ function permanent(s){
  return {version:2,system:'arcane',earnedEarlyStructures:rows.map(x=>x.source.target),relativePermille,
   absoluteMeasurements:null,independentOfCurrentMana:true,notASecondWoundOrResourcePool:true};
 }
-module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent});
+function permanentNpc(s,p){
+ if(s.mechanicsVersion!==2||!require('./independent-original-discipline-preparation').verify(s,p))
+  throw Error('Original independently earned Arcane proof required');
+ const rows=(p.originalEarlyDisciplinePreparation?.arcane?.sessions||[]).filter(x=>['ignited','circle-formed'].includes(x.source.outcome));
+ if(!rows.length)return null;
+ return {...relativeFromRites(rows),sourceSeal:rows.at(-1).seal,privateToGM:true};
+}
+module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc});
