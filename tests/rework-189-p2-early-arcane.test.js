@@ -160,10 +160,37 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  const view=Physical.readPlayer(s),proof=view.verifiedFunctionalEvidence.force;
  A.deepEqual(proof.resistance,task.calibratedResistance);A.equal(proof.historicalOnly,true);
  A.equal(view.operationalCapabilities,null);A.equal(view.absoluteMeasurements,null);
+ // Positive historical proof does not itself resolve a second actual
+ // task. Test supported and unsupported present conditions without
+ // touching the genuine earned actor or claiming a current output.
+ if(s.player.stamina<2)U.sleep(s,{hours:8});
+ const readBefore=JSON.stringify(s),ready=Physical.readPlayer(s).boundedForceReadiness;
+ A.equal(ready.bodyAndRecordedSitePermitNewTest,true);
+ A.equal(ready.currentApparatusAndSupportWitnessRequired,true);A.equal(ready.guaranteedForce,null);
+ A.equal(JSON.stringify(s),readBefore);
+ for(const [mutate,reason] of [
+  [x=>{x.player.stamina=x.table.combatants.player.stamina=0},'insufficient-task-stamina'],
+  [x=>require('../rules/combat').harm(x,x.table.combatants.player,2),'local-functional-condition-unresolved'],
+  [x=>{x.world.location=x.world.location==='crossing'?'ruins':'crossing'},'different-environment-needs-new-support-evidence'],
+  [x=>{x.world.planeId='foreign'},'foreign-environment-unresolved']
+ ]){
+  const clone=structuredClone(s);mutate(clone);const before=JSON.stringify(clone);
+  const result=Physical.readPlayer(clone);
+  A.equal(result.boundedForceReadiness.bodyAndRecordedSitePermitNewTest,false);
+  A.ok(result.boundedForceReadiness.blockers.includes(reason));
+  A.deepEqual(result.verifiedFunctionalEvidence.force.resistance,task.calibratedResistance);
+  A.equal(result.operationalCapabilities,null);A.equal(JSON.stringify(clone),before);
+ }
+ const foreign=structuredClone(s);foreign.world.planeId='foreign';
+ C.event(foreign,'story','An attempted assessment in a foreign environment has no verified local structural support.',structuredClone(s.table.candidatePassiveCompatibility.at(-1).source.witness.details));
+ const beforeForeign=JSON.stringify(foreign);
+ A.throws(()=>Pair.attempt(foreign,{witnessIndex:foreign.log.length-1}),/physical and environmental condition/);
+ A.equal(JSON.stringify(foreign),beforeForeign);
  const falsified=structuredClone(s),last=falsified.table.candidatePassiveCompatibility.at(-1);
  last.source.forceTask.resistance=Q.make('force','101');
  last.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(last.source)).digest('hex');
  A.throws(()=>Pair.read(falsified),/Inconsistent original bounded force receipt/);
  actualTrial('force','interfering',task);
  A.deepEqual(Physical.readPlayer(s).verifiedFunctionalEvidence,{});
+ A.ok(Physical.readPlayer(s).boundedForceReadiness.blockers.includes('no-current-structurally-applicable-force-evidence'));
  console.log('P2 bounded passive force task PASS: actual earned paired anatomy, calibrated 100 N resistance, one real check and 2 Stamina, no maximum/damage inference, forged load rejected, incompatibility revokes current evidence');

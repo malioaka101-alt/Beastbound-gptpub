@@ -36,6 +36,28 @@ function scale(channel,baseline,permille){
  const scaled=channel==='latency'?(n*BigInt(permille)+999n)/1000n:n*BigInt(permille)/1000n;
  return Q.make(baseline.kind,scaled);
 }
+// The same current body gates both player and independent human task
+// preflight. No speculative conversion of wounds into a force multiplier.
+function currentTaskBlockers(s,c,conditions=[],minimumStamina=2){
+ const blockers=[];
+ if(c.status!=='ok')blockers.push('not-currently-able-to-act');
+ if(c.stamina<minimumStamina)blockers.push('insufficient-task-stamina');
+ if(c.wounds.some(n=>n>0)||conditions.length||c.conditions?.length||require('./combat').penalty(c)>0)
+  blockers.push('local-functional-condition-unresolved');
+ if(s.battle||s.encounter)blockers.push('active-encounter');
+ if(s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))
+  blockers.push('foreign-environment-unresolved');
+ return blockers;
+}
+function boundedForceReadiness(s,c,p,evidence){
+ const blockers=currentTaskBlockers(s,c,p.conditions||[]);
+ if(!evidence)blockers.push('no-current-structurally-applicable-force-evidence');
+ else if(evidence.location!==s.world.location)blockers.push('different-environment-needs-new-support-evidence');
+ return {priorDemonstration:evidence?structuredClone(evidence):null,
+  bodyAndRecordedSitePermitNewTest:blockers.length===0,blockers,
+  currentApparatusAndSupportWitnessRequired:true,newActualCheckRequired:true,
+  guaranteedForce:null,noAttackOrMaximumInference:true};
+}
 function readPlayer(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate physical capability required');
  const phenotype=Character.candidatePhenotype(s),p=s.player,c=s.table?.combatants?.player;
@@ -92,6 +114,7 @@ function readPlayer(s){
  // output duration or change burst force, speed, injury or reserve.
  const remainingEnduranceReference=modelledIntrinsic&&c.status==='ok'&&!injuryUnresolved?
   Q.make('elapsed',Q.validate(modelledIntrinsic.endurance)*BigInt(condition.remainingStaminaPermille)/1000n):null;
+ const forceEvidence=onlyPair&&blockers.every(x=>x==='overlapping-structures-require-compatibility')&&passiveCompatibility.latest.force?.boundedForceEvidence?.age===p.age?passiveCompatibility.latest.force.boundedForceEvidence:null;
  const mundaneExperience=require('./mundane-physical-experience').read(s);
  const congenital=require('./congenital-capability').readPlayer(s);
  return {version:2,actorId:p.capabilityProfile.grouped.source.actorId,source:'original-early-structural-owners',
@@ -100,7 +123,8 @@ function readPlayer(s){
   unresolvedCompatibility:blockers,condition,
   modelledBaseline:baseline,modelledIntrinsic,modelledNotMeasured:true,
   passiveCompatibility,supportedPartialRelative,modelledPartialIntrinsic,
-  verifiedFunctionalEvidence:onlyPair&&blockers.every(x=>x==='overlapping-structures-require-compatibility')&&passiveCompatibility.latest.force?.boundedForceEvidence&&passiveCompatibility.latest.force.boundedForceEvidence.age===p.age?{force:passiveCompatibility.latest.force.boundedForceEvidence}:{},
+  verifiedFunctionalEvidence:forceEvidence?{force:forceEvidence}:{},
+  boundedForceReadiness:boundedForceReadiness(s,c,p,forceEvidence),
   congenital,mundaneExperience,remainingEnduranceReference,notAnActualSustainableDuration:true,
   absoluteMeasurements:null,operationalCapabilities:null,operationalBlockers,
   noResourceOrWoundMutation:true,noUniversalStageOrAptitudeMultiplier:true};
@@ -142,8 +166,9 @@ function readNpc(s,actorId){
   matureReference:structuredClone(p.mechanicalFoundation.physicalBaseline.matureReference),
   ageBand:p.ageBand,exactAge:null,modelledBaseline:null,modelledIntrinsic:null,
   absoluteMeasurements:null,operationalCapabilities:null,privateToGM:true,
+  physicalTaskConditionBlockers:currentTaskBlockers(s,body),
   condition:{status:body.status,wounds:[...body.wounds],stamina:body.stamina,maxStamina:body.maxStamina,
    originalWoundPenalty:require('./combat').penalty(body)},
   noResourceOrWoundMutation:true};
 }
-module.exports=Object.freeze({CHANNELS,KINDS,envelope,scale,readPlayer,readNpc});
+module.exports=Object.freeze({CHANNELS,KINDS,envelope,scale,currentTaskBlockers,readPlayer,readNpc});

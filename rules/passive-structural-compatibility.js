@@ -84,7 +84,9 @@ function read(s,known){
   if(x.signature===p.signature)latest[d.channel]={accepted:x.accepted,
    sourceSeal:row.seal,quality:check.degree,observedInteraction:d.observedInteraction,
    ...(task&&x.accepted?{boundedForceEvidence:{resistance:structuredClone(x.forceTask.resistance),age:x.forceTask.age,
-    location:x.location,completedMinute:x.finished,historicalOnly:true,noMaximumOrDamageInference:true}}:{})};
+    location:x.location,completedMinute:x.finished,sourceSeal:row.seal,
+    apparatus:task.apparatus,controlledContact:task.controlledContact,
+    historicalOnly:true,noMaximumOrDamageInference:true}}:{})};
   used.add(x.witnessHash);last=x.finished;
  }
  const eligible=p.m.earnedEarlyStructures.includes('awakening')&&p.a.earnedEarlyStructures.includes('circle1');
@@ -106,7 +108,9 @@ function attempt(s,{witnessIndex,...extra}={}){
   throw Error('This original passive countertest has already been resolved');
  const task=forceTask(d);let bounded=null;
  if(task){
-  const view=require('./physical-capability').readPlayer(s),age=s.player.age;
+  const Physical=require('./physical-capability'),view=Physical.readPlayer(s),age=s.player.age;
+  if(Physical.currentTaskBlockers(s,c,s.player.conditions||[],STA).length)
+   throw Error('Current physical and environmental condition does not permit the bounded force test');
   if(Object.keys(view.contributions).length!==2||!view.contributions.meridian||!view.contributions.arcane||
    view.unresolvedCompatibility.some(k=>k!=='overlapping-structures-require-compatibility'))
    throw Error('Exact two-structure passive force task required');
