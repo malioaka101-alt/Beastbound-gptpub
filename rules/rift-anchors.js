@@ -127,7 +127,11 @@ function earned(s){
  const evidence=work.originalObservation;
  if(!validReading(s,evidence)||digest(evidence)!==proof.readingHash)
   throw Error('The saved anchor references a missing or altered original Rift Sense measurement');
- const axes=initialAxes();let integrated=false;
+ const candidate=s.mechanicsVersion===2;
+ const replay=candidate?require('./rift-anchor-capability').replay(s,work):null;
+ const axes=candidate?replay.axes:initialAxes();let integrated=candidate?replay.integrated:false;
+ if(candidate&&(!replay.formed||proof.completedMinute!==replay.last||proof.integrity!==replay.integrity))
+  throw Error('Candidate Anchor formation proof differs from actual work');
  for(const x of work.attempts){
   if(!x||!FOCI.includes(x.focus)||!Number.isInteger(x.minute)||
      x.minute<evidence.worldMinute||x.minute>s.world.minutes||
@@ -137,7 +141,7 @@ function earned(s){
      x.gained!==(x.degree==='exceptional'?3:
        x.degree==='strong'?2:x.degree==='success'?1:0))
    throw Error('Rift Anchor history is not consistent with authentic measured practice');
-  if(x.gained){
+  if(!candidate&&x.gained){
    if(x.focus==='integrated'){
     integrated=true;
     for(const a of AXES)axes[a]=Math.min(2,axes[a]+
@@ -196,6 +200,16 @@ function mark(s,params={}){
   throw Error('Unreconciled earlier spatial-reference history cannot be silently rewritten');
  const work=old||{axes:initialAxes(),integrated:false,attempts:[],
   readingHash,originalObservation:structuredClone(previous),completed:false};
+ const candidate=s.mechanicsVersion===2,
+  Capability=candidate?require('./rift-anchor-capability'):null,
+  score=candidate?require('./capability-response').profile(s,'spatialBearing').score:null;
+ if(candidate){
+  if(old)Capability.replay(s,old);
+  else{
+   if((s.player.rift.anchorStrain||0)!==0)throw Error('Unreconciled original Anchor strain');
+   work.candidateAxes=Capability.empty();
+  }
+ }
  const cost=AnchorLaw.staminaCost(minutes);
  if(!Number.isInteger(s.player.stamina)||s.player.stamina<cost||
    s.table?.combatants?.player&&s.table.combatants.player.stamina<cost)
@@ -207,9 +221,12 @@ function mark(s,params={}){
   dc,label:'Rift Anchor II — '+focus+' spatial reference'});
  s.player.stamina-=cost;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
- const grown=AnchorLaw.grow(work.axes,work.integrated,focus,check.degree);
+ const grown=candidate?Capability.grow(work.candidateAxes,work.integrated,focus,check,score):
+  AnchorLaw.grow(work.axes,work.integrated,focus,check.degree);
  const gained=grown.earned;
- work.axes=grown.axes;work.integrated=grown.integrated;
+ if(candidate){work.candidateAxes=grown.next;work.axes=Capability.displayed(grown.next);}
+ else work.axes=grown.axes;
+ work.integrated=grown.integrated;
  let backlash=null;
  if(check.degree==='severe failure'){
   backlash='spatial vertigo and shear strain';
@@ -222,11 +239,13 @@ function mark(s,params={}){
   gained,staminaSpent:cost,roll:check.roll,
   readingHash,siteId:'riftglass_vault',
   source:'Personally measured exterior Riftglass ward geometry',
+  ...(candidate?{candidate:{snapshot:env.v,check,strainBefore:strain,
+   strainAfter:s.player.rift.anchorStrain||0,response:grown}}:{}),
   ...(approach?{approach:approach.trim()}: {})};
  work.attempts.push(attempt);
  s.table||={};s.table.riftAnchorWork=work;
  let formed=false,integrity=null;
- if(AnchorLaw.formed(work.axes,work.integrated)){
+ if(candidate?grown.formed:AnchorLaw.formed(work.axes,work.integrated)){
   integrity=AnchorLaw.integrity(check.margin,s.player.rift.anchorStrain||0);
   const completedMinute=start+minutes;
   const proof={source:ORIGIN,siteId:SITE,readingHash,
@@ -256,6 +275,7 @@ function mark(s,params={}){
   axes:{...work.axes},formed,minutes,
   staminaSpent:cost,backlash,route:'independent',feeTalons:0,
   noTeleportation:true,noVaultEntry:true,
+  ...(candidate?{capabilityResponse:grown}:{}),
   ...(formed?{anchorId:SITE,integrity}: {})};
 }
 function orient(s,params={}){
