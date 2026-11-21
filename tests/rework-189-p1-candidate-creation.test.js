@@ -14,6 +14,13 @@ A.equal(candidate.mechanicsVersion,2);A.equal(w.mechanicsVersion,2);
 A.equal(profile.version,2);A.deepEqual(profile,repeated.player.capabilityProfile);
 A.equal(profile.grouped.source.actorId,'player:'+options.slug);
 A.equal(profile.grouped.source.kind,'human-founder');
+const C=require('../rules/congenital-origins');
+A.equal(profile.congenitalOrigin.source.groupedSourceSeal,profile.grouped.seal);
+A.deepEqual(profile.congenitalOrigin,repeated.player.capabilityProfile.congenitalOrigin);
+A.equal(Object.hasOwn(legacy.player.capabilityProfile,'congenitalOrigin'),false);
+A.equal(Object.hasOwn(Character.publicStatus(candidate),'congenitalOrigin'),false);
+const altered=structuredClone(candidate);altered.player.capabilityProfile.congenitalOrigin.incidence='forged';
+A.throws(()=>Character.ensure(altered),/congenital player origin is not verified/);
 A.equal(Object.keys(profile.grouped.anchors).length,6);
 for(const [key,data] of Object.entries(profile.potential)){
  A.equal(data.latent,profile.grouped.potential[key]);A.deepEqual(data.assessments,[]);
@@ -48,6 +55,9 @@ const p=found(candidate),saved=structuredClone(p);
 A.equal(p.birthSource.mechanicalFoundationVersion,2);
 A.equal(p.mechanicalFoundation.version,2);
 A.equal(p.mechanicalFoundation.grouped.source.actorId,p.actorId);
+A.ok(C.verifyFounder(p.mechanicalFoundation.congenitalOrigin,{seed:w.worldSeed,actorId:p.actorId,originHash:p.originHash},p.mechanicalFoundation.grouped));
+const falseOrigin=structuredClone(p);falseOrigin.mechanicalFoundation.congenitalOrigin.incidence='forged';
+A.equal(Foundations.verify(w,falseOrigin),false);
 A.equal(p.mechanicalFoundation.grouped.source.individualOriginHash,p.originHash);
 A.equal(p.mechanicalFoundation.grouped.source.worldSeedHash,profile.grouped.source.worldSeedHash);
 A.deepEqual(p.mechanicalFoundation.unassessedPotential,
