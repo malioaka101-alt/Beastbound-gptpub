@@ -95,7 +95,7 @@ This matrix distinguishes **connected code**, **focused exact-owner tests**, **i
 
 ### Voluntary teaching in existing households and associations
 - Current functional increment connects original shared household or voluntarily held group affiliation to a fresh co-present opportunity for ordinary peer instruction. No new mentorship system: the same demonstrated work, two original decisions, fatigue, single-use guidance, skill check and historical receipt are reused. The GM dossier reconciles the context with the original relationship owner at the lesson date. Household formation, surname, membership and professional recognition do not give private archival permission or inherited powers. Existing open learning remains independent of membership.
-- Context and false-membership checks are added to the existing genuine household regression. Positive affiliated lessons, use in later practice and explicit source-authorised private archive access are still outstanding; no actual private contents have been invented. Pending exact-head development checks.
+- Context and false-membership checks, a real bilateral decision using the household fixture's genuine prior successful personal work, and a resealed wrong-household proof rejection are added to the existing genuine household regression. Its copied manually advanced sixday fixture aligns its bookkeeping day only; no selected consent or work result. A known restricted archive identifier is not a teachable method on this ordinary route. Positive affiliated lessons, use in later practice and explicit source-authorised private archive access are still outstanding; no actual private contents have been invented. Pending exact-head development checks.
 
 ## Acceptance invariant
 

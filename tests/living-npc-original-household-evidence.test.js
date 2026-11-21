@@ -59,6 +59,39 @@ A.equal(Career.affiliatedContext(w,a,stranger,'household',home.id,day),null);
 A.equal(Career.affiliatedContext(w,a,b,'household',home.id,day-1),null);
 A.equal(Career.affiliatedContext(w,a,b,'group',home.id,day),null);
 A.deepEqual(Career.affiliatedGuidanceEvidence(w,a),[],'Kinship does not itself grant a lesson or archive');
+// Exercise the actual bilateral guidance path on the original disposable
+// household. The source fixture above manually runs sixday owners rather
+// than the global clock, so align only the copied realm's bookkeeping day.
+{
+ const copy=E.importGame(E.exportGame(s)),cw=Realm.peek(copy);
+ cw.lastTickDay=day;
+ const people=home.source.founders.map(f=>cw.emergentPeople.people[f.id]);
+ const teacher=people.find(p=>p.career.workReceipts.some(r=>r.source.outcome.success===true));
+ A.ok(teacher,'A household member has an actual independently earned work receipt');
+ const learner=people.find(p=>p!==teacher);
+ const proof=teacher.career.workReceipts.slice().reverse().find(r=>r.source.outcome.success===true);
+ const params={id:'home-guidance-original-test',method:proof.source.task.method,day,
+  witness:'Two existing household members share an opportunity for voluntary instruction in an actually demonstrated working method.'};
+ const lr=learner.rngState,tr=teacher.rngState,pp=learner.career.skillPoints,pc=copy.rngState;
+ A.throws(()=>Career.observePeerGuidance(cw,learner,teacher,params,true,{kind:'household',id:'household_999999'}),/affiliation/);
+ A.equal(learner.rngState,lr);A.equal(teacher.rngState,tr);
+ const out=Career.observePeerGuidance(cw,learner,teacher,params,true,{kind:'household',id:home.id});
+ const e=learner.career.peerGuidance.at(-1);
+ A.equal(out.noRankOrSpellGranted,true);
+ A.equal(e.source.affiliation.originHash,home.sourceHash);
+ A.equal(e.source.learnerChoice.accepted,out.learnerAccepted);
+ if(!out.learnerAccepted)A.equal(teacher.rngState,tr);
+ A.equal(learner.career.skillPoints,pp);A.equal(copy.rngState,pc);
+ A.equal(Career.verify(learner),true);
+ A.equal(Career.affiliatedGuidanceEvidence(cw,learner)[0].status,out.status);
+ const original=structuredClone(e.source),seal=e.sourceHash;
+ e.source.affiliation.id='household_999999';
+ e.sourceHash=require('node:crypto').createHash('sha256').update(JSON.stringify(e.source)).digest('hex');
+ A.throws(()=>Career.affiliatedGuidanceEvidence(cw,learner),/affiliated instruction history/);
+ e.source=original;e.sourceHash=seal;
+ A.equal(Career.affiliatedGuidanceEvidence(cw,learner)[0].affiliationId,home.id);
+ console.log('Original affiliated teaching decision: '+out.status+' (not automatic learned skill)');
+}
 const before=E.exportGame(s),rng=s.rngState,minutes=s.world.minutes;
 for(const p of [a,b]){
  const evidence=Foundations.gmDossier(w,p.actorId).earnedEvidence.chosenHousehold;

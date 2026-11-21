@@ -654,7 +654,8 @@ function affiliatedGuidanceEvidence(w,p){
  for(const e of p.career?.peerGuidance||[]){
   if(!e.source.affiliation)continue;
   const a=e.source.affiliation,t=w.emergentPeople?.people?.[e.teacherId];
-  const actual=t&&affiliatedContext(w,p,t,a.kind,a.id,e.day);
+  const actual=t&&t.actorId==='emergent:'+e.teacherId&&t.originHash===e.teacherOriginHash&&
+   affiliatedContext(w,p,t,a.kind,a.id,e.day);
   if(!verifyPeerGuidance(p,e)||!actual||hash(actual)!==hash(a))
    throw Error('Original affiliated instruction history is not verified');
   rows.push({id:e.id,teacherId:e.teacherId,method:e.method,day:e.day,kind:a.kind,
@@ -686,6 +687,8 @@ function observePeerGuidance(w,learner,teacher,params={},bilateral=false,affilia
   throw Error('Two genuinely present autonomous workers and a source-proven teachable method are required');
  const context=affiliation&&affiliatedContext(w,learner,teacher,affiliation.kind,affiliation.id,day);
  if(affiliation&&(!bilateral||!context))throw Error('An established shared affiliation and optional bilateral instruction are required');
+ if(affiliation&&require('./renown-and-practice').RESTRICTED_METHODS.some(r=>r.id.replace(/_/g,'-')===method))
+  throw Error('A shared affiliation cannot authorise restricted archive instruction');
  const teacherRngBefore=teacher.rngState,
   teacherFatigueBefore=teacher.fatigue,
   learnerFatigueBefore=learner.fatigue,

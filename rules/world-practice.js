@@ -673,6 +673,7 @@ function affiliatedGuidance(s,{actorId,teacherId,witnessIndex,...extra}={}){
   ev.type!=='story'||ev.day!==day+1||ev.time!==E.clock(s)||
   d?.origin!==AFFILIATED_WITNESS||d.actorId!==actorId||d.teacherId!==teacherId||d.location!==site||
   d.voluntaryLearningOpportunity!==true||d.unrestrictedMethodOnly!==true||
+  typeof d.method!=='string'||Lore.RESTRICTED_METHODS.some(r=>r.id.replace(/_/g,'-')===d.method)||
   typeof ev.text!=='string'||!Careers.affiliatedContext(w,learner,teacher,d.affiliationKind,d.affiliationId,day))
   throw Error('Actual co-present affiliated peers and an appropriate voluntary teachable method are required');
  return Careers.observePeerGuidance(w,learner,teacher,{id:d.guidanceId,method:d.method,day,witness:ev.text},true,
