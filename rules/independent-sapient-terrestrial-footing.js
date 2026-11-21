@@ -89,8 +89,8 @@ function structure(b){
     'original-mundane-footing-cleared':
     q.acceptedAttempt?'original-footing-unresolved-after-check':
     'original-individual-declined-footing-attempt')||
-   q.noOriginalBeastBodyMoveOrConsent===false||
-   q.noAutomaticTravelInjuryFeeOrPower===false||
+   q.noOriginalBeastBodyMoveOrConsent!==true||
+   q.noAutomaticTravelInjuryFeeOrPower!==true||
    q.witnessHash!==hash(q.witness)||
    !prose(q.witness?.text)||seen.has(q.witnessHash))return false;
   if(q.acceptedAttempt){

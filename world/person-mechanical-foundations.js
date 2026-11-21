@@ -161,6 +161,13 @@ function earnedEvidence(w,actorId,s=null){
     species:x.source.beastSpecies,originalForm:x.source.beastForm,
     originalDietaryConsultationMinutes:x.source.elapsedMinutes,
     noBoughtFoodOrContractOrGrade:true})),
+   actuallyObservedIndividualTravelFooting:(life.originalVisitorRouteFootingWitnesses||[]).map(x=>({
+    privateToGM:true,individualHuman:x.source.actorId,
+    site:x.source.site,destination:x.source.destination,
+    humanConsideredFooting:x.source.acceptedAttempt,
+    obstacleClearedByHumanOnly:x.source.cleared,
+    originalWitnessSourceHash:x.seal,noBeastConsentOrMovementInferred:true
+   })),
    individuallySourcedVoluntaryFoodOffers:(life.originalVisitorRationOffers||[]).map(x=>({
     privateToGM:true,originalSourceHash:x.seal,
     independentlyAte:x.source.accepted,
@@ -439,6 +446,9 @@ function earnedEvidence(w,actorId,s=null){
     independentlyWitnessedVisitorSapientWelfare:
      inMatchingGame&&actor.originalSapientVisitorRefugeChoices!==undefined?
       require('../rules/independent-sapient-visitor-welfare').privateStatus(s,actor):null,
+    sourceVerifiedIndividualRouteObstacles:
+     inMatchingGame&&actor.originalVisitorRouteFootingChecks!==undefined?
+      require('../rules/independent-sapient-terrestrial-footing').privateStatus(s,actor):null,
     sourceVerifiedSapientIndividualDietDiscussions:
      inMatchingGame&&actor.originalSapientVisitorDietDiscussions!==undefined?
       require('../rules/independent-visitor-sapient-diet-plan').privateStatus(s,actor):null,

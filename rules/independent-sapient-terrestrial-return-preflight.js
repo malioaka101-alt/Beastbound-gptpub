@@ -46,6 +46,16 @@ function routeStatus(s,p,b,destination){
   return deny('independent-sapient-person-not-currently-present-and-fit');
  if(!Pair.verify(s,p)||!Interactions.verify(s,p)||!Arr.verify(s,p))
   return deny('original-pair-or-arrangement-history-unverified');
+ // This route has a PERSONALLY witnessed ordinary physical obstacle.
+ // A failed/declined source-backed footing attempt does not magically
+ // clear the observed obstacle or move either independent body. Only a
+ // fresh source-witnessed successful original terrain resolution permits
+ // proceeding with the existing NEW two-person travel choices.
+ const footing=require('./independent-sapient-terrestrial-footing');
+ if(!footing.history(s,p))
+  return deny('original-independently-witnessed-terrain-record-unverified');
+ if(footing.obstruction(p,b,from,destination).blocked)
+  return deny('witnessed-original-ordinary-terrain-footing-remains-unresolved');
  const active=(p.originalSapientArrangements||[]).some(x=>
   x.source.beastId===b.id&&Arr.statusAt(x,minute)==='accepted'),
   pair=Interactions.privateStatus(s,p).find(x=>x.beastId===b.id);
