@@ -243,7 +243,28 @@ function seed(seed=87001){return E.newGame({seed,name:'Ordinary Resident Social 
 {
  const Core=require('../rules/core'),Social=require('../rules/social-fabric'),
   Civic=require('../rules/independent-original-civic-practice'),Lore=require('../world/renown-and-practice');
+ const Lineage=require('../rules/beast-origin-lineage'),Origin=require('../rules/independent-original-origin-research'),
+  Potential=require('../rules/potential-mechanics'),Lives=require('../world/independent-person-lives');
  let studied=false;
+ function mapSource(s,actorId,sourceId){
+  const description='A separately witnessed and measured tissue response, its actual physical constraints and limitations are recorded without any tissue acquisition.';
+  Core.event(s,'story',description,{origin:Lineage.SOURCE,actorId,sourceId,location:'crossing'});
+  const observation=structuredClone(s.log.at(-1)),q={origin:Lineage.SOURCE,sourceId,
+   traitName:'Measured annotation research tissue candidate',route:'origin-cultivation',
+   exactObservedMechanism:description,originalBiology:description,magicalRequirements:description,
+   spiritualRequirements:description,metabolicLimits:description,conflictLimit:description,
+   integrationLoad:1,energyMode:'metabolic',rights:{mode:'unresolved',verified:false,originalProvenance:description},
+   observation,observationHash:digest(observation),minute:s.world.minutes,location:'crossing'};
+  s.table.originTraitSources||={};s.table.originTraitSources[sourceId]={origin:Lineage.SOURCE,source:q,seal:digest(q)};
+ }
+ function mappingWitness(s,actorId,sourceId,archiveStudyHash){
+  Core.event(s,'story','The individual applies their own understanding of annotations to a fresh original tissue mapping experiment.',{
+   origin:Lineage.MAP,actorId,sourceId,location:'crossing',archiveStudyHash,
+   annotationApplication:'Compare the observed response to the original explanatory annotation framework, separating evidence from inference.',
+   measuredIndividualResponse:'The actual local response is recorded without claiming a mechanism beyond the observation.',
+   independentFailureLimit:'The observation proves neither acquisition rights nor a compatible functional trait.'});
+  return s.log.length-1;
+ }
  function witness(s,letter,actorId='player'){
   Core.event(s,'story','A supervised reading of the actual house-provided non-patient teaching extract is arranged at the registrar desk.',{
    origin:Civic.ORIGIN,actorId,jobId:Lore.ARCHIVE_STUDY.id,location:'crossing',
@@ -254,7 +275,7 @@ function seed(seed=87001){return E.newGame({seed,name:'Ordinary Resident Social 
    observedDifficulty:'Distinguish the evidence from the untested assumptions without making a diagnosis.',
    noImaginaryPatientOrEmployment:true});
  }
- for(let n=87060;n<87076&&!studied;n++){
+ for(let n=87060;n<87140&&!studied;n++){
   const s=seed(n);social(s,'inquire',{houseId:'marshglass'});
   const sent=social(s,'request',{houseId:'marshglass',purpose:'request_archive_consultation'});
   const letter=s.table.socialFabric.letters.at(-1);
@@ -276,13 +297,31 @@ function seed(seed=87001){return E.newGame({seed,name:'Ordinary Resident Social 
   A.equal(letter.archiveStudy.sourceHash,digest(letter.archiveStudy.source));
   witness(s,letter);
   A.throws(()=>social(s,'archiveStudy',{witnessIndex:s.log.length-1}),/unused authentic supervised archive/);
+  const seal=letter.archiveStudy.sourceHash,theory=Social.playerArchiveTheory(s,seal,s.world.minutes);
+  A.equal(!!theory,result.check.success);
+  if(!theory)continue;
+  R.unified.ensurePlayer(s);
+  const id='annotation_player_source';
+  mapSource(s,'player',id);
+  const beforeBad=E.exportGame(s);
+  const invalid=mappingWitness(s,'player',id,'0'.repeat(64)),badSnapshot=E.exportGame(s);
+  A.throws(()=>R.act(s,{system:'origin',operation:'lineageMap',params:{
+   sourceId:id,witnessIndex:invalid,minutes:60}}),/No successful prior personal/);
+  A.equal(E.exportGame(s),badSnapshot);
+  const base=Lineage.mappingSpec(1,60,s.player.attributes.int,s.player.skills.research.rank,Potential.read(s,'bloodlineExpression').modifier);
+  const mapped=R.act(s,{system:'origin',operation:'lineageMap',params:{
+   sourceId:id,witnessIndex:mappingWitness(s,'player',id,seal),minutes:60}});
+  A.equal(mapped.personalAnnotationContextBonus,1);
+  A.equal(mapped.check.modifier,base.modifier+1);
+  A.equal(mapped.seeded,false);A.equal(mapped.rightsEstablished,false);
+  A.ok(Lineage.verify(E.importGame(E.exportGame(s))));
   studied=true;
  }
- A.ok(studied,'A genuine approved invitation supports one original paid research study');
+ A.ok(studied,'A successful original paid research study supports an actual optional player map');
  // Source-seeded independent applicants actually decide submission, pickup and study.
  const People=require('../world/emergent-people'),Combat=require('../rules/combat');
  let npcStudied=false,attempted=0;
- for(let n=87080;n<87160&&!npcStudied;n++){
+ for(let n=87080;n<87280&&!npcStudied;n++){
   const s=seed(n),w=Realm.ensure(s),roster=People.ensure(w),
    region=Atlas.R.morrowfen_basin,eco=w.ecosystems[region.id],host=w.countries[region.polity];
   Object.assign(eco,{quality:75,pressure:18,water:75,forage:80});
@@ -327,13 +366,44 @@ function seed(seed=87001){return E.newGame({seed,name:'Ordinary Resident Social 
   cp.originalCivicPractice.at(-1).seal=digest(cp.originalCivicPractice.at(-1).source);
   A.throws(()=>Civic.privateStatus(copy,cp),/history altered/);
   if(result.independentlyAccepted){
-   npcStudied=true;
    witness(s,letter,p.actorId);
    A.throws(()=>R.act(s,{system:'world',operation:'npcCivicPractice',params:{
     actorId:p.actorId,witnessIndex:s.log.length-1,minutes:60}}));
+   const theory=Civic.archiveTheory(s,p,practice.seal,s.world.minutes);
+   A.equal(!!theory,practice.source.check.success);
+   if(!theory)continue;
+   A.equal(Social.playerArchiveTheory(s,practice.seal,s.world.minutes),null);
+   W.advance(s,1);
+   const minute=s.world.minutes,day=Math.floor(minute/1440);
+   if(!People.presence(w,p.actorId,'crossing',day,minute%1440)||
+    body.stamina<1||body.wounds.some(x=>x!==0)||minute%1440+60>1080)continue;
+   s.chatRuntime.scene=scene;
+   Lives.enroll(s,{actorId:p.actorId,interests:['academic','craft'],
+    motivation:'A personally motivated effort to apply the understood annotations to an actual separate pattern map.',witness:scene});
+   const sourceId='annotation_npc_source';
+   mapSource(s,p.actorId,sourceId);
+   const mapping=mappingWitness(s,p.actorId,sourceId,practice.seal),
+    mapRng=s.rngState,sourceRank=Civic.rankAt(s,p,'research',minute),
+    expected=Lineage.mappingSpec(1,60,p.mechanicalFoundation.baselineAttributes.int,sourceRank,
+     Potential.bonus(p.mechanicalFoundation.unassessedPotential.bloodlineExpression));
+   const mapped=R.act(s,{system:'origin',operation:'npcLineageMap',params:{
+    actorId:p.actorId,sourceId,witnessIndex:mapping,minutes:60}});
+   const q=p.originalOriginPatternResearch.sessions.at(-1).source;
+   A.equal(q.annotationStudy.studyHash,practice.seal);
+   A.equal(q.annotationStudy.bonus,1);A.equal(s.rngState,mapRng);
+   A.equal(mapped.personalAnnotationContextApplied,mapped.independentlyAccepted);
+   A.ok(Origin.verify(s,p));
+   if(!mapped.independentlyAccepted)continue;
+   A.equal(q.check.modifier,expected.modifier+1);
+   const re=E.importGame(E.exportGame(s)),rp=Realm.peek(re).emergentPeople.people[p.id];
+   A.ok(Origin.verify(re,rp));
+   const row=rp.originalOriginPatternResearch.sessions.at(-1);
+   row.source.annotationStudy.bonus=2;row.seal=digest(row.source);
+   A.equal(Origin.verify(re,rp),false);
+   npcStudied=true;
   }
  }
- A.ok(npcStudied,'An approved independently collected invitation supports an actual chosen individual study');
+ A.ok(npcStudied,'A successful independently earned study supports a real voluntarily chosen personal map');
  console.log('Independent archive study: '+attempted+' actual decisions, at least one personally chosen paid study, no player RNG or private publication');
  console.log('Original restricted annotation study: one actual research check, practice and paid time/stamina, no trait, publication or copying');
 }
