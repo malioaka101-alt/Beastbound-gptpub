@@ -399,6 +399,15 @@ const OFFER_END='individual-work-offer-ending-v1';
 const workerChance=(aptitude,fatigue,pressure)=>
  Math.min(.85,Math.max(.18,.55+(aptitude-5)*.025-
  (fatigue>60?.15:0)-(pressure>70?.08:0)));
+function recognisedOfferSource(p,q){
+ if(q.recognitionSeal===undefined)return true;
+ const r=p.originalCivicReviews?.find(x=>x.seal===q.recognitionSeal),a=r?.source,
+  duty=p.career?.authoredDuties?.find(x=>x.id===q.dutyId);
+ const method=require('../rules/world-practice').recognisedMethod(r?.report?.jobId);
+ return !!a&&r.seal===hash(a)&&a.actorId===p.actorId&&a.accepted===true&&
+  a.institution===q.issuerId&&a.day+2<=q.startDay&&!!method&&duty?.method===method&&
+  r.report.receiptHash===a.reportHash&&r.report.id===a.reportId;
+}
 function verifyWorkOffer(p,o){
  const q=o?.source, c=p.career;
  if(!o||o.origin!==WORK_OFFER||o.sourceHash!==hash(q)||
@@ -432,6 +441,7 @@ function verifyWorkOffer(p,o){
   o.accepted!==(q.workerDraw<q.willingness)||
   !c.authoredDuties?.some(d=>d.id===o.dutyId&&d.sourceHash===o.dutyHash&&
     d.regionId===o.regionId&&d.institutionId===o.issuerId)||
+  !recognisedOfferSource(p,q)||
   !Array.isArray(o.attemptedWork)||
   o.attemptedWork.some(e=>e?.hash!==hash(e.source)||
    e.source?.personId!==p.id||e.source?.personOriginHash!==p.originHash||
@@ -459,10 +469,10 @@ function offerDuty(w,p,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
    Object.keys(params).some(k=>!['id','dutyId','issuerId','witnessId',
     'startDay','endDay','risk','safetyPlan','agreedScope',
-    'issuerOfferWitness'].includes(k)))
+    'issuerOfferWitness','recognitionSeal'].includes(k)))
   throw Error('A worker cannot be assigned a chosen acceptance, salary, rank or decision');
  const {id,dutyId,issuerId,witnessId,startDay,endDay,risk,safetyPlan,
-  agreedScope,issuerOfferWitness}=params;
+  agreedScope,issuerOfferWitness,recognitionSeal}=params;
  const c=ensure(p),d=c.authoredDuties?.find(x=>x.id===dutyId);
  if(c.workOffers===undefined)c.workOffers=[];
  const officer=w?.notables?.[witnessId],issuer=w?.institutions?.[issuerId],
@@ -474,7 +484,8 @@ function offerDuty(w,p,params={}){
   startDay<p.birthSource.day||startDay>w.lastTickDay||
   !Number.isInteger(endDay)||endDay<startDay||
   c.workOffers.some(x=>x.id===id ||
-    (x.dutyId===dutyId&&x.issuerId===issuerId&&x.startDay===startDay)))
+    (x.dutyId===dutyId&&x.issuerId===issuerId&&x.startDay===startDay)||
+    (recognitionSeal!==undefined&&x.source.recognitionSeal===recognitionSeal)))
   throw Error('An actual institution offer, distinct day and autonomous locally eligible worker are required');
  const fatigueAtDecision=p.fatigue,pressureAtDecision=ecology.pressure;
  const willingness=workerChance(c.aptitude,fatigueAtDecision,pressureAtDecision);
@@ -487,7 +498,8 @@ function offerDuty(w,p,params={}){
   personOriginHash:p.originHash,dutyId,dutyHash:d.sourceHash,
   issuerId,issuerWitnessId:witnessId,dutyRegion:d.regionId,
   startDay,endDay,risk,safetyPlan,agreedScope,
-  issuerOfferWitness,fatigueAtDecision,pressureAtDecision,willingness};
+  issuerOfferWitness,fatigueAtDecision,pressureAtDecision,willingness,
+  ...(recognitionSeal!==undefined?{recognitionSeal}:{})};
  const pretend={...provisional,source:{...prelim,workerDraw:0.99},sourceHash:hash({...prelim,workerDraw:0.99})};
  if(!verifyWorkOffer(p,pretend))
   throw Error('A real risk, written safety measure and witnessed offer are required before worker consent');
@@ -523,6 +535,7 @@ function workOfferStatus(p,{day}={}){
   scope:o.agreedScope,risk:o.risk,safetyPlan:o.safetyPlan,
   status:o.status==='accepted'&&day>o.endDay?'expired':o.status,
   actualWorkAttempts:o.attemptedWork.length,
+  ...(o.source.recognitionSeal?{recognisedProfessionalWork:true}:{}),
   noPromisedWage:true,noLicenceGranted:true
  }));
 }

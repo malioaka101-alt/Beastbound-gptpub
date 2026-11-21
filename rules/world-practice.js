@@ -585,6 +585,38 @@ function professionalRecognition(s,p){
  }
  return result;
 }
+const OFFER_WITNESS='gm-witnessed-recognised-professional-opportunity-v1';
+function recognisedMethod(jobId){
+ const job=Lore.J[jobId];
+ return job?job.method.replace(/_/g,'-'):null;
+}
+// Acknowledgement is evidence to consider a separate existing duty. No
+// vacancy, employer assent, salary or worker consent is inferred from it.
+function recognisedOffer(s,{actorId,witnessIndex,...extra}={}){
+ if(Object.keys(extra).length||!/^emergent:person_[0-9]+$/.test(actorId||'')||
+  !Number.isInteger(witnessIndex)||witnessIndex<0||witnessIndex>=s.log.length)
+  throw Error('Actual individual and witnessed professional offer required');
+ const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],ev=s.log[witnessIndex],d=ev?.details,
+  day=Math.floor(s.world.minutes/1440),site=s.world.location,minute=s.world.minutes%1440,
+  People=require('../world/emergent-people'),Presence=require('../world/person-presence'),
+  Careers=require('../world/person-careers'),review=p?.originalCivicReviews?.find(x=>x.seal===d?.recognitionSeal),
+  duty=p?.career?.authoredDuties?.find(x=>x.id===d?.dutyId);
+ if(!p||!People.verify(w,p)||p.status!=='active'||!review||!duty||s.battle||s.encounter||
+  day!==w.lastTickDay||!Presence.resolve(w,actorId,site,day,minute)?.presence||
+  !Presence.resolve(w,'notable:'+d.officerId,site,day,minute)?.presence||
+  w.notables?.[d.officerId]?.institution!==review.source.institution||
+  duty.institutionId!==review.source.institution||duty.method!==recognisedMethod(review.report.jobId)||
+  duty.regionId!==Atlas.LOCATION_REGION[site]||duty.regionId!==p.regionId||
+  ev.type!=='story'||ev.day!==day+1||ev.time!==E.clock(s)||
+  d.origin!==OFFER_WITNESS||d.actorId!==actorId||d.location!==site||
+  d.independentIssuerOffer!==true||d.noGuaranteedWageOrPromotion!==true||
+  typeof ev.text!=='string'||!ev.text.includes(p.name)||
+  !professionalRecognition(s,p).some(x=>x.reportId===review.report.id&&x.acknowledged&&x.publicFromDay<=day))
+  throw Error('A current co-present officer, recognised work and independently witnessed matching local duty are required');
+ return Careers.offerDuty(w,p,{id:d.offerId,dutyId:duty.id,issuerId:duty.institutionId,
+  witnessId:d.officerId,startDay:day,endDay:d.endDay,risk:d.risk,safetyPlan:d.safetyPlan,
+  agreedScope:d.agreedScope,issuerOfferWitness:ev.text,recognitionSeal:review.seal});
+}
 function verifyReport(r,s){
  if(r?.origin===NPC_SOURCE)return verifyIndependent(r,s);
  if(!r||r.origin!==SOURCE||r.receipt?.source!==SOURCE||
@@ -621,5 +653,5 @@ function verifyReport(r,s){
   return false;
  return true;
 }
-module.exports={SOURCE,NPC_SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,publishIndependent,reviewLaw,retainIndependentReview,professionalRecognition,
+module.exports={SOURCE,NPC_SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,publishIndependent,reviewLaw,retainIndependentReview,professionalRecognition,recognisedMethod,recognisedOffer,OFFER_WITNESS,
  verifyReport,earnedSchoolApplication};

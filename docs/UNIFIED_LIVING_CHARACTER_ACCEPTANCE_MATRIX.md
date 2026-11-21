@@ -78,6 +78,10 @@ This matrix distinguishes **connected code**, **focused exact-owner tests**, **i
 - `503dbc2`: all seven development workflows passed. This does not prove successful NPC publication in a real longitudinal history.
 - Current increment retains each actual NPC institutional review with its original office, report identity, date, operating capacity, funds, world RNG and exact original response; the acknowledgement is available in the GM-private career evidence even after the rolling bulletin expires. Existing institutional review remains the single decision; no extra roll or career promotion. Declines and non-operational reviews are preserved. Positive accepted local reports and later witnessed career/teaching opportunities still require source-backed acceptance. Do not infer employment, teaching competence or licence from acknowledgement.
 
+### Recognised local work opportunities
+- `3179e39`: all seven development workflows passed.
+- Current increment connects a previously acknowledged, publicly released individual report to a fresh witnessed co-present officer's offer on a matching existing local duty. The original career offer owner retains the explicit scope, actual local risk, safety plan, worker decision and bounded terms; the review seal is retained in the offer, with duplicate use rejected. No automatic vacancy, job, payment or rank. This initial route is restricted to actual original bookkeeping days and the same region/institution; positive offer and subsequent genuine work/payment remain acceptance cases. Existing peer guidance still requires its own demonstrated career work, actual learner and teacher, and separate original teaching decision.
+
 ## Acceptance invariant
 
 A skill, anatomical stage, witnessed breakthrough, weapon readiness, beast bond, spell or human evolution becomes GM-known **only after its original and current source owners jointly verify it**. Historical source seals and genuine resource costs are necessary but **not automatically sufficient**: identity, place, opportunity, personal consent, clinical countertests and physical exhaustion must also be real.

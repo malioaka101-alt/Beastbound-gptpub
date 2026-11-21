@@ -260,3 +260,7 @@ A.notEqual(originalReview.rngAfter,123);
 A.equal(originalReview.accepted,originalReview.draw<.49);
 A.deepEqual(CivicReview.professionalRecognition({},{}),[]);
 A.throws(()=>CivicReview.professionalRecognition({},{originalCivicReviews:[{}]}),/recognition altered/);
+
+A.equal(CivicReview.recognisedMethod('ferry_route_survey'),'public-field-survey');
+A.equal(CivicReview.recognisedMethod('missing'),null);
+A.throws(()=>CivicReview.recognisedOffer({log:[]},{actorId:'emergent:person_1',witnessIndex:0}),/witnessed professional offer/);
