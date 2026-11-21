@@ -63,8 +63,8 @@ function permanent(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Arcane physiology required');
  require('./character').candidatePhenotype(s);
  const a=s.player.arcane,rows=s.table?.powerPhysiology?.arcane?.candidateRites||[];
- if(!a||typeof a.coreIgnited!=='boolean'||![0,1].includes(a.circles)||a.circles&&!a.coreIgnited||
-  rows.length!==(a.coreIgnited?1+a.circles:0))throw Error('Original earned early Arcane rites required');
+ if(!a||(a.coreIgnited!==undefined&&typeof a.coreIgnited!=='boolean')||![0,1].includes(a.circles)||a.circles&&!a.coreIgnited||
+  !Array.isArray(rows)||rows.length!==(a.coreIgnited?1+a.circles:0))throw Error('Original earned early Arcane rites required');
  const targets=['core','circle1'];let prior=-1;
  for(let i=0;i<rows.length;i++){
   const row=rows[i],x=row?.source;
