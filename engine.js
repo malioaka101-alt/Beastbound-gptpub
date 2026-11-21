@@ -562,13 +562,20 @@
     if(['attack','defend','soothe','retreat','qi strike','arcane spark'].includes(x))return playerCombat(s,x);
     return fail(s,`I could not map “${raw}” to an engine action. This offline client supports explicit commands; for unrestricted natural-language roleplay, use the project chat narrator with the same canon.`);
   }
+  // #189 P0: the save schema and mechanical rules are separate. Legacy absence means v1.
+  // V2 is deliberately not playable until authentic adapters and migration are approved.
+  function verifyMechanicsVersion(s){
+    if(s&&Object.hasOwn(s,'mechanicsVersion')&&s.mechanicsVersion!==1)
+      throw Error('Unsupported mechanics version; no automatic campaign migration.');
+  }
   function verify(s){
+    verifyMechanicsVersion(s);
     if(!s||s.schemaVersion!==1||!s.player||!s.world||!s.beasts)throw Error('Invalid save data.');
     if(s.player.meridian.gates.length>108||s.player.arcane.circles>9||s.player.origin.load>s.player.origin.capacity)throw Error('Save data violates progression constraints.');
     if(!localPlace(s))throw Error('Save location is invalid.');
     return true;
   }
-  function exportGame(s){integrateState(s);verify(s);return JSON.stringify(s,null,2);}
+  function exportGame(s){verifyMechanicsVersion(s);integrateState(s);verify(s);return JSON.stringify(s,null,2);}
   function importGame(json){const s=typeof json==='string'?JSON.parse(json):copy(json);verify(s);return integrateState(s);}
   function proceduralSpecies(seedKey){
     // Provisional, reproducible ecology-consistent field taxa, not instant fully researched beasts.
