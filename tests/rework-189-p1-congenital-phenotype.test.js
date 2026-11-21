@@ -105,6 +105,43 @@ for(const [slug,template,expressed,channel] of [
  }
  A.equal(Object.hasOwn(Character.publicStatus(actor),'congenital'),false);
 }
+// Genuine isolated meals consume actual owned stock and time. No assumed
+// complete nutrition, thermal budget, force grant, or free reserve recovery.
+const Meal=require('../rules/candidate-meal-support');
+const fed=structuredClone(s),emptyFood=structuredClone(s);
+delete emptyFood.player.inventory.clean_rations;
+const absent=JSON.stringify(emptyFood);
+A.throws(()=>Meal.eat(emptyFood),/Insufficient genuinely owned clean_rations/);
+A.equal(JSON.stringify(emptyFood),absent);
+A.equal(Meal.read(fed).recentMealSupportPermille,null);
+A.equal(fed.player.inventory.clean_rations>0,true);
+const stock=fed.player.inventory.clean_rations,minute=fed.world.minutes,
+ reserves=[fed.player.stamina,fed.player.qi,fed.player.mana],
+ wounds=[...fed.table.combatants.player.wounds],rng=fed.rngState;
+const meal=Meal.eat(fed);
+A.equal(fed.player.inventory.clean_rations??0,stock-1);
+A.equal(fed.world.minutes,minute+15);
+A.equal(fed.rngState,rng);
+A.deepEqual([fed.player.stamina,fed.player.qi,fed.player.mana],reserves);
+A.deepEqual(fed.table.combatants.player.wounds,wounds);
+A.equal(meal.mealSupport.recentMealSupportPermille,1000);
+A.equal(meal.mealSupport.nutrition,null);
+const supported=Physical.readPlayer(fed).congenital.channels.metabolic;
+A.deepEqual(supported.recentConsumedFoodSupport,meal.mealSupport);
+A.equal(supported.actualForce,null);
+const justFed=JSON.stringify(fed);
+A.throws(()=>Meal.eat(fed),/Recent meal already/);
+A.equal(JSON.stringify(fed),justFed);
+const oldMinute=fed.world.minutes;
+E.advance(fed,180);require('../rules/world').finalizeTime(fed,oldMinute);
+A.equal(Meal.read(fed).recentMealSupportPermille,500);
+const moreTime=fed.world.minutes;
+E.advance(fed,180);require('../rules/world').finalizeTime(fed,moreTime);
+A.equal(Meal.read(fed).recentMealSupportPermille,0);
+const corruptedMeal=structuredClone(fed);corruptedMeal.table.candidateMeals[0].source.after++;
+A.throws(()=>Meal.read(corruptedMeal),/Unverified original ration consumption/);
+A.throws(()=>Meal.eat(old),/Isolated candidate meal owner/);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
+console.log('P2 actual candidate meal PASS: owned ration spent, original world time, finite recency evidence, no free reserve/force or inferred nutrition');
 console.log('P2 congenital integration PASS: original expressed/dormant founders, conditional channels, no blanket bonus, no invented metabolic support or actual detection');
 console.log('P1 congenital phenotype PASS: fixed expression and dormancy, typed directional absorption, bounded available signal, metabolic force and original learned attack profile restrictions; isolated only');
