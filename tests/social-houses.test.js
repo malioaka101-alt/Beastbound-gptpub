@@ -267,7 +267,7 @@ function seed(seed=87001){return E.newGame({seed,name:'Ordinary Resident Social 
   }
   A.ok(Social.archiveStudyAccess(s,null,s.log.at(-1),s.world.minutes));
   A.throws(()=>R.act(s,{system:'world',operation:'culturalPractice',params:{
-   id:Lore.ARCHIVE_STUDY.id,minutes:60,approach:'Read these without any permission'}),/actually established local profession/);
+   id:Lore.ARCHIVE_STUDY.id,minutes:60,approach:'Read these without any permission'}}),/actually established local profession/);
   const old=s.player.stamina,oldTime=s.world.minutes,origin=structuredClone(s.player.origin);
   const result=social(s,'archiveStudy',args);
   A.equal(result.studied,true);A.equal(result.researchPractice,result.check.success?2:1);
