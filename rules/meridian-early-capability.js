@@ -79,6 +79,21 @@ function gateReceipt({started,minutes,check,response,opened}){
  const source={gate:1,started,minutes,check,response,opened};
  return {source,seal:hash(source)};
 }
+// Single immutable D14 calibration for both PC and NPC earned receipts.
+function relative(foundation=null,awakening=null,gate=null){
+ const scores={Perfect:1000,Firm:850,Sound:650},rites={exceptional:1000,strong:850,success:650},grades={Perfect:1000,Sound:850,Flawed:400};
+ if((foundation!==null&&!Object.hasOwn(scores,foundation))||
+  (awakening!==null&&(!foundation||!Object.hasOwn(rites,awakening)))||
+  (gate!==null&&(!awakening||!Object.hasOwn(grades,gate))))throw Error('Original earned Meridian structural quality required');
+ const keys=['force','speed','acceleration','latency','impactTolerance','endurance','recovery','processing','sense','senescence'];
+ const base=[1000,1000,1000,1000,1000,1000,1000,1000,1000,1000],
+ f=[2000,1250,1500,850,2000,2000,1300,1100,1200,950],
+ a=[4000,1875,2500,650,5000,3000,1800,1300,1500,850],
+ lower=[12000,3125,5000,500,20000,5000,2500,1600,2000,750];
+ const q1=scores[foundation]||0,q2=rites[awakening]||0,fraction=Math.floor((grades[gate]||0)/36);
+ return Object.fromEntries(keys.map((k,i)=>[k,base[i]+Math.trunc((f[i]-base[i])*q1/1000)+
+  Math.trunc((a[i]-f[i])*q2/1000)+Math.trunc((lower[i]-a[i])*fraction/1000)]));
+}
 function permanent(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Meridian physiology required');
  require('./character').candidatePhenotype(s);
@@ -104,12 +119,8 @@ function permanent(s){
  // Relative to this individual's unrefined body, not a generic adult
  // baseline in SI units. D14's reference ratios; quality scales increments,
  // not the person's whole body. No automatic health, energy or skill grant.
- const keys=['force','speed','acceleration','latency','impactTolerance','endurance','recovery','processing','sense','senescence'];
- const base=[1000,1000,1000,1000,1000,1000,1000,1000,1000,1000],
- f=[2000,1250,1500,850,2000,2000,1300,1100,1200,950],
- a=[4000,1875,2500,650,5000,3000,1800,1300,1500,850];
- const quality=({Perfect:1000,Firm:850,Sound:650})[phys?.foundationQuality]||0,
- q2=rows.length===2?({exceptional:1000,strong:850,success:650})[rows[1].source.quality]:0;
+ const quality=rows.length?phys.foundationQuality:null,
+ q2=rows.length===2?rows[1].source.quality:null;
  // One actual Gate, not all Lower Gates. Preserve the separate earlier
  // quality increments; D14 lower-band endpoint minus ideal Awakening.
  const gateRows=phys?.candidateFirstGate||[];
@@ -121,14 +132,9 @@ function permanent(s){
    JSON.stringify({number:phys.gateRecords[0].number,band:phys.gateRecords[0].band,quality:phys.gateRecords[0].quality})!==JSON.stringify(g.opened))
    throw Error('Original earned first Gate anatomy required');
  }else if(g.opened||gates.length)throw Error('First Gate anatomy conflicts with Meridian stage');
- const lower=[12000,3125,5000,500,20000,5000,2500,1600,2000,750];
- const fraction=stage===3?Math.floor(({Perfect:1000,Sound:850,Flawed:400})[g.opened.quality]/36):0;
- const relativePermille=Object.fromEntries(keys.map((k,i)=>[k,base[i]+
-  (rows.length?Math.trunc((f[i]-base[i])*quality/1000):0)+
-  (rows.length===2?Math.trunc((a[i]-f[i])*q2/1000):0)+
-  Math.trunc((lower[i]-a[i])*fraction/1000)]));
+ const relativePermille=relative(quality,q2,stage===3?g.opened.quality:null);
  return {version:2,system:'meridian',earnedEarlyStructures:rows.map(r=>r.source.target),
   relativePermille,absoluteMeasurements:null,earnedGates:stage===3?[g.opened]:[],
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true};
 }
-module.exports=Object.freeze({preparation,recordPractice,rite,permanent,gateEvidence,gateReceipt});
+module.exports=Object.freeze({preparation,recordPractice,rite,permanent,gateEvidence,gateReceipt,relative});
