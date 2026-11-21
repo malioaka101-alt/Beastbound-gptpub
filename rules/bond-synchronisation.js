@@ -393,6 +393,10 @@ function design(s,p={}){
   methodHash:hash(source)});
  return {designed:true,methodId:p.methodId,noUnlearnedPowerOrCombatBonus:true};
 }
+function demonstrationSpec(dex,rank,coordination){
+ return {humanCost:4,beastEnergyCost:3,fatigueCost:2,minutes:15,declinedMinutes:10,
+  dc:18,modifier:Math.floor((dex-10)/2)+2*rank+Math.floor(coordination/35)};
+}
 function demonstration(s,p={}){
  if(!fields(p,['beastId','methodId','witnessIndex'])||
   typeof p.beastId!=='string')throw Error('A real designed shared method and witnessed demonstration are required');
@@ -436,9 +440,8 @@ function demonstration(s,p={}){
  const before=s.world.minutes;
  s.player.stamina-=4;b.energy-=3;b.needs.fatigue+=2;
  E.advance(s,15);require('./world').finalizeTime(s,before);
- const modifier=Math.floor((s.player.attributes.dex-10)/2)+
-  2*(s.player.skills?.beastcraft?.rank||0)+Math.floor(r.coordination/35);
- const check=C.check(s,{modifier,dc:18,label:'Limited source-earned dual method demonstration'});
+ const sp=demonstrationSpec(s.player.attributes.dex,s.player.skills?.beastcraft?.rank||0,r.coordination);
+ const check=C.check(s,{modifier:sp.modifier,dc:sp.dc,label:'Limited source-earned dual method demonstration'});
  m.attempts++;if(check.success)m.successes++;
  append(s,b,r,'demonstration',{methodId:m.id,
   witness:structuredClone(witness.event),witnessHash:witness.digest,
@@ -467,4 +470,4 @@ function status(s,p={}){
    witnessedSuccesses:m.successes})),
   note:'Original pair stage only; not human Level, beast Level, magical ownership or guaranteed shared powers'};
 }
-module.exports={practiceSpec,feedbackSpec,SOURCE,SCENE,PROOF,METHOD,train,design,demonstration,status,verify};
+module.exports={practiceSpec,feedbackSpec,demonstrationSpec,SOURCE,SCENE,PROOF,METHOD,train,design,demonstration,status,verify};

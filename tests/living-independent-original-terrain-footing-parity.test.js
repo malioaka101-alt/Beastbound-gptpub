@@ -79,3 +79,9 @@ A.equal(HumanEvolution.eligible(1,[{kind:'opened-gate'}]),false);
 A.equal(HumanEvolution.eligible(1,[{kind:'body-cycle-three'}]),true);
 A.equal(HumanEvolution.verify({},{}),true);
 A.throws(()=>HumanEvolution.attempt({log:[]},{}),/fresh individual clinical witness/);
+
+A.deepEqual(SharedSync.demonstrationSpec(14,0,70),{humanCost:4,beastEnergyCost:3,fatigueCost:2,minutes:15,declinedMinutes:10,dc:18,modifier:4});
+const PairMethods=require('../rules/independent-original-pair-methods');
+A.equal(PairMethods.verify({},{}),true);
+A.equal(PairMethods.verify({},{originalSharedPairMethods:[{}]}),false);
+A.throws(()=>PairMethods.attempt({log:[]},{},'design'),/fresh method witness/);

@@ -725,6 +725,8 @@ function act(s,{system,operation,params={}}={}){
   case 'bond.npcVisitorTerrestrialJourney':return require('./independent-sapient-terrestrial-journey').depart(s,params);
   case 'bond.npcSapientFollowupContact':return require('./independent-sapient-followup').contact(s,params);
   case 'bond.npcSapientProposalDiscussion':return require('./independent-sapient-proposal-discussions').discuss(s,params);
+  case 'bond.npcSharedDesign':return require('./independent-original-pair-methods').attempt(s,params,'design');
+  case 'bond.npcSharedDemonstration':return require('./independent-original-pair-methods').attempt(s,params,'demonstration');
   case 'bond.npcSyncPractice':return require('./independent-original-bond-interactions').sync(s,params);
   case 'bond.npcVisitorMerchantReadiness':return require('../world/merchant-voluntary-work-terms').visitorWorkStatus(s,params);
   case 'bond.npcVisitorMerchantWork':return require('../world/merchant-voluntary-work-terms').performVisitorService(s,params);
