@@ -787,12 +787,26 @@ function gatePractice(s,params={}){
  const actualSource=self?independentSource(s,'meridian','gate-'+next,self.site):source;
  // The structural boundary is real: its check is harder, but does NOT
  // require a pre-selected true flag, universal price or specific teacher.
+ const candidate=s.mechanicsVersion===2;
+ // First Gate only: later physical structures and forced work retain
+ // explicit implementation blockers, never silent v1 substitution.
+ if(candidate&&(next!==1||force))
+  throw Error('Candidate Gate correction currently supports only unforced first-Gate work');
+ const Response=candidate?require('./capability-response'):null,
+  response=candidate?Response.profile(s,'fineGate'):null;
+ const previous=candidate?(stage.candidatePreparation??0):0;
+ if(candidate&&(!Number.isInteger(previous)||previous<0||previous>2700||
+  stage.progress!==Math.floor(previous/1000)||stage.forced))
+  throw Error('Candidate Gate preparation record conflicts with original owner');
  const aptitude=Potential.read(s,'gateStability');
- const roll=C.check(s,{modifier:modifier(s,'meridian')+gradeBonus+aptitude.modifier+(theory?.bonus||0),
+ const roll=C.check(s,{modifier:modifier(s,'meridian')+gradeBonus+(candidate?0:aptitude.modifier)+(theory?.bonus||0),
   dc:actualDC,label:'Gate '+next+' ('+band+(transition?', structural transition':'')+')'});
- let gain=roll.progress+(roll.success?Math.max(0,aptitude.modifier):0),severe=roll.degree==='severe failure'||(force&&roll.margin<=-5);
+ const capability=candidate?Response.firstGate(previous,roll,response.score):null;
+ let gain=candidate?Math.floor(capability.next/1000)-stage.progress:
+  roll.progress+(roll.success?Math.max(0,aptitude.modifier):0),severe=roll.degree==='severe failure'||(force&&roll.margin<=-5);
  if(force){gain+=roll.success?2:1;stage.forced=true;}
  stage.progress+=gain;
+ if(candidate)stage.candidatePreparation=capability.next;
  let deviation=null;
  if(severe){
   const base=band==='Lower'?0:band==='Middle'?1:2;
@@ -806,7 +820,10 @@ function gatePractice(s,params={}){
   if(severity>=2){
    U.ensurePlayer(s);Combat.harm(s,Combat.get(s,'player'),severity>=3?3:2);
    U.sync(s,{source:'wounds'});
-   stage.progress=Math.floor(stage.progress*.75);
+   if(candidate){
+    stage.candidatePreparation=Math.floor(stage.candidatePreparation*.75);
+    stage.progress=Math.floor(stage.candidatePreparation/1000);
+   }else stage.progress=Math.floor(stage.progress*.75);
   }
  }
  let opened=null;
@@ -822,6 +839,7 @@ function gatePractice(s,params={}){
   }
   p.stage=3;meridianQi(s);
   stage.gate=next+1;stage.progress=0;stage.forced=false;
+  if(candidate)delete stage.candidatePreparation;
  }
  const startMinute=s.world.minutes;
  E.advance(s,minutes);W.finalizeTime(s,startMinute);
@@ -832,13 +850,15 @@ function gatePractice(s,params={}){
     gate:next,band,roll:roll.roll,opened,deviation,transition,
     route,source:actualSource,site:s.world.location,actualDC,
     compulsoryTeacher:false,tuitionTalons:0,
-    theoreticalGuidance:theory,potentialAptitude:aptitude,practiceMinutes:minutes
+    theoreticalGuidance:theory,potentialAptitude:aptitude,practiceMinutes:minutes,
+    ...(candidate?{capabilityResponse:{...capability,score:response.score,unit:'milli-preparation-point',legacyAptitudeBonusApplied:false}}:{})
    });
  return {gate:next,band,points:gain,required:pts,
   progress:opened?pts:stage.progress,opened,deviation,check:roll,
   route,source:actualSource,transition,actualDC,
   minutes,actualElapsedDays:minutes/1440,
-  tuitionTalons:0,theoreticalGuidance:theory,potentialAptitude:aptitude};
+  tuitionTalons:0,theoreticalGuidance:theory,potentialAptitude:aptitude,
+  ...(candidate?{capabilityResponse:{...capability,score:response.score,unit:'milli-preparation-point',legacyAptitudeBonusApplied:false}}:{})};
 }
 
 // Stage IV begins after the actual 108-Gate anatomy, not after a claimed
