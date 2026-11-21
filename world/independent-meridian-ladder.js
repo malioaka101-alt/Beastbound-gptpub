@@ -26,10 +26,10 @@ const foundationSeal=p=>{
  return last?.source?.outcome==='breakthrough'&&
   last.source.earnedStageAfter===1?last.seal:null;
 };
-function newRecord(p){
+function newRecord(p,candidate=false){
  return {origin:ORIGIN,foundationRiteSeal:foundationSeal(p),stage:1,
   awakening:{target:'awakening',points:0,methods:{},
-   sessions:[],lastAttemptDay:-1,cooldownUntil:0},
+   sessions:[],lastAttemptDay:-1,cooldownUntil:0,...(candidate?{candidateSkill:structuredClone(p.meridianTraining.candidateSkill),successfulMethods:[]}: {})},
   primaryMapped:0,awareness:0,energy:null,
   completedAtMinute:null,originalStageTwoSourceHash:null};
 }
@@ -57,6 +57,8 @@ function originalSource(ctx,origin,r,details){
 function verify(s,p){
  const r=p?.originalMeridianLadder;
  if(r===undefined)return true;
+ const candidate=s.mechanicsVersion===2,skill=candidate?structuredClone(p.meridianTraining?.candidateSkill):null,successfulMethods=new Set();
+ const score=candidate?require('../rules/capability-response').profile(s,'fineGate',p.actorId).score:null;
  const previous=foundationSeal(p),foundationRite=p?.meridianTraining?.sessions?.at(-1)?.source;
  if(!previous||!num(foundationRite?.startMinute)||!num(foundationRite?.actualMinutes)||
   !r||r.origin!==ORIGIN||
@@ -66,7 +68,7 @@ function verify(s,p){
   !r.awakening||r.awakening.target!=='awakening'||
   !Array.isArray(r.awakening.sessions)||
   r.awakening.sessions.length<1||r.awakening.sessions.length>480||
-  !num(r.awakening.points)||r.awakening.points>pointsNeeded||
+  !(candidate?Number.isFinite(r.awakening.points)&&r.awakening.points>=0&&r.awakening.points===Math.round(r.awakening.points*1000)/1000:num(r.awakening.points))||r.awakening.points>pointsNeeded||
   !r.awakening.methods||typeof r.awakening.methods!=='object'||
   Array.isArray(r.awakening.methods)||
   !Number.isInteger(r.awakening.lastAttemptDay)||
@@ -91,7 +93,7 @@ function verify(s,p){
    q.originalFoundationSeal!==foundation.seal||
    q.originalCombatEntrySeal!==body.npcOrigin.seal||
    q.originalFoundationRiteHash!==previous||
-   q.originalSkillRankBonus!==0||
+   q.originalSkillRankBonus!==(candidate?2*skill.rank:0)||
    !num(q.day)||q.day<=lastDay||
    !num(q.startMinute)||q.startMinute<endMinute||
    q.day!==Math.floor(q.startMinute/1440)||
@@ -133,16 +135,23 @@ function verify(s,p){
      originalTrainingWitnesses:prior}).dc,
      aptitude=Potential.bonus(foundation.unassessedPotential[
       Potential.METHODS.meridian[q.method]]),
-     modifier=Math.floor((foundation.baselineAttributes.wis-10)/2)+aptitude,
+     modifier=Math.floor((foundation.baselineAttributes.wis-10)/2)+(candidate?2*skill.rank:aptitude),
      margin=q.check.roll+modifier+
       Core.naturalAdjustment(q.check.roll)-dc,
      degree=Core.degree(margin),
-     earned=Core.progress(degree)+(margin>=0?Math.max(0,aptitude):0);
+     resolved=Core.resolvedCheck(q.check.roll,modifier,dc),
+     correction=candidate?require('../rules/capability-response').earlyMeridian(Math.round(points*1000),pointsNeeded,resolved,score):null,
+     earned=candidate?correction.correction/1000:Core.progress(degree)+(margin>=0?Math.max(0,aptitude):0);
     if(q.check.dc!==dc||q.check.modifier!==modifier||
      q.check.degree!==degree||q.check.success!==(margin>=0)||
      q.check.earned!==earned||
-     q.pointsAfter!==Math.min(pointsNeeded,points+earned))
+     q.pointsAfter!==(candidate?correction.next/1000:Math.min(pointsNeeded,points+earned)))
      return false;
+    if(candidate){
+     const before=structuredClone(skill);require('../engine').applySkillPractice(skill,resolved.success?2:1,Math.floor(q.day/6));
+     if(JSON.stringify(q.skillBefore)!==JSON.stringify(before)||JSON.stringify(q.skillAfter)!==JSON.stringify(skill)||JSON.stringify(q.candidateResponse)!==JSON.stringify(correction))return false;
+     if(resolved.success)successfulMethods.add(q.method);
+    }
     if(degree==='severe failure'){
      const complication=Core.die(roll,20),
       wounded=complication<=3||complication===14||complication===15;
@@ -174,7 +183,7 @@ function verify(s,p){
    cooldown=q.cooldownUntil;
   }else{
    if(q.pointsBefore!==pointsNeeded||
-    Object.keys(currentMethods).length<2||
+    Object.keys(currentMethods).length<2||candidate&&successfulMethods.size<2||
     q.originalRiteDC!==baseDC+5||
     q.originalAptitudeDimension!==
      Potential.PRIMARY.meridian.awakening||
@@ -191,14 +200,14 @@ function verify(s,p){
      !q.check||q.check.roll!==Core.die(roll,20))
      return false;
     const modifier=Math.floor((foundation.baselineAttributes.wis-10)/2)+
-      q.originalAptitudeBonus,
+      (candidate?2*skill.rank:q.originalAptitudeBonus),
      margin=q.check.roll+modifier+
       Core.naturalAdjustment(q.check.roll)-q.originalRiteDC,
      degree=Core.degree(margin),successful=margin>=0,
      expectedCooldown=successful?cooldown:
       q.day+(degree==='setback'?12:degree==='failure'?24:30),
      expectedPoints=successful?0:degree==='severe failure'?
-      Math.floor(points*.75):points,
+      (candidate?0:Math.floor(points*.75)):points,
      cap=successful?Build.meridianProfile(2,{meridians:12}):null;
     if(q.check.modifier!==modifier||
      q.check.degree!==degree||q.check.success!==successful||
@@ -212,7 +221,7 @@ function verify(s,p){
      q.primaryMappedAfter!==(successful?12:0)||
      q.awarenessAfter!==(successful?12:0)||
      JSON.stringify(q.energyAfter)!==JSON.stringify(cap?{
-      maxQi:cap.qi,currentQi:cap.qi,flow:cap.flow,
+      maxQi:cap.qi,currentQi:candidate?0:cap.qi,flow:cap.flow,
       recovery:cap.recovery,
       originalCapacityOwner:'rules/build.js:meridianProfile'}:null)||
      !Array.isArray(q.woundsBefore)||
@@ -221,6 +230,7 @@ function verify(s,p){
       degree==='severe failure'?[1,0,0]:[0,0,0]))
      return false;
     cooldown=expectedCooldown;points=expectedPoints;
+    if(candidate&&(successful||degree==='severe failure')){successfulMethods.clear();currentMethods={};prior.length=0;}
     if(successful){
      awakened=true;sourceHash=row.seal;currentMethods={};
     }
@@ -237,7 +247,7 @@ function verify(s,p){
   lastDay=q.day;endMinute=q.startMinute+q.actualMinutes;
  }
  const saved=r.awakening;
- return saved.points===points&&saved.lastAttemptDay===lastDay&&
+ return (!candidate||(JSON.stringify(saved.candidateSkill)===JSON.stringify(skill)&&JSON.stringify(saved.successfulMethods)===JSON.stringify([...successfulMethods])) )&&saved.points===points&&saved.lastAttemptDay===lastDay&&
   saved.cooldownUntil===cooldown&&
   JSON.stringify(saved.methods)===JSON.stringify(currentMethods)&&
   r.stage===(awakened?2:1)&&
@@ -245,7 +255,7 @@ function verify(s,p){
   r.awareness===(awakened?12:0)&&
   JSON.stringify(r.energy)===JSON.stringify(awakened?
    {maxQi:Build.meridianProfile(2,{meridians:12}).qi,
-    currentQi:Build.meridianProfile(2,{meridians:12}).qi,
+    currentQi:candidate?0:Build.meridianProfile(2,{meridians:12}).qi,
     flow:Build.meridianProfile(2,{meridians:12}).flow,
     recovery:Build.meridianProfile(2,{meridians:12}).recovery,
     originalCapacityOwner:'rules/build.js:meridianProfile'}:null)&&
@@ -254,6 +264,7 @@ function verify(s,p){
    saved.sessions.at(-1).source.startMinute:null);
 }
 function afterDaily(s,ctx){
+ const candidate=s.mechanicsVersion===2;
  const p=ctx.actor,body=ctx.body,
   foundation=foundationSeal(p),foundationRite=p?.meridianTraining?.sessions?.at(-1)?.source;
  // A daily slot cannot retrospectively precede the actual Foundation rite.
@@ -266,28 +277,30 @@ function afterDaily(s,ctx){
   throw Error('Original Meridian Stage I or later source was altered');
  let r=p.originalMeridianLadder;
  if(r?.stage===2)
-  return require('./independent-meridian-gates').afterDaily(s,ctx);
+  return candidate?null:require('./independent-meridian-gates').afterDaily(s,ctx);
  if(r?.awakening.lastAttemptDay>=ctx.workDay||
   r&&ctx.workDay<r.awakening.cooldownUntil)return null;
  if(Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay))return null;
- if(!r)r=newRecord(p);
+ if(!r)r=newRecord(p,candidate);
  if(r.awakening.sessions.length>=480)return null;
  const track=r.awakening;
- if(track.points>=pointsNeeded&&Object.keys(track.methods).length>=2)
+ if(track.points>=pointsNeeded&&Object.keys(track.methods).length>=2&&(!candidate||track.successfulMethods.length>=2))
   return attemptRite(s,ctx,r);
- if(track.points>=pointsNeeded)return null;
+ if(!candidate&&track.points>=pointsNeeded)return null;
  const chanceD100=chance(p),startRng=p.rngState,
   choiceD100=Core.die(p,100),accepted=choiceD100<=chanceD100,
   stamina=body.stamina;
  let method=null,methodNumber=null,checkReceipt=null,complicationRoll=null,
   injury=false,cooldown=track.cooldownUntil,staminaCost=0,
   minutes=accepted?120:5,oldWounds=null,newWounds=null;
- const pointsBefore=track.points;
+ const pointsBefore=track.points,skillBefore=candidate?structuredClone(track.candidateSkill):null;
+ let candidateResponse=null;
  if(accepted){
   methodNumber=Core.die(p,methods.length);
   method=methods[methodNumber-1];
-  const prior=track.sessions.filter(x=>x.source.origin===PREP&&
+  const reset=candidate?track.sessions.findLastIndex(x=>x.source.origin===RITE&&x.source.outcome==='backlash'):-1;
+  const prior=track.sessions.slice(reset+1).filter(x=>x.source.origin===PREP&&
    x.source.accepted).map(x=>({
     system:'meridian',target:'awakening',method:x.source.method,
     minutes:120,startMinute:x.source.startMinute,eventHash:x.seal})),
@@ -298,12 +311,12 @@ function afterDaily(s,ctx){
    training=Disc.originalActorTrainingProfile(s,{
     actorId:p.actorId,system:'meridian',target:'awakening',method});
   staminaCost=1;oldWounds=[...body.wounds];body.stamina--;
-  const checked=check(s,p,training.modifier,dc,'Private Meridian primary awakening');
-  const earned=checked.progress+
-   (checked.success?Math.max(0,training.potential.modifier):0);
+  const checked=check(s,p,candidate?training.naturalModifier+2*skillBefore.rank:training.modifier,dc,'Private Meridian primary awakening');
+  if(candidate){const R=require('../rules/capability-response');candidateResponse=R.earlyMeridian(Math.round(pointsBefore*1000),pointsNeeded,checked,R.profile(s,'fineGate',p.actorId).score);require('../engine').applySkillPractice(track.candidateSkill,checked.success?2:1,Math.floor(ctx.workDay/6));if(checked.success&&!track.successfulMethods.includes(method))track.successfulMethods.push(method);}
+  const earned=candidate?candidateResponse.correction/1000:checked.progress+(checked.success?Math.max(0,training.potential.modifier):0);
   checkReceipt={roll:checked.roll,modifier:checked.modifier,dc:checked.dc,
    degree:checked.degree,success:checked.success,earned};
-  track.points=Math.min(pointsNeeded,track.points+earned);
+  track.points=candidate?candidateResponse.next/1000:Math.min(pointsNeeded,track.points+earned);
   track.methods[method]=(track.methods[method]||0)+1;
   if(checked.degree==='severe failure'){
    complicationRoll=Core.die(p,20);
@@ -314,6 +327,7 @@ function afterDaily(s,ctx){
   newWounds=[...body.wounds];
  }
  const q=originalSource(ctx,PREP,r,{
+  ...(candidate?{originalSkillRankBonus:2*skillBefore.rank,...(accepted?{candidateResponse,skillBefore,skillAfter:structuredClone(track.candidateSkill)}:{})}:{}),
   rngBefore:startRng,rngAfter:p.rngState,
   choiceD100,choiceChance:chanceD100,accepted,
   actualMinutes:minutes,method,methodNumber,check:checkReceipt,
@@ -333,6 +347,7 @@ function afterDaily(s,ctx){
   actualOriginalCheck:accepted,sourceHash:hash(q),noPlayerKnowledge:true};
 }
 function attemptRite(s,ctx,r){
+ const candidate=s.mechanicsVersion===2;
  const p=ctx.actor,body=ctx.body,track=r.awakening,
   sourceRng=p.rngState,startPoints=track.points,
   chanceD100=chance(p),choiceD100=Core.die(p,100),
@@ -347,13 +362,13 @@ function attemptRite(s,ctx,r){
   receipt=null,afterPoints=track.points,cooldown=track.cooldownUntil,
   injury=false,energy=null,primary=0,awareness=0;
  if(accepted){
-  const actual=check(s,p,training.modifier,dc,
+  const actual=check(s,p,candidate?training.naturalModifier+2*track.candidateSkill.rank:training.modifier,dc,
    'Private Meridian all-12-Primary Awakening rite');
   receipt={roll:actual.roll,modifier:actual.modifier,
    dc:actual.dc,degree:actual.degree,success:actual.success};
   if(actual.success){
-   outcome='breakthrough';afterPoints=0;track.methods={};
-   energy={maxQi:profile.qi,currentQi:profile.qi,flow:profile.flow,
+   outcome='breakthrough';afterPoints=0;track.methods={};if(candidate)track.successfulMethods=[];
+   energy={maxQi:profile.qi,currentQi:candidate?0:profile.qi,flow:profile.flow,
     recovery:profile.recovery,
     originalCapacityOwner:'rules/build.js:meridianProfile'};
    primary=12;awareness=12;r.stage=2;r.primaryMapped=12;
@@ -365,12 +380,13 @@ function attemptRite(s,ctx,r){
    outcome='stalled';cooldown=ctx.workDay+24;
   }else{
    outcome='backlash';cooldown=ctx.workDay+30;
-   afterPoints=Math.floor(startPoints*.75);
+   afterPoints=candidate?0:Math.floor(startPoints*.75);if(candidate){track.methods={};track.successfulMethods=[];}
    Combat.harm(s,body,2);injury=true;
   }
  }
  track.points=afterPoints;track.cooldownUntil=cooldown;
  const q=originalSource(ctx,RITE,r,{
+  ...(candidate?{originalSkillRankBonus:2*track.candidateSkill.rank}:{}),
   rngBefore:sourceRng,rngAfter:p.rngState,
   choiceD100,choiceChance:chanceD100,accepted,
   actualMinutes:minutes,originalRiteDC:dc,
