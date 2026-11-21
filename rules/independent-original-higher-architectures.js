@@ -157,7 +157,7 @@ function applicationPlan(s,p,state,q,history){
  if(kind==='pulse'){
   const map=history.find(x=>x.seal===state.stages[6]?.mapSeal),
    radius=map?.source.witness?.details?.measuredRangeMetres;
-  if(!int(q.radius,1,radius)||d.radiusMetres!==q.radius||
+  if(!int(radius,1,100000)||!int(q.radius,1,radius)||d.radiusMetres!==q.radius||
    !prose(d.independentCounter,24)||!prose(d.personalBoundary,24))return null;
  }
  return A.applicationSpec(kind,q.plannedMinutes,q.radius,p.mechanicalFoundation.baselineAttributes.wis,0);
@@ -396,7 +396,7 @@ function privateStatus(s,p,system){
  const state=replay(s,p,system,prior(s,p,system));
  if(!state)throw Error('Original higher architecture source altered');
  return {privateToGM:true,system,earnedStage:state.stage,currentEnergy:state.energy,capacity:state.capacity,
-  stability:state.stability,...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:!!x.source.check?.success,sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
+  stability:state.stability,...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
    stage:Number(stage),name:system==='arcane'?Number(stage)===4?'Dynamic Architecture':Arcane.SPEC[stage].name:Soul.SPEC[stage].name,
    points:r.points,strain:r.strain,formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
 }

@@ -386,5 +386,14 @@ function privateStatus(s,p){
   ...(r?.cycles?.[6]?.completed?{currentAdaptiveExpression:expressionState(r.expressions,s.world.minutes)}:{}),
   ...(r?.cycles?.[7]?.completed?{constitutionMaintenance:maintenance(s,r)}:{noEvolvedUpkeepEstablished:true})};
 }
-module.exports={ORIGIN,EXPRESSION,verify,work,privateStatus,
+function footingProof(s,p,cycle,id,minute){
+ if(!p?.originalBodyLivingPhysiques||!verify(s,p))return null;
+ const rows=p.originalBodyLivingPhysiques.sessions.filter(x=>x.source.cycle===cycle&&
+  x.source.witness?.details?.tissueId===id&&x.source.accepted&&
+  x.source.minute+x.source.actualMinutes<=minute);
+ const last=rows.at(-1),t=last?.source.tissueAfter;
+ if(!last||!t||t.points<1||t.strain>=5||!t.mapSourceHash)return null;
+ return {kind:'body',cycle,tissueId:id,sourceHash:last.seal,mapSourceHash:t.mapSourceHash};
+}
+module.exports={ORIGIN,EXPRESSION,verify,work,privateStatus,footingProof,
  assume:(s,p)=>expression(s,p,'assume'),release:(s,p)=>expression(s,p,'release')};

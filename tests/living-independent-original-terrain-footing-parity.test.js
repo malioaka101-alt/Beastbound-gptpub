@@ -56,3 +56,9 @@ console.log('ORIGINAL PRIVATE NPC FOOTING D20 AND TERRAIN LAW PARITY PASS '+JSON
  genuineNaturalOne:natural1,genuineNaturalTwenty:natural20,
  successes:cleared,originalSingleRoll:true,
  noPlayerOrBeastDiceAndNoOriginalTravelMutation:true}));
+
+// Earned Body/Origin uses share the original local footing law and never stack.
+const PoweredFooting=require('../rules/independent-original-physical-footing');
+A.equal(PoweredFooting.verify({},{}),true);
+A.equal(PoweredFooting.verify({},{originalPhysicalFooting:[{}]}),false);
+A.throws(()=>PoweredFooting.attempt({log:[]},{},'body'),/original independently witnessed/);

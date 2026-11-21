@@ -258,6 +258,7 @@ function act(s,{system,operation,params={}}={}){
   case 'origin.lineageIntegrate':return require('./beast-origin-integration').stage(s,params);
   case 'origin.lineageIntegrationStatus':return require('./beast-origin-integration').status(s);
   case 'origin.lineageCare':return require('./beast-origin-integration').care(s,params);
+  case 'origin.npcLineageFooting':return require('./independent-original-physical-footing').attempt(s,params,'origin');
   case 'origin.lineageFooting':return require('./beast-origin-integration').prepareFooting(s,params);
   case 'arcane.sparkStudy':return Spark.learn(s,params);
   case 'arcane.sparkStatus':return Spark.status(s,params);
@@ -317,6 +318,7 @@ function act(s,{system,operation,params={}}={}){
   case 'body.physiqueTissueMap':return require('./body-living-physiques').tissueMap(s,params);
   case 'body.physiqueTissueWork':return require('./body-living-physiques').tissueWork(s,params);
   case 'body.physiqueTissueCare':return require('./body-living-physiques').tissueCare(s,params);
+  case 'body.npcPhysiqueTissueFooting':return require('./independent-original-physical-footing').attempt(s,params,'body');
   case 'body.physiqueTissueFooting':return require('./body-living-physiques').tissueFooting(s,params);
   case 'meridian.gatePractice':return Disciplines.gatePractice(s,params);
   case 'meridian.seaStatus':return Disciplines.seaStatus(s);

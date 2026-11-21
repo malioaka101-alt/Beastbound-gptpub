@@ -189,4 +189,14 @@ function privateStatus(s,p){
   actualHumanExpressionSource:state.expressionSeal,completedIndividualTraitSource:state.firstCompletion,
   noSpeciesAbilityOrAutomaticHumanStage:true};
 }
-module.exports={ORIGIN,verify,privateStatus,work,care:(s,p)=>work(s,p,true)};
+function footingProof(s,p,id,minute){
+ const l=p?.originalOriginIntegrations;
+ if(!l||l.sourceId!==id||!verify(s,p))return null;
+ const q=prerequisite(s,p,id)?.q;
+ if(q?.effectAdapter!=='local-footing')return null;
+ const past=l.rows.filter(x=>x.source.minute+x.source.actualMinutes<=minute),
+  expressed=past.find(x=>x.source.step===6&&x.source.check?.success),last=past.at(-1);
+ if(!expressed||!last||last.source.after.strain>=5)return null;
+ return {kind:'origin',sourceId:id,sourceHash:expressed.seal};
+}
+module.exports={ORIGIN,verify,privateStatus,work,footingProof,care:(s,p)=>work(s,p,true)};
