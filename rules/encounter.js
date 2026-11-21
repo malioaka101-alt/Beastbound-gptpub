@@ -333,13 +333,14 @@ function exchange(s,p={}){
  let independentHumanAttack=null,independentWard=null;
  if(wardChoice){
   if(enemy.status==='ok'&&player.status==='ok')independentWard=ArcaneWard.castIndependent(s,armedHumanChoice);
- }else if(armedHumanChoice?.choosesStrike===true&&enemy.status==='ok'&&armedHumanChoice.techniqueId==='arcane_spark'){
+ }else if(armedHumanChoice?.choosesStrike===true&&enemy.status==='ok'&&['arcane_spark','qi_strike'].includes(armedHumanChoice.techniqueId)){
   const p=require('../world/simulation').peek(s).emergentPeople.people[armedHumanChoice.actorId.slice('emergent:'.length)],
-   spell=require('./independent-original-basic-techniques').profile(s,p,'arcane_spark'),
+   qi=armedHumanChoice.techniqueId==='qi_strike',
+   spell=qi?require('./independent-original-qi-strike').profile(s,p):require('./independent-original-basic-techniques').profile(s,p,'arcane_spark'),
    original=Combat.attack(s,{attackerId:armedHumanChoice.combatantId,targetId:fight.enemyId,
     modifier:spell.modifier,damage:spell.damage,offM:spell.offM,nonlethal:spell.nonlethal,
-    castingDC:spell.castingDC,manaCost:spell.manaCost,brace:false,independentSparkChoice:armedHumanChoice});
-  independentHumanAttack={npcId:armedHumanChoice.actorId,techniqueId:'arcane_spark',
+    brace:false,...(qi?{independentQiChoice:armedHumanChoice}:{castingDC:spell.castingDC,manaCost:spell.manaCost,independentSparkChoice:armedHumanChoice})});
+  independentHumanAttack={npcId:armedHumanChoice.actorId,techniqueId:spell.techniqueId,
    hit:original.hit,roll:original.roll,...(original.fizzle?{fizzle:true}:{}),
    observedOpponent:Combat.observedCombatant(enemy),noDisclosedPrivateCombatRankOrAttributes:true,
    actualOriginalWoundRoll:true,independentlyChosen:true};

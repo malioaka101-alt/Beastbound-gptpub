@@ -19,6 +19,7 @@ const mod={exports:{}},STAGE_TWO='2'.repeat(64),
   '../rules/potential-mechanics':Potential,
   '../rules/meridian-shared-original-gates':Gate,
   './independent-meridian-ladder':{verify:()=>true},
+  './independent-meridian-night-qi':require('../world/independent-meridian-night-qi'),
   './independent-offscreen-meridian':{chance:p=>{
    const b={curious:66,steady:59,independent:51,reserved:39}[p.personality];
    return Math.max(10,b-(p.fatigue>=55?15:0));

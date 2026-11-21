@@ -789,7 +789,8 @@ function chooseOriginalArmedBeastStrike(s,actorId,techniqueId=null){
   Health=require('../rules/unified'),
   Combat=require('../rules/combat'),
   source=techniqueId===null?Gear.verifiedIndependentWeapon(s,actorId):null,
-  spell=['arcane_spark','arcane_ward'].includes(techniqueId)?require('../rules/independent-original-basic-techniques').profile(s,p,techniqueId):null,
+  spell=techniqueId==='qi_strike'?require('../rules/independent-original-qi-strike').profile(s,p):
+   ['arcane_spark','arcane_ward'].includes(techniqueId)?require('../rules/independent-original-basic-techniques').profile(s,p,techniqueId):null,
   condition=Health.currentNpcWoundCondition(s,actorId),
   human=condition&&Combat.get(s,condition.combatantId);
  if((!source&&!spell)||!human||condition.workAndOrdinaryPracticeBlocked||
@@ -806,7 +807,7 @@ function chooseOriginalArmedBeastStrike(s,actorId,techniqueId=null){
   seen.presence.originHash!==p.originHash||
   human.npcOrigin?.location!==s.world.location||
   !s.chatRuntime?.scene?.includes(
-   spell?p.name+(ward?' prepares Arcane Ward to interpose beside the player':' prepares Arcane Spark beside the player'):
+   spell?p.name+(ward?' prepares Arcane Ward to interpose beside the player':techniqueId==='qi_strike'?' prepares Qi Strike beside the player':' prepares Arcane Spark beside the player'):
     p.name+' holds the '+weaponText+' ready beside the player')||(ward&&human.ward?.steps>0))
   throw Error('A current witnessed already-readied genuine weapon is required for independent human strike');
  const before=p.rngState,choice=draw(p),chance=Math.max(.08,Math.min(.72,
@@ -829,7 +830,7 @@ function chooseOriginalArmedBeastStrike(s,actorId,techniqueId=null){
    choseStrike:attacks,noForcedAllyOrPlayerControlledDamage:true};
  const decisionSourceHash=hash(body);
  require('../rules/core').event(s,'combat',
-  attacks?p.name+' independently commits to '+(ward?'interpose with Arcane Ward.':spell?'cast Arcane Spark.':'strike with the witnessed weapon.'):
+  attacks?p.name+' independently commits to '+(ward?'interpose with Arcane Ward.':techniqueId==='qi_strike'?'use Qi Strike.':spell?'cast Arcane Spark.':'strike with the witnessed weapon.'):
    p.name+(ward?' chooses not to interpose.':' chooses not to attack.'),{
    origin:body.origin,actorId,...(spell?{techniqueId}:{weapon:source.item}),round:f.round,
    choseStrike:attacks,decisionSourceHash,

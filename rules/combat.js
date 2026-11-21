@@ -71,7 +71,7 @@ function register(s,{id,...p}){
   return {id,registered:true,status:c[id].status};
 }
 function get(s,id){const c=s.table?.combatants?.[id];if(!c)throw Error('Combatant not found');return c;}
-function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null}={}){
+function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null,independentQiChoice=null}={}){
   if(arena)throw Error('Arena wards not ported yet: use non-arena combat only');
   const c=get(s,targetId),att=attackerId?get(s,attackerId):null;
   // The wound model calculates private human attributes internally, but
@@ -87,7 +87,15 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
   if(brace!==true&&brace!==false&&brace!=='auto')throw Error('Invalid bracing option');
   C.int(modifier,'attack modifier',-50,100);C.int(damage,'damage',0,200);C.int(offM,'offense magnitude',0,10);
   C.int(coverBonus,'verified environmental cover bonus',0,2);
-  let independentSpark=null;
+  let independentSpark=null,independentQi=null;
+  if(independentQiChoice!==null){
+   if(!privateHumanAttacker||castingDC!==null||independentSparkChoice!==null||targetId!==s.battle?.enemyId||
+    flank||press||charge||calledShot||adv||!nonlethal||activeDefense||coverBonus)
+    throw Error('Independent Qi Strike requires the original learned reinforcement attack');
+   independentQi=require('./independent-original-qi-strike').prepareStrike(s,attackerId,independentQiChoice);
+   const p=independentQi.action;
+   if(modifier!==p.modifier||damage!==p.damage||offM!==p.offM)throw Error('Independent Qi Strike must use the original learned profile');
+  }
   if(independentSparkChoice!==null&&(!privateHumanAttacker||castingDC===null))throw Error('Independent Spark requires real human casting');
   if(castingDC!==null){
     C.int(castingDC,'casting DC',2,100); C.int(manaCost,'Mana cost',0,1000);
@@ -103,7 +111,8 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
   }
   const extra=(flank?2:0)+(press?2:0)+(charge?2:0)-(calledShot?4:0)-(att?penalty(att):0);
   if(att&&(press||charge))att.pressing=true;
-  const {dice,kept}=C.roll(independentSpark?.p||s,adv);
+  const {dice,kept}=C.roll(independentSpark?.p||independentQi?.p||s,adv);
+  if(independentQi)require('./independent-original-qi-strike').recordStrike(s,independentQi,kept);
   const total=kept+modifier+extra;
   const defense=c.defense+aspect.defense+(activeDefense?3:0)+coverBonus-(c.pressing?2:0);
   if(activeDefense)c.reactionUsed=true;

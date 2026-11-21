@@ -123,9 +123,11 @@ function chooseArmedHumanStrike(s,beastPlan){
   const wardReady=beastPlan==='attack'&&!c.ward?.steps&&
    s.chatRuntime?.scene?.includes(p.name+' prepares Arcane Ward to interpose beside the player');
   const spellId=wardReady?'arcane_ward':
-   s.chatRuntime?.scene?.includes(p.name+' prepares Arcane Spark beside the player')?'arcane_spark':null;
+   s.chatRuntime?.scene?.includes(p.name+' prepares Arcane Spark beside the player')?'arcane_spark':
+   s.chatRuntime?.scene?.includes(p.name+' prepares Qi Strike beside the player')?'qi_strike':null;
   if(spellId){
-   try{spell=require('./independent-original-basic-techniques').profile(s,p,spellId);}catch{}
+   try{spell=spellId==='qi_strike'?require('./independent-original-qi-strike').profile(s,p):
+    require('./independent-original-basic-techniques').profile(s,p,spellId);}catch{}
   }
   if(!weapon&&!spell)continue;
   const present=Presence.resolve(realm,actorId,s.world.location,day,minute);

@@ -626,7 +626,7 @@ function earnedEvidence(w,actorId,s=null){
      verifiedArcaneSecond?.currentMana??null,
     originalArcaneCircles:originalMilestones.arcane.circles,
     arcaneSpellStillUnproven:
-     originalMilestones.arcane.coreIgnited===true&&!verifiedBasicTechniques.length,
+     originalMilestones.arcane.coreIgnited===true&&!verifiedBasicTechniques.some(x=>x.techniqueId.startsWith('arcane_')),
     originalSoulReserveCapacity:originalMilestones.soul.phase>=1?
      originalMilestones.soul.soulReserve:null,
     actualSoulReserveAvailable:verifiedSoulHigher?.currentEnergy??verifiedSoulThree?.currentSoulReserve??

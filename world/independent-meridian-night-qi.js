@@ -35,6 +35,11 @@ function replayUntil(s,p,rows,index,limit,energy,priorEnd=0,owner=null){
    (i>0&&q.completedMinute<=rows[i-1]?.source?.completedMinute))
    return null;
   if(q.completedMinute>=limit)break;
+  if(q.origin==='source-earned-independent-original-qi-strike-combat-v1'){
+   const next=require('../rules/independent-original-qi-strike').replayStrike(s,p,row,owner,now,end);
+   if(!next)return null;
+   now=next;end=q.completedMinute;continue;
+  }
   if(q.origin==='source-earned-independent-original-qi-strike-study-v1'){
    const next=require('../rules/independent-original-qi-strike').replayStudy(s,p,row,owner,now,end);
    if(!next)return null;
