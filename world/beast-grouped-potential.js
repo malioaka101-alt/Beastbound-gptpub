@@ -65,7 +65,7 @@ function founder(s,b){
   }
  }
  const source={origin:DOMAIN,kind:'native-founder',actorId:b.id,
-  individualLifeHash:life.sourceHash,worldSeedHash:hash(String(seed)),
+  individualLifeHash:life.sourceHash,worldSeedHash:Crypto.createHash('sha256').update(String(seed),'utf8').digest('hex'),
   originalSpecies:life.species,biologyHash:bio.originHash,planVersion:1};
  const record={version:2,source,anchors,potential};
  return {...record,seal:hash(record)};
