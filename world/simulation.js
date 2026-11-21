@@ -591,6 +591,8 @@ function initial(s,startingDay=0){
   calendarAnchor:null,ticks:{sixdays:0,months:0},countries:{},institutions:{},routes:{},ecosystems:{},diplomacy:{},notables:N.seedNotables(),houses:Houses.seed(),governance:Gov.seed(),
   market:{},mythic:Mythic.seed(),speciesBiology:B.bioDefaultSeed(),cosmology:Cosmology.seed(),causalHistory:CausalHistory.seed(),chronicle:[],sealedChronicle:[],knownSights:[],orders:[],counters:{wars:0,peaceTreaties:0,changesOfGovernment:0,closures:0,reopenings:0,ecosystemWarnings:0},
   publicKnowledge:{notes:[]}};
+ // Only a fresh non-playable candidate world opts into new actor origins.
+ if(s.mechanicsVersion===2)w.mechanicsVersion=2;
  for(const p of A.polities){w.countries[p.id]={...p.initial,regime:p.government,rulerTenure:0,stressMonths:0,cycle:0,warExhaustion:0};
   w.market[p.id]={grain:1,feed:1,materials:1,medicine:1,vael:1};}
  for(const ins of A.institutions)w.institutions[ins.id]={...ins.initial,status:'active',members:25+((B.hash(ins.id))%150),lastChange:0};
