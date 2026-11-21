@@ -166,7 +166,7 @@ function nativeEvolutionEvent(s,r,source,life){
   s.player.partnerIds?.includes(b.id)||!r.independentMaturity||
   !require('./independent-original-native-evolution').acceptedContext(s,r,b,source))
   throw Error('A genuine independently chosen native self-rite is required');
- return resolveEvolution(s,r,{source,beastWilling:true,informedConsent:!!b.sapientLife&&b.sapience>=3},life);
+ return resolveEvolution(s,r,{source,beastWilling:true,guardianConsent:b.sapience===2,informedConsent:!!b.sapientLife&&b.sapience>=3},life);
 }
 function resolveEvolution(s,r,{vigor,will,source,beastWilling=false,guardianConsent=false,informedConsent=false,care={}}={},life=null){
  const b=s.beasts?.[r.beastId];if(!b)throw Error('Evolution beast missing');
