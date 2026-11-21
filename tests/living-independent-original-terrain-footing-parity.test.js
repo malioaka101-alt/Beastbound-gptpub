@@ -132,3 +132,14 @@ const NPCMixed=require('../rules/independent-original-cross-coherence');
 A.equal(NPCMixed.privateStatus({},{}),null);
 A.equal(NPCMixed.validQi({}, {}, {}, 'gates',{currentQi:5},0),null);
 A.throws(()=>NPCMixed.experiment({log:[]},{}),/experiment witness required/);
+
+A.deepEqual(require('../rules/cross-ward-interface').calibrationSpec(12,14,0,0),{modifier:1,dc:14,qi:1,mana:1,stamina:1,minutes:10,effectMinutes:40});
+A.deepEqual(NPCMixed.support({},60),{bonus:0,sourceSeal:null});
+A.equal(NPCMixed.castSupportValid({}, {calibrationSeal:'missing',hybridBonus:1,purpose:'arcane-ward-combat'}),false);
+A.equal(NPCMixed.castSupportValid({}, {hybridBonus:1}),false);
+const calibrationFixture={seal:'cal',source:{purpose:NPCMixed.CALIBRATION,check:{success:true},endMinute:50,activeUntil:90,learnedSource:'ward'}};
+const calibratedFixture={originalArcaneCircleTwo:{sessions:[calibrationFixture]}};
+A.deepEqual(NPCMixed.support(calibratedFixture,50),{bonus:1,sourceSeal:'cal'});
+A.deepEqual(NPCMixed.support(calibratedFixture,90),{bonus:0,sourceSeal:null});
+calibratedFixture.originalArcaneCircleTwo.sessions.push({source:{purpose:'arcane-ward-combat',minute:55,calibrationSeal:'cal'}});
+A.deepEqual(NPCMixed.support(calibratedFixture,56),{bonus:0,sourceSeal:null});

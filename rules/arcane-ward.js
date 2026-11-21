@@ -195,7 +195,7 @@ function castIndependent(s,choice){
   c=Combat.get(s,choice.combatantId),verified=ctx.profile;
  if(c.status!=='ok'||c.ward?.steps>0)
   throw Error('An available original independent Ward caster is required');
- const check=C.check(s,{modifier:verified.modifier,dc:verified.castingDC,
+ const check=C.check(s,{modifier:verified.modifier+ctx.support.bonus,dc:verified.castingDC,
   label:'Independent First-Circle Ward',independentRngOwner:ctx.p,privateDisplay:true});
  const {manaSpent,backlash}=applyCast(c,check,verified.manaCost);
  Mana.recordCast(s,ctx,check.roll,0,manaSpent,check.success);

@@ -8,7 +8,7 @@ const ORIGIN='source-owned-independent-arcane-external-mana-debit-v1',
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b;
 function validRow(s,p,row,owner,stage,before,capacity,previousEnd,stability){
  const q=row?.source;
- if(q?.purpose==='qi-mana-coherence')return require('./independent-original-cross-coherence').validMana(s,p,row,owner,stage,before,capacity,previousEnd,stability);
+ if(['qi-mana-coherence','qi-mana-ward-calibration'].includes(q?.purpose))return require('./independent-original-cross-coherence').validMana(s,p,row,owner,stage,before,capacity,previousEnd,stability);
  if([SPARK,WARD].includes(q?.purpose))return validCast(s,p,row,owner,stage,before,capacity,previousEnd);
  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.purpose!==PURPOSE||
   q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||q.owner!==owner||q.stage!==stage||
@@ -106,8 +106,9 @@ function validCast(s,p,row,owner,stage,before,capacity,previousEnd){
  const copies=['second','matrix','higher'].flatMap(k=>ledger(p,k)?.sessions||[])
   .filter(x=>[SPARK,WARD].includes(x.source?.purpose)&&x.source.minute===q.minute);
  if(copies.length>1)return false;
+ if(!require('./independent-original-cross-coherence').castSupportValid(p,q))return false;
  const rng={rngState:q.rngBefore},roll=C.die(rng,20),
-  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2);
+  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(q.hybridBonus||0);
  const margin=roll+modifier-q.penalty+C.naturalAdjustment(roll)-spec.castingDC;
  if(ward&&(!int(q.staminaBefore,0)||!int(q.staminaAfter,0)||
   q.wardFormed!==(margin>=0)||
@@ -137,17 +138,19 @@ function prepareCast(s,attackerId,choice,id){
   r.sessions.some(x=>[SPARK,WARD].includes(x.source.purpose)&&x.source.minute===s.world.minutes)||
   d.originalTechniqueSourceHash!==profile.source)
   throw Error('No unused original Arcane Spark resource slot');
- return {p,v,r,profile,decision:d,decisionHash:choice.choiceSourceHash,rngBefore:p.rngState,
+ const support=id==='arcane_ward'?require('./independent-original-cross-coherence').support(p,s.world.minutes):{bonus:0,sourceSeal:null};
+ return {p,v,r,profile,decision:d,decisionHash:choice.choiceSourceHash,rngBefore:p.rngState,support,
   staminaBefore:s.table.combatants[attackerId].stamina};
 }
 function recordCast(s,ctx,roll,penalty,amount,wardFormed=null){
- const {p,v,r,profile,decision,decisionHash,rngBefore,staminaBefore}=ctx,
+ const {p,v,r,profile,decision,decisionHash,rngBefore,staminaBefore,support}=ctx,
   ward=profile.techniqueId==='arcane_ward',
   minute=s.world.minutes,body=s.table.combatants['npc_'+p.id],
   source={origin:ORIGIN,purpose:ward?WARD:SPARK,actorId:p.actorId,identityOriginHash:p.originHash,
    owner:v.owner,stage:v.stage,minute,endMinute:minute,combatSeal:body.npcOrigin.seal,
    learnedSource:profile.source,decision,decisionHash,shift:structuredClone(p.shift),
-   rngBefore,rngAfter:p.rngState,roll,modifier:profile.modifier,penalty,
+   rngBefore,rngAfter:p.rngState,roll,modifier:profile.modifier+(support?.bonus||0),penalty,
+   ...(support?.bonus?{hybridBonus:support.bonus,calibrationSeal:support.sourceSeal}:{}),
    ...(ward?{wardFormed,staminaBefore,staminaAfter:body.stamina}:{}),
    manaBefore:v.mana,capacity:v.capacity,amount,manaAfter:v.mana-amount,noSeparateReserve:true};
  const row={source,seal:hash(source)};

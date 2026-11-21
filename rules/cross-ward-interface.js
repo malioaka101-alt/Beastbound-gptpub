@@ -16,6 +16,10 @@ const prose=(x,min=25)=>typeof x==='string'&&x.trim().length>=min&&x.trim().leng
 const only=(p,k)=>p&&typeof p==='object'&&!Array.isArray(p)&&
  Object.keys(p).every(x=>k.includes(x));
 const DC=14,QI=1,MANA=1,STA=1,MINUTES=10,EFFECT_MINUTES=40;
+function calibrationSpec(wis,intelligence,cultivation,arcana){
+ return {modifier:Math.floor((Math.min(wis,intelligence)-10)/2)+2*Math.min(cultivation,arcana),
+  dc:DC,qi:QI,mana:MANA,stamina:STA,minutes:MINUTES,effectMinutes:EFFECT_MINUTES};
+}
 function ledger(s){return s.table?.crossDiscipline?.wardInterface||null;}
 function rollValid(a){
  const c=a.check,e=a.rollEvent;
@@ -153,8 +157,7 @@ function calibrate(s,p={}){
   intelligence=C.int(s.player.attributes.int,'living Intelligence',1,30),
   cultivation=C.int(s.player.skills.cultivation.rank,'earned Cultivation',0,5),
   arcana=C.int(s.player.skills.arcana.rank,'earned Arcana',0,5),
-  modifier=Math.floor((Math.min(wisdom,intelligence)-10)/2)+
-   2*Math.min(cultivation,arcana),
+  {modifier}=calibrationSpec(wisdom,intelligence,cultivation,arcana),
   now=s.world.minutes,check=C.check(s,{modifier,dc:DC,
    label:'Original independent Qi circulation to learned Ward stabilisation'}),
   event=structuredClone(s.log.at(-1)),
@@ -215,4 +218,4 @@ function consume(s,seal,check){
  ledger(s).uses.push({origin:SOURCE,source:a,seal:hash(a)});
  if(!verify(s))throw Error('Original one-use Ward stabilisation receipt did not reconcile');
 }
-module.exports={SOURCE,WITNESS,status,verify,calibrate,support,consume};
+module.exports={SOURCE,WITNESS,calibrationSpec,status,verify,calibrate,support,consume};
