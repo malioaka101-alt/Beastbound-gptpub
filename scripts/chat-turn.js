@@ -374,6 +374,7 @@ function execute(savePath, req) {
  const requestHash=hash(JSON.stringify(req));
  if(runtime.applied?.[req.id]){
    const previous=runtime.applied[req.id];
+   E.verifyMechanicsVersion(previous);
    if(previous.hash && previous.hash!==requestHash)return {id:req.id,ok:false,applied:false,error:'Turn ID already used for a different request',revision:runtime.revision,stateHash:preHash};
    // If a runner saved the turn but stopped before writing results/<id>.json,
    // recover its original committed mechanical outcome. Never execute it again.
@@ -850,7 +851,7 @@ function execute(savePath, req) {
  const receipt={ok,clock:E.clock(s),output:response,events,
   ...(response.message!==undefined?{message:response.message}:{})};
  runtime.applied[req.id]={revision:runtime.revision,mode:req.mode,
-  hash:requestHash,receipt};
+  hash:requestHash,receipt,...(s.mechanicsVersion===1?{mechanicsVersion:1}:{})};
  const next=E.exportGame(s)+'\n';
  const tmp=savePath+'.tmp-'+process.pid;
  try{fs.writeFileSync(tmp,next,{flag:'wx'});fs.renameSync(tmp,savePath);}finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp);}
