@@ -133,6 +133,7 @@ function groupedHumanBirth({seed,source,parents,groupedParents,ancestry,constitu
    throw Error('Constitutional evidence must match actual biological parents');
   const records=source.parentIds.map(id=>constitutionalParents.find(p=>p.id===id).record);
   result.congenitalOrigin=require('../rules/congenital-origins').fromBirth(id,source,groupedPotential,ordered,records,ancestry,constitutionalAncestry);
+  result.congenitalPhenotype=require('../rules/congenital-phenotype').birth(id,source,groupedPotential,result.congenitalOrigin,ordered,records,ancestry,constitutionalAncestry);
  }
  return result;
 }
