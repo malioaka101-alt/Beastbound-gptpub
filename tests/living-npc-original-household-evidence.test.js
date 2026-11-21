@@ -51,6 +51,14 @@ const stranger=pairs.flat().find(p=>p.actorId!==a.actorId&&p.actorId!==b.actorId
 A.ok(stranger);
 A.equal(Foundations.gmDossier(w,stranger.actorId).earnedEvidence.chosenHousehold,
  null,'An acquaintance has no invented home or family');
+const Career=require('../world/person-careers');
+const context=Career.affiliatedContext(w,a,b,'household',home.id,day);
+A.ok(context,'Original mutually established household is a real teaching context');
+A.equal(context.originHash,home.sourceHash);
+A.equal(Career.affiliatedContext(w,a,stranger,'household',home.id,day),null);
+A.equal(Career.affiliatedContext(w,a,b,'household',home.id,day-1),null);
+A.equal(Career.affiliatedContext(w,a,b,'group',home.id,day),null);
+A.deepEqual(Career.affiliatedGuidanceEvidence(w,a),[],'Kinship does not itself grant a lesson or archive');
 const before=E.exportGame(s),rng=s.rngState,minutes=s.world.minutes;
 for(const p of [a,b]){
  const evidence=Foundations.gmDossier(w,p.actorId).earnedEvidence.chosenHousehold;

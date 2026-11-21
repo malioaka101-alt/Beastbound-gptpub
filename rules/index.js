@@ -495,6 +495,7 @@ function act(s,{system,operation,params={}}={}){
   case 'world.heritage':return WorldPractice.publicLore(s,params);
   case 'world.culturalPracticeStatus':return WorldPractice.workStatus(s,params);
   case 'world.npcRecognisedGuidance':return WorldPractice.recognisedGuidance(s,params);
+  case 'world.npcAffiliatedGuidance':return WorldPractice.affiliatedGuidance(s,params);
   case 'world.npcRecognisedOffer':return WorldPractice.recognisedOffer(s,params);
   case 'world.npcCivicPractice':return require('./independent-original-civic-practice').practice(s,params);
   case 'world.culturalPractice':return WorldPractice.practice(s,params);

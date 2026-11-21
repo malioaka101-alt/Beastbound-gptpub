@@ -648,6 +648,36 @@ function recognisedGuidance(s,{actorId,teacherId,witnessIndex,...extra}={}){
  // fatigue and one matching work-check bonus, not award automatic PP.
  return Careers.observePeerGuidance(w,learner,teacher,{id:d.guidanceId,method,day,witness:ev.text},true);
 }
+// An actual shared household or group can provide a teaching opportunity,
+ // but the teacher still needs a demonstrated method and each person decides.
+ // Restricted archives and unearned techniques are deliberately not taught here.
+const AFFILIATED_WITNESS='gm-witnessed-voluntary-affiliated-peer-guidance-v1';
+function affiliatedGuidance(s,{actorId,teacherId,witnessIndex,...extra}={}){
+ only(extra,[]);
+ if(!/^emergent:person_[0-9]+$/.test(actorId||'')||
+  !/^emergent:person_[0-9]+$/.test(teacherId||'')||actorId===teacherId||
+  !Number.isInteger(witnessIndex)||witnessIndex<0||witnessIndex>=s.log.length)
+  throw Error('Actual distinct learner, teacher and witnessed affiliated guidance required');
+ const w=Realm.peek(s),learner=w?.emergentPeople?.people?.[actorId.slice(9)],
+  teacher=w?.emergentPeople?.people?.[teacherId.slice(9)],ev=s.log[witnessIndex],d=ev?.details,
+  day=Math.floor(s.world.minutes/1440),site=s.world.location,minute=s.world.minutes%1440,
+  People=require('../world/emergent-people'),Presence=require('../world/person-presence'),
+  Careers=require('../world/person-careers');
+ if(!learner||!teacher||!People.verify(w,learner)||!People.verify(w,teacher)||
+  learner.status!=='active'||teacher.status!=='active'||s.battle||s.encounter||
+  day!==w.lastTickDay||learner.shift?.location!==site||teacher.shift?.location!==site||
+  !Presence.resolve(w,actorId,site,day,minute)?.presence||
+  !Presence.resolve(w,teacherId,site,day,minute)?.presence||
+  H.currentNpcWoundCondition(s,actorId)?.workAndOrdinaryPracticeBlocked||
+  H.currentNpcWoundCondition(s,teacherId)?.workAndOrdinaryPracticeBlocked||
+  ev.type!=='story'||ev.day!==day+1||ev.time!==E.clock(s)||
+  d?.origin!==AFFILIATED_WITNESS||d.actorId!==actorId||d.teacherId!==teacherId||d.location!==site||
+  d.voluntaryLearningOpportunity!==true||d.unrestrictedMethodOnly!==true||
+  typeof ev.text!=='string'||!Careers.affiliatedContext(w,learner,teacher,d.affiliationKind,d.affiliationId,day))
+  throw Error('Actual co-present affiliated peers and an appropriate voluntary teachable method are required');
+ return Careers.observePeerGuidance(w,learner,teacher,{id:d.guidanceId,method:d.method,day,witness:ev.text},true,
+  {kind:d.affiliationKind,id:d.affiliationId});
+}
 function verifyReport(r,s){
  if(r?.origin===NPC_SOURCE)return verifyIndependent(r,s);
  if(!r||r.origin!==SOURCE||r.receipt?.source!==SOURCE||
@@ -684,5 +714,5 @@ function verifyReport(r,s){
   return false;
  return true;
 }
-module.exports={SOURCE,NPC_SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,publishIndependent,reviewLaw,retainIndependentReview,professionalRecognition,recognisedMethod,recognisedOffer,OFFER_WITNESS,recognisedGuidance,GUIDANCE_WITNESS,
+module.exports={SOURCE,NPC_SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,publishIndependent,reviewLaw,retainIndependentReview,professionalRecognition,recognisedMethod,recognisedOffer,OFFER_WITNESS,recognisedGuidance,GUIDANCE_WITNESS,affiliatedGuidance,AFFILIATED_WITNESS,
  verifyReport,earnedSchoolApplication};

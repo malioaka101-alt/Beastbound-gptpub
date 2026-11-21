@@ -586,6 +586,8 @@ function verifyPeerGuidance(p,e){
   !Number.isInteger(q.teacherRngBefore)||q.teacherRngBefore<1||
   !Number.isInteger(q.teacherRngAfter)||q.teacherRngAfter<1||
   (q.learnerChoice!==undefined&&!bilateralPeerChoice(q))||
+  (q.affiliation!==undefined&&(!q.learnerChoice||!['household','group'].includes(q.affiliation?.kind)||
+   typeof q.affiliation.id!=='string'||!['originHash','learnerProof','teacherProof'].every(k=>/^[a-f0-9]{64}$/.test(q.affiliation[k]||''))))||
   (q.learnerChoice?.accepted===false?
    q.teacherRngBefore!==q.teacherRngAfter||q.teacherChoice!==null:
    peerStep(q.teacherRngBefore).rngState!==q.teacherRngAfter||
@@ -626,7 +628,41 @@ function verifyPeerGuidance(p,e){
   Number.isInteger(receipt.day)&&receipt.day>=e.day&&
   receipt.day<=q.validThroughDay;
 }
-function observePeerGuidance(w,learner,teacher,params={},bilateral=false){
+// Context is resolved from existing relationship owners, not supplied as permission.
+function affiliatedContext(w,learner,teacher,kind,id,day){
+ if(kind==='household'){
+  const h=w.emergentHouseholds?.households?.[id];
+  if(!h||!require('./emergent-households').valid(w,h)||h.source.foundedDay>day||
+   ![learner,teacher].every(p=>h.source.founders.some(f=>f.actorId===p.actorId&&f.originHash===p.originHash)))
+   return null;
+  return {kind,id,originHash:h.sourceHash,learnerProof:h.sourceHash,teacherProof:h.sourceHash};
+ }
+ if(kind==='group'){
+  const G=require('./emergent-groups'),g=G.lookup(w,id);
+  if(!g||g.foundedDay>day)return null;
+  const active=p=>{
+   const a=G.individualAffiliations(w,p.actorId,day).find(x=>x.groupId===id);
+   return a?.founder?g.originHash:a?.memberships.filter(m=>m.active).at(-1)?.sourceHash;
+  };
+  const learnerProof=active(learner),teacherProof=active(teacher);
+  return learnerProof&&teacherProof?{kind,id,originHash:g.originHash,learnerProof,teacherProof}:null;
+ }
+ return null;
+}
+function affiliatedGuidanceEvidence(w,p){
+ const rows=[];
+ for(const e of p.career?.peerGuidance||[]){
+  if(!e.source.affiliation)continue;
+  const a=e.source.affiliation,t=w.emergentPeople?.people?.[e.teacherId];
+  const actual=t&&affiliatedContext(w,p,t,a.kind,a.id,e.day);
+  if(!verifyPeerGuidance(p,e)||!actual||hash(actual)!==hash(a))
+   throw Error('Original affiliated instruction history is not verified');
+  rows.push({id:e.id,teacherId:e.teacherId,method:e.method,day:e.day,kind:a.kind,
+   affiliationId:a.id,status:e.status,noInheritedPowerOrPrivateArchiveAccess:true});
+ }
+ return rows;
+}
+function observePeerGuidance(w,learner,teacher,params={},bilateral=false,affiliation=null){
  if(!params||typeof params!=='object'||Array.isArray(params)||
   Object.keys(params).some(k=>!['id','method','day','witness'].includes(k)))
   throw Error('Instruction cannot choose mentor consent, skill gain or a successful check');
@@ -648,6 +684,8 @@ function observePeerGuidance(w,learner,teacher,params={},bilateral=false){
   (c.peerGuidance||[]).some(x=>x.id===id||
    x.teacherId===teacher.id&&x.method===method&&x.day===day))
   throw Error('Two genuinely present autonomous workers and a source-proven teachable method are required');
+ const context=affiliation&&affiliatedContext(w,learner,teacher,affiliation.kind,affiliation.id,day);
+ if(affiliation&&(!bilateral||!context))throw Error('An established shared affiliation and optional bilateral instruction are required');
  const teacherRngBefore=teacher.rngState,
   teacherFatigueBefore=teacher.fatigue,
   learnerFatigueBefore=learner.fatigue,
@@ -676,7 +714,7 @@ function observePeerGuidance(w,learner,teacher,params={},bilateral=false){
   teacherRngBefore,teacherRngAfter:teacher.rngState,teacherChoice,
   teacherFatigueBefore,teacherFatigueAfter:teacher.fatigue,
   learnerFatigueBefore,learnerFatigueAfter:learner.fatigue,willingness,
-  ...(bilateral?{learnerChoice}: {})};
+  ...(bilateral?{learnerChoice}: {}),...(context?{affiliation:context}:{})};
  const e={id,origin:PEER,method,teacherId:teacher.id,
   teacherOriginHash:teacher.originHash,day,accepted,
   status:accepted?'accepted':'declined',used:null,source:q,
@@ -1290,7 +1328,7 @@ function publicWitness(x){
   reportedEffects:x.observedChange,
   noInferredFormalRank:true,noInferredMagicOrFamilyKnowledge:true};
 }
-module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,
+module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,affiliatedContext,affiliatedGuidanceEvidence,
  payVerifiedTradeWork,verifyLocalTradePayments,tradePaymentStatus,
  SAFETY,observeWorkplaceSafety,workplaceSafetyStatus,
  publicWitness,_debug:{draw,hash,innate,task,initial,bilateralPeerChoice}};
