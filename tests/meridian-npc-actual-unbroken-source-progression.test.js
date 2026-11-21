@@ -180,6 +180,76 @@ A.equal(Gates.verify(tampered,tp),false,
  'A forged Gate quality cannot survive exact historical source replay');
 console.log('REAL independent Meridian living chain PASS: never-filled Foundation -> original Stage I rite -> all 12 Primary Stage II -> first actual individual Gate, genuine voluntary nightly recovery, personal RNG, saved replay, anti-forgery, no unearned Qi Strike; real elapsed days '+daysElapsed);
 
+// Follow a disposable copy of the exact same genuinely opened Gate person.
+// No synthetic professional competence, transferred training or chosen roll.
+// Only the real local public Gate-Rope method and its original professional
+// task, paid Qi, Stamina, time and independently chosen work are eligible.
+{
+ const x=E.importGame(saved),w=Realm.peek(x),actor=w.emergentPeople.people[p.id],
+  body=Combat.get(x,'npc_'+actor.id),Civic=require('../rules/independent-original-civic-practice'),
+  Qi=require('../rules/independent-original-qi-strike'),Core=require('../rules/core'),
+  Higher=require('../rules/independent-original-higher-architectures'),
+  Lore=require('../world/renown-and-practice'),Public=require('../rules/world-practice'),
+  job=Lore.J.reedbank_qi_flow,school='gate_rope_lift';
+ A.equal(x.world.location,job.location,'Actual living Meridian source must inhabit the original worksite');
+ let attempts=0,ordinarySuccess=0,schoolAttempts=0,learned=null;
+ function opportunity(schoolId){
+  Core.event(x,'story',actor.name+' examines an ordinary local reedbank pressure and circulation work opportunity.',{
+   origin:Civic.ORIGIN,actorId:actor.actorId,location:job.location,jobId:job.id,
+   actualMethod:'Measure the existing local embankment flow and compare safe controlled Qi circulation with the load.',
+   existingPhysicalWorksite:'A witnessed local riverbank inspection point with actual ropes and measured pressure.',
+   observedDifficulty:'Uneven flow and bank load require reliable circulation and conservative pressure interpretation.',
+   noImaginaryPatientOrEmployment:true,individualPowerSourceSeal:firstGateHash,
+   actualMeasuredPowerApplication:'One genuinely opened Lower Gate supports an actual limited measured Qi-flow inspection.',
+   noNewAbilityOrCompletedRescue:true,
+   ...(schoolId?{schoolId}:{})});
+  return {actorId:actor.actorId,witnessIndex:x.log.length-1,minutes:job.minutes+(schoolId?15:0)};
+ }
+ for(let i=0;i<120&&!learned;i++){
+  const start=x.world.minutes,target=(Math.floor(start/1440)+1)*1440+600;
+  E.advance(x,target-start);World.finalizeTime(x,start);
+  const day=Math.floor(x.world.minutes/1440),qi=Qi.available(x,actor);
+  if(!qi||qi.r.energy.currentQi<1||Qi.lastEnd(qi.r)>x.world.minutes||
+   body.status!=='ok'||body.wounds.some(n=>n!==0)||body.stamina<3||
+   Higher.usedDay(actor,day)||!People.presence(w,actor.actorId,job.location,day,600))continue;
+  const ordinary=(actor.originalCivicPractice||[]).filter(r=>r.source.jobId===job.id&&
+   r.source.check?.success&&!r.source.schoolApplication);
+  const eligible=Public.selectSchoolWork(ordinary,r=>r.source.check);
+  if(!attempts){
+   const bad=opportunity(school),snapshot=E.exportGame(x);
+   A.throws(()=>Rules.act(x,{system:'world',operation:'npcCivicPractice',params:bad}),/Public school experimentation/);
+   A.equal(E.exportGame(x),snapshot);
+  }
+  const params=opportunity(eligible.length?school:null),minute=x.world.minutes,
+   rank=Civic.rankAt(x,actor,'cultivation',minute),oldQi=qi.r.energy.currentQi,
+   oldStamina=body.stamina,pcRng=x.rngState;
+  const out=Rules.act(x,{system:'world',operation:'npcCivicPractice',params}),
+   row=actor.originalCivicPractice.at(-1),q=row.source;
+  attempts++;
+  A.equal(x.rngState,pcRng);A.equal(q.powerSource.seal,firstGateHash);
+  A.equal(qi.r.energy.currentQi,oldQi-(out.independentlyAccepted?1:0));
+  A.equal(body.stamina,oldStamina-(out.independentlyAccepted?q.law.stamina:0));
+  A.equal(x.world.minutes-minute,out.independentlyAccepted?params.minutes:5);
+  if(eligible.length){
+   schoolAttempts++;
+   A.deepEqual(q.schoolApplication.originalWorkSeals,eligible.map(r=>r.seal));
+   A.equal(q.law.modifier,Math.floor((actor.mechanicalFoundation.baselineAttributes.wis-10)/2)+2*rank+1);
+   A.equal(q.law.stamina,3);
+   A.equal(out.personallyAppliedPublicMethod,!!q.check?.success);
+   if(q.check?.success)learned=Civic.schoolApplication(x,actor,school);
+  }else if(q.check?.success)ordinarySuccess++;
+ }
+ A.ok(learned,'Actual source-born Lower Gate practitioner must genuinely demonstrate the public school method: '+JSON.stringify({attempts,ordinarySuccess,schoolAttempts}));
+ A.equal(learned.schoolId,school);
+ A.equal(Public.earnedSchoolApplication(x,school),false);
+ const re=E.importGame(E.exportGame(x)),person=Realm.peek(re).emergentPeople.people[p.id];
+ A.deepEqual(Civic.schoolApplication(re,person,school),learned);
+ const altered=person.originalCivicPractice.find(r=>r.seal===learned.sourceHash);
+ altered.source.schoolApplication.bonus=9;
+ altered.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(altered.source)).digest('hex');
+ A.equal(Civic.schoolApplication(re,person,school),null);
+ console.log('REAL INDEPENDENT GATE–ROPE PUBLIC SCHOOL METHOD '+JSON.stringify({attempts,ordinarySuccess,schoolAttempts,learned:true,paidQiAndStamina:true,independentRng:true}));
+}
  // OPTIONAL, genuine longer integration proof. Run on demand, never on
  // ordinary draft edits or the full inventory: this deliberately uses real
  // person/world RNG and NO fabricated Stage II/Gate source or forced rolls.
