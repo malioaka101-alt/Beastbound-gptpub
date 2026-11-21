@@ -279,6 +279,62 @@ function seed(seed=87001){return E.newGame({seed,name:'Ordinary Resident Social 
   studied=true;
  }
  A.ok(studied,'A genuine approved invitation supports one original paid research study');
+ // Source-seeded independent applicants actually decide submission, pickup and study.
+ const People=require('../world/emergent-people'),Combat=require('../rules/combat');
+ let npcStudied=false,attempted=0;
+ for(let n=87080;n<87160&&!npcStudied;n++){
+  const s=seed(n),w=Realm.ensure(s),roster=People.ensure(w),
+   region=Atlas.R.morrowfen_basin,eco=w.ecosystems[region.id],host=w.countries[region.polity];
+  Object.assign(eco,{quality:75,pressure:18,water:75,forage:80});
+  Object.assign(host,{prosperity:75,stability:78});
+  const p=People._debug.make(w,roster,0,People.sourceDemand(w,region));
+  p.shift=People.shift(p,0,w);s.world.minutes=600;s.world.location='crossing';
+  Core.event(s,'story',p.name+' considers submitting an actual supervised archive inquiry.',{
+   origin:Social.NPC_ARCHIVE,actorId:p.actorId,houseId:'marshglass',location:'crossing'});
+  if(!social(s,'npcArchiveRequest',{actorId:p.actorId,witnessIndex:s.log.length-1}).independentlyApplied)continue;
+  const letter=s.table.socialFabric.letters.at(-1);
+  W.advance(s,6);
+  if(!letter.archiveReply?.source.decision.accepted||
+   !People.presence(w,p.actorId,'crossing',6,s.world.minutes%1440))continue;
+  Core.event(s,'story',p.name+' has the opportunity to collect the actual archive response.',{
+   origin:Social.PICKUP,actorId:p.actorId,letterId:letter.letterId,location:'crossing'});
+  if(!social(s,'npcArchiveCollect',{actorId:p.actorId,letterId:letter.letterId,witnessIndex:s.log.length-1}).independentlyCollected)continue;
+  const scene=p.name+' is an uninjured, unarmed, unarmoured adult here at crossing, directly witnessed and conscious.';
+  s.chatRuntime||={};s.chatRuntime.scene=scene;
+  const linked=R.act(s,{system:'health',operation:'linkWitnessedHuman',params:{npcId:p.actorId,witness:scene}}),
+   body=Combat.get(s,linked.id);
+  witness(s,letter,p.actorId);
+  const args={actorId:p.actorId,witnessIndex:s.log.length-1,minutes:60},
+   originalStamina=body.stamina,oldMinute=s.world.minutes,playerRng=s.rngState,
+   originalPlayerResearch=structuredClone(s.player.skills.research),before=E.exportGame(s);
+  A.throws(()=>social(s,'archiveStudy',{witnessIndex:s.log.length-1}),/authentic supervised archive/);
+  A.equal(E.exportGame(s),before);
+  const result=R.act(s,{system:'world',operation:'npcCivicPractice',params:args});
+  attempted++;
+  A.equal(s.rngState,playerRng);A.deepEqual(s.player.skills.research,originalPlayerResearch);
+  A.equal(result.restrictedStudy,true);A.equal(result.noTraitOrTechniqueGranted,true);
+  A.equal(s.world.minutes-oldMinute,result.independentlyAccepted?60:5);
+  A.equal(body.stamina,originalStamina-(result.independentlyAccepted?2:0));
+  A.deepEqual(social(s,'status').letters,[]);
+  const practice=p.originalCivicPractice.at(-1);
+  A.equal(practice.source.archiveAccess.letterId,letter.letterId);
+  A.equal(practice.source.ppAwarded,result.independentlyAccepted?(practice.source.check.success?2:1):0);
+  A.equal(Civic.mayPublish(practice.source),false);
+  A.deepEqual(p.knownTechniques,[]);A.equal(p.ancestry,null);A.equal(p.inheritance,null);
+  const copy=E.importGame(E.exportGame(s)),cp=Realm.peek(copy).emergentPeople.people[p.id];
+  A.deepEqual(Civic.privateStatus(copy,cp),Civic.privateStatus(s,p));
+  cp.originalCivicPractice.at(-1).source.archiveAccess.replyHash='0'.repeat(64);
+  cp.originalCivicPractice.at(-1).seal=digest(cp.originalCivicPractice.at(-1).source);
+  A.throws(()=>Civic.privateStatus(copy,cp),/history altered/);
+  if(result.independentlyAccepted){
+   npcStudied=true;
+   witness(s,letter,p.actorId);
+   A.throws(()=>R.act(s,{system:'world',operation:'npcCivicPractice',params:{
+    actorId:p.actorId,witnessIndex:s.log.length-1,minutes:60}}));
+  }
+ }
+ A.ok(npcStudied,'An approved independently collected invitation supports an actual chosen individual study');
+ console.log('Independent archive study: '+attempted+' actual decisions, at least one personally chosen paid study, no player RNG or private publication');
  console.log('Original restricted annotation study: one actual research check, practice and paid time/stamina, no trait, publication or copying');
 }
 console.log('28 source-scoped family households across 24 states; local charter research, independent slow family mail, and no invented lineage rank');
