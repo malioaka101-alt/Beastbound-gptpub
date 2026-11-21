@@ -164,7 +164,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={
  return {points:nextPoints,methods:nextMethods,cooldown:nextCooldown,
   attained,effect:verifiedEffect,ownerSourceHash:attained?hash(q):null};
 }
-function practice(s,{actorId,system,...untrusted}={}){
+function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
  if(Object.keys(untrusted).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Original independent first-milestone rite accepts actorId and power system only, never dice, rank, method or consent');
@@ -193,14 +193,14 @@ function practice(s,{actorId,system,...untrusted}={}){
  if(r.sessions.length>=480)
   throw Error('Original personal preparation history needs source-owner review');
  const ctx=Disc.originalActorSessionContext(s,{
-  actorId,system,target:sp.target}),
-  {combatant:body,minute,presence:present}=ctx;
+  actorId,system,target:sp.target,witnessIndex,action:'rite'}),
+  {combatant:body,minute,presence:present,sceneWitness}=ctx;
  if(body.status!=='ok'||body.stamina<1||
     body.wounds.some(x=>x!==0))
   throw Error('Original '+system+' milestone needs a living, physically capable uninjured human');
  if(minute<8*60||minute+180>18*60)
   throw Error('A full uninterrupted daylight first-milestone rite is necessary');
- if(!s.chatRuntime?.scene?.includes(
+ if(!sceneWitness&&!s.chatRuntime?.scene?.includes(
    p.name+' begins a prepared '+sp.label+' rite'))
   throw Error('A genuinely witnessed original '+system+' rite for this present individual is required');
  const start=s.world.minutes,initialRng=p.rngState,
@@ -246,7 +246,8 @@ function practice(s,{actorId,system,...untrusted}={}){
   originalFoundationSeal:p.mechanicalFoundation.seal,
   originalCombatEntrySeal:body.npcOrigin.seal,
   originalShiftHash:present.presence.hash,
-  originalSceneHash:hash(s.chatRuntime.scene),
+  originalSceneHash:hash(sceneWitness||s.chatRuntime.scene),
+  ...(sceneWitness?{gmSceneWitness:sceneWitness}:{}),
   startMinute:start,day:today,actualMinutes:minutes,
   rngBefore:initialRng,rngAfter:p.rngState,
   personalityAtAttempt:p.personality,fatigueAtAttempt:p.fatigue,

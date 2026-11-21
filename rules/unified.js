@@ -39,7 +39,7 @@ function ensurePlayer(s){
 function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
  if(Object.keys(extras).length||typeof npcId!=='string'||
   !/^emergent:person_[0-9]+$/.test(npcId)||
-  typeof witness!=='string'||witness.trim().length<35||
+  typeof witness!=='string'||witness.trim().length===0||
   witness.length>800)
   throw Error('A genuine existing independent person and current physical witness are required; no stat selection');
  const Realm=require('../world/simulation'),
@@ -64,13 +64,43 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
  if(!local?.presence||local.presence.originHash!==p.originHash||
   local.presence.location!==s.world.location)
   throw Error('Current independent physical presence and shift provenance required');
+ // Prefer original typed GM observation to reading English keywords.
+ // The GM may describe the living person using any natural prose,
+ // including gestures, nicknames or silence. Mechanical wound entry
+ // still requires explicitly established ACTUAL healthy/unarmed/
+ // unarmoured current state, genuine same-minute original presence,
+ // and the already verified individual mechanical baseline. A general
+ // statement that someone "looks fine" is not proof of hidden health.
+ const observed=s.log?.findLast(ev=>
+  ev?.type==='story'&&ev.text===witness&&
+  ev.day===E.day(s)&&ev.time===E.clock(s)&&
+  ev.details?.origin==='gm-witnessed-original-human-physical-baseline-v1'&&
+  ev.details?.actorId===npcId&&
+  // The original owner already establishes body, current presence and time.
+  // GM scene evidence supplies actual physical observations, not hashes.
+  // When an earlier verbose witness supplied any optional source identity,
+  // verify it rather than discarding an existing contradiction.
+  (ev.details?.individualOriginHash===undefined||
+   ev.details.individualOriginHash===p.originHash)&&
+  (ev.details?.foundationSeal===undefined||
+   ev.details.foundationSeal===p.mechanicalFoundation.seal)&&
+  (ev.details?.originalShiftHash===undefined||
+   ev.details.originalShiftHash===local.presence.hash)&&
+  (ev.details?.location===undefined||
+   ev.details.location===s.world.location)&&
+  (ev.details?.worldMinute===undefined||
+   ev.details.worldMinute===s.world.minutes)&&
+  ev.details?.actuallyEstablishedUninjured===true&&
+  ev.details?.actuallyEstablishedUnarmed===true&&
+  ev.details?.actuallyEstablishedUnarmoured===true);
  const scene=s.chatRuntime?.scene;
- if(typeof scene!=='string'||!scene.includes(witness)||
-  !witness.includes(p.name)||
-  !/uninjured/i.test(witness)||
-  !/unarmed/i.test(witness)||
-  !/unarmoured/i.test(witness))
-  throw Error('Original current scene must actually establish this named uninjured, unarmed, unarmoured adult');
+ const legacy=typeof scene==='string'&&scene.includes(witness)&&
+  witness.includes(p.name)&&
+  /uninjured/i.test(witness)&&
+  /unarmed/i.test(witness)&&
+  /unarmoured/i.test(witness);
+ if(!observed&&!legacy)
+  throw Error('A current original scene or GM-attested physical baseline must establish this actual adult has no present wounds, weapon or armour; narrative keywords alone are not required');
  if(s.battle||s.encounter)
   throw Error('Cannot introduce a clean NPC wound state during an unresolved encounter');
  const foundation=p.mechanicalFoundation.baselineAttributes,
@@ -97,7 +127,9 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
   foundationSeal:p.mechanicalFoundation.seal,
   originalShiftHash:local.presence.hash,
   location:s.world.location,worldMinute:s.world.minutes,
-  sceneWitnessHash:hash(witness),size:'Medium',
+  sceneWitnessHash:hash(witness),
+  ...(observed?{originalTypedPhysicalWitnessHash:hash(observed)}:{}),
+  size:'Medium',
   originalUnarmouredHumanBaseline:true,
   noInferredCombatRankTechniqueOrEquipment:true,
   occupationalFatigueNotConvertedIntoWoundDamage:true};
@@ -325,10 +357,10 @@ function verifyNpcNightHistory(s,actorId){
  }
  return true;
 }
-function witnessedNpcNightSleep(s,{actorId,witness,...extras}={}){
+function witnessedNpcNightSleep(s,{actorId,witness,...extras}={},originalVisitor=null){
  if(Object.keys(extras).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
-  typeof witness!=='string'||witness.length<35||witness.length>700)
+  typeof witness!=='string'||witness.trim().length===0||witness.length>700)
   throw Error('An actual witnessed sleeping opportunity for an independent person is required');
  if(s.battle||s.encounter)
   throw Error('Cannot sleep during an unresolved encounter');
@@ -345,33 +377,66 @@ function witnessedNpcNightSleep(s,{actorId,witness,...extras}={}){
   throw Error('A genuine active adult with legal original wound condition must rest');
  if(!verifyNpcNightHistory(s,actorId))
   throw Error('Original person rest receipts are altered');
- const place=LivedPlaces.location(s),start=s.world.minutes,
-  minute=start%1440,day=Math.floor(start/1440);
- if(place?.biome!=='settlement'||place.regionId!==p.regionId)
+ const start=s.world.minutes,minute=start%1440,day=Math.floor(start/1440),
+  site=originalVisitor?.site??s.world.location,
+  place=LivedPlaces.location(s,site),
+  actualVisitor=originalVisitor?require('./independent-original-visitor-night-rest').
+   context(s,actorId,start):null;
+ // Home and physically visited settlement rest share the SAME Combat
+ // night, original personal RNG, elapsed time and source ledger. A remote
+ // visitor must have a separate already witnessed safe room and signed
+ // original visit. A location string is not a new place or free lodging.
+ if(place?.biome!=='settlement'||(!originalVisitor&&place.regionId!==p.regionId)||
+  originalVisitor&&(!actualVisitor||actualVisitor.site!==site||
+   actualVisitor.pos.sourceHash!==originalVisitor.arrivalSeal||
+   actualVisitor.presence.hash!==originalVisitor.presenceHash||
+   !Number.isInteger(originalVisitor.witnessIndex)))
   throw Error('An unknown or remote sleeping place does not establish safe shelter');
  if(minute<16*60||minute>17*60+30)
   throw Error('A current witnessed evening start and full overnight interval are required');
- const presence=Presence.resolve(w,actorId,s.world.location,day,minute);
- if(!presence?.presence||presence.presence.hash!==p.shift?.hash||
+ const presence=Presence.resolve(w,actorId,site,day,minute);
+ if(!presence?.presence||
+  (originalVisitor?presence.presence.hash!==actualVisitor.presence.hash||
+   presence.presence.source!==require('./independent-sapient-terrestrial-journey').VISITOR:
+   presence.presence.hash!==p.shift?.hash)||
   presence.presence.originHash!==p.originHash)
   throw Error('The actual person must be physically witnessed before resting');
- if(!s.chatRuntime?.scene?.includes(witness)||!witness.includes(p.name)||
-  !/(sleep|bed|rest)/i.test(witness)||
-  !/(safe|shelter|room|home)/i.test(witness))
-  throw Error('The original scene needs a true safe room and a witnessed person');
+ // Narrative language is not a mechanical permission list. For a real
+ // travelling visitor, the typed, current original room event is already
+ // signed to the actual person, arrival, room and instant. Ordinary local
+ // witnessed rest retains its current scene link and canonical presence.
+ const actualRoomWitness=originalVisitor?
+  require('./independent-original-visitor-night-rest').witnessedRoom(
+   s,p,site,actualVisitor.pos,actualVisitor.presence,
+   originalVisitor.witnessEvent,start):null;
+ if(originalVisitor?
+   (!actualRoomWitness||originalVisitor.witnessEvent.text!==witness):
+   !s.chatRuntime?.scene?.includes(witness))
+  throw Error('A true current individual and independently witnessed safe night are required');
  if(p.originalOvernightRestDecisions?.some(row=>row.source?.day===day))
   throw Error('The same person already answered a sleep opportunity tonight');
  if((p.originalOvernightRestDecisions||[]).length>=90)
   throw Error('Old overnight decisions need source reconciliation');
  const response=People.considerOriginalOvernightSleep(w,p,{
-  startMinute:start,location:s.world.location,
+  startMinute:start,location:site,
   sourceShiftHash:presence.presence.hash,
   sceneWitnessHash:npcNightHash(witness),
   originalCombatEntrySeal:c.npcOrigin.seal});
  const wounds=[...c.wounds],stamina=c.stamina,
   maximum=c.maxStamina,
   minutes=response.source.accepted?480:5;
- E.advance(s,minutes);W.finalizeTime(s,start);
+ // A personally witnessed night may cross the same date boundary at which
+ // the independent daily-life scheduler chooses its own rest. That is ONE
+ // overlapping eight-hour sleep, never two independent nights or two Qi
+ // recoveries. Hold a transient verified internal overlap marker only while
+ // the existing world tick executes, then remove it before checkpointing.
+ if(s.table.originalNpcNightInProgress)
+  throw Error('An original witnessed independent night is already in progress');
+ s.table.originalNpcNightInProgress={
+  actorId,day,sourceHash:response.sourceHash,accepted:response.source.accepted};
+ try{
+  E.advance(s,minutes);W.finalizeTime(s,start);
+ }finally{delete s.table.originalNpcNightInProgress;}
  if(response.source.accepted)Combat.completedNight(s,condition.combatantId);
  const result={accepted:response.source.accepted,elapsedMinutes:minutes,
   endedMinute:s.world.minutes,
@@ -385,6 +450,16 @@ function witnessedNpcNightSleep(s,{actorId,witness,...extras}={}){
  p.originalOvernightRestDecisions||=[];
  p.originalOvernightRestDecisions.push({
   source:response.source,sourceHash:response.sourceHash,result});
+ if(originalVisitor){
+  require('./independent-original-visitor-night-rest').record(s,p,
+   p.originalOvernightRestDecisions.at(-1),originalVisitor);
+ }
+ // The same verified original eight-hour physical sleep may also replenish
+ // genuinely earned, previously spent individual Qi. No new sleep interval,
+ // source claim, Mana, technique, species organ or supernatural rank.
+ const restoredQi=response.source.accepted?
+  (require('../world/independent-meridian-night-qi').
+    afterWitnessedNight(s,p,p.originalOvernightRestDecisions.at(-1))?.restoredQi||0):0;
  if(!verifyNpcNightHistory(s,actorId))
   throw Error('Original eight-hour completion evidence is invalid');
  C.event(s,'injury',response.source.accepted?
@@ -393,10 +468,14 @@ function witnessedNpcNightSleep(s,{actorId,witness,...extras}={}){
    origin:'original-independent-human-witnessed-night-sleep-v1',
    actorId,accepted:response.source.accepted,
    sourceHash:response.sourceHash,
-   onlyOriginalCombatRecovery:true,noSupernaturalPowerGranted:true});
+   onlyOriginalCombatRecovery:restoredQi===0,
+   originalSourceBoundQiRestored:restoredQi,
+   privateToGM:!!originalVisitor,
+   noSupernaturalPowerGranted:true});
  return {actorId,freelyAccepted:response.source.accepted,
   elapsedMinutes:minutes,completedOriginalNight:response.source.accepted,
   observedPhysicalState:Combat.observedCombatant(c),
+  originalSourceBoundQiRestored:restoredQi,
   noNewHealthOrPowerSystem:true};
 }
 function balm(s){
@@ -405,7 +484,7 @@ function balm(s){
  if(!s.player.inventory?.healing_balm)throw Error('No healing balm in the bag');
  if(c.wounds[0]===0)throw Error('No Light wound that this balm can treat; advanced injuries require proper medical care');
  applyItems(s,planItems(s,{healing_balm:-1}));
- E.advance(s,10);c.wounds[0]--;
+ E.advance(s,10);Combat.completedLightBalm(s,'player');
  C.event(s,'injury','A healing balm treats one Light wound, without restoring old HP.',{remaining:[...c.wounds]});
  return {treated:'Light wound',wounds:[...c.wounds],used:'healing_balm'};
 }

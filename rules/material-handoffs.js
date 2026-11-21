@@ -61,7 +61,9 @@ function validateAccount(a,id){
      (record.origin!==ORIGIN&&
       record.origin!=='independent-personal-ration-use-v1'&&
       record.origin!=='genuine-independent-funded-local-ration-purchase-v1'&&
-      record.origin!==PERSON_SALE))
+      record.origin!==PERSON_SALE&&
+      record.origin!=='source-independent-original-visiting-sapient-ration-consumption-v1'&&
+      record.origin!=='source-original-visitor-self-applied-light-balm-consumption-v1'))
    throw Error('A recipient’s material history must have authentic provenance');
   if(record.origin===ORIGIN){
    const {hash:seal,...source}=record;
@@ -109,6 +111,36 @@ function validateAccount(a,id){
      throw Error('An original funded purchase must credit exactly the paid-for material');
     sourceStep(record.item,record.heldBefore,record.heldAfter);
    }else historicalStep(record.item);
+  }else if(record.origin==='source-independent-original-visiting-sapient-ration-consumption-v1'){
+   const {hash:seal,...source}=record;
+   if(seal!==hash(source)||record.actorId!==id||
+    !/^beast_[0-9]+$/.test(record.beastId||'')||
+    record.item!=='clean_rations'||record.quantity!==1||
+    !Number.isInteger(record.day)||record.day<0||
+    !Number.isInteger(record.worldMinute)||record.worldMinute<0||
+    record.day!==Math.floor(record.worldMinute/1440)||
+    !/^[a-f0-9]{64}$/.test(record.offerSourceHash||'')||
+    !Number.isInteger(record.heldBefore)||record.heldBefore<1||
+    !Number.isInteger(record.remainingOwned)||record.remainingOwned<0||
+    record.remainingOwned!==record.heldBefore-1||
+    record.noAutomaticPartnerOrSkillOrMoney!==true)
+    throw Error('Independently accepted sapient feeding must consume the original human-owned physical ration');
+   sourceStep(record.item,record.heldBefore,record.remainingOwned);
+  }else if(record.origin==='source-original-visitor-self-applied-light-balm-consumption-v1'){
+   const {hash:seal,...src}=record;
+   if(seal!==hash(src)||record.actorId!==id||
+    record.item!=='healing_balm'||record.quantity!==1||
+    !Number.isInteger(record.day)||record.day<0||
+    !Number.isInteger(record.worldMinute)||record.worldMinute<0||
+    record.day!==Math.floor(record.worldMinute/1440)||
+    !Number.isSafeInteger(record.heldBefore)||record.heldBefore<1||
+    record.heldBefore>100000||record.heldAfter!==record.heldBefore-1||
+    !/^[a-f0-9]{64}$/.test(record.originalCombatEntrySeal||'')||
+    !/^[a-f0-9]{64}$/.test(record.treatmentSourceHash||'')||
+    record.noSeriousCriticalOrBeastTreatment!==true||
+    record.noCreatedItemOrMedicalSeverity!==true)
+    throw Error('An independent human must consume exactly one originally owned balm for one original Light wound');
+   sourceStep('healing_balm',record.heldBefore,record.heldAfter);
   }else if(record.origin===PERSON_SALE){
    const q=record.source;
    if(!q||record.sourceHash!==hash(q)||q.origin!==PERSON_SALE||
@@ -208,6 +240,12 @@ function privateHoldingEvidence(w,actorId){
     step(record.item,record.heldBefore,record.heldAfter,
      record.hash,record.origin);
    else legacy.add(record.item);
+  }else if(record.origin==='source-independent-original-visiting-sapient-ration-consumption-v1'){
+   step(record.item,record.heldBefore,record.remainingOwned,
+    record.hash,record.origin);
+  }else if(record.origin==='source-original-visitor-self-applied-light-balm-consumption-v1'){
+   step(record.item,record.heldBefore,record.heldAfter,
+    record.hash,record.origin);
   }else if(record.origin===PERSON_SALE){
    const q=record.source;
    step(q.item,q.sellerHeldBefore,q.sellerHeldAfter,
@@ -278,13 +316,14 @@ function offer(s,p={}){
  // person-presence; an independently present worker is not sent home by
  // an extra universal clock restriction on gifts.
  const w=Realm.peek(s),day=Math.floor(s.world.minutes/DAY),
+  minute=s.world.minutes%DAY,
   available=Presence.localStatus(s,w).people,
   found=available.find(x=>x.npcId===p.npcId);
  if(!found)
   throw Error('The named person is not independently established as present at this scene');
- const n=Presence.resolve(w,p.npcId,s.world.location,day);
+ const n=Presence.resolve(w,p.npcId,s.world.location,day,minute);
  if(!n||n.id!==p.npcId||n.name!==found.name||
-    !Presence.proof(w,p.npcId,s.world.location,day,n.presence))
+    !Presence.proof(w,p.npcId,s.world.location,day,n.presence,minute))
   throw Error('The source of this person’s actual presence could not be verified');
  // Verify ownership *before* constructing the world custody account. An
  // unsupported item or missing goods cannot cause a hidden world mutation.
@@ -370,9 +409,10 @@ function purchaseFromPerson(s,input={}){
    s.table.combatants.player.status!=='ok')
   throw Error('An ongoing fight or incapacitation prevents personal trading');
  const w=Realm.peek(s),day=Math.floor(s.world.minutes/DAY),
+  minute=s.world.minutes%DAY,
   known=Presence.localStatus(s,w).people.find(x=>x.npcId===input.npcId),
-  n=known&&Presence.resolve(w,input.npcId,s.world.location,day);
- if(!n||!Presence.proof(w,input.npcId,s.world.location,day,n.presence)||
+  n=known&&Presence.resolve(w,input.npcId,s.world.location,day,minute);
+ if(!n||!Presence.proof(w,input.npcId,s.world.location,day,n.presence,minute)||
     !input.npcId.startsWith('emergent:'))
   throw Error('A genuine independently present person with an established cash account is required');
  const p=w.emergentPeople?.people?.[input.npcId.slice(9)],
@@ -513,7 +553,8 @@ function sixday(w,day){
 const ASSET_ORIGIN='witnessed-existing-material-owner-and-stock-attestation-v1';
 const STOCK_OWNER='merchant:otto';
 function ownerStock(s,ownerId,item,{requireLocal=false}={}){
- const w=Realm.peek(s),day=Math.floor(s.world.minutes/DAY);
+ const w=Realm.peek(s),day=Math.floor(s.world.minutes/DAY),
+  minute=s.world.minutes%DAY;
  // Real non-stackable objects from BOTH existing physical construction and
  // paid mundane equipment purchases use this same historic owner journal.
  // The owner is verified by the original system; a description awards none.
@@ -568,7 +609,7 @@ function ownerStock(s,ownerId,item,{requireLocal=false}={}){
   throw Error('Only an actual sourced independently owning person may be documented');
  validateAccount(holdings,npcId);
  if(requireLocal&&(s.world.location!==npc.location&&
-  !Presence.resolve(w,npcId,s.world.location,day)||
+  !Presence.resolve(w,npcId,s.world.location,day,minute)||
   !Presence.localStatus(s,w).people.some(x=>x.npcId===npcId)))
   throw Error('Private recipient goods cannot be documented without actual presence');
  const receipts=(s.table?.personalMaterialOffers||[]).filter(x=>

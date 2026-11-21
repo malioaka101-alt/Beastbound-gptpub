@@ -118,6 +118,18 @@ function ensure(s){
  if(!sourceVerified(s))throw Error('Original personal Soul application history was altered');
  return s.table.soulArchitecture.ethicalApplications;
 }
+// Original resource, check and stability arithmetic shared with actual independent
+// practitioners. Individual source evidence and consent remain actor-owned.
+function applicationSpec(kind,minutes,radius,wis,rank){
+ const modifier=Math.floor((wis-10)/2)+2*rank;
+ if(kind==='healing')return {reserve:2,stamina:1+Math.ceil(minutes/120),dc:16,modifier};
+ if(kind==='imprint')return {reserve:2,stamina:2,dc:18,modifier};
+ if(kind==='pulse')return {reserve:3+Math.ceil(radius/3),stamina:1+Math.ceil(minutes/20),dc:16+Math.ceil(radius/5),modifier};
+ if(kind==='revoke')return {reserve:0,stamina:0,dc:null,modifier};
+ throw Error('Unknown original Soul application');
+}
+const stabilized=(before,check)=>check.success?Math.min(100,before+2):
+ check.degree==='severe failure'?Math.max(1,before-1):before;
 function stabilize(s,p={}){
  if(!only(p,['witnessIndex','minutes'])||!integer(p.minutes??60,15,480))
   throw Error('Personal spiritual rehabilitation needs a real witnessed injury and treatment time');
@@ -133,19 +145,18 @@ function stabilize(s,p={}){
  const root=s.table.soulArchitecture.ethicalApplications;
  if(root?.healing?.some(x=>x.source.witnessHash===hash(witness)))
   throw Error('One originally witnessed Soul treatment cannot be rolled twice');
- const minutes=p.minutes??60,reserveSpent=2,staminaSpent=1+Math.ceil(minutes/120);
+ const minutes=p.minutes??60,sp=applicationSpec('healing',minutes,null,s.player.attributes?.wis??10,s.player.skills?.cultivation?.rank||0),
+  reserveSpent=sp.reserve,staminaSpent=sp.stamina;
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('Real Soul Reserve and Stamina are needed for rehabilitation');
  const before=s.world.minutes,prior=soul.stability;
  soul.reserve-=reserveSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
- const check=C.check(s,{modifier:Math.floor(((s.player.attributes?.wis??10)-10)/2)+
-  2*(s.player.skills?.cultivation?.rank||0),
-  dc:16,label:'Clinically witnessed personal Soul resonance stabilisation'});
+ const check=C.check(s,{modifier:sp.modifier,
+  dc:sp.dc,label:'Clinically witnessed personal Soul resonance stabilisation'});
  const checkEvent=structuredClone(s.log.at(-1));
- soul.stability=check.success?Math.min(100,prior+2):
-  check.degree==='severe failure'?Math.max(1,prior-1):prior;
+ soul.stability=stabilized(prior,check);
  const source={origin:ORIGIN,kind:'healing',minute:before,minutes,
   reserveSpent,staminaSpent,witness,witnessHash:hash(witness),
   roll:check.roll,check:structuredClone(check),checkEvent,
@@ -176,15 +187,15 @@ function imprint(s,p={}){
   throw Error('Original personal memory, voluntary informed self-consent and privacy boundaries are required');
  if(s.table.soulArchitecture.ethicalApplications?.imprints?.[p.id])
   throw Error('This individual imprint history already exists and cannot be overwritten');
- const minutes=p.minutes??45,reserveSpent=2,staminaSpent=2;
+ const minutes=p.minutes??45,sp=applicationSpec('imprint',minutes,null,s.player.attributes?.wis??10,s.player.skills?.cultivation?.rank||0),
+  reserveSpent=sp.reserve,staminaSpent=sp.stamina;
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('Imprinting requires genuine Soul Reserve and physical energy');
  const before=s.world.minutes;
  soul.reserve-=reserveSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
- const check=C.check(s,{modifier:Math.floor(((s.player.attributes?.wis??10)-10)/2)+
-  2*(s.player.skills?.cultivation?.rank||0),dc:18,
+ const check=C.check(s,{modifier:sp.modifier,dc:sp.dc,
   label:'Individual voluntary memory imprint from personally witnessed experience'});
  const checkEvent=structuredClone(s.log.at(-1));
  const source={origin:ORIGIN,kind:'imprint',id:p.id,summary:p.summary.trim(),
@@ -235,18 +246,15 @@ function pulse(s,p={}){
  const root=s.table.soulArchitecture.ethicalApplications;
  if(root?.pulses?.some(x=>x.source.witnessHash===hash(witness)))
   throw Error('The same original bounded Soul Domain check cannot be repeated');
- const minutes=p.minutes??10,
-  reserveSpent=3+Math.ceil(p.radius/3),
-  staminaSpent=1+Math.ceil(minutes/20);
+ const minutes=p.minutes??10,sp=applicationSpec('pulse',minutes,p.radius,s.player.attributes?.wis??10,s.player.skills?.cultivation?.rank||0),
+  reserveSpent=sp.reserve,staminaSpent=sp.stamina;
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('Actual Soul Reserve and Stamina cannot sustain the witnessed spiritual field');
  const before=s.world.minutes;
  soul.reserve-=reserveSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
- const check=C.check(s,{modifier:Math.floor(((s.player.attributes?.wis??10)-10)/2)+
-  2*(s.player.skills?.cultivation?.rank||0),
-  dc:16+Math.ceil(p.radius/5),
+ const check=C.check(s,{modifier:sp.modifier,dc:sp.dc,
   label:'Original bounded self-only Soul Domain environmental countertest'});
  const checkEvent=structuredClone(s.log.at(-1));
  const source={origin:ORIGIN,kind:'pulse',minute:before,minutes,
@@ -277,4 +285,4 @@ function status(s){
   noOtherPersonsMemoryOrSoulAccess:true};
 }
 module.exports={ORIGIN,HEAL,MEMORY,FIELD,REVOKE,
- stabilize,imprint,revoke,pulse,status,verify:sourceVerified};
+ stabilize,imprint,revoke,pulse,status,verify:sourceVerified,applicationSpec,stabilized};

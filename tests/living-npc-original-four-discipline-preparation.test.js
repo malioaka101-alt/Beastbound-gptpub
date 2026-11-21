@@ -70,7 +70,16 @@ for(const system of ['arcane','soul','body','rift']){
   A.throws(()=>attempt(s,p,system,{method:'selected-by-gm'}),
    /no chosen method/);
   A.equal(E.exportGame(s),before);
-  const result=attempt(s,p,system);
+  const life=Realm.peek(s).independentPersonLives.people[p.id];
+  life.focus='craft'; // Test a different focus with unchanged standing interest.
+  s.chatRuntime.scene='The courtyard is quiet.';
+  Core.event(s,'story','They consider the exercises for today.',{
+   origin:'gm-witnessed-original-discipline-opportunity-v1',actorId:p.actorId,
+   system,target:Early.TARGETS[system],action:'practice'});
+  const witnessIndex=s.log.length-1,opportunityState=E.exportGame(s);
+  A.throws(()=>attempt(s,p,system,{witnessIndex:-1}),/discipline opportunity/);
+  A.equal(E.exportGame(s),opportunityState);
+  const result=attempt(s,p,system,{witnessIndex});
   A.equal(result.independentChoice,accepted?'practised':'declined');
   A.equal(result.actualOriginalCheck,accepted);
   A.equal(result.stageOrTechniqueEarned,false);
@@ -86,6 +95,9 @@ for(const system of ['arcane','soul','body','rift']){
    row=record.sessions[0],q=row.source,track=Disc.KEYS[system].tracks[Early.TARGETS[system]];
   A.equal(record.target,Early.TARGETS[system]);
   A.equal(q.originalSkillRankBonus,0);
+  A.equal(q.gmSceneWitness.details.actorId,p.actorId);
+  A.equal(q.originalSceneHash,hash(q.gmSceneWitness));
+  A.equal(life.focus,'craft');
   A.equal(q.rngBefore,personRng);
   A.equal(q.accepted,accepted);
   A.equal(record.sessions.length,1);
@@ -98,6 +110,11 @@ for(const system of ['arcane','soul','body','rift']){
   A.throws(()=>attempt(s,p,system),/already chose whether to train today/);
   A.equal(E.exportGame(s),after);
   A.equal(p.rngState,rng);
+  const mismatched=E.importGame(after),mp=Realm.peek(mismatched).emergentPeople.people[p.id],
+   wrong=mp.originalEarlyDisciplinePreparation[system].sessions[0];
+  wrong.source.gmSceneWitness.details.action='rite';
+  wrong.source.originalSceneHash=hash(wrong.source.gmSceneWitness);wrong.seal=hash(wrong.source);
+  A.equal(Early.verify(mismatched,mp),false);
   const replay=E.importGame(after),rp=Realm.peek(replay)
    .emergentPeople.people[p.id];
   A.equal(Early.verify(replay,rp),true);

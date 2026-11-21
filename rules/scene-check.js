@@ -267,4 +267,7 @@ function resolveLocal(s,p={}){
    check,oneOriginalWitness:true,oneOriginalResolution:true,
    noExtraCheckOrElapsedTime:true};
 }
-module.exports={perform,prepare,resolveLocal};
+// Shared ORIGINAL scene check geography and mundane action values. These
+// constants are exported only so independently authenticated human actors
+// can reuse the existing law; no second terrain ladder is created.
+module.exports={perform,prepare,resolveLocal,localSource,LOCAL_DC,LOCAL_METHODS};

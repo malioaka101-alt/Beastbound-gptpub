@@ -185,3 +185,10 @@ Create many other original constitutions, mutations and family powers before cal
 **Ordering:** Include this audit in §9 step 1 and the implementation alongside steps 4–6; finish before accepting the future rework. No change to current mastery or #177 mechanics is authorised by this planning addition.
 
 **Deferred by user instruction. Return now to Unified Living Character #177 / PR #188.**
+
+
+## 12. Approved transfer of advanced integration and acceptance (21 November 2026)
+
+The user has approved finalising #177 as a shared living-character foundation, rather than exhaustively implementing and demonstrating all advanced milestones under numerical laws scheduled for redesign. See [the controlling foundation finalisation and deferred scope ledger](UNIFIED_LIVING_CHARACTER_FOUNDATION_FINALISATION.md). The prior dependency on #177 and its bounded architectural cleanup remains, but the mandatory foundation acceptance scope is now narrowed as described there. The advanced functionality and positive demonstrations transferred from #177 are part of this rework, not abandoned or marked complete.
+
+In the existing §§9–11 design and implementation sequence, include the transferred high-stage original power chains; human evolution, biological birth and inheritance; advanced beast Grade, original paid exams, magical sealing, contract continuation and Sync I–X; original and hybrid techniques, advanced education/mentorship and named school/private knowledge applications; multidisciplinary interference, cooperative tactics and combat; and the corresponding advanced source-owner simulations. Preserve the original source laws until the separate replacement design is approved. Re-evaluate the unmodified advanced assessments and previously incomplete longitudinal evidence against the new capability-driven mechanics, without granting prior achievements, rerolling existing individual profiles or compromising save fidelity. Representative shared character, consent, original actions, economy, world chronology and body/energy ownership remain mandatory before #177 closes.

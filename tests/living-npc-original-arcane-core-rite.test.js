@@ -136,6 +136,7 @@ function fixture(want,seed){
  }
  throw Error('A disposable person with this independently determined Arcane outcome was not found: '+want);
 }
+if(require.main===module){
 for(const [want,seed] of [['ignited',985100],['declined',985300],
  ['stalled',985500],['backlash',985700]]){
  const {s,p,c,today,initialRng}=fixture(want,seed);
@@ -145,7 +146,11 @@ for(const [want,seed] of [['ignited',985100],['declined',985300],
  A.throws(()=>rite(s,p,{forcedOutcome:'ignited'}),
   /accepts only an authentic actorId/);
  A.equal(E.exportGame(s),before);
- const result=rite(s,p);
+ s.chatRuntime.scene='The room is quiet, the apparatus ready.';
+ Core.event(s,'story','They consider lighting the original core.',{
+  origin:'gm-witnessed-original-discipline-opportunity-v1',actorId:p.actorId,
+  system:'arcane',target:'core',action:'rite'});
+ const result=rite(s,p,{witnessIndex:s.log.length-1});
  A.equal(result.observedOutcome,want);
  A.equal(result.actualOriginalCheck,want!=='declined');
  A.equal(result.realBacklash,want==='backlash');
@@ -157,6 +162,7 @@ for(const [want,seed] of [['ignited',985100],['declined',985300],
  const rec=p.originalEarlyDisciplinePreparation.arcane,row=rec.sessions.at(-1),
   q=row.source;
  A.equal(q.origin,Arcane.ORIGIN);A.equal(q.rngBefore,initialRng);
+ A.equal(q.originalSceneHash,hash(q.gmSceneWitness));
  A.equal(q.choiceChance,chance(p));A.equal(q.originalRiteDC,17);
  A.equal(q.pointsBefore,40);A.ok(q.distinctMethodsBefore>=2);
  A.equal(q.actualMinutes,result.elapsedMinutes);
@@ -220,3 +226,6 @@ for(const [want,seed] of [['ignited',985100],['declined',985300],
  if(want!=='declined'){A.ok(last);A.equal(Object.hasOwn(last.details,'roll'),false);}
 }
 console.log('Verified independent original Arcane Mana Core: distinct 40-point/2-method rite, exact original Core check, true personal choice, original mana only on success, proper setbacks/wound, private replay and no free Circle PASS');
+
+}
+module.exports={fixture};

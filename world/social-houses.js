@@ -112,6 +112,34 @@ function month(w,day,emit){
   }
  }
 }
+// Only a scope-limited invitation from the existing chartered local family.
+// No private notebook contents, patient records or inherited power are authored.
+const ARCHIVE='original-household-archive-invitation-v1';
+function archiveSpec(houseId){
+ const spec=require('./renown-and-practice').R.marshglass_private;
+ return houseId===spec.house?spec:null;
+}
+function archiveDecision(coin,pressure,influence,day){
+ const accepted=influence>=32&&coin>=.45+(pressure>=70?.20:0);
+ return {accepted,scope:accepted?'Arrange one supervised reading of non-patient annotation teaching material; no copying, redistribution or clinical records':null,
+  validThroughDay:accepted?day+30:null,
+  response:accepted?'The household permits arranging one supervised examination of its non-patient annotation teaching material. No private contents or appointment are supplied.':
+   'The household declines the archive inquiry at present; no private teaching or access is authorised.'};
+}
+function archiveReplyValid(letter){
+ const q=letter.archiveReply,spec=archiveSpec(letter.houseId);
+ if(!spec||!q?.source||q.sourceHash!==Crypto.createHash('sha256').update(JSON.stringify(q.source)).digest('hex'))return false;
+ const v=q.source;
+ if(v.origin!==ARCHIVE||v.letterId!==letter.letterId||v.requestHash!==letter.eventHash||
+  v.methodId!==spec.id||v.day!==letter.responseDay||
+  !Number.isInteger(v.day)||v.day<letter.nextReplyDay||
+  !Number.isInteger(v.rngBefore)||v.rngBefore<1||v.rngBefore>0xffffffff||
+  ![v.influence,v.pressure].every(x=>Number.isInteger(x)&&x>=0&&x<=100))return false;
+ let x=v.rngBefore>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;
+ const after=x>>>0||0x593f56bc,coin=after/4294967296;
+ const original=archiveDecision(coin,v.pressure,v.influence,v.day);
+ return v.rngAfter===after&&v.coin===coin&&JSON.stringify(v.decision)===JSON.stringify(original)&&letter.response===original.response;
+}
 function deliver(s,w,day,random){
  const ledger=s.table?.socialFabric,letters=ledger?.letters;
  if(!Array.isArray(letters)||!letters.length)return 0;
@@ -125,9 +153,17 @@ function deliver(s,w,day,random){
        'Witnessed noninvasive field report submitted to a chartered local household'].includes(letter.source))
    continue;
   // The family acts off-screen; the player does not decide what it says.
-  const coin=random(),pressure=standing.publicPressure,influence=standing.influence;
+  const archive=letter.purpose==='request_archive_consultation';
+  if(archive&&!require('../rules/social-fabric').verifyArchiveRequest(s,letter))continue;
+  const rngBefore=w.rngState,coin=random(),pressure=standing.publicPressure,influence=standing.influence;
   let answer;
-  if(letter.purpose==='field_report'){
+  if(archive){
+   const spec=archiveSpec(h.id),decision=archiveDecision(coin,pressure,influence,day);
+   const source={origin:ARCHIVE,letterId:letter.letterId,requestHash:letter.eventHash,
+    methodId:spec.id,day,rngBefore,rngAfter:w.rngState,coin,pressure,influence,decision};
+   letter.archiveReply={source,sourceHash:Crypto.createHash('sha256').update(JSON.stringify(source)).digest('hex')};
+   answer=decision.response;
+  }else if(letter.purpose==='field_report'){
    // A good report may be valued or rejected. It is a household decision,
    // not player-selected reputation or a hidden second fieldwork roll.
    const worthy=letter.source==='Witnessed noninvasive field report submitted to a chartered local household'&&
@@ -161,4 +197,4 @@ function deliver(s,w,day,random){
  }
  return replied;
 }
-module.exports={houses,byId,catalog,lookup,seed,month,deliver};
+module.exports={houses,byId,catalog,lookup,seed,month,deliver,archiveSpec,archiveDecision,archiveReplyValid};

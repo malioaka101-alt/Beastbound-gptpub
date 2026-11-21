@@ -143,6 +143,12 @@ for(const expected of ['breakthrough','declined','backlash','stalled']){
  const {s,p,c,degree}=fixture(expected,
   expected==='breakthrough'?982111:expected==='declined'?982211:
    expected==='backlash'?982311:982411);
+ // The GM's freeform scene need not name the actor or recite a stock rite.
+ s.chatRuntime.scene='A little dust settles in the courtyard.';
+ Core.event(s,'story','They sit beside the low stone wall and prepare to begin.',{
+  origin:'gm-witnessed-original-discipline-opportunity-v1',actorId:p.actorId,
+  system:'meridian',target:'foundation',action:'rite'});
+ const witnessIndex=s.log.length-1;
  const before=E.exportGame(s),pcRng=s.rngState,initial=s.world.minutes,
   stamina=c.stamina,max=c.maxStamina,pcStamina=s.player.stamina,
   personRng=p.rngState;
@@ -152,7 +158,14 @@ for(const expected of ['breakthrough','declined','backlash','stalled']){
    /never select its dice, result, stage or consent/);
   A.equal(E.exportGame(s),before);
  }
- const result=rite(s,p);
+ A.throws(()=>rite(s,p,{witnessIndex:-1}),/witnessed independent discipline opportunity/);
+ A.equal(E.exportGame(s),before);
+ const wrong=E.importGame(before),wp=World.peek(wrong).emergentPeople.people[p.id];
+ wrong.log[witnessIndex].details.actorId='emergent:person_999999';
+ const wrongBefore=E.exportGame(wrong);
+ A.throws(()=>rite(wrong,wp,{witnessIndex}),/witnessed independent discipline opportunity/);
+ A.equal(E.exportGame(wrong),wrongBefore);
+ const result=rite(s,p,{witnessIndex});
  A.equal(result.observedOutcome,expected);
  A.equal(result.actualOriginalCheck,expected!=='declined');
  A.equal(result.playerKnownExactStage,false);
@@ -170,6 +183,8 @@ for(const expected of ['breakthrough','declined','backlash','stalled']){
  A.notEqual(p.rngState,personRng);
  const q=p.meridianTraining.sessions.at(-1).source;
  A.equal(q.originalRiteDC,17);
+ A.equal(q.gmSceneWitness.details.actorId,p.actorId);
+ A.equal(q.originalSceneHash,hash(q.gmSceneWitness));
  A.equal(q.origin,'original-independent-meridian-foundation-stage-one-rite-v1');
  A.equal(q.noInventedTrainingRank,true);
  A.equal(q.noFreeQiOrLearnedTechnique,true);
@@ -223,6 +238,11 @@ for(const expected of ['breakthrough','declined','backlash','stalled']){
   last.source.check.dc=2;last.seal=hash(last.source);
   A.equal(D.verifyNpcMeridian(resealed,rp),false);
  }
+ const falseWitness=E.importGame(saved),fw=World.peek(falseWitness).emergentPeople.people[p.id],
+  fr=fw.meridianTraining.sessions.at(-1);
+ fr.source.gmSceneWitness.details.action='practice';
+ fr.source.originalSceneHash=hash(fr.source.gmSceneWitness);fr.seal=hash(fr.source);
+ A.equal(D.verifyNpcMeridian(falseWitness,fw),false,'A different opportunity cannot become a witnessed rite by resealing');
  const lastState=E.exportGame(s),lastRng=p.rngState;
  A.throws(()=>rite(s,p),
   /40 genuinely earned|rite decision cannot be rerolled|completed Stage I|recovery cooldown/);

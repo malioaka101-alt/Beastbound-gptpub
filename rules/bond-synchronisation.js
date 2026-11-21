@@ -232,6 +232,21 @@ function breakthrough(s,b,r,target){
   return {ready:false,reason:'An exceptional bond needs a genuinely designed unique shared method'};
  return {ready:true,proof:event};
 }
+// Original bounded pair training law; actor-specific aptitude, available
+// energy, current relationship and freely accepted exercise are separate.
+function practiceSpec(target,dex,rank,coordination,aptitudeModifier){
+ C.int(target,'target synchronisation stage',1,10);C.int(dex,'Dexterity',1,30);C.int(rank,'Beastcraft',0,5);
+ return {humanCost:2+target,fatigueCost:2+Math.ceil(target/2),energyCost:target>=3?Math.ceil(target/2):0,
+  minutes:25+5*target,dc:11+2*target,modifier:Math.floor((dex-10)/2)+2*rank+
+  Math.floor((coordination||0)/35)+aptitudeModifier};
+}
+function feedbackSpec(target,check,stamina,fatigue){
+ if(target<3||!check||check.success)return null;
+ const penalty=check.degree==='severe failure'?2:1;
+ return {origin:'actual-bounded-pair-feedback-v1',
+  humanStaminaLoss:Math.min(penalty,stamina),beastFatigueIncrease:Math.min(penalty,100-fatigue),
+  reason:'Failed joint energy flow strains both bodies without inventing an injury'};
+}
 function train(s,p={}){
  if(!fields(p,['beastId','witnessIndex','focus'])||typeof p.beastId!=='string')
   throw Error('Pair practice accepts only an existing partner and witnessed scene, never selected rolls or consent');
@@ -246,8 +261,7 @@ function train(s,p={}){
   throw Error('Previously earned pair evidence was altered');
  if(life?.history.some(x=>x.source.kind==='exercise'&&x.source.witnessHash===proof.digest))
   throw Error('One witnessed attempt cannot be rolled again');
- const humanCost=2+target,fatigueCost=2+Math.ceil(target/2),
-  energyCost=target>=3?Math.ceil(target/2):0;
+ const {humanCost,fatigueCost,energyCost,minutes}=practiceSpec(target,10,0,0,0);
  if(!integer(s.player.stamina,humanCost,100000)||
   b.needs.fatigue+fatigueCost>95||
   (energyCost&&(!integer(b.energy,energyCost,100000))))
@@ -262,7 +276,6 @@ function train(s,p={}){
   b.needs.fatigue+=fatigueCost;
   if(energyCost)b.energy-=energyCost;
  }
- const minutes=25+5*target;
  E.advance(s,minutes);require('./world').finalizeTime(s,started);
  if(!decision.yes){
   append(s,b,r,'exercise',{target,witness:structuredClone(proof.event),
@@ -276,25 +289,18 @@ function train(s,p={}){
  const dex=C.int(s.player.attributes.dex,'Dexterity',1,30),
   rank=C.int(s.player.skills?.beastcraft?.rank??0,'Beastcraft',0,5);
  const aptitude=Potential.read(s,'synchronisation');
- const modifier=Math.floor((dex-10)/2)+2*rank+
-  Math.floor((r.coordination||0)/35)+aptitude.modifier;
- const check=C.check(s,{modifier,dc:11+2*target,
+ const sp=practiceSpec(target,dex,rank,r.coordination,aptitude.modifier);
+ const check=C.check(s,{modifier:sp.modifier,dc:sp.dc,
   label:'Independent pairwork '+NAMES[target-1]});
  const checkEvent=structuredClone(s.log.at(-1));
  const checkHash=hash(checkEvent);
  const points=check.success?C.progress(check.degree):0;
  // Real failed shared energy work causes bounded physical strain.
  // Do not invent wounds or permanent soul damage without medical proof.
- let feedback=null;
- if(!check.success&&target>=3){
-  const penalty=check.degree==='severe failure'?2:1;
-  const humanStaminaLoss=Math.min(penalty,s.player.stamina);
-  const beastFatigueIncrease=Math.min(penalty,100-b.needs.fatigue);
-  s.player.stamina-=humanStaminaLoss;
-  b.needs.fatigue+=beastFatigueIncrease;
-  feedback={origin:'actual-bounded-pair-feedback-v1',
-   humanStaminaLoss,beastFatigueIncrease,
-   reason:'Failed joint energy flow strains both bodies without inventing an injury'};
+ const feedback=feedbackSpec(target,check,s.player.stamina,b.needs.fatigue);
+ if(feedback){
+  s.player.stamina-=feedback.humanStaminaLoss;
+  b.needs.fatigue+=feedback.beastFatigueIncrease;
  }
  if(focus==='advance')r.syncPoints=Math.min(1000000,r.syncPoints+points);
  else r.syncMasteryPoints=Math.min(1000000,(r.syncMasteryPoints||0)+points);
@@ -387,6 +393,10 @@ function design(s,p={}){
   methodHash:hash(source)});
  return {designed:true,methodId:p.methodId,noUnlearnedPowerOrCombatBonus:true};
 }
+function demonstrationSpec(dex,rank,coordination){
+ return {humanCost:4,beastEnergyCost:3,fatigueCost:2,minutes:15,declinedMinutes:10,
+  dc:18,modifier:Math.floor((dex-10)/2)+2*rank+Math.floor(coordination/35)};
+}
 function demonstration(s,p={}){
  if(!fields(p,['beastId','methodId','witnessIndex'])||
   typeof p.beastId!=='string')throw Error('A real designed shared method and witnessed demonstration are required');
@@ -430,9 +440,8 @@ function demonstration(s,p={}){
  const before=s.world.minutes;
  s.player.stamina-=4;b.energy-=3;b.needs.fatigue+=2;
  E.advance(s,15);require('./world').finalizeTime(s,before);
- const modifier=Math.floor((s.player.attributes.dex-10)/2)+
-  2*(s.player.skills?.beastcraft?.rank||0)+Math.floor(r.coordination/35);
- const check=C.check(s,{modifier,dc:18,label:'Limited source-earned dual method demonstration'});
+ const sp=demonstrationSpec(s.player.attributes.dex,s.player.skills?.beastcraft?.rank||0,r.coordination);
+ const check=C.check(s,{modifier:sp.modifier,dc:sp.dc,label:'Limited source-earned dual method demonstration'});
  m.attempts++;if(check.success)m.successes++;
  append(s,b,r,'demonstration',{methodId:m.id,
   witness:structuredClone(witness.event),witnessHash:witness.digest,
@@ -461,4 +470,4 @@ function status(s,p={}){
    witnessedSuccesses:m.successes})),
   note:'Original pair stage only; not human Level, beast Level, magical ownership or guaranteed shared powers'};
 }
-module.exports={SOURCE,SCENE,PROOF,METHOD,train,design,demonstration,status,verify};
+module.exports={practiceSpec,feedbackSpec,demonstrationSpec,SOURCE,SCENE,PROOF,METHOD,train,design,demonstration,status,verify};

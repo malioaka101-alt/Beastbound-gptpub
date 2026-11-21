@@ -469,9 +469,17 @@ const CIVIC_APPLICATIONS=Object.freeze([
   knownWork:'observe one real willing partner’s preferred signals, separately from commands, contracts or hidden thoughts',
   actualEffect:'an ethical communication field note, without compelling a beast, gaining bond stages or teaching a human-only power'}
 ]);
+// This is a private study task, not another public civic application or
+// a magical mapping technique. The existing research PP law applies to
+// comparing bounded non-patient teaching annotations under supervision.
+const ARCHIVE_STUDY=Object.freeze({id:'marshglass_annotation_study',
+ name:'Supervised Marshglass annotation study',method:'origin_mapping',
+ source:'restricted-archive-study',restrictedId:'marshglass_private',
+ location:'crossing',region:'morrowfen_basin',skill:'research',attribute:'int',
+ dc:15,minutes:60,stamina:2,energy:null,energyCost:0});
 const MAP=items=>Object.freeze(Object.fromEntries(items.map(x=>[x.id,Object.freeze(x)])));
 const L=MAP(HISTORICAL_LEGACIES),N=MAP(RENOWNED),M=MAP(PUBLIC_METHODS),
- T=MAP(SCHOOL_TRADITIONS),R=MAP(RESTRICTED_METHODS),J=MAP(CIVIC_APPLICATIONS);
+ T=MAP(SCHOOL_TRADITIONS),R=MAP(RESTRICTED_METHODS),J=MAP([...CIVIC_APPLICATIONS,ARCHIVE_STUDY]);
 function validate(){
  const ids=new Set();
  for(const [group,all] of Object.entries({HISTORICAL_LEGACIES,RENOWNED,PUBLIC_METHODS,SCHOOL_TRADITIONS,RESTRICTED_METHODS,CIVIC_APPLICATIONS})){
@@ -523,5 +531,9 @@ function validate(){
   restrictedMethods:RESTRICTED_METHODS.length,civicApplications:CIVIC_APPLICATIONS.length};
 }
 validate();
+if(!R[ARCHIVE_STUDY.restrictedId]||!M[ARCHIVE_STUDY.method]||
+ Atlas.R[ARCHIVE_STUDY.region]?.polity!==Houses.byId[R[ARCHIVE_STUDY.restrictedId].house].polity||
+ !Atlas.R[ARCHIVE_STUDY.region]?.loc.includes(ARCHIVE_STUDY.location))
+ throw Error('Restricted annotation study must belong to the actual local source');
 module.exports={HISTORICAL_LEGACIES,RENOWNED,PUBLIC_METHODS,
- SCHOOL_TRADITIONS,RESTRICTED_METHODS,CIVIC_APPLICATIONS,L,N,M,T,R,J,validate};
+ SCHOOL_TRADITIONS,RESTRICTED_METHODS,CIVIC_APPLICATIONS,ARCHIVE_STUDY,L,N,M,T,R,J,validate};

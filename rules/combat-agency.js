@@ -119,21 +119,39 @@ function chooseArmedHumanStrike(s,beastPlan){
    p.status!=='active'||p.fatigue>75||
    p.ageBand!=='adult, exact birthday not established')continue;
   const weapon=Gear.verifiedIndependentWeapon(s,actorId);
-  if(!weapon)continue;
+  let spell=null;
+  const wardReady=beastPlan==='attack'&&!c.ward?.steps&&
+   s.chatRuntime?.scene?.includes(p.name+' prepares Arcane Ward to interpose beside the player');
+  const spellId=wardReady?'arcane_ward':
+   s.chatRuntime?.scene?.includes(p.name+' prepares Arcane Spark beside the player')?'arcane_spark':
+   s.chatRuntime?.scene?.includes(p.name+' prepares Qi Strike beside the player')?'qi_strike':null;
+  if(spellId){
+   try{spell=spellId==='qi_strike'?require('./independent-original-qi-strike').profile(s,p):
+    require('./independent-original-basic-techniques').profile(s,p,spellId);}catch{}
+  }
+  if(!weapon&&!spell)continue;
   const present=Presence.resolve(realm,actorId,s.world.location,day,minute);
   if(!present?.presence||present.presence.hash!==p.shift?.hash||
    present.presence.originHash!==p.originHash||
    c.npcOrigin.location!==s.world.location||
-   !s.chatRuntime?.scene?.includes(
+   (!spell&&!s.chatRuntime?.scene?.includes(
      p.name+' holds the '+weapon.item.replace(/_/g,' ')+
-     ' ready beside the player'))continue;
-  eligible.push({actorId,entryMinute:c.npcOrigin.worldMinute});
+     ' ready beside the player')))continue;
+  eligible.push({actorId,entryMinute:c.npcOrigin.worldMinute,techniqueId:spell?.techniqueId??null});
  }
  if(!eligible.length)return null;
  // Only one independently acting armed bystander per exchange. This limit
  // does not invent a combat party or grant universal cooperative attacks.
  eligible.sort((a,b)=>a.entryMinute-b.entryMinute||
   a.actorId.localeCompare(b.actorId));
- return People.chooseOriginalArmedBeastStrike(s,eligible[0].actorId);
+ return People.chooseOriginalArmedBeastStrike(s,eligible[0].actorId,eligible[0].techniqueId);
 }
-module.exports={verify,choose,chooseHumanInterposition,chooseArmedHumanStrike};
+// Battle.startedAt is the original engine clock, not an elapsed integer.
+function battleStartMinute(clock,now){
+ if(!Number.isSafeInteger(now)||now<0||typeof clock!=='string')return null;
+ const m=/^Day ([1-9][0-9]*), ([0-2][0-9]):([0-5][0-9])$/.exec(clock);
+ if(!m||Number(m[2])>23)return null;
+ const minute=(Number(m[1])-1)*1440+Number(m[2])*60+Number(m[3]);
+ return Number.isSafeInteger(minute)&&minute>=0&&minute<=now?minute:null;
+}
+module.exports={verify,choose,chooseHumanInterposition,chooseArmedHumanStrike,battleStartMinute};

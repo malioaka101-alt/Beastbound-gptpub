@@ -42,6 +42,27 @@ function credibleAssistance(a){
  const value=a.success?(['strong','exceptional'].includes(a.degree)?2:1):0;
  return a.support===value;
 }
+function verifyVisitorServiceWork(p,r){
+ const q=r?.source,v=q?.visitorService;
+ if(q?.context!=='independent-visitor-merchant-service')
+  return v===undefined;
+ const d=p.career?.authoredDuties?.find(x=>x.id===q.task?.authoredDutyId),
+  pos=require('../rules/independent-sapient-terrestrial-journey')
+   .position(p,v?.minute);
+ // Retiring a job later never erases genuinely completed prior work.
+ return !!v&&!!d&&
+  d.source?.visitorSite==='crossing'&&
+  v.arrivalSeal===d.source.visitorArrivalSeal&&
+  v.arrivalSeal===pos?.sourceHash&&pos?.arrived&&pos.location==='crossing'&&
+  v.site==='crossing'&&v.actorId===p.actorId&&
+  Number.isInteger(v.minute)&&Math.floor(v.minute/1440)===q.day&&
+  /^[a-f0-9]{64}$/.test(v.agreementHash||'')&&
+  /^[a-z][a-z0-9_-]{6,69}$/.test(v.agreementId||'')&&
+  d.sourceHash===v.dutyHash&&q.regionId===d.regionId&&
+  q.task.regionId===d.regionId&&q.task.domain==='trade'&&
+  q.task.method===d.method&&q.task.authoredDutyId===d.id&&
+  q.task.activeOfferId===undefined;
+}
 function verify(p){
  const c=p?.career;
  if(c===undefined)return true; // Backward-compatible prior living people.
@@ -81,7 +102,9 @@ function verify(p){
    (r.source?.context==='locally-assisted-duty'?
     !credibleAssistance(r.source.assistance):
     r.source?.assistance!==undefined||
-     !['independent-duty','locally-witnessed-duty'].includes(r.source?.context))))return false;
+     !['independent-duty','locally-witnessed-duty',
+       'independent-visitor-merchant-service'].includes(r.source?.context))||
+   !verifyVisitorServiceWork(p,r)))return false;
  // GM-authored work is part of this *same* independently earned career, not
  // an extra salary engine or permission to fabricate institutional authority.
  if(c.authoredDuties!==undefined&&
@@ -141,6 +164,20 @@ const METHOD=/^[a-z][a-z-]{3,39}$/;
 // livelihood, and explicitly has no invented clinical/beast/magic outcome.
 // New specialised physical effects require a separately verified original
 // world adapter, never permission from an unrestricted domain string.
+function verifyVisitorDuty(p,q){
+ if(q.visitorSite===undefined)
+  return q.visitorArrivalSeal===undefined&&q.visitorMinute===undefined;
+ const Visit=require('../rules/independent-sapient-terrestrial-journey'),
+  pos=Visit.position(p,q.visitorMinute);
+ return q.visitorSite==='crossing'&&
+  q.regionId===Atlas.LOCATION_REGION[q.visitorSite]&&
+  q.regionId!==p.birthSource.regionId&&
+  Number.isInteger(q.visitorMinute)&&q.visitorMinute>=0&&
+  Math.floor(q.visitorMinute/1440)===q.day&&
+  pos?.arrived&&pos.location===q.visitorSite&&
+  pos.sourceHash===q.visitorArrivalSeal&&
+  /^[a-f0-9]{64}$/.test(q.visitorArrivalSeal||'');
+}
 function verifyDuty(p,d){
  const q=d?.source;
  if(!d||d.origin!==DUTY||d.sourceHash!==hash(q)||
@@ -150,6 +187,7 @@ function verifyDuty(p,d){
    q.domain!==d.domain||q.effect!==d.effect||
    q.institutionId!==d.institutionId||
    q.regionId!==d.regionId||q.day!==d.openedDay||
+   !verifyVisitorDuty(p,q)||
    Atlas.R[d.regionId]?.polity!==q.originalPolity||
    !/^[a-z][a-z0-9_-]{3,60}$/.test(d.id)||
    !METHOD.test(d.method)||
@@ -180,23 +218,45 @@ function verifyDuty(p,d){
  return true;
 }
 function authorDuty(w,p,{id,role,method,goal,domain,effect=null,
- institutionId=null,day,witness,observedSceneDay=null}={}){
+ institutionId=null,day,witness,observedSceneDay=null,
+ visitorSite=null,visitorMinute=null}={},verifiedWorld=null){
  const c=ensure(p);
  if(c.authoredDuties===undefined)c.authoredDuties=[]; // Backfill prior valid lives.
- if(!w||!w.ecosystems?.[p.regionId]||!w.countries?.[p.polity]||
+ const Visit=require('../rules/independent-sapient-terrestrial-journey'),
+  loc=visitorSite===null?null:
+   visitorSite==='crossing'?Atlas.LOCATION_REGION[visitorSite]:null,
+  sourcePosition=visitorSite&&Number.isInteger(visitorMinute)?
+   Visit.position(p,visitorMinute):null,
+  authorizedVisitor=!!(verifiedWorld&&
+   verifiedWorld.world?.minutes===visitorMinute&&
+   require('./simulation').peek(verifiedWorld)===w&&
+   w.emergentPeople?.people?.[p.id]===p&&
+   Visit.verify(verifiedWorld,p)&&loc&&loc!==p.regionId&&
+   sourcePosition?.arrived&&sourcePosition.location===visitorSite&&
+   Math.floor(visitorMinute/1440)===day&&
+   require('./emergent-people').presence(w,p.actorId,visitorSite,day,
+    visitorMinute%1440)?.arrivedBy===sourcePosition.sourceHash),
+  regionId=authorizedVisitor?loc:p.regionId,
+  polity=Atlas.R[regionId]?.polity;
+ if((visitorSite!==null&&!authorizedVisitor)||
+   (visitorSite===null&&visitorMinute!==null))
+  throw Error('Only a truly signed and presently situated individual visitor may accept a witnessed foreign market duty');
+ if(!w||!w.ecosystems?.[regionId]||!w.countries?.[polity]||
    !Number.isInteger(day)||day<p.birthSource.day||
   (day>w.lastTickDay&&observedSceneDay!==day)||
    !Array.isArray(c.authoredDuties)||c.authoredDuties.some(d=>d.id===id)||
    typeof witness!=='string'||witness.trim().length<24||
    (institutionId!==null&&(!Atlas.I[institutionId]||
-     Atlas.I[institutionId].polity!==p.polity||
+     Atlas.I[institutionId].polity!==polity||
      w.institutions?.[institutionId]?.status!=='active')))
   throw Error('An original local worker, established source and real existing employer are required');
  const source={origin:DUTY,personId:p.id,actorId:p.actorId,
   personOriginHash:p.originHash,id,role,method,goal,domain,effect,
-  regionId:p.regionId,originalPolity:p.polity,institutionId,day,witness};
+  regionId,originalPolity:polity,institutionId,day,witness,
+  ...(authorizedVisitor?{visitorSite,visitorMinute,
+   visitorArrivalSeal:sourcePosition.sourceHash}:{})};
  const duty={id,origin:DUTY,role,method,goal,domain,effect,institutionId,
-  regionId:p.regionId,openedDay:day,status:'available',ending:null,
+  regionId,openedDay:day,status:'available',ending:null,
   workProofHashes:[],source,sourceHash:hash(source)};
  if(!verifyDuty(p,duty))throw Error('Invalid authored work or unsupported effect; cannot create a free power or job');
  c.authoredDuties.push(duty);
@@ -339,6 +399,15 @@ const OFFER_END='individual-work-offer-ending-v1';
 const workerChance=(aptitude,fatigue,pressure)=>
  Math.min(.85,Math.max(.18,.55+(aptitude-5)*.025-
  (fatigue>60?.15:0)-(pressure>70?.08:0)));
+function recognisedOfferSource(p,q){
+ if(q.recognitionSeal===undefined)return true;
+ const r=p.originalCivicReviews?.find(x=>x.seal===q.recognitionSeal),a=r?.source,
+  duty=p.career?.authoredDuties?.find(x=>x.id===q.dutyId);
+ const method=require('../rules/world-practice').recognisedMethod(r?.report?.jobId);
+ return !!a&&r.seal===hash(a)&&a.actorId===p.actorId&&a.accepted===true&&
+  a.institution===q.issuerId&&a.day+2<=q.startDay&&!!method&&duty?.method===method&&
+  r.report.receiptHash===a.reportHash&&r.report.id===a.reportId;
+}
 function verifyWorkOffer(p,o){
  const q=o?.source, c=p.career;
  if(!o||o.origin!==WORK_OFFER||o.sourceHash!==hash(q)||
@@ -372,6 +441,7 @@ function verifyWorkOffer(p,o){
   o.accepted!==(q.workerDraw<q.willingness)||
   !c.authoredDuties?.some(d=>d.id===o.dutyId&&d.sourceHash===o.dutyHash&&
     d.regionId===o.regionId&&d.institutionId===o.issuerId)||
+  !recognisedOfferSource(p,q)||
   !Array.isArray(o.attemptedWork)||
   o.attemptedWork.some(e=>e?.hash!==hash(e.source)||
    e.source?.personId!==p.id||e.source?.personOriginHash!==p.originHash||
@@ -399,10 +469,10 @@ function offerDuty(w,p,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
    Object.keys(params).some(k=>!['id','dutyId','issuerId','witnessId',
     'startDay','endDay','risk','safetyPlan','agreedScope',
-    'issuerOfferWitness'].includes(k)))
+    'issuerOfferWitness','recognitionSeal'].includes(k)))
   throw Error('A worker cannot be assigned a chosen acceptance, salary, rank or decision');
  const {id,dutyId,issuerId,witnessId,startDay,endDay,risk,safetyPlan,
-  agreedScope,issuerOfferWitness}=params;
+  agreedScope,issuerOfferWitness,recognitionSeal}=params;
  const c=ensure(p),d=c.authoredDuties?.find(x=>x.id===dutyId);
  if(c.workOffers===undefined)c.workOffers=[];
  const officer=w?.notables?.[witnessId],issuer=w?.institutions?.[issuerId],
@@ -414,7 +484,8 @@ function offerDuty(w,p,params={}){
   startDay<p.birthSource.day||startDay>w.lastTickDay||
   !Number.isInteger(endDay)||endDay<startDay||
   c.workOffers.some(x=>x.id===id ||
-    (x.dutyId===dutyId&&x.issuerId===issuerId&&x.startDay===startDay)))
+    (x.dutyId===dutyId&&x.issuerId===issuerId&&x.startDay===startDay)||
+    (recognitionSeal!==undefined&&x.source.recognitionSeal===recognitionSeal)))
   throw Error('An actual institution offer, distinct day and autonomous locally eligible worker are required');
  const fatigueAtDecision=p.fatigue,pressureAtDecision=ecology.pressure;
  const willingness=workerChance(c.aptitude,fatigueAtDecision,pressureAtDecision);
@@ -427,7 +498,8 @@ function offerDuty(w,p,params={}){
   personOriginHash:p.originHash,dutyId,dutyHash:d.sourceHash,
   issuerId,issuerWitnessId:witnessId,dutyRegion:d.regionId,
   startDay,endDay,risk,safetyPlan,agreedScope,
-  issuerOfferWitness,fatigueAtDecision,pressureAtDecision,willingness};
+  issuerOfferWitness,fatigueAtDecision,pressureAtDecision,willingness,
+  ...(recognitionSeal!==undefined?{recognitionSeal}:{})};
  const pretend={...provisional,source:{...prelim,workerDraw:0.99},sourceHash:hash({...prelim,workerDraw:0.99})};
  if(!verifyWorkOffer(p,pretend))
   throw Error('A real risk, written safety measure and witnessed offer are required before worker consent');
@@ -463,6 +535,7 @@ function workOfferStatus(p,{day}={}){
   scope:o.agreedScope,risk:o.risk,safetyPlan:o.safetyPlan,
   status:o.status==='accepted'&&day>o.endDay?'expired':o.status,
   actualWorkAttempts:o.attemptedWork.length,
+  ...(o.source.recognitionSeal?{recognisedProfessionalWork:true}:{}),
   noPromisedWage:true,noLicenceGranted:true
  }));
 }
@@ -478,6 +551,15 @@ function peerStep(seed){
  x^=x<<13;x^=x>>>17;x^=x<<5;
  const rngState=(x>>>0)||0x91e10da5;
  return {rngState,draw:rngState/4294967296};
+}
+// The existing one-use guidance owner supports a separate learner decision
+// for newly witnessed bilateral instruction; legacy receipts are unchanged.
+function bilateralPeerChoice(q){
+ const l=q.learnerChoice;
+ if(!l||!Number.isInteger(l.rngBefore)||l.rngBefore<1||l.rngBefore>0xffffffff||
+  l.willingness!==peerChance(q.learnerFatigueBefore))return false;
+ const next=peerStep(l.rngBefore);
+ return l.rngAfter===next.rngState&&l.draw===next.draw&&l.accepted===(l.draw<l.willingness);
 }
 function verifyPeerGuidance(p,e){
  const q=e?.source,pr=q?.teacherWork;
@@ -503,14 +585,19 @@ function verifyPeerGuidance(p,e){
   !Number.isInteger(pr.day)||pr.day>e.day||
   !Number.isInteger(q.teacherRngBefore)||q.teacherRngBefore<1||
   !Number.isInteger(q.teacherRngAfter)||q.teacherRngAfter<1||
-  peerStep(q.teacherRngBefore).rngState!==q.teacherRngAfter||
-  q.teacherChoice!==peerStep(q.teacherRngBefore).draw||
+  (q.learnerChoice!==undefined&&!bilateralPeerChoice(q))||
+  (q.affiliation!==undefined&&(!q.learnerChoice||!['household','group'].includes(q.affiliation?.kind)||
+   typeof q.affiliation.id!=='string'||!['originHash','learnerProof','teacherProof'].every(k=>/^[a-f0-9]{64}$/.test(q.affiliation[k]||''))))||
+  (q.learnerChoice?.accepted===false?
+   q.teacherRngBefore!==q.teacherRngAfter||q.teacherChoice!==null:
+   peerStep(q.teacherRngBefore).rngState!==q.teacherRngAfter||
+    q.teacherChoice!==peerStep(q.teacherRngBefore).draw)||
   !Number.isInteger(q.teacherFatigueBefore)||q.teacherFatigueBefore<0||
   q.teacherFatigueBefore>100||
   !Number.isInteger(q.learnerFatigueBefore)||q.learnerFatigueBefore<0||
   q.learnerFatigueBefore>100||
   q.willingness!==peerChance(q.teacherFatigueBefore)||
-  e.accepted!==(q.teacherChoice<q.willingness)||
+  e.accepted!==((q.learnerChoice?.accepted??true)&&q.teacherChoice<q.willingness)||
   !['declined','accepted','used'].includes(e.status))return false;
  if(!e.accepted)return e.status==='declined'&&e.used===null&&
   q.teacherFatigueAfter===q.teacherFatigueBefore&&
@@ -520,6 +607,17 @@ function verifyPeerGuidance(p,e){
   return false;
  if(e.status==='accepted')return e.used===null;
  const receipt=e.used?.source;
+ if(receipt?.origin==='original-independent-civic-practice-v1'){
+  const job=require('./renown-and-practice').J[receipt.jobId];
+  return e.status==='used'&&e.used.hash===hash(receipt)&&
+   q.learnerChoice?.accepted===true&&receipt.accepted===true&&!!receipt.check&&
+   receipt.actorId===p.actorId&&receipt.identityOriginHash===p.originHash&&
+   !!job&&['ordinary','specialist-observation'].includes(job.source)&&
+   job.method.replace(/_/g,'-')===e.method&&receipt.site===q.place&&
+   receipt.peerGuidanceHash===e.sourceHash&&receipt.peerGuidanceBonus===1&&
+   Number.isInteger(receipt.day)&&receipt.day>=e.day&&receipt.day<=q.validThroughDay&&
+   p.originalCivicPractice?.some(x=>x.seal===e.used.hash&&hash(x.source)===e.used.hash);
+ }
  return e.status==='used'&&!!receipt&&
   e.used.hash===hash(receipt)&&
   receipt.origin===WORK&&receipt.personId===p.id&&
@@ -530,7 +628,42 @@ function verifyPeerGuidance(p,e){
   Number.isInteger(receipt.day)&&receipt.day>=e.day&&
   receipt.day<=q.validThroughDay;
 }
-function observePeerGuidance(w,learner,teacher,params={}){
+// Context is resolved from existing relationship owners, not supplied as permission.
+function affiliatedContext(w,learner,teacher,kind,id,day){
+ if(kind==='household'){
+  const h=w.emergentHouseholds?.households?.[id];
+  if(!h||!require('./emergent-households').valid(w,h)||h.source.foundedDay>day||
+   ![learner,teacher].every(p=>h.source.founders.some(f=>f.actorId===p.actorId&&f.originHash===p.originHash)))
+   return null;
+  return {kind,id,originHash:h.sourceHash,learnerProof:h.sourceHash,teacherProof:h.sourceHash};
+ }
+ if(kind==='group'){
+  const G=require('./emergent-groups'),g=G.lookup(w,id);
+  if(!g||g.foundedDay>day)return null;
+  const active=p=>{
+   const a=G.individualAffiliations(w,p.actorId,day).find(x=>x.groupId===id);
+   return a?.founder?g.originHash:a?.memberships.filter(m=>m.active).at(-1)?.sourceHash;
+  };
+  const learnerProof=active(learner),teacherProof=active(teacher);
+  return learnerProof&&teacherProof?{kind,id,originHash:g.originHash,learnerProof,teacherProof}:null;
+ }
+ return null;
+}
+function affiliatedGuidanceEvidence(w,p){
+ const rows=[];
+ for(const e of p.career?.peerGuidance||[]){
+  if(!e.source.affiliation)continue;
+  const a=e.source.affiliation,t=w.emergentPeople?.people?.[e.teacherId];
+  const actual=t&&t.actorId==='emergent:'+e.teacherId&&t.originHash===e.teacherOriginHash&&
+   affiliatedContext(w,p,t,a.kind,a.id,e.day);
+  if(!verifyPeerGuidance(p,e)||!actual||hash(actual)!==hash(a))
+   throw Error('Original affiliated instruction history is not verified');
+  rows.push({id:e.id,teacherId:e.teacherId,method:e.method,day:e.day,kind:a.kind,
+   affiliationId:a.id,status:e.status,noInheritedPowerOrPrivateArchiveAccess:true});
+ }
+ return rows;
+}
+function observePeerGuidance(w,learner,teacher,params={},bilateral=false,affiliation=null){
  if(!params||typeof params!=='object'||Array.isArray(params)||
   Object.keys(params).some(k=>!['id','method','day','witness'].includes(k)))
   throw Error('Instruction cannot choose mentor consent, skill gain or a successful check');
@@ -552,12 +685,24 @@ function observePeerGuidance(w,learner,teacher,params={}){
   (c.peerGuidance||[]).some(x=>x.id===id||
    x.teacherId===teacher.id&&x.method===method&&x.day===day))
   throw Error('Two genuinely present autonomous workers and a source-proven teachable method are required');
+ const context=affiliation&&affiliatedContext(w,learner,teacher,affiliation.kind,affiliation.id,day);
+ if(affiliation&&(!bilateral||!context))throw Error('An established shared affiliation and optional bilateral instruction are required');
+ if(affiliation&&require('./renown-and-practice').RESTRICTED_METHODS.some(r=>r.id.replace(/_/g,'-')===method))
+  throw Error('A shared affiliation cannot authorise restricted archive instruction');
  const teacherRngBefore=teacher.rngState,
   teacherFatigueBefore=teacher.fatigue,
   learnerFatigueBefore=learner.fatigue,
   willingness=peerChance(teacherFatigueBefore);
- // All original validity checks precede the teacher's single decision.
- const teacherChoice=draw(teacher),accepted=teacherChoice<willingness;
+ // Both real people decide once; a refusing learner does not consume
+ // the teacher's RNG. Existing legacy guidance keeps its original law.
+ let learnerChoice;
+ if(bilateral){
+  const rngBefore=learner.rngState,willingness=peerChance(learnerFatigueBefore),
+   choice=draw(learner);
+  learnerChoice={rngBefore,rngAfter:learner.rngState,willingness,draw:choice,accepted:choice<willingness};
+ }
+ const teacherChoice=learnerChoice?.accepted===false?null:draw(teacher),
+  accepted=(learnerChoice?.accepted??true)&&teacherChoice<willingness;
  if(accepted){
   teacher.fatigue=clamp(teacher.fatigue+2);
   learner.fatigue=clamp(learner.fatigue+2);
@@ -571,7 +716,8 @@ function observePeerGuidance(w,learner,teacher,params={}){
   teacherWork:structuredClone(teacherWork.source),
   teacherRngBefore,teacherRngAfter:teacher.rngState,teacherChoice,
   teacherFatigueBefore,teacherFatigueAfter:teacher.fatigue,
-  learnerFatigueBefore,learnerFatigueAfter:learner.fatigue,willingness};
+  learnerFatigueBefore,learnerFatigueAfter:learner.fatigue,willingness,
+  ...(bilateral?{learnerChoice}: {}),...(context?{affiliation:context}:{})};
  const e={id,origin:PEER,method,teacherId:teacher.id,
   teacherOriginHash:teacher.originHash,day,accepted,
   status:accepted?'accepted':'declined',used:null,source:q,
@@ -581,8 +727,41 @@ function observePeerGuidance(w,learner,teacher,params={}){
  if(!verify(learner)||!verify(teacher))
   throw Error('An individual teaching decision must remain original and independently witnessed');
  return {id,accepted,status:e.status,method,
+  ...(bilateral?{learnerAccepted:learnerChoice.accepted,teacherAccepted:learnerChoice.accepted?accepted:null}:{}),
   noGuaranteedLearning:true,noCompulsoryTeacher:true,
   noRankOrSpellGranted:true,noWageOrContract:true};
+}
+function civicGuidance(p,job,site,day,seal,historical=false){
+ if(!seal||!job||!['ordinary','specialist-observation'].includes(job.source))return null;
+ const e=p.career?.peerGuidance?.find(x=>x.sourceHash===seal);
+ if(!e||!e.accepted||e.source.learnerChoice?.accepted!==true||
+  e.method!==job.method.replace(/_/g,'-')||e.source.place!==site||
+  e.day>day||e.source.validThroughDay<day||
+  (!historical&&e.status!=='accepted')||!verifyPeerGuidance(p,e))return null;
+ return e;
+}
+function retainCivicGuidance(p,e,row){
+ if(!e||e.status!=='accepted'||row.source.peerGuidanceHash!==e.sourceHash||
+  row.source.accepted!==true||row.source.peerGuidanceBonus!==1||
+  row.seal!==hash(row.source))throw Error('An actual matching accepted civic work check is required for guidance use');
+ e.status='used';e.used={source:structuredClone(row.source),hash:row.seal};
+ if(!verifyPeerGuidance(p,e))throw Error('Original guidance use failed verification');
+}
+// Longitudinal evidence is a projection of actual lessons and later work,
+// not a new relationship rank or an automatic apprenticeship contract.
+function mentorshipEvidence(p){
+ if(!verify(p))throw Error('Invalid original career guidance');
+ const groups=new Map();
+ for(const e of p.career?.peerGuidance||[]){
+  if(!e.source.learnerChoice)continue;
+  const key=e.teacherId+':'+e.method,v=groups.get(key)||{teacherId:e.teacherId,method:e.method,
+   acceptedSessions:0,declinedSessions:0,appliedSessions:0,days:[]};
+  if(e.accepted){v.acceptedSessions++;v.days.push(e.day);}else v.declinedSessions++;
+  if(e.status==='used')v.appliedSessions++;
+  groups.set(key,v);
+ }
+ return [...groups.values()].map(v=>({...v,distinctAcceptedDays:new Set(v.days).size,
+  noAutomaticApprenticeshipOrFamilyMembership:true}));
 }
 function peerGuidanceStatus(p,{day}={}){
  if(!verify(p)||!Number.isInteger(day)||day<0)
@@ -632,15 +811,21 @@ function verifyTradePayment(p,e){
   work.day<=q.day&&
   e.workHash===q.workHash;
 }
-function payVerifiedTradeWork(w,p,{workHash,amountScales,day,witness}={}){
+function payVerifiedTradeWork(w,p,{workHash,amountScales,day,witness}={},sourceWorld=null){
  const c=ensure(p),vendor=w?.localProvisioner,
   seller=require('../engine.js').NPCS.otto;
  if(!vendor||vendor.origin!=='established-reedmarch-provisions-v1'||
   vendor.sellerNpcId!=='otto'||vendor.seller!==seller?.name||
   vendor.location!=='crossing'||vendor.regionId!=='morrowfen_basin'||
   seller.location!=='crossing'||seller.profession!=='Beast provisioner'||
-  p.status!=='active'||p.regionId!==vendor.regionId||
-  !Number.isInteger(day)||day!==w.lastTickDay||
+  p.status!=='active'||
+  !Number.isInteger(day)||
+  (sourceWorld?(
+   p.regionId===vendor.regionId||
+   require('./simulation').peek(sourceWorld)!==w||
+   day!==Math.floor(sourceWorld.world?.minutes/1440)||
+   day<w.lastTickDay||day>=w.lastTickDay+6):
+   day!==w.lastTickDay)||
   !Number.isInteger(amountScales)||amountScales<1||
   !Number.isInteger(vendor.fundsScales)||
   amountScales>vendor.fundsScales||
@@ -650,9 +835,28 @@ function payVerifiedTradeWork(w,p,{workHash,amountScales,day,witness}={}){
   witness.length>600||!witness.includes(vendor.seller))
   throw Error('A genuinely witnessed seller-funded local work transfer in existing Scales is required');
  const People=require('./emergent-people');
- if(!People.presence(w,p.actorId,vendor.location,day))
+ const visitorPay=p.regionId!==vendor.regionId,
+  position=visitorPay?require('../rules/independent-sapient-terrestrial-journey')
+   .position(p,sourceWorld?.world?.minutes):null;
+ if(visitorPay&&(!sourceWorld||
+   require('./simulation').peek(sourceWorld)!==w||
+   w.emergentPeople?.people?.[p.id]!==p||
+   sourceWorld.world.minutes%1440<8*60||
+   sourceWorld.world.minutes%1440>=18*60||
+   Math.floor(sourceWorld.world.minutes/1440)!==day||
+   !require('../rules/independent-sapient-terrestrial-journey')
+    .verify(sourceWorld,p)||
+   !position?.arrived||position.location!==vendor.location))
+  throw Error('Only the actual source-present and original journey-verified visiting employee may receive local merchant compensation');
+ if(!People.presence(w,p.actorId,vendor.location,day,
+   visitorPay?sourceWorld.world.minutes%1440:undefined))
   throw Error('The real worker must actually attend the living market shift');
  const completed=c.workReceipts.find(r=>r.sourceHash===workHash);
+ if(visitorPay&&(!completed||completed.source.context!=='independent-visitor-merchant-service'||
+   completed.source.visitorService?.site!==vendor.location||
+   completed.source.visitorService?.arrivalSeal!==position.sourceHash||
+   completed.source.visitorService?.actorId!==p.actorId))
+  throw Error('A foreign visitor payment requires the same actual visitor original work proof');
  if(!completed||completed.source?.outcome?.success!==true||
   completed.source?.task?.domain!=='trade'||
   completed.source?.regionId!==vendor.regionId||
@@ -846,10 +1050,12 @@ function workplaceSafetyStatus(p){
  }));
 }
 
-function task(w,p,day=w.lastTickDay){
- const eco=w.ecosystems?.[p.regionId],host=w.countries?.[p.polity],
-  region=Atlas.R[p.regionId];
- if(!eco||!host||!region||region.polity!==p.polity||
+function task(w,p,day=w.lastTickDay,visitorDuty=null){
+ const workRegion=visitorDuty?.regionId||p.regionId,
+  workPolity=Atlas.R[workRegion]?.polity,
+  eco=w.ecosystems?.[workRegion],host=w.countries?.[workPolity],
+  region=Atlas.R[workRegion];
+ if(!eco||!host||!region||region.polity!==workPolity||
   ![eco.quality,eco.pressure,eco.water,eco.forage,host.stability,
    host.prosperity].every(Number.isFinite))
   throw Error('An independently lived profession requires actual current local conditions');
@@ -878,7 +1084,9 @@ function task(w,p,day=w.lastTickDay){
  // to take it; existing work and rest remain available.
  const c=ensure(p);
  for(const duty of c.authoredDuties||[]){
-  if(duty.status==='available'&&duty.regionId===p.regionId&&
+  if(duty.status==='available'&&
+    (duty.regionId===p.regionId||
+     visitorDuty?.id===duty.id&&visitorDuty.regionId===duty.regionId)&&
     (duty.institutionId===null||
       w.institutions?.[duty.institutionId]?.status==='active'))
    {
@@ -893,14 +1101,21 @@ function task(w,p,day=w.lastTickDay){
  // A newly witnessed person cannot be assigned the original procedural
  // trade template merely because their actual profession is unfamiliar.
  // Only duties independently established in their own source are playable.
- const credible=p.origin==='gm-witnessed-lived-person-v1'?
-  available.filter(d=>d.authoredDutyId):available;
- if(!credible.length)throw Error('This GM-established professional has no witnessed executable duty yet');
- const work=credible[Math.floor(draw(p)*credible.length)];
+ const credible=visitorDuty?
+  available.filter(d=>d.authoredDutyId===visitorDuty.id):
+  p.origin==='gm-witnessed-lived-person-v1'?
+   available.filter(d=>d.authoredDutyId):available;
+ if(!credible.length||visitorDuty&&credible.length!==1)
+  throw Error('Only the exact originally agreed, source-verified independent visitor trade duty can be attempted');
+ // Ordinary independent local duties still use their own task-selection RNG.
+ // A separately ACCEPTED visitor agreement already names its exact task;
+ // only an actual independent work choice and genuine d20 remain.
+ const work=visitorDuty?credible[0]:
+  credible[Math.floor(draw(p)*credible.length)];
  const pressure=eco.pressure>69?3:eco.quality<38?2:0,
   scarcity=eco.water<40||eco.forage<40?2:0,
   instability=host.stability<40?2:0;
- return {...work,regionId:p.regionId,polity:p.polity,
+ return {...work,regionId:workRegion,polity:workPolity,
   localGood:region.goods[0],
   context:{quality:eco.quality,pressure:eco.pressure,
    water:eco.water,forage:eco.forage,stability:host.stability,
@@ -946,11 +1161,49 @@ function currentCapability(p){
   noCultivationOrCombatPowerAward:true};
 }
 
-function work(w,p,day,context='independent-duty',assistance=null){
+function work(w,p,day,context='independent-duty',assistance=null,visitorService=null){
  if(p.status==='recovering')throw Error('A recovering worker cannot be compelled into another work check');
  if(!Number.isInteger(day)||day<0||
-   !['independent-duty','locally-witnessed-duty','locally-assisted-duty'].includes(context))
+   !['independent-duty','locally-witnessed-duty','locally-assisted-duty',
+     'independent-visitor-merchant-service'].includes(context))
   throw Error('Independent real work requires an actual witnessed or world source');
+ const visiting=context==='independent-visitor-merchant-service';
+ if(visiting!==!!visitorService)
+  throw Error('A visitor work check requires its exact separately accepted original merchant and physical visitor source');
+ let visitorDuty=null,visitorProof=null;
+ if(visiting){
+  const s=visitorService.world,merchant=w?.localProvisioner,
+   sourceMinute=s?.world?.minutes,
+   q=merchant?.serviceTerms?.find(x=>
+    x.id===visitorService.agreementId&&x.workerId===p.id&&
+    x.accepted&&x.settlement===null),
+   d=p.career?.authoredDuties?.find(x=>x.id===q?.source?.dutyId),
+   Visit=require('../rules/independent-sapient-terrestrial-journey'),
+   pos=Visit.position(p,sourceMinute);
+  if(!s||require('./simulation').peek(s)!==w||
+   w.emergentPeople?.people?.[p.id]!==p||
+   !Visit.verify(s,p)||!q||!d||d.status!=='available'||
+   d.source?.visitorSite!=='crossing'||
+   d.source.visitorArrivalSeal!==pos?.sourceHash||
+   !pos?.arrived||pos.location!=='crossing'||
+   q.source.dutySourceHash!==d.sourceHash||
+   q.source.workMethod!==d.method||d.domain!=='trade'||
+   d.regionId!=='morrowfen_basin'||
+   !Number.isInteger(sourceMinute)||Math.floor(sourceMinute/1440)!==day||
+   day<w.lastTickDay||day>=w.lastTickDay+6||
+   day<q.source.day||day>q.source.throughDay||
+   sourceMinute%1440<8*60||sourceMinute%1440>=18*60||
+   !require('./emergent-people').presence(w,p.actorId,'crossing',day,
+     sourceMinute%1440)||
+   (q.visitorAttempts||[]).some(x=>x.source.day===day)||
+   require('../rules/unified').currentNpcWoundCondition(s,p.actorId)?.
+    workAndOrdinaryPracticeBlocked)
+   throw Error('Independent market service needs a presently fit visitor, accepted real work terms, original market hours and one original service check per day');
+  visitorDuty=d;
+  visitorProof={agreementId:q.id,agreementHash:q.sourceHash,
+   dutyHash:d.sourceHash,actorId:p.actorId,
+   site:'crossing',arrivalSeal:pos.sourceHash,minute:sourceMinute};
+ }
  const assisted=context==='locally-assisted-duty';
  if((!assisted&&assistance!==null)||
     (assisted&&(!assistance||!['survival','diplomacy','crafting'].includes(assistance.skill)||
@@ -961,10 +1214,10 @@ function work(w,p,day,context='independent-duty',assistance=null){
   throw Error('Cooperative work needs an actual separately resolved and witnessed player skill check');
  const support=assisted&&assistance.success?
    (['strong','exceptional'].includes(assistance.degree)?2:1):0;
- const c=ensure(p),job=task(w,p,day),
+ const c=ensure(p),job=task(w,p,day,visitorDuty),
   innovation=require('./independent-innovations').workBonus(w,p,job.method),
-  local=w.ecosystems[p.regionId],
-  polity=w.countries[p.polity],
+  local=w.ecosystems[job.regionId],
+  polity=w.countries[job.polity],
   originalSkill=c.competenceRank,
   supportFromPeer=(c.peerGuidance||[]).slice().reverse().find(e=>
    e.accepted&&e.status==='accepted'&&
@@ -1009,7 +1262,8 @@ function work(w,p,day,context='independent-duty',assistance=null){
   c.demonstratedMethods[job.method]=(c.demonstratedMethods[job.method]||0)+1;
  }
  const receiptSource={origin:WORK,personId:p.id,personOriginHash:p.originHash,
-  day,context,regionId:p.regionId,profession:p.profession,task:job,
+  day,context,regionId:job.regionId,profession:p.profession,task:job,
+  ...(visitorProof?{visitorService:visitorProof}:{}),
   ...(innovation.methodId?{appliedLimitedMethodId:innovation.methodId,
    independentlyTestedMethodBonus:innovation.bonus}:{}),
   ...(supportFromPeer?{peerGuidanceHash:supportFromPeer.sourceHash,
@@ -1077,7 +1331,7 @@ function publicWitness(x){
   reportedEffects:x.observedChange,
   noInferredFormalRank:true,noInferredMagicOrFamilyKnowledge:true};
 }
-module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,
+module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,affiliatedContext,affiliatedGuidanceEvidence,
  payVerifiedTradeWork,verifyLocalTradePayments,tradePaymentStatus,
  SAFETY,observeWorkplaceSafety,workplaceSafetyStatus,
- publicWitness,_debug:{draw,hash,innate,task,initial}};
+ publicWitness,_debug:{draw,hash,innate,task,initial,bilateralPeerChoice}};

@@ -258,6 +258,7 @@ function verify(w,p){
   !Number.isFinite(p.fatigue)||p.fatigue<0||p.fatigue>100||
   !Number.isInteger(p.rngState)||p.rngState<1||
   !Careers.verify(p)||
+  !require('../rules/independent-sapient-terrestrial-journey').structure(p)||
   typeof p.profession!=='string'||p.profession.length<5||
   typeof p.purpose!=='string'||p.purpose.length<15)return false;
  return true;
@@ -545,8 +546,26 @@ function presence(w,id,location,day,minute){
  if(typeof id!=='string'||!id.startsWith('emergent:')||
   !Number.isInteger(day))return null;
  const p=w.emergentPeople?.people?.[id.slice('emergent:'.length)];
- if(!verify(w,p)||p.actorId!==id||p.status!=='active'||
-  !supportedSite(w,location,p.regionId))return null;
+ if(!verify(w,p)||p.actorId!==id||p.status!=='active')return null;
+ const visitor=require('../rules/independent-sapient-terrestrial-journey'),
+  queryMinute=minute===undefined?day*1440:day*1440+minute,
+  visiting=visitor.position(p,queryMinute);
+ if(visiting?.invalid||visiting?.inTransit)return null;
+ if(visiting?.arrived){
+  if(visiting.location!==location)return null;
+  const first=(p.originalSapientTerrestrialJourneys||[]).find(x=>x.source.departed),
+   home=first?.source.from,
+   afterRealHomecoming=visiting.location===home&&
+    day>Math.floor(visiting.arrivalMinute/1440);
+  // The signed homecoming day itself never creates a completed paid shift.
+  // Ordinary attendance may resume only on a LATER original day, with the
+  // same independent source person, actual work shift and normal ecology.
+  if(!afterRealHomecoming)return visitor.visitorPresence(p,queryMinute,location);
+ }
+ if(!supportedSite(w,location,p.regionId))return null;
+ if(p.originalRiftRealmJourney){const walk=require('../rules/independent-original-rift-realm-walking');
+  if(minute===undefined?walk.awayDuring(p,day*1440,(day+1)*1440):walk.awayAt(p,day*1440+minute))return null;
+ }
  const sh=p.shift;
  if(p.origin===GM_ORIGIN&&(!gmOnSite(p,day)||
   minute!==undefined&&(minute<8*60||minute>=18*60)))return null;
@@ -564,6 +583,17 @@ function presence(w,id,location,day,minute){
 function live(w,p,day,s=null){
  if(!verify(w,p))throw Error('Unverified independent person cannot act');
  if(p.lastTickDay>=day)return;
+ if(require('../rules/independent-sapient-terrestrial-journey').awayDuring(p,p.lastTickDay*1440,day*1440)){
+  p.lastTickDay=day;p.shift=shift(p,day,w);
+  p.history.push({day,type:'independent-life',choice:'verified-independent-terrestrial-visitor-absence-from-home-work',regionId:p.regionId,observed:false});
+  if(p.history.length>24)p.history.shift();return;
+ }
+ if(p.originalRiftRealmJourney&&require('../rules/independent-original-rift-realm-walking').awayDuring(p,p.lastTickDay*1440,day*1440)){
+  // No simultaneous mortal work, wages, relocation or inferred foreign rest.
+  p.lastTickDay=day;p.shift=shift(p,day,w);
+  p.history.push({day,type:'independent-life',choice:'foreign-realm-absence-no-assumed-duty',regionId:p.regionId,observed:false});
+  if(p.history.length>24)p.history.shift();return;
+ }
  // Same physical person, same original wound record. Ordinary fatigue
  // recovery must never erase real wounds or permit work after death.
  const combatCondition=s?
@@ -747,7 +777,7 @@ function considerOriginalOvernightSleep(w,p,details={}){
   throw Error('Original independent overnight intent failed personal choice replay');
  return {source,sourceHash:hash(source)};
 }
-function chooseOriginalArmedBeastStrike(s,actorId){
+function chooseOriginalArmedBeastStrike(s,actorId,techniqueId=null){
  const w=require('./simulation').peek(s),p=w?.emergentPeople?.
   people?.[actorId?.slice('emergent:'.length)],
   f=s.battle;
@@ -758,10 +788,12 @@ function chooseOriginalArmedBeastStrike(s,actorId){
  const Gear=require('../rules/equipment'),
   Health=require('../rules/unified'),
   Combat=require('../rules/combat'),
-  source=Gear.verifiedIndependentWeapon(s,actorId),
+  source=techniqueId===null?Gear.verifiedIndependentWeapon(s,actorId):null,
+  spell=techniqueId==='qi_strike'?require('../rules/independent-original-qi-strike').profile(s,p):
+   ['arcane_spark','arcane_ward'].includes(techniqueId)?require('../rules/independent-original-basic-techniques').profile(s,p,techniqueId):null,
   condition=Health.currentNpcWoundCondition(s,actorId),
   human=condition&&Combat.get(s,condition.combatantId);
- if(!source||!human||condition.workAndOrdinaryPracticeBlocked||
+ if((!source&&!spell)||!human||condition.workAndOrdinaryPracticeBlocked||
   p.status!=='active'||p.fatigue>75||
   p.ageBand!=='adult, exact birthday not established')
   throw Error('An independently armed adult must be actually fit and equipped for this choice');
@@ -769,12 +801,14 @@ function chooseOriginalArmedBeastStrike(s,actorId){
   minute=s.world.minutes%DAY,
   seen=require('./person-presence').resolve(
    w,actorId,s.world.location,day,minute),
-  weaponText=source.item.replace(/_/g,' ');
+  weaponText=source?.item.replace(/_/g,' '),
+  ward=techniqueId==='arcane_ward';
  if(!seen?.presence||seen.presence.hash!==p.shift?.hash||
   seen.presence.originHash!==p.originHash||
   human.npcOrigin?.location!==s.world.location||
   !s.chatRuntime?.scene?.includes(
-   p.name+' holds the '+weaponText+' ready beside the player'))
+   spell?p.name+(ward?' prepares Arcane Ward to interpose beside the player':techniqueId==='qi_strike'?' prepares Qi Strike beside the player':' prepares Arcane Spark beside the player'):
+    p.name+' holds the '+weaponText+' ready beside the player')||(ward&&human.ward?.steps>0))
   throw Error('A current witnessed already-readied genuine weapon is required for independent human strike');
  const before=p.rngState,choice=draw(p),chance=Math.max(.08,Math.min(.72,
    (p.personality==='curious'?.46:p.personality==='steady'?.38:
@@ -785,7 +819,10 @@ function chooseOriginalArmedBeastStrike(s,actorId){
   body={origin:'original-armed-individual-beast-strike-choice-v1',
    actorId,originalPersonOriginHash:p.originHash,
    physicalEntrySeal:human.npcOrigin.seal,
-   originalPaidWeaponSourceHash:source.originalSourceHash,
+   originalPaidWeaponSourceHash:source?.originalSourceHash??null,
+   ...(spell?{techniqueId,originalTechniqueSourceHash:spell.source,
+    personality:p.personality,fatigue:p.fatigue,predatoryThreat:f.enemyBehavior.style==='predatory',
+    ...(ward?{protectiveInterposition:true}:{})}:{}),
    beastId:f.beastId,battleStartedAt:f.startedAt,round:f.round,
    worldMinute:s.world.minutes,sceneLocation:s.world.location,
    personalRngBefore:before,personalRngAfter:p.rngState,
@@ -793,13 +830,13 @@ function chooseOriginalArmedBeastStrike(s,actorId){
    choseStrike:attacks,noForcedAllyOrPlayerControlledDamage:true};
  const decisionSourceHash=hash(body);
  require('../rules/core').event(s,'combat',
-  attacks?p.name+' independently commits to strike with the witnessed weapon.':
-   p.name+' chooses to keep the weapon ready without attacking.',{
-   origin:body.origin,actorId,weapon:source.item,round:f.round,
+  attacks?p.name+' independently commits to '+(ward?'interpose with Arcane Ward.':techniqueId==='qi_strike'?'use Qi Strike.':spell?'cast Arcane Spark.':'strike with the witnessed weapon.'):
+   p.name+(ward?' chooses not to interpose.':' chooses not to attack.'),{
+   origin:body.origin,actorId,...(spell?{techniqueId}:{weapon:source.item}),round:f.round,
    choseStrike:attacks,decisionSourceHash,
    noPlayerControlOfCombatChoice:true});
  return {actorId,combatantId:condition.combatantId,
-  choosesStrike:attacks,weaponSource:source,
+  choosesStrike:attacks,weaponSource:source,...(spell?{techniqueId,decision:body}:{}),
   choiceSourceHash:decisionSourceHash};
 }
 function chooseEmergencyInterposition(s,actorId){
@@ -1350,7 +1387,7 @@ function assistanceStatus(s,params={}){
   note:'Only work personally attempted is shown; signed employment, private aptitude, wages and hidden competence cannot be invented.'};
 }
 
-module.exports={ORIGIN,GM_ORIGIN,SHIFT,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
+module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
  presence,sixday,heardStatus,meet,observeLocalWork,witnessedWorkStatus,
  proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
  assistLocalWork,assistanceStatus,_debug:{draw,role,make,live,name,hash}};

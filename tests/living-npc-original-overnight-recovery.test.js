@@ -134,12 +134,18 @@ for(const accept of [true,false]){
  const saved=E.exportGame(s),rng=p.rngState;
  s.chatRuntime.scene='The person has left; there is no room or sleep witnessed here.';
  const changed=E.exportGame(s);
- A.throws(()=>sleep(s,p,witness),/original scene needs a true safe room/);
+ A.throws(()=>sleep(s,p,witness),/A true current individual and independently witnessed safe night are required/);
  A.equal(E.exportGame(s),changed);
  A.equal(p.rngState,rng);
  A.notEqual(saved,changed);
+ // Restore the real witness to isolate the ORIGINAL physical death guard,
+ // rather than accidentally testing the earlier missing-scene condition.
+ s.chatRuntime.scene=witness;
  Combat.harm(s,c,7);
+ A.equal(c.status,'dead');
+ const dead=E.exportGame(s);
  A.throws(()=>sleep(s,p,witness),/legal original wound condition/);
+ A.equal(E.exportGame(s),dead);A.equal(p.rngState,rng);
 }
 {
  const s=E.newGame({seed:941071,name:'Original player sleep remains identical'});

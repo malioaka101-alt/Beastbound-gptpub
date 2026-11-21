@@ -121,16 +121,39 @@ function resolve(w,id,location,day,minute){
   w.institutions?.[n.institution]?.status!=='active')return null;
  return {...n,location,presence:structuredClone(shift)};
 }
-function proof(w,id,location,day,shift){
+function proof(w,id,location,day,shift,minute){
  if(id in Engine.NPCS)return !shift&&
   Engine.NPCS[id].location===location;
  if(id?.startsWith('origin-kin:'))return !!(shift&&
   Kin.presence(w,id,location,day)?.hash===shift.hash);
  if(id?.startsWith('emergent:'))return !!(shift&&
-  Emergent.presence(w,id,location,day)?.hash===shift.hash);
+  Emergent.presence(w,id,location,day,minute)?.hash===shift.hash);
  return !!(shift&&verified(w,shift)&&shift.npcId===id&&
   shift.location===location&&
   shift.fromDay<=day&&day<=shift.throughDay);
+}
+// A saved action uses the individual's actual signed attendance at its own
+// minute, not the current schedule or the location of first Combat entry.
+// A visitor's shift is derived from the original journey, never a second
+// residence or invented assignment. Ordinary historical shift seals keep
+// their original six-day source checks.
+function historicalEmergentShift(person,shift,site,minute){
+ if(!person||!shift||!Number.isInteger(minute)||minute<0)return false;
+ const day=Math.floor(minute/1440),{hash:seal,...source}=shift;
+ if(seal!==hash(source)||shift.actorId!==person.actorId||
+  shift.originHash!==person.originHash||shift.location!==site||
+  !Number.isInteger(shift.fromDay)||shift.fromDay>day||shift.throughDay<day||
+  shift.throughDay-shift.fromDay!==5||shift.scheduledAtDay!==shift.fromDay)return false;
+ const Journey=require('../rules/independent-sapient-terrestrial-journey');
+ if(shift.source===Journey.VISITOR)
+  return Journey.visitorPresence(person,minute,site)?.hash===seal;
+ if(shift.source!==Emergent.SHIFT)return false;
+ if(!person.originalSapientTerrestrialJourneys?.length)return true;
+ const position=Journey.position(person,minute);
+ if(position?.invalid||position?.inTransit)return false;
+ if(!position?.arrived)return true;
+ const home=person.originalSapientTerrestrialJourneys.find(x=>x.source.departed)?.source.from;
+ return position.location===site&&site===home&&day>Math.floor(position.arrivalMinute/1440);
 }
 function localStatus(s,w){
  const day=Math.floor(s.world.minutes/1440),location=s.world.location;
@@ -155,4 +178,4 @@ function localStatus(s,w){
   }).concat(localResidents),
   note:'Only people established at this actual scene appear. Public fame, a family name or a remote professional directory does not establish physical presence or permission to join.'};
 }
-module.exports={SOURCE,EMERGENT_SOURCE:Emergent.SHIFT,hash,seed,ensure,plan,verified,identity,resolve,proof,localStatus};
+module.exports={SOURCE,EMERGENT_SOURCE:Emergent.SHIFT,hash,seed,ensure,plan,verified,identity,resolve,proof,historicalEmergentShift,localStatus};

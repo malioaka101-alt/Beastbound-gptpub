@@ -9,7 +9,7 @@ const E=require('../engine.js'),C=require('./core'),W=require('./world'),
  H=require('./unified'),Combat=require('./combat'),Atlas=require('../world/atlas'),
  Houses=require('../world/social-houses'),Mythic=require('../world/mythic'),
  Lore=require('../world/renown-and-practice'),Realm=require('../world/simulation');
-const SOURCE='public-civic-discipline-practicum-v1';
+const SOURCE='public-civic-discipline-practicum-v1',NPC_SOURCE='public-independent-civic-report-v1';
 const digest=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const ALLOWED_TYPES=Object.freeze(['local','overview','history','legend','renown','common','school','restricted','profession']);
 function only(params,keys){
@@ -287,13 +287,19 @@ function originalWorkWitness(report,job,creator,now){
   report.receipt.startedMinute+report.receipt.minutes<=now&&
   verifyReport(report));
 }
+// Same public curriculum reconstruction law for either original actor.
+// Only already-verified, ordinary, successful work is supplied by the
+// respective source owner; publication is not a universal study condition.
+const SCHOOL_APPLICATION=Object.freeze({bonus:1,extraStamina:1,extraMinutes:15});
+function selectSchoolWork(witnessed,check){
+ const strong=witnessed.filter(x=>['strong','exceptional'].includes(check(x).degree));
+ return strong.length?[strong.at(-1)]:witnessed.length>=2?witnessed.slice(-2):[];
+}
 function supportingWork(s,job){
  const records=s.table?.realm?.culturalPractice?.reports||[];
  const witnessed=records.filter(r=>originalWorkWitness(r,job,s.player.name,s.world.minutes))
   .sort((a,b)=>a.receipt.startedMinute-b.receipt.startedMinute);
- const strong=witnessed.filter(x=>['strong','exceptional'].includes(x.receipt.check.degree));
- const selected=strong.length?[strong.at(-1)]:witnessed.slice(-2);
- if(!strong.length&&selected.length<2)return [];
+ const selected=selectSchoolWork(witnessed,r=>r.receipt.check);
  return selected.map(r=>({
   id:r.id,origin:r.origin,creator:r.creator,jobId:r.jobId,
   receipt:structuredClone(r.receipt),receiptHash:r.receiptHash,
@@ -380,13 +386,17 @@ function workStatus(s,params={}){
     success:x.receipt?.check?.success===true,
     outcome:x.response||'not yet independently reviewed',
     day:x.receipt?.day,site:Atlas.R[x.receipt?.region]?.name})),
+  localPublicReports:ledger.filter(r=>r.origin===NPC_SOURCE&&Lore.J[r.jobId]?.location===location&&
+   r.releaseDay<=Math.floor(s.world.minutes/1440)&&verifyReport(r,s)).slice(-12).map(r=>({
+    id:r.id,creator:r.creator,method:Lore.J[r.jobId].name,finding:r.receipt.finding,
+    outcome:r.reviewedDay!==null&&r.reviewedDay+2<=Math.floor(s.world.minutes/1440)?r.response:'awaiting public review'})),
   noAutomaticEmployment:true,noMasteryOrPromotion:true};
 }
 function practice(s,params={}){
  only(params,['id','minutes','approach','schoolId']);
  const {id,minutes,approach,schoolId}=params,{location,region}=place(s);
  const job=Lore.J[id];
- if(!job||job.location!==location||job.region!==region)
+ if(!job||job.source==='restricted-archive-study'||job.location!==location||job.region!==region)
   throw Error('Practice an actually established local profession, not a remote fictional worksite');
  if(s.battle||s.encounter)
   throw Error('Resolve immediate creature danger before an uninterrupted professional work session');
@@ -491,11 +501,196 @@ function practice(s,params={}){
   noFreeProfessionalRank:true,noTechniqueLearned:true,
   noEmployingInstitutionAssigned:true,noGuaranteedOrganisationalReaction:true};
 }
-function verifyReport(r){
+function independentReceipt(s,p,seal){
+ const proof=require('./independent-original-civic-practice').publicReportEvidence(s,p,seal);
+ if(!proof)return null;
+ const job=Lore.J[proof.jobId];
+ return {source:NPC_SOURCE,...proof,methodId:job.method,location:job.location,region:job.region,
+  day:Math.floor(proof.startedMinute/1440)};
+}
+function publishIndependent(s,p,seal){
+ const w=Realm.ensure(s),receipt=independentReceipt(s,p,seal);
+ if(!receipt||w.emergentPeople?.people?.[p.id]!==p)throw Error('Authentic independently accepted public work required');
+ w.culturalPractice||={counter:0,reports:[]};const ledger=w.culturalPractice;
+ if(!Number.isInteger(ledger.counter)||!Array.isArray(ledger.reports))throw Error('Original civic reports need reconciliation');
+ // Existing personal work remains the authoritative result. Publication
+ // has no second check or PP. Permanent duplicate protection is attached
+ // to that genuine individual, not lost with the rolling bulletin archive.
+ p.originalPublicCivicReportSeals||=[];
+ if(p.originalPublicCivicReportSeals.includes(seal)||ledger.reports.some(x=>x.origin===NPC_SOURCE&&x.receipt.sourceSeal===seal))
+  throw Error('That individual work has already been published');
+ const id='civic_'+(++ledger.counter),saved={id,origin:NPC_SOURCE,creator:p.name,jobId:receipt.jobId,
+  receipt,receiptHash:digest(receipt),published:true,
+  releaseDay:Math.floor((receipt.startedMinute+receipt.minutes)/1440)+1,response:null,reviewedDay:null};
+ p.originalPublicCivicReportSeals.push(seal);ledger.reports.push(saved);
+ if(ledger.reports.length>140)ledger.reports.shift();
+ w.chronicle.push({day:Math.floor(s.world.minutes/1440),region:receipt.region,subject:'civic:'+id,
+  text:p.name+' submits a public '+Lore.J[receipt.jobId].name.toLowerCase()+
+   ' field note for independent review.',channel:'field notice',publiclyKnown:true,
+  releaseDay:saved.releaseDay,severity:'routine'});
+ if(w.chronicle.length>200)w.chronicle.splice(0,w.chronicle.length-200);
+ return {id,releaseDay:saved.releaseDay};
+}
+function verifyIndependent(r,s){
+ const q=r?.receipt,actorId=q?.actorId,p=typeof actorId==='string'&&s?.table?.realm?.emergentPeople?.people?.[actorId.slice(9)];
+ if(!p||p.actorId!==actorId||q.source!==NPC_SOURCE||r.receiptHash!==digest(q)||
+  !p.originalPublicCivicReportSeals?.includes(q.sourceSeal)||r.creator!==p.name||
+  r.jobId!==q.jobId||r.published!==true||r.releaseDay!==Math.floor((q.startedMinute+q.minutes)/1440)+1)return false;
+ const original=independentReceipt(s,p,q.sourceSeal);
+ return !!original&&digest(original)===r.receiptHash;
+}
+const REVIEW='original-independent-public-work-review-v1';
+function reviewLaw(status,funds,capacity,degree,rngBefore){
+ const possible=status==='active'&&funds>20&&capacity>25;
+ let rngAfter=rngBefore,draw=null;
+ if(possible){
+  let x=rngBefore>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;
+  rngAfter=x>>>0||0x593f56bc;draw=rngAfter/4294967296;
+ }
+ const accepted=possible&&draw<Math.min(.75,.25+capacity/250+(degree==='exceptional'?.08:0));
+ return {rngAfter,draw,accepted,response:accepted?'independently acknowledged for further study':
+  possible?'filed without acceptance':'not reviewed operationally due to limited institutional capacity'};
+}
+function reviewProof(r,q){
+ const spec=Lore.J[r?.jobId],method=spec&&Lore.M[spec.method],source=Atlas.R[spec?.region]?.polity,
+  dest=Atlas.I[method?.institution]?.polity;
+ if(!spec||!source||!dest||q?.origin!==REVIEW||q.reportId!==r.id||q.reportHash!==r.receiptHash||
+  q.actorId!==r.receipt.actorId||q.institution!==method.institution||q.day!==r.reviewedDay||
+  q.response!==r.response||!Number.isInteger(q.day)||!Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  !Number.isInteger(q.funds)||!Number.isInteger(q.capacity)||q.funds<0||q.funds>100||q.capacity<0||q.capacity>100)return false;
+ const lag=source===dest?0:Atlas.P[source]?.continent===Atlas.P[dest]?.continent?6:30;
+ if(q.day<r.releaseDay+lag)return false;
+ const law=reviewLaw(q.status,q.funds,q.capacity,r.receipt.check.degree,q.rngBefore);
+ return q.rngAfter===law.rngAfter&&q.draw===law.draw&&q.accepted===law.accepted&&q.response===law.response;
+}
+function retainIndependentReview(s,r,{day,status,funds,capacity,rngBefore,rngAfter}){
+ if(r.origin!==NPC_SOURCE)return;
+ const p=s.table.realm.emergentPeople.people[r.receipt.actorId.slice(9)],job=Lore.J[r.jobId],
+  law=reviewLaw(status,funds,capacity,r.receipt.check.degree,rngBefore),
+  source={origin:REVIEW,reportId:r.id,reportHash:r.receiptHash,actorId:p.actorId,
+   institution:Lore.M[job.method].institution,day,status,funds,capacity,rngBefore,rngAfter,
+   draw:law.draw,accepted:law.accepted,response:r.response};
+ if(!verifyIndependent(r,s)||!reviewProof(r,source))throw Error('Actual original institutional review failed replay');
+ p.originalCivicReviews||=[];
+ if(p.originalCivicReviews.some(x=>x.report.id===r.id))throw Error('Original professional report was already reviewed');
+ const saved={source,seal:digest(source),report:structuredClone(r)};
+ p.originalCivicReviews.push(saved);
+}
+function professionalRecognition(s,p){
+ const rows=p.originalCivicReviews||[],seen=new Set(),result=[];
+ if(!Array.isArray(rows))throw Error('Invalid original civic review history');
+ for(const row of rows){
+  const q=row?.source,r=row?.report;
+  if(!q||row.seal!==digest(q)||seen.has(q.reportId)||q.actorId!==p.actorId||
+   !verifyIndependent(r,s)||!reviewProof(r,q)||q.day>Math.floor(s.world.minutes/1440))
+   throw Error('Original independent professional recognition altered');
+  seen.add(q.reportId);
+  result.push({reportId:r.id,jobId:r.jobId,institution:q.institution,reviewDay:q.day,
+   outcome:q.response,acknowledged:q.accepted,publicFromDay:q.day+2,
+   noLicenceEmploymentOrTeachingAuthority:true});
+ }
+ return result;
+}
+const OFFER_WITNESS='gm-witnessed-recognised-professional-opportunity-v1';
+function recognisedMethod(jobId){
+ const job=Lore.J[jobId];
+ return job?job.method.replace(/_/g,'-'):null;
+}
+// Acknowledgement is evidence to consider a separate existing duty. No
+// vacancy, employer assent, salary or worker consent is inferred from it.
+function recognisedOffer(s,{actorId,witnessIndex,...extra}={}){
+ if(Object.keys(extra).length||!/^emergent:person_[0-9]+$/.test(actorId||'')||
+  !Number.isInteger(witnessIndex)||witnessIndex<0||witnessIndex>=s.log.length)
+  throw Error('Actual individual and witnessed professional offer required');
+ const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],ev=s.log[witnessIndex],d=ev?.details,
+  day=Math.floor(s.world.minutes/1440),site=s.world.location,minute=s.world.minutes%1440,
+  People=require('../world/emergent-people'),Presence=require('../world/person-presence'),
+  Careers=require('../world/person-careers'),review=p?.originalCivicReviews?.find(x=>x.seal===d?.recognitionSeal),
+  duty=p?.career?.authoredDuties?.find(x=>x.id===d?.dutyId);
+ if(!p||!People.verify(w,p)||p.status!=='active'||!review||!duty||s.battle||s.encounter||
+  day!==w.lastTickDay||!Presence.resolve(w,actorId,site,day,minute)?.presence||
+  !Presence.resolve(w,'notable:'+d.officerId,site,day,minute)?.presence||
+  w.notables?.[d.officerId]?.institution!==review.source.institution||
+  duty.institutionId!==review.source.institution||duty.method!==recognisedMethod(review.report.jobId)||
+  duty.regionId!==Atlas.LOCATION_REGION[site]||duty.regionId!==p.regionId||
+  ev.type!=='story'||ev.day!==day+1||ev.time!==E.clock(s)||
+  d.origin!==OFFER_WITNESS||d.actorId!==actorId||d.location!==site||
+  d.independentIssuerOffer!==true||d.noGuaranteedWageOrPromotion!==true||
+  typeof ev.text!=='string'||!ev.text.includes(p.name)||
+  !professionalRecognition(s,p).some(x=>x.reportId===review.report.id&&x.acknowledged&&x.publicFromDay<=day))
+  throw Error('A current co-present officer, recognised work and independently witnessed matching local duty are required');
+ return Careers.offerDuty(w,p,{id:d.offerId,dutyId:duty.id,issuerId:duty.institutionId,
+  witnessId:d.officerId,startDay:day,endDay:d.endDay,risk:d.risk,safetyPlan:d.safetyPlan,
+  agreedScope:d.agreedScope,issuerOfferWitness:ev.text,recognitionSeal:review.seal});
+}
+const GUIDANCE_WITNESS='gm-witnessed-voluntary-recognised-peer-guidance-v1';
+function recognisedGuidance(s,{actorId,teacherId,witnessIndex,...extra}={}){
+ if(Object.keys(extra).length||!/^emergent:person_[0-9]+$/.test(actorId||'')||
+  !/^emergent:person_[0-9]+$/.test(teacherId||'')||actorId===teacherId||
+  !Number.isInteger(witnessIndex)||witnessIndex<0||witnessIndex>=s.log.length)
+  throw Error('Actual distinct learner, teacher and witnessed guidance required');
+ const w=Realm.peek(s),learner=w?.emergentPeople?.people?.[actorId.slice(9)],
+  teacher=w?.emergentPeople?.people?.[teacherId.slice(9)],ev=s.log[witnessIndex],d=ev?.details,
+  day=Math.floor(s.world.minutes/1440),site=s.world.location,minute=s.world.minutes%1440,
+  People=require('../world/emergent-people'),Presence=require('../world/person-presence'),
+  Careers=require('../world/person-careers'),review=teacher?.originalCivicReviews?.find(x=>x.seal===d?.recognitionSeal),
+  method=recognisedMethod(review?.report?.jobId);
+ if(!learner||!teacher||!People.verify(w,learner)||!People.verify(w,teacher)||
+  learner.status!=='active'||teacher.status!=='active'||!method||!review||s.battle||s.encounter||
+  day!==w.lastTickDay||learner.shift?.location!==site||teacher.shift?.location!==site||
+  !Presence.resolve(w,actorId,site,day,minute)?.presence||
+  !Presence.resolve(w,teacherId,site,day,minute)?.presence||
+  require('./unified').currentNpcWoundCondition(s,actorId)?.workAndOrdinaryPracticeBlocked||
+  require('./unified').currentNpcWoundCondition(s,teacherId)?.workAndOrdinaryPracticeBlocked||
+  ev.type!=='story'||ev.day!==day+1||ev.time!==E.clock(s)||
+  d.origin!==GUIDANCE_WITNESS||d.actorId!==actorId||d.teacherId!==teacherId||d.location!==site||
+  d.voluntaryLearningOpportunity!==true||d.unrestrictedPublicMethodOnly!==true||
+  d.noGuaranteedTeachingOrLearning!==true||typeof ev.text!=='string'||
+  !ev.text.includes(teacher.name)||!ev.text.includes(learner.name)||
+  !professionalRecognition(s,teacher).some(x=>x.reportId===review.report.id&&x.acknowledged&&x.publicFromDay<=day))
+  throw Error('Actual present peers, acknowledged public expertise and freely offered instruction required');
+ // Require an actual successful original career work receipt as well as
+ // acknowledged public work. The career owner will resolve both choices,
+ // fatigue and one matching work-check bonus, not award automatic PP.
+ return Careers.observePeerGuidance(w,learner,teacher,{id:d.guidanceId,method,day,witness:ev.text},true);
+}
+// An actual shared household or group can provide a teaching opportunity,
+ // but the teacher still needs a demonstrated method and each person decides.
+ // Restricted archives and unearned techniques are deliberately not taught here.
+const AFFILIATED_WITNESS='gm-witnessed-voluntary-affiliated-peer-guidance-v1';
+function affiliatedGuidance(s,{actorId,teacherId,witnessIndex,...extra}={}){
+ only(extra,[]);
+ if(!/^emergent:person_[0-9]+$/.test(actorId||'')||
+  !/^emergent:person_[0-9]+$/.test(teacherId||'')||actorId===teacherId||
+  !Number.isInteger(witnessIndex)||witnessIndex<0||witnessIndex>=s.log.length)
+  throw Error('Actual distinct learner, teacher and witnessed affiliated guidance required');
+ const w=Realm.peek(s),learner=w?.emergentPeople?.people?.[actorId.slice(9)],
+  teacher=w?.emergentPeople?.people?.[teacherId.slice(9)],ev=s.log[witnessIndex],d=ev?.details,
+  day=Math.floor(s.world.minutes/1440),site=s.world.location,minute=s.world.minutes%1440,
+  People=require('../world/emergent-people'),Presence=require('../world/person-presence'),
+  Careers=require('../world/person-careers');
+ if(!learner||!teacher||!People.verify(w,learner)||!People.verify(w,teacher)||
+  learner.status!=='active'||teacher.status!=='active'||s.battle||s.encounter||
+  day!==w.lastTickDay||learner.shift?.location!==site||teacher.shift?.location!==site||
+  !Presence.resolve(w,actorId,site,day,minute)?.presence||
+  !Presence.resolve(w,teacherId,site,day,minute)?.presence||
+  H.currentNpcWoundCondition(s,actorId)?.workAndOrdinaryPracticeBlocked||
+  H.currentNpcWoundCondition(s,teacherId)?.workAndOrdinaryPracticeBlocked||
+  ev.type!=='story'||ev.day!==day+1||ev.time!==E.clock(s)||
+  d?.origin!==AFFILIATED_WITNESS||d.actorId!==actorId||d.teacherId!==teacherId||d.location!==site||
+  d.voluntaryLearningOpportunity!==true||d.unrestrictedMethodOnly!==true||
+  typeof d.method!=='string'||Lore.RESTRICTED_METHODS.some(r=>r.id.replace(/_/g,'-')===d.method)||
+  typeof ev.text!=='string'||!Careers.affiliatedContext(w,learner,teacher,d.affiliationKind,d.affiliationId,day))
+  throw Error('Actual co-present affiliated peers and an appropriate voluntary teachable method are required');
+ return Careers.observePeerGuidance(w,learner,teacher,{id:d.guidanceId,method:d.method,day,witness:ev.text},true,
+  {kind:d.affiliationKind,id:d.affiliationId});
+}
+function verifyReport(r,s){
+ if(r?.origin===NPC_SOURCE)return verifyIndependent(r,s);
  if(!r||r.origin!==SOURCE||r.receipt?.source!==SOURCE||
     r.receiptHash!==digest(r.receipt)||
     r.creator!==r.receipt.creator||r.jobId!==r.receipt.jobId||
-    !Lore.J[r.jobId]||r.receipt.methodId!==Lore.J[r.jobId].method||
+    !Lore.J[r.jobId]||Lore.J[r.jobId].source==='restricted-archive-study'||r.receipt.methodId!==Lore.J[r.jobId].method||
     r.receipt.region!==Lore.J[r.jobId].region||
     r.receipt.location!==Lore.J[r.jobId].location||
     r.receipt.originalRollEvent?.type!=='roll'||
@@ -526,5 +721,5 @@ function verifyReport(r){
   return false;
  return true;
 }
-module.exports={SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,
- verifyReport,earnedSchoolApplication};
+module.exports={SOURCE,NPC_SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,publishIndependent,reviewLaw,retainIndependentReview,professionalRecognition,recognisedMethod,recognisedOffer,OFFER_WITNESS,recognisedGuidance,GUIDANCE_WITNESS,affiliatedGuidance,AFFILIATED_WITNESS,
+ verifyReport,earnedSchoolApplication,SCHOOL_APPLICATION,selectSchoolWork};

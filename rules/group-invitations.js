@@ -348,7 +348,7 @@ function taskStatus(s,p={}){
 // to real, physically present consenting members, including GM-established
 // places. This does not hire a worker, move an asset or complete service.
 function offerResponsibility(s,p={}){
- fields(p,['groupId','npcId','title','scope','untilDay']);
+ fields(p,['groupId','npcId','title','scope','untilDay','recognisedReportId'],['groupId','npcId','title','scope','untilDay']);
  const title=typeof p.title==='string'?p.title.trim():'',
   scope=typeof p.scope==='string'?p.scope.trim():'',
   place=s.world.location,old=s.world.minutes,
@@ -375,6 +375,14 @@ function offerResponsibility(s,p={}){
    x.memberActorId===member.actorId&&x.title===title&&
    x.startDay===endDay))
   throw Error('The same member has already considered this exact responsibility today');
+ const recognition=p.recognisedReportId===undefined?null:
+  G.recognisedRoleProof(w0,member.actorId,p.recognisedReportId,day,site.regionId);
+ if(p.recognisedReportId!==undefined){
+  const actor=w0.emergentPeople?.people?.[member.actorId.slice(9)];
+  if(!recognition||!actor||!require('./world-practice').professionalRecognition(s,actor).some(x=>x.reportId===p.recognisedReportId&&x.acknowledged&&x.publicFromDay<=day)||
+   (e0.internalRoles||[]).some(x=>x.memberActorId===member.actorId&&x.source.recognisedWork?.reviewSeal===recognition.reviewSeal))
+   throw Error('A genuinely acknowledged unused public local report is required before proposing this role');
+ }
  const originalSite=Places.originalSiteProof(s);
  E.advance(s,MINUTES);W.finalizeTime(s,old);
  Health.sync(s,{source:'legacy'});
@@ -393,6 +401,7 @@ function offerResponsibility(s,p={}){
  const result=G.proposeVoluntaryRole(w,{id,groupId:e.id,
   memberActorId:m.actorId,title,scope,startDay:currentDay,
   untilDay:p.untilDay,regionId:site.regionId,place,witness,
+  ...(recognition?{recognisedReportId:recognition.reportId}:{}),
   ...(originalSite?{siteMinute:s.world.minutes,placeProof:originalSite}:{})});
  C.event(s,'story',s.player.name+' asks '+m.name+' whether they would voluntarily take responsibility as '+
   title+'. '+(result.agreed?m.name+' accepts the limited responsibility.':

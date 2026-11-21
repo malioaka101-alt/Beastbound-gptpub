@@ -3,12 +3,9 @@
 // with actual anatomical provenance, not from a live player's requested damage.
 const C=require('./core'),Encounter=require('./encounter'),Agency=require('./combat-agency');
 const ALLOWED=['beastId'];
-function begin(s,p={}){
- if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!ALLOWED.includes(k)))
-  throw Error('Combat begin accepts only an encountered beastId; combat stats must be independently pre-established');
- const id=p.beastId,b=s.beasts?.[id];
- if(typeof id!=='string'||!b||s.encounter?.beastId!==id||s.battle)
-  throw Error('A current unengaged, known beast encounter is required');
+function assessed(s,id,{allowUsed=false}={}){
+ const b=s.beasts?.[id];
+ if(typeof id!=='string'||!b)throw Error('An existing individual beast is required');
  // GM-created wildlife must carry its immutable original biology and
  // observed individual combat assessment, not merely a mutable stats object.
  if(b.gmWild&&
@@ -17,7 +14,7 @@ function begin(s,p={}){
      b.combatAssessment?.gmSourceHash!==b.gmWild.profile.sourceHash))
   throw Error('The GM wild individual needs an original source-verified anatomical combat assessment');
  const a=b.combatAssessment;
- if(!a||a.used||a.beastId!==id||a.species!==b.species||
+ if(!a||(!allowUsed&&a.used)||a.beastId!==id||a.species!==b.species||
     a.evolutionStage!==b.evolutionStage||a.sapience!==b.sapience||
     typeof a.source!=='string'||a.source.trim().length<18||
     !Number.isInteger(a.worldMinute)||a.worldMinute<0||a.worldMinute>s.world.minutes||
@@ -45,9 +42,18 @@ function begin(s,p={}){
  // witnessed nonverbal channel has its own source-verification procedure.
  if(b.sapience<=2&&behavior.canCommunicate)
   throw Error('Non-sapient animal communication requires a separately witnessed, verified signal channel; an assessment flag alone cannot enable parley');
+ return {b,a,stats,behavior};
+}
+function begin(s,p={}){
+ if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!ALLOWED.includes(k)))
+  throw Error('Combat begin accepts only an encountered beastId; combat stats must be independently pre-established');
+ const id=p.beastId;
+ if(typeof id!=='string'||!s.beasts?.[id]||s.encounter?.beastId!==id||s.battle)
+  throw Error('A current unengaged, known beast encounter is required');
+ const {a,stats,behavior}=assessed(s,id);
  const result=Encounter.begin(s,{beastId:id,...stats,source:a.source.trim()});
  s.battle.enemyBehavior=behavior;
  a.used=true;a.usedAtMinute=s.world.minutes;
  return {...result,verifiedIndividualProfile:true,independentEnemyBehavior:true};
 }
-module.exports={begin};
+module.exports={begin,assessed};

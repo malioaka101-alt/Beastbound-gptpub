@@ -255,4 +255,4 @@ function profile(s,id){
  return {route:'independent',techniqueId:id,modifier,source:r.source,
   qiCost:3,damage:8,offM:0,nonlethal:true};
 }
-module.exports={learn,profile,sourceValid,sourceFor};
+module.exports={learn,profile,sourceValid,sourceFor,DAYS,TYPES};

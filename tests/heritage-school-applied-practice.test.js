@@ -219,4 +219,17 @@ A.equal(Atlas.R.ashwind.polity,'reedmarch',
   A.ok(restored.table.realm.culturalPractice.reports.at(-1).receipt.school);
  }finally{FS.rmSync(dir,{recursive:true,force:true});}
 }
+// Shared evidence selector is deliberately not another qualification
+// owner; its input is already validated by either original work ledger.
+{
+ const a={check:{degree:'success'}},b={check:{degree:'success'}},c={check:{degree:'strong'}},d={check:{degree:'exceptional'}};
+ A.deepEqual(Civic.selectSchoolWork([a],x=>x.check),[]);
+ A.deepEqual(Civic.selectSchoolWork([a,b],x=>x.check),[a,b]);
+ A.deepEqual(Civic.selectSchoolWork([a,b,c],x=>x.check),[c]);
+ A.deepEqual(Civic.selectSchoolWork([a,c,d,b],x=>x.check),[d]);
+ A.deepEqual(Civic.SCHOOL_APPLICATION,{bonus:1,extraStamina:1,extraMinutes:15});
+ const independent=require('../rules/independent-original-civic-practice');
+ A.equal(independent.schoolApplication(E.newGame({seed:12345,name:'Disposable unqualified reader'}),{},'openpeak_rescue_breath'),null);
+ A.equal(independent.schoolApplication(E.newGame({seed:12345,name:'Disposable unqualified reader'}),{},'manytracks_oaths'),null);
+}
 console.log('Cultural school practice: original ordinary work -> independent recognised syllabus method -> authentic practical benefit -> bounded combat Recover; individual source, distant transport and private replay');

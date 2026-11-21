@@ -17,6 +17,7 @@ const only=(p,keys)=>p&&typeof p==='object'&&!Array.isArray(p)&&
  Object.keys(p).every(k=>keys.includes(k));
 const TRAIN_MINUTES=45,TRAIN_STAMINA=3,FOCUS_DURATION=180,
  STRIKE_STAMINA=2,FOCUS_MODIFIER=1;
+function trainingSpec(score,rank){return {modifier:Math.floor((score-10)/2)+2*rank,dc:15,minutes:TRAIN_MINUTES,stamina:TRAIN_STAMINA};}
 function ledger(s){return s.table?.specialistWeaponIntents||null;}
 function witness(s,index,attackId){
  if(!int(index,0,(s.log?.length||0)-1))
@@ -156,7 +157,7 @@ function practice(s,p={}){
  const spec=s.player.combatActions[p.attackId],
   score=C.int(s.player.attributes[spec.attribute],'actual physical weapon attribute',1,30),
   rank=C.int(s.player.skills.combat.rank,'real combat rank',0,5),
-  modifier=Math.floor((score-10)/2)+2*rank,minute=s.world.minutes,
+  modifier=trainingSpec(score,rank).modifier,minute=s.world.minutes,
   check=C.check(s,{modifier,dc:15,
    label:'Personally witnessed original bodily weapon-intent integration'}),
   event=structuredClone(s.log.at(-1));
@@ -225,4 +226,4 @@ function spend(s,token,baseModifier,attackResult){
   staminaSpent:STRIKE_STAMINA,noAdditionalDie:true,
   notAnotherTechnique:true};
 }
-module.exports={SOURCE,OBS,verify,status,practice,preflight,spend};
+module.exports={SOURCE,OBS,trainingSpec,verify,status,practice,preflight,spend};

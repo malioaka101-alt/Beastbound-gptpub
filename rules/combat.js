@@ -71,7 +71,7 @@ function register(s,{id,...p}){
   return {id,registered:true,status:c[id].status};
 }
 function get(s,id){const c=s.table?.combatants?.[id];if(!c)throw Error('Combatant not found');return c;}
-function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false}={}){
+function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null,independentQiChoice=null,independentPairBeast=null}={}){
   if(arena)throw Error('Arena wards not ported yet: use non-arena combat only');
   const c=get(s,targetId),att=attackerId?get(s,attackerId):null;
   // The wound model calculates private human attributes internally, but
@@ -81,20 +81,43 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
    targetId.startsWith('npc_')&&!!c.npcOrigin;
   const privateHumanAttacker=typeof attackerId==='string'&&
    attackerId.startsWith('npc_')&&!!att?.npcOrigin;
-  const aspect=require('./personal-aspect').defensiveEffect(s,targetId);
+  const ownAspect=require('./personal-aspect').defensiveEffect(s,targetId),
+   pairedAspect=require('./independent-original-pair-methods').defensiveEffect(s,targetId,attackerId),
+   aspect={defense:Math.max(ownAspect.defense,pairedAspect.defense),toughness:Math.max(ownAspect.toughness,pairedAspect.toughness)};
   if(c.status!=='ok')throw Error('Combatant no longer able to fight');
   if(att && att.status!=='ok')throw Error('Attacker cannot act while incapacitated, fleeing or dying');
   if(brace!==true&&brace!==false&&brace!=='auto')throw Error('Invalid bracing option');
   C.int(modifier,'attack modifier',-50,100);C.int(damage,'damage',0,200);C.int(offM,'offense magnitude',0,10);
   C.int(coverBonus,'verified environmental cover bonus',0,2);
+  let independentSpark=null,independentQi=null;
+  if(independentQiChoice!==null){
+   if(!privateHumanAttacker||castingDC!==null||independentSparkChoice!==null||targetId!==s.battle?.enemyId||
+    flank||press||charge||calledShot||adv||!nonlethal||activeDefense||coverBonus)
+    throw Error('Independent Qi Strike requires the original learned reinforcement attack');
+   independentQi=require('./independent-original-qi-strike').prepareStrike(s,attackerId,independentQiChoice);
+   const p=independentQi.action;
+   if(modifier!==p.modifier||damage!==p.damage||offM!==p.offM)throw Error('Independent Qi Strike must use the original learned profile');
+  }
+  if(independentSparkChoice!==null&&(!privateHumanAttacker||castingDC===null))throw Error('Independent Spark requires real human casting');
   if(castingDC!==null){
     C.int(castingDC,'casting DC',2,100); C.int(manaCost,'Mana cost',0,1000);
-    if(attackerId && attackerId!=='player')throw Error('Beast and non-player spell resource pools are not yet supported by this resolver');
-    if(s.player.mana<manaCost)throw Error('Insufficient Mana');
+    if(attackerId && attackerId!=='player'){
+      if(!independentSparkChoice||!privateHumanAttacker||targetId!==s.battle?.enemyId||
+       flank||press||charge||calledShot||adv||!nonlethal||activeDefense||coverBonus)
+        throw Error('Non-player spell requires an original independently chosen basic Spark');
+      independentSpark=require('./independent-arcane-external-mana').prepareSpark(s,attackerId,independentSparkChoice);
+      const p=independentSpark.profile;
+      if(modifier!==p.modifier||damage!==p.damage||offM!==p.offM||castingDC!==p.castingDC||manaCost!==p.manaCost)
+        throw Error('Independent Spark must use the original learned spell profile');
+    }else if(s.player.mana<manaCost)throw Error('Insufficient Mana');
   }
   const extra=(flank?2:0)+(press?2:0)+(charge?2:0)-(calledShot?4:0)-(att?penalty(att):0);
   if(att&&(press||charge))att.pressing=true;
-  const {dice,kept}=C.roll(s,adv);
+  const pairRng=independentPairBeast===null?null:require('./independent-original-pair-methods').combatRng(s,independentPairBeast,{
+   attackerId,targetId,modifier,damage,offM,nonlethal,
+   extraAction:!!(adv||flank||press||charge||calledShot||activeDefense||coverBonus||castingDC!==null||independentSparkChoice||independentQiChoice)});
+  const {dice,kept}=C.roll(independentSpark?.p||independentQi?.p||pairRng||s,adv);
+  if(independentQi)require('./independent-original-qi-strike').recordStrike(s,independentQi,kept);
   const total=kept+modifier+extra;
   const defense=c.defense+aspect.defense+(activeDefense?3:0)+coverBonus-(c.pressing?2:0);
   if(activeDefense)c.reactionUsed=true;
@@ -102,19 +125,24 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
   if(castingDC!==null && total+C.naturalAdjustment(kept)<castingDC){
     const margin=total+C.naturalAdjustment(kept)-castingDC;
     const fizzle=C.degree(margin),spent=fizzle==='setback'?Math.floor(manaCost/2):manaCost;
-    s.player.mana-=spent;
+    if(independentSpark)require('./independent-arcane-external-mana').recordSpark(s,independentSpark,kept,penalty(att),spent);
+    else s.player.mana-=spent;
     const result={hit:false,fizzle,backlash:margin<=-10,manaSpent:spent,roll:kept,total,castingDC,defense};
-    C.event(s,'roll',`🎲 Attack spell ${kept} ${modifier+extra>=0?'+':''}${modifier+extra} = ${total} vs casting DC ${castingDC} → ${result.fizzle}`,result);
+    if(independentSpark)C.event(s,'roll',att.name+' attempts Arcane Spark; the spell fails to form.',{hit:false,roll:kept,fizzle:true,noPrivateHumanStats:true});
+    else C.event(s,'roll',`🎲 Attack spell ${kept} ${modifier+extra>=0?'+':''}${modifier+extra} = ${total} vs casting DC ${castingDC} → ${result.fizzle}`,result);
     return result;
   }
-  if(castingDC!==null)s.player.mana-=manaCost;
+  if(castingDC!==null){
+    if(independentSpark)require('./independent-arcane-external-mana').recordSpark(s,independentSpark,kept,penalty(att),manaCost);
+    else s.player.mana-=manaCost;
+  }
   if(kept===1 || (kept!==20&&total<defense)){
     const result={hit:false,roll:kept,total,defense,...(castingDC!==null?{manaSpent:manaCost}: {})};
-    C.event(s,'roll',privateHumanAttacker?
+    C.event(s,'roll',privateHumanAttacker||pairRng?
      `⚔️ ${att.name} attacks ${c.name}: d20 ${kept} → misses`:
      privateHumanTarget?`⚔️ ${c.name}: d20 ${kept} → attack misses`:
       `⚔️ ${c.name}: d20 ${kept} → miss vs Def ${defense}`,
-     privateHumanTarget||privateHumanAttacker?{hit:false,roll:kept,
+     privateHumanTarget||privateHumanAttacker||pairRng?{hit:false,roll:kept,
       observed:observedCombatant(c),noPrivateHumanStats:true,
       ...(privateHumanAttacker?{independentHumanAttack:true}:{})}:result);
     return result;
@@ -148,12 +176,12 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
     worldMinute:s.world.minutes,
     source:'Real wound combat exchange with independently profiled opponent and successful Critical Vigor save'
    };
-  C.event(s,'combat',privateHumanAttacker?
+  C.event(s,'combat',privateHumanAttacker||pairRng?
     `⚔️ ${att.name} strikes ${c.name}: d20 ${kept} → ${observedCombatant(c).condition}`:
     privateHumanTarget?
     `⚔️ ${c.name}: d20 ${kept} → ${observedCombatant(c).condition}`:
     `⚔️ ${c.name}: d20 ${kept}, damage ${damageTotal} vs T${c.toughness} → ${ward?'Ward absorbed':wound.result}`,
-   privateHumanTarget||privateHumanAttacker?{hit:true,roll:kept,
+   privateHumanTarget||privateHumanAttacker||pairRng?{hit:true,roll:kept,
     observed:observedCombatant(c),noPrivateHumanStats:true,
     ...(privateHumanAttacker?{independentHumanAttack:true}:{})}:result);
   return result;
@@ -184,7 +212,24 @@ function newRound(s,{ids=null}={}){
  }
  return {roundAdvanced:true,fallen};
 }
-function recover(s,{id,enduranceTrained=false}={}){
+// Original independent Body III physiology and the personally demonstrated
+// public breathing method support the very SAME existing legal Recover.
+// Historical offscreen owners pass their actual action minute; no public
+// rule accepts a chosen bonus, another Recover charge or a free night.
+function independentRecoveryContext(s,id,minute=s.world.minutes){
+ if(typeof id!=='string'||!/^npc_person_[0-9]+$/.test(id)||!Number.isInteger(minute)||
+  minute<0||minute>s.world.minutes)return null;
+ const p=s.table?.realm?.emergentPeople?.people?.[id.slice(4)],
+  body=s.table?.combatants?.[id],r=p?.originalBodyOrganCycleThree;
+ if(!p||body?.npcOrigin?.actorId!==p.actorId||!r?.completed)return null;
+ const row=r.sessions?.find(x=>x.seal===r.originalCycleThreeSourceHash);
+ if(!row||!row.source?.completedAfter||row.source.startMinute+row.source.actualMinutes>minute||
+  !require('./independent-original-body-organ-cycle-three').verify(s,p))return null;
+ const school=require('./independent-original-civic-practice').schoolApplication(s,p,'openpeak_rescue_breath',minute);
+ return {organSourceHash:row.seal,organBonus:1,
+  schoolSourceHash:school?.sourceHash||null,schoolBreath:school?1:0};
+}
+function recover(s,{id,enduranceTrained=false,originalActionMinute=s.world.minutes}={}){
  const c=get(s,id),limit=enduranceTrained?2:1;
  if(c.status!=='ok')throw Error('Cannot recover while out of the fight');
  c.recoverUses ||= 0;
@@ -208,8 +253,13 @@ function recover(s,{id,enduranceTrained=false}={}){
      s,'openpeak_rescue_breath'))schoolBreath=1;
   }catch{} // Stage numbers, invented school membership and unverifiable reports grant no benefits.
  }
+ const originalRecoveryContext=independentRecoveryContext(s,id,originalActionMinute);
+ if(originalRecoveryContext){
+  organBonus=originalRecoveryContext.organBonus;schoolBreath=originalRecoveryContext.schoolBreath;
+ }
  c.stamina=Math.min(c.maxStamina,c.stamina+Math.max(0,2+c.vigor+organBonus+schoolBreath));
- return {gained:c.stamina-old,uses:c.recoverUses};
+ return {gained:c.stamina-old,uses:c.recoverUses,
+  ...(originalRecoveryContext?{originalRecoveryContext}: {})};
 }
 // All human wound recovery uses this original owner. Completing a REAL
 // eight-hour night already advanced by Unified.sleep must not advance another
@@ -221,11 +271,30 @@ function applyRest(c,nights,weeks){
  if(weeks)c.wounds[0]=0;
  if(['incapacitated','knocked_out'].includes(c.status)&&c.wounds[2]===0)c.status='ok';
 }
+// Shared ORIGINAL balm effect: one Light box only. The caller is the
+// original material/consent/time owner; this is never a generic free heal.
+function completedLightBalm(s,id){
+ const c=get(s,id);
+ if(c.wounds[0]<1)throw Error('An actual original Light wound is required');
+ c.wounds[0]--;
+ return {treated:'Light wound',wounds:[...c.wounds],
+  oneOriginalLightBoxTreated:true,noTimeOrMaterialsChangedHere:true};
+}
 function completedNight(s,id){
  const c=get(s,id);
  applyRest(c,1,0);
  return {wounds:[...c.wounds],stamina:c.stamina,status:c.status,
   completedNights:1,additionalTimeAdvanced:false};
+}
+// Exactly the original Combat.rest(...,{weeks:1}) wound law, but the six
+// days have ALREADY elapsed in the independent world's recorded life tick.
+// Only the source-verifying sixday rest owner may call this without another
+// W.advance. One Serious and all Light injuries heal; never Critical.
+function completedWeek(s,id){
+ const c=get(s,id);
+ applyRest(c,0,1);
+ return {wounds:[...c.wounds],stamina:c.stamina,status:c.status,
+  completedWeeks:1,additionalTimeAdvanced:false};
 }
 function rest(s,{id,nights=0,weeks=0}={}){
  const c=get(s,id);
@@ -247,4 +316,4 @@ function observedCombatant(c){
    c.stamina<c.maxStamina/3?'badly winded':'no obvious wound';
  return {name:c.name,condition};
 }
-module.exports={severity,makeCombatant,penalty,harm,register,get,attack,contestForce,newRound,recover,rest,completedNight,publicCombatant,observedCombatant};
+module.exports={severity,makeCombatant,penalty,harm,register,get,attack,contestForce,newRound,recover,independentRecoveryContext,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};

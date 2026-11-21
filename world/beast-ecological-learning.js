@@ -51,6 +51,16 @@ function initial(b){
   anchorSuccessful:{foraging:0,navigation:0},
   anchorHash:digest(origin),headHash:digest(origin)};
 }
+function historicalSpecies(b,species,day){
+ const original=b.individualLife?.source?.species,eco=b.evolutionEcology,o=eco?.origin,h=b.evolutionHistory?.[0];
+ if(original===b.species)return species===original;
+ if(!o||eco.anchorHash!==digest(o)||b.evolutionHistory?.length!==1||h.old?.species!==original||
+  o.oldSpecies!==original||o.newSpecies!==b.species||h.form!==b.evolutionStage||
+  !require('../rules/independent-original-native-evolution').compatibleSpecies(original,b.species))return false;
+ if(day===undefined)return species===original||species===b.species;
+ const changeDay=Math.floor(o.minute/1440);
+ return day<=changeDay&&species===original||day>=changeDay&&species===b.species;
+}
 function verify(b){
  const l=b?.individualLife,rec=l?.ecologicalLearning;
  if(rec===undefined)return true;
@@ -60,7 +70,7 @@ function verify(b){
   rec.version!==VERSION||rec.origin!==ORIGIN||
   rec.sourceHash!==digest(rec.source)||
   rec.source?.origin!==ORIGIN||rec.source?.beastId!==b.id||
-  rec.source?.species!==b.species||
+  !historicalSpecies(b,rec.source?.species)||
   rec.source?.individualLifeSourceHash!==l.sourceHash||
   !Number.isInteger(rec.attempts)||rec.attempts<0||
   !Number.isInteger(rec.anchorAttempts)||rec.anchorAttempts<0||
@@ -83,7 +93,7 @@ function verify(b){
  for(const entry of rec.receipts){
   const e=entry?.source,skill=e?.skill;
   if(!e||e.previous!==previous||e.origin!==ORIGIN||
-   e.beastId!==b.id||e.species!==b.species||
+   e.beastId!==b.id||!historicalSpecies(b,e.species,e.day)||
    e.individualLifeSourceHash!==l.sourceHash||
    entry.hash!==digest(e)||
    !['foraging','navigation'].includes(skill)||
