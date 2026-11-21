@@ -121,13 +121,13 @@ function resolve(w,id,location,day,minute){
   w.institutions?.[n.institution]?.status!=='active')return null;
  return {...n,location,presence:structuredClone(shift)};
 }
-function proof(w,id,location,day,shift){
+function proof(w,id,location,day,shift,minute){
  if(id in Engine.NPCS)return !shift&&
   Engine.NPCS[id].location===location;
  if(id?.startsWith('origin-kin:'))return !!(shift&&
   Kin.presence(w,id,location,day)?.hash===shift.hash);
  if(id?.startsWith('emergent:'))return !!(shift&&
-  Emergent.presence(w,id,location,day)?.hash===shift.hash);
+  Emergent.presence(w,id,location,day,minute)?.hash===shift.hash);
  return !!(shift&&verified(w,shift)&&shift.npcId===id&&
   shift.location===location&&
   shift.fromDay<=day&&day<=shift.throughDay);

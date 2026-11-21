@@ -316,13 +316,14 @@ function offer(s,p={}){
  // person-presence; an independently present worker is not sent home by
  // an extra universal clock restriction on gifts.
  const w=Realm.peek(s),day=Math.floor(s.world.minutes/DAY),
+  minute=s.world.minutes%DAY,
   available=Presence.localStatus(s,w).people,
   found=available.find(x=>x.npcId===p.npcId);
  if(!found)
   throw Error('The named person is not independently established as present at this scene');
- const n=Presence.resolve(w,p.npcId,s.world.location,day);
+ const n=Presence.resolve(w,p.npcId,s.world.location,day,minute);
  if(!n||n.id!==p.npcId||n.name!==found.name||
-    !Presence.proof(w,p.npcId,s.world.location,day,n.presence))
+    !Presence.proof(w,p.npcId,s.world.location,day,n.presence,minute))
   throw Error('The source of this person’s actual presence could not be verified');
  // Verify ownership *before* constructing the world custody account. An
  // unsupported item or missing goods cannot cause a hidden world mutation.
@@ -408,9 +409,10 @@ function purchaseFromPerson(s,input={}){
    s.table.combatants.player.status!=='ok')
   throw Error('An ongoing fight or incapacitation prevents personal trading');
  const w=Realm.peek(s),day=Math.floor(s.world.minutes/DAY),
+  minute=s.world.minutes%DAY,
   known=Presence.localStatus(s,w).people.find(x=>x.npcId===input.npcId),
-  n=known&&Presence.resolve(w,input.npcId,s.world.location,day);
- if(!n||!Presence.proof(w,input.npcId,s.world.location,day,n.presence)||
+  n=known&&Presence.resolve(w,input.npcId,s.world.location,day,minute);
+ if(!n||!Presence.proof(w,input.npcId,s.world.location,day,n.presence,minute)||
     !input.npcId.startsWith('emergent:'))
   throw Error('A genuine independently present person with an established cash account is required');
  const p=w.emergentPeople?.people?.[input.npcId.slice(9)],
@@ -551,7 +553,8 @@ function sixday(w,day){
 const ASSET_ORIGIN='witnessed-existing-material-owner-and-stock-attestation-v1';
 const STOCK_OWNER='merchant:otto';
 function ownerStock(s,ownerId,item,{requireLocal=false}={}){
- const w=Realm.peek(s),day=Math.floor(s.world.minutes/DAY);
+ const w=Realm.peek(s),day=Math.floor(s.world.minutes/DAY),
+  minute=s.world.minutes%DAY;
  // Real non-stackable objects from BOTH existing physical construction and
  // paid mundane equipment purchases use this same historic owner journal.
  // The owner is verified by the original system; a description awards none.
@@ -606,7 +609,7 @@ function ownerStock(s,ownerId,item,{requireLocal=false}={}){
   throw Error('Only an actual sourced independently owning person may be documented');
  validateAccount(holdings,npcId);
  if(requireLocal&&(s.world.location!==npc.location&&
-  !Presence.resolve(w,npcId,s.world.location,day)||
+  !Presence.resolve(w,npcId,s.world.location,day,minute)||
   !Presence.localStatus(s,w).people.some(x=>x.npcId===npcId)))
   throw Error('Private recipient goods cannot be documented without actual presence');
  const receipts=(s.table?.personalMaterialOffers||[]).filter(x=>
