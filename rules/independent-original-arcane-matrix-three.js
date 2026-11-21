@@ -43,10 +43,16 @@ function verify(s,p){
   previousEnd=inheritedEnd,attempts=0;
  const nights=new Set(p.originalArcaneCircleTwo.sessions.filter(x=>
   x.source.origin===Second.RECOVERY).map(x=>x.source.originalNightSourceHash)),
-  Offscreen=require('../world/independent-original-power-days');
+  Offscreen=require('../world/independent-original-power-days'),
+  Study=require('./independent-original-basic-techniques'),studies=Study.rows(p,'second');
  for(const row of r.sessions){
   const q=row?.source;
   const External=require('./independent-arcane-external-mana');
+  if(q?.origin===Study.ORIGIN){
+   const stage=completed?3:2,capacity=Build.arcaneProfile(stage).mana;
+   if(!Study.verifyRow(s,p,row,'matrix',stage,mana,capacity,previousEnd,studies))return false;
+   studies.push(row);mana=q.manaAfter;previousEnd=q.endMinute;continue;
+  }
   if(q?.origin===External.ORIGIN){
    const stage=completed?3:2,capacity=Build.arcaneProfile(stage).mana;
    if(!External.validRow(s,p,row,'matrix',stage,mana,capacity,previousEnd))return false;

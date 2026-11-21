@@ -67,7 +67,7 @@ function evidence(ctx,kind){
 // A sealed original personal-day event may age out of its 80-entry ordinary
 // history. Check it against that actual record whenever retained, and retain
 // its original signed source inside the cultivation receipt for older saves.
-function verifyEvidenceInternal(s,p,q,verifiedLife=null){
+function verifyEvidenceInternal(s,p,q,verifiedLife=null,expectedAction='practice'){
  const x=q?.offscreenOpportunity;
  if(!x)return q?.offscreenOpportunity===undefined;
  if(x.origin!==ORIGIN||x.actorId!==p.actorId||
@@ -94,7 +94,7 @@ function verifyEvidenceInternal(s,p,q,verifiedLife=null){
  const row=life.history.find(y=>y.source.day===x.independentLifeDay);
  if(row){
   if(row.seal!==x.independentDailySourceHash||
-   row.source.action!=='practice'||row.source.focus!==x.kind)
+   row.source.action!==expectedAction||row.source.focus!==x.kind)
    return false;
  }else if(life.history.length&&
   x.independentLifeDay>=life.history[0].source.day)
@@ -105,6 +105,7 @@ function verifyEvidenceInternal(s,p,q,verifiedLife=null){
 // Never cache this across world ticks, replay calls, imports or mutations.
 // Each practice witness / shift / day hash is STILL checked individually.
 function verifyEvidence(s,p,q){return verifyEvidenceInternal(s,p,q);}
+function verifyStudyEvidence(s,p,q){return verifyEvidenceInternal(s,p,q,null,'study');}
 function verifyEvidenceBatch(s,p,receipts){
  if(!Array.isArray(receipts)||!receipts.length)return false;
  const w=s.table?.realm,life=w?.independentPersonLives?.people?.[p?.id];
@@ -483,7 +484,7 @@ function verifyNights(s,p,archivedRows=null){
 // activity and committed its authentic three-draw receipt. Never runs from
 // an explicit player/GM chosen person, rank, success or past world day.
 function afterDaily(s,w,life,activity,day){
- if(!['practice','rest'].includes(activity?.source?.action))return null;
+ if(!['practice','rest','study'].includes(activity?.source?.action))return null;
  const ctx=opportunity(s,w,life,activity,day);
  if(!ctx)return null;
  // A witnessed Domain already consumed this actor's original physical
@@ -503,6 +504,8 @@ function afterDaily(s,w,life,activity,day){
   return night(s,ctx);
  }
  const system=activity.source.focus;
+ if(activity.source.action==='study')return system==='arcane'?
+  require('../rules/independent-original-basic-techniques').afterDaily(s,ctx):null;
  // Witnessed original Nerve–Sense work already owns this person's
  // daylight discipline decision; no duplicate autonomous power practice.
  if(ctx.actor.originalBodyNerveSenseFour?.lastAttemptDay===ctx.workDay||
@@ -568,4 +571,4 @@ function afterDaily(s,w,life,activity,day){
   milestone(s,ctx,system):dailyPractice(s,ctx,system);
 }
 module.exports={ORIGIN,REST,afterDaily,verifyEvidence,verifyEvidenceBatch,verifyNights,
- opportunityEvidence:evidence};
+ opportunityEvidence:evidence,verifyStudyEvidence};

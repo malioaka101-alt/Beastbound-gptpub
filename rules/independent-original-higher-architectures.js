@@ -135,9 +135,14 @@ function replay(s,p,system,base){
  if(r?.origin!==ORIGIN||r.system!==system||r.priorSeal!==base.seal||
   !Array.isArray(r.sessions)||!r.sessions.length||r.sessions.length>960)return null;
  const used=new Set(),nights=new Set(base.history.filter(x=>x.source.originalNightSourceHash).map(x=>x.source.originalNightSourceHash));
- const Offscreen=require('../world/independent-original-power-days');
+ const Offscreen=require('../world/independent-original-power-days'),
+  Study=require('./independent-original-basic-techniques'),studies=system==='arcane'?Study.rows(p,'matrix'):[];
  for(const row of r.sessions){
   const q=row?.source,External=require('./independent-arcane-external-mana');
+  if(q?.origin===Study.ORIGIN){
+   if(system!=='arcane'||!Study.verifyRow(s,p,row,'higher',state.stage,state.energy,state.capacity,state.lastEnd,studies))return null;
+   studies.push(row);state.energy=q.manaAfter;state.lastEnd=q.endMinute;continue;
+  }
   if(q?.origin===External.ORIGIN){
    if(system!=='arcane'||!External.validRow(s,p,row,'higher',state.stage,state.energy,state.capacity,state.lastEnd))return null;
    state.energy=q.manaAfter;state.lastEnd=q.endMinute;continue;
@@ -193,6 +198,7 @@ function usedDay(p,day){
   p.originalRiftMeasuredSense,p.originalRiftExteriorAnchor,p.originalOriginPatternResearch,p.originalOriginIntegrations,...Object.values(p.originalEarlyDisciplinePreparation||{})]
   .some(r=>r?.lastAttemptDay>=day)||
   Object.values(keys).some(k=>p[k]?.sessions?.some(x=>x.source.origin===ORIGIN&&x.source.day>=day))||
+  require('./independent-original-basic-techniques').rows(p).some(x=>x.source.day>=day)||
   !!p.originalRiftBoundaryDomains?.rows?.some(x=>x.source.day>=day)||
   !!p.originalBondInteractions?.some(x=>['drill','sync'].includes(x.source.approach)&&x.source.day>=day);
 }

@@ -37,10 +37,16 @@ function verify(s,p){
  const priorNights=new Set();
  const body=s.table?.combatants?.['npc_'+p.id];
  if(!body?.npcOrigin?.seal)return false;
- const Offscreen=require('../world/independent-original-power-days');
+ const Offscreen=require('../world/independent-original-power-days'),
+  Study=require('./independent-original-basic-techniques'),studies=[];
  for(const row of r.sessions){
   const q=row?.source;
   const External=require('./independent-arcane-external-mana');
+  if(q?.origin===Study.ORIGIN){
+   const stage=completed?2:1,capacity=Build.arcaneProfile(stage).mana;
+   if(!Study.verifyRow(s,p,row,'second',stage,mana,capacity,previousEnd,studies))return false;
+   studies.push(row);mana=q.manaAfter;previousEnd=q.endMinute;continue;
+  }
   if(q?.origin===External.ORIGIN){
    const stage=completed?2:1,capacity=Build.arcaneProfile(stage).mana;
    if(!External.validRow(s,p,row,'second',stage,mana,capacity,previousEnd))return false;

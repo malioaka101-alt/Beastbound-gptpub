@@ -531,7 +531,8 @@ function earnedEvidence(w,actorId,s=null){
    originalRiftRealmJourney:verifiedRiftJourney,
    originalRiftBoundaryDomains:verifiedRiftDomain,
    originalRiftglassFieldRefuge:verifiedRiftFieldRest,
-   verifiedLearnedTechniques:[],
+   verifiedLearnedTechniques:inMatchingGame&&actor.originalArcaneCircleTwo?
+    require('../rules/independent-original-basic-techniques').privateStatus(s,actor):[],
    unverifiedLegacyClaims:{
     disciplineEntries:Array.isArray(actor.practicedDisciplines)?
      actor.practicedDisciplines.length:0,
@@ -621,7 +622,9 @@ function earnedEvidence(w,actorId,s=null){
      verifiedArcaneSecond?.currentMana??null,
     originalArcaneCircles:originalMilestones.arcane.circles,
     arcaneSpellStillUnproven:
-     originalMilestones.arcane.coreIgnited===true,
+     originalMilestones.arcane.coreIgnited===true&&
+     !(inMatchingGame&&actor.originalArcaneCircleTwo&&
+      require('../rules/independent-original-basic-techniques').privateStatus(s,actor).length),
     originalSoulReserveCapacity:originalMilestones.soul.phase>=1?
      originalMilestones.soul.soulReserve:null,
     actualSoulReserveAvailable:verifiedSoulHigher?.currentEnergy??verifiedSoulThree?.currentSoulReserve??

@@ -1,0 +1,28 @@
+'use strict';
+// Shared-law contract only. Synthetic prefixes do not establish live spells.
+const A=require('node:assert/strict'),Self=require('../rules/self-taught-basic-techniques'),
+ Study=require('../rules/independent-original-basic-techniques'),Build=require('../rules/build');
+A.equal(Self.DAYS,12);
+for(const id of ['arcane_spark','arcane_ward']){
+ const {spec,t}=Study.formula(id);
+ A.equal(spec.mana,2);A.equal(spec.castingDC,12);A.equal(t.dc,14);
+ A.deepEqual(spec,Build.spellCost(require(id==='arcane_spark'?'../rules/arcane-spark':'../rules/arcane-ward').FORM));
+}
+const prefix=[];
+A.equal(Study.plan(prefix,10,2).techniqueId,'arcane_spark');
+for(let i=1;i<=12;i++){
+ const next=Study.plan(prefix,10+i*2,2);
+ if(i>1)A.equal(next.techniqueId,prefix[0].source.techniqueId);
+ A.equal(next.studyDay,i);
+ prefix.push({source:{...next,day:10+i*2,check:i===12?{success:true}:null,learned:i===12}});
+ A.equal(Study.plan(prefix,10+i*2,2),null);
+}
+A.equal(Study.plan(prefix,40,2).techniqueId,'arcane_ward');
+const p={mechanicalFoundation:{baselineAttributes:{int:10}}};
+A.equal(Study.practical(p,'arcane_spark',14,0).success,true);
+A.equal(Study.practical(p,'arcane_ward',13,0).success,false);
+A.equal(Study.practical(p,'arcane_spark',1,0).degree,'severe failure');
+A.equal(Study.verifyRow({},p,{source:{origin:Study.ORIGIN}},'second',1,0,12,0,[]),false);
+A.deepEqual(Study.privateStatus({},p),[]);
+A.throws(()=>Study.profile({},p,'arcane_spark'),/No verified/);
+console.log('Original basic Arcane course parity and unearned ability rejection PASS; actual longitudinal acquisition separately required');
