@@ -116,7 +116,13 @@ A.ok(decisions.some(x=>!x.source.choice.accepted),'Actual independent refusal mu
 for(const row of decisions.filter(x=>!x.source.choice.accepted)) A.ok(!nights.some(n=>n.source.candidateResidenceDecisionSeal===row.seal));
 const rejected=structuredClone(s),rp=Realm.peek(rejected).emergentPeople.people[p.id],recent=rp.candidateRiftglassResidence.decisions.findLast(x=>x.source.completedDay>=Realm.peek(rejected).independentPersonLives.people[p.id].history[0].source.day);
 if(recent){recent.source.dailySourceHash='f'.repeat(64);recent.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(recent.source)).digest('hex');A.equal(Residence.verify(rejected,rp),false);}
-for(const row of nights)A.equal(Residence.verifiedNight(s,p,row.source),true);
+A.equal(Residence.verifyNightBatch(s,p,nights.map(row=>row.source)),true);
+A.equal(Residence.verifyNightBatch(s,p,[nights[0].source,nights[0].source]),false);
+const archived=decisions.find(row=>row.source.completedDay<Realm.peek(s).independentPersonLives.people[p.id].history[0].source.day);
+A.ok(archived,'Supported long life retains actual archived rest-day source');
+const archivedBad=structuredClone(s),ab=Realm.peek(archivedBad).emergentPeople.people[p.id],ar=ab.candidateRiftglassResidence.decisions.find(row=>row.seal===archived.seal);
+ar.source.dailyProof.action='practice';ar.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(ar.source)).digest('hex');
+A.equal(Residence.verify(archivedBad,ab),false);
 A.equal(surveys.length,0);
 const changed=structuredClone(s),cp=Realm.peek(changed).emergentPeople.people[p.id];
 cp.candidateRiftglassResidence.source.event.details.site='invented';A.equal(Residence.verify(changed,cp),false);

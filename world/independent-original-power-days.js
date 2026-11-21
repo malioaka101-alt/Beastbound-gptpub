@@ -440,6 +440,10 @@ function verifyNights(s,p,archivedRows=null){
  if(!Array.isArray(rows)||rows.length>480)return false;
  if(rows.length&&(!life||!require('./independent-person-lives').
   verifyEntry(s.table.realm,life)))return false;
+ // Residence evidence is replayed once per immediate night batch, rather
+ // than a complete quadratic scan for each accepted night. No cross-call cache.
+ const residenceProofs=s.mechanicsVersion===2?rows.filter(x=>x?.source?.candidateResidenceSeal!==undefined).map(x=>x.source):[];
+ if(residenceProofs.length&&!require('../rules/independent-riftglass-residence').verifyNightBatch(s,p,residenceProofs))return false;
  let prev=-1;
  for(const row of rows){
   const q=row?.source,
@@ -458,10 +462,10 @@ function verifyNights(s,p,archivedRows=null){
     /^[a-f0-9]{64}$/.test(q.candidateResidenceSeal)&&/^[a-f0-9]{64}$/.test(q.candidateResidenceDecisionSeal)&&q.originalFieldSurveyHash===undefined&&q.originalFieldNightChoiceHash===undefined&&q.originalWitnessedShelterHash===undefined:q.site==='ruins'?
     /^[a-f0-9]{64}$/.test(q.originalFieldSurveyHash||'')&&
     /^[a-f0-9]{64}$/.test(q.originalFieldNightChoiceHash||'')&&
-    q.originalWitnessedShelterHash===undefined:
+    q.originalWitnessedShelterHash===undefined&&q.candidateResidenceSeal===undefined&&q.candidateResidenceDecisionSeal===undefined:
     /^[a-f0-9]{64}$/.test(q.originalWitnessedShelterHash||'')&&
     q.originalFieldSurveyHash===undefined&&
-    q.originalFieldNightChoiceHash===undefined)||
+    q.originalFieldNightChoiceHash===undefined&&q.candidateResidenceSeal===undefined&&q.candidateResidenceDecisionSeal===undefined)||
    !Array.isArray(q.before?.wounds)||q.before.wounds.length!==3||
    !Array.isArray(q.after?.wounds)||q.after.wounds.length!==3||
    q.before.wounds.some((v,i)=>!Number.isInteger(v)||v<0||
@@ -485,7 +489,7 @@ function verifyNights(s,p,archivedRows=null){
   // Survival survey AND an independently accepted personal sleep choice.
   if(q.site==='ruins'){
    if(s.mechanicsVersion===2&&q.candidateResidenceSeal!==undefined){
-    if(!require('../rules/independent-riftglass-residence').verifiedNight(s,p,q))return false;
+    // Already verified in the immediate residence batch above.
    }else if(!require('../rules/independent-riftglass-field-refuge').verifiedNight(s,p,q))return false;
   }else if(!require('../rules/unified').verifyNpcNightHistory(s,p.actorId)||
    !(p.originalOvernightRestDecisions||[]).some(x=>

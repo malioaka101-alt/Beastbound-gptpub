@@ -19,8 +19,9 @@ function verify(s,p){
  if(s.mechanicsVersion!==2||!q||r.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||q.combatEntrySeal!==b?.npcOrigin?.seal||
   q.site!=='ruins'||!Number.isInteger(q.minute)||q.minute<0||q.minute>s.world.minutes||!q.shift||q.shift.location!=='ruins'||q.shift.actorId!==p.actorId||q.shift.originHash!==p.originHash||
   q.shift.fromDay>Math.floor(q.minute/1440)||q.shift.throughDay<Math.floor(q.minute/1440)||q.shift.hash!==hash(Object.fromEntries(Object.entries(q.shift).filter(([k])=>k!=='hash')))||
-  !People.verify(w,p)||!eventValid(q.event,p,q.minute,q.shift.hash)||!Array.isArray(r.decisions)||r.decisions.length>1440)return false;
+  !People.verify(w,p)||!eventValid(q.event,p,q.minute,q.shift.hash)||!Array.isArray(r.decisions)||r.decisions.length>Math.floor((s.world.minutes-q.minute)/1440)+1)return false;
  if(r.decisions.length&&(!life||!require('../world/independent-person-lives').verifyEntry(w,life)))return false;
+ const dailyHistory=new Map((life?.history||[]).map(x=>[x.source.day,x]));
  let last=q.minute;
  for(const row of r.decisions){
   const v=row?.source,choice=v?.choice;
@@ -28,9 +29,10 @@ function verify(s,p){
    !v.shift||v.shift.actorId!==p.actorId||v.shift.originHash!==p.originHash||v.shift.location!=='ruins'||v.shift.scheduledAtDay!==Math.floor(v.startMinute/1440)||v.shift.hash!==hash(Object.fromEntries(Object.entries(v.shift).filter(([k])=>k!=='hash')))||
    !People.verifyOriginalNightChoice(choice)||choice.actorId!==p.actorId||choice.individualOriginHash!==p.originHash||choice.location!=='ruins'||choice.startMinute!==v.startMinute||
    choice.originalCombatEntrySeal!==q.combatEntrySeal||choice.sourceShiftHash!==v.shift.hash||choice.sceneWitnessHash!==r.seal||v.choiceHash!==hash(choice)||v.noNewRoomOrResources!==true)return false;
-  const day=Math.floor(v.startMinute/1440)+1,history=life.history.find(x=>x.source.day===day);
+  const day=Math.floor(v.startMinute/1440)+1,history=dailyHistory.get(day),daily=v.dailyProof;
   // Bind both accepted and declined sleep to the actual personal rest day.
   if(v.completedDay!==day||!/^[a-f0-9]{64}$/.test(v.dailySourceHash||'')||
+   !daily||daily.origin!=='independent-person-daily-life-v1'||daily.actorId!==p.actorId||daily.identityHash!==p.originHash||daily.day!==day||daily.action!=='rest'||hash(daily)!==v.dailySourceHash||day<=life.introducedDay||day>life.lastDay||
    (history&&(history.seal!==v.dailySourceHash||history.source.action!=='rest'))||
    (!history&&life.history.length&&day>=life.history[0].source.day))return false;
   last=v.startMinute+480;
@@ -51,20 +53,31 @@ function register(s,{actorId,witnessIndex,...extra}={}){
 }
 function propose(s,ctx){
  const p=ctx.actor,r=p.candidateRiftglassResidence;
- if(s.mechanicsVersion!==2||!r||ctx.site!=='ruins'||ctx.dailyActivity?.action!=='rest'||r.decisions.length>=1440)return null;
+ if(s.mechanicsVersion!==2||!r||ctx.site!=='ruins'||ctx.dailyActivity?.action!=='rest')return null;
  if(!verify(s,p))throw Error('Original Riftglass residence proof was altered');
  const start=ctx.workDay*1440+960;
- if(start<r.source.minute||r.decisions.some(x=>x.source.startMinute===start))return null;
+ if(start<r.source.minute||start<(r.decisions.at(-1)?.source.startMinute??-480)+480)return null;
+ const day=ctx.workDay+1,life=Realm.peek(s)?.independentPersonLives?.people?.[p.id];
+ if(!life||life.lastDay!==day||s.world.minutes!==day*1440||hash(ctx.dailyActivity)!==ctx.dailySourceHash||!life.history.some(x=>x.source.day===day&&x.seal===ctx.dailySourceHash&&x.source.action==='rest'))throw Error('A completed original personal rest day is required for residence sleep');
  const selected=People.considerOriginalOvernightSleep(Realm.peek(s),p,{startMinute:start,location:'ruins',sourceShiftHash:ctx.originalShiftHash,sceneWitnessHash:r.seal,originalCombatEntrySeal:ctx.body.npcOrigin.seal});
- const source={residenceSeal:r.seal,actorId:p.actorId,startMinute:start,completedDay:ctx.workDay+1,dailySourceHash:ctx.dailySourceHash,shift:structuredClone(ctx.originalShift),choice:selected.source,choiceHash:selected.sourceHash,noNewRoomOrResources:true};
+ const source={residenceSeal:r.seal,actorId:p.actorId,startMinute:start,completedDay:ctx.workDay+1,dailySourceHash:ctx.dailySourceHash,dailyProof:structuredClone(ctx.dailyActivity),shift:structuredClone(ctx.originalShift),choice:selected.source,choiceHash:selected.sourceHash,noNewRoomOrResources:true};
  const row={source,seal:hash(source)};r.decisions.push(row);
  if(!verify(s,p))throw Error('Original independently chosen lodging night failed replay');
  return {accepted:selected.source.accepted,decisionSeal:row.seal,residenceSeal:r.seal};
 }
-function verifiedNight(s,p,q){
- const r=p.candidateRiftglassResidence;
- if(!r||q.candidateResidenceSeal!==r.seal||!verify(s,p))return false;
- const row=r.decisions.find(x=>x.seal===q.candidateResidenceDecisionSeal);
- return !!row&&row.source.choice.accepted===true&&row.source.startMinute===q.startMinute&&row.source.shift.hash===q.originalShiftHash&&row.source.dailySourceHash===q.independentDailySourceHash&&row.source.completedDay===q.completedDay;
+// One immediate immutable replay per batch. Never cache across world ticks,
+// actions or mutations; verify all decisions including archived refusals.
+function verifyNightBatch(s,p,proofs){
+ const r=p?.candidateRiftglassResidence;
+ if(!r||!Array.isArray(proofs)||!verify(s,p))return false;
+ const bySeal=new Map(r.decisions.map(row=>[row.seal,row.source]));
+ const seen=new Set();
+ return proofs.every(q=>{
+  if(!q||q.candidateResidenceSeal!==r.seal||seen.has(q.candidateResidenceDecisionSeal))return false;
+  seen.add(q.candidateResidenceDecisionSeal);
+  const v=bySeal.get(q.candidateResidenceDecisionSeal);
+  return !!v&&v.choice.accepted===true&&v.startMinute===q.startMinute&&v.shift.hash===q.originalShiftHash&&v.dailySourceHash===q.independentDailySourceHash&&v.completedDay===q.completedDay;
+ });
 }
-module.exports={ORIGIN,WITNESS,verify,register,propose,verifiedNight};
+function verifiedNight(s,p,q){return verifyNightBatch(s,p,[q]);}
+module.exports={ORIGIN,WITNESS,verify,register,propose,verifiedNight,verifyNightBatch};
