@@ -101,7 +101,8 @@ A.equal(success.maxStaminaAfter,success.maxStaminaBefore+Build.meridianProfile(1
 A.equal(combatant.maxStamina,base+Build.meridianProfile(1).bonuses.stamina);
 A.ok(record.candidateSkill.rank>=1);
 A.ok(record.sessions.every(x=>x.source.offscreenOpportunity));
-A.equal(p.originalMeridianLadder,undefined);
+// The next stage may already have begun during the final 30-day sample.
+A.ok(!p.originalMeridianLadder||p.originalMeridianLadder.stage===1||p.originalMeridianLadder.stage===2);
 A.deepEqual(p.knownTechniques,[]);
 A.deepEqual(s.player.skills.cultivation,skill);
 const snapshot=JSON.stringify(s);
@@ -110,3 +111,36 @@ const tampered=structuredClone(s),other=Realm.peek(tampered).emergentPeople.peop
 other.meridianTraining.candidateSkill.xp++;
 A.equal(Disc.verifyNpcMeridian(tampered,other),false);
 console.log('P2 autonomous candidate Foundation PASS: '+JSON.stringify({days,skill:record.candidateSkill,quality:record.foundationQuality,practice:record.sessions.filter(x=>x.source.accepted&&x.source.origin.endsWith('practice-v1')).length,riteAttempts:record.sessions.filter(x=>x.source.origin.endsWith('rite-v1')).length}));
+
+// Continue exactly the same life. No new founder, prior skills or staged
+// receipts; actual world opportunities and recovery remain authoritative.
+const Phys=require('../rules/physical-capability'),M=require('../rules/meridian-early-capability');
+const foundationView=Phys.readNpc(s,p.actorId);
+A.equal(foundationView.exactAge,null);
+A.equal(foundationView.operationalCapabilities,null);
+A.equal(foundationView.contributions.meridian.relativePermille.force>=M.relative(record.foundationQuality).force,true);
+let nextDays=0;
+for(let i=0;i<60&&p.originalMeridianLadder?.stage!==2;i++){
+ const start=s.world.minutes;
+ E.advance(s,30*1440);World.finalizeTime(s,start);nextDays+=30;
+ A.equal(Disc.verifyNpcMeridian(s,p),true);
+ A.equal(Power.verifyNights(s,p),true);
+}
+const ladder=p.originalMeridianLadder;
+A.ok(ladder?.stage===2,'Actual independent Awakening required: '+JSON.stringify({nextDays,skill:ladder?.awakening.candidateSkill,points:ladder?.awakening.points,rows:ladder?.awakening.sessions.length,condition:combatant.status,wounds:combatant.wounds}));
+A.equal(ladder.primaryMapped,12);A.equal(ladder.awareness,12);
+A.equal(ladder.energy.currentQi,0);A.ok(ladder.energy.maxQi>0);
+A.equal(combatant.maxStamina,base+Build.meridianProfile(1).bonuses.stamina);
+A.ok(ladder.awakening.candidateSkill.rank>=record.candidateSkill.rank);
+const earned=ladder.awakening.sessions.at(-1),viewBefore=JSON.stringify(s),view=Phys.readNpc(s,p.actorId);
+A.equal(JSON.stringify(s),viewBefore);
+A.deepEqual(view.contributions.meridian.earnedEarlyStructures,['foundation','awakening']);
+A.equal(view.contributions.meridian.sourceSeal,earned.seal);
+A.deepEqual(view.contributions.meridian.relativePermille,M.relative(record.foundationQuality,earned.source.check.degree));
+A.equal(view.operationalCapabilities,null);
+A.equal(p.originalMeridianGates,undefined);
+A.deepEqual(s.player.skills.cultivation,skill);
+const bad=structuredClone(s),badPerson=Realm.peek(bad).emergentPeople.people[p.id];
+badPerson.originalMeridianLadder.energy.currentQi=1;
+A.equal(Disc.verifyNpcMeridian(bad,badPerson),false);
+console.log('P2 autonomous candidate Awakening PASS: '+JSON.stringify({nextDays,skill:ladder.awakening.candidateSkill,primaryMapped:ladder.primaryMapped,maxQi:ladder.energy.maxQi,currentQi:ladder.energy.currentQi,quality:earned.source.check.degree,relative: view.contributions.meridian.relativePermille}));
