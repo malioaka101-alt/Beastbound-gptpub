@@ -173,3 +173,9 @@ const batchAuth={source:{minute:20,material:{mode:'inventory',item:'moss_crystal
 A.deepEqual(IndividualOrigin.batchAt(batchPerson,batchAuth,25),{item:'moss_crystal',quantity:1,batchSeal});
 batchPerson.originalMaterialCustody.rows.push({source:{kind:'consume',minute:22,items:{moss_crystal:1}}});
 A.equal(IndividualOrigin.batchAt(batchPerson,batchAuth,25),null);
+
+const occupiedOrigin={next:9,candidate:null,strain:0,load:4,capacity:6,stableTraits:['human_origin_first']};
+A.equal(IndividualOrigin.canStartAnother(occupiedOrigin,'second',2),true);
+A.equal(IndividualOrigin.canStartAnother(occupiedOrigin,'second',3),false);
+A.equal(IndividualOrigin.canStartAnother(occupiedOrigin,'first',1),false);
+A.equal(IndividualOrigin.canStartAnother({...occupiedOrigin,next:7,candidate:'unfinished'},'second',1),false);

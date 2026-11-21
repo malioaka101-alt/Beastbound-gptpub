@@ -80,6 +80,12 @@ function clinicalAt(s,p,witness,minute){
   observedUnmodifiedAnatomyOnly:!changed,
   ...(changed?{evolutionSourceSeal:evolution.sourceSeal,originAnatomySourceSeal:integration.sourceSeal}: {})};
 }
+// Rescreen only when actual biological conditions changed, not to reroll
+// an already promising examination. Soul state remains its own axis.
+function sameAnatomy(a,b){
+ return !!a&&!!b&&eq(a.origin,b.origin)&&a.evolutionStage===b.evolutionStage&&
+  a.evolutionStability===b.evolutionStability;
+}
 function clinicalMode(p,q,axis,minutes,risks){
  const [attr]=Lineage.METHODS[axis],dimension=Potential.ORIGIN_AXES[axis],
   aptitude=p.mechanicalFoundation.unassessedPotential[dimension];
@@ -117,8 +123,9 @@ function replay(s,p,cutoff=Infinity){
   if(rec.sourceSeal!==q.sourceSeal)return null;
   let spec,risks=null,clinical=null,clinicalLaw=null;
   if(screen){
-   if(rec.progress!==3||q.mappingSeal!==rec.mappingSeal||rec.screens?.[axis]==='promising')return null;
-   clinical=clinicalAt(s,p,q.witness,q.minute);if(!clinical||!eq(q.clinical,clinical))return null;
+   if(rec.progress!==3||q.mappingSeal!==rec.mappingSeal)return null;
+   clinical=clinicalAt(s,p,q.witness,q.minute);if(!clinical||!eq(q.clinical,clinical)||
+    rec.screens?.[axis]==='promising'&&sameAnatomy(rec.clinicalByAxis?.[axis],clinical))return null;
    risks=Lineage.screeningRisks(axis,info.q,clinical,q.witness.details);
    clinicalLaw=clinicalMode(p,info.q,axis,q.plannedMinutes,risks);spec=clinicalLaw.spec;
    if(q.dimension!==clinicalLaw.dimension||q.aptitude!==clinicalLaw.aptitude||!eq(q.risks,risks))return null;
@@ -133,7 +140,7 @@ function replay(s,p,cutoff=Infinity){
   if(screen){
    const result=q.accepted?Lineage.screenResult(check,risks):'declined';
    if(q.result!==result)return null;
-   if(q.accepted)(rec.screens||={})[axis]=result;
+   if(q.accepted){(rec.screens||={})[axis]=result;(rec.clinicalByAxis||={})[axis]=clinical;}
   }else{
    rec.progress=Math.min(3,rec.progress+earned);
    if(rec.progress===3)rec.mappingSeal=row.seal;
@@ -168,9 +175,10 @@ function work(s,{actorId,sourceId,witnessIndex,minutes=90,axis=null,...extra}={}
   prior=state[sourceId]?.progress||0,witnessHash=hash(wit);
  let spec,clinical=null,risks=null,clinicalLaw=null;
  if(screen){
-  if(prior!==3||state[sourceId]?.screens?.[axis]==='promising')
-   throw Error('Genuinely completed original mapping and an unresolved compatibility axis required');
+  if(prior!==3)throw Error('Genuinely completed original mapping required');
   clinical=clinicalAt(s,p,wit,minute);
+  if(state[sourceId]?.screens?.[axis]==='promising'&&sameAnatomy(state[sourceId].clinicalByAxis?.[axis],clinical))
+   throw Error('Promising compatibility already measured for this anatomy');
   if(!clinical)throw Error('Fresh measured individual current Origin and Evolution anatomy and exact source-verified Soul condition required');
   risks=Lineage.screeningRisks(axis,info.q,clinical,wit.details);
   clinicalLaw=clinicalMode(p,info.q,axis,minutes,risks);spec=clinicalLaw.spec;
@@ -220,6 +228,17 @@ function integrationProof(s,p,id,cutoff=Infinity){
  if(!info||r?.progress!==3||!Lineage.AXES.every(k=>r.screens?.[k]==='promising'||
   (k==='energetic'&&info.q.energyMode==='metabolic'&&r.screens?.[k]==='caution')))return null;
  const screens={};
+ // A subsequent candidate must be screened against the same current
+ // already occupied anatomy. Earlier completed integrations keep their
+ // original cutoff and are unaffected by later changes.
+ if(r.clinicalByAxis&&Number.isFinite(cutoff)){
+  const prior=require('./independent-original-origin-integration').historicalState(s,p,cutoff),
+   evo=require('./independent-original-human-evolution').historicalState(s,p,cutoff);
+  if(!prior||!evo)return null;
+  const current={origin:{capacity:prior.capacity,load:prior.load,stableTraits:prior.stableTraits},
+   evolutionStage:evo.stage,evolutionStability:evo.stability};
+  if(!Lineage.AXES.every(axis=>sameAnatomy(r.clinicalByAxis[axis],current)))return null;
+ }
  for(const axis of Lineage.AXES){
   const row=p.originalOriginPatternResearch.sessions.filter(x=>x.source.origin===SCREEN&&x.source.sourceId===id&&x.source.axis===axis&&x.source.accepted&&x.source.minute+x.source.actualMinutes<=cutoff).at(-1);
   if(!row||row.source.result!==r.screens[axis])return null;
