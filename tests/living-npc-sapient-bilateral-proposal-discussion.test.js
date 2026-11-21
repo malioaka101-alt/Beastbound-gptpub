@@ -1207,6 +1207,50 @@ for(let n=0;n<80;n++){
        A.equal(Journey.awayDuring(jp,initialHour,js.world.minutes),true);
        A.equal(js.table.combatants['npc_'+traveler.id].npcOrigin.location,'forest',
         'Original combat source entry never falsely claims it was created at the destination');
+       // The independently travelling person may observe true
+       // ORIGINAL regional ecology without inventing an actual storm,
+       // lowering Stamina, healing a beast or reading weather at an
+       // unwitnessed remote settlement where the player isn't present.
+       const beforeEnvironment=E.exportGame(js),
+        sourceExposure=R.act(js,{system:'bond',
+         operation:'npcVisitorTravelEnvironment',params:{
+          actorId:jp.actorId,beastId:jb.id,destination:'forest'}});
+       A.equal(sourceExposure.privateToGM,true);
+       A.equal(sourceExposure.verifiedOriginalPhysicalPair,true);
+       A.equal(sourceExposure.routeSourceAvailable,true);
+       A.equal(sourceExposure.from,'crossing');
+       A.equal(sourceExposure.to,'forest');
+       A.equal(sourceExposure.originalLinkedMinutes,75);
+       A.equal(sourceExposure.originalHumanStaminaCost,4);
+       A.equal(sourceExposure.observedWeatherAtRemoteSiteUnknown,true);
+       A.equal(sourceExposure.actualPlayerLocalWeatherSourceOnly,null);
+       A.equal(sourceExposure.requiresSeparateActuallyWitnessedHazardAndAnOriginalLawfulCheck,true);
+       A.equal(sourceExposure.longTermEnvironmentalRisksDoNotProveCurrentIncident,true);
+       A.equal(sourceExposure.noMovementOrTimeOrRngOrWoundOrTravelConsentChanged,true);
+       A.equal(sourceExposure.noHazardOccurrenceOrGradeOrNewEnvironmentalLaw,true);
+       A.deepEqual(sourceExposure.potentialLongTermAtlasDangersByRegion.from,
+        Atlas.R.morrowfen_basin.dangers);
+       A.deepEqual(sourceExposure.potentialLongTermAtlasDangersByRegion.to,
+        Atlas.R.copperwood.dangers);
+       A.equal(E.exportGame(js),beforeEnvironment);
+       const falseWeather=R.act(js,{system:'bond',
+        operation:'npcVisitorTravelEnvironment',params:{
+         actorId:jp.actorId,beastId:jb.id,
+         destination:'ruins'}});
+       A.equal(falseWeather.routeSourceAvailable,false,
+        'No invented direct original crossing-to-ruins route or hazard');
+       A.equal(E.exportGame(js),beforeEnvironment);
+       A.throws(()=>R.act(js,{system:'bond',
+        operation:'npcVisitorTravelEnvironment',params:{
+         actorId:jp.actorId,beastId:jb.id,destination:'forest',
+         stormOccurred:true}}),/no chosen hazard, weather, wound, roll or consent/);
+       A.equal(E.exportGame(js),beforeEnvironment);
+       console.log('ACTUAL ORIGINAL INDEPENDENT TRAVEL ECOLOGICAL EXPOSURE '+JSON.stringify({
+        trueOriginalFrom:sourceExposure.from,
+        trueOriginalTo:sourceExposure.to,
+        sourceOriginalTime:sourceExposure.originalLinkedMinutes,
+        remoteCurrentWeatherNotMagicallyKnown:true,
+        noHazardRollInjuryOrConsentInferred:true}));
        // A return-leg preflight reads the REAL visitor's crossing position,
        // never the player's unchanged forest location. No second consent,
        // return receipt, time cost or movement is manufactured by inspection.
