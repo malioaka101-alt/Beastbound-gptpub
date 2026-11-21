@@ -69,12 +69,57 @@ function verifyFounder(record,originalIdentity){
 
 // H1 birth-only derivation. The original biological owner must first verify
 // the birth and supply the two parent provenance records in source order.
-// Each supplied founder is independently regenerated; missing earlier-version
-// or absent grouped evidence is recorded as unavailable, NEVER as a low score.
-// Inherited-v2 parent verification will be added with the actual birth owner;
-// refuse unsupported records instead of accepting a caller's claimed anchor.
-function fromBirth(originalIdentity,birth,parents){
- const x=identity(originalIdentity);
+// A founder is independently regenerated. A previously inherited parent
+// must be re-derived through the original ancestry evidence, not merely an
+// asserted checksum. The private biological owner supplies a Map of
+// actorId -> {birth,parents} for earlier births. It is not a persisted parallel
+// pedigree and must never be accepted from a player request. Absence/null
+// remains a source-owner decision, not a substitute for a failed verification.
+// Bound verification work and fail closed on cycles or oversized evidence.
+function fromBirth(originalIdentity,birth,parents,ancestry=new Map()){
+ if(!(ancestry instanceof Map)||ancestry.size>8192)
+  throw Error('Invalid or oversized original ancestry evidence');
+ const ctx={ancestry,active:new Set(),verified:new Map(),identities:new Map(),visits:0};
+ return deriveBirth(identity(originalIdentity),birth,parents,ctx);
+}
+function deriveBirth(x,birth,parents,ctx){
+ if(ctx.active.has(x.actorId)||ctx.active.size>=128)
+  throw Error('Cyclic or excessive biological ancestry evidence');
+ bindIdentity(ctx,x);
+ ctx.active.add(x.actorId);
+ try{return deriveBirthBody(x,birth,parents,ctx);}
+ finally{ctx.active.delete(x.actorId);}
+}
+function bindIdentity(ctx,x){
+ if(ctx.identities.has(x.actorId)&&ctx.identities.get(x.actorId)!==x.originHash)
+  throw Error('Inconsistent original identity in biological ancestry');
+ ctx.identities.set(x.actorId,x.originHash);
+}
+function verifiedParent(p,parent,ctx){
+ bindIdentity(ctx,parent);
+ if(ctx.active.has(parent.actorId))throw Error('Cyclic biological ancestry evidence');
+ const historical=ctx.verified.get(parent.actorId);
+ if(historical){
+  if(historical!==JSON.stringify(p))
+   throw Error('Inconsistent grouped biological parent record');
+  return;
+ }
+ if(++ctx.visits>8192)throw Error('Excessive biological ancestry evidence');
+ if(p===null){
+  if(ctx.ancestry.has(parent.actorId))
+   throw Error('Recorded birth evidence cannot be treated as unavailable');
+ }else if(ctx.ancestry.has(parent.actorId)){
+  const entry=ctx.ancestry.get(parent.actorId);
+  if(!exact(entry,['birth','parents'])||
+   p?.source?.kind!=='human-birth'||
+   JSON.stringify(p)!==JSON.stringify(deriveBirth(parent,entry.birth,entry.parents,ctx)))
+   throw Error('Unsupported or unverified grouped biological parent record');
+ }else if(!verifyFounder(p,parent)){
+  throw Error('Unsupported or unverified grouped biological parent record');
+ }
+ ctx.verified.set(parent.actorId,JSON.stringify(p));
+}
+function deriveBirthBody(x,birth,parents,ctx){
  if(!birth||birth.origin!=='recorded-human-birth-v1'||
   birth.childId!==x.actorId||hex(JSON.stringify(birth))!==x.originHash||
   !Array.isArray(birth.parentIds)||birth.parentIds.length!==2||
@@ -85,9 +130,8 @@ function fromBirth(originalIdentity,birth,parents){
  const evidence=birth.parentIds.map((id,i)=>{
   const p=parents[i],hash=birth.sourceHashes[i];
   const parent=identity({seed:x.seed,actorId:id,originHash:hash});
+  verifiedParent(p,parent,ctx);
   if(p===null)return {actorId:id,originHash:hash,groupedSeal:null,anchors:null};
-  if(!verifyFounder(p,parent))
-   throw Error('Unsupported or unverified grouped biological parent record');
   return {actorId:id,originHash:hash,groupedSeal:p.seal,anchors:p.anchors};
  });
  const anchors={},potential={},provenance={};
@@ -113,8 +157,8 @@ function fromBirth(originalIdentity,birth,parents){
   potential:Object.freeze(potential),provenance:Object.freeze(provenance)};
  return Object.freeze({...record,seal:hex(JSON.stringify(record))});
 }
-function verifyBirth(record,originalIdentity,birth,parents){
- try{return JSON.stringify(record)===JSON.stringify(fromBirth(originalIdentity,birth,parents));}
+function verifyBirth(record,originalIdentity,birth,parents,ancestry){
+ try{return JSON.stringify(record)===JSON.stringify(fromBirth(originalIdentity,birth,parents,ancestry));}
  catch{return false;}
 }
 module.exports=Object.freeze({GROUPS,ANCHOR,OFFSET,founder,verifyFounder,fromBirth,verifyBirth});
