@@ -11,6 +11,7 @@ function run(savePath,req,{execute,hash}){
  const requestHash=hash(JSON.stringify(req));
  if(runtime.applied?.[req.id]){
   const previous=runtime.applied[req.id];
+  E.verifyMechanicsVersion(previous);
   if(previous.hash!==requestHash)return {id:req.id,ok:false,applied:false,
    error:'Turn ID already used for a different request',stateHash:preHash};
   const receipt=previous.receipt;
@@ -74,7 +75,7 @@ function run(savePath,req,{execute,hash}){
   s.chatRuntime.applied ||= {};
   s.chatRuntime.revision=(Number(s.chatRuntime.revision)||0)+1;
   s.chatRuntime.applied[req.id]={revision:s.chatRuntime.revision,mode:'sequence',
-   hash:requestHash,receipt};
+   hash:requestHash,receipt,...(s.mechanicsVersion===1?{mechanicsVersion:1}:{})};
   const next=E.exportGame(s)+'\n';
   // A stale original file must never be overwritten by local execution.
   if(hash(FS.readFileSync(savePath,'utf8'))!==preHash)
