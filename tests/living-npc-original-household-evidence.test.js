@@ -66,11 +66,23 @@ A.deepEqual(Career.affiliatedGuidanceEvidence(w,a),[],'Kinship does not itself g
  const copy=E.importGame(E.exportGame(s)),cw=Realm.peek(copy);
  cw.lastTickDay=day;
  const people=home.source.founders.map(f=>cw.emergentPeople.people[f.id]);
- const teacher=people.find(p=>p.career.workReceipts.some(r=>r.source.outcome.success===true));
- A.ok(teacher,'A household member has an actual independently earned work receipt');
+ // The first household can legitimately be untrained. Let these same
+ // individuals continue actual independent sixday decisions in this copy.
+ let lessonDay=day,teacher=null;
+ for(let i=0;i<=60;i++){
+  if(i){lessonDay+=6;cw.lastTickDay=lessonDay;
+   for(const p of people)People._debug.live(cw,p,lessonDay);}
+  if(people.every(p=>p.status==='active'&&p.fatigue<=85&&
+    p.shift?.location===people[0].shift?.location&&
+    People.presence(cw,p.actorId,p.shift.location,lessonDay))){
+   teacher=people.find(p=>p.career.workReceipts.some(r=>r.source.outcome.success===true));
+   if(teacher)break;
+  }
+ }
+ A.ok(teacher,'A continued original independent household life supplies an actually demonstrated method');
  const learner=people.find(p=>p!==teacher);
  const proof=teacher.career.workReceipts.slice().reverse().find(r=>r.source.outcome.success===true);
- const params={id:'home-guidance-original-test',method:proof.source.task.method,day,
+ const params={id:'home-guidance-original-test',method:proof.source.task.method,day:lessonDay,
   witness:'Two existing household members share an opportunity for voluntary instruction in an actually demonstrated working method.'};
  const lr=learner.rngState,tr=teacher.rngState,pp=learner.career.skillPoints,pc=copy.rngState;
  A.throws(()=>Career.observePeerGuidance(cw,learner,teacher,params,true,{kind:'household',id:'household_999999'}),/affiliation/);
