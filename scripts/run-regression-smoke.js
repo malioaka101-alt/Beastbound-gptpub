@@ -21,6 +21,7 @@ const QUICK=[
  'rework-189-p1-native-potential.test.js',
  'rework-189-p1-congenital-origin.test.js',
  'rework-189-p1-constitutional-inheritance.test.js',
+ 'rework-189-p1-congenital-phenotype.test.js',
  'wild-generations.test.js',
  'regression-batch-inventory.test.js',
  'core-contest-guard.test.js',
