@@ -92,6 +92,30 @@ row.seal=require('node:crypto').createHash('sha256').
  update(JSON.stringify(row.source)).digest('hex');
 A.equal(Ladder.verify(damaged,dp),false);
 A.equal(Disc.verifyNpcMeridian(damaged,dp),false);
+// A historical paid Awakening receipt cannot borrow future Body capacity
+// or an invented maximum simply by producing an internally consistent die.
+// Continue the same disposable life until a genuine accepted practice occurs.
+let paid=p.originalMeridianLadder.awakening.sessions.find(x=>x.source.accepted&&x.source.origin===Ladder.PREP);
+for(let i=0;!paid&&i<90;i++){
+ const old=s.world.minutes,next=(Math.floor(old/1440)+1)*1440;
+ E.advance(s,next-old);World.finalizeTime(s,old);
+ paid=p.originalMeridianLadder.awakening.sessions.find(x=>x.source.accepted&&x.source.origin===Ladder.PREP);
+}
+A.ok(paid,'A genuinely accepted original Awakening practice is required for historical-body regression');
+const foundationRite=p.meridianTraining.sessions.at(-1).source;
+A.ok(paid.source.startMinute>=foundationRite.startMinute+foundationRite.actualMinutes);
+A.equal(Disc.verifyNpcMeridian(s,p),true);
+const physicalTamper=E.importGame(E.exportGame(s)),pt=Realm.peek(physicalTamper).emergentPeople.people[p.id],
+ forgedCapacity=pt.originalMeridianLadder.awakening.sessions.find(x=>x.seal===paid.seal);
+forgedCapacity.source.maxStaminaAtAttempt+=100;
+forgedCapacity.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(forgedCapacity.source)).digest('hex');
+A.equal(Disc.verifyNpcMeridian(physicalTamper,pt),false,'A resealed invented historical maximum cannot validate Awakening');
+const earlyTamper=E.importGame(E.exportGame(s)),et=Realm.peek(earlyTamper).emergentPeople.people[p.id],
+ early=et.originalMeridianLadder.awakening.sessions[0];
+early.source.startMinute=foundationRite.startMinute;
+early.source.day=Math.floor(early.source.startMinute/1440);
+early.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(early.source)).digest('hex');
+A.equal(Ladder.verify(earlyTamper,et),false,'Awakening cannot retrospectively overlap its prerequisite rite');
 const intact=E.exportGame(s);
 Lives.tick(s,Math.floor(s.world.minutes/1440)-1,Math.floor(s.world.minutes/1440));
 A.equal(E.exportGame(s),intact,'The same completed day never rerolls Meridian training');
