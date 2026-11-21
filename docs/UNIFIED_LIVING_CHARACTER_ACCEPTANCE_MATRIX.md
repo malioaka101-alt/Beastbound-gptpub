@@ -58,6 +58,12 @@ This matrix distinguishes **connected code**, **focused exact-owner tests**, **i
 - Current increment uses the already existing personal discipline-day guard for ordinary offscreen practice and study and both witnessed higher Body owners, and fixes private dossier descriptions for advanced Arcane and Soul. No new training framework, NPC scaling, or recovery clock.
 - Scope remains the user-approved functional completion of #177 first, consolidated exact-head acceptance, then a bounded cleanup and regression before #189. No standalone refactor or new progression redesign. Outstanding actual numerical Grade calibration/exam, positive contracts, longitudinal Sync and other source-owner cases remain in acceptance; connected routes must not be marked complete merely because their guard/negative tests pass.
 
+### Subsequent Beast-Origin integration
+- `6e7beb7`: compatibility screens read the actual historical human evolution, occupied Origin capacity and trait history; higher Soul application stability is included. Historical state is bounded to earlier completed actions.
+- `6e15f5c`: first licensed material batch route uses actual accepted personal custody and consumes the authorised batch on an accepted seeding attempt, not on refusal.
+- `431403d`: sequential distinct candidates share one occupied capacity and strain history; after completed integration, additional traits require all four assessments against actual current anatomy. Existing completed traits and their source records remain intact.
+- Current increment connects previously authenticated self-synthesised endogenous and held-batch material to the same original stages. It does not manufacture a synthetic material, infer a donor's consent, or enable unrestricted active energy-based traits. Genuine positive multi-trait integration, authorised-material attempts and synthesis provenance remain acceptance cases. No new universal rank, no campaign migration, and no claim of final regression.
+
 ## Acceptance invariant
 
 A skill, anatomical stage, witnessed breakthrough, weapon readiness, beast bond, spell or human evolution becomes GM-known **only after its original and current source owners jointly verify it**. Historical source seals and genuine resource costs are necessary but **not automatically sufficient**: identity, place, opportunity, personal consent, clinical countertests and physical exhaustion must also be real.

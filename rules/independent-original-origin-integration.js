@@ -14,23 +14,38 @@ const ORIGIN='source-earned-independent-original-endogenous-origin-integration-v
  hash=Lineage.hash,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b,
  text=(v,a=25)=>typeof v==='string'&&v.trim().length>=a&&v.length<=900;
+// Use the original source authorisation modes. Synthetic material must
+// already have been individually produced and authenticated in the world;
+// this integration action is not a crafting or synthesis action.
+function materialRoute(q,auth){
+ const a=auth.source,d=a.witness.details;
+ if(a.mode==='self-endogenous'&&a.material.mode==='endogenous'&&
+  ['owned-ancestry','authenticated-self-research'].includes(q.rights.mode))return 'endogenous';
+ if(a.mode==='licensed-held-relic'&&a.material.mode==='inventory'&&q.rights.mode==='licensed-relic'&&
+  typeof d.acquiredBatchSeal==='string')return 'licensed-batch';
+ if(a.mode==='verified-self-synthesis'&&q.route==='synthetic-trait'&&
+  q.rights.mode==='authenticated-self-research'&&d.completedIndividualSynthesis===true&&
+  text(d.observedOriginalSynthesisProcess)&&text(d.observedOriginalMaterialIdentity)&&
+  d.noMaterialCreationByIntegration===true){
+  if(a.material.mode==='endogenous')return 'synthetic-endogenous';
+  if(a.material.mode==='inventory'&&typeof d.acquiredBatchSeal==='string')return 'synthetic-batch';
+ }
+ return null;
+}
 function prerequisite(s,p,id,cutoff=Infinity){
  const {z,q}=Lineage.gmSource(s,id,p.actorId),proof=Research.integrationProof(s,p,id,cutoff);
  if(!proof||!q.rights?.verified||q.energyMode!=='metabolic'||
   !text(q.humanExpression)||!text(q.independentAdaptationLimit)||
   (q.effectAdapter!=null&&q.effectAdapter!=='local-footing'))return null;
  const auth=PC.authorisation(s,id,z.seal,q,p.actorId);
- const endogenous=auth.source.mode==='self-endogenous'&&auth.source.material.mode==='endogenous'&&
-  ['owned-ancestry','authenticated-self-research'].includes(q.rights.mode),
-  relic=auth.source.mode==='licensed-held-relic'&&auth.source.material.mode==='inventory'&&
-  q.rights.mode==='licensed-relic'&&typeof auth.source.witness.details.acquiredBatchSeal==='string';
- if((!endogenous&&!relic)||auth.source.witness.details.actorId!==p.actorId)return null;
+ const route=materialRoute(q,auth),relic=route==='licensed-batch'||route==='synthetic-batch';
+ if(!route||auth.source.witness.details.actorId!==p.actorId)return null;
  // All actual verified observations must precede any physiological work.
  const researchRows=p.originalOriginPatternResearch.sessions.filter(x=>
   [proof.mappingSeal,...Object.values(proof.screens)].includes(x.seal));
  if(researchRows.length!==5)return null;
  const end=Math.max(q.minute,auth.source.minute,...researchRows.map(x=>x.source.minute+x.source.actualMinutes));
- return {q,proof,auth,end,relic};
+ return {q,proof,auth,end,relic,route};
 }
 function blank(base){
  return {next:3,capacity:E.HUMAN_ORIGIN_BASELINE.capacity,load:0,rejectionRisk:0,
@@ -67,7 +82,11 @@ function witnessValid(s,p,a,base){
  if(w?.type!=='story'||typeof w.text!=='string'||!w.text.trim()||
   w.day!==a.day+1||w.time!==E.clock({world:{minutes:a.minute}})||
   d?.actorId!==p.actorId||d.location!==a.site||d.sourceId!==a.sourceId||
-  (base.relic?(!text(d.independentLicensedMaterialRights)||d.materialAuthorisationSeal!==base.auth.seal||
+  (base.route.startsWith('synthetic-')?
+   (!text(d.independentSyntheticMaterialRights)||d.materialAuthorisationSeal!==base.auth.seal||
+    !text(d.observedSynthesisedIndividualMechanism)||d.actualSelfOwnedMechanism!==true||
+    (base.relic&&d.acquiredBatchSeal!==base.auth.source.witness.details.acquiredBatchSeal)):
+   base.relic?(!text(d.independentLicensedMaterialRights)||d.materialAuthorisationSeal!==base.auth.seal||
    d.acquiredBatchSeal!==base.auth.source.witness.details.acquiredBatchSeal||d.actualSelfOwnedMechanism!==true):
    !text(d.independentIndividualEndogenousRights)||d.actualSelfOwnedMechanism!==true))return false;
  try{return eq(PC.stageWitness({...s,world:{...s.world,location:a.site},log:[w]},0,a.sourceId,a.step),w);}
@@ -261,4 +280,4 @@ function historicalState(s,p,minute){
  const row=l.rows.filter(x=>x.source.minute+x.source.actualMinutes<=minute).at(-1);
  return {capacity:state.capacity,load:state.load,stableTraits:[...state.stableTraits],sourceSeal:row.seal};
 }
-module.exports={ORIGIN,verify,historicalState,canStartAnother,batchAt,privateStatus,work,footingProof,care:(s,p)=>work(s,p,true)};
+module.exports={ORIGIN,verify,historicalState,canStartAnother,batchAt,materialRoute,privateStatus,work,footingProof,care:(s,p)=>work(s,p,true)};

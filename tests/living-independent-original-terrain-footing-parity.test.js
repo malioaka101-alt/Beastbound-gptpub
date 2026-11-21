@@ -179,3 +179,10 @@ A.equal(IndividualOrigin.canStartAnother(occupiedOrigin,'second',2),true);
 A.equal(IndividualOrigin.canStartAnother(occupiedOrigin,'second',3),false);
 A.equal(IndividualOrigin.canStartAnother(occupiedOrigin,'first',1),false);
 A.equal(IndividualOrigin.canStartAnother({...occupiedOrigin,next:7,candidate:'unfinished'},'second',1),false);
+
+// Existing synthesis authorisation is a material route, not a craft action.
+const synthQ={route:'synthetic-trait',rights:{mode:'authenticated-self-research'}};
+const synthAuth={source:{mode:'verified-self-synthesis',material:{mode:'endogenous'},witness:{details:{completedIndividualSynthesis:true,observedOriginalSynthesisProcess:'A previously completed original individual reconstruction.',observedOriginalMaterialIdentity:'A directly observed authenticated individual tissue pattern.',noMaterialCreationByIntegration:true}}}};
+A.equal(IndividualOrigin.materialRoute(synthQ,synthAuth),'synthetic-endogenous');
+A.equal(IndividualOrigin.materialRoute(synthQ,{source:{...synthAuth.source,material:{mode:'inventory'}}}),null);
+A.equal(IndividualOrigin.materialRoute(synthQ,{source:{...synthAuth.source,witness:{details:{}}}}),null);
