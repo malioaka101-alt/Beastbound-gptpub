@@ -1479,6 +1479,48 @@ for(let n=0;n<80;n++){
           ...balmArgs,healed:true}}),
          /not caller-selected injury, acceptance, severity or healing/);
         A.equal(E.exportGame(balmWorld),beforeBalmAction);
+        // GM freedom: a genuinely present source-wounded human may self-care
+        // without requiring the beast's name, testimony, or scripted speech.
+        // This clone does NOT redo a roll in the original fixture/campaign.
+        const soloCare=E.importGame(beforeBalmAction),
+         soloPerson=Realm.peek(soloCare).emergentPeople.people[jp.id],
+         soloBody=soloCare.table.combatants['npc_'+soloPerson.id],
+         soloAccount=Realm.peek(soloCare).materialCustody.accounts[soloPerson.actorId],
+         soloEligible=R.act(soloCare,{system:'bond',
+          operation:'npcVisitorBalmReadiness',
+          params:{actorId:soloPerson.actorId}});
+        A.equal(soloEligible.eligible,true);
+        const sm=soloCare.world.minutes,
+         bb=soloCare.beasts[jb.id].sapientLife.rngState,
+         pr=soloCare.rngState,stock=soloAccount.held.healing_balm,
+         wounds=[...soloBody.wounds];
+        C.event(soloCare,'story','A small tin opens. The sting can wait.',{
+         origin:VisitorLightCare.WITNESS,actorId:soloPerson.actorId,
+         humanOriginHash:soloPerson.originHash,site:'crossing',minute:sm,
+         originalArrivalSeal:Journey.position(soloPerson,sm).sourceHash,
+         originalVisitorPresenceHash:Journey.visitorPresence(soloPerson,sm,'crossing').hash,
+         originalCombatEntrySeal:soloBody.npcOrigin.seal,
+         actualOriginalLightWoundsBefore:wounds[0],
+         actualOriginalOwnedBalmBefore:stock,
+         item:'healing_balm',quantity:1,
+         noSeriousCriticalBeastOrMagicTreatment:true,
+         noInventedInjuryCauseOrCondition:true});
+        const soloResult=R.act(soloCare,{system:'bond',
+         operation:'npcVisitorBalmSelfCare',
+         params:{actorId:soloPerson.actorId,witnessIndex:soloCare.log.length-1}});
+        A.equal(soloResult.privateToGM,true);
+        A.equal(soloCare.world.minutes,sm+(soloResult.independentlyChoseTreatment?10:5));
+        A.equal(soloAccount.held.healing_balm??0,
+         stock-(soloResult.independentlyChoseTreatment?1:0));
+        A.equal(soloBody.wounds[0],
+         wounds[0]-(soloResult.independentlyChoseTreatment?1:0));
+        A.equal(soloBody.wounds[1],wounds[1]);
+        A.equal(soloBody.wounds[2],wounds[2]);
+        A.equal(soloCare.rngState,pr);
+        A.equal(soloCare.beasts[jb.id].sapientLife.rngState,bb);
+        A.equal(soloPerson.originalVisitorLightBalmChoices[0].source.beastId,null);
+        A.equal(VisitorLightCare.verify(soloCare,soloPerson),true);
+        A.equal(E.exportGame(E.importGame(E.exportGame(soloCare))),E.exportGame(soloCare));
         const balmResult=R.act(balmWorld,{system:'bond',
          operation:'npcVisitorBalmSelfCare',params:balmArgs});
         A.equal(balmResult.privateToGM,true);
@@ -1547,6 +1589,11 @@ for(let n=0;n<80;n++){
        A.equal(noClinic.originalExistingCourseDays,6);
        A.equal(noClinic.originalConsultMinutes,15);
        A.equal(noClinic.noConsultationOrAdmissionOrPaymentOrHealingYet,true);
+       A.equal(E.exportGame(js),beforeClinic);
+       const withoutBeast=R.act(js,{system:'bond',
+        operation:'npcVisitorClinicReadiness',params:{actorId:jp.actorId}});
+       A.equal(withoutBeast.canSeekOriginalClinic,false);
+       A.equal(withoutBeast.reason,noClinic.reason);
        A.equal(E.exportGame(js),beforeClinic);
        A.throws(()=>R.act(js,{system:'bond',
         operation:'npcVisitorClinicReadiness',params:{
