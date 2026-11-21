@@ -146,7 +146,7 @@ function syncMilestone(s,p,q){
    !!demonstration&&demonstration.source.methodHash===method.seal&&demonstration.source.pairSeal===q.pairSeal&&
    demonstration.source.check?.success===true&&demonstration.source.minute+demonstration.source.elapsedMinutes<=q.minute&&
    demonstration.source.minute>=prior.source.minute+prior.source.law.minutes&&
-   require('./independent-original-pair-methods').verify(s,p)&&
+   require('./independent-original-pair-methods').verifyAt(s,p,q.minute)&&
    prose(d.uniqueSharedStateOrTechnique)&&prose(d.individualHistoryBasis)&&prose(d.demonstratedLimit);
  }
  const soul=ContractLaw.soulStabilityAt(s,p,q.minute);

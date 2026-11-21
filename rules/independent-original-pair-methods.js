@@ -57,12 +57,13 @@ function sourceContext(s,p,q,history){
  if(q.species!==b.species&&!b.evolutionHistory?.some(x=>x.fromSpecies===q.species||x.previousSpecies===q.species))return null;
  return {b,pair,old,sp:Sync.demonstrationSpec(p.mechanicalFoundation.baselineAttributes.dex,0,pair.bond.coordination)};
 }
-function replay(s,p){
+function replay(s,p,cutoff=Infinity){
  const rows=p.originalSharedPairMethods;if(rows===undefined)return [];
  if(!Array.isArray(rows)||rows.length>480)return null;
  const history=[],used=new Set(),body=s.table?.combatants?.['npc_'+p.id];let end=-1;
  for(const row of rows){
   const q=row?.source;
+  if(q?.minute>=cutoff)break;
   if(!q||q.origin!==ORIGIN||row.seal!==hash(q)||q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||
    q.combatSeal!==body?.npcOrigin?.seal||!['design','demonstration'].includes(q.kind)||
    !/^[a-z][a-z0-9_-]{2,75}$/.test(q.methodId||'')||!int(q.minute,end+1,s.world.minutes)||
@@ -90,6 +91,7 @@ function replay(s,p){
  return history;
 }
 function verify(s,p){try{return replay(s,p)!==null;}catch{return false;}}
+function verifyAt(s,p,minute){try{return int(minute)&&replay(s,p,minute)!==null;}catch{return false;}}
 function attempt(s,{actorId,beastId,witnessIndex,...extra}={},kind){
  if(Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
   typeof beastId!=='string'||!int(witnessIndex,0,(s.log?.length||0)-1))throw Error('Original independent pair and fresh method witness required');
@@ -147,4 +149,4 @@ function privateStatus(s,p){
   demonstrations:rows.filter(y=>y.source.methodHash===x.seal&&y.source.check?.success).length,
   noCombatBonus:true,privateToGM:true}));
 }
-module.exports={ORIGIN,humanProof,verify,attempt,privateStatus};
+module.exports={ORIGIN,humanProof,verify,verifyAt,attempt,privateStatus};
