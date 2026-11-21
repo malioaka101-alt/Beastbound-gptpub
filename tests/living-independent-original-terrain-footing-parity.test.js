@@ -154,3 +154,11 @@ for(const key of ['originalMeridianGates','originalArcaneCircleTwo','originalSou
  A.equal(SharedDay({[key]:{lastAttemptDay:11}},12),false);
 }
 A.equal(SharedDay({originalArcaneCircleTwo:{sessions:[{source:{purpose:NPCMixed.CALIBRATION,day:12}}]}},12),true);
+
+// The same clinical owners expose only completed historical anatomy, with
+// no retroactive transformation or extra biological capacity.
+A.deepEqual(HumanEvolution.historicalState({}, {}, 1440),{stage:0,stability:require('../engine').HUMAN_ORIGIN_BASELINE.evolutionStability,sourceSeal:null});
+const baselineOrigin=require('../engine').HUMAN_ORIGIN_BASELINE;
+A.deepEqual(require('../rules/independent-original-origin-integration').historicalState({}, {},1440),{capacity:baselineOrigin.capacity,load:baselineOrigin.load,stableTraits:[],sourceSeal:null});
+const BioScreen=require('../rules/beast-origin-lineage');
+A.ok(BioScreen.screeningRisks('trait-conflict',{integrationLoad:2,energyMode:'metabolic'},{origin:{capacity:5,load:4,stableTraits:['earned']},evolutionStability:95,soulStability:80,externalThroughput:true},{}).length>=2);

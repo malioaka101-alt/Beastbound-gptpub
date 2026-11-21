@@ -52,7 +52,7 @@ function evidence(s,p,minute){
   priorRows(organ.sessions,minute).some(x=>x.seal===organ.originalCycleThreeSourceHash))
   add('body-cycle-three',organ.originalCycleThreeSourceHash);
  const lineage=p.originalOriginIntegrations;
- if(lineage&&require('./independent-original-origin-integration').verify(s,p)){
+ if(lineage&&require('./independent-original-origin-integration').historicalState(s,p,minute)){
   const stable=priorRows(lineage.rows,minute).filter(x=>x.source.step===8&&x.source.check?.success);
   if(stable.length)add('stable-origin-trait',stable[0].seal);
   if(stable.length>=2)add('two-stable-origin-traits',stable[1].seal);
@@ -66,7 +66,7 @@ function permanentEvidence(s,p,minute){
   if(row&&int(end(row.source),0,minute))out.push({system,kind,seal:row.seal,minute:end(row.source)});
  };
  const lineage=p.originalOriginIntegrations;
- if(lineage&&require('./independent-original-origin-integration').verify(s,p))
+ if(lineage&&require('./independent-original-origin-integration').historicalState(s,p,minute))
   for(const r of lineage.rows.filter(x=>x.source.step===8&&x.source.check?.success))add('origin','stable-trait',r);
  const body=p.originalBodyLivingPhysiques;
  if(body&&require('./independent-original-body-living-physiques').verify(s,p))
@@ -135,7 +135,7 @@ function checkFrom(rng,sp){
   margin=total-sp.dc,degree=C.degree(margin);
  return {dice:[roll],roll,modifier:sp.modifier,dc:sp.dc,total,margin,degree,success:margin>=0,progress:C.progress(degree),naturalBonus};
 }
-function replay(s,p){
+function replay(s,p,cutoff=Infinity){
  const l=p?.originalHumanEvolution;
  if(l===undefined)return {stage:0,stability:E.HUMAN_ORIGIN_BASELINE.evolutionStability};
  if(l.origin!==ORIGIN||!Array.isArray(l.rows)||!l.rows.length||l.rows.length>480)return null;
@@ -143,6 +143,7 @@ function replay(s,p){
  let state={stage:0,stability:E.HUMAN_ORIGIN_BASELINE.evolutionStability},endAt=-1,lastDay=-1;
  for(const row of l.rows){
   const q=row?.source;
+  if(q?.minute>=cutoff||q?.minute+q?.actualMinutes>cutoff)break;
   if(!q||q.origin!==ORIGIN||!['transition','recognition'].includes(q.kind)||hash(q)!==row.seal||
    q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||q.combatSeal!==body?.npcOrigin?.seal||
    q.site!=='academy'||!int(q.minute,endAt+1,s.world.minutes)||!int(q.day,lastDay+1)||
@@ -173,7 +174,7 @@ function replay(s,p){
   if(!eq(q.after,state)||q.actualMinutes!==(q.accepted?MINUTES:5)||q.minute+q.actualMinutes>s.world.minutes)return null;
   used.add(q.witnessHash);lastDay=q.day;endAt=q.minute+q.actualMinutes;
  }
- return l.stage===state.stage&&l.stability===state.stability?state:null;
+ return cutoff!==Infinity||l.stage===state.stage&&l.stability===state.stability?state:null;
 }
 function verify(s,p){try{return replay(s,p)!==null;}catch{return false;}}
 function attempt(s,{actorId,witnessIndex,...extra}={},recognition=false){
@@ -229,4 +230,9 @@ function privateStatus(s,p){
   constitutionHistory:(p.originalHumanEvolution?.rows||[]).filter(x=>x.source.kind==='recognition'&&x.source.accepted).map(x=>({stage:x.source.after.stage,sourceHash:x.seal,evidence:x.source.evidence,anatomy:x.source.witness.details.permanentAnatomy,function:x.source.witness.details.demonstratedFunction,metabolism:x.source.witness.details.metabolicConsequences,limit:x.source.witness.details.failureLimit})),
   originalSourceHash:p.originalHumanEvolution?.rows.findLast(x=>x.source.check?.success||x.source.kind==='recognition'&&x.source.accepted)?.seal??null};
 }
-module.exports={ORIGIN,WITNESS,ADVANCED,MATERIALS,MINUTES,ASSESS_MINUTES,spec,consequence,evidence,permanentEvidence,eligible,advancedEligible,verify,attempt,privateStatus};
+function historicalState(s,p,minute){
+ const state=replay(s,p,minute);if(!state)return null;
+ const last=priorRows(p.originalHumanEvolution?.rows,minute).at(-1);
+ return {...state,sourceSeal:last?.seal??null};
+}
+module.exports={ORIGIN,WITNESS,ADVANCED,MATERIALS,MINUTES,ASSESS_MINUTES,spec,consequence,evidence,permanentEvidence,eligible,advancedEligible,verify,historicalState,attempt,privateStatus};

@@ -14,8 +14,8 @@ const ORIGIN='source-earned-independent-original-endogenous-origin-integration-v
  hash=Lineage.hash,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b,
  text=(v,a=25)=>typeof v==='string'&&v.trim().length>=a&&v.length<=900;
-function prerequisite(s,p,id){
- const {z,q}=Lineage.gmSource(s,id,p.actorId),proof=Research.integrationProof(s,p,id);
+function prerequisite(s,p,id,cutoff=Infinity){
+ const {z,q}=Lineage.gmSource(s,id,p.actorId),proof=Research.integrationProof(s,p,id,cutoff);
  if(!proof||!q.rights?.verified||q.energyMode!=='metabolic'||
   !text(q.humanExpression)||!text(q.independentAdaptationLimit)||
   (q.effectAdapter!=null&&q.effectAdapter!=='local-footing'))return null;
@@ -86,18 +86,19 @@ function apply(state,a,q,check,seal){
  }
  return result.strainAdded>0;
 }
-function replay(s,p){
+function replay(s,p,cutoff=Infinity){
  const l=p?.originalOriginIntegrations;
  if(l===undefined)return null;
  const w=Realm.peek(s),body=s.table?.combatants?.['npc_'+p?.id],life=w?.independentPersonLives?.people?.[p?.id];
  if(!body?.npcOrigin?.seal||!life||!People.verify(w,p)||!Lives.verifyEntry(w,life)||
   l.origin!==ORIGIN||!Array.isArray(l.rows)||!l.rows.length||l.rows.length>480)return null;
- const base=prerequisite(s,p,l.sourceId);
+ const base=prerequisite(s,p,l.sourceId,l.rows[0]?.source?.minute);
  if(!base||l.sourceSeal!==base.proof.sourceSeal||l.authSeal!==base.auth.seal||
   !eq(l.clinicalProof,base.proof))return null;
  const state=blank(base),used=new Set();
  for(const row of l.rows){
   const a=row?.source,sh=a?.shift;
+  if(a?.minute>=cutoff||a?.minute+a?.actualMinutes>cutoff)break;
   if(!a||row.seal!==hash(a)||a.origin!==ORIGIN||a.actorId!==p.actorId||
    a.identityOriginHash!==p.originHash||a.foundationSeal!==p.mechanicalFoundation.seal||
    a.combatSeal!==body.npcOrigin.seal||a.sourceId!==l.sourceId||a.sourceSeal!==l.sourceSeal||
@@ -126,7 +127,7 @@ function replay(s,p){
   }else if(!eq(a.material,{mode:'none'}))return null;
   used.add(a.witnessHash);state.lastEnd=a.minute+a.actualMinutes;state.lastDay=a.day;
  }
- return l.lastAttemptDay===state.lastDay?state:null;
+ return cutoff!==Infinity||l.lastAttemptDay===state.lastDay?state:null;
 }
 function verify(s,p){if(p?.originalOriginIntegrations===undefined)return true;try{return replay(s,p)!==null;}catch{return false;}}
 function work(s,{actorId,sourceId,witnessIndex,minutes,...extra}={},care=false){
@@ -142,7 +143,7 @@ function work(s,{actorId,sourceId,witnessIndex,minutes,...extra}={},care=false){
   !E.LOCATIONS[site]||s.battle||s.encounter||!Health.currentNpcWoundCondition(s,actorId)||
   body.status!=='ok'||body.wounds.some(x=>x!==0))
   throw Error('Actual present uninjured independent human required for original biological integration');
- const base=prerequisite(s,p,sourceId),old=p.originalOriginIntegrations;
+ const old=p.originalOriginIntegrations,base=prerequisite(s,p,sourceId,old?.rows?.[0]?.source?.minute??minute);
  if(!base||old&&old.sourceId!==sourceId)
   throw Error('Actual completed mapping and four clinical sources, original self-endogenous rights and unchanged human anatomy required');
  const state=old?replay(s,p):blank(base);
@@ -199,4 +200,16 @@ function footingProof(s,p,id,minute){
  if(!expressed||!last||last.source.after.strain>=5)return null;
  return {kind:'origin',sourceId:id,sourceHash:expressed.seal};
 }
-module.exports={ORIGIN,verify,privateStatus,work,footingProof,care:(s,p)=>work(s,p,true)};
+// Historical clinical view never reads future trait work or awards an
+// integrated trait from a map. Recursion between clinical owners is bounded
+// by the strictly earlier completed physiological and screening decisions.
+function historicalState(s,p,minute){
+ const l=p?.originalOriginIntegrations,b=E.HUMAN_ORIGIN_BASELINE;
+ if(!l?.rows?.some(x=>x.source.minute+x.source.actualMinutes<=minute))
+  return {capacity:b.capacity,load:b.load,stableTraits:[],sourceSeal:null};
+ const state=replay(s,p,minute);
+ if(!state)return null;
+ const row=l.rows.filter(x=>x.source.minute+x.source.actualMinutes<=minute).at(-1);
+ return {capacity:state.capacity,load:state.load,stableTraits:[...state.stableTraits],sourceSeal:row.seal};
+}
+module.exports={ORIGIN,verify,historicalState,privateStatus,work,footingProof,care:(s,p)=>work(s,p,true)};

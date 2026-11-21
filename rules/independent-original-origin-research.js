@@ -37,11 +37,20 @@ function mode(p,q,minutes){
 // anatomy needs its own source owner rather than a guessed default.
 function clinicalAt(s,p,witness,minute){
  const d=witness?.details,b=E.HUMAN_ORIGIN_BASELINE;
- if(d?.observedUnmodifiedOriginAndEvolution!==true||
-  !text(d.independentBaselineMeasurement)||
-  d.measuredHumanOriginCapacity!==b.capacity||d.measuredHumanOriginLoad!==b.load||
-  d.measuredEvolutionStage!==b.evolutionStage||d.measuredEvolutionStability!==b.evolutionStability||
-  !eq(d.measuredStableHumanOriginTraits,[]))return null;
+ const evolution=require('./independent-original-human-evolution').historicalState(s,p,minute),
+  integration=require('./independent-original-origin-integration').historicalState(s,p,minute);
+ if(!evolution||!integration)return null;
+ const anatomy={capacity:integration.capacity,load:integration.load,stableTraits:integration.stableTraits},
+  changed=evolution.sourceSeal!==null||integration.sourceSeal!==null;
+ if(!text(d?.independentBaselineMeasurement)||
+  d.measuredHumanOriginCapacity!==anatomy.capacity||d.measuredHumanOriginLoad!==anatomy.load||
+  d.measuredEvolutionStage!==evolution.stage||d.measuredEvolutionStability!==evolution.stability||
+  !eq(d.measuredStableHumanOriginTraits,anatomy.stableTraits))return null;
+ if(changed){
+  if(d.observedCurrentModifiedAnatomy!==true||d.evolutionSourceSeal!==evolution.sourceSeal||
+   d.originAnatomySourceSeal!==integration.sourceSeal||
+   !text(d.measuredCurrentAnatomicalInteraction))return null;
+ }else if(d.observedUnmodifiedOriginAndEvolution!==true)return null;
  if(!Early.verify(s,p)||!require('./disciplines').verifyNpcMeridian(s,p))return null;
  const ends=q=>q.endMinute??((q.startMinute??q.minute)+q.actualMinutes);
  const earlier=(row)=>row&&Number.isInteger(ends(row.source))&&ends(row.source)<=minute;
@@ -59,15 +68,17 @@ function clinicalAt(s,p,witness,minute){
  }
  if(p.originalSoulHigherArchitecture){
   if(!Higher.verify(s,p,'soul'))return null;
-  const row=p.originalSoulHigherArchitecture.sessions.filter(x=>x.source.origin===Higher.ORIGIN&&earlier(x)).at(-1);
-  if(row){soulStability=row.source.after.stability;soulProof=row.seal;}
+  const row=p.originalSoulHigherArchitecture.sessions.filter(x=>[Higher.ORIGIN,Higher.APPLICATION].includes(x.source.origin)&&earlier(x)&&
+   Number.isInteger(x.source.stabilityAfter??x.source.after?.stability)).at(-1);
+  if(row){soulStability=row.source.stabilityAfter??row.source.after.stability;soulProof=row.seal;}
  }
  if(!int(soulStability,0,100)||d.measuredSoulStability!==soulStability)return null;
  const coreProof=earlier(core)?core.seal:null,meridianProof=earlier(meridian)?meridian.seal:null;
- return {origin:{capacity:b.capacity,load:b.load,stableTraits:[]},evolutionStage:b.evolutionStage,
-  evolutionStability:b.evolutionStability,soulStability,soulProof,
+ return {origin:anatomy,evolutionStage:evolution.stage,
+  evolutionStability:evolution.stability,soulStability,soulProof,
   externalThroughput:!!(coreProof||meridianProof),coreProof,meridianProof,
-  observedUnmodifiedAnatomyOnly:true};
+  observedUnmodifiedAnatomyOnly:!changed,
+  ...(changed?{evolutionSourceSeal:evolution.sourceSeal,originAnatomySourceSeal:integration.sourceSeal}: {})};
 }
 function clinicalMode(p,q,axis,minutes,risks){
  const [attr]=Lineage.METHODS[axis],dimension=Potential.ORIGIN_AXES[axis],
@@ -78,7 +89,7 @@ function checkRecord(roll,sp){
  const margin=roll+sp.modifier+Core.naturalAdjustment(roll)-sp.dc;
  return {roll,modifier:sp.modifier,dc:sp.dc,margin,degree:Core.degree(margin),success:margin>=0};
 }
-function replay(s,p){
+function replay(s,p,cutoff=Infinity){
  const ledger=p?.originalOriginPatternResearch;
  if(ledger===undefined)return {};
  const body=s.table?.combatants?.['npc_'+p?.id],w=Realm.peek(s),life=w?.independentPersonLives?.people?.[p?.id];
@@ -87,6 +98,7 @@ function replay(s,p){
   ledger.sessions.length>480)return null;
  const used=new Set(),state={};let lastDay=-1,lastEnd=0;
  for(const row of ledger.sessions){
+  if(row?.source?.minute>=cutoff||row?.source?.minute+row?.source?.actualMinutes>cutoff)break;
   const q=row?.source,info=q&&source(s,p,q.sourceId),sh=q?.shift,screen=q?.origin===SCREEN,axis=screen?q.axis:null;
   if(!q||!info||![ORIGIN,SCREEN].includes(q.origin)||screen&&!Lineage.AXES.includes(axis)||row.seal!==hash(q)||q.actorId!==p.actorId||
    q.actorOriginHash!==p.originHash||q.foundationSeal!==p.mechanicalFoundation.seal||
@@ -133,7 +145,7 @@ function replay(s,p){
    q.actualMinutes!==(q.accepted?q.plannedMinutes:5)||q.minute+q.actualMinutes>s.world.minutes)return null;
   used.add(q.witnessHash);lastDay=q.day;lastEnd=q.minute+q.actualMinutes;
  }
- return ledger.lastAttemptDay===lastDay?state:null;
+ return cutoff!==Infinity||ledger.lastAttemptDay===lastDay?state:null;
 }
 function verify(s,p){try{return replay(s,p)!==null;}catch{return false;}}
 function work(s,{actorId,sourceId,witnessIndex,minutes=90,axis=null,...extra}={},screen=false){
@@ -156,11 +168,10 @@ function work(s,{actorId,sourceId,witnessIndex,minutes=90,axis=null,...extra}={}
   prior=state[sourceId]?.progress||0,witnessHash=hash(wit);
  let spec,clinical=null,risks=null,clinicalLaw=null;
  if(screen){
-  if(p.originalOriginIntegrations||p.originalHumanEvolution)throw Error('Changed human anatomy requires its own source-specific clinical adapter');
   if(prior!==3||state[sourceId]?.screens?.[axis]==='promising')
    throw Error('Genuinely completed original mapping and an unresolved compatibility axis required');
   clinical=clinicalAt(s,p,wit,minute);
-  if(!clinical)throw Error('Fresh measured individual unchanged Origin and Evolution anatomy and exact source-verified Soul condition required');
+  if(!clinical)throw Error('Fresh measured individual current Origin and Evolution anatomy and exact source-verified Soul condition required');
   risks=Lineage.screeningRisks(axis,info.q,clinical,wit.details);
   clinicalLaw=clinicalMode(p,info.q,axis,minutes,risks);spec=clinicalLaw.spec;
  }else spec=mode(p,info.q,minutes);
@@ -204,13 +215,13 @@ function privateStatus(s,p){
 }
 // Internal proof only: each actual compatibility axis is linked to its
 // accepted original receipt and complete mapping. No public latent data.
-function integrationProof(s,p,id){
- const state=replay(s,p),info=source(s,p,id),r=state?.[id];
+function integrationProof(s,p,id,cutoff=Infinity){
+ const state=replay(s,p,cutoff),info=source(s,p,id),r=state?.[id];
  if(!info||r?.progress!==3||!Lineage.AXES.every(k=>r.screens?.[k]==='promising'||
   (k==='energetic'&&info.q.energyMode==='metabolic'&&r.screens?.[k]==='caution')))return null;
  const screens={};
  for(const axis of Lineage.AXES){
-  const row=p.originalOriginPatternResearch.sessions.filter(x=>x.source.origin===SCREEN&&x.source.sourceId===id&&x.source.axis===axis&&x.source.accepted).at(-1);
+  const row=p.originalOriginPatternResearch.sessions.filter(x=>x.source.origin===SCREEN&&x.source.sourceId===id&&x.source.axis===axis&&x.source.accepted&&x.source.minute+x.source.actualMinutes<=cutoff).at(-1);
   if(!row||row.source.result!==r.screens[axis])return null;
   screens[axis]=row.seal;
  }
