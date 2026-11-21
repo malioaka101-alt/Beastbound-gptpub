@@ -124,7 +124,9 @@ function verify(s,p){
    return false;
   if(candidate){Candidate.applySkillPractice(earnedSkill,success?2:1,Math.floor(q.day/6));
    if(JSON.stringify(q.candidateSurvivalSkillAfter)!==JSON.stringify(earnedSkill))return false;
-   if(success)known=row;}
+   // Traversing the exterior teaches the approach even when no safe shelter is found.
+   // Familiarity never certifies the windbreak or replaces a fresh safety check.
+   known=row;}
   if(success){
    const choice=q.nightChoice;
    if(!choice||q.nightChoiceHash!==hash(choice)||
@@ -165,7 +167,7 @@ function verifiedNight(s,p,proof){
 function propose(s,ctx){
  const p=ctx.actor,body=ctx.body,world=s.table?.realm,candidate=s.mechanicsVersion===2,
   reading=p?.originalRiftMeasuredSense?.successfulReading;
- const known=candidate?p.originalRiftglassFieldRest?.attempts.findLast(x=>x.source.shelterSurveySucceeded):null;
+ const known=candidate?p.originalRiftglassFieldRest?.attempts.at(-1):null;
  const cost=candidate?travelCost(known):Wilderness.STAMINA;
  const skill=candidate?require('./independent-candidate-skills').at(p,'survival',ctx.workDay*1440+SCOUT_AT):null;
  const beforeSkill=candidate?structuredClone(skill):null;

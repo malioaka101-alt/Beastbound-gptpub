@@ -97,7 +97,7 @@ for(const row of surveys){const q=row.source;A.equal(q.candidateOrdinarySurvival
  A.equal(q.candidatePriorTerrainSurveyHash,known?.seal||null);A.equal(q.scoutStaminaSpent,known?1:3);
  fieldSkill=require('../rules/independent-candidate-skills').at(p,'survival',q.startMinute);
  A.deepEqual(q.candidateSurvivalSkillBefore,fieldSkill);E.applySkillPractice(fieldSkill,q.check.success?2:1,Math.floor(q.day/6));
- A.deepEqual(q.candidateSurvivalSkillAfter,fieldSkill);if(q.shelterSurveySucceeded)known=row;
+ A.deepEqual(q.candidateSurvivalSkillAfter,fieldSkill);known=row;
 }
 if(surveys.length){A.deepEqual(p.originalRiftglassFieldRest.candidateSurvivalSkill,fieldSkill);
  const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id];
