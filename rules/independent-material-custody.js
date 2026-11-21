@@ -13,7 +13,7 @@ const ORIGIN='source-owned-independent-human-material-custody-v1',
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b;
 const stockCount=(bag,item)=>bag[item]||0;
-const purposes=Object.freeze({'human-evolution':'witnessed-independent-human-constitutional-clinical-transition-v1','body-upkeep':'witnessed-unique-physique-metabolic-maintenance-v1','rift-pocket-build':'gm-observed-anchored-rift-pocket-v-v1','rift-boundary-domain':'gm-observed-original-spatial-domain-v1'});
+const purposes=Object.freeze({'origin-relic-seeding':'witnessed-human-origin-integration-stage-v1','human-evolution':'witnessed-independent-human-constitutional-clinical-transition-v1','body-upkeep':'witnessed-unique-physique-metabolic-maintenance-v1','rift-pocket-build':'gm-observed-anchored-rift-pocket-v-v1','rift-boundary-domain':'gm-observed-original-spatial-domain-v1'});
 function entries(value){
  if(!value||Object.getPrototypeOf(value)!==Object.prototype)return null;
  const e=Object.entries(value);
@@ -95,13 +95,14 @@ function replay(s,p){
    offerDays.add(offerKey);last=q.minute+5;
   }else if(q.kind==='consume'){
    if(!Object.hasOwn(purposes,q.purpose)||q.witness.details.origin!==purposes[q.purpose]||
+    (q.purpose==='origin-relic-seeding'&&q.witness.details.step!==3)||
     (q.purpose==='human-evolution'&&!eq(q.items,{moss_crystal:1}))||
     (q.purpose==='body-upkeep'&&(q.witness.details.cycle!==7||!eq(q.items,{clean_rations:1})))||
     (q.purpose==='rift-pocket-build'&&!eq(q.items,q.witness.details.materials))||
     (q.purpose==='rift-boundary-domain'&&!eq(q.items,require('./rift-boundary-domain').MATERIALS))||q.noItemCreation!==true)return null;
-   const consumer=(q.purpose==='human-evolution'?p.originalHumanEvolution?.rows:q.purpose==='body-upkeep'?p.originalBodyLivingPhysiques?.sessions:q.purpose==='rift-boundary-domain'?p.originalRiftBoundaryDomains?.rows:p.originalRiftLocalSpatial?.sessions)?.find(x=>x?.source?.witnessHash===q.witnessHash);
+   const consumer=(q.purpose==='origin-relic-seeding'?p.originalOriginIntegrations?.rows:q.purpose==='human-evolution'?p.originalHumanEvolution?.rows:q.purpose==='body-upkeep'?p.originalBodyLivingPhysiques?.sessions:q.purpose==='rift-boundary-domain'?p.originalRiftBoundaryDomains?.rows:p.originalRiftLocalSpatial?.sessions)?.find(x=>x?.source?.witnessHash===q.witnessHash);
    if(!consumer||consumer.seal!==hash(consumer.source)||consumer.source.actorId!==p.actorId||consumer.source.minute!==q.minute||consumer.source.accepted!==true||
-    (q.purpose==='human-evolution'?(consumer.source.kind!=='transition'||consumer.source.materialDebitSeal!==row.seal):q.purpose==='body-upkeep'?(consumer.source.kind!=='sustain'||consumer.source.foodDebitSeal!==row.seal):(consumer.source.kind!==(q.purpose==='rift-boundary-domain'?'domain':'pocket')||consumer.source.materialDebitSeal!==row.seal)))return null;
+    (q.purpose==='origin-relic-seeding'?(consumer.source.step!==3||consumer.source.material?.mode!=='inventory'||consumer.source.material.materialDebitSeal!==row.seal||!eq(q.items,{[consumer.source.material.item]:consumer.source.material.quantity})):q.purpose==='human-evolution'?(consumer.source.kind!=='transition'||consumer.source.materialDebitSeal!==row.seal):q.purpose==='body-upkeep'?(consumer.source.kind!=='sustain'||consumer.source.foodDebitSeal!==row.seal):(consumer.source.kind!==(q.purpose==='rift-boundary-domain'?'domain':'pocket')||consumer.source.materialDebitSeal!==row.seal)))return null;
    for(const [item,qty] of Object.entries(q.items)){
     const left=stockCount(bag,item)-qty;if(left<0)return null;
     if(left)bag[item]=left;else delete bag[item];
@@ -179,6 +180,7 @@ function consume(s,p,items,purpose,witness){
  if(r.rows.length>=960||r.rows.some(x=>x.source.witnessHash===witnessHash)||
   !s.log.some(x=>hash(x)===witnessHash)||
   !witnessValid({witness,witnessHash,day,minute,site},p)||witness.details.origin!==purposes[purpose]||
+  (purpose==='origin-relic-seeding'&&witness.details.step!==3)||
   (purpose==='human-evolution'&&!eq(items,{moss_crystal:1}))||
   (purpose==='body-upkeep'&&(witness.details.cycle!==7||!eq(items,{clean_rations:1})))||
   (purpose==='rift-pocket-build'&&!eq(items,witness.details.materials))||

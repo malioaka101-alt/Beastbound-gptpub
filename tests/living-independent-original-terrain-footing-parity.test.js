@@ -162,3 +162,14 @@ const baselineOrigin=require('../engine').HUMAN_ORIGIN_BASELINE;
 A.deepEqual(require('../rules/independent-original-origin-integration').historicalState({}, {},1440),{capacity:baselineOrigin.capacity,load:baselineOrigin.load,stableTraits:[],sourceSeal:null});
 const BioScreen=require('../rules/beast-origin-lineage');
 A.ok(BioScreen.screeningRisks('trait-conflict',{integrationLoad:2,energyMode:'metabolic'},{origin:{capacity:5,load:4,stableTraits:['earned']},evolutionStability:95,soulStability:80,externalThroughput:true},{}).length>=2);
+
+const IndividualOrigin=require('../rules/independent-original-origin-integration');
+A.equal(IndividualOrigin.batchAt({},null,100),null);
+const cryptoBatch=require('node:crypto');
+const batchSource={actorId:'emergent:person_1',kind:'offer',accepted:true,minute:10,items:{moss_crystal:1}};
+const batchSeal=cryptoBatch.createHash('sha256').update(JSON.stringify(batchSource)).digest('hex');
+const batchPerson={actorId:'emergent:person_1',originalMaterialCustody:{rows:[{source:batchSource,seal:batchSeal}]}};
+const batchAuth={source:{minute:20,material:{mode:'inventory',item:'moss_crystal',quantity:1},witness:{details:{acquiredBatchSeal:batchSeal}}}};
+A.deepEqual(IndividualOrigin.batchAt(batchPerson,batchAuth,25),{item:'moss_crystal',quantity:1,batchSeal});
+batchPerson.originalMaterialCustody.rows.push({source:{kind:'consume',minute:22,items:{moss_crystal:1}}});
+A.equal(IndividualOrigin.batchAt(batchPerson,batchAuth,25),null);

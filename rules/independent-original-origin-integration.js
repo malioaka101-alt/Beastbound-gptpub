@@ -10,6 +10,7 @@ const E=require('../engine'),Core=require('./core'),Combat=require('./combat'),
  Higher=require('./independent-original-higher-architectures'),Realm=require('../world/simulation'),
  People=require('../world/emergent-people'),Lives=require('../world/independent-person-lives'),
  Presence=require('../world/person-presence');
+const Custody=require('./independent-material-custody');
 const ORIGIN='source-earned-independent-original-endogenous-origin-integration-v1',
  hash=Lineage.hash,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b,
@@ -20,15 +21,17 @@ function prerequisite(s,p,id,cutoff=Infinity){
   !text(q.humanExpression)||!text(q.independentAdaptationLimit)||
   (q.effectAdapter!=null&&q.effectAdapter!=='local-footing'))return null;
  const auth=PC.authorisation(s,id,z.seal,q,p.actorId);
- if(auth.source.mode!=='self-endogenous'||auth.source.material.mode!=='endogenous'||
-  !['owned-ancestry','authenticated-self-research'].includes(q.rights.mode)||
-  auth.source.witness.details.actorId!==p.actorId)return null;
+ const endogenous=auth.source.mode==='self-endogenous'&&auth.source.material.mode==='endogenous'&&
+  ['owned-ancestry','authenticated-self-research'].includes(q.rights.mode),
+  relic=auth.source.mode==='licensed-held-relic'&&auth.source.material.mode==='inventory'&&
+  q.rights.mode==='licensed-relic'&&typeof auth.source.witness.details.acquiredBatchSeal==='string';
+ if((!endogenous&&!relic)||auth.source.witness.details.actorId!==p.actorId)return null;
  // All actual verified observations must precede any physiological work.
  const researchRows=p.originalOriginPatternResearch.sessions.filter(x=>
   [proof.mappingSeal,...Object.values(proof.screens)].includes(x.seal));
  if(researchRows.length!==5)return null;
  const end=Math.max(q.minute,auth.source.minute,...researchRows.map(x=>x.source.minute+x.source.actualMinutes));
- return {q,proof,auth,end};
+ return {q,proof,auth,end,relic};
 }
 function blank(base){
  return {next:3,capacity:E.HUMAN_ORIGIN_BASELINE.capacity,load:0,rejectionRisk:0,
@@ -48,12 +51,26 @@ function mode(p,q,step){
   {dc:15,modifier:Math.floor((attr-10)/2),cost:2,minimum:45}:
   PC.stageSpec(step,q.integrationLoad,attr,0,aptitude))};
 }
-function witnessValid(s,p,a){
+// Only a previously accepted exact batch, not an undifferentiated item
+// count. Conservatively reject any intervening withdrawal/use of that item.
+function batchAt(p,auth,minute){
+ const d=auth?.source?.witness?.details,m=auth?.source?.material,
+  rows=p?.originalMaterialCustody?.rows||[],i=rows.findIndex(x=>x.seal===d?.acquiredBatchSeal),r=rows[i],q=r?.source;
+ if(!m||m.mode!=='inventory'||!q||r.seal!==hash(q)||q.actorId!==p.actorId||
+  q.kind!=='offer'||q.accepted!==true||q.minute+5>auth.source.minute||auth.source.minute>minute||
+  !int(q.items?.[m.item],m.quantity)||rows.slice(i+1).some(x=>x.source.minute<minute&&
+   (x.source.kind==='consume'||x.source.kind==='pocket-transfer'&&x.source.direction==='store')&&
+   Object.hasOwn(x.source.items||{},m.item)))return null;
+ return {item:m.item,quantity:m.quantity,batchSeal:r.seal};
+}
+function witnessValid(s,p,a,base){
  const w=a.witness,d=w?.details;
  if(w?.type!=='story'||typeof w.text!=='string'||!w.text.trim()||
   w.day!==a.day+1||w.time!==E.clock({world:{minutes:a.minute}})||
   d?.actorId!==p.actorId||d.location!==a.site||d.sourceId!==a.sourceId||
-  !text(d.independentIndividualEndogenousRights)||d.actualSelfOwnedMechanism!==true)return false;
+  (base.relic?(!text(d.independentLicensedMaterialRights)||d.materialAuthorisationSeal!==base.auth.seal||
+   d.acquiredBatchSeal!==base.auth.source.witness.details.acquiredBatchSeal||d.actualSelfOwnedMechanism!==true):
+   !text(d.independentIndividualEndogenousRights)||d.actualSelfOwnedMechanism!==true))return false;
  try{return eq(PC.stageWitness({...s,world:{...s.world,location:a.site},log:[w]},0,a.sourceId,a.step),w);}
  catch{return false;}
 }
@@ -105,7 +122,7 @@ function replay(s,p,cutoff=Infinity){
    a.authSeal!==l.authSeal||!eq(a.clinicalProof,base.proof)||
    !int(a.minute,state.lastEnd,s.world.minutes)||!int(a.day,state.lastDay+1)||
    a.day!==Math.floor(a.minute/1440)||!allowed(state,a.step,a.minute,base.q.integrationLoad)||
-   !eq(a.before,view(state))||!witnessValid(s,p,a)||a.witnessHash!==hash(a.witness)||
+   !eq(a.before,view(state))||!witnessValid(s,p,a,base)||a.witnessHash!==hash(a.witness)||
    !Lineage.witnessed(s,a.witness)||used.has(a.witnessHash)||
    !Presence.historicalEmergentShift(p,sh,a.site,a.minute)||
    !int(a.rngBefore,1,4294967295)||a.personality!==p.personality||!int(a.fatigue,0,100)||
@@ -123,7 +140,11 @@ function replay(s,p,cutoff=Infinity){
    a.actualMinutes!==(a.accepted?a.plannedMinutes:5)||a.minute+a.actualMinutes>s.world.minutes||
    !eq(a.after,view(state)))return null;
   if(a.accepted&&a.step===3){
-   if(!eq(a.material,{mode:'endogenous',originIdentityHash:base.auth.seal}))return null;
+   if(base.relic){
+    const batch=batchAt(p,base.auth,a.minute);
+    if(!batch||!eq(a.material,{mode:'inventory',...batch,materialDebitSeal:a.material?.materialDebitSeal})||
+     !Custody.debitProof(s,p,a.material.materialDebitSeal,{[batch.item]:batch.quantity},'origin-relic-seeding',a.witnessHash,a.minute))return null;
+   }else if(!eq(a.material,{mode:'endogenous',originIdentityHash:base.auth.seal}))return null;
   }else if(!eq(a.material,{mode:'none'}))return null;
   used.add(a.witnessHash);state.lastEnd=a.minute+a.actualMinutes;state.lastDay=a.day;
  }
@@ -145,7 +166,7 @@ function work(s,{actorId,sourceId,witnessIndex,minutes,...extra}={},care=false){
   throw Error('Actual present uninjured independent human required for original biological integration');
  const old=p.originalOriginIntegrations,base=prerequisite(s,p,sourceId,old?.rows?.[0]?.source?.minute??minute);
  if(!base||old&&old.sourceId!==sourceId)
-  throw Error('Actual completed mapping and four clinical sources, original self-endogenous rights and unchanged human anatomy required');
+  throw Error('Actual completed mapping, four clinical sources and original endogenous or licensed held material rights required');
  const state=old?replay(s,p):blank(base);
  if(!state)throw Error('Original independent biological integration history altered');
  const step=care?'care':state.next;
@@ -158,7 +179,10 @@ function work(s,{actorId,sourceId,witnessIndex,minutes,...extra}={},care=false){
   combatSeal:body.npcOrigin.seal,sourceId,sourceSeal:l.sourceSeal,authSeal:l.authSeal,clinicalProof:base.proof,
   step,site,day,minute,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
   law:sp,plannedMinutes:planned,before:view(state),noSpeciesAbilityOrAutomaticHumanStage:true};
- if(!witnessValid(s,p,a)||!int(planned,sp.minimum,480)||minute<state.lastEnd||state.lastDay>=day||
+ const batch=base.relic&&step===3?batchAt(p,base.auth,minute):null;
+ if(base.relic&&step===3&&(!batch||!Custody.canConsume(s,p,{[batch.item]:batch.quantity})))
+  throw Error('The exact previously accepted licensed material batch is no longer available');
+ if(!witnessValid(s,p,a,base)||!int(planned,sp.minimum,480)||minute<state.lastEnd||state.lastDay>=day||
   Higher.usedDay(p,day)||minute%1440<480||minute%1440+planned>1080||body.stamina<sp.cost||
   l.rows.length>=480||l.rows.some(x=>x.source.witnessHash===a.witnessHash))
   throw Error('Fresh paid original biological evidence and safe unused personal discipline day required');
@@ -168,9 +192,12 @@ function work(s,{actorId,sourceId,witnessIndex,minutes,...extra}={},care=false){
  let check=null,material={mode:'none'};
  if(accepted){
   const actual=Core.check(s,{modifier:sp.modifier,dc:sp.dc,independentRngOwner:p,privateDisplay:true,
-   label:p.name+' original endogenous Origin '+(care?'clinical care':PC.STEPS[step])});
+   label:p.name+' original individual Origin '+(care?'clinical care':PC.STEPS[step])});
   check=checkRecord(actual.roll,sp);body.stamina-=sp.cost;
-  if(step===3)material={mode:'endogenous',originIdentityHash:base.auth.seal};
+  if(step===3){
+   if(base.relic)material={mode:'inventory',...batch,materialDebitSeal:Custody.consume(s,p,{[batch.item]:batch.quantity},'origin-relic-seeding',witness)};
+   else material={mode:'endogenous',originIdentityHash:base.auth.seal};
+  }
   if(apply(state,{...a,accepted},base.q,check,null))Combat.harm(s,body,2);
  }
  Object.assign(a,{rngBefore,rngAfter:p.rngState,personality:p.personality,fatigue:p.fatigue,chance,choice,
@@ -212,4 +239,4 @@ function historicalState(s,p,minute){
  const row=l.rows.filter(x=>x.source.minute+x.source.actualMinutes<=minute).at(-1);
  return {capacity:state.capacity,load:state.load,stableTraits:[...state.stableTraits],sourceSeal:row.seal};
 }
-module.exports={ORIGIN,verify,historicalState,privateStatus,work,footingProof,care:(s,p)=>work(s,p,true)};
+module.exports={ORIGIN,verify,historicalState,batchAt,privateStatus,work,footingProof,care:(s,p)=>work(s,p,true)};
