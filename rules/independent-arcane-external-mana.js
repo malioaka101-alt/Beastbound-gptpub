@@ -6,8 +6,42 @@ const ORIGIN='source-owned-independent-arcane-external-mana-debit-v1',
  PURPOSE='rift-boundary-domain',COST=18,MINUTES=120,SPARK='arcane-spark-combat',WARD='arcane-ward-combat',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b;
+const CIVIC='arcane-civic-audit';
+function civicDebitProof(p,a){
+ const row=['second','matrix','higher'].flatMap(k=>ledger(p,k)?.sessions||[]).find(x=>x.seal===a.energyDebitSeal),q=row?.source;
+ return !!q&&row.seal===hash(q)&&q.origin===ORIGIN&&q.purpose===CIVIC&&q.actorId===p.actorId&&
+  q.minute===a.minute&&q.endMinute===a.minute+a.elapsedMinutes&&q.witnessHash===a.witnessHash&&
+  q.matrixSeal===a.powerSource?.seal&&q.amount===1&&q.stage>=3;
+}
+function civicPreflight(s,p,a){
+ const v=current(s,p),r=v&&ledger(p,v.owner),last=r?.sessions.at(-1)?.source,
+  end=last?(last.endMinute??((last.startMinute??last.minute)+last.actualMinutes)):0;
+ if(!r||v.stage<3||v.mana<1||!int(end,0,a.minute)||a.jobId!=='lumenfall_arcane_audit'||
+  r.sessions.length>=(v.owner==='higher'?960:480)||r.sessions.some(x=>x.source.witnessHash===a.witnessHash))return null;
+ return {v,r};
+}
+function civicDebit(p,a,ctx){
+ const {v,r}=ctx,source={origin:ORIGIN,purpose:CIVIC,actorId:p.actorId,identityOriginHash:p.originHash,
+  owner:v.owner,stage:v.stage,minute:a.minute,endMinute:a.minute+a.elapsedMinutes,
+  witnessHash:a.witnessHash,matrixSeal:a.powerSource.seal,manaBefore:v.mana,capacity:v.capacity,
+  amount:1,manaAfter:v.mana-1,noSeparateReserve:true};
+ const seal=hash(source);r.sessions.push({source,seal});
+ if(v.owner!=='higher')r.manaRemaining=source.manaAfter;
+ return seal;
+}
+function validCivic(s,p,row,owner,stage,before,capacity,previousEnd){
+ const q=row.source,a=p.originalCivicPractice?.find(x=>x.source.energyDebitSeal===row.seal);
+ return row.seal===hash(q)&&q.origin===ORIGIN&&q.actorId===p.actorId&&q.identityOriginHash===p.originHash&&
+  q.owner===owner&&q.stage===stage&&stage>=3&&int(q.minute,previousEnd,s.world.minutes)&&
+  int(q.endMinute,q.minute+60,s.world.minutes)&&q.endMinute-q.minute<=480&&
+  q.capacity===capacity&&q.manaBefore===before&&int(before,1,capacity)&&q.amount===1&&
+  q.manaAfter===before-1&&q.noSeparateReserve===true&&!!a&&a.seal===hash(a.source)&&
+  a.source.actorId===p.actorId&&a.source.jobId==='lumenfall_arcane_audit'&&a.source.accepted===true&&
+  civicDebitProof(p,a.source);
+}
 function validRow(s,p,row,owner,stage,before,capacity,previousEnd,stability){
  const q=row?.source;
+ if(q?.purpose===CIVIC)return validCivic(s,p,row,owner,stage,before,capacity,previousEnd);
  if(['qi-mana-coherence','qi-mana-ward-calibration'].includes(q?.purpose))return require('./independent-original-cross-coherence').validMana(s,p,row,owner,stage,before,capacity,previousEnd,stability);
  if([SPARK,WARD].includes(q?.purpose))return validCast(s,p,row,owner,stage,before,capacity,previousEnd);
  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.purpose!==PURPOSE||
@@ -161,4 +195,4 @@ function recordCast(s,ctx,roll,penalty,amount,wardFormed=null){
 }
 const prepareSpark=(s,id,choice)=>prepareCast(s,id,choice,'arcane_spark');
 const recordSpark=(s,ctx,roll,penalty,amount)=>recordCast(s,ctx,roll,penalty,amount);
-module.exports={ORIGIN,PURPOSE,COST,MINUTES,SPARK,WARD,validRow,current,ledger,debit,proof,prepareCast,recordCast,prepareSpark,recordSpark,sparkCost};
+module.exports={ORIGIN,PURPOSE,CIVIC,civicPreflight,civicDebit,civicDebitProof,COST,MINUTES,SPARK,WARD,validRow,current,ledger,debit,proof,prepareCast,recordCast,prepareSpark,recordSpark,sparkCost};

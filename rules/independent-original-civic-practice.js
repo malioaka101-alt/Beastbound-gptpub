@@ -19,9 +19,28 @@ function weaponAt(s,p,minute){
  if(!q||q.worldMinute>=minute)return null;
  return require('./equipment').verifiedIndependentWeapon(s,p.actorId);
 }
-function spec(p,jobId,minutes,rank,penalty){
+function powerSource(s,p,job,minute,live=false){
+ if(job.source==='arcane-matrix'){
+  const Matrix=require('./independent-original-arcane-matrix-three'),r=p.originalArcaneMatrix,
+   win=r?.sessions?.find(x=>x.source.origin===Matrix.ORIGIN&&x.source.stageAfter===3);
+  if(!win||win.seal!==hash(win.source)||win.source.startMinute+win.source.actualMinutes>minute||
+   (live&&!Matrix.verify(s,p)))return null;
+  return {kind:job.source,seal:win.seal};
+ }
+ if(job.source==='body-organ'){
+  const Body=require('./independent-original-body-organ-cycle-three'),r=p.originalBodyOrganCycleThree,
+   win=r?.sessions?.find(x=>x.seal===r.originalCycleThreeSourceHash);
+  if(!win||win.seal!==hash(win.source)||win.source.completedAfter!==true||
+   win.source.startMinute+win.source.actualMinutes>minute||!Body.verify(s,p))return null;
+  return {kind:job.source,seal:win.seal};
+ }
+ return null;
+}
+function spec(p,jobId,minutes,rank,penalty,power=null){
  const job=Lore.J[jobId];
- if(!job||!['ordinary','specialist-observation'].includes(job.source)||job.energy||
+ if(!job||(!['ordinary','specialist-observation'].includes(job.source)&&
+  (!['arcane-matrix','body-organ'].includes(job.source)||power?.kind!==job.source))||
+  (job.energy&&job.energy!=='mana')||
   !int(minutes,job.minutes,480)||!int(rank,0,5)||!int(penalty,0,20))return null;
  return {skill:job.skill,dc:job.dc,modifier:Math.floor((p.mechanicalFoundation.baselineAttributes[job.attribute]-10)/2)+2*rank-penalty,
   stamina:Math.max(job.stamina,Math.ceil(minutes/60)),minutes};
@@ -60,7 +79,10 @@ function witnessValid(p,q){
   w.time===E.clock({world:{minutes:q.minute}})&&q.site===job.location&&
   d?.origin===ORIGIN&&d.actorId===p.actorId&&d.location===q.site&&d.jobId===q.jobId&&
   prose(d.actualMethod)&&prose(d.existingPhysicalWorksite)&&prose(d.observedDifficulty)&&
-  d.noImaginaryPatientOrEmployment===true;
+  d.noImaginaryPatientOrEmployment===true&&
+  (!['arcane-matrix','body-organ'].includes(job.source)||
+   d.individualPowerSourceSeal===q.powerSource?.seal&&prose(d.actualMeasuredPowerApplication)&&
+   d.noNewAbilityOrCompletedRescue===true);
 }
 function checkFrom(rng,sp){
  const roll=C.die(rng,20),naturalBonus=C.naturalAdjustment(roll),total=roll+sp.modifier+naturalBonus,
@@ -83,8 +105,13 @@ function replay(s,p,cutoff=Infinity){
    !int(q.staminaBefore,1)||!eq(q.wounds,[0,0,0]))return null;
   const martial=q.origin===MARTIAL,weapon=martial?weaponAt(s,p,q.minute):null,job=martial?{skill:'combat'}:Lore.J[q.jobId];
   if(!job||martial&&(!weapon||weapon.originalSourceHash!==q.weaponSourceHash||weapon.actualMundaneAction.id!==q.actionId))return null;
+  const power=martial?null:powerSource(s,p,job,q.minute);
+  if(!eq(q.powerSource??null,power)||(['arcane-matrix','body-organ'].includes(job.source)&&!power))return null;
+  if(job.energy==='mana'){
+   if(q.accepted?!require('./independent-arcane-external-mana').civicDebitProof(p,q):q.energyDebitSeal!==undefined)return null;
+  }else if(q.energyDebitSeal!==undefined)return null;
   const v=skills[job.skill]||{rank:0,xp:0},
-   sp=martial?martialSpec(p,weapon.actualMundaneAction,v.rank):spec(p,q.jobId,q.minutes,v.rank,0),
+   sp=martial?martialSpec(p,weapon.actualMundaneAction,v.rank):spec(p,q.jobId,q.minutes,v.rank,0,power),
    rng={rngState:q.rngBefore};
   if(!sp||q.minutes!==sp.minutes||!eq(q.law,sp)||q.staminaBefore<sp.stamina||
    q.minute%1440<480||q.minute%1440+q.minutes>1080||
@@ -117,14 +144,16 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
   !job||job.location!==site||martial&&(!weapon||!E.LOCATIONS[site]||s.world.planeId&&s.world.planeId!=='mortal')||require('./independent-original-higher-architectures').usedDay(p,day))
   throw Error('Present fit adult with established local ordinary practicum and unused day required');
  const skills=replay(s,p);if(!skills)throw Error('Original civic practice history altered');
- const before=skills[job.skill]||{rank:0,xp:0},
-  law=martial?martialSpec(p,weapon.actualMundaneAction,before.rank):spec(p,job.id,minutes,before.rank,Combat.penalty(body)),rows=p.originalCivicPractice||[],
+ const before=skills[job.skill]||{rank:0,xp:0},power=martial?null:powerSource(s,p,job,minute,true),
+  law=martial?martialSpec(p,weapon.actualMundaneAction,before.rank):spec(p,job.id,minutes,before.rank,Combat.penalty(body),power),rows=p.originalCivicPractice||[],
   q={origin:martial?MARTIAL:ORIGIN,actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
-   minute,day,site,jobId:job.id,minutes,law,...(martial?{weaponSourceHash:weapon.originalSourceHash,actionId:weapon.actualMundaneAction.id}:{}),shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
+   minute,day,site,jobId:job.id,minutes,law,...(power?{powerSource:power}:{}),...(martial?{weaponSourceHash:weapon.originalSourceHash,actionId:weapon.actualMundaneAction.id}:{}),shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
    skillBefore:structuredClone(before),staminaBefore:body.stamina,wounds:[...body.wounds]};
  if(!law||minutes!==law.minutes||!witnessValid(p,q)||body.stamina<law.stamina||minute%1440<480||minute%1440+minutes>1080||
   rows.some(x=>x.source.witnessHash===q.witnessHash)||rows.at(-1)?.source.day>=day)
   throw Error('Actual paid ordinary local work and fresh witnessed practicum required');
+ const mana=job.energy==='mana'?require('./independent-arcane-external-mana').civicPreflight(s,p,q):null;
+ if(job.energy==='mana'&&!mana)throw Error('Actual Third Circle Mana and unused original audit expenditure required');
  q.rngBefore=p.rngState;q.personality=p.personality;q.fatigue=p.fatigue;q.chance=Early.chance(p);
  q.choice=C.die(p,100);q.accepted=q.choice<=q.chance;q.check=null;
  const after=structuredClone(before);q.ppAwarded=0;
@@ -133,9 +162,11 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
   q.ppAwarded=q.check.success?2:1;E.applySkillPractice(after,q.ppAwarded,Math.floor(day/6));body.stamina-=law.stamina;
  }
  q.skillAfter=after;q.staminaAfter=body.stamina;q.rngAfter=p.rngState;q.elapsedMinutes=q.accepted?minutes:5;
+ if(q.accepted&&mana)q.energyDebitSeal=require('./independent-arcane-external-mana').civicDebit(p,q,mana);
  rows.push({source:q,seal:hash(q)});p.originalCivicPractice=rows;
  E.advance(s,q.elapsedMinutes);W.finalizeTime(s,minute);
  if(!replay(s,p))throw Error('Original independent civic skill practice failed replay');
+ if(mana&&!require('./independent-arcane-external-mana').current(s,p))throw Error('Original professional Mana expenditure failed replay');
  return {actorId,independentlyAccepted:q.accepted,observedSuccess:!!q.check?.success,
   elapsedMinutes:q.elapsedMinutes,noAutomaticEmploymentOrLicence:true};
 }

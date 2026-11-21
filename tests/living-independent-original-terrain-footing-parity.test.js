@@ -219,3 +219,9 @@ A.equal(CivicNPC.autonomousJob('crossing','martial','study'),null);
 A.equal(CivicNPC.autonomousJob('ruins','martial','practice'),null);
 A.equal(CivicNPC.autonomousJob('ruins','academic','study'),null);
 A.equal(CivicNPC.autonomousJob('academy','academic','rest'),null);
+
+const professionalActor={mechanicalFoundation:{baselineAttributes:{int:12,con:14}}};
+A.equal(CivicNPC.spec(professionalActor,'lumenfall_arcane_audit',60,1,0),null);
+A.deepEqual(CivicNPC.spec(professionalActor,'lumenfall_arcane_audit',60,1,0,{kind:'arcane-matrix'}),{skill:'arcana',dc:17,modifier:3,stamina:2,minutes:60});
+A.deepEqual(CivicNPC.spec(professionalActor,'ashwind_body_rescue',90,1,0,{kind:'body-organ'}),{skill:'survival',dc:16,modifier:4,stamina:3,minutes:90});
+A.equal(require('../rules/independent-arcane-external-mana').civicDebitProof({},{}),false);
