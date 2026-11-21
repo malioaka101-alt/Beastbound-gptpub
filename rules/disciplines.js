@@ -554,8 +554,8 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
  if(short&&(!Number.isInteger(s.player.stamina)||
     s.player.stamina<fatigue))
   throw Error('This real practice session requires available Stamina to sustain the effort');
- const candidate=s.mechanicsVersion===2&&['meridian','arcane','soul'].includes(system);
- const Early=candidate?(system==='meridian'?require('./meridian-early-capability'):system==='arcane'?require('./arcane-early-capability'):require('./soul-early-capability')):null,
+ const candidate=s.mechanicsVersion===2&&['meridian','arcane','soul','body'].includes(system);
+ const Early=candidate?(system==='meridian'?require('./meridian-early-capability'):system==='arcane'?require('./arcane-early-capability'):system==='soul'?require('./soul-early-capability'):require('./body-early-capability')):null,
   Response=candidate?require('./capability-response'):null;
  if(candidate&&(!short||partTime||route!=='independent'||gmContext!==undefined))
   throw Error('Candidate early '+system+' work currently supports full short independent sessions');
@@ -658,15 +658,15 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
  if(self&&source!==undefined)
   throw Error('Independent breakthrough preparation is based on the real site and anatomy, not caller-written evidence');
  const theory=witnessedTheory(s,system,guidanceId);
- const candidate=s.mechanicsVersion===2&&['meridian','arcane','soul'].includes(system),
-  Early=candidate?(system==='meridian'?require('./meridian-early-capability'):system==='arcane'?require('./arcane-early-capability'):require('./soul-early-capability')):null;
+ const candidate=s.mechanicsVersion===2&&['meridian','arcane','soul','body'].includes(system),
+  Early=candidate?(system==='meridian'?require('./meridian-early-capability'):system==='arcane'?require('./arcane-early-capability'):system==='soul'?require('./soul-early-capability'):require('./body-early-capability')):null;
  if(candidate&&route!=='independent')throw Error('Candidate early rite currently supports independent work');
  if(candidate)Early.permanent(s);
  const record=state(s,system),target=currentTarget(s,system);
  if(record.target!==target)throw Error('Stage changed without reconciling the track');
  if(completed(s)<record.cooldownUntil)throw Error('Breakthrough is still on recovery cooldown');
  const prep=candidate?Early.preparation(s,record,target):null;
- if(candidate&&(!prep.ready||prep.methods.length<2))throw Error('Original '+(system==='meridian'?'Meridian':system==='arcane'?'Arcane':'Soul')+' preparation is incomplete');
+ if(candidate&&(!prep.ready||prep.methods.length<2))throw Error('Original '+(system==='meridian'?'Meridian':system==='arcane'?'Arcane':system==='soul'?'Soul':'Body')+' preparation is incomplete');
  const [length,dc]=spec.tracks[target];if(record.points<length)throw Error(`Incomplete ${target} training track`);
  if(Object.keys(record.methods).filter(k=>record.methods[k]>0).length<2)throw Error('At least two distinct training methods are needed before this milestone');
  C.int(insightSpent,'Insight spent',0,2);
@@ -730,7 +730,20 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
   }
   else if(system==='body'){
     U.ensurePlayer(s);
-    if(target==='cycle1'){
+    if(candidate){
+     const receipt=Early.rite(s,record,{target,check,started:riteStarted});
+     const phys=(s.table.powerPhysiology||={}).body||={};
+     s.player.body.cycles.push(Early.SPEC[target].name);
+     (phys.candidateRites||=[]).push(receipt);
+     if(target==='cycle1'){
+      staminaGain(s,2);
+      s.player.stamina-=2;s.table.combatants.player.stamina-=2;
+     }
+     // Candidate physiology is the relative source for future combat
+     // projection. Do not apply old abstract force/Toughness/box bonuses
+     // on top of it. Preserve existing actual wounds and reserve.
+     change=Early.SPEC[target].change;
+    }else if(target==='cycle1'){
      s.player.body.cycles.push('Muscle-Tendon Cycle');staminaGain(s,2);
      s.table.combatants.player.offM=Math.max(s.table.combatants.player.offM,1);
      s.player.attributes.str+=1;
