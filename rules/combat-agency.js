@@ -146,4 +146,12 @@ function chooseArmedHumanStrike(s,beastPlan){
   a.actorId.localeCompare(b.actorId));
  return People.chooseOriginalArmedBeastStrike(s,eligible[0].actorId,eligible[0].techniqueId);
 }
-module.exports={verify,choose,chooseHumanInterposition,chooseArmedHumanStrike};
+// Battle.startedAt is the original engine clock, not an elapsed integer.
+function battleStartMinute(clock,now){
+ if(!Number.isSafeInteger(now)||now<0||typeof clock!=='string')return null;
+ const m=/^Day ([1-9][0-9]*), ([0-2][0-9]):([0-5][0-9])$/.exec(clock);
+ if(!m||Number(m[2])>23)return null;
+ const minute=(Number(m[1])-1)*1440+Number(m[2])*60+Number(m[3]);
+ return Number.isSafeInteger(minute)&&minute>=0&&minute<=now?minute:null;
+}
+module.exports={verify,choose,chooseHumanInterposition,chooseArmedHumanStrike,battleStartMinute};

@@ -52,3 +52,10 @@ A.throws(()=>Qi.profile({},{}),/No verified/);
 A.throws(()=>Qi.prepareStrike({},'npc_person_1',{}),/Original independently chosen/);
 A.equal(Qi.replayStrike({}, {}, {}, 'gates', {currentQi:12}, 0),null);
 console.log('Original basic Arcane course parity and unearned ability rejection PASS; actual longitudinal acquisition separately required');
+
+const CombatAgency=require('../rules/combat-agency');
+A.equal(CombatAgency.battleStartMinute('Day 1, 08:00',481),480);
+A.equal(CombatAgency.battleStartMinute('Day 2, 00:00',1440),1440);
+A.equal(CombatAgency.battleStartMinute('Day 2, 00:00',1439),null);
+A.equal(CombatAgency.battleStartMinute('Day 1, 24:00',1440),null);
+A.equal(CombatAgency.battleStartMinute(480,481),null);

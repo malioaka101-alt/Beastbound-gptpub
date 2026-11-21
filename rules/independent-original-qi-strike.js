@@ -135,7 +135,7 @@ function decisionValid(s,p,d,minute){
  if(!d||d.origin!=='original-armed-individual-beast-strike-choice-v1'||
   d.techniqueId!==ID||d.actorId!==p.actorId||d.originalPersonOriginHash!==p.originHash||
   d.physicalEntrySeal!==b?.npcOrigin?.seal||d.originalPaidWeaponSourceHash!==null||
-  d.choseStrike!==true||d.worldMinute!==minute||!int(d.round,1)||!int(d.battleStartedAt,0,minute)||
+  d.choseStrike!==true||d.worldMinute!==minute||!int(d.round,1)||require('./combat-agency').battleStartMinute(d.battleStartedAt,minute)===null||
   typeof d.beastId!=='string'||!int(d.fatigue,0,75)||d.personality!==p.personality||
   typeof d.predatoryThreat!=='boolean'||!int(d.personalRngBefore,1,0xffffffff))return false;
  const chance=Math.max(.08,Math.min(.72,

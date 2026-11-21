@@ -86,7 +86,7 @@ function validCast(s,p,row,owner,stage,before,capacity,previousEnd){
   d.originalTechniqueSourceHash!==q.learnedSource||d.choseStrike!==true||
   d.worldMinute!==q.minute||d.personalRngAfter!==q.rngBefore||
   !int(d.personalRngBefore,1,4294967295)||!int(d.round,1)||
-  !int(d.battleStartedAt,0,q.minute)||typeof d.beastId!=='string'||
+  require('./combat-agency').battleStartMinute(d.battleStartedAt,q.minute)===null||typeof d.beastId!=='string'||
   !require('../world/person-presence').historicalEmergentShift(p,q.shift,d.sceneLocation,q.minute))return false;
  if(ward&&(d.protectiveInterposition!==true||q.penalty!==0))return false;
  if(!int(d.fatigue,0,75)||d.personality!==p.personality||typeof d.predatoryThreat!=='boolean')return false;
