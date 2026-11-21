@@ -22,6 +22,7 @@ const VisitorFoodTrade=require('../rules/independent-visitor-ration-trade');
 const VisitorDiet=require('../rules/independent-visitor-sapient-diet-plan');
 const VisitorTerrain=require('../rules/independent-sapient-terrestrial-footing');
 const VisitorLightCare=require('../rules/independent-visitor-light-wound-balm');
+const VisitorClinic=require('../rules/independent-visitor-serious-clinic-consult');
 const CombatOwner=require('../rules/combat');
 const HealthOwner=require('../rules/unified');
 const HandoffsOwner=require('../rules/material-handoffs');
@@ -1532,6 +1533,28 @@ for(let n=0;n<80;n++){
         A.equal(limb.eligible,false);
         console.log('INDEPENDENT ORIGINAL BALM GIFT DECLINED — NO CARE WITHOUT OWNERSHIP');
        }
+       // The original physically arrived crossing visitor is NOT
+       // remotely present at the named Lumenfall physician's clinic.
+       const beforeClinic=E.exportGame(js),
+        noClinic=R.act(js,{system:'bond',
+         operation:'npcVisitorClinicReadiness',
+         params:{actorId:jp.actorId,beastId:jb.id}});
+       A.equal(noClinic.privateToGM,true);
+       A.equal(noClinic.canSeekOriginalClinic,false);
+       A.equal(noClinic.reason,
+        'no-real-injured-current-Original-Combat-patient-at-the-actual-clinic');
+       A.equal(noClinic.originalExistingSixdayCourseFeeScales,3000);
+       A.equal(noClinic.originalExistingCourseDays,6);
+       A.equal(noClinic.originalConsultMinutes,15);
+       A.equal(noClinic.noConsultationOrAdmissionOrPaymentOrHealingYet,true);
+       A.equal(E.exportGame(js),beforeClinic);
+       A.throws(()=>R.act(js,{system:'bond',
+        operation:'npcVisitorClinicReadiness',params:{
+         actorId:jp.actorId,beastId:jb.id,payScales:1}}),
+        /no invented injury, physician, fee, funding or treatment/);
+       A.equal(E.exportGame(js),beforeClinic);
+       A.equal(VisitorClinic.verify(js,jp),true);
+       A.equal(Person.verify(jb),true);
        // A return-leg preflight reads the REAL visitor's crossing position,
        // never the player's unchanged forest location. No second consent,
        // return receipt, time cost or movement is manufactured by inspection.

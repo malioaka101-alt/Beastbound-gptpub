@@ -168,6 +168,14 @@ function earnedEvidence(w,actorId,s=null){
     obstacleClearedByHumanOnly:x.source.cleared,
     originalWitnessSourceHash:x.seal,noBeastConsentOrMovementInferred:true
    })),
+   witnessedIndependentHumanSeriousClinicDecisions:
+    (life.originalVisitorHumanClinicWitnesses||[]).map(x=>({
+     privateToGM:true,individualHuman:x.source.actorId,
+     originalClinicPhysician:x.source.physicianName,
+     humanRequestedConsultation:x.source.accepted,
+     witnessedHumanSourceHash:x.seal,
+     noInferredBeastAgreementOrMedicalRecovery:true
+    })),
    individuallySourcedVoluntaryFoodOffers:(life.originalVisitorRationOffers||[]).map(x=>({
     privateToGM:true,originalSourceHash:x.seal,
     independentlyAte:x.source.accepted,
@@ -446,6 +454,9 @@ function earnedEvidence(w,actorId,s=null){
     independentlyWitnessedVisitorSapientWelfare:
      inMatchingGame&&actor.originalSapientVisitorRefugeChoices!==undefined?
       require('../rules/independent-sapient-visitor-welfare').privateStatus(s,actor):null,
+    sourceVerifiedIndividualSeriousClinicConsultations:
+     inMatchingGame&&actor.originalVisitorSeriousClinicConsults!==undefined?
+      require('../rules/independent-visitor-serious-clinic-consult').privateStatus(s,actor):null,
     sourceVerifiedIndividualLightWoundCare:
      inMatchingGame&&actor.originalVisitorLightBalmChoices!==undefined?
       require('../rules/independent-visitor-light-wound-balm').privateStatus(s,actor):null,

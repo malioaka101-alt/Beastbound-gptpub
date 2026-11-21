@@ -192,6 +192,7 @@ function verify(b){
   !require('../rules/independent-visitor-sapient-food-offer').structure(b)||
   !require('../rules/independent-visitor-sapient-diet-plan').structure(b)||
   !require('../rules/independent-sapient-terrestrial-footing').structure(b)||
+  !require('../rules/independent-visitor-serious-clinic-consult').structure(b)||
   !Practice.verify(l.practice,'sapient:'+b.id,l.sourceHash,aptitude(b))||
   l.noImposedProfession!==true||l.noInferredSociety!==true)
   return false;

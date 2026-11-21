@@ -74,6 +74,33 @@ function witnessValid(p,b,q){
   d.noAutomaticSixdayStayOrMedicalHealing===true&&
   d.noCurrencyOrTransportOrNewBeastConsent===true;
 }
+function structure(b){
+ const rows=b?.sapientLife?.originalVisitorHumanClinicWitnesses;
+ if(rows===undefined)return true;
+ if(!Array.isArray(rows)||rows.length>90)return false;
+ let last=-1;const seen=new Set();
+ for(const row of rows){
+  const q=row?.source;
+  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||
+   q.beastId!==b.id||q.beastPersonHash!==b.sapientLife.sourceHash||
+   q.site!==CLINIC||q.physicianId!==PHYSICIAN||
+   !int(q.minute,last+1)||q.day!==Math.floor(q.minute/DAY)||
+   !int(q.actualHumanScalesAtWitness,ClinicLaw.COST_SCALES,1000000000)||
+   q.originalCourseCostScales!==ClinicLaw.COST_SCALES||
+   q.originalCourseDays!==ClinicLaw.DAYS||
+   q.noHealingOrAdmission!==true||q.noMoneyTaken!==true||
+   q.noSecondBeastDecisionOrUnverifiedTransport!==true||
+   q.accepted!==q.humanChoice?.accepted||
+   !Arr.verifyHuman(q.humanChoice,q.witnessHash)||
+   q.duration!==(q.accepted?CONSULT_MINUTES:0)||
+   q.endMinute!==q.minute+q.duration||
+   !Array.isArray(q.woundsBefore)||q.woundsBefore[1]<1||
+   q.woundsBefore[2]!==0||!eq(q.woundsBefore,q.woundsAfter)||
+   seen.has(row.seal))return false;
+  seen.add(row.seal);last=q.minute;
+ }
+ return true;
+}
 function verify(s,p){
  const rows=p?.originalVisitorSeriousClinicConsults;
  if(rows===undefined)return true;
@@ -84,8 +111,10 @@ function verify(s,p){
   const q=row?.source,b=s.beasts?.[q?.beastId],
    pos=Journey.position(p,q?.minute),
    shift=Journey.visitorPresence(p,q?.minute,CLINIC),
-   event=s.log?.[q?.witnessIndex];
+   event=s.log?.[q?.witnessIndex],
+   other=b?.sapientLife?.originalVisitorHumanClinicWitnesses?.find(x=>x.seal===row?.seal);
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||
+   !other||!eq(other,row)||!structure(b)||
    q.actorId!==p.actorId||q.humanOriginHash!==p.originHash||
    !b?.sapientLife||!Person.verify(b)||
    q.beastPersonHash!==b.sapientLife.sourceHash||
@@ -182,6 +211,8 @@ function consult(s,{actorId,beastId,witnessIndex,...extra}={}){
  const row={source:q,seal:hash(q)};
  p.originalVisitorSeriousClinicConsults||=[];
  p.originalVisitorSeriousClinicConsults.push(row);
+ b.sapientLife.originalVisitorHumanClinicWitnesses||=[];
+ b.sapientLife.originalVisitorHumanClinicWitnesses.push(structuredClone(row));
  if(q.duration){E.advance(s,q.duration);Clock.finalizeTime(s,now);}
  if(!verify(s,p))
   throw Error('Original personally chosen real clinical consultation failed signed history');
@@ -205,4 +236,4 @@ function privateStatus(s,p){
   noAdmissionOrHealingOrFreeRoom:true}));
 }
 module.exports={ORIGIN,WITNESS,PHYSICIAN,CLINIC,CONSULT_MINUTES,
- trueContext,verify,readiness,consult,privateStatus};
+ trueContext,structure,verify,readiness,consult,privateStatus};

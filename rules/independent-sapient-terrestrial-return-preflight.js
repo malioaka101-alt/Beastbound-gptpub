@@ -48,6 +48,8 @@ function routeStatus(s,p,b,destination){
   return deny('original-pair-or-arrangement-history-unverified');
  if(!require('./independent-visitor-light-wound-balm').verify(s,p))
   return deny('original-Combat-Light-wound-balm-source-history-unverified');
+ if(!require('./independent-visitor-serious-clinic-consult').verify(s,p))
+  return deny('original-witnessed-independent-serious-clinic-history-unverified');
  // This route has a PERSONALLY witnessed ordinary physical obstacle.
  // A failed/declined source-backed footing attempt does not magically
  // clear the observed obstacle or move either independent body. Only a

@@ -361,6 +361,8 @@ function act(s,{system,operation,params={}}={}){
   case 'bond.npcVisitorTravelEnvironment':return require('./independent-sapient-terrestrial-environment').assessment(s,params);
   case 'bond.npcVisitorBalmReadiness':return require('./independent-visitor-light-wound-balm').readiness(s,params);
   case 'bond.npcVisitorBalmSelfCare':return require('./independent-visitor-light-wound-balm').treat(s,params);
+  case 'bond.npcVisitorClinicReadiness':return require('./independent-visitor-serious-clinic-consult').readiness(s,params);
+  case 'bond.npcVisitorClinicConsult':return require('./independent-visitor-serious-clinic-consult').consult(s,params);
   case 'bond.npcVisitorFootingReadiness':return require('./independent-sapient-terrestrial-footing').readiness(s,params);
   case 'bond.npcVisitorFootingObstacle':return require('./independent-sapient-terrestrial-footing').resolve(s,params);
   case 'bond.npcVisitorFoodReadiness':return require('./independent-visitor-sapient-food-offer').readiness(s,params);
