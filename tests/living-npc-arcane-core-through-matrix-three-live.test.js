@@ -12,7 +12,10 @@ const A=require('node:assert/strict'),Crypto=require('node:crypto'),
  TwoLaw=require('../rules/arcane-shared-original-circle-two'),
  ThreeLaw=require('../rules/arcane-shared-original-matrix'),
  Health=require('../rules/unified'),Offscreen=require('../world/independent-original-power-days'),
- Foundation=require('../world/person-mechanical-foundations');
+ Foundation=require('../world/person-mechanical-foundations'),
+ Study=require('../rules/independent-original-basic-techniques'),
+ Self=require('../rules/self-taught-basic-techniques'),
+ Mana=require('../rules/independent-arcane-external-mana');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const {fixture}=require('./living-npc-original-arcane-core-rite.test.js');
 const sample=[];
@@ -22,6 +25,7 @@ for(let i=0;i<8;i++){
 }
 sample.sort((a,b)=>b.intelligence-a.intelligence||a.seed-b.seed);
 const reports=[];let observedFirst=0,observedSecond=0,observedThird=0,actualMatrixChecks=0,acceptedNights=0;
+let actualStudyDays=0,actualStudyPracticals=0,actuallyLearnedForms=0;
 for(const {s,p,today,seed,intelligence} of sample.slice(0,3)){
  const ignition=Rules.act(s,{system:'discipline',operation:'npcArcaneCoreIgnition',
   params:{actorId:p.actorId}});
@@ -84,10 +88,46 @@ for(const {s,p,today,seed,intelligence} of sample.slice(0,3)){
  }
  const d=Foundation.gmDossier(Realm.peek(s),p.actorId,s).earnedEvidence;
  A.equal(d.originalPowerMilestones.arcane.circles,three?.completed?3:two?.completed?2:p.originalArcaneCore.circles);
- A.deepEqual(p.knownTechniques,[]);
+ // Real course receipts are distinct from the old unverified technique-name
+ // array, and cross the very same Mana ledger handoff as Circle progress.
+ const studies=Study.rows(p),learned=Study.privateStatus(s,p);
+ actualStudyDays+=studies.length;
+ actualStudyPracticals+=studies.filter(x=>x.source.studyDay===Self.DAYS).length;
+ actuallyLearnedForms+=learned.length;
+ const seenDays=new Set();
+ for(const row of studies){
+  const q=row.source;
+  A.ok(!seenDays.has(q.day));seenDays.add(q.day);
+  A.equal(q.dailyActivity.action,'study');
+  A.equal(q.dailyActivity.focus,'arcane');
+  A.equal(Offscreen.verifyStudyEvidence(s,p,q),true);
+  A.equal(q.manaSpent,q.studyDay===Self.DAYS?Self.TYPES[q.techniqueId].energyCost:0);
+  A.equal(q.manaAfter,q.manaBefore-q.manaSpent);
+  A.equal(q.learned,q.studyDay===Self.DAYS&&q.check?.success===true);
+  if(q.studyDay<Self.DAYS)A.equal(q.check,null);
+ }
+ A.deepEqual(d.verifiedLearnedTechniques,learned);
+ A.deepEqual(p.knownTechniques,[],'Legacy technique-name claims remain distinct from verified learning');
+ for(const form of learned){
+  const proof=studies.find(x=>x.seal===form.originalSourceHash);
+  A.ok(proof?.source.check?.success&&proof.source.studyDay===Self.DAYS);
+  if(Mana.current(s,p).mana>=2){
+   const profile=Study.profile(s,p,form.techniqueId);
+   A.equal(profile.castingDC,12);A.equal(profile.manaCost,2);
+   A.equal(profile.noAutomaticCombatAction,true);
+  }
+ }
  A.equal(s.player.arcane.circles,0);
  const saved=E.exportGame(s),copy=E.importGame(saved),rp=Realm.peek(copy).emergentPeople.people[p.id];
  A.equal(Early.verify(copy,rp),true);A.equal(Second.verify(copy,rp),true);A.equal(Third.verify(copy,rp),true);
+ A.deepEqual(Study.privateStatus(copy,rp),learned);
+ if(studies.length){
+  const bad=E.importGame(saved),bp=Realm.peek(bad).emergentPeople.people[p.id],
+   row=Study.rows(bp).at(-1);
+  row.source.studyDay+=1;row.seal=hash(row.source);
+  A.ok(!Second.verify(bad,bp)||!Third.verify(bad,bp),
+   'Re-sealing a fabricated extra study day cannot grant an Arcane form');
+ }
  if(checks3.length){
   const bad=E.importGame(saved),bp=Realm.peek(bad).emergentPeople.people[p.id],
    tampered=bp.originalArcaneMatrix.sessions.find(x=>x.source.origin===Third.ORIGIN&&x.source.accepted);
@@ -111,9 +151,10 @@ for(const {s,p,today,seed,intelligence} of sample.slice(0,3)){
   remainingOriginalCooldownDays:Math.max(0,prep.cooldownUntil-Math.floor(s.world.minutes/1440)),
   second:!!two?.completed,secondIntegrity:two?.integrity??null,
   secondChecks:checks2.length,third:!!three?.completed,thirdProgress:three?.progress??null,
-  thirdChecks:checks3.length,actualManaNights:nightHashes.size});
+  thirdChecks:checks3.length,actualManaNights:nightHashes.size,actualTechniqueStudyDays:studies.length,
+  actualTechniquePracticals:studies.filter(x=>x.source.studyDay===Self.DAYS).length,learnedForms:learned.map(x=>x.techniqueId)});
 }
 A.ok(acceptedNights>=1,'At least one actual independent initial safe night is needed');
 console.log('ORIGINAL AUTONOMOUS ARCANE CORE–THIRD MATRIX ASSESSMENT PASS '+JSON.stringify({
- observedFirst,observedSecond,observedThird,actualMatrixChecks,acceptedNights,reports}));
+ observedFirst,observedSecond,observedThird,actualMatrixChecks,acceptedNights,actualStudyDays,actualStudyPracticals,actuallyLearnedForms,reports}));
 console.log(observedThird?'Actual original three-Circle chain earned':'Complete Third Circle still unproven; no selected roll or granted stage');

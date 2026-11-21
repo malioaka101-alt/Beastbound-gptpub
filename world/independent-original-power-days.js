@@ -484,7 +484,8 @@ function verifyNights(s,p,archivedRows=null){
 // activity and committed its authentic three-draw receipt. Never runs from
 // an explicit player/GM chosen person, rank, success or past world day.
 function afterDaily(s,w,life,activity,day){
- if(!['practice','rest','study'].includes(activity?.source?.action))return null;
+ if(!['practice','rest','study'].includes(activity?.source?.action)||
+  activity.source.action==='study'&&activity.source.focus!=='arcane')return null;
  const ctx=opportunity(s,w,life,activity,day);
  if(!ctx)return null;
  // A witnessed Domain already consumed this actor's original physical
