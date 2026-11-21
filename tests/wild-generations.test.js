@@ -6,23 +6,32 @@ const A=require('node:assert/strict'),FS=require('node:fs'),OS=require('node:os'
  W=require('../rules/world'),Births=require('../world/wild-generations'),
  Turn=require('../scripts/chat-turn.js');
 const rule=(s,operation,params={})=>R.act(s,{system:'world',operation,params});
-function pair(seed,species='fenfox'){
+function pair(seed,species='fenfox',captureCandidate=false){
  const s=E.newGame({name:'Wild Generation Regression',seed,path:'undecided'});
  A.equal(E.dispatch(s,'travel forest').ok,true);
- const parents=[];
+ const parents=[],candidateParents={};
  for(let n=0;n<180&&parents.length<2;n++){
   A.equal(E.dispatch(s,'explore').ok,true);
   const id=s.encounter.beastId,b=s.beasts[id];
   if(b.species===species&&!s.encounter.threat&&
     E.SPECIES[b.species].intelligence!=='sapient'&&
     !/terrified|panicked|fleeing|hostile/i.test(b.mood)){
+   if(captureCandidate){
+    // Branch before the FIRST original life witness, not a conversion of
+    // an already established legacy individual. Only the isolated source
+    // fixture below combines these alternate original-life snapshots.
+    require('../world/simulation').ensure(s);
+    const copy=structuredClone(s);copy.mechanicsVersion=2;copy.table.realm.mechanicsVersion=2;
+    A.equal(require('../world/wild-lives').watch(copy,{}).watched,true);
+    candidateParents[id]=structuredClone(copy.beasts[id]);
+   }
    A.equal(rule(s,'watchWildBeast').watched,true);
    parents.push(id);
   }
   if(s.encounter)A.equal(E.dispatch(s,'leave').ok,true);
  }
  A.equal(parents.length,2,'two naturally encountered witnessed individuals of authored species');
- return {s,parents};
+ return {s,parents,candidateParents};
 }
 {
  const s=E.newGame({seed:819001,name:'No Free Parents'}),original=E.exportGame(s);
@@ -192,6 +201,58 @@ function pair(seed,species='fenfox'){
   A.equal(target.individualLife.witnessed.length,1);
  }
  A.equal(s.player.partnerIds.length,0);
+}
+{
+ // Isolated owner-level fixture: two separately witnessed fresh candidate
+ // founders in a common starting ecology, before any gestation/contact.
+ // No existing campaign, historical ancestry or live v2 dispatch modified.
+ const G=require('../world/beast-grouped-potential');
+ let proved=false;
+ for(let seed=819100;seed<819160&&!proved;seed++){
+  const {s,parents,candidateParents}=pair(seed,'fenfox',true);
+  const candidate=structuredClone(s);candidate.mechanicsVersion=2;candidate.table.realm.mechanicsVersion=2;
+  for(const id of parents){
+   const record=candidateParents[id],b=candidate.beasts[id];
+   A.equal(record.id,id);
+   A.equal(record.species,b.species);
+   A.equal(record.individualLife.source.witnessHash,b.individualLife.source.witnessHash);
+   A.deepEqual(record.individualLife.witnessed,b.individualLife.witnessed);
+   // Preserve actual post-encounter location, physiology and behaviour.
+   // Substitute only the original alternate founder-life record in this
+   // isolated test fixture, never an existing character's actual save.
+   b.individualLife=record.individualLife;b.groupedPotential=record.groupedPotential;
+   A.ok(G.verify(candidate,b));
+  }
+  A.ok(!Object.keys(candidate.table.realm.wildGestations||{}).length);
+  A.ok(!Object.keys(candidate.table.realm.wildRelations||{}).length);
+  if(Births._debug.role(candidate,candidate.beasts[parents[0]])===
+     Births._debug.role(candidate,candidate.beasts[parents[1]]))continue;
+  const duplicate=structuredClone(candidate);
+  W.advance(candidate,180);
+  const born=Object.values(candidate.beasts).filter(b=>b.wildBirth?.origin===Births.ORIGIN&&
+   b.wildBirth.source.parentIds.every(id=>parents.includes(id)));
+  if(!born.length)continue;
+  W.advance(duplicate,180);
+  for(const b of born){
+   A.ok(G.verify(candidate,b));
+   A.deepEqual(b.groupedPotential,duplicate.beasts[b.id].groupedPotential);
+   A.ok(Object.values(b.groupedPotential.provenance).every(v=>['parental','independent-prior'].includes(v)));
+   A.deepEqual(b.groupedPotential.source.parents.map(p=>p.seal),
+    b.wildBirth.source.parentIds.map(id=>candidate.beasts[id].groupedPotential.seal));
+   A.equal(b.owner,null);A.equal(b.consent,false);A.deepEqual(b.techniques,[]);
+   const tampered=structuredClone(candidate),p=tampered.beasts[parents[0]];
+   p.groupedPotential.anchors.somatic=0;
+   A.equal(G.verify(tampered,tampered.beasts[b.id]),false);
+   const missing=structuredClone(candidate);delete missing.beasts[parents[1]].groupedPotential;
+   A.equal(G.verify(missing,missing.beasts[b.id]),false);
+   const wrongSpecies=structuredClone(candidate);wrongSpecies.beasts[parents[1]].individualLife.species='stonehare';
+   A.equal(G.verify(wrongSpecies,wrongSpecies.beasts[b.id]),false);
+  }
+  A.ok(born.some(b=>Object.values(b.groupedPotential.provenance).includes('parental')));
+  proved=true;
+  console.log('P1 verified native parents PASS: '+born.length+' natural offspring with source-verified H1 parent influence, deterministic replay and ancestor tamper rejection');
+ }
+ A.ok(proved,'actual ecology and original gestation must produce an H1-informed litter');
 }
 {
  const {s}=pair(819004);
