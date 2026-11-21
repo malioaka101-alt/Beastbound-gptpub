@@ -45,7 +45,7 @@ function candidateReady(r){
 }
 function candidatePractice(s,p,record,method,check,day){
  const before=structuredClone(record.candidateSkill);
- const isSoul=record.target==='phase1',isBody=record.target==='cycle1';
+ const isSoul=record.target==='phase1',isBody=['cycle1','cycle2'].includes(record.target);
  const response=isBody?require('./body-early-capability').response(s,record.target,method,Math.round(record.points*1000),check,record.candidateFacets,p.actorId):isSoul?require('./soul-early-capability').response(s,record.target,method,Math.round(record.points*1000),check,record.candidateFacets,p.actorId):require('./arcane-early-capability').response(s,record.target,method,
   Math.round(record.points*1000),check,p.actorId);
  if(isSoul||isBody)record.candidateFacets=response.facets;

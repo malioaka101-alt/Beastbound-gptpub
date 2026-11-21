@@ -10,6 +10,7 @@ on:
       - tests/rework-189-p2-autonomous-body.test.js
       - rules/disciplines.js
       - rules/body-early-capability.js
+      - rules/independent-original-body-cycle-two.js
       - world/independent-meridian-night-qi.js
       - rules/independent-original-first-milestones.js
       - rules/independent-original-discipline-preparation.js

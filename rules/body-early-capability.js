@@ -106,7 +106,11 @@ function permanentNpc(s,p){
   throw Error('Original independently earned Body proof required');
  const row=p.originalEarlyDisciplinePreparation?.body?.sessions.find(x=>x.source.outcome==='breakthrough');
  if(!row)return null;
- const result=relative([{source:{...row.source,cycle:row.source.effect.completedCycle}}]);
- return {...result,sourceSeal:row.seal,privateToGM:true};
+ const owner=require('./independent-original-body-cycle-two');
+ if(!owner.verify(s,p))throw Error('Unverified independent Bone-Marrow proof');
+ const second=p.originalBodyCycleTwo?.completed?p.originalBodyCycleTwo.sessions.find(x=>x.seal===p.originalBodyCycleTwo.originalCycleTwoSourceHash):null;
+ const rows=[{source:{...row.source,cycle:row.source.effect.completedCycle}}];
+ if(second)rows.push({source:{...second.source,cycle:'Bone-Marrow Cycle'}});
+ return {...relative(rows),sourceSeal:second?.seal||row.seal,privateToGM:true};
 }
 module.exports=Object.freeze({SPEC,response,preparation,recordPractice,rite,permanent,permanentNpc});

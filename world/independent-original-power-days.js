@@ -561,7 +561,7 @@ function afterDaily(s,w,life,activity,day){
   return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.soul)?milestone(s,ctx,'soul'):dailyPractice(s,ctx,'soul');
  }
  if(s.mechanicsVersion===2&&system==='body'){
-  if(ctx.actor.originalFirstPowerMilestones?.body)return null;
+  if(ctx.actor.originalFirstPowerMilestones?.body)return ctx.actor.originalBodyCycleTwo?.completed?null:require('../rules/independent-original-body-cycle-two').afterDaily(s,ctx);
   return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.body)?milestone(s,ctx,'body'):dailyPractice(s,ctx,'body');
  }
  // Only after a genuinely verified First Circle may this exact existing

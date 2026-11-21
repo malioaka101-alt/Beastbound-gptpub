@@ -105,13 +105,13 @@ A.equal(milestone.offMAfter,milestone.offMBefore);
 A.equal(combatant.offM,baseline.offM);
 A.equal(combatant.maxStamina,baseline.maxStamina+2+(p.meridianTraining?.earnedStage===1?Build.meridianProfile(1).bonuses.stamina:0));
 A.deepEqual(p.mechanicalFoundation.baselineAttributes,birth);
-A.equal(p.originalBodyCycleTwo,undefined);
+A.ok(!p.originalBodyCycleTwo?.completed||p.originalBodyCycleTwo.originalCycleTwoSourceHash);
 const work=record.sessions.slice(record.sessions.findLastIndex(x=>x.source.outcome==='backlash')+1).filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted);
 A.deepEqual(work.at(-1).source.candidateResponse.facets,{muscle:75000,tendon:75000});
 const snapshot=JSON.stringify(s),view=require('../rules/physical-capability').readNpc(s,p.actorId);
 A.equal(JSON.stringify(s),snapshot);
-A.deepEqual(view.contributions.body.earnedEarlyStructures,['Muscle-Tendon Cycle']);
-A.equal(view.contributions.body.sourceSeal,rite.seal);
+A.equal(view.contributions.body.earnedEarlyStructures[0],'Muscle-Tendon Cycle');
+A.equal(view.contributions.body.sourceSeal,p.originalBodyCycleTwo?.originalCycleTwoSourceHash||rite.seal);
 A.equal(view.contributions.body.actualConditionStillApplies,true);
 A.equal(view.operationalCapabilities,null);
 const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id];
@@ -119,3 +119,30 @@ fp.originalFirstPowerMilestones.body.staminaAfter++;A.equal(Early.verify(forged,
 const altered=structuredClone(s),ap=Realm.peek(altered).emergentPeople.people[p.id];
 ap.originalEarlyDisciplinePreparation.body.candidateSkill.xp++;A.equal(Early.verify(altered,ap),false);
 console.log('P2 autonomous candidate Body Cycle I PASS: '+JSON.stringify({days,day:rite.source.day,degree:rite.source.check.degree,skill:record.candidateSkill,staminaBefore:milestone.staminaBefore,staminaAfter:milestone.staminaAfter,maxBefore:milestone.maxStaminaBefore,maxAfter:milestone.maxStaminaAfter,relative:view.contributions.body.relativePermille,actualPractices:record.sessions.filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted).length,noLegacyForceStack:true}));
+
+const Two=require('../rules/independent-original-body-cycle-two');
+let nextDays=0;
+for(let i=0;i<160&&!p.originalBodyCycleTwo?.completed;i++){
+ const start=s.world.minutes;E.advance(s,30*1440);World.finalizeTime(s,start);nextDays+=30;
+ A.equal(Early.verify(s,p),true);A.equal(Two.verify(s,p),true);A.equal(Power.verifyNights(s,p),true);
+ A.deepEqual(s.player.skills.survival,skill);A.deepEqual(s.player.body,playerBody);
+ if(i%12===11){const r=p.originalBodyCycleTwo;
+  console.log('P2 autonomous Body II sample '+JSON.stringify({nextDays,points:r?.points,facets:r?.candidateFacets,skill:r?.candidateSkill,rows:r?.sessions.length}));}
+}
+const second=p.originalBodyCycleTwo;
+A.ok(second?.completed,'Actual independent Bone-Marrow refinement required: '+JSON.stringify({nextDays,points:second?.points,facets:second?.candidateFacets,rows:second?.sessions.length}));
+A.equal(Two.verify(s,p),true);
+A.equal(second.originalCycleOneSourceHash,rite.seal);
+const riteTwo=second.sessions.find(x=>x.seal===second.originalCycleTwoSourceHash);
+A.ok(riteTwo.source.startMinute>=rite.source.startMinute+rite.source.actualMinutes);
+A.equal(riteTwo.source.toughnessAfter,riteTwo.source.toughnessBefore);
+A.equal(riteTwo.source.seriousBoxAfter,riteTwo.source.seriousBoxBefore);
+A.deepEqual(second.sessions.find(x=>x.source.candidateResponse)?.source.skillBefore,record.candidateSkill);
+A.equal(combatant.toughness,baseline.toughness);A.deepEqual(combatant.boxes,baseline.boxes);
+A.equal(combatant.offM,baseline.offM);A.deepEqual(p.mechanicalFoundation.baselineAttributes,birth);
+const result=require('../rules/physical-capability').readNpc(s,p.actorId);
+A.deepEqual(result.contributions.body.earnedEarlyStructures,['Muscle-Tendon Cycle','Bone-Marrow Cycle']);
+A.equal(result.contributions.body.sourceSeal,riteTwo.seal);
+const bad=structuredClone(s),badP=Realm.peek(bad).emergentPeople.people[p.id];
+badP.originalBodyCycleTwo.candidateSkill.xp++;A.equal(Two.verify(bad,badP),false);
+console.log('P2 autonomous candidate Body Cycle II PASS: '+JSON.stringify({nextDays,day:riteTwo.source.day,degree:riteTwo.source.check.degree,skill:second.candidateSkill,relative:result.contributions.body.relativePermille,noLegacyToughnessStack:true}));
