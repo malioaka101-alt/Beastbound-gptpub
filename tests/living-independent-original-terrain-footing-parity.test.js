@@ -42,7 +42,7 @@ for(let k=1;k<=2048;k++){
  A.equal(ephemeral.log[0].details.privateNaturalStatsNotDisclosed,true);
  A.equal(ephemeral.log[0].details.originalOneCheck,true);
  A.equal('roll' in ephemeral.log[0].details,false,
-  'The public event may not leak the independent person's personal d20');
+  'The public event must not expose the independent human personal d20');
  A.equal(ephemeral.log[0].text.includes('d20 '),false);
  checked++;
  if(original.originalCheck.roll===1)natural1++;
