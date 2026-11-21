@@ -164,6 +164,9 @@ for(const accept of [true,false]){
   A.equal(p.rngState,onlyChoice.rngState,
    'An independent refusal consumes only the original personal decision draw');
  }
+ // Use an actual new current scene for the subsequent legacy-entry tests;
+ // the previous typed event belongs to the original session's earlier time.
+ s.chatRuntime.scene=p.name+' is still here after the personal practice decision.';
  const end=E.exportGame(s),rngAfter=p.rngState;
  A.throws(()=>perform(s,p.actorId),/already made their independent Meridian choice today/);
  A.equal(E.exportGame(s),end,'One same-day independent intention cannot be rerolled');
