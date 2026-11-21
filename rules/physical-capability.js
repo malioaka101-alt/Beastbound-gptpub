@@ -1,0 +1,75 @@
+'use strict';
+// #189 P2 read-only integration of original early structural owners.
+// The D14 overlapping envelope is a ceiling for multi-source anatomy,
+// not permission to combine incompatible tissues. No measured absolute
+// baseline currently exists for these actors; never use adult test vectors.
+const Character=require('./character'),Q=require('./typed-quantity');
+const CHANNELS=Object.freeze(['force','speed','acceleration','latency','impactTolerance','endurance','recovery','processing','sense','senescence']);
+const LOWER=new Set(['latency','senescence']);
+const KINDS=Object.freeze({force:'force',speed:'speed',acceleration:'acceleration',latency:'elapsed',impactTolerance:'impact-work',endurance:'elapsed'});
+const OWNERS=Object.freeze({
+ meridian:()=>require('./meridian-early-capability'),
+ arcane:()=>require('./arcane-early-capability'),
+ soul:()=>require('./soul-early-capability'),
+ body:()=>require('./body-early-capability'),
+ rift:()=>require('./rift-early-capability')
+});
+function envelope(vectors){
+ if(!Array.isArray(vectors)||vectors.length>5)throw Error('Invalid physical source vectors');
+ const out=Object.fromEntries(CHANNELS.map(k=>[k,1000]));
+ for(const v of vectors){
+  if(!v||Object.keys(v).length!==CHANNELS.length||CHANNELS.some(k=>!Number.isSafeInteger(v[k])||v[k]<=0))
+   throw Error('Invalid relative physiological source');
+  for(const k of CHANNELS)out[k]=LOWER.has(k)?Math.min(out[k],v[k]):Math.max(out[k],v[k]);
+ }
+ return out;
+}
+// Exact dimensional conversion, ONLY for a separately verified individual
+// baseline and applicable supported channel. Pure calibration function;
+// does not accept player submissions or install measurements into a state.
+function scale(channel,baseline,permille){
+ if(!Object.hasOwn(KINDS,channel)||baseline?.kind!==KINDS[channel]||
+   !Number.isSafeInteger(permille)||permille<=0)throw Error('Invalid source physical channel');
+ const n=Q.validate(baseline);
+ // More force/speed/work rounds down; shorter latency rounds up to avoid
+ // inventing faster responses than supported by the exact rational value.
+ const scaled=channel==='latency'?(n*BigInt(permille)+999n)/1000n:n*BigInt(permille)/1000n;
+ return Q.make(baseline.kind,scaled);
+}
+function readPlayer(s){
+ if(s?.mechanicsVersion!==2)throw Error('Isolated candidate physical capability required');
+ const phenotype=Character.candidatePhenotype(s),p=s.player,c=s.table?.combatants?.player;
+ if(!c||!Array.isArray(c.wounds)||c.wounds.length!==3||c.wounds.some(n=>!Number.isInteger(n)||n<0)||
+  !Number.isInteger(c.stamina)||!Number.isInteger(c.maxStamina)||c.maxStamina<0||c.stamina<0||c.stamina>c.maxStamina||
+  c.stamina!==p.stamina||c.maxStamina!==p.maxStamina||typeof c.status!=='string')
+  throw Error('Original current canonical condition required');
+ const contributions={};
+ for(const [system,owner] of Object.entries(OWNERS)){
+  const profile=owner().permanent(s);
+  if(profile.earnedEarlyStructures.length)contributions[system]=profile;
+ }
+ const systems=Object.keys(contributions);
+ const ceiling=envelope(Object.values(contributions).map(x=>x.relativePermille));
+ const blockers=[];
+ if(systems.length>1)blockers.push('overlapping-structures-require-compatibility');
+ if(phenotype.loci.some(x=>x.expression==='expressed'))blockers.push('congenital-anatomy-requires-coupling');
+ if((p.origin?.phase??0)>0||p.origin?.stableTraits?.length||p.origin?.candidate)blockers.push('origin-structures-require-coupling');
+ if((p.humanEvolution?.stage??0)>0||p.humanEvolution?.traits?.length)blockers.push('evolved-form-requires-source-reconciliation');
+ if(p.partnerIds?.some(id=>(s.beasts?.[id]?.syncStage??0)>=9))blockers.push('joint-evolution-requires-source-reconciliation');
+ // No arbitrary inference from wound severity into specific tissue damage.
+ // Current source is aggregate wounds; keep exact observed facts and deny
+ // full operational projection until the relevant local condition is known.
+ const condition={status:c.status,wounds:[...c.wounds],stamina:c.stamina,maxStamina:c.maxStamina,
+  age:p.age,conditions:structuredClone(p.conditions||[])};
+ const operationalBlockers=['no-absolute-individual-baseline',...blockers];
+ if(c.status!=='ok')operationalBlockers.push('not-currently-able-to-act');
+ if(c.stamina===0)operationalBlockers.push('no-current-stamina');
+ if(c.wounds.some(n=>n>0)||condition.conditions.length)operationalBlockers.push('local-functional-condition-unresolved');
+ return {version:2,actorId:p.capabilityProfile.grouped.source.actorId,source:'original-early-structural-owners',
+  contributions,overlapEnvelopePermille:ceiling,
+  supportedIntrinsicRelative:!blockers.length?ceiling:null,
+  unresolvedCompatibility:blockers,condition,
+  absoluteMeasurements:null,operationalCapabilities:null,operationalBlockers,
+  noResourceOrWoundMutation:true,noUniversalStageOrAptitudeMultiplier:true};
+}
+module.exports=Object.freeze({CHANNELS,KINDS,envelope,scale,readPlayer});
