@@ -180,6 +180,7 @@ function knownPersonContext(s,p={}){
   note:'Only prior player-witnessed exchanges and currently visible identity. Culture and occupation do not determine beliefs, hidden motives, trust or consent. An accepted item is not an agreement; an old work offer is not a new promise.'};
 }
 function act(s,{system,operation,params={}}={}){
+ E.verifyMechanicsVersion(s);
  if(!params||typeof params!=='object'||Array.isArray(params))throw Error('Invalid rule parameters');
  // In a truly entered foreign plane the mortal world.location is only the
  // retained return anchor. It is NOT permission to trade, travel, sleep,
