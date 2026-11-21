@@ -50,7 +50,7 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
   hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
  const w=Realm.peek(s),p=w.emergentPeople?.people?.[npcId.slice('emergent:'.length)];
  if(!p||p.actorId!==npcId||!People.verify(w,p)||
-  p.birthSource?.mechanicalFoundationVersion!==1||
+  p.birthSource?.mechanicalFoundationVersion!==(s.mechanicsVersion===2?2:1)||
   !Mechanics.verify(w,p))
   throw Error('Original source-sealed living adult physical foundation required');
  if(p.ageBand!=='adult, exact birthday not established'||
