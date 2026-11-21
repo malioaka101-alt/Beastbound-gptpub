@@ -61,7 +61,7 @@ function status(s,p={}){
    kinshipToPlayer:'unverified'
   }:null;
  }).filter(Boolean).slice(-30):[];
- const mail=Array.isArray(l?.letters)?l.letters.map(m=>({
+ const mail=Array.isArray(l?.letters)?l.letters.filter(m=>!m.applicantActorId).map(m=>({
   letterId:m.letterId,houseId:m.houseId,purpose:m.purpose,
   state:m.state==='held_at_registry'&&s.world.location!=='crossing'?
    'reply awaiting pickup at Morrowfen guild':m.state,
@@ -136,12 +136,13 @@ function request(s,p={}){
  const own=Realm.peek(s).emergentGroups?.entries?.[h.id];
  if(own?.origin==='player-declaration'&&own.founder.name===s.player.name)
   throw Error('A letter to your own newly founded group cannot manufacture an independent reply from yourself');
- if(!['request_history','offer_service','request_audience'].includes(p.purpose))
+ if(!['request_history','offer_service','request_audience','request_archive_consultation'].includes(p.purpose)||
+  p.purpose==='request_archive_consultation'&&!Houses.archiveSpec(h.id))
   throw Error('A concrete supported public inquiry purpose is required, not a caller-authored favourable response');
  civic(s,POST);
  const src=lastWitness(s,h);
  const existing=s.table?.socialFabric?.letters||[];
- if(existing.some(x=>x.houseId===h.id&&s.world.minutes-x.postedAtMinute<30*1440))
+ if(existing.some(x=>!x.applicantActorId&&x.houseId===h.id&&s.world.minutes-x.postedAtMinute<30*1440))
   throw Error('The family has already received an inquiry in the last thirty in-world days; it is not obliged to answer daily');
  const start=s.world.minutes,letterId='house_mail_'+h.id+'_'+start;
  E.advance(s,POST);W.finalizeTime(s,start);H.sync(s,{source:'legacy'});
@@ -154,7 +155,8 @@ function request(s,p={}){
  l.letters.push({letterId,houseId:h.id,purpose:p.purpose,
   state:'sent',postedAtMinute:start,nextReplyDay:Math.floor(start/1440)+6,
   source:'Witnessed local guild registrar correspondence about a known public household',
-  eventHash:hash(ev),charterHash:src.eventHash});
+  eventHash:hash(ev),charterHash:src.eventHash,
+  ...(p.purpose==='request_archive_consultation'?{archiveRequestEvent:structuredClone(ev)}:{})});
  return {registered:true,letterId,houseId:h.id,purpose:p.purpose,
   minutes:POST,replyPending:true,guaranteedResponse:false,
   guaranteedMembership:false,automaticAuthority:false};
@@ -163,17 +165,18 @@ function collect(s,p={}){
  exact(p,['letterId']);
  civic(s,COLLECT);
  const letters=s.table?.socialFabric?.letters;
- const m=Array.isArray(letters)?letters.find(x=>x.letterId===p.letterId):null;
+ const m=Array.isArray(letters)?letters.find(x=>!x.applicantActorId&&x.letterId===p.letterId):null;
  if(!m||m.state!=='held_at_registry'||!m.response||
     !Houses.lookup(Realm.peek(s),m.houseId)||
     !Number.isInteger(m.responseDay)||m.responseDay<0||
     !Number.isInteger(m.postedAtMinute)||m.responseDay<Math.floor(m.postedAtMinute/1440)+6)
   throw Error('An independently delivered, uncollected real household response must exist');
- const report=m.purpose==='field_report';
+ const report=m.purpose==='field_report',archive=m.purpose==='request_archive_consultation';
+ if(archive&&(!verifyArchiveRequest(s,m)||!Houses.archiveReplyValid(m)))throw Error('The original restricted archive response is not authenticated');
  const ev=s.log.find(x=>
   (x.details?.origin===(report?'registered-source-witnessed-family-fieldwork':'registered-household-letter'))&&
   x.details.letterId===m.letterId&&x.details.houseId===m.houseId);
- if(!ev||hash(ev)!==m.eventHash)
+ if((!archive&&(!ev||hash(ev)!==m.eventHash))||(archive&&ev&&hash(ev)!==m.eventHash))
   throw Error('This claimed correspondence has no matching original player letter');
  if(report){
   if(m.source!=='Witnessed noninvasive field report submitted to a chartered local household'||
@@ -209,6 +212,113 @@ function collect(s,p={}){
   receivedAfterWorldDays:m.responseDay-Math.floor(m.postedAtMinute/1440),
   minutes:COLLECT,civicRegardGained,
   recognizedService:report?m.review==='accepted':null,
+  ...(archive?{archiveInvitation:archiveView(m,Math.floor(s.world.minutes/1440))}:{}),
   noRankGranted:true,noAutomaticMembership:true,noInventedAudience:true};
 }
-module.exports={status,inquire,request,collect,civic,lastWitness,ledger};
+// Same correspondence owner, with individual rather than player applicants.
+const NPC_ARCHIVE='gm-witnessed-independent-archive-inquiry-v1';
+function verifyArchiveRequest(s,m){
+ const spec=Houses.archiveSpec(m?.houseId),ev=m?.archiveRequestEvent,d=ev?.details,
+  posted=m?.postedAtMinute,day=Math.floor(posted/1440);
+ if(!spec||!Number.isInteger(posted)||posted<0||m.purpose!=='request_archive_consultation'||
+  m.nextReplyDay!==day+6||m.eventHash!==hash(ev)||ev.type!=='story'||ev.day!==day+1)return false;
+ if(!m.applicantActorId)return d?.origin==='registered-household-letter'&&
+  d.letterId===m.letterId&&d.houseId===spec.house&&d.purpose===m.purpose&&
+  d.location==='crossing'&&d.witnessedCharterHash===m.charterHash;
+ const p=Realm.peek(s)?.emergentPeople?.people?.[m.applicantActorId.slice(9)],q=m.archiveApplicant;
+ if(!p||p.actorId!==m.applicantActorId||!q||q.sourceHash!==hash(q.source))return false;
+ const v=q.source;
+ if(d?.origin!==NPC_ARCHIVE||d.actorId!==p.actorId||d.houseId!==spec.house||
+  d.location!=='crossing'||v.actorId!==p.actorId||v.originHash!==p.originHash||
+  v.minute!==posted||v.witnessHash!==m.eventHash||v.personality!==p.personality||
+  m.letterId!=='archive_'+p.id+'_'+posted||
+  !require('../world/person-presence').historicalEmergentShift(p,v.shift,'crossing',posted))return false;
+ return verifyArchiveChoice(v)&&(v.accepted||m.state==='declined');
+}
+function verifyArchiveChoice(v){
+ const Early=require('./independent-original-discipline-preparation');
+ if(!Number.isInteger(v.rngBefore)||v.rngBefore<1||v.rngBefore>0xffffffff||
+  !Number.isInteger(v.fatigue)||v.fatigue<0||v.fatigue>100||
+  !['curious','steady','independent','reserved'].includes(v.personality))return false;
+ const replay={rngState:v.rngBefore},roll=C.die(replay,100),chance=Early.chance(v);
+ return v.rngAfter===replay.rngState&&v.choice===roll&&v.chance===chance&&
+  v.accepted===(roll<=chance);
+}
+function archiveView(m,day){
+ const d=m.archiveReply?.source.decision;
+ return {methodId:Houses.archiveSpec(m.houseId).id,
+  status:!d?m.state:d.accepted?(m.state!=='collected'?'reply-awaiting-collection':
+   day>d.validThroughDay?'expired':'invited-to-arrange-reading'):'declined',
+  scope:m.state==='collected'?d?.scope||null:null,
+  validThroughDay:m.state==='collected'?d?.validThroughDay??null:null,
+  noPrivateContentsOrSkillGranted:true};
+}
+function npcArchiveRequest(s,p={}){
+ exact(p,['actorId','witnessIndex']);
+ civic(s,POST);
+ const w=Realm.peek(s),a=w?.emergentPeople?.people?.[p.actorId?.slice(9)],
+  ev=Number.isInteger(p.witnessIndex)?s.log[p.witnessIndex]:null,d=ev?.details,
+  minute=s.world.minutes,day=Math.floor(minute/1440),
+  presence=a&&require('../world/person-presence').resolve(w,a.actorId,'crossing',day,minute%1440)?.presence;
+ if(!a||a.actorId!==p.actorId||!presence||!require('../world/emergent-people').verify(w,a)||
+  H.currentNpcWoundCondition(s,a.actorId)?.workAndOrdinaryPracticeBlocked||
+  !Houses.archiveSpec(d?.houseId)||ev.type!=='story'||ev.day!==day+1||ev.time!==E.clock(s)||
+  d.origin!==NPC_ARCHIVE||d.actorId!==a.actorId||d.location!=='crossing'||
+  (s.table?.socialFabric?.letters||[]).some(x=>x.applicantActorId===a.actorId&&x.houseId===d.houseId&&minute-x.postedAtMinute<30*1440))
+  throw Error('An actual present independent applicant and fresh witnessed restricted archive inquiry are required');
+ const v={actorId:a.actorId,originHash:a.originHash,minute,shift:structuredClone(presence),
+  witnessHash:hash(ev),personality:a.personality,fatigue:a.fatigue,rngBefore:a.rngState,
+  chance:require('./independent-original-discipline-preparation').chance(a)};
+ v.choice=C.die(a,100);v.rngAfter=a.rngState;v.accepted=v.choice<=v.chance;
+ const letterId='archive_'+a.id+'_'+minute,row={letterId,houseId:d.houseId,purpose:'request_archive_consultation',
+  applicantActorId:a.actorId,postedAtMinute:minute,nextReplyDay:day+6,state:v.accepted?'sent':'declined',
+  source:'Witnessed local guild registrar correspondence about a known public household',
+  eventHash:hash(ev),archiveRequestEvent:structuredClone(ev),archiveApplicant:{source:v,sourceHash:hash(v)}};
+ if(!verifyArchiveRequest(s,row))throw Error('Original archive applicant decision failed replay');
+ ledger(s).letters.push(row);
+ E.advance(s,v.accepted?POST:5);W.finalizeTime(s,minute);H.sync(s,{source:'legacy'});
+ return {actorId:a.actorId,letterId,independentlyApplied:v.accepted,noPrivateArchiveAccessOrSkill:true};
+}
+const PICKUP='gm-witnessed-independent-archive-pickup-v1';
+function npcArchiveCollect(s,p={}){
+ exact(p,['actorId','letterId','witnessIndex']);civic(s,COLLECT);
+ const w=Realm.peek(s),a=w?.emergentPeople?.people?.[p.actorId?.slice(9)],m=s.table?.socialFabric?.letters?.find(x=>x.letterId===p.letterId&&x.applicantActorId===p.actorId),
+  minute=s.world.minutes,day=Math.floor(minute/1440),ev=s.log[p.witnessIndex],d=ev?.details,
+  presence=a&&require('../world/person-presence').resolve(w,a.actorId,'crossing',day,minute%1440)?.presence;
+ if(!a||!presence||!m||m.state!=='held_at_registry'||!verifyArchiveRequest(s,m)||!Houses.archiveReplyValid(m)||
+  H.currentNpcWoundCondition(s,a.actorId)?.workAndOrdinaryPracticeBlocked||
+  ev?.type!=='story'||ev.day!==day+1||ev.time!==E.clock(s)||d.origin!==PICKUP||
+  d.actorId!==a.actorId||d.letterId!==m.letterId||d.location!=='crossing'||
+  m.archivePickup?.some(x=>Math.floor(x.source.minute/1440)===day))
+  throw Error('An actual present independent applicant and their uncollected authenticated reply are required');
+ const v={actorId:a.actorId,minute,shift:structuredClone(presence),witness:structuredClone(ev),witnessHash:hash(ev),
+  personality:a.personality,fatigue:a.fatigue,rngBefore:a.rngState,chance:require('./independent-original-discipline-preparation').chance(a)};
+ v.choice=C.die(a,100);v.rngAfter=a.rngState;v.accepted=v.choice<=v.chance;
+ m.archivePickup||=[];m.archivePickup.push({source:v,sourceHash:hash(v)});
+ E.advance(s,v.accepted?COLLECT:5);W.finalizeTime(s,minute);H.sync(s,{source:'legacy'});
+ if(v.accepted){m.state='collected';m.collectedAtMinute=s.world.minutes;}
+ return {actorId:a.actorId,independentlyCollected:v.accepted,noPrivateReplyDisclosed:true};
+}
+function npcArchiveStatus(s,a){
+ const rows=(s.table?.socialFabric?.letters||[]).filter(x=>x.applicantActorId===a.actorId);
+ return rows.map(m=>{
+  const picks=m.archivePickup||[],seen=new Set();let collected=false;
+  for(const row of picks){
+   const v=row.source,d=v?.witness?.details,day=Math.floor(v?.minute/1440);
+   if(collected||row.sourceHash!==hash(v)||!verifyArchiveChoice(v)||v.actorId!==a.actorId||
+    v.personality!==a.personality||v.witnessHash!==hash(v.witness)||
+    d?.origin!==PICKUP||d.actorId!==a.actorId||d.letterId!==m.letterId||d.location!=='crossing'||
+    day<m.responseDay||seen.has(day)||
+    !require('../world/person-presence').historicalEmergentShift(a,v.shift,'crossing',v.minute))
+    throw Error('Original independent archive pickup history altered');
+   seen.add(day);collected=v.accepted;
+  }
+  if(!verifyArchiveRequest(s,m)||(['held_at_registry','collected'].includes(m.state)&&!Houses.archiveReplyValid(m))||
+   collected!==(m.state==='collected')||collected&&m.collectedAtMinute!==picks.at(-1).source.minute+COLLECT)
+   throw Error('Original independent archive correspondence altered');
+  return {letterId:m.letterId,houseId:m.houseId,...archiveView(m,Math.floor(s.world.minutes/1440)),
+   privateToGM:true,noAutomaticKinshipOrInheritance:true};
+ });
+}
+module.exports={status,inquire,request,collect,civic,lastWitness,ledger,verifyArchiveRequest,
+ npcArchiveRequest,npcArchiveCollect,npcArchiveStatus,NPC_ARCHIVE,PICKUP};

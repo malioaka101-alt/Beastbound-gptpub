@@ -168,4 +168,30 @@ function seed(seed=87001){return E.newGame({seed,name:'Ordinary Resident Social 
   A.equal(actual.player.coins,s.player.coins);
  }finally{FS.rmSync(dir,{recursive:true,force:true});}
 }
+// Actual independent household response, existing registry time and custody.
+{
+ const s=seed(87031),w=Realm.ensure(s);
+ social(s,'inquire',{houseId:'marshglass'});
+ const request=social(s,'request',{houseId:'marshglass',purpose:'request_archive_consultation'});
+ const m=s.table.socialFabric.letters.at(-1);
+ A.equal(m.state,'sent');
+ A.equal(social(s,'status').letters.at(-1).response,null);
+ W.advance(s,6);
+ A.equal(m.state,'held_at_registry');
+ A.ok(Houses.archiveReplyValid(m));
+ A.equal(social(s,'status').letters.at(-1).response,null);
+ const old=m.archiveReply.source.decision.accepted;
+ m.archiveReply.source.decision.accepted=!old;
+ m.archiveReply.sourceHash=digest(m.archiveReply.source);
+ A.throws(()=>social(s,'collect',{letterId:request.letterId}),/not authenticated/);
+ m.archiveReply.source.decision.accepted=old;
+ m.archiveReply.sourceHash=digest(m.archiveReply.source);
+ const result=social(s,'collect',{letterId:request.letterId});
+ A.equal(result.archiveInvitation.noPrivateContentsOrSkillGranted,true);
+ A.equal(result.archiveInvitation.status,old?'invited-to-arrange-reading':'declined');
+ A.equal(result.noAutomaticMembership,true);
+ A.ok(Houses.archiveReplyValid(E.importGame(E.exportGame(s)).table.socialFabric.letters.at(-1)));
+ A.throws(()=>social(s,'npcArchiveRequest',{actorId:'emergent:person_999999',witnessIndex:0}),/independent applicant/);
+ A.equal(social(s,'status').letters.length,1);
+}
 console.log('28 source-scoped family households across 24 states; local charter research, independent slow family mail, and no invented lineage rank');

@@ -544,6 +544,7 @@ function earnedEvidence(w,actorId,s=null){
    originalProfessionalRecognition:inMatchingGame?require('../rules/world-practice').professionalRecognition(s,actor):[],
    originalMentorshipEvidence:Careers.mentorshipEvidence(actor),
    originalAffiliatedInstruction:Careers.affiliatedGuidanceEvidence(w,actor),
+   originalRestrictedArchiveCorrespondence:inMatchingGame?require('../rules/social-fabric').npcArchiveStatus(s,actor):[],
    originalHumanEvolution:inMatchingGame?require('../rules/independent-original-human-evolution').privateStatus(s,actor):null,
    originalPhysicalFooting:inMatchingGame?require('../rules/independent-original-physical-footing').privateStatus(s,actor):[],
    unverifiedLegacyClaims:{

@@ -678,6 +678,8 @@ function act(s,{system,operation,params={}}={}){
   case 'social.groupContribute':return EmergentGroups.contribute(s,params);
   case 'social.inquire':return SocialFabric.inquire(s,params);
   case 'social.request':return SocialFabric.request(s,params);
+  case 'social.npcArchiveRequest':return SocialFabric.npcArchiveRequest(s,params);
+  case 'social.npcArchiveCollect':return SocialFabric.npcArchiveCollect(s,params);
   case 'social.collect':return SocialFabric.collect(s,params);
   case 'social.submitReport':return SocialService.submit(s,params);
   case 'social.petition':return CivicPetitions.submit(s,params);

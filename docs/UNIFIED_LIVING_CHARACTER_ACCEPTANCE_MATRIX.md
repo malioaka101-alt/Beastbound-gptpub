@@ -99,6 +99,10 @@ This matrix distinguishes **connected code**, **focused exact-owner tests**, **i
 
 - Exact-head smoke [44938910517](https://github.com/malioaka101-alt/Beastbound-gptpub/actions/runs/44938910517) failed on the first household fixture's absence of any successful personal work receipt; six other workflows passed. Continue both original independent lives in the disposable copy, observing a real demonstrated method and actual co-presence rather than minting success. Recheck exact-head engine smoke.
 
+### Actual restricted archive correspondence
+- Current increment connects the existing Marshglass restricted catalogue entry to the original local house correspondence owner. Player and present individual applications, independently decided NPC submission/pickup, delayed world-family decision and source-replayed scoped invitation use the original registry hours, existing world/person RNG and original correspondence ledger. NPC mail remains absent from player status and cannot be collected by the PC. Permission is only to arrange supervised non-patient teaching access, not actual access, a new formula, inherited trait, rank, clinical data or a guarantee of instruction. No contents of the private archive have been authored.
+- Original 28-house correspondence regression extended for actual delayed scope decision, forged reply rejection, collection and save replay. Positive NPC applicant/receipt/collection and later source-authorised reading or legitimate teaching remain acceptance cases; other restricted catalogues need appropriate actual local custodians, rights and context, not a general universal archive menu. Current draft changes no campaign save or #189 mechanics.
+
 ## Acceptance invariant
 
 A skill, anatomical stage, witnessed breakthrough, weapon readiness, beast bond, spell or human evolution becomes GM-known **only after its original and current source owners jointly verify it**. Historical source seals and genuine resource costs are necessary but **not automatically sufficient**: identity, place, opportunity, personal consent, clinical countertests and physical exhaustion must also be real.
