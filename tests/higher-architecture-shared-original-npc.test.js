@@ -46,3 +46,12 @@ for(const system of ['arcane','soul']){
 require('./arcane-higher-architecture.test.js');
 require('./soul-higher-architecture.test.js');
 console.log('Original Arcane IV–IX and Soul IV–VII shared numeric laws, original PC parity and independent forged-stage gates PASS');
+
+// Exact original ethical applications are shared, not a new Soul combat system.
+const Ethical=require('../rules/soul-ethical-applications'),AssertEthical=require('node:assert/strict');
+AssertEthical.deepEqual(Ethical.applicationSpec('healing',60,null,10,0),{reserve:2,stamina:2,dc:16,modifier:0});
+AssertEthical.deepEqual(Ethical.applicationSpec('imprint',45,null,14,0),{reserve:2,stamina:2,dc:18,modifier:2});
+AssertEthical.deepEqual(Ethical.applicationSpec('pulse',30,6,10,0),{reserve:5,stamina:3,dc:18,modifier:0});
+AssertEthical.equal(Ethical.stabilized(99,{success:true}),100);
+AssertEthical.equal(Ethical.stabilized(2,{success:false,degree:'severe failure'}),1);
+AssertEthical.throws(()=>require('../rules/independent-original-higher-architectures').application({log:[]},{},'healing'),/fresh actual witness/);

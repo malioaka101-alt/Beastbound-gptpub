@@ -437,6 +437,10 @@ function act(s,{system,operation,params={}}={}){
   case 'soul.latticeRepair':return require('./soul-resonance-lattice').repair(s,params);
   case 'soul.latticeComplete':return require('./soul-resonance-lattice').complete(s,params);
   case 'soul.npcHigherWork':return require('./independent-original-higher-architectures').work(s,params,'soul');
+  case 'soul.npcSelfStabilize':return require('./independent-original-higher-architectures').application(s,params,'healing');
+  case 'soul.npcSelfImprint':return require('./independent-original-higher-architectures').application(s,params,'imprint');
+  case 'soul.npcSelfImprintRevoke':return require('./independent-original-higher-architectures').application(s,params,'revoke');
+  case 'soul.npcDomainPulse':return require('./independent-original-higher-architectures').application(s,params,'pulse');
   case 'soul.higherStatus':return require('./soul-higher-architecture').status(s);
   case 'soul.higherMap':return require('./soul-higher-architecture').map(s,params);
   case 'soul.higherPractice':return require('./soul-higher-architecture').practice(s,params);

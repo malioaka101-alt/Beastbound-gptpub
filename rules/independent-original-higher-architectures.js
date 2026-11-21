@@ -14,6 +14,7 @@ const Crypto=require('node:crypto'),E=require('../engine'),Core=require('./core'
  Places=require('../world/lived-places');
 const ORIGIN='source-earned-independent-original-higher-architecture-v1',
  NIGHT='source-earned-independent-higher-architecture-night-v1',
+ APPLICATION='source-earned-independent-soul-ethical-application-v1',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b,
@@ -125,6 +126,47 @@ function advanceState(p,system,state,q,check,seal){
  }
  return changed.wound;
 }
+// Applications live in the same existing higher Soul journal, so their
+// actual reserve and stability are inherited by later formation and rest.
+function applicationKind(origin){
+ const A=require('./soul-ethical-applications');
+ return origin===A.HEAL?'healing':origin===A.MEMORY?'imprint':
+  origin===A.FIELD?'pulse':origin===A.REVOKE?'revoke':null;
+}
+function applicationPlan(s,p,state,q,history){
+ const A=require('./soul-ethical-applications'),d=q.witness?.details,kind=q.kind,
+  phase={healing:4,imprint:5,revoke:5,pulse:6}[kind];
+ if(!phase||state.stage<phase||applicationKind(d?.origin)!==kind||
+  q.witness.type!=='story'||!prose(q.witness.text,16)||
+  d.actorId!==p.actorId||d.location!==q.site||
+  q.witness.day!==q.day+1||q.witness.time!==E.clock({world:{minutes:q.minute}})||
+  !int(q.plannedMinutes,kind==='pulse'?5:kind==='revoke'?5:15,kind==='pulse'?60:kind==='revoke'?5:480))return null;
+ if(kind==='healing'&&(state.stability>=100||d.injuryBefore!==state.stability||
+  !prose(d.observedInjury,24)||!prose(d.treatmentLimit,24)))return null;
+ if(kind==='imprint'||kind==='revoke'){
+  if(typeof q.imprintId!=='string'||!/^[a-z][a-z0-9_-]{2,75}$/.test(q.imprintId))return null;
+  const prior=history.find(x=>x.source.origin===APPLICATION&&x.source.kind==='imprint'&&x.source.imprintId===q.imprintId&&x.source.accepted);
+  if(kind==='imprint'){
+   if(prior||q.memory?.type!=='story'||q.memory.details?.actorId!==p.actorId||
+    q.memoryHash!==hash(q.memory)||d.memoryHash!==q.memoryHash||d.personallyWitnessed!==true||
+    !prose(d.selfConsent,24)||!prose(d.privacyBoundary,24)||!prose(q.summary,15)||q.summary.length>350)return null;
+  }else if(!prior?.source.check?.success||q.originalImprintSeal!==prior.seal||
+   history.some(x=>x.source.origin===APPLICATION&&x.source.kind==='revoke'&&x.source.imprintId===q.imprintId&&x.source.accepted)||
+   d.imprintId!==q.imprintId)return null;
+ }
+ if(kind==='pulse'){
+  const map=history.find(x=>x.seal===state.stages[6]?.mapSeal),
+   radius=map?.source.witness?.details?.measuredRangeMetres;
+  if(!int(q.radius,1,radius)||d.radiusMetres!==q.radius||
+   !prose(d.independentCounter,24)||!prose(d.personalBoundary,24))return null;
+ }
+ return A.applicationSpec(kind,q.plannedMinutes,q.radius,p.mechanicalFoundation.baselineAttributes.wis,0);
+}
+function applyApplication(state,q,sp,check){
+ if(!q.accepted)return;
+ state.energy-=sp.reserve;
+ if(q.kind==='healing')state.stability=require('./soul-ethical-applications').stabilized(state.stability,check);
+}
 function replay(s,p,system,base){
  const r=p?.[keys[system]],body=s.table?.combatants?.['npc_'+p?.id];
  if(!base||!body?.npcOrigin?.seal)return null;
@@ -137,6 +179,7 @@ function replay(s,p,system,base){
  const used=new Set(),nights=new Set(base.history.filter(x=>x.source.originalNightSourceHash).map(x=>x.source.originalNightSourceHash));
  const Offscreen=require('../world/independent-original-power-days'),
   Study=require('./independent-original-basic-techniques'),studies=system==='arcane'?Study.rows(p,'matrix'):[];
+ const history=[];
  for(const row of r.sessions){
   const q=row?.source,External=require('./independent-arcane-external-mana');
   if(q?.origin===Study.ORIGIN){
@@ -157,6 +200,28 @@ function replay(s,p,system,base){
     q.capacity!==state.capacity||q.energyAfter!==Math.min(state.capacity,state.energy+(system==='arcane'?12:3))||
     q.energyAfter<=state.energy)return null;
    nights.add(night.seal);state.energy=q.energyAfter;state.lastEnd=q.endMinute;continue;
+  }
+  if(q.origin===APPLICATION){
+   if(system!=='soul'||!int(q.minute,state.lastEnd,s.world.minutes)||
+    !int(q.day,state.lastDay+1)||q.day!==Math.floor(q.minute/1440)||
+    !Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||
+    q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
+    !int(q.rngBefore,1,4294967295)||q.personality!==p.personality||!int(q.fatigue,0,100)||
+    q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||
+    q.energyBefore!==state.energy||q.stabilityBefore!==state.stability||
+    !int(q.staminaBefore)||!int(q.staminaAfter))return null;
+   const sp=applicationPlan(s,p,state,q,history),rng={rngState:q.rngBefore};
+   if(!sp||state.energy<sp.reserve||q.staminaBefore<sp.stamina||
+    q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance))return null;
+   const check=q.accepted&&sp.dc!==null?checkRecord(Core.die(rng,20),sp):null;
+   applyApplication(state,q,sp,check);
+   if(!eq(q.check,check)||q.rngAfter!==rng.rngState||
+    q.energyAfter!==state.energy||q.stabilityAfter!==state.stability||
+    q.staminaAfter!==q.staminaBefore-(q.accepted?sp.stamina:0)||
+    q.actualMinutes!==(q.accepted?q.plannedMinutes:5)||q.minute+q.actualMinutes>s.world.minutes||
+    q.sustainedUntil!==(q.kind==='pulse'&&check?.success?q.minute+q.actualMinutes:null))return null;
+   state.lastDay=q.day;state.lastEnd=q.minute+q.actualMinutes;used.add(q.witnessHash);
+   history.push(row);continue;
   }
   const sh=q.shift;
   if(q.origin!==ORIGIN||q.noAutomaticArtOrExternalPower!==true||
@@ -181,7 +246,7 @@ function replay(s,p,system,base){
    q.energySpent!==(q.accepted?sp.energy:0)||q.staminaAfter!==q.staminaBefore-spent||
    !eq(q.woundsAfter,injury?[1,0,0]:[0,0,0])||!eq(q.after,snapshot(state,q.stage))||
    q.actualMinutes!==(q.accepted?q.plannedMinutes:5)||q.minute+q.actualMinutes>s.world.minutes)return null;
-  state.lastDay=q.day;state.lastEnd=q.minute+q.actualMinutes;used.add(q.witnessHash);
+  state.lastDay=q.day;state.lastEnd=q.minute+q.actualMinutes;used.add(q.witnessHash);history.push(row);
  }
  return state;
 }
@@ -197,7 +262,7 @@ function usedDay(p,day){
   p.originalBodyCycleTwo,p.originalBodyOrganCycleThree,p.originalBodyNerveSenseFour,p.originalBodyLivingPhysiques,
   p.originalRiftMeasuredSense,p.originalRiftExteriorAnchor,p.originalOriginPatternResearch,p.originalOriginIntegrations,...Object.values(p.originalEarlyDisciplinePreparation||{})]
   .some(r=>r?.lastAttemptDay>=day)||
-  Object.values(keys).some(k=>p[k]?.sessions?.some(x=>x.source.origin===ORIGIN&&x.source.day>=day))||
+  Object.values(keys).some(k=>p[k]?.sessions?.some(x=>[ORIGIN,APPLICATION].includes(x.source.origin)&&x.source.day>=day))||
   require('./independent-original-basic-techniques').rows(p).some(x=>x.source.day>=day)||
   require('./independent-original-qi-strike').rows(p).some(x=>x.source.day>=day)||
   !!p.originalRiftBoundaryDomains?.rows?.some(x=>x.source.day>=day)||
@@ -262,6 +327,52 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},system){
  return {actorId,system,attemptedStage:stage,independentlyAccepted:accepted,
   formed:kind==='form'&&!!check?.success,elapsedMinutes:q.actualMinutes,noAutomaticArtOrExternalPower:true};
 }
+function application(s,{actorId,witnessIndex,minutes,id,summary,memoryIndex,radius,...extra}={},kind){
+ if(Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
+  !int(witnessIndex,0,s.log.length-1))throw Error('Original individual Soul application needs a fresh actual witness');
+ const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],body=s.table?.combatants?.['npc_'+p?.id],
+  r=p?.[keys.soul],start=s.world.minutes,day=Math.floor(start/1440),site=s.world.location,
+  present=p&&Presence.resolve(w,actorId,site,day,start%1440),witness=structuredClone(s.log[witnessIndex]);
+ if(!p||!People.verify(w,p)||p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||
+  !r||!present?.presence||body?.npcOrigin?.actorId!==actorId||body.status!=='ok'||s.battle||s.encounter||
+  !Places.location(s,site)||usedDay(p,day))throw Error('Original present earned Soul practitioner and unused personal day required');
+ const state=replay(s,p,'soul',prior(s,p,'soul'));
+ if(!state||state.lastEnd>start||r.sessions.length>=960||
+  r.sessions.some(x=>x.source.witnessHash===hash(witness)))throw Error('Original Soul source or application slot unavailable');
+ const plannedMinutes=minutes??({healing:60,imprint:45,pulse:10,revoke:5}[kind]),
+  q={origin:APPLICATION,system:'soul',kind,actorId,identityOriginHash:p.originHash,
+   combatSeal:body.npcOrigin.seal,minute:start,day,site,shift:structuredClone(present.presence),
+   witness,witnessHash:hash(witness),plannedMinutes,energyBefore:state.energy,stabilityBefore:state.stability,
+   ...(kind==='imprint'||kind==='revoke'?{imprintId:id}:{}),
+   ...(kind==='pulse'?{radius}:{}),};
+ if(kind==='imprint'){
+  if(!int(memoryIndex,0,witnessIndex-1))throw Error('An earlier personally witnessed original memory is required');
+  q.memory=structuredClone(s.log[memoryIndex]);q.memoryHash=hash(q.memory);q.summary=summary;
+ }
+ if(kind==='revoke')q.originalImprintSeal=r.sessions.find(x=>x.source.origin===APPLICATION&&
+  x.source.kind==='imprint'&&x.source.imprintId===id&&x.source.accepted)?.seal;
+ const sp=applicationPlan(s,p,state,q,r.sessions);
+ if(!sp||state.energy<sp.reserve||body.stamina<sp.stamina||
+  start%1440+plannedMinutes>1440)throw Error('Actual original Soul application prerequisites, time and resources required');
+ const rngBefore=p.rngState,chance=Early.chance(p),choice=Core.die(p,100),accepted=choice<=chance,
+  staminaBefore=body.stamina;
+ let check=null;
+ if(accepted&&sp.dc!==null){
+  const roll=Core.check(s,{modifier:sp.modifier,dc:sp.dc,independentRngOwner:p,privateDisplay:true,
+   label:p.name+' original personal Soul '+kind});
+  check=checkRecord(roll.roll,sp);body.stamina-=sp.stamina;
+ }
+ Object.assign(q,{rngBefore,rngAfter:p.rngState,personality:p.personality,fatigue:p.fatigue,
+  chance,choice,accepted,check,actualMinutes:accepted?plannedMinutes:5,staminaBefore,staminaAfter:body.stamina});
+ applyApplication(state,q,sp,check);
+ q.energyAfter=state.energy;q.stabilityAfter=state.stability;
+ q.sustainedUntil=kind==='pulse'&&check?.success?start+q.actualMinutes:null;
+ r.sessions.push({source:q,seal:hash(q)});
+ E.advance(s,q.actualMinutes);World.finalizeTime(s,start);
+ if(!verify(s,p,'soul'))throw Error('Original independent Soul application failed replay');
+ return {actorId,kind,independentlyAccepted:accepted,completed:accepted&&(sp.dc===null||check?.success),
+  elapsedMinutes:q.actualMinutes,noOtherPersonsMemoryOrSoulAccess:true,privateToGM:true};
+}
 function afterNight(s,p,night,system){
  const r=p?.[keys[system]];if(!r)return null;
  const state=replay(s,p,system,prior(s,p,system)),
@@ -285,8 +396,8 @@ function privateStatus(s,p,system){
  const state=replay(s,p,system,prior(s,p,system));
  if(!state)throw Error('Original higher architecture source altered');
  return {privateToGM:true,system,earnedStage:state.stage,currentEnergy:state.energy,capacity:state.capacity,
-  stability:state.stability,stages:Object.entries(state.stages).map(([stage,r])=>({
+  stability:state.stability,...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:!!x.source.check?.success,sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
    stage:Number(stage),name:system==='arcane'?Number(stage)===4?'Dynamic Architecture':Arcane.SPEC[stage].name:Soul.SPEC[stage].name,
    points:r.points,strain:r.strain,formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
 }
-module.exports={ORIGIN,NIGHT,verify,work,afterNight,privateStatus,usedDay};
+module.exports={ORIGIN,NIGHT,APPLICATION,verify,work,afterNight,privateStatus,usedDay,application};
