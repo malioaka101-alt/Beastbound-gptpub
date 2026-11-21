@@ -4,7 +4,7 @@
 // earned prior skill or natural novice balance result from this fixture.
 const A=require('node:assert/strict'),N=require('../scripts/new-campaign'),E=require('../engine'),
  D=require('../rules/disciplines'),P=require('../rules/meridian-early-capability'),
- U=require('../rules/unified'),R=require('../rules/capability-response');
+ U=require('../rules/unified'),R=require('../rules/capability-response'),W=require('../rules/world');
 const options={seed:912433101,slug:'rework_meridian_early',mode:'guided',
  homeRegion:'morrowfen_basin',age:18,path:'undecided',startLocation:'crossing'};
 const s=N.createIsolatedCandidate(options).state;
@@ -36,20 +36,47 @@ function prepare(target,length){
  A.throws(()=>P.preparation(changed,changed.table.disciplineTraining.meridian,target),/Unverified original Meridian preparation/);
  return attempts+1;
 }
-const foundationSessions=prepare('foundation',40);
-const foundation=D.breakthrough(s,{system:'meridian',insightSpent:Math.min(2,s.player.insightPoints)});
+// A failed original rite is a real outcome, not a failed test. Keep
+// the same character and RNG, observe every specified cooldown and
+// repeat genuine preparation if the actual backlash removed it.
+function earn(target,length){
+ let sessions=prepare(target,length),attempts=0,failed=0;
+ for(;attempts<12;attempts++){
+  const qiBefore=s.player.qi,staminaBefore=s.player.stamina,minute=s.world.minutes;
+  const out=D.breakthrough(s,{system:'meridian',insightSpent:Math.min(2,s.player.insightPoints)});
+  A.equal(s.world.minutes,minute+180);
+  if(out.check.success){
+   A.equal(out.outcome,'breakthrough');
+   A.equal(s.player.qi,qiBefore,'new capacity does not fill current Qi');
+   A.equal(s.player.stamina,staminaBefore,'new capacity does not refill current Stamina');
+   return {sessions,attempts:attempts+1,failed,out};
+  }
+  failed++;
+  A.notEqual(out.outcome,'breakthrough');
+  const rec=s.table.disciplineTraining.meridian;
+  A.equal(rec.target,target);
+  A.equal(s.player.meridian.stage,target==='foundation'?0:1);
+  A.ok(Number.isInteger(out.retryAfterDay)&&out.retryAfterDay>Math.floor(s.world.minutes/1440));
+  const stopped=JSON.stringify(s);
+  A.throws(()=>D.breakthrough(s,{system:'meridian'}),/recovery cooldown/);
+  A.equal(JSON.stringify(s),stopped);
+  W.advance(s,out.retryAfterDay-Math.floor(s.world.minutes/1440));
+  if(!P.preparation(s,rec,target).ready)sessions+=prepare(target,length);
+ }
+ A.fail('Original rites must eventually succeed in the fixed controlled trajectory');
+}
+const f=earn('foundation',40),foundationSessions=f.sessions,foundation=f.out;
 A.equal(foundation.outcome,'breakthrough');
 A.equal(s.player.meridian.stage,1);
 const first=P.permanent(s);
 A.deepEqual(first.earnedEarlyStructures,['foundation']);
 A.ok(first.relativePermille.force>1000&&first.relativePermille.latency<1000);
-const awakeningSessions=prepare('awakening',72);
-const qiBefore=s.player.qi,maxBefore=s.player.maxQi;
-const awakening=D.breakthrough(s,{system:'meridian',insightSpent:Math.min(2,s.player.insightPoints)});
+const maxBefore=s.player.maxQi;
+const a=earn('awakening',72),awakeningSessions=a.sessions,awakening=a.out;
 A.equal(awakening.outcome,'breakthrough');
 A.equal(s.player.meridian.stage,2);
 A.equal(s.table.powerPhysiology.meridian.primaryMapped,12);
-A.equal(s.player.qi,qiBefore,'new capacity does not fill the reserve');
+A.ok(f.failed>=1,'fixed trajectory preserves the genuine initially stalled Foundation rite');
 A.ok(s.player.maxQi>maxBefore);
 const second=P.permanent(s);
 A.deepEqual(second.earnedEarlyStructures,['foundation','awakening']);
@@ -61,4 +88,4 @@ A.throws(()=>P.permanent(forged),/Invalid original Meridian rite/);
 const ranksOnly=structuredClone(s);delete ranksOnly.table.powerPhysiology.meridian.candidateRites;
 A.throws(()=>P.permanent(ranksOnly),/Original earned early Meridian rites/);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
-console.log('P2 actual early Meridian PASS: '+foundationSessions+' foundation and '+awakeningSessions+' awakening sessions; both genuine rites, relative physiology and empty reserve preservation; score '+profile.score+'; '+JSON.stringify(second.relativePermille));
+console.log('P2 actual early Meridian PASS: '+foundationSessions+' foundation and '+awakeningSessions+ ' awakening sessions; '+(f.failed+a.failed)+' legitimate failed rites retained; both genuine successful rites, relative physiology and empty reserve preservation; score '+profile.score+'; '+JSON.stringify(second.relativePermille));
