@@ -554,14 +554,15 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
  if(short&&(!Number.isInteger(s.player.stamina)||
     s.player.stamina<fatigue))
   throw Error('This real practice session requires available Stamina to sustain the effort');
- const candidate=s.mechanicsVersion===2&&system==='meridian';
- const Early=candidate?require('./meridian-early-capability'):null,Response=candidate?require('./capability-response'):null;
+ const candidate=s.mechanicsVersion===2&&['meridian','arcane'].includes(system);
+ const Early=candidate?(system==='meridian'?require('./meridian-early-capability'):require('./arcane-early-capability')):null,
+  Response=candidate?require('./capability-response'):null;
  if(candidate&&(!short||partTime||route!=='independent'||gmContext!==undefined))
-  throw Error('Candidate early Meridian work currently supports full short independent sessions');
+  throw Error('Candidate early '+system+' work currently supports full short independent sessions');
  if(candidate)Early.permanent(s);
  const record=state(s,system),target=currentTarget(s,system);
  const prep=candidate?Early.preparation(s,record,target):null;
- const response=candidate?Response.profile(s,'fineGate'):null;
+ const response=candidate&&system==='meridian'?Response.profile(s,'fineGate'):null;
  if(record.target!==target)throw Error('Training target does not match current anatomy; finish or reconcile earlier stage');
  if(completed(s)<record.cooldownUntil)throw Error('Physical/spiritual recovery is not yet complete');
  // The old established sixday course retains its known tuition. A brief
@@ -603,7 +604,7 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
  const check=C.check(s,{modifier:actorTraining.modifier-(candidate?aptitude.modifier:0)+(theory?.bonus||0),dc:actualDC,label:`${system} ${target} — ${method}`});
  // High aptitude improves useful progress after a genuine successful check.
  // Low aptitude makes the check harder but never forbids reaching the target.
- const capability=candidate?Response.earlyMeridian(prep.next,length,check,response.score):null;
+ const capability=candidate?(system==='meridian'?Response.earlyMeridian(prep.next,length,check,response.score):Early.response(s,target,method,prep.next,check)):null;
  const earned=candidate?capability.correction/1000:(check.progress+(check.success?Math.max(0,aptitude.modifier):0))*(partTime?0.5:1);
  record.points=candidate?capability.next/1000:cap(record.points+earned,0,length);
  if(candidate)Early.recordPractice(record,{target,method,started:startMinute,minutes,staminaSpent:fatigue,check,response:capability});
@@ -657,13 +658,15 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
  if(self&&source!==undefined)
   throw Error('Independent breakthrough preparation is based on the real site and anatomy, not caller-written evidence');
  const theory=witnessedTheory(s,system,guidanceId);
- const candidate=s.mechanicsVersion===2&&system==='meridian',Early=candidate?require('./meridian-early-capability'):null;
+ const candidate=s.mechanicsVersion===2&&['meridian','arcane'].includes(system),
+  Early=candidate?(system==='meridian'?require('./meridian-early-capability'):require('./arcane-early-capability')):null;
+ if(candidate&&route!=='independent')throw Error('Candidate early rite currently supports independent work');
  if(candidate)Early.permanent(s);
  const record=state(s,system),target=currentTarget(s,system);
  if(record.target!==target)throw Error('Stage changed without reconciling the track');
  if(completed(s)<record.cooldownUntil)throw Error('Breakthrough is still on recovery cooldown');
  const prep=candidate?Early.preparation(s,record,target):null;
- if(candidate&&(!prep.ready||prep.methods.length<2))throw Error('Original Meridian preparation is incomplete');
+ if(candidate&&(!prep.ready||prep.methods.length<2))throw Error('Original '+(system==='meridian'?'Meridian':'Arcane')+' preparation is incomplete');
  const [length,dc]=spec.tracks[target];if(record.points<length)throw Error(`Incomplete ${target} training track`);
  if(Object.keys(record.methods).filter(k=>record.methods[k]>0).length<2)throw Error('At least two distinct training methods are needed before this milestone');
  C.int(insightSpent,'Insight spent',0,2);
@@ -707,6 +710,13 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
   }else if(system==='arcane'){
    if(target==='core'){s.player.arcane.coreIgnited=true;s.player.arcane.geometry='seeded core';s.player.arcane.structuredMana=Build.arcaneProfile(0).mana;change='Mana Core ignited, no Circle yet';}
    else{s.player.arcane.circles=1;s.player.arcane.geometry=geometry.trim().slice(0,100);const c=Build.arcaneProfile(1);s.player.arcane.structuredMana=c.mana;s.player.arcane.channels=c.channels;s.player.arcane.maxComplexity=c.maxComplexity;change='First Circle constructed; '+s.player.arcane.geometry;}
+   if(candidate){
+    const a=s.player.arcane;
+    const phys=(s.table.powerPhysiology||={}).arcane||={};
+    (phys.candidateRites||=[]).push(Early.rite(s,record,{target,check,started:riteStarted,geometry:a.geometry}));
+    // Preserve actual reserve; newly constructed architecture is not a recharge.
+    s.player.maxMana=Math.max(s.player.maxMana,a.structuredMana);
+   }
   }else if(system==='soul'){s.player.soul.phase=1;const profile=Build.soulProfile(1,{will:Math.floor((s.player.attributes.wis-10)/2)});s.player.soul.reserve=profile.soulReserve;s.player.soul.maxReserve=profile.soulReserve;s.player.soul.perceptionRange=profile.perceptionRangeMetres;change='Phase I Soul Perception; first stable perception';}
   else if(system==='body'){
     U.ensurePlayer(s);
