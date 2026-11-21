@@ -159,7 +159,7 @@ function latestAcceptedAfter(s,p,journey){
   x.sourceHash===selected.source.originalHumanNightSourceHash)||null;
 }
 function privateStatus(s,p){
- if(!verify(s,p))throw Error('The original visiting person's independently chosen nights failed source audit');
+ if(!verify(s,p))throw Error("The original visiting person's independently chosen nights failed source audit");
  return (p.originalVisitorNightRestReceipts||[]).map(row=>{
   const q=row.source,physical=p.originalOvernightRestDecisions.find(x=>
    x.sourceHash===q.originalHumanNightSourceHash)?.result;
