@@ -85,6 +85,10 @@ This matrix distinguishes **connected code**, **focused exact-owner tests**, **i
 ### Voluntary recognised knowledge exchange
 - Current increment exposes a bounded witnessed teaching opportunity through the existing peer-guidance career owner. The teacher must have both publicly acknowledged work and successful same-method career evidence; both peers must be actually present and healthy enough to participate. The learner has a separate original personal decision; on refusal the teacher does not roll. On mutual acceptance the original fatigue costs and one-use +1 matching career-work modifier remain, with no PP, spell, qualification or apprenticeship contract awarded at instruction. Legacy guidance receipts keep their original law. Positive recognised guidance and subsequent work consumption, broader apprenticeship and skill-practice linkage remain acceptance cases.
 
+### Learned guidance applied to ordinary skills
+- `d5c75ea`: all seven development workflows passed.
+- Current increment lets the same actual bilateral peer-guidance receipt support one subsequent matching ordinary or specialist-observation civic practicum, instead of a career work check. Existing +1 is consumed exactly once across both owners; the learner still decides, pays Stamina and rolls the actual check for original PP. Refusal does not consume guidance, no new PP for instruction, no bypass of a supernatural prerequisite. The GM dossier projects actual repeated lessons, refusals, distinct days and applied sessions from existing personal career records rather than a new mentor rank. Positive longitudinal demonstrations remain outstanding.
+
 ## Acceptance invariant
 
 A skill, anatomical stage, witnessed breakthrough, weapon readiness, beast bond, spell or human evolution becomes GM-known **only after its original and current source owners jointly verify it**. Historical source seals and genuine resource costs are necessary but **not automatically sufficient**: identity, place, opportunity, personal consent, clinical countertests and physical exhaustion must also be real.

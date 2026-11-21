@@ -605,6 +605,17 @@ function verifyPeerGuidance(p,e){
   return false;
  if(e.status==='accepted')return e.used===null;
  const receipt=e.used?.source;
+ if(receipt?.origin==='original-independent-civic-practice-v1'){
+  const job=require('./renown-and-practice').J[receipt.jobId];
+  return e.status==='used'&&e.used.hash===hash(receipt)&&
+   q.learnerChoice?.accepted===true&&receipt.accepted===true&&!!receipt.check&&
+   receipt.actorId===p.actorId&&receipt.identityOriginHash===p.originHash&&
+   !!job&&['ordinary','specialist-observation'].includes(job.source)&&
+   job.method.replace(/_/g,'-')===e.method&&receipt.site===q.place&&
+   receipt.peerGuidanceHash===e.sourceHash&&receipt.peerGuidanceBonus===1&&
+   Number.isInteger(receipt.day)&&receipt.day>=e.day&&receipt.day<=q.validThroughDay&&
+   p.originalCivicPractice?.some(x=>x.seal===e.used.hash&&hash(x.source)===e.used.hash);
+ }
  return e.status==='used'&&!!receipt&&
   e.used.hash===hash(receipt)&&
   receipt.origin===WORK&&receipt.personId===p.id&&
@@ -678,6 +689,38 @@ function observePeerGuidance(w,learner,teacher,params={},bilateral=false){
   ...(bilateral?{learnerAccepted:learnerChoice.accepted,teacherAccepted:learnerChoice.accepted?accepted:null}:{}),
   noGuaranteedLearning:true,noCompulsoryTeacher:true,
   noRankOrSpellGranted:true,noWageOrContract:true};
+}
+function civicGuidance(p,job,site,day,seal,historical=false){
+ if(!seal||!job||!['ordinary','specialist-observation'].includes(job.source))return null;
+ const e=p.career?.peerGuidance?.find(x=>x.sourceHash===seal);
+ if(!e||!e.accepted||e.source.learnerChoice?.accepted!==true||
+  e.method!==job.method.replace(/_/g,'-')||e.source.place!==site||
+  e.day>day||e.source.validThroughDay<day||
+  (!historical&&e.status!=='accepted')||!verifyPeerGuidance(p,e))return null;
+ return e;
+}
+function retainCivicGuidance(p,e,row){
+ if(!e||e.status!=='accepted'||row.source.peerGuidanceHash!==e.sourceHash||
+  row.source.accepted!==true||row.source.peerGuidanceBonus!==1||
+  row.seal!==hash(row.source))throw Error('An actual matching accepted civic work check is required for guidance use');
+ e.status='used';e.used={source:structuredClone(row.source),hash:row.seal};
+ if(!verifyPeerGuidance(p,e))throw Error('Original guidance use failed verification');
+}
+// Longitudinal evidence is a projection of actual lessons and later work,
+// not a new relationship rank or an automatic apprenticeship contract.
+function mentorshipEvidence(p){
+ if(!verify(p))throw Error('Invalid original career guidance');
+ const groups=new Map();
+ for(const e of p.career?.peerGuidance||[]){
+  if(!e.source.learnerChoice)continue;
+  const key=e.teacherId+':'+e.method,v=groups.get(key)||{teacherId:e.teacherId,method:e.method,
+   acceptedSessions:0,declinedSessions:0,appliedSessions:0,days:[]};
+  if(e.accepted){v.acceptedSessions++;v.days.push(e.day);}else v.declinedSessions++;
+  if(e.status==='used')v.appliedSessions++;
+  groups.set(key,v);
+ }
+ return [...groups.values()].map(v=>({...v,distinctAcceptedDays:new Set(v.days).size,
+  noAutomaticApprenticeshipOrFamilyMembership:true}));
 }
 function peerGuidanceStatus(p,{day}={}){
  if(!verify(p)||!Number.isInteger(day)||day<0)
@@ -1247,7 +1290,7 @@ function publicWitness(x){
   reportedEffects:x.observedChange,
   noInferredFormalRank:true,noInferredMagicOrFamilyKnowledge:true};
 }
-module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,
+module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,
  payVerifiedTradeWork,verifyLocalTradePayments,tradePaymentStatus,
  SAFETY,observeWorkplaceSafety,workplaceSafetyStatus,
  publicWitness,_debug:{draw,hash,innate,task,initial,bilateralPeerChoice}};

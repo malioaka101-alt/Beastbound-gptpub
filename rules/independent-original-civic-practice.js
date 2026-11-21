@@ -192,6 +192,7 @@ function checkFrom(rng,sp){
 function replay(s,p,cutoff=Infinity){
  const rows=p.originalCivicPractice||[],skills={},used=new Set();
  if(!Array.isArray(rows))return null;
+ const appliedGuidance=new Set();
  let end=-1,day=-1;
  for(const row of rows){
   const q=row?.source;if(q?.minute>=cutoff||q?.minute+q?.elapsedMinutes>cutoff)break;
@@ -215,6 +216,12 @@ function replay(s,p,cutoff=Infinity){
   const v=skills[job.skill]||{rank:0,xp:0},
    sp=martial?martialSpec(p,weapon.actualMundaneAction,v.rank):spec(p,q.jobId,q.minutes,v.rank,0,power),
    rng={rngState:q.rngBefore};
+  if(q.peerGuidanceHash!==undefined){
+   const guide=require('../world/person-careers').civicGuidance(p,job,q.site,q.day,q.peerGuidanceHash,true);
+   if(!sp||!guide||q.dailyActivity||q.peerGuidanceBonus!==1||appliedGuidance.has(q.peerGuidanceHash)||
+    (q.accepted&&(guide.status!=='used'||guide.used?.hash!==row.seal)))return null;
+   sp.modifier+=1;if(q.accepted)appliedGuidance.add(q.peerGuidanceHash);
+  }else if(q.peerGuidanceBonus!==undefined)return null;
   if(!sp||q.minutes!==sp.minutes||!eq(q.law,sp)||q.staminaBefore<sp.stamina||
    q.minute%1440<480||q.minute%1440+q.minutes>1080||
    (!q.dailyActivity&&C.die(rng,100)!==q.choice)||!eq(q.skillBefore,v))return null;
@@ -280,6 +287,12 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
   q={origin:martial?MARTIAL:ORIGIN,actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
    minute,day,site,jobId:job.id,minutes,law,...(power?{powerSource:power}:{}),...(martial?{weaponSourceHash:weapon.originalSourceHash,actionId:weapon.actualMundaneAction.id}:{}),shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
    skillBefore:structuredClone(before),staminaBefore:body.stamina,wounds:[...body.wounds]};
+ const guidanceSeal=witness?.details?.peerGuidanceHash;
+ const guide=guidanceSeal===undefined?null:require('../world/person-careers').civicGuidance(p,job,site,day,guidanceSeal);
+ if(guidanceSeal!==undefined){
+  if(!guide||!law)throw Error('Actual unused matching voluntary peer guidance required');
+  law.modifier+=1;q.peerGuidanceHash=guide.sourceHash;q.peerGuidanceBonus=1;
+ }
  if(!law||minutes!==law.minutes||!witnessValid(p,q)||body.stamina<law.stamina||minute%1440<480||minute%1440+minutes>1080||
   rows.some(x=>x.source.witnessHash===q.witnessHash)||rows.at(-1)?.source.day>=day)
   throw Error('Actual paid ordinary local work and fresh witnessed practicum required');
@@ -300,6 +313,7 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
  q.skillAfter=after;q.staminaAfter=body.stamina;q.rngAfter=p.rngState;q.elapsedMinutes=q.accepted?minutes:5;
  if(q.accepted&&energy)q.energyDebitSeal=job.energy==='mana'?require('./independent-arcane-external-mana').civicDebit(p,q,energy):debitEnergy(p,q,energy);
  const row={source:q,seal:hash(q)};rows.push(row);p.originalCivicPractice=rows;
+ if(guide&&q.accepted)require('../world/person-careers').retainCivicGuidance(p,guide,row);
  E.advance(s,q.elapsedMinutes);W.finalizeTime(s,minute);
  if(!replay(s,p))throw Error('Original independent civic skill practice failed replay');
  if(energy&&job.energy==='mana'&&!require('./independent-arcane-external-mana').current(s,p))throw Error('Original professional Mana expenditure failed replay');

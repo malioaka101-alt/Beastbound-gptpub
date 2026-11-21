@@ -271,3 +271,7 @@ const bilateralPeer={learnerFatigueBefore:20,learnerChoice:{rngBefore:peerSeed,r
 A.equal(PeerCareer._debug.bilateralPeerChoice(bilateralPeer),true);
 A.equal(PeerCareer._debug.bilateralPeerChoice({...bilateralPeer,learnerChoice:{...bilateralPeer.learnerChoice,accepted:!bilateralPeer.learnerChoice.accepted}}),false);
 A.throws(()=>CivicReview.recognisedGuidance({log:[]},{actorId:'emergent:person_1',teacherId:'emergent:person_1',witnessIndex:0}),/distinct learner, teacher/);
+
+A.equal(PeerCareer.civicGuidance({}, {source:'arcane-matrix'},'academy',1,'missing'),null);
+A.equal(PeerCareer.civicGuidance({}, {source:'ordinary',method:'public_field_survey'},'crossing',1,'missing'),null);
+A.deepEqual(PeerCareer.mentorshipEvidence({}),[]);
