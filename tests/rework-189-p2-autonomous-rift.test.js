@@ -102,7 +102,7 @@ for(let i=0;i<160&&!p.originalRiftMeasuredSense?.successfulReading;i++){
  A.equal(Power.verifyNights(s,p),true);
  A.deepEqual(s.player.skills.arcana,skill);A.deepEqual(s.player.rift,playerRift);
  if(i%12===11){const r=p.originalEarlyDisciplinePreparation?.rift;
-  console.log('P2 autonomous Rift sample '+JSON.stringify({days,points:r?.points,facets:r?.candidateFacets,skill:r?.candidateSkill,rows:r?.sessions.length,stamina:combatant.stamina,wounds:combatant.wounds,surveys:p.originalRiftglassFieldRest?.attempts.length,nights:p.originalOffscreenCombatNights?.length}));}
+  console.log('P2 autonomous Rift sample '+JSON.stringify({days,points:r?.points,facets:r?.candidateFacets,skill:r?.candidateSkill,rows:r?.sessions.length,stamina:combatant.stamina,wounds:combatant.wounds,surveys:p.originalRiftglassFieldRest?.attempts.length,nights:p.originalOffscreenCombatNights?.length,personStatus:p.status,region:p.regionId,personFatigue:p.fatigue,lifeFocus:Realm.peek(s).independentPersonLives.people[p.id].focus,restDecisions:p.candidateRiftglassResidence.decisions.length}));}
  // A genuine resident can still accept a later rest even at zero stamina.
 }
 const r=p.originalEarlyDisciplinePreparation?.rift,step=p.originalFirstPowerMilestones?.rift;

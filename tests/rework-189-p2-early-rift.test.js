@@ -186,5 +186,30 @@ console.log('P2 actual early Rift PASS: '+sessions+' Sense sessions, '+failed+' 
  for(const mutate of [x=>{x.world.location='crossing'},x=>{x.world.planeId='foreign'},x=>{x.log[params.witnessIndex].details.noNewOwnershipPaymentOrPermission=false},x=>{x.log[params.witnessIndex].details.outsideSealedBreach=false},x=>{x.log[params.witnessIndex].details.minute++},x=>{x.log[params.witnessIndex].details.presenceHash='f'.repeat(64)}]){const invalid=structuredClone(home);mutate(invalid);const before=JSON.stringify(invalid);A.throws(()=>call(invalid,params));A.equal(JSON.stringify(invalid),before);}
  const before=JSON.stringify(combatant),rng=resident.rngState,minute=home.world.minutes,player=JSON.stringify(home.player);A.equal(call(home,params).recorded,true);A.equal(JSON.stringify(combatant),before);A.equal(resident.rngState,rng);A.equal(home.world.minutes,minute);A.equal(JSON.stringify(home.player),player);A.equal(Residence.verify(home,resident),true);
  const sealed=JSON.stringify(home);A.throws(()=>call(home,params));A.equal(JSON.stringify(home),sealed);A.throws(()=>call(home,{...params,accepted:true}));A.equal(JSON.stringify(home),sealed);
+ // Controlled dual-condition precondition: occupational fatigue/status
+ // as produced by original safety owner, plus an actual Combat Light wound.
+ // Do not synthesize power, sleep choices or an accepted recovery receipt.
+ resident.status='recovering';resident.fatigue=65;resident.shift=null;
+ Combat.harm(home,combatant,2);
+ A.deepEqual(combatant.wounds,[1,0,0]);
+ const beforeFatigueRng=resident.rngState,oldBody=JSON.stringify(combatant);
+ const start=home.world.minutes;
+ E.advance(home,6*1440);require('../rules/world').finalizeTime(home,start);
+ A.equal(resident.status,'active');
+ // The first sixday finishes occupational recovery, but the separate
+ // sleep owner must resolve an independently accepted real later night.
+ A.ok(resident.fatigue<=55);
+ const nights=resident.originalOffscreenCombatNights||[];
+ if(nights.length===0){A.equal(JSON.stringify(combatant),oldBody);A.equal(resident.rngState,beforeFatigueRng);A.equal(Unified.currentNpcWoundCondition(home,resident.actorId).workAndOrdinaryPracticeBlocked,true);}
+ A.equal(resident.originalEarlyDisciplinePreparation,undefined);
+ const Power=require('../world/independent-original-power-days');
+ for(let i=0;i<30&&combatant.wounds[0];i++){
+  const before=home.world.minutes;E.advance(home,1440);require('../rules/world').finalizeTime(home,before);
+ }
+ A.equal(combatant.wounds[0],0,'A real resident must be able to heal via actual independently accepted night after ordinary fatigue recovery');
+ const recovered=resident.originalOffscreenCombatNights.find(x=>x.source.before.wounds[0]===1&&x.source.after.wounds[0]===0);
+ A.ok(recovered);A.equal(Power.verifyNights(home,resident),true);
+ A.equal(Residence.verifiedNight(home,resident,recovered.source),true);
+ console.log('P2 combined occupational and wound recovery PASS: '+JSON.stringify({day:recovered.source.completedDay,stamina:recovered.source.after.stamina,independentNight:true,noFreeHeal:true}));
  console.log('P2 witnessed candidate residence owner and live version guard PASS: no free room, false permission, remote or stale witness, duplicate, player effect or caller-selected sleep');
 }

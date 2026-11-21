@@ -611,7 +611,17 @@ function live(w,p,day,s=null){
  if(combatBlocked){
   // Only the ORIGINAL clinical/wound owner can clear injuries. Existing
   // normal rest may ease ordinary fatigue but cannot heal wound boxes.
-  if(!combatCondition.terminal)p.fatigue=clamp(p.fatigue-20);
+  if(!combatCondition.terminal){
+   p.fatigue=clamp(p.fatigue-20);
+   // Independent occupational recovery and canonical wounds are distinct.
+   // In v2 a completed sixday may finish the original fatigue recovery
+   // even while a wound STILL prohibits every job/practice. Otherwise
+   // recovering status blocks the actual personal-room sleep owner forever.
+   // This does not restore Stamina, clear a wound, issue a working shift,
+   // simulate travel or draw another die. V1 history stays unchanged.
+   if(s.mechanicsVersion===2&&p.status==='recovering'&&p.fatigue<=55)
+    p.status='active';
+  }
   choice=combatCondition.terminal?'original-combat-death-no-activity':
    'rest-from-original-combat-condition';
  }else if(p.status==='recovering'){
