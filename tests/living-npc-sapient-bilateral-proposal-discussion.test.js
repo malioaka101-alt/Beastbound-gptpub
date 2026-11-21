@@ -21,6 +21,10 @@ const VisitorBeastWelfare=require('../rules/independent-sapient-visitor-welfare'
 const VisitorFoodTrade=require('../rules/independent-visitor-ration-trade');
 const VisitorDiet=require('../rules/independent-visitor-sapient-diet-plan');
 const VisitorTerrain=require('../rules/independent-sapient-terrestrial-footing');
+const VisitorLightCare=require('../rules/independent-visitor-light-wound-balm');
+const CombatOwner=require('../rules/combat');
+const HealthOwner=require('../rules/unified');
+const HandoffsOwner=require('../rules/material-handoffs');
 const SceneCheckLaw=require('../rules/scene-check');
 const LocalPurchases=require('../world/independent-local-purchases');
 const GradeDiscussion=require('../rules/independent-original-grade-diagnostic-discussion');
@@ -1377,6 +1381,156 @@ for(let n=0;n<80;n++){
        }else{
         A.equal(E.exportGame(terrainWorld),savedWithoutObstacle,
          'An independently unavailable traveller cannot be assigned a guaranteed encounter or risk');
+       }
+       // Disposable original Combat-unit scenario: only the existing
+       // original Combat owner can establish Light boxes. This is a
+       // targeted simulated injury in a TEST COPY, NOT a claimed naturally
+       // occurring weather accident or a fact in an actual saved campaign.
+       const balmWorld=E.importGame(E.exportGame(js)),
+        balmPerson=Realm.peek(balmWorld).emergentPeople.people[jp.id],
+        balmBeast=balmWorld.beasts[jb.id],
+        patient=balmWorld.table.combatants['npc_'+balmPerson.id],
+        beforeActualBalm=E.exportGame(balmWorld);
+       const noInjuryCare=R.act(balmWorld,{system:'bond',
+        operation:'npcVisitorBalmReadiness',
+        params:{actorId:balmPerson.actorId,beastId:balmBeast.id}});
+       A.equal(noInjuryCare.eligible,false,
+        'A failed footing or a travelling visitor is NOT a Combat wound');
+       A.equal(noInjuryCare.noWoundsSuppliesTimeRngOrConsentChanged,true);
+       A.equal(E.exportGame(balmWorld),beforeActualBalm);
+       // This explicit test-only original Combat source operation does not
+       // create an injury in the original current travelling world.
+       const originalFixtureInjury=CombatOwner.harm(balmWorld,patient,2);
+       A.equal(originalFixtureInjury.result,'Light wound');
+       A.deepEqual(patient.wounds,[1,0,0]);
+       A.equal(HealthOwner.currentNpcWoundCondition(
+        balmWorld,balmPerson.actorId).hasUnresolvedWounds,true);
+       A.equal(ReturnPreflight.routeStatus(
+        balmWorld,balmPerson,balmBeast,'forest').reason,
+        'original-source-linked-human-combat-body-unfit');
+       const noOwnedBalm=R.act(balmWorld,{system:'bond',
+        operation:'npcVisitorBalmReadiness',params:{
+         actorId:balmPerson.actorId,beastId:balmBeast.id}});
+       A.equal(noOwnedBalm.eligible,false,
+        'Being genuinely wounded does not create medical supplies');
+       A.equal(noOwnedBalm.reason,
+        'no-real-personally-owned-fully-sourced-healing-balm');
+       A.equal(balmWorld.world.location,'forest');
+       const playerHealingStock=balmWorld.player.inventory.healing_balm;
+       A.ok(playerHealingStock>=1);
+       A.equal(E.dispatch(balmWorld,'travel crossing').ok,true,
+        'A first aid material gift requires the original player to REALLY reach the visitor');
+       const actualBalmGift=R.act(balmWorld,{system:'social',
+        operation:'materialHandoff',
+        params:{npcId:balmPerson.actorId,item:'healing_balm'}});
+       A.equal(actualBalmGift.offered,true);
+       A.equal(actualBalmGift.noAutomaticRelationship,true);
+       A.equal(balmWorld.player.inventory.healing_balm??0,
+        playerHealingStock-(actualBalmGift.accepted?1:0));
+       A.deepEqual(patient.wounds,[1,0,0],
+        'Giving the victim an original healing balm is NOT treatment');
+       const limb=R.act(balmWorld,{system:'bond',
+        operation:'npcVisitorBalmReadiness',params:{
+         actorId:balmPerson.actorId,beastId:balmBeast.id}});
+       A.equal(limb.eligible,actualBalmGift.accepted,
+        'Only an ORIGINAL personally accepted balm and current source Combat injury permit care');
+       if(actualBalmGift.accepted){
+        const account=Realm.peek(balmWorld).materialCustody.accounts[balmPerson.actorId];
+        HandoffsOwner.validateAccount(account,balmPerson.actorId);
+        A.equal(HandoffsOwner.privateHoldingEvidence(Realm.peek(balmWorld),
+         balmPerson.actorId).verifiedCurrentMaterials.find(x=>
+          x.item==='healing_balm').fullAcquisitionChain,true);
+        const priorBalmRng=balmPerson.rngState,
+         priorBeastBalmRng=balmBeast.sapientLife.rngState,
+         originalHumanBalm=account.held.healing_balm,
+         originalBalmMinute=balmWorld.world.minutes,
+         originalHumanBodyBefore=[...patient.wounds],
+         balmPresence=Journey.visitorPresence(balmPerson,
+          balmWorld.world.minutes,'crossing'),
+         balmScene=balmPerson.name+' and '+balmBeast.name+
+          ' are genuinely seen at their original crossing arrival. The human shows a minor original Combat Light wound and a personally owned healing balm, and may freely choose whether to use the actual balm on this one injury.';
+        balmWorld.chatRuntime.scene=balmScene;
+        C.event(balmWorld,'story',balmScene,{
+         origin:VisitorLightCare.WITNESS,actorId:balmPerson.actorId,
+         humanOriginHash:balmPerson.originHash,
+         beastId:balmBeast.id,beastPersonHash:balmBeast.sapientLife.sourceHash,
+         site:'crossing',minute:balmWorld.world.minutes,
+         originalArrivalSeal:Journey.position(balmPerson,balmWorld.world.minutes).sourceHash,
+         originalVisitorPresenceHash:balmPresence.hash,
+         originalCombatEntrySeal:patient.npcOrigin.seal,
+         actualOriginalLightWoundsBefore:patient.wounds[0],
+         actualOriginalOwnedBalmBefore:account.held.healing_balm,
+         item:'healing_balm',quantity:1,
+         directlyWitnessedPatientAndLightWound:
+          'This particular original human is now visibly Light wounded in the authentic existing original Combat wound model, unlike a mere uninjured footing delay.',
+         originalOwnedSelfTreatmentChoice:
+          'The independent patient personally owns the real previously accepted physical healing balm and retains complete authority to refuse self-treatment.',
+         balmTreatsOnlyOneOriginalLightWound:
+          'The actual original ordinary healing balm can only treat exactly one Light wound and does not resolve a Serious or Critical injury.',
+         noSeriousCriticalBeastOrMagicTreatment:true,
+         noInventedInjuryCauseOrCondition:true,
+         privateToGM:true});
+        const balmArgs={actorId:balmPerson.actorId,beastId:balmBeast.id,
+         witnessIndex:balmWorld.log.length-1},
+         beforeBalmAction=E.exportGame(balmWorld);
+        A.throws(()=>R.act(balmWorld,{system:'bond',
+         operation:'npcVisitorBalmSelfCare',params:{
+          ...balmArgs,healed:true}}),
+         /not caller-selected injury, acceptance, severity or healing/);
+        A.equal(E.exportGame(balmWorld),beforeBalmAction);
+        const balmResult=R.act(balmWorld,{system:'bond',
+         operation:'npcVisitorBalmSelfCare',params:balmArgs});
+        A.equal(balmResult.privateToGM,true);
+        A.equal(balmResult.noNewDamageRollGradeOrUnknownDisease,true);
+        A.equal(balmPerson.rngState!==priorBalmRng,true);
+        A.equal(balmBeast.sapientLife.rngState,priorBeastBalmRng);
+        A.equal(balmResult.actualOriginalBalmConsumed,
+         balmResult.independentlyChoseTreatment?1:0);
+        A.equal(balmResult.originalCombatLightWoundsTreated,
+         balmResult.independentlyChoseTreatment?1:0);
+        A.equal(balmWorld.world.minutes,originalBalmMinute+
+         (balmResult.independentlyChoseTreatment?10:5));
+        A.equal(account.held.healing_balm??0,originalHumanBalm-
+         (balmResult.independentlyChoseTreatment?1:0));
+        A.equal(patient.wounds[0],originalHumanBodyBefore[0]-
+         (balmResult.independentlyChoseTreatment?1:0));
+        A.equal(patient.wounds[1],originalHumanBodyBefore[1]);
+        A.equal(patient.wounds[2],originalHumanBodyBefore[2]);
+        A.equal(VisitorLightCare.verify(balmWorld,balmPerson),true);
+        HandoffsOwner.validateAccount(account,balmPerson.actorId);
+        A.equal(Journey.verify(balmWorld,balmPerson),true);
+        if(balmResult.independentlyChoseTreatment){
+         A.equal(HealthOwner.currentNpcWoundCondition(
+          balmWorld,balmPerson.actorId).hasUnresolvedWounds,false,
+          'An original owned balm clears exactly one genuine Light wound');
+        }else{
+         A.equal(ReturnPreflight.routeStatus(
+          balmWorld,balmPerson,balmBeast,'forest').reason,
+          'original-source-linked-human-combat-body-unfit',
+          'A genuinely declined remedy does not restore route fitness');
+        }
+        const balmSave=E.exportGame(balmWorld),
+         reloadedBalm=E.importGame(balmSave),
+         originalBalmPerson=Realm.peek(reloadedBalm).emergentPeople.people[jp.id];
+        A.equal(VisitorLightCare.verify(reloadedBalm,originalBalmPerson),true);
+        A.equal(E.exportGame(reloadedBalm),balmSave);
+        const falseHeal=E.importGame(balmSave),
+         falseHealPerson=Realm.peek(falseHeal).emergentPeople.people[jp.id],
+         falseHealRow=falseHealPerson.originalVisitorLightBalmChoices[0];
+        falseHealRow.source.accepted=!falseHealRow.source.accepted;
+        falseHealRow.seal=hash(falseHealRow.source);
+        A.equal(VisitorLightCare.verify(falseHeal,falseHealPerson),false,
+         'Inventing treatment after a true refusal fails original RNG and authenticated custody history');
+        console.log('INDEPENDENT ORIGINAL COMBAT LIGHT BALM MATERIAL CARE '+JSON.stringify({
+         realPlayerGiftAccepted:actualBalmGift.accepted,
+         realPatientTreatmentAccepted:balmResult.independentlyChoseTreatment,
+         actualLightWoundsTreated:balmResult.originalCombatLightWoundsTreated,
+         originalOwnedBalmSpent:balmResult.actualOriginalBalmConsumed,
+         noSeriousCriticalOrBeastHealing:true}));
+       }else{
+        A.equal(patient.wounds[0],1);
+        A.equal(limb.eligible,false);
+        console.log('INDEPENDENT ORIGINAL BALM GIFT DECLINED — NO CARE WITHOUT OWNERSHIP');
        }
        // A return-leg preflight reads the REAL visitor's crossing position,
        // never the player's unchanged forest location. No second consent,
