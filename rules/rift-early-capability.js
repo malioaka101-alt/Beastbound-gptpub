@@ -1,0 +1,93 @@
+'use strict';
+// #189 P2 original Rift Sense. Source-owned local field and orientation
+// preparation only. Theory cannot replace actual spatial work.
+const Crypto=require('node:crypto'),Core=require('./core'),R=require('./capability-response'),Law=require('./rift-shared-original-exterior-sense');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const METHODS=Object.freeze({boundaries:'boundary',orientation:'orientation','anchor-theory':'orientation'});
+const empty=()=>({boundary:0,orientation:0});
+const LIMIT=25000;
+function checked(c){
+ if(!c||!Number.isInteger(c.roll)||c.roll<1||c.roll>20||!Number.isInteger(c.modifier)||!Number.isInteger(c.dc))throw Error('Invalid original Rift check');
+ const expected=Core.resolvedCheck(c.roll,c.modifier,c.dc);
+ if(Object.keys(expected).some(k=>c[k]!==expected[k]))throw Error('Inconsistent original Rift check');
+}
+function environment(s){
+ if(s.world.location!=='ruins'||s.encounter||s.battle)throw Error('Actual Riftglass exterior anomaly required');
+ return Law.snapshot(require('../world/simulation').peek(s),Math.floor(s.world.minutes/1440));
+}
+function response(s,target,method,previous,check,facets){
+ checked(check);
+ if(target!=='sense'||!Object.hasOwn(METHODS,method)||!facets||
+  Object.keys(facets).length!==2||Object.keys(empty()).some(k=>!Number.isSafeInteger(facets[k])||facets[k]<0||facets[k]>LIMIT)||
+  previous!==facets.boundary+facets.orientation)throw Error('Original Rift preparation required');
+ const score=R.profile(s,'spatialBearing').score,facet=METHODS[method],left=LIMIT-facets[facet];
+ const q=check.success?[0,600,850,1000][check.progress]:0;
+ const relevance=method==='anchor-theory'?500:1000;
+ const gain=!q?0:method!=='anchor-theory'&&left<=check.progress*1000?left:Math.min(left,Math.max(1,R.correction(left,score,q,relevance,1000)));
+ const after={...facets,[facet]:facets[facet]+gain};
+ return {previous,next:previous+gain,correction:gain,ready:after.boundary===LIMIT&&after.orientation===LIMIT,
+  facet,facets:after,qualityPermille:q,unit:'milli-preparation-point'};
+}
+function replay(s,target,rows,limit=s.world.minutes){
+ if(target!=='sense'||!Array.isArray(rows)||rows.length>4096)throw Error('Invalid candidate Rift preparation evidence');
+ let next=0,last=-1,facets=empty();const methods=new Set();
+ for(const row of rows){
+  const a=row?.source;
+  if(!a||row.seal!==hash(a)||a.target!==target||!Object.hasOwn(METHODS,a.method)||
+   !Number.isInteger(a.started)||a.started<last||!Number.isInteger(a.minutes)||a.minutes<15||a.minutes>480||
+   a.started+a.minutes>limit||a.staminaSpent!==Math.ceil(a.minutes/120)||a.snapshot?.worldSeed!==s.table.realm.worldSeed||a.snapshot?.day!==Math.floor(a.started/1440))throw Error('Unverified original Rift preparation receipt');
+  Law.risk(a.snapshot);
+  const expected=response(s,target,a.method,next,a.check,facets);
+  if(JSON.stringify(expected)!==JSON.stringify(a.response))throw Error('Inconsistent Rift correction receipt');
+  if(a.check.success)methods.add(a.method);
+  next=expected.next;facets=expected.facets;last=a.started+a.minutes;
+ }
+ return {next,facets,methods:[...methods],ready:facets.boundary===LIMIT&&facets.orientation===LIMIT&&methods.has('boundaries')&&methods.has('orientation'),last};
+}
+function preparation(s,record,target){
+ const p=replay(s,target,record.candidateSessions||[]);
+ if(record.points!==p.next/1000)throw Error('Original Rift preparation differs from recorded work');
+ return p;
+}
+function recordPractice(record,{target,method,started,minutes,staminaSpent,check,response,snapshot}){
+ const source={target,method,started,minutes,staminaSpent,check,response,snapshot};
+ (record.candidateSessions||=[]).push({source,seal:hash(source)});
+}
+function rite(s,record,{target,check,started,snapshot}){
+ checked(check);
+ if(!check.success||!preparation(s,record,target).ready)throw Error('Successful original Rift rite required');
+ Law.risk(snapshot);
+ const source={target,check,started,snapshot,preparation:structuredClone(record.candidateSessions)};
+ return {source,seal:hash(source)};
+}
+function permanent(s){
+ if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Rift physiology required');
+ require('./character').candidatePhenotype(s);
+ const r=s.player.rift,rows=s.table?.powerPhysiology?.rift?.candidateRites||[];
+ if(!r||![0,1,2].includes(r.step)||!Array.isArray(rows)||rows.length!==Math.min(1,r.step))
+  throw Error('Original earned Rift Sense rite required');
+ let q=0,anchor=null;
+ if(rows.length){
+  const row=rows[0],x=row?.source;
+  if(!x||row.seal!==hash(x)||x.target!=='sense'||!Number.isInteger(x.started)||x.started+180>s.world.minutes||
+   !x.check.success||x.snapshot?.worldSeed!==s.table.realm.worldSeed||x.snapshot?.day!==Math.floor(x.started/1440))
+   throw Error('Invalid original Rift rite');
+  Law.risk(x.snapshot);checked(x.check);
+  if(!replay(s,'sense',x.preparation,x.started).ready||r.sense?.notTeleportation!==true||
+   r.sense?.requires!=='Nearby anomaly or measured weak boundary')
+   throw Error('Original Rift Sense structure required');
+  const h=s.table.disciplineTraining?.rift?.history?.find(x=>x.target==='sense');
+  if(!h||h.quality!==x.check.degree||h.change!=='Step I Rift Sense; bounded sensitivity to anomalies')
+   throw Error('Missing original Rift history');
+  q=({exceptional:1000,strong:850,success:650})[x.check.degree];
+ }
+ if(r.step===2)anchor=require('./rift-anchors').earned(s);
+ const keys=['force','speed','acceleration','latency','impactTolerance','endurance','recovery','processing','sense','senescence'];
+ const ideal=[1250,1125,1250,775,1500,1500,1200,1400,1800,970],
+ second=[2000,1375,1750,625,3000,2000,1500,2000,3500,900];
+ const relativePermille=Object.fromEntries(keys.map((k,i)=>[k,1000+Math.trunc((ideal[i]-1000)*q/1000)+
+  (anchor?Math.trunc((second[i]-ideal[i])*anchor.integrity/100):0)]));
+ return {version:2,system:'rift',earnedEarlyStructures:[...rows.map(x=>x.source.target),...(anchor?['anchor']:[])],
+  relativePermille,absoluteMeasurements:null,noTeleportation:true,notASecondWoundOrResourcePool:true};
+}
+module.exports=Object.freeze({environment,response,preparation,recordPractice,rite,permanent});
