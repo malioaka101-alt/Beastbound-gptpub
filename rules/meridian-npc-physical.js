@@ -52,6 +52,52 @@ function expected(base,bonuses){
   maxStamina:base.stamina+(bonuses.stamina||0),
   wpr:bonuses.wpr||0};
 }
+// Independently earned Body anatomy shares the original Combat body, not
+// Meridian's rank. Replay each present owner before combining permanent
+// source bonuses; incomplete cycles grant nothing.
+function verifiedBodyBonuses(s,p){
+ const b={stamina:0,toughness:0,serious:0,critical:0},
+  first=p.originalFirstPowerMilestones?.body,
+  two=p.originalBodyCycleTwo,three=p.originalBodyOrganCycleThree,
+  four=p.originalBodyNerveSenseFour,living=p.originalBodyLivingPhysiques;
+ if(first){
+  if(!require('./independent-original-discipline-preparation').verify(s,p)||
+   first.kind!=='body-muscle-tendon-cycle-one'||
+   first.maxStaminaAfter!==first.maxStaminaBefore+2)
+   throw Error('Original Body I gain failed source replay');
+  b.stamina+=2;
+ }
+ if(two){
+  if(!require('./independent-original-body-cycle-two').verify(s,p))
+   throw Error('Original Body II gain failed source replay');
+  if(two.completed){const law=require('./body-shared-original-cycle-two');
+   b.toughness+=law.toughGain;b.serious+=law.seriousBoxGain;}
+ }
+ if(three){
+  if(!require('./independent-original-body-organ-cycle-three').verify(s,p))
+   throw Error('Original Body III gain failed source replay');
+  if(three.completed){const law=require('./body-shared-original-organ-cycle-three');
+   b.stamina+=law.STAMINA_GAIN;b.toughness+=law.TOUGHNESS_GAIN;
+   b.critical+=law.CRITICAL_BOX_GAIN;}
+ }
+ if(four){
+  if(!require('./independent-original-body-nerve-sense-four').verify(s,p))
+   throw Error('Original Body IV gain failed source replay');
+  if(four.completed)b.stamina+=require('./body-shared-original-nerve-sense').STAMINA_GAIN;
+ }
+ if(living){
+  if(!require('./independent-original-body-living-physiques').verify(s,p))
+   throw Error('Original Body V–VII gains failed source replay');
+  const law=require('./body-shared-original-living-physique');
+  for(const [cycle,entry] of Object.entries(living.cycles||{})){
+   if(!entry.completed)continue;
+   if(!law.SPEC[cycle]||!Number.isInteger(law.SPEC[cycle].bonus))
+    throw Error('A completed Body cycle lacks an original physical law');
+   b.stamina+=law.SPEC[cycle].bonus;
+  }
+ }
+ return b;
+}
 function synchronize(s,p){
  if(!p?.actorId||!p.actorId.startsWith('emergent:'))
   throw Error('Independent source-owned original human required');
@@ -64,25 +110,19 @@ function synchronize(s,p){
  const earned=sourceProfile(s,p);
  if(!earned)return {applied:false,noUnverifiedPower:true};
  const base=originalHuman(p),prior=body.originalMeridianPhysical,
-  bodyMilestone=p.originalFirstPowerMilestones?.body;
- // Body Cycle I is a DIFFERENT, originally earned human tissue law.
- // It adds +2 to this SAME Combat body. Preserve it instead of having a
- // Meridian projection silently overwrite or reject the other discipline.
- const bodyBonus=bodyMilestone?(()=>{
-  if(!require('./independent-original-discipline-preparation').verify(s,p)||
-   bodyMilestone.kind!=='body-muscle-tendon-cycle-one'||
-   bodyMilestone.maxStaminaAfter!==bodyMilestone.maxStaminaBefore+2)
-   throw Error('Body Cycle I Stamina requires independently replayed original source');
-  return 2;
- })():0;
+  bodyGains=verifiedBodyBonuses(s,p);
  const previousBonus=prior?.bonuses||
   (p.meridianTraining?.earnedStage===1&&
-   body.maxStamina===base.stamina+bodyBonus+
+   body.maxStamina===base.stamina+bodyGains.stamina+
     B.meridianProfile(1).bonuses.stamina?
    B.meridianProfile(1).bonuses:{});
- const before=expected(base,previousBonus),
-  after=expected(base,earned.physical);
- before.maxStamina+=bodyBonus;after.maxStamina+=bodyBonus;
+ const before=expected(base,previousBonus),after=expected(base,earned.physical);
+ for(const totals of [before,after]){
+  totals.maxStamina+=bodyGains.stamina;
+  totals.toughness+=bodyGains.toughness;
+  totals.boxes[1]+=bodyGains.serious;
+  totals.boxes[2]+=bodyGains.critical;
+ }
  if(prior){
   const {seal,...sourceData}=prior;
   if(prior.origin!==ORIGIN||prior.actorId!==p.actorId||
