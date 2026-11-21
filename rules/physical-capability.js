@@ -72,6 +72,14 @@ function readPlayer(s){
  // actual age; this is a modelled envelope, NEVER a measurement.
  const baseline=require('./individual-physical-baseline').atAge(foundation.matureReference,p.age<=120?p.age:0);
  const modelledIntrinsic=baseline&&!blockers.length?Object.fromEntries(Object.entries(baseline).map(([k,v])=>[k,scale(k,v,ceiling[k])])):null;
+ // Compatibility for the exact two earned paths on individual tested
+ // channels. Unknown other channels remain unknown, not zero or additive.
+ const passiveCompatibility=require('./passive-structural-compatibility').read(s);
+ const onlyPair=systems.length===2&&systems.includes('meridian')&&systems.includes('arcane');
+ const supportedPartialRelative=onlyPair&&blockers.every(x=>x==='overlapping-structures-require-compatibility')?
+  Object.fromEntries(passiveCompatibility.verifiedChannels.map(k=>[k,ceiling[k]])):{};
+ const modelledPartialIntrinsic=baseline?Object.fromEntries(Object.entries(supportedPartialRelative)
+  .filter(([k])=>Object.hasOwn(KINDS,k)).map(([k,v])=>[k,scale(k,baseline[k],v)])):{};
  const operationalBlockers=['no-witnessed-absolute-individual-baseline','current-functional-support-unresolved',...blockers];
  if(!baseline)operationalBlockers.push('age-specific-reference-unavailable');
  if(c.status!=='ok')operationalBlockers.push('not-currently-able-to-act');
@@ -91,6 +99,7 @@ function readPlayer(s){
   supportedIntrinsicRelative:!blockers.length?ceiling:null,
   unresolvedCompatibility:blockers,condition,
   modelledBaseline:baseline,modelledIntrinsic,modelledNotMeasured:true,
+  passiveCompatibility,supportedPartialRelative,modelledPartialIntrinsic,
   congenital,mundaneExperience,remainingEnduranceReference,notAnActualSustainableDuration:true,
   absoluteMeasurements:null,operationalCapabilities:null,operationalBlockers,
   noResourceOrWoundMutation:true,noUniversalStageOrAptitudeMultiplier:true};
