@@ -104,4 +104,36 @@ function readPlayer(s){
   absoluteMeasurements:null,operationalCapabilities:null,operationalBlockers,
   noResourceOrWoundMutation:true,noUniversalStageOrAptitudeMultiplier:true};
 }
-module.exports=Object.freeze({CHANNELS,KINDS,envelope,scale,readPlayer});
+// Private independent Foundation read: same actual relative calibration,
+// no invented date of birth, no legacy combat bonus or player clone.
+function readNpc(s,actorId){
+ if(s?.mechanicsVersion!==2||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
+  throw Error('Isolated candidate independent physical source required');
+ const w=require('../world/simulation').peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)];
+ if(!p||p.actorId!==actorId||!require('../world/emergent-people').verify(w,p)||
+  !require('../world/person-mechanical-foundations').verify(w,p)||p.mechanicalFoundation.version!==2)
+  throw Error('Original independent biological foundation required');
+ const D=require('./disciplines'),condition=require('./unified').currentNpcWoundCondition(s,actorId);
+ const rec=p.meridianTraining;
+ if(!condition||!D.verifyNpcMeridian(s,p))throw Error('Original independent physical condition and cultivation proof required');
+ if(p.originalMeridianLadder||p.originalMeridianGates||p.originalEarlyDisciplinePreparation||
+  p.originalFirstPowerMilestones||p.originalHumanEvolution||p.practicedDisciplines?.length||p.knownTechniques?.length)
+  throw Error('Independent later or additional structures need candidate physiological reconciliation');
+ const earned=rec?.earnedStage===1;
+ const contribution=earned?{version:2,system:'meridian',earnedEarlyStructures:['foundation'],
+  relativePermille:require('./meridian-early-capability').relative(rec.foundationQuality),
+  sourceSeal:rec.sessions.findLast(x=>x.source.outcome==='breakthrough').seal,
+  independentOfCurrentQi:true,notASecondWoundOrResourcePool:true}:null;
+ const ceiling=envelope(contribution?[contribution.relativePermille]:[]),body=s.table.combatants[condition.combatantId],
+  phenotype=p.mechanicalFoundation.congenitalPhenotype,
+  expressed=phenotype.loci.some(x=>x.expression==='expressed');
+ return {version:2,actorId,contributions:contribution?{meridian:contribution}:{},
+  overlapEnvelopePermille:ceiling,supportedIntrinsicRelative:expressed?null:ceiling,
+  matureReference:structuredClone(p.mechanicalFoundation.physicalBaseline.matureReference),
+  ageBand:p.ageBand,exactAge:null,modelledBaseline:null,modelledIntrinsic:null,
+  absoluteMeasurements:null,operationalCapabilities:null,privateToGM:true,
+  condition:{status:body.status,wounds:[...body.wounds],stamina:body.stamina,maxStamina:body.maxStamina,
+   originalWoundPenalty:require('./combat').penalty(body)},
+  noResourceOrWoundMutation:true};
+}
+module.exports=Object.freeze({CHANNELS,KINDS,envelope,scale,readPlayer,readNpc});
