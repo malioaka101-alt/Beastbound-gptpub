@@ -47,7 +47,7 @@ function verify(s,p){
   q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||
   q.originalFoundationSeal!==p.mechanicalFoundation?.seal||
   q.originalCombatEntrySeal!==body.npcOrigin.seal||
-  q.originalRiftSenseSourceHash!==previousSense(p,q.day)?.seal||
+  (s.mechanicsVersion===2?(q.originalRiftSenseSourceHash!==null||q.candidateOrdinaryRecover!==true):q.originalRiftSenseSourceHash!==previousSense(p,q.day)?.seal)||
   q.site!==SenseLaw.LOCATION||q.regionId!=='riftglass'||
   !Number.isInteger(q.day)||q.day<1||
   q.startMinute!==q.day*1440+960||
@@ -106,6 +106,7 @@ function verify(s,p){
    x.originalFoundationSeal!==p.mechanicalFoundation.seal||
    x.originalCombatEntrySeal!==body.npcOrigin.seal||
    x.originalRiftSenseSourceHash!==q.originalRiftSenseSourceHash||
+   s.mechanicsVersion===2&&x.candidateOrdinaryRecover!==true||
    x.previousRecoverSourceHash!==previousReceiptHash||
    x.site!==SenseLaw.LOCATION||x.regionId!=='riftglass'||
    !Number.isInteger(x.day)||x.day<=priorDay||
@@ -160,7 +161,7 @@ function afterRestDay(s,ctx){
  const p=ctx.actor,body=ctx.body,
   source=previousSense(p,ctx.workDay),existing=p.originalRiftglassRecover;
  if(ctx.site!==SenseLaw.LOCATION||p.regionId!=='riftglass'||
-  ctx.dailyActivity?.action!=='rest'||!source||
+  ctx.dailyActivity?.action!=='rest'||(s.mechanicsVersion!==2&&!source)||
   !Early.verify(s,p)||!Sense.verify(s,p)||!verify(s,p)||
   body.status!=='ok'||body.stamina>=body.maxStamina||
   (body.recoverUses||0)!==0)return null;
@@ -190,7 +191,8 @@ function afterRestDay(s,ctx){
   individualOriginHash:p.originHash,
   originalFoundationSeal:p.mechanicalFoundation.seal,
   originalCombatEntrySeal:body.npcOrigin.seal,
-  originalRiftSenseSourceHash:source.seal,
+  originalRiftSenseSourceHash:s.mechanicsVersion===2?null:source.seal,
+  ...(s.mechanicsVersion===2?{candidateOrdinaryRecover:true}:{}),
   ...(existing?{previousRecoverSourceHash:last.seal,
    originalCombatNight:structuredClone(originalNight),
    originalCombatNightSourceHash:originalNight.seal}:{}),

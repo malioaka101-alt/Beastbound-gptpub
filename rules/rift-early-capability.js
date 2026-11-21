@@ -115,6 +115,9 @@ function permanentNpc(s,p){
  if(!row)return null;
  if(!require('./independent-original-rift-sense-observation').verify(s,p))throw Error('Unverified independent exterior measurement');
  const q=({exceptional:1000,strong:850,success:650})[row.source.check.degree];
- return {...relative([row],q),sourceSeal:row.seal,privateToGM:true};
+ const owner=require('./independent-original-rift-exterior-anchor-two');
+ if(!owner.verify(s,p))throw Error('Unverified independent Anchor proof');
+ const a=p.originalRiftExteriorAnchor,formed=a?.completed?a.anchor:null;
+ return {...relative([row],q,formed),sourceSeal:formed?a.attempts.at(-1).seal:row.seal,privateToGM:true};
 }
 module.exports=Object.freeze({environment,response,preparation,recordPractice,rite,permanent,permanentNpc,npcSnapshot,verifyNpcSnapshot});

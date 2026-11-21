@@ -85,7 +85,7 @@ for(let i=0;i<160&&!p.originalRiftMeasuredSense?.successfulReading;i++){
  A.deepEqual(s.player.skills.arcana,skill);A.deepEqual(s.player.rift,playerRift);
  if(i%12===11){const r=p.originalEarlyDisciplinePreparation?.rift;
   console.log('P2 autonomous Rift sample '+JSON.stringify({days,points:r?.points,facets:r?.candidateFacets,skill:r?.candidateSkill,rows:r?.sessions.length,stamina:combatant.stamina,wounds:combatant.wounds,surveys:p.originalRiftglassFieldRest?.attempts.length,nights:p.originalOffscreenCombatNights?.length}));}
- if(combatant.stamina===0&&!p.originalFirstPowerMilestones?.rift)break;
+ if(combatant.stamina===0&&combatant.recoverUses===1&&!p.originalFirstPowerMilestones?.rift)break;
 }
 const r=p.originalEarlyDisciplinePreparation?.rift,step=p.originalFirstPowerMilestones?.rift;
 A.ok(r,'Actual Rift practice required');
@@ -105,12 +105,33 @@ A.ok(measured,'Actual successful independent exterior reading required');
 const observation=p.originalRiftMeasuredSense.attempts.find(x=>x.seal===measured.sourceHash);
 A.ok(observation.source.startMinute>=rite.source.startMinute+rite.source.actualMinutes);
 A.equal(observation.source.check.dc,Law.dc(observation.source.readingSnapshot));
-A.equal(p.originalRiftExteriorAnchor,undefined);
+A.ok(!p.originalRiftExteriorAnchor?.completed||p.originalRiftExteriorAnchor.anchor);
 A.deepEqual(p.knownTechniques,[]);
 const snapshot=JSON.stringify(s),view=require('../rules/physical-capability').readNpc(s,p.actorId);
-A.equal(JSON.stringify(s),snapshot);A.deepEqual(view.contributions.rift.earnedEarlyStructures,['sense']);
-A.equal(view.contributions.rift.noTeleportation,true);A.equal(view.contributions.rift.sourceSeal,rite.seal);
+A.equal(JSON.stringify(s),snapshot);A.equal(view.contributions.rift.earnedEarlyStructures[0],'sense');
+A.equal(view.contributions.rift.noTeleportation,true);A.equal(view.contributions.rift.sourceSeal,p.originalRiftExteriorAnchor?.completed?p.originalRiftExteriorAnchor.attempts.at(-1).seal:rite.seal);
 const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id],row=fp.originalEarlyDisciplinePreparation.rift.sessions.find(x=>x.source.accepted);
 row.source.candidateSpatialSnapshot.siteId='fake';row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
 A.equal(Early.verify(forged,fp),false);
 console.log('P2 autonomous candidate Rift Sense PASS: '+JSON.stringify({days,day:rite.source.day,degree:rite.source.check.degree,skill:r.candidateSkill,measuredDay:measured.day,relative:view.contributions.rift.relativePermille,actualPractices:work.length,surveys:surveys.length,verifiedNights:nights.length,noAnchorOrTravel:true}));
+
+const Anchor=require('../rules/independent-original-rift-exterior-anchor-two');
+let anchorDays=0;
+for(let i=0;i<160&&!p.originalRiftExteriorAnchor?.completed;i++){
+ const start=s.world.minutes;E.advance(s,30*1440);World.finalizeTime(s,start);anchorDays+=30;
+ for(const owner of [Early,Sense,Field,Recover,Anchor])A.equal(owner.verify(s,p),true);
+ A.equal(Power.verifyNights(s,p),true);
+ if(combatant.stamina===0&&combatant.recoverUses===1)break;
+}
+const a=p.originalRiftExteriorAnchor;
+A.ok(a?.completed,'Genuine Anchor II required; actual physical bottleneck '+JSON.stringify({anchorDays,stamina:combatant.stamina,axes:a?.candidateAxes,strain:a?.strain,attempts:a?.attempts.length}));
+A.deepEqual(a.candidateAxes,{bearing:2000,resonance:2000,stability:2000});
+A.equal(a.integrated,true);A.equal(a.anchor.noFoldStepVaultEntryOrPortalGranted,true);
+A.equal(a.originalReadingSourceHash,measured.sourceHash);
+A.deepEqual(a.attempts.find(x=>x.source.candidate).source.candidate.skillBefore,r.candidateSkill);
+A.deepEqual(p.knownTechniques,[]);
+const result=require('../rules/physical-capability').readNpc(s,p.actorId);
+A.deepEqual(result.contributions.rift.earnedEarlyStructures,['sense','anchor']);
+const bad=structuredClone(s),bp=Realm.peek(bad).emergentPeople.people[p.id];
+bp.originalRiftExteriorAnchor.candidateAxes.bearing--;A.equal(Anchor.verify(bad,bp),false);
+console.log('P2 autonomous candidate Rift Anchor PASS: '+JSON.stringify({anchorDays,integrity:a.anchorIntegrity,axes:a.candidateAxes,skill:a.candidateSkill,relative:result.contributions.rift.relativePermille,noTravel:true}));

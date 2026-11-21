@@ -519,9 +519,17 @@ function afterDaily(s,w,life,activity,day){
   // original Combat Recover action without inventing shelter or an
   // overnight recharge. It does not create a second independent life day.
   if(ctx.site==='ruins'&&ctx.actor.regionId==='riftglass'){
+   const Recover=require('../rules/independent-original-riftglass-one-recover');
+   if(s.mechanicsVersion===2){
+    // A fatigued ordinary actor may use their existing Recover allowance
+    // before risking a costly survey. One selected rest-day action path.
+    if(ctx.body.stamina<=Math.floor(ctx.body.maxStamina/2)){
+     const recovered=Recover.afterRestDay(s,ctx);if(recovered)return recovered;
+    }
+    return night(s,ctx);
+   }
    const safeNight=night(s,ctx);
-   return safeNight||require('../rules/independent-original-riftglass-one-recover')
-    .afterRestDay(s,ctx);
+   return safeNight||Recover.afterRestDay(s,ctx);
   }
   return night(s,ctx);
  }
@@ -567,7 +575,7 @@ function afterDaily(s,w,life,activity,day){
   return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.body)?milestone(s,ctx,'body'):dailyPractice(s,ctx,'body');
  }
  if(s.mechanicsVersion===2&&system==='rift'){
-  if(ctx.actor.originalFirstPowerMilestones?.rift)return ctx.actor.originalRiftMeasuredSense?.successfulReading?null:require('../rules/independent-original-rift-sense-observation').afterDaily(s,ctx);
+  if(ctx.actor.originalFirstPowerMilestones?.rift)return ctx.actor.originalRiftMeasuredSense?.successfulReading?(ctx.actor.originalRiftExteriorAnchor?.completed?null:require('../rules/independent-original-rift-exterior-anchor-two').afterDaily(s,ctx)):require('../rules/independent-original-rift-sense-observation').afterDaily(s,ctx);
   return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.rift)?milestone(s,ctx,'rift'):dailyPractice(s,ctx,'rift');
  }
  // Only after a genuinely verified First Circle may this exact existing

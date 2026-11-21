@@ -11,6 +11,9 @@ on:
       - rules/disciplines.js
       - rules/rift-early-capability.js
       - rules/independent-original-rift-sense-observation.js
+      - rules/independent-original-rift-exterior-anchor-two.js
+      - rules/rift-anchor-capability.js
+      - rules/independent-original-riftglass-one-recover.js
       - rules/independent-riftglass-field-refuge.js
       - world/independent-meridian-night-qi.js
       - rules/independent-original-first-milestones.js

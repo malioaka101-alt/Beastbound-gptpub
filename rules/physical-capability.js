@@ -117,7 +117,7 @@ function readNpc(s,actorId){
  const rec=p.meridianTraining;
  if(!condition||!D.verifyNpcMeridian(s,p))throw Error('Original independent physical condition and cultivation proof required');
  if((p.originalMeridianGates?.gates?.length||0)>1||p.originalMeridianSea||p.originalMeridianWeb||p.originalMeridianAdvanced||Object.keys(p.originalEarlyDisciplinePreparation||{}).some(k=>!['arcane','soul','body','rift'].includes(k))||p.originalArcaneCircleTwo||p.originalArcaneMatrix||p.originalArcaneHigherArchitecture||
-  Object.keys(p.originalFirstPowerMilestones||{}).some(k=>!['soul','body','rift'].includes(k))||p.originalRiftExteriorAnchor||p.originalRiftRealmJourney||p.originalRiftFoldStep||p.originalBodyOrganCycleThree||p.originalBodyNerveSenseFour||p.originalBodyLivingPhysiques||p.originalSoulThreadTwo||p.originalSoulLatticeThree||p.originalSoulHigherArchitecture||p.originalHumanEvolution||p.practicedDisciplines?.length||p.knownTechniques?.length)
+  Object.keys(p.originalFirstPowerMilestones||{}).some(k=>!['soul','body','rift'].includes(k))||p.originalRiftRealmJourney||p.originalRiftFoldStep||p.originalBodyOrganCycleThree||p.originalBodyNerveSenseFour||p.originalBodyLivingPhysiques||p.originalSoulThreadTwo||p.originalSoulLatticeThree||p.originalSoulHigherArchitecture||p.originalHumanEvolution||p.practicedDisciplines?.length||p.knownTechniques?.length)
   throw Error('Independent later or additional structures need candidate physiological reconciliation');
  const earned=rec?.earnedStage===1,ladder=p.originalMeridianLadder,awakened=ladder?.stage===2;
  const rite=awakened?ladder.awakening.sessions.at(-1):null,gate=p.originalMeridianGates?.gates?.[0]||null;
