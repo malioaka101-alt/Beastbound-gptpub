@@ -31,4 +31,5 @@ A.equal(Mana.sparkCost(7,0,0),2);
 A.equal(Mana.sparkCost(12,0,0),2);
 A.equal(Mana.sparkCost(14,0,3),1);
 A.equal(Mana.sparkCost(1,0,0),2);
+A.throws(()=>Mana.prepareSpark({},'npc_person_1',{}),/Original independently chosen/);
 console.log('Original basic Arcane course parity and unearned ability rejection PASS; actual longitudinal acquisition separately required');

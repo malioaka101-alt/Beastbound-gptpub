@@ -86,15 +86,24 @@ function validSpark(s,p,row,owner,stage,before,capacity,previousEnd){
   d.originalTechniqueSourceHash!==q.learnedSource||d.choseStrike!==true||
   d.worldMinute!==q.minute||d.personalRngAfter!==q.rngBefore||
   !int(d.personalRngBefore,1,4294967295)||!int(d.round,1)||
-  !int(d.battleStartedAt,0,q.minute)||
+  !int(d.battleStartedAt,0,q.minute)||typeof d.beastId!=='string'||
   !require('../world/person-presence').historicalEmergentShift(p,q.shift,d.sceneLocation,q.minute))return false;
+ if(!int(d.fatigue,0,75)||d.personality!==p.personality||typeof d.predatoryThreat!=='boolean')return false;
+ const chance=Math.max(.08,Math.min(.72,
+  (p.personality==='curious'?.46:p.personality==='steady'?.38:
+   p.personality==='independent'?.32:.20)+(d.predatoryThreat?.10:0)-(d.fatigue>=50?.14:0)));
  const choiceRng={rngState:d.personalRngBefore};C.die(choiceRng,100);
  const actualDraw=choiceRng.rngState/4294967296;
  if(choiceRng.rngState!==d.personalRngAfter||actualDraw!==d.originalPersonalDraw||
-  !Number.isFinite(d.sourceChance)||d.sourceChance<.08||d.sourceChance>.72||actualDraw>=d.sourceChance)return false;
+  d.sourceChance!==chance||actualDraw>=chance)return false;
  const learned=Study.rows(p).find(x=>x.seal===q.learnedSource&&x.source.techniqueId==='arcane_spark'&&
   x.source.learned===true&&x.source.endMinute<=q.minute);
- if(!learned||Build.arcaneProfile(stage).maxComplexity<Study.formula('arcane_spark').spec.complexity)return false;
+ const cap=Build.arcaneProfile(stage),spec=Study.formula('arcane_spark').spec;
+ if(!learned||cap.maxComplexity<spec.complexity||cap.loadTolerance<spec.load)return false;
+ // There cannot be a second cast at the same minute across Arcane owners.
+ const copies=['second','matrix','higher'].flatMap(k=>ledger(p,k)?.sessions||[])
+  .filter(x=>x.source?.purpose===SPARK&&x.source.minute===q.minute);
+ if(copies.length>1)return false;
  const rng={rngState:q.rngBefore},roll=C.die(rng,20),
   modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2);
  return q.modifier===modifier&&q.roll===roll&&q.rngAfter===rng.rngState&&
