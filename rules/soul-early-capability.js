@@ -12,12 +12,12 @@ function checked(c){
  const expected=Core.resolvedCheck(c.roll,c.modifier,c.dc);
  if(Object.keys(expected).some(k=>c[k]!==expected[k]))throw Error('Inconsistent original Soul check');
 }
-function response(s,target,method,previous,check,facets){
+function response(s,target,method,previous,check,facets,actorId='player'){
  checked(check);
  if(target!=='phase1'||!Object.hasOwn(METHODS,method)||!facets||
   Object.keys(facets).length!==2||Object.keys(empty()).some(k=>!Number.isSafeInteger(facets[k])||facets[k]<0||facets[k]>LIMIT)||
   previous!==facets.selfPerception+facets.selfStability)throw Error('Original Soul preparation required');
- const score=R.profile(s,'soulThread').score,facet=METHODS[method],left=LIMIT-facets[facet];
+ const score=R.profile(s,'soulThread',actorId).score,facet=METHODS[method],left=LIMIT-facets[facet];
  const q=check.success?[0,600,850,1000][check.progress]:0;
  const gain=!q?0:left<=check.progress*1000?left:Math.min(left,Math.max(1,R.correction(left,score,q,1000,1000)));
  const after={...facets,[facet]:facets[facet]+gain};
@@ -79,6 +79,9 @@ function permanent(s){
    throw Error('Missing original Soul history');
   q=({exceptional:1000,strong:850,success:650})[x.check.degree];
  }
+ return relative(rows,q);
+}
+function relative(rows,q){
  const keys=['force','speed','acceleration','latency','impactTolerance','endurance','recovery','processing','sense','senescence'];
  const ideal=[1500,1125,1250,775,1500,2000,1400,1500,2000,930];
  const relativePermille=Object.fromEntries(keys.map((k,i)=>[k,1000+Math.trunc((ideal[i]-1000)*q/1000)]));
@@ -86,4 +89,12 @@ function permanent(s){
   absoluteMeasurements:null,independentOfCurrentSoulReserve:true,noMindreading:true,
   notASecondWoundOrResourcePool:true};
 }
-module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent});
+function permanentNpc(s,p){
+ if(s.mechanicsVersion!==2||!require('./independent-original-discipline-preparation').verify(s,p))
+  throw Error('Original independently earned Soul proof required');
+ const row=p.originalEarlyDisciplinePreparation?.soul?.sessions.find(x=>x.source.outcome==='breakthrough');
+ if(!row)return null;
+ const q=({exceptional:1000,strong:850,success:650})[row.source.check.degree];
+ return {...relative([row],q),sourceSeal:row.seal,privateToGM:true};
+}
+module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,empty});

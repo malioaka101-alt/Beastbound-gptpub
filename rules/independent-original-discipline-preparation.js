@@ -37,19 +37,22 @@ function trainingSpec(system,target=TARGETS[system]){
 }
 // Candidate readiness uses actual successful essential work, not mere attendance.
 function candidateReady(r){
+ if(r?.target==='phase1')return r.points===100&&r.candidateFacets?.selfPerception===50000&&r.candidateFacets?.selfStability===50000&&r.successfulMethods?.length>=2;
  const essential={core:'mana-attunement',circle1:'core-geometry'}[r?.target];
  return !!essential&&r.points===Disc.KEYS.arcane.tracks[r.target][0]&&
   Array.isArray(r.successfulMethods)&&r.successfulMethods.includes(essential)&&r.successfulMethods.length>=2;
 }
 function candidatePractice(s,p,record,method,check,day){
  const before=structuredClone(record.candidateSkill);
- const response=require('./arcane-early-capability').response(s,record.target,method,
+ const isSoul=record.target==='phase1';
+ const response=isSoul?require('./soul-early-capability').response(s,record.target,method,Math.round(record.points*1000),check,record.candidateFacets,p.actorId):require('./arcane-early-capability').response(s,record.target,method,
   Math.round(record.points*1000),check,p.actorId);
+ if(isSoul)record.candidateFacets=response.facets;
  E.applySkillPractice(record.candidateSkill,check.success?2:1,Math.floor(day/6));
  if(check.success&&!record.successfulMethods.includes(method))record.successfulMethods.push(method);
  return {candidateResponse:response,skillBefore:before,skillAfter:structuredClone(record.candidateSkill)};
 }
-function candidateFields(){return {candidateSkill:{rank:0,xp:0},successfulMethods:[]};}
+function candidateFields(system){return {candidateSkill:{rank:0,xp:0},successfulMethods:[],...(system==='soul'?{candidateFacets:require('./soul-early-capability').empty()}:{})};}
 function candidateMeridianDay(p){
  return Math.max(p.meridianTraining?.lastAttemptDay??-1,
   p.originalMeridianLadder?.awakening?.lastAttemptDay??-1,
@@ -68,8 +71,8 @@ function verify(s,p){
  if(!body?.npcOrigin?.seal)return false;
  for(const [system,r] of Object.entries(entries)){
   const candidate=s.mechanicsVersion===2;
-  if(candidate&&(system!=='arcane'||!['core','circle1','circle-one-earned'].includes(r?.target)))return false;
-  const replayRecord=candidate?{...candidateFields(),points:0}:null;
+  if(candidate&&!((system==='arcane'&&['core','circle1','circle-one-earned'].includes(r?.target))||(system==='soul'&&['phase1','earned-first-milestone'].includes(r?.target))))return false;
+  const replayRecord=candidate?{...candidateFields(system),points:0}:null;
   const spec=trainingSpec(system),track=Disc.KEYS[system];
   if(!r||r.origin!==ORIGIN||
     !(r.target===spec.target||
@@ -114,7 +117,7 @@ function verify(s,p){
     (q.origin===ORIGIN&&q.noAutomaticStageOrTechnique!==true)||
     q.originalSkillRankBonus!==(candidate?2*replayRecord.candidateSkill.rank:0)||typeof q.accepted!=='boolean')
     return false;
-   if(circleOne||otherMilestone||candidate&&q.origin===FIRST_OTHER_RITE)return false;
+   if(circleOne||otherMilestone||candidate&&q.origin===FIRST_OTHER_RITE&&system!=='soul')return false;
    if(candidate&&q.offscreenOpportunity!==undefined&&q.startMinute+q.actualMinutes>s.world.minutes)return false;
    // Neither a successful original Core ignition nor a completed distinct
    // Soul/Body/Rift milestone may be followed by more same-target prep.
@@ -158,9 +161,10 @@ function verify(s,p){
    if(q.origin===FIRST_OTHER_RITE){
     if(system==='arcane')return false;
     const rite=require('./independent-original-first-milestones').replay(
-     s,p,q,roller,{points,methods,cooldown,body,priorSuccess:otherMilestone});
+     s,p,q,roller,{points,methods,cooldown,body,priorSuccess:otherMilestone,candidateSkill:replayRecord?.candidateSkill,successfulMethods:replayRecord?.successfulMethods,candidateFacets:replayRecord?.candidateFacets});
     if(!rite)return false;
     points=rite.points;methods=rite.methods;cooldown=rite.cooldown;
+    if(candidate&&(rite.attained||q.outcome==='backlash')){replayRecord.successfulMethods=[];replayRecord.candidateFacets=require('./soul-early-capability').empty();prior.length=0;}
     if(rite.attained){
      otherMilestone=true;otherSourceHash=rite.ownerSourceHash;
      otherEffect=rite.effect;
@@ -228,7 +232,7 @@ function verify(s,p){
    cooldown=q.cooldownUntil;lastDay=q.day;
    previousEnd=q.startMinute+q.actualMinutes;
   }
-  if(candidate&&(JSON.stringify(r.candidateSkill)!==JSON.stringify(replayRecord.candidateSkill)||JSON.stringify(r.successfulMethods)!==JSON.stringify(replayRecord.successfulMethods)))return false;
+  if(candidate&&(JSON.stringify(r.candidateSkill)!==JSON.stringify(replayRecord.candidateSkill)||JSON.stringify(r.successfulMethods)!==JSON.stringify(replayRecord.successfulMethods)||JSON.stringify(r.candidateFacets)!==JSON.stringify(replayRecord.candidateFacets)))return false;
   if(r.sessions.length===0||r.lastAttemptDay!==lastDay||
    r.points!==points||r.cooldownUntil!==cooldown||
    r.target!==(circleOne?'circle-one-earned':ignited?'circle1':
@@ -305,7 +309,7 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Original independent NPC practice accepts actorId and discipline only; no chosen method, result, dice or costs');
  const candidate=s.mechanicsVersion===2;
- if(candidate&&system!=='arcane')throw Error('Candidate independent discipline requires its versioned source owner');
+ if(candidate&&!['arcane','soul'].includes(system))throw Error('Candidate independent discipline requires its versioned source owner');
  const spec=trainingSpec(system);
  // An original already-made personal decision cannot be disguised as a new
  // attempt just because that decision itself inflicted a real wound.
@@ -343,7 +347,7 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
  if(minute<8*60||minute+120>18*60)
   throw Error('A complete original 120-minute daylight practice window is required');
  const record=old||{origin:ORIGIN,target:spec.target,points:0,methods:{},
-  sessions:[],lastAttemptDay:-1,cooldownUntil:0,...(candidate?candidateFields():{})};
+  sessions:[],lastAttemptDay:-1,cooldownUntil:0,...(candidate?candidateFields(system):{})};
  if(record.sessions.length>=480)
   throw Error('Original chronological training journal needs review');
  const pointsBefore=record.points,cooldownBefore=record.cooldownUntil;

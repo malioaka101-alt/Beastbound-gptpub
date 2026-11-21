@@ -146,7 +146,7 @@ function safeCheck(s,params){
 }
 function dailyPractice(s,ctx,system){
  const candidate=s.mechanicsVersion===2;
- if(candidate&&system!=='arcane')return null;
+ if(candidate&&!['arcane','soul'].includes(system))return null;
  const {actor:p,body}=ctx,sp=Disc.KEYS[system],
   spec=system==='arcane'&&p.originalArcaneCore?.coreIgnited?'circle1':Early.TARGETS[system],
   original=sp.tracks[spec],journal=p.originalEarlyDisciplinePreparation||{},
@@ -167,7 +167,7 @@ function dailyPractice(s,ctx,system){
   choiceChance=Early.chance(p),choice=Core.die(p,100),
   accepted=choice<=choiceChance,
   record=old||{origin:Early.ORIGIN,target:spec,points:0,methods:{},
-   sessions:[],lastAttemptDay:-1,cooldownUntil:0,...(candidate?Early.candidateFields():{})};
+   sessions:[],lastAttemptDay:-1,cooldownUntil:0,...(candidate?Early.candidateFields(system):{})};
  const rankBonus=candidate?2*record.candidateSkill.rank:0;let candidateProof=null;
  let method=null,methodNumber=null,check=null,complicationRoll=null,
   injury=false,actualMinutes=5,spent=0,endCooldown=cooldown,
@@ -221,7 +221,7 @@ function dailyPractice(s,ctx,system){
 }
 function milestone(s,ctx,system){
  const candidate=s.mechanicsVersion===2;
- if(candidate&&system!=='arcane')return null;
+ if(candidate&&!['arcane','soul'].includes(system))return null;
  const {actor:p,body}=ctx,journal=p.originalEarlyDisciplinePreparation||{},
   record=journal[system],
   target=system==='arcane'&&p.originalArcaneCore?.coreIgnited?'circle1':Early.TARGETS[system],
@@ -234,7 +234,8 @@ function milestone(s,ctx,system){
   Object.values(journal).some(x=>x.lastAttemptDay>=ctx.workDay)||
   p.meridianTraining?.lastAttemptDay>=ctx.workDay||
   p.originalFirstPowerMilestones?.[system]||
-  p.originalArcaneCore?.circles>=1||
+  (candidate?isArcane&&p.originalArcaneCore?.circles>=1:p.originalArcaneCore?.circles>=1)||
+  candidate&&system==='soul'&&Build.soulProfile(1,{will:Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2)}).soulReserve<1||
   body.status!=='ok'||body.stamina<1||
   body.wounds.some(x=>x!==0)||record.sessions.length>=480)
   return null;
@@ -284,7 +285,7 @@ function milestone(s,ctx,system){
      'seeded core';
     if(isCircleOne){channels=profile.channels;maxComplexity=profile.maxComplexity;}
    }else{
-    effect=First.effect(system,p,body);
+    effect=First.effect(system,p,body,candidate);
     if(system==='body'){
      body.maxStamina=effect.maxStaminaAfter;
      body.stamina=effect.staminaAfter;
@@ -315,7 +316,8 @@ function milestone(s,ctx,system){
  const seal=Early.hash(source);
  record.sessions.push({source,seal});
  record.points=nextPoints;record.methods=nextMethods;
- if(candidate&&(outcome==='ignited'||outcome==='circle-formed'||outcome==='backlash'))record.successfulMethods=[];
+ if(candidate&&['ignited','circle-formed','breakthrough','backlash'].includes(outcome)){
+  record.successfulMethods=[];if(system==='soul')record.candidateFacets=require('../rules/soul-early-capability').empty();}
  record.cooldownUntil=endCooldown;record.lastAttemptDay=ctx.workDay;
  if(outcome==='circle-formed'){
   record.target='circle-one-earned';
@@ -393,7 +395,7 @@ function night(s,ctx){
  const originalNight=p.originalOffscreenCombatNights.at(-1);
  const qi=require('./independent-meridian-night-qi').afterNight(s,p,
   originalNight);
- const soulReserve=p.originalSoulHigherArchitecture!==undefined?
+ const soulReserve=s.mechanicsVersion===2?null:p.originalSoulHigherArchitecture!==undefined?
   require('../rules/independent-original-higher-architectures').afterNight(s,p,originalNight,'soul'):
   p.originalSoulLatticeThree!==undefined?
   require('../rules/independent-original-soul-lattice-three')
@@ -526,7 +528,7 @@ function afterDaily(s,w,life,activity,day){
  // separate original shelter/night rules above. No extra training day.
  if(require('../rules/independent-original-higher-architectures').usedDay(ctx.actor,ctx.workDay))return null;
  const system=activity.source.focus;
- if(s.mechanicsVersion===2&&(!['meridian','arcane'].includes(system)||activity.source.action!=='practice'))return null;
+ if(s.mechanicsVersion===2&&(!['meridian','arcane','soul'].includes(system)||activity.source.action!=='practice'))return null;
  if(['academic','martial'].includes(system))return require('../rules/independent-original-civic-practice').afterDaily(s,ctx);
  if(activity.source.action==='study')return system==='arcane'?
   require('../rules/independent-original-basic-techniques').afterDaily(s,ctx):
@@ -553,6 +555,10 @@ function afterDaily(s,w,life,activity,day){
  if(s.mechanicsVersion===2&&system==='arcane'){
   if(ctx.actor.originalArcaneCore?.circles===1)return null;
   return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.arcane)?milestone(s,ctx,'arcane'):dailyPractice(s,ctx,'arcane');
+ }
+ if(s.mechanicsVersion===2&&system==='soul'){
+  if(ctx.actor.originalFirstPowerMilestones?.soul)return null;
+  return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.soul)?milestone(s,ctx,'soul'):dailyPractice(s,ctx,'soul');
  }
  // Only after a genuinely verified First Circle may this exact existing
  // independent practice day advance the original Second Circle architecture.

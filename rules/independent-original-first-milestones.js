@@ -36,11 +36,11 @@ function chance(p){
   throw Error('Source-verified independent choice requires original personal condition');
  return n-(p.fatigue>=55?15:0);
 }
-function effect(system,p,bodyBefore){
+function effect(system,p,bodyBefore,candidate=false){
  if(system==='soul'){
   const will=Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2),
    soul=Build.soulProfile(1,{will});
-  return {kind:'soul-phase-one',phase:1,soulReserve:soul.soulReserve,
+  return {kind:'soul-phase-one',phase:1,soulReserve:candidate?0:soul.soulReserve,
    maxSoulReserve:soul.soulReserve,perceptionRangeMetres:soul.perceptionRangeMetres,
    noUnlearnedSoulArt:true};
  }
@@ -64,7 +64,9 @@ function effect(system,p,bodyBefore){
  throw Error('No original owner for this supernatural anatomy');
 }
 // Pure replay: no time, dice, injury or milestones mutate during validation.
-function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={}){
+function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false,candidateSkill,successfulMethods,candidateFacets}={}){
+ const candidate=s.mechanicsVersion===2;
+ if(candidate&&(q?.system!=='soul'||!Early.candidateReady({target:'phase1',points,successfulMethods,candidateFacets})))return null;
  const rule=TRACKS[q?.system];
  if(!rule||priorSuccess)return null;
  const sp=spec(q.system);
@@ -77,7 +79,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={
   !/^[a-f0-9]{64}$/.test(q.originalSceneHash||'')||
   q.sourceOwner!=='rules/disciplines.js'||
   q.noOtherSystemOrTechniqueGranted!==true||
-  q.originalSkillRankBonus!==0||
+  q.originalSkillRankBonus!==(candidate?2*candidateSkill.rank:0)||
   points!==sp.required||
   Object.keys(methods).filter(k=>methods[k]>0).length<2||
   q.pointsBefore!==points||
@@ -106,7 +108,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={
  }else{
   const natural=Math.floor((p.mechanicalFoundation.baselineAttributes[
     sp.attribute]-10)/2),
-   modifier=natural+q.originalPotentialBonus,
+   modifier=natural+(candidate?2*candidateSkill.rank:q.originalPotentialBonus),
    rolled=Core.die(roller,20),
    margin=rolled+modifier+Core.naturalAdjustment(rolled)-sp.dc,
    degree=Core.degree(margin),success=margin>=0;
@@ -131,7 +133,8 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={
      stamina:q.effect.staminaBefore,
      maxStamina:q.effect.maxStaminaBefore,
      offM:q.effect.offMBefore});
-   }else verifiedEffect=effect(q.system,p);
+   }else verifiedEffect=effect(q.system,p,undefined,candidate);
+   if(candidate&&verifiedEffect.maxSoulReserve<1)return null;
    if(JSON.stringify(q.effect)!==JSON.stringify(verifiedEffect)||
     q.woundsAfter.some((x,i)=>x!==q.woundsBefore[i])||
     q.originalPhysicalBacklash!==false)
@@ -141,7 +144,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={
   }else if(degree==='failure'){
    nextCooldown=q.day+24;expected='stalled';
   }else{
-   nextCooldown=q.day+30;nextPoints=Math.floor(points*.75);
+   nextCooldown=q.day+30;nextPoints=candidate?0:Math.floor(points*.75);if(candidate)nextMethods={};
    expected='backlash';
   }
   if(!success){
@@ -165,6 +168,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={
   attained,effect:verifiedEffect,ownerSourceHash:attained?hash(q):null};
 }
 function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
+ if(s.mechanicsVersion===2)throw Error('Candidate first milestone requires its versioned source owner');
  if(Object.keys(untrusted).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Original independent first-milestone rite accepts actorId and power system only, never dice, rank, method or consent');

@@ -209,3 +209,32 @@ for(const accepted of [true,false]){
  A.equal(JSON.stringify(s),snapshot);
 }
 console.log('P2 candidate independent Arcane preparation PASS: natural own aptitude and learned skill, personal choice, one actual check on acceptance, no legacy rite or free Core');
+
+// Soul perception and stability are distinct, not replaceable by Arcane work.
+for(const accepted of [true,false]){
+ const {s,p,body}=fixture('soul',accepted,accepted?921204:921205,true);
+ const stock=body.stamina,prng=s.rngState,minute=s.world.minutes,skill=structuredClone(s.player.skills.cultivation);
+ const out=Early.practice(s,{actorId:p.actorId,system:'soul'});
+ A.equal(out.independentChoice,accepted?'practised':'declined');
+ A.equal(s.world.minutes,minute+(accepted?120:5));
+ A.equal(body.stamina,stock-(accepted?1:0));A.equal(s.rngState,prng);
+ A.deepEqual(s.player.skills.cultivation,skill);
+ const r=p.originalEarlyDisciplinePreparation.soul,q=r.sessions[0].source;
+ A.equal(Early.verify(s,p),true);
+ A.equal(p.originalFirstPowerMilestones,undefined);
+ A.equal(require('../rules/physical-capability').readNpc(s,p.actorId).contributions.soul,undefined);
+ if(accepted){
+  const resolved=Core.resolvedCheck(q.check.roll,q.check.modifier,q.check.dc);
+  A.equal(q.check.modifier,Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2));
+  const expected=require('../rules/soul-early-capability').response(s,'phase1',q.method,0,resolved,{selfPerception:0,selfStability:0},p.actorId);
+  A.deepEqual(q.candidateResponse,expected);A.deepEqual(r.candidateFacets,expected.facets);
+  A.equal(r.candidateSkill.xp,resolved.success?2:1);
+ }else{A.equal(r.points,0);A.deepEqual(r.candidateFacets,{selfPerception:0,selfStability:0});}
+ const before=JSON.stringify(s);A.equal(Early.verify(s,p),true);A.equal(JSON.stringify(s),before);
+ const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id];
+ fp.originalEarlyDisciplinePreparation.soul.candidateFacets.selfPerception++;
+ A.equal(Early.verify(forged,fp),false);
+ A.throws(()=>require('../rules/independent-original-first-milestones').practice(s,{actorId:p.actorId,system:'soul'}),/versioned source owner/);
+ A.equal(JSON.stringify(s),before);
+}
+console.log('P2 candidate independent Soul preparation PASS: distinct source faculties, independently chosen work, no unsolicited perception or free reserve');
