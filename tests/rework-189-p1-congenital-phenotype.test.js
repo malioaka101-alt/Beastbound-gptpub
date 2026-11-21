@@ -141,7 +141,54 @@ A.equal(Meal.read(fed).recentMealSupportPermille,0);
 const corruptedMeal=structuredClone(fed);corruptedMeal.table.candidateMeals[0].source.after++;
 A.throws(()=>Meal.read(corruptedMeal),/Unverified original ration consumption/);
 A.throws(()=>Meal.eat(old),/Isolated candidate meal owner/);
+// Isolated GM-authored, measured apparatus scene fixture, not an
+// invented world facility or caller-selected combat output.
+const Work=require('../rules/candidate-metabolic-work'),Core=require('../rules/core');
+const worker=N.createIsolatedCandidate({...options,age:18,startLocation:'crossing'}).state;
+function witnessed(actor,id){
+ Core.event(actor,'story','The examiner has measured the supported resistive stroke and the healthy unrefined worker at this apparatus.',{
+  origin:Work.SOURCE,actorId:actor.player.capabilityProfile.grouped.source.actorId,
+  location:actor.world.location,strokeId:id,measuredUnrefinedForce:Q.make('force',400n),
+  resistance:Q.make('force',600n),distance:Q.make('distance',100n),
+  actualUnrefinedAndSupported:true,actualLocalTissueFit:true,actualNutritionSupportsExtraWork:true,
+  actualThermalSupport:true,unopposedControlledStroke:true});
+ return actor.log.length-1;
+}
+let wi=witnessed(worker,'stroke_no_meal'),unchanged=JSON.stringify(worker);
+A.throws(()=>Work.stroke(worker,{witnessIndex:wi}),/allocation or thermal headroom insufficient/);
+A.equal(JSON.stringify(worker),unchanged);
+Meal.eat(worker);
+A.equal(Work.read(worker).availableExtraAllotment.value,'120000');
+const startStamina=worker.player.stamina,startTime=worker.world.minutes,startRng=worker.rngState;
+const stroke1=Work.stroke(worker,{witnessIndex:witnessed(worker,'stroke_one')});
+A.equal(stroke1.additionalMechanicalWork.value,'20000');
+A.equal(stroke1.allotmentSpent.value,'40000');
+A.equal(stroke1.additionalHeat.value,'20000');
+A.equal(worker.player.stamina,startStamina-1);
+A.equal(worker.world.minutes,startTime+1);A.equal(worker.rngState,startRng);
+A.equal(stroke1.metabolic.availableExtraAllotment.value,'79666');
+A.equal(stroke1.metabolic.accountedAdditionalHeat.value,'20000');
+const stroke2=Work.stroke(worker,{witnessIndex:witnessed(worker,'stroke_two')});
+A.equal(stroke2.metabolic.accountedAdditionalHeat.value,'40000');
+A.equal(stroke2.metabolic.availableExtraAllotment.value,'39333');
+wi=witnessed(worker,'stroke_three');unchanged=JSON.stringify(worker);
+A.throws(()=>Work.stroke(worker,{witnessIndex:wi}),/allocation or thermal headroom insufficient/);
+A.equal(JSON.stringify(worker),unchanged);
+const badWork=structuredClone(worker);
+badWork.table.candidateMetabolicWork[0].source.result.allotmentSpent.value='0';
+A.throws(()=>Work.read(badWork),/Unverified original metabolic receipt/);
+const wBudget={cap:120000n,remaining:120000n,headroom:1000n};
+A.throws(()=>Work.solve(wBudget,Q.make('force',400n),Q.make('force',600n),Q.make('distance',100n)),/thermal headroom insufficient/);
+const h=Work.read(worker);
+A.deepEqual(Physical.readPlayer(worker).congenital.channels.metabolic.extraMetabolicAllocation,h);
+A.equal(Physical.readPlayer(worker).congenital.channels.metabolic.actualForce,null);
+require('../rules/unified').sleep(worker,{hours:8});
+const rested=Work.read(worker);
+A.equal(rested.accountedAdditionalHeat.value,'0');
+A.equal(rested.availableExtraAllotment.value,'0');
+A.equal(rested.sourceCount,3);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
+console.log('P2 finite metabolic work PASS: actual witnessed strokes, 2x40000mJ expenditure, 40000mJ accounted heat, refused overdraw, real completed cooling night, no meal refill');
 console.log('P2 actual candidate meal PASS: owned ration spent, original world time, finite recency evidence, no free reserve/force or inferred nutrition');
 console.log('P2 congenital integration PASS: original expressed/dormant founders, conditional channels, no blanket bonus, no invented metabolic support or actual detection');
 console.log('P1 congenital phenotype PASS: fixed expression and dormancy, typed directional absorption, bounded available signal, metabolic force and original learned attack profile restrictions; isolated only');
