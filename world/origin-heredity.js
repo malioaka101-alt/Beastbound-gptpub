@@ -110,4 +110,21 @@ function inherit({kind,source,parents}){
    sourcedVia:'biological Origin Pattern inheritance'},
   note:'Innate constitution, possible dormant or expressed affinity, and predisposition only. No copied ranks, techniques, contracts, titles, assets or loyalty.'};
 }
-module.exports={PHYSICAL,SYSTEMS,fromBeast,inherit,origin,hash};
+// #189 H1 adapter for an independently established human birth. This
+// does not witness/generate a birth or turn a family charter into genetics.
+// Until a verified live human-birth owner is implemented, only test fixtures
+// exercise this function. Existing inherit() and historical patterns unchanged.
+function groupedHumanBirth({seed,source,parents,groupedParents}){
+ const pattern=inherit({kind:'human',source,parents});
+ if(!Array.isArray(groupedParents)||groupedParents.length!==2||
+  groupedParents.some(p=>!p||typeof p.id!=='string'||
+   !Object.hasOwn(p,'profile'))||
+  new Set(groupedParents.map(p=>p.id)).size!==2||
+  source.parentIds.some(id=>!groupedParents.some(p=>p.id===id)))
+  throw Error('Grouped parent evidence must correspond to the recorded biological parents');
+ const ordered=source.parentIds.map(id=>groupedParents.find(p=>p.id===id).profile);
+ const id={seed,actorId:source.childId,originHash:pattern.birthSourceHash};
+ const groupedPotential=require('../rules/grouped-potential').fromBirth(id,source,ordered);
+ return {pattern,groupedPotential};
+}
+module.exports={PHYSICAL,SYSTEMS,fromBeast,inherit,origin,hash,groupedHumanBirth};
