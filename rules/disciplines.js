@@ -554,7 +554,14 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
  if(short&&(!Number.isInteger(s.player.stamina)||
     s.player.stamina<fatigue))
   throw Error('This real practice session requires available Stamina to sustain the effort');
+ const candidate=s.mechanicsVersion===2&&system==='meridian';
+ const Early=candidate?require('./meridian-early-capability'):null,Response=candidate?require('./capability-response'):null;
+ if(candidate&&(!short||partTime||route!=='independent'||gmContext!==undefined))
+  throw Error('Candidate early Meridian work currently supports full short independent sessions');
+ if(candidate)Early.permanent(s);
  const record=state(s,system),target=currentTarget(s,system);
+ const prep=candidate?Early.preparation(s,record,target):null;
+ const response=candidate?Response.profile(s,'fineGate'):null;
  if(record.target!==target)throw Error('Training target does not match current anatomy; finish or reconcile earlier stage');
  if(completed(s)<record.cooldownUntil)throw Error('Physical/spiritual recovery is not yet complete');
  // The old established sixday course retains its known tuition. A brief
@@ -593,10 +600,13 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
   if(s.table?.combatants?.player)
    s.table.combatants.player.stamina=s.player.stamina;
  }
- const check=C.check(s,{modifier:actorTraining.modifier+(theory?.bonus||0),dc:actualDC,label:`${system} ${target} — ${method}`});
+ const check=C.check(s,{modifier:actorTraining.modifier-(candidate?aptitude.modifier:0)+(theory?.bonus||0),dc:actualDC,label:`${system} ${target} — ${method}`});
  // High aptitude improves useful progress after a genuine successful check.
  // Low aptitude makes the check harder but never forbids reaching the target.
- const earned=(check.progress+(check.success?Math.max(0,aptitude.modifier):0))*(partTime?0.5:1);record.points=cap(record.points+earned,0,length);
+ const capability=candidate?Response.earlyMeridian(prep.next,length,check,response.score):null;
+ const earned=candidate?capability.correction/1000:(check.progress+(check.success?Math.max(0,aptitude.modifier):0))*(partTime?0.5:1);
+ record.points=candidate?capability.next/1000:cap(record.points+earned,0,length);
+ if(candidate)Early.recordPractice(record,{target,method,started:startMinute,minutes,staminaSpent:fatigue,check,response:capability});
  if(short){
   record.sessions=(record.sessions||0)+1;
   record.sessionMinutes=(record.sessionMinutes||0)+minutes;
@@ -617,12 +627,12 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
  C.event(s,'progress',`${system} practice: ${method}; ${earned} training points.`,{
   system,target,earned,complication,route,source:learnedSource,actualDC,difficulty,
   theoreticalGuidance:theory,potentialAptitude:aptitude,location:s.world.location,
-  elapsedMinutes:actualMinutes,staminaSpent:fatigue
+  elapsedMinutes:actualMinutes,staminaSpent:fatigue,...(candidate?{capabilityResponse:capability}: {})
  });
  return {system,target,method,check,earned,progress:record.points,required:length,
   complication,difficulty,timeDays:actualMinutes/1440,elapsedMinutes:actualMinutes,
   staminaSpent:fatigue,feeTalons:fee,route,source:learnedSource,
-  theoreticalGuidance:theory,potentialAptitude:aptitude};
+  theoreticalGuidance:theory,potentialAptitude:aptitude,...(candidate?{capabilityResponse:capability}: {})};
 }
 function staminaGain(s,n){
  const c=s.table?.combatants?.player;if(!c)throw Error('Wound model required before changing body stamina');
@@ -634,7 +644,7 @@ function meridianQi(s){
   S=grades.filter(g=>g.quality==='Sound').length,F=grades.filter(g=>g.quality==='Flawed').length;
  const profile=Build.meridianProfile(m.stage,{meridians:12,gatesP:P,gatesS:S,gatesF:F,seaRings:m.dantianSea?.rings||0});
  m.stableQiLimit=profile.qi;m.flow=profile.flow;m.recoveryRate=profile.recovery;
- if(profile.qi>s.player.maxQi){const diff=profile.qi-s.player.maxQi;s.player.maxQi=profile.qi;s.player.qi+=diff;}
+ if(profile.qi>s.player.maxQi){const diff=profile.qi-s.player.maxQi;s.player.maxQi=profile.qi;if(s.mechanicsVersion!==2)s.player.qi+=diff;}
  return profile;
 }
 function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source===undefined?'independent':'established',guidanceId}={}){
@@ -647,7 +657,11 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
  if(self&&source!==undefined)
   throw Error('Independent breakthrough preparation is based on the real site and anatomy, not caller-written evidence');
  const theory=witnessedTheory(s,system,guidanceId);
+ const candidate=s.mechanicsVersion===2&&system==='meridian',Early=candidate?require('./meridian-early-capability'):null;
+ if(candidate)Early.permanent(s);
  const record=state(s,system),target=currentTarget(s,system);
+ const prep=candidate?Early.preparation(s,record,target):null;
+ if(candidate&&(!prep.ready||prep.methods.length<2))throw Error('Original Meridian preparation is incomplete');
  if(record.target!==target)throw Error('Stage changed without reconciling the track');
  if(completed(s)<record.cooldownUntil)throw Error('Breakthrough is still on recovery cooldown');
  const [length,dc]=spec.tracks[target];if(record.points<length)throw Error(`Incomplete ${target} training track`);
@@ -670,7 +684,8 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
   });
  }
  s.player.coins-=fee;s.player.insightPoints-=insightSpent;
- const check=C.check(s,{modifier:actorTraining.modifier+2*insightSpent+(theory?.bonus||0),dc:actualDC,
+ const riteStarted=s.world.minutes;
+ const check=C.check(s,{modifier:actorTraining.modifier-(candidate?aptitude.modifier:0)+2*insightSpent+(theory?.bonus||0),dc:actualDC,
   label:`${system} ${target} breakthrough`});
  let outcome,change=null;
  if(check.success){
@@ -678,12 +693,15 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
    if(target==='foundation'){
     const quality=check.degree==='exceptional'?'Perfect':check.degree==='strong'?'Firm':'Sound';
     s.player.meridian.stage=1;s.player.meridian.foundation=20;staminaGain(s,2);
+    if(candidate){s.player.stamina-=2;s.table.combatants.player.stamina-=2;}
     (s.table.powerPhysiology ||= {}).meridian={foundationQuality:quality,primaryMapped:0,gateRecords:[],deviationHistory:[]};
+    if(candidate)s.table.powerPhysiology.meridian.candidateRites=[Early.rite(s,record,{target,check,quality,started:riteStarted})];
     change='Stage I Foundation Tempering; '+quality+' structural foundation';
    }else{
     s.player.meridian.stage=2;s.player.meridian.awareness=12;
     s.table.powerPhysiology ||= {};s.table.powerPhysiology.meridian ||= {gateRecords:[],deviationHistory:[]};
     s.table.powerPhysiology.meridian.primaryMapped=12;meridianQi(s);
+    if(candidate)s.table.powerPhysiology.meridian.candidateRites.push(Early.rite(s,record,{target,check,quality:check.degree,started:riteStarted}));
     change='Stage II Meridian Awakening; all 12 Primary Meridians consciously mapped';
    }
   }else if(system==='arcane'){
@@ -711,12 +729,13 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
    }
   else if(system==='rift'){s.player.rift.step=1;s.player.rift.sense={scope:'boundary weakness and spatial pressure only',requires:'Nearby anomaly or measured weak boundary',notTeleportation:true};change='Step I Rift Sense; bounded sensitivity to anomalies';}
   record.history.push({day:E.day(s),target,quality:check.degree,change});record.points=0;record.methods={};record.target=currentTarget(s,system);
+  if(candidate)delete record.candidateSessions;
   outcome='breakthrough';
  }else{
   if(check.degree==='setback'){record.cooldownUntil=completed(s)+12;outcome='stalled; two sixdays of recovery';}
   else if(check.degree==='failure'){record.cooldownUntil=completed(s)+24;outcome='stalled; four sixdays of recovery';}
   else{
-   record.cooldownUntil=completed(s)+30;record.points=Math.floor(record.points*0.75);outcome='backlash; specialised medical review and a further rite required';
+   record.cooldownUntil=completed(s)+30;record.points=candidate?0:Math.floor(record.points*0.75);if(candidate){record.candidateSessions=[];record.methods={};}outcome='backlash; specialised medical review and a further rite required';
    U.ensurePlayer(s);Combat.harm(s,Combat.get(s,'player'),2);U.sync(s,{source:'wounds'});
    record.complications.push({day:E.day(s),kind:'breakthrough backlash',system,target});
   }
