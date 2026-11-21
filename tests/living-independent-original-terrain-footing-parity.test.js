@@ -192,3 +192,14 @@ const donatedAuth={source:{mode:'informed-donation',sourceId:'donated_source',mi
 A.equal(IndividualOrigin.materialRoute(donatedQ,donatedAuth),'donated-batch');
 A.equal(IndividualOrigin.batchAt({actorId:'emergent:person_1',originalMaterialCustody:{rows:[{source:batchSource,seal:batchSeal}]}},donatedAuth,25),null);
 A.equal(IndividualOrigin.materialRoute(donatedQ,{source:{...donatedAuth.source,witness:{details:{...donatedAuth.source.witness.details,donorActorId:'another_beast'}}}}),null);
+
+const SharedPP=require('../engine');
+const ppSkill={rank:0,xp:0};
+for(let i=0;i<5;i++)SharedPP.applySkillPractice(ppSkill,2,0);
+A.equal(ppSkill.rank,1);A.equal(ppSkill.xp,0);
+const expertSkill={rank:3,xp:99};SharedPP.applySkillPractice(expertSkill,2,0);
+A.equal(expertSkill.rank,3);A.equal(expertSkill.xp,101);
+const CivicNPC=require('../rules/independent-original-civic-practice');
+A.equal(CivicNPC.spec({mechanicalFoundation:{baselineAttributes:{int:12}}},'ferry_route_survey',60,1,0).modifier,3);
+A.equal(CivicNPC.spec({},'reedbank_qi_flow',60,0,0),null);
+A.equal(CivicNPC.rankAt({}, {}, 'research', 500),0);

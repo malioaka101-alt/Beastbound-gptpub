@@ -266,6 +266,7 @@ function usedDay(p,day){
   require('./independent-original-basic-techniques').rows(p).some(x=>x.source.day>=day)||
   require('./independent-original-qi-strike').rows(p).some(x=>x.source.day>=day)||
   require('./independent-original-cross-coherence').usedDay(p,day)||
+  !!p.originalCivicPractice?.some(x=>x.source.day>=day)||
   !!p.originalSharedPairMethods?.some(x=>x.source.day>=day)||
   !!p.originalHumanEvolution?.rows?.some(x=>x.source.day>=day)||
   !!p.originalRiftBoundaryDomains?.rows?.some(x=>x.source.day>=day)||

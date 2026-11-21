@@ -73,12 +73,11 @@
   function id(s,prefix){s.sequence++;return prefix+'_'+s.sequence;}
   // Table Rules PP costs: ranks 0..5; higher ranks require mastery trials.
   const SKILL_PP_COST={1:10,2:25,3:50,4:100,5:200};
-  function skillGain(s,key,amount){
-    const v=s.player.skills[key];if(!v)return;
+  function applySkillPractice(v,amount,sixday,notify=()=>{}){
+    if(!v)return;
     // Reject an invalid proposed reward before mutating any state.
     if(!Number.isInteger(amount)||amount<0||amount>10)
       throw Error('Actual independently resolved practice must award 0–10 PP');
-    const sixday=Math.floor((day(s)-1)/6);
     if(v.ppPeriod!==sixday){v.ppPeriod=sixday;v.ppThisSixday=0;}
     // Period fields are reporting counters, NEVER a proficiency timer.
     // Only a genuinely resolved action calls skillGain; actual outcomes and
@@ -91,12 +90,16 @@
       const next=v.rank+1,need=SKILL_PP_COST[next];
       if(v.xp<need)break;
       if(next>=4&&!v['trial_'+next]){
-        if(!v.pendingTrialLogged){log(s,'progress',`${key} has enough practice for rank ${next}, but must pass a Mastery or Grand Trial.`);v.pendingTrialLogged=true;}
+        if(!v.pendingTrialLogged){notify(next,true);v.pendingTrialLogged=true;}
         break;
       }
       v.xp-=need;v.rank++;v.pendingTrialLogged=false;
-      log(s,'progress',`${key} training reaches rank ${v.rank}.`);
+      notify(v.rank,false);
     }
+  }
+  function skillGain(s,key,amount){
+    applySkillPractice(s.player.skills[key],amount,Math.floor((day(s)-1)/6),(rank,pending)=>
+      log(s,'progress',pending?key+' has enough practice for rank '+rank+', but must pass a Mastery or Grand Trial.':key+' training reaches rank '+rank+'.'));
   }
   function check(s,{attribute='wis',skill='survival',dc=12,extra=0,risky=true,description='Check'}){
     const roll=dice(s,20),a=mod(s.player.attributes[attribute]||10),k=Math.min(5,s.player.skills[skill]?.rank||0)*2;
@@ -925,5 +928,5 @@
       'CURRENT: '+(s.flags.openingHook||'No opening hook')].join('\n');
   }
 
-  return {VERSION,HUMAN_ORIGIN_BASELINE,MERIDIAN_STAGES,SYNCHRONISATION,SOUL_PHASES,BODY_CYCLES,RIFT_STEPS,STAGES,SPECIES,LOCATIONS,RESOURCES,QUESTS,COMPETITIONS,NPCS,RESEARCH_KINDS,RESEARCH_NOVELTY,newGame,randomCharacter,dispatch,status,clock,day,advance,skillGain,exportGame,importGame,check,proceduralSpecies,money,coreHud,recap,branchesFor,integrateState};
+  return {VERSION,HUMAN_ORIGIN_BASELINE,MERIDIAN_STAGES,SYNCHRONISATION,SOUL_PHASES,BODY_CYCLES,RIFT_STEPS,STAGES,SPECIES,LOCATIONS,RESOURCES,QUESTS,COMPETITIONS,NPCS,RESEARCH_KINDS,RESEARCH_NOVELTY,newGame,randomCharacter,dispatch,status,clock,day,advance,skillGain,applySkillPractice,exportGame,importGame,check,proceduralSpecies,money,coreHud,recap,branchesFor,integrateState};
 });
