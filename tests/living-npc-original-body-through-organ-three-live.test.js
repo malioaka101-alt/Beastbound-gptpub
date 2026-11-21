@@ -435,7 +435,24 @@ const Custody=require('../rules/independent-material-custody'),
 if(advanced.cycles[7]?.completed){
  for(let i=0;i<45;i++){
   const old=s.world.minutes,target=(Math.floor(old/1440)+1)*1440+600;
-  E.advance(s,target-old);World.finalizeTime(s,old);
+  E.advance(s,target-old);
+  try{World.finalizeTime(s,old);}catch(error){
+   const D=require('../rules/disciplines');
+   const people=Object.values(Realm.peek(s).emergentPeople?.people||{});
+   const invalid=people.filter(x=>x.meridianTraining&&!D.verifyNpcMeridian(s,x));
+   console.error('BODY LONG-RUN CROSS-SYSTEM SOURCE AUDIT',JSON.stringify({
+    day:Math.floor(s.world.minutes/1440),bodySubject:p.actorId,
+    failingMeridianActors:invalid.map(x=>({actor:x.actorId,region:x.regionId,
+     meridian:{target:x.meridianTraining?.target,points:x.meridianTraining?.points,
+      earnedStage:x.meridianTraining?.earnedStage,
+      lastDay:x.meridianTraining?.lastAttemptDay,
+      sessions:x.meridianTraining?.sessions?.length,
+      last:x.meridianTraining?.sessions?.at(-1)?.source},
+     bodyCycles:Object.fromEntries(Object.entries(x.originalBodyLivingPhysiques?.cycles||{}).map(([k,v])=>[k,{completed:v.completed,formationSourceHash:v.formationSourceHash}])),
+     combat:(()=>{const b=s.table?.combatants?.['npc_'+x.id];return b&&{stamina:b.stamina,maxStamina:b.maxStamina,wounds:b.wounds,status:b.status};})()
+    }))}));
+   throw error;
+  }
   const dayNow=Math.floor(s.world.minutes/1440);
   if(!Presence.resolve(Realm.peek(s),p.actorId,IVsite,dayNow,600)?.presence||
    s.world.location!==IVsite||originalCombat.status!=='ok'||originalCombat.wounds.some(x=>x!==0)||
