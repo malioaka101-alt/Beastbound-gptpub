@@ -1,0 +1,112 @@
+'use strict';
+// No synthetic Foundation points, ranks, meridians, Gates, Qi, prior combat
+// body or stage receipts. One truly generated independent person's original
+// daily decisions, one genuinely witnessed voluntary first safe night, and
+// the EXISTING Meridian source owners alone may advance this individual.
+// A long calendar is NOT a guarantee of a breakthrough.
+const A=require('node:assert/strict'),E=require('../engine.js'),
+ Rules=require('../rules'),Realm=require('../world/simulation'),
+ People=require('../world/emergent-people'),Atlas=require('../world/atlas'),
+ Lives=require('../world/independent-person-lives'),
+ Unified=require('../rules/unified'),World=require('../rules/world'),
+ Combat=require('../rules/combat'),Disc=require('../rules/disciplines'),
+ Build=require('../rules/build'),
+ Ladder=require('../world/independent-meridian-ladder'),
+ Gates=require('../world/independent-meridian-gates'),
+ Power=require('../world/independent-original-power-days');
+function next(n){n>>>=0;n^=n<<13;n^=n>>>17;n^=n<<5;
+ return (n>>>0)||0x91e10da5;}
+function born(){
+ const s=require('../scripts/new-campaign').createIsolatedCandidate({seed:941011,slug:'candidate_autonomous_foundation',mode:'guided',age:18,path:'undecided'}).state;
+ const w=Realm.ensure(s),people=People.ensure(w);
+ const region=Atlas.regions.find(r=>{
+  const place=People.siteFor(r.id);
+  return !!place&&E.LOCATIONS[place]?.biome==='settlement';
+ });
+ A.ok(region);
+ const eco=w.ecosystems[region.id],polity=w.countries[region.polity];
+ Object.assign(eco,{quality:75,pressure:15,water:75,forage:80});
+ Object.assign(polity,{prosperity:75,stability:78});
+ const demand=People.sourceDemand(w,region);
+ // Select solely for *source-born* aptitude and physical fitness, before
+ // any personal-world day or power check. This is a favourable but ordinary
+ // real individual, NOT a fabricated stage, training point or chosen roll.
+ // The witnessed eight-hour sleep is still independently decided by the
+ // original owner; the fixture cannot make a declined night accepted.
+ let p=null,best=-Infinity;
+ for(let i=0;i<250;i++){
+  const c=People._debug.make(w,people,0,demand);
+  const chance=Math.min(94,
+   ({curious:71,steady:82,independent:68,reserved:77})[c.personality]+
+   (c.fatigue>=50?9:0));
+  const attrs=c.mechanicalFoundation.baselineAttributes,
+   potential=c.mechanicalFoundation.unassessedPotential;
+  if(attrs.con>=11&&attrs.wis>=15&&
+    1+Math.floor(next(c.rngState)/4294967296*100)<=chance){
+   const score=4*attrs.wis+6*potential.meridianBreadth+
+    4*potential.physicalAdaptation+4*potential.gateStability+
+    (c.personality==='curious'?5:0);
+   if(score>best){p=c;best=score;}
+  }
+ }
+ A.ok(p,'Only a source-born adult with a genuinely independently accepted safe-shelter night qualifies');
+ p.shift=People.shift(p,0,w);
+ s.world.location=People.siteFor(p.regionId);
+ s.chatRuntime||={};
+ const present=p.name+' is an uninjured, unarmed, unarmoured adult here at '+
+  s.world.location+', physically witnessed in this present scene.';
+ s.chatRuntime.scene='An independent present adult can be examined: '+present;
+ Lives.enroll(s,{actorId:p.actorId,interests:['meridian'],
+  motivation:'Independent interest in genuine Meridian preparation without any promised instruction or inheritance',
+  witness:present});
+ const link=Unified.linkWitnessedHuman(s,{npcId:p.actorId,witness:present});
+ A.equal(link.created,true);
+ const combatant=Combat.get(s,link.id);
+ A.equal(!!p.meridianTraining,false);
+ A.equal(!!p.originalMeridianLadder,false);
+ A.equal(!!p.originalMeridianGates,false);
+ A.equal(Unified.verifyNpcNightHistory(s,p.actorId),true);
+ const early=s.world.minutes;
+ E.advance(s,16*60+30-early);World.finalizeTime(s,early);
+ const shelter=p.name+
+  ' voluntarily settles into a personally witnessed safe room for sleep at home, for eight continuous hours.';
+ s.chatRuntime.scene="The safe room and the person's choice are directly witnessed: "+shelter;
+ const rest=Unified.witnessedNpcNightSleep(s,{actorId:p.actorId,witness:shelter});
+ A.equal(rest.freelyAccepted,true);
+ A.equal(rest.elapsedMinutes,480);
+ A.equal(p.originalOvernightRestDecisions[0].source.accepted,true);
+ A.equal(rest.originalSourceBoundQiRestored,0,
+  'An unawakened adult has no Meridian Qi to recover');
+ return {s,p,combatant};
+}
+
+// Long required acceptance: do not alter actual autonomous days or assign
+// training, skills, recovery, consent, rolls or a prior stage.
+const {s,p,combatant}=born(),skill=structuredClone(s.player.skills.cultivation),
+ stage=s.player.meridian.stage,base= combatant.maxStamina;
+let days=0,done=false;
+for(let i=0;i<36&&!done;i++){
+ const start=s.world.minutes;
+ E.advance(s,30*1440);World.finalizeTime(s,start);days+=30;
+ A.equal(Disc.verifyNpcMeridian(s,p),true);
+ A.equal(Power.verifyNights(s,p),true);
+ A.equal(s.player.meridian.stage,stage);
+ done=p.meridianTraining?.earnedStage===1;
+}
+const record=p.meridianTraining;
+A.ok(done,'Actual autonomous candidate Foundation must be earned within assessment: '+JSON.stringify({days,skill:record?.candidateSkill,points:record?.points,rows:record?.sessions.length,condition:combatant.status,wounds:combatant.wounds}));
+const success=record.sessions.find(x=>x.source.outcome==='breakthrough').source;
+A.equal(success.staminaBefore,success.staminaAfter);
+A.equal(success.maxStaminaAfter,success.maxStaminaBefore+Build.meridianProfile(1).bonuses.stamina);
+A.equal(combatant.maxStamina,base+Build.meridianProfile(1).bonuses.stamina);
+A.ok(record.candidateSkill.rank>=1);
+A.ok(record.sessions.every(x=>x.source.offscreenOpportunity));
+A.equal(p.originalMeridianLadder,undefined);
+A.deepEqual(p.knownTechniques,[]);
+A.deepEqual(s.player.skills.cultivation,skill);
+const snapshot=JSON.stringify(s);
+A.equal(Disc.verifyNpcMeridian(s,p),true);A.equal(JSON.stringify(s),snapshot);
+const tampered=structuredClone(s),other=Realm.peek(tampered).emergentPeople.people[p.id];
+other.meridianTraining.candidateSkill.xp++;
+A.equal(Disc.verifyNpcMeridian(tampered,other),false);
+console.log('P2 autonomous candidate Foundation PASS: '+JSON.stringify({days,skill:record.candidateSkill,quality:record.foundationQuality,practice:record.sessions.filter(x=>x.source.accepted&&x.source.origin.endsWith('practice-v1')).length,riteAttempts:record.sessions.filter(x=>x.source.origin.endsWith('rite-v1')).length}));
