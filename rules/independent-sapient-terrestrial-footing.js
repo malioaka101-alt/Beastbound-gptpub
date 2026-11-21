@@ -49,8 +49,10 @@ function originalRoll(before,modifier,dc){
 }
 function witnessValid(p,b,q){
  const w=q.witness,d=w?.details;
- return w?.type==='story'&&prose(w.text)&&
-  w.text.includes(p.name)&&w.text.includes(b.name)&&
+ // Presence and independent freedom are checked by their actual source
+ // records. The GM may use any natural scene phrasing, including nicknames.
+ return w?.type==='story'&&typeof w.text==='string'&&
+  w.text.trim().length>0&&
   w.day===q.day+1&&w.time===E.clock({world:{minutes:q.minute}})&&
   d?.origin===WITNESS&&d.actorId===p.actorId&&
   d.humanOriginHash===p.originHash&&
@@ -61,9 +63,11 @@ function witnessValid(p,b,q){
   d.originalEnvironmentEvidenceHash===q.environmentEvidenceHash&&
   d.originalBiome===q.terrain.biome&&
   d.actualOriginalLocalDifficulty===q.terrain.originalDC&&
-  prose(d.directlyObservedActualOrdinaryFootingObstacle)&&
-  prose(d.humanFreeToStopOrTrySafely)&&
-  prose(d.beastMaintainsSeparateBodilyFreedom)&&
+  typeof d.directlyObservedActualOrdinaryFootingObstacle==='string'&&
+  d.directlyObservedActualOrdinaryFootingObstacle.trim().length>0&&
+  ['humanFreeToStopOrTrySafely',
+   'beastMaintainsSeparateBodilyFreedom'].every(k=>
+    d[k]===undefined||(typeof d[k]==='string'&&d[k].trim().length>0))&&
   d.privateToGM===true&&d.noInferredInjuryOrGuaranteedTransit===true;
 }
 function structure(b){
@@ -206,11 +210,15 @@ function resolve(s,{actorId,beastId,destination,witnessIndex,...extra}={}){
  if(!available.eligible||!p||!b||
   s.battle||s.encounter||
   minute%1440+Scene.LOCAL_METHODS.footing.minutes>1440||
+  // No blanket 24-hour lock on how the GM may portray a new obstacle.
+  // A source-personal second attempt still needs a genuinely NEW scene
+  // and a later time, never a reroll of the prior observed check.
   p.originalVisitorRouteFootingChecks?.some(x=>
-   x.source.beastId===beastId&&x.source.day===day&&
-   x.source.site===available.site&&x.source.destination===destination)||
+   x.source.beastId===beastId&&
+   x.source.site===available.site&&x.source.destination===destination&&
+   (x.source.endMinute>=minute||x.source.witnessHash===hash(event)))||
   !history(s,p))
-  throw Error('One fresh original present individual and personally witnessed obstacle per original day; prior real source must reconcile');
+  throw Error('Only a new genuinely witnessed later event may prompt another original independent terrain response; never reroll a saved outcome');
  const q={origin:ORIGIN,actorId,humanOriginHash:p.originHash,
   beastId,beastPersonHash:b.sapientLife.sourceHash,
   site:available.site,destination,minute,day,
