@@ -19,6 +19,12 @@ const only=(p,k)=>p&&typeof p==='object'&&!Array.isArray(p)&&
 const QI=3,MANA=3,STA=2,MINUTES=30;
 const EFFECT_MINUTES=60;
 const MODES=Object.freeze(['coherent','interfering','unsafe']);
+function experimentSpec(gateQuality,coreStability,observedMode,strain,wis,intelligence,cul,arc){
+ const modifier=Math.floor((Math.min(wis,intelligence)-10)/2)+2*Math.min(cul,arc),
+  risk=(gateQuality==='Flawed'?3:0)+(coreStability<60?3:0)+
+   (observedMode==='interfering'?2:observedMode==='unsafe'?4:0);
+ return {modifier,risk,dc:15+risk+Math.floor(strain/8),qi:QI,mana:MANA,stamina:STA,minutes:MINUTES,effectMinutes:EFFECT_MINUTES};
+}
 function proven(s){
  const gate=FirstGate.gate(s);
  FirstCircle.curriculum(s);
@@ -166,11 +172,7 @@ function experiment(s,p={}){
   arc=C.int(s.player.skills.arcana.rank,'original Arcana skill',0,5),
   wis=C.int(s.player.attributes.wis,'existing Wisdom',1,30),
   intelligence=C.int(s.player.attributes.int,'existing Intelligence',1,30),
-  modifier=Math.floor((Math.min(wis,intelligence)-10)/2)+2*Math.min(cul,arc),
-  risk=(proof.gateQuality==='Flawed'?3:0)+
-   (proof.coreStability<60?3:0)+
-   (d.observedMode==='interfering'?2:d.observedMode==='unsafe'?4:0),
-  dc=15+risk+Math.floor((l?.strain||0)/8),
+  {modifier,risk,dc}=experimentSpec(proof.gateQuality,proof.coreStability,d.observedMode,l?.strain||0,wis,intelligence,cul,arc),
   minute=s.world.minutes;
  const rolled=C.check(s,{modifier,dc,label:'Source-measured human Meridian–Arcane interference'});
  const rollEvent=structuredClone(s.log.at(-1)),
@@ -211,4 +213,4 @@ function experiment(s,p={}){
   staminaSpent:STA,elapsedMinutes:MINUTES,strainAdded,
   noFreeSpell:true,noRankGain:true,noAutomaticCombatBonus:true};
 }
-module.exports={SOURCE,OBS,verify,status,experiment};
+module.exports={SOURCE,OBS,MODES,experimentSpec,verify,status,experiment};

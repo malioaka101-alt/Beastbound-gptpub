@@ -187,7 +187,7 @@ function replay(s,p,system,base){
    studies.push(row);state.energy=q.manaAfter;state.lastEnd=q.endMinute;continue;
   }
   if(q?.origin===External.ORIGIN){
-   if(system!=='arcane'||!External.validRow(s,p,row,'higher',state.stage,state.energy,state.capacity,state.lastEnd))return null;
+   if(system!=='arcane'||!External.validRow(s,p,row,'higher',state.stage,state.energy,state.capacity,state.lastEnd,state.stability))return null;
    state.energy=q.manaAfter;state.lastEnd=q.endMinute;continue;
   }
   if(!q||row.seal!==hash(q)||q.actorId!==p.actorId||q.system!==system||
@@ -265,6 +265,7 @@ function usedDay(p,day){
   Object.values(keys).some(k=>p[k]?.sessions?.some(x=>[ORIGIN,APPLICATION].includes(x.source.origin)&&x.source.day>=day))||
   require('./independent-original-basic-techniques').rows(p).some(x=>x.source.day>=day)||
   require('./independent-original-qi-strike').rows(p).some(x=>x.source.day>=day)||
+  require('./independent-original-cross-coherence').usedDay(p,day)||
   !!p.originalSharedPairMethods?.some(x=>x.source.day>=day)||
   !!p.originalHumanEvolution?.rows?.some(x=>x.source.day>=day)||
   !!p.originalRiftBoundaryDomains?.rows?.some(x=>x.source.day>=day)||

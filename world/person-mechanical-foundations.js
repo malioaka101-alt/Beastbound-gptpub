@@ -538,6 +538,7 @@ function earnedEvidence(w,actorId,s=null){
    originalRiftglassFieldRefuge:verifiedRiftFieldRest,
    verifiedLearnedTechniques:verifiedBasicTechniques,
    originalSharedPairMethods:inMatchingGame?require('../rules/independent-original-pair-methods').privateStatus(s,actor):[],
+   originalQiManaCoherence:inMatchingGame?require('../rules/independent-original-cross-coherence').privateStatus(s,actor):null,
    originalHumanEvolution:inMatchingGame?require('../rules/independent-original-human-evolution').privateStatus(s,actor):null,
    originalPhysicalFooting:inMatchingGame?require('../rules/independent-original-physical-footing').privateStatus(s,actor):[],
    unverifiedLegacyClaims:{

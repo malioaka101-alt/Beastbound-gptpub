@@ -228,6 +228,7 @@ function act(s,{system,operation,params={}}={}){
   case 'discipline.status':return Disciplines.status(s);
   case 'power.status':return PowerOverview.read(s);
   case 'cross.qiManaStatus':return require('./cross-discipline-coherence').status(s);
+  case 'cross.npcQiManaExperiment':return require('./independent-original-cross-coherence').experiment(s,params);
   case 'cross.qiManaExperiment':return require('./cross-discipline-coherence').experiment(s,params);
   case 'cross.wardInterfaceStatus':return require('./cross-ward-interface').status(s);
   case 'cross.wardCalibrate':return require('./cross-ward-interface').calibrate(s,params);

@@ -6,8 +6,9 @@ const ORIGIN='source-owned-independent-arcane-external-mana-debit-v1',
  PURPOSE='rift-boundary-domain',COST=18,MINUTES=120,SPARK='arcane-spark-combat',WARD='arcane-ward-combat',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b;
-function validRow(s,p,row,owner,stage,before,capacity,previousEnd){
+function validRow(s,p,row,owner,stage,before,capacity,previousEnd,stability){
  const q=row?.source;
+ if(q?.purpose==='qi-mana-coherence')return require('./independent-original-cross-coherence').validMana(s,p,row,owner,stage,before,capacity,previousEnd,stability);
  if([SPARK,WARD].includes(q?.purpose))return validCast(s,p,row,owner,stage,before,capacity,previousEnd);
  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.purpose!==PURPOSE||
   q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||q.owner!==owner||q.stage!==stage||
@@ -24,15 +25,15 @@ function validRow(s,p,row,owner,stage,before,capacity,previousEnd){
 function current(s,p){
  if(p?.originalArcaneHigherArchitecture){
   const v=require('./independent-original-higher-architectures').privateStatus(s,p,'arcane');
-  return {owner:'higher',stage:v.earnedStage,mana:v.currentEnergy,capacity:v.capacity};
+  return {owner:'higher',stage:v.earnedStage,mana:v.currentEnergy,capacity:v.capacity,stability:v.stability};
  }
  if(p?.originalArcaneMatrix){
   const v=require('./independent-original-arcane-matrix-three').privateStatus(s,p);
-  return {owner:'matrix',stage:v.verifiedArcaneCircle,mana:v.currentMana,capacity:Build.arcaneProfile(v.verifiedArcaneCircle).mana};
+  return {owner:'matrix',stage:v.verifiedArcaneCircle,mana:v.currentMana,capacity:Build.arcaneProfile(v.verifiedArcaneCircle).mana,stability:v.coreStability};
  }
  if(p?.originalArcaneCircleTwo){
   const v=require('./independent-original-arcane-circle-two').privateStatus(s,p);
-  return {owner:'second',stage:v.verifiedArcaneCircle,mana:v.currentMana,capacity:Build.arcaneProfile(v.verifiedArcaneCircle).mana};
+  return {owner:'second',stage:v.verifiedArcaneCircle,mana:v.currentMana,capacity:Build.arcaneProfile(v.verifiedArcaneCircle).mana,stability:v.coreStability};
  }
  return null;
 }
@@ -157,4 +158,4 @@ function recordCast(s,ctx,roll,penalty,amount,wardFormed=null){
 }
 const prepareSpark=(s,id,choice)=>prepareCast(s,id,choice,'arcane_spark');
 const recordSpark=(s,ctx,roll,penalty,amount)=>recordCast(s,ctx,roll,penalty,amount);
-module.exports={ORIGIN,PURPOSE,COST,MINUTES,SPARK,WARD,validRow,current,debit,proof,prepareCast,recordCast,prepareSpark,recordSpark,sparkCost};
+module.exports={ORIGIN,PURPOSE,COST,MINUTES,SPARK,WARD,validRow,current,ledger,debit,proof,prepareCast,recordCast,prepareSpark,recordSpark,sparkCost};

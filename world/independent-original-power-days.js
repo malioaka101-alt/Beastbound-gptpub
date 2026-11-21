@@ -491,6 +491,7 @@ function afterDaily(s,w,life,activity,day){
  // A witnessed Domain already consumed this actor's original physical
  // discipline opportunity. No retroactive second practice or field night.
  if(ctx.actor.originalSharedPairMethods?.some(x=>x.source.day===ctx.workDay)||
+  require('../rules/independent-original-cross-coherence').usedDay(ctx.actor,ctx.workDay)||
   ctx.actor.originalHumanEvolution?.rows?.some(x=>x.source.day===ctx.workDay)||
   ctx.actor.originalSoulHigherArchitecture?.sessions?.some(x=>x.source.origin==='source-earned-independent-soul-ethical-application-v1'&&x.source.day===ctx.workDay)||
   ctx.actor.originalRiftBoundaryDomains?.rows?.some(x=>x.source.day===ctx.workDay)||

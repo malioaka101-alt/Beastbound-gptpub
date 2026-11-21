@@ -49,7 +49,7 @@ function verify(s,p){
   }
   if(q?.origin===External.ORIGIN){
    const stage=completed?2:1,capacity=Build.arcaneProfile(stage).mana;
-   if(!External.validRow(s,p,row,'second',stage,mana,capacity,previousEnd))return false;
+   if(!External.validRow(s,p,row,'second',stage,mana,capacity,previousEnd,stability))return false;
    mana=q.manaAfter;previousEnd=q.endMinute;continue;
   }
   if(q?.origin===RECOVERY){

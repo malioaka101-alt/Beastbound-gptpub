@@ -125,3 +125,10 @@ A.equal(ProtectedRite.compatibleSpecies('fenfox','not_a_species'),false);
 A.equal(ProtectedRite.compatibleSpecies('stonehare','cragrunner'),true);
 A.equal(ProtectedRite.compatibleSpecies('stonehare','nightcorvid'),false);
 A.equal(require('../world/wild-lives').identitySpecies({}, {species:'stonehare'}, 'cragrunner'),false);
+
+const CrossLaw=require('../rules/cross-discipline-coherence');
+A.deepEqual(CrossLaw.experimentSpec('Flawed',59,'unsafe',8,12,14,0,0),{modifier:1,risk:10,dc:26,qi:3,mana:3,stamina:2,minutes:30,effectMinutes:60});
+const NPCMixed=require('../rules/independent-original-cross-coherence');
+A.equal(NPCMixed.privateStatus({},{}),null);
+A.equal(NPCMixed.validQi({}, {}, {}, 'gates',{currentQi:5},0),null);
+A.throws(()=>NPCMixed.experiment({log:[]},{}),/experiment witness required/);
