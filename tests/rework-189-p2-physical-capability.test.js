@@ -1,0 +1,32 @@
+'use strict';
+const A=require('node:assert/strict'),P=require('../rules/physical-capability'),Q=require('../rules/typed-quantity'),N=require('../scripts/new-campaign');
+const base=Object.fromEntries(P.CHANNELS.map(k=>[k,1000]));
+const body={...base,force:18000,impactTolerance:40000,latency:500},arcane={...base,force:3000,processing:1800,latency:700};
+const merged=P.envelope([body,arcane]);
+A.equal(merged.force,18000);A.equal(merged.processing,1800);A.equal(merged.latency,500);
+A.deepEqual(P.envelope([body,arcane,body]),merged);
+A.deepEqual(P.envelope([arcane,body]),merged);
+A.throws(()=>P.envelope([{force:3000}]),/Invalid relative/);
+// Explicit synthetic dimensional calibration only; no measurements assigned to an actor.
+A.equal(P.scale('force',Q.make('force',400n),18000).value,'7200');
+A.equal(P.scale('latency',Q.make('elapsed',1001n),500).value,'501');
+A.equal(P.scale('impactTolerance',Q.make('impact-work','224000000000000000000000000000000000'),40000).value,'8960000000000000000000000000000000000');
+A.throws(()=>P.scale('force',Q.make('mass',400n),1000),/Invalid source physical/);
+const s=N.createIsolatedCandidate({seed:912433101,slug:'rework_physical_owner',mode:'guided',homeRegion:'morrowfen_basin',age:10,path:'undecided',startLocation:'crossing'}).state;
+const initial=JSON.stringify(s),r=P.readPlayer(s);
+A.equal(JSON.stringify(s),initial);A.deepEqual(r.contributions,{});A.deepEqual(r.overlapEnvelopePermille,base);
+A.equal(r.condition.age,10);A.equal(r.absoluteMeasurements,null);A.equal(r.operationalCapabilities,null);
+A.ok(r.operationalBlockers.includes('no-absolute-individual-baseline'));
+const tired=structuredClone(s);tired.player.stamina=0;tired.table.combatants.player.stamina=0;
+A.ok(P.readPlayer(tired).operationalBlockers.includes('no-current-stamina'));
+A.deepEqual(P.readPlayer(tired).overlapEnvelopePermille,base);
+// Canonical aggregate injury facts are not an invented local injury map.
+const injured=structuredClone(s);injured.table.combatants.player.wounds[0]=1;
+A.ok(P.readPlayer(injured).operationalBlockers.includes('local-functional-condition-unresolved'));
+A.deepEqual(P.readPlayer(injured).condition.wounds,[1,0,0]);
+const forged=structuredClone(s);forged.player.meridian.stage=1;
+A.throws(()=>P.readPlayer(forged),/Original earned early Meridian rites/);
+const mismatch=structuredClone(s);mismatch.player.stamina--;
+A.throws(()=>P.readPlayer(mismatch),/Original current canonical condition/);
+A.throws(()=>P.readPlayer(N.create({seed:912433101,slug:'rework_physical_owner',mode:'guided'}).state),/Isolated candidate/);
+console.log('P2 unified physical source PASS: read-only original owner, child baseline remains unknown, overlapping ceiling idempotent, exact typed scaling, canonical condition and rank-only rejection');
