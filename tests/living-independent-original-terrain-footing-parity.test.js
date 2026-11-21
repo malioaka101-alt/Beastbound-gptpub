@@ -211,3 +211,9 @@ A.equal(require('../rules/specialist-weapon-intent').trainingSpec(12,2).modifier
 A.equal(HumanEvolution.spec(0,90,12,2).modifier,8);
 A.equal(HumanEvolution.spec(0,90,12,0).modifier,4);
 A.equal(HumanEvolution.spec(0,90,12,6),null);
+
+A.equal(CivicNPC.autonomousJob('crossing','academic','practice'),'ferry_route_survey');
+A.equal(CivicNPC.autonomousJob('academy','academic','study'),'lumenfall_clinic_quality');
+A.equal(CivicNPC.autonomousJob('crossing','martial','practice'),null);
+A.equal(CivicNPC.autonomousJob('ruins','academic','study'),null);
+A.equal(CivicNPC.autonomousJob('academy','academic','rest'),null);

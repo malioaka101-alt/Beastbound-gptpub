@@ -26,6 +26,24 @@ function spec(p,jobId,minutes,rank,penalty){
  return {skill:job.skill,dc:job.dc,modifier:Math.floor((p.mechanicalFoundation.baselineAttributes[job.attribute]-10)/2)+2*rank-penalty,
   stamina:Math.max(job.stamina,Math.ceil(minutes/60)),minutes};
 }
+// A completed personal choice can support a real ordinary practicum at
+// the actual local source. No fabricated observer, patient or teacher.
+function autonomousJob(site,focus,action){
+ if(!['practice','study'].includes(action)||focus!=='academic')return null;
+ return site==='crossing'?'ferry_route_survey':site==='academy'?'lumenfall_clinic_quality':null;
+}
+function autonomousEvidence(s,p,q){
+ const a=q.dailyActivity,life=s.table?.realm?.independentPersonLives?.people?.[p.id];
+ if(!a||!life||!require('../world/independent-person-lives').verifyEntry(s.table.realm,life)||
+  a.origin!=='independent-person-daily-life-v1'||a.actorId!==p.actorId||a.identityHash!==p.originHash||
+  a.day!==q.day+1||a.day>life.lastDay||!life.interests.includes(a.focus)||
+  q.witnessHash!==hash(a)||q.minute!==q.day*1440+600||
+  autonomousJob(q.site,a.focus,a.action)!==q.jobId||q.origin!==ORIGIN||q.witness!==null||
+  q.minutes!==Lore.J[q.jobId].minutes||q.choice!==null||q.chance!==null||q.accepted!==true)return false;
+ const found=life.history.find(x=>x.source.day===a.day);
+ return found?found.seal===q.witnessHash&&eq(found.source,a):
+  !!life.history.length&&a.day<life.history[0].source.day;
+}
 function witnessValid(p,q){
  if(q.origin===MARTIAL){
   const w=q.witness,d=w?.details;
@@ -55,10 +73,10 @@ function replay(s,p,cutoff=Infinity){
   if(!q||row.seal!==hash(q)||![ORIGIN,MARTIAL].includes(q.origin)||q.actorId!==p.actorId||
    q.identityOriginHash!==p.originHash||q.combatSeal!==s.table?.combatants?.['npc_'+p.id]?.npcOrigin?.seal||
    !int(q.minute,end+1,s.world.minutes)||!int(q.day,day+1)||q.day!==Math.floor(q.minute/1440)||
-   !witnessValid(p,q)||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
+   (q.dailyActivity?!autonomousEvidence(s,p,q):!witnessValid(p,q)||q.witnessHash!==hash(q.witness))||used.has(q.witnessHash)||
    !Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||
    !int(q.rngBefore,1,0xffffffff)||q.personality!==p.personality||!int(q.fatigue,0,100)||
-   q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||
+   (!q.dailyActivity&&q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue}))||
    !int(q.staminaBefore,1)||!eq(q.wounds,[0,0,0]))return null;
   const martial=q.origin===MARTIAL,weapon=martial?weaponAt(s,p,q.minute):null,job=martial?{skill:'combat'}:Lore.J[q.jobId];
   if(!job||martial&&(!weapon||weapon.originalSourceHash!==q.weaponSourceHash||weapon.actualMundaneAction.id!==q.actionId))return null;
@@ -67,7 +85,7 @@ function replay(s,p,cutoff=Infinity){
    rng={rngState:q.rngBefore};
   if(!sp||q.minutes!==sp.minutes||!eq(q.law,sp)||q.staminaBefore<sp.stamina||
    q.minute%1440<480||q.minute%1440+q.minutes>1080||
-   C.die(rng,100)!==q.choice||q.accepted!==(q.choice<=q.chance)||!eq(q.skillBefore,v))return null;
+   (!q.dailyActivity&&(C.die(rng,100)!==q.choice||q.accepted!==(q.choice<=q.chance)))||!eq(q.skillBefore,v))return null;
   const check=q.accepted?checkFrom(rng,sp):null,pp=check?check.success?2:1:0;
   if(check){E.applySkillPractice(v,pp,Math.floor(q.day/6));skills[job.skill]=v;}
   if(!eq(q.check,check)||q.rngAfter!==rng.rngState||q.ppAwarded!==pp||
@@ -118,5 +136,33 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
  return {actorId,independentlyAccepted:q.accepted,observedSuccess:!!q.check?.success,
   elapsedMinutes:q.elapsedMinutes,noAutomaticEmploymentOrLicence:true};
 }
+function afterDaily(s,ctx){
+ const p=ctx.actor,body=ctx.body,day=ctx.workDay,site=ctx.site,minute=day*1440+600,
+  jobId=autonomousJob(site,ctx.dailyActivity.focus,ctx.dailyActivity.action),job=Lore.J[jobId];
+ if(!job||ctx.condition.workAndOrdinaryPracticeBlocked||body.wounds.some(x=>x!==0)||
+  s.world.minutes!==(day+1)*1440||body.npcOrigin.worldMinute>minute||
+  require('./independent-original-higher-architectures').usedDay(p,day))return null;
+ const rows=p.originalCivicPractice||[],skills=replay(s,p);
+ if(!skills)throw Error('Original independent skill history altered');
+ const before=skills[job.skill]||{rank:0,xp:0},law=spec(p,jobId,job.minutes,before.rank,0);
+ if(!law||body.stamina<law.stamina||rows.at(-1)?.source.day>=day)return null;
+ const q={origin:ORIGIN,actorId:p.actorId,identityOriginHash:p.originHash,
+  combatSeal:body.npcOrigin.seal,minute,day,site,jobId,minutes:job.minutes,law,
+  shift:structuredClone(ctx.originalShift),witness:null,witnessHash:ctx.dailySourceHash,
+  dailyActivity:structuredClone(ctx.dailyActivity),skillBefore:structuredClone(before),
+  staminaBefore:body.stamina,wounds:[...body.wounds],rngBefore:p.rngState,
+  personality:p.personality,fatigue:p.fatigue,chance:null,choice:null,accepted:true};
+ if(!autonomousEvidence(s,p,q)||!Presence.historicalEmergentShift(p,q.shift,site,minute))return null;
+ // The independent life already chose this action. Only its actual
+ // practice die is required; no second choice, no extra world time.
+ q.check=checkFrom(p,law);
+ const after=structuredClone(before);q.ppAwarded=q.check.success?2:1;
+ E.applySkillPractice(after,q.ppAwarded,Math.floor(day/6));
+ body.stamina-=law.stamina;q.skillAfter=after;q.staminaAfter=body.stamina;
+ q.rngAfter=p.rngState;q.elapsedMinutes=law.minutes;
+ rows.push({source:q,seal:hash(q)});p.originalCivicPractice=rows;
+ if(!replay(s,p))throw Error('Original autonomous ordinary practice failed replay');
+ return {kind:ORIGIN,system:job.skill,actualOriginalCheck:true};
+}
 function rankAt(s,p,skill,minute){const v=replay(s,p,minute);return v?v[skill]?.rank||0:null;}
-module.exports={ORIGIN,MARTIAL,spec,martialSpec,practice,privateStatus,rankAt};
+module.exports={ORIGIN,MARTIAL,spec,martialSpec,practice,privateStatus,rankAt,autonomousJob,afterDaily};
