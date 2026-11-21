@@ -454,7 +454,8 @@ function exchange(s,p={}){
    noCompulsoryCombatByEquippedHuman:true}}:{}),
   ...(independentHumanAttack?{independentHumanAttack}:{}),
   ...(independentWard?{independentWard:{npcId:armedHumanChoice.actorId,...independentWard}}:{}),
-  ...(combinedWard?{combinedWardManifestation:{independentlyAccepted:true,sharedDefensiveTiming:true}}:{}),
+  ...(combinedWard?{combinedWardManifestation:{independentlyAccepted:true,sharedDefensiveTiming:true,
+   ...(pairChoice?.aspectActive?{reciprocalAspect:'echo-balance and Ward geometry timing',temporary:true}: {})}}:{}),
   ...(independentPairAttack?{independentPairAttack}:{}),
   ...(humanChoice?{independentHumanChoice:{
    npcId:humanChoice.actorId,

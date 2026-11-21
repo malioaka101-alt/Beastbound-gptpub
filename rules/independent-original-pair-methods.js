@@ -154,8 +154,18 @@ function privateStatus(s,p){
 // designed method nor a practice rank on its own changes combat statistics.
 // The partner is an independently acting individual, not the player's pet.
 const combatChoices=new WeakMap(),activeAttack=new WeakMap();
+const COMBAT_STAGE=Object.freeze({'ward-overlap':6,'reciprocal-echo-aspect':7,'dual-state':8});
+function aspectEvidence(s,p,b,q,minute){
+ const d=q?.witness?.details,soul=require('./independent-original-bond-contract-law').soulStabilityAt(s,p,minute);
+ return !!soul&&soul.stability>=65&&d?.soulSourceSeal===soul.sourceSeal&&
+  q.techniqueId==='arcane_ward'&&E.SPECIES[b.species]?.ability?.effect==='sound'&&
+  d.humanAspect==='echo-balance'&&d.beastDerivedPattern==='ward-geometry-timing'&&
+  prose(d.observedReciprocalFunction)&&prose(d.feedbackLimit)&&
+  d.noCopiedOrgansOrSpell===true;
+}
 function combatMethods(s,p,b,pair,choice,kind){
- const stage=kind==='ward-overlap'?6:8,minute=s.world.minutes;
+ const stage=COMBAT_STAGE[kind],minute=s.world.minutes;
+ if(!stage)return null;
  if(!pair||pair.bond.syncStage<stage||!pair.bond.contract||pair.bond.fractured||
   !verifyAt(s,p,minute))return null;
  const history=p.originalSharedPairMethods||[];
@@ -168,7 +178,8 @@ function combatMethods(s,p,b,pair,choice,kind){
   const demo=history.find(y=>y.source.kind==='demonstration'&&y.source.methodHash===x.seal&&
    y.source.check?.success&&y.source.minute+y.source.elapsedMinutes<=minute&&
    y.source.witness.details.combatApplication===kind);
-  if(demo)return {design:x.seal,demonstration:demo.seal};
+  if(demo&&(kind!=='reciprocal-echo-aspect'||aspectEvidence(s,p,b,q,demo.source.minute)&&aspectEvidence(s,p,b,demo.source,minute)))
+   return {design:x.seal,demonstration:demo.seal};
  }
  return null;
 }
@@ -177,8 +188,8 @@ function chooseCombat(s,choice,enemyPlan){
  if(!f||!choice?.choosesStrike||!choice.techniqueId||enemyPlan==='retreat')return null;
  const p=Realm.peek(s)?.emergentPeople?.people?.[choice.actorId.slice(9)];
  if(!p||!People.verify(Realm.peek(s),p))return null;
- const kind=choice.techniqueId==='arcane_ward'?'ward-overlap':'dual-state';
- if(kind==='ward-overlap'&&enemyPlan!=='attack')return null;
+ const ward=choice.techniqueId==='arcane_ward';
+ if(ward&&enemyPlan!=='attack')return null;
  const prior=combatChoices.get(s);
  if(prior?.fight===f&&prior.round===f.round)return null;
  for(const r of p.originalBondPairRecognitions||[]){
@@ -186,7 +197,9 @@ function chooseCombat(s,choice,enemyPlan){
   if(!b||b.id===f.beastId||!b.sapientLife||!Person.verify(b)||!Arr.safe(b)||
    b.location!==s.world.location||b.away===true||b.owner!==null||
    s.player.partnerIds?.includes(b.id)||b.needs.fatigue>=70)continue;
-  const phrase=kind==='ward-overlap'?b.name+' overlaps a defensive manifestation with '+p.name:
+  const scene=s.chatRuntime?.scene||'',kind=ward?(scene.includes(b.name+' shares echo balance and Ward geometry with '+p.name)?'reciprocal-echo-aspect':'ward-overlap'):'dual-state';
+  const phrase=kind==='reciprocal-echo-aspect'?b.name+' shares echo balance and Ward geometry with '+p.name:
+   kind==='ward-overlap'?b.name+' overlaps a defensive manifestation with '+p.name:
    b.name+' coordinates a separate strike with '+p.name;
   if(!s.chatRuntime?.scene?.includes(phrase))continue;
   const pair=Pair.current(s,p,r.seal);
@@ -199,7 +212,8 @@ function chooseCombat(s,choice,enemyPlan){
   let stats=null,ability=null;
   const existing=s.table?.combatants?.['beast:'+b.id];
   if(existing&&(existing.status!=='ok'||existing.stamina<1||existing.wounds[1]>0||existing.wounds[2]>0))continue;
-  if(kind==='ward-overlap'){
+  if(ward){
+   if(kind==='reciprocal-echo-aspect'&&s.table?.combatants?.[choice.combatantId]?.stamina<require('./personal-aspect').ACTIVATION_STAMINA)continue;
    // The current supported overlap is an independently learned Ward and
    // a native sound effect. It enables the existing defensive reaction
    // through actual shared timing; no new Ward, steps, M or copied spell.
@@ -237,16 +251,36 @@ function eligibleCombat(s,token,kind){
   s.table?.combatants?.[token.fight.enemyId]?.status==='ok';
 }
 function resolveWardOverlap(s,token,ward){
- if(!ward||!eligibleCombat(s,token,'ward-overlap'))return false;
+ if(!ward||!['ward-overlap','reciprocal-echo-aspect'].includes(token?.kind)||!eligibleCombat(s,token,token.kind))return false;
  token.resolved=true;
  if(token.b.energy<token.ability.cost)return false;
  token.b.energy-=token.ability.cost;
+ if(token.kind==='reciprocal-echo-aspect'){
+  const body=s.table.combatants[token.choice.combatantId],cost=require('./personal-aspect').ACTIVATION_STAMINA;
+  if(body.stamina<cost)return false;
+  body.stamina-=cost;token.aspectActive=ward.cast===true;
+  C.event(s,'combat',token.aspectActive?token.p.name+' briefly uses the partner’s echo-balance while '+token.b.name+' applies their learned Ward-geometry timing.':
+   'The reciprocal aspect fails to form; both participants have expended their own resources.',{
+   origin:'original-independent-reciprocal-echo-aspect',actorId:token.p.actorId,beastId:token.b.id,
+   active:token.aspectActive,oneExchange:true,noCopiedOrgansOrSpell:true});
+ }
  C.event(s,'combat',ward.cast?token.b.name+' times a native resonance against the formed Ward; the pair braces for the attack.':
   token.b.name+' spends the native resonance, but the Ward did not form.',{
   origin:'original-independent-combined-ward-manifestation',beastId:token.b.id,
   actorId:token.p.actorId,active:ward.cast,methodSource:token.source.design,
   separateNativeEnergyPaid:true,noExtraWardOrAttack:true});
  return ward.cast===true;
+}
+// Only the currently resolved temporary aspect, at the actual incoming
+// attack. The shared pattern ends with the exchange, not a permanent stat.
+function defensiveEffect(s,targetId,attackerId){
+ const t=combatChoices.get(s),human=s.table?.combatants?.[targetId];
+ if(!t||t.kind!=='reciprocal-echo-aspect'||!t.resolved||!t.aspectActive||
+  t.fight!==s.battle||t.round!==s.battle.round||t.minute!==s.world.minutes||
+  targetId!==t.choice.combatantId||attackerId!==t.fight.enemyId||
+  human?.status!=='ok'||!Arr.safe(t.b)||t.b.location!==s.world.location||t.b.away===true)
+  return {defense:0,toughness:0};
+ return require('./personal-aspect').modeEffect('balance');
 }
 function resolveDualStrike(s,token,humanAttack){
  if(!humanAttack||!eligibleCombat(s,token,'dual-state'))return null;
@@ -275,4 +309,4 @@ function combatRng(s,token,opts){
   throw Error('Actual independent dual-state beast action required');
  return token.b.sapientLife;
 }
-module.exports={ORIGIN,humanProof,verify,verifyAt,attempt,privateStatus,combatMethods,chooseCombat,resolveWardOverlap,resolveDualStrike,combatRng};
+module.exports={ORIGIN,COMBAT_STAGE,aspectEvidence,defensiveEffect,humanProof,verify,verifyAt,attempt,privateStatus,combatMethods,chooseCombat,resolveWardOverlap,resolveDualStrike,combatRng};

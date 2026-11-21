@@ -81,7 +81,9 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
    targetId.startsWith('npc_')&&!!c.npcOrigin;
   const privateHumanAttacker=typeof attackerId==='string'&&
    attackerId.startsWith('npc_')&&!!att?.npcOrigin;
-  const aspect=require('./personal-aspect').defensiveEffect(s,targetId);
+  const ownAspect=require('./personal-aspect').defensiveEffect(s,targetId),
+   pairedAspect=require('./independent-original-pair-methods').defensiveEffect(s,targetId,attackerId),
+   aspect={defense:Math.max(ownAspect.defense,pairedAspect.defense),toughness:Math.max(ownAspect.toughness,pairedAspect.toughness)};
   if(c.status!=='ok')throw Error('Combatant no longer able to fight');
   if(att && att.status!=='ok')throw Error('Attacker cannot act while incapacitated, fleeing or dying');
   if(brace!==true&&brace!==false&&brace!=='auto')throw Error('Invalid bracing option');

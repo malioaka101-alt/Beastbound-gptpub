@@ -224,12 +224,16 @@ function spendCombatUpkeep(s){
 }
 // Called from original Combat.attack, read-only, no user-selected defense.
 // A formed, original state must still be active at this exact world minute.
+function modeEffect(mode){
+ if(mode==='balance')return {defense:1,toughness:0};
+ if(mode==='fortitude')return {defense:0,toughness:1};
+ return {defense:0,toughness:0};
+}
 function defensiveEffect(s,targetId){
  if(targetId!=='player')return {defense:0,toughness:0};
  const here=present(s);
  if(!here)return {defense:0,toughness:0};
- return here.a.mode==='balance'?
-  {defense:1,toughness:0}:{defense:0,toughness:1};
+ return modeEffect(here.a.mode);
 }
 module.exports={ORIGIN,status,preflight,activate,revert,present,
- spendCombatUpkeep,defensiveEffect};
+ spendCombatUpkeep,defensiveEffect,modeEffect,ACTIVATION_STAMINA};

@@ -116,3 +116,7 @@ A.equal(PairedCombat.resolveWardOverlap({},null,{cast:true}),false);
 A.equal(PairedCombat.resolveDualStrike({},null,{hit:true}),null);
 A.throws(()=>PairedCombat.combatRng({}, {}, {}),/Actual independent dual-state/);
 A.throws(()=>require('../rules/combat-provenance').assessed({},'missing'),/existing individual beast/);
+
+A.equal(PairedCombat.COMBAT_STAGE['reciprocal-echo-aspect'],7);
+A.deepEqual(PairedCombat.defensiveEffect({},'npc_person_1','beast:1'),{defense:0,toughness:0});
+A.deepEqual(require('../rules/personal-aspect').modeEffect('balance'),{defense:1,toughness:0});
