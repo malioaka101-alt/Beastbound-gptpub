@@ -1,0 +1,101 @@
+'use strict';
+// #189 P2: source-owned Body I/II preparation and relative physiology.
+// Tissue functions are separate; no additional HP/wounds or supernatural
+// stock. Alternate cycle dependencies and actual load integration remain
+// future work, not a claim that all cycles must use this early order.
+const Crypto=require('node:crypto'),Core=require('./core'),R=require('./capability-response');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const SPEC=Object.freeze({
+ cycle1:Object.freeze({name:'Muscle-Tendon Cycle',fields:Object.freeze(['muscle','tendon']),limit:75000,
+  change:'Completed Cycle I Muscle-Tendon refinement; earned tissue structure and stamina capacity; candidate relative physiology'}),
+ cycle2:Object.freeze({name:'Bone-Marrow Cycle',fields:Object.freeze(['bone','marrow']),limit:90000,
+  change:'Completed Cycle II Bone-Marrow refinement; earned skeletal and marrow structure; candidate relative physiology'})
+});
+function spec(target){if(!Object.hasOwn(SPEC,target))throw Error('Original early Body target required');return SPEC[target];}
+function checked(c){
+ if(!c||!Number.isInteger(c.roll)||c.roll<1||c.roll>20||!Number.isInteger(c.modifier)||!Number.isInteger(c.dc))throw Error('Invalid original Body check');
+ const expected=Core.resolvedCheck(c.roll,c.modifier,c.dc);
+ if(Object.keys(expected).some(k=>c[k]!==expected[k]))throw Error('Inconsistent original Body check');
+}
+function empty(sp){return Object.fromEntries(sp.fields.map(k=>[k,0]));}
+function response(s,target,method,previous,check,facets){
+ const sp=spec(target);checked(check);
+ if(![...sp.fields,'recovery'].includes(method)||!facets||Object.keys(facets).length!==2||
+  sp.fields.some(k=>!Number.isSafeInteger(facets[k])||facets[k]<0||facets[k]>sp.limit)||
+  previous!==sp.fields.reduce((n,k)=>n+facets[k],0))throw Error('Original Body preparation required');
+ const score=R.profile(s,'tissue').score;
+ // Recovery work can refine previously loaded tissue preparation, not
+ // establish unworked tissue, heal canonical wounds or substitute for sleep.
+ const facet=method==='recovery'?sp.fields.filter(k=>facets[k]>0&&facets[k]<sp.limit)
+  .sort((a,b)=>facets[a]-facets[b])[0]||null:method;
+ const left=facet===null?0:sp.limit-facets[facet],q=check.success?[0,600,850,1000][check.progress]:0,
+  relevance=method==='recovery'?500:1000;
+ const gain=!q||!left?0:method!=='recovery'&&left<=check.progress*1000?left:
+  Math.min(left,Math.max(1,R.correction(left,score,q,relevance,1000)));
+ const after=facet===null?{...facets}:{...facets,[facet]:facets[facet]+gain};
+ return {previous,next:previous+gain,correction:gain,ready:sp.fields.every(k=>after[k]===sp.limit),
+  facets:after,facet,qualityPermille:q,relevancePermille:relevance,unit:'milli-preparation-point'};
+}
+function replay(s,target,rows,limit=s.world.minutes){
+ const sp=spec(target);
+ if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid candidate Body preparation evidence');
+ let next=0,last=-1,facets=empty(sp);const methods=new Set();
+ for(const row of rows){
+  const a=row?.source;
+  if(!a||row.seal!==hash(a)||a.target!==target||!Number.isInteger(a.started)||a.started<last||
+   !Number.isInteger(a.minutes)||a.minutes<15||a.minutes>480||a.started+a.minutes>limit||
+   a.staminaSpent!==Math.ceil(a.minutes/120))throw Error('Unverified original Body preparation receipt');
+  const expected=response(s,target,a.method,next,a.check,facets);
+  if(JSON.stringify(expected)!==JSON.stringify(a.response))throw Error('Inconsistent Body correction receipt');
+  if(a.check.success)methods.add(a.method);
+  next=expected.next;facets=expected.facets;last=a.started+a.minutes;
+ }
+ return {next,facets,methods:[...methods],ready:sp.fields.every(k=>facets[k]===sp.limit&&methods.has(k)),last};
+}
+function preparation(s,record,target){
+ const p=replay(s,target,record.candidateSessions||[]);
+ if(record.points!==p.next/1000)throw Error('Original Body preparation differs from recorded work');
+ return p;
+}
+function recordPractice(record,{target,method,started,minutes,staminaSpent,check,response}){
+ const source={target,method,started,minutes,staminaSpent,check,response};
+ (record.candidateSessions||=[]).push({source,seal:hash(source)});
+}
+function rite(s,record,{target,check,started}){
+ checked(check);
+ if(!check.success||!preparation(s,record,target).ready)throw Error('Successful original Body rite required');
+ const source={target,check,started,cycle:spec(target).name,preparation:structuredClone(record.candidateSessions)};
+ return {source,seal:hash(source)};
+}
+function permanent(s){
+ if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Body physiology required');
+ require('./character').candidatePhenotype(s);
+ const cycles=s.player.body?.cycles,rows=s.table?.powerPhysiology?.body?.candidateRites||[];
+ if(!Array.isArray(cycles)||cycles.length>2||!Array.isArray(rows)||rows.length!==cycles.length)
+  throw Error('Original earned early Body rites required');
+ const targets=['cycle1','cycle2'];let prior=-1;
+ for(let i=0;i<rows.length;i++){
+  const r=rows[i],x=r?.source,sp=spec(targets[i]);
+  if(!x||r.seal!==hash(x)||x.target!==targets[i]||x.cycle!==sp.name||cycles[i]!==sp.name||
+   !Number.isInteger(x.started)||x.started<prior||x.started+180>s.world.minutes||!x.check.success)
+   throw Error('Invalid original Body rite');
+  checked(x.check);
+  const p=replay(s,x.target,x.preparation,x.started);
+  if(!p.ready||x.preparation[0].source.started<prior)throw Error('Unverified earned Body anatomy');
+  const h=s.table.disciplineTraining?.body?.history?.find(h=>h.target===x.target);
+  if(!h||h.quality!==x.check.degree||h.change!==sp.change)throw Error('Missing original Body history');
+  prior=x.started+180;
+ }
+ // D14 ideal relative envelopes; separate signed increments preserve
+ // original tissue quality. Permanent strength does not mean free healing,
+ // full exertion with empty Stamina or guaranteed physical durability.
+ const keys=['force','speed','acceleration','latency','impactTolerance','endurance','recovery','processing','sense','senescence'];
+ const base=[1000,1000,1000,1000,1000,1000,1000,1000,1000,1000],
+ first=[4000,1750,2500,750,4000,3000,2000,1200,1400,900],
+ second=[18000,3500,8750,500,40000,6000,4000,1800,2200,780];
+ const q=r=>({exceptional:1000,strong:850,success:650})[r?.source.check.degree]||0;
+ const relativePermille=Object.fromEntries(keys.map((k,i)=>[k,base[i]+Math.trunc((first[i]-base[i])*q(rows[0])/1000)+Math.trunc((second[i]-first[i])*q(rows[1])/1000)]));
+ return {version:2,system:'body',earnedEarlyStructures:rows.map(r=>r.source.cycle),relativePermille,
+  absoluteMeasurements:null,notASecondWoundOrResourcePool:true,actualConditionStillApplies:true};
+}
+module.exports=Object.freeze({SPEC,response,preparation,recordPractice,rite,permanent});
