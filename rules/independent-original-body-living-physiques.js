@@ -128,10 +128,7 @@ function verify(s,p){
    q.organSourceHash!==organ||!int(q.day)||q.day<=lastDay||
    p.originalBodyNerveSenseFour?.sessions.some(x=>x.source.day===q.day)||
    !int(q.minute,lastEnd,s.world.minutes)||Math.floor(q.minute/1440)!==q.day||
-   !sh||sh.hash!==hash(Object.fromEntries(Object.entries(sh).filter(([k])=>k!=='hash')))||
-   sh.actorId!==p.actorId||sh.originHash!==p.originHash||sh.location!==q.site||
-   sh.scheduledAtDay!==sh.fromDay||sh.throughDay-sh.fromDay!==5||
-   sh.fromDay>q.day||sh.throughDay<q.day||
+   !Presence.historicalEmergentShift(p,sh,q.site,q.minute)||
    q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
    !witnessValid(q.witness,p,cycle,q.kind,q.site,q.minute)||
    !eligible(sim,cycle,q.kind,q.witness)||!eq(q.before,publicState(sim[cycle]))||
@@ -219,9 +216,7 @@ function expressionVerify(s,p,r,body){
    q.combatSeal!==body.npcOrigin.seal||!['assume','release'].includes(q.kind)||
    !int(q.minute,end,s.world.minutes-1)||q.day!==Math.floor(q.minute/1440)||
    r.sessions.some(x=>x.source.minute<q.minute+1&&x.source.minute+x.source.actualMinutes>q.minute)||
-   !sh||sh.hash!==hash(Object.fromEntries(Object.entries(sh).filter(([k])=>k!=='hash')))||
-   sh.actorId!==p.actorId||sh.originHash!==p.originHash||sh.location!==q.site||
-   sh.fromDay>q.day||sh.throughDay<q.day||sh.throughDay-sh.fromDay!==5||sh.scheduledAtDay!==sh.fromDay||
+   !Presence.historicalEmergentShift(p,sh,q.site,q.minute)||
    !expressionWitness(q.witness,p,q.kind,q.site,q.minute)||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
    !int(q.rngBefore,1,4294967295)||q.personality!==p.personality||
    !int(q.fatigue,0,100)||q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||
@@ -263,7 +258,7 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   present=p&&Presence.resolve(w,actorId,site,day,start%1440),
   witness=structuredClone(s.log[witnessIndex]),earned=r&&historicalAdaptive(r,start);
  if(!p||!People.verify(w,p)||p.status!=='active'||!earned||!verify(s,p)||
-  !present?.presence||body?.npcOrigin?.location!==site||!Places.location(s)||
+  !present?.presence||body?.npcOrigin?.actorId!==actorId||!Places.location(s)||
   s.battle||s.encounter||body.status!=='ok'||body.stamina<1||body.wounds.some(x=>x!==0)||
   !expressionWitness(witness,p,kind,site,start)||
   (kind==='assume'?minutes!==witness.details.safeMinutes:minutes!==undefined))
@@ -310,7 +305,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={}){
  if(!p||!People.verify(w,p)||!life||!Lives.verifyEntry(w,life)||!life.interests.includes('body')||
   p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||
   !prior(p)||!Three.verify(s,p)||!Four.verify(s,p)||!verify(s,p)||
-  !present?.presence||body?.npcOrigin?.location!==site||
+  !present?.presence||body?.npcOrigin?.actorId!==actorId||
   !Places.location(s)||s.battle||s.encounter||!Health.currentNpcWoundCondition(s,actorId)||
   body.status!=='ok'||body.stamina<1||body.wounds.some(x=>x!==0))
   throw Error('Actual present original Organ III adult, consistent uninjured body and independent individual witness required');

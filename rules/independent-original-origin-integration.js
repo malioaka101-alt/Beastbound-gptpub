@@ -50,7 +50,7 @@ function mode(p,q,step){
 }
 function witnessValid(s,p,a){
  const w=a.witness,d=w?.details;
- if(w?.type!=='story'||!text(w.text,16)||!w.text.includes(p.name)||
+ if(w?.type!=='story'||typeof w.text!=='string'||!w.text.trim()||
   w.day!==a.day+1||w.time!==E.clock({world:{minutes:a.minute}})||
   d?.actorId!==p.actorId||d.location!==a.site||d.sourceId!==a.sourceId||
   !text(d.independentIndividualEndogenousRights)||d.actualSelfOwnedMechanism!==true)return false;
@@ -106,9 +106,7 @@ function replay(s,p){
    a.day!==Math.floor(a.minute/1440)||!allowed(state,a.step,a.minute,base.q.integrationLoad)||
    !eq(a.before,view(state))||!witnessValid(s,p,a)||a.witnessHash!==hash(a.witness)||
    !Lineage.witnessed(s,a.witness)||used.has(a.witnessHash)||
-   !sh||sh.hash!==hash(Object.fromEntries(Object.entries(sh).filter(([k])=>k!=='hash')))||
-   sh.actorId!==p.actorId||sh.originHash!==p.originHash||sh.location!==a.site||
-   sh.fromDay>a.day||sh.throughDay<a.day||sh.throughDay-sh.fromDay!==5||sh.scheduledAtDay!==sh.fromDay||
+   !Presence.historicalEmergentShift(p,sh,a.site,a.minute)||
    !int(a.rngBefore,1,4294967295)||a.personality!==p.personality||!int(a.fatigue,0,100)||
    a.chance!==Early.chance({personality:a.personality,fatigue:a.fatigue})||
    !int(a.staminaBefore,1)||!int(a.maxBefore,a.staminaBefore)||a.maxAfter!==a.maxBefore||
@@ -140,9 +138,9 @@ function work(s,{actorId,sourceId,witnessIndex,minutes,...extra}={},care=false){
   minute=s.world.minutes,day=Math.floor(minute/1440),site=s.world.location,
   present=p&&Presence.resolve(w,actorId,site,day,minute%1440),witness=structuredClone(s.log[witnessIndex]);
  if(!p||!People.verify(w,p)||!life||!Lives.verifyEntry(w,life)||p.status!=='active'||
-  p.ageBand!=='adult, exact birthday not established'||!present?.presence||body?.npcOrigin?.location!==site||
+  p.ageBand!=='adult, exact birthday not established'||!present?.presence||body?.npcOrigin?.actorId!==actorId||
   !E.LOCATIONS[site]||s.battle||s.encounter||!Health.currentNpcWoundCondition(s,actorId)||
-  body.status!=='ok'||body.wounds.some(x=>x!==0)||!s.chatRuntime?.scene?.includes(p.name))
+  body.status!=='ok'||body.wounds.some(x=>x!==0))
   throw Error('Actual present uninjured independent human required for original biological integration');
  const base=prerequisite(s,p,sourceId),old=p.originalOriginIntegrations;
  if(!base||old&&old.sourceId!==sourceId||p.originalHumanEvolution)

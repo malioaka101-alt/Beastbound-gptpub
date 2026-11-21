@@ -30,7 +30,7 @@ function boundary(s){
 }
 function witnessValid(s,p,q){
  const w=q.witness;
- if(w?.details?.actorId!==p.actorId||!w.text?.includes(p.name)||
+ if(w?.details?.actorId!==p.actorId||typeof w.text!=='string'||!w.text.trim()||
   w.day!==q.day+1||w.time!==E.clock({world:{minutes:q.minute}}))return false;
  // Original player owners validate the exact same physical measurement
  // fields; the read-only historical view supplies only that saved event.
@@ -132,9 +132,7 @@ function replay(s,p,base){
    q.combatSeal!==body.npcOrigin.seal||q.anchorSeal!==base.seal||q.anchorHash!==base.anchorHash||
    !['fold','weave','pocket','adaptation'].includes(q.kind)||q.site!=='ruins'||
    !int(q.minute,state.end,s.world.minutes)||q.day!==Math.floor(q.minute/1440)||
-   !sh||sh.hash!==hash(Object.fromEntries(Object.entries(sh).filter(([k])=>k!=='hash')))||
-   sh.actorId!==p.actorId||sh.originHash!==p.originHash||sh.location!==q.site||
-   sh.fromDay>q.day||sh.throughDay<q.day||sh.throughDay-sh.fromDay!==5||sh.scheduledAtDay!==sh.fromDay||
+   !Presence.historicalEmergentShift(p,sh,q.site,q.minute)||
    !witnessValid(s,p,q)||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
    q.pressure?.day!==q.day||q.pressure.worldSeed!==w.worldSeed||
    q.pressureHash!==hash(q.pressure)||q.pressureIdentity!==Law.pressureIdentity(q.pressure)||
@@ -166,7 +164,7 @@ function replay(s,p,base){
 }
 function transferWitness(s,p,q,space){
  const w=q.witness,d=w?.details;
- return w?.type==='story'&&typeof w.text==='string'&&w.text.includes(p.name)&&
+ return w?.type==='story'&&typeof w.text==='string'&&!!w.text.trim()&&
   w.day===q.day+1&&w.time===E.clock({world:{minutes:q.minute}})&&
   d?.origin===Custody.POCKET_TRANSFER&&d.actorId===p.actorId&&d.location==='ruins'&&
   d.pocketId===space.pocketId&&['store','retrieve'].includes(d.direction)&&
@@ -184,9 +182,7 @@ function verifyTransfers(s,p,l,state,body){
    q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||q.combatSeal!==body.npcOrigin.seal||
    q.site!=='ruins'||!int(q.minute,last,s.world.minutes-5)||q.day!==Math.floor(q.minute/1440)||
    l.sessions.some(x=>x.source.minute<q.minute+5&&x.source.minute+x.source.actualMinutes>q.minute)||
-   !sh||sh.hash!==hash(Object.fromEntries(Object.entries(sh).filter(([k])=>k!=='hash')))||
-   sh.actorId!==p.actorId||sh.originHash!==p.originHash||sh.location!==q.site||
-   sh.fromDay>q.day||sh.throughDay<q.day||sh.throughDay-sh.fromDay!==5||sh.scheduledAtDay!==sh.fromDay||
+   !Presence.historicalEmergentShift(p,sh,q.site,q.minute)||
    !space||!transferWitness(s,p,q,space)||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
    !int(q.rngBefore,1,4294967295)||q.personality!==p.personality||!int(q.fatigue,0,100)||
    q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||
@@ -216,9 +212,9 @@ function transfer(s,{actorId,witnessIndex,...extra}={}){
   witness=structuredClone(s.log[witnessIndex]),d=witness?.details;
  if(!p||!People.verify(w,p)||!life||!Lives.verifyEntry(w,life)||
   p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||
-  !present?.presence||site!=='ruins'||body?.npcOrigin?.location!==site||s.battle||s.encounter||
+  !present?.presence||site!=='ruins'||body?.npcOrigin?.actorId!==actorId||s.battle||s.encounter||
   !Health.currentNpcWoundCondition(s,actorId)||body.status!=='ok'||body.wounds.some(x=>x!==0)||
-  !s.chatRuntime?.scene?.includes(p.name)||body.stamina<1)
+  body.stamina<1)
   throw Error('Actual present independent uninjured original spatial practitioner required');
  const base=proof(s,p),state=base&&replay(s,p,base),l=p.originalRiftLocalSpatial,
   space=state?.pockets.find(x=>x.pocketId===d?.pocketId);
@@ -260,9 +256,9 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   witness=structuredClone(s.log[witnessIndex]);
  if(!p||!People.verify(w,p)||!life||!Lives.verifyEntry(w,life)||
   p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||
-  !present?.presence||site!=='ruins'||body?.npcOrigin?.location!==site||
+  !present?.presence||site!=='ruins'||body?.npcOrigin?.actorId!==actorId||
   s.battle||s.encounter||!Health.currentNpcWoundCondition(s,actorId)||
-  body.status!=='ok'||body.wounds.some(x=>x!==0)||!s.chatRuntime?.scene?.includes(p.name))
+  body.status!=='ok'||body.wounds.some(x=>x!==0))
   throw Error('Actual present uninjured independent exterior Rift practitioner required');
  const base=proof(s,p),state=base&&replay(s,p,base);
  if(!state)throw Error('Genuinely earned and source-verified original personal exterior Anchor II required');

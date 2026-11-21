@@ -21,7 +21,7 @@ function prerequisite(s,p){
 }
 function witnessValid(s,p,q){
  const w=q.witness,d=w?.details;
- if(d?.actorId!==p.actorId||!w?.text?.includes(p.name)||
+ if(d?.actorId!==p.actorId||typeof w?.text!=='string'||!w.text.trim()||
   w.day!==q.day+1||w.time!==E.clock({world:{minutes:q.minute}}))return false;
  try{return eq(PC.evidence({...s,world:{...s.world,location:'ruins'},log:[w]},0),w);}
  catch{return false;}
@@ -46,9 +46,7 @@ function replay(s,p){
    !int(q.minute,state.lastEnd,s.world.minutes)||!int(q.day,state.lastDay+1)||
    q.day!==Math.floor(q.minute/1440)||q.minute%1440<480||q.minute%1440+120>1080||
    Walk.awayDuring(p,q.minute,q.minute+q.actualMinutes)||
-   !sh||sh.hash!==hash(Object.fromEntries(Object.entries(sh).filter(([k])=>k!=='hash')))||
-   sh.actorId!==p.actorId||sh.originHash!==p.originHash||sh.location!==q.site||
-   sh.fromDay>q.day||sh.throughDay<q.day||sh.throughDay-sh.fromDay!==5||sh.scheduledAtDay!==sh.fromDay||
+   !Presence.historicalEmergentShift(p,sh,q.site,q.minute)||
    !witnessValid(s,p,q)||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||ids.has(d.domainId)||
    state.domains.some(x=>x.segmentId===d.segmentId&&x.opened<=q.minute&&q.minute<x.expires)||
    q.pressure?.day!==q.day||q.pressure.worldSeed!==w.worldSeed||q.pressureHash!==hash(q.pressure)||
@@ -99,9 +97,8 @@ function form(s,{actorId,witnessIndex,...extra}={}){
   present=p&&Presence.resolve(w,actorId,site,day,minute%1440),witness=structuredClone(s.log[witnessIndex]);
  if(!p||!People.verify(w,p)||!life||!Lives.verifyEntry(w,life)||p.status!=='active'||
   p.ageBand!=='adult, exact birthday not established'||!present?.presence||site!=='ruins'||
-  body?.npcOrigin?.location!==site||!Health.currentNpcWoundCondition(s,actorId)||
-  body.status!=='ok'||body.wounds.some(x=>x!==0)||s.battle||s.encounter||
-  !s.chatRuntime?.scene?.includes(p.name))throw Error('Actual present uninjured original exterior individual required');
+  body?.npcOrigin?.actorId!==actorId||!Health.currentNpcWoundCondition(s,actorId)||
+  body.status!=='ok'||body.wounds.some(x=>x!==0)||s.battle||s.encounter)throw Error('Actual present uninjured original exterior individual required');
  const base=prerequisite(s,p),state=base&&replay(s,p),d=witness.details;
  if(!state||Walk.awayAt(p,minute))throw Error('Actual original Realm Walking VII, return and individual VI tolerance required');
  const l=p.originalRiftBoundaryDomains||{origin:ORIGIN,walkSeal:base.seal,rows:[]},

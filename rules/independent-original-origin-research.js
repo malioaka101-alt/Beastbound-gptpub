@@ -22,7 +22,7 @@ function source(s,p,id){
 }
 function witnessValid(w,p,id,site,minute,axis=null){
  const d=w?.details;
- return w?.type==='story'&&text(w.text,16)&&w.text.includes(p.name)&&
+ return w?.type==='story'&&typeof w.text==='string'&&!!w.text.trim()&&
   w.day===Math.floor(minute/1440)+1&&w.time===E.clock({world:{minutes:minute}})&&
   d?.origin===(axis===null?Lineage.MAP:Lineage.SCREEN)&&(axis===null||d.axis===axis)&&d.actorId===p.actorId&&d.sourceId===id&&
   d.location===site&&text(d.measuredIndividualResponse)&&text(d.independentFailureLimit);
@@ -94,9 +94,7 @@ function replay(s,p){
    !int(q.minute,Math.max(lastEnd,info.q.minute),s.world.minutes)||!int(q.day,lastDay+1)||
    q.day!==Math.floor(q.minute/1440)||!int(q.plannedMinutes,15,480)||
    q.minute%1440<480||q.minute%1440+q.plannedMinutes>1080||
-   !sh||sh.hash!==hash(Object.fromEntries(Object.entries(sh).filter(([k])=>k!=='hash')))||
-   sh.actorId!==p.actorId||sh.originHash!==p.originHash||sh.location!==q.site||
-   sh.fromDay>q.day||sh.throughDay<q.day||sh.throughDay-sh.fromDay!==5||sh.scheduledAtDay!==sh.fromDay||
+   !Presence.historicalEmergentShift(p,sh,q.site,q.minute)||
    !witnessValid(q.witness,p,q.sourceId,q.site,q.minute,axis)||q.witnessHash!==hash(q.witness)||
    !Lineage.witnessed(s,q.witness)||used.has(q.witnessHash)||
    !int(q.rngBefore,1,4294967295)||q.personality!==p.personality||!int(q.fatigue,0,100)||
@@ -149,9 +147,9 @@ function work(s,{actorId,sourceId,witnessIndex,minutes=90,axis=null,...extra}={}
   wit=structuredClone(s.log[witnessIndex]),info=p&&source(s,p,sourceId);
  if(!p||!People.verify(w,p)||!life||!Lives.verifyEntry(w,life)||!info||
   p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||!present?.presence||
-  body?.npcOrigin?.location!==site||!E.LOCATIONS[site]||s.battle||s.encounter||
+  body?.npcOrigin?.actorId!==actorId||!E.LOCATIONS[site]||s.battle||s.encounter||
   !Health.currentNpcWoundCondition(s,actorId)||body.status!=='ok'||body.wounds.some(x=>x!==0)||
-  !s.chatRuntime?.scene?.includes(p.name)||!witnessValid(wit,p,sourceId,site,minute,axis))
+  !witnessValid(wit,p,sourceId,site,minute,axis))
   throw Error('A present original adult and their own GM-registered exact individual Origin source are required');
  const state=replay(s,p);if(state===null)throw Error('Original independent Origin research history was altered');
  const r=p.originalOriginPatternResearch||{origin:ORIGIN,sessions:[],lastAttemptDay:-1},

@@ -349,6 +349,16 @@ for(let n=0;n<80;n++){
        A.equal(Presence.resolve(Realm.peek(js),jp.actorId,'forest',originalVisitorDay,js.world.minutes%1440),null);
        A.ok(Presence.resolve(Realm.peek(js),jp.actorId,'crossing',originalVisitorDay,js.world.minutes%1440)?.presence,
         'Actual independently visited crossing location is exclusively visible in source-backed individual presence');
+       // Reuse the same actual visitor's attendance for original power work.
+       // This is a real signed travel receipt, not a hypothetical placement.
+       const visitMinute=js.world.minutes,visitShift=Journey.visitorPresence(jp,visitMinute,'crossing');
+       A.equal(Presence.historicalEmergentShift(jp,visitShift,'crossing',visitMinute),true);
+       A.equal(Presence.historicalEmergentShift(jp,visitShift,'forest',visitMinute),false);
+       A.equal(Presence.historicalEmergentShift(jp,visitShift,'crossing',e.arrivalMinute-1),false);
+       const {hash:actualShiftHash,...fakeVisit}=visitShift;
+       fakeVisit.arrivedBy='0'.repeat(64);
+       A.equal(Presence.historicalEmergentShift(jp,{...fakeVisit,hash:Presence.hash(fakeVisit)},'crossing',visitMinute),false,
+        'Even a resealed false visitor attendance cannot substitute for the independently completed original journey');
        // This GM-private examination gate reads the actual independent
        // visitor's signed CROSSING presence, although the player remains in
        // the FOREST. A genuine arrival does not create a personal 100-Scale

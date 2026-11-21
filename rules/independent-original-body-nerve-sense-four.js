@@ -115,10 +115,7 @@ function verify(s,p){
    q.combatSeal!==body.npcOrigin.seal||q.organSourceHash!==prior||
    !int(q.day)||q.day<=lastDay||q.day<=p.originalBodyOrganCycleThree.lastAttemptDay||
    !int(q.minute,lastEnd,s.world.minutes)||Math.floor(q.minute/1440)!==q.day||
-   !sh||sh.hash!==hash(Object.fromEntries(Object.entries(sh).filter(([k])=>k!=='hash')))||
-   sh.actorId!==p.actorId||sh.originHash!==p.originHash||sh.location!==q.site||
-   sh.fromDay>q.day||sh.throughDay<q.day||sh.throughDay-sh.fromDay!==5||
-   sh.scheduledAtDay!==sh.fromDay||
+   !Presence.historicalEmergentShift(p,sh,q.site,q.minute)||
    q.witness?.day!==q.day+1||q.witness?.time!==E.clock({world:{minutes:q.minute}})||
    q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
    !witnessValid(q.witness,p,q.kind,q.site,sim.plan)||
@@ -165,8 +162,8 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={}){
   !life.interests.includes('body')||p.status!=='active'||
   p.ageBand!=='adult, exact birthday not established'||
   !previous(p)||!Three.verify(s,p)||!verify(s,p)||
-  !present?.presence||present.presence.hash!==p.shift?.hash||
-  body?.npcOrigin?.location!==site||
+  !present?.presence||
+  body?.npcOrigin?.actorId!==actorId||
   !Places.location(s)||s.battle||s.encounter||
   !Health.currentNpcWoundCondition(s,actorId)||body.status!=='ok'||
   body.stamina<1||body.wounds.some(x=>x!==0))

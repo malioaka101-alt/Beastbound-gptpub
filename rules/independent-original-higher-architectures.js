@@ -48,7 +48,7 @@ function operation(system,stage,origin){
 function witnessValid(s,p,q){
  const w=q.witness,d=w?.details,system=q.system,stage=q.stage,
   kind=q.kind,site=Places.location(s,q.site);
- if(!site||w?.type!=='story'||!prose(w.text,18)||!w.text.includes(p.name)||
+ if(!site||w?.type!=='story'||typeof w.text!=='string'||!w.text.trim()||
   w.day!==q.day+1||w.time!==E.clock({world:{minutes:q.minute}})||
   d?.actorId!==p.actorId||d.location!==q.site||
   (system==='arcane'?d.circle!==stage:d.phase!==stage)||
@@ -159,9 +159,7 @@ function replay(s,p,system,base){
    !int(q.day,state.lastDay+1)||q.day!==Math.floor(q.minute/1440)||
    q.predecessor!==state.predecessor||q.mapSeal!==(state.stages[q.stage]?.mapSeal??null)||
    !eligible(system,state,q.stage,q.kind)||!eq(q.before,snapshot(state,q.stage))||
-   !sh||sh.hash!==hash(Object.fromEntries(Object.entries(sh).filter(([k])=>k!=='hash')))||
-   sh.actorId!==p.actorId||sh.originHash!==p.originHash||sh.location!==q.site||
-   sh.fromDay>q.day||sh.throughDay<q.day||sh.throughDay-sh.fromDay!==5||sh.scheduledAtDay!==sh.fromDay||
+   !Presence.historicalEmergentShift(p,sh,q.site,q.minute)||
    !witnessValid(s,p,q)||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
    !int(q.rngBefore,1,4294967295)||q.personality!==p.personality||!int(q.fatigue,0,100)||
    q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||
@@ -209,9 +207,9 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},system){
   witness=structuredClone(s.log[witnessIndex]),stage=system==='arcane'?witness.details?.circle:witness.details?.phase;
  if(!p||!People.verify(w,p)||!life||!Lives.verifyEntry(w,life)||!life.interests.includes(system)||
   p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||!present?.presence||
-  body?.npcOrigin?.location!==site||!Health.currentNpcWoundCondition(s,actorId)||
+  body?.npcOrigin?.actorId!==actorId||!Health.currentNpcWoundCondition(s,actorId)||
   body.status!=='ok'||body.wounds.some(x=>x!==0)||body.stamina<1||s.battle||s.encounter||
-  !s.chatRuntime?.scene?.includes(p.name)||!int(stage,4,system==='arcane'?9:7))
+  !int(stage,4,system==='arcane'?9:7))
   throw Error('Present independent uninjured adult and actual architecture observation required');
  const base=prior(s,p,system),state=base&&replay(s,p,system,base);
  if(!state)throw Error('Genuinely formed and source-verified original Third architecture required');
