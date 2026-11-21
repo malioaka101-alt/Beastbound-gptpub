@@ -62,10 +62,12 @@ function verify(s,p){
  if(!body?.npcOrigin?.seal||!Number.isInteger(worldSeed))return false;
  const candidate=s.mechanicsVersion===2,score=candidate?Response.profile(s,'spatialBearing',p.actorId).score:null;
  let milli=candidate?Candidate.empty():null,earnedSkill=candidate?structuredClone(skill(p)):null;
+ const shared=candidate?require('./independent-candidate-skills').timeline(p):null;
  let axes=blank(),strain=0,integrated=false,completed=false,
   formedIntegrity=null,lastDay=-1,lastMinute=0;
  for(const row of r.attempts){
   const q=row?.source;
+  if(candidate&&q)earnedSkill=shared.before('arcana',q.startMinute);
   if(!q||row.seal!==hash(q)||completed||
    q.origin!==ORIGIN||q.actorId!==p.actorId||q.system!=='rift'||
    q.target!=='exterior-anchor-marking'||
@@ -228,7 +230,7 @@ function afterDaily(s,ctx){
  if(r.attempts.length>=480||r.lastPracticeDay>=ctx.workDay||
   Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay)||
-  p.meridianTraining?.lastAttemptDay>=ctx.workDay||candidate&&Early.candidateMeridianDay(p)>=ctx.workDay||candidate&&p.originalBodyCycleTwo?.lastAttemptDay>=ctx.workDay)return null;
+  p.meridianTraining?.lastAttemptDay>=ctx.workDay||candidate&&Early.candidateUsedDay(p)>=ctx.workDay||candidate&&p.originalBodyCycleTwo?.lastAttemptDay>=ctx.workDay)return null;
  const chance=Early.chance(p),rngBefore=p.rngState,
   choiceD100=Core.die(p,100),accepted=choiceD100<=chance,
   focus=candidate?candidateFocus(p,r.candidateAxes,r.integrated):focusFor(p,r.axes,r.integrated),
@@ -239,6 +241,7 @@ function afterDaily(s,ctx){
   integratedBefore=r.integrated;
  let snapshot=null,sampleHash=null,check=null,
   progressEarned=0,backlash=false,proof=null;
+ if(candidate)r.candidateSkill=require('./independent-candidate-skills').at(p,'rift',ctx.workDay*1440+600);
  const rankBonus=candidate?2*r.candidateSkill.rank:0;
  if(accepted){
   const Realm=require('../world/simulation');

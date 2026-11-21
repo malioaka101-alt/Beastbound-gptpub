@@ -156,7 +156,7 @@ function dailyPractice(s,ctx,system){
   all.some(x=>x.lastAttemptDay>=ctx.workDay)||
   p.meridianTraining?.lastAttemptDay>=ctx.workDay||
   (candidate?Early.candidateReady(old):old?.points>=original[0])||old?.target&&old.target!==spec||
-  candidate&&Early.candidateMeridianDay(p)>=ctx.workDay||
+  candidate&&Early.candidateUsedDay(p)>=ctx.workDay||
   ctx.workDay<(old?.cooldownUntil||0)||
   body.stamina<1||body.wounds.some(x=>x>0)||
   old?.sessions?.length>=480)return null;
@@ -168,6 +168,7 @@ function dailyPractice(s,ctx,system){
   accepted=choice<=choiceChance,
   record=old||{origin:Early.ORIGIN,target:spec,points:0,methods:{},
    sessions:[],lastAttemptDay:-1,cooldownUntil:0,...(candidate?Early.candidateFields(system):{})};
+ if(candidate)record.candidateSkill=require('../rules/independent-candidate-skills').at(p,system,minutes);
  const rankBonus=candidate?2*record.candidateSkill.rank:0;let candidateProof=null;
  const spatial=candidate&&system==='rift'&&accepted?require('../rules/rift-early-capability').npcSnapshot(s,p,ctx.workDay,true):undefined;
  let method=null,methodNumber=null,check=null,complicationRoll=null,
@@ -230,7 +231,7 @@ function milestone(s,ctx,system){
   isArcane=system==='arcane',isCircleOne=isArcane&&target==='circle1';
  if(!record||record.points!==required||record.target!==target||
   (candidate?!Early.candidateReady(record):Object.keys(record.methods).filter(k=>record.methods[k]>0).length<2)||
-  candidate&&Early.candidateMeridianDay(p)>=ctx.workDay||
+  candidate&&Early.candidateUsedDay(p)>=ctx.workDay||
   ctx.workDay<record.cooldownUntil||
   Object.values(journal).some(x=>x.lastAttemptDay>=ctx.workDay)||
   p.meridianTraining?.lastAttemptDay>=ctx.workDay||
@@ -241,6 +242,7 @@ function milestone(s,ctx,system){
   body.wounds.some(x=>x!==0)||record.sessions.length>=480)
   return null;
  if(!Early.verify(s,p))throw Error('Original offscreen milestone source is altered');
+ if(candidate)record.candidateSkill=require('../rules/independent-candidate-skills').at(p,system,ctx.workDay*1440+600);
  const before=p.rngState,chance=Early.chance(p),choice=Core.die(p,100),
   accepted=choice<=chance,starting=ctx.workDay*1440+600,
   base=sourceBase(ctx,system,starting,accepted?180:5,before,choice,

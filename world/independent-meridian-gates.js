@@ -70,7 +70,7 @@ function verify(s,p){
  if(state===undefined)return true;
  const candidate=s.mechanicsVersion===2,previous=p.originalMeridianLadder;
  const score=candidate?require('../rules/capability-response').profile(s,'fineGate',p.actorId).score:null;
- const skillBonus=candidate?2*previous?.awakening?.candidateSkill?.rank:0;
+ const shared=candidate?require('../rules/independent-candidate-skills').timeline(p):null;
  if(!previous||previous.stage!==2||
   !Ladder.verify(s,p)||
   !state||state.origin!==ORIGIN||
@@ -98,9 +98,10 @@ function verify(s,p){
   current=structuredClone(previous.energy),lastDay=-1,lastEnd=awakeningEnd,restIndex=0,
   expectedStage=2;
  const Night=require('./independent-meridian-night-qi');
- const orig=modifier(p),m=orig.attribute+(candidate?skillBonus:orig.aptitude)+orig.foundation;
+ const orig=modifier(p);
  for(const entry of state.sessions){
   const q=entry?.source,ref=entry?.seal;
+  const skillBonus=candidate?2*shared.before('cultivation',q?.startMinute).rank:0,m=orig.attribute+(candidate?skillBonus:orig.aptitude)+orig.foundation;
   const prior=Night.replayUntil(s,p,state.rests||[],restIndex,q?.startMinute??0,current,lastEnd,'gates');
   if(!prior)return false;
   current=prior.energy;restIndex=prior.index;lastEnd=prior.end;
@@ -252,6 +253,7 @@ function afterDaily(s,ctx){
  const candidate=s.mechanicsVersion===2;
  const p=ctx.actor,body=ctx.body,
   base=p.originalMeridianLadder;
+ if(candidate&&require('../rules/independent-original-discipline-preparation').candidateUsedDay(p)>=ctx.workDay)return null;
  if(!base||base.stage!==2||
   ctx.workDay<=base.awakening.lastAttemptDay||
   body.status!=='ok'||body.stamina<1||
@@ -274,7 +276,7 @@ function afterDaily(s,ctx){
   forcedBefore=state.gateWork.forced,
   beforeEnergy=structuredClone(state.energy),
   oldStamina=body.stamina,oldWounds=accepted?[...body.wounds]:null,
-  baseMod=modifier(p),skillBonus=candidate?2*base.awakening.candidateSkill.rank:0,m=baseMod.attribute+
+  baseMod=modifier(p),skillBonus=candidate?2*require('../rules/independent-candidate-skills').at(p,'meridian',ctx.workDay*1440+600).rank:0,m=baseMod.attribute+
    (candidate?skillBonus:baseMod.aptitude)+baseMod.foundation,
   workBefore=state.gateWork.progress;
  let candidateResponse=null;

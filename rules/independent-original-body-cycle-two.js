@@ -44,12 +44,13 @@ function verify(s,p){
  if(offscreen.length&&!Offscreen.verifyEvidenceBatch(s,p,offscreen))return false;
  const candidate=s.mechanicsVersion===2,first=p.originalEarlyDisciplinePreparation.body.sessions.find(x=>x.seal===r.originalCycleOneSourceHash);
  if(candidate&&!first)return false;
- const record=candidate?{...candidateFields(p),points:0}:null;
+ const record=candidate?{...candidateFields(p),points:0}:null,shared=candidate?require('./independent-candidate-skills').timeline(p):null;
  let points=0,methods={},cooldown=0,completed=false,previousDay=-1,
   previousEnd=candidate?first.source.startMinute+first.source.actualMinutes:0,sourceHash=null;
  const prior=[];
  for(const row of r.sessions){
   const q=row?.source;
+  if(candidate&&q)record.candidateSkill=shared.before('survival',q.startMinute);
   if(!q||row.seal!==hash(q)||completed||
    q.origin!==ORIGIN||q.system!=='body'||
    !['cycle2-practice','cycle2-rite'].includes(q.target)||
@@ -209,7 +210,7 @@ function afterDaily(s,ctx){
   r.sessions.length>=480||ctx.workDay<r.cooldownUntil||
   Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay)||
-  p.meridianTraining?.lastAttemptDay>=ctx.workDay||candidate&&Early.candidateMeridianDay(p)>=ctx.workDay)return null;
+  p.meridianTraining?.lastAttemptDay>=ctx.workDay||candidate&&Early.candidateUsedDay(p)>=ctx.workDay)return null;
  const rite=candidate?ready(r):r.points===Law.required();
  if(rite&&Object.keys(r.methods).filter(k=>r.methods[k]>0).length<2)
   return null;
@@ -222,6 +223,7 @@ function afterDaily(s,ctx){
   complicationRoll=null,injury=false,backlash=false,earned=0,
   outcome='declined',spent=0,maxAtAttempt=null,staminaAtStart=null,
   staminaAfter=null;
+ if(candidate)r.candidateSkill=require('./independent-candidate-skills').at(p,'body',ctx.workDay*1440+600);
  const rankBonus=candidate?2*r.candidateSkill.rank:0;let candidateProof=null;
  if(accepted){
   minutes=rite?180:120;staminaAtStart=staminaBefore;

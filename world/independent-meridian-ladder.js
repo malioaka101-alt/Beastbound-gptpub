@@ -57,7 +57,9 @@ function originalSource(ctx,origin,r,details){
 function verify(s,p){
  const r=p?.originalMeridianLadder;
  if(r===undefined)return true;
- const candidate=s.mechanicsVersion===2,skill=candidate?structuredClone(p.meridianTraining?.candidateSkill):null,successfulMethods=new Set();
+ const candidate=s.mechanicsVersion===2,successfulMethods=new Set();
+ let skill=candidate?structuredClone(p.meridianTraining?.candidateSkill):null;
+ const shared=candidate?require('../rules/independent-candidate-skills').timeline(p):null;
  const score=candidate?require('../rules/capability-response').profile(s,'fineGate',p.actorId).score:null;
  const previous=foundationSeal(p),foundationRite=p?.meridianTraining?.sessions?.at(-1)?.source;
  if(!previous||!num(foundationRite?.startMinute)||!num(foundationRite?.actualMinutes)||
@@ -86,6 +88,7 @@ function verify(s,p){
  const prior=[],track=Disc.KEYS.meridian.tracks.awakening;
  for(const row of r.awakening.sessions){
   const q=row?.source;
+  if(candidate&&q)skill=shared.before('cultivation',q.startMinute);
   if(!q||row.seal!==hash(q)||awakened||
    ![PREP,RITE].includes(q.origin)||
    q.system!=='meridian'||q.target!=='awakening'||
@@ -294,11 +297,13 @@ function afterDaily(s,ctx){
   return require('./independent-meridian-gates').afterDaily(s,ctx);
  if(r?.awakening.lastAttemptDay>=ctx.workDay||
   r&&ctx.workDay<r.awakening.cooldownUntil)return null;
+ if(candidate&&require('../rules/independent-original-discipline-preparation').candidateUsedDay(p)>=ctx.workDay)return null;
  if(Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay))return null;
  if(!r)r=newRecord(p,candidate);
  if(r.awakening.sessions.length>=480)return null;
  const track=r.awakening;
+ if(candidate)track.candidateSkill=require('../rules/independent-candidate-skills').at(p,'meridian',ctx.workDay*1440+600);
  if(track.points>=pointsNeeded&&Object.keys(track.methods).length>=2&&(!candidate||track.successfulMethods.length>=2))
   return attemptRite(s,ctx,r);
  if(!candidate&&track.points>=pointsNeeded)return null;

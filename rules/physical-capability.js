@@ -134,7 +134,9 @@ function readNpc(s,actorId){
  const ceiling=envelope(Object.values(contributions).map(x=>x.relativePermille)),body=s.table.combatants[condition.combatantId],
   phenotype=p.mechanicalFoundation.congenitalPhenotype,
   expressed=phenotype.loci.some(x=>x.expression==='expressed');
- return {version:2,actorId,contributions,
+ if(!require('./independent-riftglass-field-refuge').verify(s,p))throw Error('Unverified independent field Survival proof');
+ const earnedSkills=require('./independent-candidate-skills').timeline(p).read();
+ return {version:2,actorId,contributions,earnedSkills,
   overlapEnvelopePermille:ceiling,supportedIntrinsicRelative:expressed||Object.keys(contributions).length>1?null:ceiling,
   matureReference:structuredClone(p.mechanicalFoundation.physicalBaseline.matureReference),
   ageBand:p.ageBand,exactAge:null,modelledBaseline:null,modelledIntrinsic:null,

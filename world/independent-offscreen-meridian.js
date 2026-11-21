@@ -45,6 +45,7 @@ function ready(s,ctx){
  // Other systems do not automatically grant or bar genuine Meridian practice.
  // One independently chosen original discipline action per real day, even
  // after refusal or a backlash; no cross-discipline double practice.
+ if(s.mechanicsVersion===2&&require('../rules/independent-original-discipline-preparation').candidateUsedDay(p)>=ctx.workDay)return false;
  if(Object.values(p.originalEarlyDisciplinePreparation||{}).
     some(x=>x.lastAttemptDay>=ctx.workDay)||
    (existing?.sessions||[]).some(x=>x.source.day>=ctx.workDay)||
@@ -74,6 +75,7 @@ function practice(s,ctx){
  const before=p.rngState,stamina=body.stamina,choiceChance=chance(p),
   choice=Core.die(p,100),accepted=choice<=choiceChance,
   pointsBefore=rec.points,minutes=accepted?120:5;
+ if(candidate)rec.candidateSkill=require('../rules/independent-candidate-skills').at(p,'meridian',ctx.workDay*1440+600);
  const skillBefore=candidate?structuredClone(rec.candidateSkill):null;
  let candidateResponse=null;
  let method=null,methodNumber=null,check=null,complicationRoll=null,
@@ -148,6 +150,7 @@ function rite(s,ctx){
   apt=training.potential.modifier,
   oldCooldown=rec.cooldownUntil,pointsBefore=rec.points,
   distinct=Object.keys(rec.methods).length;
+ if(candidate)rec.candidateSkill=require('../rules/independent-candidate-skills').at(p,'meridian',ctx.workDay*1440+600);
  let minutes=5,quality=null,integrity=null,check=null,
   outcome='declined',cooldown=oldCooldown;
  if(accepted){

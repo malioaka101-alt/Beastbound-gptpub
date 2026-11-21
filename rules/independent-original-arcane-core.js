@@ -166,6 +166,7 @@ function practice(s,{actorId,witnessIndex,...untrusted}={}){
  let check=null,outcome='declined',minutes=5,
   nextPoints=r.points,nextMethods=r.methods,cooldown=r.cooldownUntil,
   currentMana=null,geometry=null,injury=false,channels=null,maxComplexity=null;
+ if(candidate)r.candidateSkill=require('./independent-candidate-skills').at(p,'arcane',start);
  const rankBonus=candidate?2*r.candidateSkill.rank:0,priorMana=candidate?(p.originalArcaneCore?.currentMana??0):null;
  if(accepted){
   minutes=180;

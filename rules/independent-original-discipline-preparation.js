@@ -71,6 +71,7 @@ function verify(s,p){
   !require('../world/person-mechanical-foundations').verify(w,p)||
   !entries||typeof entries!=='object'||Array.isArray(entries)||
   Object.keys(entries).some(x=>!Object.hasOwn(TARGETS,x)))return false;
+ const shared=s.mechanicsVersion===2?require('./independent-candidate-skills').timeline(p):null;
  const condition=require('./unified').currentNpcWoundCondition(s,p.actorId),
   body=condition?Combat.get(s,condition.combatantId):null;
  if(!body?.npcOrigin?.seal)return false;
@@ -99,6 +100,7 @@ function verify(s,p){
   for(const row of r.sessions){
    const q=row?.source,
     active=trainingSpec(system,system==='arcane'&&ignited?'circle1':spec.target);
+   if(candidate&&q)replayRecord.candidateSkill=shared.before(require('./independent-candidate-skills').groups[system],q.startMinute);
    if(!q||row.seal!==hash(q)||
     ![ORIGIN,ARCANE_RITE,ARCANE_CIRCLE,FIRST_OTHER_RITE].includes(q.origin)||
     q.actorId!==p.actorId||q.system!==system||q.target!==active.target||
@@ -366,6 +368,7 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
  const start=s.world.minutes,initialRng=p.rngState,startingStamina=body.stamina,
   choiceChance=chance(p),choiceD100=Core.die(p,100),
   accepted=choiceD100<=choiceChance;
+ if(candidate)record.candidateSkill=require('./independent-candidate-skills').at(p,system,start);
  const rankBonus=candidate?2*record.candidateSkill.rank:0;let candidateProof=null;
  const spatial=candidate&&system==='rift'&&accepted?require('./rift-early-capability').npcSnapshot(s,p,day):undefined;
  let method=null,methodNumber=null,check=null,complicationRoll=null,

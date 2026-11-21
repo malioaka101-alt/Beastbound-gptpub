@@ -1502,7 +1502,8 @@ function verifyNpcMeridian(s,person){
  const rec=person?.meridianTraining;
  if(rec===undefined)return true;
  const candidate=s.mechanicsVersion===2;
- const skill={rank:0,xp:0},successfulMethods=new Set();
+ let skill={rank:0,xp:0};const successfulMethods=new Set();
+ const shared=candidate?require('./independent-candidate-skills').timeline(person):null;
  const score=candidate?require('./capability-response').profile(s,'fineGate',person.actorId).score:null;
  if(!rec||rec.origin!==NPC_MERIDIAN||
   !['foundation','awakening'].includes(rec.target)||
@@ -1590,6 +1591,7 @@ function verifyNpcMeridian(s,person){
   return false;
  for(const row of rec.sessions){
   const q=row?.source;
+  if(candidate&&q)skill=shared.before('cultivation',q.startMinute);
   if(q?.gmSceneWitness!==undefined&&
    (q.offscreenOpportunity!==undefined||
     !disciplineSceneWitness(q.gmSceneWitness,person.actorId,'meridian','foundation',
@@ -1955,6 +1957,8 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
   lastAttemptDay:-1,cooldownUntil:0,...(candidate?{candidateSkill:{rank:0,xp:0},successfulMethods:[]}: {})};
  if(target.sessions.length>=480)
   throw Error('Original personal session journal must be reviewed before continuing');
+ if(candidate&&require('./independent-original-discipline-preparation').candidateUsedDay(p)>=day)throw Error('This person already made their independent discipline choice today; no reroll');
+ if(candidate)target.candidateSkill=require('./independent-candidate-skills').at(p,'meridian',s.world.minutes);
  const pointsBefore=target.points,skillBefore=candidate?structuredClone(target.candidateSkill):null;
  let candidateResponse=null;
  const chance=npcSessionChance(p),start=s.world.minutes,
@@ -2065,6 +2069,7 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
  if(rec.sessions.some(row=>row.source.origin===NPC_MERIDIAN_RITE&&
    row.source.day===day))
   throw Error('The independently resolved rite decision cannot be rerolled today');
+ if(candidate&&require('./independent-original-discipline-preparation').candidateUsedDay(preliminary)>=day)throw Error('An independent discipline decision cannot be rerolled today');
  if(rec.sessions.length>=480)
   throw Error('The existing original training journal must be reconciled before a rite');
  const ctx=originalActorSessionContext(s,{
@@ -2089,6 +2094,7 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
   beforePoints=rec.points,distinct=Object.keys(rec.methods).length,
   initialMax=c.maxStamina,initialStamina=c.stamina,
   initialWounds=[...c.wounds],oldCooldown=rec.cooldownUntil;
+ if(candidate)rec.candidateSkill=require('./independent-candidate-skills').at(p,'meridian',start);
  let check=null,outcome='declined',newCooldown=oldCooldown,
   quality=null,foundation=null,minutes=5;
  if(accepted){

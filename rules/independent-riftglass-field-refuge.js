@@ -47,9 +47,11 @@ function verify(s,p){
   !Number.isInteger(world?.worldSeed))return false;
  const candidate=s.mechanicsVersion===2;
  let earnedSkill=initialSkill(),known=null,previous=-1;
+ const shared=candidate?require('./independent-candidate-skills').timeline(p):null;
  for(const row of record.attempts){
   const q=row?.source,sh=q?.originalShiftProof,
    daily=q?.originalIndependentRestDay;
+  if(candidate&&q)earnedSkill=shared.before('survival',q.startMinute);
   if(!q||row.seal!==hash(q)||
    q.origin!==ORIGIN||q.actorId!==p.actorId||
    q.individualOriginHash!==p.originHash||
@@ -165,7 +167,7 @@ function propose(s,ctx){
   reading=p?.originalRiftMeasuredSense?.successfulReading;
  const known=candidate?p.originalRiftglassFieldRest?.attempts.findLast(x=>x.source.shelterSurveySucceeded):null;
  const cost=candidate?travelCost(known):Wilderness.STAMINA;
- const skill=candidate?structuredClone(p.originalRiftglassFieldRest?.candidateSurvivalSkill||initialSkill()):null;
+ const skill=candidate?require('./independent-candidate-skills').at(p,'survival',ctx.workDay*1440+SCOUT_AT):null;
  const beforeSkill=candidate?structuredClone(skill):null;
  // Ordinary survival need not require magical perception in candidate
  // mechanics. No unearned reading: same site, actual Survival check,

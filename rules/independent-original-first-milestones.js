@@ -219,6 +219,7 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
  let check=null,outcome='declined',minutes=5,
   effectAfter=null,nextPoints=r.points,nextMethods=r.methods,
   cooldown=r.cooldownUntil,backlash=false;
+ if(candidate)r.candidateSkill=require('./independent-candidate-skills').at(p,system,start);
  const rankBonus=candidate?2*r.candidateSkill.rank:0,spatial=candidate&&system==='rift'&&accepted?require('./rift-early-capability').npcSnapshot(s,p,today):undefined;
  if(accepted){
   minutes=180;
