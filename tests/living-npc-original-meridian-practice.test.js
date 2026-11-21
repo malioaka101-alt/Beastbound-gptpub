@@ -242,6 +242,15 @@ for(const accept of [true,false]){
  const incomplete=JSON.stringify(s);
  A.throws(()=>Disc.npcMeridianStageOneRite(s,{actorId:p.actorId}),/40 genuinely earned Foundation points/);
  A.equal(JSON.stringify(s),incomplete);
+ const Phys=require('../rules/physical-capability'),Meridian=require('../rules/meridian-early-capability');
+ const prior=JSON.stringify(s),view=Phys.readNpc(s,p.actorId);
+ A.equal(JSON.stringify(s),prior);A.equal(view.exactAge,null);
+ A.deepEqual(view.contributions,{});A.deepEqual(view.overlapEnvelopePermille,Meridian.relative());
+ A.equal(view.condition.stamina,body.stamina);A.equal(view.operationalCapabilities,null);
+ A.deepEqual(view.matureReference,p.mechanicalFoundation.physicalBaseline.matureReference);
+ A.equal(Meridian.relative('Firm').force,1850);
+ A.equal(Meridian.relative('Sound').force,1650);
+ A.throws(()=>Meridian.relative(null,'strong'),/Original earned Meridian/);
  A.equal(result.privateProgressNotDisclosed,true);A.equal(p.practicedDisciplines.length,0);
 }
 console.log('P2 independent candidate Meridian first witnessed practice PASS: same response/PP owner, genuine choice, private RNG and condition, no free progress or premature rite');
