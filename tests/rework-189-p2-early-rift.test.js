@@ -201,7 +201,6 @@ console.log('P2 actual early Rift PASS: '+sessions+' Sense sessions, '+failed+' 
  A.ok(resident.fatigue<=55);
  const nights=resident.originalOffscreenCombatNights||[];
  if(nights.length===0){A.equal(JSON.stringify(combatant),oldBody);A.equal(resident.rngState,beforeFatigueRng);A.equal(Unified.currentNpcWoundCondition(home,resident.actorId).workAndOrdinaryPracticeBlocked,true);}
- A.equal(resident.originalEarlyDisciplinePreparation,undefined);
  const Power=require('../world/independent-original-power-days');
  for(let i=0;i<30&&combatant.wounds[0];i++){
   const before=home.world.minutes;E.advance(home,1440);require('../rules/world').finalizeTime(home,before);
@@ -209,6 +208,11 @@ console.log('P2 actual early Rift PASS: '+sessions+' Sense sessions, '+failed+' 
  A.equal(combatant.wounds[0],0,'A real resident must be able to heal via actual independently accepted night after ordinary fatigue recovery');
  const recovered=resident.originalOffscreenCombatNights.find(x=>x.source.before.wounds[0]===1&&x.source.after.wounds[0]===0);
  A.ok(recovered);A.equal(Power.verifyNights(home,resident),true);
+ // Resumption after genuine recovery is lawful, even inside the initial
+ // sixday sample. Reject only practice before recovery, not afterward.
+ const work=Object.values(resident.originalEarlyDisciplinePreparation||{}).flatMap(r=>r.sessions);
+ A.ok(work.every(row=>row.source.startMinute>=recovered.source.endMinute),'No discipline decisions while still physically injured');
+ A.equal(require('../rules/independent-original-discipline-preparation').verify(home,resident),true);
  A.equal(Residence.verifiedNight(home,resident,recovered.source),true);
  console.log('P2 combined occupational and wound recovery PASS: '+JSON.stringify({day:recovered.source.completedDay,stamina:recovered.source.after.stamina,independentNight:true,noFreeHeal:true}));
  console.log('P2 witnessed candidate residence owner and live version guard PASS: no free room, false permission, remote or stale witness, duplicate, player effect or caller-selected sleep');
