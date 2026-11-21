@@ -58,6 +58,7 @@ function ready(s,ctx){
  return true;
 }
 function practice(s,ctx){
+ if(s.mechanicsVersion===2)return null; // versioned autonomous adapter remains pending
  // The ORIGINAL Meridian track continues after a real Foundation rite.
  // Use the source-owned Stage II Awakening adapter, not a second generic
  // power ladder, and do not repeat completed Stage I Foundation work.
@@ -122,6 +123,7 @@ function practice(s,ctx){
   actualOriginalCheck:accepted,sourceHash:hash(q),noPlayerKnowledge:true};
 }
 function rite(s,ctx){
+ if(s.mechanicsVersion===2)return null;
  if(!ready(s,ctx))return null;
  const p=ctx.actor,body=ctx.body,rec=p.meridianTraining,
   target=Disc.KEYS.meridian.tracks.foundation[0];
