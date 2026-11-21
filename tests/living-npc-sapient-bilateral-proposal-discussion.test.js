@@ -20,6 +20,8 @@ const VisitorNight=require('../rules/independent-original-visitor-night-rest');
 const VisitorBeastWelfare=require('../rules/independent-sapient-visitor-welfare');
 const VisitorFoodTrade=require('../rules/independent-visitor-ration-trade');
 const VisitorDiet=require('../rules/independent-visitor-sapient-diet-plan');
+const VisitorTerrain=require('../rules/independent-sapient-terrestrial-footing');
+const SceneCheckLaw=require('../rules/scene-check');
 const LocalPurchases=require('../world/independent-local-purchases');
 const GradeDiscussion=require('../rules/independent-original-grade-diagnostic-discussion');
 const Career=require('../world/person-careers'),MerchantTerms=require('../world/merchant-voluntary-work-terms');
@@ -1251,6 +1253,125 @@ for(let n=0;n<80;n++){
         sourceOriginalTime:sourceExposure.originalLinkedMinutes,
         remoteCurrentWeatherNotMagicallyKnown:true,
         noHazardRollInjuryOrConsentInferred:true}));
+       // A real GM-sourced physical obstacle is DISTINCT from a
+       // speculative Atlas danger. On a disposable TRUE original visitor,
+       // this original HUMAN may independently try actual crossing footing.
+       // NO player die, NPC unearned skill, beast travel assent or wound.
+       const terrainWorld=E.importGame(E.exportGame(js)),
+        terrainPerson=Realm.peek(terrainWorld).emergentPeople.people[jp.id],
+        terrainBeast=terrainWorld.beasts[jb.id],
+        terrainReadiness=R.act(terrainWorld,{system:'bond',
+         operation:'npcVisitorFootingReadiness',params:{
+          actorId:terrainPerson.actorId,beastId:terrainBeast.id,
+          destination:'forest'}});
+       A.equal(terrainReadiness.privateToGM,true);
+       A.equal(terrainReadiness.noDiceOrChangedTimeOrSourceFact,true);
+       const savedWithoutObstacle=E.exportGame(terrainWorld);
+       if(terrainReadiness.eligible){
+        A.equal(terrainReadiness.site,'crossing');
+        A.equal(terrainReadiness.destination,'forest');
+        A.equal(terrainReadiness.terrain.originalDC,SceneCheckLaw.LOCAL_DC.settlement);
+        A.equal(terrainReadiness.terrain.originalMinutes,SceneCheckLaw.LOCAL_METHODS.footing.minutes);
+        A.equal(terrainReadiness.sourceOwnedPersonalDex,
+         terrainPerson.mechanicalFoundation.baselineAttributes.dex);
+        const originalPos=Journey.position(terrainPerson,terrainWorld.world.minutes),
+         originalPresence=Journey.visitorPresence(terrainPerson,
+          terrainWorld.world.minutes,'crossing'),
+         obstacleScene=terrainPerson.name+' and '+terrainBeast.name+
+          ' are separately seen beside the original crossing boardwalk, where a newly observed uneven plank and narrow slick footing obstruct their approach to the forest departure route. The human may personally assess the mundane footing without compelling the sapient individual to travel.';
+        terrainWorld.chatRuntime.scene=obstacleScene;
+        C.event(terrainWorld,'story',obstacleScene,{
+         origin:VisitorTerrain.WITNESS,actorId:terrainPerson.actorId,
+         humanOriginHash:terrainPerson.originHash,
+         beastId:terrainBeast.id,
+         beastPersonSourceHash:terrainBeast.sapientLife.sourceHash,
+         site:'crossing',destination:'forest',
+         minute:terrainWorld.world.minutes,
+         originalVisitorArrivalSeal:originalPos.sourceHash,
+         originalVisitorShiftHash:originalPresence.hash,
+         originalEnvironmentEvidenceHash:terrainReadiness.environmentEvidenceHash,
+         originalBiome:terrainReadiness.terrain.biome,
+         actualOriginalLocalDifficulty:terrainReadiness.terrain.originalDC,
+         directlyObservedActualOrdinaryFootingObstacle:
+          'The specifically observed wet uneven crossing boardwalk plank is a visible mundane footing obstruction on this actual original departure approach.',
+         humanFreeToStopOrTrySafely:
+          'The source-known human can personally assess this ordinary boardwalk footing, and may safely stop and decline without being forced onward.',
+         beastMaintainsSeparateBodilyFreedom:
+          'The sapient travelling person remains independent and does not consent to mount, crossing, combat, shelter or injury based on the human choice.',
+         privateToGM:true,noInferredInjuryOrGuaranteedTransit:true
+        });
+        const request={actorId:terrainPerson.actorId,beastId:terrainBeast.id,
+         destination:'forest',witnessIndex:terrainWorld.log.length-1},
+         beforeObstacle=E.exportGame(terrainWorld),
+         beforeHumanTerrainRng=terrainPerson.rngState,
+         beforePrivateBeastRng=terrainBeast.sapientLife.rngState,
+         beforePlayerTerrainRng=terrainWorld.rngState,
+         beforeTerrainHumanStamina=terrainWorld.table.combatants['npc_'+terrainPerson.id].stamina,
+         beforeTerrainBeastLocation=terrainBeast.location,
+         beforeTerrainPlayer=structuredClone(terrainWorld.player);
+        A.throws(()=>R.act(terrainWorld,{system:'bond',
+         operation:'npcVisitorFootingObstacle',params:{
+          ...request,roll:20}}),
+         /never a chosen d20, DC, skill, wound, consent or progress/);
+        A.equal(E.exportGame(terrainWorld),beforeObstacle);
+        const obstacle=R.act(terrainWorld,{system:'bond',
+         operation:'npcVisitorFootingObstacle',params:request});
+        const historical=terrainPerson.originalVisitorRouteFootingChecks[0].source;
+        A.equal(obstacle.privateToGM,true);
+        A.equal(obstacle.independentlyOwnedOriginalRngOnly,true);
+        A.equal(obstacle.noSecondDiceOrDamageOrPlayerMovementOrGrade,true);
+        A.equal(terrainPerson.rngState!==beforeHumanTerrainRng,true);
+        A.equal(terrainBeast.sapientLife.rngState,beforePrivateBeastRng);
+        A.equal(terrainWorld.rngState,beforePlayerTerrainRng);
+        A.equal(terrainWorld.table.combatants['npc_'+terrainPerson.id].stamina,
+         beforeTerrainHumanStamina);
+        A.equal(terrainBeast.location,beforeTerrainBeastLocation);
+        A.equal(obstacle.individualAttempted,historical.humanChoice.accepted);
+        A.equal(obstacle.originalMinutesElapsed,obstacle.individualAttempted?15:0);
+        A.equal(obstacle.independentlyCheckedClearFooting,historical.cleared);
+        A.deepEqual(historical.originalPrivateRoll,
+         historical.acceptedAttempt?
+          VisitorTerrain.originalRoll(historical.humanChoice.rngAfter,
+           historical.modifier,historical.terrain.originalDC):null);
+        A.equal(VisitorTerrain.history(terrainWorld,terrainPerson),true);
+        A.equal(Journey.verify(terrainWorld,terrainPerson),true);
+        A.equal(Person.verify(terrainBeast),true);
+        const remaining=ReturnPreflight.routeStatus(
+         terrainWorld,terrainPerson,terrainBeast,'forest');
+        if(!historical.cleared)
+         A.equal(remaining.reason,
+          'witnessed-original-ordinary-terrain-footing-remains-unresolved',
+          'The true witnessed uncrossable boardwalk remains blocked after a human refusal or unsuccessful footing check');
+        const timeOnly=E.importGame(beforeObstacle);
+        if(obstacle.originalMinutesElapsed){
+         E.advance(timeOnly,obstacle.originalMinutesElapsed);
+         Time.finalizeTime(timeOnly,historical.minute);
+        }
+        A.deepEqual(terrainWorld.player,timeOnly.player,
+         'An independent person footing check cannot modify player status beyond ordinary elapsed time');
+        const afterFooting=E.exportGame(terrainWorld),
+         reloadedTerrain=E.importGame(afterFooting),
+         reloadedTerrainPerson=Realm.peek(reloadedTerrain).emergentPeople.people[jp.id];
+        A.equal(VisitorTerrain.history(reloadedTerrain,reloadedTerrainPerson),true);
+        A.equal(E.exportGame(reloadedTerrain),afterFooting);
+        const falseTerrain=E.importGame(afterFooting),
+         falseTerrainPerson=Realm.peek(falseTerrain).emergentPeople.people[jp.id],
+         falseTerrainReceipt=falseTerrainPerson.originalVisitorRouteFootingChecks[0];
+        falseTerrainReceipt.source.cleared=!falseTerrainReceipt.source.cleared;
+        falseTerrainReceipt.seal=hash(falseTerrainReceipt.source);
+        A.equal(VisitorTerrain.history(falseTerrain,falseTerrainPerson),false,
+         'Even a resealed forged footing success cannot change the original one-roll proof or reciprocal sapient receipt');
+        console.log('AUTHENTIC INDEPENDENT VISITOR WITNESSED ORIGINAL FOOTING '+JSON.stringify({
+         originalRoute:'crossing to forest',
+         originalSingleDC:historical.terrain.originalDC,
+         actualIndividualAttempt:obstacle.individualAttempted,
+         realOriginalCheckCleared:obstacle.independentlyCheckedClearFooting,
+         actualMinutes:obstacle.originalMinutesElapsed,
+         noSecondRollOrInjuryOrBeastAssent:true}));
+       }else{
+        A.equal(E.exportGame(terrainWorld),savedWithoutObstacle,
+         'An independently unavailable traveller cannot be assigned a guaranteed encounter or risk');
+       }
        // A return-leg preflight reads the REAL visitor's crossing position,
        // never the player's unchanged forest location. No second consent,
        // return receipt, time cost or movement is manufactured by inspection.
