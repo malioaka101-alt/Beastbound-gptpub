@@ -93,10 +93,7 @@ function mode(p,system,stage,kind,minutes,stability){
   Law.arcaneHigher(Arcane.SPEC[stage],kind,minutes,a.int,0,stability)):
   Law.soulHigher(Soul.SPEC[stage],kind,minutes,a.wis,0,stability);
 }
-function checkRecord(roll,sp){
- const margin=roll+sp.modifier+Core.naturalAdjustment(roll)-sp.dc;
- return {roll,modifier:sp.modifier,dc:sp.dc,margin,degree:Core.degree(margin),success:margin>=0};
-}
+const checkRecord=Core.compactCheckRecord;
 function eligible(system,state,stage,kind){
  if(stage!==state.stage+1||stage>(system==='arcane'?9:7))return false;
  const r=state.stages[stage],limit=system==='soul'?40:stage===4?45:35;

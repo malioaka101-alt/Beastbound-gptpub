@@ -32,6 +32,18 @@ function degree(margin,risky=true){
 }
 const progress=d=>({exceptional:3,strong:2,success:1}[d]||0);
 const naturalAdjustment=r=>r===20?5:r===1?-5:0;
+// Interpret an ALREADY resolved original d20. No RNG, logging, resources,
+// actor choice or new permissible action. Replay must serialize precisely
+// the same fields as the original method; the actual check still owns draws.
+function resolvedCheck(roll,modifier,dc,risky=true,naturalBonus=naturalAdjustment(roll)){
+  const total=roll+modifier+naturalBonus,margin=total-dc,outcome=degree(margin,risky);
+  return {roll,modifier,dc,total,margin,degree:outcome,success:margin>=0,
+    progress:progress(outcome),naturalBonus};
+}
+function compactCheckRecord(roll,sp){
+  const {modifier,dc,margin,degree,success}=resolvedCheck(roll,sp.modifier,sp.dc);
+  return {roll,modifier,dc,margin,degree,success};
+}
 function event(s,type,message,details){
   s.log.push({day:E.day(s),time:E.clock(s),type,text:message,details:details||null});
   if(s.log.length>90)s.log=s.log.slice(-90);
@@ -50,10 +62,9 @@ function check(s,{modifier=0,dc=15,label='Check',risky=true,adv=0,takeTime=false
     independentRngOwner.rngState<1||!privateDisplay))
    throw Error('Independent private check needs a real persisted original RNG owner');
   const rolled=takeTime?{dice:[15],kept:15}:roll(independentRngOwner||s,adv);
-  const naturalBonus=takeTime?0:naturalAdjustment(rolled.kept);
-  const total=rolled.kept+modifier+naturalBonus, margin=total-dc;
-  const result={dice:rolled.dice,roll:rolled.kept,modifier,dc,total,margin,
-    degree:degree(margin,risky),success:margin>=0,progress:progress(degree(margin,risky)),naturalBonus};
+  const result={dice:rolled.dice,...resolvedCheck(rolled.kept,modifier,dc,risky,
+    takeTime?0:naturalAdjustment(rolled.kept))};
+  const {naturalBonus,total,margin}=result;
   const display=rolled.dice.length===1?String(rolled.kept):`[${rolled.dice.join(', ')}]→${rolled.kept}`;
   const signed=(n)=>n>=0?`+${n}`:String(n);
   const nat=naturalBonus?` (${rolled.kept===20?'natural 20':'natural 1'} ${signed(naturalBonus)})`:'';
@@ -118,4 +129,4 @@ function wardHit(target,severity){
   target.ward.steps=Math.max(0,target.ward.steps-severity);
   return {absorbed:true,remaining:target.ward.steps,collapsed:target.ward.steps===0};
 }
-module.exports={int,conservedTransfer,conservedScales,conservedItems,die,roll,degree,progress,naturalAdjustment,event,check,opposed,assist,assistChecks,castAttack,wardHit};
+module.exports={int,conservedTransfer,conservedScales,conservedItems,die,roll,degree,progress,naturalAdjustment,resolvedCheck,compactCheckRecord,event,check,opposed,assist,assistChecks,castAttack,wardHit};

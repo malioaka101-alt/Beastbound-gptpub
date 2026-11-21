@@ -75,10 +75,7 @@ function decisionSpec(p,cycle,kind,strain){
   Law.checkSpec(cycle,kind==='tissue-work'?'work':kind==='tissue-care'?'care':kind,
    p.mechanicalFoundation.baselineAttributes.con,0,strain);
 }
-function checkRecord(roll,sp){
- const margin=roll+sp.modifier+Core.naturalAdjustment(roll)-sp.dc;
- return {roll,modifier:sp.modifier,dc:sp.dc,margin,degree:Core.degree(margin),success:margin>=0};
-}
+const checkRecord=Core.compactCheckRecord;
 function update(r,kind,check){
  let injury=false,gain=0;
  if(kind==='work'){

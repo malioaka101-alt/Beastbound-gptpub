@@ -11,6 +11,7 @@ const ROOT=Path.resolve(__dirname,'..'),TESTS=Path.join(ROOT,'tests');
 const QUICK=[
  'source-parity.test.js',
  'regression-batch-inventory.test.js',
+ 'core-contest-guard.test.js',
  'source-coverage.test.js',
  'atomic-local-scene-turn.test.js',
  'gm-contextual-dc-adjudication.test.js',

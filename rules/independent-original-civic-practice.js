@@ -185,9 +185,8 @@ function witnessValid(p,q){
    prose(d.unconditionalRightToRefuse)&&d.noCompelledInteraction===true);
 }
 function checkFrom(rng,sp){
- const roll=C.die(rng,20),naturalBonus=C.naturalAdjustment(roll),total=roll+sp.modifier+naturalBonus,
-  margin=total-sp.dc,degree=C.degree(margin,true);
- return {dice:[roll],roll,modifier:sp.modifier,dc:sp.dc,total,margin,degree,success:margin>=0,progress:C.progress(degree),naturalBonus};
+ const roll=C.die(rng,20);
+ return {dice:[roll],...C.resolvedCheck(roll,sp.modifier,sp.dc)};
 }
 // Public named school practice is independent experimentation, not
 // permission to a private archive. Prior rows MUST have been replayed by

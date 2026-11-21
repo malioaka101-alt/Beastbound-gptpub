@@ -1,7 +1,8 @@
 name: Beastbound Engine Tests
 # Draft PRs: fast edit-time checks, no repeated world-long full regressions.
-# Ready-for-review and explicit workflow_dispatch: COMPLETE regression for
-# the exact head, all *.test.js exactly once, required final 'test' gate.
+# Ready-for-review and explicit workflow_dispatch: required foundation
+# regression for the exact head, every scoped file once, final 'test' gate.
+# Four explicitly transferred #189 assessments remain available via --all.
 # GitHub itself prohibits merging a draft PR.
 on:
   pull_request:
@@ -30,8 +31,8 @@ jobs:
 
   regression-batch:
     name: Regression batch ${{ matrix.batch }}
-    # Full regression remains mandatory BEFORE merge, not after every
-    # in-progress draft commit. Once ready, every new head reruns all tests.
+    # The entire foundation gate remains mandatory BEFORE merge, not after
+    # every draft commit. Once ready, every new head reruns all required tests.
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     permissions:
@@ -47,7 +48,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run runtime-balanced FULL regression without duplicates
+      - name: Run runtime-balanced foundation regression without duplicates
         run: node scripts/run-regression-batches.js --shards=6 --shard=${{ matrix.batch }}
 
   test:
@@ -78,6 +79,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify complete unique test inventory and core source coverage
+      - name: Verify exact foundation inventory and core source coverage
         # Every test already ran in exactly one shard; do NOT run it again.
         run: node scripts/run-regression-batches.js --shards=6 --validate

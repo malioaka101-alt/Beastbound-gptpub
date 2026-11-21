@@ -91,10 +91,7 @@ function clinicalMode(s,p,q,axis,minutes,risks,minute){
   aptitude=p.mechanicalFoundation.unassessedPotential[dimension];
  return {dimension,aptitude,spec:Lineage.screeningSpec(q.integrationLoad,minutes,p.mechanicalFoundation.baselineAttributes[attr],require('./independent-original-civic-practice').rankAt(s,p,skill,minute),Potential.bonus(aptitude),risks)};
 }
-function checkRecord(roll,sp){
- const margin=roll+sp.modifier+Core.naturalAdjustment(roll)-sp.dc;
- return {roll,modifier:sp.modifier,dc:sp.dc,margin,degree:Core.degree(margin),success:margin>=0};
-}
+const checkRecord=Core.compactCheckRecord;
 function replay(s,p,cutoff=Infinity){
  const ledger=p?.originalOriginPatternResearch;
  if(ledger===undefined)return {};

@@ -89,9 +89,9 @@ function apply(r,kind,w,check){
  return injury;
 }
 function checkRecord(roll,sp){
- const margin=roll+sp.modifier+Core.naturalAdjustment(roll)-sp.dc,
-  degree=Core.degree(margin);
- return {roll,dc:sp.dc,modifier:sp.modifier,margin,degree,success:margin>=0};
+ // Preserve original Nerve–Sense receipt key ordering for hashed saves.
+ const {margin,degree,success}=Core.compactCheckRecord(roll,sp);
+ return {roll,dc:sp.dc,modifier:sp.modifier,margin,degree,success};
 }
 function state(r){return {plan:structuredClone(r.plan),progress:{...r.progress},
  integrated:r.integrated,strain:r.strain,completed:r.completed};}
