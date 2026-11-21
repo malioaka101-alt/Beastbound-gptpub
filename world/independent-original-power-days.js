@@ -175,7 +175,8 @@ function dailyPractice(s,ctx,system){
  if(accepted){
   methodNumber=Core.die(p,Early.METHODS[system].length);
   method=Early.METHODS[system][methodNumber-1];
-  const prior=record.sessions.filter(x=>x.source.origin===Early.ORIGIN&&
+  const reset=candidate?record.sessions.findLastIndex(x=>x.source.outcome==='backlash'):-1;
+  const prior=record.sessions.slice(reset+1).filter(x=>x.source.origin===Early.ORIGIN&&
    x.source.accepted&&x.source.target===spec).map(x=>({system,target:spec,method:x.source.method,
     minutes:120,startMinute:x.source.startMinute,eventHash:x.seal})),
    dc=Difficulty.disciplinePractice(s,{system,method,record,
@@ -219,13 +220,16 @@ function dailyPractice(s,ctx,system){
   sourceHash:row.seal,minutes:actualMinutes,noPlayerKnowledge:true};
 }
 function milestone(s,ctx,system){
+ const candidate=s.mechanicsVersion===2;
+ if(candidate&&system!=='arcane')return null;
  const {actor:p,body}=ctx,journal=p.originalEarlyDisciplinePreparation||{},
   record=journal[system],
   target=system==='arcane'&&p.originalArcaneCore?.coreIgnited?'circle1':Early.TARGETS[system],
   [required,baseDC]=Disc.KEYS[system].tracks[target],
   isArcane=system==='arcane',isCircleOne=isArcane&&target==='circle1';
  if(!record||record.points!==required||record.target!==target||
-  Object.keys(record.methods).filter(k=>record.methods[k]>0).length<2||
+  (candidate?!Early.candidateReady(record):Object.keys(record.methods).filter(k=>record.methods[k]>0).length<2)||
+  candidate&&Early.candidateMeridianDay(p)>=ctx.workDay||
   ctx.workDay<record.cooldownUntil||
   Object.values(journal).some(x=>x.lastAttemptDay>=ctx.workDay)||
   p.meridianTraining?.lastAttemptDay>=ctx.workDay||
@@ -243,6 +247,7 @@ function milestone(s,ctx,system){
      require('../rules/independent-original-arcane-core').CIRCLE:
      isArcane?require('../rules/independent-original-arcane-core').ORIGIN:
      First.ORIGIN,
+    originalSkillRankBonus:candidate?2*record.candidateSkill.rank:0,
     originalRiteDC:baseDC+5,
     originalPotentialDimension:Potential.PRIMARY[system][target],
     originalPotentialBonus:Potential.bonus(
@@ -263,7 +268,7 @@ function milestone(s,ctx,system){
  if(accepted){
   const training=Disc.originalActorTrainingProfile(s,{
    actorId:p.actorId,system,target});
-  const actual=safeCheck(s,{modifier:training.modifier,dc:baseDC+5,
+  const actual=safeCheck(s,{modifier:candidate?training.naturalModifier+2*record.candidateSkill.rank:training.modifier,dc:baseDC+5,
    label:'Private original '+system+' milestone',
    independentRngOwner:p});
   check={roll:actual.roll,modifier:actual.modifier,dc:actual.dc,
@@ -292,7 +297,7 @@ function milestone(s,ctx,system){
    outcome='stalled';endCooldown=ctx.workDay+24;
   }else{
    outcome='backlash';endCooldown=ctx.workDay+30;
-   nextPoints=Math.floor(nextPoints*.75);
+   nextPoints=candidate?0:Math.floor(nextPoints*.75);if(candidate)nextMethods={};
    Combat.harm(s,body,2);injury=true;
   }
  }
@@ -309,6 +314,7 @@ function milestone(s,ctx,system){
  const seal=Early.hash(source);
  record.sessions.push({source,seal});
  record.points=nextPoints;record.methods=nextMethods;
+ if(candidate&&(outcome==='ignited'||outcome==='circle-formed'||outcome==='backlash'))record.successfulMethods=[];
  record.cooldownUntil=endCooldown;record.lastAttemptDay=ctx.workDay;
  if(outcome==='circle-formed'){
   record.target='circle-one-earned';
@@ -327,6 +333,7 @@ function milestone(s,ctx,system){
   p.originalFirstPowerMilestones[system]={
    originalSourceHash:hash(source),...effect};
  }
+ if(candidate&&['ignited','circle-formed'].includes(outcome))p.originalArcaneCore.currentMana=0;
  if(!Early.verify(s,p))throw Error('Offscreen original milestone failed source replay');
  return {kind:'milestone',system,accepted,outcome,sourceHash:seal,
   minutes:accepted?180:5,noPlayerKnowledge:true};
@@ -392,7 +399,7 @@ function night(s,ctx){
    .afterNight(s,p,originalNight):
   require('../rules/independent-original-soul-thread-two')
    .afterNight(s,p,originalNight);
- const arcaneMana=p.originalArcaneHigherArchitecture!==undefined?
+ const arcaneMana=s.mechanicsVersion===2?null:p.originalArcaneHigherArchitecture!==undefined?
   require('../rules/independent-original-higher-architectures').afterNight(s,p,originalNight,'arcane'):
   p.originalArcaneMatrix!==undefined?
   require('../rules/independent-original-arcane-matrix-three')
@@ -540,11 +547,11 @@ function afterDaily(s,w,life,activity,day){
    require('../rules/meridian-npc-physical').synchronize(s,ctx.actor);
   return result;
  }
- // Candidate Arcane preparation shares the existing early owner; do not
- // call the v1 ignition or higher Circle owners until adapted and tested.
+ // Candidate Core and First Circle use the actual original independent rite
+ // and preparation owners. Higher circles and energy use remain closed.
  if(s.mechanicsVersion===2&&system==='arcane'){
-  if(ctx.actor.originalArcaneCore||Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.arcane))return null;
-  return dailyPractice(s,ctx,'arcane');
+  if(ctx.actor.originalArcaneCore?.circles===1)return null;
+  return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.arcane)?milestone(s,ctx,'arcane'):dailyPractice(s,ctx,'arcane');
  }
  // Only after a genuinely verified First Circle may this exact existing
  // independent practice day advance the original Second Circle architecture.

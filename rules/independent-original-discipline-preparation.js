@@ -35,15 +35,15 @@ function trainingSpec(system,target=TARGETS[system]){
  if(!original||original.length!==2)throw Error('Missing original power-system training source');
  return {target,methods:METHODS[system],required:original[0],baseDC:original[1]};
 }
-// Reuse the actual Arcane candidate response and existing earned skill owner.
- // This is a preparation-only adapter: no core, Circle, reserve or spell grant.
+// Candidate readiness uses actual successful essential work, not mere attendance.
 function candidateReady(r){
- return !!r&&r.target==='core'&&r.points===Disc.KEYS.arcane.tracks.core[0]&&
-  r.successfulMethods?.includes('mana-attunement')&&r.successfulMethods.length>=2;
+ const essential={core:'mana-attunement',circle1:'core-geometry'}[r?.target];
+ return !!essential&&r.points===Disc.KEYS.arcane.tracks[r.target][0]&&
+  Array.isArray(r.successfulMethods)&&r.successfulMethods.includes(essential)&&r.successfulMethods.length>=2;
 }
 function candidatePractice(s,p,record,method,check,day){
  const before=structuredClone(record.candidateSkill);
- const response=require('./arcane-early-capability').response(s,'core',method,
+ const response=require('./arcane-early-capability').response(s,record.target,method,
   Math.round(record.points*1000),check,p.actorId);
  E.applySkillPractice(record.candidateSkill,check.success?2:1,Math.floor(day/6));
  if(check.success&&!record.successfulMethods.includes(method))record.successfulMethods.push(method);
@@ -68,7 +68,7 @@ function verify(s,p){
  if(!body?.npcOrigin?.seal)return false;
  for(const [system,r] of Object.entries(entries)){
   const candidate=s.mechanicsVersion===2;
-  if(candidate&&(system!=='arcane'||r?.target!=='core'))return false;
+  if(candidate&&(system!=='arcane'||!['core','circle1','circle-one-earned'].includes(r?.target)))return false;
   const replayRecord=candidate?{...candidateFields(),points:0}:null;
   const spec=trainingSpec(system),track=Disc.KEYS[system];
   if(!r||r.origin!==ORIGIN||
@@ -86,6 +86,8 @@ function verify(s,p){
    otherMilestone=false,
    otherSourceHash=null,otherEffect=null;
   const prior=[];
+  if(candidate){const offscreen=r.sessions.filter(x=>x?.source?.offscreenOpportunity!==undefined).map(x=>x.source);
+   if(offscreen.length&&!require('../world/independent-original-power-days').verifyEvidenceBatch(s,p,offscreen))return false;}
   for(const row of r.sessions){
    const q=row?.source,
     active=trainingSpec(system,system==='arcane'&&ignited?'circle1':spec.target);
@@ -112,7 +114,8 @@ function verify(s,p){
     (q.origin===ORIGIN&&q.noAutomaticStageOrTechnique!==true)||
     q.originalSkillRankBonus!==(candidate?2*replayRecord.candidateSkill.rank:0)||typeof q.accepted!=='boolean')
     return false;
-   if(circleOne||otherMilestone||candidate&&q.origin!==ORIGIN)return false;
+   if(circleOne||otherMilestone||candidate&&q.origin===FIRST_OTHER_RITE)return false;
+   if(candidate&&q.offscreenOpportunity!==undefined&&q.startMinute+q.actualMinutes>s.world.minutes)return false;
    // Neither a successful original Core ignition nor a completed distinct
    // Soul/Body/Rift milestone may be followed by more same-target prep.
    // Ordinary off-screen life can only open an ORIGINAL check if its
@@ -123,16 +126,18 @@ function verify(s,p){
      !Disc.disciplineSceneWitness(q.gmSceneWitness,p.actorId,system,active.target,
       q.origin===ORIGIN?'practice':'rite',q.startMinute)||
      q.originalSceneHash!==hash(q.gmSceneWitness)))return false;
-   if(q.offscreenOpportunity!==undefined&&
+   if(!candidate&&q.offscreenOpportunity!==undefined&&
     !require('../world/independent-original-power-days')
      .verifyEvidence(s,p,q))return false;
    const roller={rngState:q.rngBefore};
    if(q.origin===ARCANE_RITE){
     if(system!=='arcane'||ignited)return false;
     const rite=require('./independent-original-arcane-core').replay(
-     s,p,q,roller,{points,methods,cooldown,body,priorSuccess:ignited});
+     s,p,q,roller,{points,methods,cooldown,body,priorSuccess:ignited,
+      candidateSkill:replayRecord?.candidateSkill,successfulMethods:replayRecord?.successfulMethods});
     if(!rite)return false;
     points=rite.points;methods=rite.methods;cooldown=rite.cooldown;
+    if(candidate&&(rite.ignited||q.outcome==='backlash')){replayRecord.successfulMethods=[];prior.length=0;}
     if(rite.ignited){ignited=true;coreSourceHash=rite.coreSourceHash;
      prior.length=0;}
     lastDay=q.day;previousEnd=q.startMinute+q.actualMinutes;
@@ -142,9 +147,10 @@ function verify(s,p){
     if(system!=='arcane'||!ignited)return false;
     const rite=require('./independent-original-arcane-core').replayCircle(
      s,p,q,roller,{points,methods,cooldown,body,coreSourceHash,
-      priorSuccess:circleOne});
+      priorSuccess:circleOne,candidateSkill:replayRecord?.candidateSkill,successfulMethods:replayRecord?.successfulMethods});
     if(!rite)return false;
     points=rite.points;methods=rite.methods;cooldown=rite.cooldown;
+    if(candidate&&(rite.formed||q.outcome==='backlash')){replayRecord.successfulMethods=[];prior.length=0;}
     if(rite.formed){circleOne=true;circleSourceHash=rite.circleSourceHash;}
     lastDay=q.day;previousEnd=q.startMinute+q.actualMinutes;
     continue;
@@ -189,7 +195,7 @@ function verify(s,p){
      degree=Core.degree(margin);
     let candidateProof=null;
     if(candidate){
-     replayRecord.points=points;
+     replayRecord.points=points;replayRecord.target=active.target;
      candidateProof=candidatePractice(s,p,replayRecord,q.method,Core.resolvedCheck(q.check.roll,mod,expectedDC),q.day);
      if(Object.keys(candidateProof).some(k=>JSON.stringify(q[k])!==JSON.stringify(candidateProof[k])))return false;
     }
@@ -247,6 +253,7 @@ function verify(s,p){
       noLearnedSpells:true};
     if(circleOne){expected.originalCircleOneSourceHash=circleSourceHash;
      expected.channels=profile.channels;expected.maxComplexity=profile.maxComplexity;}
+    if(candidate)expected.currentMana=0; // capacity only, recovery remains a separate future owner
     if(JSON.stringify(p.originalArcaneCore)!==JSON.stringify(expected))
      return false;
    }else if(p.originalArcaneCore!==undefined)return false;

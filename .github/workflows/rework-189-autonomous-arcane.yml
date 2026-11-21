@@ -1,0 +1,48 @@
+name: Beastbound Candidate Autonomous Arcane Assessment
+# Isolated #189 acceptance; no live campaigns, imports or migration.
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - .github/workflows/rework-189-autonomous-arcane.yml
+      - tests/rework-189-p2-autonomous-arcane.test.js
+      - rules/disciplines.js
+      - rules/arcane-early-capability.js
+      - rules/independent-original-arcane-core.js
+      - rules/independent-original-discipline-preparation.js
+      - world/independent-original-power-days.js
+      - rules/unified.js
+      - rules/physical-capability.js
+      - rules/capability-response.js
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: candidate-arcane-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
+jobs:
+  autonomous-arcane:
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.head_ref == 'implementation/189-capability-rework') ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/implementation/189-capability-rework')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm exact source revision
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - name: Actual independent candidate life, Core ignition and First Circle
+        run: node tests/rework-189-p2-autonomous-arcane.test.js

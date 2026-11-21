@@ -24,7 +24,9 @@ const originalMana=()=>Build.arcaneProfile(0).mana;
 // A first-circle pattern comes from this individual's original human
 // foundation, not a claimed teacher, gifted formula or free spell.
 const circleGeometry=p=>'individual first-circle mana channel '+p.originHash.slice(0,24);
-function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess}={}){
+function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess,candidateSkill,successfulMethods}={}){
+ const candidate=s.mechanicsVersion===2;
+ if(candidate&&!Early.candidateReady({target:'core',points,successfulMethods}))return null;
  if(priorSuccess||
   q.origin!==ORIGIN||q.system!=='arcane'||q.target!=='core'||
   q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||
@@ -33,7 +35,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess}={}){
   !/^[a-f0-9]{64}$/.test(q.originalShiftHash||'')||
   !/^[a-f0-9]{64}$/.test(q.originalSceneHash||'')||
   q.noCircleSpellOrTechniqueGranted!==true||
-  q.originalSkillRankBonus!==0||
+  q.originalSkillRankBonus!==(candidate?2*candidateSkill.rank:0)||
   points!==Disc.KEYS.arcane.tracks.core[0]||
   Object.keys(methods).filter(k=>methods[k]>0).length<2||
   q.pointsBefore!==points||q.distinctMethodsBefore!==Object.keys(methods).length||
@@ -61,7 +63,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess}={}){
    return null;
  }else{
   const natural=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2),
-   modifier=natural+q.originalPotentialBonus,roll=Core.die(roller,20),
+   modifier=natural+(candidate?2*candidateSkill.rank:q.originalPotentialBonus),roll=Core.die(roller,20),
    margin=roll+modifier+Core.naturalAdjustment(roll)-DC(),
    degree=Core.degree(margin),successful=margin>=0;
   if(q.actualMinutes!==180||!q.check||q.check.roll!==roll||
@@ -85,7 +87,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess}={}){
   }else if(degree==='failure'){
    end=q.day+24;expected='stalled';
   }else{
-   end=q.day+30;afterPoints=Math.floor(points*.75);
+   end=q.day+30;afterPoints=candidate?0:Math.floor(points*.75);if(candidate)afterMethods={};
    expected='backlash';
   }
   if(!successful){
@@ -238,7 +240,9 @@ function practice(s,{actorId,witnessIndex,...untrusted}={}){
 // two distinct original methods. One source-verified voluntary decision,
 // one die, exact physical backlash, no automatic learned spell.
 function replayCircle(s,p,q,roller,{points,methods,cooldown,body,
- coreSourceHash,priorSuccess=false}={}){
+ coreSourceHash,priorSuccess=false,candidateSkill,successfulMethods}={}){
+ const candidate=s.mechanicsVersion===2;
+ if(candidate&&!Early.candidateReady({target:'circle1',points,successfulMethods}))return null;
  const required=Disc.KEYS.arcane.tracks.circle1[0],
   dc=Disc.KEYS.arcane.tracks.circle1[1]+5,
   aptitude=Potential.bonus(p.mechanicalFoundation.unassessedPotential[
@@ -253,7 +257,7 @@ function replayCircle(s,p,q,roller,{points,methods,cooldown,body,
   !/^[a-f0-9]{64}$/.test(q.originalShiftHash||'')||
   !/^[a-f0-9]{64}$/.test(q.originalSceneHash||'')||
   q.noLearnedSpellOrTechniqueGranted!==true||
-  q.originalSkillRankBonus!==0||points!==required||
+  q.originalSkillRankBonus!==(candidate?2*candidateSkill.rank:0)||points!==required||
   Object.keys(methods).filter(k=>methods[k]>0).length<2||
   q.pointsBefore!==points||
   q.distinctMethodsBefore!==Object.keys(methods).length||
@@ -278,7 +282,7 @@ function replayCircle(s,p,q,roller,{points,methods,cooldown,body,
    return null;
  }else{
   const mod=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+
-   aptitude,roll=Core.die(roller,20),
+   (candidate?2*candidateSkill.rank:aptitude),roll=Core.die(roller,20),
    margin=roll+mod+Core.naturalAdjustment(roll)-dc,
    degree=Core.degree(margin),success=margin>=0;
   if(q.actualMinutes!==180||!q.check||
@@ -301,7 +305,7 @@ function replayCircle(s,p,q,roller,{points,methods,cooldown,body,
    outcome=degree==='setback'||degree==='failure'?'stalled':'backlash';
    if(degree==='setback')end=q.day+12;
    else if(degree==='failure')end=q.day+24;
-   else{end=q.day+30;progress=Math.floor(points*.75);}
+   else{end=q.day+30;progress=candidate?0:Math.floor(points*.75);if(candidate)methodsAfter={};}
    if(q.structuredManaAfter!==null||q.geometryAfter!==null||
     q.channelsAfter!==null||q.maxComplexityAfter!==null||
     q.originalPhysicalBacklash!==(degree==='severe failure')||
