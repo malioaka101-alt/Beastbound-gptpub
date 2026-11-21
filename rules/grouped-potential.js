@@ -66,4 +66,55 @@ function verifyFounder(record,originalIdentity){
  try{return JSON.stringify(record)===JSON.stringify(founder(originalIdentity));}
  catch{return false;}
 }
-module.exports=Object.freeze({GROUPS,ANCHOR,OFFSET,founder,verifyFounder});
+
+// H1 birth-only derivation. The original biological owner must first verify
+// the birth and supply the two parent provenance records in source order.
+// Each supplied founder is independently regenerated; missing earlier-version
+// or absent grouped evidence is recorded as unavailable, NEVER as a low score.
+// Inherited-v2 parent verification will be added with the actual birth owner;
+// refuse unsupported records instead of accepting a caller's claimed anchor.
+function fromBirth(originalIdentity,birth,parents){
+ const x=identity(originalIdentity);
+ if(!birth||birth.origin!=='recorded-human-birth-v1'||
+  birth.childId!==x.actorId||hex(JSON.stringify(birth))!==x.originHash||
+  !Array.isArray(birth.parentIds)||birth.parentIds.length!==2||
+  new Set(birth.parentIds).size!==2||birth.parentIds.includes(x.actorId)||
+  !Array.isArray(birth.sourceHashes)||birth.sourceHashes.length!==2||
+  !Array.isArray(parents)||parents.length!==2)
+  throw Error('Verified two-parent biological birth source required');
+ const evidence=birth.parentIds.map((id,i)=>{
+  const p=parents[i],hash=birth.sourceHashes[i];
+  const parent=identity({seed:x.seed,actorId:id,originHash:hash});
+  if(p===null)return {actorId:id,originHash:hash,groupedSeal:null,anchors:null};
+  if(!verifyFounder(p,parent))
+   throw Error('Unsupported or unverified grouped biological parent record');
+  return {actorId:id,originHash:hash,groupedSeal:p.seal,anchors:p.anchors};
+ });
+ const anchors={},potential={},provenance={};
+ for(const [group,fields] of Object.entries(GROUPS)){
+  const both=evidence.every(p=>p.anchors!==null);
+  const inherited=both&&uniform(x,'group:'+group+':heredity-mode',100)>=45;
+  const a=inherited?Math.max(1,Math.min(9,
+   Math.floor((evidence[0].anchors[group]+evidence[1].anchors[group]+1)/2)+
+   pick(x,'group:'+group+':inherited-offset',[5,20,50,20,5])-2)):
+   1+pick(x,'group:'+group+':prior',ANCHOR);
+  anchors[group]=a;
+  provenance[group]=!both?'prior-missing-parent-anchors':inherited?'parental':'independent-prior';
+  for(const field of fields){
+   const offset=pick(x,'field:'+group+':'+field+':offset',OFFSET)-2;
+   potential[field]=Math.max(1,Math.min(9,a+offset));
+  }
+ }
+ const source=Object.freeze({origin:DOMAIN,kind:'human-birth',actorId:x.actorId,
+  individualOriginHash:x.originHash,worldSeedHash:hex(String(x.seed)),
+  parents:Object.freeze(evidence.map(({actorId,originHash,groupedSeal})=>
+   Object.freeze({actorId,originHash,groupedSeal})))});
+ const record={version:2,source,anchors:Object.freeze(anchors),
+  potential:Object.freeze(potential),provenance:Object.freeze(provenance)};
+ return Object.freeze({...record,seal:hex(JSON.stringify(record))});
+}
+function verifyBirth(record,originalIdentity,birth,parents){
+ try{return JSON.stringify(record)===JSON.stringify(fromBirth(originalIdentity,birth,parents));}
+ catch{return false;}
+}
+module.exports=Object.freeze({GROUPS,ANCHOR,OFFSET,founder,verifyFounder,fromBirth,verifyBirth});
