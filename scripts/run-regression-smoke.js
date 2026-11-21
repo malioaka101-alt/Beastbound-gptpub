@@ -86,6 +86,7 @@ const EXPENSIVE=new Set([
  'rework-189-p2-autonomous-foundation.test.js',
  'rework-189-p2-autonomous-arcane.test.js',
  'rework-189-p2-autonomous-soul.test.js',
+ 'rework-189-p2-autonomous-body.test.js',
  'living-npc-source-born-original-soul-first-stage.test.js',
  'living-npc-soul-lattice-three-formation-assessment.test.js',
  'living-npc-original-body-through-organ-three-live.test.js',
