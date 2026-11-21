@@ -39,7 +39,7 @@ function ensurePlayer(s){
 function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
  if(Object.keys(extras).length||typeof npcId!=='string'||
   !/^emergent:person_[0-9]+$/.test(npcId)||
-  typeof witness!=='string'||witness.trim().length<35||
+  typeof witness!=='string'||witness.trim().length===0||
   witness.length>800)
   throw Error('A genuine existing independent person and current physical witness are required; no stat selection');
  const Realm=require('../world/simulation'),
@@ -64,13 +64,34 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
  if(!local?.presence||local.presence.originHash!==p.originHash||
   local.presence.location!==s.world.location)
   throw Error('Current independent physical presence and shift provenance required');
+ // Prefer original typed GM observation to reading English keywords.
+ // The GM may describe the living person using any natural prose,
+ // including gestures, nicknames or silence. Mechanical wound entry
+ // still requires explicitly established ACTUAL healthy/unarmed/
+ // unarmoured current state, genuine same-minute original presence,
+ // and the already verified individual mechanical baseline. A general
+ // statement that someone "looks fine" is not proof of hidden health.
+ const observed=s.log?.findLast(ev=>
+  ev?.type==='story'&&ev.text===witness&&
+  ev.day===E.day(s)&&ev.time===E.clock(s)&&
+  ev.details?.origin==='gm-witnessed-original-human-physical-baseline-v1'&&
+  ev.details?.actorId===npcId&&
+  ev.details?.individualOriginHash===p.originHash&&
+  ev.details?.foundationSeal===p.mechanicalFoundation.seal&&
+  ev.details?.originalShiftHash===local.presence.hash&&
+  ev.details?.location===s.world.location&&
+  ev.details?.worldMinute===s.world.minutes&&
+  ev.details?.actuallyEstablishedUninjured===true&&
+  ev.details?.actuallyEstablishedUnarmed===true&&
+  ev.details?.actuallyEstablishedUnarmoured===true);
  const scene=s.chatRuntime?.scene;
- if(typeof scene!=='string'||!scene.includes(witness)||
-  !witness.includes(p.name)||
-  !/uninjured/i.test(witness)||
-  !/unarmed/i.test(witness)||
-  !/unarmoured/i.test(witness))
-  throw Error('Original current scene must actually establish this named uninjured, unarmed, unarmoured adult');
+ const legacy=typeof scene==='string'&&scene.includes(witness)&&
+  witness.includes(p.name)&&
+  /uninjured/i.test(witness)&&
+  /unarmed/i.test(witness)&&
+  /unarmoured/i.test(witness);
+ if(!observed&&!legacy)
+  throw Error('A current original scene or GM-attested physical baseline must establish this actual adult has no present wounds, weapon or armour; narrative keywords alone are not required');
  if(s.battle||s.encounter)
   throw Error('Cannot introduce a clean NPC wound state during an unresolved encounter');
  const foundation=p.mechanicalFoundation.baselineAttributes,
@@ -97,7 +118,9 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
   foundationSeal:p.mechanicalFoundation.seal,
   originalShiftHash:local.presence.hash,
   location:s.world.location,worldMinute:s.world.minutes,
-  sceneWitnessHash:hash(witness),size:'Medium',
+  sceneWitnessHash:hash(witness),
+  ...(observed?{originalTypedPhysicalWitnessHash:hash(observed)}:{}),
+  size:'Medium',
   originalUnarmouredHumanBaseline:true,
   noInferredCombatRankTechniqueOrEquipment:true,
   occupationalFatigueNotConvertedIntoWoundDamage:true};
