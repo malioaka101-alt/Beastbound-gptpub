@@ -224,7 +224,7 @@ function mark(s,params={}){
  const grown=candidate?Capability.grow(work.candidateAxes,work.integrated,focus,check,score):
   AnchorLaw.grow(work.axes,work.integrated,focus,check.degree);
  const gained=grown.earned;
- if(candidate){work.candidateAxes=grown.next;work.axes=Capability.displayed(grown.next);}
+ if(candidate){work.candidateAxes=structuredClone(grown.next);work.axes=Capability.displayed(grown.next);}
  else work.axes=grown.axes;
  work.integrated=grown.integrated;
  let backlash=null;
@@ -240,7 +240,7 @@ function mark(s,params={}){
   readingHash,siteId:'riftglass_vault',
   source:'Personally measured exterior Riftglass ward geometry',
   ...(candidate?{candidate:{snapshot:env.v,check,strainBefore:strain,
-   strainAfter:s.player.rift.anchorStrain||0,response:grown}}:{}),
+   strainAfter:s.player.rift.anchorStrain||0,response:structuredClone(grown)}}:{}),
   ...(approach?{approach:approach.trim()}: {})};
  work.attempts.push(attempt);
  s.table||={};s.table.riftAnchorWork=work;
