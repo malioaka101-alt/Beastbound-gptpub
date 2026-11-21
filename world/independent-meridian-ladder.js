@@ -57,8 +57,9 @@ function originalSource(ctx,origin,r,details){
 function verify(s,p){
  const r=p?.originalMeridianLadder;
  if(r===undefined)return true;
- const previous=foundationSeal(p);
- if(!previous||!r||r.origin!==ORIGIN||
+ const previous=foundationSeal(p),foundationRite=p?.meridianTraining?.sessions?.at(-1)?.source;
+ if(!previous||!num(foundationRite?.startMinute)||!num(foundationRite?.actualMinutes)||
+  !r||r.origin!==ORIGIN||
   r.foundationRiteSeal!==previous||
   ![1,2].includes(r.stage)||
   !num(r.primaryMapped)||!num(r.awareness)||
@@ -79,7 +80,7 @@ function verify(s,p){
   !Object.values(foundation.unassessedPotential||{}).every(Number.isInteger))
   return false;
  let points=0,currentMethods={},cooldown=0,lastDay=-1,
-  endMinute=0,awakened=false,sourceHash=null;
+  endMinute=foundationRite.startMinute+foundationRite.actualMinutes,awakened=false,sourceHash=null;
  const prior=[],track=Disc.KEYS.meridian.tracks.awakening;
  for(const row of r.awakening.sessions){
   const q=row?.source;
@@ -254,8 +255,11 @@ function verify(s,p){
 }
 function afterDaily(s,ctx){
  const p=ctx.actor,body=ctx.body,
-  foundation=foundationSeal(p);
- if(!foundation||ctx.workDay<=p.meridianTraining.lastAttemptDay||
+  foundation=foundationSeal(p),foundationRite=p?.meridianTraining?.sessions?.at(-1)?.source;
+ // A daily slot cannot retrospectively precede the actual Foundation rite.
+ if(!foundation||!num(foundationRite?.startMinute)||!num(foundationRite?.actualMinutes)||
+  ctx.workDay*1440+600<foundationRite.startMinute+foundationRite.actualMinutes||
+  ctx.workDay<=p.meridianTraining.lastAttemptDay||
   body.status!=='ok'||body.stamina<1||
   body.wounds.some(x=>x!==0))return null;
  if(!Disc.verifyNpcMeridian(s,p)||!verify(s,p))
