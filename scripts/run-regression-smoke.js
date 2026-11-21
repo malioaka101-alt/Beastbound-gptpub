@@ -10,6 +10,9 @@ const fs=require('node:fs'),Path=require('node:path'),
 const ROOT=Path.resolve(__dirname,'..'),TESTS=Path.join(ROOT,'tests');
 const QUICK=[
  'source-parity.test.js',
+ 'rework-189-p0-version-quantity.test.js',
+ 'rework-189-original-milestone-catalogue.test.js',
+ 'rework-189-p0-turn-replay.test.js',
  'regression-batch-inventory.test.js',
  'core-contest-guard.test.js',
  'living-npc-original-overnight-recovery.test.js',
