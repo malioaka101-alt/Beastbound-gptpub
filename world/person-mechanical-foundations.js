@@ -55,8 +55,11 @@ function expectedFoundation(w,actor){
   noAutomaticCultivationStage:true,
   noEarnedTechniqueOrBeastBond:true,
   originalOwnersRetainCurrentSkillsPowersWoundsAndConsent:true,
-  ...(grouped?{grouped,congenitalOrigin:require('../rules/congenital-origins').founder({
-   seed:w.worldSeed,actorId:actor.actorId,originHash:actor.originHash},grouped)}:{} )};
+  ...(grouped?{grouped,...(()=>{
+   const id={seed:w.worldSeed,actorId:actor.actorId,originHash:actor.originHash};
+   const congenitalOrigin=require('../rules/congenital-origins').founder(id,grouped);
+   return {congenitalOrigin,congenitalPhenotype:require('../rules/congenital-phenotype').founder(id,grouped,congenitalOrigin)};
+  })()}:{} )};
  const expected={...source,seal:hash(source)};
  if(EXPECTED_CACHE.size>=EXPECTED_CACHE_LIMIT)
   EXPECTED_CACHE.delete(EXPECTED_CACHE.keys().next().value);
