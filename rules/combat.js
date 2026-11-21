@@ -221,6 +221,15 @@ function applyRest(c,nights,weeks){
  if(weeks)c.wounds[0]=0;
  if(['incapacitated','knocked_out'].includes(c.status)&&c.wounds[2]===0)c.status='ok';
 }
+// Shared ORIGINAL balm effect: one Light box only. The caller is the
+// original material/consent/time owner; this is never a generic free heal.
+function completedLightBalm(s,id){
+ const c=get(s,id);
+ if(c.wounds[0]<1)throw Error('An actual original Light wound is required');
+ c.wounds[0]--;
+ return {treated:'Light wound',wounds:[...c.wounds],
+  oneOriginalLightBoxTreated:true,noTimeOrMaterialsChangedHere:true};
+}
 function completedNight(s,id){
  const c=get(s,id);
  applyRest(c,1,0);
@@ -257,4 +266,4 @@ function observedCombatant(c){
    c.stamina<c.maxStamina/3?'badly winded':'no obvious wound';
  return {name:c.name,condition};
 }
-module.exports={severity,makeCombatant,penalty,harm,register,get,attack,contestForce,newRound,recover,rest,completedNight,completedWeek,publicCombatant,observedCombatant};
+module.exports={severity,makeCombatant,penalty,harm,register,get,attack,contestForce,newRound,recover,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};

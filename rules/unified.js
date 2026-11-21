@@ -444,7 +444,7 @@ function balm(s){
  if(!s.player.inventory?.healing_balm)throw Error('No healing balm in the bag');
  if(c.wounds[0]===0)throw Error('No Light wound that this balm can treat; advanced injuries require proper medical care');
  applyItems(s,planItems(s,{healing_balm:-1}));
- E.advance(s,10);c.wounds[0]--;
+ E.advance(s,10);Combat.completedLightBalm(s,'player');
  C.event(s,'injury','A healing balm treats one Light wound, without restoring old HP.',{remaining:[...c.wounds]});
  return {treated:'Light wound',wounds:[...c.wounds],used:'healing_balm'};
 }
