@@ -1,0 +1,91 @@
+'use strict';
+// #189 P2: first bounded passive compatibility test, Meridian + Arcane.
+// Only the channel actually tested can use the non-stacking envelope.
+// Active Qi/Mana coherence remains its original separate paid procedure.
+const Crypto=require('node:crypto'),C=require('./core'),E=require('../engine'),
+ U=require('./unified'),W=require('./world');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const SOURCE='candidate-passive-meridian-arcane-countertest-v2';
+const CHANNELS=Object.freeze(['force','processing','sense']);
+const MINUTES=30,STA=2;
+const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+function structures(s){
+ const m=require('./meridian-early-capability').permanent(s),a=require('./arcane-early-capability').permanent(s);
+ const phys=s.table.powerPhysiology||{},mr=phys.meridian?.candidateRites||[],ar=phys.arcane?.candidateRites||[],
+ gates=phys.meridian?.candidateFirstGate||[];
+ return {m,a,signature:hash({meridian:mr.map(x=>x.seal),gates:gates.map(x=>x.seal),arcane:ar.map(x=>x.seal)})};
+}
+function spec(channel,wis,int,cul,arc){
+ if(!CHANNELS.includes(channel)||![wis,int].every(x=>Number.isInteger(x)&&x>=1&&x<=30)||
+  ![cul,arc].every(x=>Number.isInteger(x)&&x>=0&&x<=5))
+  throw Error('Original paired structural test law required');
+ return {modifier:Math.floor((Math.min(wis,int)-10)/2)+2*Math.min(cul,arc),dc:14,minutes:MINUTES,stamina:STA};
+}
+function compatibleSource(s,proof,w,minute,location,actorId){
+ const d=w?.details;
+ if(w?.type!=='story'||!prose(w.text)||w.day!==E.day({world:{minutes:minute}})||
+  w.time!==E.clock({world:{minutes:minute}})||d?.origin!==SOURCE||
+  d.actorId!==actorId||d.location!==location||d.structureSignature!==proof||
+  !CHANNELS.includes(d.channel)||!prose(d.individualMeridianReference)||
+  !prose(d.individualArcaneReference)||!prose(d.actualJointTask)||
+  !prose(d.interferenceCountertest)||!prose(d.sharedSupportLimit)||
+  !['compatible','interfering'].includes(d.observedInteraction)||
+  d.noActiveReinforcement!==true||d.noReserveConversion!==true)
+  throw Error('Actual witnessed individual and combined passive channel countertest required');
+ return d;
+}
+function read(s,known){
+ const a=require('./character').candidatePhenotype(s),p=known||structures(s),
+  actorId=a.source.actorId,rows=s.table?.candidatePassiveCompatibility||[];
+ if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid original compatibility history');
+ const used=new Set(),latest={};let last=-1;
+ for(const row of rows){
+  const x=row?.source;
+  if(!x||row.seal!==hash(x)||x.actorId!==actorId||!Number.isInteger(x.started)||x.started<last||
+   x.finished!==x.started+MINUTES||x.finished>s.world.minutes||
+   !Object.hasOwn(E.LOCATIONS,x.location)||x.witnessHash!==hash(x.witness)||used.has(x.witnessHash)||
+   !/^[a-f0-9]{64}$/.test(x.signature)||!Number.isInteger(x.rngBefore)||x.rngBefore<1||x.rngBefore>0xffffffff||
+   !Number.isInteger(x.staminaBefore)||x.staminaBefore<STA||x.staminaAfter!==x.staminaBefore-STA)
+   throw Error('Unverified original passive compatibility receipt');
+  const d=compatibleSource(s,x.signature,x.witness,x.started,x.location,actorId),
+   law=spec(d.channel,x.wis,x.int,x.cul,x.arc),rng={rngState:x.rngBefore},roll=C.die(rng);
+  const check={dice:[roll],...C.resolvedCheck(roll,law.modifier,law.dc,false)};
+  if(!eq(check,x.check)||rng.rngState!==x.rngAfter||!eq(law,x.law)||
+   x.accepted!==(check.success&&d.observedInteraction==='compatible'))
+   throw Error('Inconsistent original passive compatibility response');
+  if(x.signature===p.signature)latest[d.channel]={accepted:x.accepted,
+   sourceSeal:row.seal,quality:check.degree,observedInteraction:d.observedInteraction};
+  used.add(x.witnessHash);last=x.finished;
+ }
+ const eligible=p.m.earnedEarlyStructures.includes('awakening')&&p.a.earnedEarlyStructures.includes('circle1');
+ const channels=eligible?Object.keys(latest).filter(k=>latest[k].accepted):[];
+ return {eligible,signature:p.signature,verifiedChannels:channels,latest,attemptCount:rows.length,
+  noActiveOutputOrReserveConversion:true,noNewRankOrGeneralCompatibility:true};
+}
+function attempt(s,{witnessIndex,...extra}={}){
+ const proof=structures(s),prior=read(s,proof),c=s.table.combatants?.player,
+  minute=s.world.minutes,location=s.world.location,actorId=s.player.capabilityProfile.grouped.source.actorId;
+ if(Object.keys(extra).length||!prior.eligible||prior.attemptCount>=4096||
+  !Number.isInteger(witnessIndex)||!Object.hasOwn(E.LOCATIONS,location)||s.battle||s.encounter||
+  c?.status!=='ok'||c.stamina!==s.player.stamina||c.stamina<STA||
+  c.wounds.some(n=>n>0)||c.conditions?.length||s.player.conditions?.length)
+  throw Error('Fit individual with actual earned Meridian Awakening and First Circle required');
+ const w=structuredClone(s.log[witnessIndex]),d=compatibleSource(s,proof.signature,w,minute,location,actorId),
+  witnessHash=hash(w);
+ if((s.table.candidatePassiveCompatibility||[]).some(r=>r.source.witnessHash===witnessHash))
+  throw Error('This original passive countertest has already been resolved');
+ const wis=s.player.attributes.wis,int=s.player.attributes.int,
+  cul=s.player.skills.cultivation.rank,arc=s.player.skills.arcana.rank,
+  law=spec(d.channel,wis,int,cul,arc),rngBefore=s.rngState,staminaBefore=s.player.stamina,
+  check=C.check(s,{modifier:law.modifier,dc:law.dc,label:'Original passive '+d.channel+' compatibility countertest',risky:false}),
+  rngAfter=s.rngState;
+ s.player.stamina-=STA;c.stamina=s.player.stamina;
+ E.advance(s,MINUTES);W.finalizeTime(s,minute);U.sync(s,{source:'legacy'});
+ const source={actorId,signature:proof.signature,location,started:minute,finished:s.world.minutes,
+  witness:w,witnessHash,wis,int,cul,arc,law,rngBefore,rngAfter,check,
+  staminaBefore,staminaAfter:s.player.stamina,accepted:check.success&&d.observedInteraction==='compatible'};
+ (s.table.candidatePassiveCompatibility||=[]).push({source,seal:hash(source)});
+ return {check,compatible:source.accepted,channel:d.channel,minutes:MINUTES,staminaSpent:STA,status:read(s)};
+}
+module.exports=Object.freeze({SOURCE,CHANNELS,spec,structures,read,attempt});
