@@ -83,6 +83,7 @@ const EXPENSIVE=new Set([
  'living-world.test.js','agent-initiatives.test.js',
  'knowledge-diffusion.test.js',
  'meridian-npc-actual-unbroken-source-progression.test.js',
+ 'rework-189-p2-autonomous-foundation.test.js',
  'living-npc-source-born-original-soul-first-stage.test.js',
  'living-npc-soul-lattice-three-formation-assessment.test.js',
  'living-npc-original-body-through-organ-three-live.test.js',
