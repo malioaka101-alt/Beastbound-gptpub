@@ -15,6 +15,7 @@ Combat.register(s,{id:guestId,name:'Disposable original Combat unit-test adult',
 const other=Combat.get(s,guestId);
 A.ok(player.boxes[0]>=2);
 const beforeMinutes=s.world.minutes,beforeBalm=s.player.inventory.healing_balm;
+A.equal(beforeBalm,1,'Original starting physical balm stock is exactly one');
 for(const c of [player,other])c.wounds=[2,1,0];
 const guest=Combat.completedLightBalm(s,guestId);
 A.equal(guest.oneOriginalLightBoxTreated,true);
@@ -30,7 +31,10 @@ A.deepEqual(player.wounds,other.wounds,
 A.equal(player.wounds[1],1,'Original balm does NOT heal Serious wounds');
 A.equal(player.wounds[2],0);
 A.equal(s.world.minutes,beforeMinutes+10);
-A.equal(s.player.inventory.healing_balm,beforeBalm-1);
+// Unified.applyItems deletes a depleted inventory key; an absent stack
+// represents zero physical items, not a missing debit or a free refill.
+A.equal(s.player.inventory.healing_balm??0,beforeBalm-1);
+A.equal(Object.hasOwn(s.player.inventory,'healing_balm'),false);
 A.throws(()=>Combat.completedLightBalm(s,'absent_npc'),/not found/);
 for(const c of [player,other])c.wounds=[0,1,0];
 A.throws(()=>Combat.completedLightBalm(s,guestId),/actual original Light wound/);

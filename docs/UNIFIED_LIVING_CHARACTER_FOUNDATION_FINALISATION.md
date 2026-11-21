@@ -36,3 +36,6 @@ All were added in #188, not removed from the original main regression. Their foc
 4. Merge only after gates pass and preserve #189 deferred list. Rework design then starts separately, with approval required for new numerical laws and migrations.
 
 At baseline commit 1bff2ca3 all seven draft workflows passed, but no full foundation gate has been executed yet. No saves changed. No new progress/stage/research outcome is inferred from this scope decision.
+
+## First consolidated gate finding
+Exact head `febf0aa9`, replacement run `44942014710`, batch index 4 (job `136961099837`) stopped on `living-independent-original-light-balm-parity.test.js`, line 33: expected literal zero but original Unified.applyItems removes depleted item keys. Correct test to require both zero effective balance and actual key removal, verify exactly one initial owned unit, retain no-free-refill/Serious-wound/time/save checks. Original wound and inventory laws unchanged. The remaining shards were still running on inspection. New runner reports all failed independent test processes in each shard while retaining nonzero exit and whole-gate failure; no scope or assertion relaxation, no duplicated rolls or campaign modification. Full acceptance still outstanding.

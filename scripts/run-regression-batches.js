@@ -155,7 +155,10 @@ function main(){
   (opts.shard===i?' [selected]':'')+
   '; estimated historic runtime '+files.reduce((n,x)=>n+estimatedCost(x),0)+'s\n'));
  if(opts.validate)return;
- const files=batches[opts.shard];
+ const files=batches[opts.shard],failures=[];
+ // Independent test processes can continue after a failed assertion. Retain
+ // every failure and a nonzero final status rather than wasting a complete
+ // six-shard run discovering one regression per shard at a time.
  for(let i=0;i<files.length;i++){
   const file=path.join(dir,files[i]);
   const label='tests/'+files[i];
@@ -165,14 +168,17 @@ function main(){
   const status=cp.spawnSync(process.execPath,[file],{
    cwd:root,stdio:'inherit',env:opts.all?{...process.env,BEASTBOUND_ADVANCED_SCHOOL_ASSESSMENT:'1'}:process.env});
   process.stdout.write('::endgroup::\n');
-  if(status.error)throw status.error;
-  if(status.status!==0){
-   process.stderr.write('Regression batch '+(opts.shard+1)+
-    ' FAILED at '+label+' (exit '+status.status+
-    ', signal '+status.signal+').\n');
-   process.exitCode=status.status||1;
-   return;
+  if(status.error||status.status!==0){
+   const failure=label+' (exit '+status.status+', signal '+status.signal+
+    (status.error?', error '+status.error.message:'')+')';
+   failures.push(failure);
+   process.stderr.write('Regression batch '+(opts.shard+1)+' FAILED at '+failure+'.\n');
   }
+ }
+ if(failures.length){
+  process.stderr.write('Batch '+(opts.shard+1)+' FAILED: '+failures.length+' of '+files.length+
+   ' tests unsuccessful; every scheduled test was attempted.\n'+failures.join('\n')+'\n');
+  process.exitCode=1;return;
  }
  process.stdout.write('Batch '+(opts.shard+1)+' PASS: all '+
   files.length+' of its tests executed; full integration needs all batches and gate.\n');
