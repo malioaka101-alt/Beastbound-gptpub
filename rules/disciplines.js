@@ -660,10 +660,10 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
  const candidate=s.mechanicsVersion===2&&system==='meridian',Early=candidate?require('./meridian-early-capability'):null;
  if(candidate)Early.permanent(s);
  const record=state(s,system),target=currentTarget(s,system);
- const prep=candidate?Early.preparation(s,record,target):null;
- if(candidate&&(!prep.ready||prep.methods.length<2))throw Error('Original Meridian preparation is incomplete');
  if(record.target!==target)throw Error('Stage changed without reconciling the track');
  if(completed(s)<record.cooldownUntil)throw Error('Breakthrough is still on recovery cooldown');
+ const prep=candidate?Early.preparation(s,record,target):null;
+ if(candidate&&(!prep.ready||prep.methods.length<2))throw Error('Original Meridian preparation is incomplete');
  const [length,dc]=spec.tracks[target];if(record.points<length)throw Error(`Incomplete ${target} training track`);
  if(Object.keys(record.methods).filter(k=>record.methods[k]>0).length<2)throw Error('At least two distinct training methods are needed before this milestone');
  C.int(insightSpent,'Insight spent',0,2);
@@ -804,7 +804,13 @@ function gatePractice(s,params={}){
  if(candidate&&(next!==1||force))
   throw Error('Candidate Gate correction currently supports only unforced first-Gate work');
  const Response=candidate?require('./capability-response'):null,
+  Early=candidate?require('./meridian-early-capability'):null,
   response=candidate?Response.profile(s,'fineGate'):null;
+ // The complete earned sequence uses the actual prior rites. Older
+ // controlled prerequisite fixtures still exercise the opening owner but
+ // cannot project permanent anatomy without the earned rite evidence.
+ if(candidate&&phys.candidateRites)Early.permanent(s);
+ const gateEvidence=candidate?Early.gateEvidence(s,phys.candidateFirstGate||[],phys.foundationQuality):null;
  const stage=s.table.meridianGateTraining||{gate:next,progress:0,forced:false};
  if(stage.gate!==next||!Number.isInteger(stage.progress)||stage.progress<0||
    typeof stage.forced!=='boolean')
@@ -814,7 +820,7 @@ function gatePractice(s,params={}){
  // require a pre-selected true flag, universal price or specific teacher.
  const previous=candidate?(stage.candidatePreparation??0):0;
  if(candidate&&(!Number.isInteger(previous)||previous<0||previous>2700||
-  stage.progress!==Math.floor(previous/1000)||stage.forced))
+  stage.progress!==Math.floor(previous/1000)||stage.forced||gateEvidence.opened||gateEvidence.next!==previous))
   throw Error('Candidate Gate preparation record conflicts with original owner');
  s.table.meridianGateTraining=stage;
  const aptitude=Potential.read(s,'gateStability');
@@ -861,6 +867,7 @@ function gatePractice(s,params={}){
   if(candidate)delete stage.candidatePreparation;
  }
  const startMinute=s.world.minutes;
+ if(candidate)(phys.candidateFirstGate||=[]).push(Early.gateReceipt({started:startMinute,minutes,check:roll,response:capability,opened}));
  E.advance(s,minutes);W.finalizeTime(s,startMinute);
  U.sync(s,{source:'legacy'});
  C.event(s,'progress',opened?
