@@ -465,6 +465,8 @@ function witnessedNpcNightSleep(s,{actorId,witness,...extras}={},originalVisitor
     afterWitnessedNight(s,p,p.originalOvernightRestDecisions.at(-1))?.restoredQi||0):0;
  const restoredMana=s.mechanicsVersion===2&&response.source.accepted?
   (require('../world/independent-arcane-night-mana').afterWitnessedNight(s,p,p.originalOvernightRestDecisions.at(-1))?.actualOriginalManaRestored||0):0;
+ const restoredSoul=s.mechanicsVersion===2&&response.source.accepted?
+  (require('../world/independent-soul-night-reserve').afterWitnessedNight(s,p,p.originalOvernightRestDecisions.at(-1))?.originalSoulReserveRestored||0):0;
  if(!verifyNpcNightHistory(s,actorId))
   throw Error('Original eight-hour completion evidence is invalid');
  C.event(s,'injury',response.source.accepted?
@@ -473,8 +475,8 @@ function witnessedNpcNightSleep(s,{actorId,witness,...extras}={},originalVisitor
    origin:'original-independent-human-witnessed-night-sleep-v1',
    actorId,accepted:response.source.accepted,
    sourceHash:response.sourceHash,
-   onlyOriginalCombatRecovery:restoredQi===0&&restoredMana===0,
-   ...(s.mechanicsVersion===2?{originalSourceBoundManaRestored:restoredMana}:{}),
+   onlyOriginalCombatRecovery:restoredQi===0&&restoredMana===0&&restoredSoul===0,
+   ...(s.mechanicsVersion===2?{originalSourceBoundManaRestored:restoredMana,originalSourceBoundSoulRestored:restoredSoul}:{}),
    originalSourceBoundQiRestored:restoredQi,
    privateToGM:!!originalVisitor,
    noSupernaturalPowerGranted:true});
@@ -482,7 +484,7 @@ function witnessedNpcNightSleep(s,{actorId,witness,...extras}={},originalVisitor
   elapsedMinutes:minutes,completedOriginalNight:response.source.accepted,
   observedPhysicalState:Combat.observedCombatant(c),
   originalSourceBoundQiRestored:restoredQi,
-  ...(s.mechanicsVersion===2?{originalSourceBoundManaRestored:restoredMana}:{}),
+  ...(s.mechanicsVersion===2?{originalSourceBoundManaRestored:restoredMana,originalSourceBoundSoulRestored:restoredSoul}:{}),
   noNewHealthOrPowerSystem:true};
 }
 function balm(s){

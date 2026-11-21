@@ -10,6 +10,9 @@ on:
       - tests/rework-189-p2-autonomous-soul.test.js
       - rules/disciplines.js
       - rules/soul-early-capability.js
+      - world/independent-soul-night-reserve.js
+      - world/independent-meridian-night-qi.js
+      - rules/independent-original-soul-thread-two.js
       - rules/independent-original-first-milestones.js
       - rules/independent-original-discipline-preparation.js
       - world/independent-original-power-days.js

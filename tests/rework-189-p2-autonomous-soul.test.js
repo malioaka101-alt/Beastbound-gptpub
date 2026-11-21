@@ -96,7 +96,15 @@ A.ok(phase,'Actual candidate independent Soul Perception required: '+JSON.string
 A.equal(Early.verify(s,p),true);
 const rite=record.sessions.find(x=>x.source.outcome==='breakthrough');
 A.ok(rite);A.equal(phase.originalSourceHash,rite.seal);
-A.equal(phase.phase,1);A.equal(phase.soulReserve,0);A.ok(phase.maxSoulReserve>0);
+A.equal(phase.phase,1);A.equal(rite.source.effect.soulReserve,0);A.ok(phase.maxSoulReserve>0);
+let recoveryDays=0;
+for(let i=0;i<12&&phase.soulReserve<phase.maxSoulReserve;i++){
+ const start=s.world.minutes;E.advance(s,15*1440);World.finalizeTime(s,start);recoveryDays+=15;
+ A.equal(Early.verify(s,p),true);A.equal(Power.verifyNights(s,p),true);
+}
+const rests=record.soulRests||[];A.ok(rests.length>0);A.equal(phase.soulReserve,phase.maxSoulReserve);
+A.equal(phase.soulReserve,rests.reduce((n,x)=>n+x.source.restoredReserve,0));
+A.equal(new Set(rests.map(x=>x.source.completedDay)).size,rests.length);
 A.equal(phase.perceptionRangeMetres,10);A.equal(phase.noUnlearnedSoulArt,true);
 A.equal(p.originalSoulThreadTwo,undefined);
 const work=record.sessions.slice(record.sessions.findLastIndex(x=>x.source.outcome==='backlash')+1).filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted);
@@ -111,4 +119,7 @@ const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id
 fp.originalFirstPowerMilestones.soul.soulReserve++;A.equal(Early.verify(forged,fp),false);
 const altered=structuredClone(s),ap=Realm.peek(altered).emergentPeople.people[p.id];
 ap.originalEarlyDisciplinePreparation.soul.candidateSkill.xp++;A.equal(Early.verify(altered,ap),false);
-console.log('P2 autonomous candidate Soul Phase I PASS: '+JSON.stringify({days,day:rite.source.day,degree:rite.source.check.degree,skill:record.candidateSkill,maxReserve:phase.maxSoulReserve,currentReserve:phase.soulReserve,perception:phase.perceptionRangeMetres,relative:view.contributions.soul.relativePermille,actualPractices:record.sessions.filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted).length,noMindreading:true}));
+const badNight=structuredClone(s),bp=Realm.peek(badNight).emergentPeople.people[p.id],row=bp.originalEarlyDisciplinePreparation.soul.soulRests[0];
+row.source.restoredReserve++;row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+A.equal(Early.verify(badNight,bp),false);
+console.log('P2 autonomous candidate Soul Phase I PASS: '+JSON.stringify({days,day:rite.source.day,degree:rite.source.check.degree,skill:record.candidateSkill,maxReserve:phase.maxSoulReserve,currentReserve:phase.soulReserve,recoveryDays,verifiedPositiveNights:rests.length,perception:phase.perceptionRangeMetres,relative:view.contributions.soul.relativePermille,actualPractices:record.sessions.filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted).length,noMindreading:true}));

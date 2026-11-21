@@ -395,7 +395,7 @@ function night(s,ctx){
  const originalNight=p.originalOffscreenCombatNights.at(-1);
  const qi=require('./independent-meridian-night-qi').afterNight(s,p,
   originalNight);
- const soulReserve=s.mechanicsVersion===2?null:p.originalSoulHigherArchitecture!==undefined?
+ const soulReserve=s.mechanicsVersion===2?require('./independent-soul-night-reserve').afterNight(s,p,originalNight):p.originalSoulHigherArchitecture!==undefined?
   require('../rules/independent-original-higher-architectures').afterNight(s,p,originalNight,'soul'):
   p.originalSoulLatticeThree!==undefined?
   require('../rules/independent-original-soul-lattice-three')

@@ -243,9 +243,14 @@ function verify(s,p){
    const milestone=p.originalFirstPowerMilestones?.[system];
    if(otherMilestone){
     const expected={originalSourceHash:otherSourceHash,...otherEffect};
+    if(candidate&&system==='soul'){
+     const reserve=require('../world/independent-soul-night-reserve').replay(s,p,r);
+     if(!reserve||reserve.maxReserve!==expected.maxSoulReserve)return false;
+     expected.soulReserve=reserve.currentReserve;
+    }
     if(JSON.stringify(milestone)!==JSON.stringify(expected))
      return false;
-   }else if(milestone!==undefined)return false;
+   }else if(milestone!==undefined||candidate&&r.soulRests!==undefined)return false;
   }
   if(system==='arcane'){
    if(ignited){

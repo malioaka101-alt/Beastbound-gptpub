@@ -5,6 +5,7 @@
 // using the exact original Soul/Stamina/DC/check/wound mechanics. No
 // thought-reading, learned art, spiritual bond, world-clock duplication,
 // chosen result or claimed occupation can create a Soul phase.
+const ORIGINAL_EIGHT_HOUR_SOUL_RECOVERY=3;
 const Crypto=require('node:crypto'),
  Core=require('./core'),Combat=require('./combat'),Build=require('./build'),
  Early=require('./independent-original-discipline-preparation'),
@@ -85,7 +86,7 @@ function verify(s,p){
     q.endMinute<=lastEnd||q.endMinute>s.world.minutes||
     !Offscreen.verifyNights(s,p,[original])||
     q.reserveBefore!==reserve||q.reserveCapacity!==capacity||
-    q.reserveAfter!==Math.min(capacity,reserve+3)||
+    q.reserveAfter!==Math.min(capacity,reserve+ORIGINAL_EIGHT_HOUR_SOUL_RECOVERY)||
     q.noFreeSpiritualReserveOrAdditionalDay!==true)return false;
    nights.add(original.seal);
    reserve=q.reserveAfter;lastEnd=q.endMinute;
@@ -300,7 +301,7 @@ function afterNight(s,p,nightRow){
    x.source.originalNightSourceHash===nightRow.seal))
   return null;
  const before=r.reserveRemaining,
-  after=Math.min(r.maxReserve,before+3),
+  after=Math.min(r.maxReserve,before+ORIGINAL_EIGHT_HOUR_SOUL_RECOVERY),
   source={origin:NIGHT,actorId:p.actorId,system:'soul',
    originalSoulPerceptionSourceHash:r.originalSoulPerceptionSourceHash,
    originalNight:structuredClone(nightRow),
@@ -314,4 +315,4 @@ function afterNight(s,p,nightRow){
  return {originalSoulReserveRestored:after-before,
   independentOriginalSoulNight:true};
 }
-module.exports={ORIGIN,NIGHT,verify,focusFor,ensureLedger,privateStatus,afterDaily,afterNight};
+module.exports={ORIGIN,NIGHT,ORIGINAL_EIGHT_HOUR_SOUL_RECOVERY,verify,focusFor,ensureLedger,privateStatus,afterDaily,afterNight};
