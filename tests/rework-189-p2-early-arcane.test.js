@@ -71,3 +71,73 @@ A.equal(owned.absoluteMeasurements,null);
 A.deepEqual(Physical.readPlayer(empty).overlapEnvelopePermille,owned.overlapEnvelopePermille);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
 console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.sessions+' Circle sessions, '+(c.failed+first.failed)+' failed rites; original architecture and reserve-independent relative physiology '+JSON.stringify(result.relativePermille));
+
+// Continue the SAME original actor through actual Meridian practice/rites.
+// A mixed rank fixture cannot substitute for the original earned structures.
+const M=require('../rules/meridian-early-capability'),Pair=require('../rules/passive-structural-compatibility');
+s.player.attributes.wis=30;s.player.skills.cultivation.rank=5;
+function earnMeridian(target,length){
+ function prepare(){
+  for(let i=0;i<180;i++){
+   if(s.player.stamina<=1)U.sleep(s,{hours:8});
+   const o=D.practice(s,{system:'meridian',method:i%2?'tissue':'breath',minutes:15});
+   if(o.progress===length&&M.preparation(s,s.table.disciplineTraining.meridian,target).methods.length>=2)return;
+  }
+  A.fail('Original Meridian preparation must complete');
+ }
+ prepare();
+ for(let i=0;i<12;i++){
+  const o=D.breakthrough(s,{system:'meridian',insightSpent:Math.min(2,s.player.insightPoints)});
+  if(o.check.success){A.equal(o.outcome,'breakthrough');return;}
+  W.advance(s,o.retryAfterDay-Math.floor(s.world.minutes/1440));
+  if(!M.preparation(s,s.table.disciplineTraining.meridian,target).ready)prepare();
+ }
+ A.fail('Actual Meridian rite must succeed');
+}
+earnMeridian('foundation',40);earnMeridian('awakening',72);
+const mixed=Physical.readPlayer(s);
+A.equal(Pair.read(s).eligible,true);
+A.equal(mixed.supportedIntrinsicRelative,null);
+A.deepEqual(mixed.supportedPartialRelative,{});
+const initialSignature=Pair.read(s).signature;
+function countertest(channel,interaction){
+ C.event(s,'story','A controlled passive structural test compares the two separately earned structures and then their actual joint function.',{
+  origin:Pair.SOURCE,actorId:s.player.capabilityProfile.grouped.source.actorId,
+  location:s.world.location,structureSignature:Pair.read(s).signature,channel,
+  individualMeridianReference:'The previously earned circulation structure is tested alone under the same controlled workload.',
+  individualArcaneReference:'The previously earned core and circle architecture are independently tested under the same workload.',
+  actualJointTask:'The individual performs the actual bounded test with both passive structures functioning and without active reinforcement.',
+  interferenceCountertest:'The examiner compares the combined result against separate supported output and checks for interference.',
+  sharedSupportLimit:'Only the tested functional channel under this support condition can be reconciled; no multiplier is stacked.',
+  observedInteraction:interaction,noActiveReinforcement:true,noReserveConversion:true});
+ return s.log.length-1;
+}
+function actualTrial(channel,interaction){
+ if(s.player.stamina<2||s.table.combatants.player.wounds.some(n=>n>0))U.sleep(s,{hours:8});
+ const before=s.world.minutes,stock=s.player.stamina,qi=s.player.qi,mana=s.player.mana;
+ const index=countertest(channel,interaction);
+ const t=Pair.attempt(s,{witnessIndex:index});
+ A.equal(s.world.minutes,before+30);A.equal(s.player.stamina,stock-2);
+ A.equal(s.player.qi,qi);A.equal(s.player.mana,mana);
+ return t;
+}
+const interference=actualTrial('force','interfering');
+A.equal(interference.compatible,false);
+A.deepEqual(Physical.readPlayer(s).supportedPartialRelative,{});
+let accepted;
+for(let i=0;i<8;i++){accepted=actualTrial('force','compatible');if(accepted.compatible)break;}
+A.ok(accepted.compatible);
+const tested=Physical.readPlayer(s);
+A.deepEqual(tested.supportedPartialRelative,{force:Math.max(M.permanent(s).relativePermille.force,result.relativePermille.force)});
+A.ok(tested.modelledPartialIntrinsic.force);
+A.equal(tested.supportedIntrinsicRelative,null);
+A.equal(tested.operationalCapabilities,null);
+const drained=structuredClone(s);drained.player.qi=0;drained.player.mana=0;
+A.deepEqual(Physical.readPlayer(drained).supportedPartialRelative,tested.supportedPartialRelative);
+const altered=structuredClone(s);altered.table.candidatePassiveCompatibility[0].source.accepted=true;
+A.throws(()=>Pair.read(altered),/Unverified original passive compatibility receipt/);
+const newInterference=actualTrial('force','interfering');
+A.equal(newInterference.compatible,false);
+A.deepEqual(Physical.readPlayer(s).supportedPartialRelative,{});
+A.equal(Pair.read(s).signature,initialSignature);
+console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structures on one actor, source-specific passive test, one roll, no Qi/Mana conversion, incompatible retest revokes only that channel');
