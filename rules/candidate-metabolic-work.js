@@ -1,0 +1,128 @@
+'use strict';
+// #189 isolated candidate, first finite extra-metabolic work law.
+// Fictional calibration of an EXTRA work allotment from one actually
+// consumed ration, not total food energy, temperature, or a Stamina clone.
+// Only a trusted GM witnessed supported resistive stroke may spend it.
+const Crypto=require('node:crypto'),Q=require('./typed-quantity'),C=require('./core'),E=require('../engine'),
+ Meal=require('./candidate-meal-support'),U=require('./unified'),W=require('./world');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const SOURCE='candidate-original-metabolic-stroke-v2',COOL='candidate-original-metabolic-night-v2';
+const ALLOTMENT=120000n,HEAT_LIMIT=60000n,WINDOW=Meal.WINDOW;
+const amount=(n)=>Q.make('impact-work',n);
+function quantity(x,kind){const n=Q.validate(x);if(x.kind!==kind)throw Error('Incompatible metabolic physical units');return n;}
+function actor(s){
+ const p=require('./character').candidatePhenotype(s);
+ return {id:p.source.actorId,expressed:p.loci.some(x=>x.templateId==='silent-furnace-physique'&&x.expression==='expressed')};
+}
+function budget(s,t,spent,heat){
+ const row=(s.table.candidateMeals||[]).findLast(x=>x.source.finished<=t);
+ const age=row?t-row.source.finished:WINDOW;
+ const cap=ALLOTMENT*BigInt(Math.max(0,WINDOW-age))/BigInt(WINDOW);
+ const used=row?spent.get(row.seal)||0n:0n;
+ return {mealSeal:row?.seal||null,cap,remaining:cap>used?cap-used:0n,heat,
+  headroom:HEAT_LIMIT>heat?HEAT_LIMIT-heat:0n};
+}
+// Fixed calibration; 50% conversion of the EXTRA allotment into
+// supported mechanical work. Resistance N times stroke mm equals mJ.
+// No arbitrary conversion from Stamina/Qi/Mana, no infinite force at zero travel.
+function solve(b,baseline,resistance,distance){
+ const f=quantity(baseline,'force'),r=quantity(resistance,'force'),d=quantity(distance,'distance');
+ if(f<=0n||r<=f||d<=0n||d>1000n)throw Error('A bounded genuinely extra resistive stroke is required');
+ const extra=r-f,work=extra*d,input=2n*work;
+ const permittedExtra=f*b.cap/ALLOTMENT;
+ if(extra>permittedExtra||input>b.remaining||work>b.headroom)
+  throw Error('Actual additional metabolic allocation or thermal headroom insufficient');
+ return {extraForce:Q.make('force',extra),distance:Q.make('distance',d),
+  additionalMechanicalWork:amount(work),allotmentSpent:amount(input),additionalHeat:amount(work)};
+}
+function witness(s,w,id,minute,location){
+ const d=w?.details;
+ if(w?.type!=='story'||typeof w.text!=='string'||w.text.trim().length<25||
+  w.day!==E.day({world:{minutes:minute}})||w.time!==E.clock({world:{minutes:minute}})||
+  d?.origin!==SOURCE||d.actorId!==id||d.location!==location||
+  typeof d.strokeId!=='string'||!/^stroke_[a-z0-9_-]{1,70}$/.test(d.strokeId)||
+  d.measuredUnrefinedForce===undefined||d.resistance===undefined||d.distance===undefined||
+  d.actualUnrefinedAndSupported!==true||d.actualLocalTissueFit!==true||
+  d.actualNutritionSupportsExtraWork!==true||d.actualThermalSupport!==true||
+  d.unopposedControlledStroke!==true)
+  throw Error('Current original GM-witnessed measured load and supported anatomy required');
+ return d;
+}
+function replay(s){
+ const a=actor(s);Meal.read(s);
+ const rows=s.table.candidateMetabolicWork||[];
+ if(!Array.isArray(rows)||rows.length>4096||rows.length&&!a.expressed)
+  throw Error('Invalid original metabolic history');
+ const spent=new Map(),ids=new Set();let heat=0n,last=-1;
+ for(const r of rows){
+  const x=r?.source;
+  if(!x||r.seal!==hash(x)||x.actorId!==a.id||!Number.isInteger(x.started)||x.started<last||
+   !Number.isInteger(x.finished)||x.finished>s.world.minutes||
+   !Object.hasOwn(E.LOCATIONS,x.location))throw Error('Unverified original metabolic receipt');
+  if(x.origin===SOURCE){
+   const d=witness(s,x.witness,a.id,x.started,x.location),b=budget(s,x.started,spent,heat);
+   if(ids.has(d.strokeId)||x.witnessHash!==hash(x.witness)||x.finished!==x.started+1||
+    x.mealSeal!==b.mealSeal||!Number.isInteger(x.staminaBefore)||x.staminaBefore<1||
+    x.staminaAfter!==x.staminaBefore-1||x.heatBefore!==String(heat))
+    throw Error('Inconsistent original metabolic stroke');
+   const expected=solve(b,d.measuredUnrefinedForce,d.resistance,d.distance);
+   if(!eq(expected,x.result))throw Error('Inconsistent original metabolic expenditure');
+   const used=quantity(expected.allotmentSpent,'impact-work');
+   spent.set(b.mealSeal,(spent.get(b.mealSeal)||0n)+used);
+   heat+=quantity(expected.additionalHeat,'impact-work');ids.add(d.strokeId);
+  }else if(x.origin===COOL){
+   if(!Number.isInteger(x.hours)||x.hours<8||x.hours>12||x.finished!==x.started+x.hours*60||
+    E.LOCATIONS[x.location]?.biome!=='settlement'||x.heatBefore!==String(heat)||x.heatAfter!=='0')
+    throw Error('Inconsistent original completed cooling night');
+   heat=0n;
+  }else throw Error('Unknown original metabolic receipt');
+  last=x.finished;
+ }
+ return {a,rows,ids,heat,spent,b:budget(s,s.world.minutes,spent,heat)};
+}
+function read(s){
+ const {a,rows,b}=replay(s);
+ return {expressed:a.expressed,mealSeal:b.mealSeal,availableExtraAllotment:amount(a.expressed?b.remaining:0n),
+  accountedAdditionalHeat:amount(b.heat),accountedHeatHeadroom:amount(a.expressed?b.headroom:0n),
+  extraWorkOnly:true,actualTotalNutrition:null,actualBodyTemperature:null,
+  actualGeneralOutput:null,sourceCount:rows.length};
+}
+function stroke(s,{witnessIndex,...extra}={}){
+ const r=replay(s),c=s.table.combatants?.player,minute=s.world.minutes,location=s.world.location;
+ if(Object.keys(extra).length||!r.a.expressed||r.rows.length>=4096||s.battle||s.encounter||
+  !Number.isInteger(witnessIndex)||!c||c.status!=='ok'||c.stamina!==s.player.stamina||c.stamina<1||
+  c.wounds.some(n=>n>0)||c.conditions?.length||s.player.conditions?.length||
+  s.player.meridian.stage||s.player.arcane.coreIgnited||s.player.arcane.circles||
+  s.player.soul.phase||s.player.body.cycles.length||s.player.rift.step||
+  s.player.humanEvolution.stage||s.player.humanEvolution.traits?.length||
+  s.player.origin?.stableTraits?.length)
+  throw Error('Fit unrefined expressed constitution and actual original work source required');
+ const w=structuredClone(s.log[witnessIndex]),d=witness(s,w,r.a.id,minute,location);
+ if(r.ids.has(d.strokeId))throw Error('Original work stroke already resolved');
+ const result=solve(r.b,d.measuredUnrefinedForce,d.resistance,d.distance);
+ const stamina=s.player.stamina;
+ s.player.stamina--;c.stamina=s.player.stamina;
+ E.advance(s,1);W.finalizeTime(s,minute);U.sync(s,{source:'legacy'});
+ const source={origin:SOURCE,actorId:r.a.id,location,started:minute,finished:s.world.minutes,
+  witness:w,witnessHash:hash(w),mealSeal:r.b.mealSeal,staminaBefore:stamina,staminaAfter:s.player.stamina,
+  heatBefore:String(r.heat),result};
+ (s.table.candidateMetabolicWork||=[]).push({source,seal:hash(source)});
+ C.event(s,'world','The supported resistive stroke is completed under the measured load.',{
+  origin:SOURCE,strokeId:d.strokeId,additionalWork:result.additionalMechanicalWork,noGeneralCombatOutput:true});
+ return {completed:true,strokeId:d.strokeId,...result,staminaSpent:1,minutes:1,metabolic:read(s)};
+}
+function beforeNight(s,location,hours){
+ if(s.mechanicsVersion!==2||E.LOCATIONS[location]?.biome!=='settlement')return null;
+ const r=replay(s);if(!r.a.expressed||r.heat===0n)return null;
+ if(r.rows.length>=4096)throw Error('Original metabolic history requires reconciliation');
+ return {origin:COOL,actorId:r.a.id,location,hours,started:s.world.minutes,
+  finished:s.world.minutes+hours*60,heatBefore:String(r.heat),heatAfter:'0'};
+}
+function afterNight(s,source){
+ if(!source)return;
+ if(source.finished!==s.world.minutes)throw Error('Original completed night required for cooling');
+ (s.table.candidateMetabolicWork||=[]).push({source,seal:hash(source)});
+ read(s);
+}
+module.exports=Object.freeze({SOURCE,ALLOTMENT,HEAT_LIMIT,solve,read,stroke,beforeNight,afterNight});
