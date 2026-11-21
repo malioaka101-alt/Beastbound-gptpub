@@ -37,7 +37,7 @@ function independentSite(s,system,{shortSession=false,independentPerson=false}={
  // Ordinary self-awareness, breathing and core-theory practice can occur
  // there; Rift sensing still needs an actual witnessed spatial anomaly.
  const supported=Object.hasOwn(E.LOCATIONS,site)?SELF_SITES[system]?.includes(site):
-  loc?.sceneType==='settlement'&&['meridian','arcane','soul','body'].includes(system);
+  loc?.sceneType==='settlement'&&['meridian','arcane','soul','body','rift'].includes(system);
  if(!loc||!supported)
   throw Error('This discipline requires a genuinely suitable existing practice environment; choose a different real location');
  if(s.battle||s.encounter)
@@ -554,12 +554,13 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
  if(short&&(!Number.isInteger(s.player.stamina)||
     s.player.stamina<fatigue))
   throw Error('This real practice session requires available Stamina to sustain the effort');
- const candidate=s.mechanicsVersion===2&&['meridian','arcane','soul','body'].includes(system);
- const Early=candidate?(system==='meridian'?require('./meridian-early-capability'):system==='arcane'?require('./arcane-early-capability'):system==='soul'?require('./soul-early-capability'):require('./body-early-capability')):null,
+ const candidate=s.mechanicsVersion===2&&['meridian','arcane','soul','body','rift'].includes(system);
+ const Early=candidate?(system==='meridian'?require('./meridian-early-capability'):system==='arcane'?require('./arcane-early-capability'):system==='soul'?require('./soul-early-capability'):system==='body'?require('./body-early-capability'):require('./rift-early-capability')):null,
   Response=candidate?require('./capability-response'):null;
  if(candidate&&(!short||partTime||route!=='independent'||gmContext!==undefined))
   throw Error('Candidate early '+system+' work currently supports full short independent sessions');
  if(candidate)Early.permanent(s);
+ const spatialSnapshot=candidate&&system==='rift'?Early.environment(s):undefined;
  const record=state(s,system),target=currentTarget(s,system);
  const prep=candidate?Early.preparation(s,record,target):null;
  const response=candidate&&system==='meridian'?Response.profile(s,'fineGate'):null;
@@ -607,7 +608,7 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
  const capability=candidate?(system==='meridian'?Response.earlyMeridian(prep.next,length,check,response.score):Early.response(s,target,method,prep.next,check,prep.facets)):null;
  const earned=candidate?capability.correction/1000:(check.progress+(check.success?Math.max(0,aptitude.modifier):0))*(partTime?0.5:1);
  record.points=candidate?capability.next/1000:cap(record.points+earned,0,length);
- if(candidate)Early.recordPractice(record,{target,method,started:startMinute,minutes,staminaSpent:fatigue,check,response:capability});
+ if(candidate)Early.recordPractice(record,{target,method,started:startMinute,minutes,staminaSpent:fatigue,check,response:capability,snapshot:spatialSnapshot});
  if(short){
   record.sessions=(record.sessions||0)+1;
   record.sessionMinutes=(record.sessionMinutes||0)+minutes;
@@ -658,15 +659,16 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
  if(self&&source!==undefined)
   throw Error('Independent breakthrough preparation is based on the real site and anatomy, not caller-written evidence');
  const theory=witnessedTheory(s,system,guidanceId);
- const candidate=s.mechanicsVersion===2&&['meridian','arcane','soul','body'].includes(system),
-  Early=candidate?(system==='meridian'?require('./meridian-early-capability'):system==='arcane'?require('./arcane-early-capability'):system==='soul'?require('./soul-early-capability'):require('./body-early-capability')):null;
+ const candidate=s.mechanicsVersion===2&&['meridian','arcane','soul','body','rift'].includes(system),
+  Early=candidate?(system==='meridian'?require('./meridian-early-capability'):system==='arcane'?require('./arcane-early-capability'):system==='soul'?require('./soul-early-capability'):system==='body'?require('./body-early-capability'):require('./rift-early-capability')):null;
  if(candidate&&route!=='independent')throw Error('Candidate early rite currently supports independent work');
  if(candidate)Early.permanent(s);
+ const spatialSnapshot=candidate&&system==='rift'?Early.environment(s):undefined;
  const record=state(s,system),target=currentTarget(s,system);
  if(record.target!==target)throw Error('Stage changed without reconciling the track');
  if(completed(s)<record.cooldownUntil)throw Error('Breakthrough is still on recovery cooldown');
  const prep=candidate?Early.preparation(s,record,target):null;
- if(candidate&&(!prep.ready||prep.methods.length<2))throw Error('Original '+(system==='meridian'?'Meridian':system==='arcane'?'Arcane':system==='soul'?'Soul':'Body')+' preparation is incomplete');
+ if(candidate&&(!prep.ready||prep.methods.length<2))throw Error('Original '+(system==='meridian'?'Meridian':system==='arcane'?'Arcane':system==='soul'?'Soul':system==='body'?'Body':'Rift')+' preparation is incomplete');
  const [length,dc]=spec.tracks[target];if(record.points<length)throw Error(`Incomplete ${target} training track`);
  if(Object.keys(record.methods).filter(k=>record.methods[k]>0).length<2)throw Error('At least two distinct training methods are needed before this milestone');
  C.int(insightSpent,'Insight spent',0,2);
@@ -760,7 +762,12 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
      change='Completed Cycle II Bone-Marrow refinement; +1 Toughness, +1 Serious wound box';
     }
    }
-  else if(system==='rift'){s.player.rift.step=1;s.player.rift.sense={scope:'boundary weakness and spatial pressure only',requires:'Nearby anomaly or measured weak boundary',notTeleportation:true};change='Step I Rift Sense; bounded sensitivity to anomalies';}
+  else if(system==='rift'){
+   const receipt=candidate?Early.rite(s,record,{target,check,started:riteStarted,snapshot:spatialSnapshot}):null;
+   s.player.rift.step=1;s.player.rift.sense={scope:'boundary weakness and spatial pressure only',requires:'Nearby anomaly or measured weak boundary',notTeleportation:true};
+   if(candidate)((s.table.powerPhysiology||={}).rift||={}).candidateRites=[receipt];
+   change='Step I Rift Sense; bounded sensitivity to anomalies';
+  }
   record.history.push({day:E.day(s),target,quality:check.degree,change});record.points=0;record.methods={};record.target=currentTarget(s,system);
   if(candidate)delete record.candidateSessions;
   outcome='breakthrough';
