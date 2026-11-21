@@ -623,18 +623,22 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
   if(d<=5)record.cooldownUntil=completed(s)+6;
   if(d===18||d===19)s.player.insightPoints=(s.player.insightPoints||0)+1;
  }
+ // Use the existing ordinary skill ledger once, from this exact resolved
+ // candidate practice check. No aptitude bonus to PP, additional roll or
+ // second currency. Failed attempts can teach without forming anatomy.
+ const skillPractice=candidate?require('./earned-practice').award(s,{skill:spec.skill,check,risky:true}):null;
  if(short){E.advance(s,minutes);W.finalizeTime(s,startMinute);}
  else W.advance(s,6);
  U.sync(s,{source:'legacy'});
  C.event(s,'progress',`${system} practice: ${method}; ${earned} training points.`,{
   system,target,earned,complication,route,source:learnedSource,actualDC,difficulty,
   theoreticalGuidance:theory,potentialAptitude:aptitude,location:s.world.location,
-  elapsedMinutes:actualMinutes,staminaSpent:fatigue,...(candidate?{capabilityResponse:capability}: {})
+  elapsedMinutes:actualMinutes,staminaSpent:fatigue,...(candidate?{capabilityResponse:capability,skillPractice}: {})
  });
  return {system,target,method,check,earned,progress:record.points,required:length,
   complication,difficulty,timeDays:actualMinutes/1440,elapsedMinutes:actualMinutes,
   staminaSpent:fatigue,feeTalons:fee,route,source:learnedSource,
-  theoreticalGuidance:theory,potentialAptitude:aptitude,...(candidate?{capabilityResponse:capability}: {})};
+  theoreticalGuidance:theory,potentialAptitude:aptitude,...(candidate?{capabilityResponse:capability,skillPractice}: {})};
 }
 function staminaGain(s,n){
  const c=s.table?.combatants?.player;if(!c)throw Error('Wound model required before changing body stamina');
