@@ -1,0 +1,48 @@
+'use strict';
+// #189: private, source-verified congenital capability projection.
+// Descriptor and conditional upper envelopes, not an actual contact,
+// nutritional assessment, cast, wound resolution or new resource owner.
+const Character=require('./character'),P=require('./congenital-phenotype'),Q=require('./typed-quantity');
+function readPlayer(s){
+ const phenotype=Character.candidatePhenotype(s);
+ const f=s.player.capabilityProfile.physicalBaseline;
+ const baseline=require('./individual-physical-baseline').atAge(f.matureReference,s.player.age<=120?s.player.age:0);
+ const p=s.table?.combatants?.player;
+ if(!p||!Array.isArray(p.wounds)||p.wounds.length!==3||p.wounds.some(x=>!Number.isInteger(x)||x<0)||
+  p.stamina!==s.player.stamina||!Number.isInteger(p.stamina)||p.stamina<0)
+  throw Error('Original current congenital host condition required');
+ const expressed=phenotype.loci.filter(x=>x.expression==='expressed').map(x=>x.templateId);
+ const channels={};
+ if(expressed.includes('iron-reed-tendons')){
+  // Exact original phenotype law: express the conditional coefficient,
+  // not a generic body durability multiplier. No supported work cap
+  // inferred from global impact tolerance.
+  const sample=P.tendonCapture(phenotype,{work:Q.make('impact-work',1000n),
+   supportWork:Q.make('impact-work',1000n),loading:'aligned-tension',tissue:1000,alignment:1000});
+  channels.tendon={idealCapturePermille:Number(Q.validate(sample.absorbed)),supportedLoading:'aligned-tension',
+   supportedWorkCap:null,actualCapture:null,doesNotApplyToCutOrCrush:true,
+   missing:['local-tendon-condition','contact-load-and-alignment','actual-structural-work-cap']};
+ }
+ if(expressed.includes('facet-sight-membrane')){
+  const sig={signal:500,interference:0,occluded:false,tissue:1000};
+  if(!P.manaBoundary(phenotype,{...sig,distance:Q.make('distance',3000n)}).detected||
+   P.manaBoundary(phenotype,{...sig,distance:Q.make('distance',3001n)}).detected)
+   throw Error('Original membrane range law changed; reconcile projection');
+  channels.manaBoundary={idealRangeLimit:Q.make('distance',3000n),actualDetection:null,
+   noGenericSensoryMultiplier:true,missing:['actual-mana-signal','distance-and-occlusion','interference','local-membrane-condition']};
+ }
+ if(expressed.includes('silent-furnace-physique')){
+  const f=baseline?.force||null;
+  const bound=f?P.metabolicForce(phenotype,{baseline:f,nutrition:1000,tissue:1000,thermalHeadroom:1000}):null;
+  channels.metabolic={unrefinedReference:f,idealUnrefinedForceCeiling:bound?.force||null,
+   actualForce:null,sustainedWork:null,noCultivationMultiplierStacked:true,
+   missing:['actual-nutrition','local-metabolic-tissue-condition','thermal-headroom','finite-metabolic-work-budget']};
+ }
+ return {version:2,actorId:phenotype.source.actorId,sourcePhenotypeSeal:phenotype.seal,
+  expressedTemplates:expressed,channels,conduits:{
+   qi:P.externalConduit(phenotype,'ordinary-external-qi').allowed,
+   mana:P.externalConduit(phenotype,'ordinary-external-mana').allowed},
+  knownCondition:{status:p.status,stamina:p.stamina,wounds:[...p.wounds]},
+  noActualOutputGranted:true,privateToGM:true};
+}
+module.exports=Object.freeze({readPlayer});
