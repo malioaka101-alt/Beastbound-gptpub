@@ -552,6 +552,15 @@ function peerStep(seed){
  const rngState=(x>>>0)||0x91e10da5;
  return {rngState,draw:rngState/4294967296};
 }
+// The existing one-use guidance owner supports a separate learner decision
+// for newly witnessed bilateral instruction; legacy receipts are unchanged.
+function bilateralPeerChoice(q){
+ const l=q.learnerChoice;
+ if(!l||!Number.isInteger(l.rngBefore)||l.rngBefore<1||l.rngBefore>0xffffffff||
+  l.willingness!==peerChance(q.learnerFatigueBefore))return false;
+ const next=peerStep(l.rngBefore);
+ return l.rngAfter===next.rngState&&l.draw===next.draw&&l.accepted===(l.draw<l.willingness);
+}
 function verifyPeerGuidance(p,e){
  const q=e?.source,pr=q?.teacherWork;
  if(!e||e.origin!==PEER||e.sourceHash!==hash(q)||
@@ -576,14 +585,17 @@ function verifyPeerGuidance(p,e){
   !Number.isInteger(pr.day)||pr.day>e.day||
   !Number.isInteger(q.teacherRngBefore)||q.teacherRngBefore<1||
   !Number.isInteger(q.teacherRngAfter)||q.teacherRngAfter<1||
-  peerStep(q.teacherRngBefore).rngState!==q.teacherRngAfter||
-  q.teacherChoice!==peerStep(q.teacherRngBefore).draw||
+  (q.learnerChoice!==undefined&&!bilateralPeerChoice(q))||
+  (q.learnerChoice?.accepted===false?
+   q.teacherRngBefore!==q.teacherRngAfter||q.teacherChoice!==null:
+   peerStep(q.teacherRngBefore).rngState!==q.teacherRngAfter||
+    q.teacherChoice!==peerStep(q.teacherRngBefore).draw)||
   !Number.isInteger(q.teacherFatigueBefore)||q.teacherFatigueBefore<0||
   q.teacherFatigueBefore>100||
   !Number.isInteger(q.learnerFatigueBefore)||q.learnerFatigueBefore<0||
   q.learnerFatigueBefore>100||
   q.willingness!==peerChance(q.teacherFatigueBefore)||
-  e.accepted!==(q.teacherChoice<q.willingness)||
+  e.accepted!==((q.learnerChoice?.accepted??true)&&q.teacherChoice<q.willingness)||
   !['declined','accepted','used'].includes(e.status))return false;
  if(!e.accepted)return e.status==='declined'&&e.used===null&&
   q.teacherFatigueAfter===q.teacherFatigueBefore&&
@@ -603,7 +615,7 @@ function verifyPeerGuidance(p,e){
   Number.isInteger(receipt.day)&&receipt.day>=e.day&&
   receipt.day<=q.validThroughDay;
 }
-function observePeerGuidance(w,learner,teacher,params={}){
+function observePeerGuidance(w,learner,teacher,params={},bilateral=false){
  if(!params||typeof params!=='object'||Array.isArray(params)||
   Object.keys(params).some(k=>!['id','method','day','witness'].includes(k)))
   throw Error('Instruction cannot choose mentor consent, skill gain or a successful check');
@@ -629,8 +641,16 @@ function observePeerGuidance(w,learner,teacher,params={}){
   teacherFatigueBefore=teacher.fatigue,
   learnerFatigueBefore=learner.fatigue,
   willingness=peerChance(teacherFatigueBefore);
- // All original validity checks precede the teacher's single decision.
- const teacherChoice=draw(teacher),accepted=teacherChoice<willingness;
+ // Both real people decide once; a refusing learner does not consume
+ // the teacher's RNG. Existing legacy guidance keeps its original law.
+ let learnerChoice;
+ if(bilateral){
+  const rngBefore=learner.rngState,willingness=peerChance(learnerFatigueBefore),
+   choice=draw(learner);
+  learnerChoice={rngBefore,rngAfter:learner.rngState,willingness,draw:choice,accepted:choice<willingness};
+ }
+ const teacherChoice=learnerChoice?.accepted===false?null:draw(teacher),
+  accepted=(learnerChoice?.accepted??true)&&teacherChoice<willingness;
  if(accepted){
   teacher.fatigue=clamp(teacher.fatigue+2);
   learner.fatigue=clamp(learner.fatigue+2);
@@ -644,7 +664,8 @@ function observePeerGuidance(w,learner,teacher,params={}){
   teacherWork:structuredClone(teacherWork.source),
   teacherRngBefore,teacherRngAfter:teacher.rngState,teacherChoice,
   teacherFatigueBefore,teacherFatigueAfter:teacher.fatigue,
-  learnerFatigueBefore,learnerFatigueAfter:learner.fatigue,willingness};
+  learnerFatigueBefore,learnerFatigueAfter:learner.fatigue,willingness,
+  ...(bilateral?{learnerChoice}: {})};
  const e={id,origin:PEER,method,teacherId:teacher.id,
   teacherOriginHash:teacher.originHash,day,accepted,
   status:accepted?'accepted':'declined',used:null,source:q,
@@ -654,6 +675,7 @@ function observePeerGuidance(w,learner,teacher,params={}){
  if(!verify(learner)||!verify(teacher))
   throw Error('An individual teaching decision must remain original and independently witnessed');
  return {id,accepted,status:e.status,method,
+  ...(bilateral?{learnerAccepted:learnerChoice.accepted,teacherAccepted:learnerChoice.accepted?accepted:null}:{}),
   noGuaranteedLearning:true,noCompulsoryTeacher:true,
   noRankOrSpellGranted:true,noWageOrContract:true};
 }
@@ -1228,4 +1250,4 @@ function publicWitness(x){
 module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,
  payVerifiedTradeWork,verifyLocalTradePayments,tradePaymentStatus,
  SAFETY,observeWorkplaceSafety,workplaceSafetyStatus,
- publicWitness,_debug:{draw,hash,innate,task,initial}};
+ publicWitness,_debug:{draw,hash,innate,task,initial,bilateralPeerChoice}};

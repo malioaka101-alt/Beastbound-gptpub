@@ -264,3 +264,10 @@ A.throws(()=>CivicReview.professionalRecognition({},{originalCivicReviews:[{}]})
 A.equal(CivicReview.recognisedMethod('ferry_route_survey'),'public-field-survey');
 A.equal(CivicReview.recognisedMethod('missing'),null);
 A.throws(()=>CivicReview.recognisedOffer({log:[]},{actorId:'emergent:person_1',witnessIndex:0}),/witnessed professional offer/);
+
+const PeerCareer=require('../world/person-careers');
+const peerSeed=123,peerRng={rngState:peerSeed},peerDraw=PeerCareer._debug.draw(peerRng);
+const bilateralPeer={learnerFatigueBefore:20,learnerChoice:{rngBefore:peerSeed,rngAfter:peerRng.rngState,willingness:.62,draw:peerDraw,accepted:peerDraw<.62}};
+A.equal(PeerCareer._debug.bilateralPeerChoice(bilateralPeer),true);
+A.equal(PeerCareer._debug.bilateralPeerChoice({...bilateralPeer,learnerChoice:{...bilateralPeer.learnerChoice,accepted:!bilateralPeer.learnerChoice.accepted}}),false);
+A.throws(()=>CivicReview.recognisedGuidance({log:[]},{actorId:'emergent:person_1',teacherId:'emergent:person_1',witnessIndex:0}),/distinct learner, teacher/);

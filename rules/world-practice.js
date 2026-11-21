@@ -617,6 +617,37 @@ function recognisedOffer(s,{actorId,witnessIndex,...extra}={}){
   witnessId:d.officerId,startDay:day,endDay:d.endDay,risk:d.risk,safetyPlan:d.safetyPlan,
   agreedScope:d.agreedScope,issuerOfferWitness:ev.text,recognitionSeal:review.seal});
 }
+const GUIDANCE_WITNESS='gm-witnessed-voluntary-recognised-peer-guidance-v1';
+function recognisedGuidance(s,{actorId,teacherId,witnessIndex,...extra}={}){
+ if(Object.keys(extra).length||!/^emergent:person_[0-9]+$/.test(actorId||'')||
+  !/^emergent:person_[0-9]+$/.test(teacherId||'')||actorId===teacherId||
+  !Number.isInteger(witnessIndex)||witnessIndex<0||witnessIndex>=s.log.length)
+  throw Error('Actual distinct learner, teacher and witnessed guidance required');
+ const w=Realm.peek(s),learner=w?.emergentPeople?.people?.[actorId.slice(9)],
+  teacher=w?.emergentPeople?.people?.[teacherId.slice(9)],ev=s.log[witnessIndex],d=ev?.details,
+  day=Math.floor(s.world.minutes/1440),site=s.world.location,minute=s.world.minutes%1440,
+  People=require('../world/emergent-people'),Presence=require('../world/person-presence'),
+  Careers=require('../world/person-careers'),review=teacher?.originalCivicReviews?.find(x=>x.seal===d?.recognitionSeal),
+  method=recognisedMethod(review?.report?.jobId);
+ if(!learner||!teacher||!People.verify(w,learner)||!People.verify(w,teacher)||
+  learner.status!=='active'||teacher.status!=='active'||!method||!review||s.battle||s.encounter||
+  day!==w.lastTickDay||learner.shift?.location!==site||teacher.shift?.location!==site||
+  !Presence.resolve(w,actorId,site,day,minute)?.presence||
+  !Presence.resolve(w,teacherId,site,day,minute)?.presence||
+  require('./unified').currentNpcWoundCondition(s,actorId)?.workAndOrdinaryPracticeBlocked||
+  require('./unified').currentNpcWoundCondition(s,teacherId)?.workAndOrdinaryPracticeBlocked||
+  ev.type!=='story'||ev.day!==day+1||ev.time!==E.clock(s)||
+  d.origin!==GUIDANCE_WITNESS||d.actorId!==actorId||d.teacherId!==teacherId||d.location!==site||
+  d.voluntaryLearningOpportunity!==true||d.unrestrictedPublicMethodOnly!==true||
+  d.noGuaranteedTeachingOrLearning!==true||typeof ev.text!=='string'||
+  !ev.text.includes(teacher.name)||!ev.text.includes(learner.name)||
+  !professionalRecognition(s,teacher).some(x=>x.reportId===review.report.id&&x.acknowledged&&x.publicFromDay<=day))
+  throw Error('Actual present peers, acknowledged public expertise and freely offered instruction required');
+ // Require an actual successful original career work receipt as well as
+ // acknowledged public work. The career owner will resolve both choices,
+ // fatigue and one matching work-check bonus, not award automatic PP.
+ return Careers.observePeerGuidance(w,learner,teacher,{id:d.guidanceId,method,day,witness:ev.text},true);
+}
 function verifyReport(r,s){
  if(r?.origin===NPC_SOURCE)return verifyIndependent(r,s);
  if(!r||r.origin!==SOURCE||r.receipt?.source!==SOURCE||
@@ -653,5 +684,5 @@ function verifyReport(r,s){
   return false;
  return true;
 }
-module.exports={SOURCE,NPC_SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,publishIndependent,reviewLaw,retainIndependentReview,professionalRecognition,recognisedMethod,recognisedOffer,OFFER_WITNESS,
+module.exports={SOURCE,NPC_SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,publishIndependent,reviewLaw,retainIndependentReview,professionalRecognition,recognisedMethod,recognisedOffer,OFFER_WITNESS,recognisedGuidance,GUIDANCE_WITNESS,
  verifyReport,earnedSchoolApplication};
