@@ -446,6 +446,9 @@ function earnedEvidence(w,actorId,s=null){
     independentlyWitnessedVisitorSapientWelfare:
      inMatchingGame&&actor.originalSapientVisitorRefugeChoices!==undefined?
       require('../rules/independent-sapient-visitor-welfare').privateStatus(s,actor):null,
+    sourceVerifiedIndividualLightWoundCare:
+     inMatchingGame&&actor.originalVisitorLightBalmChoices!==undefined?
+      require('../rules/independent-visitor-light-wound-balm').privateStatus(s,actor):null,
     sourceVerifiedIndividualRouteObstacles:
      inMatchingGame&&actor.originalVisitorRouteFootingChecks!==undefined?
       require('../rules/independent-sapient-terrestrial-footing').privateStatus(s,actor):null,

@@ -62,7 +62,8 @@ function validateAccount(a,id){
       record.origin!=='independent-personal-ration-use-v1'&&
       record.origin!=='genuine-independent-funded-local-ration-purchase-v1'&&
       record.origin!==PERSON_SALE&&
-      record.origin!=='source-independent-original-visiting-sapient-ration-consumption-v1'))
+      record.origin!=='source-independent-original-visiting-sapient-ration-consumption-v1'&&
+      record.origin!=='source-original-visitor-self-applied-light-balm-consumption-v1'))
    throw Error('A recipient’s material history must have authentic provenance');
   if(record.origin===ORIGIN){
    const {hash:seal,...source}=record;
@@ -125,6 +126,21 @@ function validateAccount(a,id){
     record.noAutomaticPartnerOrSkillOrMoney!==true)
     throw Error('Independently accepted sapient feeding must consume the original human-owned physical ration');
    sourceStep(record.item,record.heldBefore,record.remainingOwned);
+  }else if(record.origin==='source-original-visitor-self-applied-light-balm-consumption-v1'){
+   const {hash:seal,...src}=record;
+   if(seal!==hash(src)||record.actorId!==id||
+    record.item!=='healing_balm'||record.quantity!==1||
+    !Number.isInteger(record.day)||record.day<0||
+    !Number.isInteger(record.worldMinute)||record.worldMinute<0||
+    record.day!==Math.floor(record.worldMinute/1440)||
+    !Number.isSafeInteger(record.heldBefore)||record.heldBefore<1||
+    record.heldBefore>100000||record.heldAfter!==record.heldBefore-1||
+    !/^[a-f0-9]{64}$/.test(record.originalCombatEntrySeal||'')||
+    !/^[a-f0-9]{64}$/.test(record.treatmentSourceHash||'')||
+    record.noSeriousCriticalOrBeastTreatment!==true||
+    record.noCreatedItemOrMedicalSeverity!==true)
+    throw Error('An independent human must consume exactly one originally owned balm for one original Light wound');
+   sourceStep('healing_balm',record.heldBefore,record.heldAfter);
   }else if(record.origin===PERSON_SALE){
    const q=record.source;
    if(!q||record.sourceHash!==hash(q)||q.origin!==PERSON_SALE||
@@ -226,6 +242,9 @@ function privateHoldingEvidence(w,actorId){
    else legacy.add(record.item);
   }else if(record.origin==='source-independent-original-visiting-sapient-ration-consumption-v1'){
    step(record.item,record.heldBefore,record.remainingOwned,
+    record.hash,record.origin);
+  }else if(record.origin==='source-original-visitor-self-applied-light-balm-consumption-v1'){
+   step(record.item,record.heldBefore,record.heldAfter,
     record.hash,record.origin);
   }else if(record.origin===PERSON_SALE){
    const q=record.source;

@@ -144,7 +144,9 @@ function readiness(s,{actorId,beastId,...extra}={}){
    x.source.day===Math.floor(s.world.minutes/1440)),
   reason:!found?'no-present-original-Combat-Light-wounded-individual':
    !holder.full?'no-real-personally-owned-fully-sourced-healing-balm':
-   'already-considered-independent-balm-today',
+   (found.p.originalVisitorLightBalmChoices||[]).some(x=>
+    x.source.day===Math.floor(s.world.minutes/1440))?
+    'already-considered-independent-balm-today':null,
   currentOriginalCombatLightWounds:found?.c?.wounds?.[0]??null,
   currentlyOwnedAuthenticBalmUnits:holder.full?holder.amount:0,
   actualOriginalCombatOwner:'rules/combat.js',

@@ -46,6 +46,8 @@ function routeStatus(s,p,b,destination){
   return deny('independent-sapient-person-not-currently-present-and-fit');
  if(!Pair.verify(s,p)||!Interactions.verify(s,p)||!Arr.verify(s,p))
   return deny('original-pair-or-arrangement-history-unverified');
+ if(!require('./independent-visitor-light-wound-balm').verify(s,p))
+  return deny('original-Combat-Light-wound-balm-source-history-unverified');
  // This route has a PERSONALLY witnessed ordinary physical obstacle.
  // A failed/declined source-backed footing attempt does not magically
  // clear the observed obstacle or move either independent body. Only a
