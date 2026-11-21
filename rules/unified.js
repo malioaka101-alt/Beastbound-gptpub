@@ -76,11 +76,20 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
   ev.day===E.day(s)&&ev.time===E.clock(s)&&
   ev.details?.origin==='gm-witnessed-original-human-physical-baseline-v1'&&
   ev.details?.actorId===npcId&&
-  ev.details?.individualOriginHash===p.originHash&&
-  ev.details?.foundationSeal===p.mechanicalFoundation.seal&&
-  ev.details?.originalShiftHash===local.presence.hash&&
-  ev.details?.location===s.world.location&&
-  ev.details?.worldMinute===s.world.minutes&&
+  // The original owner already establishes body, current presence and time.
+  // GM scene evidence supplies actual physical observations, not hashes.
+  // When an earlier verbose witness supplied any optional source identity,
+  // verify it rather than discarding an existing contradiction.
+  (ev.details?.individualOriginHash===undefined||
+   ev.details.individualOriginHash===p.originHash)&&
+  (ev.details?.foundationSeal===undefined||
+   ev.details.foundationSeal===p.mechanicalFoundation.seal)&&
+  (ev.details?.originalShiftHash===undefined||
+   ev.details.originalShiftHash===local.presence.hash)&&
+  (ev.details?.location===undefined||
+   ev.details.location===s.world.location)&&
+  (ev.details?.worldMinute===undefined||
+   ev.details.worldMinute===s.world.minutes)&&
   ev.details?.actuallyEstablishedUninjured===true&&
   ev.details?.actuallyEstablishedUnarmed===true&&
   ev.details?.actuallyEstablishedUnarmoured===true);

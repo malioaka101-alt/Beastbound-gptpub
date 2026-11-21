@@ -58,10 +58,9 @@ const attested=E.importGame(original),
  shortScene='A cloak shifts. Someone flexes a hand.',
  physicalSource={
   origin:'gm-witnessed-original-human-physical-baseline-v1',
-  actorId:ap.actorId,individualOriginHash:ap.originHash,
-  foundationSeal:ap.mechanicalFoundation.seal,
-  originalShiftHash:ap.shift.hash,
-  location:attested.world.location,worldMinute:attested.world.minutes,
+  actorId:ap.actorId,
+  // All technical presence, foundation, date and site details are owned by
+  // the original engine, not re-entered by the GM for ordinary narration.
   actuallyEstablishedUninjured:true,
   actuallyEstablishedUnarmed:true,
   actuallyEstablishedUnarmoured:true
@@ -84,7 +83,10 @@ for(const [field,val] of [
  ['actuallyEstablishedUnarmed',false],
  ['actuallyEstablishedUnarmoured',undefined],
  ['actorId','emergent:person_99999'],
+ ['individualOriginHash','not-this-actual-person'],
+ ['foundationSeal','not-this-individual-body'],
  ['originalShiftHash','not-original-shift'],
+ ['location','not-current-location'],
  ['worldMinute',attested.world.minutes-1]
 ]){
  const attempted=E.importGame(original);
