@@ -5,7 +5,8 @@ const A=require('node:assert/strict'),
  E=require('../engine.js'),Rules=require('../rules'),
  R=require('../world/simulation'),P=require('../world/emergent-people'),
  Atlas=require('../world/atlas'),Build=require('../rules/build'),
- Combat=require('../rules/combat'),H=require('../rules/unified');
+ Combat=require('../rules/combat'),H=require('../rules/unified'),
+ C=require('../rules/core');
 const s=E.newGame({seed:882114,name:'Disposable NPC Wound Combat'}),
  w=R.ensure(s),t=P.ensure(w),
  region=Atlas.regions.find(x=>P.siteFor(x.id)),
@@ -49,6 +50,76 @@ A.throws(()=>Rules.act(s,{...input,params:{
  ...request,witness:witness+' Invented only after the scene'}}),
  /current scene/);
 A.equal(E.exportGame(s),original);
+// A disposable genuine individual can also be registered by a directly
+// sourced GM observation WITHOUT dictated English prose, character names,
+// a fabricated "looks healthy" diagnosis, or a second combat model.
+const attested=E.importGame(original),
+ aw=R.peek(attested),ap=aw.emergentPeople.people[p.id],
+ shortScene='A cloak shifts. Someone flexes a hand.',
+ physicalSource={
+  origin:'gm-witnessed-original-human-physical-baseline-v1',
+  actorId:ap.actorId,individualOriginHash:ap.originHash,
+  foundationSeal:ap.mechanicalFoundation.seal,
+  originalShiftHash:ap.shift.hash,
+  location:attested.world.location,worldMinute:attested.world.minutes,
+  actuallyEstablishedUninjured:true,
+  actuallyEstablishedUnarmed:true,
+  actuallyEstablishedUnarmoured:true
+ };
+attested.chatRuntime.scene='Evening rain; no repeated scene quotation.';
+A.ok(!attested.chatRuntime.scene.includes(shortScene));
+A.ok(!shortScene.includes(ap.name));
+A.ok(!/uninjured|unarmed|unarmoured|sleep|bed|rest/i.test(shortScene));
+const plainOnly=E.importGame(original);
+plainOnly.chatRuntime.scene='Not related to the private physical observation';
+C.event(plainOnly,'story',shortScene,{});
+const beforePlain=E.exportGame(plainOnly);
+A.throws(()=>Rules.act(plainOnly,{system:'health',
+ operation:'linkWitnessedHuman',params:{npcId:ap.actorId,witness:shortScene}}),
+ /GM-attested physical baseline/,
+ 'An ordinary story sentence alone cannot conjure a clean injury history');
+A.equal(E.exportGame(plainOnly),beforePlain);
+for(const [field,val] of [
+ ['actuallyEstablishedUninjured',undefined],
+ ['actuallyEstablishedUnarmed',false],
+ ['actuallyEstablishedUnarmoured',undefined],
+ ['actorId','emergent:person_99999'],
+ ['originalShiftHash','not-original-shift'],
+ ['worldMinute',attested.world.minutes-1]
+]){
+ const attempted=E.importGame(original);
+ attempted.chatRuntime.scene='A different current scene';
+ const bad={...physicalSource};
+ if(val===undefined)delete bad[field];else bad[field]=val;
+ C.event(attempted,'story',shortScene,bad);
+ const before=E.exportGame(attempted);
+ A.throws(()=>Rules.act(attempted,{system:'health',
+  operation:'linkWitnessedHuman',params:{npcId:ap.actorId,witness:shortScene}}),
+  /GM-attested physical baseline/,
+  'An incomplete or non-current physical source must not grant assumed health or equipment');
+ A.equal(E.exportGame(attempted),before);
+}
+C.event(attested,'story',shortScene,physicalSource);
+const attestedBefore=E.exportGame(attested),
+ attestedState=Rules.act(attested,{system:'health',
+  operation:'linkWitnessedHuman',
+  params:{npcId:ap.actorId,witness:shortScene}});
+A.equal(attestedState.created,true);
+A.equal(attestedState.noRoll,true);
+A.equal(attested.table.combatants['npc_'+ap.id].npcOrigin
+ .originalTypedPhysicalWitnessHash.length,64);
+A.equal(attested.world.minutes,JSON.parse(attestedBefore).world.minutes);
+A.equal(attested.rngState,JSON.parse(attestedBefore).rngState);
+A.equal(H.currentNpcWoundCondition(attested,ap.actorId)
+ .hasUnresolvedWounds,false);
+const attestedAfter=E.exportGame(attested);
+A.equal(E.exportGame(E.importGame(attestedAfter)),attestedAfter);
+const alteredSource=E.importGame(attestedAfter);
+alteredSource.table.combatants['npc_'+ap.id].npcOrigin
+ .originalTypedPhysicalWitnessHash='f'.repeat(64);
+A.throws(()=>H.currentNpcWoundCondition(alteredSource,ap.actorId),
+ /source was altered/,
+ 'A tampered typed physical baseline witness cannot replace original provenance');
 const created=Rules.act(s,input),id='npc_'+p.id;
 A.equal(created.created,true);
 A.equal(created.id,id);
