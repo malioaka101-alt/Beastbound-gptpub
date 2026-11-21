@@ -186,3 +186,9 @@ const synthAuth={source:{mode:'verified-self-synthesis',material:{mode:'endogeno
 A.equal(IndividualOrigin.materialRoute(synthQ,synthAuth),'synthetic-endogenous');
 A.equal(IndividualOrigin.materialRoute(synthQ,{source:{...synthAuth.source,material:{mode:'inventory'}}}),null);
 A.equal(IndividualOrigin.materialRoute(synthQ,{source:{...synthAuth.source,witness:{details:{}}}}),null);
+
+const donatedQ={route:'lineage-transfer',rights:{mode:'documented-donation'}};
+const donatedAuth={source:{mode:'informed-donation',sourceId:'donated_source',minute:20,material:{mode:'inventory',item:'moss_crystal',quantity:1},witness:{details:{donorActorId:'player',donorConsent:true,individualDonorConsent:'Voluntarily donated an already held compatible biological sample.',acquiredBatchSeal:batchSeal}}}};
+A.equal(IndividualOrigin.materialRoute(donatedQ,donatedAuth),'donated-batch');
+A.equal(IndividualOrigin.batchAt({actorId:'emergent:person_1',originalMaterialCustody:{rows:[{source:batchSource,seal:batchSeal}]}},donatedAuth,25),null);
+A.equal(IndividualOrigin.materialRoute(donatedQ,{source:{...donatedAuth.source,witness:{details:{...donatedAuth.source.witness.details,donorActorId:'another_beast'}}}}),null);

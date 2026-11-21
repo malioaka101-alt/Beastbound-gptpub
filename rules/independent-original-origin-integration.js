@@ -23,6 +23,9 @@ function materialRoute(q,auth){
   ['owned-ancestry','authenticated-self-research'].includes(q.rights.mode))return 'endogenous';
  if(a.mode==='licensed-held-relic'&&a.material.mode==='inventory'&&q.rights.mode==='licensed-relic'&&
   typeof d.acquiredBatchSeal==='string')return 'licensed-batch';
+ if(a.mode==='informed-donation'&&a.material.mode==='inventory'&&q.rights.mode==='documented-donation'&&
+  ['lineage-transfer','pattern-imprint'].includes(q.route)&&d.donorActorId==='player'&&
+  d.donorConsent===true&&text(d.individualDonorConsent)&&typeof d.acquiredBatchSeal==='string')return 'donated-batch';
  if(a.mode==='verified-self-synthesis'&&q.route==='synthetic-trait'&&
   q.rights.mode==='authenticated-self-research'&&d.completedIndividualSynthesis===true&&
   text(d.observedOriginalSynthesisProcess)&&text(d.observedOriginalMaterialIdentity)&&
@@ -38,7 +41,7 @@ function prerequisite(s,p,id,cutoff=Infinity){
   !text(q.humanExpression)||!text(q.independentAdaptationLimit)||
   (q.effectAdapter!=null&&q.effectAdapter!=='local-footing'))return null;
  const auth=PC.authorisation(s,id,z.seal,q,p.actorId);
- const route=materialRoute(q,auth),relic=route==='licensed-batch'||route==='synthetic-batch';
+ const route=materialRoute(q,auth),relic=['licensed-batch','synthetic-batch','donated-batch'].includes(route);
  if(!route||auth.source.witness.details.actorId!==p.actorId)return null;
  // All actual verified observations must precede any physiological work.
  const researchRows=p.originalOriginPatternResearch.sessions.filter(x=>
@@ -75,6 +78,15 @@ function batchAt(p,auth,minute){
   !int(q.items?.[m.item],m.quantity)||rows.slice(i+1).some(x=>x.source.minute<minute&&
    (x.source.kind==='consume'||x.source.kind==='pocket-transfer'&&x.source.direction==='store')&&
    Object.hasOwn(x.source.items||{},m.item)))return null;
+ // This route covers an actual player-owned material gift, explicitly
+ // dedicated to this individual's source before seeding. It does not
+ // collect tissue, create material, or speak for another living donor.
+ if(auth.source.mode==='informed-donation'){
+  const offer=q.witness?.details;
+  if(d.donorActorId!=='player'||d.donorConsent!==true||offer?.donorActorId!=='player'||
+   offer.donorConsent!==true||offer.originDonationSourceId!==auth.source.sourceId||
+   !text(offer.informedMaterialDonation)||offer.noObligationOrCompelledExtraction!==true)return null;
+ }
  return {item:m.item,quantity:m.quantity,batchSeal:r.seal};
 }
 function witnessValid(s,p,a,base){
@@ -82,7 +94,10 @@ function witnessValid(s,p,a,base){
  if(w?.type!=='story'||typeof w.text!=='string'||!w.text.trim()||
   w.day!==a.day+1||w.time!==E.clock({world:{minutes:a.minute}})||
   d?.actorId!==p.actorId||d.location!==a.site||d.sourceId!==a.sourceId||
-  (base.route.startsWith('synthetic-')?
+  (base.route==='donated-batch'?
+   (!text(d.independentInformedDonationRights)||d.materialAuthorisationSeal!==base.auth.seal||
+    d.acquiredBatchSeal!==base.auth.source.witness.details.acquiredBatchSeal||d.actualSelfOwnedMechanism!==true):
+   base.route.startsWith('synthetic-')?
    (!text(d.independentSyntheticMaterialRights)||d.materialAuthorisationSeal!==base.auth.seal||
     !text(d.observedSynthesisedIndividualMechanism)||d.actualSelfOwnedMechanism!==true||
     (base.relic&&d.acquiredBatchSeal!==base.auth.source.witness.details.acquiredBatchSeal)):
