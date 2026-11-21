@@ -22,16 +22,17 @@ const ORIGIN='source-original-individual-visitor-owned-light-balm-v1',
  story=x=>typeof x==='string'&&x.trim().length>=30&&x.length<=900;
 function pairing(s,actorId,beastId,minute=s.world.minutes){
  const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId?.slice(9)],
-  b=s.beasts?.[beastId],pos=p&&Journey.position(p,minute),
+  b=beastId===undefined?null:s.beasts?.[beastId],pos=p&&Journey.position(p,minute),
   site=pos?.arrived?pos.location:null,
   shift=site&&Journey.visitorPresence(p,minute,site);
- if(!p||p.actorId!==actorId||!b?.sapientLife||
-  !People.verify(w,p)||!Journey.verify(s,p)||!Person.verify(b)||
+ if(!p||p.actorId!==actorId||
+  !People.verify(w,p)||!Journey.verify(s,p)||
+  (beastId!==undefined&&(!b?.sapientLife||!Person.verify(b)||
+   b.owner!==null||s.player?.partnerIds?.includes(b.id)||
+   b.away===true||b.location!==site||
+   !b.sapientLife.terrestrialJourneyReceipts?.some(x=>x.seal===pos?.sourceHash)))||
   p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||
-  !site||!['crossing','academy'].includes(site)||!shift||
-  b.location!==site||b.away===true||b.owner!==null||
-  s.player?.partnerIds?.includes(b.id)||
-  !b.sapientLife.terrestrialJourneyReceipts?.some(x=>x.seal===pos.sourceHash)||
+  !site||!E.LOCATIONS[site]||!shift||
   s.battle||s.encounter)return null;
  const c=s.table?.combatants?.['npc_'+p.id],
   condition=Health.currentNpcWoundCondition(s,actorId);
@@ -56,12 +57,17 @@ function owned(w,actorId){
 }
 function witnessValid(p,b,q){
  const w=q.witness,d=w?.details;
- return w?.type==='story'&&story(w.text)&&
-  w.text.includes(p.name)&&w.text.includes(b.name)&&
+ // The GM may narrate quiet self-care, a nickname or an unusual method
+ // of offering help. Original custody, wounds and actor IDs secure effects.
+ return w?.type==='story'&&
+  typeof w.text==='string'&&w.text.trim().length>0&&
   w.day===q.day+1&&w.time===E.clock({world:{minutes:q.minute}})&&
   d?.origin===WITNESS&&d.actorId===p.actorId&&
   d.humanOriginHash===p.originHash&&
-  d.beastId===b.id&&d.beastPersonHash===b.sapientLife.sourceHash&&
+  (q.beastId===null?
+   (d.beastId===undefined||d.beastId===null)&&
+   (d.beastPersonHash===undefined||d.beastPersonHash===null):
+   !!b&&d.beastId===b.id&&d.beastPersonHash===b.sapientLife.sourceHash)&&
   d.site===q.site&&d.minute===q.minute&&
   d.originalArrivalSeal===q.arrivalSeal&&
   d.originalVisitorPresenceHash===q.shiftHash&&
@@ -69,9 +75,10 @@ function witnessValid(p,b,q){
   d.actualOriginalLightWoundsBefore===q.woundsBefore[0]&&
   d.actualOriginalOwnedBalmBefore===q.heldBefore&&
   d.item==='healing_balm'&&d.quantity===1&&
-  story(d.directlyWitnessedPatientAndLightWound)&&
-  story(d.originalOwnedSelfTreatmentChoice)&&
-  story(d.balmTreatsOnlyOneOriginalLightWound)&&
+  ['directlyWitnessedPatientAndLightWound',
+   'originalOwnedSelfTreatmentChoice',
+   'balmTreatsOnlyOneOriginalLightWound'].every(key=>
+    d[key]===undefined||(typeof d[key]==='string'&&d[key].trim().length>0))&&
   d.noSeriousCriticalBeastOrMagicTreatment===true&&
   d.noInventedInjuryCauseOrCondition===true;
 }
@@ -83,7 +90,7 @@ function verify(s,p){
  const w=Realm.peek(s),a=w.materialCustody?.accounts?.[p.actorId];
  if(!a)return false;
  try{Handoffs.validateAccount(a,p.actorId);}catch{return false;}
- let last=-1;const seen=new Set(),days=new Set();
+ let last=-1;const seen=new Set();
  for(const row of rows){
   const q=row?.source,b=s.beasts?.[q?.beastId],
    pos=Journey.position(p,q?.minute),
@@ -93,9 +100,11 @@ function verify(s,p){
     x.treatmentSourceHash===row?.seal);
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||
    q.actorId!==p.actorId||q.humanOriginHash!==p.originHash||
-   !b?.sapientLife||!Person.verify(b)||q.beastPersonHash!==b.sapientLife.sourceHash||
+   (q.beastId===null?q.beastPersonHash!==null:
+    !b?.sapientLife||!Person.verify(b)||
+    q.beastPersonHash!==b.sapientLife.sourceHash)||
    !int(q.minute,last+1,s.world.minutes)||q.day!==Math.floor(q.minute/1440)||
-   !['crossing','academy'].includes(q.site)||
+   !E.LOCATIONS[q.site]||
    !pos?.arrived||pos.location!==q.site||pos.sourceHash!==q.arrivalSeal||
    !shift||shift.hash!==q.shiftHash||
    !b.sapientLife.terrestrialJourneyReceipts?.some(x=>x.seal===q.arrivalSeal)||
@@ -128,25 +137,26 @@ function verify(s,p){
     receipts[0].heldAfter!==q.heldAfter||
     receipts[0].originalCombatEntrySeal!==q.originalCombatEntrySeal:
     receipts.length!==0)||
-   seen.has(q.witnessHash)||days.has(q.day))return false;
-  seen.add(q.witnessHash);days.add(q.day);last=q.minute;
+   seen.has(q.witnessHash))return false;
+  seen.add(q.witnessHash);last=q.minute;
  }
  return true;
 }
 function readiness(s,{actorId,beastId,...extra}={}){
  if(Object.keys(extra).length||typeof actorId!=='string'||
-  !/^emergent:person_[0-9]+$/.test(actorId)||typeof beastId!=='string')
+  !/^emergent:person_[0-9]+$/.test(actorId)||
+  (beastId!==undefined&&typeof beastId!=='string'))
   throw Error('Only true independent patient and present sapient individual, not caller-selected harm, items or treatment');
  const found=pairing(s,actorId,beastId),
   holder=owned(Realm.peek(s),actorId);
- return {privateToGM:true,eligible:!!found&&holder.full&&
-  !(found.p.originalVisitorLightBalmChoices||[]).some(x=>
-   x.source.day===Math.floor(s.world.minutes/1440)),
+ // No universal one-treatment-per-day limitation: a second genuine
+ // wound and another genuinely owned balm may justify a later new scene.
+ const last=found?.p.originalVisitorLightBalmChoices?.at(-1),
+  fresh=!(last&&last.source.minute>=s.world.minutes);
+ return {privateToGM:true,eligible:!!found&&holder.full&&fresh,
   reason:!found?'no-present-original-Combat-Light-wounded-individual':
    !holder.full?'no-real-personally-owned-fully-sourced-healing-balm':
-   (found.p.originalVisitorLightBalmChoices||[]).some(x=>
-    x.source.day===Math.floor(s.world.minutes/1440))?
-    'already-considered-independent-balm-today':null,
+   !fresh?'requires-a-later-distinct-witnessed-self-care-scene':null,
   currentOriginalCombatLightWounds:found?.c?.wounds?.[0]??null,
   currentlyOwnedAuthenticBalmUnits:holder.full?holder.amount:0,
   actualOriginalCombatOwner:'rules/combat.js',
@@ -156,7 +166,8 @@ function readiness(s,{actorId,beastId,...extra}={}){
 }
 function treat(s,{actorId,beastId,witnessIndex,...extra}={}){
  if(Object.keys(extra).length||typeof actorId!=='string'||
-  !/^emergent:person_[0-9]+$/.test(actorId)||typeof beastId!=='string'||
+  !/^emergent:person_[0-9]+$/.test(actorId)||
+  (beastId!==undefined&&typeof beastId!=='string')||
   !int(witnessIndex,0,(s.log?.length||0)-1))
   throw Error('Only actual independently wounded visitor and original owned balm witness, not caller-selected injury, acceptance, severity or healing');
  const w=Realm.peek(s),found=pairing(s,actorId,beastId),
@@ -164,12 +175,11 @@ function treat(s,{actorId,beastId,witnessIndex,...extra}={}){
   state=readiness(s,{actorId,beastId}),
   event=structuredClone(s.log[witnessIndex]);
  if(!state.eligible||!found||!verify(s,found.p)||
-  now%1440+MINUTES>1440||
-  !s.chatRuntime?.scene?.includes(event.text))
+  now%1440+MINUTES>1440)
   throw Error('Real previously wounded Combat adult, owned original balm and separate witnessed voluntary self-care required');
  const {p,b,c,site,pos,shift}=found,account=owned(w,actorId).account;
  const q={origin:ORIGIN,actorId,humanOriginHash:p.originHash,
-  beastId,beastPersonHash:b.sapientLife.sourceHash,
+  beastId:beastId??null,beastPersonHash:b?.sapientLife?.sourceHash??null,
   site,minute:now,day,arrivalSeal:pos.sourceHash,shiftHash:shift.hash,
   originalCombatEntrySeal:c.npcOrigin.seal,
   woundsBefore:[...c.wounds],originalStaminaBefore:c.stamina,
