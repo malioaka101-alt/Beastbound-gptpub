@@ -5,13 +5,17 @@
 // and REFUSES fabricated rank/actor inputs before changing Combat anatomy.
 const A=require('node:assert/strict'),FS=require('node:fs'),
  Path=require('node:path'),VM=require('node:vm'),Crypto=require('node:crypto'),
- B=require('../rules/build'),G=require('../rules/meridian-shared-original-gates');
+ B=require('../rules/build'),G=require('../rules/meridian-shared-original-gates'),
+ Bone=require('../rules/body-shared-original-cycle-two'),
+ Organ=require('../rules/body-shared-original-organ-cycle-three'),
+ Nerve=require('../rules/body-shared-original-nerve-sense'),
+ Living=require('../rules/body-shared-original-living-physique');
 const original=FS.readFileSync(
  Path.resolve(__dirname,'../rules/meridian-npc-physical.js'),'utf8'),
  fake={stage:1,get originalMeridianStageEarned(){return this.stage;},
   originalStageThreeIndividualGates:null,
   originalStageFiveWebRoutes:null},
- moduleStub={exports:{}},ownerProof={valid:true};
+ moduleStub={exports:{}},ownerProof={valid:true},bodyOwnerProof={valid:true};
 VM.runInNewContext(original,{module:moduleStub,structuredClone,require:id=>
  id==='node:crypto'?Crypto:
  id==='./build'?B:
@@ -21,7 +25,15 @@ VM.runInNewContext(original,{module:moduleStub,structuredClone,require:id=>
    throw Error('Original individual Meridian stage source failed full owner replay');
   return fake;
  }}:
- id==='./independent-original-discipline-preparation'?{verify:()=>true}:
+ id==='./independent-original-discipline-preparation'?{verify:()=>bodyOwnerProof.valid}:
+ id==='./independent-original-body-cycle-two'?{verify:()=>bodyOwnerProof.valid}:
+ id==='./independent-original-body-organ-cycle-three'?{verify:()=>bodyOwnerProof.valid}:
+ id==='./independent-original-body-nerve-sense-four'?{verify:()=>bodyOwnerProof.valid}:
+ id==='./independent-original-body-living-physiques'?{verify:()=>bodyOwnerProof.valid}:
+ id==='./body-shared-original-cycle-two'?Bone:
+ id==='./body-shared-original-organ-cycle-three'?Organ:
+ id==='./body-shared-original-nerve-sense'?Nerve:
+ id==='./body-shared-original-living-physique'?Living:
  (()=>{throw Error('Unexpected original physical law dependency '+id)})()});
 const Phys=moduleStub.exports;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -92,6 +104,29 @@ A.equal(human.maxStamina,base.stamina+
   seaRings:1,extraordinary:1,webComplete:true,intentDepth:1}).
  bonuses.stamina+2,'Original Body and Meridian physiological effects coexist');
 A.deepEqual(human.wounds,[1,0,0]);
+// VM sources below are intentionally synthetic; real source owners must
+// independently validate each earned Body cycle in production.
+p.originalBodyCycleTwo={completed:true};
+human.toughness+=Bone.toughGain;human.boxes[1]+=Bone.seriousBoxGain;
+p.originalBodyOrganCycleThree={completed:true};
+human.maxStamina+=Organ.STAMINA_GAIN;
+human.toughness+=Organ.TOUGHNESS_GAIN;
+human.boxes[2]+=Organ.CRITICAL_BOX_GAIN;
+p.originalBodyNerveSenseFour={completed:true};
+human.maxStamina+=Nerve.STAMINA_GAIN; // No free current Stamina.
+p.originalBodyLivingPhysiques={cycles:{5:{completed:true},6:{completed:true},7:{completed:true}}};
+human.maxStamina+=[5,6,7].reduce((n,k)=>n+Living.SPEC[k].bonus,0);
+const allBodyBefore=structuredClone(human),composite=Phys.synchronize(s,p);
+A.equal(composite.applied,false,'No repeated Body or Meridian bonus');
+A.equal(human.maxStamina,allBodyBefore.maxStamina);
+A.equal(human.stamina,allBodyBefore.stamina,'No free recovery on mixed-body projection');
+A.equal(human.toughness,allBodyBefore.toughness);
+A.deepEqual(human.boxes,allBodyBefore.boxes);
+A.deepEqual(human.wounds,allBodyBefore.wounds);
+bodyOwnerProof.valid=false;
+A.throws(()=>Phys.synchronize(s,p),/Body I gain failed source replay/,
+ 'Unverified Body source cannot authorise a Combat projection');
+bodyOwnerProof.valid=true;
 const forged=structuredClone(human);
 forged.originalMeridianPhysical.bonuses.stamina=999;
 A.throws(()=>Phys.synchronize({table:{combatants:{npc_person_1:forged}}},p),
@@ -107,4 +142,4 @@ A.throws(()=>Phys.sourceProfile(s,p),
  /stage source failed full owner replay/,
  'A fabricated advanced-stage status cannot grant Combat bonuses without its actual chronological owner');
 ownerProof.valid=true;
-console.log('Isolated shared original NPC Combat parity PASS: physically earned Stage I, II, gate 36, V and VII stamina/toughness/wound boxes/wpr; no free recovery or technique, forged body/seal rejected; earlier stages are synthetic VM-only');
+console.log('Isolated NPC Combat parity PASS: Meridian I–VII and Body I–VII bonuses coexist, unverified owner rejected, no free recovery or techniques, forged record rejected; VM progression proofs are synthetic');
