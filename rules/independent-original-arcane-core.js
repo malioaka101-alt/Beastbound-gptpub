@@ -116,6 +116,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess}={}){
 // Canonical ORIGINAL Arcane Core is a single source-earned individual event,
 // not a GM assignable circle or saved ordinary-study familiarity.
 function practice(s,{actorId,witnessIndex,...untrusted}={}){
+ if(s.mechanicsVersion===2)throw Error('Candidate Arcane ignition requires its versioned source owner');
  if(Object.keys(untrusted).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Original independent Arcane rite accepts only an authentic actorId, never result, dice, stage, fee or consent');

@@ -15,8 +15,8 @@ const A=require('node:assert/strict'),
  Potential=require('../rules/potential-mechanics'),
  Foundation=require('../world/person-mechanical-foundations');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
-function fixture(system,accepted,seed){
- const s=E.newGame({seed,name:'Disposable '+system+' living practitioner'}),
+function fixture(system,accepted,seed,candidate=false){
+ const s=candidate?require('../scripts/new-campaign').createIsolatedCandidate({seed,slug:accepted?'candidate_arcane_accept':'candidate_arcane_decline',mode:'guided',age:18,path:'undecided'}).state:E.newGame({seed,name:'Disposable '+system+' living practitioner'}),
   w=Realm.ensure(s),roster=People.ensure(w),
   region=Atlas.regions.find(x=>People.siteFor(x.id)&&
    (system==='rift'?People.siteFor(x.id)==='ruins':
@@ -175,3 +175,35 @@ for(const system of ['arcane','soul','body','rift']){
  A.ok(!s.table?.realm);
 }
 console.log('Original NPC Arcane/Soul/Body/Rift practice: four source owners, independent choice/check, real body cost/time/wounds, checked method/aptitude, private sealed replay, no stage or spell PASS');
+
+ // Candidate first preparation on the SAME original witnessed actor and
+ // condition owners. No preassigned aptitude, Arcane rank, stage or roll.
+for(const accepted of [true,false]){
+ const {s,p,body}=fixture('arcane',accepted,accepted?921104:921105,true);
+ const minute=s.world.minutes,stock=body.stamina,playerRng=s.rngState,personRng=p.rngState,skill=structuredClone(s.player.skills.arcana);
+ const out=Early.practice(s,{actorId:p.actorId,system:'arcane'});
+ A.equal(out.independentChoice,accepted?'practised':'declined');
+ A.equal(s.world.minutes,minute+(accepted?120:5));
+ A.equal(body.stamina,stock-(accepted?1:0));
+ A.equal(s.rngState,playerRng);A.notEqual(p.rngState,personRng);
+ A.deepEqual(s.player.skills.arcana,skill);
+ A.equal(Early.verify(s,p),true);
+ const record=p.originalEarlyDisciplinePreparation.arcane,row=record.sessions[0],q=row.source;
+ A.equal(q.originalSkillRankBonus,0);
+ A.equal(p.originalArcaneCore,undefined);
+ A.deepEqual(p.knownTechniques,[]);
+ if(accepted){
+  const result=Core.resolvedCheck(q.check.roll,q.check.modifier,q.check.dc);
+  A.equal(q.check.modifier,Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2));
+  A.deepEqual(q.candidateResponse,require('../rules/arcane-early-capability').response(s,'core',q.method,0,result,p.actorId));
+  A.equal(record.points,q.candidateResponse.next/1000);
+  A.equal(record.candidateSkill.xp,result.success?2:1);
+ }else{A.equal(record.points,0);A.deepEqual(record.candidateSkill,{rank:0,xp:0});}
+ const snapshot=JSON.stringify(s);A.equal(Early.verify(s,p),true);A.equal(JSON.stringify(s),snapshot);
+ const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id];
+ fp.originalEarlyDisciplinePreparation.arcane.candidateSkill.xp++;
+ A.equal(Early.verify(forged,fp),false);
+ A.throws(()=>require('../rules/independent-original-arcane-core').practice(s,{actorId:p.actorId}),/versioned source owner/);
+ A.equal(JSON.stringify(s),snapshot);
+}
+console.log('P2 candidate independent Arcane preparation PASS: natural own aptitude and learned skill, personal choice, one actual check on acceptance, no legacy rite or free Core');

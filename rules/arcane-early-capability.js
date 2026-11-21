@@ -15,10 +15,10 @@ function checked(c){
  const expected=Core.resolvedCheck(c.roll,c.modifier,c.dc);
  if(Object.keys(expected).some(k=>c[k]!==expected[k]))throw Error('Inconsistent original Arcane check');
 }
-function response(s,target,method,previous,check){
+function response(s,target,method,previous,check,actorId='player'){
  const sp=spec(target);checked(check);
  if(!METHODS.includes(method)||!Number.isSafeInteger(previous)||previous<0||previous>sp.length*1000)throw Error('Original Arcane preparation required');
- const score=R.profile(s,sp.response).score,left=sp.length*1000-previous;
+ const score=R.profile(s,sp.response,actorId).score,left=sp.length*1000-previous;
  // Formula study improves understanding, but cannot by itself demonstrate
  // the necessary actual attunement / architectural work. Separate evidence
  // of the relevant successful method remains essential at the rite.

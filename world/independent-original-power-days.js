@@ -145,6 +145,8 @@ function safeCheck(s,params){
  }
 }
 function dailyPractice(s,ctx,system){
+ const candidate=s.mechanicsVersion===2;
+ if(candidate&&system!=='arcane')return null;
  const {actor:p,body}=ctx,sp=Disc.KEYS[system],
   spec=system==='arcane'&&p.originalArcaneCore?.coreIgnited?'circle1':Early.TARGETS[system],
   original=sp.tracks[spec],journal=p.originalEarlyDisciplinePreparation||{},
@@ -153,7 +155,8 @@ function dailyPractice(s,ctx,system){
   p.originalFirstPowerMilestones?.[system]||
   all.some(x=>x.lastAttemptDay>=ctx.workDay)||
   p.meridianTraining?.lastAttemptDay>=ctx.workDay||
-  old?.points>=original[0]||old?.target&&old.target!==spec||
+  (candidate?Early.candidateReady(old):old?.points>=original[0])||old?.target&&old.target!==spec||
+  candidate&&Early.candidateMeridianDay(p)>=ctx.workDay||
   ctx.workDay<(old?.cooldownUntil||0)||
   body.stamina<1||body.wounds.some(x=>x>0)||
   old?.sessions?.length>=480)return null;
@@ -164,7 +167,8 @@ function dailyPractice(s,ctx,system){
   choiceChance=Early.chance(p),choice=Core.die(p,100),
   accepted=choice<=choiceChance,
   record=old||{origin:Early.ORIGIN,target:spec,points:0,methods:{},
-   sessions:[],lastAttemptDay:-1,cooldownUntil:0};
+   sessions:[],lastAttemptDay:-1,cooldownUntil:0,...(candidate?Early.candidateFields():{})};
+ const rankBonus=candidate?2*record.candidateSkill.rank:0;let candidateProof=null;
  let method=null,methodNumber=null,check=null,complicationRoll=null,
   injury=false,actualMinutes=5,spent=0,endCooldown=cooldown,
   startingStamina=body.stamina;
@@ -180,14 +184,15 @@ function dailyPractice(s,ctx,system){
    training=Disc.originalActorTrainingProfile(s,{actorId:p.actorId,
     system,target:spec,method});
   spent=1;actualMinutes=120;body.stamina--;
-  const actual=safeCheck(s,{modifier:training.modifier,dc,
+  const actual=safeCheck(s,{modifier:candidate?training.naturalModifier+rankBonus:training.modifier,dc,
    label:'Private independent original '+system+' practice',
    independentRngOwner:p});
-  const earned=actual.progress+
+  if(candidate)candidateProof=Early.candidatePractice(s,p,record,method,actual,ctx.workDay);
+  const earned=candidate?candidateProof.candidateResponse.correction/1000:actual.progress+
    (actual.success?Math.max(0,training.potential.modifier):0);
   check={roll:actual.roll,modifier:actual.modifier,dc:actual.dc,
    degree:actual.degree,success:actual.success,earned};
-  record.points=Math.min(original[0],record.points+earned);
+  record.points=candidate?candidateProof.candidateResponse.next/1000:Math.min(original[0],record.points+earned);
   record.methods[method]=(record.methods[method]||0)+1;
   if(actual.degree==='severe failure'){
    complicationRoll=Core.die(p,20);
@@ -204,7 +209,7 @@ function dailyPractice(s,ctx,system){
    maxStaminaAtAttempt:accepted?body.maxStamina:null,
    staminaAfter:accepted?startingStamina-1:null,
    pointsAfter:record.points,cooldownUntil:endCooldown,
-   noAutomaticStageOrTechnique:true});
+   originalSkillRankBonus:rankBonus,...(candidateProof||{}),noAutomaticStageOrTechnique:true});
  const row={source,seal:Early.hash(source)};
  record.sessions.push(row);record.cooldownUntil=endCooldown;
  record.lastAttemptDay=ctx.workDay;
@@ -513,7 +518,7 @@ function afterDaily(s,w,life,activity,day){
  // separate original shelter/night rules above. No extra training day.
  if(require('../rules/independent-original-higher-architectures').usedDay(ctx.actor,ctx.workDay))return null;
  const system=activity.source.focus;
- if(s.mechanicsVersion===2&&(system!=='meridian'||activity.source.action!=='practice'))return null;
+ if(s.mechanicsVersion===2&&(!['meridian','arcane'].includes(system)||activity.source.action!=='practice'))return null;
  if(['academic','martial'].includes(system))return require('../rules/independent-original-civic-practice').afterDaily(s,ctx);
  if(activity.source.action==='study')return system==='arcane'?
   require('../rules/independent-original-basic-techniques').afterDaily(s,ctx):
@@ -534,6 +539,12 @@ function afterDaily(s,w,life,activity,day){
    result.formed===true))
    require('../rules/meridian-npc-physical').synchronize(s,ctx.actor);
   return result;
+ }
+ // Candidate Arcane preparation shares the existing early owner; do not
+ // call the v1 ignition or higher Circle owners until adapted and tested.
+ if(s.mechanicsVersion===2&&system==='arcane'){
+  if(ctx.actor.originalArcaneCore||Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.arcane))return null;
+  return dailyPractice(s,ctx,'arcane');
  }
  // Only after a genuinely verified First Circle may this exact existing
  // independent practice day advance the original Second Circle architecture.
