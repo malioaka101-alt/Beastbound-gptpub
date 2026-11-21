@@ -40,4 +40,13 @@ A.deepEqual(Ward.applyCast(failed,{success:false,degree:'setback'},2),{manaSpent
 A.deepEqual(Ward.applyCast(failed,{success:false,degree:'severe failure'},2),{manaSpent:2,backlash:true});
 A.equal(failed.stamina,3);A.equal(failed.ward,undefined);
 A.throws(()=>Ward.castIndependent({},{}),/Original independently chosen/);
+const Qi=require('../rules/independent-original-qi-strike');
+A.equal(Self.TYPES.qi_strike.dc,15);
+A.equal(Build.qiTechniqueCost(require('../rules/meridian-qi-strike').FORM),3);
+A.equal(Qi.nextDay([],1),1);
+A.equal(Qi.nextDay([{source:{day:2,studyDay:12,learned:false}}],7),null);
+A.equal(Qi.nextDay([{source:{day:2,studyDay:12,learned:false}}],8),1);
+A.equal(Qi.nextDay([{source:{day:2,studyDay:12,learned:true}}],100),null);
+A.equal(Qi.practical({mechanicalFoundation:{baselineAttributes:{wis:10}}},15,0).success,true);
+A.throws(()=>Qi.profile({},{}),/No verified/);
 console.log('Original basic Arcane course parity and unearned ability rejection PASS; actual longitudinal acquisition separately required');

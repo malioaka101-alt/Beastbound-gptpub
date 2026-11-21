@@ -89,11 +89,15 @@ function verify(s,p){
  if(!Offscreen.verifyEvidenceBatch(s,p,state.sessions.map(x=>x?.source)))
   return false;
  let gates=[],work={number:1,progress:0,forced:false},
-  current=structuredClone(previous.energy),lastDay=-1,lastEnd=-1,
+  current=structuredClone(previous.energy),lastDay=-1,lastEnd=0,restIndex=0,
   expectedStage=2;
+ const Night=require('./independent-meridian-night-qi');
  const orig=modifier(p),m=orig.attribute+orig.aptitude+orig.foundation;
  for(const entry of state.sessions){
   const q=entry?.source,ref=entry?.seal;
+  const prior=Night.replayUntil(s,p,state.rests||[],restIndex,q?.startMinute??0,current,lastEnd,'gates');
+  if(!prior)return false;
+  current=prior.energy;restIndex=prior.index;lastEnd=prior.end;
   if(!q||ref!==H(q)||q.origin!==PRACTICE||
    q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||
    q.originalFoundationSeal!==p.mechanicalFoundation.seal||
@@ -224,6 +228,9 @@ function verify(s,p){
   current=after;
   lastDay=q.day;lastEnd=q.startMinute+q.actualMinutes;
  }
+ const later=Night.replayUntil(s,p,state.rests||[],restIndex,Infinity,current,lastEnd,'gates');
+ if(!later||later.index!==(state.rests||[]).length)return false;
+ current=later.energy;
  return state.stage===expectedStage&&
   state.gates.length===gates.length&&
   state.gates.every((x,i)=>JSON.stringify(x)===JSON.stringify(gates[i]))&&

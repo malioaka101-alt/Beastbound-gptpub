@@ -485,7 +485,7 @@ function verifyNights(s,p,archivedRows=null){
 // an explicit player/GM chosen person, rank, success or past world day.
 function afterDaily(s,w,life,activity,day){
  if(!['practice','rest','study'].includes(activity?.source?.action)||
-  activity.source.action==='study'&&activity.source.focus!=='arcane')return null;
+  activity.source.action==='study'&&!['arcane','meridian'].includes(activity.source.focus))return null;
  const ctx=opportunity(s,w,life,activity,day);
  if(!ctx)return null;
  // A witnessed Domain already consumed this actor's original physical
@@ -506,7 +506,8 @@ function afterDaily(s,w,life,activity,day){
  }
  const system=activity.source.focus;
  if(activity.source.action==='study')return system==='arcane'?
-  require('../rules/independent-original-basic-techniques').afterDaily(s,ctx):null;
+  require('../rules/independent-original-basic-techniques').afterDaily(s,ctx):
+  require('../rules/independent-original-qi-strike').afterDaily(s,ctx);
  // Witnessed original Nerve–Sense work already owns this person's
  // daylight discipline decision; no duplicate autonomous power practice.
  if(ctx.actor.originalBodyNerveSenseFour?.lastAttemptDay===ctx.workDay||

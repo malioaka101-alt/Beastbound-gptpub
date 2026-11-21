@@ -81,7 +81,7 @@ function verifyReady(s,p,ready){
  let restIndex=0;
  for(const row of r.attempts){
   const prior=Night.replayUntil(s,p,r.rests||[],restIndex,
-   row?.source?.startMinute??0,energy,lastEnd);
+   row?.source?.startMinute??0,energy,lastEnd,'sea');
   if(!prior)return false;
   energy=prior.energy;restIndex=prior.index;lastEnd=prior.end;
   const q=row?.source;
@@ -189,7 +189,7 @@ function verifyReady(s,p,ready){
   lastDay=q.day;lastEnd=q.startMinute+q.actualMinutes;
  }
  const later=Night.replayUntil(s,p,r.rests||[],restIndex,
-  Number.POSITIVE_INFINITY,energy,lastEnd);
+  Number.POSITIVE_INFINITY,energy,lastEnd,'sea');
  if(!later||later.index!==(r.rests||[]).length)return false;
  energy=later.energy;
  return r.stage===stage&&r.points===points&&

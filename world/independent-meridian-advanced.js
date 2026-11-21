@@ -236,7 +236,7 @@ function verify(s,p){
  let t=current,last=-1,lastEnd=0,restIndex=0;
  for(const row of r.sessions){
   const prior=Night.replayUntil(s,p,r.rests||[],restIndex,
-   row?.source?.startMinute??0,t.energy,lastEnd);
+   row?.source?.startMinute??0,t.energy,lastEnd,'advanced');
   if(!prior)return false;
   t.energy=prior.energy;restIndex=prior.index;lastEnd=prior.end;
   const q=row?.source,seal=row?.seal;
@@ -267,7 +267,7 @@ function verify(s,p){
   last=q.day;lastEnd=q.startMinute+q.actualMinutes;
  }
  const later=Night.replayUntil(s,p,r.rests||[],restIndex,
-  Number.POSITIVE_INFINITY,t.energy,lastEnd);
+  Number.POSITIVE_INFINITY,t.energy,lastEnd,'advanced');
  if(!later||later.index!==(r.rests||[]).length)return false;
  t.energy=later.energy;
  return JSON.stringify({

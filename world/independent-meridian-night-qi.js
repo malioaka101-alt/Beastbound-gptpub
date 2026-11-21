@@ -12,9 +12,10 @@ function active(p){
  if(p.originalMeridianAdvanced)return ['advanced',p.originalMeridianAdvanced];
  if(p.originalMeridianWeb)return ['web',p.originalMeridianWeb];
  if(p.originalMeridianSea)return ['sea',p.originalMeridianSea];
- return null; // Stage II/III have no spent NPC Qi techniques yet.
+ if(p.originalMeridianGates?.gates?.length)return ['gates',p.originalMeridianGates];
+ return null;
 }
-function replayUntil(s,p,rows,index,limit,energy,priorEnd=0){
+function replayUntil(s,p,rows,index,limit,energy,priorEnd=0,owner=null){
  if(!Array.isArray(rows)||rows.length>480||
   !good(index)||index>rows.length||!good(priorEnd)||
   !energy||!good(energy.currentQi)||!good(energy.maxQi)||
@@ -31,9 +32,16 @@ function replayUntil(s,p,rows,index,limit,energy,priorEnd=0){
  for(;i<rows.length;i++){
   const row=rows[i],q=row?.source;
   if(!q||row.seal!==hash(q)||!good(q.completedMinute)||
-   (i>0&&q.completedDay<=rows[i-1]?.source?.completedDay))
+   (i>0&&q.completedMinute<=rows[i-1]?.source?.completedMinute))
    return null;
   if(q.completedMinute>=limit)break;
+  if(q.origin==='source-earned-independent-original-qi-strike-study-v1'){
+   const next=require('../rules/independent-original-qi-strike').replayStudy(s,p,row,owner,now,end);
+   if(!next)return null;
+   now=next;end=q.completedMinute;continue;
+  }
+  if(rows.slice(0,i).some(x=>x.source.origin===ORIGIN&&
+   x.source.completedDay===q.completedDay))return null;
   if(q.origin!==ORIGIN||q.actorId!==p.actorId||
    q.individualOriginHash!==p.originHash||
    q.originalCombatEntrySeal!==
@@ -124,16 +132,17 @@ function recover(s,p,night,sourceKind){
  if(!verifiedNight(s,p,stamp))
   throw Error('Only the actor\'s verified personal completed night can restore Qi');
  const owner={
+  gates:'./independent-meridian-gates',
   sea:'./independent-meridian-sea',
   web:'./independent-meridian-web',
   advanced:'./independent-meridian-advanced'}[kind];
  const verify=require(owner).verify;
  if(!verify(s,p))throw Error('Pre-rest Meridian source no longer replays');
  const rows=state.rests||[];
- if(rows.length>=480||rows.some(x=>
+ if(rows.length>=480||rows.some(x=>x.source?.origin===ORIGIN&&(
    x.source?.originalNightSeal===stamp.originalNightSeal||
    x.source?.completedMinute===stamp.completedMinute||
-   x.source?.completedDay===stamp.completedDay))
+   x.source?.completedDay===stamp.completedDay)))
   throw Error('Duplicate or unreconciled Meridian rest is not permitted');
  const before=structuredClone(energy),after=structuredClone(energy),
   restored=Math.min(RECOVER,energy.maxQi-energy.currentQi);

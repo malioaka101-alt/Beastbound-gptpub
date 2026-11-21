@@ -283,8 +283,11 @@ function earnedEvidence(w,actorId,s=null){
    actor.originalEarlyDisciplinePreparation?
    require('../rules/independent-original-discipline-preparation')
     .privateStatus(s,actorId):null;
-  const verifiedBasicTechniques=inMatchingGame&&actor.originalArcaneCircleTwo?
-   require('../rules/independent-original-basic-techniques').privateStatus(s,actor):[];
+  const verifiedBasicTechniques=[
+   ...(inMatchingGame&&actor.originalArcaneCircleTwo?
+    require('../rules/independent-original-basic-techniques').privateStatus(s,actor):[]),
+   ...(inMatchingGame&&actor.originalMeridianGates?.gates?.length?
+    require('../rules/independent-original-qi-strike').privateStatus(s,actor):[])];
   const verifiedArcaneSecond=s?.table?.realm===w&&actor.originalArcaneCircleTwo?
    require('../rules/independent-original-arcane-circle-two')
     .privateStatus(s,actor):null;
