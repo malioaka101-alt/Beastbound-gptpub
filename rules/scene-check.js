@@ -197,9 +197,12 @@ function perform(s,p={}){
  const humanOrigin=Origin.sceneSupport(s,id);
  if(physiology.bonus&&humanOrigin.bonus)
   throw Error('Two different physiological Origin/Body sources cannot stack on one original terrain challenge');
- const modifier=baseModifier+physiology.bonus+humanOrigin.bonus;
+ const Experience=s.mechanicsVersion===2?require('./mundane-physical-experience'):null;
+ const mundane=Experience?.preflight(s,a,{ruling,tissueBonus:physiology.bonus,originBonus:humanOrigin.bonus})||null;
+ const modifier=baseModifier+physiology.bonus+humanOrigin.bonus+(mundane?.bonus||0);
  // All provenance and actor checks precede dice, time or evidence mutation.
  const check=C.check(s,{modifier,dc:difficulty.dc,label:a.label,risky:a.risky});
+ const mundaneRngAfter=mundane?s.rngState:null;
  if(ruling)a.gmRuling=ruling;
  s.table.sceneCheckEventsUsed||={};
  s.table.sceneCheckEventsUsed[a.eventHash]=id;
@@ -240,8 +243,10 @@ function perform(s,p={}){
  E.advance(s,a.minutes);
  W.finalizeTime(s,old);
  Health.sync(s,{source:'legacy'});
+ if(mundane)Experience.commit(s,mundane,check,mundaneRngAfter);
  return {...check,...practice,verifiedSceneCheck:id,elapsedMinutes:a.minutes,
   difficulty:structuredClone(difficulty),
+  ...(mundane?{mundaneFootingSupport:mundane.bonus}:{}),
   ...(tissueUse?{actualPhysiologicalSupport:tissueUse}:{}),
   ...(humanOriginUse?{actualOriginLineageSupport:humanOriginUse}:{}),
   ...(a.origin==='engine-local-scene'?{scope:'visible-local-terrain-only',
