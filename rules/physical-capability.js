@@ -41,7 +41,10 @@ function readPlayer(s){
  const phenotype=Character.candidatePhenotype(s),p=s.player,c=s.table?.combatants?.player;
  if(!c||!Array.isArray(c.wounds)||c.wounds.length!==3||c.wounds.some(n=>!Number.isInteger(n)||n<0)||
   !Number.isInteger(c.stamina)||!Number.isInteger(c.maxStamina)||c.maxStamina<0||c.stamina<0||c.stamina>c.maxStamina||
-  c.stamina!==p.stamina||c.maxStamina!==p.maxStamina||typeof c.status!=='string')
+  c.stamina!==p.stamina||c.maxStamina!==p.maxStamina||
+  !Array.isArray(c.boxes)||c.boxes.length!==3||c.boxes.some(n=>!Number.isInteger(n)||n<1)||
+  c.wounds.some((n,i)=>n>c.boxes[i])||
+  !['ok','dead','dying','incapacitated','knocked_out','fled'].includes(c.status))
   throw Error('Original current canonical condition required');
  const contributions={};
  for(const [system,owner] of Object.entries(OWNERS)){
@@ -60,7 +63,10 @@ function readPlayer(s){
  // Current source is aggregate wounds; keep exact observed facts and deny
  // full operational projection until the relevant local condition is known.
  const condition={status:c.status,wounds:[...c.wounds],stamina:c.stamina,maxStamina:c.maxStamina,
-  age:p.age,conditions:structuredClone(p.conditions||[])};
+  age:p.age,conditions:structuredClone(p.conditions||[]),
+  canonicalCombatConditions:structuredClone(c.conditions||[]),
+  originalWoundPenalty:require('./combat').penalty(c),
+  remainingStaminaPermille:c.maxStamina?Math.floor(c.stamina*1000/c.maxStamina):0};
  const foundation=p.capabilityProfile.physicalBaseline;
  // Character.candidatePhenotype already verified the original source and
  // actual age; this is a modelled envelope, NEVER a measurement.
@@ -70,12 +76,21 @@ function readPlayer(s){
  if(!baseline)operationalBlockers.push('age-specific-reference-unavailable');
  if(c.status!=='ok')operationalBlockers.push('not-currently-able-to-act');
  if(c.stamina===0)operationalBlockers.push('no-current-stamina');
- if(c.wounds.some(n=>n>0)||condition.conditions.length)operationalBlockers.push('local-functional-condition-unresolved');
+ const injuryUnresolved=c.wounds.some(n=>n>0)||condition.conditions.length||
+  condition.canonicalCombatConditions.length||condition.originalWoundPenalty>0;
+ if(injuryUnresolved)operationalBlockers.push('local-functional-condition-unresolved');
+ // Only a provisional equal-relative-workload reference. Stamina
+ // fraction scales remaining modeled endurance; it does not certify
+ // output duration or change burst force, speed, injury or reserve.
+ const remainingEnduranceReference=modelledIntrinsic&&c.status==='ok'&&!injuryUnresolved?
+  Q.make('elapsed',Q.validate(modelledIntrinsic.endurance)*BigInt(condition.remainingStaminaPermille)/1000n):null;
+ const mundaneExperience=require('./mundane-physical-experience').read(s);
  return {version:2,actorId:p.capabilityProfile.grouped.source.actorId,source:'original-early-structural-owners',
   contributions,overlapEnvelopePermille:ceiling,
   supportedIntrinsicRelative:!blockers.length?ceiling:null,
   unresolvedCompatibility:blockers,condition,
   modelledBaseline:baseline,modelledIntrinsic,modelledNotMeasured:true,
+  mundaneExperience,remainingEnduranceReference,notAnActualSustainableDuration:true,
   absoluteMeasurements:null,operationalCapabilities:null,operationalBlockers,
   noResourceOrWoundMutation:true,noUniversalStageOrAptitudeMultiplier:true};
 }
