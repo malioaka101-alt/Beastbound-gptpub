@@ -15,9 +15,9 @@ const ORIGIN='source-earned-independent-human-constitutional-evolution-v1',
  WITNESS='witnessed-independent-human-constitutional-clinical-transition-v1',
  MATERIALS=Object.freeze({moss_crystal:1}),MINUTES=300,
  ADVANCED='witnessed-independent-human-permanent-constitution-assessment-v1',ASSESS_MINUTES=30;
-function spec(stage,stability,con){
- if(!int(stage,0,1)||!int(stability,65,100)||!int(con,1,30))return null;
- return {dc:12+5*stage,modifier:Math.floor((con-10)/2)+Math.floor(stability/30),
+function spec(stage,stability,con,medicine=0){
+ if(!int(stage,0,1)||!int(stability,65,100)||!int(con,1,30)||!int(medicine,0,5))return null;
+ return {dc:12+5*stage,modifier:Math.floor((con-10)/2)+2*medicine+Math.floor(stability/30),
   minutes:MINUTES,materials:{...MATERIALS}};
 }
 function consequence(stage,stability,check){
@@ -165,7 +165,7 @@ function replay(s,p,cutoff=Infinity){
    used.add(q.witnessHash);lastDay=q.day;endAt=q.minute+q.actualMinutes;continue;
   }
   if(!eq(q.evidence,evidence(s,p,q.minute))||!eligible(state.stage,q.evidence)||!witnessValid(p,q))return null;
-  const sp=spec(state.stage,state.stability,p.mechanicalFoundation.baselineAttributes.con),rng={rngState:q.rngBefore};
+  const sp=spec(state.stage,state.stability,p.mechanicalFoundation.baselineAttributes.con,require('./independent-original-civic-practice').rankAt(s,p,'medicine',q.minute)),rng={rngState:q.rngBefore};
   if(!sp||!eq(sp,q.law)||C.die(rng,100)!==q.choice||q.accepted!==(q.choice<=q.chance))return null;
   const check=q.accepted?checkFrom(rng,sp):null;
   if(!eq(q.check,check)||q.rngAfter!==rng.rngState||
@@ -197,7 +197,7 @@ function attempt(s,{actorId,witnessIndex,...extra}={},recognition=false){
  }
  if(!state||(recognition?!int(state.stage,2,5):state.stage>=2)||l.rows.length>=480||l.rows.some(x=>x.source.witnessHash===hash(witness))||
   minute%1440+(recognition?ASSESS_MINUTES:MINUTES)>1080||minute%1440<480)throw Error('Original supported constitutional transition and fresh clinical evidence required');
- const law=spec(state.stage,state.stability,p.mechanicalFoundation.baselineAttributes.con),
+ const law=spec(state.stage,state.stability,p.mechanicalFoundation.baselineAttributes.con,require('./independent-original-civic-practice').rankAt(s,p,'medicine',minute)),
   q={origin:ORIGIN,kind:recognition?'recognition':'transition',actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
    site,minute,day,shift:structuredClone(present.presence),stageBefore:state.stage,stabilityBefore:state.stability,
    evidence:evidence(s,p,minute),witness,witnessHash:hash(witness),law,

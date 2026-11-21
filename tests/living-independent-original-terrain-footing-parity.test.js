@@ -207,3 +207,7 @@ A.equal(CivicNPC.rankAt({}, {}, 'research', 500),0);
 A.deepEqual(CivicNPC.martialSpec({mechanicalFoundation:{baselineAttributes:{str:12}}},{attribute:'str'},2),{skill:'combat',modifier:5,dc:15,minutes:45,stamina:3});
 A.equal(CivicNPC.martialSpec({}, {attribute:'int'},0),null);
 A.equal(require('../rules/specialist-weapon-intent').trainingSpec(12,2).modifier,5);
+
+A.equal(HumanEvolution.spec(0,90,12,2).modifier,8);
+A.equal(HumanEvolution.spec(0,90,12,0).modifier,4);
+A.equal(HumanEvolution.spec(0,90,12,6),null);

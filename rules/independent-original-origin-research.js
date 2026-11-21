@@ -27,9 +27,9 @@ function witnessValid(w,p,id,site,minute,axis=null){
   d?.origin===(axis===null?Lineage.MAP:Lineage.SCREEN)&&(axis===null||d.axis===axis)&&d.actorId===p.actorId&&d.sourceId===id&&
   d.location===site&&text(d.measuredIndividualResponse)&&text(d.independentFailureLimit);
 }
-function mode(p,q,minutes){
+function mode(s,p,q,minutes,minute){
  const score=p.mechanicalFoundation.unassessedPotential.bloodlineExpression;
- return Lineage.mappingSpec(q.integrationLoad,minutes,p.mechanicalFoundation.baselineAttributes.int,0,Potential.bonus(score));
+ return Lineage.mappingSpec(q.integrationLoad,minutes,p.mechanicalFoundation.baselineAttributes.int,require('./independent-original-civic-practice').rankAt(s,p,'research',minute),Potential.bonus(score));
 }
 // The original ordinary human anatomy is not an inferred traitless history.
 // This first adapter requires a fresh individual clinical baseline observation
@@ -86,10 +86,10 @@ function sameAnatomy(a,b){
  return !!a&&!!b&&eq(a.origin,b.origin)&&a.evolutionStage===b.evolutionStage&&
   a.evolutionStability===b.evolutionStability;
 }
-function clinicalMode(p,q,axis,minutes,risks){
- const [attr]=Lineage.METHODS[axis],dimension=Potential.ORIGIN_AXES[axis],
+function clinicalMode(s,p,q,axis,minutes,risks,minute){
+ const [attr,skill]=Lineage.METHODS[axis],dimension=Potential.ORIGIN_AXES[axis],
   aptitude=p.mechanicalFoundation.unassessedPotential[dimension];
- return {dimension,aptitude,spec:Lineage.screeningSpec(q.integrationLoad,minutes,p.mechanicalFoundation.baselineAttributes[attr],0,Potential.bonus(aptitude),risks)};
+ return {dimension,aptitude,spec:Lineage.screeningSpec(q.integrationLoad,minutes,p.mechanicalFoundation.baselineAttributes[attr],require('./independent-original-civic-practice').rankAt(s,p,skill,minute),Potential.bonus(aptitude),risks)};
 }
 function checkRecord(roll,sp){
  const margin=roll+sp.modifier+Core.naturalAdjustment(roll)-sp.dc;
@@ -127,11 +127,11 @@ function replay(s,p,cutoff=Infinity){
    clinical=clinicalAt(s,p,q.witness,q.minute);if(!clinical||!eq(q.clinical,clinical)||
     rec.screens?.[axis]==='promising'&&sameAnatomy(rec.clinicalByAxis?.[axis],clinical))return null;
    risks=Lineage.screeningRisks(axis,info.q,clinical,q.witness.details);
-   clinicalLaw=clinicalMode(p,info.q,axis,q.plannedMinutes,risks);spec=clinicalLaw.spec;
+   clinicalLaw=clinicalMode(s,p,info.q,axis,q.plannedMinutes,risks,q.minute);spec=clinicalLaw.spec;
    if(q.dimension!==clinicalLaw.dimension||q.aptitude!==clinicalLaw.aptitude||!eq(q.risks,risks))return null;
   }else{
    if(rec.progress>=3||q.progressBefore!==rec.progress)return null;
-   spec=mode(p,info.q,q.plannedMinutes);
+   spec=mode(s,p,info.q,q.plannedMinutes,q.minute);
   }
   const rng={rngState:q.rngBefore};
   if(q.staminaBefore<spec.stamina||q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance))return null;
@@ -181,8 +181,8 @@ function work(s,{actorId,sourceId,witnessIndex,minutes=90,axis=null,...extra}={}
    throw Error('Promising compatibility already measured for this anatomy');
   if(!clinical)throw Error('Fresh measured individual current Origin and Evolution anatomy and exact source-verified Soul condition required');
   risks=Lineage.screeningRisks(axis,info.q,clinical,wit.details);
-  clinicalLaw=clinicalMode(p,info.q,axis,minutes,risks);spec=clinicalLaw.spec;
- }else spec=mode(p,info.q,minutes);
+  clinicalLaw=clinicalMode(s,p,info.q,axis,minutes,risks,minute);spec=clinicalLaw.spec;
+ }else spec=mode(s,p,info.q,minutes,minute);
  if((!screen&&prior>=3)||r.sessions.length>=480||r.lastAttemptDay>=day||Higher.usedDay(p,day)||
   r.sessions.some(x=>x.source.witnessHash===witnessHash)||minute<info.q.minute||
   minute%1440<480||minute%1440+minutes>1080||body.stamina<spec.stamina)
