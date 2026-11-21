@@ -1329,6 +1329,12 @@ for(let n=0;n<80;n++){
         A.equal(obstacle.individualAttempted,historical.humanChoice.accepted);
         A.equal(obstacle.originalMinutesElapsed,obstacle.individualAttempted?15:0);
         A.equal(obstacle.independentlyCheckedClearFooting,historical.cleared);
+        A.equal(historical.environmentEvidenceHash,
+         hash(historical.originalEnvironmentSource));
+        A.equal(historical.originalEnvironmentSource.originalFrom.regionId,
+         'morrowfen_basin');
+        A.equal(historical.originalEnvironmentSource.originalTo.regionId,
+         'copperwood');
         A.deepEqual(historical.originalPrivateRoll,
          historical.acceptedAttempt?
           VisitorTerrain.originalRoll(historical.humanChoice.rngAfter,

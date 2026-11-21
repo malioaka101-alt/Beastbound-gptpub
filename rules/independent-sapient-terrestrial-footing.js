@@ -13,6 +13,7 @@ const Crypto=require('node:crypto'),E=require('../engine.js'),
  Person=require('../world/sapient-beast-persons'),
  Presence=require('../world/person-presence'),
  Journey=require('./independent-sapient-terrestrial-journey'),
+ Atlas=require('../world/atlas'),
  Arr=require('./independent-sapient-arrangements'),
  Ecology=require('./independent-sapient-terrestrial-environment');
 const ORIGIN='original-independent-human-witnessed-terrain-footing-v1',
@@ -91,6 +92,22 @@ function structure(b){
     'original-individual-declined-footing-attempt')||
    q.noOriginalBeastBodyMoveOrConsent!==true||
    q.noAutomaticTravelInjuryFeeOrPower!==true||
+   q.originalEnvironmentSource?.origin!==Ecology.ORIGIN||
+   q.originalEnvironmentSource?.minute!==q.minute||
+   q.originalEnvironmentSource?.sourceSite!==q.site||
+   q.originalEnvironmentSource?.destination!==q.destination||
+   q.originalEnvironmentSource?.actorId!==q.actorId||
+   q.originalEnvironmentSource?.beastId!==q.beastId||
+   q.originalEnvironmentSource?.humanOriginHash!==q.humanOriginHash||
+   q.originalEnvironmentSource?.beastPersonSourceHash!==q.beastPersonHash||
+   q.originalEnvironmentSource?.currentOriginalArrivalSeal!==q.arrivalSeal||
+   q.originalEnvironmentSource?.sourceHumanPresenceHash!==q.shiftHash||
+   q.originalEnvironmentSource?.originalFrom?.regionId!==Atlas.LOCATION_REGION[q.site]||
+   q.originalEnvironmentSource?.originalTo?.regionId!==Atlas.LOCATION_REGION[q.destination]||
+   q.originalEnvironmentSource?.originalDirectPhysicalRoute!==true||
+   q.originalEnvironmentSource?.originalFrom?.sourceBiome!==Atlas.R[Atlas.LOCATION_REGION[q.site]]?.biome||
+   q.originalEnvironmentSource?.originalTo?.sourceBiome!==Atlas.R[Atlas.LOCATION_REGION[q.destination]]?.biome||
+   q.environmentEvidenceHash!==hash(q.originalEnvironmentSource)||
    q.witnessHash!==hash(q.witness)||
    !prose(q.witness?.text)||seen.has(q.witnessHash))return false;
   if(q.acceptedAttempt){
@@ -168,6 +185,7 @@ function readiness(s,{actorId,beastId,destination,...extra}={}){
   reason:!env.originalIndependentProposalEligible&&!old.blocked?
    env.originalIndependentProposalBlocker:null,
   site,destination,terrain,environmentEvidenceHash:env.evidenceHash,
+  originalEnvironmentSource:structuredClone(env.originalSourceEvidence),
   existingWitnessedObstacle:old,
   requiresNewDirectlyWitnessedActuallyVisibleFooting:true,
   sourceOwnedPersonalDex:p.mechanicalFoundation.baselineAttributes.dex,
@@ -203,6 +221,7 @@ function resolve(s,{actorId,beastId,destination,witnessIndex,...extra}={}){
   arrivalSeal:Journey.position(p,minute).sourceHash,
   shiftHash:Journey.visitorPresence(p,minute,available.site)?.hash,
   environmentEvidenceHash:available.environmentEvidenceHash,
+  originalEnvironmentSource:structuredClone(available.originalEnvironmentSource),
   witness:event,witnessHash:hash(event),witnessIndex,
   noOriginalBeastBodyMoveOrConsent:true,
   noAutomaticTravelInjuryFeeOrPower:true};
