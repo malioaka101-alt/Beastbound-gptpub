@@ -24,6 +24,7 @@ const QUICK=[
  'rework-189-p1-congenital-phenotype.test.js',
  'rework-189-p2-capability-response.test.js',
  'rework-189-p2-early-meridian.test.js',
+ 'rework-189-p2-aptitude-trajectories.test.js',
  'rework-189-p2-early-arcane.test.js',
  'rework-189-p2-early-soul.test.js',
  'rework-189-p2-early-body.test.js',
