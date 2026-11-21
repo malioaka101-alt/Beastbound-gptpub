@@ -68,17 +68,19 @@ function source(ctx,state,detail){
 function verify(s,p){
  const state=p?.originalMeridianGates;
  if(state===undefined)return true;
- const previous=p.originalMeridianLadder;
+ const candidate=s.mechanicsVersion===2,previous=p.originalMeridianLadder;
+ const score=candidate?require('../rules/capability-response').profile(s,'fineGate',p.actorId).score:null;
+ const skillBonus=candidate?2*previous?.awakening?.candidateSkill?.rank:0;
  if(!previous||previous.stage!==2||
   !Ladder.verify(s,p)||
   !state||state.origin!==ORIGIN||
   state.originalAwakeningSourceHash!==previous.originalStageTwoSourceHash||
   ![2,3].includes(state.stage)||
-  !Array.isArray(state.gates)||state.gates.length>108||
+  !Array.isArray(state.gates)||state.gates.length>(candidate?1:108)||
   !Array.isArray(state.sessions)||state.sessions.length<1||
   state.sessions.length>3000||
   !state.gateWork||!integer(state.gateWork.number)||
-  !integer(state.gateWork.progress)||
+  !(candidate?Number.isFinite(state.gateWork.progress)&&state.gateWork.progress>=0&&state.gateWork.progress<=2.7&&state.gateWork.progress===Math.round(state.gateWork.progress*1000)/1000:integer(state.gateWork.progress))||
   typeof state.gateWork.forced!=='boolean'||
   !state.energy)return false;
  try{Gate.verifiedGates(state.gates);}catch{return false;}
@@ -92,7 +94,7 @@ function verify(s,p){
   current=structuredClone(previous.energy),lastDay=-1,lastEnd=0,restIndex=0,
   expectedStage=2;
  const Night=require('./independent-meridian-night-qi');
- const orig=modifier(p),m=orig.attribute+orig.aptitude+orig.foundation;
+ const orig=modifier(p),m=orig.attribute+(candidate?skillBonus:orig.aptitude)+orig.foundation;
  for(const entry of state.sessions){
   const q=entry?.source,ref=entry?.seal;
   const prior=Night.replayUntil(s,p,state.rests||[],restIndex,q?.startMinute??0,current,lastEnd,'gates');
@@ -105,7 +107,7 @@ function verify(s,p){
     s.table?.combatants?.['npc_'+p.id]?.npcOrigin?.seal||
    q.originalStageTwoSourceHash!==state.originalAwakeningSourceHash||
    q.system!=='meridian'||
-   q.originalSkillRankBonus!==0||q.noInventedTechniqueOrOtherStage!==true||
+   q.originalSkillRankBonus!==skillBonus||q.noInventedTechniqueOrOtherStage!==true||
    !integer(q.day)||q.day<=lastDay||
    !integer(q.startMinute)||q.startMinute<lastEnd||
    q.startMinute+q.actualMinutes>s.world.minutes||
@@ -123,13 +125,13 @@ function verify(s,p){
     fatigue:q.fatigueAtAttempt})||
    typeof q.accepted!=='boolean'||
    typeof q.originalForceChoice!=='boolean'||
-   q.originalForceChance!==(q.accepted?forceChance({
+   q.originalForceChance!==(q.accepted&&!candidate?forceChance({
     personality:q.personalityAtAttempt,fatigue:q.fatigueAtAttempt}):null)||
    q.forceBefore!==work.forced||
    q.staminaSpent!==0||
    JSON.stringify(q.energyBefore)!==JSON.stringify(current))
    return false;
-  if(work.number<1||work.number>108)return false;
+  if(work.number<1||work.number>(candidate?1:108))return false;
   const spec=Gate.gateSpec(work.number),random={rngState:q.rngBefore};
   if(q.gateBand!==spec.band||
    q.transition!==spec.transition||
@@ -138,15 +140,15 @@ function verify(s,p){
    Core.die(random,100)!==q.choiceD100||
    q.accepted!==(q.choiceD100<=q.choiceChance))
    return false;
-  const chosenForce=q.accepted?
+  const chosenForce=q.accepted&&!candidate?
    Core.die(random,100)<=q.originalForceChance:false;
   if(q.originalForceChoice!==chosenForce||
-   (q.accepted?!integer(q.originalForceD100)||
+   (q.accepted&&!candidate?!integer(q.originalForceD100)||
     q.originalForceD100<1||q.originalForceD100>100:
     q.originalForceD100!==null))
    return false;
   // Verify the original independent choice die, not only its boolean.
-  if(q.accepted){
+  if(q.accepted&&!candidate){
    const control={rngState:q.rngBefore};
    Core.die(control,100);
    if(Core.die(control,100)!==q.originalForceD100)return false;
@@ -166,9 +168,11 @@ function verify(s,p){
      Core.naturalAdjustment(q.check.roll)-spec.actualDC,
     degree=Core.degree(margin),
     bonus=margin>=0?Math.max(0,orig.aptitude):0;
-   earned=Core.progress(degree)+bonus+
-    (chosenForce?(margin>=0?2:1):0);
-   progress+=earned;
+   const resolved=Core.resolvedCheck(q.check.roll,m,spec.actualDC);
+   const response=candidate?require('../rules/capability-response').firstGate(Math.round(progress*1000),resolved,score):null;
+   if(candidate&&JSON.stringify(q.candidateResponse)!==JSON.stringify(response))return false;
+   earned=candidate?response.correction/1000:Core.progress(degree)+bonus+(chosenForce?(margin>=0?2:1):0);
+   progress=candidate?response.next/1000:progress+earned;
    if(chosenForce)work.forced=true;
    if(q.check.degree!==degree||q.check.success!==(margin>=0)||
     q.check.earned!==earned)return false;
@@ -202,7 +206,7 @@ function verify(s,p){
     const cap=Gate.profile(3,gates);
     after={maxQi:Math.max(current.maxQi,cap.qi),
      currentQi:Math.min(Math.max(current.maxQi,cap.qi),
-      current.currentQi+Math.max(0,cap.qi-current.maxQi)),
+      current.currentQi+(candidate?0:Math.max(0,cap.qi-current.maxQi))),
      flow:cap.flow,recovery:cap.recovery,
      originalCapacityOwner:'rules/build.js:meridianProfile'};
     expectedStage=3;
@@ -235,11 +239,12 @@ function verify(s,p){
   state.gates.length===gates.length&&
   state.gates.every((x,i)=>JSON.stringify(x)===JSON.stringify(gates[i]))&&
   state.gateWork.number===work.number&&
-  state.gateWork.progress===work.progress&&
+  state.gateWork.progress===work.progress&&state.gateWork.forced===work.forced&&
   state.energy.maxQi===current.maxQi&&
   JSON.stringify(state.energy)===JSON.stringify(current);
 }
 function afterDaily(s,ctx){
+ const candidate=s.mechanicsVersion===2;
  const p=ctx.actor,body=ctx.body,
   base=p.originalMeridianLadder;
  if(!base||base.stage!==2||
@@ -251,28 +256,30 @@ function afterDaily(s,ctx){
  if(!verify(s,p))
   throw Error('Original Stage II/Gate receipts have been altered');
  const state=p.originalMeridianGates||openState(p);
+ if(candidate&&state.gates.length>=1)return null;
  if(state.gates.length===108)
   return require('./independent-meridian-sea').afterDaily(s,ctx);
  if(state.sessions.length>=3000)return null;
  const spec=Gate.gateSpec(state.gateWork.number),
   sourceRng=p.rngState,choiceChance=Meridian.chance(p),
   choiceD100=Core.die(p,100),accepted=choiceD100<=choiceChance,
-  riskChance=accepted?forceChance(p):null,
-  riskD100=accepted?Core.die(p,100):null,
-  force=accepted&&riskD100<=riskChance,
+  riskChance=accepted&&!candidate?forceChance(p):null,
+  riskD100=accepted&&!candidate?Core.die(p,100):null,
+  force=accepted&&!candidate&&riskD100<=riskChance,
   forcedBefore=state.gateWork.forced,
   beforeEnergy=structuredClone(state.energy),
   oldStamina=body.stamina,oldWounds=accepted?[...body.wounds]:null,
-  baseMod=modifier(p),m=baseMod.attribute+
-   baseMod.aptitude+baseMod.foundation,
+  baseMod=modifier(p),skillBonus=candidate?2*base.awakening.candidateSkill.rank:0,m=baseMod.attribute+
+   (candidate?skillBonus:baseMod.aptitude)+baseMod.foundation,
   workBefore=state.gateWork.progress;
+ let candidateResponse=null;
  let earn=0,receipt=null,mitigationRoll=null,deviation=null,steps=0,
   opened=null,minutes=accepted?180:5,progress=state.gateWork.progress;
  if(accepted){
   const roll=privateCheck(s,p,m,spec.actualDC);
-  earn=roll.progress+(roll.success?Math.max(0,baseMod.aptitude):0)+
-   (force?(roll.success?2:1):0);
-  progress+=earn;
+  if(candidate){const R=require('../rules/capability-response');candidateResponse=R.firstGate(Math.round(progress*1000),roll,R.profile(s,'fineGate',p.actorId).score);}
+  earn=candidate?candidateResponse.correction/1000:roll.progress+(roll.success?Math.max(0,baseMod.aptitude):0)+(force?(roll.success?2:1):0);
+  progress=candidate?candidateResponse.next/1000:progress+earn;
   if(force)state.gateWork.forced=true;
   receipt={roll:roll.roll,modifier:roll.modifier,dc:roll.dc,
    degree:roll.degree,success:roll.success,earned:earn};
@@ -300,7 +307,7 @@ function afterDaily(s,ctx){
     profile=Gate.profile(3,nextGates);
    state.energy={maxQi:Math.max(state.energy.maxQi,profile.qi),
     currentQi:Math.min(Math.max(state.energy.maxQi,profile.qi),
-     state.energy.currentQi+Math.max(0,profile.qi-state.energy.maxQi)),
+     state.energy.currentQi+(candidate?0:Math.max(0,profile.qi-state.energy.maxQi))),
     flow:profile.flow,recovery:profile.recovery,
     originalCapacityOwner:'rules/build.js:meridianProfile'};
    state.stage=3;
@@ -308,6 +315,7 @@ function afterDaily(s,ctx){
   }else state.gateWork.progress=progress;
  }
  const q=source(ctx,state,{
+  ...(candidate?{originalSkillRankBonus:skillBonus,...(accepted?{candidateResponse}: {})}:{}),
   rngBefore:sourceRng,rngAfter:p.rngState,
   choiceChance,choiceD100,accepted,actualMinutes:minutes,
   gateNumber:spec.number,gateBand:spec.band,
