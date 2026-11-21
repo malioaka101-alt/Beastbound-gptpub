@@ -47,7 +47,7 @@ function fixture(system,accepted,seed,candidate=false){
   interests:[system,'craft'],
   motivation:'Independently motivated to explore real '+system+' preparation along with ordinary livelihood',
   witness}).established,true);
- const body=Rules.act(s,{system:'health',operation:'linkWitnessedHuman',
+ const body=candidate?require('../rules/unified').linkWitnessedHuman(s,{npcId:p.actorId,witness}):Rules.act(s,{system:'health',operation:'linkWitnessedHuman',
   params:{npcId:p.actorId,witness}});
  A.equal(body.created,true);
  return {s,w,p,body:Combat.get(s,body.id)};
