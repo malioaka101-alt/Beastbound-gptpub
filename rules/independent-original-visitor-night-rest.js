@@ -63,7 +63,11 @@ function verify(s,p){
     x.sourceHash===q?.originalHumanNightSourceHash),
    pos=Visit.position(p,q?.startMinute),
    pres=Visit.visitorPresence(p,q?.startMinute,q?.site),
-   event=s.log?.[q?.witnessIndex];
+   // Old story logs are a bounded display, not a permanent evidence
+   // archive. New genuine visitor nights retain the ORIGINAL event inside
+   // their signed receipt. Older receipts still use the live original log.
+   event=q?.witness??s.log?.find(x=>hash(x)===q?.witnessHash),
+   logged=s.log?.find(x=>hash(x)===q?.witnessHash);
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||
    q.actorId!==p.actorId||q.humanOriginHash!==p.originHash||
    !int(q.startMinute,last+1,s.world.minutes)||
@@ -72,8 +76,10 @@ function verify(s,p){
    !pos?.arrived||!['crossing','academy'].includes(q.site)||
    pos.location!==q.site||pos.sourceHash!==q.originalArrivalSeal||
    !pres||pres.hash!==q.originalVisitorPresenceHash||
-   !int(q.witnessIndex,0,(s.log?.length||0)-1)||
+   !int(q.witnessIndex,0)||
    hash(event)!==q.witnessHash||
+   (q.witness!==undefined&&(!eq(q.witness,event)||
+    logged&&!eq(logged,event)))||
    !witnessedRoom(s,p,q.site,pos,pres,event,q.startMinute)||
    !original||original.source?.actorId!==p.actorId||
    original.source?.startMinute!==q.startMinute||
@@ -99,7 +105,8 @@ function verify(s,p){
 // result exists and before inherited Meridian Qi recovery is considered.
 function record(s,p,night,originalVisitor){
  const {site,arrivalSeal,presenceHash,witnessIndex}=originalVisitor,
-  event=s.log?.[witnessIndex],minute=night?.source?.startMinute,
+  event=originalVisitor.witnessEvent??s.log?.[witnessIndex],
+  minute=night?.source?.startMinute,
   pos=Visit.position(p,minute),signed=Visit.visitorPresence(p,minute,site);
  if(!event||!pos?.arrived||pos.location!==site||
   pos.sourceHash!==arrivalSeal||signed?.hash!==presenceHash||
@@ -111,6 +118,7 @@ function record(s,p,night,originalVisitor){
   site,startMinute:minute,endMinute:night.result.endedMinute,
   originalArrivalSeal:arrivalSeal,originalVisitorPresenceHash:presenceHash,
   witnessIndex,witnessHash:hash(event),
+  witness:structuredClone(event),
   originalCombatEntrySeal:night.source.originalCombatEntrySeal,
   originalHumanNightSourceHash:night.sourceHash,accepted:night.source.accepted,
   noAdditionalHumanOrBeastNightOrMedicalTreatment:true};
@@ -135,7 +143,8 @@ function rest(s,{actorId,witnessIndex,...extra}={}){
  const original=Health.witnessedNpcNightSleep(s,{
   actorId,witness:event.text
  },{site:found.site,arrivalSeal:found.pos.sourceHash,
-  presenceHash:found.presence.hash,witnessIndex});
+  presenceHash:found.presence.hash,witnessIndex,
+  witnessEvent:structuredClone(event)});
  if(!verify(s,found.p))throw Error('Completed original visitor rest failed reciprocal source audit');
  return {privateToGM:true,actorId,actualVisitorSite:found.site,
   freelyAccepted:original.freelyAccepted,
