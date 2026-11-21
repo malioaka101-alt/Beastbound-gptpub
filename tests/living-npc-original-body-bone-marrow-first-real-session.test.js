@@ -59,6 +59,21 @@ A.deepEqual(p.knownTechniques,[]);
 const saved=E.exportGame(s),restored=E.importGame(saved),
  person=Realm.peek(restored).emergentPeople.people[p.id];
 A.equal(Two.verify(restored,person),true);
+const Offscreen=require('../world/independent-original-power-days'),
+ receipts=person.originalBodyCycleTwo.sessions.map(x=>x.source);
+A.ok(receipts.every(q=>Offscreen.verifyEvidence(restored,person,q)));
+A.equal(Offscreen.verifyEvidenceBatch(restored,person,receipts),true);
+const altered=receipts.map(q=>structuredClone(q));
+altered.at(-1).offscreenOpportunity.privatePhysicalSite='forged-distant-site';
+altered.at(-1).originalSceneHash=hash(altered.at(-1).offscreenOpportunity);
+A.equal(Offscreen.verifyEvidenceBatch(restored,person,altered),false,
+ 'Every original shift and site remains verified inside a single-life batch');
+// An earlier successful batch never caches permission across calls.
+const lifeCopy=Realm.peek(restored).independentPersonLives.people[person.id];
+A.ok(lifeCopy.history.length);
+lifeCopy.history.at(-1).seal='0'.repeat(64);
+A.equal(Offscreen.verifyEvidenceBatch(restored,person,receipts),false);
+A.equal(Two.verify(restored,person),false,'Tampered life history after a successful replay must still fail');
 const forged=E.importGame(saved),
  fake=Realm.peek(forged).emergentPeople.people[p.id],
  row=fake.originalBodyCycleTwo.sessions.find(x=>x.source.accepted);

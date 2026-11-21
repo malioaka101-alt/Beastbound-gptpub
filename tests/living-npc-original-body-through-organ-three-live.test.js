@@ -117,6 +117,18 @@ const original=E.exportGame(s),copy=E.importGame(original),
 A.equal(Two.verify(copy,rp),true);
 A.equal(Three.verify(copy,rp),true);
 A.deepEqual(rp.originalBodyOrganCycleThree,stageThree);
+{
+ const Offscreen=require('../world/independent-original-power-days'),
+  receipts=rp.originalBodyOrganCycleThree.sessions.map(x=>x.source);
+ A.ok(receipts.every(q=>Offscreen.verifyEvidence(copy,rp,q)));
+ A.equal(Offscreen.verifyEvidenceBatch(copy,rp,receipts),true);
+ const row=rp.originalBodyOrganCycleThree.sessions.at(-1);
+ row.source.offscreenOpportunity.privatePhysicalSite='forged-distant-site';
+ row.source.originalSceneHash=hash(row.source.offscreenOpportunity);
+ row.seal=hash(row.source);
+ A.equal(Three.verify(copy,rp),false,
+  'Even a resealed individual Organ III receipt cannot fake the original offscreen site');
+}
 const counterfeit=E.importGame(original),
  fp=Realm.peek(counterfeit).emergentPeople.people[p.id];
 const row=fp.originalBodyOrganCycleThree.sessions.find(x=>x.source.accepted);

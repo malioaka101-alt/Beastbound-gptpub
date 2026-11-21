@@ -47,6 +47,12 @@ function verify(s,p){
  const body=s.table?.combatants?.['npc_'+p.id],
   Offscreen=require('../world/independent-original-power-days');
  if(!body?.npcOrigin?.seal)return false;
+ // Reuse the existing original Gate replay optimization: validate the
+ // unchanged life ledger once for THIS synchronous verification, not once
+ // per training record. Each original shift/day/witness still gets checked.
+ // Historical records with no offscreen source keep their previous path.
+ const offscreen=r.sessions.map(row=>row?.source).filter(q=>q?.offscreenOpportunity!==undefined);
+ if(offscreen.length&&!Offscreen.verifyEvidenceBatch(s,p,offscreen))return false;
  let organs=Law.empty(),integrated=false,completed=false,
   completionSeal=null,lastDay=-1,previousEnd=0;
  for(const row of r.sessions){
@@ -63,7 +69,6 @@ function verify(s,p){
    q.startMinute!==q.day*1440+600||
    q.startMinute<previousEnd||
    q.startMinute+q.actualMinutes>s.world.minutes||
-   !Offscreen.verifyEvidence(s,p,q)||
    q.choiceChance!==Early.chance({
     personality:q.personalityAtDecision,
     fatigue:q.fatigueAtDecision})||

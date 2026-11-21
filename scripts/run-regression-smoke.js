@@ -12,6 +12,8 @@ const QUICK=[
  'source-parity.test.js',
  'regression-batch-inventory.test.js',
  'core-contest-guard.test.js',
+ 'living-npc-original-overnight-recovery.test.js',
+ 'living-npc-original-body-bone-marrow-first-real-session.test.js',
  'source-coverage.test.js',
  'atomic-local-scene-turn.test.js',
  'gm-contextual-dc-adjudication.test.js',
