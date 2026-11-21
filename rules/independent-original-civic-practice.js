@@ -368,5 +368,12 @@ function afterDaily(s,ctx){
  if(!replay(s,p))throw Error('Original autonomous ordinary practice failed replay');
  return {kind:q.origin,system:job.skill,actualOriginalCheck:true};
 }
+function archiveTheory(s,p,seal,minute){
+ const row=p?.originalCivicPractice?.find(r=>r.seal===seal),q=row?.source,
+  job=Lore.ARCHIVE_STUDY;
+ if(!q||q.jobId!==job.id||q.accepted!==true||q.check?.success!==true||
+  q.minute+q.elapsedMinutes>minute||!replay(s,p,q.minute+q.elapsedMinutes))return null;
+ return {studyHash:seal,methodId:job.restrictedId,completedMinute:q.minute+q.elapsedMinutes};
+}
 function rankAt(s,p,skill,minute){const v=replay(s,p,minute);return v?v[skill]?.rank||0:null;}
-module.exports={ORIGIN,MARTIAL,ENERGY,mayPublish,publicReportEvidence,validEnergy,energyProof,spec,martialSpec,practice,privateStatus,rankAt,autonomousJob,afterDaily};
+module.exports={ORIGIN,MARTIAL,ENERGY,mayPublish,publicReportEvidence,validEnergy,energyProof,spec,martialSpec,practice,privateStatus,rankAt,autonomousJob,afterDaily,archiveTheory};

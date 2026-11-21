@@ -372,15 +372,57 @@ function archiveStudy(s,p={}){
  const rank=C.int(player.skills.research.rank,'actual research rank',0,5),
   attr=C.int(player.attributes.int,'actual intelligence',1,30),
   modifier=Math.floor((attr-10)/2)+2*rank-(body?require('./combat').penalty(body):0);
- const check=C.check(s,{dc:job.dc,modifier,label:job.name});
+ const rngBefore=s.rngState,check=C.check(s,{dc:job.dc,modifier,label:job.name}),
+  rollEvent=structuredClone(s.log.at(-1));
  player.stamina-=job.stamina;if(body)body.stamina=player.stamina;
  const pp=check.success?2:1;E.skillGain(s,'research',pp);
  const source={access,witness:structuredClone(ev),minute,check:structuredClone(check),
+  rngBefore,rngAfter:s.rngState,rank,attr,penalty:body?require('./combat').penalty(body):0,
+  rollEvent,rollEventHash:hash(rollEvent),
   researchPractice:pp,minutes:job.minutes,staminaSpent:job.stamina};
  m.archiveStudy={source,sourceHash:hash(source)};
  E.advance(s,job.minutes);W.finalizeTime(s,minute);H.sync(s,{source:'legacy'});
  return {studied:true,check,researchPractice:pp,minutes:job.minutes,
   staminaSpent:job.stamina,noTraitOrTechniqueGranted:true,noRedistribution:true};
 }
+// Reuse successful private study receipts as personal theoretical knowledge.
+// Expired reading permission cannot grant a new visit, but knowledge actually
+// understood does not disappear with the invitation. No private page is copied.
+function playerArchiveTheory(s,seal,minute){
+ const m=s.table?.socialFabric?.letters?.find(x=>!x.applicantActorId&&x.archiveStudy?.sourceHash===seal),
+  row=m?.archiveStudy,q=row?.source,job=require('../world/renown-and-practice').ARCHIVE_STUDY;
+ if(!q||row.sourceHash!==hash(q)||q.access?.letterId!==m.letterId||
+  !Number.isInteger(q.minute)||q.minute+job.minutes>minute||
+  q.minutes!==job.minutes||q.staminaSpent!==job.stamina||q.researchPractice!==2||
+  q.check?.success!==true||!q.rollEvent||q.rollEventHash!==hash(q.rollEvent)||
+  q.rollEvent.type!=='roll'||hash(q.rollEvent.details)!==hash(q.check)||
+  !Number.isInteger(q.rngBefore)||q.rngBefore<1||q.rngBefore>0xffffffff||
+  !Number.isInteger(q.rank)||q.rank<0||q.rank>5||!Number.isInteger(q.attr)||q.attr<1||q.attr>30||
+  !Number.isInteger(q.penalty)||q.penalty<0||q.penalty>20||
+  JSON.stringify(archiveStudyAccess(s,null,q.witness,q.minute))!==JSON.stringify(q.access))return null;
+ const rng={rngState:q.rngBefore},roll=C.die(rng,20),
+  modifier=Math.floor((q.attr-10)/2)+2*q.rank-q.penalty,
+  naturalBonus=C.naturalAdjustment(roll),total=roll+modifier+naturalBonus,margin=total-job.dc;
+ const check={dice:[roll],roll,modifier,dc:job.dc,total,margin,degree:C.degree(margin),
+  success:margin>=0,progress:C.progress(C.degree(margin)),naturalBonus};
+ if(rng.rngState!==q.rngAfter||hash(check)!==hash(q.check))return null;
+ return {studyHash:seal,methodId:job.restrictedId,completedMinute:q.minute+job.minutes};
+}
+function mappingAnnotation(s,p,witness,minute){
+ const d=witness?.details,seal=d?.archiveStudyHash;
+ if(seal===undefined)return null;
+ if(typeof seal!=='string'||!/^[a-f0-9]{64}$/.test(seal)||
+  typeof d.annotationApplication!=='string'||d.annotationApplication.trim().length<25||
+  d.annotationApplication.length>900||d.actorId!==(p?.actorId||'player')||
+  d.origin!==require('./beast-origin-lineage').MAP||
+  witness.day!==Math.floor(minute/1440)+1||witness.time!==E.clock({world:{minutes:minute}}))
+  throw Error('Applicable personally understood annotation study and a fresh actual mapping method required');
+ const theory=p?require('./independent-original-civic-practice').archiveTheory(s,p,seal,minute):
+  playerArchiveTheory(s,seal,minute);
+ if(!theory)throw Error('No successful prior personal supervised annotation study supports this mapping');
+ // This particular benefit is evidence/countertest interpretation. It is
+ // neither a universal mentor bonus nor a bonus to anatomical compatibility.
+ return {...theory,bonus:1};
+}
 module.exports={status,inquire,request,collect,civic,lastWitness,ledger,verifyArchiveRequest,
- npcArchiveRequest,npcArchiveCollect,npcArchiveStatus,NPC_ARCHIVE,PICKUP,archiveStudyAccess,archiveStudy};
+ npcArchiveRequest,npcArchiveCollect,npcArchiveStatus,NPC_ARCHIVE,PICKUP,archiveStudyAccess,archiveStudy,playerArchiveTheory,mappingAnnotation};

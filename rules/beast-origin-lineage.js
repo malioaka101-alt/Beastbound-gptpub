@@ -145,6 +145,13 @@ function verify(s){
     used.has(b.witnessHash)||
     b.earned!==(b.check.success?b.check.progress:0)||
     b.progressAfter!==Math.min(3,pts+b.earned))return false;
+   let annotation;try{annotation=require('./social-fabric').mappingAnnotation(s,null,b.witness,b.minute)}catch{return false}
+   if(hash(annotation)!==hash(b.annotationStudy??null))return false;
+   if(annotation){
+    const v=b.mappingBasis;
+    if(!v||!integer(v.intelligence,1,30)||!integer(v.researchRank,0,5)||
+     !b.potentialAptitude||b.check.modifier!==mappingSpec(z.q.integrationLoad,b.minutes,v.intelligence,v.researchRank,b.potentialAptitude.modifier).modifier+annotation.bonus)return false;
+   }else if(b.mappingBasis!==undefined)return false;
    used.add(b.witnessHash);pts=b.progressAfter;last=b.minute+b.minutes;
   }
   if(pts!==rec.progress)return false;
@@ -197,9 +204,12 @@ function map(s,p={}){
  const minutes=p.minutes??90,staminaSpent=Math.ceil(minutes/120);
  if(!integer(s.player.stamina,staminaSpent,100000))
   throw Error('Actual physical stamina is needed to study this lineage');
+ const start=s.world.minutes,annotation=require('./social-fabric').mappingAnnotation(s,null,seen,start);
  archive(s,q.observation);archive(s,seen);
- const start=s.world.minutes,aptitude=Potential.read(s,'bloodlineExpression');
- const mode=mappingSpec(q.integrationLoad,minutes,s.player.attributes.int,s.player.skills?.research?.rank??0,aptitude.modifier);
+ const aptitude=Potential.read(s,'bloodlineExpression'),
+  mappingBasis={intelligence:s.player.attributes.int,researchRank:s.player.skills?.research?.rank??0},
+  mode=mappingSpec(q.integrationLoad,minutes,mappingBasis.intelligence,mappingBasis.researchRank,aptitude.modifier);
+ if(annotation)mode.modifier+=annotation.bonus;
  const check=C.check(s,{modifier:mode.modifier,
   dc:mode.dc,
   label:'Individual Origin Pattern mapping: '+q.traitName.slice(0,40)});
@@ -209,6 +219,7 @@ function map(s,p={}){
  r.progress=Math.min(3,r.progress+earned);r.complete=r.progress>=3;
  const src={origin:ORIGIN,kind:'map',sourceId:p.sourceId,minute:start,minutes,
   staminaSpent,witness:seen,witnessHash:wHash,potentialAptitude:aptitude,
+  ...(annotation?{annotationStudy:annotation,mappingBasis}:{}),
   check:structuredClone(check),rollEvent:event,rollEventHash:hash(event),
   roll:check.roll,earned,progressAfter:r.progress};
  r.mapping.push({origin:ORIGIN,source:src,seal:hash(src)});
@@ -219,6 +230,7 @@ function map(s,p={}){
  if(!verify(s))throw Error('Original mapping evidence cannot be reconciled');
  return {sourceId:p.sourceId,trait:q.traitName,
   mapped:r.complete,progress:r.progress,check,staminaSpent,minutes,
+  ...(annotation?{personalAnnotationContextBonus:annotation.bonus}:{}),
   rightsEstablished:q.rights.verified,seeded:false,noTraitOrEvolutionGranted:true};
 }
 const METHODS=Object.freeze({physical:['wis','medicine'],

@@ -132,7 +132,11 @@ function replay(s,p,cutoff=Infinity){
   }else{
    if(rec.progress>=3||q.progressBefore!==rec.progress)return null;
    spec=mode(s,p,info.q,q.plannedMinutes,q.minute);
+   const annotation=require('./social-fabric').mappingAnnotation(s,p,q.witness,q.minute);
+   if(!eq(annotation,q.annotationStudy??null))return null;
+   if(annotation)spec.modifier+=annotation.bonus;
   }
+  if(screen&&q.annotationStudy!==undefined)return null;
   const rng={rngState:q.rngBefore};
   if(q.staminaBefore<spec.stamina||q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance))return null;
   const check=q.accepted?checkRecord(Core.die(rng,20),spec):null,
@@ -173,7 +177,7 @@ function work(s,{actorId,sourceId,witnessIndex,minutes=90,axis=null,...extra}={}
  const state=replay(s,p);if(state===null)throw Error('Original independent Origin research history was altered');
  const r=p.originalOriginPatternResearch||{origin:ORIGIN,sessions:[],lastAttemptDay:-1},
   prior=state[sourceId]?.progress||0,witnessHash=hash(wit);
- let spec,clinical=null,risks=null,clinicalLaw=null;
+ let spec,clinical=null,risks=null,clinicalLaw=null,annotation=null;
  if(screen){
   if(prior!==3)throw Error('Genuinely completed original mapping required');
   clinical=clinicalAt(s,p,wit,minute);
@@ -182,7 +186,11 @@ function work(s,{actorId,sourceId,witnessIndex,minutes=90,axis=null,...extra}={}
   if(!clinical)throw Error('Fresh measured individual current Origin and Evolution anatomy and exact source-verified Soul condition required');
   risks=Lineage.screeningRisks(axis,info.q,clinical,wit.details);
   clinicalLaw=clinicalMode(s,p,info.q,axis,minutes,risks,minute);spec=clinicalLaw.spec;
- }else spec=mode(s,p,info.q,minutes,minute);
+ }else{
+  spec=mode(s,p,info.q,minutes,minute);
+  annotation=require('./social-fabric').mappingAnnotation(s,p,wit,minute);
+  if(annotation)spec.modifier+=annotation.bonus;
+ }
  if((!screen&&prior>=3)||r.sessions.length>=480||r.lastAttemptDay>=day||Higher.usedDay(p,day)||
   r.sessions.some(x=>x.source.witnessHash===witnessHash)||minute<info.q.minute||
   minute%1440<480||minute%1440+minutes>1080||body.stamina<spec.stamina)
@@ -201,7 +209,8 @@ function work(s,{actorId,sourceId,witnessIndex,minutes=90,axis=null,...extra}={}
   combatSeal:body.npcOrigin.seal,sourceId,sourceSeal:info.z.seal,minute,day,site,
   shift:structuredClone(present.presence),witness:wit,witnessHash,plannedMinutes:minutes,
   actualMinutes:accepted?minutes:5,rngBefore,rngAfter:p.rngState,personality:p.personality,
-  fatigue:p.fatigue,chance,choice,accepted,check,aptitude:screen?clinicalLaw.aptitude:p.mechanicalFoundation.unassessedPotential.bloodlineExpression,
+  fatigue:p.fatigue,chance,choice,accepted,check,
+  ...(annotation?{annotationStudy:annotation}:{}),aptitude:screen?clinicalLaw.aptitude:p.mechanicalFoundation.unassessedPotential.bloodlineExpression,
   staminaBefore,maxBefore,staminaSpent:spent,staminaAfter:body.stamina,
   ...(screen?{axis,dimension:clinicalLaw.dimension,clinical,risks,mappingSeal:state[sourceId].mappingSeal,
    result:accepted?Lineage.screenResult(check,risks):'declined',noRightsTransferOrSeedingOrTrait:true}:
@@ -211,7 +220,8 @@ function work(s,{actorId,sourceId,witnessIndex,minutes=90,axis=null,...extra}={}
  if(!verify(s,p))throw Error('Original independent Origin map evidence failed replay');
  return {actorId,independentlyAccepted:accepted,elapsedMinutes:q.actualMinutes,
   ...(screen?{axis,screeningOnly:true,seedingApproved:false,noNewTrait:true}:
-   {mapped:q.progressAfter===3,noRightsTransferOrClinicalCompatibilityOrTrait:true})};
+   {mapped:q.progressAfter===3,noRightsTransferOrClinicalCompatibilityOrTrait:true,
+    ...(annotation?{personalAnnotationContextApplied:accepted}: {})})};
 }
 function privateStatus(s,p){
  if(!p?.originalOriginPatternResearch)return null;

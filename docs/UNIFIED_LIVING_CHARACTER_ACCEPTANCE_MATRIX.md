@@ -112,6 +112,10 @@ This matrix distinguishes **connected code**, **focused exact-owner tests**, **i
 
 - Intermediate c4a75cdf draft engine smoke stopped at a missing test-object closing brace, before running functional assertions. Corrected that syntax in the same draft. Current-head positive path remains unverified until CI completes.
 
+### Optional applied theory: original exact Origin mapping
+- Shared narrow interpretation benefit from actually successful, personally held supervised Marshglass annotation study: optional +1 on an original exact Origin mapping check if its current witnessed method actually applies that knowledge. Prior study itself is not a map. Existing attributes, earned research rank, potential, sources, time, physical costs, individual consent and original checks remain authoritative. No effect on clinical or compatibility screening, rights, Origin integration or trait acquisition; no teacher/additional roll and no global bonus. Successful comprehension can be retained after the permission to revisit the archive expires.
+- Player and independent NPC mapping owners use the same contextual proof, replayed against the original study before the map start. Existing unassisted mapping and independent discovery paths unchanged. Earlier prototype study receipts without full original replay data do not gain invented retrospective context. Original receipt is retained only with its participant; no NPC private source disclosed by player readout. Verification pending.
+
 ## Acceptance invariant
 
 A skill, anatomical stage, witnessed breakthrough, weapon readiness, beast bond, spell or human evolution becomes GM-known **only after its original and current source owners jointly verify it**. Historical source seals and genuine resource costs are necessary but **not automatically sufficient**: identity, place, opportunity, personal consent, clinical countertests and physical exhaustion must also be real.
