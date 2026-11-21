@@ -649,7 +649,7 @@ for(let n=0;n<80;n++){
         exactObservedServingQuantity:1,
         originalCompatibleFood:'clean_rations',
         currentIndividualObservedServingAndSeparateRights:
-         'The genuine original person and source-present beast provisioner observe this exact individual's form, omnivore biology and suitable single clean-ration serving, with no compulsory health or feeding intervention.',
+         'The genuine original person and source-present beast provisioner observe the exact sapient individual and their present form, omnivore biology and suitable single clean-ration serving, with no compulsory health or feeding intervention.',
         notAnExamOrPresumedMedicalTreatment:
          'This ordinary species-serving consultation is not a diagnostic medical examination, historical accredited Grade reading or forced bodily procedure.',
         followUpEatingRequiresNewConsentAndRealStock:
