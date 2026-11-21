@@ -48,11 +48,42 @@ function rite(s,record,{target,check,quality,started}){
  const source={target,check,quality,started,preparation:structuredClone(record.candidateSessions)};
  return {source,seal:hash(source)};
 }
+// First Gate source is the existing original gatePractice check and its
+// accumulated correction, not a stage count. Unforced lower-Gate deviation
+// never reduces progress under the original law (only Mild is possible).
+function gateEvidence(s,receipts,foundationQuality){
+ const score=R.profile(s,'fineGate').score;
+ if(!Array.isArray(receipts)||receipts.length>4096)throw Error('Invalid first Gate evidence');
+ let next=0,last=-1,opened=null;
+ for(const row of receipts){
+  const {source,seal}=row;
+  if(opened||!source||seal!==hash(source)||source.gate!==1||
+   !Number.isInteger(source.started)||source.started<last||source.started+source.minutes>s.world.minutes||
+   !Number.isInteger(source.minutes)||source.minutes<15||source.minutes>480)
+   throw Error('Unverified original first Gate receipt');
+  checked(source.check);
+  if(source.check.dc!==13)throw Error('Incorrect original first Gate check difficulty');
+  const response=R.firstGate(next,source.check,score);
+  if(JSON.stringify(source.response)!==JSON.stringify(response))
+   throw Error('Inconsistent first Gate correction receipt');
+  const expected=response.complete?{number:1,band:'Lower',
+   quality:require('./meridian-shared-original-gates').gateQuality(source.check.degree,foundationQuality,false)}:null;
+  if(JSON.stringify(source.opened)!==JSON.stringify(expected))
+   throw Error('Inconsistent first Gate structural outcome');
+  opened=expected;next=response.next;last=source.started+source.minutes;
+ }
+ return {next,opened,last};
+}
+function gateReceipt({started,minutes,check,response,opened}){
+ checked(check);
+ const source={gate:1,started,minutes,check,response,opened};
+ return {source,seal:hash(source)};
+}
 function permanent(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Meridian physiology required');
  require('./character').candidatePhenotype(s);
  const phys=s.table?.powerPhysiology?.meridian,stage=s.player.meridian.stage,rows=phys?.candidateRites||[];
- if(!Array.isArray(rows)||rows.length>2||stage<0||stage>3||
+ if(!Array.isArray(rows)||rows.length>2||!Number.isInteger(stage)||stage<0||stage>3||
    rows.length!==Math.min(stage,2))throw Error('Original earned early Meridian rites required');
  const expected=['foundation','awakening'];
  for(let i=0;i<rows.length;i++){
@@ -79,11 +110,25 @@ function permanent(s){
  a=[4000,1875,2500,650,5000,3000,1800,1300,1500,850];
  const quality=({Perfect:1000,Firm:850,Sound:650})[phys?.foundationQuality]||0,
  q2=rows.length===2?({exceptional:1000,strong:850,success:650})[rows[1].source.quality]:0;
+ // One actual Gate, not all Lower Gates. Preserve the separate earlier
+ // quality increments; D14 lower-band endpoint minus ideal Awakening.
+ const gateRows=phys?.candidateFirstGate||[];
+ const g=gateEvidence(s,gateRows,phys?.foundationQuality);
+ const gates=s.player.meridian.gates||[];
+ if(stage===3){
+  if(gates.length!==1||phys.gateRecords.length!==1||!g.opened||
+   JSON.stringify(gates[0])!==JSON.stringify(g.opened)||
+   JSON.stringify({number:phys.gateRecords[0].number,band:phys.gateRecords[0].band,quality:phys.gateRecords[0].quality})!==JSON.stringify(g.opened))
+   throw Error('Original earned first Gate anatomy required');
+ }else if(g.opened||gates.length)throw Error('First Gate anatomy conflicts with Meridian stage');
+ const lower=[12000,3125,5000,500,20000,5000,2500,1600,2000,750];
+ const fraction=stage===3?Math.floor(({Perfect:1000,Sound:850,Flawed:400})[g.opened.quality]/36):0;
  const relativePermille=Object.fromEntries(keys.map((k,i)=>[k,base[i]+
   (rows.length?Math.trunc((f[i]-base[i])*quality/1000):0)+
-  (rows.length===2?Math.trunc((a[i]-f[i])*q2/1000):0)]));
+  (rows.length===2?Math.trunc((a[i]-f[i])*q2/1000):0)+
+  Math.trunc((lower[i]-a[i])*fraction/1000)]));
  return {version:2,system:'meridian',earnedEarlyStructures:rows.map(r=>r.source.target),
-  relativePermille,absoluteMeasurements:null,gateContributionNotYetIntegrated:stage===3,
+  relativePermille,absoluteMeasurements:null,earnedGates:stage===3?[g.opened]:[],
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true};
 }
-module.exports=Object.freeze({preparation,recordPractice,rite,permanent});
+module.exports=Object.freeze({preparation,recordPractice,rite,permanent,gateEvidence,gateReceipt});
