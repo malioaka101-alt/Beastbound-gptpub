@@ -28,6 +28,7 @@ const QUICK=[
  'rework-189-p2-early-soul.test.js',
  'rework-189-p2-early-body.test.js',
  'rework-189-p2-early-rift.test.js',
+ 'rework-189-p2-physical-capability.test.js',
  'wild-generations.test.js',
  'regression-batch-inventory.test.js',
  'core-contest-guard.test.js',
