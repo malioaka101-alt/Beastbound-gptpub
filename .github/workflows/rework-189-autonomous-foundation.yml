@@ -1,0 +1,30 @@
+name: Beastbound Candidate Autonomous Foundation Assessment
+# Isolated #189 acceptance; no live campaigns, imports or migration.
+on:
+  push:
+    branches:
+      - implementation/189-capability-rework
+    paths:
+      - .github/workflows/rework-189-autonomous-foundation.yml
+      - tests/rework-189-p2-autonomous-foundation.test.js
+      - rules/disciplines.js
+      - world/independent-offscreen-meridian.js
+      - world/independent-original-power-days.js
+      - rules/unified.js
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: candidate-foundation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  autonomous-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Actual independent candidate life and Foundation rite
+        run: node tests/rework-189-p2-autonomous-foundation.test.js
