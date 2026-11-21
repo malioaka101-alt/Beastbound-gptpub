@@ -20,6 +20,18 @@ function previousSense(p,day){
  return list.filter(row=>row?.source?.accepted===true&&
   row.source.day<day).at(-1)||null;
 }
+// Legacy receipts had no physiology context and must retain their exact
+// historical base recovery. A new contextual receipt must replay against
+// the sources actually acquired by its original physical action minute.
+function recoveryGain(s,p,q){
+ const context=q.originalRecoveryContext;
+ if(context!==undefined){
+  const original=Combat.independentRecoveryContext(s,'npc_'+p.id,q.startMinute);
+  if(!original||JSON.stringify(original)!==JSON.stringify(context))return null;
+ }
+ return Math.min(q.maximumStamina,q.staminaBefore+
+  Math.max(0,2+q.vigorAtAttempt+(context?.organBonus||0)+(context?.schoolBreath||0)));
+}
 function verify(s,p){
  const r=p?.originalRiftglassRecover;
  if(r===undefined)return true;
@@ -62,8 +74,7 @@ function verify(s,p){
   !Number.isInteger(q.maximumStamina)||q.maximumStamina<1||
   !Number.isInteger(q.vigorAtAttempt)||q.vigorAtAttempt!==body.vigor||
   q.recoverUsesBefore!==0||q.recoverUsesAfter!==1||
-  q.staminaAfter!==Math.min(q.maximumStamina,
-   q.staminaBefore+Math.max(0,2+q.vigorAtAttempt))||
+  q.staminaAfter!==recoveryGain(s,p,q)||
   q.actualOriginalRecoverGain!==q.staminaAfter-q.staminaBefore||
   q.originalStatusAtDecision!=='ok'||
   !Array.isArray(q.woundsBefore)||q.woundsBefore.length!==3||
@@ -124,8 +135,7 @@ function verify(s,p){
    !Number.isInteger(x.vigorAtAttempt)||
    x.vigorAtAttempt!==body.vigor||
    x.recoverUsesBefore!==0||x.recoverUsesAfter!==1||
-   x.staminaAfter!==Math.min(x.maximumStamina,
-    x.staminaBefore+Math.max(0,2+x.vigorAtAttempt))||
+   x.staminaAfter!==recoveryGain(s,p,x)||
    x.actualOriginalRecoverGain!==x.staminaAfter-x.staminaBefore||
    x.originalStatusAtDecision!=='ok'||
    !Array.isArray(x.woundsBefore)||x.woundsBefore.length!==3||
@@ -175,7 +185,7 @@ function afterRestDay(s,ctx){
   ctx.originalShiftHash!==ctx.originalShift.hash)
   throw Error('Original independent Rift field recovery needs the actual chosen rest source');
  // Exactly the ORIGINAL one-use Combat action, NOT a second health pool.
- const action=Combat.recover(s,{id:'npc_'+p.id});
+ const action=Combat.recover(s,{id:'npc_'+p.id,originalActionMinute:ctx.workDay*1440+960});
  const q={origin:existing?RENEW:ORIGIN,actorId:p.actorId,
   individualOriginHash:p.originHash,
   originalFoundationSeal:p.mechanicalFoundation.seal,
@@ -192,6 +202,7 @@ function afterRestDay(s,ctx){
   independentRestDay:restSource,independentRestDayHash:ctx.dailySourceHash,
   staminaBefore:before,maximumStamina:maximum,
   staminaAfter:body.stamina,vigorAtAttempt:vigor,
+  ...(action.originalRecoveryContext?{originalRecoveryContext:action.originalRecoveryContext}:{}),
   recoverUsesBefore:0,recoverUsesAfter:body.recoverUses,
   actualOriginalRecoverGain:action.gained,
   originalStatusAtDecision:'ok',

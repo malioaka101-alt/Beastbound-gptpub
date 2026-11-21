@@ -212,7 +212,24 @@ function newRound(s,{ids=null}={}){
  }
  return {roundAdvanced:true,fallen};
 }
-function recover(s,{id,enduranceTrained=false}={}){
+// Original independent Body III physiology and the personally demonstrated
+// public breathing method support the very SAME existing legal Recover.
+// Historical offscreen owners pass their actual action minute; no public
+// rule accepts a chosen bonus, another Recover charge or a free night.
+function independentRecoveryContext(s,id,minute=s.world.minutes){
+ if(typeof id!=='string'||!/^npc_person_[0-9]+$/.test(id)||!Number.isInteger(minute)||
+  minute<0||minute>s.world.minutes)return null;
+ const p=s.table?.realm?.emergentPeople?.people?.[id.slice(4)],
+  body=s.table?.combatants?.[id],r=p?.originalBodyOrganCycleThree;
+ if(!p||body?.npcOrigin?.actorId!==p.actorId||!r?.completed)return null;
+ const row=r.sessions?.find(x=>x.seal===r.originalCycleThreeSourceHash);
+ if(!row||!row.source?.completedAfter||row.source.startMinute+row.source.actualMinutes>minute||
+  !require('./independent-original-body-organ-cycle-three').verify(s,p))return null;
+ const school=require('./independent-original-civic-practice').schoolApplication(s,p,'openpeak_rescue_breath',minute);
+ return {organSourceHash:row.seal,organBonus:1,
+  schoolSourceHash:school?.sourceHash||null,schoolBreath:school?1:0};
+}
+function recover(s,{id,enduranceTrained=false,originalActionMinute=s.world.minutes}={}){
  const c=get(s,id),limit=enduranceTrained?2:1;
  if(c.status!=='ok')throw Error('Cannot recover while out of the fight');
  c.recoverUses ||= 0;
@@ -236,8 +253,13 @@ function recover(s,{id,enduranceTrained=false}={}){
      s,'openpeak_rescue_breath'))schoolBreath=1;
   }catch{} // Stage numbers, invented school membership and unverifiable reports grant no benefits.
  }
+ const originalRecoveryContext=independentRecoveryContext(s,id,originalActionMinute);
+ if(originalRecoveryContext){
+  organBonus=originalRecoveryContext.organBonus;schoolBreath=originalRecoveryContext.schoolBreath;
+ }
  c.stamina=Math.min(c.maxStamina,c.stamina+Math.max(0,2+c.vigor+organBonus+schoolBreath));
- return {gained:c.stamina-old,uses:c.recoverUses};
+ return {gained:c.stamina-old,uses:c.recoverUses,
+  ...(originalRecoveryContext?{originalRecoveryContext}: {})};
 }
 // All human wound recovery uses this original owner. Completing a REAL
 // eight-hour night already advanced by Unified.sleep must not advance another
@@ -294,4 +316,4 @@ function observedCombatant(c){
    c.stamina<c.maxStamina/3?'badly winded':'no obvious wound';
  return {name:c.name,condition};
 }
-module.exports={severity,makeCombatant,penalty,harm,register,get,attack,contestForce,newRound,recover,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};
+module.exports={severity,makeCombatant,penalty,harm,register,get,attack,contestForce,newRound,recover,independentRecoveryContext,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};

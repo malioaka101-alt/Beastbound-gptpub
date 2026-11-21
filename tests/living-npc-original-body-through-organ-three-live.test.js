@@ -124,6 +124,29 @@ A.ok(row);
 row.source.check.dc=2;row.seal=hash(row.source);
 A.equal(Three.verify(counterfeit,fp),false,
  'Resealing an unreal easy organ DC never overrides source anatomy');
+// The real completed Organ III source, not a claimed stage, supports the
+// shared original internal recovery action. This isolated copy tests the
+// action's mathematical effect, not a new in-world combat or free night.
+{
+ const cloned=E.importGame(original),person=Realm.peek(cloned).emergentPeople.people[p.id],
+  Combat=require('../rules/combat'),c=Combat.get(cloned,'npc_'+p.id),
+  completion=person.originalBodyOrganCycleThree.sessions.find(x=>x.seal===person.originalBodyOrganCycleThree.originalCycleThreeSourceHash),
+  at=completion.source.startMinute+completion.source.actualMinutes;
+ A.equal(Combat.independentRecoveryContext(cloned,'npc_'+p.id,at-1),null);
+ const context=Combat.independentRecoveryContext(cloned,'npc_'+p.id,at);
+ A.deepEqual(context,{organSourceHash:completion.seal,organBonus:1,schoolSourceHash:null,schoolBreath:0});
+ // Native original body has actual historical Stamina; no new capacity
+ // or claimed school is assigned for this direct action-owner test.
+ const before=c.stamina,uses=c.recoverUses||0,minute=cloned.world.minutes,wounds=[...c.wounds],rng=cloned.rngState;
+ const action=Combat.recover(cloned,{id:'npc_'+p.id});
+ if(uses===0){
+  A.deepEqual(action.originalRecoveryContext,context);
+  A.equal(action.gained,Math.min(c.maxStamina,before+Math.max(0,2+c.vigor+1))-before);
+  A.equal(action.uses,1);
+ }else A.equal(action.gained,0);
+ A.equal(Combat.recover(cloned,{id:'npc_'+p.id}).gained,0);
+ A.deepEqual(c.wounds,wounds);A.equal(cloned.world.minutes,minute);A.equal(cloned.rngState,rng);
+}
 console.log('REAL independently acting Body I→ 180-point Bone–Marrow II→ four-organ integrated Body III COMPLETE, +2 Stamina/+1 Toughness/+1 critical box, original overnight recovery, save/tamper PASS; seed '+seed+' days '+days);
 
 
