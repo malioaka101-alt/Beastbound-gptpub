@@ -251,3 +251,12 @@ A.equal(CivicNPC.mayPublish({...publicCivicCandidate,witness:{details:{}}}),fals
 A.equal(CivicNPC.mayPublish({...publicCivicCandidate,check:{success:false}}),false);
 A.equal(require('../rules/world-practice').verifyReport({origin:require('../rules/world-practice').NPC_SOURCE},{}),false);
 A.equal(CivicNPC.publicReportEvidence({}, {}, 'missing'),null);
+
+const CivicReview=require('../rules/world-practice');
+A.deepEqual(CivicReview.reviewLaw('suspended',90,90,'exceptional',123),{rngAfter:123,draw:null,accepted:false,response:'not reviewed operationally due to limited institutional capacity'});
+A.equal(CivicReview.reviewLaw('active',20,90,'exceptional',123).rngAfter,123);
+const originalReview=CivicReview.reviewLaw('active',50,60,'strong',123);
+A.notEqual(originalReview.rngAfter,123);
+A.equal(originalReview.accepted,originalReview.draw<.49);
+A.deepEqual(CivicReview.professionalRecognition({},{}),[]);
+A.throws(()=>CivicReview.professionalRecognition({},{originalCivicReviews:[{}]}),/recognition altered/);

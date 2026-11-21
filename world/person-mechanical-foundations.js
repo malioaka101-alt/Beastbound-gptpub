@@ -540,6 +540,7 @@ function earnedEvidence(w,actorId,s=null){
    originalSharedPairMethods:inMatchingGame?require('../rules/independent-original-pair-methods').privateStatus(s,actor):[],
    originalQiManaCoherence:inMatchingGame?require('../rules/independent-original-cross-coherence').privateStatus(s,actor):null,
    originalMundaneSkills:inMatchingGame?require('../rules/independent-original-civic-practice').privateStatus(s,actor):null,
+   originalProfessionalRecognition:inMatchingGame?require('../rules/world-practice').professionalRecognition(s,actor):[],
    originalHumanEvolution:inMatchingGame?require('../rules/independent-original-human-evolution').privateStatus(s,actor):null,
    originalPhysicalFooting:inMatchingGame?require('../rules/independent-original-physical-footing').privateStatus(s,actor):[],
    unverifiedLegacyClaims:{

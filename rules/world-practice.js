@@ -533,6 +533,58 @@ function verifyIndependent(r,s){
  const original=independentReceipt(s,p,q.sourceSeal);
  return !!original&&digest(original)===r.receiptHash;
 }
+const REVIEW='original-independent-public-work-review-v1';
+function reviewLaw(status,funds,capacity,degree,rngBefore){
+ const possible=status==='active'&&funds>20&&capacity>25;
+ let rngAfter=rngBefore,draw=null;
+ if(possible){
+  let x=rngBefore>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;
+  rngAfter=x>>>0||0x593f56bc;draw=rngAfter/4294967296;
+ }
+ const accepted=possible&&draw<Math.min(.75,.25+capacity/250+(degree==='exceptional'?.08:0));
+ return {rngAfter,draw,accepted,response:accepted?'independently acknowledged for further study':
+  possible?'filed without acceptance':'not reviewed operationally due to limited institutional capacity'};
+}
+function reviewProof(r,q){
+ const spec=Lore.J[r?.jobId],method=spec&&Lore.M[spec.method],source=Atlas.R[spec?.region]?.polity,
+  dest=Atlas.I[method?.institution]?.polity;
+ if(!spec||!source||!dest||q?.origin!==REVIEW||q.reportId!==r.id||q.reportHash!==r.receiptHash||
+  q.actorId!==r.receipt.actorId||q.institution!==method.institution||q.day!==r.reviewedDay||
+  q.response!==r.response||!Number.isInteger(q.day)||!Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  !Number.isInteger(q.funds)||!Number.isInteger(q.capacity)||q.funds<0||q.funds>100||q.capacity<0||q.capacity>100)return false;
+ const lag=source===dest?0:Atlas.P[source]?.continent===Atlas.P[dest]?.continent?6:30;
+ if(q.day<r.releaseDay+lag)return false;
+ const law=reviewLaw(q.status,q.funds,q.capacity,r.receipt.check.degree,q.rngBefore);
+ return q.rngAfter===law.rngAfter&&q.draw===law.draw&&q.accepted===law.accepted&&q.response===law.response;
+}
+function retainIndependentReview(s,r,{day,status,funds,capacity,rngBefore,rngAfter}){
+ if(r.origin!==NPC_SOURCE)return;
+ const p=s.table.realm.emergentPeople.people[r.receipt.actorId.slice(9)],job=Lore.J[r.jobId],
+  law=reviewLaw(status,funds,capacity,r.receipt.check.degree,rngBefore),
+  source={origin:REVIEW,reportId:r.id,reportHash:r.receiptHash,actorId:p.actorId,
+   institution:Lore.M[job.method].institution,day,status,funds,capacity,rngBefore,rngAfter,
+   draw:law.draw,accepted:law.accepted,response:r.response};
+ if(!verifyIndependent(r,s)||!reviewProof(r,source))throw Error('Actual original institutional review failed replay');
+ p.originalCivicReviews||=[];
+ if(p.originalCivicReviews.some(x=>x.report.id===r.id))throw Error('Original professional report was already reviewed');
+ const saved={source,seal:digest(source),report:structuredClone(r)};
+ p.originalCivicReviews.push(saved);
+}
+function professionalRecognition(s,p){
+ const rows=p.originalCivicReviews||[],seen=new Set(),result=[];
+ if(!Array.isArray(rows))throw Error('Invalid original civic review history');
+ for(const row of rows){
+  const q=row?.source,r=row?.report;
+  if(!q||row.seal!==digest(q)||seen.has(q.reportId)||q.actorId!==p.actorId||
+   !verifyIndependent(r,s)||!reviewProof(r,q)||q.day>Math.floor(s.world.minutes/1440))
+   throw Error('Original independent professional recognition altered');
+  seen.add(q.reportId);
+  result.push({reportId:r.id,jobId:r.jobId,institution:q.institution,reviewDay:q.day,
+   outcome:q.response,acknowledged:q.accepted,publicFromDay:q.day+2,
+   noLicenceEmploymentOrTeachingAuthority:true});
+ }
+ return result;
+}
 function verifyReport(r,s){
  if(r?.origin===NPC_SOURCE)return verifyIndependent(r,s);
  if(!r||r.origin!==SOURCE||r.receipt?.source!==SOURCE||
@@ -569,5 +621,5 @@ function verifyReport(r,s){
   return false;
  return true;
 }
-module.exports={SOURCE,NPC_SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,publishIndependent,
+module.exports={SOURCE,NPC_SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,publishIndependent,reviewLaw,retainIndependentReview,professionalRecognition,
  verifyReport,earnedSchoolApplication};

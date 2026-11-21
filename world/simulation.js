@@ -832,12 +832,14 @@ function reviewPublicPractice(w,day,s){
    sourceContinent===destinationContinent?6:30;
   if(r.releaseDay+transitDays>day)continue;
   if(!office)throw Error('A public method cannot be adopted by an organisation absent from the live world');
+  const reviewBefore={day,status:office.status,funds:office.funds,capacity:office.capacity,rngBefore:w.rngState};
   const possible=office.status==='active'&&office.funds>20&&office.capacity>25,
    accepted=possible&&random(w)<Math.min(0.75,
      0.25+office.capacity/250+(r.receipt.check.degree==='exceptional'?0.08:0));
   r.reviewedDay=day;
   r.response=accepted?'independently acknowledged for further study':
    possible?'filed without acceptance':'not reviewed operationally due to limited institutional capacity';
+  work.retainIndependentReview(s,r,{...reviewBefore,rngAfter:w.rngState});
   reviewed++;
   if(accepted){
    adopted++;
