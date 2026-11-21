@@ -441,7 +441,16 @@ function originalActorTrainingProfile(s,{actorId='player',system,target,method}=
 // person is nearby, physically well, free to act or interested in this art.
 // This pure GM-private view makes those original prerequisites reusable without
 // choosing an NPC's action, drawing dice, awarding progress or advancing time.
-function originalActorSessionContext(s,{actorId='player',system,target,method}={}){
+// A GM story event establishes the actual opportunity, not the NPC's answer.
+// No special name spelling, dialogue template, scene mirroring or caller roll.
+const NPC_DISCIPLINE_WITNESS='gm-witnessed-original-discipline-opportunity-v1';
+function disciplineSceneWitness(ev,actorId,system,target,action,minute){
+ return ev?.type==='story'&&typeof ev.text==='string'&&!!ev.text.trim()&&
+  ev.day===Math.floor(minute/1440)+1&&ev.time===E.clock({world:{minutes:minute}})&&
+  ev.details?.origin===NPC_DISCIPLINE_WITNESS&&ev.details.actorId===actorId&&
+  ev.details.system===system&&ev.details.target===target&&ev.details.action===action;
+}
+function originalActorSessionContext(s,{actorId='player',system,target,method,witnessIndex,action}={}){
  const training=originalActorTrainingProfile(s,{actorId,system,target,method});
  if(actorId==='player'){
   if(currentTarget(s,system)!==target)
@@ -475,15 +484,19 @@ function originalActorSessionContext(s,{actorId='player',system,target,method}={
  const day=Math.floor(s.world.minutes/1440),
   minute=s.world.minutes%1440,
   present=Presence.resolve(w,actorId,s.world.location,day,minute);
+ const sceneWitness=witnessIndex===undefined?null:
+  Number.isInteger(witnessIndex)&&witnessIndex>=0?s.log?.[witnessIndex]:null;
+ if(witnessIndex!==undefined&&!disciplineSceneWitness(sceneWitness,actorId,system,target,action,s.world.minutes))
+  throw Error('A genuine current witnessed independent discipline opportunity for this actor is required');
  if(!present?.presence||present.presence.hash!==p.shift?.hash||
   present.presence.originHash!==p.originHash||
   combatant.npcOrigin?.location!==s.world.location||
-  typeof s.chatRuntime?.scene!=='string'||
-  !s.chatRuntime.scene.includes(p.name))
+  (!sceneWitness&&(typeof s.chatRuntime?.scene!=='string'||
+   !s.chatRuntime.scene.includes(p.name))))
   throw Error('An actually present, witnessed independent human is required for a real discipline session');
  return {actorId,system,target,training,
   person:p,life,w,condition,combatant,site,day,minute,
-  presence:present,currentStamina:combatant.stamina,
+  presence:present,sceneWitness:sceneWitness?structuredClone(sceneWitness):null,currentStamina:combatant.stamina,
   maxStamina:combatant.maxStamina,
   noDecisionOrProgressAwarded:true,privateNpcInformation:true};
 }
@@ -1484,6 +1497,11 @@ function verifyNpcMeridian(s,person){
   return false;
  for(const row of rec.sessions){
   const q=row?.source;
+  if(q?.gmSceneWitness!==undefined&&
+   (q.offscreenOpportunity!==undefined||
+    !disciplineSceneWitness(q.gmSceneWitness,person.actorId,'meridian','foundation',
+     q.origin===NPC_MERIDIAN_RITE?'rite':'practice',q.startMinute)||
+    q.originalSceneHash!==npcHash(q.gmSceneWitness)))return false;
   if(q?.offscreenOpportunity!==undefined&&
    !require('../world/independent-original-power-days').
     verifyEvidence(s,person,q))return false;
@@ -1804,13 +1822,13 @@ function npcMeridianPrivateStatus(s,actorId){
 // This scene operation can OFFER practice, but does not FORCE the person.
 // The caller may identify the present adult, never choose a method, dice,
 // progress, aptitude, formal breakthrough or the NPC's voluntary choice.
-function npcMeridianPractice(s,{actorId,...untrusted}={}){
+function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
  if(Object.keys(untrusted).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Only an original independently living actor may be offered real Meridian practice; no chosen roll or method');
  const ctx=originalActorSessionContext(s,{
-  actorId,system:'meridian',target:'foundation'});
- const {person:p,combatant:body,site,day,minute,presence:present}=ctx;
+  actorId,system:'meridian',target:'foundation',witnessIndex,action:'practice'});
+ const {person:p,combatant:body,site,day,minute,presence:present,sceneWitness}=ctx;
  if(!verifyNpcMeridian(s,p))
   throw Error('Original individual Meridian training proof was altered');
  if(body.stamina<1)throw Error('An original individual needs real physical Stamina for a 120-minute Meridian session');
@@ -1874,7 +1892,8 @@ function npcMeridianPractice(s,{actorId,...untrusted}={}){
   originalFoundationSeal:p.mechanicalFoundation.seal,
   originalCombatEntrySeal:body.npcOrigin.seal,
   originalShiftHash:present.presence.hash,
-  originalSceneHash:npcHash(s.chatRuntime.scene),
+  originalSceneHash:npcHash(sceneWitness||s.chatRuntime.scene),
+  ...(sceneWitness?{gmSceneWitness:sceneWitness}:{}),
   target:'foundation',originalSkillRankBonus:0,
   startMinute:start,day,rngBefore,rngAfter:p.rngState,
   choiceD100:decision,choiceChance:chance,accepted,
@@ -1907,7 +1926,7 @@ function npcMeridianPractice(s,{actorId,...untrusted}={}){
 // practice points, two source-earned methods, independent DC 12+2+3 = 17,
 // one real check, three hours and original setback/backlash consequences.
 // Unlike routine progress, this milestone may actually give Stage I.
-function npcMeridianStageOneRite(s,{actorId,...untrusted}={}){
+function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
  if(Object.keys(untrusted).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Only a real independent actor can be offered a Meridian Foundation rite; never select its dice, result, stage or consent');
@@ -1934,13 +1953,13 @@ function npcMeridianStageOneRite(s,{actorId,...untrusted}={}){
  if(rec.sessions.length>=480)
   throw Error('The existing original training journal must be reconciled before a rite');
  const ctx=originalActorSessionContext(s,{
-  actorId,system:'meridian',target:'foundation'});
- const {person:p,combatant:c,site,minute,presence:present}=ctx;
+  actorId,system:'meridian',target:'foundation',witnessIndex,action:'rite'});
+ const {person:p,combatant:c,site,minute,presence:present,sceneWitness}=ctx;
  if(c.status!=='ok'||c.stamina<1||c.wounds.some(n=>n!==0))
   throw Error('The original human must be physically capable of an uninterrupted rite');
  if(minute<8*60||minute+180>18*60)
   throw Error('The original 180-minute Meridian rite requires real uninterrupted daylight');
- if(!s.chatRuntime?.scene?.includes(
+ if(!sceneWitness&&!s.chatRuntime?.scene?.includes(
    p.name+' begins a prepared Meridian Foundation rite'))
   throw Error('A genuine current witnessed prepared Foundation rite and present individual are required');
  const start=s.world.minutes,initialRng=p.rngState,
@@ -1991,7 +2010,8 @@ function npcMeridianStageOneRite(s,{actorId,...untrusted}={}){
   originalCombatEntrySeal:c.npcOrigin.seal,
   originalFoundationSeal:p.mechanicalFoundation.seal,
   originalShiftHash:present.presence.hash,
-  originalSceneHash:npcHash(s.chatRuntime.scene),
+  originalSceneHash:npcHash(sceneWitness||s.chatRuntime.scene),
+  ...(sceneWitness?{gmSceneWitness:sceneWitness}:{}),
   originalAptitudeDimension:dimension,originalAptitudeBonus:aptitude,
   originalRiteDC:dc,target:'foundation',
   pointsBefore:beforePoints,pointsAfter:rec.points,

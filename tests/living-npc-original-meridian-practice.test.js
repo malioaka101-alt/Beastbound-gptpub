@@ -85,7 +85,12 @@ for(const accept of [true,false]){
   A.throws(()=>perform(s,p.actorId,invalid),/no chosen roll or method/);
   A.equal(E.exportGame(s),initial);
  }
- const result=perform(s,p.actorId);
+ s.chatRuntime.scene='A door opens onto the courtyard.';
+ Core.event(s,'story','They make room beside the wall for the exercises.',{
+  origin:'gm-witnessed-original-discipline-opportunity-v1',actorId:p.actorId,
+  system:'meridian',target:'foundation',action:'practice'});
+ const witnessIndex=s.log.length-1;
+ const result=perform(s,p.actorId,{witnessIndex});
  A.equal(result.independentChoice,accept?'practised':'declined');
  A.equal(result.actualOriginalCheck,accept);
  A.equal(result.stageOrTechniqueEarned,false);
