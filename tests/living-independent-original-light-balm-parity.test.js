@@ -36,7 +36,8 @@ for(const c of [player,other])c.wounds=[0,1,0];
 A.throws(()=>Combat.completedLightBalm(s,guestId),/actual original Light wound/);
 A.deepEqual(other.wounds,[0,1,0],
  'An attempt to cure Serious injury as a Light injury must fail without mutation');
-A.throws(()=>H.balm(s),/No Light wound/);
+A.throws(()=>H.balm(s),/No healing balm in the bag/,
+ 'Original saved player stock, not a free medicine refill, blocks further care');
 A.deepEqual(player.wounds,[0,1,0]);
 const replay=E.importGame(E.exportGame(s));
 A.deepEqual(Combat.get(replay,guestId).wounds,other.wounds);
