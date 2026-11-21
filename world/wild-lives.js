@@ -101,12 +101,19 @@ function ensure(s,b,ev){
    !Array.isArray(life.history)||!Array.isArray(life.witnessed)||
    !Number.isInteger(life.lastWatchMinute))
    throw Error('Unverified individual animal life ledger');
+  if(src.potentialVersion===2){
+   if(!require('./beast-grouped-potential').verify(s,b))
+    throw Error('Original grouped native potential failed verification');
+  }else if(src.potentialVersion!==undefined||b.groupedPotential!==undefined)
+   throw Error('Unsupported or unsourced grouped native potential');
   return life;
  }
  if(!ev)throw Error('An individual life requires an original encounter');
  const src={origin:SOURCE,beastId:b.id,species:b.species,
   firstSeenAt:s.world.location,witnessHash:hash(ev),
-  initialDay:Math.floor(s.world.minutes/DAY)};
+  initialDay:Math.floor(s.world.minutes/DAY),
+  ...(s.mechanicsVersion===2&&s.table?.realm?.mechanicsVersion===2&&
+   require('./beast-grouped-potential').supported(b.species)?{potentialVersion:2}:{})};
  const digest=Crypto.createHash('sha256').update(
   String(s.seed)+'|'+b.id+'|'+src.witnessHash+'|independent-wildlife-v1').digest();
  const seed=digest.readUInt32BE(0)||0x91e10da5;
@@ -114,7 +121,14 @@ function ensure(s,b,ev){
   source:src,sourceHash:hash(src),rngState:seed,
   lastTickDay:Math.floor(s.world.minutes/DAY),lastWatchMinute:-INTERVAL,
   history:[],witnessed:[]};
- b.individualLife=life;return life;
+ if(src.potentialVersion===2){
+  // This is the first individual identity witness, not a second potential roll
+  // at each sighting. Candidate calculation never replaces any v1 fields.
+  const draft={...b,individualLife:life};
+  const grouped=require('./beast-grouped-potential').founder(s,draft);
+  b.individualLife=life;b.groupedPotential=grouped;
+ }else b.individualLife=life;
+ return life;
 }
 function draw(life){
  let x=life.rngState>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;
