@@ -58,7 +58,8 @@ function ready(s,ctx){
  return true;
 }
 function practice(s,ctx){
- if(s.mechanicsVersion===2)return null; // versioned autonomous adapter remains pending
+ const candidate=s.mechanicsVersion===2;
+ if(candidate&&ctx.actor.meridianTraining?.earnedStage===1)return null; // Awakening remains pending
  // The ORIGINAL Meridian track continues after a real Foundation rite.
  // Use the source-owned Stage II Awakening adapter, not a second generic
  // power ladder, and do not repeat completed Stage I Foundation work.
@@ -67,18 +68,21 @@ function practice(s,ctx){
  if(!ready(s,ctx))return null;
  const p=ctx.actor,body=ctx.body,existing=p.meridianTraining;
  const required=Disc.KEYS.meridian.tracks.foundation[0];
- if(existing?.points>=required)return rite(s,ctx);
+ if(existing?.points>=required&&(!candidate||existing.successfulMethods.length>=2))return rite(s,ctx);
  const rec=existing||{origin:PRACTICE,target:'foundation',stageAtStart:0,
-  points:0,methods:{},sessions:[],lastAttemptDay:-1,cooldownUntil:0};
+  points:0,methods:{},sessions:[],lastAttemptDay:-1,cooldownUntil:0,...(candidate?{candidateSkill:{rank:0,xp:0},successfulMethods:[]}: {})};
  const before=p.rngState,stamina=body.stamina,choiceChance=chance(p),
   choice=Core.die(p,100),accepted=choice<=choiceChance,
   pointsBefore=rec.points,minutes=accepted?120:5;
+ const skillBefore=candidate?structuredClone(rec.candidateSkill):null;
+ let candidateResponse=null;
  let method=null,methodNumber=null,check=null,complicationRoll=null,
   cooldown=rec.cooldownUntil,spent=0;
  if(accepted){
   methodNumber=Core.die(p,METHODS.length);
   method=METHODS[methodNumber-1];
-  const prior=rec.sessions.filter(x=>x.source.origin===PRACTICE&&
+  const reset=candidate?rec.sessions.findLastIndex(x=>x.source.origin===RITE&&x.source.outcome==='backlash'):-1;
+  const prior=rec.sessions.slice(reset+1).filter(x=>x.source.origin===PRACTICE&&
    x.source.accepted).map(x=>({
     system:'meridian',target:'foundation',method:x.source.method,
     minutes:120,startMinute:x.source.startMinute,eventHash:x.seal})),
@@ -89,9 +93,14 @@ function practice(s,ctx){
    training=Disc.originalActorTrainingProfile(s,{
     actorId:p.actorId,system:'meridian',target:'foundation',method});
   spent=1;body.stamina-=1;
-  const result=originalCheck(s,ctx,training.modifier,dc);
-  const earned=result.progress+
-   (result.success?Math.max(0,training.potential.modifier):0);
+  const result=originalCheck(s,ctx,candidate?training.naturalModifier+2*skillBefore.rank:training.modifier,dc);
+  if(candidate){
+   const R=require('../rules/capability-response');
+   candidateResponse=R.earlyMeridian(Math.round(rec.points*1000),required,result,R.profile(s,'fineGate',p.actorId).score);
+   require('../engine').applySkillPractice(rec.candidateSkill,result.success?2:1,Math.floor(ctx.workDay/6));
+   if(result.success&&!rec.successfulMethods.includes(method))rec.successfulMethods.push(method);
+  }
+  const earned=candidate?candidateResponse.correction/1000:result.progress+(result.success?Math.max(0,training.potential.modifier):0);
   check={roll:result.roll,modifier:result.modifier,dc:result.dc,
    degree:result.degree,success:result.success,earned};
   if(result.degree==='severe failure'){
@@ -100,10 +109,11 @@ function practice(s,ctx){
     Combat.harm(s,body,2);
    if(complicationRoll<=5)cooldown=ctx.workDay+6;
   }
-  rec.points=Math.min(required,rec.points+earned);
+  rec.points=candidate?candidateResponse.next/1000:Math.min(required,rec.points+earned);
   rec.methods[method]=(rec.methods[method]||0)+1;
  }
  const q=source(ctx,PRACTICE,{
+  ...(candidate?{originalSkillRankBonus:2*skillBefore.rank,...(accepted?{candidateResponse,skillBefore,skillAfter:structuredClone(rec.candidateSkill)}:{})}:{}),
   rngBefore:before,rngAfter:p.rngState,
   choiceD100:choice,choiceChance,accepted,
   personalityAtAttempt:p.personality,fatigueAtAttempt:p.fatigue,
@@ -123,12 +133,12 @@ function practice(s,ctx){
   actualOriginalCheck:accepted,sourceHash:hash(q),noPlayerKnowledge:true};
 }
 function rite(s,ctx){
- if(s.mechanicsVersion===2)return null;
+ const candidate=s.mechanicsVersion===2;
  if(!ready(s,ctx))return null;
  const p=ctx.actor,body=ctx.body,rec=p.meridianTraining,
   target=Disc.KEYS.meridian.tracks.foundation[0];
  if(!rec||rec.points!==target||
-  Object.keys(rec.methods).filter(k=>rec.methods[k]>0).length<2)return null;
+  Object.keys(rec.methods).filter(k=>rec.methods[k]>0).length<2||candidate&&rec.successfulMethods.length<2)return null;
  const before=p.rngState,stamina=body.stamina,
   maximum=body.maxStamina,initialWounds=[...body.wounds],
   choiceChance=chance(p),choice=Core.die(p,100),
@@ -142,7 +152,7 @@ function rite(s,ctx){
   outcome='declined',cooldown=oldCooldown;
  if(accepted){
   minutes=180;
-  const roll=originalCheck(s,ctx,training.modifier,dc);
+  const roll=originalCheck(s,ctx,candidate?training.naturalModifier+2*rec.candidateSkill.rank:training.modifier,dc);
   check={roll:roll.roll,modifier:roll.modifier,dc:roll.dc,
    degree:roll.degree,success:roll.success};
   if(roll.success){
@@ -150,8 +160,8 @@ function rite(s,ctx){
     roll.degree==='strong'?'Firm':'Sound';
    integrity=20;
    const bonus=Build.meridianProfile(1).bonuses.stamina;
-   body.maxStamina+=bonus;body.stamina+=bonus;
-   rec.target='awakening';rec.points=0;rec.methods={};
+   body.maxStamina+=bonus;if(!candidate)body.stamina+=bonus;
+   rec.target='awakening';rec.points=0;rec.methods={};if(candidate)rec.successfulMethods=[];
    rec.earnedStage=1;rec.foundationQuality=quality;
    rec.foundationIntegrity=integrity;outcome='breakthrough';
   }else if(roll.degree==='setback'){
@@ -159,11 +169,13 @@ function rite(s,ctx){
   }else if(roll.degree==='failure'){
    cooldown=ctx.workDay+24;outcome='stalled';
   }else{
-   cooldown=ctx.workDay+30;rec.points=Math.floor(rec.points*.75);
+   cooldown=ctx.workDay+30;rec.points=candidate?0:Math.floor(rec.points*.75);
+   if(candidate){rec.methods={};rec.successfulMethods=[];}
    Combat.harm(s,body,2);outcome='backlash';
   }
  }
  const q=source(ctx,RITE,{
+  ...(candidate?{originalSkillRankBonus:2*rec.candidateSkill.rank}:{}),
   originalAptitudeDimension:training.potential.dimension,
   originalAptitudeBonus:apt,originalRiteDC:dc,
   pointsBefore,pointsAfter:rec.points,distinctMethodsBefore:distinct,
