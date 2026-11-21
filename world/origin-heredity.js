@@ -114,7 +114,7 @@ function inherit({kind,source,parents}){
 // does not witness/generate a birth or turn a family charter into genetics.
 // Until a verified live human-birth owner is implemented, only test fixtures
 // exercise this function. Existing inherit() and historical patterns unchanged.
-function groupedHumanBirth({seed,source,parents,groupedParents,ancestry}){
+function groupedHumanBirth({seed,source,parents,groupedParents,ancestry,constitutionalParents,constitutionalAncestry}){
  const pattern=inherit({kind:'human',source,parents});
  if(!Array.isArray(groupedParents)||groupedParents.length!==2||
   groupedParents.some(p=>!p||typeof p.id!=='string'||
@@ -125,6 +125,15 @@ function groupedHumanBirth({seed,source,parents,groupedParents,ancestry}){
  const ordered=source.parentIds.map(id=>groupedParents.find(p=>p.id===id).profile);
  const id={seed,actorId:source.childId,originHash:pattern.birthSourceHash};
  const groupedPotential=require('../rules/grouped-potential').fromBirth(id,source,ordered,ancestry);
- return {pattern,groupedPotential};
+ const result={pattern,groupedPotential};
+ if(constitutionalParents!==undefined){
+  if(!Array.isArray(constitutionalParents)||constitutionalParents.length!==2||
+   new Set(constitutionalParents.map(p=>p?.id)).size!==2||
+   source.parentIds.some(id=>!constitutionalParents.some(p=>p?.id===id&&Object.hasOwn(p,'record'))))
+   throw Error('Constitutional evidence must match actual biological parents');
+  const records=source.parentIds.map(id=>constitutionalParents.find(p=>p.id===id).record);
+  result.congenitalOrigin=require('../rules/congenital-origins').fromBirth(id,source,groupedPotential,ordered,records,ancestry,constitutionalAncestry);
+ }
+ return result;
 }
 module.exports={PHYSICAL,SYSTEMS,fromBeast,inherit,origin,hash,groupedHumanBirth};
