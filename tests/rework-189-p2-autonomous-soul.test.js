@@ -82,13 +82,18 @@ function born(){
 const Early=require('../rules/independent-original-discipline-preparation');
 const {s,p,combatant}=born(),skill=structuredClone(s.player.skills.cultivation),
  playerSoul=structuredClone(s.player.soul);
-let days=0;
-for(let i=0;i<120&&!p.originalFirstPowerMilestones?.soul;i++){
- const start=s.world.minutes;
- E.advance(s,30*1440);World.finalizeTime(s,start);days+=30;
+let days=0,witnessedReady=null;
+while(days<3600&&!p.originalFirstPowerMilestones?.soul){
+ const start=s.world.minutes,prepared=p.originalEarlyDisciplinePreparation?.soul;
+ // Observe daily near genuine readiness to retain a disposable alternative
+ // historical state for the separately witnessed route, not a live reroll.
+ const step=prepared?.points>=90?1:Math.min(30,3600-days);
+ E.advance(s,step*1440);World.finalizeTime(s,start);days+=step;
+ if(!witnessedReady&&Early.candidateReady(p.originalEarlyDisciplinePreparation?.soul)&&!p.originalFirstPowerMilestones?.soul)
+  witnessedReady=structuredClone(s);
  A.equal(Early.verify(s,p),true);A.equal(Power.verifyNights(s,p),true);
  A.deepEqual(s.player.skills.cultivation,skill);A.deepEqual(s.player.soul,playerSoul);
- if(i%12===11){const r=p.originalEarlyDisciplinePreparation?.soul;
+ if(days%360===0){const r=p.originalEarlyDisciplinePreparation?.soul;
   console.log('P2 autonomous Soul sample '+JSON.stringify({days,points:r?.points,facets:r?.candidateFacets,skill:r?.candidateSkill,rows:r?.sessions.length,wounds:combatant.wounds}));}
 }
 const record=p.originalEarlyDisciplinePreparation?.soul,phase=p.originalFirstPowerMilestones?.soul;
@@ -123,3 +128,51 @@ const badNight=structuredClone(s),bp=Realm.peek(badNight).emergentPeople.people[
 row.source.restoredReserve++;row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
 A.equal(Early.verify(badNight,bp),false);
 console.log('P2 autonomous candidate Soul Phase I PASS: '+JSON.stringify({days,day:rite.source.day,degree:rite.source.check.degree,skill:record.candidateSkill,maxReserve:phase.maxSoulReserve,currentReserve:phase.soulReserve,recoveryDays,verifiedPositiveNights:rests.length,perception:phase.perceptionRangeMetres,relative:view.contributions.soul.relativePermille,actualPractices:record.sessions.filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted).length,noMindreading:true}));
+
+// A separate, explicitly disposable counterfactual from an actually earned
+// readiness point. The autonomous result above is unchanged and is never
+// reclassified as a witnessed rite. No chosen die, grant, or edited body.
+A.ok(witnessedReady,'Genuine pre-rite preparation checkpoint is required');
+{
+ const branch=witnessedReady,person=Realm.peek(branch).emergentPeople.people[p.id],
+  body=Combat.get(branch,'npc_'+person.id),First=require('../rules/independent-original-first-milestones'),
+  Presence=require('../world/person-presence'),Core=require('../rules/core'),hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ let attempted=0,refused=0,formed=null;
+ const playerSoulBefore=structuredClone(branch.player.soul),playerSkillBefore=structuredClone(branch.player.skills.cultivation);
+ for(let i=0;i<120&&!person.originalFirstPowerMilestones?.soul;i++){
+  const day=Math.floor(branch.world.minutes/1440),when=day*1440+600;
+  if(branch.world.minutes<when){const before=branch.world.minutes;E.advance(branch,when-before);World.finalizeTime(branch,before);}
+  const preparation=person.originalEarlyDisciplinePreparation.soul,
+   here=Presence.resolve(Realm.peek(branch),person.actorId,branch.world.location,day,branch.world.minutes%1440);
+  if(branch.world.minutes%1440<=900&&here?.presence?.hash===person.shift?.hash&&person.status==='active'&&body.status==='ok'&&!body.wounds.some(x=>x>0)&&body.stamina>=1&&
+   Early.candidateReady(preparation)&&preparation.cooldownUntil<=day&&Early.candidateUsedDay(person)<day){
+   const before=branch.world.minutes,rng=branch.rngState,minute=before,
+    stock=body.stamina;
+   Core.event(branch,'story','The prepared practitioner is physically present and has a genuine uninterrupted opportunity for the original Soul Perception rite.',{
+    origin:'gm-witnessed-original-discipline-opportunity-v1',actorId:person.actorId,system:'soul',target:'phase1',action:'rite'});
+   const out=First.practice(branch,{actorId:person.actorId,system:'soul',witnessIndex:branch.log.length-1});
+   const row=preparation.sessions.at(-1),q=row.source;
+   A.equal(q.startMinute,minute);A.equal(q.gmSceneWitness.details.action,'rite');
+   A.equal(q.offscreenOpportunity,undefined);A.equal(branch.rngState,rng);
+   A.equal(branch.world.minutes,before+out.elapsedMinutes);
+   A.equal(body.stamina,stock);A.equal(Early.verify(branch,person),true);
+   A.deepEqual(branch.player.soul,playerSoulBefore);A.deepEqual(branch.player.skills.cultivation,playerSkillBefore);
+   if(q.accepted)attempted++;else refused++;
+   const same=JSON.stringify(branch);A.throws(()=>First.practice(branch,{actorId:person.actorId,system:'soul',witnessIndex:branch.log.length-1}));A.equal(JSON.stringify(branch),same);
+   if(q.outcome==='breakthrough'){formed=row;break;}
+  }
+  const before=branch.world.minutes,nextDay=(day+1)*1440+30;
+  E.advance(branch,nextDay-before);World.finalizeTime(branch,before);
+ }
+ A.ok(formed,'Positive witnessed Soul rite remains unproven: '+JSON.stringify({attempted,refused,autonomousCompletion:!!person.originalFirstPowerMilestones?.soul}));
+ A.equal(person.originalFirstPowerMilestones.soul.originalSourceHash,formed.seal);
+ A.equal(person.originalFirstPowerMilestones.soul.soulReserve,0);
+ const view=require('../rules/physical-capability').readNpc(branch,person.actorId);
+ A.deepEqual(view.contributions.soul.earnedEarlyStructures,['phase1']);
+ A.equal(view.contributions.soul.sourceSeal,formed.seal);
+ const bad=structuredClone(branch),bp=Realm.peek(bad).emergentPeople.people[p.id],row=bp.originalEarlyDisciplinePreparation.soul.sessions.find(x=>x.seal===formed.seal);
+ row.source.gmSceneWitness.details.actorId='emergent:person_999999';
+ row.source.originalSceneHash=hash(row.source.gmSceneWitness);row.seal=hash(row.source);
+ A.equal(Early.verify(bad,bp),false);
+ console.log('P2 genuinely witnessed candidate Soul rite PASS: '+JSON.stringify({day:formed.source.day,degree:formed.source.check.degree,attempted,refused,noFreeReserve:true}));
+}
