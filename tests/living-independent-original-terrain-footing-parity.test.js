@@ -85,3 +85,12 @@ const PairMethods=require('../rules/independent-original-pair-methods');
 A.equal(PairMethods.verify({},{}),true);
 A.equal(PairMethods.verify({},{originalSharedPairMethods:[{}]}),false);
 A.throws(()=>PairMethods.attempt({log:[]},{},'design'),/fresh method witness/);
+
+// Advanced classification never adds a power or assigns a generic DC.
+const stableProof=[{system:'origin',seal:'a'},{system:'soul',seal:'b'},{system:'body',seal:'c'}];
+A.equal(HumanEvolution.advancedEligible(2,stableProof,'a',new Set()),true);
+A.equal(HumanEvolution.advancedEligible(2,[stableProof[1]],'b',new Set()),false);
+A.equal(HumanEvolution.advancedEligible(3,[stableProof[0]],'a',new Set()),false);
+A.equal(HumanEvolution.advancedEligible(4,stableProof,'b',new Set(['a'])),true);
+A.equal(HumanEvolution.advancedEligible(5,stableProof,'c',new Set(['a','b'])),true);
+A.equal(HumanEvolution.advancedEligible(5,stableProof,'c',new Set(['c'])),false);

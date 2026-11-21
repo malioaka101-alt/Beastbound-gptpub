@@ -13,7 +13,8 @@ const E=require('../engine'),C=require('./core'),W=require('./world'),Realm=requ
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const ORIGIN='source-earned-independent-human-constitutional-evolution-v1',
  WITNESS='witnessed-independent-human-constitutional-clinical-transition-v1',
- MATERIALS=Object.freeze({moss_crystal:1}),MINUTES=300;
+ MATERIALS=Object.freeze({moss_crystal:1}),MINUTES=300,
+ ADVANCED='witnessed-independent-human-permanent-constitution-assessment-v1',ASSESS_MINUTES=30;
 function spec(stage,stability,con){
  if(!int(stage,0,1)||!int(stability,65,100)||!int(con,1,30))return null;
  return {dc:12+5*stage,modifier:Math.floor((con-10)/2)+Math.floor(stability/30),
@@ -58,6 +59,62 @@ function evidence(s,p,minute){
  }
  return out;
 }
+// Recognition is of an already paid permanent change, not an extra generic
+// cultivation roll. Sources are selected by witnessed actual function.
+function permanentEvidence(s,p,minute){
+ const out=[],add=(system,kind,row)=>{
+  if(row&&int(end(row.source),0,minute))out.push({system,kind,seal:row.seal,minute:end(row.source)});
+ };
+ const lineage=p.originalOriginIntegrations;
+ if(lineage&&require('./independent-original-origin-integration').verify(s,p))
+  for(const r of lineage.rows.filter(x=>x.source.step===8&&x.source.check?.success))add('origin','stable-trait',r);
+ const body=p.originalBodyLivingPhysiques;
+ if(body&&require('./independent-original-body-living-physiques').verify(s,p))
+  for(const r of body.sessions.filter(x=>x.source.kind==='form'&&x.source.check?.success&&x.source.cycle===7))add('body','evolved-physique',r);
+ const meridian=p.originalMeridianAdvanced;
+ if(meridian&&require('../world/independent-meridian-advanced').verify(s,p))
+  for(const r of meridian.sessions.filter(x=>x.source.target===9&&x.source.formed))add('meridian','transcendent-constitution',r);
+ const rift=p.originalRiftLocalSpatial;
+ if(rift&&require('./independent-original-rift-local-spatial').verify(s,p)){
+  const wins=priorRows(rift.sessions,minute).filter(x=>x.source.kind==='adaptation'&&x.source.check?.success);
+  if(wins.length>=2)add('rift','stable-spatial-adaptation',wins[1]);
+ }
+ const higher=require('./independent-original-higher-architectures');
+ for(const [system,key,stage] of [['arcane','originalArcaneHigherArchitecture',9],['soul','originalSoulHigherArchitecture',7]]){
+  const r=p[key];
+  if(r&&higher.verify(s,p,system))
+   for(const row of r.sessions.filter(x=>x.source.kind==='form'&&x.source.stage===stage&&x.source.check?.success))
+    add(system,system==='soul'?'living-soul-architecture':'living-arcane-architecture',row);
+ }
+ return out;
+}
+function advancedEligible(stage,selected,primary,spent){
+ if(!Array.isArray(selected)||!selected.length||!selected.some(x=>x.seal===primary)||
+  spent.has(primary))return false;
+ const systems=new Set(selected.map(x=>x.system)),physical=selected.some(x=>['origin','body','meridian','rift','arcane'].includes(x.system));
+ if(stage===2)return physical&&selected.find(x=>x.seal===primary).system!=='soul';
+ if(stage===3)return systems.size>=2&&physical;
+ if(stage===4)return physical&&systems.has('soul');
+ if(stage===5)return physical&&systems.has('soul')&&systems.size>=3;
+ return false;
+}
+function advancedPlan(s,p,q,spent){
+ const w=q.witness,d=w?.details;
+ if(w?.type!=='story'||!prose(w.text)||!w.text.includes(p.name)||
+  w.day!==q.day+1||w.time!==E.clock({world:{minutes:q.minute}})||
+  d?.origin!==ADVANCED||d.actorId!==p.actorId||d.location!=='academy'||d.targetStage!==q.stageBefore+1||
+  !Array.isArray(d.anatomySourceSeals)||d.anatomySourceSeals.length>6||
+  new Set(d.anatomySourceSeals).size!==d.anatomySourceSeals.length||
+  !prose(d.permanentAnatomy)||!prose(d.demonstratedFunction)||!prose(d.independentClinicalCountertest)||
+  !prose(d.metabolicConsequences)||!prose(d.failureLimit)||!prose(d.supervision)||
+  d.noAutomaticRankConversion!==true||d.noCompelledTransformation!==true)return null;
+ const available=permanentEvidence(s,p,q.minute),selected=d.anatomySourceSeals.map(h=>available.find(x=>x.seal===h));
+ if(selected.some(x=>!x)||!advancedEligible(q.stageBefore,selected,d.primaryAnatomySourceSeal,spent))return null;
+ if(q.stageBefore>=3&&!prose(d.observedIntegratedFunction))return null;
+ if(q.stageBefore>=4&&!prose(d.observedNonBaselineBodySoulProperty))return null;
+ if(q.stageBefore===5&&(!prose(d.uniqueConstitution)||!prose(d.irreproducibleIndividualHistory)))return null;
+ return selected;
+}
 function eligible(stage,proof){
  return stage===0?proof.some(x=>['opened-gate','body-cycle-one','soul-perception','arcane-circle-one','stable-origin-trait'].includes(x.kind)):
   stage===1?proof.some(x=>['eighteen-opened-gates','arcane-circle-three','body-cycle-three','two-stable-origin-traits'].includes(x.kind)):false;
@@ -82,15 +139,14 @@ function replay(s,p){
  const l=p?.originalHumanEvolution;
  if(l===undefined)return {stage:0,stability:E.HUMAN_ORIGIN_BASELINE.evolutionStability};
  if(l.origin!==ORIGIN||!Array.isArray(l.rows)||!l.rows.length||l.rows.length>480)return null;
- const body=s.table?.combatants?.['npc_'+p.id],used=new Set();
+ const body=s.table?.combatants?.['npc_'+p.id],used=new Set(),spent=new Set();
  let state={stage:0,stability:E.HUMAN_ORIGIN_BASELINE.evolutionStability},endAt=-1,lastDay=-1;
  for(const row of l.rows){
   const q=row?.source;
-  if(!q||q.origin!==ORIGIN||q.kind!=='transition'||hash(q)!==row.seal||
+  if(!q||q.origin!==ORIGIN||!['transition','recognition'].includes(q.kind)||hash(q)!==row.seal||
    q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||q.combatSeal!==body?.npcOrigin?.seal||
    q.site!=='academy'||!int(q.minute,endAt+1,s.world.minutes)||!int(q.day,lastDay+1)||
    q.day!==Math.floor(q.minute/1440)||q.stageBefore!==state.stage||q.stabilityBefore!==state.stability||
-   !eq(q.evidence,evidence(s,p,q.minute))||!eligible(state.stage,q.evidence)||!witnessValid(p,q)||
    q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
    !Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||
    !int(q.rngBefore,1,0xffffffff)||q.personality!==p.personality||!int(q.fatigue,0,100)||
@@ -98,6 +154,16 @@ function replay(s,p){
    !eq(q.woundsBefore,[0,0,0])||!int(q.staminaBefore,1,q.maxStamina)||
    q.staminaBefore<Math.ceil(q.maxStamina*.75)||
    q.noDuplicateAnatomyOrLegacyHP!==true)return null;
+  if(q.kind==='recognition'){
+   const selected=advancedPlan(s,p,q,spent),rng={rngState:q.rngBefore};
+   if(state.stability<65||!selected||!eq(q.evidence,selected)||q.check!==null||q.materialDebitSeal!==null||
+    C.die(rng,100)!==q.choice||q.accepted!==(q.choice<=q.chance)||q.rngAfter!==rng.rngState||
+    q.actualMinutes!==(q.accepted?ASSESS_MINUTES:5)||q.minute+q.actualMinutes>s.world.minutes)return null;
+   if(q.accepted){state={...state,stage:state.stage+1};spent.add(q.witness.details.primaryAnatomySourceSeal);}
+   if(!eq(q.after,state))return null;
+   used.add(q.witnessHash);lastDay=q.day;endAt=q.minute+q.actualMinutes;continue;
+  }
+  if(!eq(q.evidence,evidence(s,p,q.minute))||!eligible(state.stage,q.evidence)||!witnessValid(p,q))return null;
   const sp=spec(state.stage,state.stability,p.mechanicalFoundation.baselineAttributes.con),rng={rngState:q.rngBefore};
   if(!sp||!eq(sp,q.law)||C.die(rng,100)!==q.choice||q.accepted!==(q.choice<=q.chance))return null;
   const check=q.accepted?checkFrom(rng,sp):null;
@@ -110,7 +176,7 @@ function replay(s,p){
  return l.stage===state.stage&&l.stability===state.stability?state:null;
 }
 function verify(s,p){try{return replay(s,p)!==null;}catch{return false;}}
-function attempt(s,{actorId,witnessIndex,...extra}={}){
+function attempt(s,{actorId,witnessIndex,...extra}={},recognition=false){
  if(Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
   !int(witnessIndex,0,(s.log?.length||0)-1))throw Error('Actual independent human and fresh individual clinical witness required');
  const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],body=s.table?.combatants?.['npc_'+p?.id],
@@ -122,32 +188,39 @@ function attempt(s,{actorId,witnessIndex,...extra}={}){
   !require('./unified').currentNpcWoundCondition(s,actorId)||
   require('./independent-original-higher-architectures').usedDay(p,day))throw Error('Safe present recovered adult and unused supervised clinical day required');
  const state=replay(s,p),l=p.originalHumanEvolution||{origin:ORIGIN,stage:0,stability:100,rows:[]};
- if(!state||state.stage>=2||l.rows.length>=480||l.rows.some(x=>x.source.witnessHash===hash(witness))||
-  minute%1440+MINUTES>1080||minute%1440<480)throw Error('Original supported first two constitutional transitions and fresh clinical evidence required');
+ if(!state||(recognition?!int(state.stage,2,5):state.stage>=2)||l.rows.length>=480||l.rows.some(x=>x.source.witnessHash===hash(witness))||
+  minute%1440+(recognition?ASSESS_MINUTES:MINUTES)>1080||minute%1440<480)throw Error('Original supported constitutional transition and fresh clinical evidence required');
  const law=spec(state.stage,state.stability,p.mechanicalFoundation.baselineAttributes.con),
-  q={origin:ORIGIN,kind:'transition',actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
+  q={origin:ORIGIN,kind:recognition?'recognition':'transition',actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
    site,minute,day,shift:structuredClone(present.presence),stageBefore:state.stage,stabilityBefore:state.stability,
    evidence:evidence(s,p,minute),witness,witnessHash:hash(witness),law,
    woundsBefore:[...body.wounds],staminaBefore:body.stamina,maxStamina:body.maxStamina,noDuplicateAnatomyOrLegacyHP:true};
- if(!law||!eligible(state.stage,q.evidence)||!witnessValid(p,q)||!Custody.canConsume(s,p,MATERIALS))
+ if(recognition){
+  const spent=new Set(l.rows.filter(x=>x.source.kind==='recognition'&&x.source.accepted)
+   .map(x=>x.source.witness.details.primaryAnatomySourceSeal));
+  q.evidence=advancedPlan(s,p,q,spent);q.law=null;
+  if(!q.evidence||state.stability<65)throw Error('Actual already paid permanent changes, fresh clinical countertest and distinct individual constitution proof required');
+ }else if(!law||!eligible(state.stage,q.evidence)||!witnessValid(p,q)||!Custody.canConsume(s,p,MATERIALS))
   throw Error('Actual transformative clinical evidence, sufficient stability and individually held Moss Crystal required');
  q.rngBefore=p.rngState;q.personality=p.personality;q.fatigue=p.fatigue;q.chance=Early.chance(p);
  q.choice=C.die(p,100);q.accepted=q.choice<=q.chance;q.check=null;q.materialDebitSeal=null;
- if(q.accepted){
+ if(q.accepted&&!recognition){
   q.materialDebitSeal=Custody.consume(s,p,MATERIALS,'human-evolution',witness);
   q.check=C.check(s,{modifier:law.modifier,dc:law.dc,independentRngOwner:p,privateDisplay:true,
    label:p.name+' original supervised constitutional transition'});
  }
- q.rngAfter=p.rngState;q.after=consequence(state.stage,state.stability,q.check);q.actualMinutes=q.accepted?MINUTES:5;
+ q.rngAfter=p.rngState;q.after=recognition?{...state,stage:state.stage+(q.accepted?1:0)}:consequence(state.stage,state.stability,q.check);
+ q.actualMinutes=q.accepted?(recognition?ASSESS_MINUTES:MINUTES):5;
  l.rows.push({source:q,seal:hash(q)});l.stage=q.after.stage;l.stability=q.after.stability;p.originalHumanEvolution=l;
  E.advance(s,q.actualMinutes);W.finalizeTime(s,minute);
  if(!verify(s,p))throw Error('Original human constitutional transition failed replay');
- return {actorId,independentlyAccepted:q.accepted,transformed:!!q.check?.success,elapsedMinutes:q.actualMinutes,
+ return {actorId,independentlyAccepted:q.accepted,transformed:!recognition&&!!q.check?.success,recognizedPreviouslyEarnedConstitution:recognition&&q.accepted,elapsedMinutes:q.actualMinutes,
   stage:l.stage,stageName:E.STAGES[l.stage],privateToGM:true,noAutomaticCultivationRank:true};
 }
 function privateStatus(s,p){
  const state=replay(s,p);if(!state)throw Error('Original independent constitutional evolution history altered');
- return {...state,name:E.STAGES[state.stage],privateToGM:true,advancedTransitionsImplemented:false,
-  originalSourceHash:p.originalHumanEvolution?.rows.findLast(x=>x.source.check?.success)?.seal??null};
+ return {...state,name:E.STAGES[state.stage],privateToGM:true,advancedRecognitionConnected:true,
+  constitutionHistory:(p.originalHumanEvolution?.rows||[]).filter(x=>x.source.kind==='recognition'&&x.source.accepted).map(x=>({stage:x.source.after.stage,sourceHash:x.seal,evidence:x.source.evidence,anatomy:x.source.witness.details.permanentAnatomy,function:x.source.witness.details.demonstratedFunction,metabolism:x.source.witness.details.metabolicConsequences,limit:x.source.witness.details.failureLimit})),
+  originalSourceHash:p.originalHumanEvolution?.rows.findLast(x=>x.source.check?.success||x.source.kind==='recognition'&&x.source.accepted)?.seal??null};
 }
-module.exports={ORIGIN,WITNESS,MATERIALS,MINUTES,spec,consequence,evidence,eligible,verify,attempt,privateStatus};
+module.exports={ORIGIN,WITNESS,ADVANCED,MATERIALS,MINUTES,ASSESS_MINUTES,spec,consequence,evidence,permanentEvidence,eligible,advancedEligible,verify,attempt,privateStatus};
