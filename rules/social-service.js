@@ -58,7 +58,7 @@ function submit(s,p={}){
   throw Error('Only the named local households with a genuinely relevant published ecological duty can receive this kind of field report');
  Social.civic(s,TIME);
  const known=Social.lastWitness(s,h),old=s.table?.socialFabric?.letters||[];
- if(old.some(x=>x.houseId===h.id&&
+ if(old.some(x=>!x.applicantActorId&&x.houseId===h.id&&
       s.world.minutes-x.postedAtMinute<30*1440))
   throw Error('Allow the family to consider one request before sending another within thirty in-world days');
  if(s.table?.socialFabric?.reportsUsed?.[p.checkId])

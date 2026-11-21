@@ -128,7 +128,7 @@ function archiveDecision(coin,pressure,influence,day){
 }
 function archiveReplyValid(letter){
  const q=letter.archiveReply,spec=archiveSpec(letter.houseId);
- if(!spec||!q||q.sourceHash!==Crypto.createHash('sha256').update(JSON.stringify(q.source)).digest('hex'))return false;
+ if(!spec||!q?.source||q.sourceHash!==Crypto.createHash('sha256').update(JSON.stringify(q.source)).digest('hex'))return false;
  const v=q.source;
  if(v.origin!==ARCHIVE||v.letterId!==letter.letterId||v.requestHash!==letter.eventHash||
   v.methodId!==spec.id||v.day!==letter.responseDay||

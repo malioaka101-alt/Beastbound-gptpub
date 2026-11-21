@@ -194,4 +194,48 @@ function seed(seed=87001){return E.newGame({seed,name:'Ordinary Resident Social 
  A.throws(()=>social(s,'npcArchiveRequest',{actorId:'emergent:person_999999',witnessIndex:0}),/independent applicant/);
  A.equal(social(s,'status').letters.length,1);
 }
+// NPCs use the very same local household correspondence, with their own
+// actual personal decisions and no player-private letter or learned power.
+{
+ const People=require('../world/emergent-people'),Core=require('../rules/core'),Social=require('../rules/social-fabric');
+ let applications=0,collections=0;
+ for(let seedId=87040;seedId<87048&&!collections;seedId++){
+  const s=seed(seedId),w=Realm.ensure(s),people=People.ensure(w),
+   region=Atlas.R.morrowfen_basin,eco=w.ecosystems[region.id],host=w.countries[region.polity];
+  eco.quality=75;eco.pressure=18;eco.water=75;eco.forage=80;
+  host.prosperity=75;host.stability=78;
+  const demand=People.sourceDemand(w,region);A.ok(demand);
+  const p=People._debug.make(w,people,0,demand);
+  p.shift=People.shift(p,0,w);
+  s.world.minutes=600;s.world.location='crossing';
+  A.ok(People.presence(w,p.actorId,'crossing',0,600));
+  Core.event(s,'story',p.name+' considers making a local archive inquiry.',{
+   origin:Social.NPC_ARCHIVE,actorId:p.actorId,houseId:'marshglass',location:'crossing'});
+  const playerRng=s.rngState,before=s.world.minutes;
+  const out=social(s,'npcArchiveRequest',{actorId:p.actorId,witnessIndex:s.log.length-1});
+  const letter=s.table.socialFabric.letters.at(-1);
+  A.equal(s.rngState,playerRng);A.equal(s.world.minutes-before,out.independentlyApplied?12:5);
+  A.ok(Social.verifyArchiveRequest(s,letter));
+  A.deepEqual(social(s,'status').letters,[]);
+  A.equal(Social.npcArchiveStatus(s,p)[0].noPrivateContentsOrSkillGranted,true);
+  A.throws(()=>social(s,'collect',{letterId:out.letterId}),/uncollected real household response/);
+  if(!out.independentlyApplied)continue;
+  applications++;
+  W.advance(s,6);
+  A.equal(letter.state,'held_at_registry');
+  A.ok(Houses.archiveReplyValid(letter));
+  if(!People.presence(w,p.actorId,'crossing',Math.floor(s.world.minutes/1440),s.world.minutes%1440))continue;
+  Core.event(s,'story',p.name+' has the opportunity to collect the original reply.',{
+   origin:Social.PICKUP,actorId:p.actorId,letterId:letter.letterId,location:'crossing'});
+  const pickup=social(s,'npcArchiveCollect',{actorId:p.actorId,letterId:letter.letterId,witnessIndex:s.log.length-1});
+  if(pickup.independentlyCollected)collections++;
+  A.equal(Social.npcArchiveStatus(s,p)[0].noPrivateContentsOrSkillGranted,true);
+  A.deepEqual(social(s,'status').letters,[]);
+  const backup=E.importGame(E.exportGame(s)),bp=Realm.peek(backup).emergentPeople.people[p.id];
+  A.deepEqual(Social.npcArchiveStatus(backup,bp),Social.npcArchiveStatus(s,p));
+ }
+ A.ok(applications>0,'Actual independent applications sampled');
+ A.ok(collections>0,'Actual independently collected correspondence sampled');
+ console.log('Original NPC archive correspondence: '+applications+' independent applications, '+collections+' collections, no inherited or learned power');
+}
 console.log('28 source-scoped family households across 24 states; local charter research, independent slow family mail, and no invented lineage rank');

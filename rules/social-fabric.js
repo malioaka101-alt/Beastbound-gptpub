@@ -220,13 +220,14 @@ const NPC_ARCHIVE='gm-witnessed-independent-archive-inquiry-v1';
 function verifyArchiveRequest(s,m){
  const spec=Houses.archiveSpec(m?.houseId),ev=m?.archiveRequestEvent,d=ev?.details,
   posted=m?.postedAtMinute,day=Math.floor(posted/1440);
- if(!spec||!Number.isInteger(posted)||posted<0||m.purpose!=='request_archive_consultation'||
+ if(!spec||!ev||!Number.isInteger(posted)||posted<0||m.purpose!=='request_archive_consultation'||
   m.nextReplyDay!==day+6||m.eventHash!==hash(ev)||ev.type!=='story'||ev.day!==day+1)return false;
  if(!m.applicantActorId)return d?.origin==='registered-household-letter'&&
   d.letterId===m.letterId&&d.houseId===spec.house&&d.purpose===m.purpose&&
   d.location==='crossing'&&d.witnessedCharterHash===m.charterHash;
+ if(!/^emergent:person_[0-9]+$/.test(m.applicantActorId))return false;
  const p=Realm.peek(s)?.emergentPeople?.people?.[m.applicantActorId.slice(9)],q=m.archiveApplicant;
- if(!p||p.actorId!==m.applicantActorId||!q||q.sourceHash!==hash(q.source))return false;
+ if(!p||p.actorId!==m.applicantActorId||!q?.source||q.sourceHash!==hash(q.source))return false;
  const v=q.source;
  if(d?.origin!==NPC_ARCHIVE||d.actorId!==p.actorId||d.houseId!==spec.house||
   d.location!=='crossing'||v.actorId!==p.actorId||v.originHash!==p.originHash||
@@ -245,7 +246,7 @@ function verifyArchiveChoice(v){
   v.accepted===(roll<=chance);
 }
 function archiveView(m,day){
- const d=m.archiveReply?.source.decision;
+ const d=m.archiveReply?.source?.decision;
  return {methodId:Houses.archiveSpec(m.houseId).id,
   status:!d?m.state:d.accepted?(m.state!=='collected'?'reply-awaiting-collection':
    day>d.validThroughDay?'expired':'invited-to-arrange-reading'):'declined',
@@ -303,6 +304,10 @@ function npcArchiveStatus(s,a){
  const rows=(s.table?.socialFabric?.letters||[]).filter(x=>x.applicantActorId===a.actorId);
  return rows.map(m=>{
   const picks=m.archivePickup||[],seen=new Set();let collected=false;
+  if(!['sent','declined','held_at_registry','collected'].includes(m.state)||
+   (m.state==='declined')===!!m.archiveApplicant?.source?.accepted||
+   (!['held_at_registry','collected'].includes(m.state)&&(m.archiveReply||picks.length)))
+   throw Error('Original independent archive correspondence state altered');
   for(const row of picks){
    const v=row.source,d=v?.witness?.details,day=Math.floor(v?.minute/1440);
    if(collected||row.sourceHash!==hash(v)||!verifyArchiveChoice(v)||v.actorId!==a.actorId||
