@@ -1,0 +1,58 @@
+'use strict';
+// Original source-law parity: independent human footing must use exactly the
+// original scene check difficulty, minutes, degree and NPC-owned d20. These
+// are deterministic ephemeral comparisons; they do not play a campaign,
+// conjure an obstacle, reroll a saved outcome or change any checkpoint.
+const A=require('node:assert/strict'),
+ Core=require('../rules/core'),
+ Scene=require('../rules/scene-check'),
+ Terrain=require('../rules/independent-sapient-terrestrial-footing');
+for(const [site,dc] of [
+ ['crossing',10],['academy',10],['forest',12],
+ ['fen',14],['hills',14],['ruins',17]]){
+ const spec=Terrain.originalSpec(site);
+ A.equal(spec.originalDC,dc);
+ A.equal(spec.originalDC,Scene.LOCAL_DC[spec.biome]);
+ A.equal(spec.originalMinutes,Scene.LOCAL_METHODS.footing.minutes);
+ A.equal(spec.originalMinutes,15);
+ A.equal(spec.attribute,'dex');
+ A.equal(spec.skill,'survival');
+ A.equal(spec.originalUntrainedSkillRank,undefined);
+ A.equal(spec.noArbitraryNPCSurvivalRank,true);
+ A.equal(spec.risky,false);
+}
+A.equal(Terrain.originalRoll(0,0,10),null);
+let checked=0,natural1=0,natural20=0,cleared=0;
+for(let k=1;k<=2048;k++){
+ const seed=k*31337,score=3+k%16,
+  modifier=Math.floor((score-10)/2),
+  original=Terrain.originalRoll(seed,modifier,10);
+ const person={rngState:seed},
+  // The private owner must not make the real game or player roll.
+  ephemeral={world:{minutes:8*60},rngState:1099112223,log:[]};
+ const check=Core.check(ephemeral,{
+  modifier,dc:10,
+  risky:false,label:'Independent human mundane footing',
+  privateDisplay:true,independentRngOwner:person});
+ A.equal(person.rngState,original.rngAfter);
+ A.equal(ephemeral.rngState,1099112223);
+ A.deepEqual(check,original.originalCheck);
+ A.equal(ephemeral.log.length,1);
+ A.equal(ephemeral.log[0].type,'roll');
+ A.equal(ephemeral.log[0].details.privateNaturalStatsNotDisclosed,true);
+ A.equal(ephemeral.log[0].details.originalOneCheck,true);
+ A.equal('roll' in ephemeral.log[0].details,false,
+  'The public event may not leak the independent person's personal d20');
+ A.equal(ephemeral.log[0].text.includes('d20 '),false);
+ checked++;
+ if(original.originalCheck.roll===1)natural1++;
+ if(original.originalCheck.roll===20)natural20++;
+ if(original.originalCheck.success)cleared++;
+}
+A.ok(natural1>0&&natural20>0&&cleared>0&&cleared<checked,
+ 'Original d20 parity includes natural bounds and both genuine outcomes');
+console.log('ORIGINAL PRIVATE NPC FOOTING D20 AND TERRAIN LAW PARITY PASS '+JSON.stringify({
+ comparedIndependentOriginalDice:checked,
+ genuineNaturalOne:natural1,genuineNaturalTwenty:natural20,
+ successes:cleared,originalSingleRoll:true,
+ noPlayerOrBeastDiceAndNoOriginalTravelMutation:true}));
