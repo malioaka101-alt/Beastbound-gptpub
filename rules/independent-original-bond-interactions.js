@@ -84,15 +84,71 @@ function syncEnergyProof(s,p,b,q){
 // III–VIII reuse the original energy/relationship thresholds; the original
 // special IV and VII proofs must be witnessed independently. A rank is not
 // itself a technique, transformation, or permission to control a partner.
+// An optional joint plan is an actually accepted successful VIII exercise,
+// not a free consent receipt. Both later transformations still use their
+// own original resource, choice and trial owners.
+function validJointPlan(q){
+ const d=q.witness?.details?.jointEvolution;
+ return q.approach==='sync'&&q.target===8&&q.focus==='refine'&&q.check?.success===true&&
+  q.humanChoice?.accepted&&q.beastChoice?.outcome==='accepted'&&
+  !!q.contractReceipt&&d&&int(d.humanTargetStage,1,2)&&typeof d.beastBranchId==='string'&&
+  prose(d.mutualMechanism)&&prose(d.distinctHumanBenefit)&&prose(d.distinctBeastBenefit)&&
+  prose(d.independentRisks)&&d.noCompelledTransformation===true;
+}
+function evolutionPlan(s,p,b,seal,minute){
+ if(typeof seal!=='string'||!int(minute))return null;
+ const row=p?.originalBondInteractions?.find(x=>x.seal===seal),q=row?.source;
+ if(!q||row.seal!==hash(q)||!validJointPlan(q)||q.beastId!==b?.id||
+  q.minute+q.law.minutes>minute)return null;
+ const current=currentAt(s,p,q.pairSeal,minute);
+ if(!current||current.bond.syncStage!==8||current.bond.fractured||
+  current.contractReceipt!==q.contractReceipt||!current.bond.contract)return null;
+ return {row,details:q.witness.details.jointEvolution,pairSeal:q.pairSeal,contractReceipt:q.contractReceipt};
+}
+function exceptionalCost(ready,points){
+ return ready.trainingPoints===null?points:ready.trainingPoints;
+}
 function syncMilestone(s,p,q){
- if(![4,7].includes(q.target)||q.focus==='refine')return q.stageProof===undefined?true:false;
- const w=q.stageProof,d=w?.details,tag=q.target===4?'compatible-resonance-medium':'safe-soul-stability';
+ if(![4,7,9,10].includes(q.target)||q.focus==='refine')return q.stageProof===undefined?true:false;
+ const w=q.stageProof,d=w?.details,tag={4:'compatible-resonance-medium',7:'safe-soul-stability',9:'genuine-mutual-evolution',10:'unique-earned-event'}[q.target];
  if(!w)return q.stageProof===null&&q.witness?.details?.stageProofHash===undefined?null:false;
  if(hash(w)!==q.witness?.details?.stageProofHash||w.type!=='story'||!prose(w.text)||
   w.day!==q.day+1||w.time!==E.clock({world:{minutes:q.minute}})||
   d?.origin!==Sync.PROOF||d.actorId!==p.actorId||d.beastId!==q.beastId||d.pairSeal!==q.pairSeal||
   d.location!==q.site||d.stage!==q.target||d.kind!==tag||!prose(d.basis))return false;
  if(q.target===4)return !!q.contractReceipt;
+ if(q.target===9){
+  const b=s.beasts?.[q.beastId],plan=evolutionPlan(s,p,b,d.jointPlanSeal,q.minute);
+  if(!plan||plan.pairSeal!==q.pairSeal||plan.contractReceipt!==q.contractReceipt)return false;
+  const start=plan.row.source.minute+plan.row.source.law.minutes,
+   h=p.originalHumanEvolution?.rows.find(x=>x.seal===d.humanTransitionSeal),
+   branch=s.table?.evolution?.[b.id+'/'+plan.details.beastBranchId],
+   beast=branch?.nativeSelfRite?.rows.find(x=>x.seal===d.beastEvolutionSeal);
+  if(!h||!beast||h.source.kind!=='transition'||!h.source.check?.success||
+   h.source.after.stage!==plan.details.humanTargetStage||h.source.minute<start||
+   h.source.minute+h.source.actualMinutes>q.minute||h.source.witness.details.jointPlanSeal!==plan.row.seal||
+   !['evolved','evolved with bonus pending'].includes(beast.source.result?.outcome)||
+   beast.source.minute<start||beast.source.minute+beast.source.minutes>q.minute||
+   beast.source.witness.details.jointPlanSeal!==plan.row.seal||
+   !require('./independent-original-human-evolution').verify(s,p)||
+   !require('./independent-original-native-evolution').verify(s,branch,b))return false;
+  const base=p.originalBondPairRecognitions?.find(x=>x.seal===q.pairSeal);
+  return !!base&&int(d.documentedYears,1,10000)&&q.minute-base.source.minute>=d.documentedYears*365*1440&&
+   prose(d.observedCompatiblePermanentChanges)&&prose(d.distinctIndividualBenefit);
+ }
+ if(q.target===10){
+  const prior=p.originalBondInteractions?.find(x=>x.seal===d.stageNineSourceSeal);
+  if(!prior||prior.source.pairSeal!==q.pairSeal||prior.source.target!==9||
+   !prior.source.event?.promoted||prior.source.minute+prior.source.law.minutes>q.minute)return false;
+  const method=p.originalSharedPairMethods?.find(x=>x.seal===d.methodSourceSeal),
+   demonstration=p.originalSharedPairMethods?.find(x=>x.seal===d.demonstrationSourceSeal);
+  return !!method&&method.source.kind==='design'&&method.source.pairSeal===q.pairSeal&&method.source.accepted&&
+   !!demonstration&&demonstration.source.methodHash===method.seal&&demonstration.source.pairSeal===q.pairSeal&&
+   demonstration.source.check?.success===true&&demonstration.source.minute+demonstration.source.elapsedMinutes<=q.minute&&
+   demonstration.source.minute>=prior.source.minute+prior.source.law.minutes&&
+   require('./independent-original-pair-methods').verify(s,p)&&
+   prose(d.uniqueSharedStateOrTechnique)&&prose(d.individualHistoryBasis)&&prose(d.demonstratedLimit);
+ }
  const soul=ContractLaw.soulStabilityAt(s,p,q.minute);
  return !!soul&&soul.stability>=65&&d.soulSourceSeal===soul.sourceSeal;
 }
@@ -106,9 +162,10 @@ function syncConsequence(r,q,check,energy,milestone=true){
   return {pointsEarned:points,promoted:false,stage:r.syncStage,state:r.syncState};
  }
  r.syncPoints=Math.min(1000000,r.syncPoints+points);
- const ready=B.syncReadiness(r,q.target),promoted=check.success&&ready.numericReady&&
-  r.syncPoints>=ready.trainingPoints&&(q.target!==2||!!energy)&&milestone===true;
- if(promoted){r.syncStage=q.target;r.syncState='novice';r.syncMasteryPoints=0;r.syncPoints-=ready.trainingPoints;}
+ const ready=B.syncReadiness(r,q.target),cost=exceptionalCost(ready,r.syncPoints),
+  promoted=check.success&&ready.numericReady&&int(cost,1)&&
+  r.syncPoints>=cost&&(q.target!==2||!!energy)&&milestone===true;
+ if(promoted){r.syncStage=q.target;r.syncState='novice';r.syncMasteryPoints=0;r.syncPoints-=cost;}
  return {pointsEarned:points,promoted,stage:r.syncStage,state:r.syncState};
 }
 function consequence(r,q,check,week,energy,milestone=true){
@@ -166,7 +223,7 @@ function replay(s,p,cutoff=Infinity){
    if(!pair.bond.contract||q.contractReceipt!==pair.contractReceipt||!sealed||!eq(exactMagicTerms(q.witness),exactMagicTerms(sealed.source.witness)))return null;
   }else if(q.approach==='sync'){
    if(!pair.bond.contract||pair.bond.fractured||q.contractReceipt!==pair.contractReceipt||
-    !['advance','refine'].includes(q.focus)||!int(q.target,1,8)||
+    !['advance','refine'].includes(q.focus)||!int(q.target,1,10)||
     q.target!==(q.focus==='refine'?pair.bond.syncStage:pair.bond.syncStage+1)||
     q.focus==='refine'&&q.energyProof!==null)return null;
   }else if(q.contractInputs!==undefined||q.gradeAssessment!==undefined)return null;
@@ -255,14 +312,14 @@ function interact(s,{actorId,beastId,witnessIndex,...extra}={},kind='friendly'){
    throw Error('Actual existing original independent magical contract required for supported synchronisation practice');
   q.contractReceipt=pair.contractReceipt;q.focus=d.focus;
   q.target=q.focus==='refine'?pair.bond.syncStage:pair.bond.syncStage+1;
-  if(!int(q.target,1,8))throw Error('Original pair practice supports Stages I–VIII; mutual evolution and unique shared method require their later source owners');
+  if(!int(q.target,1,10))throw Error('Original pair practice supports Stages I–X; exceptional promotion requires genuine individual and shared evidence');
   q.energyProof=null;
   if(q.target===2&&q.focus==='advance'&&d.energyProofHash!==undefined){
    const evidence=s.log.find(x=>hash(x)===d.energyProofHash);
    if(!evidence)throw Error('Fresh separate pair-specific energy recognition evidence required');
    q.energyProof=structuredClone(evidence);
   }
-  if([4,7].includes(q.target)&&q.focus==='advance'){
+  if([4,7,9,10].includes(q.target)&&q.focus==='advance'){
    q.stageProof=null;
    if(d.stageProofHash!==undefined){
     const evidence=s.log.find(x=>hash(x)===d.stageProofHash);
@@ -341,5 +398,5 @@ function activeForBeast(s,beastId){
  if(active.length>1)throw Error('Conflicting original independent magical contracts for the same individual');
  return active[0]||null;
 }
-module.exports={ORIGIN,WITNESS,SEAL,REVIEW,SYNC,ENERGY,verify,current,currentAt,interact,privateStatus,completedTrainingSixday,activeForBeast,
+module.exports={ORIGIN,WITNESS,SEAL,REVIEW,SYNC,ENERGY,verify,current,currentAt,interact,privateStatus,completedTrainingSixday,activeForBeast,evolutionPlan,validJointPlan,exceptionalCost,
  seal:(s,p)=>interact(s,p,'seal'),review:(s,p)=>interact(s,p,'review'),sync:(s,p)=>interact(s,p,'sync')};

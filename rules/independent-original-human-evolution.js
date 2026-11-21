@@ -188,6 +188,12 @@ function attempt(s,{actorId,witnessIndex,...extra}={},recognition=false){
   !require('./unified').currentNpcWoundCondition(s,actorId)||
   require('./independent-original-higher-architectures').usedDay(p,day))throw Error('Safe present recovered adult and unused supervised clinical day required');
  const state=replay(s,p),l=p.originalHumanEvolution||{origin:ORIGIN,stage:0,stability:100,rows:[]};
+ if(witness?.details?.jointPlanSeal!==undefined){
+  const b=s.beasts?.[witness.details.jointBeastId],
+   plan=b&&require('./independent-original-bond-interactions').evolutionPlan(s,p,b,witness.details.jointPlanSeal,minute);
+  if(!plan||recognition||!state||plan.details.humanTargetStage!==state.stage+1)
+   throw Error('Actual current mutually earned Stage VIII evolution plan for this constitutional transition required');
+ }
  if(!state||(recognition?!int(state.stage,2,5):state.stage>=2)||l.rows.length>=480||l.rows.some(x=>x.source.witnessHash===hash(witness))||
   minute%1440+(recognition?ASSESS_MINUTES:MINUTES)>1080||minute%1440<480)throw Error('Original supported constitutional transition and fresh clinical evidence required');
  const law=spec(state.stage,state.stability,p.mechanicalFoundation.baselineAttributes.con),

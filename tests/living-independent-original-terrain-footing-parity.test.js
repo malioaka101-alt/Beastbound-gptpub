@@ -103,3 +103,9 @@ const ProtectedRite=require('../rules/independent-original-native-evolution');
 A.equal(ProtectedRite.guardianProof({},{id:'beast_1'},{witness:{details:{}}}),false);
 A.equal(require('../rules/bonds').consentGuard({sapience:2},{beastWilling:true}).eligible,false);
 A.equal(require('../rules/bonds').consentGuard({sapience:2},{beastWilling:false,guardianConsent:true}).eligible,false);
+
+const ExceptionalPair=require('../rules/independent-original-bond-interactions');
+A.equal(ExceptionalPair.exceptionalCost({trainingPoints:null},17),17);
+A.equal(ExceptionalPair.exceptionalCost({trainingPoints:20},17),20);
+A.equal(ExceptionalPair.evolutionPlan({}, {}, {}, 'missing', 50),null);
+A.equal(ExceptionalPair.validJointPlan({approach:'sync',target:8,focus:'refine',check:{success:false}}),false);

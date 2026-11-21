@@ -185,12 +185,18 @@ function attempt(s,{key,witnessIndex,...extra}={}){
  if(Object.keys(extra).length||typeof key!=='string'||!int(witnessIndex,0,s.log.length-1))
   throw Error('Only the registered native evolutionary branch and fresh self-rite witness are accepted');
  const r=P.get(s,key),b=s.beasts?.[r.beastId],z=b&&plan(s,r,b),minute=s.world.minutes,
-  life=M.lifeOf(b),witness=structuredClone(s.log[witnessIndex]),sapient=b?.sapience>=3;
+  life=M.lifeOf(b),witness=structuredClone(s.log[witnessIndex]),sapient=b?.sapience>=3,
+  Pair=require('./independent-original-bond-interactions'),active=sapient?Pair.activeForBeast(s,b.id):null,
+  human=active&&Realm.peek(s)?.emergentPeople?.people?.[active.actorId.slice(9)],
+  joint=active&&human&&Pair.evolutionPlan(s,human,b,witness?.details?.jointPlanSeal,minute);
+ if(joint&&(joint.details.beastBranchId!==r.branchId||joint.pairSeal!==active.pairSeal||joint.contractReceipt!==active.receipt))
+  throw Error('Original joint evolution plan does not cover this branch');
+ if(witness?.details?.jointPlanSeal!==undefined&&!joint)throw Error('Actual current mutually earned Stage VIII evolution plan required');
  if(!z||!life||b.gmWild||b.generatedWild||!int(b.sapience,0,5)||
   (sapient?!b.sapientLife||!Person.verify(b):!!b.sapientLife||E.SPECIES[b.species]?.intelligence==='sapient')||
   b.owner!==null||b.relationship!=='wild'||
   b.consent===true||s.player.partnerIds?.includes(b.id)||s.table?.bondRecords?.[b.id]?.contract||
-  sapient&&require('./independent-original-bond-interactions').activeForBeast(s,b.id)||
+  sapient&&active&&!joint||
   b.away===true||b.location!==s.world.location||!E.LOCATIONS[b.location]?.spawns?.includes(b.species)||
   s.battle||s.encounter||r.evolved||r.blocked||r.pendingTransformation||
   r.stalledUntilDay&&E.day(s)<r.stalledUntilDay||
