@@ -56,17 +56,38 @@ function originalEncounter(s,{safetyAction=false}={}){
   throw Error('Wild-beast care and condition must be established before individual behaviour is simulated');
  return {b,ev,encounter};
 }
+// The immutable first encounter remains the identity of a native individual.
+ // A changed species is lawful only through its actual registered successful
+ // native branch and conserved ecological/individual source receipts.
+function identitySpecies(s,b,original){
+ if(original===b?.species)return true;
+ const history=b?.evolutionHistory,h=history?.[0],l=b?.individualLife,
+  r=h&&s.table?.evolution?.[b.id+'/'+h.branchId],q=r?.nativeSelfRite?.rows?.at(-1),
+  eco=b?.evolutionEcology,o=eco?.origin,receipt=r?.branchAttemptOutcome;
+ return !!(l&&history?.length===1&&h.old?.species===original&&
+  r?.evolved&&r.branching?.source?.sourceSpecies===original&&r.branching?.seal===hash(r.branching.source)&&
+  r.formProfile?.species===b.species&&r.formProfile.formName===b.evolutionStage&&
+  r.appliedFormSummary?.newSpecies===b.species&&h.form===b.evolutionStage&&
+  q?.seal===hash(q?.source)&&q.source.lifeSeal===l.sourceHash&&q.source.species===original&&
+  q.source.after?.species===b.species&&q.source.after?.form===b.evolutionStage&&
+  q.source.accepted===true&&['evolved','evolved with bonus pending'].includes(q.source.result?.outcome)&&
+  receipt&&receipt.seal===hash(Object.fromEntries(Object.entries(receipt).filter(([k])=>k!=='seal')))&&
+  q.source.ecologicalReceipt?.seal===receipt.seal&&h.branchWorldSource===receipt.seal&&
+  o?.oldSpecies===original&&o.newSpecies===b.species&&o.branchSeal===r.branching.seal&&
+  eco.anchorHash===hash(o)&&require('../rules/evolution-branch-web').ecoVerify(s,b)&&
+  require('../rules/independent-original-native-evolution').compatibleSpecies(original,b.species));
+}
 function ensure(s,b,ev){
  if(b.individualLife!==undefined){
   const life=b.individualLife,src=life?.source;
   if(life?.version!==1||life.beastId!==b.id||
-   life.species!==b.species||!src||
+   !src||life.species!==src.species||!identitySpecies(s,b,src.species)||
    ![SOURCE,'independent-mammal-birth-v1',
     require('./gm-wild-individuals').SOURCE].includes(src.origin)||
    (src.origin===require('./gm-wild-individuals').SOURCE&&
     (!require('./gm-wild-individuals').sealed(b)||
      src.witnessHash!==b.gmWild.seal))||
-   src.beastId!==b.id||src.species!==b.species||
+   src.beastId!==b.id||
    (src.origin==='independent-mammal-birth-v1'&&
     (!b.wildBirth||b.wildBirth.origin!==src.origin||
      b.wildBirth.birthHash!==src.birthHash||
@@ -617,5 +638,5 @@ function track(s,p={}){
   hiddenMovementNotRevealed:true};
 }
 
-module.exports={SOURCE,WATCH_MINUTES,SIGNAL_MINUTES,OFFER_MINUTES,TRACK_MINUTES,TRACK_STAMINA,watch,giveSpace,offerFood,status,memories,track,sixday,
+module.exports={identitySpecies,SOURCE,WATCH_MINUTES,SIGNAL_MINUTES,OFFER_MINUTES,TRACK_MINUTES,TRACK_STAMINA,watch,giveSpace,offerFood,status,memories,track,sixday,
  _debug:{hash,originalEncounter,ensure,draw}};

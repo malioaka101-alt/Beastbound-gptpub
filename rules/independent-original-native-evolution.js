@@ -1,6 +1,7 @@
 'use strict';
 // Restricted original native self-rite, separate from human-assisted evolution.
-// Same-species forms only: retain actual ecological and learned history.
+// Same-species and first compatible native species changes retain actual
+// ecological and learned history. No invented species or cognition change.
 // Sapient self-rites require informed independent choice. S2 requires a
 // separate present authorised guardian decision. Species changes and wound
 // transfer remain distinct routes.
@@ -43,15 +44,30 @@ function guardianProof(s,b,q){
   !Arr.verifyHuman(g.decision,q.witnessHash)||g.decision.personality!==p.personality)return false;
  return true;
 }
+function compatibleSpecies(from,to){
+ const a=E.SPECIES[from],b=E.SPECIES[to];
+ return !!a&&!!b&&from!==to&&a.family===b.family&&a.diet===b.diet&&
+  a.intelligence===b.intelligence&&a.intelligence!=='sapient';
+}
+function speciesChange(s,r,b,z){
+ if(!compatibleSpecies(z.sourceSpecies,r.formProfile.species)||b.sapience>1||b.sapientLife||
+  b.individualLife?.source?.species!==z.sourceSpecies||b.wildBirth||b.originPattern)return false;
+ const old=b.evolutionHistory||[];
+ if(r.evolved)return old.length===1&&old[0].branchId===r.branchId&&
+  require('../world/wild-lives').identitySpecies(s,b,z.sourceSpecies);
+ return old.length===0&&b.species===z.sourceSpecies&&b.evolutionStage===z.sourceStage&&
+  E.LOCATIONS[b.location]?.spawns?.includes(r.formProfile.species);
+}
 function plan(s,r,b){
  const a=b.evolutionBranchAssessments?.[r.branchId];
  if(!a||!r.branching||!r.independentMaturity||!M.verify(s,r,b))return null;
  let z;try{z=Branch.validated(a,b)}catch{return null;}
  const q=z.source,k=q.parameters;
- if(z.seal!==r.branching.seal||q.sourceSpecies!==b.species||
+ if(z.seal!==r.branching.seal||
+  (r.formProfile.species!==q.sourceSpecies?!speciesChange(s,r,b,q):q.sourceSpecies!==b.species)||
   k.kind!=='normal'&&k.kind!=='standard'&&k.kind!=='environmental'&&k.kind!=='dietary'||
   !eq(k.conditions,r.conditions)||r.conditions.some(x=>!x.met)||
-  !eq(k.formProfile,r.formProfile)||r.formProfile.species!==b.species||
+  !eq(k.formProfile,r.formProfile)||
   r.formProfile.formName===q.sourceStage||
   r.formProfile.maxEnergy<q.ecology.riteEnergy||
   k.grade!==r.grade||k.kind!==r.kind||k.potential!==r.potential||
@@ -70,6 +86,9 @@ function witnessValid(w,b,r,q){
   d.location===q.location&&d.measuredSapience===q.sapience&&
   d.selfInitiatedOpportunity===true&&d.noExternalHandlerOrCatalyst===true&&
   (q.sapience!==2||d.separateGuardianDecision===true&&d.noCompelledTransformation===true)&&
+  (r.formProfile.species===q.species||d.targetSpecies===r.formProfile.species&&
+   d.sameIndividualIdentity===true&&prose(d.actualSpeciesTransition)&&prose(d.compatiblePostRiteHabitat)&&
+   E.LOCATIONS[q.location]?.spawns?.includes(r.formProfile.species))&&
   prose(d.observedBehaviour)&&prose(d.physiologicalOpportunity)&&prose(d.independentLimit)&&
   (q.sapience<3||d.informedSelfDirectedChoice===true&&prose(d.understoodRisksAndAlternatives));
 }
@@ -151,7 +170,7 @@ function verify(s,r,b){
     latestAccepted=q;
     formed=result.outcome==='evolved'||result.outcome==='evolved with bonus pending';
     if(formed){
-     expected.form=r.formProfile.formName;expected.maxHp=r.formProfile.maxHp;expected.maxEnergy=r.formProfile.maxEnergy;
+     expected.species=r.formProfile.species;expected.form=r.formProfile.formName;expected.maxHp=r.formProfile.maxHp;expected.maxEnergy=r.formProfile.maxEnergy;
      expected.hp=Math.min(expected.maxHp,expected.hp);expected.energy=Math.min(expected.maxEnergy,expected.energy);
     }else if(result.complication){
      if(result.complication.condition==='illness')expected.condition=Math.max(0,expected.condition-20);
@@ -176,7 +195,7 @@ function verify(s,r,b){
    const h=b.evolutionHistory?.find(x=>x.branchId===r.branchId);
    if(!h||h.old.species!==z.sourceSpecies||h.old.evolutionStage!==z.sourceStage||
     h.form!==r.formProfile.formName||h.branchWorldSource!==latestAccepted.ecologicalReceipt.seal||
-    b.evolutionStage!==h.form||!Branch.ecoVerify(s,b))return false;
+    b.species!==r.formProfile.species||b.evolutionStage!==h.form||!Branch.ecoVerify(s,b))return false;
   }
   return true;
  }catch{return false;}
@@ -258,4 +277,4 @@ function attempt(s,{key,witnessIndex,...extra}={}){
   observedOutcome:q.result?.outcome??'declined',noHumanConsentOrResources:q.noHumanConsentOrResources,
   ...(b.sapience===2?{guardianAccepted:q.guardian.decision.accepted,noHumanResourcePayment:true}:{})};
 }
-module.exports={ORIGIN,WITNESS,GUARDIAN,guardianProof,acceptedContext,attempt,verify};
+module.exports={ORIGIN,WITNESS,GUARDIAN,guardianProof,compatibleSpecies,acceptedContext,attempt,verify};

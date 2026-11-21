@@ -120,3 +120,8 @@ A.throws(()=>require('../rules/combat-provenance').assessed({},'missing'),/exist
 A.equal(PairedCombat.COMBAT_STAGE['reciprocal-echo-aspect'],7);
 A.deepEqual(PairedCombat.defensiveEffect({},'npc_person_1','beast:1'),{defense:0,toughness:0});
 A.deepEqual(require('../rules/personal-aspect').modeEffect('balance'),{defense:1,toughness:0});
+
+A.equal(ProtectedRite.compatibleSpecies('fenfox','not_a_species'),false);
+A.equal(ProtectedRite.compatibleSpecies('stonehare','cragrunner'),true);
+A.equal(ProtectedRite.compatibleSpecies('stonehare','nightcorvid'),false);
+A.equal(require('../world/wild-lives').identitySpecies({}, {species:'stonehare'}, 'cragrunner'),false);

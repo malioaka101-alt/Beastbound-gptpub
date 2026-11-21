@@ -11,11 +11,11 @@ const ORIGIN='source-earned-independent-native-beast-maturity-v1',
  actions=new Set(['independently-foraged','sheltered-and-rested','relocated-to-adjacent-compatible-habitat','roamed-through-existing-habitat-link','ordinary-territorial-life']);
 const sapientActions=new Set(['personal-activities','self-directed-recovery','independent-environmental-study','independent-resource-care']);
 function lifeOf(b){return b?.sapientLife||b?.individualLife;}
-function activityValid(b,a){
+function activityValid(b,a,species=b.species){
  if(b.sapientLife)return a?.type==='offscreen-sapient-sixday'&&sapientActions.has(a.action)&&
-  a.private===true&&a.personOriginHash===b.sapientLife.sourceHash&&E.LOCATIONS[a.location]?.spawns?.includes(b.species);
+  a.private===true&&a.personOriginHash===b.sapientLife.sourceHash&&E.LOCATIONS[a.location]?.spawns?.includes(species);
  return a?.type==='offscreen-sixday'&&actions.has(a.action)&&a.observed===false&&a.ecologicalPressure===true&&
-  E.LOCATIONS[a.location]?.spawns?.includes(b.species)&&E.LOCATIONS[a.fromLocation]?.spawns?.includes(b.species);
+  E.LOCATIONS[a.location]?.spawns?.includes(species)&&E.LOCATIONS[a.fromLocation]?.spawns?.includes(species);
 }
 function identity(s,b){
  if(!b||b.gmWild||b.generatedWild||!E.SPECIES[b.species]||!lifeOf(b))return null;
@@ -70,7 +70,7 @@ function replay(s,r,b){
    !int(a.previousLifeDay,life.source.initialDay??Math.floor(life.source.encounteredAtMinute/1440),a.day-1)||
    a.from!==Math.max(last,a.previousLifeDay,a.day-6)||a.days!==a.day-a.from||
    (retained&&hash(retained)!==a.activityHash)||
-   !activityValid(b,activity)||activity.day!==a.day||a.activityHash!==hash(activity)||
+   !activityValid(b,activity,r.branching.source.sourceSpecies)||activity.day!==a.day||a.activityHash!==hash(activity)||
    a.before!==track.years||a.noRiteOrNewForm!==true)return null;
   const result=P.maturityAdvance(track,a.days,{documented:q.documented,daysPerYear:365});
   if(a.after!==result.years||a.rate!==result.rate)return null;

@@ -178,7 +178,10 @@ function combatMethods(s,p,b,pair,choice,kind){
   const demo=history.find(y=>y.source.kind==='demonstration'&&y.source.methodHash===x.seal&&
    y.source.check?.success&&y.source.minute+y.source.elapsedMinutes<=minute&&
    y.source.witness.details.combatApplication===kind);
-  if(demo&&(kind!=='reciprocal-echo-aspect'||aspectEvidence(s,p,b,q,demo.source.minute)&&aspectEvidence(s,p,b,demo.source,minute)))
+  if(demo&&(kind!=='reciprocal-echo-aspect'||(
+   Pair.currentAt(s,p,q.pairSeal,demo.source.minute)?.bond.syncStage>=7&&
+   aspectEvidence(s,p,b,q,q.minute)&&aspectEvidence(s,p,b,demo.source,demo.source.minute)&&
+   require('./independent-original-bond-contract-law').soulStabilityAt(s,p,minute)?.stability>=65)))
    return {design:x.seal,demonstration:demo.seal};
  }
  return null;
