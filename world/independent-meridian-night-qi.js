@@ -8,11 +8,13 @@ const ORIGIN='original-independent-meridian-verified-night-qi-v1';
 const RECOVER=10; // rules/unified.js:sleep: actual eight-hour night
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const good=x=>Number.isInteger(x)&&x>=0;
-function active(p){
+function active(p,candidate=false){
  if(p.originalMeridianAdvanced)return ['advanced',p.originalMeridianAdvanced];
  if(p.originalMeridianWeb)return ['web',p.originalMeridianWeb];
  if(p.originalMeridianSea)return ['sea',p.originalMeridianSea];
- if(p.originalMeridianGates?.gates?.length)return ['gates',p.originalMeridianGates];
+ if(p.originalMeridianGates?.gates?.length||
+  candidate&&p.originalMeridianGates?.sessions?.length)return ['gates',p.originalMeridianGates];
+ if(candidate&&p.originalMeridianLadder?.stage===2)return ['awakening',p.originalMeridianLadder];
  return null;
 }
 function replayUntil(s,p,rows,index,limit,energy,priorEnd=0,owner=null){
@@ -35,6 +37,10 @@ function replayUntil(s,p,rows,index,limit,energy,priorEnd=0,owner=null){
    (i>0&&q.completedMinute<=rows[i-1]?.source?.completedMinute))
    return null;
   if(q.completedMinute>=limit)break;
+  // Candidate early owners allow only actual nights, not unadapted
+  // v1 technique, profession, or cross-system energy changes.
+  if(s.mechanicsVersion===2&&['awakening','gates'].includes(owner)&&
+   (q.origin!==ORIGIN||q.completedMinute-480<end))return null;
   if(q.origin==='source-owned-independent-professional-energy-v1'){
    if(!require('../rules/independent-original-civic-practice').validEnergy(s,p,row,'qi',owner,now.currentQi,now.maxQi,end))return null;
    now.currentQi=q.after;end=q.completedMinute;continue;
@@ -125,7 +131,7 @@ function verifiedNight(s,p,q,checkedHistory=null){
  }catch{return false;}
 }
 function recover(s,p,night,sourceKind){
- const selected=active(p);
+ const selected=active(p,s.mechanicsVersion===2);
  if(!selected)return null;
  const [kind,state]=selected,energy=state.energy;
  if(!energy||!good(energy.maxQi)||!good(energy.currentQi)||
@@ -146,6 +152,7 @@ function recover(s,p,night,sourceKind){
  if(!verifiedNight(s,p,stamp))
   throw Error('Only the actor\'s verified personal completed night can restore Qi');
  const owner={
+  awakening:'./independent-meridian-ladder',
   gates:'./independent-meridian-gates',
   sea:'./independent-meridian-sea',
   web:'./independent-meridian-web',

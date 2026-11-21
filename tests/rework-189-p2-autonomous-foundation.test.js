@@ -129,7 +129,8 @@ for(let i=0;i<60&&p.originalMeridianLadder?.stage!==2;i++){
 const ladder=p.originalMeridianLadder;
 A.ok(ladder?.stage===2,'Actual independent Awakening required: '+JSON.stringify({nextDays,skill:ladder?.awakening.candidateSkill,points:ladder?.awakening.points,rows:ladder?.awakening.sessions.length,condition:combatant.status,wounds:combatant.wounds}));
 A.equal(ladder.primaryMapped,12);A.equal(ladder.awareness,12);
-A.equal(ladder.energy.currentQi,0);A.ok(ladder.energy.maxQi>0);
+A.equal(ladder.awakening.sessions.at(-1).source.energyAfter.currentQi,0);
+A.ok(ladder.energy.maxQi>0);A.ok(ladder.energy.currentQi<=ladder.energy.maxQi);
 A.equal(combatant.maxStamina,base+Build.meridianProfile(1).bonuses.stamina);
 A.ok(ladder.awakening.candidateSkill.rank>=record.candidateSkill.rank);
 const earned=ladder.awakening.sessions.at(-1),viewBefore=JSON.stringify(s),view=Phys.readNpc(s,p.actorId);
@@ -142,7 +143,7 @@ A.equal(view.operationalCapabilities,null);
 A.ok((p.originalMeridianGates?.gates?.length||0)<=1);
 A.deepEqual(s.player.skills.cultivation,skill);
 const bad=structuredClone(s),badPerson=Realm.peek(bad).emergentPeople.people[p.id];
-badPerson.originalMeridianLadder.energy.currentQi=1;
+badPerson.originalMeridianLadder.energy.currentQi++;
 A.equal(Disc.verifyNpcMeridian(bad,badPerson),false);
 console.log('P2 autonomous candidate Awakening PASS: '+JSON.stringify({nextDays,skill:ladder.awakening.candidateSkill,primaryMapped:ladder.primaryMapped,maxQi:ladder.energy.maxQi,currentQi:ladder.energy.currentQi,quality:earned.source.check.degree,relative: view.contributions.meridian.relativePermille}));
 
@@ -172,29 +173,32 @@ fp.originalMeridianGates.sessions.find(x=>x.seal===gate.sourceHash).source.candi
 A.equal(Disc.verifyNpcMeridian(forged,fp),false);
 console.log('P2 autonomous candidate first Gate PASS: '+JSON.stringify({gateDays,quality:gate.quality,acceptedPractice:gateState.sessions.filter(x=>x.source.accepted).length,qiBefore:receipt.energyBefore.currentQi,qiAfter:receipt.energyAfter.currentQi,relative:final.contributions.meridian.relativePermille}));
 
-// After an actual opening, verify ordinary source-owned recovery separately.
-// The 30-day sampling may already include a genuinely accepted later night.
-// Capacity creation cannot itself fill the reserve or create a second Gate.
+// The same earned reserve is recovered by actual personally accepted
+// nights from Awakening onwards, under one owner at a time. The first Gate
+// may add no capacity (e.g. Sound quality); a full reserve must not create
+// fake positive post-Gate recovery just to satisfy a test.
 A.ok(receipt.energyAfter.maxQi>0);
-A.equal(receipt.energyBefore.currentQi,0);
 let recoveryDays=0;
-for(let i=0;i<12&&!(gateState.rests||[]).length;i++){
+for(let i=0;i<12&&gateState.energy.currentQi<gateState.energy.maxQi;i++){
  const start=s.world.minutes;
  E.advance(s,15*1440);World.finalizeTime(s,start);recoveryDays+=15;
  A.equal(Disc.verifyNpcMeridian(s,p),true);
  A.equal(Power.verifyNights(s,p),true);
 }
-const nights=gateState.rests||[];
-A.ok(nights.length>0,'An actual personally accepted completed night must restore some earned Qi: '+JSON.stringify({recoveryDays,energy:gateState.energy,condition:combatant.status}));
 const Night=require('../world/independent-meridian-night-qi'),Crypto=require('node:crypto');
-let current=receipt.energyAfter.currentQi,previousEnd=receipt.startMinute+receipt.actualMinutes;
-const daysSeen=new Set();
+const beforeJournal=ladder.rests||[],inJournal=gateState.rests||[];
+const nights=[...beforeJournal,...inJournal];
+A.ok(nights.length>0,'Actual positive reserve recovery is required');
+A.equal(gateState.energy.currentQi,gateState.energy.maxQi);
+let current=0,previousEnd=earned.source.startMinute+earned.source.actualMinutes;
+const daysSeen=new Set(),firstAttempt=gateState.sessions[0].source.startMinute;
 for(const row of nights){
  const q=row.source;
  A.equal(q.origin,Night.ORIGIN);
- A.ok(q.completedMinute>previousEnd);
- A.equal(daysSeen.has(q.completedDay),false);
- daysSeen.add(q.completedDay);
+ A.ok(q.completedMinute-480>=previousEnd);
+ A.equal(daysSeen.has(q.completedDay),false);daysSeen.add(q.completedDay);
+ if(beforeJournal.includes(row))A.ok(q.completedMinute<=firstAttempt);
+ else A.ok(q.completedMinute-480>=firstAttempt);
  A.equal(q.energyBefore.currentQi,current);
  A.equal(q.restoredQi,Math.min(Night.RECOVER,q.energyBefore.maxQi-current));
  A.ok(q.restoredQi>0);
@@ -202,8 +206,11 @@ for(const row of nights){
  A.equal(q.energyAfter.currentQi,current);
  previousEnd=q.completedMinute;
 }
+A.equal(ladder.energy.currentQi,beforeJournal.reduce((sum,x)=>sum+x.source.restoredQi,0));
 A.equal(gateState.energy.currentQi,current);
-A.ok(current>receipt.energyAfter.currentQi&&current<=gateState.energy.maxQi);
+const preOpening=nights.filter(x=>x.source.completedMinute<=receipt.startMinute);
+A.ok(preOpening.length>0,'A real pre-opening recovery must be observed in this independent life');
+A.equal(receipt.energyBefore.currentQi,preOpening.reduce((sum,x)=>sum+x.source.restoredQi,0));
 A.equal(gateState.gates.length,1);
 A.equal(gateState.gates[0].sourceHash,gate.sourceHash);
 A.deepEqual(s.player.skills.cultivation,skill);
@@ -212,8 +219,8 @@ const replayBefore=JSON.stringify(s);
 A.equal(Disc.verifyNpcMeridian(s,p),true);
 A.equal(JSON.stringify(s),replayBefore);
 const tamperedRest=structuredClone(s),tp=Realm.peek(tamperedRest).emergentPeople.people[p.id];
-const changedRest=tp.originalMeridianGates.rests[0];
+const changedRest=tp.originalMeridianLadder.rests?.[0]||tp.originalMeridianGates.rests[0];
 changedRest.source.restoredQi++;
 changedRest.seal=Crypto.createHash('sha256').update(JSON.stringify(changedRest.source)).digest('hex');
 A.equal(Disc.verifyNpcMeridian(tamperedRest,tp),false);
-console.log('P2 autonomous candidate post-Gate recovery PASS: '+JSON.stringify({recoveryDays,verifiedPositiveNights:nights.length,openingQi:receipt.energyAfter.currentQi,currentQi:current,maxQi:gateState.energy.maxQi,noAdditionalGate:true}));
+console.log('P2 autonomous candidate Awakening and Gate recovery PASS: '+JSON.stringify({recoveryDays,verifiedPositiveNights:nights.length,preGateJournalNights:beforeJournal.length,preOpeningNights:preOpening.length,openingQi:receipt.energyAfter.currentQi,currentQi:current,maxQi:gateState.energy.maxQi,noAdditionalGate:true}));

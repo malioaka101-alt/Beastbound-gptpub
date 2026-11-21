@@ -247,18 +247,32 @@ function verify(s,p){
   lastDay=q.day;endMinute=q.startMinute+q.actualMinutes;
  }
  const saved=r.awakening;
+ const initial=awakened?{maxQi:Build.meridianProfile(2,{meridians:12}).qi,
+  currentQi:candidate?0:Build.meridianProfile(2,{meridians:12}).qi,
+  flow:Build.meridianProfile(2,{meridians:12}).flow,
+  recovery:Build.meridianProfile(2,{meridians:12}).recovery,
+  originalCapacityOwner:'rules/build.js:meridianProfile'}:null;
+ // The actual rite only creates capacity. Candidate personal night gains
+ // belong to this owner until the FIRST Gate journal starts, then freeze.
+ let actualEnergy=initial;
+ if(candidate){
+  const rows=r.rests===undefined?[]:r.rests;
+  if(!Array.isArray(rows)||(!awakened&&rows.length))return false;
+  if(awakened){
+   const night=require('./independent-meridian-night-qi').replayUntil(s,p,rows,0,Infinity,initial,endMinute,'awakening');
+   if(!night||night.index!==rows.length)return false;
+   const first=p.originalMeridianGates?.sessions?.[0]?.source;
+   if(first&&night.end>first.startMinute)return false;
+   actualEnergy=night.energy;
+  }
+ }
  return (!candidate||(JSON.stringify(saved.candidateSkill)===JSON.stringify(skill)&&JSON.stringify(saved.successfulMethods)===JSON.stringify([...successfulMethods])) )&&saved.points===points&&saved.lastAttemptDay===lastDay&&
   saved.cooldownUntil===cooldown&&
   JSON.stringify(saved.methods)===JSON.stringify(currentMethods)&&
   r.stage===(awakened?2:1)&&
   r.primaryMapped===(awakened?12:0)&&
   r.awareness===(awakened?12:0)&&
-  JSON.stringify(r.energy)===JSON.stringify(awakened?
-   {maxQi:Build.meridianProfile(2,{meridians:12}).qi,
-    currentQi:candidate?0:Build.meridianProfile(2,{meridians:12}).qi,
-    flow:Build.meridianProfile(2,{meridians:12}).flow,
-    recovery:Build.meridianProfile(2,{meridians:12}).recovery,
-    originalCapacityOwner:'rules/build.js:meridianProfile'}:null)&&
+  JSON.stringify(r.energy)===JSON.stringify(actualEnergy)&&
   r.originalStageTwoSourceHash===(awakened?sourceHash:null)&&
   r.completedAtMinute===(awakened?
    saved.sessions.at(-1).source.startMinute:null);

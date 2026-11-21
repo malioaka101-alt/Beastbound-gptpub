@@ -90,8 +90,11 @@ function verify(s,p){
  // choice, shift, witness and receipt independently below.
  if(!Offscreen.verifyEvidenceBatch(s,p,state.sessions.map(x=>x?.source)))
   return false;
+ const awakeningRite=previous.awakening.sessions.at(-1).source;
+ const awakeningEnd=candidate?Math.max(awakeningRite.startMinute+awakeningRite.actualMinutes,
+  previous.rests?.at(-1)?.source?.completedMinute||0):0;
  let gates=[],work={number:1,progress:0,forced:false},
-  current=structuredClone(previous.energy),lastDay=-1,lastEnd=0,restIndex=0,
+  current=structuredClone(previous.energy),lastDay=-1,lastEnd=awakeningEnd,restIndex=0,
   expectedStage=2;
  const Night=require('./independent-meridian-night-qi');
  const orig=modifier(p),m=orig.attribute+(candidate?skillBonus:orig.aptitude)+orig.foundation;
@@ -100,6 +103,7 @@ function verify(s,p){
   const prior=Night.replayUntil(s,p,state.rests||[],restIndex,q?.startMinute??0,current,lastEnd,'gates');
   if(!prior)return false;
   current=prior.energy;restIndex=prior.index;lastEnd=prior.end;
+  if(candidate&&restIndex!==0&&lastDay===-1)return false; // no Gate-owned night before its first actual attempt
   if(!q||ref!==H(q)||q.origin!==PRACTICE||
    q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||
    q.originalFoundationSeal!==p.mechanicalFoundation.seal||
