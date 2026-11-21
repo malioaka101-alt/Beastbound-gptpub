@@ -49,7 +49,8 @@ function make(s){
   const congenitalOrigin=require('./congenital-origins').founder(identity,grouped);
   const congenitalPhenotype=require('./congenital-phenotype').founder(identity,grouped,congenitalOrigin);
   for(const key of Object.keys(POTENTIAL))potential[key]={latent:grouped.potential[key],assessments:[]};
-  return {version:2,source:'Grouped innate founder potential; not an ability unlock',domains,potential,assessmentsMade:0,grouped,congenitalOrigin,congenitalPhenotype};
+  const physicalBaseline=require('./individual-physical-baseline').record(identity,grouped,s.player.attributes,s.player.livedYears?.seal);
+  return {version:2,source:'Grouped innate founder potential; not an ability unlock',domains,potential,assessmentsMade:0,grouped,congenitalOrigin,congenitalPhenotype,physicalBaseline};
  }
  for(const key of Object.keys(POTENTIAL))potential[key]={latent:1+(hashN(s,'potential:'+key)%9),assessments:[]};
  return {version:1,source:'Independent seeded character-creation profile; not an ability unlock',domains,potential,assessmentsMade:0};
@@ -65,6 +66,7 @@ function validate(x,s){
  if(version===2&&JSON.stringify(x.congenitalPhenotype)!==JSON.stringify(
   require('./congenital-phenotype').founder(candidateIdentity(s),x.grouped,x.congenitalOrigin)))
   throw Error('Original congenital player phenotype is not verified');
+ if(version===2)require('./individual-physical-baseline').player(s,candidateIdentity(s),x.grouped,x.physicalBaseline);
  for(const [domain,fields] of Object.entries(FACETS))for(const name of Object.keys(fields)){
   const v=x.domains?.[domain]?.[name];if(!v)throw Error('Missing '+domain+'/'+name);
   Core.int(v.current,domain+' '+name,1,20);Core.int(v.trained,domain+' '+name+' trained',0,20);
