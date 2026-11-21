@@ -108,3 +108,81 @@ const damaged=structuredClone(s);damaged.table.riftAnchorWork.originalObservatio
 A.throws(()=>P.permanent(damaged),/original Rift Sense measurement/);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
 console.log('P2 actual early Rift PASS: '+sessions+' Sense sessions, '+failed+' failed rites, '+(attempts+1)+' original Anchor attempts; genuine local field, observation and anchor; '+JSON.stringify(result.relativePermille));
+
+// Actual source-born residence registration, without a roll, time, healing or gift.
+{
+ const Rules=require('../rules'),Realm=require('../world/simulation'),People=require('../world/emergent-people'),Atlas=require('../world/atlas'),Lives=require('../world/independent-person-lives'),Unified=U,Combat=require('../rules/combat');
+ function born(withResidence=false){
+ const s=require('../scripts/new-campaign').createIsolatedCandidate({seed:941011,slug:'candidate_autonomous_rift',mode:'guided',age:18,path:'undecided'}).state;
+ const w=Realm.ensure(s),people=People.ensure(w);
+ const region=Atlas.regions.find(r=>{
+  const place=People.siteFor(r.id);
+  return r.id==='riftglass'&&place==='ruins';
+ });
+ A.ok(region);
+ const eco=w.ecosystems[region.id],polity=w.countries[region.polity];
+ Object.assign(eco,{quality:75,pressure:15,water:75,forage:80});
+ Object.assign(polity,{prosperity:75,stability:78});
+ const demand=People.sourceDemand(w,region);
+ // Select solely for *source-born* aptitude and physical fitness, before
+ // any personal-world day or power check. This is a favourable but ordinary
+ // real individual, NOT a fabricated stage, training point or chosen roll.
+ // The witnessed eight-hour sleep is still independently decided by the
+ // original owner; the fixture cannot make a declined night accepted.
+ let p=null,best=-Infinity;
+ for(let i=0;i<250;i++){
+  const c=People._debug.make(w,people,0,demand);
+  const chance=Math.min(94,
+   ({curious:71,steady:82,independent:68,reserved:77})[c.personality]+
+   (c.fatigue>=50?9:0));
+  const attrs=c.mechanicalFoundation.baselineAttributes,
+   potential=c.mechanicalFoundation.unassessedPotential;
+  if(attrs.con>=12&&attrs.int>=14&&attrs.wis>=14){
+   const score=4*attrs.int+4*attrs.wis+2*attrs.con+5*potential.comprehension+
+    3*potential.techniqueCreativity+2*potential.evolutionaryPlasticity+
+    (c.personality==='curious'?5:0);
+   if(score>best){p=c;best=score;}
+  }
+ }
+ A.ok(p,'Only a source-born adult with genuine favourable spatial and survival attributes qualifies');
+ p.shift=People.shift(p,0,w);
+ s.world.location=People.siteFor(p.regionId);
+ s.chatRuntime||={};
+ const present=p.name+' is an uninjured, unarmed, unarmoured adult here at '+
+  s.world.location+', physically witnessed in this present scene.';
+ s.chatRuntime.scene='An independent present adult can be examined: '+present;
+ Lives.enroll(s,{actorId:p.actorId,interests:['rift'],
+  motivation:'Independent interest in genuine Rift preparation without any promised instruction or inheritance',
+  witness:present});
+ const link=Unified.linkWitnessedHuman(s,{npcId:p.actorId,witness:present});
+ A.equal(link.created,true);
+ const combatant=Combat.get(s,link.id);
+ A.equal(!!p.meridianTraining,false);
+ A.equal(!!p.originalMeridianLadder,false);
+ A.equal(!!p.originalMeridianGates,false);
+ A.equal(Unified.verifyNpcNightHistory(s,p.actorId),true);
+ // At the unprotected ruins no settlement night is fabricated.
+ A.equal((p.originalOvernightRestDecisions||[]).length,0);
+ A.equal((p.originalOffscreenCombatNights||[]).length,0);
+ A.equal(p.originalFirstPowerMilestones,undefined);
+ if(withResidence){
+  const residence=require('../rules/independent-riftglass-residence'),Core=require('../rules/core');
+  // Explicit authored scenario: this person already has a personally held
+  // exterior room. Not inferred from the riftsurvey facility or a free grant.
+  Core.event(s,'story','The resident shows the existing dry, ward-exterior private room they already occupy.',{origin:residence.WITNESS,actorId:p.actorId,individualOriginHash:p.originHash,site:'ruins',minute:s.world.minutes,presenceHash:p.shift.hash,existingPersonalRoomAndAccess:'Existing personal room with a secure door outside the protected breach; the resident already holds access.',outsideSealedBreach:true,noNewOwnershipPaymentOrPermission:true});
+  const before=JSON.stringify(combatant),rng=p.rngState;
+  A.equal(Rules.act(s,{system:'rift',operation:'npcExistingResidence',params:{actorId:p.actorId,witnessIndex:s.log.length-1}}).recorded,true);
+  A.equal(JSON.stringify(combatant),before);A.equal(p.rngState,rng);
+ }
+ return {s,p,combatant};
+}
+ const {s:home,p:resident,combatant}=born(false),Residence=require('../rules/independent-riftglass-residence'),call=(state,params)=>Rules.act(state,{system:'rift',operation:'npcExistingResidence',params});
+ const params={actorId:resident.actorId,witnessIndex:home.log.length};
+ const snapshot=JSON.stringify(home);A.throws(()=>call(home,params),/source-witnessed/);A.equal(JSON.stringify(home),snapshot);
+ C.event(home,'story','The resident shows their existing dry and secure private exterior room.',{origin:Residence.WITNESS,actorId:resident.actorId,individualOriginHash:resident.originHash,site:'ruins',minute:home.world.minutes,presenceHash:resident.shift.hash,existingPersonalRoomAndAccess:'Existing private room with a secure exterior door and already held access.',outsideSealedBreach:true,noNewOwnershipPaymentOrPermission:true});
+ params.witnessIndex=home.log.length-1;
+ for(const mutate of [x=>{x.world.location='crossing'},x=>{x.log[params.witnessIndex].details.noNewOwnershipPaymentOrPermission=false},x=>{x.log[params.witnessIndex].details.outsideSealedBreach=false},x=>{x.log[params.witnessIndex].details.minute++},x=>{x.log[params.witnessIndex].details.presenceHash='f'.repeat(64)}]){const invalid=structuredClone(home);mutate(invalid);const before=JSON.stringify(invalid);A.throws(()=>call(invalid,params));A.equal(JSON.stringify(invalid),before);}
+ const before=JSON.stringify(combatant),rng=resident.rngState,minute=home.world.minutes,player=JSON.stringify(home.player);A.equal(call(home,params).recorded,true);A.equal(JSON.stringify(combatant),before);A.equal(resident.rngState,rng);A.equal(home.world.minutes,minute);A.equal(JSON.stringify(home.player),player);A.equal(Residence.verify(home,resident),true);
+ const sealed=JSON.stringify(home);A.throws(()=>call(home,params));A.equal(JSON.stringify(home),sealed);A.throws(()=>call(home,{...params,accepted:true}));A.equal(JSON.stringify(home),sealed);
+ console.log('P2 witnessed candidate residence dispatcher PASS: no free room, false permission, remote or stale witness, duplicate, player effect or caller-selected sleep');
+}

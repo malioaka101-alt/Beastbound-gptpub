@@ -73,7 +73,7 @@ function born(withResidence=false){
   // exterior room. Not inferred from the riftsurvey facility or a free grant.
   Core.event(s,'story','The resident shows the existing dry, ward-exterior private room they already occupy.',{origin:residence.WITNESS,actorId:p.actorId,individualOriginHash:p.originHash,site:'ruins',minute:s.world.minutes,presenceHash:p.shift.hash,existingPersonalRoomAndAccess:'Existing personal room with a secure door outside the protected breach; the resident already holds access.',outsideSealedBreach:true,noNewOwnershipPaymentOrPermission:true});
   const before=JSON.stringify(combatant),rng=p.rngState;
-  A.equal(residence.register(s,{actorId:p.actorId,witnessIndex:s.log.length-1}).recorded,true);
+  A.equal(Rules.act(s,{system:'rift',operation:'npcExistingResidence',params:{actorId:p.actorId,witnessIndex:s.log.length-1}}).recorded,true);
   A.equal(JSON.stringify(combatant),before);A.equal(p.rngState,rng);
  }
  return {s,p,combatant};
@@ -111,6 +111,11 @@ const surveys=p.originalRiftglassFieldRest?.attempts||[],nights=p.originalOffscr
 A.equal((p.originalOvernightRestDecisions||[]).length,0);
 const Residence=require('../rules/independent-riftglass-residence');
 A.equal(Residence.verify(s,p),true);A.ok(nights.length>0);
+const decisions=p.candidateRiftglassResidence.decisions;
+A.ok(decisions.some(x=>!x.source.choice.accepted),'Actual independent refusal must remain possible in the supported life');
+for(const row of decisions.filter(x=>!x.source.choice.accepted)) A.ok(!nights.some(n=>n.source.candidateResidenceDecisionSeal===row.seal));
+const rejected=structuredClone(s),rp=Realm.peek(rejected).emergentPeople.people[p.id],recent=rp.candidateRiftglassResidence.decisions.findLast(x=>x.source.completedDay>=Realm.peek(rejected).independentPersonLives.people[p.id].history[0].source.day);
+if(recent){recent.source.dailySourceHash='f'.repeat(64);recent.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(recent.source)).digest('hex');A.equal(Residence.verify(rejected,rp),false);}
 for(const row of nights)A.equal(Residence.verifiedNight(s,p,row.source),true);
 A.equal(surveys.length,0);
 const changed=structuredClone(s),cp=Realm.peek(changed).emergentPeople.people[p.id];
