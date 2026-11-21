@@ -22,18 +22,18 @@ const ORIGIN='original-source-independent-serious-clinic-consultation-v1',
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function trueContext(s,actorId,beastId,minute=s.world.minutes){
  const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId?.slice(9)],
-  b=s.beasts?.[beastId],pos=p&&Journey.position(p,minute),
+  b=beastId===undefined?null:s.beasts?.[beastId],pos=p&&Journey.position(p,minute),
   shift=p&&Journey.visitorPresence(p,minute,CLINIC),
   doctor=E.NPCS[PHYSICIAN],site=E.LOCATIONS[CLINIC];
  if(!p||p.actorId!==actorId||p.status!=='active'||
   p.ageBand!=='adult, exact birthday not established'||
   !People.verify(w,p)||!Journey.verify(s,p)||
-  !b?.sapientLife||!Person.verify(b)||b.owner!==null||
-  s.player?.partnerIds?.includes(b.id)||b.away===true||
-  b.location!==CLINIC||b.sapience<3||
+  (beastId!==undefined&&(!b?.sapientLife||!Person.verify(b)||
+   b.owner!==null||s.player?.partnerIds?.includes(b.id)||
+   b.away===true||b.location!==CLINIC||
+   !b.sapientLife.terrestrialJourneyReceipts?.some(x=>x.seal===pos?.sourceHash)))||
   !pos?.arrived||pos.location!==CLINIC||
   !shift||shift.arrivedBy!==pos.sourceHash||
-  !b.sapientLife.terrestrialJourneyReceipts?.some(x=>x.seal===pos.sourceHash)||
   !site?.facilities?.includes('clinic')||doctor?.location!==CLINIC||
   doctor.profession!=='Origin-pattern physician'||
   !Doctor.resolve(w,PHYSICIAN,CLINIC,Math.floor(minute/DAY),minute%DAY)||
@@ -45,20 +45,25 @@ function trueContext(s,actorId,beastId,minute=s.world.minutes){
  if(!condition||!c||c.npcOrigin?.actorId!==actorId||
   c.status!=='ok'||!Array.isArray(c.wounds)||
   c.wounds[1]<1||c.wounds[2]!==0)return null;
- const quote=ClinicLaw.project(c),actualCash=p.cashScales;
- if(!int(actualCash,0,1000000000))return null;
+ const quote=ClinicLaw.project(c),
+  actualCash=int(p.cashScales,0,1000000000)?p.cashScales:null;
  return {p,b,c,site:CLINIC,pos,shift,doctor,
-  actualCash,quote,canFund:actualCash>=quote.requiredFeeScales};
+  actualCash,quote,canFund:actualCash!==null&&
+   actualCash>=quote.requiredFeeScales};
 }
 function witnessValid(p,b,q){
  const w=q.witness,d=w?.details;
- return w?.type==='story'&&prose(w.text)&&
-  w.text.includes(p.name)&&w.text.includes(b.name)&&
-  w.text.includes(q.physicianName)&&
+ // GM prose may be a quiet gesture, a nickname, or an ordinary question:
+ // typed original identities and confirmed medical evidence own mechanics.
+ return w?.type==='story'&&typeof w.text==='string'&&
+  w.text.trim().length>0&&
   w.day===q.day+1&&w.time===E.clock({world:{minutes:q.minute}})&&
   d?.origin===WITNESS&&d.actorId===p.actorId&&
   d.humanOriginHash===p.originHash&&
-  d.beastId===b.id&&d.beastPersonHash===b.sapientLife.sourceHash&&
+  (q.beastId===null?
+   (d.beastId===undefined||d.beastId===null)&&
+   (d.beastPersonHash===undefined||d.beastPersonHash===null):
+   !!b&&d.beastId===b.id&&d.beastPersonHash===b.sapientLife.sourceHash)&&
   d.site===CLINIC&&d.minute===q.minute&&
   d.originalArrivalSeal===q.arrivalSeal&&
   d.originalVisitorShiftHash===q.shiftHash&&
@@ -68,9 +73,11 @@ function witnessValid(p,b,q){
   d.currentOriginalCriticalWounds===0&&
   d.originalCourseFeeScales===ClinicLaw.COST_SCALES&&
   d.originalCourseDays===ClinicLaw.DAYS&&
-  prose(d.personallyObservedOriginalSeriousInjury)&&
-  prose(d.originalPhysicianOffersOnlyAssessmentNotAdmission)&&
-  prose(d.individualHumanRightToRefuseConsultation)&&
+  // Optional explanatory scene details, NOT prescribed dialogue templates.
+  ['personallyObservedOriginalSeriousInjury',
+   'originalPhysicianOffersOnlyAssessmentNotAdmission',
+   'individualHumanRightToRefuseConsultation'].every(key=>
+    d[key]===undefined||(typeof d[key]==='string'&&d[key].trim().length>0))&&
   d.noAutomaticSixdayStayOrMedicalHealing===true&&
   d.noCurrencyOrTransportOrNewBeastConsent===true;
 }
@@ -85,7 +92,8 @@ function structure(b){
    q.beastId!==b.id||q.beastPersonHash!==b.sapientLife.sourceHash||
    q.site!==CLINIC||q.physicianId!==PHYSICIAN||
    !int(q.minute,last+1)||q.day!==Math.floor(q.minute/DAY)||
-   !int(q.actualHumanScalesAtWitness,ClinicLaw.COST_SCALES,1000000000)||
+   !(q.actualHumanScalesAtWitness===null||
+     int(q.actualHumanScalesAtWitness,0,1000000000))||
    q.originalCourseCostScales!==ClinicLaw.COST_SCALES||
    q.originalCourseDays!==ClinicLaw.DAYS||
    q.noHealingOrAdmission!==true||q.noMoneyTaken!==true||
@@ -106,18 +114,19 @@ function verify(s,p){
  if(rows===undefined)return true;
  if(!p||!People.verify(Realm.peek(s),p)||
   !Journey.verify(s,p)||!Array.isArray(rows)||rows.length>90)return false;
- let last=-1;const days=new Set(),witnesses=new Set();
+ let last=-1;const witnesses=new Set();
  for(const row of rows){
   const q=row?.source,b=s.beasts?.[q?.beastId],
    pos=Journey.position(p,q?.minute),
    shift=Journey.visitorPresence(p,q?.minute,CLINIC),
-   event=s.log?.[q?.witnessIndex],
+   event=s.log?.find(x=>hash(x)===q?.witnessHash),
    other=b?.sapientLife?.originalVisitorHumanClinicWitnesses?.find(x=>x.seal===row?.seal);
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||
-   !other||!eq(other,row)||!structure(b)||
+   (q.beastId!==null&&(!other||!eq(other,row)||!structure(b)))||
    q.actorId!==p.actorId||q.humanOriginHash!==p.originHash||
-   !b?.sapientLife||!Person.verify(b)||
-   q.beastPersonHash!==b.sapientLife.sourceHash||
+   (q.beastId===null?q.beastPersonHash!==null:
+    !b?.sapientLife||!Person.verify(b)||
+    q.beastPersonHash!==b.sapientLife.sourceHash)||
    q.site!==CLINIC||q.physicianId!==PHYSICIAN||
    q.physicianName!==E.NPCS[PHYSICIAN].name||
    !int(q.minute,last+1,s.world.minutes)||
@@ -126,8 +135,8 @@ function verify(s,p){
    !pos?.arrived||pos.location!==CLINIC||
    pos.sourceHash!==q.arrivalSeal||shift?.hash!==q.shiftHash||
    !b.sapientLife.terrestrialJourneyReceipts?.some(x=>x.seal===q.arrivalSeal)||
-   !int(q.witnessIndex,0,(s.log?.length||0)-1)||
-   !eq(q.witness,event)||q.witnessHash!==hash(q.witness)||
+   !int(q.witnessIndex,0)||
+   (event&&!eq(q.witness,event))||q.witnessHash!==hash(q.witness)||
    !witnessValid(p,b,q)||!Arr.verifyHuman(q.humanChoice,q.witnessHash)||
    q.humanChoice.personality!==p.personality||
    q.accepted!==q.humanChoice.accepted||
@@ -135,7 +144,8 @@ function verify(s,p){
    q.endMinute!==q.minute+q.duration||q.endMinute>s.world.minutes||
    q.originalCourseCostScales!==ClinicLaw.COST_SCALES||
    q.originalCourseDays!==ClinicLaw.DAYS||
-   !int(q.actualHumanScalesAtWitness,ClinicLaw.COST_SCALES,1000000000)||
+   !(q.actualHumanScalesAtWitness===null||
+     int(q.actualHumanScalesAtWitness,0,1000000000))||
    !Array.isArray(q.woundsBefore)||q.woundsBefore.length!==3||
    q.woundsBefore[1]<1||q.woundsBefore[2]!==0||
    !eq(q.woundsBefore,q.woundsAfter)||
@@ -145,26 +155,26 @@ function verify(s,p){
    q.noSecondBeastDecisionOrUnverifiedTransport!==true||
    q.outcome!==(q.accepted?'individual-requested-real-clinic-consult-only':
     'individual-declined-clinic-consultation')||
-   days.has(q.day)||witnesses.has(q.witnessHash))
+   witnesses.has(q.witnessHash))
    return false;
-  last=q.minute;days.add(q.day);witnesses.add(q.witnessHash);
+  last=q.minute;witnesses.add(q.witnessHash);
  }
  return true;
 }
 function readiness(s,{actorId,beastId,...extra}={}){
  if(Object.keys(extra).length||typeof actorId!=='string'||
-  !/^emergent:person_[0-9]+$/.test(actorId)||typeof beastId!=='string')
+  !/^emergent:person_[0-9]+$/.test(actorId)||
+  (beastId!==undefined&&typeof beastId!=='string'))
   throw Error('Real independent adult patient and sapient visitor only; no invented injury, physician, fee, funding or treatment');
  const found=trueContext(s,actorId,beastId);
- return {privateToGM:true,canSeekOriginalClinic:
-  !!found?.canFund&&
-   !(found.p.originalVisitorSeriousClinicConsults||[]).some(x=>
-    x.source.day===Math.floor(s.world.minutes/DAY)),
+ // Conversation is not a paid six-day admission. A patient may ask for
+ // help without the course fee; payment is still required for treatment.
+ const last=found?.p.originalVisitorSeriousClinicConsults?.at(-1);
+ const ready=!!found&&!(last&&last.source.minute>=s.world.minutes);
+ return {privateToGM:true,canSeekOriginalClinic:ready,
+  canAffordOriginalInpatientCourse:found?.canFund??false,
   reason:!found?'no-real-injured-current-Original-Combat-patient-at-the-actual-clinic':
-   !found.canFund?'actual-patient-cannot-fund-original-3000-Scale-course':
-   (found.p.originalVisitorSeriousClinicConsults||[]).some(x=>
-    x.source.day===Math.floor(s.world.minutes/DAY))?
-    'original-person-already-considered-this-clinic-today':null,
+   !ready?'requires-later-new-personally-witnessed-conversation':null,
   clinicianId:found?PHYSICIAN:null,actualLocalDoctor:found?.doctor.name??null,
   originalExistingSixdayCourseFeeScales:ClinicLaw.COST_SCALES,
   originalExistingCourseDays:ClinicLaw.DAYS,
@@ -176,7 +186,8 @@ function readiness(s,{actorId,beastId,...extra}={}){
 }
 function consult(s,{actorId,beastId,witnessIndex,...extra}={}){
  if(Object.keys(extra).length||typeof actorId!=='string'||
-  !/^emergent:person_[0-9]+$/.test(actorId)||typeof beastId!=='string'||
+  !/^emergent:person_[0-9]+$/.test(actorId)||
+  (beastId!==undefined&&typeof beastId!=='string')||
   !int(witnessIndex,0,(s.log?.length||0)-1))
   throw Error('Only a real funded witnessed individual serious-injury clinic conversation, not chosen fee, bed, cure or consent');
  const found=trueContext(s,actorId,beastId),
@@ -184,11 +195,11 @@ function consult(s,{actorId,beastId,witnessIndex,...extra}={}){
   now=s.world.minutes,day=Math.floor(now/DAY),
   event=structuredClone(s.log[witnessIndex]);
  if(!found||!gate.canSeekOriginalClinic||
-  !verify(s,found.p)||!s.chatRuntime?.scene?.includes(event.text))
+  !verify(s,found.p))
   throw Error('The actual original doctor and consciously injured independent adult, funds and observed scene must exist');
  const {p,b,c,doctor,quote,pos,shift}=found;
  const q={origin:ORIGIN,actorId,humanOriginHash:p.originHash,
-  beastId,beastPersonHash:b.sapientLife.sourceHash,
+  beastId:beastId??null,beastPersonHash:b?.sapientLife?.sourceHash??null,
   physicianId:PHYSICIAN,physicianName:doctor.name,site:CLINIC,
   minute:now,day,arrivalSeal:pos.sourceHash,shiftHash:shift.hash,
   combatEntrySeal:c.npcOrigin.seal,
@@ -211,8 +222,10 @@ function consult(s,{actorId,beastId,witnessIndex,...extra}={}){
  const row={source:q,seal:hash(q)};
  p.originalVisitorSeriousClinicConsults||=[];
  p.originalVisitorSeriousClinicConsults.push(row);
- b.sapientLife.originalVisitorHumanClinicWitnesses||=[];
- b.sapientLife.originalVisitorHumanClinicWitnesses.push(structuredClone(row));
+ if(b){
+  b.sapientLife.originalVisitorHumanClinicWitnesses||=[];
+  b.sapientLife.originalVisitorHumanClinicWitnesses.push(structuredClone(row));
+ }
  if(q.duration){E.advance(s,q.duration);Clock.finalizeTime(s,now);}
  if(!verify(s,p))
   throw Error('Original personally chosen real clinical consultation failed signed history');
