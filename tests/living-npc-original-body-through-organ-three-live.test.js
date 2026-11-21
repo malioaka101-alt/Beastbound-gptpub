@@ -503,3 +503,79 @@ if(advanced.cycles[7]?.completed){
  }
 }
 console.log('INDEPENDENT EVOLVED VII METABOLIC MAINTENANCE '+JSON.stringify({earned:!!advanced.cycles[7]?.completed,counts:upkeepCounts}));
+
+// Follow the SAME person whose genuinely paid Body II–III and witnessed
+// advanced Body development were just verified. No extra interest, aptitude,
+// prewritten Meridian practice, changed odds, rank or recovery is injected.
+// An exceptional breakthrough is optional; at least one actually accepted
+// Meridian Foundation/Awakening practice after Organ III must be observable.
+const MixedDisc=require('../rules/disciplines'),MixedBuild=require('../rules/build'),
+ MixedPhys=require('../rules/meridian-npc-physical'),MixedLadder=require('../world/independent-meridian-ladder');
+const organWin=stageThree.sessions.find(x=>x.seal===stageThree.originalCycleThreeSourceHash).source;
+const individualGains=[{end:organWin.startMinute+organWin.actualMinutes,amount:Law.STAMINA_GAIN}];
+if(IV.completed){
+ const q=IV.sessions.find(x=>x.seal===IV.completionSourceHash).source;
+ individualGains.push({end:q.minute+q.actualMinutes,amount:NeuralLaw.STAMINA_GAIN});
+}
+for(const [cycle,r] of Object.entries(advanced.cycles)){
+ if(!r.completed)continue;
+ const q=advanced.sessions.find(x=>x.seal===r.formationSourceHash).source;
+ individualGains.push({end:q.minute+q.actualMinutes,amount:PLaw.SPEC[cycle].bonus});
+}
+function mixedPaid(){
+ return [...(p.meridianTraining?.sessions||[]),...(p.originalMeridianLadder?.awakening?.sessions||[])]
+  .filter(({source:q})=>q.accepted&&q.check&&
+   ['original-independent-meridian-foundation-practice-v1',MixedLadder.PREP].includes(q.origin)&&
+   q.startMinute>=individualGains[0].end)
+  .sort((a,b)=>a.source.startMinute-b.source.startMinute);
+}
+const mixedStart=s.world.minutes,pcStage=s.player.meridian.stage;
+for(let i=0;i<12&&(!mixedPaid().length||!p.meridianTraining?.earnedStage);i++){
+ const old=s.world.minutes;
+ E.advance(s,30*1440);World.finalizeTime(s,old);
+ A.equal(MixedDisc.verifyNpcMeridian(s,p),true,'Independent mixed-discipline history must replay on every sampled interval');
+ A.equal(Three.verify(s,p),true);
+ A.equal(Physique.verify(s,p),true);
+}
+const mixedRows=mixedPaid();
+A.ok(mixedRows.length,'No genuine accepted Meridian practice was observed after earned Organ III on this sampled life: '+JSON.stringify({
+ actor:p.actorId,interests:life.interests,meridianPoints:p.meridianTraining?.points,
+ days:(s.world.minutes-mixedStart)/1440}));
+for(const {source:q} of mixedRows){
+ const meridianBonus=q.origin===MixedLadder.PREP?MixedBuild.meridianProfile(1).bonuses.stamina:0;
+ const expected=statsAfterFirst.maxStamina+meridianBonus+
+  individualGains.reduce((total,g)=>total+(g.end<=q.startMinute?g.amount:0),0);
+ A.equal(q.maxStaminaAtAttempt,expected,'Each paid practice uses exactly its own historically earned Body and Meridian capacity');
+}
+const mixStatus=MixedDisc.npcMeridianPrivateStatus(s,p.actorId);
+A.equal(MixedDisc.verifyNpcMeridian(s,p),true);
+A.equal(Three.verify(s,p),true);
+A.equal(Physique.verify(s,p),true);
+A.equal(s.player.meridian.stage,pcStage,'Independent mixed progression cannot promote the player');
+if(mixStatus.originalMeridianStageEarned>=1){
+ const baseline={stamina:originalCombat.stamina,maxStamina:originalCombat.maxStamina,
+  toughness:originalCombat.toughness,boxes:[...originalCombat.boxes],wounds:[...originalCombat.wounds]};
+ const sync=MixedPhys.synchronize(s,p);
+ A.equal(sync.applied,false,'Reprojecting verified mixed anatomy cannot double-award a breakthrough');
+ A.deepEqual({stamina:originalCombat.stamina,maxStamina:originalCombat.maxStamina,
+  toughness:originalCombat.toughness,boxes:[...originalCombat.boxes],wounds:[...originalCombat.wounds]},baseline,
+  'Original Body capacity and actual wounds must survive Meridian synchronization without free recovery');
+}
+const mixedSave=E.exportGame(s),mixedCopy=E.importGame(mixedSave),
+ mixedPeer=Realm.peek(mixedCopy).emergentPeople.people[p.id];
+A.equal(MixedDisc.verifyNpcMeridian(mixedCopy,mixedPeer),true);
+A.equal(Three.verify(mixedCopy,mixedPeer),true);
+A.equal(Physique.verify(mixedCopy,mixedPeer),true);
+const paidProof=mixedRows.at(-1);
+const mixedBad=E.importGame(mixedSave),badPerson=Realm.peek(mixedBad).emergentPeople.people[p.id],
+ badPaid=[...(badPerson.meridianTraining?.sessions||[]),...(badPerson.originalMeridianLadder?.awakening?.sessions||[])]
+  .find(x=>x.seal===paidProof.seal);
+badPaid.source.maxStaminaAtAttempt+=100;badPaid.seal=hash(badPaid.source);
+A.equal(MixedDisc.verifyNpcMeridian(mixedBad,badPerson),false,
+ 'A resealed mixed-discipline receipt cannot claim physical capacity not earned at that original minute');
+console.log('ORIGINAL SAME-ACTOR BODY AND MERIDIAN LONGITUDINAL ASSESSMENT '+JSON.stringify({
+ actor:p.actorId,additionalDays:(s.world.minutes-mixedStart)/1440,
+ actualPaidAfterOrganThree:mixedRows.length,earnedMeridianStage:mixStatus.originalMeridianStageEarned,
+ actualBodyCycles:[1,2,3,...(IV.completed?[4]:[]),...Object.keys(advanced.cycles).filter(k=>advanced.cycles[k].completed).map(Number)],
+ noFabricatedBreakthrough:true,saveReplay:true,forgedHistoricalCapacityRejected:true}));
+
