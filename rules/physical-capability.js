@@ -85,12 +85,13 @@ function readPlayer(s){
  const remainingEnduranceReference=modelledIntrinsic&&c.status==='ok'&&!injuryUnresolved?
   Q.make('elapsed',Q.validate(modelledIntrinsic.endurance)*BigInt(condition.remainingStaminaPermille)/1000n):null;
  const mundaneExperience=require('./mundane-physical-experience').read(s);
+ const congenital=require('./congenital-capability').readPlayer(s);
  return {version:2,actorId:p.capabilityProfile.grouped.source.actorId,source:'original-early-structural-owners',
   contributions,overlapEnvelopePermille:ceiling,
   supportedIntrinsicRelative:!blockers.length?ceiling:null,
   unresolvedCompatibility:blockers,condition,
   modelledBaseline:baseline,modelledIntrinsic,modelledNotMeasured:true,
-  mundaneExperience,remainingEnduranceReference,notAnActualSustainableDuration:true,
+  congenital,mundaneExperience,remainingEnduranceReference,notAnActualSustainableDuration:true,
   absoluteMeasurements:null,operationalCapabilities:null,operationalBlockers,
   noResourceOrWoundMutation:true,noUniversalStageOrAptitudeMultiplier:true};
 }
