@@ -9,7 +9,7 @@ const E=require('../engine.js'),C=require('./core'),W=require('./world'),
  H=require('./unified'),Combat=require('./combat'),Atlas=require('../world/atlas'),
  Houses=require('../world/social-houses'),Mythic=require('../world/mythic'),
  Lore=require('../world/renown-and-practice'),Realm=require('../world/simulation');
-const SOURCE='public-civic-discipline-practicum-v1';
+const SOURCE='public-civic-discipline-practicum-v1',NPC_SOURCE='public-independent-civic-report-v1';
 const digest=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const ALLOWED_TYPES=Object.freeze(['local','overview','history','legend','renown','common','school','restricted','profession']);
 function only(params,keys){
@@ -380,6 +380,10 @@ function workStatus(s,params={}){
     success:x.receipt?.check?.success===true,
     outcome:x.response||'not yet independently reviewed',
     day:x.receipt?.day,site:Atlas.R[x.receipt?.region]?.name})),
+  localPublicReports:ledger.filter(r=>r.origin===NPC_SOURCE&&Lore.J[r.jobId]?.location===location&&
+   r.releaseDay<=Math.floor(s.world.minutes/1440)&&verifyReport(r,s)).slice(-12).map(r=>({
+    id:r.id,creator:r.creator,method:Lore.J[r.jobId].name,finding:r.receipt.finding,
+    outcome:r.reviewedDay!==null&&r.reviewedDay+2<=Math.floor(s.world.minutes/1440)?r.response:'awaiting public review'})),
   noAutomaticEmployment:true,noMasteryOrPromotion:true};
 }
 function practice(s,params={}){
@@ -491,7 +495,46 @@ function practice(s,params={}){
   noFreeProfessionalRank:true,noTechniqueLearned:true,
   noEmployingInstitutionAssigned:true,noGuaranteedOrganisationalReaction:true};
 }
-function verifyReport(r){
+function independentReceipt(s,p,seal){
+ const proof=require('./independent-original-civic-practice').publicReportEvidence(s,p,seal);
+ if(!proof)return null;
+ const job=Lore.J[proof.jobId];
+ return {source:NPC_SOURCE,...proof,methodId:job.method,location:job.location,region:job.region,
+  day:Math.floor(proof.startedMinute/1440)};
+}
+function publishIndependent(s,p,seal){
+ const w=Realm.ensure(s),receipt=independentReceipt(s,p,seal);
+ if(!receipt||w.emergentPeople?.people?.[p.id]!==p)throw Error('Authentic independently accepted public work required');
+ w.culturalPractice||={counter:0,reports:[]};const ledger=w.culturalPractice;
+ if(!Number.isInteger(ledger.counter)||!Array.isArray(ledger.reports))throw Error('Original civic reports need reconciliation');
+ // Existing personal work remains the authoritative result. Publication
+ // has no second check or PP. Permanent duplicate protection is attached
+ // to that genuine individual, not lost with the rolling bulletin archive.
+ p.originalPublicCivicReportSeals||=[];
+ if(p.originalPublicCivicReportSeals.includes(seal)||ledger.reports.some(x=>x.origin===NPC_SOURCE&&x.receipt.sourceSeal===seal))
+  throw Error('That individual work has already been published');
+ const id='civic_'+(++ledger.counter),saved={id,origin:NPC_SOURCE,creator:p.name,jobId:receipt.jobId,
+  receipt,receiptHash:digest(receipt),published:true,
+  releaseDay:Math.floor((receipt.startedMinute+receipt.minutes)/1440)+1,response:null,reviewedDay:null};
+ p.originalPublicCivicReportSeals.push(seal);ledger.reports.push(saved);
+ if(ledger.reports.length>140)ledger.reports.shift();
+ w.chronicle.push({day:Math.floor(s.world.minutes/1440),region:receipt.region,subject:'civic:'+id,
+  text:p.name+' submits a public '+Lore.J[receipt.jobId].name.toLowerCase()+
+   ' field note for independent review.',channel:'field notice',publiclyKnown:true,
+  releaseDay:saved.releaseDay,severity:'routine'});
+ if(w.chronicle.length>200)w.chronicle.splice(0,w.chronicle.length-200);
+ return {id,releaseDay:saved.releaseDay};
+}
+function verifyIndependent(r,s){
+ const q=r?.receipt,actorId=q?.actorId,p=typeof actorId==='string'&&s?.table?.realm?.emergentPeople?.people?.[actorId.slice(9)];
+ if(!p||p.actorId!==actorId||q.source!==NPC_SOURCE||r.receiptHash!==digest(q)||
+  !p.originalPublicCivicReportSeals?.includes(q.sourceSeal)||r.creator!==p.name||
+  r.jobId!==q.jobId||r.published!==true||r.releaseDay!==Math.floor((q.startedMinute+q.minutes)/1440)+1)return false;
+ const original=independentReceipt(s,p,q.sourceSeal);
+ return !!original&&digest(original)===r.receiptHash;
+}
+function verifyReport(r,s){
+ if(r?.origin===NPC_SOURCE)return verifyIndependent(r,s);
  if(!r||r.origin!==SOURCE||r.receipt?.source!==SOURCE||
     r.receiptHash!==digest(r.receipt)||
     r.creator!==r.receipt.creator||r.jobId!==r.receipt.jobId||
@@ -526,5 +569,5 @@ function verifyReport(r){
   return false;
  return true;
 }
-module.exports={SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,
+module.exports={SOURCE,NPC_SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,publishIndependent,
  verifyReport,earnedSchoolApplication};

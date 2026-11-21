@@ -235,6 +235,27 @@ function replay(s,p,cutoff=Infinity){
  }
  return skills;
 }
+// Only an expressly public practicum that the individual actually chose
+// and successfully completed may leave the private personal skill ledger.
+// Protected individual patterns and reciprocal signals require separate
+// disclosure rights; they cannot be published by this route.
+function mayPublish(q){
+ const job=Lore.J[q?.jobId],d=q?.witness?.details;
+ return !!job&&q.origin===ORIGIN&&q.accepted===true&&q.check?.success===true&&
+  !['origin-map','willing-partnership'].includes(job.source)&&
+  d?.voluntaryPublicFieldNote===true&&d.noPrivateMedicalOrPersonalDisclosure===true&&
+  prose(d.independentPublicPurpose)&&prose(d.actualPublicFinding)&&
+  d.actualPublicFinding.length<=350;
+}
+function publicReportEvidence(s,p,seal){
+ const row=p?.originalCivicPractice?.find(x=>x.seal===seal),q=row?.source;
+ if(!mayPublish(q)||row.seal!==hash(q)||q.minute+q.elapsedMinutes>s.world.minutes||
+  !replay(s,p,q.minute+q.elapsedMinutes))return null;
+ return {actorId:p.actorId,creator:p.name,jobId:q.jobId,sourceSeal:row.seal,
+  startedMinute:q.minute,minutes:q.elapsedMinutes,staminaSpent:q.staminaBefore-q.staminaAfter,
+  energy:Lore.J[q.jobId].energy,energySpent:Lore.J[q.jobId].energyCost,
+  check:{success:true,degree:q.check.degree},finding:q.witness.details.actualPublicFinding.trim()};
+}
 function privateStatus(s,p){
  const skills=replay(s,p);if(!skills)throw Error('Original civic practice history altered');
  return {skills,completedAttempts:(p.originalCivicPractice||[]).filter(x=>x.source.accepted).length,
@@ -278,13 +299,15 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
  }
  q.skillAfter=after;q.staminaAfter=body.stamina;q.rngAfter=p.rngState;q.elapsedMinutes=q.accepted?minutes:5;
  if(q.accepted&&energy)q.energyDebitSeal=job.energy==='mana'?require('./independent-arcane-external-mana').civicDebit(p,q,energy):debitEnergy(p,q,energy);
- rows.push({source:q,seal:hash(q)});p.originalCivicPractice=rows;
+ const row={source:q,seal:hash(q)};rows.push(row);p.originalCivicPractice=rows;
  E.advance(s,q.elapsedMinutes);W.finalizeTime(s,minute);
  if(!replay(s,p))throw Error('Original independent civic skill practice failed replay');
  if(energy&&job.energy==='mana'&&!require('./independent-arcane-external-mana').current(s,p))throw Error('Original professional Mana expenditure failed replay');
  if(energy&&job.energy==='qi'&&!require('./independent-original-qi-strike').available(s,p))throw Error('Original professional Qi expenditure failed replay');
  if(energy&&job.energy==='soul'&&!require('./independent-original-bond-contract-law').soulAt(s,p,s.world.minutes))throw Error('Original professional Soul expenditure failed replay');
+ const report=mayPublish(q)?require('./world-practice').publishIndependent(s,p,row.seal):null;
  return {actorId,independentlyAccepted:q.accepted,observedSuccess:!!q.check?.success,
+  ...(report?{publicFieldReport:report.id}:{}),
   elapsedMinutes:q.elapsedMinutes,noAutomaticEmploymentOrLicence:true,
   ...(job.source==='willing-partnership'?{mutuallyAccepted:q.accepted,noAutomaticBondOrSync:true}:{})};
 }
@@ -320,4 +343,4 @@ function afterDaily(s,ctx){
  return {kind:q.origin,system:job.skill,actualOriginalCheck:true};
 }
 function rankAt(s,p,skill,minute){const v=replay(s,p,minute);return v?v[skill]?.rank||0:null;}
-module.exports={ORIGIN,MARTIAL,ENERGY,validEnergy,energyProof,spec,martialSpec,practice,privateStatus,rankAt,autonomousJob,afterDaily};
+module.exports={ORIGIN,MARTIAL,ENERGY,mayPublish,publicReportEvidence,validEnergy,energyProof,spec,martialSpec,practice,privateStatus,rankAt,autonomousJob,afterDaily};

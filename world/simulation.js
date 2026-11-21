@@ -805,7 +805,7 @@ function quickContext(w){return {activeWars:Object.values(w.diplomacy).filter(x=
 // bulletin. On a later WORLD sixday, the relevant independent institution
 // may assess it against its own funds/capacity. Publication is not a hiring
 // contract, guild membership, supernatural technique or guaranteed favour.
-function reviewPublicPractice(w,day){
+function reviewPublicPractice(w,day,s){
  const ledger=w.culturalPractice;
  if(!ledger)return {reviewed:0,adopted:0};
  if(!Array.isArray(ledger.reports)||!Number.isInteger(ledger.counter))
@@ -813,7 +813,7 @@ function reviewPublicPractice(w,day){
  const work=require('../rules/world-practice');
  let reviewed=0,adopted=0;
  for(const r of ledger.reports){
-  if(!work.verifyReport(r))
+  if(!work.verifyReport(r,s))
    throw Error('A public professional report was altered or invented; an independent institution cannot accept it');
   if(r.reviewedDay!==null||!r.published||r.releaseDay>day)continue;
   const spec=Renown.J[r.jobId],method=Renown.M[spec.method],
@@ -852,7 +852,7 @@ function reviewPublicPractice(w,day){
 }
 function AtlasName(id){return A.I[id]?.name||id;}
 
-function tickSixday(w,day){
+function tickSixday(w,day,s){
  w.ticks.sixdays++;
  Mythic.tick(w,day,{phase:'sixday',event:e=>event(w,e)});
  const current=quickContext(w);
@@ -880,7 +880,7 @@ function tickSixday(w,day){
  }
  // Earlier independently published real civic/practice reports can affect
  // later professional attention. The world chooses whether to acknowledge.
- reviewPublicPractice(w,day);
+ reviewPublicPractice(w,day,s);
  ResearchPublications.review(w,day,()=>random(w),v=>event(w,v));
  // Local ecological indicators follow carrying capacity, habitat stress and food.
  for(const r of A.regions){const e=w.ecosystems[r.id];const extraction=(r.goods.includes('ore')||r.goods.includes('vael'))&&w.ticks.sixdays%2===0?3:0;
@@ -1137,7 +1137,7 @@ function tick(s,weekDays=[],monthDays=[],chronology=null){
    // future clock after the entire player-approved passage.
    s.world.minutes=day*1440;
   }
-  if(we.has(day)){tickSixday(w,day);Houses.deliver(s,w,day,()=>random(w));Civic.review(s,w,day,()=>random(w),v=>event(w,v));PublicHearings.review(s,w,day,()=>random(w),v=>event(w,v));Gov.followUpPublicRecordsInspections(w,day,v=>event(w,v));Mediation.review(s,w,day,()=>random(w),v=>event(w,v));ProfessionalPeers.tick(w,day,v=>event(w,v));
+  if(we.has(day)){tickSixday(w,day,s);Houses.deliver(s,w,day,()=>random(w));Civic.review(s,w,day,()=>random(w),v=>event(w,v));PublicHearings.review(s,w,day,()=>random(w),v=>event(w,v));Gov.followUpPublicRecordsInspections(w,day,v=>event(w,v));Mediation.review(s,w,day,()=>random(w),v=>event(w,v));ProfessionalPeers.tick(w,day,v=>event(w,v));
    // Per-individual wildlife acts against the ecology at THIS specific day,
    // not the future conditions at the end of a multi-month time jump.
    WildLives.sixday(s,[day]);

@@ -238,3 +238,16 @@ A.equal(CivicNPC.spec(beastJobActor,'crossing_mutual_signals',60,1,0),null);
 A.deepEqual(CivicNPC.spec(beastJobActor,'crossing_mutual_signals',60,1,0,{kind:'willing-partnership'}),{skill:'beastcraft',dc:16,modifier:3,stamina:2,minutes:60});
 A.deepEqual(CivicNPC.spec(beastJobActor,'whisperfen_ecology_review',60,1,0,{kind:'origin-map'}),{skill:'beastcraft',dc:15,modifier:3,stamina:2,minutes:60});
 A.equal(require('../rules/independent-original-origin-research').localMapProof({}, {}, 'missing',100,'fen'),null);
+
+// A genuine successful check is not by itself consent to publish.
+const publicCivicCandidate={origin:CivicNPC.ORIGIN,jobId:'ferry_route_survey',accepted:true,check:{success:true},
+ witness:{details:{voluntaryPublicFieldNote:true,noPrivateMedicalOrPersonalDisclosure:true,
+ independentPublicPurpose:'Submit an independently chosen local route survey.',
+ actualPublicFinding:'The existing ferry access measurements are recorded.'}}};
+A.equal(CivicNPC.mayPublish(publicCivicCandidate),true);
+A.equal(CivicNPC.mayPublish({...publicCivicCandidate,jobId:'crossing_mutual_signals'}),false);
+A.equal(CivicNPC.mayPublish({...publicCivicCandidate,jobId:'whisperfen_ecology_review'}),false);
+A.equal(CivicNPC.mayPublish({...publicCivicCandidate,witness:{details:{}}}),false);
+A.equal(CivicNPC.mayPublish({...publicCivicCandidate,check:{success:false}}),false);
+A.equal(require('../rules/world-practice').verifyReport({origin:require('../rules/world-practice').NPC_SOURCE},{}),false);
+A.equal(CivicNPC.publicReportEvidence({}, {}, 'missing'),null);
