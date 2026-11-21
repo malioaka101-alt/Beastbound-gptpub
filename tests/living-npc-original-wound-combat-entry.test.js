@@ -48,7 +48,7 @@ for(const params of [
 }
 A.throws(()=>Rules.act(s,{...input,params:{
  ...request,witness:witness+' Invented only after the scene'}}),
- /current scene/);
+ /current original scene|GM-attested physical baseline/);
 A.equal(E.exportGame(s),original);
 // A disposable genuine individual can also be registered by a directly
 // sourced GM observation WITHOUT dictated English prose, character names,
