@@ -61,7 +61,13 @@ function readPlayer(s){
  // full operational projection until the relevant local condition is known.
  const condition={status:c.status,wounds:[...c.wounds],stamina:c.stamina,maxStamina:c.maxStamina,
   age:p.age,conditions:structuredClone(p.conditions||[])};
- const operationalBlockers=['no-absolute-individual-baseline',...blockers];
+ const foundation=p.capabilityProfile.physicalBaseline;
+ // Character.candidatePhenotype already verified the original source and
+ // actual age; this is a modelled envelope, NEVER a measurement.
+ const baseline=require('./individual-physical-baseline').atAge(foundation.matureReference,p.age<=120?p.age:0);
+ const modelledIntrinsic=baseline&&!blockers.length?Object.fromEntries(Object.entries(baseline).map(([k,v])=>[k,scale(k,v,ceiling[k])])):null;
+ const operationalBlockers=['no-witnessed-absolute-individual-baseline','current-functional-support-unresolved',...blockers];
+ if(!baseline)operationalBlockers.push('age-specific-reference-unavailable');
  if(c.status!=='ok')operationalBlockers.push('not-currently-able-to-act');
  if(c.stamina===0)operationalBlockers.push('no-current-stamina');
  if(c.wounds.some(n=>n>0)||condition.conditions.length)operationalBlockers.push('local-functional-condition-unresolved');
@@ -69,6 +75,7 @@ function readPlayer(s){
   contributions,overlapEnvelopePermille:ceiling,
   supportedIntrinsicRelative:!blockers.length?ceiling:null,
   unresolvedCompatibility:blockers,condition,
+  modelledBaseline:baseline,modelledIntrinsic,modelledNotMeasured:true,
   absoluteMeasurements:null,operationalCapabilities:null,operationalBlockers,
   noResourceOrWoundMutation:true,noUniversalStageOrAptitudeMultiplier:true};
 }
