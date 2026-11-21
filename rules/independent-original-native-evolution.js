@@ -1,12 +1,13 @@
 'use strict';
 // Restricted original native self-rite, separate from human-assisted evolution.
-// Same-species forms only: retain the actual individual's ecological and
-// learned history. Protected/sapient, genetic species changes and medical
-// transfer of wounds require separate original owners.
+// Same-species forms only: retain actual ecological and learned history.
+// Sapient self-rites require informed independent choice. Protected minds,
+// species-changing evolution and wound transfer remain distinct routes.
 const Crypto=require('node:crypto'),E=require('../engine'),C=require('./core'),
  P=require('./progress'),B=require('./bonds'),Branch=require('./evolution-branch-web'),
  M=require('./independent-original-beast-maturity'),Agency=require('./beast-agency'),
- Wild=require('../world/wild-lives'),W=require('./world');
+ Wild=require('../world/wild-lives'),W=require('./world'),
+ Person=require('../world/sapient-beast-persons'),Social=require('./beast-social-arrangements');
 const ORIGIN='source-earned-native-individual-self-evolution-v1',
  WITNESS='gm-observed-native-independent-self-rite-opportunity-v1',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
@@ -48,7 +49,8 @@ function witnessValid(w,b,r,q){
   d.species===q.species&&d.form===q.formBefore&&d.targetForm===r.formProfile.formName&&
   d.location===q.location&&d.measuredSapience===q.sapience&&
   d.selfInitiatedOpportunity===true&&d.noExternalHandlerOrCatalyst===true&&
-  prose(d.observedBehaviour)&&prose(d.physiologicalOpportunity)&&prose(d.independentLimit);
+  prose(d.observedBehaviour)&&prose(d.physiologicalOpportunity)&&prose(d.independentLimit)&&
+  (q.sapience<3||d.informedSelfDirectedChoice===true&&prose(d.understoodRisksAndAlternatives));
 }
 function snapshot(b){
  return {species:b.species,form:b.evolutionStage,energy:b.energy,maxEnergy:b.maxEnergy,
@@ -84,7 +86,7 @@ function verify(s,r,b){
  try{
   const z=plan(s,r,b),l=r.nativeSelfRite;
   if(!z||l.origin!==ORIGIN||l.branchSeal!==r.branching.seal||
-   l.lifeSeal!==b.individualLife.sourceHash||!Array.isArray(l.rows)||!l.rows.length||l.rows.length>480)return false;
+   l.lifeSeal!==M.lifeOf(b)?.sourceHash||!Array.isArray(l.rows)||!l.rows.length||l.rows.length>480)return false;
   let last=-1,head=l.lifeSeal,formed=false,latestAccepted=null,stalledUntil=0,terminal=false;
   const used=new Set();
   for(const row of l.rows){
@@ -93,10 +95,11 @@ function verify(s,r,b){
     q.beastId!==b.id||q.branchSeal!==l.branchSeal||q.lifeSeal!==l.lifeSeal||formed||terminal||
     !int(q.minute,last+1,s.world.minutes)||q.minute%1440+180>1440||
     Math.floor(q.minute/1440)+1<stalledUntil||
-    q.species!==z.sourceSpecies||q.formBefore!==z.sourceStage||!int(q.sapience,0,1)||q.sapience!==b.sapience||
+    q.species!==z.sourceSpecies||q.formBefore!==z.sourceStage||!int(q.sapience,0,5)||q.sapience===2||q.sapience!==b.sapience||
+    (q.sapience>=3?!b.sapientLife||!Person.verify(b):!!b.sapientLife)||
     !E.LOCATIONS[q.location]?.spawns?.includes(q.species)||!witnessValid(q.witness,b,r,q)||
     q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||q.noHumanConsentOrResources!==true||
-    !int(q.rngBefore,1,4294967295)||q.chance!==CHANCE||
+    !int(q.rngBefore,1,4294967295)||(q.sapience<3?q.chance!==CHANCE:q.chance!==null)||
     !Number.isFinite(q.years)||q.years<0||q.years>r.requiredYears||q.years>r.years||
     !int(q.before?.energy,z.ecology.riteEnergy,q.before?.maxEnergy)||
     !int(q.before.condition,60+z.ecology.riteCondition,100)||
@@ -108,8 +111,15 @@ function verify(s,r,b){
    // Maturity at the original moment, never later training added retroactively.
    const matured=r.independentMaturity.rows.filter(x=>x.source.day*1440<=q.minute).at(-1);
    if(q.years!==(matured?.source.after??0))return false;
-   const rng={rngState:q.rngBefore},choice=Wild._debug.draw(rng);
-   if(q.choice!==choice||q.accepted!==(choice<CHANCE))return false;
+   const rng={rngState:q.rngBefore};
+   if(q.sapience>=3){
+    if(!q.personChoice||q.personChoice.disposition!==Agency.profile(s,b).disposition||
+     !eq(q.personChoice,Social.sapientChoice(rng,q.personChoice.disposition))||
+     q.choice!==null||q.accepted!==(q.personChoice.outcome==='accepted'))return false;
+   }else{
+    const choice=Wild._debug.draw(rng);
+    if(q.personChoice!==undefined||q.choice!==choice||q.accepted!==(choice<CHANCE))return false;
+   }
    const result=q.accepted?resultFrom(r,q.years,rng):null;
    if(q.rngAfter!==rng.rngState||!eq(q.result,result)||
     q.minutes!==(q.accepted?180:5)||q.minute+q.minutes>s.world.minutes)return false;
@@ -152,10 +162,12 @@ function attempt(s,{key,witnessIndex,...extra}={}){
  if(Object.keys(extra).length||typeof key!=='string'||!int(witnessIndex,0,s.log.length-1))
   throw Error('Only the registered native evolutionary branch and fresh self-rite witness are accepted');
  const r=P.get(s,key),b=s.beasts?.[r.beastId],z=b&&plan(s,r,b),minute=s.world.minutes,
-  life=b?.individualLife,witness=structuredClone(s.log[witnessIndex]);
- if(!z||!life||b.gmWild||b.generatedWild||b.sapientLife||!int(b.sapience,0,1)||
-  E.SPECIES[b.species]?.intelligence==='sapient'||b.owner!==null||b.relationship!=='wild'||
+  life=M.lifeOf(b),witness=structuredClone(s.log[witnessIndex]),sapient=b?.sapience>=3;
+ if(!z||!life||b.gmWild||b.generatedWild||!int(b.sapience,0,5)||b.sapience===2||
+  (sapient?!b.sapientLife||!Person.verify(b):!!b.sapientLife||E.SPECIES[b.species]?.intelligence==='sapient')||
+  b.owner!==null||b.relationship!=='wild'||
   b.consent===true||s.player.partnerIds?.includes(b.id)||s.table?.bondRecords?.[b.id]?.contract||
+  sapient&&require('./independent-original-bond-interactions').activeForBeast(s,b.id)||
   b.away===true||b.location!==s.world.location||!E.LOCATIONS[b.location]?.spawns?.includes(b.species)||
   s.battle||s.encounter||r.evolved||r.blocked||r.pendingTransformation||
   r.stalledUntilDay&&E.day(s)<r.stalledUntilDay||
@@ -167,7 +179,7 @@ function attempt(s,{key,witnessIndex,...extra}={}){
   minute%1440+180>1440||!verify(s,r,b)||
   (r.nativeSelfRite?.rows||[]).some(x=>x.source.result?.complication||
    Math.floor(x.source.minute/1440)===Math.floor(minute/1440)))
-  throw Error('Actual healthy present uncontracted native animal, measured S0/S1, original viable same-species branch and unused rite day required');
+  throw Error('Actual healthy present uncontracted native individual, measured S0/S1 or informed S3+, original viable same-species branch and unused rite day required');
  const combat=s.table?.combatants?.['beast:'+b.id];
  if(combat&&(combat.status!=='ok'||combat.wounds?.some(x=>x!==0)))
   throw Error('Native transformation requiring wound transfer is not yet supported');
@@ -176,10 +188,12 @@ function attempt(s,{key,witnessIndex,...extra}={}){
  const q={origin:ORIGIN,previous:l.head,beastId:b.id,branchSeal:l.branchSeal,lifeSeal:l.lifeSeal,
   minute,location:b.location,species:b.species,formBefore:b.evolutionStage,sapience:b.sapience,
   witness,witnessHash:hash(witness),years:r.years,ecology:structuredClone(context.ecologicalSnapshot),
-  before:snapshot(b),chance:CHANCE,noHumanConsentOrResources:true};
+  before:snapshot(b),chance:sapient?null:CHANCE,noHumanConsentOrResources:true};
  if(l.rows.length>=480||l.rows.some(x=>x.source.witnessHash===q.witnessHash)||!witnessValid(witness,b,r,q))
   throw Error('Fresh actual individually observed voluntary native self-rite opportunity required');
- q.rngBefore=life.rngState;q.choice=Wild._debug.draw(life);q.accepted=q.choice<CHANCE;
+ q.rngBefore=life.rngState;
+ if(sapient){q.personChoice=Social.sapientChoice(life,Agency.profile(s,b).disposition);q.choice=null;q.accepted=q.personChoice.outcome==='accepted';}
+ else{q.choice=Wild._debug.draw(life);q.accepted=q.choice<CHANCE;}
  q.result=null;q.ecologicalReceipt=null;q.minutes=q.accepted?180:5;
  if(q.accepted){
   const source='Individually witnessed native self-rite '+q.witnessHash;

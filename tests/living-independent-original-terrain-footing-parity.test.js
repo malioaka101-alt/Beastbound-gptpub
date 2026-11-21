@@ -94,3 +94,7 @@ A.equal(HumanEvolution.advancedEligible(3,[stableProof[0]],'a',new Set()),false)
 A.equal(HumanEvolution.advancedEligible(4,stableProof,'b',new Set(['a'])),true);
 A.equal(HumanEvolution.advancedEligible(5,stableProof,'c',new Set(['a','b'])),true);
 A.equal(HumanEvolution.advancedEligible(5,stableProof,'c',new Set(['c'])),false);
+
+const NativeMaturity=require('../rules/independent-original-beast-maturity');
+A.equal(NativeMaturity.lifeOf({sapientLife:{sourceHash:'person'},individualLife:{sourceHash:'animal'}}).sourceHash,'person');
+A.equal(NativeMaturity.activityValid({sapientLife:{sourceHash:'person'},species:'fenfox'},{type:'offscreen-sixday',action:'ordinary-territorial-life'}),false);

@@ -162,11 +162,11 @@ function evolutionEvent(s,r,params={}){
 // validates that no handler-facility/catalyst benefit has been assumed.
 function nativeEvolutionEvent(s,r,source,life){
  const b=s.beasts?.[r.beastId];
- if(!b||life!==b.individualLife||b.owner!==null||b.relationship!=='wild'||
+ if(!b||life!==require('./independent-original-beast-maturity').lifeOf(b)||b.owner!==null||b.relationship!=='wild'||
   s.player.partnerIds?.includes(b.id)||!r.independentMaturity||
   !require('./independent-original-native-evolution').acceptedContext(s,r,b,source))
   throw Error('A genuine independently chosen native self-rite is required');
- return resolveEvolution(s,r,{source,beastWilling:true},life);
+ return resolveEvolution(s,r,{source,beastWilling:true,informedConsent:!!b.sapientLife&&b.sapience>=3},life);
 }
 function resolveEvolution(s,r,{vigor,will,source,beastWilling=false,guardianConsent=false,informedConsent=false,care={}}={},life=null){
  const b=s.beasts?.[r.beastId];if(!b)throw Error('Evolution beast missing');

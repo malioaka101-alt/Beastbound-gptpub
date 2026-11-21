@@ -9,8 +9,17 @@ const ORIGIN='source-earned-independent-native-beast-maturity-v1',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  int=(x,a=0,b=1000000000)=>Number.isInteger(x)&&x>=a&&x<=b,
  actions=new Set(['independently-foraged','sheltered-and-rested','relocated-to-adjacent-compatible-habitat','roamed-through-existing-habitat-link','ordinary-territorial-life']);
+const sapientActions=new Set(['personal-activities','self-directed-recovery','independent-environmental-study','independent-resource-care']);
+function lifeOf(b){return b?.sapientLife||b?.individualLife;}
+function activityValid(b,a){
+ if(b.sapientLife)return a?.type==='offscreen-sapient-sixday'&&sapientActions.has(a.action)&&
+  a.private===true&&a.personOriginHash===b.sapientLife.sourceHash&&E.LOCATIONS[a.location]?.spawns?.includes(b.species);
+ return a?.type==='offscreen-sixday'&&actions.has(a.action)&&a.observed===false&&a.ecologicalPressure===true&&
+  E.LOCATIONS[a.location]?.spawns?.includes(b.species)&&E.LOCATIONS[a.fromLocation]?.spawns?.includes(b.species);
+}
 function identity(s,b){
- if(!b||b.gmWild||b.generatedWild||!E.SPECIES[b.species]||!b.individualLife)return null;
+ if(!b||b.gmWild||b.generatedWild||!E.SPECIES[b.species]||!lifeOf(b))return null;
+ if(b.sapientLife)return require('../world/sapient-beast-persons').verify(b)?b.sapientLife.sourceHash:null;
  try{const life=require('../world/wild-lives')._debug.ensure(s,b,null);
   return life.sourceHash;}catch{return null;}
 }
@@ -53,19 +62,15 @@ function replay(s,r,b){
  let last=q.startDay,head=l.seal;
  for(const row of l.rows){
   const a=row?.source,activity=a?.activity;
-  const retained=b.individualLife.history.find(x=>x.type==='offscreen-sixday'&&x.day===a?.day);
+  const life=lifeOf(b),retained=life.history.find(x=>['offscreen-sixday','offscreen-sapient-sixday'].includes(x.type)&&x.day===a?.day);
   if(!a||row.seal!==hash(a)||a.origin!==ORIGIN||a.previous!==head||
    a.beastId!==b.id||a.branchSeal!==q.branchSeal||a.lifeSeal!==q.lifeSeal||
-   !int(a.day,last+1,Math.floor(s.world.minutes/1440))||a.day>b.individualLife.lastTickDay||
+   !int(a.day,last+1,Math.floor(s.world.minutes/1440))||a.day>life.lastTickDay||
    !s.table?.calendar?.sixdays?.includes(a.day)||
-   !int(a.previousLifeDay,b.individualLife.source.initialDay,a.day-1)||
+   !int(a.previousLifeDay,life.source.initialDay??Math.floor(life.source.encounteredAtMinute/1440),a.day-1)||
    a.from!==Math.max(last,a.previousLifeDay,a.day-6)||a.days!==a.day-a.from||
    (retained&&hash(retained)!==a.activityHash)||
-   activity?.type!=='offscreen-sixday'||activity.day!==a.day||
-   !actions.has(activity.action)||activity.observed!==false||
-   activity.ecologicalPressure!==true||a.activityHash!==hash(activity)||
-   !E.LOCATIONS[activity.location]?.spawns?.includes(b.species)||
-   !E.LOCATIONS[activity.fromLocation]?.spawns?.includes(b.species)||
+   !activityValid(b,activity)||activity.day!==a.day||a.activityHash!==hash(activity)||
    a.before!==track.years||a.noRiteOrNewForm!==true)return null;
   const result=P.maturityAdvance(track,a.days,{documented:q.documented,daysPerYear:365});
   if(a.after!==result.years||a.rate!==result.rate)return null;
@@ -102,8 +107,8 @@ function enroll(s,{key,witnessIndex,...extra}={}){
 function afterLife(s,b,previousDay,activity){
  if(!b||b.owner!==null||b.relationship!=='wild'||b.away!==true||
   s.player.partnerIds?.includes(b.id)||!int(previousDay)||
-  b.individualLife?.lastTickDay!==activity?.day||!actions.has(activity?.action)||
-  hash(b.individualLife.history.at(-1))!==hash(activity))return 0;
+  lifeOf(b)?.lastTickDay!==activity?.day||!activityValid(b,activity)||
+  hash(lifeOf(b).history.at(-1))!==hash(activity))return 0;
  let count=0;
  for(const r of Object.values(s.table?.evolution||{})){
   if(r.beastId!==b.id||!r.independentMaturity||r.evolved||r.blocked)continue;
@@ -131,4 +136,4 @@ function privateStatus(s,r,b){
 function requireOrdinary(r){
  if(r?.independentMaturity)throw Error('This independent Maturity branch advances from its original wildlife life ticks; other advancement requires a source-linked adapter');
 }
-module.exports={ORIGIN,WITNESS,enroll,afterLife,verify,privateStatus,requireOrdinary};
+module.exports={ORIGIN,WITNESS,enroll,afterLife,verify,privateStatus,requireOrdinary,lifeOf,activityValid};

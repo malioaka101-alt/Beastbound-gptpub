@@ -297,7 +297,7 @@ function sixday(s,day){
    b.relationship!=='wild'||s.encounter?.beastId===b.id)continue;
   const l=b.sapientLife;
   if(day<=l.lastTickDay)continue;
-  const eco=location(s,b);
+  const eco=location(s,b),previousLifeDay=l.lastTickDay;
   l.lastTickDay=day;
   if(!eco)continue;
   const decision=draw(l),before={hunger:b.needs.hunger,
@@ -335,12 +335,13 @@ function sixday(s,day){
      contextHash:hash(activity.habitat),day,roll,challenge,modifier});
    if(outcome.success&&r.domain==='resource-care')
     b.needs.fatigue=clamp(b.needs.fatigue-7);
-   remember(l,{day,location:site,action,
+   remember(l,{type:'offscreen-sapient-sixday',personOriginHash:l.sourceHash,day,location:site,action,
     activityHash,workHash:outcome.receiptHash,
     result:outcome.success?'effective':'unresolved',private:true});
    earned+=outcome.earned;
-  }else remember(l,{day,location:site,action,private:true});
+  }else remember(l,{type:'offscreen-sapient-sixday',personOriginHash:l.sourceHash,day,location:site,action,private:true});
   b.away=true;
+  require('../rules/independent-original-beast-maturity').afterLife(s,b,previousLifeDay,l.history.at(-1));
   acted++;
   if(!verify(b))throw Error('Off-screen sapient experience lost genuine provenance');
  }
