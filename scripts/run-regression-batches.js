@@ -89,17 +89,18 @@ function integer(arg,flag){
  return n;
 }
 function parse(argv){
- const options={shards:null,shard:null,validate:false,all:false};
+ const options={shards:null,shard:null,validate:false,all:false,list:false};
  for(const arg of argv){
   if(arg==='--validate')options.validate=true;
   else if(arg==='--all')options.all=true;
+  else if(arg==='--list')options.list=true;
   else if(arg.startsWith('--shards='))options.shards=integer(arg,'--shards');
   else if(arg.startsWith('--shard='))options.shard=integer(arg,'--shard');
   else throw Error('Unknown regression argument '+arg);
  }
  if(options.shards===null||options.shards<1||options.shards>12||
   options.shard!==null&&(options.shard<0||options.shard>=options.shards)||
-  !options.validate&&options.shard===null)
+  !options.validate&&(options.shard===null||options.list))
   throw Error('Use --shards=N --shard=zero-based-index, or --shards=N --validate');
  return options;
 }
@@ -154,6 +155,8 @@ function main(){
   'Batch '+(i+1)+'/'+batches.length+': '+files.length+' tests'+
   (opts.shard===i?' [selected]':'')+
   '; estimated historic runtime '+files.reduce((n,x)=>n+estimatedCost(x),0)+'s\n'));
+ if(opts.list)for(let i=0;i<batches.length;i++)for(const name of batches[i])
+  process.stdout.write('ASSIGN '+i+': '+name+'\n');
  if(opts.validate)return;
  const files=batches[opts.shard],failures=[];
  // Independent test processes can continue after a failed assertion. Retain

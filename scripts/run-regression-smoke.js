@@ -10,6 +10,7 @@ const fs=require('node:fs'),Path=require('node:path'),
 const ROOT=Path.resolve(__dirname,'..'),TESTS=Path.join(ROOT,'tests');
 const QUICK=[
  'source-parity.test.js',
+ 'regression-batch-inventory.test.js',
  'source-coverage.test.js',
  'atomic-local-scene-turn.test.js',
  'gm-contextual-dc-adjudication.test.js',
