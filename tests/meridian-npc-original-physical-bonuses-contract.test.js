@@ -121,7 +121,7 @@ A.equal(composite.applied,false,'No repeated Body or Meridian bonus');
 A.equal(human.maxStamina,allBodyBefore.maxStamina);
 A.equal(human.stamina,allBodyBefore.stamina,'No free recovery on mixed-body projection');
 A.equal(human.toughness,allBodyBefore.toughness);
-A.deepEqual(human.boxes,allBodyBefore.boxes);
+A.deepEqual(Array.from(human.boxes),Array.from(allBodyBefore.boxes));
 A.deepEqual(human.wounds,allBodyBefore.wounds);
 bodyOwnerProof.valid=false;
 A.throws(()=>Phys.synchronize(s,p),/Body I gain failed source replay/,
