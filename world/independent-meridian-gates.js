@@ -90,7 +90,8 @@ function verify(s,p){
  // choice, shift, witness and receipt independently below.
  if(!Offscreen.verifyEvidenceBatch(s,p,state.sessions.map(x=>x?.source)))
   return false;
- const awakeningRite=previous.awakening.sessions.at(-1).source;
+ // Candidate chronology must never require new fields from the v1 owner.
+ const awakeningRite=candidate?previous.awakening.sessions.at(-1).source:null;
  const awakeningEnd=candidate?Math.max(awakeningRite.startMinute+awakeningRite.actualMinutes,
   previous.rests?.at(-1)?.source?.completedMinute||0):0;
  let gates=[],work={number:1,progress:0,forced:false},
