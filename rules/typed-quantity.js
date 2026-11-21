@@ -3,9 +3,9 @@
 module.exports=(function quantityModule(){
 "use strict";
 const UNITS=Object.freeze({"force":"N","impact-work":"mJ","distance":"mm","elapsed":"us","speed":"mm/s","acceleration":"mm/s2","mass":"g"});
-const MAX_DIGITS=80, DECIMAL=/^(0|[1-9][0-9]*)$/;
+const MAX_DIGITS=80, DECIMAL=/^(0|[1-9][0-9]*)(?![\s\S])/;
 function validate(q){
- if(!q||typeof q!=="object"||Array.isArray(q)||Object.keys(q).length!==3||!["kind","unit","value"].every(k=>Object.hasOwn(q,k))||!Object.hasOwn(UNITS,q.kind)||q.unit!==UNITS[q.kind]||typeof q.value!=="string"||q.value.length>MAX_DIGITS||!DECIMAL.test(q.value))throw Error("Invalid exact typed quantity");
+ if(!q||typeof q!=="object"||Array.isArray(q)||Object.keys(q).length!==3||!["kind","unit","value"].every(k=>Object.hasOwn(q,k))||typeof q.kind!=="string"||!Object.hasOwn(UNITS,q.kind)||q.unit!==UNITS[q.kind]||typeof q.value!=="string"||q.value.length>MAX_DIGITS||!DECIMAL.test(q.value))throw Error("Invalid exact typed quantity");
  return BigInt(q.value);
 }
 function make(kind,value){
