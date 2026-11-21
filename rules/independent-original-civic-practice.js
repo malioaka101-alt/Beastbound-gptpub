@@ -19,11 +19,34 @@ function weaponAt(s,p,minute){
  if(!q||q.worldMinute>=minute)return null;
  return require('./equipment').verifiedIndependentWeapon(s,p.actorId);
 }
-const POWER_SOURCES=['arcane-matrix','body-organ','meridian-gate','soul-thread','rift-anchor'];
+const POWER_SOURCES=['arcane-matrix','body-organ','meridian-gate','soul-thread','rift-anchor','origin-map','willing-partnership'];
 const ENERGY='source-owned-independent-professional-energy-v1';
 const qiOwners={gates:'originalMeridianGates',sea:'originalMeridianSea',web:'originalMeridianWeb',advanced:'originalMeridianAdvanced'};
 const soulOwners={thread:'originalSoulThreadTwo',lattice:'originalSoulLatticeThree',higher:'originalSoulHigherArchitecture'};
-function powerSource(s,p,job,minute,live=false){
+function pairSource(s,p,job,minute,d,record=null){
+ const Arr=require('./independent-sapient-arrangements'),Recognition=require('./independent-original-bond-pair'),
+  Pair=require('./independent-original-bond-interactions'),Person=require('../world/sapient-beast-persons'),
+  b=s.beasts?.[d?.beastId],pair=Pair.currentAt(s,p,d?.pairSeal,minute),
+  arr=p.originalSapientArrangements?.find(x=>x.seal===d?.arrangementHash),
+  contact=record?.contact??b?.sapientLife?.history?.filter(x=>x.type==='personally-witnessed-contact'&&
+   x.willingness===true&&x.location===job.location&&int(x.minute,Math.max(0,minute-60),minute)).at(-1);
+ if(!b?.sapientLife||!Person.verify(b)||!pair||pair.base.source.beastId!==b.id||
+  pair.bond.fractured||pair.bond.trust<40||pair.bond.respect<30||pair.last>minute||
+  arr?.source.beastId!==b.id||!Recognition.revision(arr,minute,d.arrangementRevision)||
+  !contact||contact.willingness!==true||contact.location!==job.location||
+  !int(contact.minute,Math.max(0,minute-60),minute)||!Person.contactProof(b,contact)||
+  d.contactHash!==hash(contact))return null;
+ const welfare=record?.welfare??{condition:b.condition,mood:b.mood,relationship:b.relationship,
+  needs:{hunger:b.needs?.hunger,fatigue:b.needs?.fatigue},injuries:structuredClone(b.injuries||[])};
+ if(!Arr.safe(welfare)||welfare.injuries?.length)return null;
+ if(!record&&(b.away===true||b.location!==job.location||b.owner!==null||s.player.partnerIds?.includes(b.id)||
+  s.encounter?.beastId!==b.id||s.encounter?.threat))return null;
+ return {kind:job.source,seal:pair.base.seal,beastId:b.id,personSeal:b.sapientLife.sourceHash,
+  arrangementHash:arr.seal,arrangementRevision:d.arrangementRevision,contact:structuredClone(contact),welfare:structuredClone(welfare)};
+}
+function powerSource(s,p,job,minute,live=false,d=null,record=null){
+ if(job.source==='origin-map')return require('./independent-original-origin-research').localMapProof(s,p,d?.sourceId,minute,job.location);
+ if(job.source==='willing-partnership')return pairSource(s,p,job,minute,d,live?null:record);
  if(job.source==='meridian-gate'){
   const g=p.originalMeridianGates?.gates?.[0];
   if(!g||g.number!==1||g.band!=='Lower'||!['Sound','Perfect','Flawed'].includes(g.quality)||
@@ -156,7 +179,10 @@ function witnessValid(p,q){
   d.noImaginaryPatientOrEmployment===true&&
   (!POWER_SOURCES.includes(job.source)||
    d.individualPowerSourceSeal===q.powerSource?.seal&&prose(d.actualMeasuredPowerApplication)&&
-   d.noNewAbilityOrCompletedRescue===true);
+   d.noNewAbilityOrCompletedRescue===true)&&
+  (job.source!=='origin-map'||d.sourceId===q.powerSource?.sourceId&&prose(d.noninvasiveEcologicalMethod)&&d.noSampleAcquisition===true)&&
+  (job.source!=='willing-partnership'||d.beastId===q.powerSource?.beastId&&prose(d.actualReciprocalSignals)&&
+   prose(d.unconditionalRightToRefuse)&&d.noCompelledInteraction===true);
 }
 function checkFrom(rng,sp){
  const roll=C.die(rng,20),naturalBonus=C.naturalAdjustment(roll),total=roll+sp.modifier+naturalBonus,
@@ -179,7 +205,7 @@ function replay(s,p,cutoff=Infinity){
    !int(q.staminaBefore,1)||!eq(q.wounds,[0,0,0]))return null;
   const martial=q.origin===MARTIAL,weapon=martial?weaponAt(s,p,q.minute):null,job=martial?{skill:'combat'}:Lore.J[q.jobId];
   if(!job||martial&&(!weapon||weapon.originalSourceHash!==q.weaponSourceHash||weapon.actualMundaneAction.id!==q.actionId))return null;
-  const power=martial?null:powerSource(s,p,job,q.minute);
+  const power=martial?null:powerSource(s,p,job,q.minute,false,q.witness?.details,q.powerSource);
   if(!eq(q.powerSource??null,power)||(POWER_SOURCES.includes(job.source)&&!power))return null;
   if(job.energy==='mana'){
    if(q.accepted?!require('./independent-arcane-external-mana').civicDebitProof(p,q):q.energyDebitSeal!==undefined)return null;
@@ -191,7 +217,15 @@ function replay(s,p,cutoff=Infinity){
    rng={rngState:q.rngBefore};
   if(!sp||q.minutes!==sp.minutes||!eq(q.law,sp)||q.staminaBefore<sp.stamina||
    q.minute%1440<480||q.minute%1440+q.minutes>1080||
-   (!q.dailyActivity&&(C.die(rng,100)!==q.choice||q.accepted!==(q.choice<=q.chance)))||!eq(q.skillBefore,v))return null;
+   (!q.dailyActivity&&C.die(rng,100)!==q.choice)||!eq(q.skillBefore,v))return null;
+  if(!q.dailyActivity){
+   const humanAccepted=q.choice<=q.chance,paired=job.source==='willing-partnership';
+   if(paired&&humanAccepted){
+    const b=s.beasts[power.beastId],choice=q.beastChoice,disposition=require('./beast-agency').profile(s,b).disposition;
+    if(!choice||choice.disposition!==disposition||!eq(choice,require('./beast-social-arrangements').sapientChoice({rngState:choice.rngBefore},disposition)))return null;
+   }else if(q.beastChoice!=null)return null;
+   if(q.accepted!==(humanAccepted&&(!paired||q.beastChoice?.outcome==='accepted')))return null;
+  }
   const check=q.accepted?checkFrom(rng,sp):null,pp=check?check.success?2:1:0;
   if(check){E.applySkillPractice(v,pp,Math.floor(q.day/6));skills[job.skill]=v;}
   if(!eq(q.check,check)||q.rngAfter!==rng.rngState||q.ppAwarded!==pp||
@@ -216,11 +250,11 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
   present=p&&Presence.resolve(w,actorId,site,day,minute%1440);
  if(!p||!People.verify(w,p)||!present?.presence||p.status!=='active'||
   p.ageBand!=='adult, exact birthday not established'||body?.npcOrigin?.actorId!==actorId||
-  body.status!=='ok'||body.wounds.some(x=>x!==0)||s.battle||s.encounter||
+  body.status!=='ok'||body.wounds.some(x=>x!==0)||s.battle||(s.encounter&&job?.source!=='willing-partnership')||
   !job||job.location!==site||martial&&(!weapon||!E.LOCATIONS[site]||s.world.planeId&&s.world.planeId!=='mortal')||require('./independent-original-higher-architectures').usedDay(p,day))
   throw Error('Present fit adult with established local ordinary practicum and unused day required');
  const skills=replay(s,p);if(!skills)throw Error('Original civic practice history altered');
- const before=skills[job.skill]||{rank:0,xp:0},power=martial?null:powerSource(s,p,job,minute,true),
+ const before=skills[job.skill]||{rank:0,xp:0},power=martial?null:powerSource(s,p,job,minute,true,witness?.details),
   law=martial?martialSpec(p,weapon.actualMundaneAction,before.rank):spec(p,job.id,minutes,before.rank,Combat.penalty(body),power),rows=p.originalCivicPractice||[],
   q={origin:martial?MARTIAL:ORIGIN,actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
    minute,day,site,jobId:job.id,minutes,law,...(power?{powerSource:power}:{}),...(martial?{weaponSourceHash:weapon.originalSourceHash,actionId:weapon.actualMundaneAction.id}:{}),shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
@@ -232,6 +266,11 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
  if(job.energy&&!energy)throw Error('Actual original energy and unused professional expenditure required');
  q.rngBefore=p.rngState;q.personality=p.personality;q.fatigue=p.fatigue;q.chance=Early.chance(p);
  q.choice=C.die(p,100);q.accepted=q.choice<=q.chance;q.check=null;
+ if(job.source==='willing-partnership'){
+  const b=s.beasts[power.beastId];
+  q.beastChoice=q.accepted?require('./beast-social-arrangements').sapientChoice(b.sapientLife,require('./beast-agency').profile(s,b).disposition):null;
+  q.accepted=q.accepted&&q.beastChoice?.outcome==='accepted';
+ }
  const after=structuredClone(before);q.ppAwarded=0;
  if(q.accepted){
   q.check=C.check(s,{modifier:law.modifier,dc:law.dc,independentRngOwner:p,privateDisplay:true,label:p.name+(martial?' original martial practicum':' original civic practicum')});
@@ -246,7 +285,8 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
  if(energy&&job.energy==='qi'&&!require('./independent-original-qi-strike').available(s,p))throw Error('Original professional Qi expenditure failed replay');
  if(energy&&job.energy==='soul'&&!require('./independent-original-bond-contract-law').soulAt(s,p,s.world.minutes))throw Error('Original professional Soul expenditure failed replay');
  return {actorId,independentlyAccepted:q.accepted,observedSuccess:!!q.check?.success,
-  elapsedMinutes:q.elapsedMinutes,noAutomaticEmploymentOrLicence:true};
+  elapsedMinutes:q.elapsedMinutes,noAutomaticEmploymentOrLicence:true,
+  ...(job.source==='willing-partnership'?{mutuallyAccepted:q.accepted,noAutomaticBondOrSync:true}:{})};
 }
 function afterDaily(s,ctx){
  const p=ctx.actor,body=ctx.body,day=ctx.workDay,site=ctx.site,minute=day*1440+600,

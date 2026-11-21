@@ -64,6 +64,12 @@ This matrix distinguishes **connected code**, **focused exact-owner tests**, **i
 - `431403d`: sequential distinct candidates share one occupied capacity and strain history; after completed integration, additional traits require all four assessments against actual current anatomy. Existing completed traits and their source records remain intact.
 - Current increment connects previously authenticated self-synthesised endogenous and held-batch material to the same original stages. It does not manufacture a synthetic material, infer a donor's consent, or enable unrestricted active energy-based traits. Genuine positive multi-trait integration, authorised-material attempts and synthesis provenance remain acceptance cases. No new universal rank, no campaign migration, and no claim of final regression.
 
+### Ordinary and discipline-specific professional practice
+- `766cf9f`, `305b398`, `67dbd9a`: shared original PP progression, civic and martial checks, earned Combat attack rank and historical medical/research skill inputs.
+- `69bde5c`, `a6beb5b`: bounded personal-day ordinary academic and solo martial practice. No second decision, time tick or imaginary equipment.
+- `198d82d`, `4dd4bc3`: original Third Circle audit, Organ III drill, first Gate engineering, Soul II triage and Anchor II inspection; original energy debits, no new currency. All seven workflows returned success on `4dd4bc3`.
+- Current increment adds local personally mapped noninvasive ecology and genuinely reciprocal willing signal practice, independently chosen by each participant. These are private individual skill receipts, not yet published societal reports, paid employment, actual patient rescue or bond/Sync advancement. All new positive professional and autonomous skill histories and Mastery/Grand Trial completion remain acceptance cases. Preserve the original gates; do not invent trial laws.
+
 ## Acceptance invariant
 
 A skill, anatomical stage, witnessed breakthrough, weapon readiness, beast bond, spell or human evolution becomes GM-known **only after its original and current source owners jointly verify it**. Historical source seals and genuine resource costs are necessary but **not automatically sufficient**: identity, place, opportunity, personal consent, clinical countertests and physical exhaustion must also be real.

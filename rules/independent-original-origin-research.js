@@ -246,4 +246,9 @@ function integrationProof(s,p,id,cutoff=Infinity){
  }
  return {mappingSeal:r.mappingSeal,screens,sourceSeal:info.z.seal};
 }
-module.exports={ORIGIN,SCREEN,verify,work,screen:(s,p)=>work(s,p,true),privateStatus,integrationProof};
+function localMapProof(s,p,id,minute,site){
+ const info=source(s,p,id),state=replay(s,p,minute),rec=state?.[id];
+ if(!info||info.q.location!==site||rec?.progress!==3)return null;
+ return {kind:'origin-map',seal:rec.mappingSeal,sourceId:id,sourceSeal:info.z.seal};
+}
+module.exports={ORIGIN,SCREEN,verify,localMapProof,work,screen:(s,p)=>work(s,p,true),privateStatus,integrationProof};

@@ -232,3 +232,9 @@ A.deepEqual(CivicNPC.spec(otherProfession,'reedbank_qi_flow',60,1,0,{kind:'merid
 A.deepEqual(CivicNPC.spec(otherProfession,'lumenfall_soul_triage',60,1,0,{kind:'soul-thread'}),{skill:'medicine',dc:16,modifier:4,stamina:2,minutes:60});
 A.deepEqual(CivicNPC.spec(otherProfession,'riftglass_anchor_audit',60,1,0,{kind:'rift-anchor'}),{skill:'arcana',dc:18,modifier:3,stamina:2,minutes:60});
 A.equal(CivicNPC.energyProof({},{}),false);
+
+const beastJobActor={mechanicalFoundation:{baselineAttributes:{wis:12}}};
+A.equal(CivicNPC.spec(beastJobActor,'crossing_mutual_signals',60,1,0),null);
+A.deepEqual(CivicNPC.spec(beastJobActor,'crossing_mutual_signals',60,1,0,{kind:'willing-partnership'}),{skill:'beastcraft',dc:16,modifier:3,stamina:2,minutes:60});
+A.deepEqual(CivicNPC.spec(beastJobActor,'whisperfen_ecology_review',60,1,0,{kind:'origin-map'}),{skill:'beastcraft',dc:15,modifier:3,stamina:2,minutes:60});
+A.equal(require('../rules/independent-original-origin-research').localMapProof({}, {}, 'missing',100,'fen'),null);
