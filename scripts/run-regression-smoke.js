@@ -18,6 +18,7 @@ const QUICK=[
  'rework-189-p1-human-heredity.test.js',
  'rework-189-p1-multigenerational-heredity.test.js',
  'rework-189-p1-candidate-creation.test.js',
+ 'rework-189-p1-native-potential.test.js',
  'regression-batch-inventory.test.js',
  'core-contest-guard.test.js',
  'living-npc-original-overnight-recovery.test.js',
