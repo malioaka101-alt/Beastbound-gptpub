@@ -67,4 +67,21 @@ function firstGate(previous,check,score){
  const gain=delta===0&&previous<2700?1:delta;
  return {previous,correction:gain,next:previous+gain,complete:false,reason:'partial-gate-preparation'};
 }
-module.exports=Object.freeze({R,E,WEIGHTS,rate,profile,correction,cost,firstGate});
+// Early Meridian preparation in original owner's milli-points. These are
+// explicitly provisional preparation measures, not already formed tissue.
+// A resolved successful check can finish the small remaining discrepancy;
+// no wall-clock multiplier, no added check, no potential ceiling.
+function earlyMeridian(previous,length,check,score){
+ integer(length,40,72,'original Meridian preparation length');
+ if(![40,72].includes(length))throw Error('Unknown original Meridian preparation target');
+ const total=length*1000;
+ integer(previous,0,total,'original preparation');
+ integer(check?.progress,0,3,'resolved original check progress');
+ if(check.success!==(check.progress>0))throw Error('Inconsistent original check');
+ const left=total-previous,q=[0,600,850,1000][check.progress];
+ const gain=!check.success?0:left<=check.progress*1000?left:
+  Math.min(left,Math.max(1,correction(left,score,q,1000,1000)));
+ return {previous,correction:gain,next:previous+gain,ready:previous+gain===total,
+  qualityPermille:q,unit:'milli-preparation-point'};
+}
+module.exports=Object.freeze({R,E,WEIGHTS,rate,profile,correction,cost,firstGate,earlyMeridian});
