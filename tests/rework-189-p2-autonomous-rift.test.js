@@ -1,0 +1,116 @@
+'use strict';
+// No synthetic Rift Step, boundary reading, shelter or prior practice. Original independent
+// personal days, real shelter choice, original practice and rite owners only.
+// A long calendar is not a guarantee of attainment.
+const A=require('node:assert/strict'),E=require('../engine.js'),
+ Rules=require('../rules'),Realm=require('../world/simulation'),
+ People=require('../world/emergent-people'),Atlas=require('../world/atlas'),
+ Lives=require('../world/independent-person-lives'),
+ Unified=require('../rules/unified'),World=require('../rules/world'),
+ Combat=require('../rules/combat'),Disc=require('../rules/disciplines'),
+ Build=require('../rules/build'),
+ Ladder=require('../world/independent-meridian-ladder'),
+ Gates=require('../world/independent-meridian-gates'),
+ Power=require('../world/independent-original-power-days');
+function next(n){n>>>=0;n^=n<<13;n^=n>>>17;n^=n<<5;
+ return (n>>>0)||0x91e10da5;}
+function born(){
+ const s=require('../scripts/new-campaign').createIsolatedCandidate({seed:941011,slug:'candidate_autonomous_rift',mode:'guided',age:18,path:'undecided'}).state;
+ const w=Realm.ensure(s),people=People.ensure(w);
+ const region=Atlas.regions.find(r=>{
+  const place=People.siteFor(r.id);
+  return r.id==='riftglass'&&place==='ruins';
+ });
+ A.ok(region);
+ const eco=w.ecosystems[region.id],polity=w.countries[region.polity];
+ Object.assign(eco,{quality:75,pressure:15,water:75,forage:80});
+ Object.assign(polity,{prosperity:75,stability:78});
+ const demand=People.sourceDemand(w,region);
+ // Select solely for *source-born* aptitude and physical fitness, before
+ // any personal-world day or power check. This is a favourable but ordinary
+ // real individual, NOT a fabricated stage, training point or chosen roll.
+ // The witnessed eight-hour sleep is still independently decided by the
+ // original owner; the fixture cannot make a declined night accepted.
+ let p=null,best=-Infinity;
+ for(let i=0;i<250;i++){
+  const c=People._debug.make(w,people,0,demand);
+  const chance=Math.min(94,
+   ({curious:71,steady:82,independent:68,reserved:77})[c.personality]+
+   (c.fatigue>=50?9:0));
+  const attrs=c.mechanicalFoundation.baselineAttributes,
+   potential=c.mechanicalFoundation.unassessedPotential;
+  if(attrs.con>=12&&attrs.int>=14&&attrs.wis>=14){
+   const score=4*attrs.int+4*attrs.wis+2*attrs.con+5*potential.comprehension+
+    3*potential.techniqueCreativity+2*potential.evolutionaryPlasticity+
+    (c.personality==='curious'?5:0);
+   if(score>best){p=c;best=score;}
+  }
+ }
+ A.ok(p,'Only a source-born adult with genuine favourable spatial and survival attributes qualifies');
+ p.shift=People.shift(p,0,w);
+ s.world.location=People.siteFor(p.regionId);
+ s.chatRuntime||={};
+ const present=p.name+' is an uninjured, unarmed, unarmoured adult here at '+
+  s.world.location+', physically witnessed in this present scene.';
+ s.chatRuntime.scene='An independent present adult can be examined: '+present;
+ Lives.enroll(s,{actorId:p.actorId,interests:['rift'],
+  motivation:'Independent interest in genuine Rift preparation without any promised instruction or inheritance',
+  witness:present});
+ const link=Unified.linkWitnessedHuman(s,{npcId:p.actorId,witness:present});
+ A.equal(link.created,true);
+ const combatant=Combat.get(s,link.id);
+ A.equal(!!p.meridianTraining,false);
+ A.equal(!!p.originalMeridianLadder,false);
+ A.equal(!!p.originalMeridianGates,false);
+ A.equal(Unified.verifyNpcNightHistory(s,p.actorId),true);
+ // At the unprotected ruins no settlement night is fabricated.
+ A.equal((p.originalOvernightRestDecisions||[]).length,0);
+ A.equal((p.originalOffscreenCombatNights||[]).length,0);
+ A.equal(p.originalFirstPowerMilestones,undefined);
+ return {s,p,combatant};
+}
+
+
+const Early=require('../rules/independent-original-discipline-preparation'),
+ Sense=require('../rules/independent-original-rift-sense-observation'),
+ Field=require('../rules/independent-riftglass-field-refuge'),
+ Recover=require('../rules/independent-original-riftglass-one-recover'),
+ Law=require('../rules/rift-shared-original-exterior-sense');
+const {s,p,combatant}=born(),skill=structuredClone(s.player.skills.arcana),playerRift=structuredClone(s.player.rift);
+let days=0;
+for(let i=0;i<160&&!p.originalRiftMeasuredSense?.successfulReading;i++){
+ const start=s.world.minutes;E.advance(s,30*1440);World.finalizeTime(s,start);days+=30;
+ for(const owner of [Early,Sense,Field,Recover])A.equal(owner.verify(s,p),true);
+ A.equal(Power.verifyNights(s,p),true);
+ A.deepEqual(s.player.skills.arcana,skill);A.deepEqual(s.player.rift,playerRift);
+ if(i%12===11){const r=p.originalEarlyDisciplinePreparation?.rift;
+  console.log('P2 autonomous Rift sample '+JSON.stringify({days,points:r?.points,facets:r?.candidateFacets,skill:r?.candidateSkill,rows:r?.sessions.length,stamina:combatant.stamina,wounds:combatant.wounds,surveys:p.originalRiftglassFieldRest?.attempts.length,nights:p.originalOffscreenCombatNights?.length}));}
+ if(combatant.stamina===0&&!p.originalFirstPowerMilestones?.rift)break;
+}
+const r=p.originalEarlyDisciplinePreparation?.rift,step=p.originalFirstPowerMilestones?.rift;
+A.ok(r,'Actual Rift practice required');
+const surveys=p.originalRiftglassFieldRest?.attempts||[],nights=p.originalOffscreenCombatNights||[];
+A.equal((p.originalOvernightRestDecisions||[]).length,0);
+for(const row of nights)A.equal(Field.verifiedNight(s,p,row.source),true);
+for(const row of surveys){A.equal(row.source.candidateOrdinarySurvivalSurvey,true);A.equal(row.source.originalReadingSourceHash,null);}
+console.log('P2 autonomous Rift survival evidence '+JSON.stringify({days,surveys:surveys.length,acceptedNights:nights.length,stamina:combatant.stamina,points:r.points,step:step?.step||0}));
+A.ok(step,'Actual source-born Step I required; a real exertion bottleneck must be reported, not bypassed');
+const rite=r.sessions.find(x=>x.source.outcome==='breakthrough');
+A.ok(rite);A.equal(step.originalSourceHash,rite.seal);A.equal(step.step,1);A.equal(step.sense.notTeleportation,true);
+const work=r.sessions.slice(r.sessions.findLastIndex(x=>x.source.outcome==='backlash')+1).filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted);
+A.deepEqual(work.at(-1).source.candidateResponse.facets,{boundary:25000,orientation:25000});
+A.equal(rite.source.candidateSpatialSnapshot.siteId,Law.SITE_ID);
+const measured=p.originalRiftMeasuredSense?.successfulReading;
+A.ok(measured,'Actual successful independent exterior reading required');
+const observation=p.originalRiftMeasuredSense.attempts.find(x=>x.seal===measured.sourceHash);
+A.ok(observation.source.startMinute>=rite.source.startMinute+rite.source.actualMinutes);
+A.equal(observation.source.check.dc,Law.dc(observation.source.readingSnapshot));
+A.equal(p.originalRiftExteriorAnchor,undefined);
+A.deepEqual(p.knownTechniques,[]);
+const snapshot=JSON.stringify(s),view=require('../rules/physical-capability').readNpc(s,p.actorId);
+A.equal(JSON.stringify(s),snapshot);A.deepEqual(view.contributions.rift.earnedEarlyStructures,['sense']);
+A.equal(view.contributions.rift.noTeleportation,true);A.equal(view.contributions.rift.sourceSeal,rite.seal);
+const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id],row=fp.originalEarlyDisciplinePreparation.rift.sessions.find(x=>x.source.accepted);
+row.source.candidateSpatialSnapshot.siteId='fake';row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+A.equal(Early.verify(forged,fp),false);
+console.log('P2 autonomous candidate Rift Sense PASS: '+JSON.stringify({days,day:rite.source.day,degree:rite.source.check.degree,skill:r.candidateSkill,measuredDay:measured.day,relative:view.contributions.rift.relativePermille,actualPractices:work.length,surveys:surveys.length,verifiedNights:nights.length,noAnchorOrTravel:true}));

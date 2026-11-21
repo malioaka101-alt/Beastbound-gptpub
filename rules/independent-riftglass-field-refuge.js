@@ -39,7 +39,7 @@ function verify(s,p){
   !Array.isArray(record.attempts)||record.attempts.length<1||
   record.attempts.length>480||
   !life||!Lives.verifyEntry(world,life)||!body?.npcOrigin?.seal||
-  !Sense.verify(s,p)||!reading?.sourceHash||
+  (s.mechanicsVersion!==2&&(!Sense.verify(s,p)||!reading?.sourceHash))||
   !p.mechanicalFoundation?.baselineAttributes||
   !Number.isInteger(world?.worldSeed))return false;
  let previous=-1;
@@ -51,10 +51,10 @@ function verify(s,p){
    q.individualOriginHash!==p.originHash||
    q.originalFoundationSeal!==p.mechanicalFoundation.seal||
    q.originalCombatEntrySeal!==body.npcOrigin.seal||
-   q.originalReadingSourceHash!==reading.sourceHash||
+   (s.mechanicsVersion===2?(q.originalReadingSourceHash!==null||q.candidateOrdinarySurvivalSurvey!==true):q.originalReadingSourceHash!==reading.sourceHash)||
    q.site!==LOCATION||q.regionId!==REGION||
    !Number.isInteger(q.day)||q.day<=previous||
-   q.day<=reading.day||
+   (s.mechanicsVersion!==2&&q.day<=reading.day)||
    q.startMinute!==q.day*1440+SCOUT_AT||
    q.scoutEndMinute!==q.startMinute+Wilderness.MINUTES||
    q.nightStartMinute!==q.day*1440+REST_AT||
@@ -155,11 +155,14 @@ function verifiedNight(s,p,proof){
 function propose(s,ctx){
  const p=ctx.actor,body=ctx.body,world=s.table?.realm,
   reading=p?.originalRiftMeasuredSense?.successfulReading;
- if(!reading||!Sense.verify(s,p)||!verify(s,p)||
+ // Ordinary survival need not require magical perception in candidate
+ // mechanics. No unearned reading: same site, actual Survival check,
+ // full physical cost and separate consent. Original v1 stays unchanged.
+ if((s.mechanicsVersion!==2&&(!reading||!Sense.verify(s,p)))||!verify(s,p)||
   ctx.site!==LOCATION||p.regionId!==REGION||
   ctx.dailyActivity?.action!=='rest'||
   body.status!=='ok'||body.stamina<Wilderness.STAMINA||
-  ctx.workDay<=reading.day||
+  (s.mechanicsVersion!==2&&ctx.workDay<=reading.day)||
   p.originalRiftglassFieldRest?.attempts?.some(x=>
    x.source.day===ctx.workDay)||
   (p.originalRiftglassFieldRest?.attempts.length||0)>=480||
@@ -184,7 +187,8 @@ function propose(s,ctx){
   individualOriginHash:p.originHash,
   originalFoundationSeal:p.mechanicalFoundation.seal,
   originalCombatEntrySeal:body.npcOrigin.seal,
-  originalReadingSourceHash:reading.sourceHash,
+  originalReadingSourceHash:s.mechanicsVersion===2?null:reading.sourceHash,
+  ...(s.mechanicsVersion===2?{candidateOrdinarySurvivalSurvey:true}:{}),
   regionId:REGION,site:LOCATION,day:ctx.workDay,
   startMinute:ctx.workDay*1440+SCOUT_AT,
   scoutEndMinute:ctx.workDay*1440+SCOUT_AT+Wilderness.MINUTES,

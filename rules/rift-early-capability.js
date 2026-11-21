@@ -103,7 +103,7 @@ function verifyNpcSnapshot(s,p,q){
  if(q.system!=='rift'||!q.accepted)return q.candidateSpatialSnapshot===undefined;
  const v=q.candidateSpatialSnapshot,off=q.offscreenOpportunity;
  try{
-  return !!v&&p.regionId==='riftglass'&&(!off||(off.sourceRegionId==='riftglass'&&off.privatePhysicalSite==='ruins'))&&
+  return !!v&&(off?(off.sourceRegionId==='riftglass'&&off.privatePhysicalSite==='ruins'):true)&&
    v.worldSeed===s.table.realm.worldSeed&&v.day===q.day+(off?1:0)&&
    !!Law.risk(v);
  }catch{return false;}
