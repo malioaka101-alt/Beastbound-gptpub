@@ -137,6 +137,20 @@ function profile(s,techniqueId){
   manaCost:spec.mana,modifier:Math.floor((int-10)/2)+2*rank,
   wardSteps:STEPS,wardMagnitude:0};
 }
+// Shared original field, failure and consumption law for either actor.
+function applyCast(combatant,check,manaCost){
+ const manaSpent=check.success?manaCost:
+  check.degree==='setback'?Math.floor(manaCost/2):manaCost;
+ let backlash=false;
+ if(check.success){
+  combatant.ward={steps:STEPS,magnitude:0};
+  combatant.wardSource=ID;
+ }else if(check.degree==='severe failure'){
+  combatant.stamina=Math.max(0,combatant.stamina-1);
+  backlash=true;
+ }
+ return {manaSpent,backlash};
+}
 function cast(s,combatant,verified){
  if(!verified||verified.techniqueId!==ID||
    !(verified.source===SOURCE||
@@ -153,21 +167,8 @@ function cast(s,combatant,verified){
  const check=C.check(s,{modifier:verified.modifier+support.bonus,
   dc:verified.castingDC,
   label:'First-Circle Ward: one honest Arcane non-attack casting roll'});
- const manaSpent=check.success?verified.manaCost:
-  check.degree==='setback'?Math.floor(verified.manaCost/2):verified.manaCost;
+ const {manaSpent,backlash}=applyCast(combatant,check,verified.manaCost);
  s.player.mana-=manaSpent;
- let backlash=false;
- if(check.success){
-  // Small M0 field, one combat minute. Each legitimate incoming hit is
-  // resolved by Combat.attack's existing whole-hit Ward absorption logic.
-  combatant.ward={steps:STEPS,magnitude:0};
-  combatant.wardSource=ID;
- }else if(check.degree==='severe failure'){
-  // Fixed bounded failure consequence. Not a second die or an instant
-  // arbitrary wound.
-  combatant.stamina=Math.max(0,combatant.stamina-1);
-  backlash=true;
- }
  C.event(s,'combat',check.success?
   'A genuine small defensive Arcane Ward briefly surrounds its caster.':
   'The defensive Ward fails to form; the genuine Mana cost is still paid.',{
@@ -186,6 +187,25 @@ function cast(s,combatant,verified){
   sourceVerifiedQiManaWardBonus:support.bonus,
   consumedCalibrationSeal:support.sourceSeal};
 }
+// One independently accepted protective response, no extra attack or
+// borrowed player Mana, and no assumed hybrid calibration.
+function castIndependent(s,choice){
+ const Mana=require('./independent-arcane-external-mana'),Combat=require('./combat'),
+  ctx=Mana.prepareCast(s,choice?.combatantId,choice,ID),
+  c=Combat.get(s,choice.combatantId),verified=ctx.profile;
+ if(c.status!=='ok'||c.ward?.steps>0)
+  throw Error('An available original independent Ward caster is required');
+ const check=C.check(s,{modifier:verified.modifier,dc:verified.castingDC,
+  label:'Independent First-Circle Ward',independentRngOwner:ctx.p,privateDisplay:true});
+ const {manaSpent,backlash}=applyCast(c,check,verified.manaCost);
+ Mana.recordCast(s,ctx,check.roll,0,manaSpent,check.success);
+ C.event(s,'combat',check.success?c.name+' raises a small Arcane Ward.':
+  c.name+' attempts Arcane Ward; the field fails to form.',{
+   origin:'verified-one-minute-independent-arcane-ward',techniqueId:ID,
+   cast:check.success,noPrivateHumanStats:true});
+ return {verifiedTechniqueId:ID,cast:check.success,roll:check.roll,backlash,
+  noExtraRoll:true,independentlyChosen:true};
+}
 function expire(s,c,castResult){
  if(castResult?.verifiedTechniqueId!==ID)return null;
  // An entire exchange takes one world minute in this engine. It is the
@@ -195,10 +215,10 @@ function expire(s,c,castResult){
   c.ward=null;delete c.wardSource;
   C.event(s,'combat','The one-minute Arcane Ward dissipates at the end of its actual combat exchange.',{
    origin:'verified-arcane-ward-expiry',techniqueId:ID,
-   stepsRemaining:Math.max(0,leftover)
+   ...(c.npcOrigin?{noPrivateHumanStats:true}:{stepsRemaining:Math.max(0,leftover)})
   });
   return {expired:true,stepsRemaining:Math.max(0,leftover)};
  }
  return {expired:false,stepsRemaining:0};
 }
-module.exports={study,status,profile,cast,expire,FORM};
+module.exports={study,status,profile,cast,castIndependent,expire,FORM,applyCast};

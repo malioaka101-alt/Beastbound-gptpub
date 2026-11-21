@@ -1,15 +1,14 @@
 'use strict';
 // An external expenditure is a receipt IN the existing Arcane owner, not
-// a parallel reserve. Currently only the original Boundary Domain VIII
-// consumes it. The consuming owner independently verifies its own check.
+// a parallel reserve. Boundary Domain and basic combat forms consume it.
 const Crypto=require('node:crypto'),Build=require('./build');
 const ORIGIN='source-owned-independent-arcane-external-mana-debit-v1',
- PURPOSE='rift-boundary-domain',COST=18,MINUTES=120,SPARK='arcane-spark-combat',
+ PURPOSE='rift-boundary-domain',COST=18,MINUTES=120,SPARK='arcane-spark-combat',WARD='arcane-ward-combat',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b;
 function validRow(s,p,row,owner,stage,before,capacity,previousEnd){
  const q=row?.source;
- if(q?.purpose===SPARK)return validSpark(s,p,row,owner,stage,before,capacity,previousEnd);
+ if([SPARK,WARD].includes(q?.purpose))return validCast(s,p,row,owner,stage,before,capacity,previousEnd);
  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.purpose!==PURPOSE||
   q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||q.owner!==owner||q.stage!==stage||
   !int(q.minute,previousEnd,s.world.minutes)||q.endMinute!==q.minute+MINUTES||
@@ -70,8 +69,9 @@ function sparkCost(roll,modifier,penalty){
  const C=require('./core'),margin=roll+modifier-penalty+C.naturalAdjustment(roll)-12;
  return margin<0&&C.degree(margin)==='setback'?1:2;
 }
-function validSpark(s,p,row,owner,stage,before,capacity,previousEnd){
+function validCast(s,p,row,owner,stage,before,capacity,previousEnd){
  const q=row.source,C=require('./core'),Study=require('./independent-original-basic-techniques'),
+  ward=q.purpose===WARD,id=ward?'arcane_ward':'arcane_spark',
   d=q.decision,body=s.table?.combatants?.['npc_'+p.id];
  if(row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||
   q.identityOriginHash!==p.originHash||q.owner!==owner||q.stage!==stage||
@@ -82,12 +82,13 @@ function validSpark(s,p,row,owner,stage,before,capacity,previousEnd){
   !int(q.penalty,0,100)||!int(q.roll,1,20)||
   !d||q.decisionHash!==hash(d)||d.origin!=='original-armed-individual-beast-strike-choice-v1'||
   d.actorId!==p.actorId||d.originalPersonOriginHash!==p.originHash||d.physicalEntrySeal!==q.combatSeal||
-  d.techniqueId!=='arcane_spark'||d.originalPaidWeaponSourceHash!==null||
+  d.techniqueId!==id||d.originalPaidWeaponSourceHash!==null||
   d.originalTechniqueSourceHash!==q.learnedSource||d.choseStrike!==true||
   d.worldMinute!==q.minute||d.personalRngAfter!==q.rngBefore||
   !int(d.personalRngBefore,1,4294967295)||!int(d.round,1)||
   !int(d.battleStartedAt,0,q.minute)||typeof d.beastId!=='string'||
   !require('../world/person-presence').historicalEmergentShift(p,q.shift,d.sceneLocation,q.minute))return false;
+ if(ward&&(d.protectiveInterposition!==true||q.penalty!==0))return false;
  if(!int(d.fatigue,0,75)||d.personality!==p.personality||typeof d.predatoryThreat!=='boolean')return false;
  const chance=Math.max(.08,Math.min(.72,
   (p.personality==='curious'?.46:p.personality==='steady'?.38:
@@ -96,21 +97,25 @@ function validSpark(s,p,row,owner,stage,before,capacity,previousEnd){
  const actualDraw=choiceRng.rngState/4294967296;
  if(choiceRng.rngState!==d.personalRngAfter||actualDraw!==d.originalPersonalDraw||
   d.sourceChance!==chance||actualDraw>=chance)return false;
- const learned=Study.rows(p).find(x=>x.seal===q.learnedSource&&x.source.techniqueId==='arcane_spark'&&
+ const learned=Study.rows(p).find(x=>x.seal===q.learnedSource&&x.source.techniqueId===id&&
   x.source.learned===true&&x.source.endMinute<=q.minute);
- const cap=Build.arcaneProfile(stage),spec=Study.formula('arcane_spark').spec;
+ const cap=Build.arcaneProfile(stage),spec=Study.formula(id).spec;
  if(!learned||cap.maxComplexity<spec.complexity||cap.loadTolerance<spec.load)return false;
  // There cannot be a second cast at the same minute across Arcane owners.
  const copies=['second','matrix','higher'].flatMap(k=>ledger(p,k)?.sessions||[])
-  .filter(x=>x.source?.purpose===SPARK&&x.source.minute===q.minute);
+  .filter(x=>[SPARK,WARD].includes(x.source?.purpose)&&x.source.minute===q.minute);
  if(copies.length>1)return false;
  const rng={rngState:q.rngBefore},roll=C.die(rng,20),
   modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2);
+ const margin=roll+modifier-q.penalty+C.naturalAdjustment(roll)-spec.castingDC;
+ if(ward&&(!int(q.staminaBefore,0)||!int(q.staminaAfter,0)||
+  q.wardFormed!==(margin>=0)||
+  q.staminaAfter!==Math.max(0,q.staminaBefore-(C.degree(margin)==='severe failure'?1:0))))return false;
  return q.modifier===modifier&&q.roll===roll&&q.rngAfter===rng.rngState&&
   q.amount===sparkCost(roll,modifier,q.penalty)&&q.manaAfter===before-q.amount;
 }
-function prepareSpark(s,attackerId,choice){
- if(!s?.battle||!s.world||typeof attackerId!=='string'||!/^npc_person_[0-9]+$/.test(attackerId)||!choice?.decision)
+function prepareCast(s,attackerId,choice,id){
+ if(!['arcane_spark','arcane_ward'].includes(id)||!s?.battle||!s.world||typeof attackerId!=='string'||!/^npc_person_[0-9]+$/.test(attackerId)||!choice?.decision)
   throw Error('Original independently chosen and witnessed Spark action required');
  const p=require('../world/simulation').peek(s)?.emergentPeople?.people?.[attackerId.slice(4)],
   fight=s.battle,d=choice?.decision;
@@ -119,29 +124,37 @@ function prepareSpark(s,attackerId,choice){
   !d||d.choseStrike!==true||d.round!==fight.round||d.battleStartedAt!==fight.startedAt||
   d.beastId!==fight.beastId||d.worldMinute!==s.world.minutes||
   d.personalRngAfter!==p.rngState||choice.choiceSourceHash!==hash(d)||
-  !s.chatRuntime?.scene?.includes(p.name+' prepares Arcane Spark beside the player'))
+  d.techniqueId!==id||
+  (id==='arcane_ward'&&d.protectiveInterposition!==true)||
+  !s.chatRuntime?.scene?.includes(p.name+(id==='arcane_ward'?
+   ' prepares Arcane Ward to interpose beside the player':' prepares Arcane Spark beside the player')))
   throw Error('Original independently chosen and witnessed Spark action required');
- const profile=require('./independent-original-basic-techniques').profile(s,p,'arcane_spark'),
+ const profile=require('./independent-original-basic-techniques').profile(s,p,id),
   v=current(s,p),r=ledger(p,v.owner),last=r.sessions.at(-1)?.source,
   end=last?(last.endMinute??((last.startMinute??last.minute)+last.actualMinutes)):0;
  if(!int(end,0,s.world.minutes)||r.sessions.length>=(v.owner==='higher'?960:480)||
-  r.sessions.some(x=>x.source.purpose===SPARK&&x.source.minute===s.world.minutes)||
+  r.sessions.some(x=>[SPARK,WARD].includes(x.source.purpose)&&x.source.minute===s.world.minutes)||
   d.originalTechniqueSourceHash!==profile.source)
   throw Error('No unused original Arcane Spark resource slot');
- return {p,v,r,profile,decision:d,decisionHash:choice.choiceSourceHash,rngBefore:p.rngState};
+ return {p,v,r,profile,decision:d,decisionHash:choice.choiceSourceHash,rngBefore:p.rngState,
+  staminaBefore:s.table.combatants[attackerId].stamina};
 }
-function recordSpark(s,ctx,roll,penalty,amount){
- const {p,v,r,profile,decision,decisionHash,rngBefore}=ctx,
+function recordCast(s,ctx,roll,penalty,amount,wardFormed=null){
+ const {p,v,r,profile,decision,decisionHash,rngBefore,staminaBefore}=ctx,
+  ward=profile.techniqueId==='arcane_ward',
   minute=s.world.minutes,body=s.table.combatants['npc_'+p.id],
-  source={origin:ORIGIN,purpose:SPARK,actorId:p.actorId,identityOriginHash:p.originHash,
+  source={origin:ORIGIN,purpose:ward?WARD:SPARK,actorId:p.actorId,identityOriginHash:p.originHash,
    owner:v.owner,stage:v.stage,minute,endMinute:minute,combatSeal:body.npcOrigin.seal,
    learnedSource:profile.source,decision,decisionHash,shift:structuredClone(p.shift),
    rngBefore,rngAfter:p.rngState,roll,modifier:profile.modifier,penalty,
+   ...(ward?{wardFormed,staminaBefore,staminaAfter:body.stamina}:{}),
    manaBefore:v.mana,capacity:v.capacity,amount,manaAfter:v.mana-amount,noSeparateReserve:true};
  const row={source,seal:hash(source)};
- if(!validSpark(s,p,row,v.owner,v.stage,v.mana,v.capacity,minute))
-  throw Error('Original Spark resource expenditure failed replay');
+ if(!validCast(s,p,row,v.owner,v.stage,v.mana,v.capacity,minute))
+  throw Error('Original basic Arcane resource expenditure failed replay');
  r.sessions.push(row);
  if(v.owner!=='higher')r.manaRemaining=source.manaAfter;
 }
-module.exports={ORIGIN,PURPOSE,COST,MINUTES,SPARK,validRow,current,debit,proof,prepareSpark,recordSpark,sparkCost};
+const prepareSpark=(s,id,choice)=>prepareCast(s,id,choice,'arcane_spark');
+const recordSpark=(s,ctx,roll,penalty,amount)=>recordCast(s,ctx,roll,penalty,amount);
+module.exports={ORIGIN,PURPOSE,COST,MINUTES,SPARK,WARD,validRow,current,debit,proof,prepareCast,recordCast,prepareSpark,recordSpark,sparkCost};

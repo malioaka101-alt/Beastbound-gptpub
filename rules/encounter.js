@@ -187,8 +187,10 @@ function exchange(s,p={}){
  // decision before the player's attack die. An armed bystander cannot then
  // roll a separate protective-reaction decision in this same round.
  const armedHumanChoice=Agency.chooseArmedHumanStrike(s,enemyPlan);
- const humanChoice=Agency.chooseHumanInterposition(s,enemyPlan,
-  armedHumanChoice?.actorId||null);
+ const wardChoice=armedHumanChoice?.techniqueId==='arcane_ward'&&armedHumanChoice.choosesStrike===true;
+ const humanChoice=wardChoice?{actorId:armedHumanChoice.actorId,
+  combatantId:armedHumanChoice.combatantId,chosenInterposition:true}:
+  Agency.chooseHumanInterposition(s,enemyPlan,armedHumanChoice?.actorId||null);
  let ownResult=null,enemyResult=null;
  const atkOpts={attackerId:'player',targetId:fight.enemyId};
  // One actual minute of active-physique exertion costs physical Stamina.
@@ -328,8 +330,10 @@ function exchange(s,p={}){
  // independently through the original Combat.attack once in this exchange.
  // Exact damage and Offense Magnitude remain those of its original paid
  // appraisal; no career-based skill rank or supernatural force is invented.
- let independentHumanAttack=null;
- if(armedHumanChoice?.choosesStrike===true&&enemy.status==='ok'&&armedHumanChoice.techniqueId==='arcane_spark'){
+ let independentHumanAttack=null,independentWard=null;
+ if(wardChoice){
+  if(enemy.status==='ok'&&player.status==='ok')independentWard=ArcaneWard.castIndependent(s,armedHumanChoice);
+ }else if(armedHumanChoice?.choosesStrike===true&&enemy.status==='ok'&&armedHumanChoice.techniqueId==='arcane_spark'){
   const p=require('../world/simulation').peek(s).emergentPeople.people[armedHumanChoice.actorId.slice('emergent:'.length)],
    spell=require('./independent-original-basic-techniques').profile(s,p,'arcane_spark'),
    original=Combat.attack(s,{attackerId:armedHumanChoice.combatantId,targetId:fight.enemyId,
@@ -399,6 +403,7 @@ function exchange(s,p={}){
  // independent enemy response, but cannot be stockpiled for later combats.
  if(p.intent==='ward')ownResult.expiry=ArcaneWard.expire(s,player,ownResult);
  if(p.intent==='dual_cast')ownResult.ward.expiry=ArcaneWard.expire(s,player,ownResult.ward);
+ if(independentWard)ArcaneWard.expire(s,Combat.get(s,armedHumanChoice.combatantId),independentWard);
  // The wound pool is authoritative; E.advance only changes stamina on day boundaries.
  H.sync(s,{source:'wounds'});
  const defeated=player.status!=='ok';
@@ -443,6 +448,7 @@ function exchange(s,p={}){
    choseStrike:armedHumanChoice.choosesStrike,
    noCompulsoryCombatByEquippedHuman:true}}:{}),
   ...(independentHumanAttack?{independentHumanAttack}:{}),
+  ...(independentWard?{independentWard:{npcId:armedHumanChoice.actorId,...independentWard}}:{}),
   ...(humanChoice?{independentHumanChoice:{
    npcId:humanChoice.actorId,
    choseToInterpose:humanChoice.chosenInterposition,

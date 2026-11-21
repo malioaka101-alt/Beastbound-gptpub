@@ -789,7 +789,7 @@ function chooseOriginalArmedBeastStrike(s,actorId,techniqueId=null){
   Health=require('../rules/unified'),
   Combat=require('../rules/combat'),
   source=techniqueId===null?Gear.verifiedIndependentWeapon(s,actorId):null,
-  spell=techniqueId==='arcane_spark'?require('../rules/independent-original-basic-techniques').profile(s,p,techniqueId):null,
+  spell=['arcane_spark','arcane_ward'].includes(techniqueId)?require('../rules/independent-original-basic-techniques').profile(s,p,techniqueId):null,
   condition=Health.currentNpcWoundCondition(s,actorId),
   human=condition&&Combat.get(s,condition.combatantId);
  if((!source&&!spell)||!human||condition.workAndOrdinaryPracticeBlocked||
@@ -800,12 +800,14 @@ function chooseOriginalArmedBeastStrike(s,actorId,techniqueId=null){
   minute=s.world.minutes%DAY,
   seen=require('./person-presence').resolve(
    w,actorId,s.world.location,day,minute),
-  weaponText=source?.item.replace(/_/g,' ');
+  weaponText=source?.item.replace(/_/g,' '),
+  ward=techniqueId==='arcane_ward';
  if(!seen?.presence||seen.presence.hash!==p.shift?.hash||
   seen.presence.originHash!==p.originHash||
   human.npcOrigin?.location!==s.world.location||
   !s.chatRuntime?.scene?.includes(
-   spell?p.name+' prepares Arcane Spark beside the player':p.name+' holds the '+weaponText+' ready beside the player'))
+   spell?p.name+(ward?' prepares Arcane Ward to interpose beside the player':' prepares Arcane Spark beside the player'):
+    p.name+' holds the '+weaponText+' ready beside the player')||(ward&&human.ward?.steps>0))
   throw Error('A current witnessed already-readied genuine weapon is required for independent human strike');
  const before=p.rngState,choice=draw(p),chance=Math.max(.08,Math.min(.72,
    (p.personality==='curious'?.46:p.personality==='steady'?.38:
@@ -818,7 +820,8 @@ function chooseOriginalArmedBeastStrike(s,actorId,techniqueId=null){
    physicalEntrySeal:human.npcOrigin.seal,
    originalPaidWeaponSourceHash:source?.originalSourceHash??null,
    ...(spell?{techniqueId,originalTechniqueSourceHash:spell.source,
-    personality:p.personality,fatigue:p.fatigue,predatoryThreat:f.enemyBehavior.style==='predatory'}:{}),
+    personality:p.personality,fatigue:p.fatigue,predatoryThreat:f.enemyBehavior.style==='predatory',
+    ...(ward?{protectiveInterposition:true}:{})}:{}),
    beastId:f.beastId,battleStartedAt:f.startedAt,round:f.round,
    worldMinute:s.world.minutes,sceneLocation:s.world.location,
    personalRngBefore:before,personalRngAfter:p.rngState,
@@ -826,8 +829,8 @@ function chooseOriginalArmedBeastStrike(s,actorId,techniqueId=null){
    choseStrike:attacks,noForcedAllyOrPlayerControlledDamage:true};
  const decisionSourceHash=hash(body);
  require('../rules/core').event(s,'combat',
-  attacks?p.name+' independently commits to '+(spell?'cast Arcane Spark.':'strike with the witnessed weapon.'):
-   p.name+' chooses not to attack.',{
+  attacks?p.name+' independently commits to '+(ward?'interpose with Arcane Ward.':spell?'cast Arcane Spark.':'strike with the witnessed weapon.'):
+   p.name+(ward?' chooses not to interpose.':' chooses not to attack.'),{
    origin:body.origin,actorId,...(spell?{techniqueId}:{weapon:source.item}),round:f.round,
    choseStrike:attacks,decisionSourceHash,
    noPlayerControlOfCombatChoice:true});

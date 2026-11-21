@@ -120,8 +120,12 @@ function chooseArmedHumanStrike(s,beastPlan){
    p.ageBand!=='adult, exact birthday not established')continue;
   const weapon=Gear.verifiedIndependentWeapon(s,actorId);
   let spell=null;
-  if(s.chatRuntime?.scene?.includes(p.name+' prepares Arcane Spark beside the player')){
-   try{spell=require('./independent-original-basic-techniques').profile(s,p,'arcane_spark');}catch{}
+  const wardReady=beastPlan==='attack'&&!c.ward?.steps&&
+   s.chatRuntime?.scene?.includes(p.name+' prepares Arcane Ward to interpose beside the player');
+  const spellId=wardReady?'arcane_ward':
+   s.chatRuntime?.scene?.includes(p.name+' prepares Arcane Spark beside the player')?'arcane_spark':null;
+  if(spellId){
+   try{spell=require('./independent-original-basic-techniques').profile(s,p,spellId);}catch{}
   }
   if(!weapon&&!spell)continue;
   const present=Presence.resolve(realm,actorId,s.world.location,day,minute);
