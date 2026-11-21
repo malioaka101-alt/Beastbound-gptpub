@@ -507,6 +507,7 @@
   function status(s){return {time:clock(s),location:localPlace(s).name,player:copy(s.player),partners:s.player.partnerIds.map(x=>copy(s.beasts[x])),encounter:s.encounter?copy(s.beasts[s.encounter.beastId]):null,battle:s.battle?copy(s.battle):null,quests:copy(s.quests),world:copy(s.world)};}
   function help(s){return success(s,'Commands: branches, ripening, pattern echo, research, research start Title | kind | Grade | novelty, research survey <id>, research week <id>, research fieldwork <id>, research hypothesis <id> | claim, research proof <id>, research validate <id>, knows <NPC>, hud, recap; plus look, travel <place>, explore, observe, approach, offer food, invite, leave, forage, talk <person>, guild, quest accept <id>, quest submit <id>, train meridian|arcane|soul|body|rift|origin|beast, buy <item>, craft field_poultice, competitions, compete <id>, rest, heal, evolve, evolve human, attack, defend, soothe, retreat, qi strike, arcane spark, status, inventory, help.');}
   function dispatch(s,phrase){
+    verifyMechanicsVersion(s);
     if(!s||s.schemaVersion!==1)throw Error('Invalid or unsupported save state.');
     // Foreign-plane physical presence is separate from the retained mortal
     // anchor coordinate. Never let legacy commands act at that old site.
@@ -935,5 +936,5 @@
       'CURRENT: '+(s.flags.openingHook||'No opening hook')].join('\n');
   }
 
-  return {VERSION,HUMAN_ORIGIN_BASELINE,MERIDIAN_STAGES,SYNCHRONISATION,SOUL_PHASES,BODY_CYCLES,RIFT_STEPS,STAGES,SPECIES,LOCATIONS,RESOURCES,QUESTS,COMPETITIONS,NPCS,RESEARCH_KINDS,RESEARCH_NOVELTY,newGame,randomCharacter,dispatch,status,clock,day,advance,skillGain,applySkillPractice,exportGame,importGame,check,proceduralSpecies,money,coreHud,recap,branchesFor,integrateState};
+  return {VERSION,verifyMechanicsVersion,HUMAN_ORIGIN_BASELINE,MERIDIAN_STAGES,SYNCHRONISATION,SOUL_PHASES,BODY_CYCLES,RIFT_STEPS,STAGES,SPECIES,LOCATIONS,RESOURCES,QUESTS,COMPETITIONS,NPCS,RESEARCH_KINDS,RESEARCH_NOVELTY,newGame,randomCharacter,dispatch,status,clock,day,advance,skillGain,applySkillPractice,exportGame,importGame,check,proceduralSpecies,money,coreHud,recap,branchesFor,integrateState};
 });
