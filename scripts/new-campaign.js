@@ -137,9 +137,15 @@ function startingDate(seed){
  if(!n)throw Error('A nonzero unsigned seed is required');
  return {year:1140+((n>>>6)%31),month:1+((n>>>11)%12),day:1+((n>>>17)%30)};
 }
-function create(options={}){
+function create(options={}){return createInternal(options,1);}
+ // Explicit in-memory development constructor; CLI never calls this.
+ // Export/import and every live dispatcher still reject the result.
+function createIsolatedCandidate(options={}){return createInternal(options,2);}
+function createInternal(options,mechanicsVersion){
  if(!options||typeof options!=='object'||Array.isArray(options))
   throw Error('Campaign creation expects one options object');
+ if(mechanicsVersion===2&&options.gmOpening)
+  throw Error('An isolated candidate has no playable opening');
  const {seed,slug}=options,n=Number(seed)>>>0;
  if(!n)throw Error('A nonzero unsigned seed is required');
  if(!/^[a-z0-9][a-z0-9_-]{4,79}$/.test(slug||''))
@@ -252,8 +258,14 @@ function create(options={}){
  const lived=Age.prepare(n,age,options);
  Age.install(state,lived);
  Unified.ensurePlayer(state);
- Character.ensure(state);
- Realm.ensure(state);
+ if(mechanicsVersion===2){
+  state.mechanicsVersion=2;
+  Realm.ensure(state);
+  Character.ensure(state);
+ }else{
+  Character.ensure(state);
+  Realm.ensure(state);
+ }
  const origin=Origins.install(state,plan);
  // A lived adult biography can establish a genuine ordinary profession,
  // changed livelihood or self-employment before the first playable moment.
@@ -293,4 +305,4 @@ if(require.main===module){
  fs.writeFileSync(out,E.exportGame(state)+'\n',{flag:'wx'});
  process.stdout.write(JSON.stringify(summary,null,2)+'\n');
 }
-module.exports={create,secureSeed,startingDate};
+module.exports={create,createIsolatedCandidate,secureSeed,startingDate};
