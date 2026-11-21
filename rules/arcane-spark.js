@@ -122,6 +122,11 @@ function learn(s,p={}){
   damage:FORM.damage,nonlethal:true};
 }
 function attackProfile(s,techniqueId){
+ // #189 isolated candidate restriction before any ordinary external spell
+ // profile (including independently learned variant). V1 untouched.
+ if(s?.mechanicsVersion===2&&!require('./congenital-phenotype').externalConduit(
+  require('./character').candidatePhenotype(s),'ordinary-external-mana').allowed)
+  throw Error('Original congenital physiology lacks the ordinary external Mana conduit');
  if(techniqueId!==ID)throw Error('Only a genuinely studied Arcane Spark has a verified private wound-combat spell profile');
  if(s.table?.arcaneTechniques?.[ID]?.route==='independent')return SelfTech.profile(s,ID);
  const spec=curriculum(s),a=s.table?.arcaneTechniques?.[ID];
