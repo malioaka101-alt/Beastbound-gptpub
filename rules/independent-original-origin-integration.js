@@ -202,7 +202,7 @@ function work(s,{actorId,sourceId,witnessIndex,minutes,...extra}={},care=false){
  const switching=!!prior&&prior.activeSourceId!==sourceId,
   activeRows=old?.rows?.filter(x=>x.source.sourceId===sourceId)||[],
   base=prerequisite(s,p,sourceId,activeRows[0]?.source?.minute??minute);
- if(!base)throw Error('Actual completed mapping, four clinical sources and original material rights required');
+ if(!base)throw Error('Actual completed mapping and four clinical sources with original material rights required');
  const state=prior||blank(base);
  if(switching){
   if(care||!canStartAnother(state,sourceId,base.q.integrationLoad)||base.end>minute)
