@@ -143,3 +143,14 @@ A.deepEqual(NPCMixed.support(calibratedFixture,50),{bonus:1,sourceSeal:'cal'});
 A.deepEqual(NPCMixed.support(calibratedFixture,90),{bonus:0,sourceSeal:null});
 calibratedFixture.originalArcaneCircleTwo.sessions.push({source:{purpose:'arcane-ward-combat',minute:55,calibrationSeal:'cal'}});
 A.deepEqual(NPCMixed.support(calibratedFixture,56),{bonus:0,sourceSeal:null});
+
+// Mixed practitioners cannot use a deferred daily practice on top of an
+// existing original personal discipline decision. These are guard fixtures,
+// not claims of an independently attained milestone.
+const SharedDay=require('../rules/independent-original-higher-architectures').usedDay;
+A.equal(SharedDay({},12),false);
+for(const key of ['originalMeridianGates','originalArcaneCircleTwo','originalSoulThreadTwo','originalBodyLivingPhysiques','originalOriginIntegrations']){
+ A.equal(SharedDay({[key]:{lastAttemptDay:12}},12),true);
+ A.equal(SharedDay({[key]:{lastAttemptDay:11}},12),false);
+}
+A.equal(SharedDay({originalArcaneCircleTwo:{sessions:[{source:{purpose:NPCMixed.CALIBRATION,day:12}}]}},12),true);

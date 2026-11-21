@@ -508,17 +508,14 @@ function afterDaily(s,w,life,activity,day){
   }
   return night(s,ctx);
  }
+ // Every discipline uses the existing shared personal-day boundary before
+ // a deferred automatic practice/study. Ordinary recovery retains its
+ // separate original shelter/night rules above. No extra training day.
+ if(require('../rules/independent-original-higher-architectures').usedDay(ctx.actor,ctx.workDay))return null;
  const system=activity.source.focus;
  if(activity.source.action==='study')return system==='arcane'?
   require('../rules/independent-original-basic-techniques').afterDaily(s,ctx):
   require('../rules/independent-original-qi-strike').afterDaily(s,ctx);
- // Witnessed original Nerve–Sense work already owns this person's
- // daylight discipline decision; no duplicate autonomous power practice.
- if(ctx.actor.originalBodyNerveSenseFour?.lastAttemptDay===ctx.workDay||
-  ctx.actor.originalBodyLivingPhysiques?.lastAttemptDay===ctx.workDay||
-  ctx.actor.originalOriginPatternResearch?.lastAttemptDay===ctx.workDay||
-  ctx.actor.originalOriginIntegrations?.lastAttemptDay===ctx.workDay||
-  ['originalSoulHigherArchitecture','originalArcaneHigherArchitecture'].some(k=>ctx.actor[k]?.sessions.some(x=>x.source.day===ctx.workDay)))return null;
  if(!supported.has(system)||ctx.condition.workAndOrdinaryPracticeBlocked||
   !ctx.life.interests.includes(system)||
   system==='rift'&&ctx.site!=='ruins')return null;

@@ -170,10 +170,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={}){
   throw Error('A genuinely present independent uninjured Organ III adult and original anatomical witness are required');
  const r=p.originalBodyNerveSenseFour||{...blank(),origin:ORIGIN,
   originalOrganSourceHash:previous(p),sessions:[],lastAttemptDay:-1,completionSourceHash:null};
- if(r.lastAttemptDay>=day||p.originalBodyOrganCycleThree.lastAttemptDay>=day||
-  p.originalBodyLivingPhysiques?.lastAttemptDay>=day||
-  p.meridianTraining?.lastAttemptDay>=day||
-  Object.values(p.originalEarlyDisciplinePreparation||{}).some(x=>x.lastAttemptDay>=day)||
+ if(require('./independent-original-higher-architectures').usedDay(p,day)||
   r.sessions.length>=480)throw Error('Another original personal discipline decision already occupies this day');
  if(!int(witnessIndex,0,s.log.length-1))throw Error('Actual current neural witness required');
  const wit=structuredClone(s.log[witnessIndex]),kind=mode(wit,!!r.plan),

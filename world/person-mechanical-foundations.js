@@ -589,10 +589,12 @@ function earnedEvidence(w,actorId,s=null){
    sourceStatus:[
     verifiedMeridian?.originalMeridianStageEarned>=1?
      'Meridian Stage '+verifiedMeridian.originalMeridianStageEarned:null,
+    originalMilestones.arcane.circles>=4?'Arcane Circle '+originalMilestones.arcane.circles:
     originalMilestones.arcane.circles===3?'Arcane Third Circle':
     originalMilestones.arcane.circles===2?'Arcane Second Circle':
     originalMilestones.arcane.circles===1?'Arcane First Circle':
      originalMilestones.arcane.coreIgnited?'Arcane Mana Core':null,
+    originalMilestones.soul.phase>=4?'Soul Phase '+originalMilestones.soul.phase:
     originalMilestones.soul.phase===3?'Soul Phase III Resonance Lattice':
     originalMilestones.soul.phase===2?'Soul Phase II Threading':
     originalMilestones.soul.phase===1?'Soul Phase I':null,
@@ -636,7 +638,7 @@ function earnedEvidence(w,actorId,s=null){
     actualSoulReserveAvailable:verifiedSoulHigher?.currentEnergy??verifiedSoulThree?.currentSoulReserve??
      verifiedSoulTwo?.currentSoulReserve??null,
     originalSoulResonanceLattice:verifiedSoulThree?.actuallyFormedLattice||null,
-    soulArtsStillUnproven:true,
+    soulArtsStillUnproven:!verifiedSoulHigher?.personalApplications?.some(x=>x.success&&x.kind!=='revoke'),
     originalBodyCycleWeaponForce:
      originalMilestones.body.completedCycles?.length>=1?1:null,
     originalBodyBoneMarrowAnatomy:verifiedBodyTwo?.earnedBoneMarrowRefinement?

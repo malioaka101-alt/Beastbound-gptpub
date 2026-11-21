@@ -314,9 +314,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={}){
   map=mapKind(kind),rec=r.cycles[cycle],proof=support(p,r.cycles,cycle,day),
   tissue=tissueKind(kind),individual=individualTissue(rec,wit),
   planned=map?0:minutes??(['form','repeat'].includes(kind)?90:60);
- if(r.lastAttemptDay>=day||p.originalBodyOrganCycleThree.lastAttemptDay>=day||
-  p.originalBodyNerveSenseFour?.lastAttemptDay>=day||p.meridianTraining?.lastAttemptDay>=day||
-  Object.values(p.originalEarlyDisciplinePreparation||{}).some(x=>x.lastAttemptDay>=day)||
+ if(require('./independent-original-higher-architectures').usedDay(p,day)||
   r.sessions.length>=480)throw Error('Another original personal discipline decision already occupies this day');
  if(!witnessValid(wit,p,cycle,kind,site,start)||!eligible(r.cycles,cycle,kind,wit)||
   (cycle===7&&!proof)||r.sessions.some(x=>x.source.witnessHash===hash(wit))||
