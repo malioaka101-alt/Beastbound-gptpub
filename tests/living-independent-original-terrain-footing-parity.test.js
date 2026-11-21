@@ -275,3 +275,7 @@ A.throws(()=>CivicReview.recognisedGuidance({log:[]},{actorId:'emergent:person_1
 A.equal(PeerCareer.civicGuidance({}, {source:'arcane-matrix'},'academy',1,'missing'),null);
 A.equal(PeerCareer.civicGuidance({}, {source:'ordinary',method:'public_field_survey'},'crossing',1,'missing'),null);
 A.deepEqual(PeerCareer.mentorshipEvidence({}),[]);
+
+const MemberGroups=require('../world/emergent-groups');
+A.equal(MemberGroups.recognisedRoleProof({},'emergent:person_1','civic_1',10,'morrowfen_basin'),null);
+A.deepEqual(MemberGroups.individualAffiliations({lastTickDay:10},'emergent:person_1'),[]);

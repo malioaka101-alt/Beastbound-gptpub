@@ -2014,6 +2014,19 @@ function responsibilityChance(q){
  return clamp(.50+(q.groupSuccesses>q.groupFailures?.09:0)-
    (q.groupStatus==='inactive'?.16:0),.18,.76);
 }
+// Professional evidence can motivate a new responsibility, but never
+// substitutes for existing membership or the original independent decision.
+function recognisedRoleProof(w,actorId,reportId,day,regionId){
+ const p=typeof actorId==='string'&&actorId.startsWith('emergent:')&&w?.emergentPeople?.people?.[actorId.slice(9)],
+  r=p?.originalCivicReviews?.find(x=>x.report.id===reportId),q=r?.source,
+  job=require('./renown-and-practice').J[r?.report?.jobId];
+ if(!p||p.actorId!==actorId||!q||r.seal!==hash(q)||q.actorId!==actorId||
+  q.origin!=='original-independent-public-work-review-v1'||!q.accepted||q.day+2>day||
+  q.reportId!==reportId||r.report.receiptHash!==q.reportHash||!job||job.region!==regionId||
+  r.report.receiptHash!==hash(r.report.receipt)||r.report.receipt.actorId!==actorId)return null;
+ return {reportId,reviewSeal:r.seal,reportHash:q.reportHash,jobId:job.id,
+  institution:q.institution,publicFromDay:q.day+2,actorId,regionId};
+}
 function verifyInternalRole(e,entry,w=null){
  const q=entry?.source;
  if(!q||entry.origin!==INTERNAL_ROLE||
@@ -2059,6 +2072,14 @@ function verifyInternalRole(e,entry,w=null){
   m.witness.details.day<=entry.startDay&&
   (m.active!==false||m.departure?.day>entry.startDay));
  if(!member)return false;
+ if(q.recognisedWork!==undefined){
+  const a=q.recognisedWork;
+  if(!a||a.actorId!==q.memberActorId||a.regionId!==q.regionId||
+   !Number.isInteger(a.publicFromDay)||a.publicFromDay>q.startDay||
+   !/^[a-f0-9]{64}$/.test(a.reviewSeal||'')||!/^[a-f0-9]{64}$/.test(a.reportHash||'')||
+   require('./renown-and-practice').J[a.jobId]?.region!==q.regionId||
+   (w&&JSON.stringify(recognisedRoleProof(w,q.memberActorId,a.reportId,q.startDay,q.regionId))!==JSON.stringify(a)))return false;
+ }
  const Agency=require('./group-member-agency'),rng={rngState:q.agencyBefore};
  const next=Agency.draw(rng);
  return next===q.draw&&rng.rngState===q.agencyAfter;
@@ -2067,10 +2088,10 @@ function proposeVoluntaryRole(w,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
    Object.keys(params).some(k=>!['id','groupId','memberActorId','title',
     'scope','startDay','untilDay','regionId','place','witness',
-    'siteMinute','placeProof'].includes(k)))
+    'siteMinute','placeProof','recognisedReportId'].includes(k)))
   throw Error('A practical group responsibility cannot specify consent, command power, compulsory service or pay');
  const {id,groupId,memberActorId,title,scope,startDay,untilDay,
-  regionId,place,witness,siteMinute,placeProof}=params;
+  regionId,place,witness,siteMinute,placeProof,recognisedReportId}=params;
  const e=lookup(w,groupId),reg=Atlas.R[regionId],
   member=e?.origin==='player-declaration'?
    e.additionalMembers.find(m=>m.actorId===memberActorId&&m.active!==false):null;
@@ -2094,11 +2115,15 @@ function proposeVoluntaryRole(w,params={}){
    x.memberActorId===memberActorId&&x.title===title&&
    x.startDay===startDay))
   throw Error('Only a personally present, consenting group member may independently consider a distinct, genuine local responsibility');
+ const recognisedWork=recognisedReportId===undefined?null:recognisedRoleProof(w,memberActorId,recognisedReportId,startDay,regionId);
+ if(recognisedReportId!==undefined&&(!recognisedWork||(e.internalRoles||[]).some(x=>x.source.recognisedWork?.reviewSeal===recognisedWork.reviewSeal&&x.memberActorId===memberActorId)))
+  throw Error('A genuine unused local public recognition is required');
  const t=Agency.ensure(w),agencyBefore=t.rngState;
  const q0={origin:INTERNAL_ROLE,id,groupId:e.id,groupOriginHash:e.originHash,
   memberActorId,memberConsentHash:member.hash,
   memberName:member.name,requestingFounder:e.founder.name,
   title,scope,startDay,untilDay,regionId,place,witness,
+  ...(recognisedWork?{recognisedWork}:{}),
   ...(placeProof?{siteMinute,placeProof:structuredClone(placeProof)}:{}),
   presentProof:person.presence?hash(person.presence):null,
   groupStatus:e.status,groupSuccesses:e.completedEfforts,
@@ -2142,6 +2167,7 @@ function voluntaryRoleStatus(w,groupId,{day}={}){
   return {id:entry.id,memberActorId:entry.memberActorId,
    title:entry.title,scope:entry.scope,status,
    startDay:entry.startDay,untilDay:entry.untilDay,
+   ...(entry.source.recognisedWork?{recognisedWork:structuredClone(entry.source.recognisedWork)}:{}),
    noLegalOrHereditaryAuthority:true,noCompulsoryCooperation:true,
    noAutomaticPay:true};
  });
@@ -2316,6 +2342,23 @@ function retainOriginalRoleWork(w,groupId,{roleId,npcId,shift,
  return {groupId:e.id,roleId,serviceId:row.id,
   observedOriginalWork:true,originalWorkHash:row.workReceiptHash,
   noAdditionalRollOrTime:true,noAutomaticSalaryOrInstitutionalQualification:true};
+}
+function individualAffiliations(w,actorId,day=w.lastTickDay){
+ const result=[];
+ for(const e of all(w)){
+  const memberships=(e.additionalMembers||[]).filter(x=>x.actorId===actorId&&x.witness?.details?.day<=day);
+  if(!memberships.length&&e.founder?.actorId!==actorId)continue;
+  result.push({groupId:e.id,name:e.charter.name,kind:e.charter.kind,originHash:e.originHash,
+   founder:e.founder?.actorId===actorId,
+   memberships:memberships.map(x=>({sourceHash:x.hash,joinedDay:x.witness.details.day,
+    active:x.active!==false||x.departure?.day>day,departedDay:x.departure?.day??null})),
+   roles:voluntaryRoleStatus(w,e.id,{day}).filter(x=>x.memberActorId===actorId&&x.startDay<=day),
+   serviceReceipts:(e.roleWork||[]).filter(x=>x.source.memberActorId===actorId&&x.source.day<=day)
+    .map(x=>({id:x.id,roleId:x.roleId,day:x.source.day,originalWorkHash:x.workReceiptHash,
+     success:x.source.originalCareerReceipt.source.outcome.success})),
+   noKinshipPrivateTeachingOrInheritanceInferred:true});
+ }
+ return result;
 }
 function roleWorkStatus(w,groupId,{roleId}={}){
  const e=lookup(w,groupId);
@@ -2884,7 +2927,7 @@ module.exports={SOURCE_PLAYER,SOURCE_NPC,hash,seed,peek,ensure,validate,all,look
  INTERNAL_PRIORITY,deliberateInternalPriority,internalPriorityStatus,
  INTERNAL_POSITION,considerInternalPosition,internalPositionStatus,
  INDEPENDENT_WORK_POSITION,reassessPublishedWork,
- INTERNAL_ROLE,proposeVoluntaryRole,voluntaryRoleStatus,
+ INTERNAL_ROLE,proposeVoluntaryRole,voluntaryRoleStatus,recognisedRoleProof,individualAffiliations,
  ROLE_WORK,verifyRoleWork,retainOriginalRoleWork,roleWorkStatus,
  PRIORITY_WORK,priorityWorkStatus,
  COORDINATION,offerCoordination,coordinatorStatus,

@@ -89,6 +89,10 @@ This matrix distinguishes **connected code**, **focused exact-owner tests**, **i
 - `d5c75ea`: all seven development workflows passed.
 - Current increment lets the same actual bilateral peer-guidance receipt support one subsequent matching ordinary or specialist-observation civic practicum, instead of a career work check. Existing +1 is consumed exactly once across both owners; the learner still decides, pays Stamina and rolls the actual check for original PP. Refusal does not consume guidance, no new PP for instruction, no bypass of a supernatural prerequisite. The GM dossier projects actual repeated lessons, refusals, distinct days and applied sessions from existing personal career records rather than a new mentor rank. Positive longitudinal demonstrations remain outstanding.
 
+### Individual affiliation and professional responsibility
+- `ace1574`: all seven development workflows passed.
+- Current increment links acknowledged, publicly released local individual work to the existing voluntary group responsibility offer. Existing verified membership, real local founder/member presence, separate original role decision and bounded scope remain required; the same recognition cannot be reused to reroll an offer. No assumed salary, public title, membership, bloodline or private teaching. The GM dossier reads actual founder/member consent, departure dates, responsibilities and genuine role-work receipts from the original group owner alongside the separately verified household and career. This is not automatic family inheritance or unrestricted institutional membership. Positive role offers and subsequent genuine work remain consolidated acceptance cases.
+
 ## Acceptance invariant
 
 A skill, anatomical stage, witnessed breakthrough, weapon readiness, beast bond, spell or human evolution becomes GM-known **only after its original and current source owners jointly verify it**. Historical source seals and genuine resource costs are necessary but **not automatically sufficient**: identity, place, opportunity, personal consent, clinical countertests and physical exhaustion must also be real.

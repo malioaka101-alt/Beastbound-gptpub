@@ -496,6 +496,7 @@ function earnedEvidence(w,actorId,s=null){
    // formula, never a model-invented all-purpose NPC ability score.
    currentMundaneWork:Careers.currentCapability(actor),
    chosenHousehold,
+   originalOrganisationalAffiliations:require('./emergent-groups').individualAffiliations(w,actorId),
    // Source-verified real co-present contacts are personal evidence, not
    // friendship, magical teaching or the player's knowledge.
    ordinaryIndependentContacts:
