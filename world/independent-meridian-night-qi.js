@@ -35,6 +35,10 @@ function replayUntil(s,p,rows,index,limit,energy,priorEnd=0,owner=null){
    (i>0&&q.completedMinute<=rows[i-1]?.source?.completedMinute))
    return null;
   if(q.completedMinute>=limit)break;
+  if(q.origin==='source-owned-independent-professional-energy-v1'){
+   if(!require('../rules/independent-original-civic-practice').validEnergy(s,p,row,'qi',owner,now.currentQi,now.maxQi,end))return null;
+   now.currentQi=q.after;end=q.completedMinute;continue;
+  }
   if(q.origin==='source-earned-independent-qi-mana-coherence-v1'){
    const next=require('../rules/independent-original-cross-coherence').validQi(s,p,row,owner,now,end);
    if(!next)return null;

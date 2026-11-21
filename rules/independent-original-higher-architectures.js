@@ -186,6 +186,10 @@ function replay(s,p,system,base){
    if(system!=='arcane'||!Study.verifyRow(s,p,row,'higher',state.stage,state.energy,state.capacity,state.lastEnd,studies))return null;
    studies.push(row);state.energy=q.manaAfter;state.lastEnd=q.endMinute;continue;
   }
+  if(q?.origin==='source-owned-independent-professional-energy-v1'){
+   if(system!=='soul'||!require('./independent-original-civic-practice').validEnergy(s,p,row,'soul','higher',state.energy,state.capacity,state.lastEnd))return null;
+   state.energy=q.after;state.lastEnd=q.completedMinute;continue;
+  }
   if(q?.origin===External.ORIGIN){
    if(system!=='arcane'||!External.validRow(s,p,row,'higher',state.stage,state.energy,state.capacity,state.lastEnd,state.stability))return null;
    state.energy=q.manaAfter;state.lastEnd=q.endMinute;continue;

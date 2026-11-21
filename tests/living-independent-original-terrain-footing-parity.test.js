@@ -225,3 +225,10 @@ A.equal(CivicNPC.spec(professionalActor,'lumenfall_arcane_audit',60,1,0),null);
 A.deepEqual(CivicNPC.spec(professionalActor,'lumenfall_arcane_audit',60,1,0,{kind:'arcane-matrix'}),{skill:'arcana',dc:17,modifier:3,stamina:2,minutes:60});
 A.deepEqual(CivicNPC.spec(professionalActor,'ashwind_body_rescue',90,1,0,{kind:'body-organ'}),{skill:'survival',dc:16,modifier:4,stamina:3,minutes:90});
 A.equal(require('../rules/independent-arcane-external-mana').civicDebitProof({},{}),false);
+
+const otherProfession={mechanicalFoundation:{baselineAttributes:{wis:14,int:12}}};
+A.equal(CivicNPC.spec(otherProfession,'reedbank_qi_flow',60,0,0),null);
+A.deepEqual(CivicNPC.spec(otherProfession,'reedbank_qi_flow',60,1,0,{kind:'meridian-gate'}),{skill:'cultivation',dc:15,modifier:4,stamina:2,minutes:60});
+A.deepEqual(CivicNPC.spec(otherProfession,'lumenfall_soul_triage',60,1,0,{kind:'soul-thread'}),{skill:'medicine',dc:16,modifier:4,stamina:2,minutes:60});
+A.deepEqual(CivicNPC.spec(otherProfession,'riftglass_anchor_audit',60,1,0,{kind:'rift-anchor'}),{skill:'arcana',dc:18,modifier:3,stamina:2,minutes:60});
+A.equal(CivicNPC.energyProof({},{}),false);

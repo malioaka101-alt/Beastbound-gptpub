@@ -70,6 +70,10 @@ function verify(s,p){
  const nights=new Set();
  for(const row of r.sessions){
   const q=row?.source;
+  if(q?.origin==='source-owned-independent-professional-energy-v1'){
+   if(!require('./independent-original-civic-practice').validEnergy(s,p,row,'soul','thread',reserve,maximum,lastEnd))return false;
+   reserve=q.after;lastEnd=q.completedMinute;continue;
+  }
   if(q?.origin===NIGHT){
    const original=q.originalNight,capacity=maximum;
    if(row.seal!==hash(q)||!original||

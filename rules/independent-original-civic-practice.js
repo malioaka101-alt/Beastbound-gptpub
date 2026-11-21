@@ -19,7 +19,32 @@ function weaponAt(s,p,minute){
  if(!q||q.worldMinute>=minute)return null;
  return require('./equipment').verifiedIndependentWeapon(s,p.actorId);
 }
+const POWER_SOURCES=['arcane-matrix','body-organ','meridian-gate','soul-thread','rift-anchor'];
+const ENERGY='source-owned-independent-professional-energy-v1';
+const qiOwners={gates:'originalMeridianGates',sea:'originalMeridianSea',web:'originalMeridianWeb',advanced:'originalMeridianAdvanced'};
+const soulOwners={thread:'originalSoulThreadTwo',lattice:'originalSoulLatticeThree',higher:'originalSoulHigherArchitecture'};
 function powerSource(s,p,job,minute,live=false){
+ if(job.source==='meridian-gate'){
+  const g=p.originalMeridianGates?.gates?.[0];
+  if(!g||g.number!==1||g.band!=='Lower'||!['Sound','Perfect','Flawed'].includes(g.quality)||
+   g.day>=Math.floor(minute/1440)||typeof g.sourceHash!=='string'||
+   (live&&!require('./independent-original-qi-strike').available(s,p)))return null;
+  return {kind:job.source,seal:g.sourceHash};
+ }
+ if(job.source==='soul-thread'){
+  const Thread=require('./independent-original-soul-thread-two'),r=p.originalSoulThreadTwo,
+   win=r?.sessions?.find(x=>x.source.origin===Thread.ORIGIN&&x.source.completedAfter===true);
+  if(!win||win.seal!==hash(win.source)||win.source.startMinute+win.source.actualMinutes>minute||
+   live&&!Thread.verify(s,p))return null;
+  return {kind:job.source,seal:win.seal};
+ }
+ if(job.source==='rift-anchor'){
+  const Anchor=require('./independent-original-rift-exterior-anchor-two'),r=p.originalRiftExteriorAnchor,
+   win=r?.attempts?.find(x=>x.source.completedAfter===true);
+  if(!r?.completed||r.anchor?.location!==job.location||!win||win.seal!==hash(win.source)||
+   win.source.startMinute+win.source.actualMinutes>minute||!Anchor.verify(s,p))return null;
+  return {kind:job.source,seal:win.seal};
+ }
  if(job.source==='arcane-matrix'){
   const Matrix=require('./independent-original-arcane-matrix-three'),r=p.originalArcaneMatrix,
    win=r?.sessions?.find(x=>x.source.origin===Matrix.ORIGIN&&x.source.stageAfter===3);
@@ -39,8 +64,8 @@ function powerSource(s,p,job,minute,live=false){
 function spec(p,jobId,minutes,rank,penalty,power=null){
  const job=Lore.J[jobId];
  if(!job||(!['ordinary','specialist-observation'].includes(job.source)&&
-  (!['arcane-matrix','body-organ'].includes(job.source)||power?.kind!==job.source))||
-  (job.energy&&job.energy!=='mana')||
+  (!POWER_SOURCES.includes(job.source)||power?.kind!==job.source))||
+  (job.energy&&!['mana','qi','soul'].includes(job.energy))||
   !int(minutes,job.minutes,480)||!int(rank,0,5)||!int(penalty,0,20))return null;
  return {skill:job.skill,dc:job.dc,modifier:Math.floor((p.mechanicalFoundation.baselineAttributes[job.attribute]-10)/2)+2*rank-penalty,
   stamina:Math.max(job.stamina,Math.ceil(minutes/60)),minutes};
@@ -66,6 +91,55 @@ function autonomousEvidence(s,p,q){
  return found?found.seal===q.witnessHash&&eq(found.source,a):
   !!life.history.length&&a.day<life.history[0].source.day;
 }
+function energyRows(p,energy){
+ const keys=energy==='qi'?qiOwners:soulOwners,field=energy==='qi'?'rests':'sessions';
+ return Object.values(keys).flatMap(k=>p[k]?.[field]||[]);
+}
+function energyProof(p,a){
+ const job=Lore.J[a.jobId],row=job&&energyRows(p,job.energy).find(x=>x.seal===a.energyDebitSeal),q=row?.source;
+ return !!q&&row.seal===hash(q)&&q.origin===ENERGY&&q.energy===job.energy&&q.actorId===p.actorId&&
+  q.minute===a.minute&&q.completedMinute===a.minute+a.elapsedMinutes&&q.witnessHash===a.witnessHash&&
+  q.powerSeal===a.powerSource?.seal&&q.amount===job.energyCost;
+}
+function validEnergy(s,p,row,energy,owner,before,capacity,previousEnd){
+ const q=row?.source,a=p.originalCivicPractice?.find(x=>x.source.energyDebitSeal===row.seal),job=Lore.J[a?.source?.jobId];
+ return !!q&&row.seal===hash(q)&&q.origin===ENERGY&&q.energy===energy&&q.owner===owner&&
+  q.actorId===p.actorId&&q.identityOriginHash===p.originHash&&q.combatSeal===s.table?.combatants?.['npc_'+p.id]?.npcOrigin?.seal&&
+  int(q.minute,previousEnd,s.world.minutes)&&int(q.completedMinute,q.minute+60,s.world.minutes)&&
+  q.completedMinute-q.minute<=480&&q.completedDay===Math.floor(q.completedMinute/1440)&&
+  q.capacity===capacity&&q.before===before&&int(before,1,capacity)&&q.amount===1&&q.after===before-1&&
+  !!a&&a.seal===hash(a.source)&&a.source.accepted===true&&job?.energy===energy&&energyProof(p,a.source);
+}
+function energyPreflight(s,p,a,energy){
+ if(energy==='mana')return require('./independent-arcane-external-mana').civicPreflight(s,p,a);
+ if(energy==='qi'){
+  const Qi=require('./independent-original-qi-strike'),v=Qi.available(s,p);
+  if(!v||v.r.energy.currentQi<1||Qi.lastEnd(v.r)>a.minute||(v.r.rests||[]).length>=480)return null;
+  return {energy,owner:v.owner,r:v.r,before:v.r.energy.currentQi,capacity:v.r.energy.maxQi};
+ }
+ if(energy==='soul'){
+  const owner=p.originalSoulHigherArchitecture?'higher':p.originalSoulLatticeThree?'lattice':'thread',
+   r=p[soulOwners[owner]],mod=require(owner==='higher'?'./independent-original-higher-architectures':
+    owner==='lattice'?'./independent-original-soul-lattice-three':'./independent-original-soul-thread-two');
+  if(!r||!mod.verify(s,p,...(owner==='higher'?['soul']:[])))return null;
+  const v=owner==='higher'?mod.privateStatus(s,p,'soul'):null,
+   before=v?v.currentEnergy:r.reserveRemaining,capacity=v?v.capacity:r.maxReserve,last=r.sessions.at(-1)?.source,
+   end=last?(last.completedMinute??last.endMinute??(last.startMinute+last.actualMinutes)):0;
+  if(!int(before,1,capacity)||!int(end,0,a.minute)||r.sessions.length>=(owner==='higher'?960:480))return null;
+  return {energy,owner,r,before,capacity};
+ }
+ return null;
+}
+function debitEnergy(p,a,ctx){
+ const {energy,owner,r,before,capacity}=ctx,source={origin:ENERGY,energy,owner,actorId:p.actorId,
+  identityOriginHash:p.originHash,combatSeal:a.combatSeal,minute:a.minute,
+  completedMinute:a.minute+a.elapsedMinutes,completedDay:Math.floor((a.minute+a.elapsedMinutes)/1440),
+  witnessHash:a.witnessHash,powerSeal:a.powerSource.seal,before,capacity,amount:1,after:before-1};
+ const seal=hash(source);
+ if(energy==='qi'){(r.rests||=[]).push({source,seal});r.energy={...r.energy,currentQi:source.after};}
+ else {r.sessions.push({source,seal});if(owner!=='higher')r.reserveRemaining=source.after;}
+ return seal;
+}
 function witnessValid(p,q){
  if(q.origin===MARTIAL){
   const w=q.witness,d=w?.details;
@@ -80,7 +154,7 @@ function witnessValid(p,q){
   d?.origin===ORIGIN&&d.actorId===p.actorId&&d.location===q.site&&d.jobId===q.jobId&&
   prose(d.actualMethod)&&prose(d.existingPhysicalWorksite)&&prose(d.observedDifficulty)&&
   d.noImaginaryPatientOrEmployment===true&&
-  (!['arcane-matrix','body-organ'].includes(job.source)||
+  (!POWER_SOURCES.includes(job.source)||
    d.individualPowerSourceSeal===q.powerSource?.seal&&prose(d.actualMeasuredPowerApplication)&&
    d.noNewAbilityOrCompletedRescue===true);
 }
@@ -106,9 +180,11 @@ function replay(s,p,cutoff=Infinity){
   const martial=q.origin===MARTIAL,weapon=martial?weaponAt(s,p,q.minute):null,job=martial?{skill:'combat'}:Lore.J[q.jobId];
   if(!job||martial&&(!weapon||weapon.originalSourceHash!==q.weaponSourceHash||weapon.actualMundaneAction.id!==q.actionId))return null;
   const power=martial?null:powerSource(s,p,job,q.minute);
-  if(!eq(q.powerSource??null,power)||(['arcane-matrix','body-organ'].includes(job.source)&&!power))return null;
+  if(!eq(q.powerSource??null,power)||(POWER_SOURCES.includes(job.source)&&!power))return null;
   if(job.energy==='mana'){
    if(q.accepted?!require('./independent-arcane-external-mana').civicDebitProof(p,q):q.energyDebitSeal!==undefined)return null;
+  }else if(['qi','soul'].includes(job.energy)){
+   if(q.accepted?!energyProof(p,q):q.energyDebitSeal!==undefined)return null;
   }else if(q.energyDebitSeal!==undefined)return null;
   const v=skills[job.skill]||{rank:0,xp:0},
    sp=martial?martialSpec(p,weapon.actualMundaneAction,v.rank):spec(p,q.jobId,q.minutes,v.rank,0,power),
@@ -152,8 +228,8 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
  if(!law||minutes!==law.minutes||!witnessValid(p,q)||body.stamina<law.stamina||minute%1440<480||minute%1440+minutes>1080||
   rows.some(x=>x.source.witnessHash===q.witnessHash)||rows.at(-1)?.source.day>=day)
   throw Error('Actual paid ordinary local work and fresh witnessed practicum required');
- const mana=job.energy==='mana'?require('./independent-arcane-external-mana').civicPreflight(s,p,q):null;
- if(job.energy==='mana'&&!mana)throw Error('Actual Third Circle Mana and unused original audit expenditure required');
+ const energy=job.energy?energyPreflight(s,p,q,job.energy):null;
+ if(job.energy&&!energy)throw Error('Actual original energy and unused professional expenditure required');
  q.rngBefore=p.rngState;q.personality=p.personality;q.fatigue=p.fatigue;q.chance=Early.chance(p);
  q.choice=C.die(p,100);q.accepted=q.choice<=q.chance;q.check=null;
  const after=structuredClone(before);q.ppAwarded=0;
@@ -162,11 +238,13 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
   q.ppAwarded=q.check.success?2:1;E.applySkillPractice(after,q.ppAwarded,Math.floor(day/6));body.stamina-=law.stamina;
  }
  q.skillAfter=after;q.staminaAfter=body.stamina;q.rngAfter=p.rngState;q.elapsedMinutes=q.accepted?minutes:5;
- if(q.accepted&&mana)q.energyDebitSeal=require('./independent-arcane-external-mana').civicDebit(p,q,mana);
+ if(q.accepted&&energy)q.energyDebitSeal=job.energy==='mana'?require('./independent-arcane-external-mana').civicDebit(p,q,energy):debitEnergy(p,q,energy);
  rows.push({source:q,seal:hash(q)});p.originalCivicPractice=rows;
  E.advance(s,q.elapsedMinutes);W.finalizeTime(s,minute);
  if(!replay(s,p))throw Error('Original independent civic skill practice failed replay');
- if(mana&&!require('./independent-arcane-external-mana').current(s,p))throw Error('Original professional Mana expenditure failed replay');
+ if(energy&&job.energy==='mana'&&!require('./independent-arcane-external-mana').current(s,p))throw Error('Original professional Mana expenditure failed replay');
+ if(energy&&job.energy==='qi'&&!require('./independent-original-qi-strike').available(s,p))throw Error('Original professional Qi expenditure failed replay');
+ if(energy&&job.energy==='soul'&&!require('./independent-original-bond-contract-law').soulAt(s,p,s.world.minutes))throw Error('Original professional Soul expenditure failed replay');
  return {actorId,independentlyAccepted:q.accepted,observedSuccess:!!q.check?.success,
   elapsedMinutes:q.elapsedMinutes,noAutomaticEmploymentOrLicence:true};
 }
@@ -202,4 +280,4 @@ function afterDaily(s,ctx){
  return {kind:q.origin,system:job.skill,actualOriginalCheck:true};
 }
 function rankAt(s,p,skill,minute){const v=replay(s,p,minute);return v?v[skill]?.rank||0:null;}
-module.exports={ORIGIN,MARTIAL,spec,martialSpec,practice,privateStatus,rankAt,autonomousJob,afterDaily};
+module.exports={ORIGIN,MARTIAL,ENERGY,validEnergy,energyProof,spec,martialSpec,practice,privateStatus,rankAt,autonomousJob,afterDaily};

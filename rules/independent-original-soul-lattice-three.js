@@ -147,6 +147,10 @@ function verify(s,p){
  const processedNights=new Set();
  for(const row of r.sessions){
   const q=row?.source;
+  if(q?.origin==='source-owned-independent-professional-energy-v1'){
+   if(!require('./independent-original-civic-practice').validEnergy(s,p,row,'soul','lattice',reserve,maximum,lastEnd))return false;
+   reserve=q.after;lastEnd=q.completedMinute;continue;
+  }
   if(q?.origin===NIGHT){
    const night=q.originalNight;
    if(row.seal!==hash(q)||!night||processedNights.has(night.seal)||
