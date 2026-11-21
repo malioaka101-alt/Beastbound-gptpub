@@ -116,14 +116,15 @@ function readNpc(s,actorId){
  const D=require('./disciplines'),condition=require('./unified').currentNpcWoundCondition(s,actorId);
  const rec=p.meridianTraining;
  if(!condition||!D.verifyNpcMeridian(s,p))throw Error('Original independent physical condition and cultivation proof required');
- if(p.originalMeridianGates||p.originalEarlyDisciplinePreparation||
+ if((p.originalMeridianGates?.gates?.length||0)>1||p.originalMeridianSea||p.originalMeridianWeb||p.originalMeridianAdvanced||p.originalEarlyDisciplinePreparation||
   p.originalFirstPowerMilestones||p.originalHumanEvolution||p.practicedDisciplines?.length||p.knownTechniques?.length)
   throw Error('Independent later or additional structures need candidate physiological reconciliation');
  const earned=rec?.earnedStage===1,ladder=p.originalMeridianLadder,awakened=ladder?.stage===2;
- const rite=awakened?ladder.awakening.sessions.at(-1):null;
- const contribution=earned?{version:2,system:'meridian',earnedEarlyStructures:awakened?['foundation','awakening']:['foundation'],
-  relativePermille:require('./meridian-early-capability').relative(rec.foundationQuality,rite?.source.check.degree??null),
-  sourceSeal:awakened?rite.seal:rec.sessions.findLast(x=>x.source.outcome==='breakthrough').seal,
+ const rite=awakened?ladder.awakening.sessions.at(-1):null,gate=p.originalMeridianGates?.gates?.[0]||null;
+ const contribution=earned?{version:2,system:'meridian',earnedEarlyStructures:gate?['foundation','awakening','gate-1']:awakened?['foundation','awakening']:['foundation'],
+  relativePermille:require('./meridian-early-capability').relative(rec.foundationQuality,rite?.source.check.degree??null,gate?.quality??null),
+  earnedGates:gate?[{number:gate.number,band:gate.band,quality:gate.quality}]:[],
+  sourceSeal:gate?gate.sourceHash:awakened?rite.seal:rec.sessions.findLast(x=>x.source.outcome==='breakthrough').seal,
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true}:null;
  const ceiling=envelope(contribution?[contribution.relativePermille]:[]),body=s.table.combatants[condition.combatantId],
   phenotype=p.mechanicalFoundation.congenitalPhenotype,
