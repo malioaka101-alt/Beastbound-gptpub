@@ -15,10 +15,12 @@ const ORIGIN='source-considered-independent-linked-terrestrial-journey-v1',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  integer=(n,a=0,z=1000000000)=>Number.isInteger(n)&&n>=a&&n<=z,
- long=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=850;
+ long=x=>typeof x==='string'&&x.trim().length>0&&x.length<=850;
 function validWitness(p,b,q){
  const w=q.witness,d=w?.details;
- return w?.type==='story'&&long(w.text)&&w.text.includes(p.name)&&w.text.includes(b.name)&&
+ // A real, source-stamped actor and route witnesses the encounter, not a
+ // rigid spelling of either character's name in GM prose.
+ return w?.type==='story'&&long(w.text)&&
   w.day===q.day+1&&w.time===E.clock({world:{minutes:q.minute}})&&
   d?.origin===WITNESS&&d.actorId===p.actorId&&d.beastId===b.id&&
   d.from===q.from&&d.to===q.to&&d.arrangementSeal===q.arrangementSeal&&
@@ -26,8 +28,11 @@ function validWitness(p,b,q){
   d.originalLinkedLegMinutes===q.law.minutes&&d.originalHumanStaminaCost===q.law.stamina&&
   d.separateInformedHumanAndBeastChoices===true&&d.noCompelledDepartureOrReturn===true&&
   d.noGuaranteedArrivingBeastOrHazardClearance===true&&
-  long(d.actualInformedDestinationAndPurpose)&&long(d.actualKnownRouteRisks)&&
-  long(d.individualRightToDecline)&&long(d.originalAvailableTravelMeans);
+  // Source-owned actual route law and individually drawn consent remain
+  // mandatory; explanatory prose fields are available, not a form.
+  ['actualInformedDestinationAndPurpose','actualKnownRouteRisks',
+   'individualRightToDecline','originalAvailableTravelMeans'].every(k=>
+    d[k]===undefined||long(d[k]));
 }
 function lawAt(s,p,b,q){
  const from=E.LOCATIONS[q.from],to=E.LOCATIONS[q.to],body=s.table?.combatants?.['npc_'+p.id],
@@ -118,8 +123,7 @@ function propose(s,{actorId,beastId,destination,witnessIndex,...extra}={}){
    noMovementAndNoPayment:true,noAssumedBondOrAgreement:true};
  if(rows.length>=180||rows.some(x=>x.source.witnessHash===q.witnessHash||
   x.source.pairSeal===q.pairSeal&&x.source.day===day)||
-  !validWitness(p,b,q)||!lawAt(s,p,b,q)||
-  !s.chatRuntime?.scene?.includes(p.name)||!s.chatRuntime.scene.includes(b.name))
+  !validWitness(p,b,q)||!lawAt(s,p,b,q))
   throw Error('Distinct explicitly witnessed original linked-leg proposal required, once per pair and calendar day');
  q.humanChoice=Arr.humanChoice(p,q.witnessHash);
  q.beastChoice=q.humanChoice.accepted?Social.sapientChoice(b.sapientLife,q.beastDisposition):null;

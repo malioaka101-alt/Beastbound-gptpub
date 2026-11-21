@@ -18,18 +18,22 @@ const ORIGIN='source-actual-independent-original-linked-terrestrial-leg-v1',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  integer=(x,a=0,z=1000000000)=>Number.isInteger(x)&&x>=a&&x<=z,
- prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+ prose=x=>typeof x==='string'&&x.trim().length>0&&x.length<=900;
 function witnessValid(p,b,q){
  const w=q.witness,d=w?.details;
- return w?.type==='story'&&prose(w.text)&&w.text.includes(p.name)&&w.text.includes(b.name)&&
+ // A witnessed original decision need not contain exact proper names.
+ // Presence, movement, original source cost and both individuals' agency
+ // are separately verified by the owners below.
+ return w?.type==='story'&&prose(w.text)&&
   w.day===q.day+1&&w.time===E.clock({world:{minutes:q.minute}})&&
   d?.origin===WITNESS&&d.actorId===p.actorId&&d.beastId===b.id&&
   d.proposalSeal===q.proposalSeal&&d.from===q.from&&d.to===q.to&&
   d.actualFreshDepartureDecision===true&&d.noAssumedFutureConsentOrOwnedBeast===true&&
   d.originalRouteMinutes===q.law.minutes&&d.originalHumanStaminaCost===q.law.stamina&&
-  prose(d.currentInformedDepartureAndReturnFreedom)&&
-  prose(d.originalRouteConditionsAndKnownHazards)&&
-  prose(d.actualIndividualBeastMovementAbility)&&
+  ['currentInformedDepartureAndReturnFreedom',
+   'originalRouteConditionsAndKnownHazards',
+   'actualIndividualBeastMovementAbility'].every(k=>
+    d[k]===undefined||prose(d[k]))&&
   d.noCompelledUnsafeWeatherOrHazardBypass===true;
 }
 // Structure is intentionally independent from People.verify and Person.verify.
@@ -230,8 +234,7 @@ function depart(s,{actorId,beastId,proposalSeal,witnessIndex,...extra}={}){
   (p.originalSapientTerrestrialJourneys||[]).some(x=>x.source.proposalSeal===proposalSeal)||
   (!visitor&&position(p,minute)!==null)||
   b.needs.hunger>=70||b.needs.fatigue>=70||b.condition<60||
-  !witnessValid(p,b,q)||!s.chatRuntime?.scene?.includes(p.name)||
-  !s.chatRuntime.scene.includes(b.name))
+  !witnessValid(p,b,q))
   throw Error('Only the same current still-willing, fit, source-present pair may make a separately witnessed original departure decision');
  if(q.minute%1440+q.law.minutes>1440)throw Error('Every original physical linked leg must finish within its own original calendar day');
  q.humanChoice=Arr.humanChoice(p,q.witnessHash);

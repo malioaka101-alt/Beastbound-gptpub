@@ -17,10 +17,12 @@ const ORIGIN='source-actually-considered-independent-terrestrial-visitor-next-le
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  integer=(n,a=0,z=1000000000)=>Number.isInteger(n)&&n>=a&&n<=z,
- prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+ prose=x=>typeof x==='string'&&x.trim().length>0&&x.length<=900;
 function witnessed(p,b,q){
  const w=q.witness,d=w?.details;
- return w?.type==='story'&&prose(w.text)&&w.text.includes(p.name)&&w.text.includes(b.name)&&
+ // Authenticated individual visit, route and separately drawn choices
+ // establish meaning independently of GM narrative name matching.
+ return w?.type==='story'&&prose(w.text)&&
   w.day===q.day+1&&w.time===E.clock({world:{minutes:q.minute}})&&
   d?.origin===WITNESS&&d.actorId===p.actorId&&d.beastId===b.id&&
   d.arrivalSeal===q.arrivalSeal&&d.from===q.from&&d.to===q.to&&
@@ -29,9 +31,10 @@ function witnessed(p,b,q){
   d.originalLinkedMinutes===q.law.minutes&&d.originalHumanStamina===q.law.stamina&&
   d.separateNewHumanAndSapientChoices===true&&
   d.noInheritedReturnConsentOrGuaranteedJourney===true&&
-  prose(d.actualVisitorSitePurposeAndDestination)&&prose(d.currentRouteRisksAndWeather)&&
-  prose(d.freshRightOfEachPersonToRefuse)&&
-  prose(d.originalTerrestrialMeansNotTeleportOrMount);
+  ['actualVisitorSitePurposeAndDestination','currentRouteRisksAndWeather',
+   'freshRightOfEachPersonToRefuse',
+   'originalTerrestrialMeansNotTeleportOrMount'].every(k=>
+    d[k]===undefined||prose(d[k]));
 }
 function sourceAt(s,p,b,q){
  const old=(p.originalSapientTerrestrialJourneys||[]).filter(x=>
@@ -125,8 +128,7 @@ function propose(s,{actorId,beastId,destination,witnessIndex,...extra}={}){
   noMovementOrAssumedFurtherConsent:true};
  if(rows.length>=100||rows.some(x=>x.source.witnessHash===q.witnessHash||
   x.source.pairSeal===q.pairSeal&&x.source.day===day)||
-  !witnessed(p,b,q)||!sourceAt(s,p,b,q)||
-  !s.chatRuntime?.scene?.includes(p.name)||!s.chatRuntime.scene.includes(b.name))
+  !witnessed(p,b,q)||!sourceAt(s,p,b,q))
   throw Error('A distinct originally witnessed informed visitor-leg discussion is required once per pair and day');
  q.humanChoice=Arr.humanChoice(p,q.witnessHash);
  q.beastChoice=q.humanChoice.accepted?
