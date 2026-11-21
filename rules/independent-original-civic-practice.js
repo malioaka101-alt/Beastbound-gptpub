@@ -9,7 +9,16 @@ const E=require('../engine'),C=require('./core'),Lore=require('../world/renown-a
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(x,a=0,b=Number.MAX_SAFE_INTEGER)=>Number.isInteger(x)&&x>=a&&x<=b,
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
-const ORIGIN='original-independent-civic-practice-v1';
+const ORIGIN='original-independent-civic-practice-v1',MARTIAL='original-independent-martial-practice-v1';
+function martialSpec(p,action,rank){
+ if(!action||!['str','dex'].includes(action.attribute)||!int(rank,0,5))return null;
+ return {skill:'combat',...require('./specialist-weapon-intent').trainingSpec(p.mechanicalFoundation.baselineAttributes[action.attribute],rank)};
+}
+function weaponAt(s,p,minute){
+ const q=p.mundaneWeapon?.source;
+ if(!q||q.worldMinute>=minute)return null;
+ return require('./equipment').verifiedIndependentWeapon(s,p.actorId);
+}
 function spec(p,jobId,minutes,rank,penalty){
  const job=Lore.J[jobId];
  if(!job||!['ordinary','specialist-observation'].includes(job.source)||job.energy||
@@ -18,6 +27,13 @@ function spec(p,jobId,minutes,rank,penalty){
   stamina:Math.max(job.stamina,Math.ceil(minutes/60)),minutes};
 }
 function witnessValid(p,q){
+ if(q.origin===MARTIAL){
+  const w=q.witness,d=w?.details;
+  return w?.type==='story'&&prose(w.text)&&w.day===q.day+1&&w.time===E.clock({world:{minutes:q.minute}})&&
+   d?.origin===MARTIAL&&d.actorId===p.actorId&&d.location===q.site&&d.weaponSourceHash===q.weaponSourceHash&&
+   d.attackId===q.actionId&&prose(d.actualMethod)&&prose(d.physicalTrainingTarget)&&prose(d.observedDifficulty)&&
+   prose(d.safeCountermovement)&&d.noImaginaryOpponentOrLearnedIntent===true;
+ }
  const w=q.witness,d=w?.details,job=Lore.J[q.jobId];
  return job&&w?.type==='story'&&prose(w.text)&&w.day===q.day+1&&
   w.time===E.clock({world:{minutes:q.minute}})&&q.site===job.location&&
@@ -35,8 +51,8 @@ function replay(s,p,cutoff=Infinity){
  if(!Array.isArray(rows))return null;
  let end=-1,day=-1;
  for(const row of rows){
-  const q=row?.source;if(q?.minute>=cutoff)break;
-  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||
+  const q=row?.source;if(q?.minute>=cutoff||q?.minute+q?.elapsedMinutes>cutoff)break;
+  if(!q||row.seal!==hash(q)||![ORIGIN,MARTIAL].includes(q.origin)||q.actorId!==p.actorId||
    q.identityOriginHash!==p.originHash||q.combatSeal!==s.table?.combatants?.['npc_'+p.id]?.npcOrigin?.seal||
    !int(q.minute,end+1,s.world.minutes)||!int(q.day,day+1)||q.day!==Math.floor(q.minute/1440)||
    !witnessValid(p,q)||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
@@ -44,9 +60,12 @@ function replay(s,p,cutoff=Infinity){
    !int(q.rngBefore,1,0xffffffff)||q.personality!==p.personality||!int(q.fatigue,0,100)||
    q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||
    !int(q.staminaBefore,1)||!eq(q.wounds,[0,0,0]))return null;
-  const job=Lore.J[q.jobId],v=skills[job.skill]||{rank:0,xp:0},
-   sp=spec(p,q.jobId,q.minutes,v.rank,0),rng={rngState:q.rngBefore};
-  if(!sp||!eq(q.law,sp)||q.staminaBefore<sp.stamina||
+  const martial=q.origin===MARTIAL,weapon=martial?weaponAt(s,p,q.minute):null,job=martial?{skill:'combat'}:Lore.J[q.jobId];
+  if(!job||martial&&(!weapon||weapon.originalSourceHash!==q.weaponSourceHash||weapon.actualMundaneAction.id!==q.actionId))return null;
+  const v=skills[job.skill]||{rank:0,xp:0},
+   sp=martial?martialSpec(p,weapon.actualMundaneAction,v.rank):spec(p,q.jobId,q.minutes,v.rank,0),
+   rng={rngState:q.rngBefore};
+  if(!sp||q.minutes!==sp.minutes||!eq(q.law,sp)||q.staminaBefore<sp.stamina||
    q.minute%1440<480||q.minute%1440+q.minutes>1080||
    C.die(rng,100)!==q.choice||q.accepted!==(q.choice<=q.chance)||!eq(q.skillBefore,v))return null;
   const check=q.accepted?checkFrom(rng,sp):null,pp=check?check.success?2:1:0;
@@ -68,27 +87,28 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
   !int(witnessIndex,0,(s.log?.length||0)-1))throw Error('Original independent civic practice witness required');
  const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],body=s.table?.combatants?.['npc_'+p?.id],
   minute=s.world.minutes,day=Math.floor(minute/1440),site=s.world.location,
-  witness=structuredClone(s.log[witnessIndex]),job=Lore.J[witness?.details?.jobId],
+  witness=structuredClone(s.log[witnessIndex]),martial=witness?.details?.origin===MARTIAL,
+  weapon=martial&&p?weaponAt(s,p,minute):null,job=martial?{skill:'combat',id:'martial',location:site}:Lore.J[witness?.details?.jobId],
   present=p&&Presence.resolve(w,actorId,site,day,minute%1440);
  if(!p||!People.verify(w,p)||!present?.presence||p.status!=='active'||
   p.ageBand!=='adult, exact birthday not established'||body?.npcOrigin?.actorId!==actorId||
   body.status!=='ok'||body.wounds.some(x=>x!==0)||s.battle||s.encounter||
-  !job||job.location!==site||require('./independent-original-higher-architectures').usedDay(p,day))
+  !job||job.location!==site||martial&&(!weapon||!E.LOCATIONS[site]||s.world.planeId&&s.world.planeId!=='mortal')||require('./independent-original-higher-architectures').usedDay(p,day))
   throw Error('Present fit adult with established local ordinary practicum and unused day required');
  const skills=replay(s,p);if(!skills)throw Error('Original civic practice history altered');
  const before=skills[job.skill]||{rank:0,xp:0},
-  law=spec(p,job.id,minutes,before.rank,Combat.penalty(body)),rows=p.originalCivicPractice||[],
-  q={origin:ORIGIN,actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
-   minute,day,site,jobId:job.id,minutes,law,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
+  law=martial?martialSpec(p,weapon.actualMundaneAction,before.rank):spec(p,job.id,minutes,before.rank,Combat.penalty(body)),rows=p.originalCivicPractice||[],
+  q={origin:martial?MARTIAL:ORIGIN,actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
+   minute,day,site,jobId:job.id,minutes,law,...(martial?{weaponSourceHash:weapon.originalSourceHash,actionId:weapon.actualMundaneAction.id}:{}),shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
    skillBefore:structuredClone(before),staminaBefore:body.stamina,wounds:[...body.wounds]};
- if(!law||!witnessValid(p,q)||body.stamina<law.stamina||minute%1440<480||minute%1440+minutes>1080||
+ if(!law||minutes!==law.minutes||!witnessValid(p,q)||body.stamina<law.stamina||minute%1440<480||minute%1440+minutes>1080||
   rows.some(x=>x.source.witnessHash===q.witnessHash)||rows.at(-1)?.source.day>=day)
   throw Error('Actual paid ordinary local work and fresh witnessed practicum required');
  q.rngBefore=p.rngState;q.personality=p.personality;q.fatigue=p.fatigue;q.chance=Early.chance(p);
  q.choice=C.die(p,100);q.accepted=q.choice<=q.chance;q.check=null;
  const after=structuredClone(before);q.ppAwarded=0;
  if(q.accepted){
-  q.check=C.check(s,{modifier:law.modifier,dc:law.dc,independentRngOwner:p,privateDisplay:true,label:p.name+' original civic practicum'});
+  q.check=C.check(s,{modifier:law.modifier,dc:law.dc,independentRngOwner:p,privateDisplay:true,label:p.name+(martial?' original martial practicum':' original civic practicum')});
   q.ppAwarded=q.check.success?2:1;E.applySkillPractice(after,q.ppAwarded,Math.floor(day/6));body.stamina-=law.stamina;
  }
  q.skillAfter=after;q.staminaAfter=body.stamina;q.rngAfter=p.rngState;q.elapsedMinutes=q.accepted?minutes:5;
@@ -99,4 +119,4 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
   elapsedMinutes:q.elapsedMinutes,noAutomaticEmploymentOrLicence:true};
 }
 function rankAt(s,p,skill,minute){const v=replay(s,p,minute);return v?v[skill]?.rank||0:null;}
-module.exports={ORIGIN,spec,practice,privateStatus,rankAt};
+module.exports={ORIGIN,MARTIAL,spec,martialSpec,practice,privateStatus,rankAt};

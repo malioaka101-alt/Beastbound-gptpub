@@ -57,7 +57,9 @@ function profile(s,{actorId,combatantId,action}={}){
    bodyForceM=1;
   }
  }
- return {modifier:Math.floor((base+bodyStrength-10)/2)+action.attackBonus,
+ const rank=require('./independent-original-civic-practice').rankAt(s,p,'combat',s.world.minutes);
+ if(rank===null)throw Error('Original independent Combat skill practice history altered');
+ return {modifier:Math.floor((base+bodyStrength-10)/2)+2*rank+action.attackBonus,
   offM:Math.max(action.offM,bodyForceM),
   originalSource:'rules/player-combat-action.js:profile',
   extraDice:0,noFreeCombatRank:true,

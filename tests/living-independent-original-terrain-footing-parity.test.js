@@ -203,3 +203,7 @@ const CivicNPC=require('../rules/independent-original-civic-practice');
 A.equal(CivicNPC.spec({mechanicalFoundation:{baselineAttributes:{int:12}}},'ferry_route_survey',60,1,0).modifier,3);
 A.equal(CivicNPC.spec({},'reedbank_qi_flow',60,0,0),null);
 A.equal(CivicNPC.rankAt({}, {}, 'research', 500),0);
+
+A.deepEqual(CivicNPC.martialSpec({mechanicalFoundation:{baselineAttributes:{str:12}}},{attribute:'str'},2),{skill:'combat',modifier:5,dc:15,minutes:45,stamina:3});
+A.equal(CivicNPC.martialSpec({}, {attribute:'int'},0),null);
+A.equal(require('../rules/specialist-weapon-intent').trainingSpec(12,2).modifier,5);
