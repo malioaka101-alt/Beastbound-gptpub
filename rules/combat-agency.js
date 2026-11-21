@@ -119,21 +119,25 @@ function chooseArmedHumanStrike(s,beastPlan){
    p.status!=='active'||p.fatigue>75||
    p.ageBand!=='adult, exact birthday not established')continue;
   const weapon=Gear.verifiedIndependentWeapon(s,actorId);
-  if(!weapon)continue;
+  let spell=null;
+  if(s.chatRuntime?.scene?.includes(p.name+' prepares Arcane Spark beside the player')){
+   try{spell=require('./independent-original-basic-techniques').profile(s,p,'arcane_spark');}catch{}
+  }
+  if(!weapon&&!spell)continue;
   const present=Presence.resolve(realm,actorId,s.world.location,day,minute);
   if(!present?.presence||present.presence.hash!==p.shift?.hash||
    present.presence.originHash!==p.originHash||
    c.npcOrigin.location!==s.world.location||
-   !s.chatRuntime?.scene?.includes(
+   (!spell&&!s.chatRuntime?.scene?.includes(
      p.name+' holds the '+weapon.item.replace(/_/g,' ')+
-     ' ready beside the player'))continue;
-  eligible.push({actorId,entryMinute:c.npcOrigin.worldMinute});
+     ' ready beside the player')))continue;
+  eligible.push({actorId,entryMinute:c.npcOrigin.worldMinute,techniqueId:spell?.techniqueId??null});
  }
  if(!eligible.length)return null;
  // Only one independently acting armed bystander per exchange. This limit
  // does not invent a combat party or grant universal cooperative attacks.
  eligible.sort((a,b)=>a.entryMinute-b.entryMinute||
   a.actorId.localeCompare(b.actorId));
- return People.chooseOriginalArmedBeastStrike(s,eligible[0].actorId);
+ return People.chooseOriginalArmedBeastStrike(s,eligible[0].actorId,eligible[0].techniqueId);
 }
 module.exports={verify,choose,chooseHumanInterposition,chooseArmedHumanStrike};

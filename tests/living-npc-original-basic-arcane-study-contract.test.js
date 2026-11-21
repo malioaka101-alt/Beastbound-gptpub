@@ -25,4 +25,10 @@ A.equal(Study.practical(p,'arcane_spark',1,0).degree,'severe failure');
 A.equal(Study.verifyRow({},p,{source:{origin:Study.ORIGIN}},'second',1,0,12,0,[]),false);
 A.deepEqual(Study.privateStatus({},p),[]);
 A.throws(()=>Study.profile({},p,'arcane_spark'),/No verified/);
+const Mana=require('../rules/independent-arcane-external-mana');
+A.equal(Mana.sparkCost(10,0,0),1); // original setback consumes half
+A.equal(Mana.sparkCost(7,0,0),2);
+A.equal(Mana.sparkCost(12,0,0),2);
+A.equal(Mana.sparkCost(14,0,3),1);
+A.equal(Mana.sparkCost(1,0,0),2);
 console.log('Original basic Arcane course parity and unearned ability rejection PASS; actual longitudinal acquisition separately required');

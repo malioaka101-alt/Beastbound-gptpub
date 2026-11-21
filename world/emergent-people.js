@@ -777,7 +777,7 @@ function considerOriginalOvernightSleep(w,p,details={}){
   throw Error('Original independent overnight intent failed personal choice replay');
  return {source,sourceHash:hash(source)};
 }
-function chooseOriginalArmedBeastStrike(s,actorId){
+function chooseOriginalArmedBeastStrike(s,actorId,techniqueId=null){
  const w=require('./simulation').peek(s),p=w?.emergentPeople?.
   people?.[actorId?.slice('emergent:'.length)],
   f=s.battle;
@@ -788,10 +788,11 @@ function chooseOriginalArmedBeastStrike(s,actorId){
  const Gear=require('../rules/equipment'),
   Health=require('../rules/unified'),
   Combat=require('../rules/combat'),
-  source=Gear.verifiedIndependentWeapon(s,actorId),
+  source=techniqueId===null?Gear.verifiedIndependentWeapon(s,actorId):null,
+  spell=techniqueId==='arcane_spark'?require('../rules/independent-original-basic-techniques').profile(s,p,techniqueId):null,
   condition=Health.currentNpcWoundCondition(s,actorId),
   human=condition&&Combat.get(s,condition.combatantId);
- if(!source||!human||condition.workAndOrdinaryPracticeBlocked||
+ if((!source&&!spell)||!human||condition.workAndOrdinaryPracticeBlocked||
   p.status!=='active'||p.fatigue>75||
   p.ageBand!=='adult, exact birthday not established')
   throw Error('An independently armed adult must be actually fit and equipped for this choice');
@@ -799,12 +800,12 @@ function chooseOriginalArmedBeastStrike(s,actorId){
   minute=s.world.minutes%DAY,
   seen=require('./person-presence').resolve(
    w,actorId,s.world.location,day,minute),
-  weaponText=source.item.replace(/_/g,' ');
+  weaponText=source?.item.replace(/_/g,' ');
  if(!seen?.presence||seen.presence.hash!==p.shift?.hash||
   seen.presence.originHash!==p.originHash||
   human.npcOrigin?.location!==s.world.location||
   !s.chatRuntime?.scene?.includes(
-   p.name+' holds the '+weaponText+' ready beside the player'))
+   spell?p.name+' prepares Arcane Spark beside the player':p.name+' holds the '+weaponText+' ready beside the player'))
   throw Error('A current witnessed already-readied genuine weapon is required for independent human strike');
  const before=p.rngState,choice=draw(p),chance=Math.max(.08,Math.min(.72,
    (p.personality==='curious'?.46:p.personality==='steady'?.38:
@@ -815,7 +816,8 @@ function chooseOriginalArmedBeastStrike(s,actorId){
   body={origin:'original-armed-individual-beast-strike-choice-v1',
    actorId,originalPersonOriginHash:p.originHash,
    physicalEntrySeal:human.npcOrigin.seal,
-   originalPaidWeaponSourceHash:source.originalSourceHash,
+   originalPaidWeaponSourceHash:source?.originalSourceHash??null,
+   ...(spell?{techniqueId,originalTechniqueSourceHash:spell.source}:{}),
    beastId:f.beastId,battleStartedAt:f.startedAt,round:f.round,
    worldMinute:s.world.minutes,sceneLocation:s.world.location,
    personalRngBefore:before,personalRngAfter:p.rngState,
@@ -823,13 +825,13 @@ function chooseOriginalArmedBeastStrike(s,actorId){
    choseStrike:attacks,noForcedAllyOrPlayerControlledDamage:true};
  const decisionSourceHash=hash(body);
  require('../rules/core').event(s,'combat',
-  attacks?p.name+' independently commits to strike with the witnessed weapon.':
-   p.name+' chooses to keep the weapon ready without attacking.',{
-   origin:body.origin,actorId,weapon:source.item,round:f.round,
+  attacks?p.name+' independently commits to '+(spell?'cast Arcane Spark.':'strike with the witnessed weapon.'):
+   p.name+' chooses not to attack.',{
+   origin:body.origin,actorId,...(spell?{techniqueId}:{weapon:source.item}),round:f.round,
    choseStrike:attacks,decisionSourceHash,
    noPlayerControlOfCombatChoice:true});
  return {actorId,combatantId:condition.combatantId,
-  choosesStrike:attacks,weaponSource:source,
+  choosesStrike:attacks,weaponSource:source,...(spell?{techniqueId,decision:body}:{}),
   choiceSourceHash:decisionSourceHash};
 }
 function chooseEmergencyInterposition(s,actorId){

@@ -4,11 +4,12 @@
 // consumes it. The consuming owner independently verifies its own check.
 const Crypto=require('node:crypto'),Build=require('./build');
 const ORIGIN='source-owned-independent-arcane-external-mana-debit-v1',
- PURPOSE='rift-boundary-domain',COST=18,MINUTES=120,
+ PURPOSE='rift-boundary-domain',COST=18,MINUTES=120,SPARK='arcane-spark-combat',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b;
 function validRow(s,p,row,owner,stage,before,capacity,previousEnd){
  const q=row?.source;
+ if(q?.purpose===SPARK)return validSpark(s,p,row,owner,stage,before,capacity,previousEnd);
  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.purpose!==PURPOSE||
   q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||q.owner!==owner||q.stage!==stage||
   !int(q.minute,previousEnd,s.world.minutes)||q.endMinute!==q.minute+MINUTES||
@@ -64,4 +65,72 @@ function proof(s,p,seal,owner,witnessHash,minute){
   owner==='matrix'?require('./independent-original-arcane-matrix-three').verify(s,p):
   require('./independent-original-arcane-circle-two').verify(s,p);
 }
-module.exports={ORIGIN,PURPOSE,COST,MINUTES,validRow,current,debit,proof};
+// Spark uses the existing Arcane journal, not a second combat Mana pool.
+function sparkCost(roll,modifier,penalty){
+ const C=require('./core'),margin=roll+modifier-penalty+C.naturalAdjustment(roll)-12;
+ return margin<0&&C.degree(margin)==='setback'?1:2;
+}
+function validSpark(s,p,row,owner,stage,before,capacity,previousEnd){
+ const q=row.source,C=require('./core'),Study=require('./independent-original-basic-techniques'),
+  d=q.decision,body=s.table?.combatants?.['npc_'+p.id];
+ if(row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||
+  q.identityOriginHash!==p.originHash||q.owner!==owner||q.stage!==stage||
+  !int(q.minute,previousEnd,s.world.minutes)||q.endMinute!==q.minute||
+  q.manaBefore!==before||q.capacity!==capacity||!int(before,2,capacity)||
+  q.noSeparateReserve!==true||!body?.npcOrigin||q.combatSeal!==body.npcOrigin.seal||
+  !int(q.rngBefore,1,4294967295)||!int(q.rngAfter,1,4294967295)||
+  !int(q.penalty,0,100)||!int(q.roll,1,20)||
+  !d||q.decisionHash!==hash(d)||d.origin!=='original-armed-individual-beast-strike-choice-v1'||
+  d.actorId!==p.actorId||d.originalPersonOriginHash!==p.originHash||d.physicalEntrySeal!==q.combatSeal||
+  d.techniqueId!=='arcane_spark'||d.originalPaidWeaponSourceHash!==null||
+  d.originalTechniqueSourceHash!==q.learnedSource||d.choseStrike!==true||
+  d.worldMinute!==q.minute||d.personalRngAfter!==q.rngBefore||
+  !int(d.personalRngBefore,1,4294967295)||!int(d.round,1)||
+  !int(d.battleStartedAt,0,q.minute)||
+  !require('../world/person-presence').historicalEmergentShift(p,q.shift,d.sceneLocation,q.minute))return false;
+ const choiceRng={rngState:d.personalRngBefore};C.die(choiceRng,100);
+ const actualDraw=choiceRng.rngState/4294967296;
+ if(choiceRng.rngState!==d.personalRngAfter||actualDraw!==d.originalPersonalDraw||
+  !Number.isFinite(d.sourceChance)||d.sourceChance<.08||d.sourceChance>.72||actualDraw>=d.sourceChance)return false;
+ const learned=Study.rows(p).find(x=>x.seal===q.learnedSource&&x.source.techniqueId==='arcane_spark'&&
+  x.source.learned===true&&x.source.endMinute<=q.minute);
+ if(!learned||Build.arcaneProfile(stage).maxComplexity<Study.formula('arcane_spark').spec.complexity)return false;
+ const rng={rngState:q.rngBefore},roll=C.die(rng,20),
+  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2);
+ return q.modifier===modifier&&q.roll===roll&&q.rngAfter===rng.rngState&&
+  q.amount===sparkCost(roll,modifier,q.penalty)&&q.manaAfter===before-q.amount;
+}
+function prepareSpark(s,attackerId,choice){
+ const p=require('../world/simulation').peek(s)?.emergentPeople?.people?.[attackerId.slice(4)],
+  fight=s.battle,d=choice?.decision;
+ if(!p||!fight||fight.enemyId!=='beast:'+fight.beastId||choice.actorId!==p.actorId||
+  choice.combatantId!==attackerId||choice.choosesStrike!==true||
+  !d||d.choseStrike!==true||d.round!==fight.round||d.battleStartedAt!==fight.startedAt||
+  d.beastId!==fight.beastId||d.worldMinute!==s.world.minutes||
+  d.personalRngAfter!==p.rngState||choice.choiceSourceHash!==hash(d)||
+  !s.chatRuntime?.scene?.includes(p.name+' prepares Arcane Spark beside the player'))
+  throw Error('Original independently chosen and witnessed Spark action required');
+ const profile=require('./independent-original-basic-techniques').profile(s,p,'arcane_spark'),
+  v=current(s,p),r=ledger(p,v.owner),last=r.sessions.at(-1)?.source,
+  end=last?(last.endMinute??((last.startMinute??last.minute)+last.actualMinutes)):0;
+ if(!int(end,0,s.world.minutes)||r.sessions.length>=(v.owner==='higher'?960:480)||
+  r.sessions.some(x=>x.source.purpose===SPARK&&x.source.minute===s.world.minutes)||
+  d.originalTechniqueSourceHash!==profile.source)
+  throw Error('No unused original Arcane Spark resource slot');
+ return {p,v,r,profile,decision:d,decisionHash:choice.choiceSourceHash,rngBefore:p.rngState};
+}
+function recordSpark(s,ctx,roll,penalty,amount){
+ const {p,v,r,profile,decision,decisionHash,rngBefore}=ctx,
+  minute=s.world.minutes,body=s.table.combatants['npc_'+p.id],
+  source={origin:ORIGIN,purpose:SPARK,actorId:p.actorId,identityOriginHash:p.originHash,
+   owner:v.owner,stage:v.stage,minute,endMinute:minute,combatSeal:body.npcOrigin.seal,
+   learnedSource:profile.source,decision,decisionHash,shift:structuredClone(p.shift),
+   rngBefore,rngAfter:p.rngState,roll,modifier:profile.modifier,penalty,
+   manaBefore:v.mana,capacity:v.capacity,amount,manaAfter:v.mana-amount,noSeparateReserve:true};
+ const row={source,seal:hash(source)};
+ if(!validSpark(s,p,row,v.owner,v.stage,v.mana,v.capacity,minute))
+  throw Error('Original Spark resource expenditure failed replay');
+ r.sessions.push(row);
+ if(v.owner!=='higher')r.manaRemaining=source.manaAfter;
+}
+module.exports={ORIGIN,PURPOSE,COST,MINUTES,SPARK,validRow,current,debit,proof,prepareSpark,recordSpark,sparkCost};

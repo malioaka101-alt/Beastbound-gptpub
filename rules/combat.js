@@ -71,7 +71,7 @@ function register(s,{id,...p}){
   return {id,registered:true,status:c[id].status};
 }
 function get(s,id){const c=s.table?.combatants?.[id];if(!c)throw Error('Combatant not found');return c;}
-function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false}={}){
+function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null}={}){
   if(arena)throw Error('Arena wards not ported yet: use non-arena combat only');
   const c=get(s,targetId),att=attackerId?get(s,attackerId):null;
   // The wound model calculates private human attributes internally, but
@@ -87,14 +87,23 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
   if(brace!==true&&brace!==false&&brace!=='auto')throw Error('Invalid bracing option');
   C.int(modifier,'attack modifier',-50,100);C.int(damage,'damage',0,200);C.int(offM,'offense magnitude',0,10);
   C.int(coverBonus,'verified environmental cover bonus',0,2);
+  let independentSpark=null;
+  if(independentSparkChoice!==null&&(!privateHumanAttacker||castingDC===null))throw Error('Independent Spark requires real human casting');
   if(castingDC!==null){
     C.int(castingDC,'casting DC',2,100); C.int(manaCost,'Mana cost',0,1000);
-    if(attackerId && attackerId!=='player')throw Error('Beast and non-player spell resource pools are not yet supported by this resolver');
-    if(s.player.mana<manaCost)throw Error('Insufficient Mana');
+    if(attackerId && attackerId!=='player'){
+      if(!independentSparkChoice||!privateHumanAttacker||targetId!==s.battle?.enemyId||
+       flank||press||charge||calledShot||adv||!nonlethal||activeDefense||coverBonus)
+        throw Error('Non-player spell requires an original independently chosen basic Spark');
+      independentSpark=require('./independent-arcane-external-mana').prepareSpark(s,attackerId,independentSparkChoice);
+      const p=independentSpark.profile;
+      if(modifier!==p.modifier||damage!==p.damage||offM!==p.offM||castingDC!==p.castingDC||manaCost!==p.manaCost)
+        throw Error('Independent Spark must use the original learned spell profile');
+    }else if(s.player.mana<manaCost)throw Error('Insufficient Mana');
   }
   const extra=(flank?2:0)+(press?2:0)+(charge?2:0)-(calledShot?4:0)-(att?penalty(att):0);
   if(att&&(press||charge))att.pressing=true;
-  const {dice,kept}=C.roll(s,adv);
+  const {dice,kept}=C.roll(independentSpark?.p||s,adv);
   const total=kept+modifier+extra;
   const defense=c.defense+aspect.defense+(activeDefense?3:0)+coverBonus-(c.pressing?2:0);
   if(activeDefense)c.reactionUsed=true;
@@ -102,12 +111,17 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
   if(castingDC!==null && total+C.naturalAdjustment(kept)<castingDC){
     const margin=total+C.naturalAdjustment(kept)-castingDC;
     const fizzle=C.degree(margin),spent=fizzle==='setback'?Math.floor(manaCost/2):manaCost;
-    s.player.mana-=spent;
+    if(independentSpark)require('./independent-arcane-external-mana').recordSpark(s,independentSpark,kept,penalty(att),spent);
+    else s.player.mana-=spent;
     const result={hit:false,fizzle,backlash:margin<=-10,manaSpent:spent,roll:kept,total,castingDC,defense};
-    C.event(s,'roll',`🎲 Attack spell ${kept} ${modifier+extra>=0?'+':''}${modifier+extra} = ${total} vs casting DC ${castingDC} → ${result.fizzle}`,result);
+    if(independentSpark)C.event(s,'roll',att.name+' attempts Arcane Spark; the spell fails to form.',{hit:false,roll:kept,fizzle:true,noPrivateHumanStats:true});
+    else C.event(s,'roll',`🎲 Attack spell ${kept} ${modifier+extra>=0?'+':''}${modifier+extra} = ${total} vs casting DC ${castingDC} → ${result.fizzle}`,result);
     return result;
   }
-  if(castingDC!==null)s.player.mana-=manaCost;
+  if(castingDC!==null){
+    if(independentSpark)require('./independent-arcane-external-mana').recordSpark(s,independentSpark,kept,penalty(att),manaCost);
+    else s.player.mana-=manaCost;
+  }
   if(kept===1 || (kept!==20&&total<defense)){
     const result={hit:false,roll:kept,total,defense,...(castingDC!==null?{manaSpent:manaCost}: {})};
     C.event(s,'roll',privateHumanAttacker?
