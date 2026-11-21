@@ -45,9 +45,10 @@ function make(s){
  }
  const potential={};
  if(s.mechanicsVersion===2){
-  const grouped=require('./grouped-potential').founder(candidateIdentity(s));
+  const identity=candidateIdentity(s),grouped=require('./grouped-potential').founder(identity);
+  const congenitalOrigin=require('./congenital-origins').founder(identity,grouped);
   for(const key of Object.keys(POTENTIAL))potential[key]={latent:grouped.potential[key],assessments:[]};
-  return {version:2,source:'Grouped innate founder potential; not an ability unlock',domains,potential,assessmentsMade:0,grouped};
+  return {version:2,source:'Grouped innate founder potential; not an ability unlock',domains,potential,assessmentsMade:0,grouped,congenitalOrigin};
  }
  for(const key of Object.keys(POTENTIAL))potential[key]={latent:1+(hashN(s,'potential:'+key)%9),assessments:[]};
  return {version:1,source:'Independent seeded character-creation profile; not an ability unlock',domains,potential,assessmentsMade:0};
@@ -58,6 +59,8 @@ function validate(x,s){
  if(!x||x.version!==version)throw Error('Unsupported character capability profile; no automatic migration');
  if(version===2&&!require('./grouped-potential').verifyFounder(x.grouped,candidateIdentity(s)))
   throw Error('Original grouped player potential source is not verified');
+ if(version===2&&!require('./congenital-origins').verifyFounder(x.congenitalOrigin,candidateIdentity(s),x.grouped))
+  throw Error('Original congenital player origin is not verified');
  for(const [domain,fields] of Object.entries(FACETS))for(const name of Object.keys(fields)){
   const v=x.domains?.[domain]?.[name];if(!v)throw Error('Missing '+domain+'/'+name);
   Core.int(v.current,domain+' '+name,1,20);Core.int(v.trained,domain+' '+name+' trained',0,20);
