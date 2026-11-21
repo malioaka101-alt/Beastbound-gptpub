@@ -179,7 +179,7 @@ function readiness(s,{actorId,beastId,...extra}={}){
  return {privateToGM:true,actorId,beastId,
   actualSourceVisitorAndNamedProvisionerPresent:!!at,
   canDiscuss:!!at&&!b.welfareCarePlan,
-  actualCanonicalDiet:b&&E.SPECIES[b.species]?.diet??null,
+  actualCanonicalDiet:(b&&E.SPECIES[b.species]?.diet)??null,
   actualSpecies:b?.species??null,
   requiresSeparateActualExpertObservationAndBothIndividualChoices:true,
   noFoodOrPlanPurchasedOrGuaranteed:true,
