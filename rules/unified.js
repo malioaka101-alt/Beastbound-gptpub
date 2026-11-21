@@ -290,6 +290,8 @@ function sleep(s,params={}){
  ensurePlayer(s);const c=s.table.combatants.player;
  if(['dying','dead','incapacitated'].includes(c.status))throw Error('A seriously injured person needs treatment, not unattended sleep');
  const before=E.day(s),beforeMinute=s.world.minutes;
+ const metabolic=s.mechanicsVersion===2?require('./candidate-metabolic-work'):null;
+ const cooling=metabolic?.beforeNight(s,s.world.location,hours);
  E.advance(s,hours*60);
  // Overnight recovery also advances independent world ticks, ecology and
  // organisations; the older rest path skipped this important causal step.
@@ -308,6 +310,7 @@ function sleep(s,params={}){
     s.player.soul.reserve<=s.player.soul.maxReserve)
    s.player.soul.reserve=Math.min(s.player.soul.maxReserve,
     s.player.soul.reserve+3);
+ if(cooling)metabolic.afterNight(s,cooling);
  // Combat.completedNight above heals exactly one original Light wound.
  return {sleptHours:hours,dayBefore:before,dayAfter:E.day(s),wounds:[...c.wounds],stamina:c.stamina,qi:s.player.qi,mana:s.player.mana};
 }
