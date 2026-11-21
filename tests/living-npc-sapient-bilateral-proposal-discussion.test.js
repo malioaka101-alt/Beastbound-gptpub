@@ -446,10 +446,13 @@ for(let n=0;n<80;n++){
        Time.finalizeTime(nightWorld,nightStart);
        const sleepVisit=Journey.position(nightPerson,nightWorld.world.minutes),
         sleepShift=Journey.visitorPresence(nightPerson,nightWorld.world.minutes,nightSite),
-        roomScene=nightPerson.name+
-         ' is directly seen entering an existing safe room at the original Morrowfen Crossing settlement for an optional eight-hour sleep, with no claimed payment or bed for the sapient companion.';
+        // Natural scene text is NOT a permission spell: no NPC full name
+        // and none of the old English sleep/bed/rest/safe/room/home words.
+        // The separately observed, actually accessible physical premises
+        // are recorded under the source-authenticated GM witness below.
+        roomScene='A lantern dims behind the shutter. The latch clicks.';
        nightWorld.chatRuntime||={};
-       nightWorld.chatRuntime.scene=roomScene;
+       nightWorld.chatRuntime.scene='The building settles into its evening hush.';
        C.event(nightWorld,'story',roomScene,{
         origin:VisitorNight.WITNESS,
         actorId:nightPerson.actorId,personOriginHash:nightPerson.originHash,
@@ -458,8 +461,6 @@ for(let n=0;n<80;n++){
         originalVisitorPresenceHash:sleepShift.hash,
         directlyWitnessedRoomAndSafeAccess:
          'The individual living human has just been physically observed using an actually accessible, secure ordinary room in this original settlement.',
-        noAssumedPaymentOrPermission:
-         'An independently witnessed actual room does not imply another person paid lodging, supplied medical treatment or consented to companionship.',
         notAGuaranteedInnOrFreeSupplies:true,noForcedHumanRestOrBeastRest:true});
        const nightArgs={actorId:nightPerson.actorId,
         witnessIndex:nightWorld.log.length-1},
