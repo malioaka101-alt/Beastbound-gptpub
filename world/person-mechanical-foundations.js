@@ -58,7 +58,8 @@ function expectedFoundation(w,actor){
   ...(grouped?{grouped,...(()=>{
    const id={seed:w.worldSeed,actorId:actor.actorId,originHash:actor.originHash};
    const congenitalOrigin=require('../rules/congenital-origins').founder(id,grouped);
-   return {congenitalOrigin,congenitalPhenotype:require('../rules/congenital-phenotype').founder(id,grouped,congenitalOrigin)};
+   return {congenitalOrigin,congenitalPhenotype:require('../rules/congenital-phenotype').founder(id,grouped,congenitalOrigin),
+    physicalBaseline:require('../rules/individual-physical-baseline').record(id,grouped,attributes)};
   })()}:{} )};
  const expected={...source,seal:hash(source)};
  if(EXPECTED_CACHE.size>=EXPECTED_CACHE_LIMIT)
