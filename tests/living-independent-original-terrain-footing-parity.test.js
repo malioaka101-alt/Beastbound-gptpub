@@ -62,3 +62,9 @@ const PoweredFooting=require('../rules/independent-original-physical-footing');
 A.equal(PoweredFooting.verify({},{}),true);
 A.equal(PoweredFooting.verify({},{originalPhysicalFooting:[{}]}),false);
 A.throws(()=>PoweredFooting.attempt({log:[]},{},'body'),/original independently witnessed/);
+
+const SharedSync=require('../rules/bond-synchronisation');
+A.equal(SharedSync.feedbackSpec(2,{success:false,degree:'severe failure'},8,20),null);
+A.equal(SharedSync.feedbackSpec(3,{success:true},8,20),null);
+A.equal(SharedSync.feedbackSpec(3,{success:false,degree:'severe failure'},1,99).humanStaminaLoss,1);
+A.equal(SharedSync.feedbackSpec(8,{success:false,degree:'severe failure'},1,99).beastFatigueIncrease,1);

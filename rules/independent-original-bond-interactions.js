@@ -81,7 +81,22 @@ function syncEnergyProof(s,p,b,q){
   !prose(d.independentBeastRecognition)||!prose(d.measuredInterferenceLimit)||d.noSharedTechniqueOrMindReading!==true)return false;
  return soul;
 }
-function syncConsequence(r,q,check,energy){
+// III–VIII reuse the original energy/relationship thresholds; the original
+// special IV and VII proofs must be witnessed independently. A rank is not
+// itself a technique, transformation, or permission to control a partner.
+function syncMilestone(s,p,q){
+ if(![4,7].includes(q.target)||q.focus==='refine')return q.stageProof===undefined?true:false;
+ const w=q.stageProof,d=w?.details,tag=q.target===4?'compatible-resonance-medium':'safe-soul-stability';
+ if(!w)return q.stageProof===null&&q.witness?.details?.stageProofHash===undefined?null:false;
+ if(hash(w)!==q.witness?.details?.stageProofHash||w.type!=='story'||!prose(w.text)||
+  w.day!==q.day+1||w.time!==E.clock({world:{minutes:q.minute}})||
+  d?.origin!==Sync.PROOF||d.actorId!==p.actorId||d.beastId!==q.beastId||d.pairSeal!==q.pairSeal||
+  d.location!==q.site||d.stage!==q.target||d.kind!==tag||!prose(d.basis))return false;
+ if(q.target===4)return !!q.contractReceipt;
+ const soul=ContractLaw.soulStabilityAt(s,p,q.minute);
+ return !!soul&&soul.stability>=65&&d.soulSourceSeal===soul.sourceSeal;
+}
+function syncConsequence(r,q,check,energy,milestone=true){
  if(!check)return {pointsEarned:0,promoted:false};
  const points=check.success?C.progress(check.degree):0;
  if(q.focus==='refine'){
@@ -92,12 +107,12 @@ function syncConsequence(r,q,check,energy){
  }
  r.syncPoints=Math.min(1000000,r.syncPoints+points);
  const ready=B.syncReadiness(r,q.target),promoted=check.success&&ready.numericReady&&
-  r.syncPoints>=ready.trainingPoints&&(q.target===1||!!energy);
+  r.syncPoints>=ready.trainingPoints&&(q.target!==2||!!energy)&&milestone===true;
  if(promoted){r.syncStage=q.target;r.syncState='novice';r.syncMasteryPoints=0;r.syncPoints-=ready.trainingPoints;}
  return {pointsEarned:points,promoted,stage:r.syncStage,state:r.syncState};
 }
-function consequence(r,q,check,week,energy){
- if(q.approach==='sync')return syncConsequence(r,q,check,energy);
+function consequence(r,q,check,week,energy,milestone=true){
+ if(q.approach==='sync')return syncConsequence(r,q,check,energy,milestone);
  if(q.approach==='seal')return check?B.applyContractCheck(r,q.contractInputs.spec,check):null;
  if(q.approach==='review'){
   if(!q.humanChoice.accepted||q.beastChoice?.outcome!=='accepted'){
@@ -151,12 +166,13 @@ function replay(s,p,cutoff=Infinity){
    if(!pair.bond.contract||q.contractReceipt!==pair.contractReceipt||!sealed||!eq(exactMagicTerms(q.witness),exactMagicTerms(sealed.source.witness)))return null;
   }else if(q.approach==='sync'){
    if(!pair.bond.contract||pair.bond.fractured||q.contractReceipt!==pair.contractReceipt||
-    !['advance','refine'].includes(q.focus)||!int(q.target,1,2)||
+    !['advance','refine'].includes(q.focus)||!int(q.target,1,8)||
     q.target!==(q.focus==='refine'?pair.bond.syncStage:pair.bond.syncStage+1)||
     q.focus==='refine'&&q.energyProof!==null)return null;
   }else if(q.contractInputs!==undefined||q.gradeAssessment!==undefined)return null;
   const energy=q.approach==='sync'?syncEnergyProof(s,p,b,q):null;
-  if(energy===false||energy&&q.target!==2)return null;
+  const milestone=q.approach==='sync'?syncMilestone(s,p,q):true;
+  if(energy===false||energy&&q.target!==2||milestone===false)return null;
   const sp=mode(p,b,pair.bond,q),possible=q.approach==='review'?true:opportunity(s,b,pair.bond,q);
   if(q.approach==='seal'&&!possible)return null;
   if(!eq(q.law,sp)||q.possible!==possible||q.minute+sp.minutes>s.world.minutes)return null;
@@ -172,12 +188,21 @@ function replay(s,p,cutoff=Infinity){
   if(['drill','sync'].includes(q.approach)){
    const body=s.table?.combatants?.['npc_'+p.id],v=q.physical;
    if(!body?.npcOrigin?.seal||v?.combatSeal!==body.npcOrigin.seal||
-    !int(v.staminaBefore,sp.humanCost,v.maxStamina)||v.staminaAfter!==v.staminaBefore-(q.humanChoice.accepted?sp.humanCost:0)||
+    !int(v.staminaBefore,sp.humanCost,v.maxStamina)||!int(v.staminaAfter,0,v.maxStamina)||
     !int(v.beastFatigueBefore,0,69)||v.beastFatigueBefore!==q.welfare.needs.fatigue||
-    v.beastFatigueAfter!==v.beastFatigueBefore+(accepted?sp.fatigueCost:0)||
     !eq(v.wounds,[0,0,0])||q.minute%1440<480||q.minute%1440+sp.minutes>1080||!eq(q.trainingPredecessors,week))return null;
+   const stamina=v.staminaBefore-(q.humanChoice.accepted?sp.humanCost:0),
+    fatigue=v.beastFatigueBefore+(accepted?sp.fatigueCost:0),
+    advanced=q.approach==='sync'&&q.target>=3,
+    feedback=advanced?Sync.feedbackSpec(q.target,check,stamina,fatigue):null;
+   if(v.staminaAfter!==stamina-(feedback?.humanStaminaLoss||0)||
+    v.beastFatigueAfter!==fatigue+(feedback?.beastFatigueIncrease||0))return null;
+   if(advanced){
+    if(!int(v.beastEnergyBefore,sp.energyCost)||v.beastEnergyAfter!==v.beastEnergyBefore-(accepted?sp.energyCost:0)||
+     !eq(v.feedback,feedback))return null;
+   }else if(v.beastEnergyBefore!==undefined||v.beastEnergyAfter!==undefined||v.feedback!==undefined)return null;
   }else if(q.physical!==undefined||q.trainingPredecessors!==undefined)return null;
-  const event=consequence(pair.bond,q,check,week,energy);
+  const event=consequence(pair.bond,q,check,week,energy,milestone);
   if(!eq(q.event,event)||!eq(q.after,pair.bond))return null;
   if(q.approach==='seal'&&pair.bond.contract)pair.contractReceipt=row.seal;
   if(q.approach==='review'&&!pair.bond.contract)pair.contractReceipt=null;
@@ -230,15 +255,23 @@ function interact(s,{actorId,beastId,witnessIndex,...extra}={},kind='friendly'){
    throw Error('Actual existing original independent magical contract required for supported synchronisation practice');
   q.contractReceipt=pair.contractReceipt;q.focus=d.focus;
   q.target=q.focus==='refine'?pair.bond.syncStage:pair.bond.syncStage+1;
-  if(!int(q.target,1,2))throw Error('Only original earned Basic Coordination and Energy Recognition practice are currently connected');
+  if(!int(q.target,1,8))throw Error('Original pair practice supports Stages I–VIII; mutual evolution and unique shared method require their later source owners');
   q.energyProof=null;
   if(q.target===2&&q.focus==='advance'&&d.energyProofHash!==undefined){
    const evidence=s.log.find(x=>hash(x)===d.energyProofHash);
    if(!evidence)throw Error('Fresh separate pair-specific energy recognition evidence required');
    q.energyProof=structuredClone(evidence);
   }
+  if([4,7].includes(q.target)&&q.focus==='advance'){
+   q.stageProof=null;
+   if(d.stageProofHash!==undefined){
+    const evidence=s.log.find(x=>hash(x)===d.stageProofHash);
+    if(!evidence)throw Error('Original special pair milestone evidence required');
+    q.stageProof=structuredClone(evidence);
+   }
+  }
   const energy=syncEnergyProof(s,p,b,q);
-  if(energy===false)throw Error('Actual individual Soul perception and separate reciprocal energy recognition source required');
+  if(syncMilestone(s,p,q)===false||energy===false)throw Error('Actual individual Soul perception and separate reciprocal energy recognition source required');
  }else if(kind==='review'){
   const sealed=rows.find(x=>x.seal===pair.contractReceipt);
   if(!pair.bond.contract||!pair.contractReceipt||!sealed||!eq(exactMagicTerms(witness),exactMagicTerms(sealed.source.witness)))throw Error('Current actual original magical contract and unchanged exact terms required for independent continuation review');
@@ -258,8 +291,11 @@ function interact(s,{actorId,beastId,witnessIndex,...extra}={},kind='friendly'){
    body.wounds.some(x=>x!==0)||body.stamina<q.law.humanCost||
    !int(b.needs.fatigue,0,69)||Higher.usedDay(p,day)||minute%1440<480||minute%1440+q.law.minutes>1080)
    throw Error('Actual original physical bodies and unused safe discipline day required for cooperative drill');
+  if(kind==='sync'&&q.target>=3&&(!int(b.energy,q.law.energyCost)||b.needs.fatigue+q.law.fatigueCost>95))
+   throw Error('Actual available beast energy and safe exertion required');
   q.physical={combatSeal:body.npcOrigin.seal,staminaBefore:body.stamina,maxStamina:body.maxStamina,
-   beastFatigueBefore:b.needs.fatigue,wounds:[...body.wounds]};
+   beastFatigueBefore:b.needs.fatigue,wounds:[...body.wounds],
+   ...(kind==='sync'&&q.target>=3?{beastEnergyBefore:b.energy}:{})};
  }
  q.humanChoice=Arr.humanChoice(p,q.witnessHash);
  q.beastChoice=q.humanChoice.accepted&&q.possible?Social.sapientChoice(b.sapientLife,Agency.profile(s,b).disposition):null;
@@ -273,10 +309,16 @@ function interact(s,{actorId,beastId,witnessIndex,...extra}={},kind='friendly'){
  if(body){
   if(q.humanChoice.accepted)body.stamina-=q.law.humanCost;
   if(q.check)b.needs.fatigue+=q.law.fatigueCost;
+  if(kind==='sync'&&q.target>=3){
+   if(q.check)b.energy-=q.law.energyCost;
+   const feedback=Sync.feedbackSpec(q.target,q.check,body.stamina,b.needs.fatigue);
+   if(feedback){body.stamina-=feedback.humanStaminaLoss;b.needs.fatigue+=feedback.beastFatigueIncrease;}
+   q.physical.beastEnergyAfter=b.energy;q.physical.feedback=feedback;
+  }
   q.physical.staminaAfter=body.stamina;q.physical.beastFatigueAfter=b.needs.fatigue;
   week=q.approach==='drill'&&q.check?.success?completedTrainingSixday(s,q,rows):[];q.trainingPredecessors=week;
  }
- q.event=consequence(pair.bond,q,q.check,week,kind==='sync'?syncEnergyProof(s,p,b,q):null);q.after=structuredClone(pair.bond);
+ q.event=consequence(pair.bond,q,q.check,week,kind==='sync'?syncEnergyProof(s,p,b,q):null,kind==='sync'?syncMilestone(s,p,q):true);q.after=structuredClone(pair.bond);
  const seal=hash(q);rows.push({source:q,seal});p.originalBondInteractions=rows;
  if(q.law.minutes){E.advance(s,q.law.minutes);W.finalizeTime(s,minute);}
  if(!verify(s,p))throw Error('Original independent pair interaction failed replay');

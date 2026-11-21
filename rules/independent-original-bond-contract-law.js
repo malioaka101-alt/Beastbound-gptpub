@@ -79,4 +79,17 @@ function inputs(s,p,b,minute,assessment,depth,usedCapacity){
   contractLore:0,soulDB,soulPhase:soul.phase,usedCapacity,bonuses:0});
  return {soul,grade,will,soulDB,spec};
 }
-module.exports={soulAt,gradeAt,inputs};
+// Actual stability at the historical pair exercise, not the current future value.
+function soulStabilityAt(s,p,minute){
+ const soul=soulAt(s,p,minute);
+ if(!soul||soul.phase<1)return null;
+ let stability=require('../engine').HUMAN_ORIGIN_BASELINE.soulStability,sourceSeal=soul.sourceSeal;
+ for(const rows of [p.originalSoulThreadTwo?.sessions,p.originalSoulLatticeThree?.sessions,p.originalSoulHigherArchitecture?.sessions]){
+  for(const row of rows||[]){
+   const q=row.source,after=q.stabilityAfter??q.after?.stability;
+   if(int(after,1,100)&&int(end(q),0,minute)){stability=after;sourceSeal=row.seal;}
+  }
+ }
+ return {stability,sourceSeal};
+}
+module.exports={soulAt,soulStabilityAt,gradeAt,inputs};

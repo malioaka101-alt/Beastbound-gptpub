@@ -240,6 +240,13 @@ function practiceSpec(target,dex,rank,coordination,aptitudeModifier){
   minutes:25+5*target,dc:11+2*target,modifier:Math.floor((dex-10)/2)+2*rank+
   Math.floor((coordination||0)/35)+aptitudeModifier};
 }
+function feedbackSpec(target,check,stamina,fatigue){
+ if(target<3||!check||check.success)return null;
+ const penalty=check.degree==='severe failure'?2:1;
+ return {origin:'actual-bounded-pair-feedback-v1',
+  humanStaminaLoss:Math.min(penalty,stamina),beastFatigueIncrease:Math.min(penalty,100-fatigue),
+  reason:'Failed joint energy flow strains both bodies without inventing an injury'};
+}
 function train(s,p={}){
  if(!fields(p,['beastId','witnessIndex','focus'])||typeof p.beastId!=='string')
   throw Error('Pair practice accepts only an existing partner and witnessed scene, never selected rolls or consent');
@@ -290,16 +297,10 @@ function train(s,p={}){
  const points=check.success?C.progress(check.degree):0;
  // Real failed shared energy work causes bounded physical strain.
  // Do not invent wounds or permanent soul damage without medical proof.
- let feedback=null;
- if(!check.success&&target>=3){
-  const penalty=check.degree==='severe failure'?2:1;
-  const humanStaminaLoss=Math.min(penalty,s.player.stamina);
-  const beastFatigueIncrease=Math.min(penalty,100-b.needs.fatigue);
-  s.player.stamina-=humanStaminaLoss;
-  b.needs.fatigue+=beastFatigueIncrease;
-  feedback={origin:'actual-bounded-pair-feedback-v1',
-   humanStaminaLoss,beastFatigueIncrease,
-   reason:'Failed joint energy flow strains both bodies without inventing an injury'};
+ const feedback=feedbackSpec(target,check,s.player.stamina,b.needs.fatigue);
+ if(feedback){
+  s.player.stamina-=feedback.humanStaminaLoss;
+  b.needs.fatigue+=feedback.beastFatigueIncrease;
  }
  if(focus==='advance')r.syncPoints=Math.min(1000000,r.syncPoints+points);
  else r.syncMasteryPoints=Math.min(1000000,(r.syncMasteryPoints||0)+points);
@@ -466,4 +467,4 @@ function status(s,p={}){
    witnessedSuccesses:m.successes})),
   note:'Original pair stage only; not human Level, beast Level, magical ownership or guaranteed shared powers'};
 }
-module.exports={practiceSpec,SOURCE,SCENE,PROOF,METHOD,train,design,demonstration,status,verify};
+module.exports={practiceSpec,feedbackSpec,SOURCE,SCENE,PROOF,METHOD,train,design,demonstration,status,verify};
