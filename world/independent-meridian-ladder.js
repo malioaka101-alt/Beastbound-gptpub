@@ -277,7 +277,7 @@ function afterDaily(s,ctx){
   throw Error('Original Meridian Stage I or later source was altered');
  let r=p.originalMeridianLadder;
  if(r?.stage===2)
-  return candidate?null:require('./independent-meridian-gates').afterDaily(s,ctx);
+  return require('./independent-meridian-gates').afterDaily(s,ctx);
  if(r?.awakening.lastAttemptDay>=ctx.workDay||
   r&&ctx.workDay<r.awakening.cooldownUntil)return null;
  if(Object.values(p.originalEarlyDisciplinePreparation||{}).
