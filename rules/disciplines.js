@@ -1502,7 +1502,7 @@ function verifyNpcMeridian(s,person){
  const rec=person?.meridianTraining;
  if(rec===undefined)return true;
  const candidate=s.mechanicsVersion===2;
- const skill={rank:0,xp:0},successful=new Set();
+ const skill={rank:0,xp:0},successfulMethods=new Set();
  const score=candidate?require('./capability-response').profile(s,'fineGate',person.actorId).score:null;
  if(!rec||rec.origin!==NPC_MERIDIAN||
   !['foundation','awakening'].includes(rec.target)||
@@ -1599,7 +1599,7 @@ function verifyNpcMeridian(s,person){
    !require('../world/independent-original-power-days').
     verifyEvidence(s,person,q))return false;
   if(q?.origin===NPC_MERIDIAN_RITE){
-   if(candidate)return false; // candidate rite owner is not yet enabled
+   if(candidate&&(successfulMethods.size<2||q.originalSkillRankBonus!==2*skill.rank))return false;
    // An actual rite shares the SAME chronological discipline journal as
    // ordinary Foundation training; history cannot overwrite earned points.
    if(row.seal!==npcHash(q)||earntStage!==0||
@@ -1645,7 +1645,7 @@ function verifyNpcMeridian(s,person){
    if(q.accepted){
     if(q.actualMinutes!==180||
      !q.check||q.check.roll!==C.die(roller,20)||
-     q.check.modifier!==originalWis+apt||
+     q.check.modifier!==(candidate?originalWis+2*skill.rank:originalWis+apt)||
      q.check.dc!==q.originalRiteDC||
      !Number.isInteger(q.maxStaminaBefore)||
      q.maxStaminaBefore!==firstMaximum+bodyEarnedBefore(q.startMinute)||
@@ -1663,7 +1663,7 @@ function verifyNpcMeridian(s,person){
       q.day+(degree==='setback'?12:
        degree==='failure'?24:30),
      expectedPoints=successful?0:degree==='severe failure'?
-      Math.floor(points*.75):points,
+      (candidate?0:Math.floor(points*.75)):points,
      expectedQuality=successful?
       (degree==='exceptional'?'Perfect':
        degree==='strong'?'Firm':'Sound'):null,
@@ -1678,12 +1678,13 @@ function verifyNpcMeridian(s,person){
      q.foundationQuality!==expectedQuality||
      q.foundationIntegrityAfter!==(successful?20:null)||
      q.maxStaminaAfter!==q.maxStaminaBefore+staminaBenefit||
-     q.staminaAfter!==q.staminaBefore+staminaBenefit||
+     q.staminaAfter!==q.staminaBefore+(candidate?0:staminaBenefit)||
      !Array.isArray(q.woundsAfter)||
      JSON.stringify(q.woundsAfter)!==
       JSON.stringify(degree==='severe failure'?[1,0,0]:[0,0,0]))
      return false;
     points=expectedPoints;cooldown=expectedCooldown;
+    if(candidate&&(successful||degree==='severe failure')){successfulMethods.clear();for(const method of Object.keys(methods))delete methods[method];priorAcceptedWitnesses.length=0;}
     if(successful){
      earntStage=1;quality=expectedQuality;
      for(const method of Object.keys(methods))delete methods[method];
@@ -1778,7 +1779,7 @@ function verifyNpcMeridian(s,person){
     if(JSON.stringify(q.candidateResponse)!==JSON.stringify(correction)||
      JSON.stringify(q.skillBefore)!==JSON.stringify(before)||
      JSON.stringify(q.skillAfter)!==JSON.stringify(skill))return false;
-    if(resolved.success)successful.add(q.method);
+    if(resolved.success)successfulMethods.add(q.method);
    }
    if(degree==='severe failure'){
     if(q.complicationRoll!==C.die(roller,20))return false;
@@ -1822,7 +1823,7 @@ function verifyNpcMeridian(s,person){
    if(actual!==expected)return false;
   }
  }
- return (!candidate||(JSON.stringify(rec.candidateSkill)===JSON.stringify(skill)&&JSON.stringify(rec.successfulMethods)===JSON.stringify([...successful])))&&rec.points===points&&rec.lastAttemptDay===lastPracticeDay&&
+ return (!candidate||(JSON.stringify(rec.candidateSkill)===JSON.stringify(skill)&&JSON.stringify(rec.successfulMethods)===JSON.stringify([...successfulMethods])))&&rec.points===points&&rec.lastAttemptDay===lastPracticeDay&&
   rec.cooldownUntil===cooldown&&
   rec.target===(earntStage===1?'awakening':'foundation')&&
   (rec.earnedStage===undefined?earntStage===0:rec.earnedStage===earntStage)&&
@@ -1916,8 +1917,10 @@ function npcMeridianPrivateStatus(s,actorId){
   originalRiteEligible:!!rec&&rec.earnedStage!==1&&
    rec.points>=KEYS.meridian.tracks.foundation[0]&&
    Object.keys(rec.methods).length>=2&&
+   (s.mechanicsVersion!==2||rec.successfulMethods.length>=2)&&
    Math.floor(s.world.minutes/1440)>=rec.cooldownUntil,
   originalBreakthroughPerformed:rec?.earnedStage===1,
+  ...(s.mechanicsVersion===2?{candidateSkill:structuredClone(rec?.candidateSkill||{rank:0,xp:0}),successfulMethods:[...(rec?.successfulMethods||[])]}:{}),
   noUnverifiedQiOrLearnedTechnique:true,privateToGM:true};
 }
 // This scene operation can OFFER practice, but does not FORCE the person.
@@ -1962,7 +1965,8 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
  let newCooldown=target.cooldownUntil,minutes=5;
  if(accepted){
   methodNumber=C.die(p,3);method=npcMethods[methodNumber-1];
-  const prior=target.sessions.filter(x=>x.source.origin===NPC_MERIDIAN&&
+  const reset=candidate?target.sessions.findLastIndex(x=>x.source.origin===NPC_MERIDIAN_RITE&&x.source.outcome==='backlash'):-1;
+  const prior=target.sessions.slice(reset+1).filter(x=>x.source.origin===NPC_MERIDIAN&&
     x.source.accepted).map(x=>({
    system:'meridian',target:'foundation',method:x.source.method,
    minutes:120,startMinute:x.source.startMinute,eventHash:x.seal}));
@@ -2037,7 +2041,7 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
 // one real check, three hours and original setback/backlash consequences.
 // Unlike routine progress, this milestone may actually give Stage I.
 function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
- if(s.mechanicsVersion===2)throw Error('Candidate independent Foundation rite requires its versioned source owner');
+ const candidate=s.mechanicsVersion===2;
  if(Object.keys(untrusted).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Only a real independent actor can be offered a Meridian Foundation rite; never select its dice, result, stage or consent');
@@ -2052,7 +2056,7 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
   required=KEYS.meridian.tracks.foundation[0],
   day=Math.floor(s.world.minutes/1440);
  if(!rec||rec.points!==required||
-  Object.keys(rec.methods).filter(k=>rec.methods[k]>0).length<2)
+  Object.keys(rec.methods).filter(k=>rec.methods[k]>0).length<2||candidate&&rec.successfulMethods.length<2)
   throw Error('Original Stage I requires 40 genuinely earned Foundation points and two different methods');
  if(rec.earnedStage===1||rec.target!=='foundation')
   throw Error('An actually completed Stage I rite cannot award the same stage again');
@@ -2089,7 +2093,7 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
   quality=null,foundation=null,minutes=5;
  if(accepted){
   minutes=180;
-  const actual=C.check(s,{modifier:actorTraining.modifier,dc,
+  const actual=C.check(s,{modifier:candidate?originalWis+2*rec.candidateSkill.rank:actorTraining.modifier,dc,
    label:p.name+' independent Meridian Foundation rite',
    independentRngOwner:p,privateDisplay:true});
   check={roll:actual.roll,modifier:actual.modifier,dc:actual.dc,
@@ -2099,17 +2103,18 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
     actual.degree==='strong'?'Firm':'Sound';
    foundation=20;
    const sourceBonus=Build.meridianProfile(1).bonuses.stamina;
-   c.maxStamina+=sourceBonus;c.stamina+=sourceBonus;
+   c.maxStamina+=sourceBonus;if(!candidate)c.stamina+=sourceBonus;
    rec.earnedStage=1;rec.foundationQuality=quality;
    rec.foundationIntegrity=foundation;
-   rec.target='awakening';rec.points=0;rec.methods={};
+   rec.target='awakening';rec.points=0;rec.methods={};if(candidate)rec.successfulMethods=[];
    outcome='breakthrough';
   }else if(actual.degree==='setback'){
    newCooldown=day+12;outcome='stalled';
   }else if(actual.degree==='failure'){
    newCooldown=day+24;outcome='stalled';
   }else{
-   newCooldown=day+30;rec.points=Math.floor(rec.points*.75);
+   newCooldown=day+30;rec.points=candidate?0:Math.floor(rec.points*.75);
+   if(candidate){rec.methods={};rec.successfulMethods=[];}
    // Original failed rite: a genuine Light wound and lost preparation,
    // not an invented permanent curse or a forced stage.
    Combat.harm(s,c,2);
@@ -2124,6 +2129,7 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
   originalSceneHash:npcHash(sceneWitness||s.chatRuntime.scene),
   ...(sceneWitness?{gmSceneWitness:sceneWitness}:{}),
   originalAptitudeDimension:dimension,originalAptitudeBonus:aptitude,
+  ...(candidate?{originalSkillRankBonus:2*rec.candidateSkill.rank}:{}),
   originalRiteDC:dc,target:'foundation',
   pointsBefore:beforePoints,pointsAfter:rec.points,
   distinctMethodsBefore:distinct,
