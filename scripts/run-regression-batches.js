@@ -163,7 +163,7 @@ function main(){
   // Inherit real node execution, exit status and output. Never ignore an
   // assertion failure or invent a pass for a test that did not run.
   const status=cp.spawnSync(process.execPath,[file],{
-   cwd:root,stdio:'inherit',env:process.env});
+   cwd:root,stdio:'inherit',env:opts.all?{...process.env,BEASTBOUND_ADVANCED_SCHOOL_ASSESSMENT:'1'}:process.env});
   process.stdout.write('::endgroup::\n');
   if(status.error)throw status.error;
   if(status.status!==0){
