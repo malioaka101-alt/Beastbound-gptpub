@@ -239,7 +239,9 @@ for(const accept of [true,false]){
   bad.meridianTraining.candidateSkill.xp++;
   A.equal(Disc.verifyNpcMeridian(changed,bad),false);
  }else {A.deepEqual(rec.candidateSkill,{rank:0,xp:0});A.equal(rec.points,0);}
- A.throws(()=>Disc.npcMeridianStageOneRite(s,{actorId:p.actorId}),/versioned source owner/);
+ const incomplete=JSON.stringify(s);
+ A.throws(()=>Disc.npcMeridianStageOneRite(s,{actorId:p.actorId}),/40 genuinely earned Foundation points/);
+ A.equal(JSON.stringify(s),incomplete);
  A.equal(result.privateProgressNotDisclosed,true);A.equal(p.practicedDisciplines.length,0);
 }
-console.log('P2 independent candidate Meridian first witnessed practice PASS: same response/PP owner, genuine choice, private RNG and condition, no free progress or legacy rite');
+console.log('P2 independent candidate Meridian first witnessed practice PASS: same response/PP owner, genuine choice, private RNG and condition, no free progress or premature rite');
