@@ -55,7 +55,8 @@ function expectedFoundation(w,actor){
   noAutomaticCultivationStage:true,
   noEarnedTechniqueOrBeastBond:true,
   originalOwnersRetainCurrentSkillsPowersWoundsAndConsent:true,
-  ...(grouped?{grouped}:{} )};
+  ...(grouped?{grouped,congenitalOrigin:require('../rules/congenital-origins').founder({
+   seed:w.worldSeed,actorId:actor.actorId,originHash:actor.originHash},grouped)}:{} )};
  const expected={...source,seal:hash(source)};
  if(EXPECTED_CACHE.size>=EXPECTED_CACHE_LIMIT)
   EXPECTED_CACHE.delete(EXPECTED_CACHE.keys().next().value);
