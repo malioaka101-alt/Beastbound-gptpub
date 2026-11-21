@@ -513,6 +513,7 @@ function afterDaily(s,w,life,activity,day){
  // separate original shelter/night rules above. No extra training day.
  if(require('../rules/independent-original-higher-architectures').usedDay(ctx.actor,ctx.workDay))return null;
  const system=activity.source.focus;
+ if(s.mechanicsVersion===2&&(system!=='meridian'||activity.source.action!=='practice'))return null;
  if(['academic','martial'].includes(system))return require('../rules/independent-original-civic-practice').afterDaily(s,ctx);
  if(activity.source.action==='study')return system==='arcane'?
   require('../rules/independent-original-basic-techniques').afterDaily(s,ctx):
@@ -528,7 +529,7 @@ function afterDaily(s,w,life,activity,day){
   // Apply the EXISTING Build.meridianProfile anatomy to this same Combat
   // body only after its actual original source receipt has passed replay.
   // Not every practice or refusal updates stats; no second check or tick.
-  if(result&&(result.outcome==='breakthrough'||
+  if(s.mechanicsVersion!==2&&result&&(result.outcome==='breakthrough'||
    result.gateOpened&&[1,36,72,108].includes(result.gateNumber)||
    result.formed===true))
    require('../rules/meridian-npc-physical').synchronize(s,ctx.actor);
