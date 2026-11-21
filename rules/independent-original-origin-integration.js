@@ -143,7 +143,7 @@ function work(s,{actorId,sourceId,witnessIndex,minutes,...extra}={},care=false){
   body.status!=='ok'||body.wounds.some(x=>x!==0))
   throw Error('Actual present uninjured independent human required for original biological integration');
  const base=prerequisite(s,p,sourceId),old=p.originalOriginIntegrations;
- if(!base||old&&old.sourceId!==sourceId||p.originalHumanEvolution)
+ if(!base||old&&old.sourceId!==sourceId)
   throw Error('Actual completed mapping and four clinical sources, original self-endogenous rights and unchanged human anatomy required');
  const state=old?replay(s,p):blank(base);
  if(!state)throw Error('Original independent biological integration history altered');

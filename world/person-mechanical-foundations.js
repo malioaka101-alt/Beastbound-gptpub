@@ -537,6 +537,7 @@ function earnedEvidence(w,actorId,s=null){
    originalRiftBoundaryDomains:verifiedRiftDomain,
    originalRiftglassFieldRefuge:verifiedRiftFieldRest,
    verifiedLearnedTechniques:verifiedBasicTechniques,
+   originalHumanEvolution:inMatchingGame?require('../rules/independent-original-human-evolution').privateStatus(s,actor):null,
    originalPhysicalFooting:inMatchingGame?require('../rules/independent-original-physical-footing').privateStatus(s,actor):[],
    unverifiedLegacyClaims:{
     disciplineEntries:Array.isArray(actor.practicedDisciplines)?

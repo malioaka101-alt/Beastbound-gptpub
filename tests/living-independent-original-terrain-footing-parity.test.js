@@ -68,3 +68,14 @@ A.equal(SharedSync.feedbackSpec(2,{success:false,degree:'severe failure'},8,20),
 A.equal(SharedSync.feedbackSpec(3,{success:true},8,20),null);
 A.equal(SharedSync.feedbackSpec(3,{success:false,degree:'severe failure'},1,99).humanStaminaLoss,1);
 A.equal(SharedSync.feedbackSpec(8,{success:false,degree:'severe failure'},1,99).beastFatigueIncrease,1);
+
+const HumanEvolution=require('../rules/independent-original-human-evolution');
+A.deepEqual(HumanEvolution.spec(0,100,10),{dc:12,modifier:3,minutes:300,materials:{moss_crystal:1}});
+A.equal(HumanEvolution.spec(1,97,10).dc,17);
+A.equal(HumanEvolution.spec(2,97,10),null);
+A.deepEqual(HumanEvolution.consequence(0,100,{success:true}),{stage:1,stability:97});
+A.deepEqual(HumanEvolution.consequence(1,97,{success:false}),{stage:1,stability:90});
+A.equal(HumanEvolution.eligible(1,[{kind:'opened-gate'}]),false);
+A.equal(HumanEvolution.eligible(1,[{kind:'body-cycle-three'}]),true);
+A.equal(HumanEvolution.verify({},{}),true);
+A.throws(()=>HumanEvolution.attempt({log:[]},{}),/fresh individual clinical witness/);

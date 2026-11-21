@@ -490,7 +490,8 @@ function afterDaily(s,w,life,activity,day){
  if(!ctx)return null;
  // A witnessed Domain already consumed this actor's original physical
  // discipline opportunity. No retroactive second practice or field night.
- if(ctx.actor.originalSoulHigherArchitecture?.sessions?.some(x=>x.source.origin==='source-earned-independent-soul-ethical-application-v1'&&x.source.day===ctx.workDay)||
+ if(ctx.actor.originalHumanEvolution?.rows?.some(x=>x.source.day===ctx.workDay)||
+  ctx.actor.originalSoulHigherArchitecture?.sessions?.some(x=>x.source.origin==='source-earned-independent-soul-ethical-application-v1'&&x.source.day===ctx.workDay)||
   ctx.actor.originalRiftBoundaryDomains?.rows?.some(x=>x.source.day===ctx.workDay)||
   ctx.actor.originalBondInteractions?.some(x=>['drill','sync'].includes(x.source.approach)&&x.source.day===ctx.workDay))return null;
  if(activity.source.action==='rest'){
