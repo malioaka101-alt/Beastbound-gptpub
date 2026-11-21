@@ -59,7 +59,7 @@ function ready(s,ctx){
 }
 function practice(s,ctx){
  const candidate=s.mechanicsVersion===2;
- if(candidate&&ctx.actor.meridianTraining?.earnedStage===1)return null; // Awakening remains pending
+
  // The ORIGINAL Meridian track continues after a real Foundation rite.
  // Use the source-owned Stage II Awakening adapter, not a second generic
  // power ladder, and do not repeat completed Stage I Foundation work.
