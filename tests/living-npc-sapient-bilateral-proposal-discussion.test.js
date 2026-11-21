@@ -247,9 +247,8 @@ for(let n=0;n<80;n++){
     A.equal(E.exportGame(travel),before,'Actual route preflight is private and purely read-only');
     A.equal(traveler.rngState,humanRng);A.equal(companion.sapientLife.rngState,beastRng);
     if(route.proposalEligible){
-     const actualScene=traveler.name+' and '+companion.name+
-      ' independently review the genuinely linked forest to crossing route while remaining physically in the forest.';
-     travel.chatRuntime.scene=actualScene;
+     const actualScene='A finger rests at the bend of the road.';
+     travel.chatRuntime.scene='A branch brushes the sky beyond.';
      C.event(travel,'story',actualScene,{
       origin:Terrestrial.WITNESS,actorId:traveler.actorId,beastId:companion.id,
       from:'forest',to:'crossing',arrangementSeal:entry.seal,
@@ -259,8 +258,9 @@ for(let n=0;n<80;n++){
       noGuaranteedArrivingBeastOrHazardClearance:true,
       actualInformedDestinationAndPurpose:'Both understand the genuine canal crossing is one original linked route away from their current shared forest.',
       actualKnownRouteRisks:'The real route has ordinary fatigue, natural weather, possible hazards and no guaranteed safe arrival.',
-      individualRightToDecline:'Both people can decline travel now or reconsider separately without losing their recognised relationship.',
-      originalAvailableTravelMeans:'Existing ordinary terrestrial walking route, not any inferred flying transport, portal or compelled mount.'});
+      // Exact route, real stamina and personal choice are already sourced;
+      // a fourth stock explanatory paragraph must not gate the GM's scene.
+      individualRightToDecline:'Either traveller can decline.'});
      const parameters={actorId:traveler.actorId,beastId:companion.id,
        destination:'crossing',witnessIndex:travel.log.length-1},
       beforeProposal=E.exportGame(travel),pastWorldRng=travel.rngState,
@@ -269,6 +269,14 @@ for(let n=0;n<80;n++){
      A.throws(()=>R.act(travel,{system:'bond',operation:'npcTerrestrialProposal',
        params:{...parameters,accepted:true}}),/no chosen consent, cost or movement/);
      A.equal(E.exportGame(travel),beforeProposal);
+     const ungrounded=E.importGame(beforeProposal);
+     ungrounded.log.at(-1).details.separateInformedHumanAndBeastChoices=false;
+     const beforeUngrounded=E.exportGame(ungrounded);
+     A.throws(()=>R.act(ungrounded,{system:'bond',
+      operation:'npcTerrestrialProposal',params:parameters}),
+      /Distinct explicitly witnessed original linked-leg proposal/,
+      "An ungrounded GM sentence cannot roll a person's consent");
+     A.equal(E.exportGame(ungrounded),beforeUngrounded);
      const chosen=R.act(travel,{system:'bond',operation:'npcTerrestrialProposal',
       params:parameters}),receipt=traveler.originalSapientTerrestrialProposals[0],
       source=receipt.source;
@@ -299,8 +307,9 @@ for(let n=0;n<80;n++){
        humanBody=js.table.combatants['npc_'+traveler.id],
        humanStamina=humanBody.stamina,worldRng=js.rngState,playerSite=js.world.location,
        originalVisitorDay=Math.floor(js.world.minutes/1440);
-      const departureScene=jp.name+' and '+jb.name+' remain separately able to refuse, or to set out on their previously considered physical forest-to-crossing path.';
-      js.chatRuntime||={};js.chatRuntime.scene=departureScene;
+      const departureScene='A pack is lifted, then set down.';
+      js.chatRuntime||={};
+      js.chatRuntime.scene='The reeds whisper near the crossing.';
       C.event(js,'story',departureScene,{
        origin:Journey.WITNESS,actorId:jp.actorId,beastId:jb.id,
        proposalSeal:receipt.seal,from:'forest',to:'crossing',
@@ -1624,9 +1633,8 @@ for(let n=0;n<80;n++){
         // route proposal draws TWO new individual choices; older forest
         // choices and first departure never carry over. Neither party is
         // told by the test what to decide.
-        const visitorScene=jp.name+' and '+jb.name+
-         ' separately consider whether to travel from their real crossing visit to the original linked forest and may each refuse.';
-        js.chatRuntime.scene=visitorScene;
+        const visitorScene='Across the ford, the trees move in the wind.';
+        js.chatRuntime.scene='Clouds gather above the road.';
         C.event(js,'story',visitorScene,{
          origin:VisitorProposal.WITNESS,actorId:jp.actorId,beastId:jb.id,
          arrivalSeal:homeward.sourceArrivalHash,from:'crossing',to:'forest',
@@ -1691,9 +1699,8 @@ for(let n=0;n<80;n++){
           A.equal(db.location,'crossing');
           A.equal(dated.world.location,playerSite);
           A.equal(newRoute.sourceArrivalHash,jp.originalSapientTerrestrialJourneys[0].seal);
-          const dayScene=dp.name+' and '+db.name+
-           ' freely revisit the possibility of the connected crossing-to-forest route on a later actual day, with neither travel nor continued cooperation assumed.';
-          dated.chatRuntime.scene=dayScene;
+          const dayScene='Once more, a hand points toward the crossroads.';
+          dated.chatRuntime.scene='Mist hangs over the reeds.';
           C.event(dated,'story',dayScene,{
            origin:VisitorProposal.WITNESS,actorId:dp.actorId,beastId:db.id,
            arrivalSeal:newRoute.sourceArrivalHash,from:'crossing',to:'forest',
@@ -1733,9 +1740,8 @@ for(let n=0;n<80;n++){
           }
           const consideredMinute=dated.world.minutes;
           E.advance(dated,1);Time.finalizeTime(dated,consideredMinute);
-          const departureScene=dp.name+' and '+db.name+
-           ' separately consider whether to start the actual later-day crossing-to-forest foot journey; either remains able to refuse.';
-          dated.chatRuntime.scene=departureScene;
+          const departureScene='The roadside gate waits in silence.';
+          dated.chatRuntime.scene='Rain trickles along the trail.';
           C.event(dated,'story',departureScene,{
            origin:Journey.WITNESS,actorId:dp.actorId,beastId:db.id,
            proposalSeal:freshSeal,from:'crossing',to:'forest',
@@ -1810,9 +1816,8 @@ for(let n=0;n<80;n++){
          // decision: an instantly copied proposal witness cannot serve as
          // the independent second-person departure witness.
          E.advance(js,1);Time.finalizeTime(js,originalMinute);
-         const departScene=jp.name+' and '+jb.name+
-          ' independently reconsider the real crossing to forest departure with full freedom to remain at the crossing.';
-         js.chatRuntime.scene=departScene;
+         const departScene='Footprints stop at the edge of the path.';
+         js.chatRuntime.scene='The grasses bow beside the lane.';
          C.event(js,'story',departScene,{
           origin:Journey.WITNESS,actorId:jp.actorId,beastId:jb.id,
           proposalSeal:nextSeal,from:'crossing',to:'forest',
