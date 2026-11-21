@@ -100,7 +100,7 @@ A.equal(Pair.read(s).eligible,true);
 A.equal(mixed.supportedIntrinsicRelative,null);
 A.deepEqual(mixed.supportedPartialRelative,{});
 const initialSignature=Pair.read(s).signature;
-function countertest(channel,interaction){
+function countertest(channel,interaction,boundedForceTask){
  C.event(s,'story','A controlled passive structural test compares the two separately earned structures and then their actual joint function.',{
   origin:Pair.SOURCE,actorId:s.player.capabilityProfile.grouped.source.actorId,
   location:s.world.location,structureSignature:Pair.read(s).signature,channel,
@@ -109,13 +109,13 @@ function countertest(channel,interaction){
   actualJointTask:'The individual performs the actual bounded test with both passive structures functioning and without active reinforcement.',
   interferenceCountertest:'The examiner compares the combined result against separate supported output and checks for interference.',
   sharedSupportLimit:'Only the tested functional channel under this support condition can be reconciled; no multiplier is stacked.',
-  observedInteraction:interaction,noActiveReinforcement:true,noReserveConversion:true});
+  observedInteraction:interaction,noActiveReinforcement:true,noReserveConversion:true,...(boundedForceTask?{boundedForceTask}:{})});
  return s.log.length-1;
 }
-function actualTrial(channel,interaction){
+function actualTrial(channel,interaction,boundedForceTask){
  if(s.player.stamina<2||s.table.combatants.player.wounds.some(n=>n>0))U.sleep(s,{hours:8});
  const before=s.world.minutes,stock=s.player.stamina,qi=s.player.qi,mana=s.player.mana;
- const index=countertest(channel,interaction);
+ const index=countertest(channel,interaction,boundedForceTask);
  const t=Pair.attempt(s,{witnessIndex:index});
  A.equal(s.world.minutes,before+30);A.equal(s.player.stamina,stock-2);
  A.equal(s.player.qi,qi);A.equal(s.player.mana,mana);
@@ -141,3 +141,29 @@ A.equal(newInterference.compatible,false);
 A.deepEqual(Physical.readPlayer(s).supportedPartialRelative,{});
 A.equal(Pair.read(s).signature,initialSignature);
 console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structures on one actor, source-specific passive test, one roll, no Qi/Mana conversion, incompatible retest revokes only that channel');
+
+ // Actual bounded task for the same earned mixed actor; the fixture
+ // authors calibrated external resistance, never actor strength.
+ const Q=require('../rules/typed-quantity'),task={apparatus:'A calibrated fixed spring resistance instrument with a recorded 100-newton setting.',controlledContact:'The practitioner applies controlled hand pressure against the stationary spring instrument.',calibratedResistance:Q.make('force','100'),noAssistedOutput:true,noInjuryIntent:true};
+ if(s.player.stamina<2)U.sleep(s,{hours:8});
+ const index=countertest('force','compatible',{...task,calibratedResistance:Q.make('force','999999999')});
+ const unchanged=JSON.stringify(s);
+ A.throws(()=>Pair.attempt(s,{witnessIndex:index}),/exceeds supported candidate reference/);
+ A.equal(JSON.stringify(s),unchanged);
+ const wrongUnit=countertest('force','compatible',{...task,calibratedResistance:Q.make('mass','100')});
+ const unchanged2=JSON.stringify(s);
+ A.throws(()=>Pair.attempt(s,{witnessIndex:wrongUnit}),/calibrated bounded passive force/);
+ A.equal(JSON.stringify(s),unchanged2);
+ let functional;
+ for(let i=0;i<8;i++){functional=actualTrial('force','compatible',task);if(functional.compatible)break;}
+ A.ok(functional.compatible,'Genuine bounded passive force task required');
+ const view=Physical.readPlayer(s),proof=view.verifiedFunctionalEvidence.force;
+ A.deepEqual(proof.resistance,task.calibratedResistance);A.equal(proof.historicalOnly,true);
+ A.equal(view.operationalCapabilities,null);A.equal(view.absoluteMeasurements,null);
+ const falsified=structuredClone(s),last=falsified.table.candidatePassiveCompatibility.at(-1);
+ last.source.forceTask.resistance=Q.make('force','101');
+ last.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(last.source)).digest('hex');
+ A.throws(()=>Pair.read(falsified),/Inconsistent original bounded force receipt/);
+ actualTrial('force','interfering',task);
+ A.deepEqual(Physical.readPlayer(s).verifiedFunctionalEvidence,{});
+ console.log('P2 bounded passive force task PASS: actual earned paired anatomy, calibrated 100 N resistance, one real check and 2 Stamina, no maximum/damage inference, forged load rejected, incompatibility revokes current evidence');

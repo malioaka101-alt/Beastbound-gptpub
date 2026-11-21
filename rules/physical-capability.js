@@ -100,6 +100,7 @@ function readPlayer(s){
   unresolvedCompatibility:blockers,condition,
   modelledBaseline:baseline,modelledIntrinsic,modelledNotMeasured:true,
   passiveCompatibility,supportedPartialRelative,modelledPartialIntrinsic,
+  verifiedFunctionalEvidence:onlyPair&&blockers.every(x=>x==='overlapping-structures-require-compatibility')&&passiveCompatibility.latest.force?.boundedForceEvidence&&passiveCompatibility.latest.force.boundedForceEvidence.age===p.age?{force:passiveCompatibility.latest.force.boundedForceEvidence}:{},
   congenital,mundaneExperience,remainingEnduranceReference,notAnActualSustainableDuration:true,
   absoluteMeasurements:null,operationalCapabilities:null,operationalBlockers,
   noResourceOrWoundMutation:true,noUniversalStageOrAptitudeMultiplier:true};

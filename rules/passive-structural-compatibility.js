@@ -3,7 +3,7 @@
 // Only the channel actually tested can use the non-stacking envelope.
 // Active Qi/Mana coherence remains its original separate paid procedure.
 const Crypto=require('node:crypto'),C=require('./core'),E=require('../engine'),
- U=require('./unified'),W=require('./world');
+ U=require('./unified'),W=require('./world'),Q=require('./typed-quantity');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const SOURCE='candidate-passive-meridian-arcane-countertest-v2';
@@ -22,6 +22,22 @@ function spec(channel,wis,int,cul,arc){
   throw Error('Original paired structural test law required');
  return {modifier:Math.floor((Math.min(wis,int)-10)/2)+2*Math.min(cul,arc),dc:14,minutes:MINUTES,stamina:STA};
 }
+// Bounded manually performed resistance test: not maximum force,
+// damage, lifting mass or sustained full-power duration.
+function forceTask(d){
+ if(d.boundedForceTask===undefined)return null;
+ const t=d.boundedForceTask;
+ if(d.channel!=='force'||!t||Object.keys(t).sort().join('|')!=='apparatus|calibratedResistance|controlledContact|noAssistedOutput|noInjuryIntent'||
+  t.calibratedResistance?.kind!=='force'||Q.validate(t.calibratedResistance)<=0n||
+  !prose(t.apparatus)||!prose(t.controlledContact)||t.noAssistedOutput!==true||t.noInjuryIntent!==true)
+  throw Error('Actual calibrated bounded passive force task required');
+ return t;
+}
+function forceReference(s,p,age){
+ const baseline=require('./individual-physical-baseline').atAge(s.player.capabilityProfile.physicalBaseline.matureReference,age);
+ if(!baseline)throw Error('Age-specific individual force reference unavailable');
+ return require('./physical-capability').scale('force',baseline.force,Math.max(p.m.relativePermille.force,p.a.relativePermille.force));
+}
 function compatibleSource(s,proof,w,minute,location,actorId){
  const d=w?.details;
  if(w?.type!=='story'||!prose(w.text)||w.day!==E.day({world:{minutes:minute}})||
@@ -33,6 +49,7 @@ function compatibleSource(s,proof,w,minute,location,actorId){
   !['compatible','interfering'].includes(d.observedInteraction)||
   d.noActiveReinforcement!==true||d.noReserveConversion!==true)
   throw Error('Actual witnessed individual and combined passive channel countertest required');
+ forceTask(d);
  return d;
 }
 function read(s,known){
@@ -54,8 +71,20 @@ function read(s,known){
   if(!eq(check,x.check)||rng.rngState!==x.rngAfter||!eq(law,x.law)||
    x.accepted!==(check.success&&d.observedInteraction==='compatible'))
    throw Error('Inconsistent original passive compatibility response');
+  const task=forceTask(d);
+  if(task){
+   const life=s.player.livedYears,day=Math.floor(x.started/1440);
+   const age=life.age+(day>=life.nextBirthdayInDays?1+Math.floor((day-life.nextBirthdayInDays)/365):0);
+   if(!x.forceTask||x.forceTask.age!==age||!eq(x.forceTask.resistance,task.calibratedResistance)||
+    x.forceTask.reference?.kind!=='force'||Q.compare(x.forceTask.resistance,x.forceTask.reference)>0||
+    x.forceTask.completed!==x.accepted||x.forceTask.noMaximumOrDamageInference!==true||
+    (x.signature===p.signature&&!eq(x.forceTask.reference,forceReference(s,p,age))))
+    throw Error('Inconsistent original bounded force receipt');
+  }else if(x.forceTask!==undefined)throw Error('Unwitnessed bounded force receipt');
   if(x.signature===p.signature)latest[d.channel]={accepted:x.accepted,
-   sourceSeal:row.seal,quality:check.degree,observedInteraction:d.observedInteraction};
+   sourceSeal:row.seal,quality:check.degree,observedInteraction:d.observedInteraction,
+   ...(task&&x.accepted?{boundedForceEvidence:{resistance:structuredClone(x.forceTask.resistance),age:x.forceTask.age,
+    location:x.location,completedMinute:x.finished,historicalOnly:true,noMaximumOrDamageInference:true}}:{})};
   used.add(x.witnessHash);last=x.finished;
  }
  const eligible=p.m.earnedEarlyStructures.includes('awakening')&&p.a.earnedEarlyStructures.includes('circle1');
@@ -75,6 +104,16 @@ function attempt(s,{witnessIndex,...extra}={}){
   witnessHash=hash(w);
  if((s.table.candidatePassiveCompatibility||[]).some(r=>r.source.witnessHash===witnessHash))
   throw Error('This original passive countertest has already been resolved');
+ const task=forceTask(d);let bounded=null;
+ if(task){
+  const view=require('./physical-capability').readPlayer(s),age=s.player.age;
+  if(Object.keys(view.contributions).length!==2||!view.contributions.meridian||!view.contributions.arcane||
+   view.unresolvedCompatibility.some(k=>k!=='overlapping-structures-require-compatibility'))
+   throw Error('Exact two-structure passive force task required');
+  const reference=forceReference(s,proof,age);
+  if(Q.compare(task.calibratedResistance,reference)>0)throw Error('Calibrated resistance exceeds supported candidate reference');
+  bounded={age,resistance:structuredClone(task.calibratedResistance),reference,noMaximumOrDamageInference:true};
+ }
  const wis=s.player.attributes.wis,int=s.player.attributes.int,
   cul=s.player.skills.cultivation.rank,arc=s.player.skills.arcana.rank,
   law=spec(d.channel,wis,int,cul,arc),rngBefore=s.rngState,staminaBefore=s.player.stamina,
@@ -84,7 +123,8 @@ function attempt(s,{witnessIndex,...extra}={}){
  E.advance(s,MINUTES);W.finalizeTime(s,minute);U.sync(s,{source:'legacy'});
  const source={actorId,signature:proof.signature,location,started:minute,finished:s.world.minutes,
   witness:w,witnessHash,wis,int,cul,arc,law,rngBefore,rngAfter,check,
-  staminaBefore,staminaAfter:s.player.stamina,accepted:check.success&&d.observedInteraction==='compatible'};
+  staminaBefore,staminaAfter:s.player.stamina,accepted:check.success&&d.observedInteraction==='compatible',
+  ...(bounded?{forceTask:{...bounded,completed:check.success&&d.observedInteraction==='compatible'}}:{})};
  (s.table.candidatePassiveCompatibility||=[]).push({source,seal:hash(source)});
  return {check,compatible:source.accepted,channel:d.channel,minutes:MINUTES,staminaSpent:STA,status:read(s)};
 }
