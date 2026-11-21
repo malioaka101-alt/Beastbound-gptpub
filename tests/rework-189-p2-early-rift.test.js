@@ -47,11 +47,44 @@ A.equal(JSON.stringify(s),before);
 let reading;
 for(let i=0;i<5;i++){reading=Sens.senseRift(s);if(reading.success)break;}
 A.ok(reading.success);A.equal(reading.noVaultEntry,true);
+const Cap=require('../rules/rift-anchor-capability'),Response=require('../rules/capability-response');
+const score=Response.profile(s,'spatialBearing').score;
+// Deterministic law calibration, not rolls or additional character attempts.
+const ordinaryCheck=C.resolvedCheck(10,10,18),exceptionalCheck=C.resolvedCheck(20,20,18),
+ failedCheck=C.resolvedCheck(2,0,18);
+const low=Cap.grow(Cap.empty(),false,'bearing',ordinaryCheck,1000),
+ high=Cap.grow(Cap.empty(),false,'bearing',ordinaryCheck,9000);
+A.ok(high.next.bearing>low.next.bearing);
+A.equal(high.next.resonance,0);A.equal(high.next.stability,0);
+A.equal(high.formed,false);
+A.deepEqual(Cap.grow(Cap.empty(),false,'integrated',failedCheck,9000).next,Cap.empty());
+for(const aptitude of [1000,5000,9000]){
+ const direct=Cap.grow(Cap.empty(),false,'integrated',exceptionalCheck,aptitude);
+ A.equal(direct.formed,true);
+ A.deepEqual(direct.next,{bearing:2000,resonance:2000,stability:2000});
+ let current=Cap.empty(),joined=false,done=false;
+ for(let i=0;i<180&&!done;i++){
+  const x=Cap.grow(current,joined,'integrated',ordinaryCheck,aptitude);
+  current=x.next;joined=x.integrated;done=x.formed;
+ }
+ A.ok(done,'ordinary successful work remains a path at every aptitude');
+}
 let anchor,attempts=0;
 for(;attempts<10;attempts++){
  const minute=s.world.minutes,stock=s.player.stamina;
  anchor=Anchor.mark(s,{focus:attempts===0?'bearing':'integrated',minutes:15});
  A.equal(s.world.minutes,minute+15);A.equal(s.player.stamina,stock-3);
+ A.equal(anchor.capabilityResponse.score,score);
+ const work=s.table.riftAnchorWork;
+ A.equal(Cap.replay(s,work).formed,anchor.formed);
+ A.deepEqual(Cap.displayed(anchor.capabilityResponse.next),anchor.axes);
+ if(attempts===0){
+  const bad=structuredClone(s);
+  bad.table.riftAnchorWork.candidateAxes.bearing++;
+  const stopped=JSON.stringify(bad);
+  A.throws(()=>Anchor.mark(bad,{focus:'integrated',minutes:15}),/Candidate Anchor work differs/);
+  A.equal(JSON.stringify(bad),stopped);
+ }
  if(anchor.formed)break;
  A.deepEqual(P.permanent(s),sense);
 }
@@ -60,6 +93,15 @@ const result=P.permanent(s);A.deepEqual(result.earnedEarlyStructures,['sense','a
 A.ok(result.relativePermille.force>sense.relativePermille.force);
 A.ok(result.relativePermille.sense>sense.relativePermille.sense);
 A.equal(result.noTeleportation,true);
+const detail=Cap.replay(s,s.table.riftAnchorWork);
+A.equal(detail.integrity,anchor.integrity);
+A.equal(detail.last,s.player.rift.anchorProof.completedMinute);
+const tampered=structuredClone(s);
+tampered.table.riftAnchorWork.attempts[0].candidate.response.next.bearing++;
+// Rehashing original summary must not escape the actual response replay.
+tampered.player.rift.anchorProof.attemptsHash=require('node:crypto').createHash('sha256')
+ .update(JSON.stringify(tampered.table.riftAnchorWork.attempts)).digest('hex');
+A.throws(()=>P.permanent(tampered),/Inconsistent candidate Anchor response/);
 const missing=structuredClone(s);delete missing.table.powerPhysiology.rift.candidateRites;
 A.throws(()=>P.permanent(missing),/Original earned Rift Sense rite/);
 const damaged=structuredClone(s);damaged.table.riftAnchorWork.originalObservation.sourceSnapshotHash='f'.repeat(64);
