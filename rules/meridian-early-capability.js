@@ -1,0 +1,89 @@
+'use strict';
+// #189: original early Meridian owner replay. Private candidate preparation
+// evidence only, not an alternative action engine or a new physiology owner.
+const Crypto=require('node:crypto'),Core=require('./core'),R=require('./capability-response');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+function checked(check){
+ if(!check||!Number.isInteger(check.roll)||check.roll<1||check.roll>20||
+ !Number.isInteger(check.modifier)||!Number.isInteger(check.dc)||
+ JSON.stringify(Core.resolvedCheck(check.roll,check.modifier,check.dc))!==
+ JSON.stringify(Object.fromEntries(Object.keys(Core.resolvedCheck(check.roll,check.modifier,check.dc)).map(k=>[k,check[k]]))))
+ throw Error('Inconsistent original Meridian check receipt');
+}
+function targetLength(target){if(target==='foundation')return 40;if(target==='awakening')return 72;throw Error('Unsupported early Meridian target');}
+function replay(s,target,receipts){
+ const length=targetLength(target),score=R.profile(s,'fineGate').score;
+ if(!Array.isArray(receipts)||receipts.length>4096)throw Error('Invalid candidate Meridian preparation evidence');
+ let next=0,last=-1;const methods=new Set();
+ for(const row of receipts){
+  const {source,seal}=row;
+  if(!source||seal!==hash(source)||source.target!==target||!['breath','tissue','circulation'].includes(source.method)||
+   !Number.isInteger(source.started)||source.started<last||source.started>s.world.minutes||
+   !Number.isInteger(source.minutes)||source.minutes<15||source.minutes>480||
+   source.staminaSpent!==Math.ceil(source.minutes/120))
+   throw Error('Unverified original Meridian preparation receipt');
+  checked(source.check);
+  const response=R.earlyMeridian(next,length,source.check,score);
+  if(JSON.stringify(response)!==JSON.stringify(source.response))throw Error('Inconsistent Meridian correction receipt');
+  if(source.check.success)methods.add(source.method);
+  next=response.next;last=source.started+source.minutes;
+ }
+ return {next,methods:[...methods],ready:next===length*1000};
+}
+function preparation(s,record,target){
+ const rows=record.candidateSessions||[];
+ const p=replay(s,target,rows);
+ if(record.points!==p.next/1000)throw Error('Original Meridian preparation differs from recorded work');
+ return p;
+}
+function recordPractice(record,{target,method,started,minutes,staminaSpent,check,response}){
+ const source={target,method,started,minutes,staminaSpent,check,response};
+ (record.candidateSessions||=[]).push({source,seal:hash(source)});
+}
+function rite(s,record,{target,check,quality,started}){
+ checked(check);
+ if(!check.success)throw Error('Successful original rite required');
+ const prep=preparation(s,record,target);
+ if(!prep.ready||prep.methods.length<2)throw Error('Original Meridian preparation is incomplete');
+ const source={target,check,quality,started,preparation:structuredClone(record.candidateSessions)};
+ return {source,seal:hash(source)};
+}
+function permanent(s){
+ if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Meridian physiology required');
+ require('./character').candidatePhenotype(s);
+ const phys=s.table?.powerPhysiology?.meridian,stage=s.player.meridian.stage,rows=phys?.candidateRites||[];
+ if(!Array.isArray(rows)||rows.length>2||stage<0||stage>3||
+   rows.length!==Math.min(stage,2))throw Error('Original earned early Meridian rites required');
+ const expected=['foundation','awakening'];
+ for(let i=0;i<rows.length;i++){
+  const {source,seal}=rows[i];
+  if(!source||seal!==hash(source)||source.target!==expected[i]||
+   !Number.isInteger(source.started)||source.started>s.world.minutes)throw Error('Invalid original Meridian rite');
+  checked(source.check);
+  const p=replay(s,source.target,source.preparation);
+  if(!source.check.success||!p.ready||p.methods.length<2)throw Error('Unverified earned Meridian anatomy');
+  if(i===0&&(source.quality!==phys.foundationQuality||
+    source.quality!==(source.check.degree==='exceptional'?'Perfect':source.check.degree==='strong'?'Firm':'Sound')))
+   throw Error('Foundation structure quality conflicts with original rite');
+  if(i===1&&(source.quality!==source.check.degree||phys.primaryMapped!==12))
+   throw Error('Original twelve Primary Meridians required');
+  const h=s.table.disciplineTraining?.meridian?.history?.find(x=>x.target===source.target);
+  if(!h||h.quality!==source.check.degree)throw Error('Missing original Meridian history');
+ }
+ // Relative to this individual's unrefined body, not a generic adult
+ // baseline in SI units. D14's reference ratios; quality scales increments,
+ // not the person's whole body. No automatic health, energy or skill grant.
+ const keys=['force','speed','acceleration','latency','impactTolerance','endurance','recovery','processing','sense','senescence'];
+ const base=[1000,1000,1000,1000,1000,1000,1000,1000,1000,1000],
+ f=[2000,1250,1500,850,2000,2000,1300,1100,1200,950],
+ a=[4000,1875,2500,650,5000,3000,1800,1300,1500,850];
+ const quality=({Perfect:1000,Firm:850,Sound:650})[phys?.foundationQuality]||0,
+ q2=rows.length===2?({exceptional:1000,strong:850,success:650})[rows[1].source.quality]:0;
+ const relativePermille=Object.fromEntries(keys.map((k,i)=>[k,base[i]+
+  (rows.length?Math.trunc((f[i]-base[i])*quality/1000):0)+
+  (rows.length===2?Math.trunc((a[i]-f[i])*q2/1000):0)]));
+ return {version:2,system:'meridian',earnedEarlyStructures:rows.map(r=>r.source.target),
+  relativePermille,absoluteMeasurements:null,gateContributionNotYetIntegrated:stage===3,
+  independentOfCurrentQi:true,notASecondWoundOrResourcePool:true};
+}
+module.exports=Object.freeze({preparation,recordPractice,rite,permanent});
