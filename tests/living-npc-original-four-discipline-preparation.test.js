@@ -342,5 +342,16 @@ console.log('P2 candidate independent Rift preparation PASS: original exterior f
  A.throws(()=>shared.timeline(fp),/Duplicate or overlapping independent discipline decision/);
  A.equal(Early.verify(forged,fp),false);A.equal(Disc.verifyNpcMeridian(forged,fp),false);
  A.equal(JSON.stringify(s),snapshot);
+ // A correctly hashed but mechanically false receipt may look valid to
+ // chronology alone; it must never lend skill to a new witnessed action.
+ const corrupt=structuredClone(s),cp=Realm.peek(corrupt).emergentPeople.people[p.id],wrong=cp.originalEarlyDisciplinePreparation.soul.sessions[0];
+ wrong.source.skillAfter.xp+=9;wrong.seal=hash(wrong.source);
+ A.deepEqual(shared.timeline(cp).read().cultivation,actual);
+ A.equal(shared.verifySources(corrupt,cp),false);
+ const frozen=JSON.stringify(corrupt);
+ A.throws(()=>shared.assertCrossOwnerSources(corrupt,cp,'meridian'),/cross-owner cultivation history/);
+ A.throws(()=>require('../rules/physical-capability').readNpc(corrupt,cp.actorId),/cultivation proof/);
+ A.equal(JSON.stringify(corrupt),frozen);
+ A.equal(shared.verifySources(s,p),true);
  console.log('P2 unified witnessed Cultivation PASS: '+JSON.stringify({soulAccepted:true,meridianAccepted:q.accepted,shared:actual,noDoubleDay:true}));
 }

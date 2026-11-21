@@ -541,6 +541,7 @@ function afterDaily(s,w,life,activity,day){
      const recovered=Recover.afterRestDay(s,ctx);if(recovered)return recovered;
     }
     if(ctx.body.stamina===ctx.body.maxStamina&&!ctx.body.wounds.some(x=>x>0))return null;
+    if(!ctx.actor.candidateRiftglassResidence)require('../rules/independent-candidate-skills').assertCrossOwnerSources(s,ctx.actor,'field');
     return night(s,ctx);
    }
    const safeNight=night(s,ctx);
@@ -561,6 +562,7 @@ function afterDaily(s,w,life,activity,day){
  if(!supported.has(system)||ctx.condition.workAndOrdinaryPracticeBlocked||
   !ctx.life.interests.includes(system)||
   system==='rift'&&ctx.site!=='ruins')return null;
+ if(s.mechanicsVersion===2)require('../rules/independent-candidate-skills').assertCrossOwnerSources(s,ctx.actor,system);
  // Meridian uses its OWN Foundation / Stage I source owner. Never route
  // its Qi quality, integrity or stamina through a generic first-milestone.
  if(system==='meridian'){

@@ -494,6 +494,7 @@ function originalActorSessionContext(s,{actorId='player',system,target,method,wi
   (!sceneWitness&&(typeof s.chatRuntime?.scene!=='string'||
    !s.chatRuntime.scene.includes(p.name))))
   throw Error('An actually present, witnessed independent human is required for a real discipline session');
+ if(s.mechanicsVersion===2)require('./independent-candidate-skills').assertCrossOwnerSources(s,p,system);
  return {actorId,system,target,training,
   person:p,life,w,condition,combatant,site,day,minute,
   presence:present,sceneWitness:sceneWitness?structuredClone(sceneWitness):null,currentStamina:combatant.stamina,

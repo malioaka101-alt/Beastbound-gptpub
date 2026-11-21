@@ -67,4 +67,35 @@ function timeline(p){
  },read:()=>structuredClone(state)};
 }
 function at(p,system,minute){return timeline(p).before(groups[system]||system,minute);}
-module.exports=Object.freeze({groups,timeline,at});
+// The chronological collector is arithmetic, not proof of a successful
+// original action. At a new cross-owner action or private capability read,
+// replay the actual owners. These verifiers use timeline(), never this
+// aggregate function, so there is no recursive cross-owner validation.
+function verifySources(s,p){
+ if(s?.mechanicsVersion!==2||!p)return false;
+ try{
+  timeline(p);
+  if((p.originalMeridianLadder||p.originalMeridianGates)&&!p.meridianTraining)return false;
+  if(p.originalMeridianGates&&!p.originalMeridianLadder)return false;
+  if(!require('./disciplines').verifyNpcMeridian(s,p)||
+   !require('./independent-original-discipline-preparation').verify(s,p)||
+   !require('./independent-original-body-cycle-two').verify(s,p)||
+   !(p.originalRiftExteriorAnchor?require('./independent-original-rift-exterior-anchor-two').verify(s,p):require('./independent-original-rift-sense-observation').verify(s,p))||
+   !require('./independent-riftglass-field-refuge').verify(s,p))return false;
+  return true;
+ }catch{return false;}
+}
+function assertCrossOwnerSources(s,p,next){
+ if(s.mechanicsVersion!==2)return;
+ // Every individual owner already replays its own journal. Only add this
+ // boundary when another system/owner may lend historical competence.
+ const previous=new Set(Object.keys(p.originalEarlyDisciplinePreparation||{}));
+ if(p.meridianTraining||p.originalMeridianLadder||p.originalMeridianGates)previous.add('meridian');
+ if(p.originalBodyCycleTwo)previous.add('body');
+ if(p.originalRiftMeasuredSense||p.originalRiftExteriorAnchor)previous.add('rift');
+ if(p.originalRiftglassFieldRest)previous.add('field');
+ // Rest in a recorded residence is not itself a skill-bearing action.
+ if([...previous].some(k=>k!==next)&&!verifySources(s,p))
+  throw Error('Unverified independent cross-owner cultivation history');
+}
+module.exports=Object.freeze({groups,timeline,at,verifySources,assertCrossOwnerSources});
