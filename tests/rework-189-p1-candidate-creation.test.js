@@ -54,6 +54,14 @@ function found(s){
 const p=found(candidate),saved=structuredClone(p);
 A.equal(p.birthSource.mechanicalFoundationVersion,2);
 A.equal(p.mechanicalFoundation.version,2);
+const PhysicalBase=require('../rules/individual-physical-baseline');
+A.deepEqual(p.mechanicalFoundation.physicalBaseline.matureReference,PhysicalBase.reference(p.mechanicalFoundation.baselineAttributes));
+A.equal(p.mechanicalFoundation.physicalBaseline.source.lifeSeal,null);
+A.equal(p.mechanicalFoundation.physicalBaseline.modelledNotMeasured,true);
+A.equal(Object.hasOwn(p.mechanicalFoundation.physicalBaseline,'currentAge'),false);
+const badBody=structuredClone(p);badBody.mechanicalFoundation.physicalBaseline.matureReference.force.value='999999';
+A.equal(Foundations.verify(w,badBody),false);
+A.equal(Object.hasOwn(legacy.player.capabilityProfile,'physicalBaseline'),false);
 A.equal(p.mechanicalFoundation.grouped.source.actorId,p.actorId);
 A.ok(C.verifyFounder(p.mechanicalFoundation.congenitalOrigin,{seed:w.worldSeed,actorId:p.actorId,originHash:p.originHash},p.mechanicalFoundation.grouped));
 const falseOrigin=structuredClone(p);falseOrigin.mechanicalFoundation.congenitalOrigin.incidence='forged';
