@@ -780,24 +780,24 @@ function gatePractice(s,params={}){
   {transition,band,points:pts,baseDC:dc,actualDC}=originalLaw.gateSpec(next),
   gradeBonus=originalLaw.foundationBonus(phys.foundationQuality);
  const theory=witnessedTheory(s,'meridian',guidanceId);
- const stage=s.table.meridianGateTraining ||= {gate:next,progress:0,forced:false};
+ const candidate=s.mechanicsVersion===2;
+ // First Gate only; reject unsupported structures before creating records.
+ if(candidate&&(next!==1||force))
+  throw Error('Candidate Gate correction currently supports only unforced first-Gate work');
+ const Response=candidate?require('./capability-response'):null,
+  response=candidate?Response.profile(s,'fineGate'):null;
+ const stage=s.table.meridianGateTraining||{gate:next,progress:0,forced:false};
  if(stage.gate!==next||!Number.isInteger(stage.progress)||stage.progress<0||
    typeof stage.forced!=='boolean')
   throw Error('Unreconciled current Gate training');
  const actualSource=self?independentSource(s,'meridian','gate-'+next,self.site):source;
  // The structural boundary is real: its check is harder, but does NOT
  // require a pre-selected true flag, universal price or specific teacher.
- const candidate=s.mechanicsVersion===2;
- // First Gate only: later physical structures and forced work retain
- // explicit implementation blockers, never silent v1 substitution.
- if(candidate&&(next!==1||force))
-  throw Error('Candidate Gate correction currently supports only unforced first-Gate work');
- const Response=candidate?require('./capability-response'):null,
-  response=candidate?Response.profile(s,'fineGate'):null;
  const previous=candidate?(stage.candidatePreparation??0):0;
  if(candidate&&(!Number.isInteger(previous)||previous<0||previous>2700||
   stage.progress!==Math.floor(previous/1000)||stage.forced))
   throw Error('Candidate Gate preparation record conflicts with original owner');
+ s.table.meridianGateTraining=stage;
  const aptitude=Potential.read(s,'gateStability');
  const roll=C.check(s,{modifier:modifier(s,'meridian')+gradeBonus+(candidate?0:aptitude.modifier)+(theory?.bonus||0),
   dc:actualDC,label:'Gate '+next+' ('+band+(transition?', structural transition':'')+')'});
