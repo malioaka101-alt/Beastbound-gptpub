@@ -15,7 +15,7 @@ const Crypto=require('node:crypto'),E=require('../engine.js'),
 const ORIGIN='source-original-individual-visitor-owned-light-balm-v1',
  WITNESS='gm-witnessed-independent-original-visitor-own-light-balm-care-v1',
  CUSTODY='source-original-visitor-self-applied-light-balm-consumption-v1',
- MINUTES=10,REFUSAL=5,
+ MINUTES=10,REFUSAL=0,
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(x,a=0,z=1000000000)=>Number.isInteger(x)&&x>=a&&x<=z,
@@ -216,7 +216,9 @@ function treat(s,{actorId,beastId,witnessIndex,...extra}={}){
   account.history.push({...use,hash:hash(use)});
   if(account.history.length>90)account.history.shift();
  }
- E.advance(s,q.duration);Time.finalizeTime(s,now);
+ // A person declining a remedy is a free in-world decision, not an
+ // automatic five-minute clock tick or a second world simulation pass.
+ if(q.duration){E.advance(s,q.duration);Time.finalizeTime(s,now);}
  if(!verify(s,p))
   throw Error('Original individual Combat Light care or authentic personally owned balm failed historic source replay');
  return {privateToGM:true,actorId,beastId,

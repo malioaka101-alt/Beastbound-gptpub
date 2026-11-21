@@ -1509,7 +1509,7 @@ for(let n=0;n<80;n++){
          operation:'npcVisitorBalmSelfCare',
          params:{actorId:soloPerson.actorId,witnessIndex:soloCare.log.length-1}});
         A.equal(soloResult.privateToGM,true);
-        A.equal(soloCare.world.minutes,sm+(soloResult.independentlyChoseTreatment?10:5));
+        A.equal(soloCare.world.minutes,sm+(soloResult.independentlyChoseTreatment?10:0));
         A.equal(soloAccount.held.healing_balm??0,
          stock-(soloResult.independentlyChoseTreatment?1:0));
         A.equal(soloBody.wounds[0],
@@ -1532,7 +1532,7 @@ for(let n=0;n<80;n++){
         A.equal(balmResult.originalCombatLightWoundsTreated,
          balmResult.independentlyChoseTreatment?1:0);
         A.equal(balmWorld.world.minutes,originalBalmMinute+
-         (balmResult.independentlyChoseTreatment?10:5));
+         (balmResult.independentlyChoseTreatment?10:0));
         A.equal(account.held.healing_balm??0,originalHumanBalm-
          (balmResult.independentlyChoseTreatment?1:0));
         A.equal(patient.wounds[0],originalHumanBodyBefore[0]-

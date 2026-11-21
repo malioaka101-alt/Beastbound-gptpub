@@ -328,7 +328,7 @@ function verifyNpcNightHistory(s,actorId){
 function witnessedNpcNightSleep(s,{actorId,witness,...extras}={},originalVisitor=null){
  if(Object.keys(extras).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
-  typeof witness!=='string'||witness.length<35||witness.length>700)
+  typeof witness!=='string'||witness.trim().length===0||witness.length>700)
   throw Error('An actual witnessed sleeping opportunity for an independent person is required');
  if(s.battle||s.encounter)
   throw Error('Cannot sleep during an unresolved encounter');
@@ -369,10 +369,18 @@ function witnessedNpcNightSleep(s,{actorId,witness,...extras}={},originalVisitor
    presence.presence.hash!==p.shift?.hash)||
   presence.presence.originHash!==p.originHash)
   throw Error('The actual person must be physically witnessed before resting');
- if(!s.chatRuntime?.scene?.includes(witness)||!witness.includes(p.name)||
-  !/(sleep|bed|rest)/i.test(witness)||
-  !/(safe|shelter|room|home)/i.test(witness))
-  throw Error('The original scene needs a true safe room and a witnessed person');
+ // Narrative language is not a mechanical permission list. For a real
+ // travelling visitor, the typed, current original room event is already
+ // signed to the actual person, arrival, room and instant. Ordinary local
+ // witnessed rest retains its current scene link and canonical presence.
+ const actualRoomWitness=originalVisitor?
+  require('./independent-original-visitor-night-rest').witnessedRoom(
+   s,p,site,actualVisitor.pos,actualVisitor.presence,
+   originalVisitor.witnessEvent,start):null;
+ if(originalVisitor?
+   (!actualRoomWitness||originalVisitor.witnessEvent.text!==witness):
+   !s.chatRuntime?.scene?.includes(witness))
+  throw Error('A true current individual and independently witnessed safe night are required');
  if(p.originalOvernightRestDecisions?.some(row=>row.source?.day===day))
   throw Error('The same person already answered a sleep opportunity tonight');
  if((p.originalOvernightRestDecisions||[]).length>=90)

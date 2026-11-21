@@ -13,7 +13,7 @@ const ORIGIN='original-source-witnessed-independent-visitor-eight-hour-night-v1'
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(n,min=0,max=1000000000)=>Number.isInteger(n)&&n>=min&&n<=max,
- prose=(x,min=30)=>typeof x==='string'&&x.trim().length>=min&&x.length<=900;
+ prose=x=>typeof x==='string'&&x.trim().length>0&&x.length<=900;
 // A read-only ORIGINAL signed visitor and Combat-body gate. No actor can
 // pick a destination or confer an inn. The safe room is a distinct later
 // observed GM fact, not inferred from 'settlement' or from arrival itself.
@@ -28,7 +28,7 @@ function context(s,actorId,minute=s.world.minutes){
  if(!p||p.actorId!==actorId||!People.verify(w,p)||
   !Visit.verify(s,p)||p.status!=='active'||
   p.ageBand!=='adult, exact birthday not established'||
-  !pos?.arrived||!['crossing','academy'].includes(site)||
+  !pos?.arrived||!site||
   siteDef?.biome!=='settlement'||!resident||!signed||
   !eq(resident,signed)||resident.source!==Visit.VISITOR||
   resident.arrivedBy!==pos.sourceHash||
@@ -38,8 +38,11 @@ function context(s,actorId,minute=s.world.minutes){
 }
 function witnessedRoom(s,p,site,pos,presence,wit,minute){
  const d=wit?.details;
+ // A verified narrative event need not use anyone's formal name or
+ // predetermined English sleep vocabulary. Real original physical shelter
+ // evidence and its actor/site/time identity, not a story parser, authorise
+ // the canonical night decision.
  return wit?.type==='story'&&prose(wit.text)&&
-  wit.text.includes(p.name)&&
   wit.day===Math.floor(minute/1440)+1&&
   wit.time===E.clock({world:{minutes:minute}})&&
   d?.origin===WITNESS&&d.actorId===p.actorId&&
@@ -47,7 +50,8 @@ function witnessedRoom(s,p,site,pos,presence,wit,minute){
   d.minute===minute&&d.originalArrivalSeal===pos.sourceHash&&
   d.originalVisitorPresenceHash===presence.hash&&
   prose(d.directlyWitnessedRoomAndSafeAccess)&&
-  prose(d.noAssumedPaymentOrPermission)&&
+  (d.noAssumedPaymentOrPermission===undefined||
+   prose(d.noAssumedPaymentOrPermission))&&
   d.notAGuaranteedInnOrFreeSupplies===true&&
   d.noForcedHumanRestOrBeastRest===true;
 }
@@ -73,7 +77,7 @@ function verify(s,p){
    !int(q.startMinute,last+1,s.world.minutes)||
    !int(q.endMinute,q.startMinute,s.world.minutes)||
    q.startMinute%1440<16*60||q.startMinute%1440>17*60+30||
-   !pos?.arrived||!['crossing','academy'].includes(q.site)||
+   !pos?.arrived||LivedPlaces.location(s,q.site)?.biome!=='settlement'||
    pos.location!==q.site||pos.sourceHash!==q.originalArrivalSeal||
    !pres||pres.hash!==q.originalVisitorPresenceHash||
    !int(q.witnessIndex,0)||
@@ -136,8 +140,7 @@ function rest(s,{actorId,witnessIndex,...extra}={}){
  const minute=s.world.minutes,found=context(s,actorId,minute),
   event=s.log[witnessIndex];
  if(!found)throw Error('Original current visitor, Combat body and signed settlement presence required');
- if(!witnessedRoom(s,found.p,found.site,found.pos,found.presence,event,minute)||
-  !s.chatRuntime?.scene?.includes(event.text))
+ if(!witnessedRoom(s,found.p,found.site,found.pos,found.presence,event,minute))
   throw Error('A distinctly witnessed safe room and individual person are required before any personal rest decision');
  if(!verify(s,found.p))throw Error('Existing original visitor rest source is altered');
  const original=Health.witnessedNpcNightSleep(s,{
@@ -202,4 +205,4 @@ function status(s,{actorId,...extra}={}){
   noTimeOrRngOrWoundOrStaminaOrFeeChanged:true,
   noBeastSleepOrMedicalCareOrMagicGranted:true};
 }
-module.exports={ORIGIN,WITNESS,context,verify,record,rest,latestAcceptedAfter,privateStatus,status};
+module.exports={ORIGIN,WITNESS,context,witnessedRoom,verify,record,rest,latestAcceptedAfter,privateStatus,status};
