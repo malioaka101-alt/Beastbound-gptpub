@@ -15,6 +15,7 @@ const QUICK=[
  'rework-189-p0-turn-replay.test.js',
  'rework-189-p0-isolated-fixture.test.js',
  'rework-189-p1-grouped-potential.test.js',
+ 'rework-189-p1-human-heredity.test.js',
  'regression-batch-inventory.test.js',
  'core-contest-guard.test.js',
  'living-npc-original-overnight-recovery.test.js',
