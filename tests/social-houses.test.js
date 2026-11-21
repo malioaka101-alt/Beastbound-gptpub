@@ -238,4 +238,47 @@ function seed(seed=87001){return E.newGame({seed,name:'Ordinary Resident Social 
  A.ok(collections>0,'Actual independently collected correspondence sampled');
  console.log('Original NPC archive correspondence: '+applications+' independent applications, '+collections+' collections, no inherited or learned power');
 }
+// A granted invitation does not itself teach anything. Only the actual
+// provided, supervised non-patient teaching extract is a research task.
+{
+ const Core=require('../rules/core'),Social=require('../rules/social-fabric'),
+  Civic=require('../rules/independent-original-civic-practice'),Lore=require('../world/renown-and-practice');
+ let studied=false;
+ function witness(s,letter,actorId='player'){
+  Core.event(s,'story','A supervised reading of the actual house-provided non-patient teaching extract is arranged at the registrar desk.',{
+   origin:Civic.ORIGIN,actorId,jobId:Lore.ARCHIVE_STUDY.id,location:'crossing',
+   archiveLetterId:letter.letterId,archiveMethodId:'marshglass_private',archiveHouseId:'marshglass',
+   supervisingRegistrarId:'elira',houseProvidedSupervisedTeachingExtract:true,noPatientRecordsOrCopying:true,
+   actualMethod:'Compare the supplied annotations against the explanatory teaching examples.',
+   existingPhysicalWorksite:'The actual Morrowfen registrar desk and supplied teaching extract.',
+   observedDifficulty:'Distinguish the evidence from the untested assumptions without making a diagnosis.',
+   noImaginaryPatientOrEmployment:true});
+ }
+ for(let n=87060;n<87076&&!studied;n++){
+  const s=seed(n);social(s,'inquire',{houseId:'marshglass'});
+  const sent=social(s,'request',{houseId:'marshglass',purpose:'request_archive_consultation'});
+  const letter=s.table.socialFabric.letters.at(-1);
+  W.advance(s,6);const got=social(s,'collect',{letterId:sent.letterId});
+  witness(s,letter);
+  const args={witnessIndex:s.log.length-1},before=E.exportGame(s);
+  if(got.archiveInvitation.status!=='invited-to-arrange-reading'){
+   A.throws(()=>social(s,'archiveStudy',args),/authentic supervised archive/);
+   A.equal(E.exportGame(s),before);continue;
+  }
+  A.ok(Social.archiveStudyAccess(s,null,s.log.at(-1),s.world.minutes));
+  A.throws(()=>R.act(s,{system:'world',operation:'culturalPractice',params:{
+   id:Lore.ARCHIVE_STUDY.id,minutes:60,approach:'Read these without any permission'}),/actually established local profession/);
+  const old=s.player.stamina,oldTime=s.world.minutes,origin=structuredClone(s.player.origin);
+  const result=social(s,'archiveStudy',args);
+  A.equal(result.studied,true);A.equal(result.researchPractice,result.check.success?2:1);
+  A.equal(s.player.stamina,old-2);A.equal(s.world.minutes,oldTime+60);
+  A.deepEqual(s.player.origin,origin);
+  A.equal(letter.archiveStudy.sourceHash,digest(letter.archiveStudy.source));
+  witness(s,letter);
+  A.throws(()=>social(s,'archiveStudy',{witnessIndex:s.log.length-1}),/unused authentic supervised archive/);
+  studied=true;
+ }
+ A.ok(studied,'A genuine approved invitation supports one original paid research study');
+ console.log('Original restricted annotation study: one actual research check, practice and paid time/stamina, no trait, publication or copying');
+}
 console.log('28 source-scoped family households across 24 states; local charter research, independent slow family mail, and no invented lineage rank');

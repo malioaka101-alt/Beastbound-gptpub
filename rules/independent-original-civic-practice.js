@@ -86,7 +86,7 @@ function powerSource(s,p,job,minute,live=false,d=null,record=null){
 }
 function spec(p,jobId,minutes,rank,penalty,power=null){
  const job=Lore.J[jobId];
- if(!job||(!['ordinary','specialist-observation'].includes(job.source)&&
+ if(!job||(!['ordinary','specialist-observation','restricted-archive-study'].includes(job.source)&&
   (!POWER_SOURCES.includes(job.source)||power?.kind!==job.source))||
   (job.energy&&!['mana','qi','soul'].includes(job.energy))||
   !int(minutes,job.minutes,480)||!int(rank,0,5)||!int(penalty,0,20))return null;
@@ -192,7 +192,7 @@ function checkFrom(rng,sp){
 function replay(s,p,cutoff=Infinity){
  const rows=p.originalCivicPractice||[],skills={},used=new Set();
  if(!Array.isArray(rows))return null;
- const appliedGuidance=new Set();
+ const appliedGuidance=new Set(),archiveUses=new Set();
  let end=-1,day=-1;
  for(const row of rows){
   const q=row?.source;if(q?.minute>=cutoff||q?.minute+q?.elapsedMinutes>cutoff)break;
@@ -208,6 +208,11 @@ function replay(s,p,cutoff=Infinity){
   if(!job||martial&&(!weapon||weapon.originalSourceHash!==q.weaponSourceHash||weapon.actualMundaneAction.id!==q.actionId))return null;
   const power=martial?null:powerSource(s,p,job,q.minute,false,q.witness?.details,q.powerSource);
   if(!eq(q.powerSource??null,power)||(POWER_SOURCES.includes(job.source)&&!power))return null;
+  if(job.source==='restricted-archive-study'){
+   const access=require('./social-fabric').archiveStudyAccess(s,p,q.witness,q.minute);
+   if(!access||!eq(access,q.archiveAccess)||archiveUses.has(access.letterId)||q.dailyActivity)return null;
+   if(q.accepted)archiveUses.add(access.letterId);
+  }else if(q.archiveAccess!==undefined)return null;
   if(job.energy==='mana'){
    if(q.accepted?!require('./independent-arcane-external-mana').civicDebitProof(p,q):q.energyDebitSeal!==undefined)return null;
   }else if(['qi','soul'].includes(job.energy)){
@@ -249,7 +254,7 @@ function replay(s,p,cutoff=Infinity){
 function mayPublish(q){
  const job=Lore.J[q?.jobId],d=q?.witness?.details;
  return !!job&&q.origin===ORIGIN&&q.accepted===true&&q.check?.success===true&&
-  !['origin-map','willing-partnership'].includes(job.source)&&
+  !['origin-map','willing-partnership','restricted-archive-study'].includes(job.source)&&
   d?.voluntaryPublicFieldNote===true&&d.noPrivateMedicalOrPersonalDisclosure===true&&
   prose(d.independentPublicPurpose)&&prose(d.actualPublicFinding)&&
   d.actualPublicFinding.length<=350;
@@ -287,6 +292,12 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
   q={origin:martial?MARTIAL:ORIGIN,actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
    minute,day,site,jobId:job.id,minutes,law,...(power?{powerSource:power}:{}),...(martial?{weaponSourceHash:weapon.originalSourceHash,actionId:weapon.actualMundaneAction.id}:{}),shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
    skillBefore:structuredClone(before),staminaBefore:body.stamina,wounds:[...body.wounds]};
+ if(job.source==='restricted-archive-study'){
+  const access=require('./social-fabric').archiveStudyAccess(s,p,witness,minute);
+  if(!access||rows.some(x=>x.source.accepted&&x.source.archiveAccess?.letterId===access.letterId)||
+   witness.details.peerGuidanceHash!==undefined)throw Error('An unused authentic supervised archive invitation and actual provided study material are required');
+  q.archiveAccess=access;
+ }
  const guidanceSeal=witness?.details?.peerGuidanceHash;
  const guide=guidanceSeal===undefined?null:require('../world/person-careers').civicGuidance(p,job,site,day,guidanceSeal);
  if(guidanceSeal!==undefined){
@@ -323,6 +334,7 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
  return {actorId,independentlyAccepted:q.accepted,observedSuccess:!!q.check?.success,
   ...(report?{publicFieldReport:report.id}:{}),
   elapsedMinutes:q.elapsedMinutes,noAutomaticEmploymentOrLicence:true,
+  ...(q.archiveAccess?{restrictedStudy:true,noPrivateMaterialDisclosed:true,noTraitOrTechniqueGranted:true}:{}),
   ...(job.source==='willing-partnership'?{mutuallyAccepted:q.accepted,noAutomaticBondOrSync:true}:{})};
 }
 function afterDaily(s,ctx){

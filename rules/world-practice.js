@@ -390,7 +390,7 @@ function practice(s,params={}){
  only(params,['id','minutes','approach','schoolId']);
  const {id,minutes,approach,schoolId}=params,{location,region}=place(s);
  const job=Lore.J[id];
- if(!job||job.location!==location||job.region!==region)
+ if(!job||job.source==='restricted-archive-study'||job.location!==location||job.region!==region)
   throw Error('Practice an actually established local profession, not a remote fictional worksite');
  if(s.battle||s.encounter)
   throw Error('Resolve immediate creature danger before an uninterrupted professional work session');
@@ -684,7 +684,7 @@ function verifyReport(r,s){
  if(!r||r.origin!==SOURCE||r.receipt?.source!==SOURCE||
     r.receiptHash!==digest(r.receipt)||
     r.creator!==r.receipt.creator||r.jobId!==r.receipt.jobId||
-    !Lore.J[r.jobId]||r.receipt.methodId!==Lore.J[r.jobId].method||
+    !Lore.J[r.jobId]||Lore.J[r.jobId].source==='restricted-archive-study'||r.receipt.methodId!==Lore.J[r.jobId].method||
     r.receipt.region!==Lore.J[r.jobId].region||
     r.receipt.location!==Lore.J[r.jobId].location||
     r.receipt.originalRollEvent?.type!=='roll'||

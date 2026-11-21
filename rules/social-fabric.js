@@ -207,6 +207,7 @@ function collect(s,p={}){
   origin:'witnessed-household-reply',letterId:m.letterId,
   houseId:m.houseId,response:m.response,responseDay:m.responseDay
  });
+ if(archive){const ev=structuredClone(s.log.at(-1));m.archiveCollection={event:ev,eventHash:hash(ev)};}
  return {collected:true,letterId:m.letterId,houseId:m.houseId,
   purpose:m.purpose,response:m.response,
   receivedAfterWorldDays:m.responseDay-Math.floor(m.postedAtMinute/1440),
@@ -325,5 +326,61 @@ function npcArchiveStatus(s,a){
    privateToGM:true,noAutomaticKinshipOrInheritance:true};
  });
 }
+// The invitation only authorises arranging a visit. A live supervised
+// reading needs actual provided material and a fresh GM scene witness.
+// Its subject is ordinary research, never an Origin map or a new trait.
+function archiveStudyAccess(s,p,witness,minute){
+ const d=witness?.details,job=require('../world/renown-and-practice').ARCHIVE_STUDY,
+  actorId=p?.actorId||'player',day=Math.floor(minute/1440),
+  m=s.table?.socialFabric?.letters?.find(x=>x.letterId===d?.archiveLetterId&&
+   (x.applicantActorId||'player')===actorId),
+  decision=m?.archiveReply?.source?.decision;
+ if(!m||!Number.isInteger(minute)||minute<0||!decision?.accepted||
+  !verifyArchiveRequest(s,m)||!Houses.archiveReplyValid(m)||m.state!=='collected'||
+  !Number.isInteger(m.collectedAtMinute)||m.collectedAtMinute>minute||day>decision.validThroughDay||
+  witness?.type!=='story'||witness.day!==day+1||witness.time!==E.clock({world:{minutes:minute}})||
+  d?.origin!=='original-independent-civic-practice-v1'||d.actorId!==actorId||d.jobId!==job.id||
+  d.location!==job.location||d.archiveMethodId!==job.restrictedId||d.archiveHouseId!==m.houseId||
+  d.supervisingRegistrarId!=='elira'||E.NPCS.elira.location!==job.location||
+  d.houseProvidedSupervisedTeachingExtract!==true||d.noPatientRecordsOrCopying!==true||
+  d.voluntaryPublicFieldNote===true||typeof d.actualMethod!=='string'||d.actualMethod.trim().length<25||
+  typeof d.existingPhysicalWorksite!=='string'||d.existingPhysicalWorksite.trim().length<25||
+  typeof d.observedDifficulty!=='string'||d.observedDifficulty.trim().length<25||
+  d.noImaginaryPatientOrEmployment!==true)return null;
+ if(p){
+  try{npcArchiveStatus(s,p);}catch{return null;}
+ }else{
+  const collection=m.archiveCollection,ev=collection?.event;
+  if(!ev||collection.eventHash!==hash(ev)||ev.type!=='story'||
+   ev.details?.origin!=='witnessed-household-reply'||ev.details.letterId!==m.letterId||
+   ev.details.houseId!==m.houseId||ev.details.response!==m.response||
+   ev.details.responseDay!==m.responseDay||
+   ev.day!==Math.floor(m.collectedAtMinute/1440)+1||
+   ev.time!==E.clock({world:{minutes:m.collectedAtMinute}}))return null;
+ }
+ return {letterId:m.letterId,replyHash:m.archiveReply.sourceHash,
+  methodId:job.restrictedId,materialWitnessHash:hash(witness),scope:decision.scope};
+}
+function archiveStudy(s,p={}){
+ exact(p,['witnessIndex']);const job=require('../world/renown-and-practice').ARCHIVE_STUDY;
+ civic(s,job.minutes);
+ const minute=s.world.minutes,ev=Number.isInteger(p.witnessIndex)?s.log[p.witnessIndex]:null,
+  access=archiveStudyAccess(s,null,ev,minute),m=s.table?.socialFabric?.letters?.find(x=>x.letterId===access?.letterId),
+  player=s.player,body=s.table?.combatants?.player;
+ if(!access||!m||m.archiveStudy||!Number.isInteger(player.stamina)||player.stamina<job.stamina||
+  body&&body.stamina<job.stamina)throw Error('An unused authentic supervised archive invitation and actual provided study material are required');
+ const rank=C.int(player.skills.research.rank,'actual research rank',0,5),
+  attr=C.int(player.attributes.int,'actual intelligence',1,30),
+  modifier=Math.floor((attr-10)/2)+2*rank-(body?require('./combat').penalty(body):0);
+ const check=C.check(s,{dc:job.dc,modifier,label:job.name});
+ player.stamina-=job.stamina;if(body)body.stamina=player.stamina;
+ const pp=check.success?2:1;E.skillGain(s,'research',pp);
+ const source={access,witness:structuredClone(ev),minute,check:structuredClone(check),
+  researchPractice:pp,minutes:job.minutes,staminaSpent:job.stamina};
+ m.archiveStudy={source,sourceHash:hash(source)};
+ E.advance(s,job.minutes);W.finalizeTime(s,minute);H.sync(s,{source:'legacy'});
+ return {studied:true,check,researchPractice:pp,minutes:job.minutes,
+  staminaSpent:job.stamina,noTraitOrTechniqueGranted:true,noRedistribution:true};
+}
 module.exports={status,inquire,request,collect,civic,lastWitness,ledger,verifyArchiveRequest,
- npcArchiveRequest,npcArchiveCollect,npcArchiveStatus,NPC_ARCHIVE,PICKUP};
+ npcArchiveRequest,npcArchiveCollect,npcArchiveStatus,NPC_ARCHIVE,PICKUP,archiveStudyAccess,archiveStudy};
