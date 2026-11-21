@@ -188,6 +188,7 @@ function exchange(s,p={}){
  // roll a separate protective-reaction decision in this same round.
  const armedHumanChoice=Agency.chooseArmedHumanStrike(s,enemyPlan);
  const wardChoice=armedHumanChoice?.techniqueId==='arcane_ward'&&armedHumanChoice.choosesStrike===true;
+ const PairMethods=require('./independent-original-pair-methods'),pairChoice=PairMethods.chooseCombat(s,armedHumanChoice,enemyPlan);
  const humanChoice=wardChoice?{actorId:armedHumanChoice.actorId,
   combatantId:armedHumanChoice.combatantId,chosenInterposition:true}:
   Agency.chooseHumanInterposition(s,enemyPlan,armedHumanChoice?.actorId||null);
@@ -330,7 +331,7 @@ function exchange(s,p={}){
  // independently through the original Combat.attack once in this exchange.
  // Exact damage and Offense Magnitude remain those of its original paid
  // appraisal; no career-based skill rank or supernatural force is invented.
- let independentHumanAttack=null,independentWard=null;
+ let independentHumanAttack=null,independentWard=null,combinedWard=false,independentPairAttack=null;
  if(wardChoice){
   if(enemy.status==='ok'&&player.status==='ok')independentWard=ArcaneWard.castIndependent(s,armedHumanChoice);
  }else if(armedHumanChoice?.choosesStrike===true&&enemy.status==='ok'&&['arcane_spark','qi_strike'].includes(armedHumanChoice.techniqueId)){
@@ -376,6 +377,8 @@ function exchange(s,p={}){
    actualOriginalWoundRoll:true,
    independentlyChosen:true};
  }
+ if(independentWard&&pairChoice)combinedWard=PairMethods.resolveWardOverlap(s,pairChoice,independentWard);
+ if(independentHumanAttack&&pairChoice)independentPairAttack=PairMethods.resolveDualStrike(s,pairChoice,independentHumanAttack);
  if(enemyPlan==='retreat'){
   // Independent NPC/beast intent; no automatic surrender or death.
   s.battle=null;enemyResult={retreated:true};
@@ -385,7 +388,7 @@ function exchange(s,p={}){
   const result=Combat.attack(s,{attackerId:fight.enemyId,
    targetId:protectedPerson?humanChoice.combatantId:'player',
    modifier:enemy.attackModifier,damage:enemy.damage,
-   activeDefense:protectedPerson?false:p.intent==='defend',
+   activeDefense:protectedPerson?combinedWard:p.intent==='defend',
    coverBonus:protectedPerson?0:fight.playerCover?2:0,
    brace:protectedPerson?'auto':p.playerBrace??'auto',
    nonlethal:decision.nonlethal});
@@ -441,7 +444,8 @@ function exchange(s,p={}){
  }else if(enemy.status!=='ok'||enemyPlan==='retreat')s.battle=null;
  else {Combat.newRound(s,{ids:[...new Set(['player',fight.enemyId,
   ...(humanChoice?.chosenInterposition?[humanChoice.combatantId]:[]),
-  ...(independentHumanAttack?[armedHumanChoice.combatantId]:[])])]});
+  ...(independentHumanAttack?[armedHumanChoice.combatantId]:[]),
+  ...(independentPairAttack?['beast:'+independentPairAttack.beastId]:[])])]});
   fight.round++;}
  const r={ownResult,enemyResult,enemyPlan,
   ...(armedHumanChoice?{independentArmedHumanDecision:{
@@ -450,6 +454,8 @@ function exchange(s,p={}){
    noCompulsoryCombatByEquippedHuman:true}}:{}),
   ...(independentHumanAttack?{independentHumanAttack}:{}),
   ...(independentWard?{independentWard:{npcId:armedHumanChoice.actorId,...independentWard}}:{}),
+  ...(combinedWard?{combinedWardManifestation:{independentlyAccepted:true,sharedDefensiveTiming:true}}:{}),
+  ...(independentPairAttack?{independentPairAttack}:{}),
   ...(humanChoice?{independentHumanChoice:{
    npcId:humanChoice.actorId,
    choseToInterpose:humanChoice.chosenInterposition,

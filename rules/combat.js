@@ -71,7 +71,7 @@ function register(s,{id,...p}){
   return {id,registered:true,status:c[id].status};
 }
 function get(s,id){const c=s.table?.combatants?.[id];if(!c)throw Error('Combatant not found');return c;}
-function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null,independentQiChoice=null}={}){
+function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null,independentQiChoice=null,independentPairBeast=null}={}){
   if(arena)throw Error('Arena wards not ported yet: use non-arena combat only');
   const c=get(s,targetId),att=attackerId?get(s,attackerId):null;
   // The wound model calculates private human attributes internally, but
@@ -111,7 +111,10 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
   }
   const extra=(flank?2:0)+(press?2:0)+(charge?2:0)-(calledShot?4:0)-(att?penalty(att):0);
   if(att&&(press||charge))att.pressing=true;
-  const {dice,kept}=C.roll(independentSpark?.p||independentQi?.p||s,adv);
+  const pairRng=independentPairBeast===null?null:require('./independent-original-pair-methods').combatRng(s,independentPairBeast,{
+   attackerId,targetId,modifier,damage,offM,nonlethal,
+   extraAction:!!(adv||flank||press||charge||calledShot||activeDefense||coverBonus||castingDC!==null||independentSparkChoice||independentQiChoice)});
+  const {dice,kept}=C.roll(independentSpark?.p||independentQi?.p||pairRng||s,adv);
   if(independentQi)require('./independent-original-qi-strike').recordStrike(s,independentQi,kept);
   const total=kept+modifier+extra;
   const defense=c.defense+aspect.defense+(activeDefense?3:0)+coverBonus-(c.pressing?2:0);
@@ -133,11 +136,11 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
   }
   if(kept===1 || (kept!==20&&total<defense)){
     const result={hit:false,roll:kept,total,defense,...(castingDC!==null?{manaSpent:manaCost}: {})};
-    C.event(s,'roll',privateHumanAttacker?
+    C.event(s,'roll',privateHumanAttacker||pairRng?
      `⚔️ ${att.name} attacks ${c.name}: d20 ${kept} → misses`:
      privateHumanTarget?`⚔️ ${c.name}: d20 ${kept} → attack misses`:
       `⚔️ ${c.name}: d20 ${kept} → miss vs Def ${defense}`,
-     privateHumanTarget||privateHumanAttacker?{hit:false,roll:kept,
+     privateHumanTarget||privateHumanAttacker||pairRng?{hit:false,roll:kept,
       observed:observedCombatant(c),noPrivateHumanStats:true,
       ...(privateHumanAttacker?{independentHumanAttack:true}:{})}:result);
     return result;
@@ -171,12 +174,12 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
     worldMinute:s.world.minutes,
     source:'Real wound combat exchange with independently profiled opponent and successful Critical Vigor save'
    };
-  C.event(s,'combat',privateHumanAttacker?
+  C.event(s,'combat',privateHumanAttacker||pairRng?
     `⚔️ ${att.name} strikes ${c.name}: d20 ${kept} → ${observedCombatant(c).condition}`:
     privateHumanTarget?
     `⚔️ ${c.name}: d20 ${kept} → ${observedCombatant(c).condition}`:
     `⚔️ ${c.name}: d20 ${kept}, damage ${damageTotal} vs T${c.toughness} → ${ward?'Ward absorbed':wound.result}`,
-   privateHumanTarget||privateHumanAttacker?{hit:true,roll:kept,
+   privateHumanTarget||privateHumanAttacker||pairRng?{hit:true,roll:kept,
     observed:observedCombatant(c),noPrivateHumanStats:true,
     ...(privateHumanAttacker?{independentHumanAttack:true}:{})}:result);
   return result;

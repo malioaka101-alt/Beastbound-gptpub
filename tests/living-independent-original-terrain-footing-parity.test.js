@@ -109,3 +109,10 @@ A.equal(ExceptionalPair.exceptionalCost({trainingPoints:null},17),17);
 A.equal(ExceptionalPair.exceptionalCost({trainingPoints:20},17),20);
 A.equal(ExceptionalPair.evolutionPlan({}, {}, {}, 'missing', 50),null);
 A.equal(ExceptionalPair.validJointPlan({approach:'sync',target:8,focus:'refine',check:{success:false}}),false);
+
+const PairedCombat=require('../rules/independent-original-pair-methods');
+A.equal(PairedCombat.chooseCombat({},null,'attack'),null);
+A.equal(PairedCombat.resolveWardOverlap({},null,{cast:true}),false);
+A.equal(PairedCombat.resolveDualStrike({},null,{hit:true}),null);
+A.throws(()=>PairedCombat.combatRng({}, {}, {}),/Actual independent dual-state/);
+A.throws(()=>require('../rules/combat-provenance').assessed({},'missing'),/existing individual beast/);
