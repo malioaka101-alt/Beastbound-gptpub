@@ -114,6 +114,9 @@ function learn(s,p={}){
   qiCost:qi,damage:DAMAGE,range:'close',nonlethal:true};
 }
 function attackProfile(s,id){
+ if(s?.mechanicsVersion===2&&!require('./congenital-phenotype').externalConduit(
+  require('./character').candidatePhenotype(s),'ordinary-external-qi').allowed)
+  throw Error('Original congenital physiology lacks the ordinary external Qi conduit');
  if(id!==ID)throw Error('Only a genuinely taught First-Gate Qi Strike is an approved playable Meridian combat technique');
  if(s.table?.meridianTechniques?.[ID]?.route==='independent')return SelfTech.profile(s,ID);
  const {qi,opened,record}=gate(s),a=s.table?.meridianTechniques?.[ID];
