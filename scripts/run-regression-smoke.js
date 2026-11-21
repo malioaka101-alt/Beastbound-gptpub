@@ -26,6 +26,7 @@ const QUICK=[
  'rework-189-p2-early-meridian.test.js',
  'rework-189-p2-early-arcane.test.js',
  'rework-189-p2-early-soul.test.js',
+ 'rework-189-p2-early-body.test.js',
  'wild-generations.test.js',
  'regression-batch-inventory.test.js',
  'core-contest-guard.test.js',
