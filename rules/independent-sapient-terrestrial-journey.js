@@ -261,6 +261,13 @@ function depart(s,{actorId,beastId,proposalSeal,witnessIndex,...extra}={}){
   actualHumanStaminaPaid:q.departed?q.law.stamina:0,
   originalWitness:row.seal,noPlayerTravelOrPartnership:true,privateToGM:true};
 }
+// Solo medical care has no beast witness; its signed human arrival still
+// must be checked by the caller. A named beast must retain the reciprocal
+// receipt for that exact leg, never a fabricated or different companion.
+function optionalCareBeastArrival(beastId,beast,arrivalSeal){
+ return beastId===null||!!(typeof beastId==='string'&&beast?.id===beastId&&
+  beast.sapientLife?.terrestrialJourneyReceipts?.some(x=>x.seal===arrivalSeal));
+}
 function privateStatus(s,p){
  if(!verify(s,p))throw Error('Original independent physical journey history altered');
  return (p.originalSapientTerrestrialJourneys||[]).map(x=>({
@@ -269,4 +276,4 @@ function privateStatus(s,p){
   actuallyDeparted:x.source.departed,staminaPaid:x.source.departed?x.source.law.stamina:0,
   sourceHash:x.seal,privateToGM:true,noPlayerMovement:true}));
 }
-module.exports={ORIGIN,WITNESS,VISITOR,structure,position,awayDuring,visitorPresence,verify,depart,privateStatus};
+module.exports={ORIGIN,WITNESS,VISITOR,structure,position,awayDuring,visitorPresence,verify,depart,privateStatus,optionalCareBeastArrival};

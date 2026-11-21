@@ -1541,6 +1541,10 @@ for(let n=0;n<80;n++){
         A.equal(soloPerson.originalVisitorLightBalmChoices[0].source.beastId,null);
         A.equal(VisitorLightCare.verify(soloCare,soloPerson),true);
         A.equal(E.exportGame(E.importGame(E.exportGame(soloCare))),E.exportGame(soloCare));
+        console.log('INDEPENDENT ORIGINAL SOLO BALM CARE '+JSON.stringify({
+         independentChoiceAccepted:soloResult.independentlyChoseTreatment,
+         authenticHumanArrival:true,noSecondBeastDecision:true,
+         originalBalmConsumed:soloResult.actualOriginalBalmConsumed}));
         const balmResult=R.act(balmWorld,{system:'bond',
          operation:'npcVisitorBalmSelfCare',params:balmArgs});
         A.equal(balmResult.privateToGM,true);

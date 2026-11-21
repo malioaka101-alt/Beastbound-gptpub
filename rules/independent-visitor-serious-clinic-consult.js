@@ -134,7 +134,7 @@ function verify(s,p){
    q.minute%DAY<8*60||q.minute%DAY+CONSULT_MINUTES>17*60||
    !pos?.arrived||pos.location!==CLINIC||
    pos.sourceHash!==q.arrivalSeal||shift?.hash!==q.shiftHash||
-   !b.sapientLife.terrestrialJourneyReceipts?.some(x=>x.seal===q.arrivalSeal)||
+   !Journey.optionalCareBeastArrival(q.beastId,b,q.arrivalSeal)||
    !int(q.witnessIndex,0)||
    (event&&!eq(q.witness,event))||q.witnessHash!==hash(q.witness)||
    !witnessValid(p,b,q)||!Arr.verifyHuman(q.humanChoice,q.witnessHash)||

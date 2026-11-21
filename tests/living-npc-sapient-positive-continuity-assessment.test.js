@@ -29,6 +29,7 @@ const summary={genuineWorlds:0,sourceUnavailable:0,genuinelyAcceptedRenewals:0,
  originalVisitorSuccessfulWorkChecks:0,originalVisitorEarnedPayments:0,
  originalSameVisitorGradeFeeFunded:0,
  originalVisitorUnavailableWages:0,
+ originalSoloBalmChoices:0,originalSoloBalmAccepted:0,originalSoloBalmConsumed:0,originalBalmGiftDeclines:0,
  laterDayOffers:0,laterDayMutualOffers:0,laterDayHumanRefusals:0,
  laterDayBeastRefusals:0,laterDaySecondDepartures:0,
  laterDaySecondDepartureRefusals:0,laterDayVerifiedHomecomings:0,
@@ -92,6 +93,11 @@ for(let i=0;i<worldCount;i++){
   x.individualRealWageReceipts>0&&x.actualJointFacility&&
   x.numericGradeStillUnestablished&&x.noExamOrContractOrForcedAssent).length;
  summary.originalVisitorUnavailableWages+=(child.stdout.match(/INDEPENDENT ORIGINAL VISITOR NO FUNDED WAGE/g)||[]).length;
+ const soloCare=[...child.stdout.matchAll(/INDEPENDENT ORIGINAL SOLO BALM CARE (\{[^\n]+\})/g)].map(x=>JSON.parse(x[1]));
+ summary.originalSoloBalmChoices+=soloCare.length;
+ summary.originalSoloBalmAccepted+=soloCare.filter(x=>x.independentChoiceAccepted).length;
+ summary.originalSoloBalmConsumed+=soloCare.reduce((n,x)=>n+x.originalBalmConsumed,0);
+ summary.originalBalmGiftDeclines+=(child.stdout.match(/INDEPENDENT ORIGINAL BALM GIFT DECLINED/g)||[]).length;
  summary.originalOvernightDeferrals+=(child.stdout.match(/INDEPENDENT ORIGINAL TERRESTRIAL TRAVEL DEFERRED BY REAL DAYLIGHT/g)||[]).length;
  const visitorProposals=[...child.stdout.matchAll(/INDEPENDENT ORIGINAL VISITOR SECOND PROPOSAL (\{[^\n]+\})/g)]
   .map(x=>JSON.parse(x[1]));
@@ -197,5 +203,6 @@ A.ok(summary.laterDaySecondDepartures<=summary.laterDayMutualOffers,
 A.equal(summary.laterDayOffers,summary.laterDayMutualOffers+
  summary.laterDayHumanRefusals+summary.laterDayBeastRefusals,
  'Every new later-day choice must have a mutually considered or explicitly refused original outcome');
+A.equal(summary.originalSoloBalmConsumed,summary.originalSoloBalmAccepted,'Only accepted personal remedies consume owned balm');
 A.ok(summary.actualPairInteractions>0,'A genuinely new mutually accepted contact must reach an actual original interaction check opportunity');
 console.log('INDEPENDENT LONGITUDINAL REAL PAIR POSITIVE SOURCE ASSESSMENT '+JSON.stringify(summary));

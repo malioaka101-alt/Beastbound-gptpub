@@ -107,7 +107,7 @@ function verify(s,p){
    !E.LOCATIONS[q.site]||
    !pos?.arrived||pos.location!==q.site||pos.sourceHash!==q.arrivalSeal||
    !shift||shift.hash!==q.shiftHash||
-   !b.sapientLife.terrestrialJourneyReceipts?.some(x=>x.seal===q.arrivalSeal)||
+   !Journey.optionalCareBeastArrival(q.beastId,b,q.arrivalSeal)||
    !int(q.witnessIndex,0)||q.witnessHash!==hash(q.witness)||
    (event&&!eq(event,q.witness))||!witnessValid(p,b,q)||
    !Arr.verifyHuman(q.humanChoice,q.witnessHash)||
