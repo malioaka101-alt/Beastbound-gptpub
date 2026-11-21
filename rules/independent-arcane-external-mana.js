@@ -110,6 +110,8 @@ function validSpark(s,p,row,owner,stage,before,capacity,previousEnd){
   q.amount===sparkCost(roll,modifier,q.penalty)&&q.manaAfter===before-q.amount;
 }
 function prepareSpark(s,attackerId,choice){
+ if(!s?.battle||!s.world||typeof attackerId!=='string'||!/^npc_person_[0-9]+$/.test(attackerId)||!choice?.decision)
+  throw Error('Original independently chosen and witnessed Spark action required');
  const p=require('../world/simulation').peek(s)?.emergentPeople?.people?.[attackerId.slice(4)],
   fight=s.battle,d=choice?.decision;
  if(!p||!fight||fight.enemyId!=='beast:'+fight.beastId||choice.actorId!==p.actorId||
