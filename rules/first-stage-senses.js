@@ -274,6 +274,7 @@ function riftStatus(s,p={}){
 }
 function senseRift(s,p={}){
  noParams(p);const rift=stageProof(s,'rift',RIFT);scene(s);
+ if(s.mechanicsVersion===2)require('./rift-early-capability').permanent(s);
  if(rift.sense?.notTeleportation!==true||
   rift.sense?.requires!=='Nearby anomaly or measured weak boundary')
   throw Error('Rift Sense lacks its original non-teleporting earned structural restriction');
