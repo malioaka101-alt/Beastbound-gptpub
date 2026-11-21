@@ -95,6 +95,7 @@ for(const row of nights)A.equal(Field.verifiedNight(s,p,row.source),true);
 let known=null,fieldSkill={rank:0,xp:0};
 for(const row of surveys){const q=row.source;A.equal(q.candidateOrdinarySurvivalSurvey,true);A.equal(q.originalReadingSourceHash,null);
  A.equal(q.candidatePriorTerrainSurveyHash,known?.seal||null);A.equal(q.scoutStaminaSpent,known?1:3);
+ fieldSkill=require('../rules/independent-candidate-skills').at(p,'survival',q.startMinute);
  A.deepEqual(q.candidateSurvivalSkillBefore,fieldSkill);E.applySkillPractice(fieldSkill,q.check.success?2:1,Math.floor(q.day/6));
  A.deepEqual(q.candidateSurvivalSkillAfter,fieldSkill);if(q.shelterSurveySucceeded)known=row;
 }
@@ -136,7 +137,8 @@ A.ok(a?.completed,'Genuine Anchor II required; actual physical bottleneck '+JSON
 A.deepEqual(a.candidateAxes,{bearing:2000,resonance:2000,stability:2000});
 A.equal(a.integrated,true);A.equal(a.anchor.noFoldStepVaultEntryOrPortalGranted,true);
 A.equal(a.originalReadingSourceHash,measured.sourceHash);
-A.deepEqual(a.attempts.find(x=>x.source.candidate).source.candidate.skillBefore,r.candidateSkill);
+const firstAnchorWork=a.attempts.find(x=>x.source.candidate).source;
+A.deepEqual(firstAnchorWork.candidate.skillBefore,require('../rules/independent-candidate-skills').at(p,'rift',firstAnchorWork.startMinute));
 A.deepEqual(p.knownTechniques,[]);
 const result=require('../rules/physical-capability').readNpc(s,p.actorId);
 A.deepEqual(result.contributions.rift.earnedEarlyStructures,['sense','anchor']);

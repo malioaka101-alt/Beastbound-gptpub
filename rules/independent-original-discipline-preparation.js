@@ -56,7 +56,7 @@ function candidatePractice(s,p,record,method,check,day){
 }
 function candidateFields(system){return {candidateSkill:{rank:0,xp:0},successfulMethods:[],...(system==='soul'?{candidateFacets:require('./soul-early-capability').empty()}:system==='body'?{candidateFacets:{muscle:0,tendon:0}}:system==='rift'?{candidateFacets:{boundary:0,orientation:0}}:{})};}
 function candidateMeridianDay(p){
- return Math.max(p.meridianTraining?.lastAttemptDay??-1,
+ return Math.max(p.meridianTraining?.lastAttemptDay??-1,p.meridianTraining?.sessions?.at(-1)?.source?.day??-1,
   p.originalMeridianLadder?.awakening?.lastAttemptDay??-1,
   p.originalMeridianGates?.sessions?.at(-1)?.source?.day??-1);
 }

@@ -15,7 +15,7 @@ const A=require('node:assert/strict'),
  Potential=require('../rules/potential-mechanics'),
  Foundation=require('../world/person-mechanical-foundations');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
-function fixture(system,accepted,seed,candidate=false){
+function fixture(system,accepted,seed,candidate=false,other='craft'){
  const s=candidate?require('../scripts/new-campaign').createIsolatedCandidate({seed,slug:accepted?'candidate_arcane_accept':'candidate_arcane_decline',mode:'guided',age:18,path:'undecided'}).state:E.newGame({seed,name:'Disposable '+system+' living practitioner'}),
   w=Realm.ensure(s),roster=People.ensure(w),
   region=Atlas.regions.find(x=>People.siteFor(x.id)&&
@@ -44,7 +44,7 @@ function fixture(system,accepted,seed,candidate=false){
  const witness=p.name+' is an uninjured, unarmed, unarmoured adult here at '+s.world.location+', directly witnessed in the original current scene without an invented teacher or rank.';
  s.chatRuntime.scene='The adult considers real personal '+system+' preparation. '+witness;
  A.equal(Lives.enroll(s,{actorId:p.actorId,
-  interests:[system,'craft'],
+  interests:[system,other],
   motivation:'Independently motivated to explore real '+system+' preparation along with ordinary livelihood',
   witness}).established,true);
  const body=candidate?require('../rules/unified').linkWitnessedHuman(s,{npcId:p.actorId,witness}):Rules.act(s,{system:'health',operation:'linkWitnessedHuman',
@@ -295,3 +295,42 @@ for(const accepted of [true,false]){
  A.equal(JSON.stringify(s),before);
 }
 console.log('P2 candidate independent Rift preparation PASS: original exterior field, distinct boundary and orientation work, no free Sense or travel');
+
+// One real shared Cultivation skill across source-owned witnessed disciplines.
+// Independent consent on the second day is genuine; even a refusal cannot
+// erase previously earned competence or mint additional practice.
+{
+ const {s,p,body}=fixture('soul',true,921204,true,'meridian');
+ const player=structuredClone(s.player.skills.cultivation);
+ const out=Early.practice(s,{actorId:p.actorId,system:'soul'});
+ A.equal(out.independentChoice,'practised');
+ const shared=require('../rules/independent-candidate-skills');
+ const soul=p.originalEarlyDisciplinePreparation.soul.sessions[0];
+ const actual={rank:0,xp:0};E.applySkillPractice(actual,soul.source.check.success?2:1,0);
+ A.deepEqual(shared.timeline(p).read().cultivation,actual);
+ Core.event(s,'story','The present practitioner considers Meridian exercises.',{
+  origin:'gm-witnessed-original-discipline-opportunity-v1',actorId:p.actorId,
+  system:'meridian',target:'foundation',action:'practice'});
+ A.throws(()=>Disc.npcMeridianPractice(s,{actorId:p.actorId,witnessIndex:s.log.length-1}),/already made|injury/);
+ A.deepEqual(shared.timeline(p).read().cultivation,actual);
+ A.equal(p.meridianTraining,undefined);
+ // The next day is actually elapsed; no fabricated skill or stamina.
+ const start=s.world.minutes;E.advance(s,1440+600-start);
+ require('../rules/world').finalizeTime(s,start);
+ A.equal(p.meridianTraining,undefined);
+ A.equal(body.wounds.some(x=>x>0),false);
+ Core.event(s,'story','They consider a new Meridian preparation session.',{
+  origin:'gm-witnessed-original-discipline-opportunity-v1',actorId:p.actorId,
+  system:'meridian',target:'foundation',action:'practice'});
+ Disc.npcMeridianPractice(s,{actorId:p.actorId,witnessIndex:s.log.length-1});
+ const q=p.meridianTraining.sessions[0].source;
+ A.equal(q.originalSkillRankBonus,2*actual.rank);
+ if(q.accepted){A.deepEqual(q.skillBefore,actual);E.applySkillPractice(actual,q.check.success?2:1,Math.floor(q.day/6));}
+ A.deepEqual(p.meridianTraining.candidateSkill,actual);
+ A.deepEqual(shared.timeline(p).read().cultivation,actual);
+ A.equal(Early.verify(s,p),true);A.equal(Disc.verifyNpcMeridian(s,p),true);
+ A.deepEqual(s.player.skills.cultivation,player);
+ const snapshot=JSON.stringify(s),view=require('../rules/physical-capability').readNpc(s,p.actorId);
+ A.equal(JSON.stringify(s),snapshot);A.deepEqual(view.earnedSkills.cultivation,actual);
+ console.log('P2 unified witnessed Cultivation PASS: '+JSON.stringify({soulAccepted:true,meridianAccepted:q.accepted,shared:actual,noDoubleDay:true}));
+}

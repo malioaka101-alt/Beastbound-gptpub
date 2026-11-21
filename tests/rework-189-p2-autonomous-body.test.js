@@ -137,7 +137,8 @@ const riteTwo=second.sessions.find(x=>x.seal===second.originalCycleTwoSourceHash
 A.ok(riteTwo.source.startMinute>=rite.source.startMinute+rite.source.actualMinutes);
 A.equal(riteTwo.source.toughnessAfter,riteTwo.source.toughnessBefore);
 A.equal(riteTwo.source.seriousBoxAfter,riteTwo.source.seriousBoxBefore);
-A.deepEqual(second.sessions.find(x=>x.source.candidateResponse)?.source.skillBefore,record.candidateSkill);
+const firstWorkTwo=second.sessions.find(x=>x.source.candidateResponse).source;
+A.deepEqual(firstWorkTwo.skillBefore,require('../rules/independent-candidate-skills').at(p,'body',firstWorkTwo.startMinute));
 A.equal(combatant.toughness,baseline.toughness);A.deepEqual(combatant.boxes,baseline.boxes);
 A.equal(combatant.offM,baseline.offM);A.deepEqual(p.mechanicalFoundation.baselineAttributes,birth);
 const result=require('../rules/physical-capability').readNpc(s,p.actorId);

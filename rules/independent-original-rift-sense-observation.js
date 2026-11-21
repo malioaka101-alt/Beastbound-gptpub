@@ -34,6 +34,7 @@ function verify(s,p){
   Offscreen=require('../world/independent-original-power-days'),
   worldSeed=s.table?.realm?.worldSeed;
  if(!body?.npcOrigin?.seal||!Number.isInteger(worldSeed))return false;
+ const candidate=s.mechanicsVersion===2,shared=candidate?require('./independent-candidate-skills').timeline(p):null;
  const firstRite=p.originalEarlyDisciplinePreparation?.rift?.sessions.find(x=>x.seal===first(p).originalSourceHash);
  if(s.mechanicsVersion===2&&!firstRite)return false;
  let lastDay=-1,lastMinute=s.mechanicsVersion===2?firstRite.source.startMinute+firstRite.source.actualMinutes:0,success=null;
@@ -80,7 +81,7 @@ function verify(s,p){
     Law.risk(v);
    }catch{return false;}
    const dc=Law.dc(v),
-    modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2),
+    modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(candidate?2*shared.before('arcana',q.startMinute).rank:0),
     roll=Core.die(roller,20),
     margin=roll+modifier+Core.naturalAdjustment(roll)-dc,
     degree=Core.degree(margin,false),
@@ -130,7 +131,7 @@ function privateStatus(s,p){
   noSpatialAnchorFoldOrVaultAccess:true};
 }
 function afterDaily(s,ctx){
- const p=ctx.actor,body=ctx.body;
+ const p=ctx.actor,body=ctx.body,candidate=s.mechanicsVersion===2;
  if(!first(p)||!Early.verify(s,p)||!verify(s,p)||
   ctx.site!==Law.LOCATION||ctx.actor.regionId!=='riftglass'||
   p.originalRiftMeasuredSense?.successfulReading||
@@ -140,7 +141,7 @@ function afterDaily(s,ctx){
  if(r.attempts.length>=480||r.lastPracticeDay>=ctx.workDay||
   Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay)||
-  p.meridianTraining?.lastAttemptDay>=ctx.workDay||s.mechanicsVersion===2&&Early.candidateMeridianDay(p)>=ctx.workDay)return null;
+  p.meridianTraining?.lastAttemptDay>=ctx.workDay||candidate&&Early.candidateUsedDay(p)>=ctx.workDay)return null;
  const chance=Early.chance(p),rngBefore=p.rngState,
   choiceD100=Core.die(p,100),accepted=choiceD100<=chance,
   staminaBefore=body.stamina,originalWounds=[...body.wounds],
@@ -153,7 +154,7 @@ function afterDaily(s,ctx){
   // moment; never claim a fabricated earlier player visit or hidden site.
   snapshot=Law.snapshot(LawWorld.peek(s),ctx.workDay+1);
   sampleHash=Law.digest(snapshot);
-  const modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2),
+  const modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(candidate?2*require('./independent-candidate-skills').at(p,'rift',ctx.workDay*1440+600).rank:0),
    result=safeCheck(s,{modifier,dc:Law.dc(snapshot),
     label:'Independent original Riftglass exterior spatial sensing',
     independentRngOwner:p});
