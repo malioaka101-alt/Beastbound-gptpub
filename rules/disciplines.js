@@ -1501,10 +1501,13 @@ function npcSessionChance(p){
 function verifyNpcMeridian(s,person){
  const rec=person?.meridianTraining;
  if(rec===undefined)return true;
+ const candidate=s.mechanicsVersion===2;
+ const skill={rank:0,xp:0},successful=new Set();
+ const score=candidate?require('./capability-response').profile(s,'fineGate',person.actorId).score:null;
  if(!rec||rec.origin!==NPC_MERIDIAN||
   !['foundation','awakening'].includes(rec.target)||
   (rec.earnedStage!==undefined&&rec.earnedStage!==1)||
-  rec.stageAtStart!==0||!Number.isInteger(rec.points)||
+  rec.stageAtStart!==0||!(candidate?Number.isSafeInteger(Math.round(rec.points*1000))&&rec.points===Math.round(rec.points*1000)/1000:Number.isInteger(rec.points))||
   rec.points<0||rec.points>KEYS.meridian.tracks.foundation[0]||
   !rec.methods||typeof rec.methods!=='object'||Array.isArray(rec.methods)||
   Object.keys(rec.methods).some(k=>!npcMethods.includes(k)||
@@ -1596,6 +1599,7 @@ function verifyNpcMeridian(s,person){
    !require('../world/independent-original-power-days').
     verifyEvidence(s,person,q))return false;
   if(q?.origin===NPC_MERIDIAN_RITE){
+   if(candidate)return false; // candidate rite owner is not yet enabled
    // An actual rite shares the SAME chronological discipline journal as
    // ordinary Foundation training; history cannot overwrite earned points.
    if(row.seal!==npcHash(q)||earntStage!==0||
@@ -1705,7 +1709,7 @@ function verifyNpcMeridian(s,person){
    q.individualOriginHash!==person.originHash||
    q.originalCombatEntrySeal!==combatant.npcOrigin.seal||
    q.originalFoundationSeal!==person.mechanicalFoundation.seal||
-   q.target!=='foundation'||q.originalSkillRankBonus!==0||
+   q.target!=='foundation'||q.originalSkillRankBonus!==(candidate?2*skill.rank:0)||
    q.noAutomaticRankOrStage!==true||
    !Number.isInteger(q.day)||q.day<0||q.day<lastDay||
    q.day<cooldown||q.day<=lastPracticeDay||
@@ -1738,7 +1742,7 @@ function verifyNpcMeridian(s,person){
     !q.check||!Number.isInteger(q.check.roll)||
     !Number.isInteger(q.check.dc)||
     !Number.isInteger(q.check.modifier)||
-    !Number.isInteger(q.check.earned)||
+    !(candidate?Number.isFinite(q.check.earned)&&q.check.earned>=0:Number.isInteger(q.check.earned))||
     q.check.roll!==C.die(roller,20))
     return false;
    // Recompute the actual original DC and real method bonus, rather
@@ -1760,15 +1764,22 @@ function verifyNpcMeridian(s,person){
     apt=Potential.bonus(person.mechanicalFoundation.unassessedPotential[
      Potential.METHODS.meridian[q.method]]);
    if(q.check.dc!==expectedDC||
-    q.check.modifier!==originalWis+apt)return false;
+    q.check.modifier!==(candidate?originalWis+2*skill.rank:originalWis+apt))return false;
    const margin=q.check.roll+q.check.modifier+
     C.naturalAdjustment(q.check.roll)-q.check.dc,
     degree=C.degree(margin);
-   if(q.check.degree!==degree||
-    q.check.success!==(margin>=0)||
-    q.check.earned!==C.progress(degree)+
-     (margin>=0?Math.max(0,apt):0))
-    return false;
+   const resolved=C.resolvedCheck(q.check.roll,q.check.modifier,q.check.dc);
+   const correction=candidate?require('./capability-response').earlyMeridian(Math.round(points*1000),40,resolved,score):null;
+   if(q.check.degree!==degree||q.check.success!==(margin>=0)||
+    q.check.earned!==(candidate?correction.correction/1000:C.progress(degree)+(margin>=0?Math.max(0,apt):0)))return false;
+   if(candidate){
+    const before=structuredClone(skill);
+    E.applySkillPractice(skill,resolved.success?2:1,Math.floor(q.day/6));
+    if(JSON.stringify(q.candidateResponse)!==JSON.stringify(correction)||
+     JSON.stringify(q.skillBefore)!==JSON.stringify(before)||
+     JSON.stringify(q.skillAfter)!==JSON.stringify(skill))return false;
+    if(resolved.success)successful.add(q.method);
+   }
    if(degree==='severe failure'){
     if(q.complicationRoll!==C.die(roller,20))return false;
     if(q.cooldownUntil!==
@@ -1776,7 +1787,7 @@ function verifyNpcMeridian(s,person){
    }else if(q.complicationRoll!==null||q.cooldownUntil!==cooldown)
     return false;
    cooldown=q.cooldownUntil;
-   points=Math.min(KEYS.meridian.tracks.foundation[0],
+   points=candidate?correction.next/1000:Math.min(KEYS.meridian.tracks.foundation[0],
     points+q.check.earned);
    methods[q.method]=(methods[q.method]||0)+1;
    priorAcceptedWitnesses.push({system:'meridian',target:'foundation',
@@ -1811,7 +1822,7 @@ function verifyNpcMeridian(s,person){
    if(actual!==expected)return false;
   }
  }
- return rec.points===points&&rec.lastAttemptDay===lastPracticeDay&&
+ return (!candidate||(JSON.stringify(rec.candidateSkill)===JSON.stringify(skill)&&JSON.stringify(rec.successfulMethods)===JSON.stringify([...successful])))&&rec.points===points&&rec.lastAttemptDay===lastPracticeDay&&
   rec.cooldownUntil===cooldown&&
   rec.target===(earntStage===1?'awakening':'foundation')&&
   (rec.earnedStage===undefined?earntStage===0:rec.earnedStage===earntStage)&&
@@ -1924,7 +1935,7 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
  if(body.stamina<1)throw Error('An original individual needs real physical Stamina for a 120-minute Meridian session');
  if(minute+120>=1440||minute<8*60||minute+120>18*60)
   throw Error('Actual independent Meridian practice requires a complete safe daylight session');
- const rec=p.meridianTraining;
+ const rec=p.meridianTraining,candidate=s.mechanicsVersion===2;
  if(rec?.earnedStage===1)
   throw Error('This independent person already earned Meridian Stage I; Foundation practice cannot grant a second stage');
  if(rec?.sessions?.some(row=>row.source.origin===NPC_MERIDIAN_RITE&&
@@ -1932,16 +1943,17 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
   throw Error('A completed independent rite decision cannot be rerolled as another practice today');
  if(rec&&rec.lastAttemptDay>=day)
   throw Error('This person already made their independent Meridian choice today; no reroll');
- if(rec&&rec.points>=KEYS.meridian.tracks.foundation[0])
+ if(rec&&rec.points>=KEYS.meridian.tracks.foundation[0]&&(!candidate||rec.successfulMethods.length>=2))
   throw Error('Original Foundation practice is complete; only a genuine separate rite can advance the stage');
  if(rec&&day<rec.cooldownUntil)
   throw Error('Original individual Meridian strain cooldown has not finished');
  const target=rec||{origin:NPC_MERIDIAN,target:'foundation',
   stageAtStart:0,points:0,methods:{},sessions:[],
-  lastAttemptDay:-1,cooldownUntil:0};
+  lastAttemptDay:-1,cooldownUntil:0,...(candidate?{candidateSkill:{rank:0,xp:0},successfulMethods:[]}: {})};
  if(target.sessions.length>=480)
   throw Error('Original personal session journal must be reviewed before continuing');
- const pointsBefore=target.points;
+ const pointsBefore=target.points,skillBefore=candidate?structuredClone(target.candidateSkill):null;
+ let candidateResponse=null;
  const chance=npcSessionChance(p),start=s.world.minutes,
   rngBefore=p.rngState,physicalBefore=body.stamina,
   decision=C.die(p,100),accepted=decision<=chance;
@@ -1963,10 +1975,16 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
   const training=originalActorTrainingProfile(s,{actorId,
    system:'meridian',target:'foundation',method}),
    aptitude=training.potential.modifier;
-  const actual=C.check(s,{modifier:training.modifier,dc:actualDC,
+  const actual=C.check(s,{modifier:candidate?training.naturalModifier+2*skillBefore.rank:training.modifier,dc:actualDC,
    label:p.name+' Meridian Foundation '+method,
    independentRngOwner:p,privateDisplay:true});
-  earned=actual.progress+(actual.success?Math.max(0,aptitude):0);
+  if(candidate){
+   const score=require('./capability-response').profile(s,'fineGate',actorId).score;
+   candidateResponse=require('./capability-response').earlyMeridian(Math.round(pointsBefore*1000),40,actual,score);
+   earned=candidateResponse.correction/1000;
+   E.applySkillPractice(target.candidateSkill,actual.success?2:1,Math.floor(day/6));
+   if(actual.success&&!target.successfulMethods.includes(method))target.successfulMethods.push(method);
+  }else earned=actual.progress+(actual.success?Math.max(0,aptitude):0);
   check={roll:actual.roll,dc:actual.dc,modifier:actual.modifier,
    degree:actual.degree,success:actual.success,earned};
   if(actual.degree==='severe failure'){
@@ -1975,7 +1993,7 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
     Combat.harm(s,body,2);
    if(complicationRoll<=5)newCooldown=day+6;
   }
-  target.points=Math.min(KEYS.meridian.tracks.foundation[0],target.points+earned);
+  target.points=candidate?candidateResponse.next/1000:Math.min(KEYS.meridian.tracks.foundation[0],target.points+earned);
   target.methods[method]=(target.methods[method]||0)+1;
  }
  const proof={origin:NPC_MERIDIAN,actorId,
@@ -1985,7 +2003,8 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
   originalShiftHash:present.presence.hash,
   originalSceneHash:npcHash(sceneWitness||s.chatRuntime.scene),
   ...(sceneWitness?{gmSceneWitness:sceneWitness}:{}),
-  target:'foundation',originalSkillRankBonus:0,
+  target:'foundation',originalSkillRankBonus:candidate?2*skillBefore.rank:0,
+  ...(candidate&&accepted?{candidateResponse,skillBefore,skillAfter:structuredClone(target.candidateSkill)}:{}),
   startMinute:start,day,rngBefore,rngAfter:p.rngState,
   choiceD100:decision,choiceChance:chance,accepted,
   personalityAtAttempt:p.personality,fatigueAtAttempt:p.fatigue,
@@ -2018,6 +2037,7 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
 // one real check, three hours and original setback/backlash consequences.
 // Unlike routine progress, this milestone may actually give Stage I.
 function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
+ if(s.mechanicsVersion===2)throw Error('Candidate independent Foundation rite requires its versioned source owner');
  if(Object.keys(untrusted).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Only a real independent actor can be offered a Meridian Foundation rite; never select its dice, result, stage or consent');
