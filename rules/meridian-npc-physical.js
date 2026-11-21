@@ -158,4 +158,4 @@ function synchronize(s,p){
   sourceHash:earned.proof,actualOriginalCombatBonuses:after,
   noTechniqueOrFreeHeal:true};
 }
-module.exports={ORIGIN,sourceProfile,synchronize};
+module.exports={ORIGIN,sourceProfile,synchronize,verifiedBodyBonuses};

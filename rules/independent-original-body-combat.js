@@ -46,8 +46,10 @@ function profile(s,{actorId,combatantId,action}={}){
    baseHuman=Build.humanStats({vigor:abi('con'),agility:abi('dex'),
     wits:abi('wis'),will:abi('wis'),might:abi('str')},
     {skills:{Melee:0},size:'Medium'}),
-   meridian=require('./meridian-npc-physical').sourceProfile(s,p),
-   exactSharedMax=baseHuman.stamina+2+(meridian?.physical.stamina||0);
+   physical=require('./meridian-npc-physical'),
+   meridian=physical.sourceProfile(s,p),
+   bodyGains=physical.verifiedBodyBonuses(s,p),
+   exactSharedMax=baseHuman.stamina+bodyGains.stamina+(meridian?.physical.stamina||0);
   if(combatant.maxStamina!==exactSharedMax)
    throw Error('The original earned independent Body Cycle combat evidence is not replayable against actual current human anatomy: Meridian cumulative Stamina mismatch');
   if(action.attribute==='str'){
