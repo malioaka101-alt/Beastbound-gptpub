@@ -143,7 +143,9 @@ function daily(w,q,day,s){
  const actor=w.emergentPeople.people[q.id],candidates=q.interests;
  const work=actor.career?.authoredDuties?.some(d=>d.status==='available')||false;
  const offered=actor.career?.workOffers?.some(o=>o.status==='accepted')||false;
- const needsRest=q.fatigue>=62||actor.status!=='active'||
+ const fieldBody=s.mechanicsVersion===2&&actor.regionId==='riftglass'?s.table?.combatants?.[condition?.combatantId]:null;
+ const reserveForField=fieldBody&&fieldBody.stamina<=Math.max(3,Math.floor(fieldBody.maxStamina/2));
+ const needsRest=reserveForField||q.fatigue>=62||actor.status!=='active'||
   condition?.workAndOrdinaryPracticeBlocked===true;
  // People sometimes genuinely redirect their focus rather than always
  // training the first art they ever mentioned. All interests remain options.

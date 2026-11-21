@@ -526,6 +526,7 @@ function afterDaily(s,w,life,activity,day){
     if(ctx.body.stamina<=Math.floor(ctx.body.maxStamina/2)){
      const recovered=Recover.afterRestDay(s,ctx);if(recovered)return recovered;
     }
+    if(ctx.body.stamina===ctx.body.maxStamina&&!ctx.body.wounds.some(x=>x>0))return null;
     return night(s,ctx);
    }
    const safeNight=night(s,ctx);

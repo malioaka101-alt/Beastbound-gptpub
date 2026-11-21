@@ -92,8 +92,16 @@ A.ok(r,'Actual Rift practice required');
 const surveys=p.originalRiftglassFieldRest?.attempts||[],nights=p.originalOffscreenCombatNights||[];
 A.equal((p.originalOvernightRestDecisions||[]).length,0);
 for(const row of nights)A.equal(Field.verifiedNight(s,p,row.source),true);
-for(const row of surveys){A.equal(row.source.candidateOrdinarySurvivalSurvey,true);A.equal(row.source.originalReadingSourceHash,null);}
-console.log('P2 autonomous Rift survival evidence '+JSON.stringify({days,surveys:surveys.length,acceptedNights:nights.length,stamina:combatant.stamina,points:r.points,step:step?.step||0}));
+let known=null,fieldSkill={rank:0,xp:0};
+for(const row of surveys){const q=row.source;A.equal(q.candidateOrdinarySurvivalSurvey,true);A.equal(q.originalReadingSourceHash,null);
+ A.equal(q.candidatePriorTerrainSurveyHash,known?.seal||null);A.equal(q.scoutStaminaSpent,known?1:3);
+ A.deepEqual(q.candidateSurvivalSkillBefore,fieldSkill);E.applySkillPractice(fieldSkill,q.check.success?2:1,Math.floor(q.day/6));
+ A.deepEqual(q.candidateSurvivalSkillAfter,fieldSkill);if(q.shelterSurveySucceeded)known=row;
+}
+if(surveys.length){A.deepEqual(p.originalRiftglassFieldRest.candidateSurvivalSkill,fieldSkill);
+ const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id];
+ fp.originalRiftglassFieldRest.candidateSurvivalSkill.xp++;A.equal(Field.verify(forged,fp),false);}
+console.log('P2 autonomous Rift survival evidence '+JSON.stringify({days,surveys:surveys.length,acceptedNights:nights.length,stamina:combatant.stamina,points:r.points,step:step?.step||0,survivalSkill:fieldSkill,knownTerrainResurveys:surveys.filter(x=>x.source.candidatePriorTerrainSurveyHash).length}));
 A.ok(step,'Actual source-born Step I required; a real exertion bottleneck must be reported, not bypassed');
 const rite=r.sessions.find(x=>x.source.outcome==='breakthrough');
 A.ok(rite);A.equal(step.originalSourceHash,rite.seal);A.equal(step.step,1);A.equal(step.sense.notTeleportation,true);

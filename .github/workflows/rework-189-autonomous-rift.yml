@@ -15,6 +15,7 @@ on:
       - rules/rift-anchor-capability.js
       - rules/independent-original-riftglass-one-recover.js
       - rules/independent-riftglass-field-refuge.js
+      - world/independent-person-lives.js
       - world/independent-meridian-night-qi.js
       - rules/independent-original-first-milestones.js
       - rules/independent-original-discipline-preparation.js
