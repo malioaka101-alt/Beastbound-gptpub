@@ -332,5 +332,15 @@ console.log('P2 candidate independent Rift preparation PASS: original exterior f
  A.deepEqual(s.player.skills.cultivation,player);
  const snapshot=JSON.stringify(s),view=require('../rules/physical-capability').readNpc(s,p.actorId);
  A.equal(JSON.stringify(s),snapshot);A.deepEqual(view.earnedSkills.cultivation,actual);
+ // Negative-only tamper fixture: re-seal a second non-PP decision on the
+ // already occupied Soul day. Even non-overlapping hours cannot buy a reroll.
+ const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id],row=fp.meridianTraining.sessions[0];
+ row.source.day=soul.source.day;row.source.startMinute=soul.source.startMinute+soul.source.actualMinutes;
+ row.source.actualMinutes=5;row.source.accepted=false;row.source.check=null;
+ delete row.source.skillBefore;delete row.source.skillAfter;delete row.source.candidateResponse;
+ row.seal=hash(row.source);
+ A.throws(()=>shared.timeline(fp),/Duplicate or overlapping independent discipline decision/);
+ A.equal(Early.verify(forged,fp),false);A.equal(Disc.verifyNpcMeridian(forged,fp),false);
+ A.equal(JSON.stringify(s),snapshot);
  console.log('P2 unified witnessed Cultivation PASS: '+JSON.stringify({soulAccepted:true,meridianAccepted:q.accepted,shared:actual,noDoubleDay:true}));
 }
