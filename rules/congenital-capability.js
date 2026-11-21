@@ -39,8 +39,9 @@ function readPlayer(s){
   // promote this ceiling to current force without local tissue/heat/budget.
   channels.metabolic={unrefinedReference:f,idealUnrefinedForceCeiling:bound?.force||null,
    recentConsumedFoodSupport:meal,
+   extraMetabolicAllocation:require('./candidate-metabolic-work').read(s),
    actualForce:null,sustainedWork:null,noCultivationMultiplierStacked:true,
-   missing:['actual-nutrition','local-metabolic-tissue-condition','thermal-headroom','finite-metabolic-work-budget']};
+   missing:['actual-nutrition','local-metabolic-tissue-condition','thermal-headroom','general-metabolic-work-budget']};
  }
  return {version:2,actorId:phenotype.source.actorId,sourcePhenotypeSeal:phenotype.seal,
   expressedTemplates:expressed,channels,conduits:{
