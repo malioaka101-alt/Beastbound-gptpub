@@ -1,6 +1,7 @@
 'use strict';
 // Fast development-only regression feedback. This NEVER replaces the
-// exact-head FULL regression on ready-for-review or workflow_dispatch.
+// exact-head foundation regression on ready-for-review or workflow_dispatch.
+// The explicitly deferred advanced assessments remain separately runnable.
 // Runs source/parity/actor contracts and last-commit changed short tests,
 // validates changed JavaScript syntax, but DEFERS measured long-run worlds
 // without falsely reporting those tests as passed.
@@ -112,10 +113,10 @@ function main(){
   runNode([path],name);
   process.stdout.write('::endgroup::\n');
  }
- if(deferred.length)process.stdout.write('DEFERRED to required FULL regression (not executed here): '+
+ if(deferred.length)process.stdout.write('NOT EXECUTED by smoke; see foundation/advanced inventory: '+
   deferred.join(', ')+'\n');
  process.stdout.write('FAST development smoke PASS: '+selected.size+
   ' real short source tests executed, '+files.filter(x=>x.endsWith('.js')).length+
-  ' changed JS files syntax-checked as present; expensive worlds remain mandatory at ready-for-review.\n');
+  ' changed JS files syntax-checked as present; required foundation worlds remain mandatory at ready-for-review; #189 assessments are listed separately.\n');
 }
 main();

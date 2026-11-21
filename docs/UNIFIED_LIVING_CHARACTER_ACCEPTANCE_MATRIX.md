@@ -1,8 +1,10 @@
 # Unified Living Character — source-owner acceptance matrix
 
-**Issue:** #177. **Draft integration:** PR #188. **Status:** WORK IN PROGRESS, do not merge.  
+**Issue:** #177. **Draft integration:** PR #188. **Status:** FOUNDATION FINALISATION, do not merge until scoped final gates and cleanup pass.  
 **Deferred mechanical redesign:** issue #189 (potential, capability progression, constitutions, combat, original nine within-stage mastery degrees and three interstitial milestones per system); deliberately excluded from PR #188. User explicitly deferred mastery/bridge integration to #189 on 21 November; they are not additional #177 acceptance requirements.  
 **Last reconciled:** 21 November 2026.
+
+**Scope supersession (user approved 21 November 2026):** [Foundation finalisation and deferred advanced acceptance](UNIFIED_LIVING_CHARACTER_FOUNDATION_FINALISATION.md) governs completion. The following historical rows are retained as evidence and the detailed #189 backlog, not an obligation to prove every advanced milestone before #188 merges. No row is considered passed merely because it is deferred.
 
 This matrix distinguishes **connected code**, **focused exact-owner tests**, **independently executed live historical evidence**, and **full ready-for-review acceptance**. Green edit-smoke is **not** the full test suite. Source-owned power stages are only earned by genuine historical actions, real independent decisions and source-specific anatomical/energetic prerequisites. Never rename an NPC title to imply unearned power.
 

@@ -184,7 +184,7 @@ console.log('REAL independent Meridian living chain PASS: never-filled Foundatio
 // No synthetic professional competence, transferred training or chosen roll.
 // Only the real local public Gate-Rope method and its original professional
 // task, paid Qi, Stamina, time and independently chosen work are eligible.
-{
+if(process.env.BEASTBOUND_ADVANCED_SCHOOL_ASSESSMENT==='1'){
  const x=E.importGame(saved),w=Realm.peek(x),actor=w.emergentPeople.people[p.id],
   body=Combat.get(x,'npc_'+actor.id),Civic=require('../rules/independent-original-civic-practice'),
   Qi=require('../rules/independent-original-qi-strike'),Core=require('../rules/core'),
@@ -250,6 +250,8 @@ console.log('REAL independent Meridian living chain PASS: never-filled Foundatio
  A.equal(Civic.schoolApplication(re,person,school),null);
  console.log('REAL INDEPENDENT GATE–ROPE PUBLIC SCHOOL METHOD '+JSON.stringify({attempts,ordinarySuccess,schoolAttempts,learned:true,paidQiAndStamina:true,independentRng:true}));
 }
+else console.log('DEFERRED #189: advanced Gate–Rope school acquisition assessment; original genuine Lower Gate chain executed');
+
  // OPTIONAL, genuine longer integration proof. Run on demand, never on
  // ordinary draft edits or the full inventory: this deliberately uses real
  // person/world RNG and NO fabricated Stage II/Gate source or forced rolls.

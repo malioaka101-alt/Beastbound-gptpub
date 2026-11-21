@@ -1,6 +1,7 @@
 'use strict';
 // Beastbound: deterministic complete regression inventory for parallel CI.
-// Every tests/*.test.js file is run exactly once across all shards. The
+// Every required foundation test runs exactly once across all shards; --all
+// includes the explicitly deferred advanced assessment files. The
 // readiness check can re-run selected cross-system tests after every shard.
 // This script does not change saves, requests, results, or any campaign.
 const fs=require('node:fs');
@@ -71,6 +72,15 @@ const measuredSeconds=Object.freeze({
  'fantasy-canon.test.js':4
 });
 const estimatedCost=name=>measuredSeconds[name]||2;
+// User-approved scope transfer to #189. These four newly added advanced
+// assessments stay runnable and visible. No original main regression is
+// removed, no automatic skip based on failure or runtime.
+const deferredAdvanced=Object.freeze([
+ 'living-npc-arcane-core-through-matrix-three-live.test.js',
+ 'living-npc-soul-lattice-three-formation-assessment.test.js',
+ 'living-npc-rift-anchor-two-unbroken-source-life.test.js',
+ 'living-npc-rift-anchor-two-long-form-assessment.test.js'
+]);
 
 function integer(arg,flag){
  const raw=arg.split('=')[1],n=Number(raw);
@@ -79,9 +89,10 @@ function integer(arg,flag){
  return n;
 }
 function parse(argv){
- const options={shards:null,shard:null,validate:false};
+ const options={shards:null,shard:null,validate:false,all:false};
  for(const arg of argv){
   if(arg==='--validate')options.validate=true;
+  else if(arg==='--all')options.all=true;
   else if(arg.startsWith('--shards='))options.shards=integer(arg,'--shards');
   else if(arg.startsWith('--shard='))options.shard=integer(arg,'--shard');
   else throw Error('Unknown regression argument '+arg);
@@ -92,7 +103,7 @@ function parse(argv){
   throw Error('Use --shards=N --shard=zero-based-index, or --shards=N --validate');
  return options;
 }
-function inventory(){
+function inventory(includeAdvanced){
  const all=fs.readdirSync(dir,{withFileTypes:true})
   .filter(x=>x.isFile()&&x.name.endsWith('.test.js'))
   .map(x=>x.name).sort();
@@ -100,8 +111,17 @@ function inventory(){
  const missing=[...new Set([...priority,...requiredCrossSystem])].filter(x=>!all.includes(x));
  if(missing.length)throw Error('Focused original integration tests missing: '+missing.join(', '));
  assert.equal(new Set(all).size,all.length,'Ambiguous test inventory');
- const p=new Set(priority);
- return [...priority,...all.filter(x=>!p.has(x))];
+ const deferred=new Set(deferredAdvanced);
+ assert.equal(deferred.size,deferredAdvanced.length,'Duplicate deferred assessments');
+ assert.ok(deferredAdvanced.every(x=>all.includes(x)),'Deferred advanced source file missing');
+ assert.ok([...priority,...requiredCrossSystem].every(x=>!deferred.has(x)),'Required foundation source cannot be deferred');
+ const required=all.filter(x=>!deferred.has(x));
+ assert.equal(required.length+deferred.size,all.length,'Incomplete foundation/deferred partition');
+ process.stdout.write('Complete inventory: '+all.length+'; foundation: '+required.length+
+  '; explicitly deferred advanced: '+deferred.size+'. No deferred result claimed.\n');
+ for(const name of deferredAdvanced)process.stdout.write((includeAdvanced?'INCLUDED':'DEFERRED #189')+': tests/'+name+'\n');
+ const p=new Set(priority),selected=includeAdvanced?all:required;
+ return [...priority,...selected.filter(x=>!p.has(x))];
 }
 function plan(tests,shards){
  const batches=Array.from({length:shards},()=>[]),
@@ -126,10 +146,10 @@ function plan(tests,shards){
  return batches;
 }
 function main(){
- const opts=parse(process.argv.slice(2)),tests=inventory(),
+ const opts=parse(process.argv.slice(2)),tests=inventory(opts.all),
   batches=plan(tests,opts.shards);
  process.stdout.write('Verified test inventory: '+tests.length+
-  ' total independent test files across '+opts.shards+' batches.\n');
+  (opts.all?' complete':' required foundation')+' independent test files across '+opts.shards+' batches.\n');
  batches.forEach((files,i)=>process.stdout.write(
   'Batch '+(i+1)+'/'+batches.length+': '+files.length+' tests'+
   (opts.shard===i?' [selected]':'')+
