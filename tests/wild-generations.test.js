@@ -135,6 +135,34 @@ function pair(seed,species='fenfox'){
   A.ok(!publicData.includes('birthHash'));
   A.ok(!publicData.includes('parentIds'));
   A.ok(!publicData.includes('offspringCount'));
+  // #189: use the SAME genuine starting world in an isolated candidate.
+  // Existing parents retain their immutable v1 first-life sources; the
+  // actual independent gestation owner must give new children v2 aptitude,
+  // with explicitly unavailable parental anchors, not regenerated parents.
+  const candidate=E.importGame(start);
+  candidate.mechanicsVersion=2;candidate.table.realm.mechanicsVersion=2;
+  W.advance(candidate,180);
+  const G=require('../world/beast-grouped-potential');
+  const newborns=Object.values(candidate.beasts).filter(b=>b.wildBirth?.origin===Births.ORIGIN);
+  A.ok(newborns.length,'candidate original natural reproduction must occur');
+  for(const b of newborns){
+   A.equal(b.individualLife.source.potentialVersion,2);
+   A.equal(b.groupedPotential.source.kind,'native-birth');
+   A.equal(b.groupedPotential.source.birthHash,b.wildBirth.birthHash);
+   A.ok(G.verify(candidate,b),'private natal source replays exactly');
+   A.ok(Object.values(b.groupedPotential.provenance).every(x=>x==='prior-missing-parent-anchors'));
+   A.deepEqual(b.groupedPotential.source.parents.map(p=>p.actorId),b.wildBirth.source.parentIds);
+   A.ok(b.groupedPotential.source.parents.every(p=>p.seal===null));
+   A.equal(b.owner,null);A.equal(b.consent,false);A.equal(b.level,1);
+   A.deepEqual(b.techniques,[]);
+   const damaged=structuredClone(candidate),d=damaged.beasts[b.id];
+   d.groupedPotential.anchors.somatic=0;
+   A.equal(G.verify(damaged,d),false);
+   A.throws(()=>Births.updateAge(damaged,damaged.table.realm.wildReproductionLastDay),/grouped native birth potential failed/);
+  }
+  for(const id of parents)A.equal(Object.hasOwn(candidate.beasts[id],'groupedPotential'),false);
+  A.throws(()=>E.exportGame(candidate),/Unsupported mechanics version/);
+  console.log('P1 native birth candidate PASS: '+newborns.length+' independently born grouped offspring, legacy parent anchors remain unavailable');
   successful={s,parents,babies};break;
  }
  A.ok(successful,'real observed adult conspecifics sometimes independently reproduce');
