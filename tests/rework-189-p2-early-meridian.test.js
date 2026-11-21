@@ -87,5 +87,30 @@ const forged=structuredClone(s);forged.table.powerPhysiology.meridian.candidateR
 A.throws(()=>P.permanent(forged),/Invalid original Meridian rite/);
 const ranksOnly=structuredClone(s);delete ranksOnly.table.powerPhysiology.meridian.candidateRites;
 A.throws(()=>P.permanent(ranksOnly),/Original earned early Meridian rites/);
+// The same original actor, with genuinely earned earlier rites, can now
+// open the first Gate. No prepared-stage fixture or new RNG owner.
+let gate,gateAttempts=0;
+for(;gateAttempts<100;gateAttempts++){
+ const before=s.world.minutes,qi=s.player.qi;
+ gate=D.gatePractice(s,{minutes:15});
+ A.equal(s.world.minutes,before+15);
+ A.equal(s.player.qi,qi,'Gate capacity does not refill Qi');
+ if(gate.opened)break;
+ const partially=P.permanent(s);
+ A.deepEqual(partially.relativePermille,second.relativePermille,'preparation is not opened anatomy');
+}
+A.ok(gate?.opened,'original first Gate opens after earned prior rites');
+const third=P.permanent(s);
+A.equal(s.player.meridian.stage,3);
+A.deepEqual(third.earnedGates,[gate.opened]);
+A.ok(third.relativePermille.force>second.relativePermille.force);
+A.ok(third.relativePermille.latency<second.relativePermille.latency);
+const exhausted=structuredClone(s);exhausted.player.qi=0;
+A.deepEqual(P.permanent(exhausted),third);
+const wrongGate=structuredClone(s);wrongGate.table.powerPhysiology.meridian.candidateFirstGate[0].source.response.next++;
+A.throws(()=>P.permanent(wrongGate),/Unverified original first Gate receipt/);
+const missingGate=structuredClone(s);delete missingGate.table.powerPhysiology.meridian.candidateFirstGate;
+A.throws(()=>P.permanent(missingGate),/Original earned first Gate anatomy required/);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
+console.log('P2 first Gate after genuinely earned rites: '+(gateAttempts+1)+' actual attempts; '+JSON.stringify(third.relativePermille));
 console.log('P2 actual early Meridian PASS: '+foundationSessions+' foundation and '+awakeningSessions+ ' awakening sessions; '+(f.failed+a.failed)+' legitimate failed rites retained; both genuine successful rites, relative physiology and empty reserve preservation; score '+profile.score+'; '+JSON.stringify(second.relativePermille));
