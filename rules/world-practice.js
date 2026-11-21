@@ -287,13 +287,19 @@ function originalWorkWitness(report,job,creator,now){
   report.receipt.startedMinute+report.receipt.minutes<=now&&
   verifyReport(report));
 }
+// Same public curriculum reconstruction law for either original actor.
+// Only already-verified, ordinary, successful work is supplied by the
+// respective source owner; publication is not a universal study condition.
+const SCHOOL_APPLICATION=Object.freeze({bonus:1,extraStamina:1,extraMinutes:15});
+function selectSchoolWork(witnessed,check){
+ const strong=witnessed.filter(x=>['strong','exceptional'].includes(check(x).degree));
+ return strong.length?[strong.at(-1)]:witnessed.length>=2?witnessed.slice(-2):[];
+}
 function supportingWork(s,job){
  const records=s.table?.realm?.culturalPractice?.reports||[];
  const witnessed=records.filter(r=>originalWorkWitness(r,job,s.player.name,s.world.minutes))
   .sort((a,b)=>a.receipt.startedMinute-b.receipt.startedMinute);
- const strong=witnessed.filter(x=>['strong','exceptional'].includes(x.receipt.check.degree));
- const selected=strong.length?[strong.at(-1)]:witnessed.slice(-2);
- if(!strong.length&&selected.length<2)return [];
+ const selected=selectSchoolWork(witnessed,r=>r.receipt.check);
  return selected.map(r=>({
   id:r.id,origin:r.origin,creator:r.creator,jobId:r.jobId,
   receipt:structuredClone(r.receipt),receiptHash:r.receiptHash,
@@ -716,4 +722,4 @@ function verifyReport(r,s){
  return true;
 }
 module.exports={SOURCE,NPC_SOURCE,SCHOOL_SOURCE,publicLore,workStatus,practice,publishIndependent,reviewLaw,retainIndependentReview,professionalRecognition,recognisedMethod,recognisedOffer,OFFER_WITNESS,recognisedGuidance,GUIDANCE_WITNESS,affiliatedGuidance,AFFILIATED_WITNESS,
- verifyReport,earnedSchoolApplication};
+ verifyReport,earnedSchoolApplication,SCHOOL_APPLICATION,selectSchoolWork};

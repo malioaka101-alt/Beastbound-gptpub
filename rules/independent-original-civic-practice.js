@@ -189,10 +189,31 @@ function checkFrom(rng,sp){
   margin=total-sp.dc,degree=C.degree(margin,true);
  return {dice:[roll],roll,modifier:sp.modifier,dc:sp.dc,total,margin,degree,success:margin>=0,progress:C.progress(degree),naturalBonus};
 }
+// Public named school practice is independent experimentation, not
+// permission to a private archive. Prior rows MUST have been replayed by
+// this original civic owner in chronological order.
+function schoolContext(job,schoolId,verifiedRows,minute){
+ const school=Lore.T[schoolId];
+ if(!school||!job||job.source==='restricted-archive-study'||
+  school.common!==job.method)return null;
+ const W=require('./world-practice'),ordinary=verifiedRows.filter(r=>
+  r.source.jobId===job.id&&r.source.origin===ORIGIN&&r.source.accepted&&
+  r.source.check?.success===true&&r.source.schoolApplication===undefined&&
+  r.source.minute+r.source.elapsedMinutes<=minute);
+ const selected=W.selectSchoolWork(ordinary,r=>r.source.check);
+ if(!selected.length)return null;
+ return {origin:W.SCHOOL_SOURCE,traditionId:school.id,
+  ...W.SCHOOL_APPLICATION,originalWorkSeals:selected.map(r=>r.seal),
+  privateTeachingClaimed:false};
+}
+function schoolLaw(sp,context,job,minutes){
+ if(!sp||!context||minutes<job.minutes+context.extraMinutes)return null;
+ return {...sp,modifier:sp.modifier+context.bonus,stamina:sp.stamina+context.extraStamina};
+}
 function replay(s,p,cutoff=Infinity){
  const rows=p.originalCivicPractice||[],skills={},used=new Set();
  if(!Array.isArray(rows))return null;
- const appliedGuidance=new Set(),archiveUses=new Set();
+ const appliedGuidance=new Set(),archiveUses=new Set(),verifiedRows=[];
  let end=-1,day=-1;
  for(const row of rows){
   const q=row?.source;if(q?.minute>=cutoff||q?.minute+q?.elapsedMinutes>cutoff)break;
@@ -218,9 +239,14 @@ function replay(s,p,cutoff=Infinity){
   }else if(['qi','soul'].includes(job.energy)){
    if(q.accepted?!energyProof(p,q):q.energyDebitSeal!==undefined)return null;
   }else if(q.energyDebitSeal!==undefined)return null;
-  const v=skills[job.skill]||{rank:0,xp:0},
-   sp=martial?martialSpec(p,weapon.actualMundaneAction,v.rank):spec(p,q.jobId,q.minutes,v.rank,0,power),
-   rng={rngState:q.rngBefore};
+  const v=skills[job.skill]||{rank:0,xp:0},rng={rngState:q.rngBefore};
+  let sp=martial?martialSpec(p,weapon.actualMundaneAction,v.rank):spec(p,q.jobId,q.minutes,v.rank,0,power);
+  const schoolId=q.witness?.details?.schoolId;
+  if(schoolId!==undefined){
+   const context=schoolContext(job,schoolId,verifiedRows,q.minute);
+   if(!context||!eq(context,q.schoolApplication)||q.dailyActivity||martial||q.peerGuidanceHash!==undefined)return null;
+   sp=schoolLaw(sp,context,job,q.minutes);
+  }else if(q.schoolApplication!==undefined)return null;
   if(q.peerGuidanceHash!==undefined){
    const guide=require('../world/person-careers').civicGuidance(p,job,q.site,q.day,q.peerGuidanceHash,true);
    if(!sp||!guide||q.dailyActivity||q.peerGuidanceBonus!==1||appliedGuidance.has(q.peerGuidanceHash)||
@@ -243,7 +269,7 @@ function replay(s,p,cutoff=Infinity){
   if(!eq(q.check,check)||q.rngAfter!==rng.rngState||q.ppAwarded!==pp||
    !eq(q.skillAfter,v)||q.staminaAfter!==q.staminaBefore-(q.accepted?sp.stamina:0)||
    q.elapsedMinutes!==(q.accepted?sp.minutes:5)||q.minute+q.elapsedMinutes>s.world.minutes)return null;
-  end=q.minute+q.elapsedMinutes;day=q.day;used.add(q.witnessHash);
+  end=q.minute+q.elapsedMinutes;day=q.day;used.add(q.witnessHash);verifiedRows.push(row);
  }
  return skills;
 }
@@ -270,7 +296,10 @@ function publicReportEvidence(s,p,seal){
 }
 function privateStatus(s,p){
  const skills=replay(s,p);if(!skills)throw Error('Original civic practice history altered');
+ const schools=(p.originalCivicPractice||[]).filter(x=>x.source.schoolApplication&&x.source.check?.success).map(x=>({
+  traditionId:x.source.schoolApplication.traditionId,sourceHash:x.seal,completedMinute:x.source.minute+x.source.elapsedMinutes}));
  return {skills,completedAttempts:(p.originalCivicPractice||[]).filter(x=>x.source.accepted).length,
+  ...(schools.length?{originalPublicSchoolApplications:schools}:{}),
   noAutomaticEmploymentOrLicence:true,privateToGM:true};
 }
 function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
@@ -297,6 +326,14 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
   if(!access||rows.some(x=>x.source.accepted&&x.source.archiveAccess?.letterId===access.letterId)||
    witness.details.peerGuidanceHash!==undefined)throw Error('An unused authentic supervised archive invitation and actual provided study material are required');
   q.archiveAccess=access;
+ }
+ const schoolId=witness?.details?.schoolId;
+ if(schoolId!==undefined){
+  const context=schoolContext(job,schoolId,rows,minute);
+  const paid=schoolLaw(law,context,job,minutes);
+  if(!paid||martial||witness.details.peerGuidanceHash!==undefined)
+   throw Error('Public school experimentation requires a matching established method, genuine prior successful personal work and additional actual practice; no private teaching or stacked guidance');
+  Object.assign(law,paid);q.schoolApplication=context;
  }
  const guidanceSeal=witness?.details?.peerGuidanceHash;
  const guide=guidanceSeal===undefined?null:require('../world/person-careers').civicGuidance(p,job,site,day,guidanceSeal);
@@ -335,6 +372,7 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
   ...(report?{publicFieldReport:report.id}:{}),
   elapsedMinutes:q.elapsedMinutes,noAutomaticEmploymentOrLicence:true,
   ...(q.archiveAccess?{restrictedStudy:true,noPrivateMaterialDisclosed:true,noTraitOrTechniqueGranted:true}:{}),
+  ...(q.schoolApplication?{publicSchoolExperiment:true,personallyAppliedPublicMethod:!!q.check?.success,noPrivateTeachingOrMembership:true}:{}),
   ...(job.source==='willing-partnership'?{mutuallyAccepted:q.accepted,noAutomaticBondOrSync:true}:{})};
 }
 function afterDaily(s,ctx){
@@ -368,6 +406,12 @@ function afterDaily(s,ctx){
  if(!replay(s,p))throw Error('Original autonomous ordinary practice failed replay');
  return {kind:q.origin,system:job.skill,actualOriginalCheck:true};
 }
+function schoolApplication(s,p,schoolId,minute=s.world.minutes){
+ if(!Lore.T[schoolId]||!replay(s,p,minute))return null;
+ const r=(p.originalCivicPractice||[]).filter(x=>x.source.schoolApplication?.traditionId===schoolId&&
+  x.source.check?.success===true&&x.source.minute+x.source.elapsedMinutes<=minute).at(-1);
+ return r?{schoolId,sourceHash:r.seal,completedMinute:r.source.minute+r.source.elapsedMinutes}:null;
+}
 function archiveTheory(s,p,seal,minute){
  const row=p?.originalCivicPractice?.find(r=>r.seal===seal),q=row?.source,
   job=Lore.ARCHIVE_STUDY;
@@ -376,4 +420,4 @@ function archiveTheory(s,p,seal,minute){
  return {studyHash:seal,methodId:job.restrictedId,completedMinute:q.minute+q.elapsedMinutes};
 }
 function rankAt(s,p,skill,minute){const v=replay(s,p,minute);return v?v[skill]?.rank||0:null;}
-module.exports={ORIGIN,MARTIAL,ENERGY,mayPublish,publicReportEvidence,validEnergy,energyProof,spec,martialSpec,practice,privateStatus,rankAt,autonomousJob,afterDaily,archiveTheory};
+module.exports={ORIGIN,MARTIAL,ENERGY,mayPublish,publicReportEvidence,validEnergy,energyProof,spec,martialSpec,practice,privateStatus,rankAt,autonomousJob,afterDaily,archiveTheory,schoolApplication};
