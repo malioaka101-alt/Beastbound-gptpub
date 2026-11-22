@@ -727,3 +727,25 @@ GM-established and generated unmeasured fauna sources remain distinct:
 they do not acquire combat anatomy or patient recovery by this rule.
 Existing mobile wildlife encounter and historical v1 tracking logic
 are untouched.
+
+
+## Original patient-only search receipt survives rotating story logs
+
+A source-verified immobilized wildlife sighting now retains the
+**one actual encounter event** inside the original individual animal's
+return-encounter history, tied to that same search's recorded successful
+player check, paid field attempt, unique observed animal identity and
+encounter seal. The original current encounter must point to this
+specific receipt: arbitrary historic sightings, different animal IDs,
+unmatched search attempts, a forged current target, and incompatible
+locations cannot provide a patient or a free health assessment. The
+short rolling 90-event story log may discard its narrative entry
+without erasing that already witnessed, saved, source-owned encounter.
+
+Sapient beast persons remain with their own social, civic, culture and
+care owners: an animal tracking result cannot silently turn a sapient
+injured person into a nonsapient patient, force a medical procedure,
+invent spoken understanding or override their rights. A patient-only
+encounter also has no free exact attack separation or newly available
+ordinary combat invitation. This remains original v2 and does not
+rewrite prior v1 wildlife or introduce a second source registry.

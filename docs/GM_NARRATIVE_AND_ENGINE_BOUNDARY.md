@@ -371,3 +371,15 @@ and the separate original wound status can report its coarse condition.
 The natural in-world decision about how to help still requires real
 safety, biological care, knowledge, physical contact and consent where
 applicable; unsupported medical outcomes remain unresolved.
+
+
+### Patient witness provenance persists after the story log rotates
+
+The GM may continue describing a genuinely found, immobile animal
+through its own actual successful local search witness, even if the
+rolling chat-event log later omits the original sighting line. The
+saved source-owned individual history must agree with the current
+encounter, player search and original animal identity. Merely naming
+an old beast or a different place cannot create current presence.
+Sapient beast people require their own genuine social and medical
+channels and do not become ordinary wild-animal handling targets.

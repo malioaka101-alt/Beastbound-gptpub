@@ -16,6 +16,44 @@ function noParams(p){
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length)
   throw Error('Wild-beast behaviour is independently determined; no caller-selected creature, mood, chance, movement, reward or event is accepted');
 }
+// The original player search, not a guessed patient location or a second
+// creature RNG, is the immutable local sighting source. Preserve the
+// encounter event beyond rotating short story logs while this ONE
+// individual remains actually observed here. No new global registry.
+function verifiedImmobilePatientEncounter(s,b,encounter,loc){
+ const life=b?.individualLife,seal=encounter?.patientWitnessSeal,
+  record=life?.returnEncounters?.find(x=>x.patientOnly===true&&
+   x.encounterHash===seal),ev=record?.originalEncounterEvent,
+  check=life?.searchAttempts?.find(x=>x.patientOnly===true&&
+   x.worldMinute===record?.worldMinute&&
+   x.searchWitnessHash===record?.searchWitnessHash&&
+   x.checkRollHash===record?.checkRollHash);
+ if(s?.mechanicsVersion!==2||!b||!loc||
+  !E.SPECIES[b.species]||E.SPECIES[b.species].intelligence==='sapient'||
+  (Number.isInteger(b.sapience)&&b.sapience>=3)||
+  !record||!ev||!check||
+  record.origin!=='genuine-reencounter'||record.beastId!==b.id||
+  record.location!==s.world.location||
+  record.originalSourceHash!==life.sourceHash||
+  record.worldMinute>s.world.minutes||
+  record.encounterHash!==hash(ev)||
+  check.beastId!==b.id||check.site!==record.location||check.found!==true||
+  encounter.beastId!==b.id||encounter.threat!==false||
+  encounter.distanceMetres!==undefined||
+  ev.type!=='encounter'||ev.details?.origin!==SOURCE||
+  ev.details.beastId!==b.id||ev.details.species!==b.species||
+  ev.details.location!==record.location||
+  ev.details.patientOnly!==true||
+  ev.details.originalSearchWitnessHash!==record.searchWitnessHash||
+  ev.details.originalPlayerCheckHash!==record.checkRollHash||
+  ev.details.noMedicalAidOrConsentEstablished!==true||
+  ev.text!=='You find a wild '+E.SPECIES[b.species].name+
+   ' near '+loc.name+'. It appears '+ev.details.mood+
+   '. It has not agreed to approach or partner with you.')
+  throw Error('Immobile wild patient lacks the original successful local search receipt');
+ return ev;
+}
+
 function originalEncounter(s,{safetyAction=false}={}){
  const encounter=s.encounter,b=s.beasts?.[encounter?.beastId],
   loc=E.LOCATIONS[s.world?.location];
@@ -40,7 +78,8 @@ function originalEncounter(s,{safetyAction=false}={}){
   x.text==='You find a wild '+E.SPECIES[b.species].name+
    ' near '+loc.name+'. It appears '+x.details.mood+
    '. It has not agreed to approach or partner with you.');
- const ev=matches.at(-1);
+ const ev=encounter.patientOnly===true?
+  verifiedImmobilePatientEncounter(s,b,encounter,loc):matches.at(-1);
  if(!ev)throw Error('Only an original engine-witnessed wildlife meeting can establish this individual');
  const distance=ev.details.distanceMetres;
  if(distance!==undefined&&(!Number.isInteger(distance)||distance<2||distance>17||
@@ -732,6 +771,8 @@ function possibleImmobilePatient(s,b,loc,body,gm=false){
   b.location===s.world?.location&&
   loc?.spawns?.includes(b.species)&&b.owner==null&&
   b.relationship==='wild'&&!s.player?.partnerIds?.includes(b.id)&&
+  Number.isInteger(b.sapience)&&b.sapience<=2&&
+  E.SPECIES[b.species]?.intelligence!=='sapient'&&
   !['captured','forced','coerced','imprisoned'].includes(
    String(b.relationship).toLowerCase()));
 }
@@ -846,11 +887,14 @@ function track(s,p={}){
    personallyFoundAtSameSite:true,noMeasuredDistanceInferred:true,
    noMedicalAidOrConsentEstablished:true,
    originalSearchWitnessHash:witnessHash,originalPlayerCheckHash:rollHash});
-  const ev=s.log.at(-1),
-   record={origin:'genuine-reencounter',beastId:id,
+  const ev=s.log.at(-1);
+  s.encounter.patientWitnessSeal=hash(ev);
+  const record={origin:'genuine-reencounter',beastId:id,
     location:site,worldMinute:s.world.minutes,
     originalSourceHash:life.sourceHash,
-    encounterHash:hash(ev),patientOnly:true};
+    encounterHash:s.encounter.patientWitnessSeal,patientOnly:true,
+    searchWitnessHash:witnessHash,checkRollHash:rollHash,
+    originalEncounterEvent:structuredClone(ev)};
   life.returnEncounters||=[];life.returnEncounters.push(record);
   if(life.returnEncounters.length>20)life.returnEncounters.shift();
   memory(life,{type:'observed-return',day:Math.floor(s.world.minutes/DAY),
@@ -918,4 +962,4 @@ function currentVerifiedWild(s,id){
 }
 module.exports={currentVerifiedWild,identitySpecies,SOURCE,WATCH_MINUTES,SIGNAL_MINUTES,OFFER_MINUTES,TRACK_MINUTES,TRACK_STAMINA,watch,giveSpace,offerFood,status,memories,track,sixday,offerWoundedWildFood,
  _debug:{hash,originalEncounter,ensure,draw,sourcedSpaceResponse,
-  possibleImmobilePatient}};
+  possibleImmobilePatient,verifiedImmobilePatientEncounter}};
