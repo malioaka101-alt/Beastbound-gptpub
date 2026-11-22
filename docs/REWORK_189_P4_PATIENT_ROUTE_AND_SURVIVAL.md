@@ -53,3 +53,19 @@ longer enough to present a balance-preserving wound row without an original
 arrival or compatible treatment witness. The real-source tests now include a
 recertified but false clinical hostility witness and reject its forged
 consequence. Unrun full acceptance remains the final gate.
+
+
+The actual original lived-place travel engine is now reused by a guarded
+post-contact companion journey. The player and companion can travel together
+after the wounded patient genuinely returns from the contact site; the
+animal remains an independent participant and its destination changes
+only on a committed original route. A route within two hours needs an
+individually measured real distance and locomotion, active permission and
+welfare, plus a current uncontested travel witness. The original lived-world
+journey advances time once, both participants pay one additional Stamina,
+and the companion's same original canonical wounds are unchanged. This is
+not a veterinary cure or free travel to a clinic. The integration tests
+continue from an original real wild attack through voluntary local retrieval,
+compatible balm and a further 45-minute observed journey to the established
+Lumenfall Annex, asserting co-location, time, resource, source and tamper
+conservation. Full regression remains deliberately deferred.

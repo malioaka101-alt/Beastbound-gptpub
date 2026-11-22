@@ -381,6 +381,61 @@ for(let seed=997000;seed<999000&&!successful;seed++){
  A.equal(z.table.companionBalmReceipts[0].source.medicalRngBefore,rngBeforeTreatment);
  A.equal(z.table.companionBalmReceipts[0].source.medicalRngAfter,rngBeforeTreatment);
  A.equal(Care.status(z,{beastId:source.beast.id}).basicBalmEligibility,false);
+ // A healed partner still does not automatically move with its human.
+ // The same original journey owner must finish the real world route,
+ // with independent animal consent, compatible physical distance, and
+ // its own original Stamina expenditure.
+ const CompanionJourney=require('../rules/tactical-companion-journey');
+ A.equal(CompanionJourney.status(z,{beastId:source.beast.id})
+  .canAttemptObservedOnwardJourney,true);
+ const travelChoice={b:z.beasts[source.beast.id],
+  pair:Partner.individual(z,source.beast.id),
+  returnRow:Retrieval.actualReturn(z,source.beast.id,past.seal),
+  destinationId:'academy'};
+ if(!CompanionJourney.choice(z,travelChoice))continue;
+ const originLocation=z.world.location,originalBeastLocation=z.beasts[source.beast.id].location,
+  travelStart=z.world.minutes,staminaHuman=z.table.combatants.player.stamina,
+  staminaBeast=z.table.combatants['beast:'+source.beast.id].stamina,
+  originalInjury=[...z.table.combatants['beast:'+source.beast.id].wounds];
+ A.equal(originLocation,originalBeastLocation);
+ const journeyWitness={origin:CompanionJourney.WITNESS,
+  beastId:source.beast.id,destinationId:'academy',worldMinute:z.world.minutes,
+  returnReceiptSeal:travelChoice.returnRow.seal,
+  observedTravelDistance:Q.make('distance','1200000'),
+  individuallySupportedSpeed:Q.make('speed','500'),
+  individualAcceptedObservedCompanionPresence:true,
+  noAdditionalCoercedPassengerOrCare:true,noUnresolvedCollisionOrHostility:true,
+  currentIndividualGaitObservation:'The individual companion physically demonstrates enough remaining natural locomotion to walk the measured established route on the current level ground.',
+  currentRouteAndProvisionObservation:'The genuine route from this forest site to the original teaching annex is visible and judged traversable without current hostile contact, while future safety is not promised.'};
+ const notJourney=structuredClone(z);
+ C.event(notJourney,'story','The independent companion considers the original route but no other transit is yet committed.',journeyWitness);
+ const badIndex=notJourney.log.length-1;
+ notJourney.log[badIndex].details.individuallySupportedSpeed=Q.make('speed','1');
+ A.throws(()=>CompanionJourney.travel(notJourney,{
+  beastId:source.beast.id,destinationId:'academy',minutes:45,
+  journey:'A genuine short forest track is established between the actual contact habitat and Lumenfall teaching annex without unresolved hazards.',
+  uncontested:true,witnessIndex:badIndex
+ }),/cannot traverse this observed journey/);
+ C.event(z,'story','The able independent companion chooses to travel with its handler along a real safe and measured physical route.',journeyWitness);
+ const travelIndex=z.log.length-1;
+ const journeyResult=R.act(z,{system:'health',operation:'companionJourney',
+  params:{beastId:source.beast.id,destinationId:'academy',minutes:45,
+   journey:'A genuine short forest track is established between the actual contact habitat and Lumenfall teaching annex without unresolved hazards.',
+   uncontested:true,witnessIndex:travelIndex}});
+ A.equal(journeyResult.arrived,true);
+ A.equal(journeyResult.companionActuallyTravelled,true);
+ A.equal(z.world.location,'academy');
+ A.equal(z.beasts[source.beast.id].location,'academy');
+ A.equal(z.world.minutes,travelStart+45);
+ A.equal(z.table.combatants.player.stamina,staminaHuman-1);
+ A.equal(z.table.combatants['beast:'+source.beast.id].stamina,staminaBeast-1);
+ A.deepEqual(z.table.combatants['beast:'+source.beast.id].wounds,originalInjury);
+ A.equal(CompanionJourney.history(z).length,1);
+ A.equal(CompanionJourney.status(z,{beastId:source.beast.id})
+  .canAttemptObservedOnwardJourney,true);
+ const journeyAlter=structuredClone(z);
+ journeyAlter.table.companionMedicalJourneys[0].source.originalJourney.to='ruins';
+ A.throws(()=>CompanionJourney.history(journeyAlter),/Unverified companion travel identity/);
  A.throws(()=>R.act(z,{system:'health',operation:'companionLightBalm',
   params:{beastId:source.beast.id,witnessIndex:careIndex}}),
   /original isolated Light wound/);

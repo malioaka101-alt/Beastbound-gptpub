@@ -26,6 +26,8 @@ function history(s){
    q.witness?.details?.beastId!==q.beastId||
    q.witness?.details?.returnReceiptSeal!==q.returnSeal||
    q.journeyHash!==hash(q.originalJourney)||
+   !q.originalJourney?.hash||
+   (function(){const {hash:seal,...body}=q.originalJourney;return seal!==hash(body);})()||
    q.originalJourney?.from!==q.from||q.originalJourney?.to!==q.to||
    q.originalJourney?.startMinute!==q.started||
    q.originalJourney?.endMinute!==q.finished||
