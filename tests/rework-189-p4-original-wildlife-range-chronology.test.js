@@ -43,6 +43,14 @@ test('an original beast independently repositions and keeps the same witnessed i
   assert.equal(q.originalObservation.rangeRepositionSeal,q.seal);
   assert.equal(q.originalObservation.action,'reposition');
   assert.equal(Wild.currentVerifiedWild(s,b.id),true);
+  const rotated=structuredClone(s),earlier=rotated.beasts[b.id].individualLife;
+  earlier.witnessed=earlier.witnessed.filter(x=>x.rangeRepositionSeal!==q.seal);
+  assert.equal(Wild.currentVerifiedWild(rotated,b.id),true,
+   'Rolling a bounded private recent-observation window must not erase a signed historical range witness');
+  const lostArchive=structuredClone(rotated);
+  delete lostArchive.encounter.originalRangeRepositions[0].originalObservation;
+  assert.equal(Wild.currentVerifiedWild(lostArchive,b.id),false,
+   'A previous range cannot survive without its actual archived independent animal observation');
   const status=Wild.status(s);
   assert.equal(status.knownDistanceMetres,s.encounter.distanceMetres);
   const actualRng=life.rngState,actualPlayerDie=s.rngState;
@@ -59,6 +67,10 @@ test('an original beast independently repositions and keeps the same witnessed i
   forgedRange.encounter.distanceMetres=initial;
   assert.equal(Wild.currentVerifiedWild(forgedRange,b.id),false,
    'Current range cannot be reset to first sighting after real movement');
+  const overLimit=structuredClone(s);
+  overLimit.encounter.originalRangeRepositions=[...Array(18)].map(()=>q);
+  assert.equal(Wild.currentVerifiedWild(overLimit,b.id),false,
+   'Fabricated multiple source entries are not a real movement chronology');
   const forgedPersonalChoice=structuredClone(s);
   forgedPersonalChoice.encounter.originalRangeRepositions[0].source.rngAfter=1;
   forgedPersonalChoice.encounter.originalRangeRepositions[0].seal=
