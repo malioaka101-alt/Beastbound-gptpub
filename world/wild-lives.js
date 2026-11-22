@@ -151,6 +151,9 @@ function watch(s,p={}){
   return require('./gm-wild-individuals').watch(s,p);
  noParams(p);
  const {b,ev,encounter}=originalEncounter(s);
+ const injury=require('../rules/tactical-wildlife-condition').read(s,b);
+ if(injury&&!injury.canPerformGenericHealthyRoutine)
+  throw Error('Original canonical wild animal injury requires actual individual patient activity, not generic healthy foraging');
  const w=require('./simulation').ensure(s),eco=biome(w,s.world.location);
  const past=b.individualLife;
  // Refuse a repeated equivalent watch BEFORE seeding, rolling or advancing.
@@ -235,7 +238,10 @@ function offerFood(s,p={}){
   throw Error('An incapacitated person cannot offer food to a wild animal');
  if((b.injuries||[]).length||
     (Array.isArray(b.conditions)&&b.conditions.length)||
-    b.condition<50)
+    b.condition<50||
+    require('../rules/tactical-wildlife-condition').read(s,b)?.actualWoundsPresent||
+    require('../rules/tactical-wildlife-condition').read(s,b)?.terminal||
+    require('../rules/tactical-wildlife-condition').read(s,b)?.immobile)
   throw Error('An injured or unwell wild animal needs separate veterinary judgement, not generic hand-feeding');
  const w=require('./simulation').ensure(s),eco=biome(w,s.world.location);
  const profile=Agency.profile(s,b),originalHash=hash(ev);
@@ -406,6 +412,32 @@ function sixday(s,days){
    // histories are GM-only; no magical trail or instant public report.
    ensure(s,b,null);
    if(day<=life.lastTickDay)continue;
+   const actualInjury=require('../rules/tactical-wildlife-condition').read(s,b);
+   if(actualInjury&&(!actualInjury.canOriginalHabitatRelocate)){
+    const originalDay=life.source?.initialDay;
+    if(!Number.isInteger(originalDay)||originalDay>day||originalDay<0)
+     throw Error('Original injured wild individual lacks a valid life-history day');
+    if(life.source.origin==='independent-mammal-birth-v1')
+     life.daysSinceBirth=day-originalDay;
+    else life.daysSinceFirstWitness=day-originalDay;
+    const previousLifeDay=life.lastTickDay;
+    if(!actualInjury.terminal){
+     b.needs.hunger=clamp(b.needs.hunger+4);
+     b.needs.fatigue=clamp(b.needs.fatigue+3);
+    }
+    b.away=true;life.lastTickDay=day;
+    memory(life,{type:'offscreen-sixday',day,
+     action:actualInjury.terminal?'original-combat-terminal-no-living-routine':
+      actualInjury.immobile?'original-wound-immobile-in-habitat':
+       'original-serious-wound-local-shelter-only',
+     fromLocation:b.location,location:b.location,
+     originalCanonicalWoundCondition:true,observed:false});
+    require('../rules/independent-original-beast-maturity').afterLife(s,b,
+     previousLifeDay,life.history.at(-1));
+    // No free navigation credit, hunting success, bodily cure, spell,
+    // reproduction or fight simply for the passage of days.
+    updated++;continue;
+   }
    const loc=E.LOCATIONS[b.location],eco=loc&&biome(w,b.location);
    if(!loc||!loc.spawns?.includes(b.species)){
     life.lastTickDay=day;continue;
@@ -589,7 +621,9 @@ function track(s,p={}){
   (eco.pressure>75?0.12:0)-
   (b.needs?.hunger>=65?0.10:0)-
   (b.needs?.fatigue>=65?0.10:0),0.12,0.72);
- const independentlyPresent=b.location===site&&
+ const originalBody=require('../rules/tactical-wildlife-condition').read(s,b);
+ const independentlyPresent=(!originalBody||originalBody.canOriginalLivingEncounter)&&
+  b.location===site&&
   (gm?(b.gmWild.source.regionId===loc.regionId&&
     !!world.ecosystems[loc.regionId]?.speciesWeb?.populations?.[b.species]?.index&&
     eco.forage>0&&eco.water>0):

@@ -470,3 +470,25 @@ physical joules, duplicated opponent roll, new spell, or automatic
 blocking of a wound occurs. The archived action chain now reconstructs
 real occupied/vacated cover chronology and rejects post-hoc cover
 introduced without its exact genuine witness.
+
+
+## Canonical animal wounds constrain individual ecological life
+
+A genuinely wounded, previously observed **independent** wild animal
+cannot acquire a pristine body, spend a sixday roaming between habitats,
+learn navigation from an impossible relocation, or offer an ordinary
+healthy-beast encounter when its original combatant is dead,
+incapacitated or immobile. The existing actual canonical Combat wound
+body is now read by the original individual ecology owner: terminal
+animals have no simulated living routine; immobile animals remain in
+their actual habitat; individually seriously wounded or exhausted
+survivors may occupy local shelter but are not given free long-distance
+travel, hunting, navigation progress or injury healing. Biological
+calendar age still advances on real world ticks, with no invented death
+clock, medical improvement, extra enemy attack or hidden location
+leakage. Tracking a previously known creature remains a real search and
+may fail; it does not confirm a living opponent if the original body
+cannot live independently. Ordinary wildlife feeding/watching cannot
+convert a source-proven canonical wounded patient into a suddenly
+healthy animal. Genuine veterinary and wounded-wildlife interactions
+remain separately source-owned. Historical v1 wildlife life is intact.
