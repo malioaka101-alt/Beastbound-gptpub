@@ -53,8 +53,13 @@ function roll(s,adv=0){
   const dice=adv?[die(s),die(s)]:[die(s)];
   return {dice,kept:adv===1?Math.max(...dice):adv===-1?Math.min(...dice):dice[0]};
 }
-function check(s,{modifier=0,dc=15,label='Check',risky=true,adv=0,takeTime=false,privateDisplay=false,independentRngOwner=null}={}){
-  int(modifier,'modifier',-100,100);int(dc,'DC',2,100);
+function check(s,{modifier=0,dc=15,label='Check',risky=true,adv=0,takeTime=false,privateDisplay=false,independentRngOwner=null,difficultyContext=undefined}={}){
+  int(modifier,'modifier',-100,100);
+  if(difficultyContext!==undefined){
+   if(s.mechanicsVersion!==2)throw Error('Situational difficulty extension is isolated candidate only');
+   dc=require('./situational-difficulty').derive(dc,difficultyContext).dc;
+  }
+  int(dc,'DC',2,100);
   // The ORIGINAL same die/check/degree owner may resolve a verified independent
   // actor using that actor's already persisted RNG, never the player's RNG.
   if(independentRngOwner!==null&&(!independentRngOwner||

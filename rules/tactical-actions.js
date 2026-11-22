@@ -80,6 +80,7 @@ function execute(s,position,intent,event,index){
   (intent==='obstructed_advance'?d.restToRestClearLongitudinalLanes!==false:d.restToRestClearLongitudinalLanes!==true)||d.supportForBoundedLocalContactWithoutCentreImpulse!==true||
   (weapon?d.noArmourWardOrActivePower!==true:d.noArmourWardWeaponOrActivePower!==true))
   throw Error('Current witnessed tactical action geometry and body support required');
+ require('./tactical-standard').scope(d);
  const pe=n(d.playerForwardExtent,'distance'),be=n(d.beastForwardExtent,'distance'),extent=pe+be,
   separation=n(position.separation,'distance'),gap=separation-extent,exit=n(d.disengagementSeparation,'distance');
  if(pe<=0n||be<=0n||gap<0n||(position.extent&&n(position.extent,'distance')!==extent)||
@@ -107,7 +108,8 @@ function execute(s,position,intent,event,index){
   beastReachable=enemyAction==='strike'&&gap+pm/8n<=ba.reach;
  const modifier=(weapon?weapon.modifier:Math.floor((s.player.attributes.str-10)/2)+2*C.int(s.player.skills.combat.rank,'Combat rank',0,5))-Combat.penalty(p);
  const prepared={player:{attempted:attacking,reachable:playerReachable,check:null},beast:{attempted:enemyAction==='strike',reachable:beastReachable,check:null}};
- const playerDC=Math.max(2,Math.min(100,b.defense)),beastDC=Math.max(2,Math.min(100,p.defense+(intent==='guard'?2:0)));
+ const D=require('./situational-difficulty'),playerContext=D.forActor(d,'player'),beastContext=D.forActor(d,'opponent');
+ const playerDC=D.derive(b.defense,playerContext).dc,beastDC=D.derive(Math.min(100,p.defense+(intent==='guard'?2:0)),beastContext).dc;
  // Reserve enough for the worst supported Light consequence, including
  // Strain overflow. Severe escalation remains a separate adapter.
  for(const [c,a,reachable,cost] of [[b,pa,playerReachable,bc],[p,ba,beastReachable,pc]])
@@ -161,6 +163,10 @@ function read(s,base,motion){
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.index!==i+1||
    q.openingSeal!==s.battle.tacticalOpening.seal||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
    q.previous!==(i?j.rows[i-1].seal:j.initialSeal))throw Error('Unverified tactical action receipt');
+  if(q.standardBasis!==undefined){
+   const derived=require('./tactical-standard').derive(scratch,pos,q.intent,i+1,j.rows.slice(0,i),bodies(scratch));
+   if(q.standardBasis!==derived.basisSeal||!eq(q.witness,derived.witness))throw Error('Unverified reused ordinary combat assessment');
+  }
   const result=execute(scratch,pos,q.intent,q.witness,i+1);
   if(!eq(result,q.result))throw Error('Unverified tactical action result or physical consequence');
   pos={...result.position,last:publicResult(result)};scratch.battle.round++;used.add(q.witnessHash);
@@ -212,13 +218,20 @@ function finish(s,view){
 }
 function step(s,{intent,witnessIndex,...extra}={}){
  if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||Object.keys(extra).length||!intents.includes(intent)||
-  !Number.isInteger(witnessIndex)||witnessIndex<0||s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))
+  (witnessIndex!==undefined&&(!Number.isInteger(witnessIndex)||witnessIndex<0))||s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))
   throw Error('Original tactical contact or withdrawal intent and witness required');
  const view=require('./encounter').sceneStatus(s).tactical,pos=view.actionPosition;
  if(!pos||pos.ended)throw Error('Resolve pending physical motion before a new action');
  // Once the ledger starts, unrelated original movement cannot append to
  // the historical opening path. One event owner handles further actions.
- const trial=structuredClone(s),f=trial.battle,witness=structuredClone(s.log[witnessIndex]);
+ const trial=structuredClone(s),f=trial.battle;
+ let standardBasis,witness;
+ if(witnessIndex===undefined){
+  if(!f.tacticalActions?.rows?.length||s.log.at(-1)?.type!=='combat'||!eq(s.log.at(-1)?.details,publicResult(f.tacticalActions.rows.at(-1).source.result)))
+   throw Error('New observation or missing original ordinary assessment; current scene assessment required');
+  const derived=require('./tactical-standard').derive(trial,pos,intent,f.tacticalActions.rows.length+1,f.tacticalActions.rows,bodies(trial));
+  standardBasis=derived.basisSeal;witness=derived.witness;
+ }else witness=structuredClone(s.log[witnessIndex]);
  if(!f.tacticalActions){
   const initial={openingSeal:f.tacticalOpening.seal,bodies:bodies(trial),rng:trial.rngState};
   f.tacticalActions={initial,initialSeal:hash(initial),rows:[]};
@@ -226,13 +239,13 @@ function step(s,{intent,witnessIndex,...extra}={}){
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);
  if(j.rows.some(r=>r.source.witnessHash===witnessHash))throw Error('Tactical action witness already consumed');
  const result=execute(trial,pos,intent,witness,j.rows.length+1),
-  source={origin:ORIGIN,openingSeal:f.tacticalOpening.seal,index:j.rows.length+1,previous,witness,witnessHash,intent,result};
+  source={origin:ORIGIN,openingSeal:f.tacticalOpening.seal,index:j.rows.length+1,previous,witness,witnessHash,intent,result,...(standardBasis?{standardBasis}:{})};
  j.rows.push({source,seal:hash(source)});f.round++;
  C.event(trial,'combat','The committed physical actions resolve together in the witnessed interval.',publicResult(result));
  const after=require('./encounter').sceneStatus(trial).tactical;
  const close=result.position.ended?finish(trial,after.actionPosition):null;
  Object.assign(s,trial);
- return {...publicResult(result),resolved:true,tactical:after,...(close||{})};
+ return {...publicResult(result),resolved:true,resolution:standardBasis?'standard':'assessed',tactical:after,...(close||{})};
 }
 function witnessCondition(s){return hash(bodies(s));}
 module.exports=Object.freeze({WITNESS,project,read,step,clockSplit,clockCarry,witnessCondition,weaponSource});

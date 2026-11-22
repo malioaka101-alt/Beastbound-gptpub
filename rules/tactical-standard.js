@@ -1,0 +1,47 @@
+'use strict';
+// Reuse an already verified ordinary field-calibration receipt rather
+// than demand a newly authored physics worksheet on every exchange.
+// New observations, changed wounds/condition, range boundaries, special
+// interactions and exhausted scope require a new scene assessment.
+const Q=require('./typed-quantity'),E=require('../engine'),Crypto=require('node:crypto');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
+ eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+const ordinary=['strike','weapon_strike','guard','advance','withdraw'];
+function scope(d){
+ const q=d?.standardScope;if(q===undefined)return null;
+ if(!q||Object.keys(q).sort().join('|')!=='maxAdditionalActions|maxSeparation|minSeparation|observation|ordinaryContextRemainsApplicable'||
+  !Number.isInteger(q.maxAdditionalActions)||q.maxAdditionalActions<1||q.maxAdditionalActions>6||
+  q.minSeparation?.kind!=='distance'||q.maxSeparation?.kind!=='distance'||
+  Q.validate(q.minSeparation)>Q.validate(q.maxSeparation)||Q.validate(q.maxSeparation)>45000n||
+  !prose(q.observation)||q.ordinaryContextRemainsApplicable!==true||
+  ['contactSchedule','obstruction','containmentCalibration'].some(k=>d[k]!==undefined)||
+  d.playerAction?.extendedForceSupport!==undefined||d.beastAction?.extendedForceSupport!==undefined||
+  d.restToRestClearLongitudinalLanes!==true)
+  throw Error('Bounded reusable ordinary combat assessment required');
+ return q;
+}
+function basis(rows){
+ for(let i=rows.length-1;i>=0;i--){
+  const r=rows[i];
+  if(r.source.standardBasis===undefined)return r.source.witness?.details?.standardScope?r:null;
+ }
+ return null;
+}
+function derive(s,pos,intent,index,rows,current){
+ const origin=basis(rows),src=origin?.source,d=src?.witness?.details,q=scope(d);
+ if(!origin||!q||!ordinary.includes(intent)||!ordinary.includes(src.intent)||pos.containment||
+  index-src.index<1||index-src.index>q.maxAdditionalActions||
+  pos.separation?.kind!=='distance'||Q.validate(pos.separation)<Q.validate(q.minSeparation)||Q.validate(pos.separation)>Q.validate(q.maxSeparation)||
+  !eq(current.player.wounds,src.result.after.player.wounds)||!eq(current.beast.wounds,src.result.after.beast.wounds)||
+  current.player.status!=='ok'||current.beast.status!=='ok'||current.player.stamina<2||current.beast.stamina<2||
+  current.player.stamina>src.result.after.player.stamina||current.beast.stamina>src.result.after.beast.stamina||
+  current.player.wounds.some(x=>x!==0)||current.beast.wounds.some(x=>x!==0)||
+  d.location!==s.world.location||d.openingSeal!==s.battle.tacticalOpening.seal)
+  throw Error('Ordinary combat scope changed or exhausted; current scene assessment required');
+ // This is a derived input record, not a fabricated new GM observation.
+ // Existing source details and original evidence stay immutable.
+ return {basisSeal:origin.seal,witness:{day:E.day(s),time:E.clock(s),type:'story',
+  text:src.witness.text,details:{...structuredClone(d),index,elapsed:structuredClone(pos.elapsed),
+  separation:structuredClone(pos.separation),conditionSeal:hash(current)}}};
+}
+module.exports=Object.freeze({scope,derive});

@@ -275,8 +275,8 @@ function resolveCommitted(s,f,policy,pos,intent,decision,d,physical,p,a,b,index)
  const mod=Math.floor((s.player.attributes[kind==='ring-out'?'str':'dex']-10)/2)+2*s.player.skills.combat.rank,
   modNpc=Math.floor((p.mechanicalFoundation.baselineAttributes[kind==='ring-out'?'str':'dex']-10)/2);
  a.stamina--;b.stamina--;
- const playerCheck=playerPossible?C.check(s,{modifier:mod,dc:b.defense+(action==='guard'?2:0),label:'Local contest '+actionName,risky:false}):null,
-  npcCheck=npcPossible?C.check(s,{modifier:modNpc,dc:a.defense+(intent==='guard'?2:0),label:'Independent local contact',privateDisplay:true,risky:false,independentRngOwner:p}):null;
+ const playerCheck=playerPossible?C.check(s,{modifier:mod,dc:Math.min(100,b.defense+(action==='guard'?2:0)),difficultyContext:require('./situational-difficulty').forActor(d,'player'),label:'Local contest '+actionName,risky:false}):null,
+  npcCheck=npcPossible?C.check(s,{modifier:modNpc,dc:Math.min(100,a.defense+(intent==='guard'?2:0)),difficultyContext:require('./situational-difficulty').forActor(d,'opponent'),label:'Independent local contact',privateDisplay:true,risky:false,independentRngOwner:p}):null;
  let pc=pos.playerCentre+pm,nc=pos.opponentCentre+nm,pointsP=pos.playerPoints,pointsN=pos.opponentPoints,shove=null;
  if(kind==='ring-out'&&shoveData){
   const {fP,fN,rP,rN,mP,mN}=shoveData,

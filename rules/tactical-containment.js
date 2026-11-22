@@ -57,7 +57,7 @@ function resolve(s,{position,intent,decision,index,extent,separation,gap,pe,be,d
  if(intent==='capture'||intent==='release_containment'){
   if(force>=resistance){
    check=C.check(s,{modifier:Math.floor((s.player.attributes.dex-10)/2)+2*C.int(s.player.skills.survival.rank,'Survival rank',0,5),
-    dc:14,label:'Operate the supported enclosure latch',risky:false});
+    dc:14,difficultyContext:require('./situational-difficulty').forActor(d,'operation'),label:'Operate the supported enclosure latch',risky:false});
    if(check.success)latched=intent==='capture';
   }
  }

@@ -376,6 +376,34 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  A.throws(()=>Encounter.sceneStatus(altered),/Unverified original tactical opening geometry/);
  console.log('P3 original tactical opening PASS: '+JSON.stringify({distanceMetres:d,sourceGeneratedEncounter:true,elapsed:0,noNewRoll:true,noDamage:true,legacyExchangeBlocked:true}));
  const Movement=require('../rules/tactical-movement'),Agency=require('../rules/combat-agency');
+ // Ordinary recurring action uses one actual witnessed assessment.
+ // No second authored physical witness for unchanged conditions.
+ {
+  const Actions=require('../rules/tactical-actions'),z=structuredClone(x),o=z.battle.tacticalOpening.source,v=Encounter.sceneStatus(z).tactical;
+  const profile={force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
+   individualActionCalibration:'Observed individual ordinary supported short contact at the original local interface.',contactSurfaceObservation:'The actual observed local natural contact surfaces are accessible under the ordinary lane assessment.',
+   noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,targetTissue:{contactRegion:'Observed local contact surface for a controlled short action.',localCalibration:'Supported local ordinary contact response for this specific scene.',lightWoundReference:Q.make('impact-work','20000')}};
+  C.event(z,'story','Both individuals are on the same broad open lane with unchanged local support for several ordinary exchanges.',{
+   origin:Actions.WITNESS,actorId:o.actorId,beastId:o.beastId,location:z.world.location,openingSeal:z.battle.tacticalOpening.seal,index:1,elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(z),
+   currentBodyAndLaneObservation:'Current ordinary bodies, sight and clear footing permit repeated supported guard and movement actions.',
+   exitBoundaryObservation:'A measured local boundary exists beyond the broad unobstructed lane.',
+   restToRestClearLongitudinalLanes:true,supportForBoundedLocalContactWithoutCentreImpulse:true,noArmourWardWeaponOrActivePower:true,
+   playerForwardExtent:Q.make('distance','500'),beastForwardExtent:Q.make('distance','750'),disengagementSeparation:Q.make('distance','30000'),
+   playerAction:profile,beastAction:profile,
+   standardScope:{maxAdditionalActions:2,minSeparation:Q.make('distance','5000'),maxSeparation:Q.make('distance','20000'),
+    observation:'Original open lane and ordinary local interfaces are witnessed to remain valid for these short exchanges unless a new condition or observation occurs.',ordinaryContextRemainsApplicable:true}});
+  const first=Encounter.exchange(z,{intent:'guard',witnessIndex:z.log.length-1});
+  const before=z.player.stamina,next=Encounter.exchange(z,{intent:'guard'}),third=Encounter.exchange(z,{intent:'guard'});
+  A.equal(next.resolution,'standard');A.equal(third.resolution,'standard');A.equal(z.player.stamina,before-2);
+  A.equal(third.tactical.elapsed.value,'12000000');
+  A.equal(z.battle.tacticalActions.rows[1].source.standardBasis,z.battle.tacticalActions.rows[0].seal);
+  const completed=JSON.stringify(z);A.throws(()=>Encounter.exchange(z,{intent:'guard'}),/scope changed or exhausted/);A.equal(JSON.stringify(z),completed);
+  const altered=structuredClone(z),row=altered.battle.tacticalActions.rows.at(-1);row.source.witness.details.playerAction.force=Q.make('force','99');
+  row.source.witnessHash=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source.witness)).digest('hex');row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+  A.throws(()=>Encounter.sceneStatus(altered),/Unverified reused ordinary combat assessment/);
+  console.log('P3 actual reusable ordinary combat PASS: '+JSON.stringify({initial:first.resolution,reused:2,elapsed:third.tactical.elapsed,noNewGMObservationPerAction:true}));
+ }
+
  // Actual transactional source operation with an unchanged retry,
  // stale-revision rejection, and replay after a separate later action.
  {
@@ -522,6 +550,19 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
      witnessedBluntNonlethalContact:true,originalMaterialAndReachObservation:'Witnessed paid blunt wood staff, its actual material and supported reach along this clear line.'},
     beastAction:contact});
    const args={intent:'weapon_strike',witnessIndex:z.log.length-1};
+   if(attempts===1){
+    const context=(level,axis='target-exposure')=>({version:2,observation:'Current witnessed circumstances substantially change the actual contact difficulty.',factors:[{axis,level,reason:'The observed target access and exposed contact interface materially change this particular attempt.'}]});
+    const easy=structuredClone(z),hard=structuredClone(z),neutral=structuredClone(z);
+    easy.log[args.witnessIndex].details.difficultyContexts={player:context('major-advantage')};
+    hard.log[args.witnessIndex].details.difficultyContexts={player:{...context('major-obstacle'),factors:[...context('major-obstacle').factors,{axis:'visibility',level:'substantial-obstacle',reason:'The actual partly obscured target interface makes accurate contact considerably harder.'}]}};
+    const e=Encounter.exchange(easy,args),d=Encounter.exchange(hard,args),n=Encounter.exchange(neutral,args);
+    A.ok(e.playerCheck&&d.playerCheck&&n.playerCheck);A.equal(e.playerCheck.roll,d.playerCheck.roll);A.equal(e.playerCheck.roll,n.playerCheck.roll);
+    A.ok(d.playerCheck.dc-e.playerCheck.dc>=28);A.equal(d.playerCheck.dc,n.playerCheck.dc+20);
+    const invalid=structuredClone(z),ctx=context('major-obstacle');ctx.factors.push(structuredClone(ctx.factors[0]));invalid.log[args.witnessIndex].details.difficultyContexts={player:ctx};
+    const frozen=JSON.stringify(invalid);A.throws(()=>Encounter.exchange(invalid,args),/duplicated axis/);A.equal(JSON.stringify(invalid),frozen);
+    const unchanged=JSON.stringify(z);A.throws(()=>Encounter.exchange(z,{...args,dc:2}));A.equal(JSON.stringify(z),unchanged);
+    console.log('P3 actual contextual difficulty PASS: '+JSON.stringify({sameOriginalRoll:e.playerCheck.roll,easy:e.playerCheck.dc,neutral:n.playerCheck.dc,hard:d.playerCheck.dc,rawDCRejected:true,duplicateFactorRejected:true}));
+   }
    const fake=structuredClone(z);fake.player.inventory[item]=0;const frozen=JSON.stringify(fake);
    A.throws(()=>Encounter.exchange(fake,args));A.equal(JSON.stringify(fake),frozen);
    const wrong=structuredClone(z);wrong.log[args.witnessIndex].details.playerAction.originalEquippedWeapon.assetRoot='forged';const unchanged=JSON.stringify(wrong);

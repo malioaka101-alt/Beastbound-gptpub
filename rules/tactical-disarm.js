@@ -29,7 +29,7 @@ function resolve(s,f,policy,pos,intent,decision,d,physical,person,a,b,index,moti
   if(pull>=2n*resistance){removed=true;feasibility='removal-force-dominates';}
   else if(2n*pull<resistance)feasibility='removal-physically-unsupported';
   else{
-   feasibility='contested';check=C.check(s,{modifier:Math.floor((person.mechanicalFoundation.baselineAttributes.str-10)/2),dc:Math.max(2,Math.min(100,a.defense+(intent==='retain'?2:0))),label:'Independent attempt to remove held training weapon',risky:false,privateDisplay:true,independentRngOwner:person});
+   feasibility='contested';check=C.check(s,{modifier:Math.floor((person.mechanicalFoundation.baselineAttributes.str-10)/2),dc:Math.max(2,Math.min(100,a.defense+(intent==='retain'?2:0))),difficultyContext:require('./situational-difficulty').forActor(d,'opponent'),label:'Independent attempt to remove held training weapon',risky:false,privateDisplay:true,independentRngOwner:person});
    removed=check.success;
   }
  }

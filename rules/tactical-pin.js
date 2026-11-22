@@ -33,8 +33,8 @@ function resolve(s,f,policy,pos,intent,decision,d,physical,person,a,b,index,moti
  const modP=Math.floor((s.player.attributes.str-10)/2)+2*s.player.skills.combat.rank,
   modN=Math.floor((person.mechanicalFoundation.baselineAttributes.str-10)/2),
   check=(who,againstGuard=false,label='Controlled contact')=>who==='player'?
-   C.check(s,{modifier:modP,dc:b.defense+(againstGuard?2:0),label,risky:false}):
-   C.check(s,{modifier:modN,dc:a.defense+(againstGuard?2:0),label,risky:false,privateDisplay:true,independentRngOwner:person});
+   C.check(s,{modifier:modP,dc:Math.min(100,b.defense+(againstGuard?2:0)),difficultyContext:require('./situational-difficulty').forActor(d,'player'),label,risky:false}):
+   C.check(s,{modifier:modN,dc:Math.min(100,a.defense+(againstGuard?2:0)),difficultyContext:require('./situational-difficulty').forActor(d,'opponent'),label,risky:false,privateDisplay:true,independentRngOwner:person});
  let pc=pos.playerCentre,nc=pos.opponentCentre,hold=h?structuredClone(h):null,
   result=null,playerCheck=null,opponentCheck=null,dt=T,outcome=null;
  const elapsed=n(pos.elapsed,'elapsed');
