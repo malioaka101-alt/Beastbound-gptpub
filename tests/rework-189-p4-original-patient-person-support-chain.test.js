@@ -12,7 +12,8 @@ const A=require('node:assert/strict'),Crypto=require('node:crypto'),
  C=require('../rules/core'),Combat=require('../rules/combat'),
  World=require('../rules/world'),
  Report=require('../rules/tactical-wild-patient-report'),
- Support=require('../rules/tactical-wild-patient-support');
+ Support=require('../rules/tactical-wild-patient-support'),
+ Aid=require('../rules/tactical-wild-patient-aid-journey');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const fullWitness='Ronan Fenwell crosses the woodland footpath carrying a worn satchel and pauses beside the dry copperwood stumps.';
 const identity={name:'Ronan Fenwell',
@@ -35,6 +36,23 @@ for(let seed=980101;seed<980185&&!success;seed++){
  A.equal(People.patientResponseStyle(person),'individual');
  A.ok(Presence.resolve(world,personId,'forest',0,s.world.minutes)?.presence,
   'A genuinely sourced independent person is present before wildlife search');
+ // A GM-known occupation does not establish age or healthy anatomy.
+ // A separate, typed, personally witnessed adult/unarmed/uninjured source
+ // is the actual original physical owner before the encounter begins.
+ const originalPhysicalWitness='The adult '+person.name+
+  ' stands on the same woodland path uninjured, unarmed and unarmoured; nothing about medical training is established.';
+ C.event(s,'story',originalPhysicalWitness,{
+  origin:'gm-witnessed-original-human-physical-baseline-v1',
+  actorId:personId,actuallyEstablishedAdult:true,
+  actuallyEstablishedUninjured:true,actuallyEstablishedUnarmed:true,
+  actuallyEstablishedUnarmoured:true,
+  individualOriginHash:person.originHash,
+  foundationSeal:person.mechanicalFoundation.seal,
+  originalShiftHash:person.shift.hash,location:'forest',
+  worldMinute:s.world.minutes});
+ const linked=U.linkWitnessedHuman(s,{npcId:personId,witness:originalPhysicalWitness});
+ A.equal(linked.created,true);
+ A.equal(s.table.combatants['npc_'+person.id].npcOrigin.originalTypedWitnessAdult,true);
  // Strong Survival aptitude is a clearly controlled test-only capability,
  // not a free award earned during this encounter.
  s.player.attributes.wis=25;s.player.skills.survival.rank=5;
@@ -115,6 +133,64 @@ for(let seed=980101;seed<980185&&!success;seed++){
  A.equal(repeated.repeated,true);
  A.equal(s.world.minutes,repeatedTime);
  A.equal(person.rngState,repeatedPersonRng);
+
+ // This person is free to change their mind at the actual departure.
+ // No GM-picked outcome or simulated player movement is permitted.
+ if(!offered.willingToSeekAssistance)continue;
+ const departWitness='The original woodland path is passable, and '+person.name+
+  ' has a real choice whether to leave for the existing infirmary at Morrowfen Crossing.';
+ C.event(s,'story',departWitness,{
+  origin:Aid.WITNESS,personId,beastId:b.id,site:'forest',
+  patientWitnessSeal:patientSeal,originalSupportSeal:response.seal,
+  worldMinute:s.world.minutes,actualLocallyWitnessedDepartureOpportunity:true,
+  noForcedJourneyOrRescue:true});
+ const bodyBefore=s.table.combatants['npc_'+person.id].stamina,
+  firstMinute=s.world.minutes,originalPlayerLocation=s.world.location,
+  firstSearchRng=s.rngState,priorPatientBody=JSON.stringify(patient);
+ const embarked=Aid.depart(s,{personId,witnessIndex:s.log.length-1});
+ A.equal(embarked.attempted,true);
+ A.equal(s.world.minutes,firstMinute,'The NPC departs now; the player does not automatically wait');
+ A.equal(s.world.location,originalPlayerLocation);
+ A.equal(s.rngState,firstSearchRng);
+ A.equal(JSON.stringify(s.table.combatants['beast:'+b.id]),priorPatientBody);
+ A.equal(Aid.status(s,{personId}).knownPersonallyWitnessedAidJourneys.length,1);
+ const actual=Realm.peek(s).emergentPeople.people[personId.slice(9)];
+ A.equal(Aid.verify(s,actual),true);
+ const originalAidRng=actual.rngState;
+ const same=Aid.depart(s,{personId,witnessIndex:s.log.length-1});
+ A.equal(same.repeated,true);
+ A.equal(actual.rngState,originalAidRng);
+ if(!embarked.departed)continue;
+ A.equal(embarked.routeFirstLegDestination,'crossing');
+ A.equal(embarked.routeMinutes,75);
+ A.equal(embarked.staminaPaidByIndividual,4);
+ A.equal(s.table.combatants['npc_'+person.id].stamina,bodyBefore-4);
+ A.equal(Aid.position(actual,firstMinute).inTransit,true);
+ A.equal(Presence.resolve(Realm.peek(s),personId,'forest',
+  Math.floor(firstMinute/1440),firstMinute%1440),null);
+ A.equal(Presence.resolve(Realm.peek(s),personId,'crossing',
+  Math.floor(firstMinute/1440),firstMinute%1440),null);
+ // The test advances the original world clock as a controlled source-owned
+ // fixture interval, not a free player action or an automatic rescue.
+ const beforeArrival=s.world.minutes;
+ E.advance(s,75);World.finalizeTime(s,beforeArrival);
+ const at=s.world.minutes,visiting=Presence.resolve(Realm.peek(s),personId,
+  'crossing',Math.floor(at/1440),at%1440);
+ A.equal(Aid.position(actual,at).arrived,true);
+ A.equal(visiting?.presence?.source,Aid.ARRIVAL);
+ A.equal(Presence.historicalEmergentShift(actual,visiting.presence,'crossing',at),true);
+ A.equal(Presence.resolve(Realm.peek(s),personId,'forest',
+  Math.floor(at/1440),at%1440),null);
+ A.equal(Aid.status(s,{personId}).knownPersonallyWitnessedAidJourneys[0]
+  .currentlyPersonallyObservedAtDestination,false,
+  'Player still at patient site has no live remote report of NPC arrival');
+ const forged=structuredClone(s),pForged=forged.table.realm.emergentPeople.people[personId.slice(9)];
+ pForged.originalWildPatientAidJourneys[0].source.independentChoice.departed=false;
+ pForged.originalWildPatientAidJourneys[0].seal=
+  hash(pForged.originalWildPatientAidJourneys[0].source);
+ A.equal(Aid.structure(pForged),false,'Resealed altered agency cannot rewrite actual journey');
+ const noResponderAssigned=true;
+
  const corrupt=structuredClone(s),bad=corrupt.encounter.patientSupportRequests[personId];
  bad.source.independentChoice.willingToSeekAssistance=
   !bad.source.independentChoice.willingToSeekAssistance;
@@ -124,12 +200,16 @@ for(let seed=980101;seed<980185&&!success;seed++){
  falseCopy.encounter.patientSupportRequests[personId].source.originalReportSeal='0'.repeat(64);
  A.throws(()=>Support.status(falseCopy),/original heard-report or person source/);
  success={seed,wildSpecies:b.species,patientId:b.id,personId,
+  firstLegMinutes:75,independentlyDeparted:true,
+  originalNpcStaminaPaid:4,arrivalOnlyAfterWorldClock:true,
+  originalPresenceReplayed:true,resealedDepartureForgeryRejected:true,
+  noMedicalProviderOrPatientMove:true,
   searchMinutes:Wild.TRACK_MINUTES,conversationMinutes:4,
   originalSearchCheck:true,woundBodyUnchanged:true,
   independentlyChosenSupport:offered.willingToSeekAssistance,
   repeatNoReroll:true,resealedForgeryRejected:true};
 }
-A.ok(success,'A genuinely independent animal, recorded nonlethal prior wound, paid patient search, and present listener must complete the full candidate chain');
+A.ok(success,'The original independent wildlife search, real source-linked GM adult and real delayed aid-seeking departure must complete without guaranteeing a responder');
 console.log('P4 original person and injured-wildlife search/report/support integrated source PASS:',
  JSON.stringify({...success,qualifiedWorlds:attempts,paidSearchVictories:foundSearches,
   controlledEarlierWoundExplicit:true,notARealRescue:true}));
