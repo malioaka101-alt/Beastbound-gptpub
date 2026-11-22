@@ -12,7 +12,7 @@ function sourceText(s,source){
   case 'scene':return s.chatRuntime?.scene||'';
   case 'place':return Places.location(s,s.world?.location)?.description||'';
   case 'weather':return s.world?.weather||'';
-  default:throw Error('GM context must cite a saved scene, established place or actual weather');
+  default:throw Error('GM context must cite a saved scene, established place, weather or witnessed local event');
  }
 }
 // The v2 GM sends a pre-roll grounded assessment, not the final DC.
@@ -24,12 +24,31 @@ function contextualWitness(s,input){
   input.kind!=='adjust'||input.version!==2||!Array.isArray(input.factors)||!input.factors.length)
   throw Error('Original versioned GM contextual assessment required');
  const factors=input.factors.map(x=>{
-  if(!x||Object.keys(x).sort().join('|')!=='axis|level|quote|reason|source'||
-   !['scene','place','weather'].includes(x.source)||typeof x.quote!=='string'||x.quote.trim().length<14||x.quote.length>200)
-   throw Error('Each GM contextual factor needs its own original source quote');
-  const text=sourceText(s,x.source);
-  if(!text||text.length>20000||!text.includes(x.quote.trim()))throw Error('GM difficulty evidence must quote the original saved scene, location or weather verbatim');
-  return {...x,quote:x.quote.trim(),sourceText:text,sourceHash:sha(text)};
+  if(!x||typeof x!=='object'||Array.isArray(x)||
+   typeof x.quote!=='string'||x.quote.trim().length<14||x.quote.length>200)
+   throw Error('Each GM contextual factor needs an original actual observation');
+  if(x.source==='observed-story'){
+   if(Object.keys(x).sort().join('|')!=='axis|eventIndex|level|quote|reason|source'||
+    !Number.isInteger(x.eventIndex)||x.eventIndex<0)
+    throw Error('A GM-observed fact must refer to its exact existing local story event');
+   const e=s.log?.[x.eventIndex];
+   if(!e||e.type!=='story'||e.day!==Math.floor(s.world.minutes/1440)+1||
+    e.time!==require('../engine').clock(s)||e.details?.location!==s.world.location||
+    typeof e.text!=='string'||e.text.length>20000||
+    !e.text.includes(x.quote.trim()))
+    throw Error('The quoted GM observation must actually exist here, now, in the original event log');
+   const {eventIndex,...factor}=x;
+   return {...factor,eventIndex,sourceText:e.text,sourceHash:sha(e.text),
+    sourceEvent:structuredClone(e),sourceEventHash:sha(JSON.stringify(e)),
+    quote:x.quote.trim()};
+  }
+  if(Object.keys(x).sort().join('|')!=='axis|level|quote|reason|source'||
+   !['scene','place','weather'].includes(x.source))
+   throw Error('Every ordinary GM context needs an original scene, place or weather source');
+  const original=sourceText(s,x.source);
+  if(!original||original.length>20000||!original.includes(x.quote.trim()))
+   throw Error('GM context must quote an established scene, place or actual weather');
+  return {...x,quote:x.quote.trim(),sourceText:original,sourceHash:sha(original)};
  });
  const context={version:2,observation:input.observation,factors:factors.map(({axis,level,reason})=>({axis,level,reason}))};
  D.validate(context);
@@ -44,9 +63,20 @@ function verifyContextual(evidence,minute){
   throw Error('Unverified original contextual difficulty evidence');
  const context={version:2,observation:evidence.context?.observation,factors:evidence.factors.map(x=>{
   if(!x||Object.keys(x).sort().join('|')!=='axis|level|quote|reason|source|sourceHash|sourceText'||
-   !['scene','place','weather'].includes(x.source)||typeof x.sourceText!=='string'||x.sourceText.length>20000||
-   typeof x.quote!=='string'||x.quote.trim().length<14||x.quote.length>200||!x.sourceText.includes(x.quote)||
-   sha(x.sourceText)!==x.sourceHash)throw Error('Unverified original contextual difficulty source quote');
+   !['scene','place','weather','observed-story'].includes(x.source)||
+   typeof x.sourceText!=='string'||x.sourceText.length>20000||
+   typeof x.quote!=='string'||x.quote.trim().length<14||
+   x.quote.length>200||!x.sourceText.includes(x.quote)||
+   sha(x.sourceText)!==x.sourceHash||
+   (x.source==='observed-story'?(
+    Object.keys(x).sort().join('|')!=='axis|eventIndex|level|quote|reason|source|sourceEvent|sourceEventHash|sourceHash|sourceText'||
+    !Number.isInteger(x.eventIndex)||x.eventIndex<0||
+    x.sourceEvent?.type!=='story'||x.sourceEvent?.text!==x.sourceText||
+    x.sourceEvent?.details?.location!==evidence.location||
+    x.sourceEvent?.day!==Math.floor(minute/1440)+1||
+    x.sourceEventHash!==sha(JSON.stringify(x.sourceEvent))):
+    Object.keys(x).sort().join('|')!=='axis|level|quote|reason|source|sourceHash|sourceText'))
+  )throw Error('Unverified original contextual difficulty source quote');
   return {axis:x.axis,level:x.level,reason:x.reason};
  })};
  D.validate(context);

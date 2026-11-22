@@ -141,7 +141,10 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   d.openingSeal!==f.tacticalOpening.seal||d.index!==index||!eq(d.elapsed,position.elapsed)||
   !eq(d.separation,position.separation)||d.conditionSeal!==hash(prior)||
   !prose(d.currentBodyAndLaneObservation)||!prose(d.exitBoundaryObservation)||
-  (intent==='obstructed_advance'?d.restToRestClearLongitudinalLanes!==false:d.restToRestClearLongitudinalLanes!==true)||d.supportForBoundedLocalContactWithoutCentreImpulse!==true||
+  (['obstructed_advance','three_body_contact'].includes(intent)?
+   d.restToRestClearLongitudinalLanes!==false:
+   d.restToRestClearLongitudinalLanes!==true)||
+  d.supportForBoundedLocalContactWithoutCentreImpulse!==(intent!=='three_body_contact')||
   (supernatural?d.noUnverifiedActivePowerOrArmour!==true:(weapon?d.noArmourWardOrActivePower!==true:d.noArmourWardWeaponOrActivePower!==true)))
   throw Error('Current witnessed tactical action geometry and body support required');
  if(intent==='three_body_contact'){
@@ -156,7 +159,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
    d.partnerInterpositionWitness!==undefined||d.partnerOpportunity!==undefined||
    d.contactSchedule!==undefined||d.obstruction!==undefined||
    d.containmentCalibration!==undefined||d.verifiedTechniqueId!==undefined||
-   !prose(d.currentBodyAndLaneObservation))
+   !prose(d.currentBodyAndLaneObservation)||
+   d.disengagementSeparation?.kind!=='distance'||
+   n(d.disengagementSeparation,'distance')<=n(d.separation,'distance'))
    throw Error('Actual sourced three-body original collision event required');
   if(position.containment||position.extent&&
    n(position.extent,'distance')!==n(d.playerForwardExtent,'distance')+

@@ -90,3 +90,25 @@ This is a **mandatory acceptance criterion for every domain, not a combat featur
 **Two-way interface:** GM → engine: natural intent interpreted into the relevant original owner, exact actor/target/approach, current contextual facts or witnessed source, stakes and any GM difficulty assessment **before execution**, not an expected result. Engine → GM: resolved/blocked/unresolved, actual allowed/committed operation and relevant observed events, outcome/degree/check where used, changed resources/condition/time/relationship/position only as actually recorded, and the reason when blocked. Private data is GM-only, not player-facing. GM narrates fresh scene prose and appropriate consequences, retains player freedom and meaningful choices, updates continuity rather than parroting engine event text. One source-owned transaction, no speculative retries. Use the smallest adequate resolution depth. Ordinary dialogue and known facts remain tool-free; a new mechanically meaningful event is checkpointed only by its real owner. Do not require the player or GM to complete a physics questionnaire or repeated unnecessary validation calls. Reuse actual recorded context and invalidate only when conditions change. Support new freeform GM proposals via the original GM boundary; no arbitrary generic success fallback.
 
 **Development obligations:** apply this to new code AND audit existing prototype owners. No phase acceptance without a domain-specific check inventory, feasibility/no-roll review, source-backed contextual uncertainty, preserved independent actor decisions and costs, player-safe output, continuity/replay, and an actual positive/negative end-to-end regression. An explicitly intrinsic fixed threshold may remain, with its reason documented. A shared generic function alone does not mean every domain is integrated. Preserve v1/live historical outcomes; broad v2 contextual mechanisms must be adopted within original owners and proved without migration. No public release or live campaign modification. Review the original GM boundary, GM Compliance Gate, Table Rules and Master Prompt, not only the latest numerical implementation, before each implementation batch.
+
+
+## Rework #189 — two-way GM/context source in active implementation
+
+The GM's ordinary scene creativity remains open and its dialogue never
+requires a source transaction merely to exist. In the v2 contextual
+uncertainty adapter, independent witnessed *local story events* can now
+supply factors directly by referring to their actual existing event index,
+quote, place and current time. This supplements retained saved scene,
+known place and weather without inventing a new difficulty system or
+rerolling a check. Every stored pre-roll factor includes its original
+source event for archive verification even when rotating chat logs later
+drop the event. Nothing in the GM observation supplies an outcome,
+permission, NPC consent, numerical modifier or chosen final DC; the original
+system owner still establishes feasibility and real resistance. No
+extra GitHub call is needed to cite a present observed scene fact.
+
+A genuine three-body collision must not first pass the two-body
+"clear unimpeded path and no centre impulse" gate: that gate now routes
+supported contacts through the actual collision source, preserving the
+existing obstacle and open-lane paths. This is an implementation correction,
+not a claim that all real-world interactions are supported.
