@@ -383,6 +383,8 @@ function act(s,{system,operation,params={}}={}){
   case 'world.wildPatientAidJourney':return require('./tactical-wild-patient-aid-journey').depart(s,params);
   case 'world.wildPatientAidJourneyStatus':return require('./tactical-wild-patient-aid-journey').status(s,params);
   case 'world.wildPatientAidContinue':return require('./tactical-wild-patient-aid-continuation').continueJourney(s,params);
+  case 'world.wildPatientClinicianInquiry':return require('./tactical-wild-patient-clinician-inquiry').inquire(s,params);
+  case 'world.wildPatientClinicianInquiryPrivateStatus':return require('./tactical-wild-patient-clinician-inquiry').status(s,params);
   case 'world.pursuitObserve':return require('./tactical-pursuit').observe(s,params);
   case 'world.pursuitRoute':return require('./tactical-pursuit').route(s,params);
   case 'health.companionFollowupStatus':return require('./tactical-companion-followup').status(s,params);
