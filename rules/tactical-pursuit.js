@@ -30,6 +30,48 @@ function history(s){
  }
  return rows;
 }
+// The individual wild animal's decision, not player withdrawal, determines
+// whether a current companion pickup is physically free of that pursuit.
+// History is source-verifiable and clearance is local only, never a promise.
+function localThreatResolution(s,encounterSeal,atMinute=s.world?.minutes){
+ if(s?.mechanicsVersion!==2||typeof encounterSeal!=='string'||
+  !Number.isSafeInteger(atMinute)||atMinute<0)throw Error('Real local encounter and minute required');
+ const archive=s.table?.tacticalEncounterHistory?.find(x=>x.seal===encounterSeal);
+ if(archive?.source?.outcome!=='local-disengagement'||
+  archive.source.finished>atMinute)
+  throw Error('No original completed wild encounter for current local threat');
+ const all=history(s).filter(x=>x.source.originalEncounterSeal===encounterSeal),
+  observed=all.find(x=>x.source.origin===ORIGIN),
+  released=all.findLast(x=>x.source.origin===ESCAPE&&
+   x.source.escaped===true&&x.source.minuteAfter<=atMinute);
+ if(!observed||observed.source.worldMinute>atMinute||
+  observed.source.beastId!==archive.source.battle?.beastId)
+  throw Error('The original wild animal has not actually been observed deciding pursuit');
+ const separation=released?.source.originalPursuitSeal===observed.seal,
+  notFollowing=observed.source.independentReaction!=='pursue';
+ if(!separation&&!notFollowing||
+  s.table?.activeTacticalPursuit?.originalEncounterSeal===encounterSeal)
+  throw Error('The original independent wild opponent remains a local threat');
+ const row=separation?released:observed;
+ return {encounterSeal,beastId:observed.source.beastId,evidenceSeal:row.seal,
+  evidenceMinute:separation?row.source.minuteAfter:row.source.worldMinute,
+  disposition:separation?'covered-local-separation':'observed-individual-non-pursuit',
+  localOnly:true,noFutureSafetyGuaranteed:true};
+}
+function verifyLocalThreatReceipt(s,proof,minute){
+ if(!proof||proof.localOnly!==true||proof.noFutureSafetyGuaranteed!==true||
+  !Number.isSafeInteger(minute)||!Number.isSafeInteger(proof.evidenceMinute)||
+  proof.evidenceMinute>minute)throw Error('Original local threat receipt invalid');
+ const r=history(s).find(x=>x.seal===proof.evidenceSeal),q=r?.source;
+ if(!q||q.originalEncounterSeal!==proof.encounterSeal||q.beastId!==proof.beastId||
+  (proof.disposition==='covered-local-separation'?
+   q.origin!==ESCAPE||q.escaped!==true||q.minuteAfter!==proof.evidenceMinute:
+   proof.disposition!=='observed-individual-non-pursuit'||
+   q.origin!==ORIGIN||q.independentReaction==='pursue'||
+   q.worldMinute!==proof.evidenceMinute))
+  throw Error('Original wild animal response cannot support claimed local pickup');
+ return true;
+}
 function initial(s){
  if(s?.mechanicsVersion!==2||s.battle||s.encounter||
   s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))
@@ -277,4 +319,4 @@ function reengage(s,{beastId,witnessIndex,...extra}={}){
   noExtraAttackRollOrSummonedCreature:true};
 }
 module.exports=Object.freeze({ORIGIN,WITNESS,ROUTE,ESCAPE,REENTRY,REENTRY_WITNESS,
- status,observe,route,history,decision,reentryProof,reengage});
+ status,observe,route,history,decision,reentryProof,reengage,localThreatResolution,verifyLocalThreatReceipt});

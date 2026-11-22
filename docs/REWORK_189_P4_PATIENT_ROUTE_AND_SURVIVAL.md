@@ -292,3 +292,19 @@ the engine requires the same sourced geometry, independent companion
 and opponent decisions, original tissue, conserved energy and actual
 die/condition results as every other tactical action. It is neither
 an invented generic collision outcome nor a new numerical player menu.
+
+
+## Independent wildlife threat custody before post-contact rescue
+
+Post-combat physical rescue can no longer use the player's local
+withdrawal alone as proof that an opponent stopped following. The
+same independently established wild animal must first have a real
+post-contact pursuit decision, or an actually successful covered
+separation. That original witnessed encounter response becomes an
+archived, chronological, per-patient clearance source in both conscious
+partner retrieval and incapacitated bodily evacuation. Active or
+unresolved original pursuit blocks these operations; a real locally
+resolved non-pursuit permits the original source-owned physical and
+medical actions but **never** guarantees later road or shelter safety.
+No second die, invented animal, forced partner assistance or new
+rest-time tick is introduced.

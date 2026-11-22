@@ -30,6 +30,8 @@ function history(s){
    r.originalWoundsUnchanged!==true||
    r.medicalRngBefore!==r.medicalRngAfter||r.noForcedTravel!==true||
    r.noFutureSafetyOrHealingInferred!==true||
+   (r.localThreatReceipt!==undefined&&
+    require('./tactical-pursuit').verifyLocalThreatReceipt(s,r.localThreatReceipt,r.minuteBefore)!==true)||
    r.sourceHash!==hash(r.sourceWitness)||
    r.sourceWitness?.originalEncounterSeal!==r.encounterSeal||
    hash(r.sourceWitness?.event)!==r.witnessHash||
@@ -60,6 +62,7 @@ function context(s,id){
   o.location!==s.world.location||s.world.minutes<q.finished||
   s.world.minutes-q.finished>MAX_DELAY)
   throw Error('No timely actual original local encounter and return site');
+ const localThreatReceipt=require('./tactical-pursuit').localThreatResolution(s,archive.seal);
  const b=s.beasts?.[id],c=s.table?.combatants?.['beast:'+id],
   p=s.table?.combatants?.player,pair=Partner.individual(s,id);
  if(!b||!c||!p||!pair||s.table?.healthModel!=='wounds-v1'||
@@ -74,7 +77,7 @@ function context(s,id){
   throw Error('No original actual intercepted companion injury in this local encounter');
  if(history(s).some(x=>x.source.encounterSeal===archive.seal&&x.source.beastId===id))
   throw Error('The companion has already returned from this exact encounter');
- return {archive,b,c,p,pair};
+ return {archive,b,c,p,pair,localThreatReceipt};
 }
 function choice(s,{archive,b,pair}){
  const draw=Crypto.createHash('sha256').update([s.seed,b.id,archive.seal,
@@ -100,7 +103,7 @@ function status(s,p={}){
 function escort(s,{beastId,witnessIndex,...extra}={}){
  if(Object.keys(extra).length||!Number.isInteger(witnessIndex)||witnessIndex<0)
   throw Error('Only original injured patient and witnessed route index are accepted');
- const {archive,b,c,p,pair}=context(s,beastId),ev=s.log?.[witnessIndex],d=ev?.details;
+ const {archive,b,c,p,pair,localThreatReceipt}=context(s,beastId),ev=s.log?.[witnessIndex],d=ev?.details;
  if(ev?.type!=='story'||!prose(ev.text)||ev.day!==E.day(s)||ev.time!==E.clock(s)||
   !d||Object.keys(d).sort().join('|')!==
    'actualPatientTraversesRoute|beastId|contactArchiveSeal|currentInjuryLocomotionObservation|currentPatientChoiceObservation|currentRouteAndThreatObservation|estimatedTravelDistance|individuallySupportedSpeed|location|noExternalCarryOrMagic|noOtherBodyCollisionOrHostility|noForcedParticipation|origin|worldMinute'||
@@ -127,7 +130,7 @@ function escort(s,{beastId,witnessIndex,...extra}={}){
  p.stamina-=PLAYER_COST;c.stamina-=BEAST_COST;
  if(s.rngState!==before.rng)throw Error('Independent patient choice may not invent a movement die');
  E.advance(s,MINUTES);W.finalizeTime(s,before.minute);H.sync(s,{source:'wounds'});
- const source={origin:ORIGIN,beastId,encounterSeal:archive.seal,witnessHash,
+ const source={origin:ORIGIN,beastId,encounterSeal:archive.seal,localThreatReceipt,witnessHash,
   sourceWitness:evidence,sourceHash:hash(evidence),
   minuteBefore:before.minute,minuteAfter:s.world.minutes,
   playerCost:PLAYER_COST,beastCost:BEAST_COST,

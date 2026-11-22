@@ -36,6 +36,8 @@ function history(s){
    !['incapacitated','knocked_out'].includes(q.statusBefore)||
    q.patientSpentStamina!==0||q.noTreatmentOrConsentAssumed!==true||
    q.noAdditionalDie===false||
+   (q.localThreatReceipt!==undefined&&
+    require('./tactical-pursuit').verifyLocalThreatReceipt(s,q.localThreatReceipt,q.minuteBefore)!==true)||
    !s.table?.tacticalEncounterHistory?.some(x=>x.seal===q.encounterSeal))
    throw Error('Original immobile companion rescue provenance or bodily conservation failed');
   used.add(q.witnessHash);encountered.add(key);last=q.minuteAfter;
@@ -80,7 +82,8 @@ function context(s,beastId){
   throw Error('No original verified current human carrying force and uninjured functional support');
  if(history(s).some(x=>x.source.encounterSeal===archive.seal&&x.source.beastId===beastId))
   throw Error('Original immobile companion already evacuated');
- return {archive,b,c,p,evidence,load};
+ const localThreatReceipt=require('./tactical-pursuit').localThreatResolution(s,archive.seal);
+ return {archive,b,c,p,evidence,load,localThreatReceipt};
 }
 function status(s,{beastId,...rest}={}){
  if(Object.keys(rest).length||typeof beastId!=='string')throw Error('Known patient ID required');
@@ -94,7 +97,7 @@ function status(s,{beastId,...rest}={}){
 function rescue(s,{beastId,witnessIndex,...extra}={}){
  if(Object.keys(extra).length||!Number.isInteger(witnessIndex)||witnessIndex<0)
   throw Error('Only source-owned injured patient and witnessed physical route accepted');
- const {archive,b,c,p,evidence,load}=context(s,beastId),
+ const {archive,b,c,p,evidence,load,localThreatReceipt}=context(s,beastId),
   event=s.log?.[witnessIndex],d=event?.details;
  if(event?.type!=='story'||!prose(event.text)||
   event.day!==E.day(s)||event.time!==E.clock(s)||
@@ -126,7 +129,7 @@ function rescue(s,{beastId,witnessIndex,...extra}={}){
  E.advance(s,MINUTES);Clock.finalizeTime(s,old);H.sync(s,{source:'wounds'});
  if(!eq(c.wounds,originalWounds)||c.status!==origStatus||p.stamina!==stamina-PLAYER_COST)
   throw Error('Original patient condition or human carrying conservation failed');
- const source={origin:ORIGIN,beastId,encounterSeal:archive.seal,witness:structuredClone(event),
+ const source={origin:ORIGIN,beastId,encounterSeal:archive.seal,localThreatReceipt,witness:structuredClone(event),
   witnessHash:hash(event),assessmentHash:hash(evidence),carriedLoad:evidence.carriedPatientLoad,
   minuteBefore:old,minuteAfter:s.world.minutes,playerCost:PLAYER_COST,
   playerStaminaBefore:stamina,playerStaminaAfter:p.stamina,
