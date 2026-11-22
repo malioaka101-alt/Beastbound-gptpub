@@ -128,3 +128,58 @@ const badNight=structuredClone(s),bp=Realm.peek(badNight).emergentPeople.people[
 row.source.restoredMana++;row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
 A.equal(Early.verify(badNight,bp),false);
 console.log('P2 autonomous candidate Arcane First Circle PASS: '+JSON.stringify({days,day:circle.source.day,degree:circle.source.check.degree,skill:record.candidateSkill,capacity:p.originalArcaneCore.structuredMana,currentMana:p.originalArcaneCore.currentMana,verifiedPositiveNights:recovered.length,relative:view.contributions.arcane.relativePermille,actualPractices:record.sessions.filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted).length,noFreeSpell:true}));
+
+ // Preserve the above genuine single-path result. Continue the SAME
+ // independent person's ordinary days, without adding an interest,
+ // assigning a skill, altering a die, freezing residence or granting Qi.
+ // A second path is not guaranteed just because a test wants it.
+ {
+  const Task=require('../rules/independent-bounded-force'),Core=require('../rules/core'),Q=require('../rules/typed-quantity'),
+   Presence=require('../world/person-presence'),Skills=require('../rules/independent-candidate-skills');
+  let extraDays=0;
+  for(let i=0;i<120&&p.originalMeridianLadder?.stage!==2;i++){
+   const before=s.world.minutes;E.advance(s,30*1440);World.finalizeTime(s,before);extraDays+=30;
+   A.equal(Skills.verifySources(s,p),true);A.equal(Power.verifyNights(s,p),true);
+   if(i%12===11)console.log('P2 independent mixed preparation sample '+JSON.stringify({extraDays,region:p.regionId,interests:Realm.peek(s).independentPersonLives.people[p.id].interests,foundation:p.meridianTraining?.points,stage:p.originalMeridianLadder?.stage,awakening:p.originalMeridianLadder?.awakening?.points,wounds:combatant.wounds,stamina:combatant.stamina}));
+  }
+  const earned=Physical.readNpc(s,p.actorId);
+  A.ok(earned.independentPairEligible,'Positive independently earned exact Meridian–Arcane pair required: '+JSON.stringify({extraDays,earned:Object.keys(earned.contributions),meridian:earned.contributions.meridian?.earnedEarlyStructures,region:p.regionId,wounds:combatant.wounds}));
+  A.equal(earned.supportedIntrinsicRelative,null);
+  A.equal(earned.operationalCapabilities,null);
+  let positive=null,adverse=null,offers=0;
+  for(let i=0;i<180&&(!positive||!adverse);i++){
+   const day=Math.floor(s.world.minutes/1440),at=day*1440+600;
+   if(s.world.minutes<at){const before=s.world.minutes;E.advance(s,at-before);World.finalizeTime(s,before);}
+   const now=Physical.readNpc(s,p.actorId),here=Presence.resolve(Realm.peek(s),p.actorId,s.world.location,day,s.world.minutes%1440)?.presence;
+   if(s.world.minutes%1440<=900&&here?.hash===p.shift?.hash&&p.status==='active'&&now.independentPairEligible&&
+    !now.physicalTaskConditionBlockers.length&&Early.candidateUsedDay(p)<day){
+    const details={origin:Task.WITNESS,actorId:p.actorId,individualOriginHash:p.originHash,location:s.world.location,presenceHash:here.hash,
+     calibratedResistance:Q.make('force','100'),apparatus:'A calibrated stationary spring resistance instrument set to one hundred newtons.',
+     controlledContact:'A controlled hand-pressure exercise with no striking or active energy reinforcement.',
+     noActiveReinforcement:true,noAssistedOutput:true,noInjuryIntent:true,
+     pairedCompatibility:{structureSignature:now.independentForceTasks.structureSignature,
+      individualMeridianReference:'The actual awakened Meridian pathway is separately observed during unloaded posture.',
+      individualArcaneReference:'The actual formed First Circle architecture is separately observed during unloaded posture.',
+      interferenceCountertest:'Controlled contact is compared against both individual passive patterns without casting or reinforcement.',
+      sharedSupportLimit:'The calibrated apparatus supports only the bounded test and no inference of full anatomical output.',
+      observedInteraction:positive?'interfering':'compatible'}};
+    Core.event(s,'story','The individual is offered a voluntary bounded paired passive resistance assessment.',details);
+    const args={actorId:p.actorId,witnessIndex:s.log.length-1};
+    if(offers===0){
+     const bad=structuredClone(s);bad.log[args.witnessIndex].details.pairedCompatibility.structureSignature='f'.repeat(64);
+     const frozen=JSON.stringify(bad);A.throws(()=>Task.attempt(bad,args),/paired countertest/);A.equal(JSON.stringify(bad),frozen);
+    }
+    const before=s.world.minutes,rng=s.rngState,stock=combatant.stamina,mana=p.originalArcaneCore.currentMana,meridian=JSON.stringify(p.originalMeridianLadder),earnedSkills=JSON.stringify(now.earnedSkills);
+    const out=Task.attempt(s,args);offers++;
+    A.equal(s.rngState,rng);A.equal(s.world.minutes,before+out.minutes);A.equal(combatant.stamina,stock-out.staminaSpent);
+    A.equal(p.originalArcaneCore.currentMana,mana);A.equal(JSON.stringify(p.originalMeridianLadder),meridian);
+    const read=Physical.readNpc(s,p.actorId);A.equal(JSON.stringify(read.earnedSkills),earnedSkills);A.equal(read.supportedIntrinsicRelative,null);A.equal(read.operationalCapabilities,null);
+    if(!positive&&out.completed){positive=read.verifiedFunctionalEvidence.force;A.equal(positive.pairedBoundedOnly,true);}
+    else if(positive&&out.accepted){A.equal(out.completed,false);A.equal(read.verifiedFunctionalEvidence.force,undefined);adverse=p.candidateBoundedForceTasks.at(-1);}
+   }
+   if(positive&&adverse)break;
+   const before=s.world.minutes;E.advance(s,(day+1)*1440+30-before);World.finalizeTime(s,before);
+  }
+  A.ok(positive&&adverse,'Genuine independent paired bounded success and accepted interference required: '+JSON.stringify({offers,positive:!!positive,adverse:!!adverse}));
+  console.log('P2 independent earned mixed passive force PASS: '+JSON.stringify({extraDays,offers,positive,interferenceDay:adverse.source.day,noReserveConversion:true,noFullEnvelope:true}));
+ }
