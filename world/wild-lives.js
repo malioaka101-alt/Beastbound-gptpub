@@ -93,12 +93,17 @@ function replayMeasuredWildRange(s,b,ev,encounter){
  let distance=ev.details.distanceMetres,prior=null,at=-1;
  for(const row of rows){
   const q=row?.source,priorSeal=prior?.seal||null,
-   matching=observed.find(x=>x.type==='witnessed-wildlife-routine'&&
+   matches=x=>x?.type==='witnessed-wildlife-routine'&&
     x.beastId===b.id&&x.originalEncounterHash===life.source.witnessHash&&
     x.worldMinute===q?.worldMinute&&x.action==='reposition'&&
     x.rangeRepositionSeal===row?.seal&&
     x.distanceBeforeMetres===q?.distanceBeforeMetres&&
-    x.distanceAfterMetres===q?.distanceAfterMetres);
+    x.distanceAfterMetres===q?.distanceAfterMetres,
+   archived=row?.originalObservation,
+   living=observed.find(matches),
+   matching=living||archived;
+  if(!matches(archived)||living&&hash(living)!==hash(archived))
+   return false;
   if(!q||row.seal!==hash(q)||q.origin!==RANGE||
    q.beastId!==b.id||q.species!==b.species||
    q.location!==s.world.location||
@@ -342,6 +347,10 @@ function watch(s,p={}){
    distanceBeforeMetres:range.source.distanceBeforeMetres,
    distanceAfterMetres:range.source.distanceAfterMetres}:{}),
   noAssumedAffection:true,noBondAward:true};
+ // Preserve an exact private observation alongside the sealed range
+ // choice so the actual first movement remains replayable if the original
+ // individual's ordinary 18-item recent-witness window later rotates.
+ if(range)range.originalObservation=structuredClone(observed);
  life.witnessed.push(observed);if(life.witnessed.length>18)life.witnessed.shift();
  memory(life,{type:'observed',day:observed.day,location:at,
   action,observed:true,sourceHash:hash(observed)});
