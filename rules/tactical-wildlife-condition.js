@@ -42,6 +42,8 @@ function publicLocal(s,{beastId,...extras}={}){
   loc=s.world?.location,opening=s.battle?.tacticalOpening,
   pursuit=s.table?.activeTacticalPursuit;
  const space=s.battle?.originalSpace,first=space?.sourceEvent;
+ const safeEncounter=s.encounter?.beastId===beastId&&!s.battle&&
+  require('../world/wild-lives').currentVerifiedWild(s,beastId);
  const battle=s.battle?.mode==='tactical-v2'&&
   s.battle.beastId===beastId&&opening?.source?.beastId===beastId&&
   opening.source.location===loc&&opening.seal===digest(opening.source)&&
@@ -75,13 +77,14 @@ function publicLocal(s,{beastId,...extras}={}){
  if(!b||!c||b.owner||b.relationship!=='wild'||
   s.player.partnerIds?.includes(beastId)||
   b.away===true||(b.location!==undefined&&b.location!==loc)||
-  (!battle&&!followed))
+  (!battle&&!followed&&!safeEncounter))
   return {observed:false,presenceNotConfirmed:true,
    noRemoteLocationMedicalConditionOrSurvivalInferred:true};
  read(s,b);
  return {observed:true,beastId,location:loc,
   observedCondition:require('./combat').observedCombatant(c).condition,
-  currentSource:battle?'original-tactical-contact':'original-local-pursuit',
+  currentSource:battle?'original-tactical-contact':
+   followed?'original-local-pursuit':'original-individual-wildlife-reencounter',
   noExactWoundBoxesHiddenAnatomyDiagnosisOrForcedConsent:true,
   noAdditionalTimeDiceOrIndependentChoice:true};
 }

@@ -335,3 +335,11 @@ food choice is displayed only as accepted/ignored/departed. That
 observed choice comes from the same sealed original individual owner;
 private hunger, wildlife RNG, acute injury boxes, emotion, future
 agreement and hidden animal movement never enter the status view.
+
+
+During a real, already witnessed peaceful wild-animal encounter, the
+GM can now describe the canonical **visible** injury without first
+starting combat. The source owner validates the original current
+encounter and does not expose historical animals remotely. A concerning
+wound is a lived-world circumstance, not permission to force veterinary
+handling or declare an unimplemented intervention impossible.

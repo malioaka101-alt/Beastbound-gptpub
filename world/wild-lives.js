@@ -811,5 +811,11 @@ function track(s,p={}){
   hiddenMovementNotRevealed:true};
 }
 
-module.exports={identitySpecies,SOURCE,WATCH_MINUTES,SIGNAL_MINUTES,OFFER_MINUTES,TRACK_MINUTES,TRACK_STAMINA,watch,giveSpace,offerFood,status,memories,track,sixday,offerWoundedWildFood,
+// Read-only actual presence bridge for the original canonical injury owner.
+function currentVerifiedWild(s,id){
+ if(typeof id!=='string'||s?.battle||s.encounter?.beastId!==id)return false;
+ try{return originalEncounter(s,{safetyAction:true}).b.id===id;}
+ catch{return false;}
+}
+module.exports={currentVerifiedWild,identitySpecies,SOURCE,WATCH_MINUTES,SIGNAL_MINUTES,OFFER_MINUTES,TRACK_MINUTES,TRACK_STAMINA,watch,giveSpace,offerFood,status,memories,track,sixday,offerWoundedWildFood,
  _debug:{hash,originalEncounter,ensure,draw}};

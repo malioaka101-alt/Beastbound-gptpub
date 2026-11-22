@@ -659,3 +659,20 @@ response. It verifies the sealed original food decision rather than
 inventing the creature's hunger or shifting the date of an unrelated
 watch. All old v1 behaviour remains source-owned; unknown history is
 reported as unknown, not fabricated activity.
+
+
+### Visible Light-wound wildlife before any combat declaration
+
+The same original player-known coarse wound classification is now
+available during a **genuinely active and source-authenticated ordinary
+wildlife encounter**, not merely after the player initiates an attack or
+is being followed. The original wildlife owner's encounter verifier
+checks actually witnessed non-sapient species, known site, actual body,
+encounter distance, owner/relationship and current presence; a saved
+animal name or historical last-seen journal entry is insufficient.
+The read-only wound owner publishes no secret anatomy, hidden animal
+resources, medical prognosis or automatic ability to touch, feed,
+restrain, cure or convince the animal. The separate noncontact
+Light-wound food operation still requires its own species-safe supply,
+real welfare conditions and the animal's independent choice. No combat
+or other roll is started merely because the player looks at an injury.
