@@ -223,3 +223,14 @@ New tactical action foundations seal the original animal's anatomical
 assessment at the beginning, allowing replay-verified true multi-body
 contact in subsequent rounds. Redundant witnessed opponent mass must
 agree with that source, not silently introduce additional energy.
+
+
+### Combat source custody for physical cover and powers
+
+After a genuinely witnessed lateral move, the engine keeps physical
+cover's effective timing, independently chosen opponent response and
+original combat effects consistent while the GM describes movement,
+learned powers, animal native abilities and the surrounding place.
+The GM is not required to narrate numeric cover bonuses. A real place
+may protect the player somewhat without becoming indestructible and
+without allowing the player to act twice during a one-turn power use.

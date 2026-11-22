@@ -456,3 +456,17 @@ stationary mundane contacts. Physically moving away loses that benefit.
 No imaginary indestructible wall, force/energy conversion, safe exit,
 social consent or instant recovery is awarded. Previously occupied cover
 is restored and replayed through the original tactical state chain.
+
+
+### Cross-discipline occupied-cover defense
+
+A supported, genuinely occupied physical trunk or masonry cover now also
+changes the real beast-contact resistance when the player uses an original
+learned Spark, Qi Strike or First-Circle Ward action while stationary.
+The original owner still determines a technique's genuine learning,
+Mana/Qi expense and actual wound effect; the original site contributes
+only its own bounded exposure protection. No mixing of Ward steps and
+physical joules, duplicated opponent roll, new spell, or automatic
+blocking of a wound occurs. The archived action chain now reconstructs
+real occupied/vacated cover chronology and rejects post-hoc cover
+introduced without its exact genuine witness.

@@ -679,6 +679,9 @@ function verifyArchivedActionChain(q){
   throw Error('Unverified archived companion wound endpoint');
  if(nativeEnergy!==undefined&&q.nativeEnergyAfter!==nativeEnergy)
   throw Error('Archived native Energy no longer matches original committed expenditure');
+ if(j.initial.coverStart!==undefined&&
+  !require('./tactical-cover').verifyArchivedChain(q))
+  throw Error('Archived original player cover cannot be invented or repositioned between events');
  if(j.initial.tacticalMaterialsStart!==undefined&&
   !eq(f.tacticalMaterials??{},materialLedger))
   throw Error('Archived barrier cannot regenerate between source-owned impacts');

@@ -32,7 +32,9 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   Q.validate(physical.modelledBaseline.acceleration)<250n)
   throw Error('Actually reachable local technique and physical action required');
  const D=require('./situational-difficulty'),pContext=D.forActor(d,'player'),
-  bContext=D.forActor(d,'opponent'),beastDC=D.derive(p.defense,bContext).dc;
+  bContext=D.forActor(d,'opponent'),
+  coverBonus=require('./tactical-cover').bonus(s),
+  beastDC=D.derive(Math.min(100,p.defense+coverBonus),bContext).dc;
  const beforeMana=s.player.mana,beforeQi=s.player.qi,rngBefore=s.rngState;
  p.stamina--;b.stamina-=bc;
  // An already committed local animal contact is checked first; a later

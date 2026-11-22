@@ -94,4 +94,44 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    ...(aftermath?{aftermath}:{})},
   ...(aftermath?{aftermath}:{}),objective:null,noFuturePursuitGuarantee:true};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,identity,bonus,resolve});
+// The old player-cover source is a physically verified location receipt.
+// The new tactical contact chain must not claim cover before actual
+// occupancy, carry it through body movement, or forge it in archive.
+function verifyArchivedChain(q){
+ const battle=q?.battle,rows=battle?.tacticalActions?.rows,
+  j=battle?.tacticalActions,location=battle?.tacticalOpening?.source?.location;
+ if(battle?.mode!=='tactical-v2'||!Array.isArray(rows)||!j)return false;
+ let held=structuredClone(j.initial.coverStart??null);
+ if(held!==null)return false; // v2 original tactical openings begin unoccupied
+ let round=j.initial.partnerRound;
+ if(!Number.isInteger(round)||round<1)return false;
+ for(const row of rows){
+  const r=row?.source,intent=r?.intent,d=r?.witness?.details,
+   event=r?.result?.coverEvent;
+  if(!r||r.index<1||r.result?.position?.steps!==r.index)return false;
+  if(['take_cover','leave_cover'].includes(intent)){
+   if(!event||!d?.coverOpportunity||
+    d.coverOpportunity.origin!==WITNESS||
+    d.coverOpportunity.site!==location||
+    d.coverOpportunity.kind!==event.kind||
+    d.coverOpportunity.source!==event.source||
+    event.origin!==ORIGIN||event.site!==location||
+    event.action!==intent||
+    JSON.stringify(d.coverOpportunity.lateralTravel)!==
+     JSON.stringify(event.lateralTravel)||
+    event.effectiveFromFollowingRound!==true||
+    event.noUnbreakableProtectionOrSafeExit!==true||
+    (intent==='take_cover'&&held!==null)||
+    (intent==='leave_cover'&&held===null))return false;
+   if(intent==='take_cover')
+    held={kind:event.kind,source:event.source,location,terrain:battle.terrain,
+     establishedRound:round};
+   else held=null;
+  }else if(event!==undefined||d?.coverOpportunity!==undefined)return false;
+  if(['advance','withdraw','obstructed_advance','three_body_contact'].includes(intent))
+   held=null;
+  round++;
+ }
+ return JSON.stringify(held)===JSON.stringify(battle.playerCover??null);
+}
+module.exports=Object.freeze({ORIGIN,WITNESS,identity,bonus,resolve,verifyArchivedChain});

@@ -44,7 +44,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   Q.validate(physical.modelledBaseline.acceleration)<250n)
   throw Error('Unresolved native animal movement or contact during Ward action');
  const D=require('./situational-difficulty'),
-  dc=D.derive(p.defense,D.forActor(d,'opponent')).dc,
+  dc=D.derive(Math.min(100,p.defense+
+   require('./tactical-cover').bonus(s)),D.forActor(d,'opponent')).dc,
   rng=s.rngState,beforeMana=s.player.mana;
  b.stamina-=cost;
  const enemy=reached?C.check(s,{modifier:b.attackModifier-Combat.penalty(b),dc,
