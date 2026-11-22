@@ -374,4 +374,33 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  q.source.separation=Q.make('distance','1');q.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(q.source)).digest('hex');
  A.throws(()=>Encounter.sceneStatus(altered),/Unverified original tactical opening geometry/);
  console.log('P3 original tactical opening PASS: '+JSON.stringify({distanceMetres:d,sourceGeneratedEncounter:true,elapsed:0,noNewRoll:true,noDamage:true,legacyExchangeBlocked:true}));
+ const Movement=require('../rules/tactical-movement'),Agency=require('../rules/combat-agency');
+ const initial=x.battle.tacticalOpening.source,enemyId=x.battle.enemyId;
+ for(const intent of ['approach','yield_space']){
+  const prior=Encounter.sceneStatus(x).tactical,plan=Agency.choose(x).plan,stock=x.player.stamina,enemyStock=x.table.combatants[enemyId].stamina,
+   now=x.world.minutes,rng=x.rngState;
+  C.event(x,'story','The player has a clear short lane and the observed wild individual can take a gentle step without contact.',{
+   origin:Movement.WITNESS,actorId:initial.actorId,beastId:id,location:x.world.location,openingSeal:x.battle.tacticalOpening.seal,
+   step:prior.movementSteps+1,elapsed:prior.elapsed,separation:prior.separation,
+   playerLane:'One metre of visibly clear ground on the direct line away from or toward the beast.',
+   beastLane:'Separate clear one metre lanes near the animal, away from any visible obstacle.',
+   observedBeastLocomotionSupport:'The observed healthy animal has already taken ordinary short controlled steps on this firm ground.',
+   clearSeparateOneMetreLanes:true,stableFooting:true,unassistedRestToRest:true});
+  const args={intent,witnessIndex:x.log.length-1},frozen=JSON.stringify(x);
+  A.throws(()=>Encounter.exchange(x,{...args,distance:5000}));A.equal(JSON.stringify(x),frozen);
+  const blocked=structuredClone(x);blocked.log[args.witnessIndex].details.stableFooting=false;
+  const snapshot=JSON.stringify(blocked);A.throws(()=>Encounter.exchange(blocked,args),/Current witnessed clear lanes/);A.equal(JSON.stringify(blocked),snapshot);
+  const out=Encounter.exchange(x,args),delta=(intent==='approach'?-1000:1000)+(plan==='attack'?-1000:plan==='retreat'?1000:0);
+  A.equal(out.tactical.separation.value,String(Number(prior.separation.value)+delta));
+  A.equal(out.tactical.elapsed.value,String(Number(prior.elapsed.value)+4000000));
+  A.equal(x.world.minutes,now);A.equal(x.rngState,rng);
+  A.equal(x.player.stamina,stock-1);A.equal(x.table.combatants[enemyId].stamina,enemyStock-(plan==='hold'?0:1));
+  A.deepEqual(x.table.combatants.player.wounds,[0,0,0]);A.deepEqual(x.table.combatants[enemyId].wounds,[0,0,0]);
+  A.equal(out.noAttackOrDamage,true);
+  const resolved=JSON.stringify(x);A.throws(()=>Encounter.exchange(x,args));A.equal(JSON.stringify(x),resolved);
+  console.log('P3 original tactical movement PASS: '+JSON.stringify({intent,observedBeastDirection:out.beastDirection,separation:out.tactical.separation,elapsed:out.tactical.elapsed,stamina:x.player.stamina,noDiceOrWounds:true}));
+ }
+ const falseReceipt=structuredClone(x),mr=falseReceipt.battle.tacticalMovement.at(-1);
+ mr.source.result.separation.value='1';mr.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(mr.source)).digest('hex');
+ A.throws(()=>Encounter.sceneStatus(falseReceipt),/Unverified tactical movement geometry/);
 }

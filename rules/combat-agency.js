@@ -24,7 +24,7 @@ function verify(assessment){
 }
 function choose(s){
  const battle=s.battle;
- if(!battle||battle.mode!=='wounds-v1'||!battle.enemyBehavior)
+ if(!battle||!(battle.mode==='wounds-v1'||(s.mechanicsVersion===2&&battle.mode==='tactical-v2'))||!battle.enemyBehavior)
   throw Error('No established independent enemy combat behaviour for this encounter');
  const profile=battle.enemyBehavior;
  if(!Object.prototype.hasOwnProperty.call(STYLES,profile.style))

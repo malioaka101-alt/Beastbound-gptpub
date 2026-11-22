@@ -71,7 +71,7 @@ function inspectCover(s,fight){
  // exchanges will own geometry updates; never fall back to v1 damage.
 function tacticalOpening(s,fight,space){
  const Q=require('./typed-quantity'),x=fight.tacticalOpening,q=x?.source;
- if(s.mechanicsVersion!==2||fight.mode!=='tactical-v2'||fight.round!==1||!space||!q||
+ if(s.mechanicsVersion!==2||fight.mode!=='tactical-v2'||!space||!q||
   x.seal!==hash(q)||q.origin!=='candidate-tactical-encounter-opening-v2'||
   q.beastId!==fight.beastId||q.location!==s.world.location||q.started!==s.world.minutes||
   q.originalSpaceHash!==hash(space)||q.actorId!==s.player.capabilityProfile.grouped.source.actorId||
@@ -82,8 +82,10 @@ function tacticalOpening(s,fight,space){
  const {a,stats,behavior}=require('./combat-provenance').assessed(s,fight.beastId,{allowUsed:true});
  if(!a.used||a.usedAtMinute!==q.started||q.assessmentSeal!==hash({stats,behavior,source:a.source,worldMinute:a.worldMinute}))
   throw Error('Unverified original tactical opening assessment');
- return {mode:'tactical-v2',separation:structuredClone(q.separation),elapsed:Q.make('elapsed','0'),
-  contactEstablished:false,lineOfSight:'not independently established',exchangeAvailable:false};
+ const motion=require('./tactical-movement').read(s,q);
+ return {mode:'tactical-v2',separation:motion.separation,elapsed:motion.elapsed,
+  contactEstablished:false,lineOfSight:'not independently established',exchangeAvailable:false,
+  movementOpportunityAvailable:motion.steps<14&&motion.separation.value!=='0',movementSteps:motion.steps};
 }
 function sceneStatus(s,p={}){
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length)
@@ -96,8 +98,8 @@ function sceneStatus(s,p={}){
    cover:held?.kind||null,coverBonus:held?2:0,
    playerPosition:held?'behind-verified-cover':'not-at-verified-cover',
    startingDistanceMetres:space?.distanceMetres??null,
-   currentDistanceMetres:space&&fight.round===1?space.distanceMetres:null,
-   preciseDistanceUnverified:!space||fight.round>1,
+   currentDistanceMetres:opening?Number(opening.separation.value)/1000:space&&fight.round===1?space.distanceMetres:null,
+   preciseDistanceUnverified:opening?false:!space||fight.round>1,
    lineOfSight:'not independently established',
    cooperativeEffect:'requires a real independently acting ally and its own source',
    availableCover:!held?COVER[loc.biome]?.kind||null:null,
@@ -126,6 +128,7 @@ function begin(s,p={}){
    location:s.world.location,started:s.world.minutes,originalSpaceHash:hash(space),
    assessmentSeal:hash({stats,behavior,source:a.source,worldMinute:a.worldMinute}),
    playerStructureSignature:require('./player-bounded-physical-task').signatureAt(s,s.world.minutes).signature,
+   playerStamina:existingPlayer.stamina,enemyStamina:s.table.combatants['beast:'+p.beastId]?.stamina??stats.stamina,
    separation:require('./typed-quantity').make('distance',BigInt(space.distanceMetres)*1000n),
    elapsed:'0',lineOfSight:null,contactEstablished:false};
   opening={source:q,seal:hash(q)};
@@ -147,7 +150,9 @@ function begin(s,p={}){
   startingDistanceMetres:space?.distanceMetres??null,...(candidate?{mode:'tactical-v2',exchangeAvailable:false}:{})};
 }
 function exchange(s,p={}){
- const fight=s.battle;if(!fight||fight.mode!=='wounds-v1')throw Error('No canonical wound-model combat scene is active');
+ const fight=s.battle;if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&['approach','yield_space','hold'].includes(p?.intent))
+  return require('./tactical-movement').step(s,p);
+ if(!fight||fight.mode!=='wounds-v1')throw Error('No canonical wound-model combat scene is active');
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!
    ['intent','attackId','techniqueId','nonlethal','playerBrace','personalDesignId','weaponFocusId'].includes(k)))
   throw Error('Player attack bonuses, damage, Qi spending, enemy plans and encounter DCs cannot be caller-selected');
