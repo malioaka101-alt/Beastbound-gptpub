@@ -69,3 +69,17 @@ continue from an original real wild attack through voluntary local retrieval,
 compatible balm and a further 45-minute observed journey to the established
 Lumenfall Annex, asserting co-location, time, resource, source and tamper
 conservation. Full regression remains deliberately deferred.
+
+
+## Immobile companion bodily evacuation — P4 new source-owned branch
+
+An incapacitated or knocked-out original companion is not compelled to walk
+and cannot use ambulatory retrieval. Its pre-injury individual source may
+include a measured and witnessed physical carry-load assessment and body
+support observations. A present, uninjured, physically demonstrated handler
+can then actually carry the same wounded patient over a witnessed safe route,
+spending three original Stamina and two real minutes. The patient's original
+wound boxes, status and Stamina remain unchanged. No free physician, spell,
+healing, forced agreement or generic weight conversion is inferred. Dying
+patients remain blocked until their own supported Mortal deadline/treatment
+owner exists; a carried patient cannot be silently declared stabilised.

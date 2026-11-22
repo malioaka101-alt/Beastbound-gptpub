@@ -378,6 +378,8 @@ function act(s,{system,operation,params={}}={}){
   case 'health.migrateLegacy':return LegacyInjury.migrate(s,params);
   case 'health.linkBeast':throw Error('Beast combatant measurements must come from the current saved individual combat assessment via combat.begin');
   case 'health.status':return Unified.status(s);
+  case 'health.companionEvacuationStatus':return require('./tactical-companion-evacuation').status(s,params);
+  case 'health.companionEvacuate':return require('./tactical-companion-evacuation').rescue(s,params);
   case 'health.companionJourneyStatus':return require('./tactical-companion-journey').status(s,params);
   case 'health.companionJourney':return require('./tactical-companion-journey').travel(s,params);
   case 'health.companionReturnStatus':return require('./tactical-partner-retrieval').status(s,params);
