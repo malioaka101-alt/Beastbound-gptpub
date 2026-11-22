@@ -257,7 +257,21 @@ function depart(s,{personId,witnessIndex,...extra}={}){
    origin:ORIGIN,actorId:personId,patientId,sourceSeal:row.seal,
    departed:q.departed,noAssumedArrivalOrRescuer:true,
    noPatientMovement:true});
- if(!structure(p))throw Error('Independent aid journey source structure invalid');
+ if(!structure(p))throw Error('Independent aid journey source structure invalid: '+
+  JSON.stringify({witness:witnessed(q),decided:People.verifyWildPatientAidDepartureChoice(q.independentChoice),
+   oldSupport:People.verifyWildPatientSupportChoice(q.originalSupport?.source?.independentChoice),
+   oldReport:People.verifyWildPatientReportChoice(q.originalReport?.source?.independentResponse),
+   destination:q.to,site:q.from,allowed:destinations(q.from),
+   staminaBefore:q.staminaBefore,staminaMax:q.originalHumanMaxStamina,
+   staleShift:q.originalShift?.hash!==hash(Object.fromEntries(
+    Object.entries(q.originalShift||{}).filter(([k])=>k!=='hash'))),
+   oldBodySeal:q.originalCombatEntrySeal===q.originalNpcBody?.npcOrigin?.seal,
+   actor:q.actorId===p.actorId,
+   support:q.originalSupport?.seal===hash(q.originalSupport?.source),
+   report:q.originalReport?.seal===hash(q.originalReport?.source),
+   agentWilling:q.originalSupport?.source?.independentChoice?.willingToSeekAssistance,
+   sealedRow:row.seal===hash(q),choice:q.departed===q.independentChoice?.departed,
+   sourceTime:q.minute,playerMinute:trial.world.minutes}));
  if(!verify(trial,p))throw Error('Original aid journey failed historical person or patient evidence');
  if(trial.world.minutes!==minute||
   trial.rngState!==s.rngState||
