@@ -1,6 +1,7 @@
 name: Beastbound GM Compliance Safety
 on:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
     paths:
       - 'scripts/gm-compliance.js'
       - 'scripts/chat-turn.js'
@@ -22,6 +23,8 @@ permissions:
   contents: read
 jobs:
   gm-compliance:
+    # Preserve this safety gate when final review begins, not on draft edits.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
