@@ -49,7 +49,8 @@ function structure(p){
  const rows=p?.originalWildPatientAidJourneys;
  if(rows===undefined)return true;
  if(!Array.isArray(rows)||rows.length>1)return false;
- if(!require('./tactical-wild-patient-aid-continuation').structure(p))return false;
+ if(!require('./tactical-wild-patient-aid-continuation').structure(p)||
+  !require('./tactical-wild-patient-clinician-inquiry').structure(p))return false;
  for(const row of rows){
   const q=row?.source,o=q?.originalSupport?.source,
    report=q?.originalReport?.source,choice=q?.independentChoice;
