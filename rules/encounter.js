@@ -77,7 +77,7 @@ function tacticalOpening(s,fight,space){
   q.originalSpaceHash!==hash(space)||q.actorId!==s.player.capabilityProfile.grouped.source.actorId||
   q.playerStructureSignature!==require('./player-bounded-physical-task').signatureAt(s,q.started).signature||
   JSON.stringify(q.separation)!==JSON.stringify(Q.make('distance',BigInt(space.distanceMetres)*1000n))||
-  q.elapsed!== '0'||q.lineOfSight!==null||q.contactEstablished!==false)
+  q.elapsed!== '0'||q.lineOfSight!==null||q.contactEstablished!==false||JSON.stringify(q.equippedMundaneSource??null)!==JSON.stringify(require('./tactical-actions').weaponSource(s)))
   throw Error('Unverified original tactical opening geometry');
  const {a,stats,behavior}=require('./combat-provenance').assessed(s,fight.beastId,{allowUsed:true});
  if(!a.used||a.usedAtMinute!==q.started||JSON.stringify(fight.enemyBehavior)!==JSON.stringify(behavior)||q.assessmentSeal!==hash({stats,behavior,source:a.source,worldMinute:a.worldMinute}))
@@ -134,7 +134,7 @@ function begin(s,p={}){
    location:s.world.location,started:s.world.minutes,originalSpaceHash:hash(space),
    assessmentSeal:hash({stats,behavior,source:a.source,worldMinute:a.worldMinute}),
    playerStructureSignature:require('./player-bounded-physical-task').signatureAt(s,s.world.minutes).signature,
-   rngAtOpening:s.rngState,playerStamina:existingPlayer.stamina,enemyStamina:s.table.combatants['beast:'+p.beastId]?.stamina??stats.stamina,
+   equippedMundaneSource:require('./tactical-actions').weaponSource(s),rngAtOpening:s.rngState,playerStamina:existingPlayer.stamina,enemyStamina:s.table.combatants['beast:'+p.beastId]?.stamina??stats.stamina,
    separation:require('./typed-quantity').make('distance',BigInt(space.distanceMetres)*1000n),
    elapsed:'0',lineOfSight:null,contactEstablished:false};
   opening={source:q,seal:hash(q)};
@@ -158,7 +158,7 @@ function begin(s,p={}){
 function exchange(s,p={}){
  const fight=s.battle;
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-arena-v2')return require('./tactical-arena').step(s,p);
- if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&['strike','guard','withdraw'].includes(p?.intent))return require('./tactical-actions').step(s,p);
+ if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&['strike','weapon_strike','guard','withdraw'].includes(p?.intent))return require('./tactical-actions').step(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&fight.tacticalActions)throw Error('Current tactical action owner must resolve subsequent movement');
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&p?.intent==='settle_contact_motion')return require('./tactical-impact').settle(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&p?.intent==='resolve_contact')return require('./tactical-impact').resolve(s,p);

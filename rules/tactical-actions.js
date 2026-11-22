@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','guard','withdraw'];
+ intents=['strike','weapon_strike','guard','withdraw'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -39,13 +39,24 @@ function start(motion){
   extent:motion.closeRange?Q.make('distance',n(motion.separation,'distance')-n(motion.closeRange.surfaceClearance,'distance')):null,
   ended:false,steps:0,last:null};
 }
-function profile(d,actor,physical){
+// Bind the actual paid, carried and equipped asset to the original
+// encounter. A v1 weapon action provides accuracy, never typed joules.
+function weaponSource(s){
+ const item=s.player.equippedWeapon;
+ if(!item)return null;
+ const asset=require('./equipment').ownedAsset(s,item);
+ const entry=Object.entries(s.player.combatActions||{}).find(([,a])=>a.item===item);
+ if(asset.quantity!==1||!entry)throw Error('Original paid equipped weapon required');
+ const action=require('./player-combat-action').profile(s,entry[0]);
+ return {item,actionId:entry[0],assetRoot:asset.originalRoot,modifier:action.modifier,canNonlethal:action.canNonlethal};
+}
+function profile(d,actor,physical,weapon=null){
  const a=d?.[actor+'Action'];
  const force=n(a?.force,'force'),stroke=n(a?.loadedStroke,'distance'),reach=n(a?.reachBeyondSurface,'distance');
- if(!force||force>100n||!stroke||stroke>20n||!reach||reach>500n||
+ if(!force||force>100n||!stroke||stroke>20n||!reach||reach>(weapon?2000n:500n)||
   !Number.isInteger(a.transferPermille)||a.transferPermille<0||a.transferPermille>1000||
   !prose(a.individualActionCalibration)||!prose(a.contactSurfaceObservation)||
-  a.noWeaponOrActivePower!==true||a.supportedNoBodyDisplacement!==true)
+  (weapon?(!eq(a.originalEquippedWeapon,weapon)||a.noActivePower!==true||a.witnessedBluntNonlethalContact!==true||!weapon.canNonlethal||!prose(a.originalMaterialAndReachObservation)):a.noWeaponOrActivePower!==true)||a.supportedNoBodyDisplacement!==true)
   throw Error('Current individual mundane contact calibration required');
  if(actor==='player'&&(!physical.modelledBaseline||force>n(physical.modelledBaseline.force,'force')))
   throw Error('Mundane action exceeds original conservative physical model');
@@ -56,9 +67,9 @@ function profile(d,actor,physical){
 }
 function execute(s,position,intent,event,index){
  const f=s.battle,o=f.tacticalOpening.source,d=event?.details,prior=bodies(s),
-  p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s);
+  p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s),weapon=weaponSource(s);
  if(!position||position.ended||!intents.includes(intent)||index!==position.steps+1||index>MAX||
-  !valid(p)||!valid(b)||s.player.conditions?.length||s.player.equippedWeapon||
+  !valid(p)||!valid(b)||s.player.conditions?.length||!eq(weapon,o.equippedMundaneSource??null)||(intent==='weapon_strike'&&!weapon)||(intent==='strike'&&weapon)||
   physical.unresolvedCompatibility.length||!physical.modelledBaseline)
   throw Error('Supported current mundane action condition required');
  if(event?.type!=='story'||!prose(event.text)||event.day!==E.day(s)||event.time!==E.clock(s)||
@@ -67,7 +78,7 @@ function execute(s,position,intent,event,index){
   !eq(d.separation,position.separation)||d.conditionSeal!==hash(prior)||
   !prose(d.currentBodyAndLaneObservation)||!prose(d.exitBoundaryObservation)||
   d.restToRestClearLongitudinalLanes!==true||d.supportForBoundedLocalContactWithoutCentreImpulse!==true||
-  d.noArmourWardWeaponOrActivePower!==true)
+  (weapon?d.noArmourWardOrActivePower!==true:d.noArmourWardWeaponOrActivePower!==true))
   throw Error('Current witnessed tactical action geometry and body support required');
  const pe=n(d.playerForwardExtent,'distance'),be=n(d.beastForwardExtent,'distance'),extent=pe+be,
   separation=n(position.separation,'distance'),gap=separation-extent,exit=n(d.disengagementSeparation,'distance');
@@ -76,7 +87,7 @@ function execute(s,position,intent,event,index){
   throw Error('Unverified body extent or local disengagement boundary');
  // Both plans committed before any check. A distant attack plan closes
  // by the same witnessed gentle gait; it cannot hit from an arbitrary range.
- const pa=profile(d,'player',physical),ba=profile(d,'beast',physical),decision=Agency.choose(s);
+ const pa=profile(d,'player',physical,weapon),ba=profile(d,'beast',physical),decision=Agency.choose(s);
  const enemyAction=decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
  const pm=intent==='withdraw'?1000n:0n,em=enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
@@ -86,22 +97,22 @@ function execute(s,position,intent,event,index){
   throw Error('Unsupported action expense, travel or collision');
  // At one second the rest-to-rest gait has moved 125 mm. Range is a
  // physical precondition to the check, not a modifier or automatic hit.
- const playerReachable=intent==='strike'&&gap+em/8n<=pa.reach,
+ const attacking=['strike','weapon_strike'].includes(intent),playerReachable=attacking&&gap+em/8n<=pa.reach,
   beastReachable=enemyAction==='strike'&&gap+pm/8n<=ba.reach;
- const modifier=Math.floor((s.player.attributes.str-10)/2)+2*C.int(s.player.skills.combat.rank,'Combat rank',0,5)-Combat.penalty(p);
- const prepared={player:{attempted:intent==='strike',reachable:playerReachable,check:null},beast:{attempted:enemyAction==='strike',reachable:beastReachable,check:null}};
+ const modifier=(weapon?weapon.modifier:Math.floor((s.player.attributes.str-10)/2)+2*C.int(s.player.skills.combat.rank,'Combat rank',0,5))-Combat.penalty(p);
+ const prepared={player:{attempted:attacking,reachable:playerReachable,check:null},beast:{attempted:enemyAction==='strike',reachable:beastReachable,check:null}};
  const playerDC=Math.max(2,Math.min(100,b.defense)),beastDC=Math.max(2,Math.min(100,p.defense+(intent==='guard'?2:0)));
  // Reserve enough for the worst supported Light consequence, including
  // Strain overflow. Severe escalation remains a separate adapter.
  for(const [c,a,reachable,cost] of [[b,pa,playerReachable,bc],[p,ba,beastReachable,pc]])
   if(reachable&&a.steps>0&&c.wounds[0]>=c.boxes[0])throw Error('Unsupported repeated wound escalation');
  const rngBefore=s.rngState;p.stamina-=pc;b.stamina-=bc;
- if(playerReachable)prepared.player.check=C.check(s,{modifier,dc:playerDC,label:'Bounded unarmed contact',risky:false});
+ if(playerReachable)prepared.player.check=C.check(s,{modifier,dc:playerDC,label:weapon?'Bounded equipped contact':'Bounded unarmed contact',risky:false});
  if(beastReachable)prepared.beast.check=C.check(s,{modifier:b.attackModifier-Combat.penalty(b),dc:beastDC,label:'Independent bounded contact',risky:false,privateDisplay:true});
  // Both contact attempts are at the same event time; no retroactive
  // cancellation of the second already committed check or impact.
  const ps=prepared.player.check?.success?pa.steps:0,bs=prepared.beast.check?.success?ba.steps:0;
- const outcomes={player:Combat.harm(s,p,bs),beast:Combat.harm(s,b,ps,{nonlethal:decision.nonlethal})};
+ const outcomes={player:Combat.harm(s,p,bs),beast:Combat.harm(s,b,ps,{nonlethal:weapon?true:decision.nonlethal})};
  if(p.status!=='ok'||b.status!=='ok')throw Error('Unsupported higher consequence in bounded contact');
  H.sync(s);
  const end=separation+pm+em,elapsed=Q.add(position.elapsed,Q.make('elapsed',T));
@@ -109,7 +120,7 @@ function execute(s,position,intent,event,index){
  // witnessed local break boundary while the opponent has not committed
  // pursuit. No automatic safety, death, bond, consent or global retreat.
  const ended=intent==='withdraw'&&end>=exit&&['hold','retreat'].includes(enemyAction);
- return {intent,decision,enemyAction,contactAt:Q.make('elapsed','1000000'),
+ return {intent,decision,enemyAction,...(weapon?{originalEquippedWeapon:weapon}:{}),contactAt:Q.make('elapsed','1000000'),
   playerAction:prepared.player,beastAction:prepared.beast,
   supportedWork:{player:pa.work,beast:ba.work},
   transmitted:{player:prepared.beast.check?.success?ba.transmitted:Q.make('impact-work','0'),beast:prepared.player.check?.success?pa.transmitted:Q.make('impact-work','0')},
@@ -211,4 +222,4 @@ function step(s,{intent,witnessIndex,...extra}={}){
  return {...publicResult(result),resolved:true,tactical:after,...(close||{})};
 }
 function witnessCondition(s){return hash(bodies(s));}
-module.exports=Object.freeze({WITNESS,project,read,step,clockSplit,clockCarry,witnessCondition});
+module.exports=Object.freeze({WITNESS,project,read,step,clockSplit,clockCarry,witnessCondition,weaponSource});
