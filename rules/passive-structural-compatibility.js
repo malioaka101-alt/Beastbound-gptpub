@@ -13,8 +13,20 @@ const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function structures(s){
  const m=require('./meridian-early-capability').permanent(s),a=require('./arcane-early-capability').permanent(s);
  const phys=s.table.powerPhysiology||{},mr=phys.meridian?.candidateRites||[],ar=phys.arcane?.candidateRites||[],
- gates=phys.meridian?.candidateFirstGate||[];
+ gates=(phys.meridian?.candidateFirstGate||[]).filter(x=>x.source.opened);
  return {m,a,signature:hash({meridian:mr.map(x=>x.seal),gates:gates.map(x=>x.seal),arcane:ar.map(x=>x.seal)})};
+}
+// Called ONLY after the original current Meridian and Arcane owners
+// have replayed their real receipts. Earlier task support is reconstructed
+// from the successful completed structures at that task's actual minute.
+function structuresAt(s,minute){
+ const phys=s.table.powerPhysiology||{},
+  mr=(phys.meridian?.candidateRites||[]).filter(x=>x.source.started+180<=minute),
+  ar=(phys.arcane?.candidateRites||[]).filter(x=>x.source.started+180<=minute),
+  gates=(phys.meridian?.candidateFirstGate||[]).filter(x=>x.source.opened&&x.source.started+x.source.minutes<=minute);
+ return {m:{earnedEarlyStructures:mr.map(x=>x.source.target),relativePermille:require('./meridian-early-capability').relative(mr[0]?.source.quality??null,mr[1]?.source.quality??null,gates.at(-1)?.source.opened.quality??null)},
+  a:require('./arcane-early-capability').relativeFromRites(ar),
+  signature:hash({meridian:mr.map(x=>x.seal),gates:gates.map(x=>x.seal),arcane:ar.map(x=>x.seal)})};
 }
 function spec(channel,wis,int,cul,arc){
  if(!CHANNELS.includes(channel)||![wis,int].every(x=>Number.isInteger(x)&&x>=1&&x<=30)||
@@ -92,6 +104,9 @@ function readWithStructures(s,p){
    !/^[a-f0-9]{64}$/.test(x.signature)||!Number.isInteger(x.rngBefore)||x.rngBefore<1||x.rngBefore>0xffffffff||
    !Number.isInteger(x.staminaBefore)||x.staminaBefore<STA||x.staminaAfter!==x.staminaBefore-STA)
    throw Error('Unverified original passive compatibility receipt');
+  const historical=structuresAt(s,x.started);
+  if(x.signature!==historical.signature||!historical.m.earnedEarlyStructures.includes('awakening')||!historical.a.earnedEarlyStructures.includes('circle1'))
+   throw Error('Original paired anatomy did not exist at assessment time');
   const d=compatibleSource(s,x.signature,x.witness,x.started,x.location,actorId),
    law=spec(d.channel,x.wis,x.int,x.cul,x.arc),rng={rngState:x.rngBefore},roll=C.die(rng);
   const check={dice:[roll],...C.resolvedCheck(roll,law.modifier,law.dc,false)};
@@ -105,7 +120,7 @@ function readWithStructures(s,p){
    if(!x.forceTask||x.forceTask.age!==age||!eq(x.forceTask.resistance,task.calibratedResistance)||
     x.forceTask.reference?.kind!=='force'||Q.compare(x.forceTask.resistance,x.forceTask.reference)>0||
     x.forceTask.completed!==x.accepted||x.forceTask.noMaximumOrDamageInference!==true||
-    (x.signature===p.signature&&!eq(x.forceTask.reference,forceReference(s,p,age))))
+    !eq(x.forceTask.reference,forceReference(s,historical,age)))
     throw Error('Inconsistent original bounded force receipt');
   }else if(x.forceTask!==undefined)throw Error('Unwitnessed bounded force receipt');
   const motion=movementTask(d);
@@ -115,11 +130,11 @@ function readWithStructures(s,p){
    if(!m||m.age!==age||!eq(m.demand,motion.demand)||!eq(m.distance,motion.task.distance)||!eq(m.elapsed,motion.task.elapsed)||
     !m.reference||['speed','acceleration'].some(k=>m.reference[k]?.kind!==k||Q.compare(m.demand[k],m.reference[k])>0)||
     m.completed!==x.accepted||m.noPeakOrBrakingInference!==true||
-    (x.signature===p.signature&&!eq(m.reference,movementReference(s,p,age))))
+    !eq(m.reference,movementReference(s,historical,age)))
     throw Error('Inconsistent original bounded movement receipt');
   }else if(x.movementTask!==undefined)throw Error('Unwitnessed bounded movement receipt');
   if(x.signature===p.signature)latest[d.channel]={accepted:x.accepted,
-   sourceSeal:row.seal,quality:check.degree,observedInteraction:d.observedInteraction,
+   sourceSeal:row.seal,quality:check.degree,observedInteraction:d.observedInteraction,boundedOnly:!!(task||motion),
    ...(task&&x.accepted?{boundedForceEvidence:{resistance:structuredClone(x.forceTask.resistance),age:x.forceTask.age,
     location:x.location,completedMinute:x.finished,sourceSeal:row.seal,
     apparatus:task.apparatus,controlledContact:task.controlledContact,
@@ -131,7 +146,7 @@ function readWithStructures(s,p){
   used.add(x.witnessHash);last=x.finished;
  }
  const eligible=p.m.earnedEarlyStructures.includes('awakening')&&p.a.earnedEarlyStructures.includes('circle1');
- const channels=eligible?Object.keys(latest).filter(k=>latest[k].accepted&&k!=='speed'):[];
+ const channels=eligible?Object.keys(latest).filter(k=>latest[k].accepted&&!latest[k].boundedOnly&&k!=='speed'):[];
  // The ramp is bounded functional evidence only, NOT proof that the full
  // theoretical speed or acceleration envelope is compatible at all loads.
  return {eligible,signature:p.signature,verifiedChannels:channels,latest,attemptCount:rows.length,
@@ -146,6 +161,7 @@ function attempt(s,{witnessIndex,...extra}={}){
   c?.status!=='ok'||c.stamina!==s.player.stamina||c.stamina<STA||
   c.wounds.some(n=>n>0)||c.conditions?.length||s.player.conditions?.length)
   throw Error('Fit individual with actual earned Meridian Awakening and First Circle required');
+ if(structuresAt(s,minute).signature!==proof.signature)throw Error('Current paired anatomy not chronologically established');
  const w=structuredClone(s.log[witnessIndex]),d=compatibleSource(s,proof.signature,w,minute,location,actorId),
   witnessHash=hash(w);
  if((s.table.candidatePassiveCompatibility||[]).some(r=>r.source.witnessHash===witnessHash))

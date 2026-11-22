@@ -106,4 +106,4 @@ function permanentNpc(s,p){
  if(!rows.length)return null;
  return {...relativeFromRites(rows),sourceSeal:rows.at(-1).seal,privateToGM:true};
 }
-module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc});
+module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,relativeFromRites});

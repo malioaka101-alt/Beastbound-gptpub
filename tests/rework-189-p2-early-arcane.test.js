@@ -159,6 +159,7 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  A.ok(functional.compatible,'Genuine bounded passive force task required');
  const view=Physical.readPlayer(s),proof=view.verifiedFunctionalEvidence.force;
  A.deepEqual(proof.resistance,task.calibratedResistance);A.equal(proof.historicalOnly,true);
+ A.equal(view.supportedPartialRelative.force,undefined,'A bounded 100 N test does not certify the full relative force envelope');
  A.equal(view.operationalCapabilities,null);A.equal(view.absoluteMeasurements,null);
  // Positive historical proof does not itself resolve a second actual
  // task. Test supported and unsupported present conditions without
@@ -186,6 +187,15 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  const beforeForeign=JSON.stringify(foreign);
  A.throws(()=>Pair.attempt(foreign,{witnessIndex:foreign.log.length-1}),/physical and environmental condition/);
  A.equal(JSON.stringify(foreign),beforeForeign);
+ const wrongHistory=structuredClone(s),old=wrongHistory.table.candidatePassiveCompatibility.at(-1);
+ const reseal=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ // A re-sealed older signature must never hide a false reference from
+ // the original owner. Both the witness and the receipt are consistent
+ // with each other, but not with the actually completed anatomy.
+ old.source.signature='a'.repeat(64);old.source.witness.details.structureSignature=old.source.signature;
+ old.source.witnessHash=reseal(old.source.witness);old.source.forceTask.reference=Q.make('force','999999999');
+ old.seal=reseal(old.source);
+ A.throws(()=>Pair.read(wrongHistory),/paired anatomy did not exist/);
  const falsified=structuredClone(s),last=falsified.table.candidatePassiveCompatibility.at(-1);
  last.source.forceTask.resistance=Q.make('force','101');
  last.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(last.source)).digest('hex');
@@ -213,6 +223,14 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  A.ok(moved.compatible,'Actual bounded movement success required');
  const movementView=Physical.readPlayer(s),movementProof=movementView.verifiedFunctionalEvidence.movement;
  A.deepEqual(movementProof.demand,{speed:Q.make('speed','4000'),acceleration:Q.make('acceleration','2000')});
+ // Real elapsed birthday boundary: historical individual reference
+ // stays the witnessed age, current-age applicability becomes unresolved.
+ const birthday=structuredClone(s),life=birthday.player.livedYears,day=Math.floor(birthday.world.minutes/1440);
+ const nextBirthday=life.nextBirthdayInDays+(day>=life.nextBirthdayInDays?365*(1+Math.floor((day-life.nextBirthdayInDays)/365)):0);
+ W.advance(birthday,nextBirthday-day);
+ A.equal(birthday.player.age,s.player.age+1);
+ A.equal(Pair.read(birthday).latest.speed.boundedMovementEvidence.age,s.player.age);
+ A.equal(Physical.readPlayer(birthday).verifiedFunctionalEvidence.movement,undefined);
  A.equal(movementView.supportedPartialRelative.speed,undefined);A.equal(movementView.supportedPartialRelative.acceleration,undefined);
  A.equal(movementView.operationalCapabilities,null);
  const changedMotion=structuredClone(s),mr=changedMotion.table.candidatePassiveCompatibility.at(-1);
