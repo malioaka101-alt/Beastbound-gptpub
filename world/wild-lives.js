@@ -427,13 +427,33 @@ function offerWoundedWildFood(s,p={}){
   noPlayerSkillRoll:true,noHealingOrBondOrContact:true};
 }
 
+// Only the original canonical bodily condition determines whether
+// departure is physically possible. Free animals may still choose their
+// response; terminal or immobile bodies cannot receive a forged RNG
+// retreat or a speculative sign of consent.
+function sourcedSpaceResponse(injury,choice,willingness,threat){
+ if(injury?.terminal||injury?.immobile){
+  if(choice!==null)throw Error('An incapacitated wild individual makes no locomotor choice');
+  return injury.terminal?'unresponsive':'unable_to_move';
+ }
+ if(typeof choice!=='number'||choice<0||choice>=1||
+  !Number.isFinite(willingness)||willingness<0||willingness>1)
+  throw Error('Independent living-beast choice and sourced willingness required');
+ if(injury&&!injury.canOriginalHabitatRelocate)
+  return threat&&choice<willingness?'eased':'hold';
+ return choice<willingness*.45?'withdraw':
+  threat&&choice<willingness?'eased':'hold';
+}
+
 // Giving a genuine wild animal room needs no shared spoken language.
 function giveSpace(s,p={}){
  noParams(p);
  const {b,ev,encounter}=originalEncounter(s,{safetyAction:true});
- const encounterHash=hash(ev),earlier=encounter.yieldSpace;
+ const encounterHash=hash(ev),earlier=encounter.yieldSpace,
+  injury=require('../rules/tactical-wildlife-condition').read(s,b);
  if(earlier&&(!earlier||earlier.encounterHash!==encounterHash||
-    !['hold','eased'].includes(earlier.response)||
+    !['hold','eased',...(s.mechanicsVersion===2?
+     ['unresponsive','unable_to_move']:[])].includes(earlier.response)||
     !Number.isInteger(earlier.worldMinute)||earlier.worldMinute>s.world.minutes))
   throw Error('The previous visible animal response has invalid provenance');
  const old=s.world.minutes;
@@ -449,9 +469,12 @@ function giveSpace(s,p={}){
   if(/hostile|panicked|territorial|desperate/i.test(String(b.mood||'')))
    willingness-=.13;
   willingness=clamp(willingness,.06,.78);
-  const choice=draw(life);
-  response=choice<willingness*.45?'withdraw':
-   (encounter.threat===true&&choice<willingness?'eased':'hold');
+  // A truly immobile/dead individual does not move or take a new animal
+  // choice merely because the player has stepped back.
+  const inert=!!injury&&(injury.terminal||injury.immobile),
+   choice=inert?null:draw(life);
+  response=sourcedSpaceResponse(injury,choice,willingness,
+   encounter.threat===true);
   memory(life,{type:'personally-witnessed-space-giving',day:Math.floor(old/DAY),
    location:s.world.location,worldMinute:old,encounterHash,response,observed:true});
   if(response==='withdraw'){
@@ -463,6 +486,10 @@ function giveSpace(s,p={}){
  }
  const message=!firstResponse?
   'You continue to give the animal room; repeating the gesture establishes no new reaction.':
+  response==='unresponsive'?
+   'The animal does not respond to the space given; no new bodily recovery or permission is inferred.':
+  response==='unable_to_move'?
+   'The injured animal remains where it is. Giving space cannot make it move or establish what it wants.':
   response==='withdraw'?
    'The wild animal chooses to move away under its own power.':
   response==='eased'?
@@ -470,6 +497,11 @@ function giveSpace(s,p={}){
    'The animal holds its ground or warning; no acceptance is implied.';
  C.event(s,'beast',message,{origin:'witnessed-nonverbal-space-giving',
   beastId:b.id,encounterHash,response,firstResponse,
+  ...(s.mechanicsVersion===2?{
+   independentChoiceOnlyWhenMobile:!(injury?.terminal||injury?.immobile),
+   noNewInjuryOrTreatment:true,
+   noVoluntaryMovementAttributedToImmobileBody:true
+  }:{}),
   noLanguageAssumed:true,noPartnership:true});
  E.advance(s,SIGNAL_MINUTES);
  const W=require('../rules/world'),U=require('../rules/unified');
@@ -477,7 +509,11 @@ function giveSpace(s,p={}){
  return {gesture:'give_space',beastId:b.id,response,
   firstResponse,minutes:SIGNAL_MINUTES,message,
   encounterContinues:!!s.encounter&&s.encounter.beastId===b.id,
-  noAssumedConsent:true,noCombatOutcome:true,noFreeReward:true};
+  noAssumedConsent:true,noCombatOutcome:true,noFreeReward:true,
+  ...(s.mechanicsVersion===2?{
+   noRetreatAttributedToIncapacitatedAnimal:true,
+   noWoundTreatmentOrAnimalAgreement:true
+  }:{})};
 }
 function status(s,p={}){
  noParams(p);
@@ -818,4 +854,4 @@ function currentVerifiedWild(s,id){
  catch{return false;}
 }
 module.exports={currentVerifiedWild,identitySpecies,SOURCE,WATCH_MINUTES,SIGNAL_MINUTES,OFFER_MINUTES,TRACK_MINUTES,TRACK_STAMINA,watch,giveSpace,offerFood,status,memories,track,sixday,offerWoundedWildFood,
- _debug:{hash,originalEncounter,ensure,draw}};
+ _debug:{hash,originalEncounter,ensure,draw,sourcedSpaceResponse}};

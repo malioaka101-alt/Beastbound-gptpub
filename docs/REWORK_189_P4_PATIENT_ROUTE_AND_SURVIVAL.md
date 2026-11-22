@@ -676,3 +676,26 @@ restrain, cure or convince the animal. The separate noncontact
 Light-wound food operation still requires its own species-safe supply,
 real welfare conditions and the animal's independent choice. No combat
 or other roll is started merely because the player looks at an injury.
+
+
+## Non-contact safety responses respect actual wild-patient mobility
+
+The original `world.giveWildSpace` interaction now consults the **same
+individual canonical Combat wound body** as animal ecology. Giving an
+injured creature room remains a normal physical action and still
+advances its genuine two-minute world interval. A mobile but seriously
+injured or exhausted animal may hold its position or ease a genuine
+threat display, but cannot be rolled into a long-distance retreat
+that its original functional body no longer supports. A terminal or
+incapacitated animal makes **no new locomotor decision** and cannot
+be made to flee, agree, recover or communicate merely through the
+player's gesture. Its current visible lack of movement is distinguished
+from willing refusal, successful de-escalation and a healed body.
+
+Healthy wild animals retain their original individual independent
+response stream and ordinary v1 behavior is unchanged. The old
+same-encounter repeat guard still stops fishing for a second creature
+reaction. No new medical diagnosis, player roll, free cure, bond,
+teleportation, safety guarantee or movement occurs. Truly mobile
+creatures remain free to withdraw on their own terms; treatment and
+physical evacuation still belong to separate real care owners.

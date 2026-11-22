@@ -343,3 +343,16 @@ starting combat. The source owner validates the original current
 encounter and does not expose historical animals remotely. A concerning
 wound is a lived-world circumstance, not permission to force veterinary
 handling or declare an unimplemented intervention impossible.
+
+
+### Injured wild animals may not perform physically impossible responses
+
+When the player gives an independent beast room, the GM may narrate the
+actual voluntary response **only if its original body can make one**.
+An incapacitated animal's stillness cannot be presented as cooperation,
+consent, a renewed attack or voluntary retreat. The engine preserves
+independent temperament for still-mobile animals, avoids a new animal
+RNG draw for inert patients and records only witnessed, local effects.
+This is an ordinary safety gesture, not a mandatory battle or veterinary
+interaction and not an assumption that a critically hurt creature is
+unreachable or unimportant in the wider world.
