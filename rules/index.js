@@ -586,6 +586,8 @@ function act(s,{system,operation,params={}}={}){
   case 'world.giveWildSpace':return WildLives.giveSpace(s,params);
   case 'world.reportWildPatient':return require('./tactical-wild-patient-report').report(s,params);
   case 'world.wildPatientReportsStatus':return require('./tactical-wild-patient-report').status(s,params);
+  case 'world.requestWildPatientSupport':return require('./tactical-wild-patient-support').request(s,params);
+  case 'world.wildPatientSupportStatus':return require('./tactical-wild-patient-support').status(s,params);
   case 'world.offerWildFood':return WildLives.offerFood(s,params);
   case 'world.offerWoundedWildFood':return WildLives.offerWoundedWildFood(s,params);
   case 'world.wildBehaviourStatus':return WildLives.status(s,params);
