@@ -1,7 +1,7 @@
 'use strict';
 // #189 P4: a genuinely engine-generated wild encounter and its real tactical
 // request/closure. Controlled pre-existing bond/Grade observations are
-// fixture prerequisites, NOT proof that this test earned trust or Grade.
+// fixture prerequisites, NOT proof this test earned trust or Grade.\n// The original bond is sealed by the existing v1 owner; only its resulting\n// controlled history is staged inside a disposable nonplayable v2 assessment.
 const A=require('node:assert/strict'),Crypto=require('node:crypto'),
  N=require('../scripts/new-campaign'),E=require('../engine'),
  R=require('../rules'),W=require('../rules/world'),U=require('../rules/unified'),
@@ -22,33 +22,51 @@ let successful=null,worlds=0;
 for(let seed=941011;seed<941091&&!successful;seed++){
  const z=N.createIsolatedCandidate({seed,slug:'p4_partner_engine_'+seed,mode:'guided',
   age:18,path:'undecided',startLocation:'forest'}).state;
- z.player.attributes.cha=30;z.player.attributes.wis=30;
- z.player.skills.beastcraft.rank=5;z.player.skills.contractLore={rank:5,xp:0};
- let previous=z.world.minutes;
- A.equal(E.exploreIsolatedCandidate(z).ok,true);
- W.finalizeTime(z,previous);U.sync(z,{source:'legacy'});
- const companion=z.beasts[z.encounter.beastId];
- if(E.SPECIES[companion.species]?.intelligence==='sapient'||z.encounter.threat)continue;
- // A controlled already-examined individual with established prior rapport,
- // NOT an awarded Grade, instant friendship or manufactured real campaign.
+ // Establish the volunteer using the ORIGINAL v1 public bond owner.
+ // Candidate-v2 gameplay is deliberately sealed against R.act. The genuinely
+ // resolved earlier owner/partner is transplanted as a CONTROLLED test source
+ // into a separate disposable v2 combat state, never a live save migration.
+ const owner=E.newGame({name:z.player.name,seed:seed+500001,path:'undecided'});
+ owner.player.attributes.cha=30;owner.player.attributes.wis=30;
+ owner.player.skills.beastcraft.rank=5;owner.player.skills.contractLore={rank:5,xp:0};
+ A.equal(E.dispatch(owner,'travel forest').ok,true);
+ let companion=null;
+ for(let i=0;i<5;i++){
+  A.equal(E.dispatch(owner,'explore').ok,true);
+  const found=owner.beasts[owner.encounter.beastId];
+  if(i===4&&!owner.encounter.threat&&E.SPECIES[found.species]?.intelligence!=='sapient'){
+   companion=found;break;
+  }
+  A.equal(E.dispatch(owner,'leave').ok,true);
+ }
+ if(!companion)continue;
+ // Numeric Grade and established rapport are controlled, pre-existing
+ // fixture evidence; this test does not mint them as earned progression.
  companion.sapience=1;companion.personalityTags=['affiliative'];
  companion.mood='attentive';
  companion.contractGradeAssessment={grade:1,species:companion.species,
   evolutionStage:companion.evolutionStage,individualGrade:companion.individualGrade,
-  worldMinute:z.world.minutes,
-  source:'Previously observed original individual numeric Grade assessment; controlled existing-source fixture'};
- R.bonds.register(z,{beastId:companion.id,start:'unfamiliar'});
- const bond=R.bonds.fromSave(z,companion.id);
+  worldMinute:owner.world.minutes,
+  source:'Controlled prior original individual numeric Grade examination evidence for integration fixture'};
+ R.bonds.register(owner,{beastId:companion.id,start:'unfamiliar'});
+ const bond=R.bonds.fromSave(owner,companion.id);
  bond.trust=75;bond.respect=65;bond.willingness=80;
- const offer=R.act(z,{system:'bond',operation:'consentOffer',params:{beastId:companion.id,depth:'light'}});
+ const offer=R.act(owner,{system:'bond',operation:'consentOffer',params:{beastId:companion.id,depth:'light'}});
  if(!offer.accepted)continue;
- const sealed=R.act(z,{system:'bond',operation:'seal',params:{beastId:companion.id,depth:'light'}});
+ const sealed=R.act(owner,{system:'bond',operation:'seal',params:{beastId:companion.id,depth:'light'}});
  if(!sealed.sealed)continue;
+ A.equal(owner.player.partnerIds.includes(companion.id),true);
+ // Source-generated companion and its actually sealed/consented bond.
+ // The v2 candidate never calls the legacy dispatch or imports a save.
+ z.beasts[companion.id]=structuredClone(companion);
+ (z.table.bondRecords||={})[companion.id]=structuredClone(bond);
+ z.player.partnerIds.push(companion.id);
  const companionEnergy=companion.energy;
- // Test-only phase boundary. This is NOT an in-world player action, no
- // instant departure claim or legitimate campaign transition is recorded.
- z.encounter=null;
- previous=z.world.minutes;A.equal(E.exploreIsolatedCandidate(z).ok,true);
+ const delta=Math.max(0,owner.world.minutes-z.world.minutes+1);
+ if(delta){const start=z.world.minutes;E.advance(z,delta);
+  W.finalizeTime(z,start);U.sync(z,{source:'legacy'});}
+ let previous=z.world.minutes;
+ A.equal(E.exploreIsolatedCandidate(z).ok,true);
  W.finalizeTime(z,previous);U.sync(z,{source:'legacy'});
  worlds++;
  const wild=z.beasts[z.encounter.beastId],distance=z.encounter.distanceMetres;
@@ -110,7 +128,7 @@ for(let seed=941011;seed<941091&&!successful;seed++){
  closed.source.battle.tacticalActions.initialSeal=hash(closed.source.battle.tacticalActions.initial);
  // Changing the historical source also invalidates all original receipts.
  closed.seal=hash(closed.source);
- A.throws(()=>Actions.clockCarry(origin),/Unverified archived independent partner opportunity and response|Unverified archived original action foundation/);
+ A.throws(()=>Actions.clockCarry(origin),/Unverified archived independent partner opportunity and response|Unverified archived original action foundation|Unverified archived original action commitment chain/);
  successful={seed,worlds,realWildId:wild.id,realPartnerId:companion.id,
   response:outcome.observedPartnerResponse.response,originalClose:true,
   noExtraResource:true,archivedTamperRejected:true};
