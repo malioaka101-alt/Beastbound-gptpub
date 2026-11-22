@@ -381,6 +381,8 @@ function act(s,{system,operation,params={}}={}){
   case 'world.pursuitStatus':return require('./tactical-pursuit').status(s);
   case 'world.pursuitObserve':return require('./tactical-pursuit').observe(s,params);
   case 'world.pursuitRoute':return require('./tactical-pursuit').route(s,params);
+  case 'health.severeTransportStatus':return require('./tactical-severe-transport').status(s,params);
+  case 'health.severeTransport':return require('./tactical-severe-transport').transport(s,params);
   case 'health.companionEvacuationStatus':return require('./tactical-companion-evacuation').status(s,params);
   case 'health.companionEvacuate':return require('./tactical-companion-evacuation').rescue(s,params);
   case 'health.companionJourneyStatus':return require('./tactical-companion-journey').status(s,params);

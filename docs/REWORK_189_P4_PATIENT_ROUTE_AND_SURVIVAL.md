@@ -129,3 +129,20 @@ Stamina cost. The archived source verifier recomputes transmission,
 individual injury threshold and every patient/ground allocation. This
 stationary shared-load path explicitly does **not** claim moving multi-body
 momentum, an automatic Ward, a second attack die or guaranteed safety.
+
+
+## Critical, immobile companion onward transport through the original world
+
+The new severe transport action is intentionally different from the
+companion's own ambulatory journey. The same original still-knocked-out or
+incapacitated animal must have first been **actually** evacuated from the
+original contact, remain physically accompanied and have unchanged original
+wounds and individual carrying-load evidence. A currently capable unwounded
+human may carry the patient along an already established safe original
+lived-world journey, paying five personal Stamina and the full original
+travel time. No unverified wagon or patient walking/stamina expense appears.
+Actual route length and speed must fit the witnessed load-carrying task.
+A fully conserved source receipt binds the earlier evacuation, actual world
+journey, patient identity, current status and unchanged wound boxes. Arrival
+at the existing clinic is not admission, instant medicine, a summoned
+professional or a substitute for species-qualified clinical assessment.
