@@ -19,7 +19,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   (id==='arcane_spark'?(ability.manaCost!==2||ability.castingDC!==12||ability.damage!==6):
    (ability.qiCost!==3||ability.damage!==8)))
   throw Error('Original learned source, resource and wound budget changed');
- const enemyAction=decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
+ const Native=require('./tactical-native-mist'),native=Native.preflight(s,decision,d);
+ const enemyAction=native.chosen?'glimmer-veil':decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
    decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
  const em=enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n,
   bc=['strike','approach','retreat'].includes(enemyAction)?1:0,
@@ -38,11 +39,12 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  // supernatural wound never cancels that simultaneous independent response.
  const beastCheck=enemyReached?C.check(s,{modifier:b.attackModifier-Combat.penalty(b),
   dc:beastDC,label:'Independent nearby animal contact',risky:false,privateDisplay:true}):null;
+ const nativeResult=native.chosen?Native.commit(s,native):null;
  if(id==='qi_strike')s.player.qi-=ability.qiCost;
  const spell=Combat.attack(s,{targetId:s.battle.enemyId,attackerId:'player',
   modifier:ability.modifier,damage:ability.damage,offM:ability.offM,nonlethal:true,
   ...(id==='arcane_spark'?{castingDC:ability.castingDC,manaCost:ability.manaCost}:{}),
-  ...(pContext?{difficultyContext:pContext}:{})});
+  ...((nativeResult?native.visibilityContext:pContext)?{difficultyContext:nativeResult?native.visibilityContext:pContext}:{})});
  const hitPlayer=Combat.harm(s,p,beastCheck?.success?ba.steps:0,{
   nonlethal:decision.nonlethal,criticalContext:D.forActor(d,'playerCritical'),
   moraleContext:D.forActor(d,'playerMorale')});
@@ -56,7 +58,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    nextResolution:p.status!=='ok'?'incapacity-or-rescue':'opponent-aftermath',
    dangerCleared:false,noAutomaticDeathOrLoot:true,noAutomaticTreatment:true}:null;
  const condition=c=>({stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
- return {intent,decision,enemyAction,
+ return {intent,decision,enemyAction,...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
   learnedTechnique:{techniqueId:id,source:ability.source,originalAuthoredDamage:ability.damage,
    originalWoundLaw:true,noPhysicalForceOrImpactEnergyInferred:true,
    actualResource:id==='arcane_spark'?'mana':'qi',resourceSpent:spent,hit:spell.hit===true,fizzle:spell.fizzle??null},

@@ -80,7 +80,7 @@ function tacticalOpening(s,fight,space){
   q.elapsed!== '0'||q.lineOfSight!==null||q.contactEstablished!==false||JSON.stringify(q.equippedMundaneSource??null)!==JSON.stringify(require('./tactical-actions').weaponSource(s)))
   throw Error('Unverified original tactical opening geometry');
  const {a,stats,behavior}=require('./combat-provenance').assessed(s,fight.beastId,{allowUsed:true});
- if(!a.used||a.usedAtMinute!==q.started||JSON.stringify(fight.enemyBehavior)!==JSON.stringify(behavior)||q.assessmentSeal!==hash({stats,behavior,source:a.source,worldMinute:a.worldMinute}))
+ if(!a.used||a.usedAtMinute!==q.started||JSON.stringify(fight.enemyBehavior)!==JSON.stringify(behavior)||q.assessmentSeal!==hash({stats,behavior,source:a.source,worldMinute:a.worldMinute,...(a.nativeTechnique?{nativeTechnique:a.nativeTechnique}:{})}))
   throw Error('Unverified original tactical opening assessment');
  const Actions=require('./tactical-actions'),base=Actions.project(s),motion=require('./tactical-movement').read(base,q),actionPosition=Actions.read(s,base,motion);
  return {mode:'tactical-v2',separation:actionPosition?.separation??motion.separation,elapsed:actionPosition?.elapsed??(motion.impact?.postMotion?Q.add(motion.elapsed,motion.impact.postMotion.elapsed):motion.elapsed),actionPosition,
@@ -132,7 +132,7 @@ function begin(s,p={}){
   const physical=require('./physical-capability').readPlayer(s);
   const q={origin:'candidate-tactical-encounter-opening-v2',actorId:physical.actorId,beastId:p.beastId,
    location:s.world.location,started:s.world.minutes,originalSpaceHash:hash(space),
-   assessmentSeal:hash({stats,behavior,source:a.source,worldMinute:a.worldMinute}),
+   assessmentSeal:hash({stats,behavior,source:a.source,worldMinute:a.worldMinute,...(a.nativeTechnique?{nativeTechnique:a.nativeTechnique}:{})}),
    playerStructureSignature:require('./player-bounded-physical-task').signatureAt(s,s.world.minutes).signature,
    equippedMundaneSource:require('./tactical-actions').weaponSource(s),rngAtOpening:s.rngState,playerStamina:existingPlayer.stamina,enemyStamina:s.table.combatants['beast:'+p.beastId]?.stamina??stats.stamina,
    separation:require('./typed-quantity').make('distance',BigInt(space.distanceMetres)*1000n),

@@ -36,6 +36,7 @@ function assessed(s,id,{allowUsed=false}={}){
  ].includes(k)))
   throw Error('Unverified extra combat profile overrides are not permitted');
  const behavior=Agency.verify(a);
+ if(a.nativeTechnique!==undefined)require('./tactical-native-mist').assess(s,b,a);
  // Sapience 0–2 is not a spoken-language channel. A bare caller-supplied
  // canCommunicate flag is not evidence of a trained gesture vocabulary or
  // mutually understood signals. Keep parley fail-closed until an independently

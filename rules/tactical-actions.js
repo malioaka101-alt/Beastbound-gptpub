@@ -69,7 +69,16 @@ function project(s){
   for(const [c,k] of [[p,'player'],[b,'beast']])Object.assign(c,structuredClone(z[k]));
  }
  if(j.initial.wardStart!==undefined)restoreWard(p,j.initial.wardStart);
- return {...s,rngState:j.initial.rng,player:{...s.player,stamina:p.stamina,...(j.initial.reserves?{mana:j.initial.reserves.mana,qi:j.initial.reserves.qi}:{})},
+ if(j.initial.nativeEnergy!==undefined){
+  const original=s.beasts?.[f.beastId];
+  if(!original||!Number.isInteger(j.initial.nativeEnergy)||j.initial.nativeEnergy<0||
+   j.initial.nativeEnergy>original.maxEnergy)
+   throw Error('Original native energy snapshot is invalid');
+ }
+ return {...s,rngState:j.initial.rng,
+  ...(j.initial.nativeEnergy!==undefined?{beasts:{...s.beasts,
+   [f.beastId]:{...s.beasts[f.beastId],energy:j.initial.nativeEnergy}}}:{}),
+  player:{...s.player,stamina:p.stamina,...(j.initial.reserves?{mana:j.initial.reserves.mana,qi:j.initial.reserves.qi}:{})},
   table:{...s.table,combatants:{...s.table.combatants,player:p,[f.enemyId]:b}},
   battle:{...f,round:openingRound(f)}};
 }
@@ -207,7 +216,7 @@ function execute(s,position,intent,event,index,previousTiming=null){
    contactEstablished:end===extent,surfaceClearance:Q.make('distance',end-extent),...(aftermath?{aftermath}:{})},
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
-function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),
+function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
  playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.aftermath?{aftermath:r.aftermath}:{}),...(r.emergencyAid?{emergencyAid:r.emergencyAid}:{}),...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
@@ -237,6 +246,7 @@ function read(s,base,motion){
  }
  if(!eq(bodies(scratch),bodies(s))||
   (j.initial.wardStart!==undefined&&!eq(wardState(scratch),wardState(s)))||
+  (j.initial.nativeEnergy!==undefined&&scratch.beasts[s.battle.beastId].energy!==s.beasts[s.battle.beastId].energy)||
   scratch.rngState!==s.rngState||s.player.stamina!==bodies(s).player.stamina||
   (j.initial.reserves&&(scratch.player.mana!==s.player.mana||scratch.player.qi!==s.player.qi))||
   (j.initial.reactions&&!eq(reactions(scratch),reactions(s))))
@@ -328,7 +338,8 @@ function step(s,{intent,witnessIndex,...extra}={}){
  }else witness=structuredClone(s.log[witnessIndex]);
  if(!f.tacticalActions){
   const initial={openingSeal:f.tacticalOpening.seal,bodies:bodies(trial),rng:trial.rngState,
-   reserves:{mana:trial.player.mana,qi:trial.player.qi},reactions:reactions(trial),wardStart:wardState(trial)};
+   reserves:{mana:trial.player.mana,qi:trial.player.qi},reactions:reactions(trial),
+   wardStart:wardState(trial),nativeEnergy:trial.beasts[f.beastId].energy};
   f.tacticalActions={initial,initialSeal:hash(initial),rows:[]};
  }
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);
