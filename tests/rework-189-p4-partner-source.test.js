@@ -30,10 +30,23 @@ A.equal(ready.length,1);A.equal(ready[0].beastId,'fox');
 A.equal(ready[0].noAutomaticCombatEffect,true);
 A.deepEqual(visible,[{beastId:'fox',name:'Copper Fox',observedPresence:true,assistance:'not established'}]);
 A.equal(E.exportGame(s),snap);A.equal(s.rngState,rng);A.equal(s.world.minutes,time);
+// Risk and welfare change the *specific possible action*; they do not
+// magically erase agency or make all forms of warning physically impossible.
+for(const [name,mutate,flag] of [
+ ['hungry',x=>{x.beasts.fox.needs.hunger=90;},'carePriority'],
+ ['injured',x=>{x.beasts.fox.injuries=['fresh injury'];},'injuriesPresent'],
+ ['frightened',x=>{x.beasts.fox.mood='terrified';},'distressed'],
+ ['fatigued',x=>{x.beasts.fox.needs.fatigue=92;},'carePriority']
+]){
+ const x=structuredClone(s);mutate(x);
+ const outcome=Support.assess(x);
+ A.equal(outcome.length,1,name);
+ A.equal(outcome[0].welfareContext[flag],true,name);
+ A.equal(outcome[0].noPromisedIntervention,true,name);
+ A.equal(outcome[0].noAutomaticCombatEffect,true,name);
+ A.equal(Support.publicPresence(x)[0].assistance,'not established');
+}
 for(const [name,mutate] of [
- ['hungry',x=>{x.beasts.fox.needs.hunger=90;}],
- ['injured',x=>{x.beasts.fox.injuries=['fresh injury'];}],
- ['frightened',x=>{x.beasts.fox.mood='terrified';}],
  ['fractured',x=>{x.table.bondRecords.fox.fractured=true;}],
  ['invalid-consent',x=>{x.beasts.fox.contractConsentEvidence.used=false;}],
  ['withdrawn-consent',x=>{x.beasts.fox.consent=false;}],
@@ -45,4 +58,4 @@ for(const [name,mutate] of [
  if(name==='not-here')A.deepEqual(Support.publicPresence(x),[]);
  else A.equal(Support.publicPresence(x)[0].assistance,'not established');
 }
-console.log('P4 original reciprocal partner source audit PASS: real independent contract; co-presence distinct from willingness; actual welfare changes readiness; no free bonus, RNG, time, technique, combatant or compelled assistance');
+console.log('P4 original reciprocal partner source audit PASS: real independent contract; co-presence distinct from willingness; actual welfare informs independent readiness without a universal veto; no free bonus, RNG, time, technique, combatant or compelled assistance');

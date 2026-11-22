@@ -23,14 +23,26 @@ function individual(s,id){
   !Number.isFinite(r.trust)||r.trust<0||r.trust>100||
   !Number.isFinite(r.respect)||r.respect<0||r.respect>100||
   !Number.isFinite(r.willingness)||r.willingness<0||r.willingness>100)return null;
- if(/hostile|terrified|panicked|fleeing|desperate|agitated/i.test(String(b.mood))||
-  !b.needs||!Number.isFinite(b.needs.hunger)||!Number.isFinite(b.needs.fatigue)||
-  b.needs.hunger<0||b.needs.hunger>=70||b.needs.fatigue<0||b.needs.fatigue>=70||
-  !Number.isFinite(b.condition)||b.condition<60||b.condition>100||
-  b.injuries?.length||b.conditions?.length)return null;
+ if(!b.needs||!Number.isFinite(b.needs.hunger)||!Number.isFinite(b.needs.fatigue)||
+  b.needs.hunger<0||b.needs.hunger>100||b.needs.fatigue<0||b.needs.fatigue>100||
+  !Number.isFinite(b.condition)||b.condition<0||b.condition>100||
+  (b.injuries!==undefined&&!Array.isArray(b.injuries))||
+  (b.conditions!==undefined&&!Array.isArray(b.conditions)))return null;
+ // Welfare is causal context, not a blanket 'cannot help' gate. A hungry,
+ // wounded or frightened animal might warn, retreat, hesitate, guard a young
+ // companion or refuse, according to its actual condition and own choice.
+ // Even a healthy animal is NEVER committed by this read-only assessment.
+ const welfareContext={
+  hunger:b.needs.hunger,fatigue:b.needs.fatigue,condition:b.condition,
+  distressed:/hostile|terrified|panicked|fleeing|desperate|agitated/i.test(String(b.mood)),
+  injuriesPresent:!!b.injuries?.length,conditionsPresent:!!b.conditions?.length,
+  carePriority:b.needs.hunger>=70||b.needs.fatigue>=70||b.condition<60||
+   !!b.injuries?.length||!!b.conditions?.length
+ };
  return {beastId:id,disposition:Agency.profile(s,b).disposition,
   trust:r.trust,respect:r.respect,willingness:r.willingness,
-  contractDepth:r.contract.depth,noAutomaticCombatEffect:true,
+  contractDepth:r.contract.depth,welfareContext,
+  assessmentOnly:true,noAutomaticCombatEffect:true,
   noPromisedIntervention:true};
 }
 function assess(s){
