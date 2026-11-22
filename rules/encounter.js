@@ -160,7 +160,7 @@ function begin(s,p={}){
 function exchange(s,p={}){
  const fight=s.battle;
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-arena-v2')return require('./tactical-arena').step(s,p);
- if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid'].includes(p?.intent))return require('./tactical-actions').step(s,p);
+ if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike'].includes(p?.intent))return require('./tactical-actions').step(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&fight.tacticalActions)throw Error('Current tactical action owner must resolve subsequent movement');
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&p?.intent==='settle_contact_motion')return require('./tactical-impact').settle(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&p?.intent==='resolve_contact')return require('./tactical-impact').resolve(s,p);
