@@ -834,7 +834,61 @@ operation adapter, but the public v2 dispatcher remains intentionally locked
 pending final rework acceptance and explicit campaign migration. Lightweight
 source-choice and v1-negative tests are in
 tests/rework-189-p4-independent-patient-support.test.js and the bounded smoke
-inventory. **A true positive end-to-end case with a genuinely born/present
-person, an original paid patient search and an actual witnessed follow-up
-still requires execution and final source acceptance.** Do not label this
-complete emergency dispatch, medical rescue, treatment or P4 acceptance.
+inventory. An integrated **actual-source positive test** now passes on
+candidate head `72e7802940d0ba9f9bcc81b8760a372418232931`:
+`tests/rework-189-p4-original-patient-person-support-chain.test.js`.
+GitHub Actions run 45077343453 confirmed **6/6 focused Node tests** (including
+this whole integration scenario), not the full six-shard rework gate.
+
+The exact source chain starts with an engine-generated forest animal,
+a first truly witnessed wild-individual life, independent retreat and
+a previously source-registered GM person with a verifiable original
+presence/shift. It then uses a distinctly **controlled test-only earlier
+nonlethal wound precondition through the original Combat.harm owner**:
+the exercise does not claim that the prior attack was independently earned
+in that same test. The player's genuine 45-minute, one-d20 Survival
+search rediscovers the immobile individual, without a second animal
+choice. A witnessed report and another witnessed help request each consume
+two real minutes. Both person responses use their actual individual RNG;
+the original animal's wound and player combat dice remain unchanged.
+Exactly one volunteer response is recorded. The duplicate returns that
+same answer without drawing or spending new time. Tampering with a
+decision even after resealing the wrapper, and falsifying a previous
+report link, are rejected by source replay.
+
+That authentic integration case found a Lanternfen Fox and a personally
+witnessed character at test seed 980110. Its voluntary answer was
+willingness to seek assistance, **not** arrival of a provider, external
+transport or any actual rescue. Refusal and coercion safeguards remain
+covered in the separate source-choice/negative tests; a complete
+two-ended living-world refusal history and genuine emergency contact
+chain remain further P4 acceptance work.
+
+### Syntax and natural-personality continuity repairs
+
+The original report adapter contained two invalid JavaScript apostrophe
+strings; these have been corrected without changing mechanical
+outcomes. The shared original contextual-difficulty verifier contained
+a stray closing parenthesis and now compiles; no underlying numeric
+difficulty law was changed. A GM-introduced person may possess a
+natural-language individual personality instead of one of four
+prototype temperament labels. The two patient-response owners now
+preserve that source personality and use an explicit source-linked
+neutral `individual` response calibration for other descriptions,
+rather than rejecting legitimate people, rewriting personalities or
+claiming a medical qualification. A later individual-personality
+rework may enrich such distinctions; this bounded fix does not pretend
+to complete that full domain. Existing generated-character four-label
+response probabilities remain unchanged.
+
+The new isolated workflow
+`.github/workflows/rework-189-p4-patient-chain.yml` checks real Node
+source contracts and the whole bounded patient-listener interaction.
+The original v2 live dispatcher remains locked; no campaign, historical
+save, request, result or current-world timeline has been changed.
+
+Still outstanding: actual independent movement to contact a verifiably
+available and willing capable responder, genuine route and time,
+wildlife medical feasibility, patient-safe handling, source-owned treatment,
+subsequent ecology and unresolved risks, plus all broader P4 and P0–P9
+exact-head regression and explicit migration/activation approval.
