@@ -851,7 +851,8 @@ function execute(savePath, req) {
   response.gmHandoff=GmHandoff.between(gmBefore,GmHandoff.snapshot(s),{
    mode:req.mode,
    sourceOwner:req.mode==='rule'?req.system+'.'+req.operation:
-    req.mode==='check'?'core.check':null
+    req.mode==='check'?'core.check':null,
+   originalRuleResult:req.mode==='rule'?response.rules:null
   });
  }
 

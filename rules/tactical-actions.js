@@ -517,7 +517,7 @@ function verifyArchivedActionChain(q){
    partnerBodyRemaining.set(action.beastId,action.after);
   }
   if(!require('./tactical-witnessed-human-warning').verifyArchived(
-   r.result.humanWarning,r.witness,f.tacticalOpening,j.initial.partnerSources?.seed??null,r.index))
+   r.result.humanWarning,r.witness,f.tacticalOpening,j.initial.partnerSources?.seed??null,r.index,j.initial.partnerRound))
    throw Error('Unverified original independent local human warning opportunity');
   const triple=r.result.companionCollision,model=r.result.collision3;
   if(!!triple!==!!model)throw Error('Unverified original three-body collision patient receipt');

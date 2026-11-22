@@ -179,3 +179,24 @@ an actual `combat.begin`. Existing wounds, Stamina and RNG do not reset;
 identity is not decided by a narrative shortcut or an enemy's name.
 The original encounter dispatcher now accepts a real three-body contact
 through `combat.exchange` as one of the shared original combat actions.
+
+
+## Source-observed consequences in the original GM handoff
+
+The **same committed** v2 original rule result now contributes a small,
+source-owner-specific set of already publicly observed combat, pursuit,
+rescue and clinical outcomes to the existing compact GM consequence
+handoff. These are read directly from the original owner-published result;
+no general introspection of private NPCs, secret animal motivation,
+unwitnessed consent, hidden physiology or scene generation is allowed.
+The GM chooses the actual prose and each person's dialogue from witnessed
+knowledge and independent behaviour, **not** from the engine's generic
+event descriptions. A chosen guard, animal hold, observed warning or
+verified wound is not automatically a certain future success. The same
+original dice, inventory, world clock and checkpoint receipt are used;
+no second GM roll or side-channel search is needed.
+
+Archived independent bystander warnings also bind the true starting
+combat round (including actual pre-contact movement), so original replay
+does not misinterpret an observed warning as the first turn when the
+animal and player had already moved or acted.

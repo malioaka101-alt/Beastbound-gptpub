@@ -57,13 +57,14 @@ function respond(s,event,index){
   noCombatBonusOrRecruitedFighter:true,
   noPrivateFutureKnowledgeOrConsent:true,noAdditionalRngOrWorldTime:true};
 }
-function verifyArchived(q,event,opening,seed,index){
+function verifyArchived(q,event,opening,seed,index,startingRound){
  if(q===null||q===undefined)
   return event?.details?.humanWarningOpportunity===undefined;
  const d=event?.details?.humanWarningOpportunity;
  if(!q||!d||q.origin!==ORIGIN||q.witnessHash!==hash(event)||
   q.opportunityHash!==hash(d)||q.openingSeal!==opening?.seal||
-  q.index!==index||q.round!==index+(opening?.source?.roundOffset||0)||
+  q.index!==index||!Number.isInteger(startingRound)||startingRound<1||
+  q.round!==startingRound+index-1||
   q.location!==opening.source.location||q.actorId!==d.actorId||
   q.originalShift?.hash!==d.originalPresenceHash||
   q.originalShift?.originHash!==q.personOriginHash||

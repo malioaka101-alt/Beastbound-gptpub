@@ -25,7 +25,46 @@ function snapshot(s){
   originalCombatStatus:typeof c?.status==='string'?c.status:null
  };
 }
-function between(before,after,{mode,sourceOwner=null}={}){
+// Only owner-published, already observed consequences. This intentionally
+// never reflects arbitrary rules objects, private combat decisions or full
+// evolving world state into a supposedly player-safe GM handoff.
+const OBSERVED=Object.freeze({
+ 'combat.exchange':['intent','enemyAction','playerCheck','playerEffect',
+  'opponentEffect','playerCost','ended','objective','observedNonhostileSignal',
+  'witnessedBystanderWarning','observedThreeBodyCollision',
+  'observedPhysicalInterposition','observedPartnerResponse',
+  'learnedTechnique','wardEvent','observedNativeAbility','aftermath'],
+ 'combat.begin':['started','round','startingDistanceMetres','reengagedOriginalOpponent',
+  'opponentWoundsUnchanged','opponentStaminaUnchanged'],
+ 'world.pursuitObserve':['observedReaction','active','noFutureSafetyGuaranteed'],
+ 'world.pursuitRoute':['locallyEscaped','observedReaction','minuteSpent',
+  'staminaSpent','requiresActualNewPhysicalEncounter'],
+ 'health.companionReturn':['returned','companionActuallyReturned','noFutureSafetyGuaranteed'],
+ 'health.companionEvacuate':['evacuated','elapsedMinutes','playerStaminaSpent',
+  'woundsUnchanged','medicalTreatmentPerformed'],
+ 'health.severeTransport':['patientActuallyTransported','patientId',
+  'originalPatientWoundsUnchanged','medicalTreatmentPerformed'],
+ 'health.companionSpecialistConsult':['patientId','consultationComplete',
+  'elapsedMinutes','woundsUnchanged'],
+ 'health.companionSpecialistCourse':['patientId','oneOriginalWoundReduced',
+  'formerWound','newWound','elapsedDays','feeScales','actualFoodUnitsUsed'],
+ 'health.companionRehabilitate':['patientId','rehabilitationCompleted',
+  'physicalFunctionRestored','lingeringFunctionalPenalty','days'],
+ 'health.companionFollowup':['patientId','functionalRestrictionResolved',
+  'elapsedMinutes','woundsUnchanged']
+});
+function observedFromOriginalOwner(sourceOwner,realResult){
+ const fields=OBSERVED[sourceOwner];
+ if(!fields||!realResult||typeof realResult!=='object'||
+  Array.isArray(realResult))return null;
+ const visible={};
+ for(const name of fields){
+  if(realResult[name]!==undefined)
+   visible[name]=structuredClone(realResult[name]);
+ }
+ return Object.keys(visible).length?visible:null;
+}
+function between(before,after,{mode,sourceOwner=null,originalRuleResult=null}={}){
  if(!before||!after||!['act','rule','check'].includes(mode))
   throw Error('A real single original outcome mode and prior/current visible state required');
  if(before.worldMinute===null||after.worldMinute===null||
@@ -60,6 +99,8 @@ function between(before,after,{mode,sourceOwner=null}={}){
   mode,
   ...(sourceOwner?{originalRuleOwner:sourceOwner}:{}),
   confirmedPlayerKnownChanges:changes,
+  ...(sourceOwner&&originalRuleResult&&observedFromOriginalOwner(sourceOwner,originalRuleResult)?
+   {confirmedObservedOriginalEffects:observedFromOriginalOwner(sourceOwner,originalRuleResult)}:{}),
   otherConsequences:'Use the actual original rule output and source record for any additional effects; no hidden NPC/animal state inferred here',
   gmRole:'Freely narrate established circumstances and independent personalities; write fresh immersive prose rather than reading this ledger aloud',
   mechanicalBoundary:'Never narrate an unverified check, elapsed minute, cure, consent, possession, advancement, private NPC knowledge or outcome',
@@ -67,4 +108,4 @@ function between(before,after,{mode,sourceOwner=null}={}){
   noAdditionalRollOrWorldTick:true
  };
 }
-module.exports=Object.freeze({snapshot,between});
+module.exports=Object.freeze({snapshot,between,observedFromOriginalOwner});
