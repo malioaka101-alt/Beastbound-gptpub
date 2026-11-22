@@ -19,3 +19,11 @@ Recovery and future threats remain unresolved. Serious/Critical animal
 casualties need qualified medical care, not a player-selected instant cure.
 
 Draft-only v2; no live save, ordinary v1 treatment or migration changed.
+
+The two source-generated real wild-encounter integration tests now enforce the
+missing-patient-access regression first, then require an independently chosen
+patient return over 5 m at actually witnessed 500 mm/s, charged from original
+player and companion Stamina and one actual world minute. They reject contested
+routes, unsupported long travel, witness tampering, duplicate retrieval and
+receipt tampering before the same animal can accept its separately supported
+Light Balm. These tests are committed as source, not claimed as executed.

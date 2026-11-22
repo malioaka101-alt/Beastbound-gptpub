@@ -30,7 +30,14 @@ function history(s){
    r.originalWoundsUnchanged!==true||
    r.medicalRngBefore!==r.medicalRngAfter||r.noForcedTravel!==true||
    r.noFutureSafetyOrHealingInferred!==true||
-   r.sourceHash!==hash(r.sourceWitness))
+   r.sourceHash!==hash(r.sourceWitness)||
+   r.sourceWitness?.originalEncounterSeal!==r.encounterSeal||
+   hash(r.sourceWitness?.event)!==r.witnessHash||
+   r.sourceWitness?.event?.details?.origin!==WITNESS||
+   r.sourceWitness?.event?.details?.contactArchiveSeal!==r.encounterSeal||
+   !Array.isArray(r.woundsBefore)||r.woundsBefore.length!==3||
+   r.woundsBefore.some(x=>!Number.isInteger(x)||x<0)||
+   !s.table?.tacticalEncounterHistory?.some(x=>x.seal===r.encounterSeal))
    throw Error('Unverified injured companion return conservation history');
   seen.add(r.encounterSeal+'|'+r.beastId);witnesses.add(r.witnessHash);
  }

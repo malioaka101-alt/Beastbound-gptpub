@@ -266,9 +266,59 @@ for(let seed=997000;seed<999000&&!successful;seed++){
  // A real original fight closes BEFORE voluntary field care; the medical
  // source was present in the individual's prior source-sealed partner row.
  const Care=require('../rules/tactical-companion-care');
+
  const initialCare=Care.status(z,{beastId:source.beast.id});
  A.equal(initialCare.knownAndPresent,true);
- A.equal(initialCare.basicBalmEligibility,true);
+ A.equal(initialCare.basicBalmEligibility,false,
+  'Player-only local disengagement never teleports the injured animal to the handler');
+ const Retrieval=require('../rules/tactical-partner-retrieval');
+ const pending=Retrieval.status(z,{beastId:source.beast.id});
+ A.equal(pending.routeCanBeAttempted,true);
+ const contested=structuredClone(z);
+ contested.encounter={beastId:past.source.battle.beastId};
+ A.equal(Retrieval.status(contested,{beastId:source.beast.id}).routeCanBeAttempted,false);
+ const routeChoice={archive:past,b:z.beasts[source.beast.id],
+  pair:Partner.individual(z,source.beast.id)};
+ if(!Retrieval.choice(z,routeChoice))continue;
+ const routeDetails={origin:Retrieval.WITNESS,beastId:source.beast.id,
+  location:z.world.location,worldMinute:z.world.minutes,
+  contactArchiveSeal:past.seal,actualPatientTraversesRoute:true,
+  estimatedTravelDistance:Q.make('distance','5000'),
+  individuallySupportedSpeed:Q.make('speed','500'),
+  noExternalCarryOrMagic:true,noOtherBodyCollisionOrHostility:true,
+  noForcedParticipation:true,
+  currentInjuryLocomotionObservation:'The actual wounded animal is observed able to walk the short path under its remaining physical strength without fresh trauma.',
+  currentPatientChoiceObservation:'The companion separately chooses to cross the witnessed short cleared lane rather than being hauled or forced by its handler.',
+  currentRouteAndThreatObservation:'The local break route back to the player is traversable under present visibility without the previous opponent pursuing during this minute.'};
+ const routePriorMinute=z.world.minutes,
+  routePlayerStamina=z.table.combatants.player.stamina,
+  routeCompanionStamina=z.table.combatants['beast:'+source.beast.id].stamina,
+  originalWound=[...z.table.combatants['beast:'+source.beast.id].wounds];
+ C.event(z,'story','The independently injured animal is observed crossing the actual measured local return lane with a willing escort.',routeDetails);
+ const routeIndex=z.log.length-1,badRoute=structuredClone(z);
+ badRoute.log[routeIndex].details.noOtherBodyCollisionOrHostility=false;
+ A.throws(()=>Retrieval.escort(badRoute,{beastId:source.beast.id,witnessIndex:routeIndex}),
+  /Current genuine, safe, individually supported patient return route/);
+ const tooLong=structuredClone(z);
+ tooLong.log[routeIndex].details.estimatedTravelDistance=Q.make('distance','50000');
+ A.throws(()=>Retrieval.escort(tooLong,{beastId:source.beast.id,witnessIndex:routeIndex}),
+  /Observed wounded companion cannot traverse/);
+ const carried=R.act(z,{system:'health',operation:'companionReturn',
+  params:{beastId:source.beast.id,witnessIndex:routeIndex}});
+ A.equal(carried.companionActuallyReturned,true);
+ A.equal(carried.healed,false);
+ A.equal(z.world.minutes,routePriorMinute+1);
+ A.equal(z.table.combatants.player.stamina,routePlayerStamina-2);
+ A.equal(z.table.combatants['beast:'+source.beast.id].stamina,routeCompanionStamina-1);
+ A.deepEqual(z.table.combatants['beast:'+source.beast.id].wounds,originalWound);
+ A.equal(Retrieval.history(z).length,1);
+ A.equal(Retrieval.actualReturn(z,source.beast.id,past.seal).seal,carried.receiptSeal);
+ A.throws(()=>R.act(z,{system:'health',operation:'companionReturn',
+  params:{beastId:source.beast.id,witnessIndex:routeIndex}}),/already returned/);
+ const changedArchive=structuredClone(z);
+ changedArchive.table.companionRetrievals[0].source.beastStaminaAfter+=1;
+ A.throws(()=>Retrieval.history(changedArchive),/return conservation history/);
+ A.equal(Care.status(z,{beastId:source.beast.id}).basicBalmEligibility,true);
  const readiness={b:z.beasts[source.beast.id],
   pair:Partner.individual(z,source.beast.id),past};
  if(!Care.choice(z,readiness))continue; // This animal may refuse; never commandeer it.
