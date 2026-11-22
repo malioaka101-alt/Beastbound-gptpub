@@ -243,3 +243,19 @@ without feeding the patient's original living welfare body. Existing
 specialist consultations now resolve on private state first and commit
 only after all encounter, clinician, time and wound invariants hold;
 rejection leaves the previously verified patient and world unchanged.
+
+
+### Later original specialist follow-up and partial functional clearance
+
+The post-Critical rehabilitation penalty is now removable, but **only**
+by a distinct personally observed later physical reassessment. The original
+patient-specific course predefines the follow-up interval and fee. World
+time must have genuinely advanced that many days; this action never skips
+the interval. The living doctor must actually be on shift at Lumenfall,
+the same original patient must still be present and otherwise medically
+stable, actual Scales are spent, and the individual's recovered motor
+function must be witnessed. The resulting fifteen-minute consultation
+clears precisely the previously retained one-point rehabilitation penalty.
+All original remaining Serious/Light wounds, patient Stamina, Energy and
+bond consent remain unchanged. No ability, speed, guaranteed future
+survival or general veterinary service is created.
