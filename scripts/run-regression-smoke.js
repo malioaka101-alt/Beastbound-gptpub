@@ -75,6 +75,9 @@ const QUICK=[
  'living-independent-original-grade-fee-money-law.test.js',
  'living-original-terrestrial-travel-law.test.js',
  'voluntary-beast-social-arrangements.test.js',
+ // Lightweight P4 patient listener decision proof; the longer complete
+ // actual human/wildlife source chain remains part of final acceptance.
+ 'rework-189-p4-independent-patient-support.test.js',
  // P4 integration tests are included by the full source inventory on the
  // final ready-for-review/dispatch gate, not rerun on every draft edit.
 ];
