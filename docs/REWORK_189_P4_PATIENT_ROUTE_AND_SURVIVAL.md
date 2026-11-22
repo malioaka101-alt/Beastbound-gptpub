@@ -164,3 +164,19 @@ to attack. Original action replay and closed-encounter checks recompute
 impact conservation, true body geometry and companion injury receipts.
 Nonbalanced, glancing or different contact chronologies still require a
 separate source-supported physical response.
+
+
+## Real independently present beast specialist, not assumed Dr Vael
+
+A severely wounded or unconscious transported companion may now receive
+an actual specialist consultation at the documented Lumenfall clinic **only**
+if a genuine separately registered local beast physician/veterinary worker
+has an independently verified shift, is able to attend and accepts a
+personally witnessed assessment. Original arrival through the actual
+companion journey or carried-patient transport must lead to that same clinic;
+a physician cannot summon a lost patient. This takes twenty real minutes
+and leaves all original wound boxes and the patient's status untouched.
+The source-bound specialist and travel receipt records actual consultation
+rather than invented curative skill, medicine, free professional service
+or a guaranteed rehabilitation outcome. Dr Vael is not generically
+promoted from Origin-pattern human physiology to veterinary practice.

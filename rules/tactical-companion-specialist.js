@@ -65,9 +65,8 @@ function provenance(s,id){
   if(!require('./tactical-companion-evacuation').history(s).some(x=>x.seal===severe.source.evacuationSeal&&
    x.source.encounterSeal===archive.seal))throw Error('The transported immobile patient has no original casualty');
  }
- const result=[journey,severe].filter(Boolean).sort((a,b)=>
-  b.source.end-b.source.end); // separate journey owner uses "finished"
- // An independently ambulatory journey has "finished" rather than "end".
+ // The two original journey owners have different endpoint labels; keep
+ // the original source identity rather than creating an extra trip.
  const arrivals=[journey,severe].filter(Boolean).sort((a,b)=>
   (b.source.end??b.source.finished)-(a.source.end??a.source.finished));
  const real=arrivals[0];
