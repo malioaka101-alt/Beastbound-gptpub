@@ -126,6 +126,49 @@ function considerWildPatientSupport(w,p,requestHash,originalReportSeal,priorAckn
  return {willingToSeekAssistance:q.willingToSeekAssistance,source:q};
 }
 
+// A previously willing listener may STILL independently decline a real
+// physical aid-seeking journey. This is another one-time decision, using
+// their own original life RNG; it never appoints a medical provider.
+const WILD_PATIENT_DEPARTURE='independent-person-wild-patient-aid-departure-v2';
+function patientDepartureChance(style,fatigue){
+ const base={curious:.66,steady:.73,independent:.48,reserved:.37,individual:.55}[style];
+ return Math.max(.05,Math.min(.82,base-fatigue/280));
+}
+function verifyWildPatientAidDepartureChoice(q){
+ if(!q||q.origin!==WILD_PATIENT_DEPARTURE||
+  !/^[0-9a-f]{64}$/.test(q.personOriginHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.supportSeal||'')||
+  !/^[0-9a-f]{64}$/.test(q.witnessHash||'')||
+  !Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  q.rngAfter!==nextRng(q.rngBefore)||
+  !['curious','steady','independent','reserved','individual'].includes(q.personality)||
+  !['active','recovering','relocated'].includes(q.status)||
+  !Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100||
+  q.priorWillingness!==true||typeof q.departed!=='boolean'||
+  q.notRecruitedOrGuaranteedTreatment!==true||
+  q.noMedicalProviderOrAnimalHandlingInferred!==true)return false;
+ const chance=patientDepartureChance(q.personality,q.fatigue);
+ return q.departed===(q.status==='active'&&q.fatigue<70&&
+  q.rngAfter/4294967296<chance);
+}
+function considerWildPatientAidDeparture(w,p,supportSeal,witnessHash){
+ if(!verify(w,p)||!/^([0-9a-f]{64})$/.test(supportSeal||'')||
+  !/^([0-9a-f]{64})$/.test(witnessHash||''))
+  throw Error('Genuine original person, willing-support receipt and physical departure witness required');
+ const before=p.rngState,style=patientResponseStyle(p),fatigue=p.fatigue,status=p.status;
+ draw(p);
+ const q={origin:WILD_PATIENT_DEPARTURE,personOriginHash:p.originHash,
+  supportSeal,witnessHash,rngBefore:before,rngAfter:p.rngState,
+  personality:style,status,fatigue,priorWillingness:true,
+  departed:status==='active'&&fatigue<70&&
+   p.rngState/4294967296<patientDepartureChance(style,fatigue),
+  notRecruitedOrGuaranteedTreatment:true,
+  noMedicalProviderOrAnimalHandlingInferred:true};
+ if(!verifyWildPatientAidDepartureChoice(q))
+  throw Error('The original independent person departure decision cannot replay');
+ return {departed:q.departed,source:q};
+}
+
 // Reuse the SAME independently living person's RNG and actual conditions
 // when a verified local public invitation asks whether they are interested.
 // This is NOT entry consent, future attendance, service, sponsorship or
@@ -413,6 +456,7 @@ function verify(w,p){
   !Number.isInteger(p.rngState)||p.rngState<1||
   !Careers.verify(p)||
   !require('../rules/independent-sapient-terrestrial-journey').structure(p)||
+  (w.mechanicsVersion===2&&!require('../rules/tactical-wild-patient-aid-journey').structure(p))||
   typeof p.profession!=='string'||p.profession.length<5||
   typeof p.purpose!=='string'||p.purpose.length<15)return false;
  return true;
@@ -704,6 +748,13 @@ function presence(w,id,location,day,minute){
  const visitor=require('../rules/independent-sapient-terrestrial-journey'),
   queryMinute=minute===undefined?day*1440:day*1440+minute,
   visiting=visitor.position(p,queryMinute);
+ const patientAid=require('../rules/tactical-wild-patient-aid-journey'),
+  aidPosition=w.mechanicsVersion===2?patientAid.position(p,queryMinute):null;
+ if(aidPosition?.invalid||aidPosition?.inTransit)return null;
+ if(aidPosition?.arrived){
+  if(aidPosition.location!==location)return null;
+  return patientAid.arrivalPresence(p,queryMinute,location);
+ }
  if(visiting?.invalid||visiting?.inTransit)return null;
  if(visiting?.arrived){
   if(visiting.location!==location)return null;
@@ -737,6 +788,16 @@ function presence(w,id,location,day,minute){
 function live(w,p,day,s=null){
  if(!verify(w,p))throw Error('Unverified independent person cannot act');
  if(p.lastTickDay>=day)return;
+ // A patient-aid departure never creates invisible home-shift earnings or
+ // unobserved teleportation back to the original workplace.
+ if(w.mechanicsVersion===2&&
+  require('../rules/tactical-wild-patient-aid-journey').awayFromHome(p,day*1440)){
+  p.lastTickDay=day;p.shift=shift(p,day,w);
+  p.history.push({day,type:'independent-life',
+   choice:'patient-aid-journey-no-assumed-home-work-or-return',observed:false});
+  if(p.history.length>24)p.history.shift();
+  return;
+ }
  if(require('../rules/independent-sapient-terrestrial-journey').awayDuring(p,p.lastTickDay*1440,day*1440)){
   p.lastTickDay=day;p.shift=shift(p,day,w);
   p.history.push({day,type:'independent-life',choice:'verified-independent-terrestrial-visitor-absence-from-home-work',regionId:p.regionId,observed:false});
@@ -1552,7 +1613,7 @@ function assistanceStatus(s,params={}){
 }
 
 module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,
- considerWildPatientReport,verifyWildPatientReportChoice,considerWildPatientSupport,verifyWildPatientSupportChoice,patientResponseStyle,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
+ considerWildPatientReport,verifyWildPatientReportChoice,considerWildPatientSupport,verifyWildPatientSupportChoice,patientResponseStyle,considerWildPatientAidDeparture,verifyWildPatientAidDepartureChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
  presence,sixday,heardStatus,meet,observeLocalWork,witnessedWorkStatus,
  proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
  assistLocalWork,assistanceStatus,_debug:{draw,role,make,live,name,hash}};
