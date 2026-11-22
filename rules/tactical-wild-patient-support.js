@@ -156,7 +156,7 @@ function request(s,{personId,witnessIndex,...extras}={}){
  require('./world').finalizeTime(s,before);
  if(Math.floor(before/1440)===Math.floor(s.world.minutes/1440)&&
   s.rngState!==playerRng)
-  throw Error('An independent person's answer cannot roll the player's combat die');
+  throw Error('An independent response cannot roll the player combat die');
  if(patientBefore!==hash({wounds:c.wounds,status:c.status,
   stamina:c.stamina,dyingRounds:c.dyingRounds}))
   throw Error('Offering help cannot treat or move the wildlife patient');
