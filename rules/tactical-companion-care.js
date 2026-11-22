@@ -55,6 +55,9 @@ function context(s,id){
   throw Error('No originally completed local physical disengagement for field care');
  const b=s.beasts?.[id],c=s.table?.combatants?.['beast:'+id],
   pair=Partner.individual(s,id),player=s.table?.combatants?.player;
+ // A player-only escape is not proof that a wounded third patient arrived.
+ if(!require('./tactical-partner-retrieval').actualReturn(s,id,past.seal))
+  throw Error('The injured companion has not physically returned from the original contact site');
  if(!b||!pair||!c||s.table?.healthModel!=='wounds-v1'||
   !Array.isArray(c.wounds)||c.wounds.length!==3||
   c.status!=='ok'||c.wounds[0]<1||c.wounds[1]>0||c.wounds[2]>0||

@@ -474,7 +474,7 @@ function finish(s,view){
    ...(f.tacticalActions?.initial?.partnerBodies?{partnerConditionsAfter:
     Object.keys(f.tacticalActions.initial.partnerBodies).map(id=>({beastId:id,
      condition:require('./tactical-partner-interposition').body(s.table.combatants['beast:'+id])}))}:{}),
-   noFuturePursuitGuarantee:true};
+   noFuturePursuitGuarantee:true,injuredCompanionsNeedOwnReturn:true};
  if((s.table.tacticalEncounterHistory||[]).length>=4096)throw Error('Tactical encounter archive limit');
  (s.table.tacticalEncounterHistory||=[]).push({source,seal:hash(source)});
  s.table.tacticalClockCarry=split.remainder;s.battle=null;
