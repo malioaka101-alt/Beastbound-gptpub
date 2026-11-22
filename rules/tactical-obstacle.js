@@ -23,11 +23,13 @@ function resolve(s,{position,index,decision,enemyAction,pm,em,pc,bc,extent,separ
   throw Error('Obstacle kinetic energy partition must conserve');
  const work=energy*BigInt(partition.player)/1000n,
   barrierWork=energy-work,
+  Material=require('./tactical-material-response'),
+  prior=z.materialAssessment===undefined?null:
+   s.battle.tacticalMaterials?.[z.materialAssessment.materialSourceId]??null,
   material=z.materialAssessment===undefined?null:
-   require('./tactical-material-response').resolve(
-    z.materialAssessment,Q.make('impact-work',barrierWork),{
-     location:s.world.location,now:s.world.minutes
-    }),
+   Material.resolve(z.materialAssessment,Q.make('impact-work',barrierWork),{
+    location:s.world.location,now:s.world.minutes,previous:prior
+   }),
   steps=Impact.tissue(z.playerTissue,work);
  if(p.wounds[0]||b.wounds[0]||p.stamina<pc||b.stamina<bc)
   throw Error('Unsupported repeated obstacle injury or movement expense');
@@ -35,6 +37,9 @@ function resolve(s,{position,index,decision,enemyAction,pm,em,pc,bc,extent,separ
  const outcomes={player:Combat.harm(s,p,steps),beast:Combat.harm(s,b,0)};
  if(s.rngState!==rngBefore||p.status!=='ok'||b.status!=='ok')throw Error('Unsupported higher obstacle injury');
  H.sync(s);
+ if(material){
+  (s.battle.tacticalMaterials||={})[material.featureId]=Material.record(material);
+ }
  const cond=c=>({stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
  const end=separation+pm+em,elapsed=Q.add(position.elapsed,Q.make('elapsed','4000000'));
  return {intent:'obstructed_advance',decision,enemyAction,contactAt:Q.make('elapsed','2000000'),

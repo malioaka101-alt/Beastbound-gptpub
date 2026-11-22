@@ -89,7 +89,10 @@ function project(s){
    [f.beastId]:{...s.beasts[f.beastId],energy:j.initial.nativeEnergy}}:{})},
   player:{...s.player,stamina:p.stamina,...(j.initial.reserves?{mana:j.initial.reserves.mana,qi:j.initial.reserves.qi}:{})},
   table:{...s.table,combatants:{...partners,player:p,[f.enemyId]:b}},
-  battle:{...f,round:openingRound(f)}};
+  battle:{...f,round:openingRound(f),
+   ...(j.initial.tacticalMaterialsStart!==undefined?{
+    tacticalMaterials:structuredClone(j.initial.tacticalMaterialsStart)
+   }: {})}};
 }
 function start(motion){
  if(motion.pending||motion.closeRange?.collision&&!motion.impact?.postMotion)return null;
@@ -424,6 +427,8 @@ function read(s,base,motion){
   scratch.rngState!==s.rngState||s.player.stamina!==bodies(s).player.stamina||
   (j.initial.reserves&&(scratch.player.mana!==s.player.mana||scratch.player.qi!==s.player.qi))||
   (j.initial.reactions&&!eq(reactions(scratch),reactions(s)))||
+  (j.initial.tacticalMaterialsStart!==undefined&&
+   !eq(scratch.battle.tacticalMaterials??{},s.battle.tacticalMaterials??{}))||
   (j.initial.partnerSources&&!eq(require('./tactical-partner-support').energies(scratch),
    require('./tactical-partner-support').energies(s)))||
   (j.initial.partnerBodies&&Object.keys(j.initial.partnerBodies).some(id=>
@@ -478,6 +483,7 @@ function verifyArchivedActionChain(q){
   f.tacticalOpening.seal!==hash(f.tacticalOpening.source)||f.tacticalOpening.source.started!==q.started||
   !Array.isArray(j.rows)||!j.rows.length||j.rows.length>MAX)throw Error('Unverified archived original action foundation');
  let previous=j.initialSeal,last=null;
+ const materialLedger=structuredClone(j.initial.tacticalMaterialsStart??{});
  // A closed battle may outlive short encounter logs or later ordinary
  // animal rest. Preserve the native spend from its signed ORIGINAL
  // tactical receipts; never compare to a changing future wildlife pool.
@@ -497,6 +503,21 @@ function verifyArchivedActionChain(q){
    r.result?.position?.steps!==i+1||(last&&!eq(r.witness.details.elapsed,last.position.elapsed)))
    throw Error('Unverified archived original action commitment chain');
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
+  if(j.initial.tacticalMaterialsStart!==undefined){
+   const assessed=r.witness?.details?.obstruction?.materialAssessment,
+    actual=r.result?.obstruction?.materialResponse;
+   if(!!assessed!==!!actual)
+    throw Error('Original physical material impact lacks its matching source witness');
+   if(actual){
+    const Material=require('./tactical-material-response'),
+     expected=Material.resolve(assessed,r.result.obstruction.barrierAbsorbed,{
+      location:f.tacticalOpening.source.location,now:q.started,
+      previous:materialLedger[assessed.materialSourceId]??null});
+    if(!eq(expected,actual))
+     throw Error('Archived original material fatigue and fracture receipt do not conserve');
+    materialLedger[expected.featureId]=Material.record(expected);
+   }
+  }
   if(!require('./tactical-partner-support').verifyArchivedResponse(r.result.partnerResponse,r.witness,f.tacticalOpening,r.index,j.initial,r.intent,partnerRemaining))
    throw Error('Unverified archived independent partner opportunity and response');
   const action=r.result.partnerAction,physical=r.result.partnerResponse?.physicalInterposition;
@@ -636,6 +657,9 @@ function verifyArchivedActionChain(q){
   throw Error('Unverified archived companion wound endpoint');
  if(nativeEnergy!==undefined&&q.nativeEnergyAfter!==nativeEnergy)
   throw Error('Archived native Energy no longer matches original committed expenditure');
+ if(j.initial.tacticalMaterialsStart!==undefined&&
+  !eq(f.tacticalMaterials??{},materialLedger))
+  throw Error('Archived barrier cannot regenerate between source-owned impacts');
  if(!last?.position.ended||!eq(last.after,q.finalCondition)||last.objective!==q.outcome)
   throw Error('Unverified archived final original action condition');
 }
@@ -689,6 +713,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
    // Retain original opponent anatomy even when three-body contact occurs
    // later than the first tactical action; no retroactive source created.
    collisionEnemyAssessment:structuredClone(trial.beasts[f.beastId].combatAssessment),
+   tacticalMaterialsStart:structuredClone(trial.battle.tacticalMaterials??{}),
    partnerBodies:Object.fromEntries((trial.player.partnerIds||[])
     .filter(id=>trial.table?.combatants?.['beast:'+id])
     .map(id=>[id,structuredClone(trial.table.combatants['beast:'+id])]))};

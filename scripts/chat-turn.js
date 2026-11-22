@@ -443,7 +443,7 @@ function execute(savePath, req) {
  // combat handlers or roll before the GM has witnessed its actual source.
  if(req.mode==='act'&&s.mechanicsVersion===2&&s.battle?.mode==='tactical-v2'&&
   typeof req.action==='string'&&
-  /^(?:(?:attack|strike|hit)(?:\\s|$)|defend$|guard$|block$|defend myself$|retreat$|withdraw$|flee$|try to retreat$|take cover$|seek cover$|move into cover$|recover in combat$|catch my breath in combat$|parley$|attempt to parley$)/i.test(req.action.trim())){
+  /^(?:(?:attack|strike|hit)(?:\s|$)|defend$|guard$|block$|defend myself$|retreat$|withdraw$|flee$|try to retreat$|take cover$|seek cover$|move into cover$|recover in combat$|catch my breath in combat$|parley$|attempt to parley$)/i.test(req.action.trim())){
   const pending=unresolvedSceneIntent(s,req.action.trim());
   pending.gmAdjudication.originalOwner='combat.exchange';
   pending.gmAdjudication.next='Resolve through a single actually witnessed original tactical action; no selected die or outcome';

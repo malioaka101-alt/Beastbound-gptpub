@@ -383,3 +383,23 @@ original wound effect, prior tissue assessment and archived action seal.
 This does not create extra attacks, free transport, healing, cooperation
 or a second body. All source-controlled independent pursuit and current
 patient condition gates still apply before a rescue or treatment.
+
+
+## Cumulative finite original barrier fatigue within a tactical encounter
+
+The real two-layer physical obstruction now maintains a **source-owned
+per-feature material ledger** throughout the actual tactical fight. An
+original witnessed anchored primary surface and independently capable
+secondary structure have finite, typed absorbed-work capacities. Every
+subsequent direct impact against the same source-identified structure
+uses only the genuinely remaining material work capacity; a previously
+fractured primary face cannot reset to pristine on the next round.
+Actual supported ground and intact secondary support may stop a partially
+failed primary, while **exhausted secondary capacity rejects** the
+unresolved collision rather than pretending an invulnerable barrier,
+free pass-through, spare fragments or automatic cover. No new die or
+invented character wound is created. Original action replay and finished
+battle archive independently reconstruct each consecutive source-bound
+material effect and reject forged replenishment. This is **in-encounter
+persistence**; lasting across different fights requires separately
+world-owned damage custody and is not claimed complete here.
