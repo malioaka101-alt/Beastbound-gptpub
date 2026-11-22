@@ -146,3 +146,21 @@ A fully conserved source receipt binds the earlier evacuation, actual world
 journey, patient identity, current status and unchanged wound boxes. Arrival
 at the existing clinic is not admission, instant medicine, a summoned
 professional or a substitute for species-qualified clinical assessment.
+
+
+## Source-owned simultaneous three-body kinetic impact
+
+The same original tactical action engine now includes a physically measured
+one-second collinear collision of the moving human and wild animal against
+a genuinely independent, stationary companion. The source proves exact
+simultaneous surface contact and balanced momentum from initially separate
+measured bodies, so the inelastic impact actually stops rather than
+presuming post-contact movement. Exact incoming kinetic energy is divided
+among all three original biological patients and ground without duplication.
+Each real participant incurs the original canonical condition and Stamina
+costs; this is one impact, not a bonus attack roll. The individual companion
+chooses independently, and the wild opponent must actually have committed
+to attack. Original action replay and closed-encounter checks recompute
+impact conservation, true body geometry and companion injury receipts.
+Nonbalanced, glancing or different contact chronologies still require a
+separate source-supported physical response.

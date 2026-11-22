@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','cast_ward','ward_hold','ward_release'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','cast_ward','ward_hold','ward_release','three_body_contact'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -144,6 +144,27 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   (intent==='obstructed_advance'?d.restToRestClearLongitudinalLanes!==false:d.restToRestClearLongitudinalLanes!==true)||d.supportForBoundedLocalContactWithoutCentreImpulse!==true||
   (supernatural?d.noUnverifiedActivePowerOrArmour!==true:(weapon?d.noArmourWardOrActivePower!==true:d.noArmourWardWeaponOrActivePower!==true)))
   throw Error('Current witnessed tactical action geometry and body support required');
+ if(intent==='three_body_contact'){
+  if(event?.type!=='story'||!prose(event.text)||event.day!==E.day(s)||
+   event.time!==E.clock(s)||d?.origin!==WITNESS||d.actorId!==o.actorId||
+   d.beastId!==o.beastId||d.location!==o.location||
+   d.openingSeal!==f.tacticalOpening.seal||d.index!==index||
+   !eq(d.elapsed,position.elapsed)||!eq(d.separation,position.separation)||
+   d.conditionSeal!==hash(prior)||d.restToRestClearLongitudinalLanes!==false||
+   d.supportForBoundedLocalContactWithoutCentreImpulse!==false||
+   d.noArmourWardWeaponOrActivePower!==true||
+   d.partnerInterpositionWitness!==undefined||d.partnerOpportunity!==undefined||
+   d.contactSchedule!==undefined||d.obstruction!==undefined||
+   d.containmentCalibration!==undefined||d.verifiedTechniqueId!==undefined||
+   !prose(d.currentBodyAndLaneObservation))
+   throw Error('Actual sourced three-body original collision event required');
+  if(position.containment||position.extent&&
+   n(position.extent,'distance')!==n(d.playerForwardExtent,'distance')+
+    n(d.beastForwardExtent,'distance'))
+   throw Error('Original participant body extent contradicts collision source');
+  return require('./tactical-three-body-collision').resolve(s,{
+   position,event,index,p,b,weapon,physical,prior});
+ }
  fieldReady(d,p,b);
  const Standard=require('./tactical-standard');
  if(Standard.scope(d)&&!Standard.supportsCondition(d,prior))throw Error('Reusable assessment requires the actual unchanged wound-specific condition');
@@ -267,6 +288,13 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),...(r.partnerResponse?{observedPartnerResponse:{beastId:r.partnerResponse.beastId,response:r.partnerResponse.response,observedSignal:r.partnerResponse.observedSignal,noAutomaticCombatBonus:true,...(r.partnerResponse.nativeProtection?{observedNativeProtection:require('./tactical-partner-native').published(r.partnerResponse.nativeProtection)}:{})}}:{}),
+ ...(r.companionCollision?{observedThreeBodyCollision:{
+  companionId:r.companionCollision.beastId,
+  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
+  companionEffect:r.companionCollision.effect.result,
+  trueSimultaneousContact:true,noExtraAttackRoll:true,
+  noGuaranteedSafetyOrHealing:true
+ }}:{}),
  ...(r.partnerAction?{observedPhysicalInterposition:{beastId:r.partnerAction.beastId,
   ownStaminaCost:r.partnerAction.ownStaminaCost,
   ...(r.partnerAction.sharedContact?{observedSharedImpact:{
@@ -450,6 +478,34 @@ function verifyArchivedActionChain(q){
     throw Error('Unverified original source-owned shared companion contact and injury');
    partnerBodyRemaining.set(action.beastId,action.after);
   }
+  const triple=r.result.companionCollision,model=r.result.collision3;
+  if(!!triple!==!!model)throw Error('Unverified original three-body collision patient receipt');
+  if(triple){
+   const id=triple.beastId,
+    companion=j.initial.partnerSources?.rows?.find(x=>x.id===id)?.beast,
+    enemy=j.initial.collisionEnemyAssessment;
+   if(!companion||!enemy||r.intent!=='three_body_contact'||
+    !r.witness.details.threeBodyCollision||
+    triple.combatantId!=='beast:'+id||
+    triple.sourceAssessmentHash!==hash(companion.combatAssessment)||
+    !eq(triple.before,partnerBodyRemaining.get(id))||
+    triple.staminaCost!==2||
+    triple.after?.stamina!==triple.before.stamina-2-(triple.effect?.staminaLost||0)||
+    triple.after?.status!==triple.effect?.status||
+    !eq(triple.after?.wounds,triple.effect?.wounds??triple.before.wounds))
+    throw Error('Unverified original companion collision condition');
+   const input=r.witness.details.threeBodyCollision,
+    reconstructed=require('./tactical-three-body-collision').law(input,
+     {separation:r.witness.details.separation,
+      extent:Q.add(r.witness.details.playerForwardExtent,r.witness.details.beastForwardExtent)},
+     companion,{combatAssessment:enemy});
+   if(!eq(model,reconstructed)||r.result.playerCost!==2||
+    r.result.beastCost!==1||
+    r.result.enemyAction!=='independently-committed-collision')
+    throw Error('Unverified conserved original three-body collision');
+   partnerBodyRemaining.set(id,triple.after);
+  }else if(r.intent==='three_body_contact')
+   throw Error('Original three-body collision lacks actual third participant');
   const pn=r.result.partnerResponse?.nativeProtection;
   if(pn){
    const law=require('./tactical-partner-native').lawForOrigin(pn.origin);
@@ -542,11 +598,16 @@ function step(s,{intent,witnessIndex,...extra}={}){
  }else witness=structuredClone(s.log[witnessIndex]);
  if(witness?.details?.partnerInterpositionWitness)
   require('./tactical-partner-interposition').prepare(trial,witness,intent);
+ if(witness?.details?.threeBodyCollision)
+  require('./tactical-three-body-collision').prepare(trial,witness,intent);
  if(!f.tacticalActions){
   const initial={openingSeal:f.tacticalOpening.seal,bodies:bodies(trial),rng:trial.rngState,
    reserves:{mana:trial.player.mana,qi:trial.player.qi},reactions:reactions(trial),
    wardStart:wardState(trial),nativeEnergy:trial.beasts[f.beastId].energy,
    partnerSources:require('./tactical-partner-support').sources(trial),partnerRound:f.round,
+   ...(witness?.details?.threeBodyCollision?{
+    collisionEnemyAssessment:structuredClone(trial.beasts[f.beastId].combatAssessment)
+   }:{}),
    partnerBodies:Object.fromEntries((trial.player.partnerIds||[])
     .filter(id=>trial.table?.combatants?.['beast:'+id])
     .map(id=>[id,structuredClone(trial.table.combatants['beast:'+id])]))};
