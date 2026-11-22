@@ -968,3 +968,101 @@ occurs. Those must be actual separate P4 source owners. This remains
 a draft-only nonplayable v2 candidate, without migration or mainline
 activation. The successful focused workflow is not final six-shard
 regression or broad P4/P9 acceptance.
+
+
+## P4 next independently chosen leg and bounded real-physician inquiry
+
+The first genuinely willing and physically travelled aid-seeker is not
+appointed to further journeys. The candidate source
+rules/tactical-wild-patient-aid-continuation.js requires the person to
+have **actually arrived** at the first infirmary location, Morrowfen
+Crossing. The original crossing-to-academy exit, original
+travel-shared-original-law (75 further minutes and 4 more of that SAME
+human's actual remaining Combat Stamina), genuine first-leg visitor
+presence, daytime availability of the canonical physician, and a
+separate individual-person RNG decision are required. An individual
+who spent their last Stamina reaching the Crossing cannot be made to
+travel again. A willing first departure does not force a second one.
+The second route remains an immutable, separately replayable receipt
+on the same original person, bound to their prior aid-seeking journey;
+no invented person or free world-clock fast-forward is involved.
+
+The existing world/emergent-people.js presence projection and
+world/person-presence.js attendance owner now understand this
+**second real terrestrial leg**. During its original 75 minutes the
+person is not simultaneously at the Crossing or at the Annex. After
+actual world-clock passage they can be physically present at the
+Lumenfall Annex, bounded by the source's local visitor window. The
+site is a real original clinic and Dr Vael is a real originally
+authored Origin-pattern physician on a personally supported daytime
+shift. Their original specialty is **not** automatic competence in
+treating an unconscious unowned wild fox; no clinician, animal,
+consent, contract, escort or rescue is automatically joined together.
+
+The new private source owner
+rules/tactical-wild-patient-clinician-inquiry.js allows the same
+two-leg independent aid-seeker, while actually co-present with the
+original named physician at the clinic, to initiate a medical
+**inquiry**. The duration uses the original
+rules/npc-conversations.js first-contact **12-minute** conversation
+law. Its result does not mature until **12 real world minutes have
+elapsed**. Starting the inquiry does not independently pass player
+time, move or treat the patient, award skills or produce remote
+player-knowledge.
+
+Unlike a generated emergent person, the original static authored Dr
+Vael has no separate persistent personal life RNG. A
+source-salted, independently deterministic and replayable physician
+willingness decision (world/person-presence.js) is based on the real
+doctor's named canon, original specialty, real request and arrival
+receipt. It may be **willing or unwilling even to hear the inquiry**.
+The choice and the result are checked against original world seed and
+immutable individual source; changing a saved answer and merely
+resealing the outer record cannot replace the response. This
+distinct new candidate-only decision does NOT claim the physician
+has wildlife triage skills, taken responsibility, supplied medicine,
+promised consultation, named a specialist, carried the patient or
+sent assistance.
+
+The pending result and mature response belong to the private GM
+source view, NEVER to the player's live information when the
+player is still at the forest patient site. The public player
+remains at their original location; the wounded fox stays in its
+original canonical wound state. All ordinary original world-tick
+ecology and independent animal risks remain separately governed by
+their actual owners.
+
+### Bounded executed proof
+
+The focused Node22 source workflow executed the full original
+original-wild-patient search/report/voluntary support/first departure,
+then source-owned optional second route and original physician inquiry.
+In the real independent test world seed 980262, that same adult human
+was able to pay **8 original human Stamina** across two separate
+75-minute adjacent legs, arriving on the true physical calendar
+before a **12-minute** clinician inquiry matured. The original
+patient wound precondition is still deliberately controlled original
+Combat.harm fixture setup, NOT a claimed earned battle strike.
+The test rejects forced second-choice outcomes, forged profession,
+nonexistent or remote aid providers, caller-injected doctor assent,
+false inferred wildlife clinical qualifications, instant replies,
+repeated choice, and resealed altered physician assent.
+
+Proof and exact verified run are recorded in draft PR #190. The
+focused source tests are NOT the full 6-shard integration approval, the
+five long autonomous original-source worlds or completed P4 clinical
+acceptance.
+
+### Next constrained P4 work
+
+Actual independently capable **wildlife** emergency staff must be
+professionally sourced, physically available and willing, with real
+clinical supplies, safe return route, 4-Stamina-per-ordinary-leg
+human capacity and arrival time, feasible non-sapient animal
+transport/welfare requirements and original wound-owner treatment.
+Neither the independent person nor the original doctor can be
+ordered into this care. Death, ecological movement and recovery
+cannot be decided by an incomplete invitation. The previously noted
+original wildlife repositioned-distance chronology bug remains
+an explicit P4 blocker. Nothing here unlocks production v2,
+live migration, merging or public gameplay.
