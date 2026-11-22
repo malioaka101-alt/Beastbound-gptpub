@@ -13,6 +13,12 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
+// Combat.attack may spend an original defensive reaction. Without this
+// snapshot, resimulating a successful braced supernatural strike differs.
+function reactions(s){
+ const x=c=>({reactionUsed:c.reactionUsed===true,pressing:c.pressing===true});
+ return {player:x(Combat.get(s,'player')),beast:x(Combat.get(s,s.battle.enemyId))};
+}
 function valid(c){return c.status==='ok'&&!c.ward&&!c.conditions?.length&&Array.isArray(c.wounds)&&c.wounds.length===3&&c.wounds.every((x,i)=>Number.isInteger(x)&&x>=0&&x<=c.boxes[i]);}
 function hasInjury(c){return c.wounds.some(x=>x>0)||Combat.penalty(c)>0;}
 function fieldReady(d,p,b){
@@ -39,6 +45,14 @@ function project(s){
   Object.assign(c,structuredClone(q));
  }
  if(j.initial.reserves!==undefined&&(!j.initial.reserves||!Number.isInteger(j.initial.reserves.mana)||j.initial.reserves.mana<0||!Number.isInteger(j.initial.reserves.qi)||j.initial.reserves.qi<0||Object.keys(j.initial.reserves).sort().join('|')!=='mana|qi'))throw Error('Unverified original active technique reserves');
+ if(j.initial.reactions!==undefined){
+  const z=j.initial.reactions;
+  if(!z||Object.keys(z).sort().join('|')!=='beast|player'||
+   [z.player,z.beast].some(c=>!c||Object.keys(c).sort().join('|')!=='pressing|reactionUsed'||
+    typeof c.reactionUsed!=='boolean'||typeof c.pressing!=='boolean'))
+   throw Error('Unverified original defensive reaction snapshot');
+  for(const [c,k] of [[p,'player'],[b,'beast']])Object.assign(c,structuredClone(z[k]));
+ }
  return {...s,rngState:j.initial.rng,player:{...s.player,stamina:p.stamina,...(j.initial.reserves?{mana:j.initial.reserves.mana,qi:j.initial.reserves.qi}:{})},
   table:{...s.table,combatants:{...s.table.combatants,player:p,[f.enemyId]:b}},
   battle:{...f,round:openingRound(f)}};
@@ -203,7 +217,8 @@ function read(s,base,motion){
   pos={...result.position,last:publicResult(result)};scratch.battle.round++;used.add(q.witnessHash);
  }
  if(!eq(bodies(scratch),bodies(s))||scratch.rngState!==s.rngState||s.player.stamina!==bodies(s).player.stamina||
-  (j.initial.reserves&&(scratch.player.mana!==s.player.mana||scratch.player.qi!==s.player.qi)))
+  (j.initial.reserves&&(scratch.player.mana!==s.player.mana||scratch.player.qi!==s.player.qi))||
+  (j.initial.reactions&&!eq(reactions(scratch),reactions(s))))
   throw Error('Tactical actions do not match canonical wound and RNG state');
  return pos;
 }
@@ -291,7 +306,8 @@ function step(s,{intent,witnessIndex,...extra}={}){
   standardBasis=derived.basisSeal;witness=derived.witness;
  }else witness=structuredClone(s.log[witnessIndex]);
  if(!f.tacticalActions){
-  const initial={openingSeal:f.tacticalOpening.seal,bodies:bodies(trial),rng:trial.rngState,reserves:{mana:trial.player.mana,qi:trial.player.qi}};
+  const initial={openingSeal:f.tacticalOpening.seal,bodies:bodies(trial),rng:trial.rngState,
+   reserves:{mana:trial.player.mana,qi:trial.player.qi},reactions:reactions(trial)};
   f.tacticalActions={initial,initialSeal:hash(initial),rows:[]};
  }
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);
