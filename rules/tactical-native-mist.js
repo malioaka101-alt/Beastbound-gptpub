@@ -10,9 +10,14 @@ const ORIGIN='gm-witnessed-native-glimmer-veil-readiness-v2',
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function assess(s,b,a){
- const n=a?.nativeTechnique,def=E.SPECIES?.[SPECIES]?.ability;
- if(!n||Object.keys(n).sort().join('|')!=='abilityName|effect|observedAtMinute|observedNativePreparation|origin|species'||
-  n.origin!==ORIGIN||n.species!==SPECIES||n.abilityName!=='Glimmer Veil'||n.effect!==EFFECT||
+ const n=a?.nativeTechnique,def=E.SPECIES?.[SPECIES]?.ability,
+  sight=s.battle?.beastId===b?.id?s.battle.originalSpace?.sourceEvent:
+   [...(s.log||[])].reverse().find(x=>x.type==='encounter'&&x.details?.origin==='engine-local-wildlife-encounter'&&x.details.beastId===b?.id);
+ if(!n||Object.keys(n).sort().join('|')!=='abilityName|beastId|effect|observedAtMinute|observedNativePreparation|origin|sightingHash|species'||
+  n.origin!==ORIGIN||n.species!==SPECIES||n.beastId!==b?.id||n.abilityName!=='Glimmer Veil'||n.effect!==EFFECT||
+  !sight||sight.type!=='encounter'||sight.details?.origin!=='engine-local-wildlife-encounter'||
+  sight.details.beastId!==b.id||sight.details.species!==b.species||
+  sight.details.location!==s.world.location||n.sightingHash!==hash(sight)||
   !Number.isInteger(n.observedAtMinute)||n.observedAtMinute!==a.worldMinute||
   !prose(n.observedNativePreparation)||b?.species!==SPECIES||
   !Array.isArray(b.techniques)||!b.techniques.includes(def?.name)||

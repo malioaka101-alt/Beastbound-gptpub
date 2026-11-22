@@ -464,12 +464,15 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
     W.finalizeTime(x,old);U.sync(x,{source:'legacy'});candidates++;
     const b=x.beasts[x.encounter.beastId];if(b.species!=='fenfox')continue;
     b.sapience=1;
+    const sighting=[...x.log].reverse().find(e=>e.type==='encounter'&&e.details?.beastId===b.id);
+    A.ok(sighting,'An actual individual wildlife first encounter must precede native ability readiness');
+    const sightingHash=require('node:crypto').createHash('sha256').update(JSON.stringify(sighting)).digest('hex');
     b.combatAssessment={beastId:b.id,species:b.species,evolutionStage:b.evolutionStage,sapience:1,
      worldMinute:x.world.minutes,source:'Individually witnessed native fox defensive stance, original anatomy and existing source-labelled innate vapour.',
      stats:{toughness:5,defense:12,stamina:8,vigor:1,will:1,offM:0,durM:0,sapience:1,attack:4,damage:4,boxes:[3,2,1]},
      behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,
       source:'An independent cautious native animal may attack, hold defensively or withdraw.'},
-     nativeTechnique:{origin:Native.ORIGIN,species:'fenfox',abilityName:'Glimmer Veil',
+     nativeTechnique:{origin:Native.ORIGIN,species:'fenfox',beastId:b.id,sightingHash,abilityName:'Glimmer Veil',
       effect:'mist',observedAtMinute:x.world.minutes,
       observedNativePreparation:'This individual fox visibly gathers its natural flank mist around a previously witnessed defensive stance.'},
      used:false};
@@ -558,6 +561,12 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    const forged=structuredClone(mist);
    forged.beasts[selected.id].combatAssessment.nativeTechnique.abilityName='Invented Veil';
    A.throws(()=>Encounter.sceneStatus(forged),/Original wild individual Glimmer Veil|opening assessment/);
+   const copied=structuredClone(mist);
+   copied.beasts[selected.id].combatAssessment.nativeTechnique.beastId='someone_else';
+   A.throws(()=>Encounter.sceneStatus(copied),/Original wild individual Glimmer Veil/);
+   const wrongSighting=structuredClone(mist);
+   wrongSighting.beasts[selected.id].combatAssessment.nativeTechnique.sightingHash='f'.repeat(64);
+   A.throws(()=>Encounter.sceneStatus(wrongSighting),/Original wild individual Glimmer Veil/);
    console.log('P4 independent original Glimmer Veil PASS: '+JSON.stringify({
     sourceGeneratedWorlds:candidates,sourceSpecies:'fenfox',nativeEnergySpent:5,
     sameWardRoll:manifest.playerCheck.roll,noExtraRng:true,noDamageToJoules:true,
