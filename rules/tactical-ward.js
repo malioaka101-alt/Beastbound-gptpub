@@ -27,6 +27,12 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  if(!cast&&hold&&end>active(p,position.elapsed))
   throw Error('Timed original Ward expires during unsupported proposed action');
  if(release)active(p,position.elapsed);
+ // All learned anatomy, reserve and original formula prerequisites are
+ // checked BEFORE the autonomous opponent's real check consumes any RNG.
+ const profile=cast?Ward.profile(s,'arcane_ward'):null;
+ if(profile&&(profile.manaCost!==2||profile.castingDC!==12||profile.wardSteps!==3||
+   profile.wardMagnitude!==0||!prose(profile.source)))
+   throw Error('Original learned Ward structure changed');
  const plan=decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
  const em=plan==='retreat'?1000n:plan==='approach'?-1000n:0n,
@@ -44,9 +50,6 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   label:'Source-owned native contact against First-Circle Ward',risky:false,privateDisplay:true}):null;
  let check=null,spent=0,backlash=false;
  if(cast){
-  const profile=Ward.profile(s,'arcane_ward');
-  if(profile.manaCost!==2||profile.castingDC!==12||profile.wardSteps!==3||profile.wardMagnitude!==0||
-   !prose(profile.source))throw Error('Original learned Ward structure changed');
   check=C.check(s,{modifier:profile.modifier,dc:profile.castingDC,
    label:'Genuine First-Circle Ward casting',risky:false,difficultyContext:D.forActor(d,'operation')});
   const result=Ward.applyCast(p,check,profile.manaCost);

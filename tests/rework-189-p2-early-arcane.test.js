@@ -399,6 +399,58 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
   A.throws(()=>Encounter.sceneStatus(tampered),/canonical wound and RNG|Unverified tactical action|Ward state/);
   const empty=structuredClone(original);empty.player.mana=0;const snapshot=JSON.stringify(empty);
   A.throws(()=>Ward.profile(empty,'arcane_ward'),/Mana/);A.equal(JSON.stringify(empty),snapshot);
+  // A separate actually generated distant native encounter allows the
+  // full original one-minute field to run for fifteen 4s intervals,
+  // while the independently acting animal spends its own movement.
+  // A distant source is not fabricated from the earlier nearby animal.
+  let long=null,cast=null,candidates=0;
+  for(let days=0;days<70&&!long;days++){
+   const v=structuredClone(original);
+   if(days)require('../rules/time-passage').wait(v,{minutes:days*1440});
+   require('../world/lived-places').travel(v,{destinationId:'forest',minutes:75,
+    journey:'A fully observed adjacent local forest passage is completed with no unadjudicated hazards in this isolated future.',uncontested:true});
+   const old=v.world.minutes;A.equal(E.exploreIsolatedCandidate(v).ok,true);
+   W.finalizeTime(v,old);U.sync(v,{source:'legacy'});candidates++;
+   if(v.encounter.distanceMetres<16||E.SPECIES[v.beasts[v.encounter.beastId].species].intelligence==='sapient')continue;
+   const b=v.beasts[v.encounter.beastId],id=b.id;b.sapience=1;
+   b.combatAssessment={beastId:id,species:b.species,evolutionStage:b.evolutionStage,sapience:1,worldMinute:v.world.minutes,
+    source:'An actually encountered distant native individual has established mundane body and cautious behavioral assessment.',
+    stats:{toughness:5,defense:12,stamina:8,vigor:1,will:1,offM:0,durM:0,sapience:1,attack:12,damage:4,boxes:[3,2,1]},
+    behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,
+     source:'An independently wary native animal can move along the existing clear forest lane.'},used:false};
+   Provenance.begin(v,{beastId:id});
+   const observed=observation(v);
+   const outcome=Encounter.exchange(v,observed);
+   if(outcome.wardEvent.cast){long=v;cast=outcome;}
+  }
+  A.ok(long,'A genuinely cast Ward at independently observed far range required');
+  A.equal(cast.tactical.elapsed.value,'4000000');
+  const originalMana=long.player.mana,originalStamina=long.player.stamina,originalMinute=long.world.minutes;
+  const originalWounds=[...long.table.combatants.player.wounds];
+  A.equal(long.table.combatants.player.candidateWardExpiresAt.value,'60000000');
+  const erased=structuredClone(long);erased.table.combatants.player.candidateWardExpiresAt.value='4000000';
+  A.throws(()=>Encounter.sceneStatus(erased),/Tactical actions do not match|Unverified tactical action|Ward state/);
+  let last;
+  for(let i=0;i<14;i++){
+   const op=observation(long,'ward_hold');last=Encounter.exchange(long,op);
+   A.equal(last.wardEvent.resourceSpent,0);
+   A.equal(last.playerCheck,null);
+   A.equal(long.player.mana,originalMana);
+   A.equal(long.world.minutes,originalMinute);
+   if(i<13)A.equal(last.wardEvent.expired,false);
+  }
+  A.equal(last.tactical.elapsed.value,'60000000');
+  A.equal(last.wardEvent.expired,true);A.equal(long.table.combatants.player.ward,null);
+  A.equal(long.player.mana,originalMana);A.equal(long.player.stamina,originalStamina);
+  A.deepEqual(long.table.combatants.player.wounds,originalWounds);
+  const attemptedHold=observation(long,'ward_hold'),frozen=JSON.stringify(long);
+  A.throws(()=>Encounter.exchange(long,attemptedHold),/active original Arcane Ward/);
+  A.equal(JSON.stringify(long),frozen);
+  console.log('P4 real First-Circle Ward full-minute expiry PASS: '+JSON.stringify({
+   candidates,castRoll:cast.playerCheck.roll,firstAt:cast.tactical.elapsed,
+   actualExpiry:last.tactical.elapsed,additionalManaSpent:0,additionalPlayerRolls:0,
+   noFreeStaminaOrHealth:true,independentNativeMovement:true,exactReplay:true}));
+
   const second=observation(q,'ward_release'),manaBefore=q.player.mana;
   const ended=Encounter.exchange(q,second);
   A.equal(ended.wardEvent.active,false);A.equal(ended.wardEvent.resourceSpent,0);
