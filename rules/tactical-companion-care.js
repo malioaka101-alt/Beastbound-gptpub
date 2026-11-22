@@ -34,7 +34,8 @@ function recordHistory(s){
    !Number.isInteger(q.woundsBefore[0])||q.woundsBefore[0]<1||
    q.woundsAfter[0]!==q.woundsBefore[0]-1||
    !eq(q.woundsAfter.slice(1),q.woundsBefore.slice(1))||
-   q.noNewRoll!==true||q.noForcedConsent!==true||
+   q.noNewRoll!==true||q.medicalRngBefore!==q.medicalRngAfter||
+   !Number.isInteger(q.medicalRngBefore)||q.noForcedConsent!==true||
    q.noOtherRecoveryOrSafetyInferred!==true)
    throw Error('Unverified original companion treatment conservation history');
   used.add(q.sourceWitnessHash);last=q.finishedMinute;previous=row.seal;
@@ -142,13 +143,19 @@ function treat(s,p={}){
   before=[...c.wounds],start=s.world.minutes,rng=s.rngState,sta=c.stamina;
  H.applyItems(s,items);
  Combat.completedLightBalm(s,'beast:'+beastId);
- const after=[...c.wounds];
+ const after=[...c.wounds],treatmentRngAfter=s.rngState;
+ if(treatmentRngAfter!==rng)
+  throw Error('The original single balm application cannot roll a second medical die');
+ // Actual days and independent world lives can use the ordinary world RNG.
+ // The intervention itself is proven to have consumed no medical die BEFORE
+ // advancing real time; do not prohibit legitimate NPC/ecology world ticks.
  E.advance(s,MINUTES);W.finalizeTime(s,start);H.sync(s,{source:'wounds'});
  const source={origin:ORIGIN,beastId,sourceWitnessHash:witnessHash,
   archiveSeal:past.seal,compatibleMedicalSourceHash:hash(evidence),
   previous:rows.at(-1)?.seal??null,atMinute:start,finishedMinute:s.world.minutes,
   elapsedMinutes:MINUTES,balmBefore:stock,balmAfter:s.player.inventory[ITEM]??0,
-  woundsBefore:before,woundsAfter:after,noNewRoll:s.rngState===rng,
+  woundsBefore:before,woundsAfter:after,noNewRoll:treatmentRngAfter===rng,
+  medicalRngBefore:rng,medicalRngAfter:treatmentRngAfter,
   noForcedConsent:true,noOtherRecoveryOrSafetyInferred:true};
  if(source.balmAfter!==stock-1||source.finishedMinute!==start+MINUTES||
   c.stamina!==sta||source.noNewRoll!==true)

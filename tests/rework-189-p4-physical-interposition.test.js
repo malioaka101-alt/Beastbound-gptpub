@@ -271,10 +271,14 @@ for(let seed=997000;seed<999000&&!successful;seed++){
  A.equal(clinical.elapsedMinutes,Care.MINUTES);
  A.equal(z.player.inventory.healing_balm,balmBefore-1);
  A.equal(z.world.minutes,timeBefore+Care.MINUTES);
- A.equal(z.rngState,rngBeforeTreatment);
+ // No intervention die was drawn; independently running world-day ticks
+ // may legitimately evolve the RNG after the ten real minutes advance.
+ A.equal(clinical.noNewDie,true);
  A.deepEqual(z.table.combatants['beast:'+source.beast.id].wounds,
   [conditionBefore[0]-1,conditionBefore[1],conditionBefore[2]]);
  A.equal(Care.recordHistory(z).length,1);
+ A.equal(z.table.companionBalmReceipts[0].source.medicalRngBefore,rngBeforeTreatment);
+ A.equal(z.table.companionBalmReceipts[0].source.medicalRngAfter,rngBeforeTreatment);
  A.equal(Care.status(z,{beastId:source.beast.id}).basicBalmEligibility,false);
  A.throws(()=>R.act(z,{system:'health',operation:'companionLightBalm',
   params:{beastId:source.beast.id,witnessIndex:careIndex}}),
