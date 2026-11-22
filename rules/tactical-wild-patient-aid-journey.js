@@ -49,6 +49,7 @@ function structure(p){
  const rows=p?.originalWildPatientAidJourneys;
  if(rows===undefined)return true;
  if(!Array.isArray(rows)||rows.length>1)return false;
+ if(!require('./tactical-wild-patient-aid-continuation').structure(p))return false;
  for(const row of rows){
   const q=row?.source,o=q?.originalSupport?.source,
    report=q?.originalReport?.source,choice=q?.independentChoice;
@@ -102,6 +103,8 @@ function structure(p){
 }
 function position(p,minute){
  if(!integer(minute)||!structure(p))return {invalid:true};
+ const second=require('./tactical-wild-patient-aid-continuation').position(p,minute);
+ if(second?.invalid||second?.arrived||second?.inTransit)return second;
  const q=p.originalWildPatientAidJourneys?.[0]?.source;
  if(!q?.departed||minute<q.minute)return null;
  if(minute<q.arrivalMinute)
@@ -280,5 +283,5 @@ function depart(s,{personId,witnessIndex,...extra}={}){
   playerMinutesElapsed:0,arrivalNotYetObserved:true,
   noImpliedResponderOrMedicalTreatment:true,noPlayerRollOrTravel:true};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,ARRIVAL,destinations,structure,
+module.exports=Object.freeze({ORIGIN,WITNESS,ARRIVAL,ARRIVAL_ATTENDANCE,destinations,structure,
  position,arrivalPresence,awayFromHome,verify,status,depart});
