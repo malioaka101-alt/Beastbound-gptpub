@@ -37,6 +37,7 @@ function replay(s,target,rows,limit=s.world.minutes){
    !Number.isInteger(a.started)||a.started<last||!Number.isInteger(a.minutes)||a.minutes<15||a.minutes>480||
    a.started+a.minutes>limit||a.staminaSpent!==Math.ceil(a.minutes/120)||a.snapshot?.worldSeed!==s.table.realm.worldSeed||a.snapshot?.day!==Math.floor(a.started/1440))throw Error('Unverified original Rift preparation receipt');
   Law.risk(a.snapshot);
+  require('./gm-contextual-dc').verifyPractice(a,12);
   const expected=response(s,target,a.method,next,a.check,facets);
   if(JSON.stringify(expected)!==JSON.stringify(a.response))throw Error('Inconsistent Rift correction receipt');
   if(a.check.success)methods.add(a.method);
@@ -49,8 +50,8 @@ function preparation(s,record,target){
  if(record.points!==p.next/1000)throw Error('Original Rift preparation differs from recorded work');
  return p;
 }
-function recordPractice(record,{target,method,started,minutes,staminaSpent,check,response,snapshot}){
- const source={target,method,started,minutes,staminaSpent,check,response,snapshot};
+function recordPractice(record,{target,method,started,minutes,staminaSpent,check,response,snapshot,contextualDifficulty}){
+ const source={target,method,started,minutes,staminaSpent,check,response,snapshot,...(contextualDifficulty?{contextualDifficulty}:{})};
  (record.candidateSessions||=[]).push({source,seal:hash(source)});
 }
 function rite(s,record,{target,check,started,snapshot}){

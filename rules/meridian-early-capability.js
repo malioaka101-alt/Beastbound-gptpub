@@ -22,6 +22,7 @@ function replay(s,target,receipts){
    !Number.isInteger(source.minutes)||source.minutes<15||source.minutes>480||
    source.staminaSpent!==Math.ceil(source.minutes/120))
    throw Error('Unverified original Meridian preparation receipt');
+  require('./gm-contextual-dc').verifyPractice(source,target==='foundation'?12:13);
   checked(source.check);
   const response=R.earlyMeridian(next,length,source.check,score);
   if(JSON.stringify(response)!==JSON.stringify(source.response))throw Error('Inconsistent Meridian correction receipt');
@@ -36,8 +37,8 @@ function preparation(s,record,target){
  if(record.points!==p.next/1000)throw Error('Original Meridian preparation differs from recorded work');
  return p;
 }
-function recordPractice(record,{target,method,started,minutes,staminaSpent,check,response}){
- const source={target,method,started,minutes,staminaSpent,check,response};
+function recordPractice(record,{target,method,started,minutes,staminaSpent,check,response,contextualDifficulty}){
+ const source={target,method,started,minutes,staminaSpent,check,response,...(contextualDifficulty?{contextualDifficulty}:{})};
  (record.candidateSessions||=[]).push({source,seal:hash(source)});
 }
 function rite(s,record,{target,check,quality,started}){

@@ -558,7 +558,7 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
  const candidate=s.mechanicsVersion===2&&['meridian','arcane','soul','body','rift'].includes(system);
  const Early=candidate?(system==='meridian'?require('./meridian-early-capability'):system==='arcane'?require('./arcane-early-capability'):system==='soul'?require('./soul-early-capability'):system==='body'?require('./body-early-capability'):require('./rift-early-capability')):null,
   Response=candidate?require('./capability-response'):null;
- if(candidate&&(!short||partTime||route!=='independent'||gmContext!==undefined))
+ if(candidate&&(!short||partTime||route!=='independent'||gmContext!==undefined&&gmContext.version!==2))
   throw Error('Candidate early '+system+' work currently supports full short independent sessions');
  if(candidate)Early.permanent(s);
  const spatialSnapshot=candidate&&system==='rift'?Early.environment(s):undefined;
@@ -609,7 +609,7 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
  const capability=candidate?(system==='meridian'?Response.earlyMeridian(prep.next,length,check,response.score):Early.response(s,target,method,prep.next,check,prep.facets)):null;
  const earned=candidate?capability.correction/1000:(check.progress+(check.success?Math.max(0,aptitude.modifier):0))*(partTime?0.5:1);
  record.points=candidate?capability.next/1000:cap(record.points+earned,0,length);
- if(candidate)Early.recordPractice(record,{target,method,started:startMinute,minutes,staminaSpent:fatigue,check,response:capability,snapshot:spatialSnapshot});
+ if(candidate)Early.recordPractice(record,{target,method,started:startMinute,minutes,staminaSpent:fatigue,check,response:capability,snapshot:spatialSnapshot,...(difficulty.gmContext?.version===2?{contextualDifficulty:{gmContext:difficulty.gmContext,originalDifficulty:difficulty.originalDifficulty,dc:actualDC}}:{})});
  if(short){
   record.sessions=(record.sessions||0)+1;
   record.sessionMinutes=(record.sessionMinutes||0)+minutes;

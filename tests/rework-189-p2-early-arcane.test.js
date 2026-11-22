@@ -7,6 +7,44 @@ const A=require('node:assert/strict'),N=require('../scripts/new-campaign'),D=req
 const s=N.createIsolatedCandidate({seed:912433101,slug:'rework_arcane_early',mode:'guided',
  homeRegion:'morrowfen_basin',age:18,path:'undecided',startLocation:'crossing'}).state;
 s.player.attributes.int=30;s.player.skills.arcana.rank=5;
+// Project-wide contextual assessment extends the existing original
+// mundane and discipline owners. The exact same RNG produces different
+// results only because genuine current difficulty changes.
+// One actual witnessed scene is input, not a player-provided DC.
+{
+ const Scene=require('../rules/scene-check'),GM=require('../rules/gm-contextual-dc');
+ const scene='The familiar dry courtyard provides a clear stable working surface, but intermittent nearby hammering breaks concentration.';
+ const ctx=(level,axis='interference',quote='intermittent nearby hammering breaks concentration')=>({
+  version:2,kind:'adjust',observation:'The actual current working circumstances substantially change this uncertain attempt.',
+  factors:[{axis,level,source:'scene',quote,reason:'The directly witnessed current condition changes the specific task resistance and is not already in character attributes.'}]});
+ const initial=structuredClone(s);initial.chatRuntime.scene=scene;
+ const args={intent:'Read the actually visible marks on the courtyard ground',method:'reading'};
+ const easy=structuredClone(initial),hard=structuredClone(initial),neutral=structuredClone(initial);
+ const e=Scene.resolveLocal(easy,{...args,gmRuling:ctx('major-advantage','access','familiar dry courtyard provides a clear stable working surface')}),
+  d=Scene.resolveLocal(hard,{...args,gmRuling:ctx('extreme-obstacle')}),n=Scene.resolveLocal(neutral,args);
+ A.equal(e.check.roll,d.check.roll);A.equal(n.check.roll,d.check.roll);
+ A.ok(d.check.dc-e.check.dc>=25);
+ A.equal(easy.world.minutes,hard.world.minutes);A.equal(easy.world.minutes,neutral.world.minutes);
+ const bad=structuredClone(initial),frozen=JSON.stringify(bad);
+ A.throws(()=>Scene.resolveLocal(bad,{...args,gmRuling:ctx('major-obstacle','access','a nonexistent quoted observation')}),/quote the original/);
+ A.equal(JSON.stringify(bad),frozen);
+ const legacy={...structuredClone(initial),mechanicsVersion:1};
+ A.throws(()=>GM.witness(legacy,ctx('major-obstacle')),/versioned GM contextual/);
+ console.log('Project-wide actual contextual local action PASS: '+JSON.stringify({easy:e.check.dc,neutral:n.check.dc,hard:d.check.dc,roll:n.check.roll,noDoubleTime:true}));
+ for(const [system,method] of [['arcane','mana-attunement'],['meridian','breath'],['soul','self-awareness'],['body','muscle']]){
+  const easy=structuredClone(initial),hard=structuredClone(initial),args={system,method,minutes:15};
+  const e=D.practice(easy,{...args,gmContext:ctx('major-advantage','access','familiar dry courtyard provides a clear stable working surface')}),
+   d=D.practice(hard,{...args,gmContext:ctx('major-obstacle')});
+  A.equal(e.check.roll,d.check.roll);A.equal(d.check.dc-e.check.dc,24);
+  A.equal(easy.world.minutes,hard.world.minutes);A.equal(easy.player.stamina,hard.player.stamina);
+  const owner=require('../rules/'+system+'-early-capability'),record=easy.table.disciplineTraining[system];
+  owner.preparation(easy,record,e.target);
+  const fake=structuredClone(easy),row=fake.table.disciplineTraining[system].candidateSessions[0];
+  row.source.contextualDifficulty.gmContext.factors[0].quote='invented contextual fact';row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+  A.throws(()=>owner.preparation(fake,fake.table.disciplineTraining[system],e.target),/contextual difficulty source quote/);
+  console.log('Project-wide actual contextual practice PASS: '+JSON.stringify({system,easy:e.check.dc,hard:d.check.dc,sameRoll:e.check.roll,easyEarned:e.earned,hardEarned:d.earned}));
+ }
+}
 const base=P.permanent(s);A.ok(Object.values(base.relativePermille).every(x=>x===1000));
 const strong=C.resolvedCheck(18,20,14);
 const practical=P.response(s,'core','mana-attunement',0,strong),

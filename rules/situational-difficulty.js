@@ -4,7 +4,7 @@
 // establishes feasibility, costs and opposition. The GM's current
 // source observation describes actual independent constraints, not a
 // player-supplied DC. No new RNG or universal rank modifier.
-const AXES=new Set(['visibility','terrain','access','target-exposure','timing','precision','preparation','interference','support']);
+const AXES=new Set(['visibility','terrain','access','target-exposure','timing','precision','preparation','interference','support','task-complexity','material-condition','information-quality','environmental-stress','social-circumstances','time-pressure']);
 const LEVEL=Object.freeze({'decisive-advantage':-18,'major-advantage':-12,'substantial-advantage':-8,
  'minor-advantage':-3,neutral:0,'minor-obstacle':3,'substantial-obstacle':8,'major-obstacle':12,'extreme-obstacle':20});
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;

@@ -32,6 +32,7 @@ function replay(s,target,rows,limit=s.world.minutes){
   if(!a||row.seal!==hash(a)||a.target!==target||!Object.hasOwn(METHODS,a.method)||
    !Number.isInteger(a.started)||a.started<last||!Number.isInteger(a.minutes)||a.minutes<15||a.minutes>480||
    a.started+a.minutes>limit||a.staminaSpent!==Math.ceil(a.minutes/120))throw Error('Unverified original Soul preparation receipt');
+  require('./gm-contextual-dc').verifyPractice(a,12);
   const expected=response(s,target,a.method,next,a.check,facets);
   if(JSON.stringify(expected)!==JSON.stringify(a.response))throw Error('Inconsistent Soul correction receipt');
   if(a.check.success)methods.add(a.method);
@@ -44,8 +45,8 @@ function preparation(s,record,target){
  if(record.points!==p.next/1000)throw Error('Original Soul preparation differs from recorded work');
  return p;
 }
-function recordPractice(record,{target,method,started,minutes,staminaSpent,check,response}){
- const source={target,method,started,minutes,staminaSpent,check,response};
+function recordPractice(record,{target,method,started,minutes,staminaSpent,check,response,contextualDifficulty}){
+ const source={target,method,started,minutes,staminaSpent,check,response,...(contextualDifficulty?{contextualDifficulty}:{})};
  (record.candidateSessions||=[]).push({source,seal:hash(source)});
 }
 function rite(s,record,{target,check,started,will}){
