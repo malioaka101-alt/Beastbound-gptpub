@@ -512,3 +512,23 @@ tracking cannot report an independent living encounter with a creature
 whose original body is not able to act. All three retain independent
 personality and true world tick chronology for uninjured creatures,
 with v1 historic behaviour unchanged.
+
+
+## Original injury receipt validation and unmeasured wildlife boundaries
+
+The common injured-companion provenance reader now checks the entire
+original sealed action, **the actual post-contact patient condition**
+and the specific original wound result before accepting it as an injury.
+A real original Mortal endpoint in Combat.harm carries a dying state
+rather than a newly filled wound-box array; that form is now recognised
+without inventing another Critical wound or falsely claiming that the
+patient is already safe to carry. Separate Mortal rescue and timely
+stabilisation remain genuinely source-owned and are not implemented by
+this recognition alone.
+
+The wound-aware ecology gate applies whenever an actual individual
+original Combat wound body exists. Unmeasured taxonomic sightings still
+cannot enter combat: generated wildlife has no verified combat anatomy
+until its separate valid characterisation procedure is developed. This
+is not permission to replace a creature with a healthy copy or silently
+invent an evolution, injury or new medical provider.

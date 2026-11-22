@@ -234,3 +234,16 @@ learned powers, animal native abilities and the surrounding place.
 The GM is not required to narrate numeric cover bonuses. A real place
 may protect the player somewhat without becoming indestructible and
 without allowing the player to act twice during a one-turn power use.
+
+
+## Cover and interrupted rest in the single GM result handoff
+
+The GM can now see the original owner-published physical cover occupancy,
+actually struck barrier state and genuine interruption of source-owned
+sleep, alongside previously reported personal resources, elapsed time,
+nearby companion condition and objective combat effects. The ledger
+never narrates private wildlife decisions or declares a shelter
+universally safe. A cold, stormy or threatened night is a changed
+world circumstance; it does not retroactively heal the player's wounds,
+restore Mana/Qi, create an attacker, or discard the genuine time that
+passed. The GM writes the actual story from these witnessed consequences.
