@@ -19,7 +19,8 @@ const weatherPenalty=weather=>
  /storm|gale|flood|downpour|blizzard|whiteout/i.test(weather)?3:
  /rain|mist|fog|sleet/i.test(weather)?1:0;
 function preflight(s,p={}){
- if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length)
+ if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!(s.mechanicsVersion===2&&k==='gmContext'))||
+  (p.gmContext!==undefined&&p.gmContext?.version!==2))
   throw Error('Scout a genuine local campsite; callers cannot choose its safety, DC, shelter ID, result or resources');
  if(s.battle||s.encounter)
   throw Error('A present encounter or battle must be resolved before scouting a rest site');
@@ -50,8 +51,11 @@ function preflight(s,p={}){
   dc:cfg.dc+penalty-elemental.mitigation};
 }
 function find(s,p={}){
- const {loc,cfg,weather,modifier,dc,elemental}=preflight(s,p);
+ const {loc,cfg,weather,modifier,dc:baseDC,elemental}=preflight(s,p);
  const old=s.world.minutes,location=s.world.location;
+ const evidence=p.gmContext===undefined?null:require('./gm-contextual-dc').witness(s,p.gmContext),
+  dc=evidence?require('./situational-difficulty').derive(baseDC,evidence.context).dc:baseDC,
+  contextualDifficulty=evidence?{baseDC,dc,evidence}:null;
  const check=C.check(s,{modifier,dc,label:'Find safe overnight ground at '+loc.name,risky:true});
  const rollEvent=structuredClone(s.log.at(-1)),rollHash=hash(rollEvent);
  // Ordinary survival effort, successful or not, spends actual resources.
@@ -63,7 +67,7 @@ function find(s,p={}){
   shelterId='fieldcamp_'+location+'_'+s.world.minutes;
   const witness={origin:ORIGIN,shelterId,location,biome:loc.biome,
    checkedAtMinute:s.world.minutes,weather,terrain:cfg.description,
-   dc,rollHash,roll:check.roll,degree:check.degree,
+   dc,rollHash,roll:check.roll,degree:check.degree,...(contextualDifficulty?{contextualDifficulty}:{}),
    elementalMitigation:elemental.mitigation,
    elementalSeal:elemental.sourceSeal};
   C.event(s,'world','A workable resting place is identified at '+loc.name+
@@ -83,12 +87,12 @@ function find(s,p={}){
    weather,dc,checkedRoll:check.roll,degree:check.degree,
    elementalMitigation:elemental.mitigation,
    elementalSeal:elemental.sourceSeal,
-   rollEvent,rollHash,sourceEvent:event,sourceEventHash:hash(event)};
+   rollEvent,rollHash,sourceEvent:event,sourceEventHash:hash(event),...(contextualDifficulty?{contextualDifficulty}:{})};
  }else{
   C.event(s,'world','The search at '+loc.name+
    ' has not verified ground dry and sheltered enough for an unattended night.',{
     origin:'unsuccessful-local-shelter-search-v1',location,
-    attemptMinute:s.world.minutes,rollHash,degree:check.degree});
+    attemptMinute:s.world.minutes,rollHash,degree:check.degree,...(contextualDifficulty?{contextualDifficulty}:{})});
  }
  return {searched:true,found:check.success,shelterId,
   personallyEarnedElementalWetlandSupport:elemental.mitigation,
@@ -140,6 +144,13 @@ function valid(s,site){
     !Number.isInteger(site.rollEvent.details?.margin)||
     site.rollEvent.details.margin<0)
   throw Error('This purported campsite lacks its original authentic successful terrain and Survival witnesses');
+ const context=site.contextualDifficulty;
+ if(context!==undefined||site.sourceEvent.details.contextualDifficulty!==undefined){
+  const baseDC=SITES[site.biome].dc+weatherPenalty(site.weather)-(site.elementalMitigation??0);
+  if(s.mechanicsVersion!==2||!context||JSON.stringify(site.sourceEvent.details.contextualDifficulty)!==JSON.stringify(context)||
+    context.baseDC!==baseDC||context.dc!==site.dc)throw Error('Unverified original contextual camp difficulty');
+  require('./gm-contextual-dc').fixedProof(context.evidence,{minute:site.worldMinute-MINUTES,location:site.location,baseDC,dc:site.dc});
+ }
  // A later *actually established* storm can invalidate an earlier fair-
  // weather survey. Ordinary weather changes alone are not arbitrary gates.
  const nowWeather=String(s.world.weather||'Fair').slice(0,120);

@@ -77,6 +77,61 @@ s.player.attributes.int=30;s.player.skills.arcana.rank=5;
  A.equal(c2.player.inventory.healing_balm??0,(material.player.inventory.healing_balm??0)+(bad.succeeded?1:0));
  console.log('Project-wide actual contextual material crafting PASS: '+JSON.stringify({easy:good.check.dc,neutral:normal.check.dc,hard:bad.check.dc,roll:good.check.roll,easyProduced:good.succeeded,hardProduced:bad.succeeded,actualInputsConserved:true}));
 }
+// Contextual wilderness search and original research owners. No raw DC,
+// free shelter, new clue, fabricated investigator or repeat fieldwork roll.
+{
+ const Camp=require('../rules/wilderness-camp'),Guard=require('../rules/research-guard'),Research=require('../rules/research'),hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ const make=(slug,site)=>N.createIsolatedCandidate({seed:912433101,slug,mode:'guided',age:18,path:'undecided',startLocation:site}).state;
+ const scene='The existing visible survey material has clear stable reference markings, although a separate disrupted arrangement obscures the evidence and requires difficult interpretation.';
+ const context=(level,axis,quote)=>({version:2,kind:'adjust',observation:'The actual particular working conditions change the resistance of this original task.',factors:[{axis,level,source:'scene',quote,reason:'The current observed circumstance materially changes the actual task without granting skill, material or truth.'}]});
+ const easy=context('decisive-advantage','access','clear stable reference markings'),hard=context('extreme-obstacle','information-quality','disrupted arrangement obscures the evidence');
+ const field=make('candidate_context_shelter','forest');field.chatRuntime.scene=scene;
+ const a=structuredClone(field),b=structuredClone(field),n=structuredClone(field),good=Camp.find(a,{gmContext:easy}),bad=Camp.find(b,{gmContext:hard}),neutral=Camp.find(n);
+ A.equal(good.roll,bad.roll);A.equal(good.roll,neutral.roll);A.equal(good.dc,2);A.equal(bad.dc,neutral.dc+20);
+ for(const state of [a,b,n]){A.equal(state.world.minutes,field.world.minutes+45);A.equal(state.player.stamina,field.player.stamina-3);}
+ A.equal(good.found,true);A.ok(Camp.valid(a,a.table.sleepShelters[good.shelterId]));
+ const forged=structuredClone(a),camp=forged.table.sleepShelters[good.shelterId];camp.contextualDifficulty.evidence.factors[0].quote='fabricated camp reference';
+ camp.sourceEvent.details.contextualDifficulty=structuredClone(camp.contextualDifficulty);camp.sourceEventHash=hash(camp.sourceEvent);
+ A.throws(()=>Camp.valid(forged,camp),/contextual difficulty source quote/);
+ console.log('Project-wide actual contextual wilderness camp PASS: '+JSON.stringify({roll:good.roll,easy:good.dc,neutral:neutral.dc,hard:bad.dc,easyFound:good.found,hardFound:bad.found,actualTimeAndStamina:true}));
+ const research=make('candidate_context_research','crossing');research.chatRuntime.scene=scene;
+ const id='context_evolution_variant',truth={feasibility:'possible',requirements:['Original candidate observation of a locally known biological response','A distinct repeatable field observation'],acceptedHypotheses:['the witnessed response is repeatable']};
+ research.table.researchPlans={[id]:{id,worldMinute:research.world.minutes,source:'Disposable GM-authored precommitted field research plan with bounded candidate truth.',parameters:{id,title:'Local biological response',kind:'evolution',skill:'survival',grade:1,novelty:'variant',truth}}};
+ Guard.start(research,{id});
+ const args={id,gmContext:easy},badArgs={id,gmContext:hard};
+ function contrast(state,op,params={},compareTime=true){
+  const yes=structuredClone(state),no=structuredClone(state),m=state.world.minutes,
+   goodResult=Guard[op](yes,{...args,...params}),badResult=Guard[op](no,{...badArgs,...params}),
+   e=Research.get(yes,id).contextualChecks.at(-1).source,c=Research.get(no,id).contextualChecks.at(-1).source;
+  A.equal(e.check.roll,c.check.roll);A.ok(e.dc<c.dc);
+  if(compareTime)A.equal(yes.world.minutes,no.world.minutes);
+  A.ok(yes.world.minutes>=m);A.ok(Research.verifyContextualHistory(yes,Research.get(yes,id)));A.ok(Research.verifyContextualHistory(no,Research.get(no,id)));
+  A.equal(yes.player.coins,no.player.coins);A.equal(Research.publicCard(Research.get(yes,id)).contextualChecks,undefined);
+  console.log('Project-wide actual contextual research '+op+' PASS: '+JSON.stringify({roll:e.check.roll,easy:e.dc,hard:c.dc,easyDegree:e.check.degree,hardDegree:c.check.degree,actualTime:yes.world.minutes-m,goodResult,badResult}));
+  return yes;
+ }
+ let current=contrast(research,'survey');
+ const fake=structuredClone(current),rec=Research.get(fake,id).contextualChecks[0];rec.source.evidence.factors[0].quote='invented research source';rec.seal=hash(rec.source);
+ A.throws(()=>Research.verifyContextualHistory(fake,Research.get(fake,id)),/contextual difficulty source quote/);
+ current.table.researchMythSources={[id]:{local_record:{sourceId:'local_record',source:'Disposable already encountered specific local testimony on the bounded biological response.',sourceKind:'elder testimony',location:current.world.location,worldMinute:current.world.minutes,dc:15}}};
+ current=contrast(current,'mythLead',{sourceId:'local_record'});
+ current=contrast(current,'week');
+ // Continue one actual supported project through the original research
+ // thresholds; no manually assigned progress or pre-awarded proof.
+ for(let i=0;i<8&&Research.get(current,id).progress<Research.get(current,id).track*.25;i++)Guard.week(current,args);
+ A.ok(Research.get(current,id).progress>=Research.get(current,id).track*.25);
+ current=contrast(current,'hypothesis',{hypothesis:'the witnessed response is repeatable'});
+ for(let i=0;i<18&&Research.get(current,id).progress<Research.get(current,id).track;i++)Guard.week(current,args);
+ A.equal(Research.get(current,id).progress,Research.get(current,id).track);
+ const proved=contrast(current,'proof');
+ A.equal(Research.get(proved,id).status,'proven');
+ proved.table.researchReplicators={[id]:{local_field_researcher:{testerId:'local_field_researcher',source:'Disposable witnessed independent qualified tester and actual replication opportunity.',worldMinute:proved.world.minutes,skillRank:3,abilityScore:14}}};
+ current=contrast(proved,'replication',{testerId:'local_field_researcher'});
+ A.equal(Research.get(current,id).replications,1);
+ // Fieldwork remains the prior original recorded check, not a new
+ // contextual opportunity to reroll or change already resolved evidence.
+ const frozen=JSON.stringify(current);A.throws(()=>Guard.fieldwork(current,{id,eventIndex:0,gmContext:easy}),/Unverified research truth/);A.equal(JSON.stringify(current),frozen);
+}
 const base=P.permanent(s);A.ok(Object.values(base.relativePermille).every(x=>x===1000));
 const strong=C.resolvedCheck(18,20,14);
 const practical=P.response(s,'core','mana-attunement',0,strong),

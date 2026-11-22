@@ -8,6 +8,13 @@ const safe=(p,keys)=>{
     Object.keys(p).some(k=>!keys.includes(k)))
   throw Error('Unverified research truth, roll modifiers or support bonuses are not permitted by this operation');
 };
+function checkedContext(s,p,keys){
+ const has=p?.gmContext!==undefined;
+ safe(p,has&&s.mechanicsVersion===2?[...keys,'gmContext']:keys);
+ if(!has)return undefined;
+ if(s.mechanicsVersion!==2||p.gmContext.version!==2)throw Error('Only isolated original versioned research context is permitted');
+ return require('./gm-contextual-dc').witness(s,p.gmContext);
+}
 const skillAttr={research:'int',survival:'wis',medicine:'wis',crafting:'int',
  arcana:'int',cultivation:'wis',beastcraft:'wis',diplomacy:'cha',combat:'str'};
 function modifier(s,p){
@@ -23,6 +30,7 @@ function evidence(s,id){
  if(!p.sourceResearchPlan||!s.table?.researchPlans?.[id]||
     s.table.researchPlans[id].source!==p.sourceResearchPlan)
   throw Error('Legacy research project lacks reconciled independent research truth');
+ R.verifyContextualHistory(s,p);
  return p;
 }
 function start(s,p={}){
@@ -51,25 +59,25 @@ function start(s,p={}){
  return {...result,precommitted:true};
 }
 function survey(s,p={}){
- safe(p,['id']);const project=evidence(s,p.id);
+ const contextualEvidence=checkedContext(s,p,['id']),project=evidence(s,p.id);
  const plan=s.table.researchPlans[p.id];
  if(project.novelty==='rediscovery'&&
     (typeof plan.rediscoverySource!=='string'||plan.rediscoverySource.trim().length<18))
   throw Error('Rediscovery needs a prior identified source, not a claimant assertion');
- const result=R.survey(s,project,modifier(s,project),{sourceValid:true});
+ const result=R.survey(s,project,modifier(s,project),{sourceValid:true,contextualEvidence});
  const old=s.world.minutes;
  E.advance(s,120);W.finalizeTime(s,old);
  return {...result,elapsedMinutes:120};
 }
 function week(s,p={}){
- safe(p,['id','partTime']);
+ const contextualEvidence=checkedContext(s,p,['id','partTime']);
  if(p.partTime!==undefined&&typeof p.partTime!=='boolean')
   throw Error('Part-time research selection must be Boolean');
  const project=evidence(s,p.id);
  // Mentor, facility, resource and assistant bonuses are currently disabled
  // in the private chat runner until each has a real paid, sourced ledger.
  return R.week(s,project,{modifier:modifier(s,project),mentor:0,facility:0,
-  resources:0,assistance:0,partTime:p.partTime===true});
+  resources:0,assistance:0,partTime:p.partTime===true,contextualEvidence});
 }
 function fieldwork(s,p={}){
  safe(p,['id','eventIndex']);const project=evidence(s,p.id);
@@ -90,11 +98,11 @@ function fieldwork(s,p={}){
  return {...result,authenticated:true};
 }
 function hypothesis(s,p={}){
- safe(p,['id','hypothesis']);const project=evidence(s,p.id);
- return R.hypothesis(s,project,{hypothesis:p.hypothesis,modifier:modifier(s,project)});
+ const contextualEvidence=checkedContext(s,p,['id','hypothesis']),project=evidence(s,p.id);
+ return R.hypothesis(s,project,{hypothesis:p.hypothesis,modifier:modifier(s,project),contextualEvidence});
 }
 function proof(s,p={}){
- safe(p,['id','extraInsight']);const project=evidence(s,p.id);
+ const contextualEvidence=checkedContext(s,p,['id','extraInsight']),project=evidence(s,p.id);
  const insight=p.extraInsight??0;C.int(insight,'additional earned Insight',0,2);
  let testerAtTier=false;
  if(project.theory){
@@ -105,10 +113,10 @@ function proof(s,p={}){
    throw Error('Theory proof requires an independent documented tester at the target tier');
   testerAtTier=true;
  }
- return R.proof(s,project,{modifier:modifier(s,project),extraInsight:insight,testerAtTier});
+ return R.proof(s,project,{modifier:modifier(s,project),extraInsight:insight,testerAtTier,contextualEvidence});
 }
 function replication(s,p={}){
- safe(p,['id','testerId']);const project=evidence(s,p.id);
+ const contextualEvidence=checkedContext(s,p,['id','testerId']),project=evidence(s,p.id);
  if(typeof p.testerId!=='string'||p.testerId.trim().length<3||
     p.testerId===s.player.name||p.testerId===s.player.name.toLowerCase())
   throw Error('Independent external replication requires a separate named tester');
@@ -123,12 +131,12 @@ function replication(s,p={}){
  const rank=C.int(t.skillRank,'recorded external tester skill',0,5);
  const ability=C.int(t.abilityScore,'recorded external tester ability',1,30);
  const mod=Math.floor((ability-10)/2)+2*rank;
- const result=R.replication(s,project,{modifier:mod});
+ const result=R.replication(s,project,{modifier:mod,contextualEvidence});
  t.used=true;t.checkedAtMinute=s.world.minutes;
  return {...result,testerId:p.testerId,externallyReplicated:true};
 }
 function mythLead(s,p={}){
- safe(p,['id','sourceId']);const project=evidence(s,p.id);
+ const contextualEvidence=checkedContext(s,p,['id','sourceId']),project=evidence(s,p.id);
  const m=s.table?.researchMythSources?.[p.id]?.[p.sourceId];
  if(!m||m.used||m.sourceId!==p.sourceId||m.location!==s.world.location||
     typeof m.source!=='string'||m.source.trim().length<18||
@@ -139,7 +147,7 @@ function mythLead(s,p={}){
   C.int(s.player.skills?.faithCosmology?.rank??0,'Faith & Cosmology rank',0,5));
  const result=R.mythLead(s,{id:p.id,sourceId:p.sourceId,source:m.source,
   sourceKind:m.sourceKind,dc:C.int(m.dc??15,'source difficulty',15,20),
-  modifier:Math.floor((attr-10)/2)+2*rank,minutes:120});
+  modifier:Math.floor((attr-10)/2)+2*rank,minutes:120,contextualEvidence});
  m.used=true;
  return {...result,authenticated:true};
 }
