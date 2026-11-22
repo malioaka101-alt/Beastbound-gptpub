@@ -61,6 +61,8 @@ function begin(s,p={}){
  // assessment or leaves behind half of an encounter. The ordinary v1
  // path below retains its exact original call order and fields.
  if(s.mechanicsVersion===2){
+  if(s.encounter?.patientOnly)
+   throw Error('Finding a motionless individual wild patient is not an original combat invitation; actual medical and physical intervention need their own source');
   const trial=structuredClone(s),{a,stats,behavior}=assessed(trial,id);
   const result=Encounter.begin(trial,{beastId:id,...stats,source:a.source.trim()});
   trial.battle.enemyBehavior=behavior;a.used=true;a.usedAtMinute=trial.world.minutes;

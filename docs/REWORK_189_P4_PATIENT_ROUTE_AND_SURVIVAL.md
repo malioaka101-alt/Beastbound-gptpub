@@ -699,3 +699,31 @@ reaction. No new medical diagnosis, player roll, free cure, bond,
 teleportation, safety guarantee or movement occurs. Truly mobile
 creatures remain free to withdraw on their own terms; treatment and
 physical evacuation still belong to separate real care owners.
+
+
+## Same individual immobile wild patient discovered by real local tracking
+
+Original `world.seekKnownWildBeast` can now find a personally
+remembered and **actually co-located** incapacitated or unconscious
+animal through the **same one source-owned player Survival search**, real
+45-minute field interval and genuine Stamina cost. Previously the
+tracking rule silently hid immobile animals because they could not
+perform a voluntary new walking encounter. A successful search at its
+actual saved location now establishes a **patient-only sighting**,
+without consuming the unconscious animal's independent RNG, inferring
+that it approached, creating a new species/creature, inventing precise
+separation, or treating stillness as assent. A failed search reports no
+confirmed encounter rather than exposing its offscreen location.
+
+The patient's existing canonical wound body remains unchanged. A
+patient-only encounter cannot start a fresh v2 combat via the ordinary
+combat-begin procedure, hand-feed the animal as if healthy, force a
+partnership or award medical treatment. The source-verified peaceful
+wound observer and the existing noncontact safety gesture can describe
+its actually visible condition; physical handling, stabilisation,
+transport, appropriate wildlife medical expertise and ecological dangers
+need their own real owner and may remain unresolved. The separate
+GM-established and generated unmeasured fauna sources remain distinct:
+they do not acquire combat anatomy or patient recovery by this rule.
+Existing mobile wildlife encounter and historical v1 tracking logic
+are untouched.

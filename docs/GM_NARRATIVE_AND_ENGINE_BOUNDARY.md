@@ -356,3 +356,18 @@ RNG draw for inert patients and records only witnessed, local effects.
 This is an ordinary safety gesture, not a mandatory battle or veterinary
 interaction and not an assumption that a critically hurt creature is
 unreachable or unimportant in the wider world.
+
+
+### A field search may actually find an immobilized individual
+
+When a remembered animal's canonical Combat body makes independent
+movement impossible, the existing original field search can still
+establish an actual local patient **if the animal is there and the
+player's search check genuinely succeeds**. Do not turn this into an
+automatically available rescue, an extra enemy reaction, an exact private
+location readout, or a story that the creature has chosen to approach.
+The GM can now describe the visible distressed individual at the site,
+and the separate original wound status can report its coarse condition.
+The natural in-world decision about how to help still requires real
+safety, biological care, knowledge, physical contact and consent where
+applicable; unsupported medical outcomes remain unresolved.

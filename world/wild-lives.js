@@ -534,6 +534,10 @@ function status(s,p={}){
   !['eaten','ignored','departed'].includes(wounded.source.response)))
   throw Error('Wounded wild-animal offering is missing its original witnessed independent decision');
  return {activeEncounter:true,beastId:id,
+  ...(s.mechanicsVersion===2?{
+   witnessedPatientOnly:s.encounter.patientOnly===true,
+   noMedicalTreatmentOrImpliedConsent:true
+  }:{}),
   knownDistanceMetres:Number.isInteger(s.encounter?.distanceMetres)?
    s.encounter.distanceMetres:null,
   lastObservedActivity:last?{description:last.description,day:last.day+1}:null,
@@ -716,6 +720,22 @@ function memories(s,p={}){
  return {knownIndividuals:seen.slice(-30),
   note:'These are the player\'s recorded historical meetings, not current whereabouts, guaranteed survival, friendship, species identification or available targets.'};
 }
+// This is an *actual patient sighting* derived from the player's own
+// one real search check and the same already measured individual's
+// canonical wound body. An unconscious animal cannot choose to hide
+// or roll a second willingness die, but remains subject to actual
+// search time, field difficulty, and being physically at THIS site.
+function possibleImmobilePatient(s,b,loc,body,gm=false){
+ return !!(s?.mechanicsVersion===2&&!gm&&b&&
+  body?.immobile===true&&!body.terminal&&
+  ['incapacitated','knocked_out'].includes(body.canonicalCondition)&&
+  b.location===s.world?.location&&
+  loc?.spawns?.includes(b.species)&&b.owner==null&&
+  b.relationship==='wild'&&!s.player?.partnerIds?.includes(b.id)&&
+  !['captured','forced','coerced','imprisoned'].includes(
+   String(b.relationship).toLowerCase()));
+}
+
 function track(s,p={}){
  if(p?.beastId&&s.beasts?.[p.beastId]?.generatedWild)
   return require('./generated-wildlife').track(s,p);
@@ -783,6 +803,8 @@ function track(s,p={}){
   (b.needs?.hunger>=65?0.10:0)-
   (b.needs?.fatigue>=65?0.10:0),0.12,0.72);
  const originalBody=require('../rules/tactical-wildlife-condition').read(s,b);
+ const discoveredPatient=check.success&&
+  possibleImmobilePatient(s,b,loc,originalBody,gm);
  const independentlyPresent=(!originalBody||originalBody.canOriginalLivingEncounter)&&
   b.location===site&&
   (gm?(b.gmWild.source.regionId===loc.regionId&&
@@ -795,16 +817,46 @@ function track(s,p={}){
  // RNG stream or affect future off-screen choices. Only an actual verified
  // local search can prompt the animal to decide whether it is seen.
  const creatureResponse=check.success&&independentlyPresent?draw(life):null,
-  found=creatureResponse!==null&&creatureResponse<availability;
+  found=discoveredPatient||
+   (creatureResponse!==null&&creatureResponse<availability);
  life.searchAttempts||=[];
  life.searchAttempts.push({day:Math.floor(s.world.minutes/DAY),site,
   beastId:id,worldMinute:s.world.minutes,found,
+  ...(discoveredPatient?{patientOnly:true,
+   noIndependentAnimalChoiceWhenImmobile:true}:{}),
   checkRollHash:rollHash,searchWitnessHash:witnessHash});
  if(life.searchAttempts.length>24)life.searchAttempts.shift();
  // No repetitive free checks: each further attempt requires actual field
  // time and stamina, and cannot erase the previous outcome.
  let message='No confirmed meeting with the remembered animal follows this search; its current whereabouts and intentions remain unknown.';
- if(found){
+ if(found&&discoveredPatient){
+  b.away=false;
+  b.habitatExposure||={};b.habitatExposure[site]=1;
+  // No invented precise range, animal mood, hostility or cooperation.
+  // This is an observed immobile patient, NOT an available target.
+  s.encounter={beastId:id,observed:false,approaches:0,
+   threat:false,patientOnly:true};
+  const mood='still',
+   wording='You find a wild '+E.SPECIES[b.species].name+
+    ' near '+loc.name+'. It appears '+mood+
+    '. It has not agreed to approach or partner with you.';
+  C.event(s,'encounter',wording,{
+   origin:SOURCE,beastId:id,species:b.species,location:site,
+   mood,previouslyWitnessed:true,patientOnly:true,
+   personallyFoundAtSameSite:true,noMeasuredDistanceInferred:true,
+   noMedicalAidOrConsentEstablished:true,
+   originalSearchWitnessHash:witnessHash,originalPlayerCheckHash:rollHash});
+  const ev=s.log.at(-1),
+   record={origin:'genuine-reencounter',beastId:id,
+    location:site,worldMinute:s.world.minutes,
+    originalSourceHash:life.sourceHash,
+    encounterHash:hash(ev),patientOnly:true};
+  life.returnEncounters||=[];life.returnEncounters.push(record);
+  if(life.returnEncounters.length>20)life.returnEncounters.shift();
+  memory(life,{type:'observed-return',day:Math.floor(s.world.minutes/DAY),
+   location:site,observed:true,patientOnly:true,sourceHash:hash(record)});
+  message='The search reveals the same injured, motionless animal at this real place. Its presence is confirmed, but no touch, treatment, consent or immediate safety follows.';
+ }else if(found){
   const distanceMetres=2+Math.floor(draw(life)*16);
   const mood=eco.pressure>80?'wary':
    disposition==='independent'?'reserved':String(b.mood||'watchful');
@@ -838,10 +890,21 @@ function track(s,p={}){
  }
  C.event(s,'beast',message,{origin:'remembered-wild-individual-search-result',
   beastId:id,found,searchWitnessHash:witnessHash,
-  checkRollHash:rollHash,noAutomaticPartnership:true,
+  checkRollHash:rollHash,
+  ...(s.mechanicsVersion===2?{
+   patientSighting:discoveredPatient,
+   noIndependentAnimalChoiceWhenImmobile:discoveredPatient,
+   noTreatmentOrConsentOnDiscovery:true
+  }:{}),
+  noAutomaticPartnership:true,
   noUnseenLocationDisclosure:true});
  return {searched:true,found,beastId:id,check,minutes:TRACK_MINUTES,
   staminaSpent:TRACK_STAMINA,message,encounterContinues:found&&!gm,
+  ...(s.mechanicsVersion===2?{
+   patientSighting:discoveredPatient,
+   noIndependentAnimalChoiceWhenImmobile:discoveredPatient,
+   noTreatmentOrConsentOnDiscovery:true
+  }:{}),
   ...(gm?{distantSightingOnly:found,noCombatOrBondEncounter:true}:{}),
   noGuaranteedReturn:true,noAutomaticBond:true,
   hiddenMovementNotRevealed:true};
@@ -854,4 +917,5 @@ function currentVerifiedWild(s,id){
  catch{return false;}
 }
 module.exports={currentVerifiedWild,identitySpecies,SOURCE,WATCH_MINUTES,SIGNAL_MINUTES,OFFER_MINUTES,TRACK_MINUTES,TRACK_STAMINA,watch,giveSpace,offerFood,status,memories,track,sixday,offerWoundedWildFood,
- _debug:{hash,originalEncounter,ensure,draw,sourcedSpaceResponse}};
+ _debug:{hash,originalEncounter,ensure,draw,sourcedSpaceResponse,
+  possibleImmobilePatient}};
