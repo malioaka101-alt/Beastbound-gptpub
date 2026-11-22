@@ -12,39 +12,40 @@ const strong=C.resolvedCheck(18,20,14);
 const practical=P.response(s,'core','mana-attunement',0,strong),
  theory=P.response(s,'core','formulae',0,strong);
 A.ok(practical.correction>theory.correction);
-function prepare(target,methods,length){
+function prepare(target,methods,length,state=s){
  for(let i=0;i<180;i++){
-  if(s.player.stamina<=1)U.sleep(s,{hours:8});
-  const minute=s.world.minutes,stock=s.player.stamina;
-  const out=D.practice(s,{system:'arcane',method:methods[i%methods.length],minutes:15});
-  A.equal(out.target,target);A.equal(s.world.minutes,minute+15);A.equal(s.player.stamina,stock-1);
+  if(state.player.stamina<=1)U.sleep(state,{hours:8});
+  const minute=state.world.minutes,stock=state.player.stamina;
+  const out=D.practice(state,{system:'arcane',method:methods[i%methods.length],minutes:15});
+  A.equal(out.target,target);A.equal(state.world.minutes,minute+15);A.equal(state.player.stamina,stock-1);
   A.equal(out.check.modifier,20,'no duplicate aptitude modifier');
   A.equal(out.capabilityResponse.next/1000,out.progress);
-  A.deepEqual(P.permanent(s).earnedEarlyStructures,target==='core'?[]:['core']);
-  const rec=s.table.disciplineTraining.arcane;
-  if(out.progress===length&&P.preparation(s,rec,target).ready)return i+1;
+  A.deepEqual(P.permanent(state).earnedEarlyStructures,target==='core'?[]:['core']);
+  const rec=state.table.disciplineTraining.arcane;
+  if(out.progress===length&&P.preparation(state,rec,target).ready)return i+1;
  }
  A.fail('Original Arcane work must reach readiness');
 }
-function earn(target,methods,length,geometry){
- let sessions=prepare(target,methods,length),failed=0;
+function earn(target,methods,length,geometry,state=s){
+ let sessions=prepare(target,methods,length,state),failed=0;
  for(let i=0;i<12;i++){
-  const before=s.world.minutes,mana=s.player.mana,stamina=s.player.stamina;
-  const out=D.breakthrough(s,{system:'arcane',insightSpent:Math.min(2,s.player.insightPoints),...(geometry?{geometry}:{})});
-  A.equal(s.world.minutes,before+180);
+  const before=state.world.minutes,mana=state.player.mana,stamina=state.player.stamina;
+  const out=D.breakthrough(state,{system:'arcane',insightSpent:Math.min(2,state.player.insightPoints),...(geometry?{geometry}:{})});
+  A.equal(state.world.minutes,before+180);
   if(out.check.success){
-   A.equal(out.outcome,'breakthrough');A.equal(s.player.mana,mana);A.equal(s.player.stamina,stamina);
+   A.equal(out.outcome,'breakthrough');A.equal(state.player.mana,mana);A.equal(state.player.stamina,stamina);
    return {sessions,failed};
   }
-  failed++;const r=s.table.disciplineTraining.arcane;
+  failed++;const r=state.table.disciplineTraining.arcane;
   A.equal(r.target,target);
-  const stopped=JSON.stringify(s);A.throws(()=>D.breakthrough(s,{system:'arcane',...(geometry?{geometry}:{})}),/recovery cooldown/);
-  A.equal(JSON.stringify(s),stopped);
-  W.advance(s,out.retryAfterDay-Math.floor(s.world.minutes/1440));
-  if(!P.preparation(s,r,target).ready)sessions+=prepare(target,methods,length);
+  const stopped=JSON.stringify(state);A.throws(()=>D.breakthrough(state,{system:'arcane',...(geometry?{geometry}:{})}),/recovery cooldown/);
+  A.equal(JSON.stringify(state),stopped);
+  W.advance(state,out.retryAfterDay-Math.floor(state.world.minutes/1440));
+  if(!P.preparation(state,r,target).ready)sessions+=prepare(target,methods,length,state);
  }
  A.fail('Actual original Arcane rite never succeeded');
 }
+const ordinary=structuredClone(s);
 const c=earn('core',['mana-attunement','formulae'],40);
 A.equal(s.player.arcane.coreIgnited,true);A.equal(s.player.arcane.circles,0);
 const core=P.permanent(s);A.deepEqual(core.earnedEarlyStructures,['core']);A.ok(core.relativePermille.force>1000);
@@ -72,10 +73,9 @@ A.deepEqual(Physical.readPlayer(empty).overlapEnvelopePermille,owned.overlapEnve
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
 console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.sessions+' Circle sessions, '+(c.failed+first.failed)+' failed rites; original architecture and reserve-independent relative physiology '+JSON.stringify(result.relativePermille));
 
-// Separate continuation of the actually earned single-path Arcane
-// practitioner. Keep original mixed-path fixture unchanged.
-{
- const x=structuredClone(s),Task=require('../rules/player-bounded-physical-task'),Q=require('../rules/typed-quantity');
+// A common assessment helper over two real candidate continuations.
+function actualBoundedTasks(x){
+ const Task=require('../rules/player-bounded-physical-task'),Q=require('../rules/typed-quantity');
  const positive={};
  for(const kind of ['force','movement']){
   for(let i=0;i<24&&!positive[kind];i++){
@@ -102,7 +102,33 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
  const bad=structuredClone(x),row=bad.table.candidateOrdinaryPhysicalTasks.at(-1);
  row.source.signature='f'.repeat(64);row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
  A.throws(()=>Task.read(bad),/anatomy did not exist/);
+ return positive;
+}
+// Separate continuation of the actually earned single-path Arcane actor.
+{
+ actualBoundedTasks(structuredClone(s));
  console.log('P2 single-path player physical tasks PASS: actual earned Circle I, calibrated 100N and 2m/4s, no reserve or PP gain, no operational maximum');
+}
+
+// Unrefined actor succeeds in both controlled tasks, then earns an actual
+// Core with the existing owner; the old demonstrations remain in the
+// ledger but no longer describe the new anatomy. No assigned stage/roll.
+{
+ const Task=require('../rules/player-bounded-physical-task');
+ A.deepEqual(Physical.readPlayer(ordinary).contributions,{});
+ const positive=actualBoundedTasks(ordinary),before=Task.read(ordinary);
+ const historical=structuredClone(ordinary.table.candidateOrdinaryPhysicalTasks);
+ earn('core',['mana-attunement','formulae'],40,undefined,ordinary);
+ const after=Task.read(ordinary),view=Physical.readPlayer(ordinary);
+ A.equal(ordinary.player.arcane.coreIgnited,true);
+ A.notEqual(after.signature,before.signature);
+ A.equal(after.attemptCount,before.attemptCount);
+ A.deepEqual(ordinary.table.candidateOrdinaryPhysicalTasks,historical);
+ A.deepEqual(view.verifiedFunctionalEvidence,{});
+ A.ok(historical.some(x=>x.seal===positive.force.sourceSeal));
+ A.ok(historical.some(x=>x.seal===positive.movement.sourceSeal));
+ A.equal(view.operationalCapabilities,null);
+ console.log('P2 ordinary player tasks and actual Core transition PASS: no unearned structure, original historical evidence preserved, current new anatomy requires retest');
 }
 
 // Continue the SAME original actor through actual Meridian practice/rites.
@@ -153,6 +179,15 @@ function actualTrial(channel,interaction,boundedForceTask,boundedMovementTask){
  A.equal(s.world.minutes,before+30);A.equal(s.player.stamina,stock-2);
  A.equal(s.player.qi,qi);A.equal(s.player.mana,mana);
  return t;
+}
+// Non-calibrated compatibility is also a real local physical test.
+// It cannot use the retained mortal anchor while actually abroad.
+{
+ const index=countertest('processing','compatible'),foreign=structuredClone(s);
+ foreign.world.planeId='foreign';
+ const before=JSON.stringify(foreign);
+ A.throws(()=>Pair.attempt(foreign,{witnessIndex:index}),/Current physical and environmental condition/);
+ A.equal(JSON.stringify(foreign),before);
 }
 const interference=actualTrial('force','interfering');
 A.equal(interference.compatible,false);

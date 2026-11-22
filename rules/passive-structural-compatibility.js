@@ -96,6 +96,11 @@ function readWithStructures(s,p){
   actorId=a.source.actorId,rows=s.table?.candidatePassiveCompatibility||[];
  if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid original compatibility history');
  const used=new Set(),latest={};let last=-1;
+ // Pair evidence is exact-two-source evidence, never a hidden third
+ // body's support. Reconcile the other actual owners before examining
+ // the historical structure count if a pair journal exists.
+ const all=require('./player-bounded-physical-task').signatureAt;
+ if(rows.length)for(const k of ['soul','body','rift'])require('./'+k+'-early-capability').permanent(s);
  for(const row of rows){
   const x=row?.source;
   if(!x||row.seal!==hash(x)||x.actorId!==actorId||!Number.isInteger(x.started)||x.started<last||
@@ -105,7 +110,7 @@ function readWithStructures(s,p){
    !Number.isInteger(x.staminaBefore)||x.staminaBefore<STA||x.staminaAfter!==x.staminaBefore-STA)
    throw Error('Unverified original passive compatibility receipt');
   const historical=structuresAt(s,x.started);
-  if(x.signature!==historical.signature||!historical.m.earnedEarlyStructures.includes('awakening')||!historical.a.earnedEarlyStructures.includes('circle1'))
+  if(all(s,x.started).count!==2||x.signature!==historical.signature||!historical.m.earnedEarlyStructures.includes('awakening')||!historical.a.earnedEarlyStructures.includes('circle1'))
    throw Error('Original paired anatomy did not exist at assessment time');
   const d=compatibleSource(s,x.signature,x.witness,x.started,x.location,actorId),
    law=spec(d.channel,x.wis,x.int,x.cul,x.arc),rng={rngState:x.rngBefore},roll=C.die(rng);
@@ -145,7 +150,7 @@ function readWithStructures(s,p){
     historicalOnly:true,noPeakOrBrakingInference:true}}:{})};
   used.add(x.witnessHash);last=x.finished;
  }
- const eligible=p.m.earnedEarlyStructures.includes('awakening')&&p.a.earnedEarlyStructures.includes('circle1');
+ const eligible=all(s,s.world.minutes).count===2&&p.m.earnedEarlyStructures.includes('awakening')&&p.a.earnedEarlyStructures.includes('circle1');
  const channels=eligible?Object.keys(latest).filter(k=>latest[k].accepted&&!latest[k].boundedOnly&&k!=='speed'):[];
  // The ramp is bounded functional evidence only, NOT proof that the full
  // theoretical speed or acceleration envelope is compatible at all loads.
@@ -166,14 +171,14 @@ function attempt(s,{witnessIndex,...extra}={}){
   witnessHash=hash(w);
  if((s.table.candidatePassiveCompatibility||[]).some(r=>r.source.witnessHash===witnessHash))
   throw Error('This original passive countertest has already been resolved');
+ const Physical=require('./physical-capability'),view=Physical.readPlayer(s),age=s.player.age;
+ if(Physical.currentTaskBlockers(s,c,s.player.conditions||[],STA).length)
+  throw Error('Current physical and environmental condition does not permit the bounded functional test');
+ if(Object.keys(view.contributions).length!==2||!view.contributions.meridian||!view.contributions.arcane||
+  view.unresolvedCompatibility.some(k=>k!=='overlapping-structures-require-compatibility'))
+  throw Error('Exact two-structure passive functional task required');
  const task=forceTask(d),motion=movementTask(d);let bounded=null,movement=null;
  if(task||motion){
-  const Physical=require('./physical-capability'),view=Physical.readPlayer(s),age=s.player.age;
-  if(Physical.currentTaskBlockers(s,c,s.player.conditions||[],STA).length)
-   throw Error('Current physical and environmental condition does not permit the bounded functional test');
-  if(Object.keys(view.contributions).length!==2||!view.contributions.meridian||!view.contributions.arcane||
-   view.unresolvedCompatibility.some(k=>k!=='overlapping-structures-require-compatibility'))
-   throw Error('Exact two-structure passive functional task required');
   if(task){
    const reference=forceReference(s,proof,age);
    if(Q.compare(task.calibratedResistance,reference)>0)throw Error('Calibrated resistance exceeds supported candidate reference');

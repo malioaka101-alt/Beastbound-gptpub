@@ -114,4 +114,4 @@ function attempt(s,{witnessIndex,...extra}={}){
  read(s);
  return {check,completed:source.completed,minutes:MINUTES,staminaSpent:STA,noNewSkillOrPower:true};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,read,attempt});
+module.exports=Object.freeze({ORIGIN,WITNESS,read,attempt,signatureAt});
