@@ -33,7 +33,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  if(profile&&(profile.manaCost!==2||profile.castingDC!==12||profile.wardSteps!==3||
    profile.wardMagnitude!==0||!prose(profile.source)))
    throw Error('Original learned Ward structure changed');
- const plan=decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
+ const Native=require('./tactical-native-mist'),native=Native.preflight(s,decision,d);
+ const plan=native.chosen?'glimmer-veil':decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
  const em=plan==='retreat'?1000n:plan==='approach'?-1000n:0n,
   cost=['strike','approach','retreat'].includes(plan)?1:0,
@@ -49,6 +50,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  const enemy=reached?C.check(s,{modifier:b.attackModifier-Combat.penalty(b),dc,
   label:'Source-owned native contact against First-Circle Ward',risky:false,privateDisplay:true}):null;
  let check=null,spent=0,backlash=false;
+ const nativeResult=native.chosen?Native.commit(s,native):null;
  if(cast){
   check=C.check(s,{modifier:profile.modifier,dc:profile.castingDC,
    label:'Genuine First-Circle Ward casting',risky:false,difficultyContext:D.forActor(d,'operation')});
@@ -66,7 +68,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   playerStatus:p.status,opponentCondition:Combat.observedCombatant(b).condition,
   nextResolution:p.status!=='ok'?'incapacity-or-rescue':'opponent-aftermath',
   dangerCleared:false,noAutomaticDeathOrLoot:true,noAutomaticTreatment:true}:null;
- return {intent,decision,enemyAction:plan,
+ return {intent,decision,enemyAction:plan,...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
   wardEvent:{action:intent,cast:check?.success??false,resourceSpent:spent,backlash,
    remainingSteps:p.ward?.steps??0,active:!!p.ward,expired,
    absorbed:player.result==='Arcane Ward absorbed',durationMicroseconds:String(ONE_MIN),
