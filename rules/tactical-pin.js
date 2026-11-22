@@ -43,7 +43,8 @@ function resolve(s,f,policy,pos,intent,decision,d,physical,person,a,b,index,moti
   if(!h.startedAt||n(h.heldDuration,'elapsed')!==elapsed-n(h.startedAt,'elapsed')||n(h.heldDuration,'elapsed')>=BigInt(policy.holdDurationMicroseconds))
    throw Error('Original uninterrupted hold chronology required');
   let escaped=false,feasibility='voluntary-release';
-  if(!release){
+  const remaining=BigInt(policy.holdDurationMicroseconds)-n(h.heldDuration,'elapsed');
+  if(!release&&remaining>=CONTACT){
    // The weaker party cannot defeat actual measured restraint capacity
    // merely because a natural 20 was rolled. A sufficient physical gap
    // has a deterministic outcome; comparable forces need one real check.
@@ -56,10 +57,10 @@ function resolve(s,f,policy,pos,intent,decision,d,physical,person,a,b,index,moti
     escaped=q.success;
    }
   }
+  if(!release&&remaining<CONTACT)feasibility='referee-completion-precedes-escape';
   if(release||escaped){
    hold=null;result={kind:release?'released':'escaped',holder,target,feasibility,contactAt:Q.make('elapsed',CONTACT)};
   }else{
-   const remaining=BigInt(policy.holdDurationMicroseconds)-n(h.heldDuration,'elapsed');
    // Escape was committed at 1s, before the next supported completion
    // if it is not already due sooner. The referee resolves the exact
    // duration, not an extra free remaining turn after the objective.

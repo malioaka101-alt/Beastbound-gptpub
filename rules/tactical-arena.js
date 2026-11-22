@@ -172,13 +172,16 @@ function actionLaw(s,f,policy,pos,intent,event,index,choice){
  }
  const action=decision.action;
  if(intent==='surrender'||action==='surrender'){
+  if(pos.hold&&(!prose(d.pinCalibration?.safeGroundAndReleaseObservation)||d.pinCalibration.refereeCanReleaseAtPin!==true))
+   throw Error('Actual safe release of supported hold required for surrender');
   const outcome={kind:'surrender',winner:intent==='surrender'&&action==='surrender'?'draw':intent==='surrender'?'opponent':'player'};
   return {decision,intent,position:{...pos,elapsed:Q.add(pos.elapsed,Q.make('elapsed','1000000'))},outcome,
-   playerCheck:null,opponentCheck:null,playerCost:0,opponentCost:0,noNewWounds:true};
+   playerCheck:null,opponentCheck:null,playerCost:0,opponentCost:0,noNewWounds:true,...(pos.hold?{refereeReleasedControl:true,noCaptureOrForcedAgreement:true}:{})};
  }
  if(a.stamina<1||b.stamina<1)throw Error('Insufficient actual contest stamina; surrender remains possible');
  if(intent==='strike'){
   const z=d.refereeInterception;
+  if(pos.hold)throw Error('Held participants require actual supported release before another physical action');
   if(policy.prohibitedStrikeRule!=='disqualify-if-intercepted-before-contact'||!z||
    !prose(z.interventionObservation)||z.allCommittedContactInterrupted!==true||
    !eq(z.interceptionTime,Q.make('elapsed','500000'))||!eq(z.earliestContactTime,Q.make('elapsed','1000000')))

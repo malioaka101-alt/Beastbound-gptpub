@@ -773,8 +773,10 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
     opponentTissue:{contactRegion:'Observed safe opponent grip contact surface.',localCalibration:'Measured controlled local grip response for this contact.',lightWoundReference:Q.make('impact-work','20000')}}}:{})});
   return x.log.length-1;
  };
- for(const kind of ['first-touch','points','ring-out','pin']){
-  const {x,eventId,candidates}=fresh(kind,784321+(kind==='points'?1:kind==='ring-out'?2:kind==='pin'?3:0));
+ let actualPin=false,pinTimeout=false;
+ for(const [kind,seed] of [['first-touch',784321],['points',784322],['ring-out',784323],...Array.from({length:8},(_,i)=>['pin',784324+i])]){
+  if(kind==='pin'&&actualPin&&pinTimeout)break;
+  const {x,eventId,candidates}=fresh(kind,seed);
   let admitted=false;
   for(const id of candidates){
    const out=admit(x,eventId,id,kind);
@@ -809,14 +811,17 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
     A.throws(()=>Encounter.sceneStatus(bad),/Unverified local arena geometry/);
    }
   }
-  A.equal(x.battle,null);A.equal(last.outcome.kind,kind);A.deepEqual(x.player.rankings,originalRank);
+  A.equal(x.battle,null);if(kind!=='pin')A.equal(last.outcome.kind,kind);A.deepEqual(x.player.rankings,originalRank);
   if(kind==='ring-out')A.ok(shoveTravel>0,'Actual force-caused displacement required');
   if(kind==='pin'){
-   A.equal(last.position.hold.heldDuration.value,'8000000');A.equal(last.outcome.winner,'player');
-   A.equal(last.holdEvent.feasibility,'escape-physically-unsupported');
+   if(last.outcome.kind==='pin'){
+    A.equal(last.position.hold.heldDuration.value,'8000000');A.equal(last.outcome.winner,'player');
+    A.equal(last.holdEvent.feasibility,'escape-physically-unsupported');actualPin=true;
+   }else{A.ok(['time-limit','surrender','boundary-exit'].includes(last.outcome.kind));if(last.outcome.kind==='time-limit')pinTimeout=true;}
   }
   A.deepEqual(Pub.status(x,{eventId}).events[0].localPhysicalResults[0].outcome,last.outcome);
   A.deepEqual(Clock.clockCarry(x),last.remainingSubMinute);
   console.log('P3 actual voluntary local arena PASS: '+JSON.stringify({kind,steps,outcome:last.outcome,position:last.position,shoveTravel,noOfficialRankOrPrize:true,noNewWounds:true,voluntarySurrenderVerified:true,foulInterceptionVerified:true}));
  }
+ A.ok(actualPin,'At least one genuine successful pin from independent seeded trials');A.ok(pinTimeout,'A failed to establish or maintain hold contest must not award a pin');
 }
