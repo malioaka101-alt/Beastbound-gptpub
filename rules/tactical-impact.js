@@ -178,4 +178,4 @@ function settle(s,{intent,witnessIndex,...extra}={}){
  Object.assign(s,trial);
  return {resolved:true,tactical:after,noAdditionalRollOrStamina:true};
 }
-module.exports=Object.freeze({WITNESS,STOP_WITNESS,read,resolve,settle});
+module.exports=Object.freeze({WITNESS,STOP_WITNESS,read,resolve,settle,tissue});

@@ -609,6 +609,95 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    sr.source.result.commonDisplacement.value='0';sr.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(sr.source)).digest('hex');
    A.throws(()=>Encounter.sceneStatus(wrong),/Unverified post-impact braking geometry/);
    console.log('P3 actual post-impact passive braking PASS: '+JSON.stringify({reference,elapsed:h.elapsed,postMotion:h.impact.postMotion,playerEffect:h.impact.playerEffect,noAddedRollOrCost:true}));
+   if(reference==='20000'){
+    const Actions=require('../rules/tactical-actions'),exercise=structuredClone(z),newWitness=(state,exit='2000')=>{
+     const v=Encounter.sceneStatus(state).tactical,initial=state.battle.tacticalOpening.source;
+     const contactProfile=(target)=>({force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
+      individualActionCalibration:'Controlled measured short unarmed limb action with conservative supported force and stroke.',
+      contactSurfaceObservation:'Observed local contact configuration with no unsupported centre displacement.',
+      noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,
+      targetTissue:{contactRegion:'Different observed local limb-contact region, not a whole body threshold.',localCalibration:'Controlled candidate local target response for this exact short contact action.',lightWoundReference:Q.make('impact-work',target)}});
+     C.event(state,'story','The observed resting bodies have independently supported short contact actions, clear lanes and a measured local separation boundary.',{
+      origin:Actions.WITNESS,actorId:initial.actorId,beastId:initial.beastId,location:state.world.location,
+      openingSeal:state.battle.tacticalOpening.seal,index:v.actionPosition.steps+1,elapsed:v.elapsed,separation:v.separation,
+      conditionSeal:Actions.witnessCondition(state),currentBodyAndLaneObservation:'Current recorded conditions permit the bounded local limb actions and unobstructed stepping.',
+      exitBoundaryObservation:'The measured local separation boundary permits disengaging if no independent pursuit is committed.',
+      restToRestClearLongitudinalLanes:true,supportForBoundedLocalContactWithoutCentreImpulse:true,noArmourWardWeaponOrActivePower:true,
+      playerForwardExtent:Q.make('distance','500'),beastForwardExtent:Q.make('distance','750'),disengagementSeparation:Q.make('distance',exit),
+      playerAction:contactProfile('2000'),beastAction:contactProfile('20000')});
+     return state.log.length-1;
+    };
+    // Real strike/guard/withdraw branches from the SAME verified collision.
+    for(const intent of ['strike','guard']){
+     const test=structuredClone(exercise),params={intent,witnessIndex:newWitness(test)},prior=test.player.stamina,minute=test.world.minutes;
+     const bad=structuredClone(test);bad.log[params.witnessIndex].details.playerAction.force=Q.make('force','101');
+     const oldBad=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,params),/mundane contact calibration/);A.equal(JSON.stringify(bad),oldBad);
+     const badArgs=JSON.stringify(test);A.throws(()=>Encounter.exchange(test,{...params,roll:20}));A.equal(JSON.stringify(test),badArgs);
+     const out=Encounter.exchange(test,params);
+     A.equal(out.tactical.elapsed.value,'8000000');A.equal(test.world.minutes,minute);A.equal(test.player.stamina,prior-1);
+     A.equal(test.battle.tacticalActions.rows.length,1);A.equal(out.ended,false);
+     if(intent==='strike')A.ok(out.playerCheck||test.battle.tacticalActions.rows[0].source.result.playerAction.reachable===false);
+     else A.equal(out.playerCheck,null);
+     const fake=structuredClone(test),ar=fake.battle.tacticalActions.rows[0];ar.source.result.position.separation.value='1';
+     ar.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(ar.source)).digest('hex');
+     A.throws(()=>Encounter.sceneStatus(fake),/Unverified tactical action result/);
+     console.log('P3 actual bounded mundane combat action PASS: '+JSON.stringify({intent,check:out.playerCheck,enemyAction:out.enemyAction,playerEffect:out.playerEffect,opponentEffect:out.opponentEffect,elapsed:out.tactical.elapsed}));
+    }
+    // Genuine withdrawal with independently committed pursuit/hold/
+    // retreat, no arbitrary end flag or volunteered chosen enemy plan.
+    const retreat=structuredClone(exercise);let result,attempts=0;
+    for(;attempts<12&&retreat.battle;attempts++){
+     const idx=newWitness(retreat);
+     result=Encounter.exchange(retreat,{intent:'withdraw',witnessIndex:idx});
+    }
+    A.equal(retreat.battle,null);A.equal(result.objective,'local-disengagement');
+    A.equal(retreat.table.tacticalEncounterHistory.length,1);
+    A.deepEqual(Actions.clockCarry(retreat),result.remainingSubMinute);
+    A.equal(Number(result.elapsed.value),result.worldMinutes*60000000+Number(result.remainingSubMinute.value));
+    A.equal(retreat.world.minutes,exercise.world.minutes+result.worldMinutes);
+    A.deepEqual(retreat.table.combatants.player.wounds,[0,0,0]);
+    const invalid=structuredClone(retreat);invalid.table.tacticalClockCarry=Q.make('elapsed','0');
+    A.throws(()=>Actions.clockCarry(invalid),/Unverified tactical clock remainder/);
+    A.deepEqual(Actions.clockSplit(Q.make('elapsed','59000000'),Q.make('elapsed','4000000')),{minutes:1,remainder:Q.make('elapsed','3000000')});
+    console.log('P3 actual tactical disengagement PASS: '+JSON.stringify({attempts,elapsed:result.elapsed,worldMinutes:result.worldMinutes,carry:result.remainingSubMinute,noFuturePursuitGuarantee:true}));
+    // A second actual encounter begins on the same campaign clone after
+    // the first committed closure; its original clock carry is retained.
+    // No simulated assignment of a prior duration.
+    const long=structuredClone(retreat),start=long.world.minutes;
+    A.equal(E.exploreIsolatedCandidate(long).ok,true);W.finalizeTime(long,start);U.sync(long,{source:'legacy'});
+    const animal=long.beasts[long.encounter.beastId];animal.sapience=1;
+    animal.combatAssessment={...structuredClone(y.beasts[co.beastId].combatAssessment),beastId:animal.id,species:animal.species,evolutionStage:animal.evolutionStage,worldMinute:long.world.minutes,used:false};
+    delete animal.combatAssessment.usedAtMinute;
+    animal.combatAssessment.stats.stamina=60;
+    Provenance.begin(long,{beastId:animal.id});
+    const entry=long.world.minutes;
+    // Hold on a sufficiently separated local lane; use actual independent
+    // movement only while the current range permits it (never choose plan).
+    let count=0;
+    for(;count<14;count++){
+     const v=Encounter.sceneStatus(long).tactical;
+     if(Number(v.separation.value)<=3000)break;
+     const o=long.battle.tacticalOpening.source;
+     C.event(long,'story','The actual local terrain supports a clear bounded movement and continued stationary observation.',{
+      origin:Movement.WITNESS,actorId:o.actorId,beastId:o.beastId,location:long.world.location,openingSeal:long.battle.tacticalOpening.seal,
+      step:v.movementSteps+1,elapsed:v.elapsed,separation:v.separation,playerLane:'Clear direct lane, separate from the animal and any obstacles.',
+      beastLane:'Observed clear supported short movement lane around the animal.',
+      observedBeastLocomotionSupport:'The animal has independently demonstrated the supported gentle short step.',
+      clearSeparateOneMetreLanes:true,stableFooting:true,unassistedRestToRest:true});
+     Encounter.exchange(long,{intent:'hold',witnessIndex:long.log.length-1});
+    }
+    let next,withdrawals=0;
+    for(;withdrawals<12&&long.battle;withdrawals++){
+     const v=Encounter.sceneStatus(long).tactical,exit=String(Math.max(2000,Number(v.separation.value)+1000));
+     next=Encounter.exchange(long,{intent:'withdraw',witnessIndex:newWitness(long,exit)});
+    }
+    A.equal(long.battle,null);
+    A.equal(long.table.tacticalEncounterHistory.length,2);
+    A.equal(long.world.minutes,entry+next.worldMinutes);
+    A.equal(Number(result.remainingSubMinute.value)+Number(next.elapsed.value),next.worldMinutes*60000000+Number(next.remainingSubMinute.value));
+    A.deepEqual(Actions.clockCarry(long),next.remainingSubMinute);
+    console.log('P3 actual multi-encounter clock conservation PASS: '+JSON.stringify({count,withdrawals,elapsed:next.elapsed,priorCarry:result.remainingSubMinute,worldMinutes:next.worldMinutes,carry:next.remainingSubMinute}));
+   }
   }
  }
 }

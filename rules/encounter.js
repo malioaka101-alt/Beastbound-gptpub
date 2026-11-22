@@ -82,10 +82,10 @@ function tacticalOpening(s,fight,space){
  const {a,stats,behavior}=require('./combat-provenance').assessed(s,fight.beastId,{allowUsed:true});
  if(!a.used||a.usedAtMinute!==q.started||JSON.stringify(fight.enemyBehavior)!==JSON.stringify(behavior)||q.assessmentSeal!==hash({stats,behavior,source:a.source,worldMinute:a.worldMinute}))
   throw Error('Unverified original tactical opening assessment');
- const motion=require('./tactical-movement').read(s,q);
- return {mode:'tactical-v2',separation:motion.separation,elapsed:motion.impact?.postMotion?Q.add(motion.elapsed, motion.impact.postMotion.elapsed):motion.elapsed,
-  contactEstablished:motion.closeRange?.contactEstablished??false,lineOfSight:'not independently established',exchangeAvailable:false,
-  movementOpportunityAvailable:motion.steps<14&&!motion.pending&&!motion.closeRange,movementSteps:motion.steps,pendingContact:motion.pending,closeRange:motion.closeRange,
+ const Actions=require('./tactical-actions'),base=Actions.project(s),motion=require('./tactical-movement').read(base,q),actionPosition=Actions.read(s,base,motion);
+ return {mode:'tactical-v2',separation:actionPosition?.separation??motion.separation,elapsed:actionPosition?.elapsed??(motion.impact?.postMotion?Q.add(motion.elapsed,motion.impact.postMotion.elapsed):motion.elapsed),actionPosition,
+  contactEstablished:actionPosition?.steps?actionPosition.contactEstablished:motion.closeRange?.contactEstablished??false,lineOfSight:'not independently established',exchangeAvailable:false,mundaneActionAvailable:!!actionPosition&&!actionPosition.ended,
+  movementOpportunityAvailable:!fight.tacticalActions&&motion.steps<14&&!motion.pending&&!motion.closeRange,movementSteps:motion.steps,pendingContact:motion.pending,closeRange:motion.closeRange,
   impact:motion.impact?{transmissionResolved:true,postContactMotionResolved:!!motion.impact.postMotion,
    sharedVelocity:motion.impact.postMotion?.sharedVelocity??motion.impact.sharedVelocity,
    initialSharedVelocity:motion.impact.sharedVelocity,playerEffect:motion.impact.outcomes.player.result,beastEffect:motion.impact.outcomes.beast.result,
@@ -132,7 +132,7 @@ function begin(s,p={}){
    location:s.world.location,started:s.world.minutes,originalSpaceHash:hash(space),
    assessmentSeal:hash({stats,behavior,source:a.source,worldMinute:a.worldMinute}),
    playerStructureSignature:require('./player-bounded-physical-task').signatureAt(s,s.world.minutes).signature,
-   playerStamina:existingPlayer.stamina,enemyStamina:s.table.combatants['beast:'+p.beastId]?.stamina??stats.stamina,
+   rngAtOpening:s.rngState,playerStamina:existingPlayer.stamina,enemyStamina:s.table.combatants['beast:'+p.beastId]?.stamina??stats.stamina,
    separation:require('./typed-quantity').make('distance',BigInt(space.distanceMetres)*1000n),
    elapsed:'0',lineOfSight:null,contactEstablished:false};
   opening={source:q,seal:hash(q)};
@@ -155,6 +155,8 @@ function begin(s,p={}){
 }
 function exchange(s,p={}){
  const fight=s.battle;
+ if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&['strike','guard','withdraw'].includes(p?.intent))return require('./tactical-actions').step(s,p);
+ if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&fight.tacticalActions)throw Error('Current tactical action owner must resolve subsequent movement');
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&p?.intent==='settle_contact_motion')return require('./tactical-impact').settle(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&p?.intent==='resolve_contact')return require('./tactical-impact').resolve(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&p?.intent==='continue_motion')return require('./tactical-movement').resume(s,p);
