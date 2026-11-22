@@ -725,9 +725,9 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    A.ok(used.every(x=>x.effect==='light'&&x.abilityName==='Prism Flicker'));
    A.equal(archived.nativeEnergyAfter,archived.battle.tacticalActions.initial.nativeEnergy-5*used.length);
    A.deepEqual(Actions.clockCarry(departed),departedResult.remainingSubMinute);
-   const snapshot=JSON.stringify(departed);
+   const archivedSnapshot=JSON.stringify(departed);
    A.deepEqual(Request.run(departed,lastRequest),departedResult);
-   A.equal(JSON.stringify(departed),snapshot);
+   A.equal(JSON.stringify(departed),archivedSnapshot);
    const altered=structuredClone(departed),last=altered.table.tacticalEncounterHistory.at(-1);
    last.source.nativeEnergyAfter++;
    last.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(last.source)).digest('hex');
