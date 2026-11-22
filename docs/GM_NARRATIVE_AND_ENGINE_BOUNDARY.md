@@ -247,3 +247,12 @@ universally safe. A cold, stormy or threatened night is a changed
 world circumstance; it does not retroactively heal the player's wounds,
 restore Mana/Qi, create an attacker, or discard the genuine time that
 passed. The GM writes the actual story from these witnessed consequences.
+
+
+GM-facing cover narration now respects individual structural identity:
+a previously damaged wall may give partial protection where an actual
+secondary layer still exists, but neither a vague reference to 'the
+wall' nor an imagined spell creates a fresh intact surface. A separate
+observed intact object may still be approached through its own real
+scene witness. The engine, never the GM's prose, determines how much
+of a real physical cover benefit is available.

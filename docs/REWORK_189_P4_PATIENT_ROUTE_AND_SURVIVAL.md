@@ -532,3 +532,23 @@ cannot enter combat: generated wildlife has no verified combat anatomy
 until its separate valid characterisation procedure is developed. This
 is not permission to replace a creature with a healthy copy or silently
 invent an evolution, injury or new medical provider.
+
+
+## Explicit same-feature structural integrity for tactical cover
+
+Occupying a trunk or masonry feature is not a license to ignore the
+**same** original feature's established structural damage. A genuinely
+observed relationship may link the occupied cover to its already
+recorded, site-owned finite-material source identifier and sealed
+material assessment. The existing cover route, original Stamina,
+independent enemy action and physical source are unchanged. An intact
+measured primary layer supports the existing +2 exposure reduction;
+where that layer is exhausted, a genuine remaining secondary layer can
+support only +1; with both exhausted, the same feature cannot provide
+mechanical cover. This is exposure against original independent contact,
+**not** conversion of Arcane Ward steps, Qi or Spark into joules.
+Unrelated nearby structures are never automatically assumed damaged by
+one particular wall's fracture, and a new witness cannot repair that wall.
+Material identity and capacity are checked in the original tactical
+replay and battle source chain. Real future repair or another observed
+structural source requires a separate genuine profession/world owner.

@@ -65,7 +65,9 @@ function inspectCover(s,fight){
  if(held==null)return null;
  const verified=COVER[loc.biome];
  if(!verified||typeof held!=='object'||Array.isArray(held)||
-   Object.keys(held).some(x=>!['kind','source','location','terrain','establishedRound'].includes(x))||
+   Object.keys(held).some(x=>!['kind','source','location','terrain','establishedRound','materialLink'].includes(x))||
+   (held.materialLink!==undefined&&
+    !require('./tactical-cover').verifiedMaterialLink(s,held.materialLink))||
    held.kind!==verified.kind||held.source!==verified.source||
    held.location!==s.world.location||held.terrain!==loc.biome||
    !Number.isInteger(held.establishedRound)||held.establishedRound<1||

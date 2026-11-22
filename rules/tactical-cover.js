@@ -11,6 +11,39 @@ const qty=(q,k)=>{if(q?.kind!==k)throw Error('Original typed cover distance requ
 const body=c=>({stamina:c.stamina,wounds:[...c.wounds],status:c.status,
  dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
 function identity(s){return require('./encounter').supportedCover(s);}
+// Only an *already measured, same individual feature* can be linked to
+// an original damaged wall. Unknown nearby trunks are not presumed to be
+// this one, nor does a new GM witness repair a source-recorded fracture.
+function verifiedMaterialLink(s,link,ledger=s.battle?.tacticalMaterials){
+ if(!link||typeof link!=='object'||Array.isArray(link)||
+  Object.keys(link).sort().join('|')!==
+   'actuallySamePhysicalFeature|directObservedRelation|featureId|noAssumedRepairOrNewFeature|sourceHash'||
+  link.actuallySamePhysicalFeature!==true||
+  link.noAssumedRepairOrNewFeature!==true||
+  !prose(link.directObservedRelation)||
+  typeof link.featureId!=='string'||
+  !/^[a-z][a-z0-9_-]{3,50}$/.test(link.featureId)||
+  typeof link.sourceHash!=='string'||! /^[0-9a-f]{64}$/.test(link.sourceHash))
+  return false;
+ const record=ledger?.[link.featureId];
+ return !!(record&&record.sourceHash===link.sourceHash&&
+  ['intact','fractured'].includes(record.primaryFace)&&
+  record.primaryRemaining?.kind==='impact-work'&&
+  record.secondaryRemaining?.kind==='impact-work'&&
+  Q.validate(record.primaryRemaining)>=0n&&
+  Q.validate(record.secondaryRemaining)>=0n);
+}
+function protectedExposure(s,link){
+ if(!verifiedMaterialLink(s,link))
+  throw Error('An occupied named structure needs its original physical damage ledger');
+ const record=s.battle.tacticalMaterials[link.featureId];
+ const primary=Q.validate(record.primaryRemaining),
+  secondary=Q.validate(record.secondaryRemaining);
+ // An exhausted primary no longer grants full structural cover. A
+ // surviving measured secondary body may still offer partial exposure
+ // reduction; zero remaining material cannot act as a magical shield.
+ return primary>0n?2:secondary>0n?1:0;
+}
 function bonus(s,position='stationary'){
  const held=s.battle?.playerCover;
  if(!held||position!=='stationary')return 0;
@@ -19,14 +52,17 @@ function bonus(s,position='stationary'){
   held.location!==actual.location||held.kind!==actual.kind||
   held.source!==actual.source||held.establishedRound>=s.battle.round)
   throw Error('Only truly occupied current original cover can help defense');
- return 2;
+ return held.materialLink?protectedExposure(s,held.materialLink):2;
 }
 function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision}){
  const enter=intent==='take_cover',leave=intent==='leave_cover',
   actual=identity(s),w=d?.coverOpportunity,held=s.battle?.playerCover;
+ const expectedKeys=['actuallyTraversableLateralLane',
+  'currentCoverAndEnemySightlineObservation','kind','lateralTravel',
+  'noThirdBodyContactOrAutomaticShelter','origin','site','source',
+  ...(w?.materialLink===undefined?[]:['materialLink'])].sort().join('|');
  if(!actual||!['take_cover','leave_cover'].includes(intent)||!w||
-  Object.keys(w).sort().join('|')!==
-  'actuallyTraversableLateralLane|currentCoverAndEnemySightlineObservation|kind|lateralTravel|noThirdBodyContactOrAutomaticShelter|origin|site|source'||
+  Object.keys(w).sort().join('|')!==expectedKeys||
   w.origin!==WITNESS||w.site!==s.world.location||
   w.kind!==actual.kind||w.source!==actual.source||
   w.actuallyTraversableLateralLane!==true||
@@ -36,8 +72,12 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   d.containmentCalibration!==undefined||d.verifiedTechniqueId!==undefined||
   d.threeBodyCollision!==undefined||d.partnerInterpositionWitness!==undefined||
   position.containment||p.ward||p.status!=='ok'||b.status!=='ok'||
-  (enter&&held)||(leave&&!held))
-  throw Error('Actual currently accessible and unoccupied bodily cover required');
+  (enter&&held)||(leave&&!held)||
+  (w.materialLink!==undefined&&!verifiedMaterialLink(s,w.materialLink))||
+  (leave&&held?.materialLink&&w.materialLink!==undefined&&
+   JSON.stringify(held.materialLink)!==JSON.stringify(w.materialLink))||
+  (enter&&w.materialLink&&protectedExposure(s,w.materialLink)===0))
+  throw Error('Actually available cover cannot ignore the same physically exhausted or misidentified structure');
  const lateral=qty(w.lateralTravel,'distance');
  if(lateral<1n||lateral>1000n||
   !physical.verifiedFunctionalEvidence?.movement||
@@ -67,7 +107,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   moraleContext:D.forActor(d,'playerMorale')});
  const other=Combat.harm(s,b,0);
  H.sync(s);
- if(enter)s.battle.playerCover={...actual,establishedRound:s.battle.round};
+ if(enter)s.battle.playerCover={...actual,establishedRound:s.battle.round,
+  ...(w.materialLink?{materialLink:structuredClone(w.materialLink)}:{})};
  else s.battle.playerCover=null;
  const aftermath=p.status!=='ok'||b.status!=='ok'?{
   playerStatus:p.status,opponentCondition:Combat.observedCombatant(b).condition,
@@ -78,6 +119,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    observedNativeAbility:manifested.public}:{}),
   coverEvent:{origin:ORIGIN,action:intent,kind:actual.kind,source:actual.source,
    site:actual.location,lateralTravel:w.lateralTravel,
+   ...(enter&&w.materialLink?{materialLink:structuredClone(w.materialLink)}:{}),
    effectiveFromFollowingRound:true,noUnbreakableProtectionOrSafeExit:true},
   playerAction:{attempted:false,reachable:false,check:null},
   beastAction:{attempted:action==='strike',reachable,check},
@@ -102,6 +144,7 @@ function verifyArchivedChain(q){
   j=battle?.tacticalActions,location=battle?.tacticalOpening?.source?.location;
  if(battle?.mode!=='tactical-v2'||!Array.isArray(rows)||!j)return false;
  let held=structuredClone(j.initial.coverStart??null);
+ const ledger=structuredClone(j.initial.tacticalMaterialsStart??{});
  if(held!==null)return false; // v2 original tactical openings begin unoccupied
  let round=j.initial.partnerRound;
  if(!Number.isInteger(round)||round<1)return false;
@@ -121,17 +164,32 @@ function verifyArchivedChain(q){
      JSON.stringify(event.lateralTravel)||
     event.effectiveFromFollowingRound!==true||
     event.noUnbreakableProtectionOrSafeExit!==true||
+    (intent==='take_cover'&&
+     JSON.stringify(event.materialLink??null)!==
+      JSON.stringify(d.coverOpportunity.materialLink??null))||
+    (d.coverOpportunity.materialLink!==undefined&&
+     !verifiedMaterialLink(null,d.coverOpportunity.materialLink,ledger))||
+    (intent==='take_cover'&&d.coverOpportunity.materialLink!==undefined&&
+     Q.validate(ledger[d.coverOpportunity.materialLink.featureId].primaryRemaining)===0n&&
+     Q.validate(ledger[d.coverOpportunity.materialLink.featureId].secondaryRemaining)===0n)||
     (intent==='take_cover'&&held!==null)||
     (intent==='leave_cover'&&held===null))return false;
    if(intent==='take_cover')
     held={kind:event.kind,source:event.source,location,terrain:battle.terrain,
-     establishedRound:round};
+     establishedRound:round,
+     ...(event.materialLink?{materialLink:structuredClone(event.materialLink)}:{})};
    else held=null;
   }else if(event!==undefined||d?.coverOpportunity!==undefined)return false;
   if(['advance','withdraw','obstructed_advance','three_body_contact'].includes(intent))
    held=null;
+  const material=r.result?.obstruction?.materialResponse;
+  if(material?.featureId){
+   const M=require('./tactical-material-response');
+   ledger[material.featureId]=M.record(material);
+  }
   round++;
  }
  return JSON.stringify(held)===JSON.stringify(battle.playerCover??null);
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,identity,bonus,resolve,verifyArchivedChain});
+module.exports=Object.freeze({ORIGIN,WITNESS,identity,bonus,resolve,
+ verifiedMaterialLink,protectedExposure,verifyArchivedChain});
