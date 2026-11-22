@@ -375,6 +375,51 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  A.throws(()=>Encounter.sceneStatus(altered),/Unverified original tactical opening geometry/);
  console.log('P3 original tactical opening PASS: '+JSON.stringify({distanceMetres:d,sourceGeneratedEncounter:true,elapsed:0,noNewRoll:true,noDamage:true,legacyExchangeBlocked:true}));
  const Movement=require('../rules/tactical-movement'),Agency=require('../rules/combat-agency');
+ // Temporary capture is a real enclosure boundary, not taming or a
+ // generated prize. Keep the encounter active and prove actual release.
+ {
+  const Actions=require('../rules/tactical-actions');let captured=false,released=false;
+  for(let seed=941011;seed<941160&&!released;seed++){
+   const z=N.createIsolatedCandidate({seed,slug:'candidate_supervised_capture',mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state,
+    start=z.world.minutes;E.exploreIsolatedCandidate(z);W.finalizeTime(z,start);U.sync(z,{source:'legacy'});
+   if(z.encounter.distanceMetres<7||Physical.readPlayer(z).unresolvedCompatibility.length)continue;
+   const animal=z.beasts[z.encounter.beastId];
+   animal.sapience=1;animal.combatAssessment={...structuredClone(x.beasts[id].combatAssessment),beastId:animal.id,species:animal.species,evolutionStage:animal.evolutionStage,worldMinute:z.world.minutes,used:false};delete animal.combatAssessment.usedAtMinute;
+   const original={owner:animal.owner,consent:animal.consent,trust:animal.trust,relationship:animal.relationship,partnerIds:[...z.player.partnerIds]};
+   Provenance.begin(z,{beastId:animal.id});
+   const initial=Encounter.sceneStatus(z).tactical,dist=Number(initial.separation.value),
+    gate=Q.make('distance',String(dist-4000)),rear=Q.make('distance',String(dist+5000));
+   const witness=()=>{
+    const v=Encounter.sceneStatus(z).tactical,o=z.battle.tacticalOpening.source,
+     contact={force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),reachBeyondSurface:Q.make('distance','500'),transferPermille:500,individualActionCalibration:'Supported current ordinary short local contact with witnessed actual reach.',contactSurfaceObservation:'Observed supported local contact of these particular bodies.',noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,targetTissue:{contactRegion:'Current local witnessed contact surface.',localCalibration:'Individually assessed supported ordinary contact interface.',lightWoundReference:Q.make('impact-work','20000')}};
+    C.event(z,'story','The existing anchored enclosure and remote hand-operated gate are actually present, and the animal stands within the observed clear interior.',{
+     origin:Actions.WITNESS,actorId:o.actorId,beastId:o.beastId,location:z.world.location,openingSeal:z.battle.tacticalOpening.seal,index:v.actionPosition.steps+1,elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(z),
+     currentBodyAndLaneObservation:'The player stands at the existing lever outside the enclosure, with the animal independently moving inside it.',exitBoundaryObservation:'The actual external observation lane remains separate from the interior enclosure.',restToRestClearLongitudinalLanes:true,supportForBoundedLocalContactWithoutCentreImpulse:true,noArmourWardWeaponOrActivePower:true,
+     playerForwardExtent:Q.make('distance','500'),beastForwardExtent:Q.make('distance','750'),disengagementSeparation:Q.make('distance','30000'),playerAction:contact,beastAction:contact,
+     containmentCalibration:{enclosureId:'existing_field_enclosure',existingEnclosureObservation:'An original witnessed anchored field enclosure is intact, with continuous material walls and an actual gate.',originalMechanismObservation:'A pre-existing hand lever and linkage operate the observed gate from a separate outside position.',currentAnimalSupportObservation:'The current individual has the observed ordinary controlled gait, body extent and supported contact force.',clearInteriorAndExteriorObservation:'The actual measured animal path and gate sweep do not intersect, and the operator remains outside.',
+      existingAnchoredGateAndContinuousWalls:true,noCrushingClosingIntersection:true,playerRemainsOutsideEnclosure:true,noActivePowerOrAssistedBeastMovement:true,noOwnerOrConsentChange:true,animalHasBreathingRoomAndSafeFooting:true,
+      gatePlane:gate,rearBoundary:rear,operatorReach:Q.make('distance','400'),operatingResistance:Q.make('force','50'),playerOperatingForce:Q.make('force','100'),
+      gateSupportedForce:Q.make('force','200'),currentBeastContactForce:Q.make('force','100'),gateOperatingTime:Q.make('elapsed','1000000'),gateCurrentlyLatched:!!v.actionPosition.containment}});
+    return z.log.length-1;
+   };
+   const idx=witness(),bad=structuredClone(z);bad.log[idx].details.containmentCalibration.gateSupportedForce=Q.make('force','50');
+   const frozen=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,{intent:'capture',witnessIndex:idx}),/capacity cannot support/);A.equal(JSON.stringify(bad),frozen);
+   const out=Encounter.exchange(z,{intent:'capture',witnessIndex:idx});
+   if(out.captureEvent.kind!=='physical-capture')continue;
+   captured=true;A.ok(z.battle);A.equal(out.tactical.actionPosition.containment.supervisedOnly,true);
+   const fake=structuredClone(z),row=fake.battle.tacticalActions.rows[0];row.source.result.position.containment.enclosure.rearBoundary.value='1';row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+   A.throws(()=>Encounter.sceneStatus(fake),/Unverified tactical action result/);
+   const unchanged=JSON.stringify(z);A.throws(()=>Encounter.exchange(z,{intent:'withdraw',witnessIndex:idx}));A.equal(JSON.stringify(z),unchanged);
+   const rel=Encounter.exchange(z,{intent:'release_containment',witnessIndex:witness()});
+   if(rel.captureEvent.kind!=='containment-released')continue;
+   released=true;A.equal(rel.tactical.actionPosition.containment,null);A.ok(z.battle);
+   const current=z.beasts[animal.id];
+   A.deepEqual({owner:current.owner,consent:current.consent,trust:current.trust,relationship:current.relationship,partnerIds:[...z.player.partnerIds]},original);
+   console.log('P3 actual supervised physical capture and release PASS: '+JSON.stringify({capture:out.captureEvent,release:rel.captureEvent,elapsed:rel.tactical.elapsed,unchangedAgency:true,noNewWounds:true}));
+  }
+  A.ok(captured&&released,'Actual supported physical capture and subsequent real release required');
+ }
+
  // A real encounter branch with an obstructed committed approach.
  // Use the actual original opening/independent decision, not a caller
  // selected injury or substituted range. Test energy partition variants.

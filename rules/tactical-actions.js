@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -88,6 +88,10 @@ function execute(s,position,intent,event,index){
  // Both plans committed before any check. A distant attack plan closes
  // by the same witnessed gentle gait; it cannot hit from an arbitrary range.
  const pa=profile(d,'player',physical,weapon),ba=profile(d,'beast',physical),decision=Agency.choose(s);
+ const containmentIntent=['capture','maintain_containment','release_containment'].includes(intent);
+ if(position.containment&&!containmentIntent)throw Error('The existing physical containment must be resolved before an unrelated action');
+ if(containmentIntent)return require('./tactical-containment').resolve(s,{position,intent,decision,index,extent,separation,gap,pe,be,d,physical,p,b,weapon});
+ if(d.containmentCalibration!==undefined)throw Error('Containment witness requires the original containment event owner');
  const enemyAction=decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
  const pm=intent==='withdraw'?1000n:intent==='advance'?-1000n:intent==='obstructed_advance'?-500n:0n,em=enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
@@ -141,7 +145,7 @@ function execute(s,position,intent,event,index){
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
- playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
+ playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
 function read(s,base,motion){
  let pos=start(motion);const j=s.battle.tacticalActions;
  if(j===undefined)return pos;
