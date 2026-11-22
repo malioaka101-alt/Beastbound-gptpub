@@ -50,7 +50,7 @@ function choice(s,decision){
  const chosen=decision.plan==='hold'&&b.energy>=source.energyCost&&
   Crypto.createHash('sha256').update([s.seed,b.id,f.startedAt,f.round,
    'independent-defensive-native-mist-v2'].join('|')).digest()[0]%2===0;
- return {...source,chosen};
+ return {...source,chosen,action:'glimmer-veil'};
 }
 function preflight(s,decision,d){
  const selected=choice(s,decision);

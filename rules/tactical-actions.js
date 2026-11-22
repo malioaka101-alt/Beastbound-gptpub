@@ -307,26 +307,26 @@ function verifyArchivedActionChain(q){
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
   const ability=r.result.nativeAbility;
   if(ability!==undefined){
-   const source=require('./tactical-native-mist');
+   const law=require('./tactical-native-visibility').archived(ability?.origin);
    if(nativeEnergy===undefined||!ability||
     Object.keys(ability).sort().join('|')!=='abilityName|beastId|effect|energyAfter|energyBefore|energySpent|noAdditionalCombatRoll|noPhysicalDamageInferred|origin|originalAuthoredPower|sightingHash|visibilityContext'||
-    ability.origin!==source.ORIGIN||ability.abilityName!=='Glimmer Veil'||
+    !law||ability.origin!==law.origin||ability.abilityName!==law.abilityName||
     ability.beastId!==f.beastId||
     ability.sightingHash!==hash(f.originalSpace?.sourceEvent)||
     f.originalSpace?.sourceEvent?.details?.beastId!==f.beastId||
     ability.effect!=='mist'||ability.energyBefore!==nativeEnergy||
-    ability.energySpent!==5||ability.energyAfter!==nativeEnergy-5||
-    ability.originalAuthoredPower!==4||
+    ability.energySpent!==law.cost||ability.energyAfter!==nativeEnergy-law.cost||
+    ability.originalAuthoredPower!==law.power||
     ability.noAdditionalCombatRoll!==true||ability.noPhysicalDamageInferred!==true||
-    r.result.enemyAction!=='glimmer-veil'||
-    r.result.observedNativeAbility?.abilityName!=='Glimmer Veil'||
+    r.result.enemyAction!==law.action||
+    r.result.observedNativeAbility?.abilityName!==law.abilityName||
     r.result.observedNativeAbility?.noAutomaticDamageOrCompelledBond!==true||
     r.result.beastCost!==0||r.result.decision?.plan!=='hold'||
-    f.originalSpace?.sourceEvent?.details?.species!=='fenfox')
+    f.originalSpace?.sourceEvent?.details?.species!==law.species)
     throw Error('Unverified archived individual native mist and energy');
    require('./situational-difficulty').validate(ability.visibilityContext);
-   nativeEnergy-=5;
-  }else if(r.result.enemyAction==='glimmer-veil'||r.result.observedNativeAbility!==undefined)
+   nativeEnergy-=law.cost;
+  }else if(['glimmer-veil','prism-flicker'].includes(r.result.enemyAction)||r.result.observedNativeAbility!==undefined)
    throw Error('Archived native ability witness lacks original Energy receipt');
   previous=x.seal;last=r.result;used.add(r.witnessHash);
  }

@@ -33,8 +33,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  if(profile&&(profile.manaCost!==2||profile.castingDC!==12||profile.wardSteps!==3||
    profile.wardMagnitude!==0||!prose(profile.source)))
    throw Error('Original learned Ward structure changed');
- const Native=require('./tactical-native-mist'),native=Native.preflight(s,decision,d);
- const plan=native.chosen?'glimmer-veil':decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
+ const Native=require('./tactical-native-visibility'),native=Native.preflight(s,decision,d);
+ const plan=native.chosen?native.action:decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
  const em=plan==='retreat'?1000n:plan==='approach'?-1000n:0n,
   cost=['strike','approach','retreat'].includes(plan)?1:0,

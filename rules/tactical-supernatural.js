@@ -19,8 +19,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   (id==='arcane_spark'?(ability.manaCost!==2||ability.castingDC!==12||ability.damage!==6):
    (ability.qiCost!==3||ability.damage!==8)))
   throw Error('Original learned source, resource and wound budget changed');
- const Native=require('./tactical-native-mist'),native=Native.preflight(s,decision,d);
- const enemyAction=native.chosen?'glimmer-veil':decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
+ const Native=require('./tactical-native-visibility'),native=Native.preflight(s,decision,d);
+ const enemyAction=native.chosen?native.action:decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
    decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
  const em=enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n,
   bc=['strike','approach','retreat'].includes(enemyAction)?1:0,
