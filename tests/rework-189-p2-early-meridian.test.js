@@ -166,6 +166,7 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
      lightWoundReference:Q.make('impact-work','20000')}}});
   return {intent:'qi_strike',witnessIndex:x.log.length-1};
  }
+ const originalWild=structuredClone(z);
  const args=witness(z),qi=z.player.qi,mana=z.player.mana,stamina=z.player.stamina;
  const forged=structuredClone(z);delete forged.table.meridianTechniques.qi_strike;
  const snapshot=JSON.stringify(forged);A.throws(()=>Encounter.exchange(forged,args));A.equal(JSON.stringify(forged),snapshot);
@@ -183,7 +184,7 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
  // Distinct real exposed/timing conditions use this technique's one
  // original player attack check. Never let the caller select a raw DC.
  {
-  const easy=structuredClone(found),hard=structuredClone(found);
+  const easy=structuredClone(originalWild),hard=structuredClone(originalWild);
   const easyArgs=witness(easy),hardArgs=witness(hard);
   easy.log[easyArgs.witnessIndex].details.difficultyContexts={player:{
    version:2,observation:'The actual local animal is stationary and unguarded at this already physically reachable first-Gate contact surface.',
@@ -198,7 +199,7 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
   A.equal(a.playerCheck.roll,b.playerCheck.roll);
   A.equal(a.playerCheck.hit,true);A.equal(b.playerCheck.hit,false);
   A.equal(a.learnedTechnique.resourceSpent,3);A.equal(b.learnedTechnique.resourceSpent,3);
-  A.equal(easy.player.qi,found.player.qi-3);A.equal(hard.player.qi,found.player.qi-3);
+  A.equal(easy.player.qi,originalWild.player.qi-3);A.equal(hard.player.qi,originalWild.player.qi-3);
   console.log('P4 actual Qi Strike contextual combat PASS: '+JSON.stringify({
    sameRoll:a.playerCheck.roll,exposedHit:a.playerCheck.hit,difficultMiss:b.playerCheck.hit,
    actualQiBoth:3,noRawDC:true,oneOriginalRoll:true}));
