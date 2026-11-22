@@ -227,16 +227,40 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  // stays the witnessed age, current-age applicability becomes unresolved.
  const birthday=structuredClone(s),life=birthday.player.livedYears,day=Math.floor(birthday.world.minutes/1440);
  const nextBirthday=life.nextBirthdayInDays+(day>=life.nextBirthdayInDays?365*(1+Math.floor((day-life.nextBirthdayInDays)/365)):0);
- W.advance(birthday,nextBirthday-day);
+ // Use the existing playable ordinary-time owner, which advances the real
+ // calendar AND synchronizes the canonical combat stamina. W.advance is
+ // the lower-level clock helper and leaves its caller responsible for sync.
+ require('../rules/time-passage').wait(birthday,{minutes:(nextBirthday-day)*1440});
  A.equal(birthday.player.age,s.player.age+1);
  A.equal(Pair.read(birthday).latest.speed.boundedMovementEvidence.age,s.player.age);
- A.equal(Physical.readPlayer(birthday).verifiedFunctionalEvidence.movement,undefined);
+ const aged=Physical.readPlayer(birthday);
+ A.equal(aged.verifiedFunctionalEvidence.movement,undefined);
+ A.ok(aged.boundedMovementReadiness.blockers.includes('no-current-structurally-applicable-movement-evidence'));
+ A.equal(birthday.player.stamina,birthday.table.combatants.player.stamina);
  A.equal(movementView.supportedPartialRelative.speed,undefined);A.equal(movementView.supportedPartialRelative.acceleration,undefined);
  A.equal(movementView.operationalCapabilities,null);
+ if(s.player.stamina<2)U.sleep(s,{hours:8});
+ const readyMotion=Physical.readPlayer(s).boundedMovementReadiness;
+ A.equal(readyMotion.bodyAndRecordedSitePermitNewTest,true);
+ A.equal(readyMotion.currentCourseFootingAndRunoutWitnessRequired,true);
+ A.equal(readyMotion.guaranteedSpeed,null);A.equal(readyMotion.guaranteedAcceleration,null);
+ for(const [mutate,reason] of [
+  [x=>{x.player.stamina=x.table.combatants.player.stamina=0},'insufficient-task-stamina'],
+  [x=>require('../rules/combat').harm(x,x.table.combatants.player,2),'local-functional-condition-unresolved'],
+  [x=>{x.world.location='ruins'},'different-environment-needs-new-support-evidence'],
+  [x=>{x.table.realm.riftWalk={active:true}},'foreign-environment-unresolved']
+ ]){
+  const x=structuredClone(s);mutate(x);const frozen=JSON.stringify(x),v=Physical.readPlayer(x);
+  A.equal(v.boundedMovementReadiness.bodyAndRecordedSitePermitNewTest,false);
+  A.ok(v.boundedMovementReadiness.blockers.includes(reason));
+  A.deepEqual(v.verifiedFunctionalEvidence.movement,movementProof);
+  A.equal(v.operationalCapabilities,null);A.equal(JSON.stringify(x),frozen);
+ }
  const changedMotion=structuredClone(s),mr=changedMotion.table.candidatePassiveCompatibility.at(-1);
  mr.source.movementTask.demand.acceleration=Q.make('acceleration','1');
  mr.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(mr.source)).digest('hex');
  A.throws(()=>Pair.read(changedMotion),/Inconsistent original bounded movement receipt/);
  actualTrial('speed','interfering',null,motion);
  A.equal(Physical.readPlayer(s).verifiedFunctionalEvidence.movement,undefined);
+ A.ok(Physical.readPlayer(s).boundedMovementReadiness.blockers.includes('no-current-structurally-applicable-movement-evidence'));
  console.log('P2 bounded movement ramp PASS: one original check, exact 4000 mm / 2000000 us ramp, 4000 mm/s and 2000 mm/s2 demanded, no full envelope or braking inference, excessive course and resealed false acceleration rejected');

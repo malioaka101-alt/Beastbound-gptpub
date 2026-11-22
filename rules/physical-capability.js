@@ -58,6 +58,15 @@ function boundedForceReadiness(s,c,p,evidence){
   currentApparatusAndSupportWitnessRequired:true,newActualCheckRequired:true,
   guaranteedForce:null,noAttackOrMaximumInference:true};
 }
+function boundedMovementReadiness(s,c,p,evidence){
+ const blockers=currentTaskBlockers(s,c,p.conditions||[]);
+ if(!evidence)blockers.push('no-current-structurally-applicable-movement-evidence');
+ else if(evidence.location!==s.world.location)blockers.push('different-environment-needs-new-support-evidence');
+ return {priorDemonstration:evidence?structuredClone(evidence):null,
+  bodyAndRecordedSitePermitNewTest:blockers.length===0,blockers,
+  currentCourseFootingAndRunoutWitnessRequired:true,newActualCheckRequired:true,
+  guaranteedSpeed:null,guaranteedAcceleration:null,noPeakOrBrakingInference:true};
+}
 function readPlayer(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate physical capability required');
  const phenotype=Character.candidatePhenotype(s),p=s.player,c=s.table?.combatants?.player;
@@ -126,6 +135,7 @@ function readPlayer(s){
   passiveCompatibility,supportedPartialRelative,modelledPartialIntrinsic,
   verifiedFunctionalEvidence:{...(forceEvidence?{force:forceEvidence}:{}),...(movementEvidence?{movement:movementEvidence}:{})},
   boundedForceReadiness:boundedForceReadiness(s,c,p,forceEvidence),
+  boundedMovementReadiness:boundedMovementReadiness(s,c,p,movementEvidence),
   congenital,mundaneExperience,remainingEnduranceReference,notAnActualSustainableDuration:true,
   absoluteMeasurements:null,operationalCapabilities:null,operationalBlockers,
   noResourceOrWoundMutation:true,noUniversalStageOrAptitudeMultiplier:true};
