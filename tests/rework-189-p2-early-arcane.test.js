@@ -578,6 +578,109 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
     sourceLocked:true,energyReplayExact:true,privateNativeEnergyNotPublic:true}));
   }
 
+  // P4 second distinct original native defensive method: Glasswing's
+  // PRISM FLICKER is light and refraction, not Lanternfen mist, damage or
+  // target blindness. An individual source-generated Glasswing chooses its
+  // own guarded use; real Energy and actor-specific witness are mandatory.
+  {
+   const Prism=require('../rules/tactical-native-prism'),
+    Visible=require('../rules/tactical-native-visibility');
+   const baseline=structuredClone(original);let selected=null,generations=0;
+   for(let day=0;day<260&&!selected;day++){
+    if(day)require('../rules/time-passage').wait(baseline,{minutes:1440});
+    const field=structuredClone(baseline);
+    const travel=Places.travel(field,{destinationId:'forest',minutes:75,
+     journey:'The original adjoining Copperwood footpath is traversed with observed safe footing and no unresolved incident.',uncontested:true});
+    A.equal(travel.arrived,true);
+    const priorMinute=field.world.minutes;A.equal(E.exploreIsolatedCandidate(field).ok,true);
+    W.finalizeTime(field,priorMinute);U.sync(field,{source:'legacy'});generations++;
+    const animal=field.beasts[field.encounter.beastId];
+    if(animal.species!=='glasswing')continue;
+    const sight=[...field.log].reverse().find(x=>x.type==='encounter'&&x.details?.beastId===animal.id);
+    A.ok(sight);const sightHash=require('node:crypto').createHash('sha256').
+     update(JSON.stringify(sight)).digest('hex');
+    animal.sapience=1;
+    animal.combatAssessment={beastId:animal.id,species:animal.species,
+     evolutionStage:animal.evolutionStage,sapience:1,worldMinute:field.world.minutes,
+     source:'Observed source-generated original Glasswing individual, wing-refraction anatomy and independent wary movement.',
+     stats:{toughness:5,defense:13,stamina:8,vigor:1,will:1,offM:0,durM:0,sapience:1,attack:4,damage:3,boxes:[3,2,1]},
+     behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,
+      source:'The actual wary pollinating animal may freely hold, move or withdraw from this contact.'},
+     nativeTechnique:{origin:Prism.ORIGIN,species:'glasswing',beastId:animal.id,sightingHash:sightHash,
+      abilityName:'Prism Flicker',effect:'light',observedAtMinute:field.world.minutes,
+      observedNativePreparation:'This particular winged individual visibly positions its original refracting wing membranes around an independent defensive stance.'},
+     used:false};
+    const start=structuredClone(field);
+    Provenance.begin(field,{beastId:animal.id});
+    const privateChoice=Visible.choice(field,Agency.choose(field));
+    if(privateChoice.chosen)selected={field,start,id:animal.id};
+   }
+   A.ok(selected,'Original native Glasswing must actually independently elect its own prismatic defense');
+   const lit=selected.field,unlit=structuredClone(selected.start),b=lit.beasts[selected.id];
+   delete unlit.beasts[selected.id].combatAssessment.nativeTechnique;
+   Provenance.begin(unlit,{beastId:selected.id});
+   A.equal(Agency.choose(lit).plan,'hold');A.equal(Agency.choose(unlit).plan,'hold');
+   const sight=lit.battle.originalSpace.sourceEvent;
+   A.equal(b.combatAssessment.nativeTechnique.sightingHash,require('node:crypto').
+    createHash('sha256').update(JSON.stringify(sight)).digest('hex'));
+   const witness=(x,refracted)=>{
+    const args=observation(x,'cast_ward'),d=x.log[args.witnessIndex].details;
+    if(refracted){
+     d.nativePrismWitness={
+      locallyObservedLightAndSightline:'This actual Glasswing flashes reflected light from its authentic wing membranes across the present narrow sightline.',
+      originalNativePrismObserved:true,effectBeforeNextSpellContact:true,
+      noBlindnessOrDamageOrExtraDurationAssumed:true};
+     d.difficultyContexts={player:{version:2,
+      observation:'The independently held refracting wings direct a witnessed near-field light flicker across the current external sightline.',
+      factors:[{axis:'visibility',level:'substantial-obstacle',
+       reason:'The observed brief original prismatic wing reflection interrupts reliable visibility for the current local interaction.'}]}};
+    }
+    return args;
+   };
+   const falseSource=structuredClone(unlit),forced=witness(falseSource,true),frozen=JSON.stringify(falseSource);
+   A.throws(()=>Encounter.exchange(falseSource,forced),/cannot force an independently unchosen native technique/);
+   A.equal(JSON.stringify(falseSource),frozen);
+   const noEvidence=structuredClone(lit),missing=witness(noEvidence,false),snapshot=JSON.stringify(noEvidence);
+   A.throws(()=>Encounter.exchange(noEvidence,missing),/Current witnessed native prismatic light/);
+   A.equal(JSON.stringify(noEvidence),snapshot);
+   const lightArgs=witness(lit,true),plainArgs=witness(unlit,false),energy=b.energy;
+   const request={requestId:'p4-glasswing-prism-001',expectedRevision:Request.revision(lit),
+    operation:'exchange',args:lightArgs};
+   const luminous=Request.run(lit,request),sealed=JSON.stringify(lit);
+   A.deepEqual(Request.run(lit,request),luminous);A.equal(JSON.stringify(lit),sealed);
+   const ordinary=Encounter.exchange(unlit,plainArgs);
+   A.equal(luminous.enemyAction,'prism-flicker');A.equal(ordinary.enemyAction,'hold');
+   A.equal(luminous.observedNativeAbility.abilityName,'Prism Flicker');
+   A.equal(luminous.observedNativeAbility.energySpent,undefined);
+   A.equal(luminous.nativeAbility,undefined);A.equal(ordinary.observedNativeAbility,undefined);
+   A.equal(luminous.playerCheck.roll,ordinary.playerCheck.roll);
+   A.equal(luminous.wardEvent.resourceSpent,ordinary.wardEvent.resourceSpent);
+   A.equal(lit.player.mana,unlit.player.mana);
+   A.equal(lit.beasts[selected.id].energy,energy-5);
+   A.equal(unlit.beasts[selected.id].energy,energy);
+   A.equal(luminous.playerEffect,ordinary.playerEffect);
+   A.equal(luminous.tactical.elapsed.value,'4000000');
+   const receipt=lit.battle.tacticalActions.rows[0].source.result.nativeAbility;
+   A.equal(receipt.effect,'light');A.equal(receipt.beastId,selected.id);
+   A.equal(receipt.originalAuthoredPower,4);A.equal(receipt.energySpent,5);
+   A.equal(receipt.sightingHash,b.combatAssessment.nativeTechnique.sightingHash);
+   A.equal(receipt.energyBefore-receipt.energyAfter,5);
+   A.equal(receipt.noPhysicalDamageInferred,true);
+   const fakeEnergy=structuredClone(lit);fakeEnergy.beasts[selected.id].energy++;
+   A.throws(()=>Encounter.sceneStatus(fakeEnergy),/Tactical actions do not match|native energy/);
+   const fakeSpecies=structuredClone(lit);
+   fakeSpecies.beasts[selected.id].combatAssessment.nativeTechnique.species='fenfox';
+   A.throws(()=>Encounter.sceneStatus(fakeSpecies),/Original wild individual Prism Flicker/);
+   const impersonation=structuredClone(lit);
+   impersonation.beasts[selected.id].combatAssessment.nativeTechnique.beastId='another_skimmer';
+   A.throws(()=>Encounter.sceneStatus(impersonation),/Original wild individual Prism Flicker/);
+   console.log('P4 independent original Glasswing Prism Flicker PASS: '+JSON.stringify({
+    originalWildlifeFutures:generations,sourceSpecies:'glasswing',nativeEnergySpent:5,
+    actualWardRoll:luminous.playerCheck.roll,prismaticLightNotMist:true,
+    noBlindnessOrDamage:true,noAdditionalCombatRoll:true,sourceIdentityVerified:true,
+    privateEnergyConserved:true,replayAndTamperChecks:true}));
+  }
+
   const second=observation(q,'ward_release'),manaBefore=q.player.mana;
   const ended=Encounter.exchange(q,second);
   A.equal(ended.wardEvent.active,false);A.equal(ended.wardEvent.resourceSpent,0);
