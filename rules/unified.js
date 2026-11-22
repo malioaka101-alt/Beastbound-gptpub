@@ -301,7 +301,9 @@ function sleep(s,params={}){
  ensurePlayer(s);const c=s.table.combatants.player;
  if(['dying','dead','incapacitated'].includes(c.status))throw Error('A seriously injured person needs treatment, not unattended sleep');
  const before=E.day(s),beforeMinute=s.world.minutes,
-  startingWeather=s.world.weather;
+  startingWeather=s.world.weather,originalRestStamina=s.player.stamina;
+ if(s.mechanicsVersion===2&&c.stamina!==originalRestStamina)
+  throw Error('Candidate night requires the original synchronized physical and wound-model Stamina');
  const metabolic=s.mechanicsVersion===2?require('./candidate-metabolic-work'):null;
  const cooling=metabolic?.beforeNight(s,s.world.location,hours);
  E.advance(s,hours*60);
@@ -315,14 +317,27 @@ function sleep(s,params={}){
   s.battle||s.encounter||s.table?.activeTacticalPursuit||
   (/storm|gale|flood|downpour|blizzard|whiteout/i.test(String(s.world.weather||''))&&
    s.world.weather!==startingWeather))){
+  // Engine.daily retains the old v1 +5 Stamina for each midnight.
+  // A v2 *failed* restorative night cannot hide that as free recovery.
+  // Reject unrelated source events rather than erasing an actual cost.
+  const elapsedMidnights=E.day(s)-before,
+   pureCalendar=Math.min(s.player.maxStamina,originalRestStamina+5*elapsedMidnights);
+  if(!Number.isInteger(elapsedMidnights)||elapsedMidnights<0||elapsedMidnights>1||
+   s.player.stamina!==pureCalendar||c.stamina!==originalRestStamina)
+   throw Error('Another actual Stamina event during interrupted rest requires its own original source');
+  s.player.stamina=originalRestStamina;
+  sync(s,{source:'wounds'});
   C.event(s,'world','The original night interval passes, but newly established severe weather or nearby hostility prevents an uninterrupted restorative wilderness night.',{
    origin:'v2-original-shelter-night-interruption',
    actualMinutesElapsed:hours*60,sourceLocation:s.world.location,
    witnessedWeatherBefore:startingWeather,witnessedWeatherAfter:s.world.weather,
+   calendarStaminaCreditCancelled:pureCalendar-originalRestStamina,
+   originalStaminaPreserved:originalRestStamina,
    noInventedDamageOrAttacker:true,noFullNightRecovery:true});
   if(cooling)metabolic.afterNight(s,cooling);
   return {restInterrupted:true,elapsedMinutes:hours*60,
    actualWorldTicks:true,noFullNightRecovery:true,
+   calendarStaminaCreditCancelled:pureCalendar-originalRestStamina,
    noFreeWoundHealingOrResourceRefill:true,
    noFutureSafetyGuaranteed:true};
  }

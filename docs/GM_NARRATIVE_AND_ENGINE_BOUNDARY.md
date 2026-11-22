@@ -256,3 +256,10 @@ wall' nor an imagined spell creates a fresh intact surface. A separate
 observed intact object may still be approached through its own real
 scene witness. The engine, never the GM's prose, determines how much
 of a real physical cover benefit is available.
+
+
+An interrupted candidate wilderness night cannot claim the older
+midnight Stamina award as completed sleep. The GM may narrate the actual
+elapsed hours and visible bad conditions, but not an unearned resource,
+medical recovery or guaranteed safe refuge. Real other source-backed
+Stamina events during that same interval are not silently overwritten.

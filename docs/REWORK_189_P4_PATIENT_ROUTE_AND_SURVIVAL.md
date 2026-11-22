@@ -552,3 +552,19 @@ one particular wall's fracture, and a new witness cannot repair that wall.
 Material identity and capacity are checked in the original tactical
 replay and battle source chain. Real future repair or another observed
 structural source requires a separate genuine profession/world owner.
+
+
+## Genuine interrupted rest cannot inherit an old calendar refill
+
+The original engine's unconditional +5 Stamina on a crossed midnight
+still runs during real world time, but cannot falsely become **restful
+recovery** when a candidate v2 wilderness night was explicitly interrupted
+by real danger or newly severe weather. The original personal Stamina
+and wound-model Stamina must match before sleep. When a night is genuinely
+interrupted, only the exact source-known automatic midnight award is
+reconciled away; canonical wounds and actual personal reserves remain.
+A genuinely separate player Stamina event during the interval rejects
+until its source owner can be handled safely, rather than being erased.
+Time, ecological activity, institutions and the original calendar still
+advance normally. The genuine completed night and all historical v1
+rest paths retain their original reward law.
