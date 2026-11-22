@@ -40,6 +40,8 @@ jobs:
       - name: Syntax of source and tests
         run: |
           node --check world/emergent-people.js
+          node --check world/wild-lives.js
+          node --check tests/rework-189-p4-original-wildlife-range-chronology.test.js
           node --check rules/tactical-wild-patient-report.js
           node --check rules/tactical-wild-patient-support.js
           node --check rules/gm-contextual-dc.js
