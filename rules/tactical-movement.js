@@ -25,20 +25,43 @@ function evidence(s,event,opening,index,elapsed,separation){
   throw Error('Current witnessed clear lanes and actual individual locomotion support required');
  return d;
 }
-function law(intent,plan,separation,playerStamina,enemyStamina){
+function law(intent,plan,separation,playerStamina,enemyStamina,d){
  if(!intents.includes(intent)||!['attack','hold','retreat'].includes(plan)||!Number.isInteger(playerStamina)||!Number.isInteger(enemyStamina))
   throw Error('Original movement choices and current stamina required');
  const p=intent==='approach'?-D:intent==='yield_space'?D:0n,
   e=plan==='attack'?-D:plan==='retreat'?D:0n;
  const costP=p===0n?0:1,costE=e===0n?0:1;
- // The independent attack plan may begin an approach, but this narrow
- // resolver cannot cross into possible contact or declare a hit.
- if(separation+p+e<2000n||separation>17000n+28n*D||playerStamina<costP||enemyStamina<costE)
+ if(separation<2000n||separation>17000n+28n*D||playerStamina<costP||enemyStamina<costE)
   throw Error('Contact, exhaustion or extended movement requires another supported tactical resolution');
- return {playerDisplacement:Q.make('distance',p<0n?-p:p),playerDirection:p<0n?'toward':p>0n?'away':'stationary',
-  beastDisplacement:Q.make('distance',e<0n?-e:e),beastDirection:e<0n?'toward':e>0n?'away':'stationary',
-  separation:Q.make('distance',separation+p+e),playerCost:costP,enemyCost:costE,
-  elapsed:Q.make('elapsed',T),motionDemand:demand,noContactOrAttack:true};
+ // A near-contact boundary is explicitly witnessed for THIS encounter.
+ // It is not a universal reach, body radius, hit condition or collision.
+ // The existing full gait remains exact 1m, 4s. An event stops the
+ // resolver (not the bodies) at the first supported threshold crossing.
+ let time=T,pp=p,ee=e,pending=null;
+ if(p+e<0n&&separation+p+e<=2000n){
+  const boundary=d?.nearContactBoundary;
+  if(separation<=2000n||!boundary||!eq(boundary.separation,Q.make('distance','2000'))||
+   !prose(boundary.observedClearance)||boundary.noContactAtBoundary!==true)
+   throw Error('Actual witnessed near-contact boundary required before closing further');
+  const gap=separation-2000n;
+  // Current source-generated range is integer metres and previous
+  // uninterrupted steps are integer metres. Hence reachable crossing
+  // times for this narrow law are exact midpoint or endpoint only.
+  if(gap===1000n&&p===-D&&e===-D){time=T/2n;pp=p/2n;ee=e/2n;}
+  else if(separation+p+e!==2000n)throw Error('Unsupported fractional interception requires a broader trajectory law');
+  const partial=time<T;
+  const velocity=Q.make('speed',partial?'500':'0');
+  pending={kind:'near-contact-boundary',separation:Q.make('distance','2000'),
+   remainingCommittedTime:Q.make('elapsed',T-time),
+   playerVelocity:{direction:pp===0n||!partial?'stationary':'toward',speed:pp===0n?Q.make('speed','0'):velocity},
+   beastVelocity:{direction:ee===0n||!partial?'stationary':'toward',speed:ee===0n?Q.make('speed','0'):velocity},
+   playerUncompletedDisplacement:Q.make('distance',pp-p),beastUncompletedDisplacement:Q.make('distance',ee-e),
+   movementInterrupted:partial,contactEstablished:false,requiresContinuation:true};
+ }
+ return {playerDisplacement:Q.make('distance',pp<0n?-pp:pp),playerDirection:pp<0n?'toward':pp>0n?'away':'stationary',
+  beastDisplacement:Q.make('distance',ee<0n?-ee:ee),beastDirection:ee<0n?'toward':ee>0n?'away':'stationary',
+  separation:Q.make('distance',separation+pp+ee),playerCost:costP,enemyCost:costE,
+  elapsed:Q.make('elapsed',time),motionDemand:demand,noContactOrAttack:true,...(pending?{pending}: {})};
 }
 function fit(c){return c?.status==='ok'&&Array.isArray(c.wounds)&&c.wounds.every(n=>n===0)&&!c.conditions?.length&&Combat.penalty(c)===0;}
 function read(s,opening){
@@ -47,27 +70,27 @@ function read(s,opening){
   !Number.isInteger(opening.playerStamina)||!Number.isInteger(opening.enemyStamina)||
   opening.playerStamina<0||opening.enemyStamina<0)
   throw Error('Invalid tactical movement chronology');
- let separation=Q.validate(opening.separation),elapsed=0n,ps=opening.playerStamina,bs=opening.enemyStamina;
+ let separation=Q.validate(opening.separation),elapsed=0n,ps=opening.playerStamina,bs=opening.enemyStamina,pending=null;
  const used=new Set();
  for(let i=0;i<rows.length;i++){
   const row=rows[i],q=row?.source;
-  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.openingSeal!==f.tacticalOpening.seal||q.index!==i+1||
+  if(pending||!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.openingSeal!==f.tacticalOpening.seal||q.index!==i+1||
    q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||q.playerBefore!==ps||q.beastBefore!==bs)
    throw Error('Unverified tactical movement receipt');
-  evidence(s,q.witness,opening,i+1,elapsed,separation);
+  const d=evidence(s,q.witness,opening,i+1,elapsed,separation);
   // Reuse the exact deterministic original independent decision. Within
   // this no-contact slice no wounds or status transitions are permitted.
   const projected={...s,battle:{...f,round:i+1}};
   const chosen=Agency.choose(projected);
   if(!eq(chosen,q.independentDecision))throw Error('Unverified original tactical independent decision');
-  const result=law(q.intent,chosen.plan,separation,ps,bs);
+  const result=law(q.intent,chosen.plan,separation,ps,bs,d);
   if(!eq(result,q.result))throw Error('Unverified tactical movement geometry or expense');
-  separation=Q.validate(result.separation);elapsed+=T;ps-=result.playerCost;bs-=result.enemyCost;used.add(q.witnessHash);
+  separation=Q.validate(result.separation);elapsed+=Q.validate(result.elapsed);pending=result.pending||null;ps-=result.playerCost;bs-=result.enemyCost;used.add(q.witnessHash);
  }
  if(p.stamina!==ps||b.stamina!==bs||s.player.stamina!==ps||
   (rows.length&&(!fit(p)||!fit(b)||s.player.conditions?.length)))
   throw Error('Tactical movement does not match canonical physical condition');
- return {steps:rows.length,separation:Q.make('distance',separation),elapsed:Q.make('elapsed',elapsed)};
+ return {steps:rows.length,separation:Q.make('distance',separation),elapsed:Q.make('elapsed',elapsed),pending};
 }
 function step(s,{intent,witnessIndex,...extra}={}){
  if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||Object.keys(extra).length||
@@ -76,6 +99,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
   throw Error('Actual isolated movement intent and current witness required');
  const f=s.battle,o=f.tacticalOpening.source,view=require('./encounter').sceneStatus(s).tactical,
   physical=require('./physical-capability').readPlayer(s),p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId);
+ if(view.pendingContact)throw Error('Resolve the suspended near-contact event before another movement');
  if(view.movementSteps>=MAX||!fit(p)||!fit(b)||s.player.conditions?.length||
   physical.unresolvedCompatibility.length||!physical.modelledBaseline||
   Q.compare(demand.speed,physical.modelledBaseline.speed)>0||
@@ -83,19 +107,19 @@ function step(s,{intent,witnessIndex,...extra}={}){
   throw Error('Current condition or physical movement support unresolved');
  const elapsed=Q.validate(view.elapsed),separation=Q.validate(view.separation),index=view.movementSteps+1,
   witness=structuredClone(s.log[witnessIndex]),witnessHash=hash(witness);
- evidence(s,witness,o,index,elapsed,separation);
+ const d=evidence(s,witness,o,index,elapsed,separation);
  if((f.tacticalMovement||[]).some(x=>x.source.witnessHash===witnessHash))throw Error('Original movement opportunity already resolved');
  // No uncertainty about this specifically witnessed gentle clear-lane
  // movement; no redundant D20. The existing enemy decision comes first.
- const independentDecision=Agency.choose(s),result=law(intent,independentDecision.plan,separation,p.stamina,b.stamina);
+ const independentDecision=Agency.choose(s),result=law(intent,independentDecision.plan,separation,p.stamina,b.stamina,d);
  const source={origin:ORIGIN,openingSeal:f.tacticalOpening.seal,index,witness,witnessHash,intent,independentDecision,
   playerBefore:p.stamina,beastBefore:b.stamina,result};
  // Postvalidation occurs on a private clone, preserving rejection atomicity.
  const trial=structuredClone(s),tf=trial.battle,tp=Combat.get(trial,'player'),tb=Combat.get(trial,tf.enemyId);
  tp.stamina-=result.playerCost;tb.stamina-=result.enemyCost;require('./unified').sync(trial);
  (tf.tacticalMovement||=[]).push({source,seal:hash(source)});tf.round++;
- C.event(trial,'combat','Both individuals complete their supported movement or hold position; no contact occurs.',{
-  separation:result.separation,elapsed:Q.make('elapsed',elapsed+T),playerDirection:result.playerDirection,beastDirection:result.beastDirection});
+ C.event(trial,'combat',result.pending?'The movements reach the witnessed near-contact boundary; further action awaits physical resolution.':'Both individuals complete their supported movement or hold position; no contact occurs.',{
+  separation:result.separation,elapsed:Q.make('elapsed',elapsed+Q.validate(result.elapsed)),playerDirection:result.playerDirection,beastDirection:result.beastDirection});
  const after=require('./encounter').sceneStatus(trial).tactical;
  Object.assign(s,trial);
  return {resolved:true,tactical:after,playerDirection:result.playerDirection,beastDirection:result.beastDirection,playerStaminaSpent:result.playerCost,noAttackOrDamage:true};

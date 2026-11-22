@@ -73,19 +73,19 @@ function tacticalOpening(s,fight,space){
  const Q=require('./typed-quantity'),x=fight.tacticalOpening,q=x?.source;
  if(s.mechanicsVersion!==2||fight.mode!=='tactical-v2'||!space||!q||
   x.seal!==hash(q)||q.origin!=='candidate-tactical-encounter-opening-v2'||
-  q.beastId!==fight.beastId||q.location!==s.world.location||q.started!==s.world.minutes||
+  q.beastId!==fight.beastId||fight.enemyId!=='beast:'+fight.beastId||q.location!==s.world.location||q.started!==s.world.minutes||fight.startedAt!==E.clock(s)||
   q.originalSpaceHash!==hash(space)||q.actorId!==s.player.capabilityProfile.grouped.source.actorId||
   q.playerStructureSignature!==require('./player-bounded-physical-task').signatureAt(s,q.started).signature||
   JSON.stringify(q.separation)!==JSON.stringify(Q.make('distance',BigInt(space.distanceMetres)*1000n))||
   q.elapsed!== '0'||q.lineOfSight!==null||q.contactEstablished!==false)
   throw Error('Unverified original tactical opening geometry');
  const {a,stats,behavior}=require('./combat-provenance').assessed(s,fight.beastId,{allowUsed:true});
- if(!a.used||a.usedAtMinute!==q.started||q.assessmentSeal!==hash({stats,behavior,source:a.source,worldMinute:a.worldMinute}))
+ if(!a.used||a.usedAtMinute!==q.started||JSON.stringify(fight.enemyBehavior)!==JSON.stringify(behavior)||q.assessmentSeal!==hash({stats,behavior,source:a.source,worldMinute:a.worldMinute}))
   throw Error('Unverified original tactical opening assessment');
  const motion=require('./tactical-movement').read(s,q);
  return {mode:'tactical-v2',separation:motion.separation,elapsed:motion.elapsed,
   contactEstablished:false,lineOfSight:'not independently established',exchangeAvailable:false,
-  movementOpportunityAvailable:motion.steps<14&&motion.separation.value!=='0',movementSteps:motion.steps};
+  movementOpportunityAvailable:motion.steps<14&&!motion.pending,movementSteps:motion.steps,pendingContact:motion.pending};
 }
 function sceneStatus(s,p={}){
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length)

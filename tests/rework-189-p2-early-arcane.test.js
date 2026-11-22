@@ -403,4 +403,52 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  const falseReceipt=structuredClone(x),mr=falseReceipt.battle.tacticalMovement.at(-1);
  mr.source.result.separation.value='1';mr.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(mr.source)).digest('hex');
  A.throws(()=>Encounter.sceneStatus(falseReceipt),/Unverified tactical movement geometry/);
+ // The original independent behaviour record cannot be swapped between
+ // committed movements; the retained opening assessment owns it.
+ const falsePlan=structuredClone(x);falsePlan.battle.enemyBehavior.style='predatory';
+ A.throws(()=>Encounter.sceneStatus(falsePlan),/Unverified original tactical opening assessment/);
+ // Separate actual close-range wildlife fixture. Search a bounded
+ // reproducible set of source-generated encounters to exercise the
+ // specific midpoint crossing (not a caller-selected live outcome).
+ let close=null,attempted=0;
+ for(let seed=941012;seed<941268&&!close;seed++){
+  const y=N.createIsolatedCandidate({seed,slug:'candidate_tactical_boundary',mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
+  const start=y.world.minutes;E.exploreIsolatedCandidate(y);W.finalizeTime(y,start);U.sync(y,{source:'legacy'});attempted++;
+  if(y.encounter.distanceMetres!==3||Physical.readPlayer(y).unresolvedCompatibility.length)continue;
+  const animal=y.beasts[y.encounter.beastId];animal.sapience=1;
+  animal.combatAssessment={...structuredClone(x.beasts[id].combatAssessment),beastId:animal.id,species:animal.species,
+   evolutionStage:animal.evolutionStage,worldMinute:y.world.minutes,used:false};
+  delete animal.combatAssessment.usedAtMinute;
+  Provenance.begin(y,{beastId:animal.id});
+  if(Agency.choose(y).plan==='attack')close=y;
+ }
+ A.ok(close,'Actual generated close-range approach scenario required');
+ const co=close.battle.tacticalOpening.source,cv=Encounter.sceneStatus(close).tactical;
+ const eventDetails={origin:Movement.WITNESS,actorId:co.actorId,beastId:co.beastId,location:close.world.location,
+  openingSeal:close.battle.tacticalOpening.seal,step:1,elapsed:cv.elapsed,separation:cv.separation,
+  playerLane:'Visible clear ground supports the initial direct approach toward the animal.',
+  beastLane:'The observed animal has a clear direct approach until the measured near-contact boundary.',
+  observedBeastLocomotionSupport:'The healthy animal has been observed taking slow controlled steps in the same local terrain.',
+  clearSeparateOneMetreLanes:true,stableFooting:true,unassistedRestToRest:true,
+  nearContactBoundary:{separation:Q.make('distance','2000'),observedClearance:'Observed body extents and the clear lane permit approach to this marked separation without contact.',noContactAtBoundary:true}};
+ C.event(close,'story','The close initial approach has a witnessed clearance boundary; beyond it actual reach and contact must be resolved.',eventDetails);
+ const args={intent:'approach',witnessIndex:close.log.length-1},unwitnessed=structuredClone(close);
+ delete unwitnessed.log[args.witnessIndex].details.nearContactBoundary;
+ const untouched=JSON.stringify(unwitnessed);A.throws(()=>Encounter.exchange(unwitnessed,args),/witnessed near-contact boundary/);A.equal(JSON.stringify(unwitnessed),untouched);
+ const pr=close.player.stamina,br=close.table.combatants[close.battle.enemyId].stamina,clock=close.world.minutes,random=close.rngState;
+ const intercepted=Encounter.exchange(close,args),pending=intercepted.tactical.pendingContact;
+ A.equal(intercepted.tactical.separation.value,'2000');A.equal(intercepted.tactical.elapsed.value,'2000000');
+ A.equal(pending.remainingCommittedTime.value,'2000000');
+ A.equal(pending.playerVelocity.speed.value,'500');A.equal(pending.beastVelocity.speed.value,'500');
+ A.equal(pending.playerUncompletedDisplacement.value,'500');A.equal(pending.beastUncompletedDisplacement.value,'500');
+ A.equal(pending.movementInterrupted,true);A.equal(pending.contactEstablished,false);
+ A.equal(intercepted.tactical.movementOpportunityAvailable,false);
+ A.equal(close.player.stamina,pr-1);A.equal(close.table.combatants[close.battle.enemyId].stamina,br-1);
+ A.equal(close.world.minutes,clock);A.equal(close.rngState,random);
+ A.deepEqual(close.table.combatants.player.wounds,[0,0,0]);A.deepEqual(close.table.combatants[close.battle.enemyId].wounds,[0,0,0]);
+ const paused=JSON.stringify(close);A.throws(()=>Encounter.exchange(close,args),/Resolve the suspended/);A.equal(JSON.stringify(close),paused);
+ const alteredVelocity=structuredClone(close),receipt=alteredVelocity.battle.tacticalMovement[0];
+ receipt.source.result.pending.playerVelocity.speed.value='0';receipt.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(receipt.source)).digest('hex');
+ A.throws(()=>Encounter.sceneStatus(alteredVelocity),/Unverified tactical movement geometry/);
+ console.log('P3 actual near-contact interruption PASS: '+JSON.stringify({generatedEncounters:attempted,initialMetres:3,elapsed:intercepted.tactical.elapsed,separation:intercepted.tactical.separation,pending,noAdditionalRoll:true,noContactOrWound:true}));
 }
