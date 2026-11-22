@@ -280,6 +280,12 @@ function watch(s,p={}){
  // Refuse a repeated equivalent watch BEFORE seeding, rolling or advancing.
  if(past&&s.world.minutes-past.lastWatchMinute<INTERVAL)
   throw Error('The animal needs a real interval before another distinct behaviour observation');
+ // Preserve source honesty if a single long-running local encounter has
+ // exhausted the bounded original range witness archive. Block BEFORE
+ // any fresh animal draw or side effects rather than mutate and throw.
+ if(s.mechanicsVersion===2&&
+  encounter.originalRangeRepositions?.length>=18)
+  throw Error('A further range observation requires a fresh original local encounter witness; never reuse an expired movement archive');
  const profile=Agency.profile(s,b),life=ensure(s,b,ev);
  const animalRngBefore=life.rngState;
  const pick=draw(life),stressed=eco.pressure>73||eco.quality<30,
