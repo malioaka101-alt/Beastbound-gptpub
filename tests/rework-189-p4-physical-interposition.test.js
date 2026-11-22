@@ -82,6 +82,15 @@ for(let seed=996000;seed<996100&&!source;seed++){
       behavior:{style:'cautious',nonlethal:true,canCommunicate:false,
        withdrawalDC:12,parleyDC:20,
        source:'The specific animal can hesitate or voluntarily move without obeying a human combat order.'},used:false};
+     a.companionMedicalEvidence={
+      origin:'original-observed-individual-balm-tolerance-v2',
+      beastId:a.id,species:a.species,evolutionStage:a.evolutionStage,
+      observedAtMinute:o.world.minutes,item:'healing_balm',dose:1,
+      contactRegion:bodyProfile.targetTissue.contactRegion,
+      previouslyToleratedTopicalDose:true,previouslyAcceptedGentleHandling:true,
+      individualToleranceObservation:'In an earlier controlled medical observation this exact individual tolerated one normal mild topical dose without harmful reaction.',
+      individualHandlingObservation:'In a previous ordinary calm handling session this particular companion voluntarily allowed the same handler to touch a small superficial surface.'
+     };
      source={beast:structuredClone(a),bond:structuredClone(bond),minute:o.world.minutes,seed,name:o.player.name};
      break;
     }
@@ -218,6 +227,61 @@ for(let seed=997000;seed<999000&&!successful;seed++){
  A.equal(ended.ended,true);
  const past=z.table.tacticalEncounterHistory.at(-1);
  A.equal(past.source.partnerConditionsAfter[0].condition.wounds[0],1);
+ // A real original fight closes BEFORE voluntary field care; the medical
+ // source was present in the individual's prior source-sealed partner row.
+ const Care=require('../rules/tactical-companion-care');
+ const initialCare=Care.status(z,{beastId:source.beast.id});
+ A.equal(initialCare.knownAndPresent,true);
+ A.equal(initialCare.basicBalmEligibility,true);
+ const readiness={b:z.beasts[source.beast.id],
+  pair:Partner.individual(z,source.beast.id),past};
+ if(!Care.choice(z,readiness))continue; // This animal may refuse; never commandeer it.
+ const timeBefore=z.world.minutes,balmBefore=z.player.inventory.healing_balm,
+  conditionBefore=[...z.table.combatants['beast:'+source.beast.id].wounds],
+  rngBeforeTreatment=z.rngState;
+ A.ok(balmBefore>=1,'The existing initial character owns a real original Healing Balm');
+ const certificate=z.beasts[source.beast.id].companionMedicalEvidence;
+ const careDetails={origin:Care.WITNESS,beastId:source.beast.id,
+  location:z.world.location,worldMinute:z.world.minutes,
+  archiveSeal:past.seal,compatibleMedicalSourceHash:hash(certificate),
+  actualCleanAccessibleLightWound:true,noPresentHostility:true,
+  noRestraintOrCompulsion:true,noSpecialistOrCriticalTreatmentInferred:true,
+  currentGentleHandlingObservation:'The same original animal visibly accepts its familiar handler touching the accessible superficial injury without being restrained.',
+  currentSafeSurfaceObservation:'The local disengagement has ended, the present site is clean and stable, and the handler has one authentic unopened Healing Balm ready.'};
+ const distressed=structuredClone(z);
+ distressed.beasts[source.beast.id].mood='panicked';
+ A.equal(Care.status(distressed,{beastId:source.beast.id}).basicBalmEligibility,false);
+ const missing=structuredClone(z);
+ delete missing.beasts[source.beast.id].companionMedicalEvidence;
+ A.equal(Care.status(missing,{beastId:source.beast.id}).basicBalmEligibility,false);
+ const noBalm=structuredClone(z);
+ noBalm.player.inventory.healing_balm=0;
+ C.event(noBalm,'story','The handler observes a clean wound at the safe local site and prepares the previously compatible topical treatment.',careDetails);
+ A.throws(()=>Care.treat(noBalm,{beastId:source.beast.id,witnessIndex:noBalm.log.length-1}),
+  /One real owned Healing Balm/);
+ C.event(z,'story','The handler observes the calm wounded companion and prepares the previously tolerated balm at the genuine safe local treatment site.',careDetails);
+ const careIndex=z.log.length-1,invalid=structuredClone(z);
+ invalid.log[careIndex].details.noPresentHostility=false;
+ A.throws(()=>Care.treat(invalid,{beastId:source.beast.id,witnessIndex:careIndex}),
+  /authentic current clean noncoercive care witness/);
+ const clinical=R.act(z,{system:'health',operation:'companionLightBalm',
+  params:{beastId:source.beast.id,witnessIndex:careIndex}});
+ A.equal(clinical.treated,true);
+ A.equal(clinical.noNewDie,true);
+ A.equal(clinical.elapsedMinutes,Care.MINUTES);
+ A.equal(z.player.inventory.healing_balm,balmBefore-1);
+ A.equal(z.world.minutes,timeBefore+Care.MINUTES);
+ A.equal(z.rngState,rngBeforeTreatment);
+ A.deepEqual(z.table.combatants['beast:'+source.beast.id].wounds,
+  [conditionBefore[0]-1,conditionBefore[1],conditionBefore[2]]);
+ A.equal(Care.recordHistory(z).length,1);
+ A.equal(Care.status(z,{beastId:source.beast.id}).basicBalmEligibility,false);
+ A.throws(()=>R.act(z,{system:'health',operation:'companionLightBalm',
+  params:{beastId:source.beast.id,witnessIndex:careIndex}}),
+  /original isolated Light wound/);
+ const badReceipt=structuredClone(z);
+ badReceipt.table.companionBalmReceipts[0].source.balmAfter=999;
+ A.throws(()=>Care.recordHistory(badReceipt),/conservation history/);
  A.deepEqual(Actions.clockCarry(z),ended.remainingSubMinute);
  const alter=structuredClone(z),archive=alter.table.tacticalEncounterHistory.at(-1);
  archive.source.partnerConditionsAfter[0].condition.wounds[0]=0;

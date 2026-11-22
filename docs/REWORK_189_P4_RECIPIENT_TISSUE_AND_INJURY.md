@@ -31,3 +31,11 @@ request and read-only action replay are also asserted. Broad regression and
 independent patient medical aftermath remain future P4 acceptance work.
 
 No live campaign/save/request/result or v1 rules are migrated.
+
+## Post-disengagement Light Balm — source-bounded treatment continuation
+
+`rules/tactical-companion-care.js` provides a playable isolated v2, **not a universal veterinary service**. It requires a source-authenticated closed local disengagement, the actual previously intercepted and Light-wounded companion, a prior independently recorded individual balm-tolerance and handling observation sealed with that original partner source, source-matched observed tissue and the current animal's independent assent. Current distress, risk, active battle, foreign plane, lack of original injury, missing balm, or unknown compatibility all fail before any wound/time/resource effect.
+
+One original owned `healing_balm` is consumed; the existing `Combat.completedLightBalm` removes exactly one Light wound; the world advances ten actual minutes; an immutable treatment receipt records original witness, prior battle and compatibility hashes, item balance, wound delta and no additional die. The engine supplies neither automatic beast consent nor a claimed specialist, and refuses Serious/Critical/Mortal treatment.
+
+Two pre-existing actual original wild-encounter/interposition test cases now continue into independently accepted field care only when the individual animal chooses that response. They assert actual time, stock, wound conservation, prior evidence, distress/missing materials/witness refusal, no reroll, a spent second treatment and tamper rejection. No full regression has run since these new tests were authored. These checks are not evidence of universal veterinary recovery, control of the original animal, or safe evacuation in unrelated dangerous scenes.
