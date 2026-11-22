@@ -451,6 +451,86 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    actualExpiry:last.tactical.elapsed,additionalManaSpent:0,additionalPlayerRolls:0,
    noFreeStaminaOrHealth:true,independentNativeMovement:true,exactReplay:true}));
 
+  // Actual individual mist, not a new generalized damaging beast spell.
+  {
+   const Native=require('../rules/tactical-native-mist');
+   const base=structuredClone(original);let selected=null,candidates=0;
+   for(let day=0;day<300&&!selected;day++){
+    if(day)require('../rules/time-passage').wait(base,{minutes:1440});
+    const x=structuredClone(base);
+    Places.travel(x,{destinationId:'forest',minutes:75,
+     journey:'The existing crossing-to-forest footpath is actually traversed without unresolved local hazards.',uncontested:true});
+    const old=x.world.minutes;A.equal(E.exploreIsolatedCandidate(x).ok,true);
+    W.finalizeTime(x,old);U.sync(x,{source:'legacy'});candidates++;
+    const b=x.beasts[x.encounter.beastId];if(b.species!=='fenfox')continue;
+    b.sapience=1;
+    b.combatAssessment={beastId:b.id,species:b.species,evolutionStage:b.evolutionStage,sapience:1,
+     worldMinute:x.world.minutes,source:'Individually witnessed native fox defensive stance, original anatomy and existing source-labelled innate vapour.',
+     stats:{toughness:5,defense:12,stamina:8,vigor:1,will:1,offM:0,durM:0,sapience:1,attack:4,damage:4,boxes:[3,2,1]},
+     behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,
+      source:'An independent cautious native animal may attack, hold defensively or withdraw.'},
+     nativeTechnique:{origin:Native.ORIGIN,species:'fenfox',abilityName:'Glimmer Veil',
+      effect:'mist',observedAtMinute:x.world.minutes,
+      observedNativePreparation:'This individual fox visibly gathers its natural flank mist around a previously witnessed defensive stance.'},
+     used:false};
+    const initial=structuredClone(x);
+    Provenance.begin(x,{beastId:b.id});
+    const choice=Native.choice(x,Agency.choose(x));
+    if(choice.chosen)selected={initial,field:x,id:b.id};
+   }
+   A.ok(selected,'At least one original wild Lanternfen Fox must independently choose its innate mist');
+   const mist=selected.field,plain=structuredClone(selected.initial);
+   delete plain.beasts[selected.id].combatAssessment.nativeTechnique;
+   Provenance.begin(plain,{beastId:selected.id});
+   A.equal(Agency.choose(mist).plan,'hold');A.equal(Agency.choose(plain).plan,'hold');
+   function observe(x,veiled){
+    const args=observation(x,'cast_ward'),d=x.log[args.witnessIndex].details;
+    if(veiled){
+     d.nativeMistWitness={locallyObservedMistAndSightline:'The original individual releases its visibly witnessed flank mist before the following current spell-contact window.',
+      originalNativeMistObserved:true,effectBeforeNextSpellContact:true,noDamageOrExtraDurationAssumed:true};
+     d.difficultyContexts={player:{version:2,
+      observation:'The actual nearby native fox has a visible defensive mist around its genuine short sightline during this interval.',
+      factors:[{axis:'visibility',level:'major-obstacle',
+       reason:'Locally observed original Glimmer Veil mist genuinely reduces line-of-sight clarity without creating physical force.'}]}};
+    }
+    return args;
+   }
+   const fake=structuredClone(plain),fakeArgs=observe(fake,true),snapshot=JSON.stringify(fake);
+   A.throws(()=>Encounter.exchange(fake,fakeArgs),/cannot force an independently unchosen native mist/);
+   A.equal(JSON.stringify(fake),snapshot);
+   const absent=structuredClone(mist),missing=observe(absent,false),unchanged=JSON.stringify(absent);
+   A.throws(()=>Encounter.exchange(absent,missing),/Current witnessed native mist manifestation/);
+   A.equal(JSON.stringify(absent),unchanged);
+   const withMist=observe(mist,true),without=observe(plain,false),before=mist.beasts[selected.id].energy;
+   const request={requestId:'p4-native-veil-actual-001',expectedRevision:Request.revision(mist),
+    operation:'exchange',args:withMist};
+   const manifest=Request.run(mist,request),fixed=JSON.stringify(mist);
+   A.deepEqual(Request.run(mist,request),manifest);A.equal(JSON.stringify(mist),fixed);
+   const ordinary=Encounter.exchange(plain,without);
+   A.equal(manifest.enemyAction,'glimmer-veil');A.equal(ordinary.enemyAction,'hold');
+   A.equal(manifest.observedNativeAbility.abilityName,'Glimmer Veil');
+   A.equal(ordinary.observedNativeAbility,undefined);
+   A.equal(manifest.playerCheck.roll,ordinary.playerCheck.roll);
+   A.equal(manifest.wardEvent.resourceSpent,ordinary.wardEvent.resourceSpent);
+   A.equal(mist.player.mana,plain.player.mana);
+   A.equal(mist.beasts[selected.id].energy,before-5);
+   A.equal(plain.beasts[selected.id].energy,before);
+   A.equal(manifest.playerEffect,ordinary.playerEffect);
+   const receipt=mist.battle.tacticalActions.rows[0].source.result.nativeAbility;
+   A.equal(receipt.originalAuthoredPower,4);A.equal(receipt.energySpent,5);
+   A.equal(receipt.energyBefore-receipt.energyAfter,5);
+   A.equal(receipt.noPhysicalDamageInferred,true);
+   const tampered=structuredClone(mist);tampered.beasts[selected.id].energy++;
+   A.throws(()=>Encounter.sceneStatus(tampered),/Tactical actions do not match|native energy/);
+   const forged=structuredClone(mist);
+   forged.beasts[selected.id].combatAssessment.nativeTechnique.abilityName='Invented Veil';
+   A.throws(()=>Encounter.sceneStatus(forged),/Original wild individual Glimmer Veil|opening assessment/);
+   console.log('P4 independent original Glimmer Veil PASS: '+JSON.stringify({
+    sourceGeneratedWorlds:candidates,sourceSpecies:'fenfox',nativeEnergySpent:5,
+    sameWardRoll:manifest.playerCheck.roll,noExtraRng:true,noDamageToJoules:true,
+    sourceLocked:true,energyReplayExact:true,privateNativeEnergyNotPublic:true}));
+  }
+
   const second=observation(q,'ward_release'),manaBefore=q.player.mana;
   const ended=Encounter.exchange(q,second);
   A.equal(ended.wardEvent.active,false);A.equal(ended.wardEvent.resourceSpent,0);
