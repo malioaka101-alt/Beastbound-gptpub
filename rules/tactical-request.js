@@ -20,6 +20,7 @@ function revision(s){
    skills:s.player.skills,attributes:s.player.attributes,partnerIds:s.player.partnerIds,conditions:s.player.conditions},
   canonicalPlayer:s.table?.combatants?.player,canonicalOpponent:s.table?.combatants?.[s.battle?.enemyId],
   opponentRng:person?.rngState??null,beastAssessment:beast?.combatAssessment??null,beastEnergy:beast?.energy??null,
+  companionStates:(s.player.partnerIds||[]).map(id=>({id,individual:s.beasts?.[id]??null,bond:s.table?.bondRecords?.[id]??null})),
   lastSceneEvent:s.log?.at(-1)??null,
   clockCarry:s.table?.tacticalClockCarry??null,lastClosure:s.table?.tacticalEncounterHistory?.at(-1)?.seal??null,
   lastRecovery:s.table?.tacticalWeaponRecoveries?.at(-1)?.seal??null});

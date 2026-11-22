@@ -58,4 +58,38 @@ for(const [name,mutate] of [
  if(name==='not-here')A.deepEqual(Support.publicPresence(x),[]);
  else A.equal(Support.publicPresence(x)[0].assistance,'not established');
 }
+// Pure independent choice on an explicitly isolated *preflight* envelope.
+// Actual tactical effects still belong to the original encounter/action owner.
+{
+ const current=structuredClone(s);current.mechanicsVersion=2;
+ const opening='e'.repeat(64);
+ current.battle={mode:'tactical-v2',beastId:'another_wild_beast',round:1,
+  tacticalOpening:{seal:opening,source:{location:current.world.location,started:current.world.minutes,beastId:'another_wild_beast'}}};
+ const event={type:'story',details:{origin:'gm-witnessed-tactical-mundane-action-v2',
+  openingSeal:opening,index:1,partnerOpportunity:{beastId:'fox',
+   currentNearFieldObservation:'The actual animal is personally observed beside the player within this particular short contact area.',
+   heardOrSeenLocalDanger:'The companion can see the independently encountered danger from its own present physical viewpoint.',
+   noCompelledAssistance:true,noAutomaticProtectionOrDamage:true,observedDuringCurrentInterval:true}}};
+ const snapshot=JSON.stringify(current),rng=current.rngState;
+ const decision=Support.response(current,event,1);
+ A.ok(['alert','watch','hold'].includes(decision.response));
+ A.equal(decision.noAutomaticCombatBonus,true);
+ A.equal(decision.noAdditionalRollTimeOrResource,true);
+ A.equal(Support.verifyArchivedResponse(decision,event,current.battle.tacticalOpening,1),true);
+ A.deepEqual(Support.response(current,event,1),decision);
+ const rephrased=structuredClone(event);
+ rephrased.details.partnerOpportunity.currentNearFieldObservation='The same existing animal is clearly observable on this precisely established near field.';
+ A.equal(Support.response(current,rephrased,1).response,decision.response);
+ const fake=structuredClone(event);fake.details.partnerOpportunity.beastId='unmet_pet';
+ A.throws(()=>Support.response(current,fake,1),/authentic and locally witnessed/);
+ const coercion=structuredClone(event);coercion.details.partnerOpportunity.noCompelledAssistance=false;
+ A.throws(()=>Support.response(current,coercion,1),/Current witnessed individual partner/);
+ const altered={...decision,response:decision.response==='watch'?'alert':'watch'};
+ A.equal(Support.verifyArchivedResponse(altered,event,current.battle.tacticalOpening,1),false);
+ const absent=structuredClone(current);absent.beasts.fox.away=true;
+ A.throws(()=>Support.response(absent,event,1),/authentic and locally witnessed/);
+ const distressed=structuredClone(current);distressed.beasts.fox.mood='terrified';
+ A.ok(['alert','watch','hold'].includes(Support.response(distressed,event,1).response));
+ A.equal(JSON.stringify(current),snapshot);A.equal(current.rngState,rng);
+}
 console.log('P4 original reciprocal partner source audit PASS: real independent contract; co-presence distinct from willingness; actual welfare informs independent readiness without a universal veto; no free bonus, RNG, time, technique, combatant or compelled assistance');

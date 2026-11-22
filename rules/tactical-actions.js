@@ -216,7 +216,7 @@ function execute(s,position,intent,event,index,previousTiming=null){
    contactEstablished:end===extent,surfaceClearance:Q.make('distance',end-extent),...(aftermath?{aftermath}:{})},
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
-function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),
+function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),...(r.partnerResponse?{observedPartnerResponse:{beastId:r.partnerResponse.beastId,response:r.partnerResponse.response,observedSignal:r.partnerResponse.observedSignal,noAutomaticCombatBonus:true}}:{}),
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
  playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.aftermath?{aftermath:r.aftermath}:{}),...(r.emergencyAid?{emergencyAid:r.emergencyAid}:{}),...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
@@ -239,7 +239,9 @@ function read(s,base,motion){
    const derived=require('./tactical-standard').derive(scratch,pos,q.intent,i+1,j.rows.slice(0,i),bodies(scratch));
    if(q.standardBasis!==derived.basisSeal||!eq(q.witness,derived.witness))throw Error('Unverified reused ordinary combat assessment');
   }
-  const result=execute(scratch,pos,q.intent,q.witness,i+1,previousTiming);
+  const companion=require('./tactical-partner-support').response(scratch,q.witness,i+1);
+  const resolved=execute(scratch,pos,q.intent,q.witness,i+1,previousTiming);
+  const result=companion?{...resolved,partnerResponse:companion}:resolved;
   if(!eq(result,q.result))throw Error('Unverified tactical action result or physical consequence');
   previousTiming=result.mortalTiming??null;
   pos={...result.position,last:publicResult(result)};scratch.battle.round++;used.add(q.witnessHash);
@@ -315,6 +317,8 @@ function verifyArchivedActionChain(q){
    r.result?.position?.steps!==i+1||(last&&!eq(r.witness.details.elapsed,last.position.elapsed)))
    throw Error('Unverified archived original action commitment chain');
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
+  if(!require('./tactical-partner-support').verifyArchivedResponse(r.result.partnerResponse,r.witness,f.tacticalOpening,r.index))
+   throw Error('Unverified archived independent partner opportunity and response');
   const ability=r.result.nativeAbility;
   if(ability!==undefined){
    const law=require('./tactical-native-visibility').archived(ability?.origin);
@@ -391,7 +395,9 @@ function step(s,{intent,witnessIndex,...extra}={}){
  }
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);
  if(j.rows.some(r=>r.source.witnessHash===witnessHash))throw Error('Tactical action witness already consumed');
- const result=execute(trial,pos,intent,witness,j.rows.length+1,j.rows.at(-1)?.source?.result?.mortalTiming??null),
+ const companion=require('./tactical-partner-support').response(trial,witness,j.rows.length+1),
+  resolved=execute(trial,pos,intent,witness,j.rows.length+1,j.rows.at(-1)?.source?.result?.mortalTiming??null),
+  result=companion?{...resolved,partnerResponse:companion}:resolved,
   source={origin:ORIGIN,openingSeal:f.tacticalOpening.seal,index:j.rows.length+1,previous,witness,witnessHash,intent,result,...(standardBasis?{standardBasis}:{})};
  j.rows.push({source,seal:hash(source)});f.round++;
  C.event(trial,'combat','The committed physical actions resolve together in the witnessed interval.',publicResult(result));

@@ -62,4 +62,53 @@ function publicPresence(s){
   beastId:id,name:s.beasts[id].name,observedPresence:true,
   assistance:'not established'}));
 }
-module.exports=Object.freeze({individual,assess,publicPresence});
+
+const Crypto=require('node:crypto'),ORIGIN='candidate-individual-partner-alert-v2';
+const digest=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const text=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+const LABELS=Object.freeze({alert:'An independently acting companion sounds a warning, without identifying the danger.',
+ watch:'The companion watches the local danger without committing to intervene.',
+ hold:'The companion holds back and does not join the encounter.'});
+// A GM may witness a nearby *opportunity*, not choose a companion's action.
+function response(s,event,index){
+ const d=event?.details,w=d?.partnerOpportunity;
+ if(w===undefined)return null;
+ const open=s.battle?.tacticalOpening,source=open?.source;
+ if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||
+  event?.type!=='story'||d?.origin!=='gm-witnessed-tactical-mundane-action-v2'||
+  d.openingSeal!==open?.seal||d.index!==index||!w||
+  Object.keys(w).sort().join('|')!=='beastId|currentNearFieldObservation|heardOrSeenLocalDanger|noAutomaticProtectionOrDamage|noCompelledAssistance|observedDuringCurrentInterval'||
+  !text(w.currentNearFieldObservation)||!text(w.heardOrSeenLocalDanger)||
+  w.noAutomaticProtectionOrDamage!==true||w.noCompelledAssistance!==true||
+  w.observedDuringCurrentInterval!==true)
+  throw Error('Current witnessed individual partner opportunity required');
+ const p=individual(s,w.beastId),beast=s.beasts?.[w.beastId];
+ if(!p||!source||source.location!==s.world.location||source.started!==s.world.minutes||
+  source.beastId!==s.battle.beastId||w.beastId===source.beastId)
+  throw Error('No authentic and locally witnessed separate voluntary partner can respond');
+ // Rewording a witness is NOT an extra roll. Welfare can change the actual
+ // inclination without imposing a blanket ban on alerting while distressed.
+ const draw=Crypto.createHash('sha256').update([s.seed,beast.id,open.seal,s.battle.round,
+  'independent-companion-act-v2'].join('|')).digest()[0]%100;
+ const limit=Math.max(8,Math.min(76,20+Math.floor(p.trust/5)+Math.floor(p.willingness/9)+
+  (p.disposition==='affiliative'?12:p.disposition==='reserved'?-8:0)-
+  (p.welfareContext.carePriority?12:0)-(p.welfareContext.distressed?9:0)));
+ const kind=draw<limit?'alert':draw<limit+25?'watch':'hold';
+ return {origin:ORIGIN,beastId:beast.id,openingSeal:open.seal,index,round:s.battle.round,
+  opportunityHash:digest(w),contractHash:digest(beast.contractConsentEvidence),
+  response:kind,observedSignal:LABELS[kind],noAutomaticCombatBonus:true,
+  noPhysicalInterpositionOrDamage:true,noAdditionalRollTimeOrResource:true,
+  noContinuingConsentInferred:true};
+}
+function verifyArchivedResponse(q,event,opening,index){
+ const w=event?.details?.partnerOpportunity;
+ if(q===undefined)return w===undefined;
+ return !!w&&q.origin===ORIGIN&&q.openingSeal===opening?.seal&&
+  q.beastId===w.beastId&&q.index===index&&
+  Number.isInteger(q.round)&&q.round>0&&
+  q.opportunityHash===digest(w)&&/^[0-9a-f]{64}$/.test(q.contractHash??'')&&
+  Object.hasOwn(LABELS,q.response)&&q.observedSignal===LABELS[q.response]&&
+  q.noAutomaticCombatBonus===true&&q.noPhysicalInterpositionOrDamage===true&&
+  q.noAdditionalRollTimeOrResource===true&&q.noContinuingConsentInferred===true;
+}
+module.exports=Object.freeze({individual,assess,publicPresence,response,verifyArchivedResponse});
