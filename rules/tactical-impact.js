@@ -11,13 +11,20 @@ const WITNESS='gm-witnessed-tactical-contact-coupling-v2',ORIGIN='candidate-tact
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function quantity(x,kind){if(x?.kind!==kind)throw Error('Typed local contact calibration required');return Q.validate(x);}
-function tissue(profile,energy){
+function tissue(profile,energy,{field=false}={}){
  const threshold=quantity(profile?.lightWoundReference,'impact-work');
  if(!threshold||!prose(profile?.localCalibration)||!prose(profile?.contactRegion))
   throw Error('Independently assessed local contact response required');
  // D15/D13 provisional ratios: below 0.1T no effect; [0.1T,T) strain;
  // [T,2T) Light. Reject higher effects until actual severe harm adapter.
- if(energy>=2n*threshold)throw Error('Higher contact injury requires broader calibrated harm resolution');
+ if(energy>=2n*threshold){
+  // This broader field law is not silently enabled in safe sporting,
+  // collision or other contact owners. The actual vulnerable tissue
+  // interface must support its broader response before an attack roll.
+  if(!field||!prose(profile.fieldInjuryCalibration)||profile.actualLocalTissueResponseSupported!==true||energy>=8n*threshold)
+   throw Error('Higher contact injury requires broader calibrated harm resolution');
+  return energy<4n*threshold?3:4;
+ }
  return energy*10n<threshold?0:energy<threshold?1:2;
 }
 function law(s,event,o,parent,contact,elapsed){

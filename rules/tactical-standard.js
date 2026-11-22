@@ -16,6 +16,8 @@ function scope(d){
   !prose(q.observation)||q.ordinaryContextRemainsApplicable!==true||
   ['contactSchedule','obstruction','containmentCalibration'].some(k=>d[k]!==undefined)||
   d.playerAction?.extendedForceSupport!==undefined||d.beastAction?.extendedForceSupport!==undefined||
+  d.playerAction?.targetTissue?.fieldInjuryCalibration!==undefined||d.beastAction?.targetTissue?.fieldInjuryCalibration!==undefined||
+  d.currentInjuredFunction!==undefined||
   d.restToRestClearLongitudinalLanes!==true)
   throw Error('Bounded reusable ordinary combat assessment required');
  return q;

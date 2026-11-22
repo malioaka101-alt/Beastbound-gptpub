@@ -84,7 +84,7 @@ function tacticalOpening(s,fight,space){
   throw Error('Unverified original tactical opening assessment');
  const Actions=require('./tactical-actions'),base=Actions.project(s),motion=require('./tactical-movement').read(base,q),actionPosition=Actions.read(s,base,motion);
  return {mode:'tactical-v2',separation:actionPosition?.separation??motion.separation,elapsed:actionPosition?.elapsed??(motion.impact?.postMotion?Q.add(motion.elapsed,motion.impact.postMotion.elapsed):motion.elapsed),actionPosition,
-  contactEstablished:actionPosition?.steps?actionPosition.contactEstablished:motion.closeRange?.contactEstablished??false,lineOfSight:'not independently established',exchangeAvailable:false,mundaneActionAvailable:!!actionPosition&&!actionPosition.ended,
+  contactEstablished:actionPosition?.steps?actionPosition.contactEstablished:motion.closeRange?.contactEstablished??false,lineOfSight:'not independently established',exchangeAvailable:false,mundaneActionAvailable:!!actionPosition&&!actionPosition.ended&&!actionPosition.aftermath,
   movementOpportunityAvailable:!fight.tacticalActions&&motion.steps<14&&!motion.pending&&!motion.closeRange,movementSteps:motion.steps,pendingContact:motion.pending,closeRange:motion.closeRange,
   impact:motion.impact?{transmissionResolved:true,postContactMotionResolved:!!motion.impact.postMotion,
    sharedVelocity:motion.impact.postMotion?.sharedVelocity??motion.impact.sharedVelocity,

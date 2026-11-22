@@ -7,7 +7,7 @@ const Q=require('./typed-quantity'),C=require('./core'),Combat=require('./combat
 const n=(q,k)=>{if(q?.kind!==k)throw Error('Typed committed contact timing required');return Q.validate(q);};
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-function resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision}){
+function resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm}){
  const z=d.contactSchedule,times={player:n(z.playerContactAt,'elapsed'),beast:n(z.beastContactAt,'elapsed')};
  if(![1000000n,2000000n].includes(times.player)||![1000000n,2000000n].includes(times.beast)||
   !prose(z.committedTimingObservation)||z.bothCommittedBeforeEitherContact!==true||z.stationarySupportedContactInterfaces!==true||
@@ -34,7 +34,7 @@ function resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decisi
  const other=who=>who==='player'?'beast':'player';
  const harm=who=>{
   const target=other(who),a=profile[who],hit=prepared[who].check?.success,
-   out=Combat.harm(s,body[target],hit?a.steps:0,who==='player'?{nonlethal:weapon?true:decision.nonlethal}:{});
+   out=Combat.harm(s,body[target],hit?a.steps:0,who==='player'?bHarm:pHarm);
   outcomes[target]=out;
   sequence.push({at:Q.make('elapsed',times[who]),actor:who,result:out.result});
   return out;
@@ -46,7 +46,7 @@ function resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decisi
  }else{
   const {first,later,threshold}=interruption;
   prepared[first].check=roll(first);const earlier=harm(first);
-  if(earlier.result==='Light wound'&&n(profile[first].transmitted,'impact-work')>=threshold){
+  if(body[later].status!=='ok'||(['Light wound','Serious wound','Critical wound','Mortal wound'].includes(earlier.result)&&n(profile[first].transmitted,'impact-work')>=threshold)){
    interrupted={actor:later,at:Q.make('elapsed',times[first]),scheduledContact:Q.make('elapsed',times[later]),
     reason:'earlier-verified-local-injury',requiredContactRegion:z.laterActionSupport.requiredContactRegion,
     previouslyCommittedCostRetained:true,noContactRollOrTransmission:true};

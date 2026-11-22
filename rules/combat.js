@@ -32,7 +32,7 @@ function penalty(c){
   C.int(rehabilitation,'witnessed post-critical recovery penalty',0,1);
   return Math.max(0,s+2*cr+(l>=c.boxes[0]?1:0)+rehabilitation-(c.wpr||0));
 }
-function harm(s,c,steps,{nonlethal=false}={}){
+function harm(s,c,steps,{nonlethal=false,criticalContext=undefined,moraleContext=undefined,privateDisplay=false}={}){
   C.int(steps,'severity steps',0,100);
   if(steps===0)return {result:'no effect',status:c.status};
   if(steps>=7&&!nonlethal){c.status='dead';return {result:'killed outright',status:c.status};}
@@ -50,13 +50,13 @@ function harm(s,c,steps,{nonlethal=false}={}){
   c.wounds[i]++;
   let result={result:`${severities[i+2]} wound`,status:c.status,wounds:[...c.wounds]};
   if(c.status==='ok' && c.wounds[2]>=c.boxes[2]){
-    const save=C.check(s,{modifier:c.vigor-penalty(c),dc:14,label:`${c.name} critical Vigor save`,privateDisplay:!!c.npcOrigin});
+    const save=C.check(s,{modifier:c.vigor-penalty(c),dc:14,label:`${c.name} critical Vigor save`,privateDisplay:!!c.npcOrigin||privateDisplay,difficultyContext:criticalContext});
     if(!save.success)c.status=nonlethal?'knocked_out':'incapacitated';
     result.criticalSave=save;
   }
   if(c.status==='ok'&&c.sapience!==null&&c.sapience<=2&&!c.moraleExempt&&!c.moraleChecked&&(c.wounds[1]>0||c.wounds[2]>0)){
     c.moraleChecked=true;
-    const check=C.check(s,{modifier:c.will,dc:12,label:`${c.name} morale`});
+    const check=C.check(s,{modifier:c.will,dc:12,label:`${c.name} morale`,privateDisplay,difficultyContext:moraleContext});
     if(!check.success)c.status='fled';
     result.moraleSave=check;
   }

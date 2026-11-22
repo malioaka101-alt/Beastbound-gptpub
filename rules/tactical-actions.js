@@ -13,7 +13,17 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
-function valid(c){return c.status==='ok'&&!c.ward&&!c.conditions?.length&&!c.wounds[1]&&!c.wounds[2]&&c.wounds[0]<c.boxes[0]&&Combat.penalty(c)===0;}
+function valid(c){return c.status==='ok'&&!c.ward&&!c.conditions?.length&&Array.isArray(c.wounds)&&c.wounds.length===3&&c.wounds.every((x,i)=>Number.isInteger(x)&&x>=0&&x<=c.boxes[i]);}
+function hasInjury(c){return c.wounds.some(x=>x>0)||Combat.penalty(c)>0;}
+function fieldReady(d,p,b){
+ const injury=hasInjury(p)||hasInjury(b);
+ if(!injury&&d.currentInjuredFunction!==undefined)throw Error('No recorded current injury to reconcile');
+ if(!injury)return;
+ const z=d.currentInjuredFunction;
+ if(!z||!prose(z.playerFunctionalObservation)||!prose(z.beastFunctionalObservation)||
+  z.currentLocalMotionAndContactSupported!==true||z.noHealingOrRestoredFunctionAssumed!==true)
+  throw Error('Current wound-specific functional support required before further fighting');
+}
 function openingRound(f){return (f.tacticalMovement||[]).length+1;}
 function project(s){
  const f=s.battle,j=f.tacticalActions;if(j===undefined)return s;
@@ -62,7 +72,7 @@ function profile(s,d,actor,physical,weapon=null){
  else if(a.extendedForceSupport!==undefined)throw Error('Independent beast force needs its own original capability owner');
  const work=force*stroke*BigInt(a.transferPermille);
  if(work%1000n)throw Error('Fractional transmitted action work unresolved');
- const energy=work/1000n,steps=Impact.tissue(a.targetTissue,energy);
+ const energy=work/1000n,steps=Impact.tissue(a.targetTissue,energy,{field:true});
  return {reach,work:Q.make('impact-work',force*stroke),transmitted:Q.make('impact-work',energy),steps};
 }
 function execute(s,position,intent,event,index){
@@ -80,6 +90,7 @@ function execute(s,position,intent,event,index){
   (intent==='obstructed_advance'?d.restToRestClearLongitudinalLanes!==false:d.restToRestClearLongitudinalLanes!==true)||d.supportForBoundedLocalContactWithoutCentreImpulse!==true||
   (weapon?d.noArmourWardOrActivePower!==true:d.noArmourWardWeaponOrActivePower!==true))
   throw Error('Current witnessed tactical action geometry and body support required');
+ fieldReady(d,p,b);
  require('./tactical-standard').scope(d);
  const pe=n(d.playerForwardExtent,'distance'),be=n(d.beastForwardExtent,'distance'),extent=pe+be,
   separation=n(position.separation,'distance'),gap=separation-extent,exit=n(d.disengagementSeparation,'distance');
@@ -90,6 +101,7 @@ function execute(s,position,intent,event,index){
  // by the same witnessed gentle gait; it cannot hit from an arbitrary range.
  const pa=profile(s,d,'player',physical,weapon),ba=profile(s,d,'beast',physical),decision=Agency.choose(s);
  const containmentIntent=['capture','maintain_containment','release_containment'].includes(intent);
+ if((hasInjury(p)||hasInjury(b)||pa.steps>2||ba.steps>2)&&(['obstructed_advance'].includes(intent)||containmentIntent))throw Error('Existing specialized movement and control require their own current injury support');
  if(position.containment&&!containmentIntent)throw Error('The existing physical containment must be resolved before an unrelated action');
  if(containmentIntent)return require('./tactical-containment').resolve(s,{position,intent,decision,index,extent,separation,gap,pe,be,d,physical,p,b,weapon});
  if(d.containmentCalibration!==undefined)throw Error('Containment witness requires the original containment event owner');
@@ -108,32 +120,39 @@ function execute(s,position,intent,event,index){
   beastReachable=enemyAction==='strike'&&gap+pm/8n<=ba.reach;
  const modifier=(weapon?weapon.modifier:Math.floor((s.player.attributes.str-10)/2)+2*C.int(s.player.skills.combat.rank,'Combat rank',0,5))-Combat.penalty(p);
  const prepared={player:{attempted:attacking,reachable:playerReachable,check:null},beast:{attempted:enemyAction==='strike',reachable:beastReachable,check:null}};
- const D=require('./situational-difficulty'),playerContext=D.forActor(d,'player'),beastContext=D.forActor(d,'opponent');
+ const D=require('./situational-difficulty'),playerContext=D.forActor(d,'player'),beastContext=D.forActor(d,'opponent'),
+  pHarm={nonlethal:decision.nonlethal,criticalContext:D.forActor(d,'playerCritical'),moraleContext:D.forActor(d,'playerMorale')},
+  bHarm={nonlethal:weapon?true:false,criticalContext:D.forActor(d,'opponentCritical'),moraleContext:D.forActor(d,'opponentMorale'),privateDisplay:true};
  const playerDC=D.derive(b.defense,playerContext).dc,beastDC=D.derive(Math.min(100,p.defense+(intent==='guard'?2:0)),beastContext).dc;
- // Reserve enough for the worst supported Light consequence, including
- // Strain overflow. Severe escalation remains a separate adapter.
- for(const [c,a,reachable,cost] of [[b,pa,playerReachable,bc],[p,ba,beastReachable,pc]])
-  if(reachable&&a.steps>0&&c.wounds[0]>=c.boxes[0])throw Error('Unsupported repeated wound escalation');
+ // Actual old canonical boxes and Critical/morale saves decide injury;
+ // no separate injury pool. Substantial harm is resolved solely in this
+ // ordinary field owner, not assumed from a successful hit.
  const rngBefore=s.rngState;p.stamina-=pc;b.stamina-=bc;
  let events=null,outcomes;
  if(d.contactSchedule!==undefined){
   if(!playerReachable||!beastReachable||pm!==0n||em!==0n)throw Error('A timed double contact requires two actually reachable stationary committed attacks');
-  events=require('./tactical-contact-events').resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision});outcomes=events.outcomes;
+  events=require('./tactical-contact-events').resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm});outcomes=events.outcomes;
  }else{
  if(playerReachable)prepared.player.check=C.check(s,{modifier,dc:playerDC,label:weapon?'Bounded equipped contact':'Bounded unarmed contact',risky:false});
  if(beastReachable)prepared.beast.check=C.check(s,{modifier:b.attackModifier-Combat.penalty(b),dc:beastDC,label:'Independent bounded contact',risky:false,privateDisplay:true});
  // Both contact attempts are at the same event time; no retroactive
  // cancellation of the second already committed check or impact.
  const ps=prepared.player.check?.success?pa.steps:0,bs=prepared.beast.check?.success?ba.steps:0;
- outcomes={player:Combat.harm(s,p,bs),beast:Combat.harm(s,b,ps,{nonlethal:weapon?true:decision.nonlethal})};
+ outcomes={player:Combat.harm(s,p,bs,pHarm),beast:Combat.harm(s,b,ps,bHarm)};
  }
- if(p.status!=='ok'||b.status!=='ok')throw Error('Unsupported higher consequence in bounded contact');
  H.sync(s);
+ // Non-operational participants cannot take a fresh action. Actual
+ // physical escape, medical rescue, death/time and other aftermath are
+ // distinct events; do not imply departure or safety from a morale save.
+ const halted=p.status!=='ok'||b.status!=='ok';
+ const aftermath=halted?{playerStatus:p.status,opponentCondition:Combat.observedCombatant(b).condition,
+  nextResolution:p.status!=='ok'?'incapacity-or-rescue':'opponent-aftermath',
+  dangerCleared:false,noAutomaticDeathOrLoot:true,noAutomaticTreatment:true}:null;
  const end=separation+pm+em,elapsed=Q.add(position.elapsed,Q.make('elapsed',T));
  // A genuine withdrawal ends only on reaching the independently
  // witnessed local break boundary while the opponent has not committed
  // pursuit. No automatic safety, death, bond, consent or global retreat.
- const ended=intent==='withdraw'&&end>=exit&&['hold','retreat'].includes(enemyAction);
+ const ended=!halted&&intent==='withdraw'&&end>=exit&&['hold','retreat'].includes(enemyAction);
  return {intent,decision,enemyAction,...(weapon?{originalEquippedWeapon:weapon}:{}),contactAt:events?events.firstContact:Q.make('elapsed','1000000'),
   ...(events?{eventSequence:events.eventSequence,interrupted:events.interrupted}:{}),
   playerAction:prepared.player,beastAction:prepared.beast,
@@ -141,13 +160,13 @@ function execute(s,position,intent,event,index){
   transmitted:{player:prepared.beast.check?.success?ba.transmitted:Q.make('impact-work','0'),beast:prepared.player.check?.success?pa.transmitted:Q.make('impact-work','0')},
   outcomes,playerCost:pc,beastCost:bc,after:bodies(s),rngBefore,rngAfter:s.rngState,
   position:{separation:Q.make('distance',end),elapsed,extent:Q.make('distance',extent),ended,steps:index,
-   contactEstablished:end===extent,surfaceClearance:Q.make('distance',end-extent)},
-  objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
+   contactEstablished:end===extent,surfaceClearance:Q.make('distance',end-extent),...(aftermath?{aftermath}:{})},
+  ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
- playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
+ playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.aftermath?{aftermath:r.aftermath}:{}),...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
 function read(s,base,motion){
  let pos=start(motion);const j=s.battle.tacticalActions;
  if(j===undefined)return pos;
@@ -222,6 +241,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
   throw Error('Original tactical contact or withdrawal intent and witness required');
  const view=require('./encounter').sceneStatus(s).tactical,pos=view.actionPosition;
  if(!pos||pos.ended)throw Error('Resolve pending physical motion before a new action');
+ if(pos.aftermath)throw Error('Resolve actual incapacitation or morale aftermath before another ordinary combat action');
  // Once the ledger starts, unrelated original movement cannot append to
  // the historical opening path. One event owner handles further actions.
  const trial=structuredClone(s),f=trial.battle;

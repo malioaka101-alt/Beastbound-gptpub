@@ -697,6 +697,38 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
        observedLocalLoadAndFunctionalInterruption:'A Light injury of the actual forward action limb at this calibrated work disrupts the already committed subsequent contact.',
        lightInjuryAtThisRegionInterruptsCurrentAction:true,minimumInterruptingWork:Q.make('impact-work','1000')}}:{})}});
     const args={intent:'strike',witnessIndex:q.log.length-1},before=q.player.stamina;
+    // Actual ordinary combat at the same independently committed close
+    // geometry: serious injury, morale, Critical and later wound penalty.
+    if(kind==='simultaneous'&&!q.battle.tacticalActions){
+     const Injury=require('../rules/combat');
+     const hard=(reason)=>({version:2,observation:'The actual current injury or shock substantially challenges the individual's current ability to continue fighting.',factors:[{axis:'environmental-stress',level:'major-obstacle',reason}]});
+     const easy={version:2,observation:'The actual observed contact surface is exposed within the supported stationary geometry.',factors:[{axis:'target-exposure',level:'major-advantage',reason:'The particular local target surface is visibly open to the independently committed contact.'}]};
+     if(!simultaneous){
+      for(const [reference,wound] of [['500','Serious wound'],['250','Critical wound']]){
+       const v=structuredClone(q),d=v.log[args.witnessIndex].details;
+       d.playerAction.targetTissue.lightWoundReference=Q.make('impact-work',reference);
+       d.beastAction.targetTissue.lightWoundReference=Q.make('impact-work',reference);
+       for(const k of ['playerAction','beastAction']){
+        d[k].targetTissue.fieldInjuryCalibration='The actual vulnerable local tissue interface supports the broader calibrated force to injury response.';
+        d[k].targetTissue.actualLocalTissueResponseSupported=true;
+       }
+       d.difficultyContexts={player:easy,opponent:easy,playerCritical:hard('The witnessed acute physical shock makes remaining conscious under this local trauma considerably harder.'),opponentCritical:hard('The witnessed acute physical shock makes remaining functional under this local trauma considerably harder.'),opponentMorale:hard('The actual local injury seriously undermines the current animal stability and confidence.')};
+       const bad=structuredClone(v);delete bad.log[args.witnessIndex].details.playerAction.targetTissue.fieldInjuryCalibration;
+       const unchanged=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,args),/Higher contact injury/);A.equal(JSON.stringify(bad),unchanged);
+       const out=Encounter.exchange(v,args);
+       const row=v.battle.tacticalActions.rows[0].source.result;
+       if(row.playerAction.check.success)A.equal(out.opponentEffect,wound);
+       if(row.beastAction.check.success)A.equal(out.playerEffect,wound);
+       if(out.playerEffect===wound)A.equal(v.table.combatants.player.wounds[reference==='500'?1:2],1);
+       if(out.aftermath){
+        A.equal(out.aftermath.dangerCleared,false);A.ok(v.battle);A.equal(Encounter.sceneStatus(v).tactical.mundaneActionAvailable,false);
+        const stopped=JSON.stringify(v);A.throws(()=>Encounter.exchange(v,{intent:'guard'}),/Resolve actual incapacitation/);A.equal(JSON.stringify(v),stopped);
+       }
+       console.log('P3 actual broader field injury PASS: '+JSON.stringify({wound,playerEffect:out.playerEffect,opponentEffect:out.opponentEffect,aftermath:out.aftermath??null,playerPenalty:Injury.penalty(v.table.combatants.player),originalContactChecks:!!row.playerAction.check&&!!row.beastAction.check}));
+      }
+     }
+    }
+
     const fake=structuredClone(q);fake.log[args.witnessIndex].details.contactSchedule.beastContactAt=Q.make('elapsed','3000000');
     const fixed=JSON.stringify(fake);A.throws(()=>Encounter.exchange(fake,args));A.equal(JSON.stringify(fake),fixed);
     const out=Encounter.exchange(q,args),receipt=q.battle.tacticalActions.rows[0].source.result;
