@@ -375,6 +375,46 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  A.throws(()=>Encounter.sceneStatus(altered),/Unverified original tactical opening geometry/);
  console.log('P3 original tactical opening PASS: '+JSON.stringify({distanceMetres:d,sourceGeneratedEncounter:true,elapsed:0,noNewRoll:true,noDamage:true,legacyExchangeBlocked:true}));
  const Movement=require('../rules/tactical-movement'),Agency=require('../rules/combat-agency');
+ // A real encounter branch with an obstructed committed approach.
+ // Use the actual original opening/independent decision, not a caller
+ // selected injury or substituted range. Test energy partition variants.
+ {
+  const Actions=require('../rules/tactical-actions'),view=Encounter.sceneStatus(x).tactical;
+  A.ok(Number(view.separation.value)>=3250);
+  for(const [reference,effect] of [['100000','no effect'],['5000','Strain'],['2500','Light wound']]){
+   const z=structuredClone(x),o=z.battle.tacticalOpening.source,
+    profile={force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
+     individualActionCalibration:'Supported ordinary short limb action for this particular observed body.',contactSurfaceObservation:'Observed controlled local contact interface for this body.',
+     noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,targetTissue:{contactRegion:'Observed local limb interface for the current action.',localCalibration:'Witnessed local controlled contact response for this individual.',lightWoundReference:Q.make('impact-work','20000')}};
+   C.event(z,'story','The committed approach reaches an anchored obstruction halfway along its path while the animal has its own separated clear lane.',{
+    origin:Actions.WITNESS,actorId:o.actorId,beastId:o.beastId,location:z.world.location,openingSeal:z.battle.tacticalOpening.seal,
+    index:1,elapsed:view.elapsed,separation:view.separation,conditionSeal:Actions.witnessCondition(z),
+    currentBodyAndLaneObservation:'The actual player and wild beast have independently supported current movement along separated local paths.',
+    exitBoundaryObservation:'The measured local exit remains beyond the two bodies and the obstruction.',
+    restToRestClearLongitudinalLanes:false,supportForBoundedLocalContactWithoutCentreImpulse:true,noArmourWardWeaponOrActivePower:true,
+    playerForwardExtent:Q.make('distance','500'),beastForwardExtent:Q.make('distance','750'),disengagementSeparation:Q.make('distance','30000'),
+    playerAction:profile,beastAction:profile,
+    obstruction:{obstacleObservation:'An anchored rough wooden barrier stands at the observed surface contact point half a metre along the committed player path.',
+     supportAndStopObservation:'The witnessed supported interface arrests the slow player movement without rebound, and the barrier remains anchored.',
+     separateBeastLaneObservation:'The beast has a separate unobstructed pathway for its full independently committed gentle step.',
+     fixedAnchoredBarrier:true,noReboundOrFurtherBodyMotion:true,noActiveReinforcement:true,fullRemainingBeastLaneClear:true,
+     playerSurfaceTravelToContact:Q.make('distance','500'),contactTime:Q.make('elapsed','2000000'),playerEffectiveMass:Q.make('mass','40000'),
+     absorbedEnergyPermille:{barrier:500,player:500},
+     playerTissue:{contactRegion:'Local observed contact surface of the player limb.',localCalibration:'Measured supported local barrier response for this particular contact.',lightWoundReference:Q.make('impact-work',reference)}}});
+   const args={intent:'obstructed_advance',witnessIndex:z.log.length-1},prior=z.rngState;
+   const bad=structuredClone(z);bad.log[args.witnessIndex].details.obstruction.absorbedEnergyPermille.barrier=499;
+   const frozen=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,args),/partition must conserve/);A.equal(JSON.stringify(bad),frozen);
+   const out=Encounter.exchange(z,args);
+   A.equal(out.playerEffect,effect);A.equal(out.obstruction.incomingKineticWork.value,'5000');
+   A.equal(out.obstruction.actualPlayerTravel.value,'500');A.equal(z.rngState,prior);
+   A.equal(out.tactical.elapsed.value,'4000000');A.equal(z.table.combatants.player.wounds[0],effect==='Light wound'?1:0);
+   const altered=structuredClone(z),row=altered.battle.tacticalActions.rows[0];
+   row.source.result.obstruction.actualPlayerTravel.value='1000';row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+   A.throws(()=>Encounter.sceneStatus(altered),/Unverified tactical action result/);
+   console.log('P3 actual obstructed trajectory PASS: '+JSON.stringify({reference,effect,obstruction:out.obstruction,elapsed:out.tactical.elapsed}));
+  }
+ }
+
  // Actual original merchant purchase and equip precede encounter generation.
  // Search only measured close geometry; never assign a live distance or roll.
  {

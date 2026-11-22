@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -77,7 +77,7 @@ function execute(s,position,intent,event,index){
   d.openingSeal!==f.tacticalOpening.seal||d.index!==index||!eq(d.elapsed,position.elapsed)||
   !eq(d.separation,position.separation)||d.conditionSeal!==hash(prior)||
   !prose(d.currentBodyAndLaneObservation)||!prose(d.exitBoundaryObservation)||
-  d.restToRestClearLongitudinalLanes!==true||d.supportForBoundedLocalContactWithoutCentreImpulse!==true||
+  (intent==='obstructed_advance'?d.restToRestClearLongitudinalLanes!==false:d.restToRestClearLongitudinalLanes!==true)||d.supportForBoundedLocalContactWithoutCentreImpulse!==true||
   (weapon?d.noArmourWardOrActivePower!==true:d.noArmourWardWeaponOrActivePower!==true))
   throw Error('Current witnessed tactical action geometry and body support required');
  const pe=n(d.playerForwardExtent,'distance'),be=n(d.beastForwardExtent,'distance'),extent=pe+be,
@@ -90,11 +90,13 @@ function execute(s,position,intent,event,index){
  const pa=profile(d,'player',physical,weapon),ba=profile(d,'beast',physical),decision=Agency.choose(s);
  const enemyAction=decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
- const pm=intent==='withdraw'?1000n:0n,em=enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
+ const pm=intent==='withdraw'?1000n:intent==='advance'?-1000n:intent==='obstructed_advance'?-500n:0n,em=enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
  const pc=1,bc=['strike','approach','retreat'].includes(enemyAction)?1:0;
  if(p.stamina<pc||b.stamina<bc||gap+pm+em<0n||separation+pm+em>45000n||
   n(physical.modelledBaseline.speed,'speed')<500n||n(physical.modelledBaseline.acceleration,'acceleration')<250n)
   throw Error('Unsupported action expense, travel or collision');
+ if(intent==='obstructed_advance')return require('./tactical-obstacle').resolve(s,{position,index,decision,enemyAction,pm,em,pc,bc,extent,separation,gap,d,physical,p,b,prior,weapon});
+ if(d.obstruction!==undefined)throw Error('A witnessed obstruction requires physical collision resolution, not an open lane');
  // At one second the rest-to-rest gait has moved 125 mm. Range is a
  // physical precondition to the check, not a modifier or automatic hit.
  const attacking=['strike','weapon_strike'].includes(intent),playerReachable=attacking&&gap+em/8n<=pa.reach,
@@ -132,7 +134,7 @@ function execute(s,position,intent,event,index){
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
- playerCost:r.playerCost,ended:r.position.ended,objective:r.objective};}
+ playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.interrupted?{interrupted:r.interrupted}:{})};}
 function read(s,base,motion){
  let pos=start(motion);const j=s.battle.tacticalActions;
  if(j===undefined)return pos;
