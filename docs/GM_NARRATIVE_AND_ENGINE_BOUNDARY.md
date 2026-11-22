@@ -323,3 +323,15 @@ original player-owning wound ledger and physical injury remain intact.
 More severe patients and hazards remain narrative possibilities needing
 their proper medical, welfare and safety adjudication—not automatic
 impossibilities of the fictional world.
+
+
+## Wildlife read-only status distinguishes watched routine from food choice
+
+The living-world animal status no longer misreads the newest witnessed
+food offer as a routine watch with missing descriptive fields and an
+invalid day. The original most recent *actual routine* remains a
+separate player-known activity, while an original witnessed Light-wound
+food choice is displayed only as accepted/ignored/departed. That
+observed choice comes from the same sealed original individual owner;
+private hunger, wildlife RNG, acute injury boxes, emotion, future
+agreement and hidden animal movement never enter the status view.

@@ -649,3 +649,13 @@ own original owners. No wound healing, treatment, new partner, forced
 touch, growth, medicinal effect, or fake guaranteed animal safety is
 produced. The original healthy-animal food offering and all historical
 v1 records remain distinct and unchanged.
+
+
+### Visible wounded food response in the original wild-life status
+
+The ordinary wildlife behaviour inspection now separates a genuine
+witnessed routine from the latest independent Light-wounded food
+response. It verifies the sealed original food decision rather than
+inventing the creature's hunger or shifting the date of an unrelated
+watch. All old v1 behaviour remains source-owned; unknown history is
+reported as unknown, not fabricated activity.

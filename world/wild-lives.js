@@ -391,7 +391,13 @@ function offerWoundedWildFood(s,p={}){
  const rec={origin:WOUNDED_FOOD,beastId:b.id,encounterHash:source.encounterHash,
   source,seal:hash(source)};
  life.witnessed.push({origin:WOUNDED_FOOD,beastId:b.id,
-  worldMinute:starting,location:s.world.location,response,
+  worldMinute:starting,day:Math.floor(starting/DAY),
+  location:s.world.location,response,
+  description:response==='eaten'?
+   'The animal independently ate safe food without agreeing to contact.':
+   response==='departed'?
+    'The animal freely moved away from the offering.':
+    'The animal did not take the offered food.',
   sourceHash:rec.seal,observed:true});
  if(life.witnessed.length>18)life.witnessed.shift();
  memory(life,{type:'personally-witnessed-wounded-wild-food',
@@ -479,12 +485,23 @@ function status(s,p={}){
  if(!b)return {activeEncounter:false,visibleBehaviour:null,
   note:'A currently present witnessed animal is required; remote animal locations and hidden routines are not displayed.'};
  const proof=originalEncounter(s,{safetyAction:true});
- const last=proof.b.individualLife?.witnessed?.at(-1);
+ const witnessed=proof.b.individualLife?.witnessed||[],
+  last=[...witnessed].reverse().find(x=>x?.type==='witnessed-wildlife-routine'&&
+   x.location===s.world.location&&Number.isInteger(x.day)&&
+   typeof x.description==='string'&&x.description.trim());
+ const wounded=s.encounter?.woundedFoodOffer;
+ if(wounded&&(wounded.origin!==WOUNDED_FOOD||
+  wounded.beastId!==proof.b.id||
+  wounded.encounterHash!==hash(proof.ev)||
+  !wounded.source||wounded.seal!==hash(wounded.source)||
+  wounded.source.encounterHash!==wounded.encounterHash||
+  !['eaten','ignored','departed'].includes(wounded.source.response)))
+  throw Error('Wounded wild-animal offering is missing its original witnessed independent decision');
  return {activeEncounter:true,beastId:id,
   knownDistanceMetres:Number.isInteger(s.encounter?.distanceMetres)?
    s.encounter.distanceMetres:null,
-  lastObservedActivity:last&&last.location===s.world.location?
-   {description:last.description,day:last.day+1}:null,
+  lastObservedActivity:last?{description:last.description,day:last.day+1}:null,
+  lastObservedWoundedFoodResponse:wounded?.source?.response??null,
   lastSpaceGivingResponse:s.encounter?.yieldSpace?.response||null,
   note:'Only visible behaviour is shown. Hidden temperament, private needs, offscreen movements and evolution conditions are not readable.'};
 }
