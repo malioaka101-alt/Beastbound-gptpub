@@ -222,7 +222,7 @@ function execute(s,position,intent,event,index,previousTiming=null){
    contactEstablished:end===extent,surfaceClearance:Q.make('distance',end-extent),...(aftermath?{aftermath}:{})},
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
-function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),...(r.partnerResponse?{observedPartnerResponse:{beastId:r.partnerResponse.beastId,response:r.partnerResponse.response,observedSignal:r.partnerResponse.observedSignal,noAutomaticCombatBonus:true,...(r.partnerResponse.nativeProtection?{observedNativeProtection:{abilityName:'Glimmer Veil',observedEffect:'brief mist obscures the observed opposing sightline',noInferredDamage:true}}:{})}}:{}),
+function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),...(r.partnerResponse?{observedPartnerResponse:{beastId:r.partnerResponse.beastId,response:r.partnerResponse.response,observedSignal:r.partnerResponse.observedSignal,noAutomaticCombatBonus:true,...(r.partnerResponse.nativeProtection?{observedNativeProtection:require('./tactical-partner-native').published(r.partnerResponse.nativeProtection)}:{})}}:{}),
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
  playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.aftermath?{aftermath:r.aftermath}:{}),...(r.emergencyAid?{emergencyAid:r.emergencyAid}:{}),...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
@@ -246,7 +246,7 @@ function read(s,base,motion){
    if(q.standardBasis!==derived.basisSeal||!eq(q.witness,derived.witness))throw Error('Unverified reused ordinary combat assessment');
   }
   const companion=require('./tactical-partner-support').response(scratch,q.witness,i+1,q.intent);
-  if(companion?.nativeProtection)require('./tactical-partner-veil').commit(scratch,companion.nativeProtection);
+  if(companion?.nativeProtection)require('./tactical-partner-native').commit(scratch,companion.nativeProtection);
   const resolved=execute(scratch,pos,q.intent,q.witness,i+1,previousTiming);
   const result=companion?{...resolved,partnerResponse:companion}:resolved;
   if(!eq(result,q.result))throw Error('Unverified tactical action result or physical consequence');
@@ -332,9 +332,10 @@ function verifyArchivedActionChain(q){
    throw Error('Unverified archived independent partner opportunity and response');
   const pn=r.result.partnerResponse?.nativeProtection;
   if(pn){
-   if(pn.origin!==require('./tactical-partner-veil').ORIGIN||
-    pn.energyBefore!==partnerRemaining.get(pn.beastId)||pn.energySpent!==5||
-    pn.energyAfter!==pn.energyBefore-5||pn.energyAfter<0)
+   const law=require('./tactical-partner-native').lawForOrigin(pn.origin);
+   if(!law||pn.energyBefore!==partnerRemaining.get(pn.beastId)||
+    pn.energySpent!==law.COST||pn.energyAfter!==pn.energyBefore-law.COST||
+    pn.energyAfter<0)
     throw Error('Unverified original independent partner native Energy');
    partnerRemaining.set(pn.beastId,pn.energyAfter);
   }
@@ -422,7 +423,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);
  if(j.rows.some(r=>r.source.witnessHash===witnessHash))throw Error('Tactical action witness already consumed');
  const companion=require('./tactical-partner-support').response(trial,witness,j.rows.length+1,intent);
- if(companion?.nativeProtection)require('./tactical-partner-veil').commit(trial,companion.nativeProtection);
+ if(companion?.nativeProtection)require('./tactical-partner-native').commit(trial,companion.nativeProtection);
  const resolved=execute(trial,pos,intent,witness,j.rows.length+1,j.rows.at(-1)?.source?.result?.mortalTiming??null),
   result=companion?{...resolved,partnerResponse:companion}:resolved,
   source={origin:ORIGIN,openingSeal:f.tacticalOpening.seal,index:j.rows.length+1,previous,witness,witnessHash,intent,result,...(standardBasis?{standardBasis}:{})};

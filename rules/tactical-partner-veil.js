@@ -4,7 +4,8 @@
 // blindness, magical technique for the human, or extra duration.
 const Crypto=require('node:crypto'),E=require('../engine'),D=require('./situational-difficulty');
 const ORIGIN='candidate-independent-partner-glimmer-veil-v2',
- OBSERVED='A nearby companion fox releases brief mist across the observed opposing sightline';
+ OBSERVED='A nearby companion fox releases brief mist across the observed opposing sightline',
+ WITNESS='partnerMistWitness',COST=5;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function chosen(s,x,choice,intent){
@@ -46,4 +47,4 @@ function commit(s,q){
   throw Error('Partner veil cannot consume unverified original Energy');
  b.energy-=a.cost;
 }
-module.exports=Object.freeze({ORIGIN,OBSERVED,chosen,preflight,commit});
+module.exports=Object.freeze({ORIGIN,OBSERVED,WITNESS,COST,chosen,preflight,commit});

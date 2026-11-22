@@ -63,7 +63,7 @@ function publicPresence(s){
   assistance:'not established'}));
 }
 
-const Crypto=require('node:crypto'),ORIGIN='candidate-individual-partner-alert-v2',Veil=require('./tactical-partner-veil');
+const Crypto=require('node:crypto'),ORIGIN='candidate-individual-partner-alert-v2',Native=require('./tactical-partner-native');
 const digest=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const text=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const LABELS=Object.freeze({alert:'An independently acting companion sounds a warning, without identifying the danger.',
@@ -110,7 +110,7 @@ function fromSources(q,opening,round,remaining){
 function response(s,event,index,intent){
  const d=event?.details,w=d?.partnerOpportunity;
  if(w===undefined){
-  if(d?.partnerMistWitness!==undefined)throw Error('No actual partner opportunity witnessed for mist');
+  if(d?.partnerMistWitness!==undefined||d?.partnerPrismWitness!==undefined)throw Error('No actual partner opportunity witnessed for native defense');
   return null;
  }
  const open=s.battle?.tacticalOpening,source=open?.source;
@@ -134,17 +134,17 @@ function response(s,event,index,intent){
   (p.disposition==='affiliative'?12:p.disposition==='reserved'?-8:0)-
   (p.welfareContext.carePriority?12:0)-(p.welfareContext.distressed?9:0)));
  const kind=draw<limit?'alert':draw<limit+25?'watch':'hold',
-  nativeProtection=Veil.preflight(s,beast,kind,intent,d);
+  nativeProtection=Native.preflight(s,beast,kind,intent,d);
  return {origin:ORIGIN,beastId:beast.id,openingSeal:open.seal,index,round:s.battle.round,
   opportunityHash:digest(w),contractHash:digest(beast.contractConsentEvidence),
-  response:nativeProtection?'veil':kind,observedSignal:nativeProtection?Veil.OBSERVED:LABELS[kind],
+  response:nativeProtection?'veil':kind,observedSignal:nativeProtection?Native.published(nativeProtection).observedEffect:LABELS[kind],
   ...(nativeProtection?{nativeProtection}:{}),
   noAutomaticCombatBonus:true,noPhysicalInterpositionOrDamage:true,
   noAdditionalRollTimeOrResource:!nativeProtection,noContinuingConsentInferred:true};
 }
 function verifyArchivedResponse(q,event,opening,index,initial,intent,remaining){
  const w=event?.details?.partnerOpportunity;
- if(q===undefined)return w===undefined&&event?.details?.partnerMistWitness===undefined;
+ if(q===undefined)return w===undefined&&event?.details?.partnerMistWitness===undefined&&event?.details?.partnerPrismWitness===undefined;
  if(!w||!initial?.partnerSources||!Number.isInteger(initial.partnerRound)||initial.partnerRound<1)
   return false;
  try{
