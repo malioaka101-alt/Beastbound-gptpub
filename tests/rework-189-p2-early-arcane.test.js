@@ -701,3 +701,98 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
   }
  }
 }
+
+
+// P3 voluntary public sporting encounters use the original notice and
+// independently generated people. Controlled measured geometry only;
+// actual consent, decisions, checks and canonical body costs remain real.
+{
+ const Arena=require('../rules/tactical-arena'),Encounter=require('../rules/encounter'),Pub=require('../rules/public-competitions'),
+  Realm=require('../world/simulation'),People=require('../world/emergent-people'),Atlas=require('../world/atlas'),
+  Q=require('../rules/typed-quantity'),Clock=require('../rules/tactical-actions');
+ const fresh=(kind,seed)=>{
+  const x=N.createIsolatedCandidate({seed,slug:'candidate_local_sport_'+kind,mode:'guided',age:18,path:'undecided',startLocation:'crossing'}).state,
+   w=Realm.ensure(x),people=People.ensure(w),region=Atlas.regions.find(r=>People.siteFor(r.id)==='crossing');
+  const eco=w.ecosystems[region.id],polity=w.countries[region.polity];
+  Object.assign(eco,{quality:75,pressure:15,water:75,forage:80});Object.assign(polity,{prosperity:75,stability:78});
+  const demand=People.sourceDemand(w,region),eventId='practice_'+kind,scheduled=x.world.minutes+25;
+  const policy={kind,laneMillimetres:4000,maxExchanges:8,targetPoints:kind==='points'?2:1,boundaryRule:'whole-support-crosses-line',
+   simultaneousTie:'draw',unarmedOnly:true,voluntarySurrender:true};
+  Pub.announce(x,{eventId,title:'Local supported sporting contest',description:'A voluntary unarmed local contest on a measured safe lane.',
+   criteria:'The published physical objective determines the local result.',eligibility:'Present willing adults with current supported physical condition.',
+   judging:'A witnessed local referee applies the announced objective and safety rule.',appeals:'Disputed geometry requires a witnessed local review.',
+   prizeTerms:'No formal prize or ranking.',season:'Local practice',eventDay:E.day(x),startsAtMinuteOfDay:scheduled%1440,physicalContest:policy});
+  Pub.interest(x,{eventId});
+  const candidates=[];
+  for(let i=0;i<12;i++){
+   const p=People._debug.make(w,people,0,demand);p.shift=People.shift(p,0,w);
+   if(p.mechanicalFoundation.congenitalPhenotype.loci.some(l=>l.expression==='expressed'))continue;
+   const contact=p.name+' is an uninjured, unarmed, unarmoured adult here at crossing, personally witnessed.';
+   x.chatRuntime.scene=contact;
+   const notice=Pub.interest(x,{eventId,npcId:p.actorId});if(!notice.interested)continue;
+   const linked=U.linkWitnessedHuman(x,{npcId:p.actorId,witness:contact});if(linked.created&&x.table.combatants[linked.id].stamina>=4)candidates.push(p.actorId);
+  }
+  A.ok(candidates.length>0);
+  const old=x.world.minutes;E.advance(x,scheduled-old);W.finalizeTime(x,old);U.sync(x,{source:'legacy'});
+  return {x,eventId,candidates};
+ };
+ const admit=(x,eventId,npcId,kind)=>{
+  const w=Realm.peek(x),p=w.emergentPeople.people[npcId.slice(9)],row=x.table.competitionNotices['public_competition_'+eventId],
+   center=kind==='ring-out'?3900:2300,geometry={unit:'mm',playerCentre:center-500,opponentCentre:center,
+    playerBodyExtent:250,opponentBodyExtent:250,playerSupportHalfWidth:100,opponentSupportHalfWidth:100};
+  C.event(x,'story','A local measured practice lane and its informed independent participants are witnessed at the original scheduled contest.',{
+   origin:Arena.ENTRY,eventId,noticeHash:row.sourceHash,actorId:npcId,presenceHash:p.shift.hash,location:x.world.location,
+   localReferee:'A witnessed volunteer referee applies the published local rules, not formal institutional authority.',
+   measuredLaneAndSafeRunout:'The marked four-metre lane has safe level runout beyond both boundary lines.',
+   bothInformedOfOriginalRules:true,voluntaryEntryAndSurrender:true,unarmedUnarmouredNoActivePower:true,geometry});
+  const args={eventId,npcId,witnessIndex:x.log.length-1};
+  const old=JSON.stringify(x);A.throws(()=>Encounter.begin(x,{...args,consent:true}));A.equal(JSON.stringify(x),old);
+  return Encounter.begin(x,args);
+ };
+ const witness=(x,kind)=>{
+  const v=Encounter.sceneStatus(x),f=x.battle;
+  C.event(x,'story','The referee witnesses the current measured positions and supported controlled contact conditions along the safe lane.',{
+   origin:Arena.WITNESS,entrySeal:f.entrySeal,round:f.round,actorId:f.actorId,location:x.world.location,position:v.position,
+   conditionSeal:Arena.witnessCondition(x),localRefereeObservation:'The local volunteer referee observes the marked support boundaries and both committed actions.',
+   currentSupportObservation:'Both actually present individuals have supported unassisted short steps and controlled local contact.',
+   safeRunoutAndNoObstacles:true,unarmedNoReinforcement:true,controlledContactNoOtherEffect:true,
+   contactCalibration:{originalLocalMaterialSupport:'Controlled local candidate fixture supports this precise low-impact sporting interface.',
+    groundAndBodySupport:'Firm level ground and witnessed supported following and braking throughout controlled contact.',
+    playerForce:Q.make('force','100'),opponentForce:Q.make('force','60'),playerResistance:Q.make('force','40'),opponentResistance:Q.make('force','40'),
+    playerEffectiveMass:Q.make('mass','60000'),opponentEffectiveMass:Q.make('mass','60000'),
+    supportedFollowThroughAndBraking:true,tissueTransferPermille:0,gentleContactWork:Q.make('impact-work','10'),
+    playerTissue:{contactRegion:'Observed supported local sporting contact surface.',localCalibration:'Controlled local response specific to the measured contact interface.',lightWoundReference:Q.make('impact-work','20000')},
+    opponentTissue:{contactRegion:'Observed supported opponent sporting contact surface.',localCalibration:'Controlled local response specific to this contact and individual.',lightWoundReference:Q.make('impact-work','20000')}}});
+  return x.log.length-1;
+ };
+ for(const kind of ['first-touch','points','ring-out']){
+  const {x,eventId,candidates}=fresh(kind,784321+(kind==='points'?1:kind==='ring-out'?2:0));
+  let admitted=false;
+  for(const id of candidates){
+   const out=admit(x,eventId,id,kind);
+   if(out.accepted){admitted=true;break;}
+   const duplicate=JSON.stringify(x);
+   A.throws(()=>Encounter.begin(x,{eventId,npcId:id,witnessIndex:x.log.length-1}));
+   A.equal(JSON.stringify(x),duplicate);
+  }
+  A.ok(admitted,'At least one actual independently accepted local entrant required');
+  const surrender=structuredClone(x),out=Encounter.exchange(surrender,{intent:'surrender',witnessIndex:witness(surrender,kind)});
+  A.equal(out.ended,true);A.equal(out.outcome.kind,'surrender');A.equal(surrender.battle,null);
+  const originalRank=structuredClone(x.player.rankings),initialWounds=structuredClone(x.table.combatants.player.wounds);
+  let last,steps=0;
+  for(;steps<8&&x.battle;steps++){
+   const idx=witness(x,kind),args={intent:kind==='ring-out'?'shove':'touch',witnessIndex:idx},before=JSON.stringify(x);
+   A.throws(()=>Encounter.exchange(x,{...args,score:9}));A.equal(JSON.stringify(x),before);
+   last=Encounter.exchange(x,args);
+   A.deepEqual(x.table.combatants.player.wounds,initialWounds);
+   if(x.battle){
+    const bad=structuredClone(x),r=bad.battle.rows.at(-1);
+    r.source.result.position.playerPoints=99;r.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(r.source)).digest('hex');
+    A.throws(()=>Encounter.sceneStatus(bad),/Unverified local arena geometry/);
+   }
+  }
+  A.equal(x.battle,null);A.ok(last.outcome);A.deepEqual(x.player.rankings,originalRank);
+  A.deepEqual(Clock.clockCarry(x),last.remainingSubMinute);
+  console.log('P3 actual voluntary local arena PASS: '+JSON.stringify({kind,steps,outcome:last.outcome,position:last.position,noOfficialRankOrPrize:true,noNewWounds:true}));
+ }
+}

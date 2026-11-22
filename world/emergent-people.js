@@ -106,6 +106,37 @@ function considerPublicEventEntry(w,p,eventAdmissionHash){
   throw Error('The independent person event entry choice cannot be verified');
  return {consentsToEnter:q.consentsToEnter,source:q};
 }
+// Isolated v2 sports choices belong to the same living individual's RNG.
+const PHYSICAL_CONTEST='independent-physical-contest-action-v2';
+function physicalContestAction(context,rng,fatigue,status){
+ if(status!=='active'||context.stamina<=1||fatigue>=76)return 'surrender';
+ const x=rng/4294967296;
+ if(context.gapMillimetres>500)return x<.72?'advance':x<.90?'guard':'yield';
+ return x<.57?(context.kind==='ring-out'?'shove':'touch'):x<.80?'guard':x<.95?'yield':'advance';
+}
+function validPhysicalContestContext(c){
+ return !!(c&&Object.keys(c).sort().join('|')==='entrySeal|gapMillimetres|kind|round|stamina'&&
+  /^[a-f0-9]{64}$/.test(c.entrySeal||'')&&['ring-out','first-touch','points'].includes(c.kind)&&
+  Number.isInteger(c.round)&&c.round>=1&&c.round<=12&&Number.isInteger(c.gapMillimetres)&&c.gapMillimetres>=0&&
+  Number.isInteger(c.stamina)&&c.stamina>=0);
+}
+function verifyPhysicalContestChoice(q){
+ return !!(q&&q.origin===PHYSICAL_CONTEST&&/^[a-f0-9]{64}$/.test(q.personOriginHash||'')&&
+  validPhysicalContestContext(q.context)&&Number.isInteger(q.rngBefore)&&q.rngBefore>0&&q.rngBefore<=0xffffffff&&
+  q.rngAfter===nextRng(q.rngBefore)&&Number.isFinite(q.fatigue)&&q.fatigue>=0&&q.fatigue<=100&&
+  ['active','recovering','relocated'].includes(q.status)&&
+  q.action===physicalContestAction(q.context,q.rngAfter,q.fatigue,q.status)&&q.noCompulsoryParticipation===true);
+}
+function considerPhysicalContestAction(w,p,context){
+ if(w.mechanicsVersion!==2||!verify(w,p)||!validPhysicalContestContext(context))
+  throw Error('Original independent contest participant and actual tactical context required');
+ const rngBefore=p.rngState;draw(p);
+ const source={origin:PHYSICAL_CONTEST,personOriginHash:p.originHash,context:structuredClone(context),
+  rngBefore,rngAfter:p.rngState,fatigue:p.fatigue,status:p.status,
+  action:physicalContestAction(context,p.rngState,p.fatigue,p.status),noCompulsoryParticipation:true};
+ if(!verifyPhysicalContestChoice(source))throw Error('Original independent physical contest choice cannot be reconstructed');
+ return source;
+}
 // A professional does not become an event judge by being nearby or by
 // possessing a career label. A real qualified peer can freely refuse even
 // a narrowly scoped original-work benchmark, using their OWN living RNG.
@@ -1400,7 +1431,7 @@ function assistanceStatus(s,params={}){
   note:'Only work personally attempted is shown; signed employment, private aptitude, wages and hidden competence cannot be invented.'};
 }
 
-module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
+module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
  presence,sixday,heardStatus,meet,observeLocalWork,witnessedWorkStatus,
  proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
  assistLocalWork,assistanceStatus,_debug:{draw,role,make,live,name,hash}};

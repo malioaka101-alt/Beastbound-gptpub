@@ -156,11 +156,13 @@ function clockCarry(s){
  if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid tactical encounter history');
  for(const row of rows){
   const q=row?.source;
-  if(!q||row.seal!==hash(q)||q.origin!==END||seen.has(q.openingSeal)||!eq(q.carryBefore,carry)||
+  if(!q||row.seal!==hash(q)||![END,'candidate-tactical-arena-completion-v2'].includes(q.origin)||seen.has(q.openingSeal)||!eq(q.carryBefore,carry)||
    !Number.isSafeInteger(q.started)||q.started<end||!Number.isInteger(q.finished)||q.finished>s.world.minutes||
-   q.battle?.tacticalOpening?.seal!==q.openingSeal||
-   q.battle?.tacticalActions?.rows?.at(-1)?.source?.result?.objective!=='local-disengagement'||
-   !eq(q.elapsed,q.battle.tacticalActions.rows.at(-1).source.result.position.elapsed))
+   (q.origin===END?(q.battle?.tacticalOpening?.seal!==q.openingSeal||
+    q.battle?.tacticalActions?.rows?.at(-1)?.source?.result?.objective!=='local-disengagement'||
+    !eq(q.elapsed,q.battle.tacticalActions.rows.at(-1).source.result.position.elapsed)):
+    (q.battle?.entrySeal!==q.openingSeal||!q.battle?.rows?.at(-1)?.source?.result?.outcome||
+     !eq(q.elapsed,q.battle.rows.at(-1).source.result.position.elapsed))))
    throw Error('Unverified tactical encounter clock history');
   const split=clockSplit(carry,q.elapsed);
   if(q.finished!==q.started+split.minutes||!eq(q.carryAfter,split.remainder))throw Error('Unverified tactical time conservation');

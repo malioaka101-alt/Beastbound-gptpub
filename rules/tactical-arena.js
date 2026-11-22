@@ -1,0 +1,272 @@
+'use strict';
+// #189 P3 local candidate sport owner. A genuine dated notice, actual
+// presence, separate independent admission AND action choices; a narrow
+// measured longitudinal arena with safe runout, no official prize/rank.
+// Same canonical stamina, wounds, checks and conserved tactical clock.
+const Crypto=require('node:crypto'),E=require('../engine'),C=require('./core'),Q=require('./typed-quantity'),
+ H=require('./unified'),Combat=require('./combat'),Public=require('./public-competitions'),
+ Realm=require('../world/simulation'),People=require('../world/emergent-people'),Presence=require('../world/person-presence'),
+ Clock=require('./tactical-actions'),Impact=require('./tactical-impact');
+const ENTRY='gm-witnessed-local-arena-entry-v2',WITNESS='gm-witnessed-local-arena-action-v2',
+ END='candidate-tactical-arena-completion-v2',ROW='candidate-tactical-arena-action-v2';
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
+ eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+function int(v,min,max){if(!Number.isInteger(v)||v<min||v>max)throw Error('Invalid measured local arena geometry');return v;}
+function n(q,k){if(q?.kind!==k)throw Error('Typed arena physical calibration required');return Q.validate(q);}
+function actor(s,id){
+ const w=Realm.peek(s),p=w?.emergentPeople?.people?.[id?.slice(9)],c=s.table?.combatants?.['npc_'+p?.id];
+ if(!p||p.actorId!==id||!People.verify(w,p)||!c||!H.currentNpcWoundCondition(s,id)||
+  p.birthSource?.mechanicalFoundationVersion!==2||p.status!=='active'||p.fatigue>=76)
+  throw Error('Actual source-born present adult and original canonical body required');
+ return {w,p,c};
+}
+function body(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status};}
+function bodies(s,f){return {player:body(Combat.get(s,'player')),opponent:body(Combat.get(s,f.enemyId))};}
+function fit(c){return c.status==='ok'&&c.wounds.every(x=>x===0)&&!c.ward&&!c.conditions?.length&&Combat.penalty(c)===0;}
+function notice(s,id){
+ const row=s.table?.competitionNotices?.['public_competition_'+id],policy=row?.source?.physicalContest;
+ if(!row||!Public.validPhysicalContest(policy))throw Error('Original published typed local combat contest required');
+ Public.verify(s,row);
+ return {row,policy};
+}
+function geometry(d,policy){
+ const g=d.geometry;
+ if(!g||g.unit!=='mm')throw Error('Observed longitudinal arena and support footprints required');
+ const L=policy.laneMillimetres,p=int(g.playerCentre,0,L),b=int(g.opponentCentre,0,L),
+  pe=int(g.playerBodyExtent,50,500),be=int(g.opponentBodyExtent,50,500),
+  pf=int(g.playerSupportHalfWidth,50,400),bf=int(g.opponentSupportHalfWidth,50,400);
+ if(p+pe+be>b||p-pf<0||p+pf>L||b-bf<0||b+bf>L)throw Error('Original arena participants must start inside separate supported footprints');
+ return {unit:'mm',playerCentre:p,opponentCentre:b,playerBodyExtent:pe,opponentBodyExtent:be,
+  playerSupportHalfWidth:pf,opponentSupportHalfWidth:bf};
+}
+function begin(s,{eventId,npcId,witnessIndex,...extra}={}){
+ if(s.mechanicsVersion!==2||Object.keys(extra).length||s.battle||s.encounter||
+  !Number.isInteger(witnessIndex)||witnessIndex<0||typeof eventId!=='string'||typeof npcId!=='string'||
+  s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))
+  throw Error('Actual local isolated contest entry and witness required');
+ const {row,policy}=notice(s,eventId),{w,p,c}=actor(s,npcId),pc=Combat.get(s,'player'),
+  presence=Presence.resolve(w,npcId,s.world.location,Math.floor(s.world.minutes/1440),s.world.minutes%1440)?.presence,
+  ev=s.log[witnessIndex],d=ev?.details,minute=s.world.minutes;
+ if(s.world.location!==row.venue||minute<row.source.scheduledAtMinute||minute+5>row.source.scheduledAtMinute+60||
+  minute%1440>=1434||(row.candidateArenaEntries||[]).some(x=>x.source.actorId===npcId)||
+  !row.interests.some(x=>x.actorId==='player'&&x.source.voluntarilyInterested)||
+  !row.interests.some(x=>x.actorId===npcId&&x.source.voluntarilyInterested)||
+  !presence||presence.hash!==p.shift?.hash||c.npcOrigin.location!==s.world.location||
+  !fit(pc)||!fit(c)||pc.stamina<2||c.stamina<2||s.player.equippedWeapon||s.player.conditions?.length||
+  ev?.type!=='story'||!prose(ev.text)||ev.day!==E.day(s)||ev.time!==E.clock(s)||
+  d?.origin!==ENTRY||d.eventId!==eventId||d.noticeHash!==row.sourceHash||d.actorId!==npcId||d.presenceHash!==presence.hash||
+  d.location!==s.world.location||!prose(d.localReferee)||!prose(d.measuredLaneAndSafeRunout)||
+  d.bothInformedOfOriginalRules!==true||d.voluntaryEntryAndSurrender!==true||d.unarmedUnarmouredNoActivePower!==true)
+  throw Error('Real published terms, local presence, voluntary interest and measured safe arena required');
+ const g=geometry(d,policy),pv=require('./physical-capability').readPlayer(s),nv=require('./physical-capability').readNpc(s,npcId);
+ if(pv.unresolvedCompatibility.length||!nv.supportedIntrinsicRelative)
+  throw Error('Original participant physical sources need reconciliation');
+ const trial=structuredClone(s),tr=notice(trial,eventId).row,{w:tw,p:tp}=actor(trial,npcId),
+  choice=People.considerPublicEventEntry(tw,tp,hash({notice:row.sourceHash,policy,arenaActor:npcId})),
+  source={origin:'candidate-arena-entry-v2',eventId,noticeHash:row.sourceHash,actorId:npcId,personOriginHash:p.originHash,
+   entryBodySeal:c.npcOrigin.seal,presence:structuredClone(presence),startMinute:minute,entryMinute:minute+5,
+   geometry:g,witness:structuredClone(ev),witnessHash:hash(ev),choice:choice.source,accepted:choice.consentsToEnter,
+   noCompulsoryEntryOrOfficialRank:true};
+ const record={source,seal:hash(source)};
+ (tr.candidateArenaEntries||=[]).push(record);
+ E.advance(trial,5);require('./world').finalizeTime(trial,minute);H.sync(trial,{source:'legacy'});
+ C.event(trial,'combat',choice.consentsToEnter?'The independently present adult freely accepts the announced local contest.':'The independently present adult declines the announced local contest.',{eventId,actorId:npcId,accepted:choice.consentsToEnter,noOfficialRankOrPrize:true});
+ if(choice.consentsToEnter){
+  const f={mode:'tactical-arena-v2',eventId,enemyId:'npc_'+p.id,actorId:npcId,entrySeal:record.seal,
+   startedMinute:trial.world.minutes,round:1,geometry:g,initial:{bodyPlayer:body(Combat.get(trial,'player')),
+    bodyOpponent:body(Combat.get(trial,'npc_'+p.id)),rng:trial.rngState,npcRng:tp.rngState},rows:[]};
+  trial.battle=f;status(trial);
+ }
+ Object.assign(s,trial);
+ return {started:choice.consentsToEnter,accepted:choice.consentsToEnter,elapsedMinutes:5,noOfficialRankOrPrize:true};
+}
+function entry(s,f){
+ const {row,policy}=notice(s,f.eventId),rec=(row.candidateArenaEntries||[]).find(x=>x.seal===f.entrySeal),q=rec?.source,
+  {p,c}=actor(s,f.actorId),d=q?.witness?.details,sh=q?.presence;
+ if(!q||rec.seal!==hash(q)||q.origin!=='candidate-arena-entry-v2'||q.eventId!==f.eventId||
+  q.noticeHash!==row.sourceHash||q.actorId!==f.actorId||q.personOriginHash!==p.originHash||q.entryBodySeal!==c.npcOrigin.seal||
+  q.accepted!==true||q.choice?.consentsToEnter!==true||!People.verifyPublicEventEntryChoice(q.choice)||
+  q.choice.personOriginHash!==p.originHash||q.choice.eventAdmissionHash!==hash({notice:row.sourceHash,policy,arenaActor:f.actorId})||
+  q.witnessHash!==hash(q.witness)||d?.origin!==ENTRY||d.noticeHash!==row.sourceHash||!sh||sh.hash!==d.presenceHash||
+  sh.hash!==hash(Object.fromEntries(Object.entries(sh).filter(([k])=>k!=='hash')))||sh.actorId!==p.actorId||
+  sh.originHash!==p.originHash||sh.location!==row.venue||
+  q.entryMinute!==q.startMinute+5||f.startedMinute!==q.entryMinute||s.world.minutes!==f.startedMinute||
+  q.startMinute<row.source.scheduledAtMinute||q.entryMinute>row.source.scheduledAtMinute+60||
+  q.witness.day!==E.day({world:{minutes:q.startMinute}})||q.witness.time!==E.clock({world:{minutes:q.startMinute}})||
+  !eq(geometry(d,policy),q.geometry)||!eq(f.geometry,q.geometry)||s.world.location!==row.venue||
+  f.enemyId!=='npc_'+p.id||f.initial.npcRng!==q.choice.rngAfter)
+  throw Error('Unverified original local arena entry or independent choice');
+ return {q,policy};
+}
+function position(f){return {playerCentre:f.geometry.playerCentre,opponentCentre:f.geometry.opponentCentre,playerPoints:0,opponentPoints:0,elapsed:Q.make('elapsed','0')};}
+function allowed(policy,intent){return ['advance','yield','guard','surrender',policy.kind==='ring-out'?'shove':'touch'].includes(intent);}
+function motion(pos,f,a,b){
+ let pm=a==='advance'?1000:a==='yield'?-1000:0,nm=b==='advance'?-1000:b==='yield'?1000:0;
+ const gap=pos.opponentCentre-pos.playerCentre-f.geometry.playerBodyExtent-f.geometry.opponentBodyExtent;
+ if(gap+nm-pm<0){
+  // Reduce the committed approach to a shorter supported rest-to-rest
+  // path. No interpenetration or arbitrary wound from a boundary.
+  const free=gap+Math.max(0,nm)+Math.max(0,-pm);
+  if(pm>0&&nm<0){pm=Math.ceil(free/2);nm=-Math.floor(free/2);}
+  else if(pm>0)pm=free;else if(nm<0)nm=-free;
+ }
+ return {pm,nm,gap};
+}
+function actionLaw(s,f,policy,pos,intent,event,index,choice){
+ const {p,w,c:b}=actor(s,f.actorId),a=Combat.get(s,'player'),d=event?.details,
+  context={entrySeal:f.entrySeal,gapMillimetres:pos.opponentCentre-pos.playerCentre-f.geometry.playerBodyExtent-f.geometry.opponentBodyExtent,
+   kind:policy.kind,round:index,stamina:b.stamina};
+ if(!allowed(policy,intent)||!fit(a)||!fit(b)||s.player.equippedWeapon||s.player.conditions?.length||
+  event?.type!=='story'||!prose(event.text)||event.day!==E.day(s)||event.time!==E.clock(s)||
+  d?.origin!==WITNESS||d.entrySeal!==f.entrySeal||d.round!==index||d.actorId!==p.actorId||
+  d.location!==s.world.location||!eq(d.position,pos)||d.conditionSeal!==hash(bodies(s,f))||
+  !prose(d.localRefereeObservation)||!prose(d.currentSupportObservation)||
+  d.safeRunoutAndNoObstacles!==true||d.unarmedNoReinforcement!==true||d.controlledContactNoOtherEffect!==true)
+  throw Error('Current original judged arena geometry, condition and lawful action required');
+ const physical=require('./physical-capability').readPlayer(s),npc=require('./physical-capability').readNpc(s,p.actorId);
+ if(physical.unresolvedCompatibility.length||!physical.modelledBaseline||!npc.supportedIntrinsicRelative)
+  throw Error('Original arena physical foundations unresolved');
+ let decision;
+ if(choice===undefined)decision=People.considerPhysicalContestAction(w,p,context);
+ else {
+  if(!People.verifyPhysicalContestChoice(choice)||choice.personOriginHash!==p.originHash||
+   !eq(choice.context,context)||choice.rngBefore!==p.rngState||choice.fatigue!==p.fatigue||choice.status!==p.status)
+   throw Error('Unverified independent arena action commitment');
+  p.rngState=choice.rngAfter;decision=choice;
+ }
+ const action=decision.action;
+ if(intent==='surrender'||action==='surrender'){
+  const outcome={kind:'surrender',winner:intent==='surrender'&&action==='surrender'?'draw':intent==='surrender'?'opponent':'player'};
+  return {decision,intent,position:{...pos,elapsed:Q.add(pos.elapsed,Q.make('elapsed','1000000'))},outcome,
+   playerCheck:null,opponentCheck:null,playerCost:0,opponentCost:0,noNewWounds:true};
+ }
+ if(a.stamina<1||b.stamina<1)throw Error('Insufficient actual contest stamina; surrender remains possible');
+ const {pm,nm,gap}=motion(pos,f,intent,action),kind=policy.kind;
+ const actionName=kind==='ring-out'?'shove':'touch',reach=kind==='ring-out'?0:250;
+ // Reach at one second of the committed gait: displacement / 8.
+ const gapAt=8*gap+nm-pm;
+ // Shoves need a grounded, stationary contact configuration. Moving
+ // opponent may evade; no tracking force or magical reach is inferred.
+ const playerPossible=intent===actionName&&gapAt<=8*reach&&(kind!=='ring-out'||(pm===0&&nm===0&&gap===0)),
+  npcPossible=action===actionName&&gapAt<=8*reach&&(kind!=='ring-out'||(pm===0&&nm===0&&gap===0));
+ const cal=d.contactCalibration;
+ if(!cal||!prose(cal.originalLocalMaterialSupport)||!prose(cal.groundAndBodySupport))
+  throw Error('Actual local contest contact response calibration required');
+ // The first-touch law has known gentle contact work. Ring-out uses
+ // actual directional force against witnessed local resistance and
+ // effective inertia, never a damage-unit conversion.
+ let shoveData=null;
+ if(kind==='ring-out'){
+  const fP=n(cal.playerForce,'force'),fN=n(cal.opponentForce,'force'),
+   rP=n(cal.playerResistance,'force'),rN=n(cal.opponentResistance,'force'),
+   mP=n(cal.playerEffectiveMass,'mass'),mN=n(cal.opponentEffectiveMass,'mass');
+  if(!fP||!fN||fP>100n||fN>100n||fP>n(physical.modelledBaseline.force,'force')||
+   rP>100n||rN>100n||!mP||!mN||mP>1000000n||mN>1000000n||
+   cal.supportedFollowThroughAndBraking!==true)
+   throw Error('Unsupported calibrated arena force, inertia or ground resistance');
+  shoveData={fP,fN,rP,rN,mP,mN};
+ }else if(n(cal.gentleContactWork,'impact-work')!==10n)
+  throw Error('Initial first-touch trial requires exact supported gentle contact work');
+ const mod=Math.floor((s.player.attributes[kind==='ring-out'?'str':'dex']-10)/2)+2*s.player.skills.combat.rank,
+  modNpc=Math.floor((p.mechanicalFoundation.baselineAttributes[kind==='ring-out'?'str':'dex']-10)/2);
+ a.stamina--;b.stamina--;
+ const playerCheck=playerPossible?C.check(s,{modifier:mod,dc:b.defense+(action==='guard'?2:0),label:'Local contest '+actionName,risky:false}):null,
+  npcCheck=npcPossible?C.check(s,{modifier:modNpc,dc:a.defense+(intent==='guard'?2:0),label:'Independent local contact',privateDisplay:true,risky:false,independentRngOwner:p}):null;
+ let pc=pos.playerCentre+pm,nc=pos.opponentCentre+nm,pointsP=pos.playerPoints,pointsN=pos.opponentPoints,shove=null;
+ if(kind==='ring-out'&&shoveData){
+  const {fP,fN,rP,rN,mP,mN}=shoveData,
+   towardOpponent=playerCheck?.success?fP:0n,towardPlayer=npcCheck?.success?fN:0n,net=towardOpponent-towardPlayer;
+  // 0.5s acceleration + 0.5s controlled braking; total distance a/4.
+  // Require exact integer displacement, supported following motion,
+  // narrow <=500mm stroke. Do not invent a free extra impulse.
+  const resisting=net>0n?rN+(action==='guard'?20n:0n):rP+(intent==='guard'?20n:0n);
+  const magnitude=net<0n?-net:net,force=magnitude>resisting?magnitude-resisting:0n,mass=net>0n?mN:mP;
+  const numerator=force*1000000n,denominator=4n*mass;
+  if(numerator%denominator!==0n||numerator/denominator>500n)throw Error('Unsupported fractional or extended arena shove');
+  const distance=numerator/denominator,direction=net>0n?1:net<0n?-1:0;
+  const work=magnitude*distance;
+  // Local tissue transfer is independently calibrated, not immunity.
+  // First supported sport route must result in actual no effect.
+  const share=cal.tissueTransferPermille;
+  if(!Number.isInteger(share)||share<0||share>1000||work*BigInt(share)%1000n)
+   throw Error('Unsupported local shove tissue transfer');
+  const transmitted=work*BigInt(share)/1000n;
+  if(Impact.tissue(cal.playerTissue,transmitted)!==0||Impact.tissue(cal.opponentTissue,transmitted)!==0)
+   throw Error('Unsafe sporting contact requires actual harm and adjudication owner');
+  pc+=direction*Number(distance);nc+=direction*Number(distance);
+  shove={direction:direction>0?'toward-opponent-boundary':direction<0?'toward-player-boundary':'none',
+   netAppliedForce:Q.make('force',force),displacement:Q.make('distance',distance),contactWork:Q.make('impact-work',work),transmitted:Q.make('impact-work',transmitted)};
+ }else if(kind!=='ring-out'){
+  if(Impact.tissue(cal.playerTissue,10n)!==0||Impact.tissue(cal.opponentTissue,10n)!==0)
+   throw Error('Unsafe gentle contact requires actual harm and adjudication owner');
+  if(playerCheck?.success)pointsP++;if(npcCheck?.success)pointsN++;
+ }
+ // Contact law calls original no-effect owner. Do not mutate wound
+ // boxes or claim sporting safety from a rule label alone.
+ Combat.harm(s,a,0);Combat.harm(s,b,0);H.sync(s);
+ const next={playerCentre:pc,opponentCentre:nc,playerPoints:pointsP,opponentPoints:pointsN,
+  elapsed:Q.add(pos.elapsed,Q.make('elapsed','4000000'))};
+ const L=policy.laneMillimetres,pg=f.geometry.playerSupportHalfWidth,bg=f.geometry.opponentSupportHalfWidth,
+  outsideP=pc+pg<=0||pc-pg>=L,outsideN=nc+bg<=0||nc-bg>=L;
+ let outcome=null;
+ if(outsideP||outsideN)outcome={kind:kind==='ring-out'?'ring-out':'boundary-exit',winner:outsideP&&outsideN?'draw':outsideP?'opponent':'player'};
+ else if(kind!=='ring-out'&&(pointsP>=policy.targetPoints||pointsN>=policy.targetPoints))
+  outcome={kind,winner:pointsP===pointsN?'draw':pointsP>pointsN?'player':'opponent'};
+ else if(index===policy.maxExchanges)outcome={kind:'time-limit',winner:pointsP===pointsN?'draw':pointsP>pointsN?'player':'opponent'};
+ return {decision,intent,playerCheck,opponentCheck:npcCheck,playerCost:1,opponentCost:1,position:next,shove,outcome,noNewWounds:true};
+}
+function read(s){
+ const f=s.battle;
+ if(s.mechanicsVersion!==2||f?.mode!=='tactical-arena-v2'||!Array.isArray(f.rows)||f.round!==f.rows.length+1)
+  throw Error('Original isolated local tactical arena required');
+ const {policy}=entry(s,f),scratch=structuredClone(s),sf=scratch.battle,{p,c}=actor(scratch,f.actorId),a=Combat.get(scratch,'player');
+ Object.assign(a,structuredClone(f.initial.bodyPlayer));Object.assign(c,structuredClone(f.initial.bodyOpponent));
+ scratch.player.stamina=a.stamina;scratch.rngState=f.initial.rng;p.rngState=f.initial.npcRng;
+ let pos=position(f),outcome=null,last=null,previous=f.entrySeal;
+ for(let i=0;i<f.rows.length;i++){
+  const row=f.rows[i],q=row?.source;
+  if(outcome||!q||row.seal!==hash(q)||q.origin!==ROW||q.previous!==previous||q.round!==i+1||q.witnessHash!==hash(q.witness))
+   throw Error('Unverified original arena action receipt');
+  const result=actionLaw(scratch,sf,policy,pos,q.intent,q.witness,i+1,q.result.decision);
+  if(!eq(result,q.result))throw Error('Unverified local arena geometry, independent decision or score');
+  pos=result.position;outcome=result.outcome;last=result;previous=row.seal;
+ }
+ if(!eq(bodies(scratch,sf),bodies(s,f))||scratch.rngState!==s.rngState||p.rngState!==actor(s,f.actorId).p.rngState)
+  throw Error('Original arena action costs or individual RNG changed');
+ return {policy,pos,outcome,last};
+}
+function status(s){
+ const f=s.battle,x=read(s);
+ return {active:true,mode:f.mode,location:s.world.location,eventId:f.eventId,round:f.round,
+  objective:x.policy.kind,laneMillimetres:x.policy.laneMillimetres,position:x.pos,
+  outcome:x.outcome,player:Combat.publicCombatant(Combat.get(s,'player')),opponent:Combat.observedCombatant(Combat.get(s,f.enemyId)),
+  noOfficialRankOrPrize:true};
+}
+function step(s,{intent,witnessIndex,...extra}={}){
+ if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-arena-v2'||Object.keys(extra).length||!Number.isInteger(witnessIndex)||witnessIndex<0||
+  s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))throw Error('Actual isolated arena intent and current witness required');
+ const current=read(s);
+ if(current.outcome)throw Error('Original local contest already concluded');
+ const trial=structuredClone(s),f=trial.battle,witness=structuredClone(s.log[witnessIndex]),
+  result=actionLaw(trial,f,current.policy,current.pos,intent,witness,f.round),
+  src={origin:ROW,previous:f.rows.at(-1)?.seal??f.entrySeal,round:f.round,intent,witness,witnessHash:hash(witness),result};
+ f.rows.push({source:src,seal:hash(src)});f.round++;
+ const after=read(trial);
+ let clock=null;
+ if(after.outcome){
+  const carry=Clock.clockCarry(trial),split=Clock.clockSplit(carry,after.pos.elapsed),
+   source={origin:END,openingSeal:f.entrySeal,started:f.startedMinute,finished:f.startedMinute+split.minutes,
+    elapsed:after.pos.elapsed,carryBefore:carry,carryAfter:split.remainder,battle:structuredClone(f),outcome:after.outcome,noOfficialRankOrPrize:true};
+  (trial.table.tacticalEncounterHistory||=[]).push({source,seal:hash(source)});
+  trial.table.tacticalClockCarry=split.remainder;trial.battle=null;
+  const old=trial.world.minutes;E.advance(trial,split.minutes);require('./world').finalizeTime(trial,old);H.sync(trial,{source:'legacy'});
+  Clock.clockCarry(trial);clock={worldMinutes:split.minutes,remainingSubMinute:split.remainder};
+ }
+ C.event(trial,'combat',after.outcome?'The announced local physical contest concludes by its actual objective.':'The local contest continues after the resolved physical exchange.',{
+  objective:current.policy.kind,outcome:after.outcome,playerPoints:after.pos.playerPoints,opponentPoints:after.pos.opponentPoints,noOfficialRankOrPrize:true});
+ Object.assign(s,trial);
+ return {resolved:true,ended:!!after.outcome,outcome:after.outcome,position:after.pos,playerCheck:result.playerCheck,
+  observedOpponentAction:result.decision.action,shove:result.shove??null,noNewWounds:true,...(clock||{})};
+}
+function witnessCondition(s){return hash(bodies(s,s.battle));}
+module.exports=Object.freeze({ENTRY,WITNESS,begin,step,status,witnessCondition});

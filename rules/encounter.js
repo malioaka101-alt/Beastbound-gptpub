@@ -95,6 +95,7 @@ function sceneStatus(s,p={}){
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length)
   throw Error('Combat scene status is a read-only view; no caller-selected cover or enemy plans');
  const fight=s.battle,loc=E.LOCATIONS[s.world?.location]||require('../world/lived-places').location(s);
+ if(s.mechanicsVersion===2&&fight?.mode==='tactical-arena-v2')return require('./tactical-arena').status(s);
  if(!fight)return {active:false,location:loc?.name||'Unknown'};
  const held=inspectCover(s,fight),space=inspectSpace(s,fight);
  const opening=fight.mode==='tactical-v2'?tacticalOpening(s,fight,space):null;
@@ -111,6 +112,7 @@ function sceneStatus(s,p={}){
 }
 
 function begin(s,p={}){
+ if(s.mechanicsVersion===2&&p?.eventId!==undefined)return require('./tactical-arena').begin(s,p);
  if(s.battle)throw Error('An encounter is already in progress');
  if(!s.encounter||s.encounter.beastId!==p.beastId)throw Error('Combat may only begin against the currently established encountered beast');
  if(s.player.partnerIds?.includes(p.beastId))throw Error('Partner is not a hostile random opponent');
@@ -155,6 +157,7 @@ function begin(s,p={}){
 }
 function exchange(s,p={}){
  const fight=s.battle;
+ if(s.mechanicsVersion===2&&fight?.mode==='tactical-arena-v2')return require('./tactical-arena').step(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&['strike','guard','withdraw'].includes(p?.intent))return require('./tactical-actions').step(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&fight.tacticalActions)throw Error('Current tactical action owner must resolve subsequent movement');
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&p?.intent==='settle_contact_motion')return require('./tactical-impact').settle(s,p);
