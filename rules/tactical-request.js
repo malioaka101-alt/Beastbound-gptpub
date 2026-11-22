@@ -75,6 +75,12 @@ function run(s,{requestId,expectedRevision,operation,args,...extra}={}){
    throw Error('An already committed request ID cannot be reused for different action terms');
   return structuredClone(q.result);
  }
+ // Exact already committed retries remain readable even after death.
+ // A new player action is not valid once terminal. Only an actual external
+ // observation of a still unresolved simultaneous casualty can proceed.
+ if(s.table?.combatants?.player?.status==='dead'&&
+  !(operation==='exchange'&&args.intent==='aftermath_observe'&&s.battle?.mode==='tactical-v2'))
+  throw Error('A terminal player cannot initiate further tactical actions');
  if(rows.length>=MAX)throw Error('Tactical request archived history limit');
  if(revision(s)!==expectedRevision)throw Error('Stale tactical state revision; no action committed');
  const event=args.witnessIndex===undefined?null:s.log?.[args.witnessIndex];

@@ -182,13 +182,6 @@ function knownPersonContext(s,p={}){
 function act(s,{system,operation,params={}}={}){
  E.verifyMechanicsVersion(s);
  if(!params||typeof params!=='object'||Array.isArray(params))throw Error('Invalid rule parameters');
- // Candidate deceased actors cannot start work, study, travel or other
- // player actions. The only further event while a simultaneous casualty
- // remains unresolved is the existing externally witnessed aftermath.
- if(s.mechanicsVersion===2&&s.table?.combatants?.player?.status==='dead'&&
-  !['health.status','character.status','discipline.status','power.status','combat.status','combat.sceneStatus'].includes(`${system}.${operation}`)&&
-  !(system==='combat'&&operation==='exchange'&&params.intent==='aftermath_observe'&&s.battle?.mode==='tactical-v2'))
-  throw Error('A terminal player cannot initiate further mechanical actions');
  // In a truly entered foreign plane the mortal world.location is only the
  // retained return anchor. It is NOT permission to trade, travel, sleep,
  // study wildlife or interact with people who are still at that anchor.

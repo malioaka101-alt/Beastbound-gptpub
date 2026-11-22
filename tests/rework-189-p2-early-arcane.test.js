@@ -878,7 +878,10 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
       A.equal(Actions.clockCarry(v).value,'31000000');
       const tampered=structuredClone(v),archive=tampered.table.tacticalEncounterHistory.at(-1);archive.source.finalCondition.player.status='ok';archive.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(archive.source)).digest('hex');
       A.throws(()=>Actions.clockCarry(tampered),/Unverified tactical encounter clock history/);
-      const denied=JSON.stringify(v);A.throws(()=>require('../rules').act(v,{system:'core',operation:'stoneSkip',params:{}}),/terminal player/);A.equal(JSON.stringify(v),denied);
+      const denied=JSON.stringify(v);
+      A.throws(()=>Request.run(v,{requestId:'candidate-after-death-01',expectedRevision:Request.revision(v),operation:'exchange',args:{intent:'strike'}}),/terminal player/);
+      A.throws(()=>require('../rules').act(v,{system:'core',operation:'stoneSkip',params:{}}),/Unsupported mechanics version/);
+      A.equal(JSON.stringify(v),denied);
       playerTerminal=true;console.log('P3 actual terminal player closure PASS: '+JSON.stringify({injury:wounded.playerEffect,endpoint:fatal.elapsed,objective:fatal.objective,noFurtherPlayerAction:true,clockCarry:Actions.clockCarry(v),retryExact:true}));
      }
     }
