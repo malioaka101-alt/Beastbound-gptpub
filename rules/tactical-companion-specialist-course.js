@@ -53,7 +53,7 @@ function history(s){
     q.woundsAfter[0]===q.woundsBefore[0])||
    q.patientStatusBefore!==q.patientStatusAfter||
    q.noInstantRecoveryOrAutomaticRehabilitation!==true||
-   q.noSecondMedicineRollOrInventedMaterial===false)
+   q.noSecondMedicineRollOrInventedMaterial!==true)
    throw Error('Original animal clinical progression, source, time, money or wounds failed conservation');
   cases.add(q.consultationSeal);
  }

@@ -180,3 +180,24 @@ The source-bound specialist and travel receipt records actual consultation
 rather than invented curative skill, medicine, free professional service
 or a guaranteed rehabilitation outcome. Dr Vael is not generically
 promoted from Origin-pattern human physiology to veterinary practice.
+
+
+## Source-qualified substantive animal clinical recovery
+
+A later **specialist course** now requires the original doctor's genuinely
+accepted current consultation and a prospective, immutable patient-specific
+veterinary protocol saved before the original attack. The protocol records
+species, actual clinician, individual nutritional compatibility, local
+procedural observations, care days and fee. A veterinary title alone is
+insufficient; absence of this original clinical evidence blocks treatment.
+An actual equipped Lumenfall clinic, a verified living professional on shift,
+genuinely held Scales and actual species-compatible food are required.
+The entire original duration (source-specified 1–30 days for Serious or
+1–90 for Critical) advances once through the same world simulation; original
+funds and material inventory are consumed, with rejection on an independent
+provider or patient course interruption. The sole medical consequence is
+one canonical Serious wound converted to one Light or one Critical to one
+Serious; all other wounds, patient Stamina and incapacity remain. No free
+resurrection, full rehabilitation, human-care duration transplant, or
+new healing pool. Time, money, personal evidence and each original wound
+change remain persisted in the source-owned clinical course receipt.
