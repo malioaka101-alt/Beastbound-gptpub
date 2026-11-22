@@ -129,3 +129,45 @@ test('fresh second-leg decision uses real person RNG and supports both departure
  }
  A.equal(accepted,true);A.equal(declined,true);
 });
+
+
+test('original named physician choice is deterministic, independent and not a wildlife treatment licence',()=>{
+ const Doctor=require('../world/person-presence'),
+  named=E.NPCS.vale,
+  inputs=[3,5,11,19,23,52,1823,191018,198691],
+  firstSeal='a'.repeat(64),request='b'.repeat(64);
+ A.equal(named.location,'academy');
+ A.equal(named.profession,'Origin-pattern physician');
+ let yes=false,no=false;
+ for(const seed of inputs){
+  const world={worldSeed:seed};
+  const response=Doctor.considerWildPatientPhysicianInquiry(world,'vale',request,firstSeal,780);
+  A.equal(Doctor.verifyWildPatientPhysicianResponse(world,response.source),true);
+  A.equal(response.source.hasWildlifeEmergencyQualificationEstablished,false);
+  A.equal(response.source.noTreatmentConsentResourcesTransportOrReferral,true);
+  A.equal(Doctor.verifyWildPatientPhysicianResponse(world,{
+   ...response.source,willingToHearInquiry:!response.willingToHearInquiry
+  }),false);
+  yes||=response.willingToHearInquiry;
+  no||=!response.willingToHearInquiry;
+ }
+ A.equal(yes,true);A.equal(no,true);
+ A.throws(()=>Doctor.considerWildPatientPhysicianInquiry({worldSeed:1},
+  'otto',request,firstSeal,780),/real original named physician/);
+});
+test('offscreen medical inquiry rejects v1, missing arrival and injected doctor choices',()=>{
+ const Clinic=require('../rules/tactical-wild-patient-clinician-inquiry');
+ const s=N.createIsolatedCandidate({seed:981030,
+  slug:'p4_physical_doctor_guard',mode:'guided',age:18,
+  path:'undecided',startLocation:'forest'}).state;
+ A.equal(Clinic.readiness(s,'emergent:person_1').canInquire,false);
+ A.throws(()=>Clinic.inquire(s,{personId:'emergent:person_1'}),
+  /original-second-independently-arrived-journey-required/);
+ A.throws(()=>Clinic.inquire(s,{personId:'emergent:person_1',
+  physicianId:'vale'}),/real independent original person/);
+ A.throws(()=>Clinic.inquire(s,{personId:'emergent:person_1',
+  physicianWilling:true}),/real independent original person/);
+ A.equal(Clinic.structure({actorId:'emergent:person_1',
+  originalWildPatientPhysicianInquiry:{source:{origin:Clinic.ORIGIN},
+   seal:'fabrication'}}),false);
+});
