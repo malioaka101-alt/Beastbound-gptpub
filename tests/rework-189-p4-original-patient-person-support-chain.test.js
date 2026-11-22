@@ -14,7 +14,8 @@ const A=require('node:assert/strict'),Crypto=require('node:crypto'),
  Report=require('../rules/tactical-wild-patient-report'),
  Support=require('../rules/tactical-wild-patient-support'),
  Aid=require('../rules/tactical-wild-patient-aid-journey'),
- Continuation=require('../rules/tactical-wild-patient-aid-continuation');
+ Continuation=require('../rules/tactical-wild-patient-aid-continuation'),
+ ClinicContact=require('../rules/tactical-wild-patient-clinician-inquiry');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const fullWitness='Ronan Fenwell crosses the woodland footpath carrying a worn satchel and pauses beside the dry copperwood stumps.';
 const identity={name:'Ronan Fenwell',
@@ -273,11 +274,47 @@ for(let seed=980101;seed<980501&&!deepSuccess;seed++){
    person2.originalWildPatientAidContinuation.seal=
     hash(person2.originalWildPatientAidContinuation.source);
    A.equal(Continuation.structure(person2),false);
+   // The physician is real but has not yet agreed even to hear this
+   // request, still less to treat a wild non-sapient patient's wounds.
+   const gate=ClinicContact.readiness(s,personId);
+   A.equal(gate.canInquire,true,JSON.stringify(gate));
+   A.equal(gate.actualDoctorId,'vale');
+   A.equal(gate.originalConversationMinutes,12);
+   const lastPlayerMinute=s.world.minutes,
+    lastPatientBody=JSON.stringify(s.table.combatants['beast:'+b.id]);
+   const inquiry=ClinicContact.inquire(s,{personId});
+   A.equal(inquiry.started,true);
+   A.equal(inquiry.resultNotYetEarned,true);
+   A.equal(s.world.minutes,lastPlayerMinute);
+   A.equal(s.world.location,'forest');
+   A.equal(ClinicContact.status(s,{personId}).conversationCompleted,false);
+   A.equal(ClinicContact.status(s,{personId}).physicianIndependentlyWillingToHearInquiry,undefined);
+   const requestPerson=Realm.peek(s).emergentPeople.people[personId.slice(9)],
+    recorded=requestPerson.originalWildPatientPhysicianInquiry;
+   A.equal(ClinicContact.verify(s,requestPerson),true);
+   A.equal(ClinicContact.inquire(s,{personId}).repeated,true);
+   E.advance(s,12);World.finalizeTime(s,lastPlayerMinute);
+   A.equal(ClinicContact.status(s,{personId}).conversationCompleted,true);
+   A.equal(typeof ClinicContact.status(s,{personId})
+    .physicianIndependentlyWillingToHearInquiry,'boolean');
+   A.equal(JSON.stringify(s.table.combatants['beast:'+b.id]),lastPatientBody);
+   A.equal(s.world.location,'forest');
+   A.equal(ClinicContact.verify(s,Realm.peek(s).emergentPeople.people[personId.slice(9)]),true);
+   const corruptDoctor=structuredClone(s),
+    forgedPerson=corruptDoctor.table.realm.emergentPeople.people[personId.slice(9)];
+   forgedPerson.originalWildPatientPhysicianInquiry.source.professionalChoice
+    .willingToHearInquiry=!recorded.source.professionalChoice.willingToHearInquiry;
+   forgedPerson.originalWildPatientPhysicianInquiry.seal=
+    hash(forgedPerson.originalWildPatientPhysicianInquiry.source);
+   A.equal(ClinicContact.verify(corruptDoctor,forgedPerson),false);
    deepSuccess={seed,secondLegActuallyChosen:true,secondLegMinutes:75,
     destination:'academy',physicianOnTrueDaytimeShift:true,
     originalHumanStaminaPaid:8,
     patientNeverRelocated:true,doesNotAssignRescue:true,
-    laterOriginalPresenceActuallyVerified:true};
+    laterOriginalPresenceActuallyVerified:true,
+    physicianOriginalInquiryActuallyCompleted:true,
+    actualInquiryMinutes:12,physicianReplySourceVerified:true,
+    noWildlifeCaseAcceptanceOrTreatment:true};
   }
  }
 }
