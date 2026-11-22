@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','cast_ward','ward_hold','ward_release','three_body_contact','signal_nonhostility'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','cast_ward','ward_hold','ward_release','three_body_contact','signal_nonhostility','parley'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -187,6 +187,25 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
    throw Error('Actual unobstructed voluntary and visually observable harmless human gesture required');
  }else if(d.nonhostilityCue!==undefined)
   throw Error('A non-hostility witness can only be used for an actually observed nonviolent tactical action');
+ if(intent==='parley'){
+  const w=d.parleyEvidence;
+  if(!w||Object.keys(w).sort().join('|')!==
+   'actualMutualAudibility|beastId|currentSharedMeaningObservation|noCompelledConsentOrFutureAgreement|noHiddenAnimalKnowledge|originalCommunicativeAssessmentHash|originalSharedLanguageWitness|origin'||
+   w.origin!=='gm-witnessed-real-individual-tactical-parley-v2'||
+   w.beastId!==f.beastId||
+   w.actualMutualAudibility!==true||
+   w.originalSharedLanguageWitness!==true||
+   w.noCompelledConsentOrFutureAgreement!==true||
+   w.noHiddenAnimalKnowledge!==true||
+   !prose(w.currentSharedMeaningObservation)||
+   w.originalCommunicativeAssessmentHash!==hash(f.enemyBehavior)||
+   f.enemyBehavior.canCommunicate!==true||b.sapience<3||
+   d.restToRestClearLongitudinalLanes!==true||
+   d.contactSchedule!==undefined||d.obstruction!==undefined||
+   d.partnerInterpositionWitness!==undefined||d.verifiedTechniqueId!==undefined)
+   throw Error('Real established comprehensible sapient communication, not presumed animal speech or consent, is required');
+ }else if(d.parleyEvidence!==undefined)
+  throw Error('Negotiation evidence cannot grant another action a free social check');
  fieldReady(d,p,b);
  const Standard=require('./tactical-standard');
  if(Standard.scope(d)&&!Standard.supportsCondition(d,prior))throw Error('Reusable assessment requires the actual unchanged wound-specific condition');
@@ -243,6 +262,21 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  // no separate injury pool. Substantial harm is resolved solely in this
  // ordinary field owner, not assumed from a successful hit.
  const rngBefore=s.rngState;p.stamina-=pc;b.stamina-=bc;
+ // An established shared channel permits one original social check.
+ // It never retroactively cancels the animal's committed strike.
+ let parley=null;
+ if(intent==='parley'){
+  const modifier=Math.floor((s.player.attributes.cha-10)/2)+
+   2*C.int(s.player.skills.beastcraft.rank,'earned Beastcraft',0,5)-
+   Combat.penalty(p);
+  const dc=D.derive(decision.parleyDC,D.forActor(d,'player')).dc;
+  const check=C.check(s,{modifier,dc,
+   label:'Original intelligible wild-beast tactical parley',risky:false});
+  parley={check,meaningActuallyConveyed:check.success,
+   mutuallyObservedPause:check.success&&decision.plan!=='attack',
+   beastStillIndependent:true,noAutomaticTruceOrBond:true,
+   cannotCancelAlreadyCommittedAttack:true};
+ }
  let events=null,outcomes;
  if(d.contactSchedule!==undefined){
   if(!playerReachable||!beastReachable||pm!==0n||em!==0n)throw Error('A timed double contact requires two actually reachable stationary committed attacks');
@@ -278,6 +312,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  // pursuit. No automatic safety, death, bond, consent or global retreat.
  const ended=!halted&&intent==='withdraw'&&end>=exit&&['hold','retreat'].includes(enemyAction);
  return {intent,decision,enemyAction,
+  ...(parley?{parley}:{}),
   ...(intent==='signal_nonhostility'?{observedNonhostileSignal:{
    sightlineObserved:true,independentAnimalReaction:decision.plan,
    originalAttackIntentionMayPersist:decision.originalIndependentPlan==='attack',
@@ -318,6 +353,11 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.parley?{observedParley:{check:r.parley.check,
+  meaningActuallyConveyed:r.parley.meaningActuallyConveyed,
+  mutuallyObservedPause:r.parley.mutuallyObservedPause,
+  noAutomaticTruceOrBond:true,
+  cannotCancelAlreadyCommittedAttack:true}}:{}),
  ...(r.humanWarning&&r.humanWarning.actuallyWarned?{
   witnessedBystanderWarning:require('./tactical-witnessed-human-warning').publicResult(r.humanWarning)
  }:{}),

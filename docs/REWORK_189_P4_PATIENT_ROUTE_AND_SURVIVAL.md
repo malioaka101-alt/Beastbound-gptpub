@@ -352,3 +352,21 @@ knowledge follows. No observed warning means nothing about that NPC's
 private thoughts. Existing source-supported human physical protection
 continues to belong to its own original separate wound combat owner;
 this is **not** an invented omnipotent ally.
+
+
+## Tactical sapient parley and uncoerced social survival
+
+The original tactical combat owner now supports genuine intelligible
+parley with a particular source-assessed sapient beast. The GM must
+witness actual mutual audibility and previously established shared
+language or meaningful communication; mere species labels or spoken
+words do not manufacture comprehension. The one original uncertainty
+check uses real Charisma, earned Beastcraft and the individual opponent's
+source-owned parley resistance, with genuine situational difficulty.
+The animal commits its own actual round before that roll. A successful
+check while an independently willing opponent is holding or retreating
+may establish one observed mutual pause, but **never** cancel an attack
+already committed, compel consent, form a bond, guarantee mercy or award
+a rank, reward or safe departure. Non-sapient animals retain their own
+separate visible-body-language signals. Every outcome remains in the
+single original tactical source/replay, with no extra negotiation die.
