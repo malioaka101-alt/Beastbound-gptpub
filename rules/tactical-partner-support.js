@@ -79,7 +79,7 @@ function sources(s){
   const b=s.beasts?.[id],r=s.table?.bondRecords?.[id];
   return {id,beast:b?Object.fromEntries(['id','name','sapience','relationship','consent',
    'away','location','needs','condition','mood','injuries','conditions','agencyProfile',
-   'personalityTags','contractConsentEvidence','species','techniques','energy','maxEnergy','combatAssessment','evolutionStage','hp','maxHp','owner'].filter(k=>b[k]!==undefined)
+   'personalityTags','contractConsentEvidence','species','techniques','energy','maxEnergy','combatAssessment','companionMotionEvidence','evolutionStage','hp','maxHp','owner'].filter(k=>b[k]!==undefined)
    .map(k=>[k,structuredClone(b[k])])):null,
    bond:r?Object.fromEntries(['human','beast','sapience','fractured','contract','trust',
    'respect','willingness'].filter(k=>r[k]!==undefined)
@@ -138,7 +138,9 @@ function response(s,event,index,intent){
   physicalInterposition=require('./tactical-partner-interposition').preflight(s,beast,kind,intent,d,nativeProtection);
  return {origin:ORIGIN,beastId:beast.id,openingSeal:open.seal,index,round:s.battle.round,
   opportunityHash:digest(w),contractHash:digest(beast.contractConsentEvidence),
-  response:physicalInterposition?'interpose':nativeProtection?(nativeProtection.abilityName==='Prism Flicker'?'prism':'veil'):kind,observedSignal:physicalInterposition?'The companion puts its own body into the observed opposing contact line.':nativeProtection?Native.published(nativeProtection).observedEffect:LABELS[kind],
+  response:physicalInterposition?(physicalInterposition.motion?'moving-interpose':'interpose'):nativeProtection?(nativeProtection.abilityName==='Prism Flicker'?'prism':'veil'):kind,observedSignal:physicalInterposition?(physicalInterposition.motion?
+   'The independent companion crosses the observed short lane into the opposing contact at its own risk.':
+   'The companion puts its own body into the observed opposing contact line.'):nativeProtection?Native.published(nativeProtection).observedEffect:LABELS[kind],
   ...(nativeProtection?{nativeProtection}:{}),...(physicalInterposition?{physicalInterposition}:{}),
   noAutomaticCombatBonus:true,noPhysicalInterpositionOrDamage:!physicalInterposition,
   noAdditionalRollTimeOrResource:!nativeProtection&&!physicalInterposition,

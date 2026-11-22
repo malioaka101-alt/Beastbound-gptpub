@@ -237,8 +237,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   outcomes,...(interposition?{partnerAction:{beastId:interposition.beastId,
    combatantId:interposition.combatantId,before:interposition.before,after:interposition.after,
    effect:interposition.effect,originalOpposingCheck:prepared.beast.check,
-   ownStaminaCost:1,redirectedOriginalContact:true,
-   noOtherThreatPrevented:true}}:{}),
+   ownStaminaCost:interposition.ownStaminaCost,
+   ...(interposition.motion?{motion:interposition.motion}:{}),
+   redirectedOriginalContact:true,noOtherThreatPrevented:true}}:{}),
   playerCost:pc,beastCost:bc,after:bodies(s),rngBefore,rngAfter:s.rngState,
   ...(mortalTiming?{mortalTiming}:{}),
   position:{separation:Q.make('distance',end),elapsed,extent:Q.make('distance',extent),ended,steps:index,
@@ -247,7 +248,11 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),...(r.partnerResponse?{observedPartnerResponse:{beastId:r.partnerResponse.beastId,response:r.partnerResponse.response,observedSignal:r.partnerResponse.observedSignal,noAutomaticCombatBonus:true,...(r.partnerResponse.nativeProtection?{observedNativeProtection:require('./tactical-partner-native').published(r.partnerResponse.nativeProtection)}:{})}}:{}),
  ...(r.partnerAction?{observedPhysicalInterposition:{beastId:r.partnerAction.beastId,
-  ownStaminaCost:1,observedInjury:r.partnerAction.effect.result,oneContactRedirected:true,
+  ownStaminaCost:r.partnerAction.ownStaminaCost,
+  ...(r.partnerAction.motion?{observedLateralStep:r.partnerAction.motion.lateralTravel,
+   contactAt:r.partnerAction.motion.at,
+   noFuturePositionAssumed:true}:{}),
+  observedInjury:r.partnerAction.effect.result,oneContactRedirected:true,
   noGuaranteedSafety:true}}:{}),
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
@@ -364,13 +369,28 @@ function verifyArchivedActionChain(q){
   if(!!action!==!!physical)throw Error('Unverified historical third-body interposition');
   if(action){
    if(action.combatantId!=='beast:'+action.beastId||action.beastId!==physical.beastId||
-    r.intent!=='guard'||action.ownStaminaCost!==1||action.redirectedOriginalContact!==true||
+    !['guard','withdraw'].includes(r.intent)||
+    action.ownStaminaCost!==(physical.motion?2:1)||
+    !!action.motion!==!!physical.motion||
+    (action.motion&&!eq(action.motion,physical.motion))||
+    (r.intent==='guard'&&action.motion!==undefined)||
+    (r.intent==='withdraw'&&!action.motion)||
+    action.redirectedOriginalContact!==true||
     action.noOtherThreatPrevented!==true||!eq(action.before,partnerBodyRemaining.get(action.beastId))||
     !eq(action.originalOpposingCheck,r.result.beastAction.check)||
-    action.after?.stamina!==action.before.stamina-1-(action.effect?.staminaLost||0)||
+    action.after?.stamina!==action.before.stamina-action.ownStaminaCost-(action.effect?.staminaLost||0)||
     action.after?.status!==action.effect?.status||
     !eq(action.after?.wounds,action.effect?.wounds??action.before.wounds))
     throw Error('Unverified archived original third-body wound consequence');
+   if(action.motion){
+    const b=j.initial.partnerSources.rows.find(x=>x.id===action.beastId)?.beast;
+    if(!b||!eq(action.motion,require('./tactical-partner-interposition').laneMotion({
+     world:{minutes:j.initial.partnerSources.minute},beasts:{[b.id]:b}
+    },b,r.witness.details.partnerInterpositionWitness))||
+     r.witness.details.partnerInterpositionWitness.movingContact===undefined||
+     r.result.beastAction?.reachable!==true)
+     throw Error('Unverified archived original first-second partner movement');
+   }
    partnerBodyRemaining.set(action.beastId,action.after);
   }
   const pn=r.result.partnerResponse?.nativeProtection;
