@@ -51,3 +51,38 @@ test('draft journey refuses old play, chosen route/outcome and source-free patie
   originalWildPatientAidJourneys:[{source:{origin:Aid.ORIGIN},seal:'fake'}]}),false);
  A.equal(Aid.position({originalWildPatientAidJourneys:[{source:{origin:Aid.ORIGIN},seal:'fake'}]},540).invalid,true);
 });
+
+test('a witnessed GM profession cannot bypass an unknown adult physical body',()=>{
+ const Opening=require('../scripts/gm-campaign-opening'),
+  Core=require('../rules/core'),U=require('../rules/unified');
+ const s=N.createIsolatedCandidate({seed:981002,
+  slug:'p4_original_age_guard',mode:'guided',age:18,
+  path:'undecided',startLocation:'forest'}).state,
+  witnessed='Rina Groveward speaks from the forest trail with her own errands and no agreement to rescue wildlife.';
+ Opening.apply(s,{locationId:'forest',scene:witnessed+
+  ' The early woodland path is clear and a traveller is passing by.',
+  focus:'Observe ordinary woodland life',weather:'Cool and dry',
+  hour:9,minute:0});
+ const person=People.registerGM(s,{name:'Rina Groveward',
+  profession:'Local woodland maintenance worker',
+  purpose:'Keep an ordinary public trail passable through routine independent maintenance.',
+  personality:'Pragmatic about uncertain requests, at ease with old neighbours.',
+  background:'Works between the woodland and nearby settled paths; actual age remains unverified.',
+  witness:witnessed});
+ const w=require('../world/simulation').peek(s),
+  p=w.emergentPeople.people[person.npcId.slice(9)];
+ A.equal(p.ageBand,'not established');
+ const physical='Rina Groveward stands unarmed and unarmoured without visible injury, but her original source has not established adulthood.';
+ Core.event(s,'story',physical,{
+  origin:'gm-witnessed-original-human-physical-baseline-v1',
+  actorId:p.actorId,individualOriginHash:p.originHash,
+  foundationSeal:p.mechanicalFoundation.seal,
+  originalShiftHash:p.shift.hash,location:'forest',
+  worldMinute:s.world.minutes,
+  actuallyEstablishedUninjured:true,
+  actuallyEstablishedUnarmed:true,
+  actuallyEstablishedUnarmoured:true});
+ A.throws(()=>U.linkWitnessedHuman(s,{npcId:p.actorId,witness:physical}),
+  /actual adult physical body/);
+ A.equal(s.table.combatants['npc_'+p.id],undefined);
+});
