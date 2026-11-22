@@ -113,3 +113,19 @@ being narrated as successes. This does not equate Ward steps with joules;
 the existing physical patient tissue owner still determines the impact
 on the player. Further persistent material custody and non-collinear
 collisions require their own original environment owners.
+
+
+## Single contact across two patients and ground
+
+The original simultaneous physical guard can now distribute a **single**
+actually transmitted opposing contact between the player's real tissue,
+independently consenting interposing companion and a witnessed ground brace.
+The GM cannot duplicate the original energy into two complete hits or
+assume the partner absorbed all of it. The separate source records the
+conserved integer permille partition before the opponent's one actual
+attack check, uses the original human and individual beast tissue laws,
+records both real canonical wound responses and one original recipient
+Stamina cost. The archived source verifier recomputes transmission,
+individual injury threshold and every patient/ground allocation. This
+stationary shared-load path explicitly does **not** claim moving multi-body
+momentum, an automatic Ward, a second attack die or guaranteed safety.

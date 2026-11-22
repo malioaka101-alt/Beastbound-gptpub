@@ -13,6 +13,7 @@ const ORIGIN='candidate-independent-physical-partner-interposition-v2';
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const field='partnerInterpositionWitness',
+ SHARED='original-three-body-stationary-contact-distribution-v2',
  MOTION='original-observed-individual-lateral-step-v2',TRAVEL=125n,
  ONE_SECOND=1000000n;
 const dist=x=>{if(x?.kind!=='distance')throw Error('Actual typed third-body distance required');return Q.validate(x);};
@@ -47,6 +48,36 @@ function laneMotion(s,b,w){
   lateralOffsetAtContact:Q.make('distance','0'),
   afterContactPosition:'requires a new witnessed location, not automatically guarded',
   noCollisionOrUnresolvedImpulse:true};
+}
+// A single original opposing contact can load BOTH real patient bodies
+// through a witnessed stationary brace, and the ground. Actual transmitted
+// work is conserved: it is never copied at full strength to each patient.
+function sharedWork(w,originalWork,originalHumanTissue,originalBeast){
+ const z=w?.sharedContact;
+ if(!z)return null;
+ if(w.movingContact!==undefined||!z||
+  Object.keys(z).sort().join('|')!==
+   'actualSharedBodyLoad|groundSupportObservation|noSecondAttackOrUnresolvedCentreImpulse|observedDirectLoadPath|origin|workPermille'||
+  z.origin!==SHARED||z.actualSharedBodyLoad!==true||
+  z.noSecondAttackOrUnresolvedCentreImpulse!==true||
+  !prose(z.groundSupportObservation)||!prose(z.observedDirectLoadPath)||
+  !z.workPermille||
+  Object.keys(z.workPermille).sort().join('|')!=='ground|partner|player'||
+  Object.values(z.workPermille).some(x=>!Number.isInteger(x)||x<0||x>1000)||
+  Object.values(z.workPermille).reduce((a,b)=>a+b,0)!==1000)
+  throw Error('A single stationary shared-body source and energy-conserving contact load required');
+ const work=Q.validate(originalWork),shares={};
+ for(const k of ['partner','player','ground']){
+  const raw=work*BigInt(z.workPermille[k]);
+  if(raw%1000n)throw Error('Original shared patient work has unresolved fractional transmission');
+  shares[k]=Q.make('impact-work',raw/1000n);
+ }
+ const own=recipientSeverity(originalBeast,shares.partner);
+ const humanSteps=Impact.tissue(originalHumanTissue,Q.validate(shares.player),{field:true});
+ if(humanSteps>4)throw Error('Unresolved player Mortal shared-contact timing');
+ return {origin:SHARED,sourceHash:hash(z),playerSeverity:humanSteps,
+  ownSeverity:own.ownSeverity,tissueSourceHash:own.tissueSourceHash,
+  transmitted:shares,oneContactOnly:true,noMultipleFullEnergyHits:true};
 }
 // Redirected work must be evaluated on the original individual recipient's
 // assessed tissue, NOT the intended human target's local wound threshold.
@@ -103,8 +134,9 @@ function preflight(s,b,kind,intent,d,native){
   throw Error('Guard cannot silently borrow moving interposition timing');
  if(!choice(s,b,kind,intent))throw Error('GM cannot compel an unchosen physical companion interposition');
  if(!w||Object.keys(w).sort().join('|')!==(w.movingContact===undefined?
-  'beastId|bodyBetweenHumanAndOpponent|contactLineStayedLocal|noCompelledInterposition|noUnresolvedCollisionOrDisplacement|observedOwnInjuryRisk|observedStationaryBlockingStance|opponentContactCouldReachActualBody':
+  'beastId|bodyBetweenHumanAndOpponent|contactLineStayedLocal|noCompelledInterposition|noUnresolvedCollisionOrDisplacement|observedOwnInjuryRisk|observedStationaryBlockingStance|opponentContactCouldReachActualBody'+(w.sharedContact===undefined?'':'|sharedContact'):
   'beastId|bodyBetweenHumanAndOpponent|contactLineStayedLocal|movingContact|noCompelledInterposition|noUnresolvedCollisionOrDisplacement|observedOwnInjuryRisk|observedStationaryBlockingStance|opponentContactCouldReachActualBody')||
+  (w.sharedContact!==undefined&&w.movingContact!==undefined)||
   w.beastId!==b.id||!prose(w.bodyBetweenHumanAndOpponent)||
   w.contactLineStayedLocal!==true||w.noCompelledInterposition!==true||
   w.noUnresolvedCollisionOrDisplacement!==true||
@@ -112,6 +144,9 @@ function preflight(s,b,kind,intent,d,native){
   w.observedStationaryBlockingStance!==(w.movingContact===undefined)||
   w.opponentContactCouldReachActualBody!==true)
   throw Error('Witnessed supported stationary partner contact path and personal injury risk required');
+ if(w.sharedContact!==undefined)
+  sharedWork(w,Q.make('impact-work','0'),
+   d?.beastAction?.targetTissue,b);
  const c=Combat.get(s,'beast:'+b.id),
   motion=w.movingContact===undefined?null:laneMotion(s,b,w);
  if(motion&&c.stamina<2)throw Error('Insufficient real companion Stamina for moving interposition');
@@ -148,10 +183,11 @@ function contact(s,q,{intent,d,enemyAction,beastReachable,pm,em,receivedWork}){
   throw Error('Moving third-body contact must use the real opposing source reach');
  if(!!q.motion!==!!motion||q.motion&&JSON.stringify(motion)!==JSON.stringify(q.motion))
   throw Error('Third-body moving contact cannot be reconstructed from original source');
- const exposure=recipientSeverity(b,receivedWork);
+ const shared=sharedWork(d[field],receivedWork,d?.beastAction?.targetTissue,b),
+  exposure=shared??recipientSeverity(b,receivedWork);
  const before=body(c),cost=motion?2:1;c.stamina-=cost;
  return {c,before,beastId:b.id,combatantId:q.combatantId,
   ownStaminaCost:cost,...exposure,...(motion?{motion}:{}),
   dc:D.derive(c.defense,D.forActor(d,'opponent')).dc};
 }
-module.exports=Object.freeze({ORIGIN,prepare,choice,preflight,contact,body,laneMotion,recipientSeverity});
+module.exports=Object.freeze({ORIGIN,SHARED,prepare,choice,preflight,contact,body,laneMotion,recipientSeverity,sharedWork});

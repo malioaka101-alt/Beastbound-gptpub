@@ -208,7 +208,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  // Both contact attempts are at the same event time; no retroactive
  // cancellation of the second already committed check or impact.
  const ps=prepared.player.check?.success?pa.steps:0,bs=prepared.beast.check?.success?ba.steps:0;
- outcomes={player:Combat.harm(s,p,interposition?0:bs,pHarm),beast:Combat.harm(s,b,ps,bHarm)};
+ outcomes={player:Combat.harm(s,p,interposition?
+   (prepared.beast.check?.success?(interposition.playerSeverity??0):0):bs,pHarm),
+  beast:Combat.harm(s,b,ps,bHarm)};
  if(interposition){
   const c=interposition.c;
   interposition.effect=Combat.harm(s,c,prepared.beast.check?.success?interposition.ownSeverity:0,{nonlethal:decision.nonlethal,privateDisplay:true,
@@ -234,14 +236,28 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(events?{eventSequence:events.eventSequence,interrupted:events.interrupted}:{}),
   playerAction:prepared.player,beastAction:prepared.beast,
   supportedWork:{player:pa.work,beast:ba.work},
-  transmitted:{player:!interposition&&prepared.beast.check?.success?ba.transmitted:Q.make('impact-work','0'),
+  transmitted:{player:prepared.beast.check?.success?
+    (interposition?(interposition.transmitted?.player??Q.make('impact-work','0')):ba.transmitted):
+    Q.make('impact-work','0'),
    beast:prepared.player.check?.success?pa.transmitted:Q.make('impact-work','0'),
-   ...(interposition?{partner:prepared.beast.check?.success?ba.transmitted:Q.make('impact-work','0')}:{})},
+   ...(interposition?{
+    partner:prepared.beast.check?.success?
+      (interposition.transmitted?.partner??ba.transmitted):Q.make('impact-work','0'),
+    ...(interposition.transmitted?{
+      ground:prepared.beast.check?.success?interposition.transmitted.ground:Q.make('impact-work','0')
+    }: {})
+   }: {})},
   outcomes,...(interposition?{partnerAction:{beastId:interposition.beastId,
    combatantId:interposition.combatantId,before:interposition.before,after:interposition.after,
    effect:interposition.effect,originalOpposingCheck:prepared.beast.check,
    ownStaminaCost:interposition.ownStaminaCost,
    ownSeverity:interposition.ownSeverity,tissueSourceHash:interposition.tissueSourceHash,
+   ...(interposition.origin===require('./tactical-partner-interposition').SHARED?{
+    sharedContact:{origin:interposition.origin,sourceHash:interposition.sourceHash,
+     playerSeverity:interposition.playerSeverity,oneContactOnly:true,
+     transmitted:interposition.transmitted,
+     noMultipleFullEnergyHits:true}
+   }:{}),
    ...(interposition.motion?{motion:interposition.motion}:{}),
    redirectedOriginalContact:true,noOtherThreatPrevented:true}}:{}),
   playerCost:pc,beastCost:bc,after:bodies(s),rngBefore,rngAfter:s.rngState,
@@ -253,6 +269,12 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),...(r.partnerResponse?{observedPartnerResponse:{beastId:r.partnerResponse.beastId,response:r.partnerResponse.response,observedSignal:r.partnerResponse.observedSignal,noAutomaticCombatBonus:true,...(r.partnerResponse.nativeProtection?{observedNativeProtection:require('./tactical-partner-native').published(r.partnerResponse.nativeProtection)}:{})}}:{}),
  ...(r.partnerAction?{observedPhysicalInterposition:{beastId:r.partnerAction.beastId,
   ownStaminaCost:r.partnerAction.ownStaminaCost,
+  ...(r.partnerAction.sharedContact?{observedSharedImpact:{
+    playerAndCompanionBothAtRisk:true,
+    playerObservedEffect:r.outcomes.player.result,
+    conservedSingleContact:true,
+    noSecondAttackRoll:true
+   }}:{}),
   ...(r.partnerAction.motion?{observedLateralStep:r.partnerAction.motion.lateralTravel,
    contactAt:r.partnerAction.motion.at,
    noFuturePositionAssumed:true}:{}),
@@ -404,13 +426,28 @@ function verifyArchivedActionChain(q){
     work=n(attacking.force,'force')*n(attacking.loadedStroke,'distance')*
      BigInt(attacking.transferPermille);
    if(work%1000n)throw Error('Archived companion transmitted work is fractional');
-   const exposure=b&&require('./tactical-partner-interposition').recipientSeverity(b,
-    Q.make('impact-work',work/1000n));
+   const originalWork=Q.make('impact-work',work/1000n),
+    shared=r.witness.details.partnerInterpositionWitness?.sharedContact,
+    exposure=b&&(shared?
+     require('./tactical-partner-interposition').sharedWork(
+      r.witness.details.partnerInterpositionWitness,originalWork,
+      attacking.targetTissue,b):
+     require('./tactical-partner-interposition').recipientSeverity(b,originalWork)),
+    partnerWork=shared?exposure?.transmitted.partner:originalWork,
+    playerWork=shared?exposure?.transmitted.player:Q.make('impact-work','0');
    if(action.ownSeverity!==exposure?.ownSeverity||
     action.tissueSourceHash!==exposure?.tissueSourceHash||
-    !eq(r.result.transmitted.partner,Q.make('impact-work',
-     action.originalOpposingCheck?.success?work/1000n:0n)))
-    throw Error('Unverified source-owned companion contact injury');
+    !!action.sharedContact!==!!shared||
+    (shared&&(!eq(action.sharedContact?.transmitted,exposure.transmitted)||
+     action.sharedContact?.playerSeverity!==exposure.playerSeverity||
+     action.sharedContact?.sourceHash!==exposure.sourceHash||
+     !eq(r.result.transmitted.ground,action.originalOpposingCheck?.success?
+      exposure.transmitted.ground:Q.make('impact-work','0'))))||
+    !eq(r.result.transmitted.player,action.originalOpposingCheck?.success?
+     playerWork:Q.make('impact-work','0'))||
+    !eq(r.result.transmitted.partner,action.originalOpposingCheck?.success?
+     partnerWork:Q.make('impact-work','0')))
+    throw Error('Unverified original source-owned shared companion contact and injury');
    partnerBodyRemaining.set(action.beastId,action.after);
   }
   const pn=r.result.partnerResponse?.nativeProtection;
