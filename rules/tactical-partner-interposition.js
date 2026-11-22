@@ -19,7 +19,7 @@ const dist=x=>{if(x?.kind!=='distance')throw Error('Actual typed third-body dist
 const at=x=>{if(x?.kind!=='elapsed')throw Error('Actual typed third-body event time required');return Q.validate(x);};
 function actualMotionEvidence(s,b){
  const x=b?.companionMotionEvidence;
- if(!x||Object.keys(x).sort().join('|')!=='beastId|evolutionStage|firstSecondObservedTravel|locallyObservedLateralControl|noExternalImpulse|observedAtMinute|originalBodySupport|origin|species'||
+ if(!x||Object.keys(x).sort().join('|')!=='beastId|evolutionStage|firstSecondObservedTravel|locallyObservedLateralControl|noExternalImpulse|observedAtMinute|origin|originalBodySupport|species'||
   x.origin!==MOTION||x.beastId!==b.id||x.species!==b.species||
   x.evolutionStage!==b.evolutionStage||!Number.isInteger(x.observedAtMinute)||
   x.observedAtMinute<0||x.observedAtMinute>s.world.minutes||
