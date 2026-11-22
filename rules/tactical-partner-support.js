@@ -79,7 +79,7 @@ function sources(s){
   const b=s.beasts?.[id],r=s.table?.bondRecords?.[id];
   return {id,beast:b?Object.fromEntries(['id','name','sapience','relationship','consent',
    'away','location','needs','condition','mood','injuries','conditions','agencyProfile',
-   'personalityTags','contractConsentEvidence','species','techniques','energy','maxEnergy'].filter(k=>b[k]!==undefined)
+   'personalityTags','contractConsentEvidence','species','techniques','energy','maxEnergy','combatAssessment','hp','maxHp','owner'].filter(k=>b[k]!==undefined)
    .map(k=>[k,structuredClone(b[k])])):null,
    bond:r?Object.fromEntries(['human','beast','sapience','fractured','contract','trust',
    'respect','willingness'].filter(k=>r[k]!==undefined)
@@ -110,7 +110,7 @@ function fromSources(q,opening,round,remaining){
 function response(s,event,index,intent){
  const d=event?.details,w=d?.partnerOpportunity;
  if(w===undefined){
-  if(d?.partnerMistWitness!==undefined||d?.partnerPrismWitness!==undefined)throw Error('No actual partner opportunity witnessed for native defense');
+  if(d?.partnerMistWitness!==undefined||d?.partnerPrismWitness!==undefined||d?.partnerInterpositionWitness!==undefined)throw Error('No actual companion opportunity witnessed for defense');
   return null;
  }
  const open=s.battle?.tacticalOpening,source=open?.source;
@@ -134,21 +134,26 @@ function response(s,event,index,intent){
   (p.disposition==='affiliative'?12:p.disposition==='reserved'?-8:0)-
   (p.welfareContext.carePriority?12:0)-(p.welfareContext.distressed?9:0)));
  const kind=draw<limit?'alert':draw<limit+25?'watch':'hold',
-  nativeProtection=Native.preflight(s,beast,kind,intent,d);
+  nativeProtection=Native.preflight(s,beast,kind,intent,d),
+  physicalInterposition=require('./tactical-partner-interposition').preflight(s,beast,kind,intent,d,nativeProtection);
  return {origin:ORIGIN,beastId:beast.id,openingSeal:open.seal,index,round:s.battle.round,
   opportunityHash:digest(w),contractHash:digest(beast.contractConsentEvidence),
-  response:nativeProtection?(nativeProtection.abilityName==='Prism Flicker'?'prism':'veil'):kind,observedSignal:nativeProtection?Native.published(nativeProtection).observedEffect:LABELS[kind],
-  ...(nativeProtection?{nativeProtection}:{}),
-  noAutomaticCombatBonus:true,noPhysicalInterpositionOrDamage:true,
-  noAdditionalRollTimeOrResource:!nativeProtection,noContinuingConsentInferred:true};
+  response:physicalInterposition?'interpose':nativeProtection?(nativeProtection.abilityName==='Prism Flicker'?'prism':'veil'):kind,observedSignal:physicalInterposition?'The companion puts its own body into the observed opposing contact line.':nativeProtection?Native.published(nativeProtection).observedEffect:LABELS[kind],
+  ...(nativeProtection?{nativeProtection}:{}),...(physicalInterposition?{physicalInterposition}:{}),
+  noAutomaticCombatBonus:true,noPhysicalInterpositionOrDamage:!physicalInterposition,
+  noAdditionalRollTimeOrResource:!nativeProtection&&!physicalInterposition,
+  noContinuingConsentInferred:true};
 }
 function verifyArchivedResponse(q,event,opening,index,initial,intent,remaining){
  const w=event?.details?.partnerOpportunity;
- if(q===undefined)return w===undefined&&event?.details?.partnerMistWitness===undefined&&event?.details?.partnerPrismWitness===undefined;
+ if(q===undefined)return w===undefined&&event?.details?.partnerMistWitness===undefined&&
+  event?.details?.partnerPrismWitness===undefined&&event?.details?.partnerInterpositionWitness===undefined;
  if(!w||!initial?.partnerSources||!Number.isInteger(initial.partnerRound)||initial.partnerRound<1)
   return false;
  try{
   const origin=fromSources(initial.partnerSources,opening,initial.partnerRound+index-1,remaining);
+  if(event?.details?.partnerInterpositionWitness)
+   require('./tactical-partner-interposition').prepare(origin,event,intent);
   return JSON.stringify(response(origin,event,index,intent))===JSON.stringify(q);
  }catch{return false;}
 }

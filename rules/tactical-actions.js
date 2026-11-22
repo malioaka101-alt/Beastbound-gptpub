@@ -81,11 +81,14 @@ function project(s){
  const restored={...s.beasts};
  for(const row of j.initial.partnerSources?.rows||[])
   if(row.beast&&Number.isInteger(row.beast.energy))restored[row.id]={...s.beasts[row.id],energy:row.beast.energy};
+ const partners={...s.table.combatants};
+ for(const [id,c] of Object.entries(j.initial.partnerBodies||{}))
+  if(partners['beast:'+id])partners['beast:'+id]=structuredClone(c);
  return {...s,rngState:j.initial.rng,
   beasts:{...restored,...(j.initial.nativeEnergy!==undefined?{
    [f.beastId]:{...s.beasts[f.beastId],energy:j.initial.nativeEnergy}}:{})},
   player:{...s.player,stamina:p.stamina,...(j.initial.reserves?{mana:j.initial.reserves.mana,qi:j.initial.reserves.qi}:{})},
-  table:{...s.table,combatants:{...s.table.combatants,player:p,[f.enemyId]:b}},
+  table:{...s.table,combatants:{...partners,player:p,[f.enemyId]:b}},
   battle:{...f,round:openingRound(f)}};
 }
 function start(motion){
@@ -122,7 +125,7 @@ function profile(s,d,actor,physical,weapon=null){
  require('./tactical-mortal-time').calibration(a.targetTissue,steps);
  return {reach,work:Q.make('impact-work',force*stroke),transmitted:Q.make('impact-work',energy),steps};
 }
-function execute(s,position,intent,event,index,previousTiming=null){
+function execute(s,position,intent,event,index,previousTiming=null,companion=null){
  if(intent==='aftermath_observe')return require('./tactical-mortal-time').resolve(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_aid')return require('./tactical-mortal-time').aid(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_withdraw')return require('./tactical-aftermath').resolve(s,position,event,index,bodies(s));
@@ -180,7 +183,10 @@ function execute(s,position,intent,event,index,previousTiming=null){
  const D=require('./situational-difficulty'),playerContext=D.forActor(d,'player'),beastContext=D.forActor(d,'opponent'),
   pHarm={nonlethal:decision.nonlethal,criticalContext:D.forActor(d,'playerCritical'),moraleContext:D.forActor(d,'playerMorale')},
   bHarm={nonlethal:weapon?weapon.canNonlethal:false,criticalContext:D.forActor(d,'opponentCritical'),moraleContext:D.forActor(d,'opponentMorale'),privateDisplay:true};
- const playerDC=D.derive(b.defense,playerContext).dc,beastDC=D.derive(Math.min(100,p.defense+(intent==='guard'?2:0)),beastContext).dc;
+ const playerDC=D.derive(b.defense,playerContext).dc,
+  interposition=require('./tactical-partner-interposition').contact(s,companion?.physicalInterposition,
+    {intent,d,enemyAction,beastReachable,pm,em}),
+  beastDC=interposition?interposition.dc:D.derive(Math.min(100,p.defense+(intent==='guard'?2:0)),beastContext).dc;
  // Actual old canonical boxes and Critical/morale saves decide injury;
  // no separate injury pool. Substantial harm is resolved solely in this
  // ordinary field owner, not assumed from a successful hit.
@@ -195,7 +201,13 @@ function execute(s,position,intent,event,index,previousTiming=null){
  // Both contact attempts are at the same event time; no retroactive
  // cancellation of the second already committed check or impact.
  const ps=prepared.player.check?.success?pa.steps:0,bs=prepared.beast.check?.success?ba.steps:0;
- outcomes={player:Combat.harm(s,p,bs,pHarm),beast:Combat.harm(s,b,ps,bHarm)};
+ outcomes={player:Combat.harm(s,p,interposition?0:bs,pHarm),beast:Combat.harm(s,b,ps,bHarm)};
+ if(interposition){
+  const c=interposition.c;
+  interposition.effect=Combat.harm(s,c,bs,{nonlethal:decision.nonlethal,privateDisplay:true,
+   criticalContext:D.forActor(d,'partnerCritical'),moraleContext:D.forActor(d,'partnerMorale')});
+  interposition.after=require('./tactical-partner-interposition').body(c);
+ }
  }
  H.sync(s);
  // Non-operational participants cannot take a fresh action. Actual
@@ -215,14 +227,24 @@ function execute(s,position,intent,event,index,previousTiming=null){
   ...(events?{eventSequence:events.eventSequence,interrupted:events.interrupted}:{}),
   playerAction:prepared.player,beastAction:prepared.beast,
   supportedWork:{player:pa.work,beast:ba.work},
-  transmitted:{player:prepared.beast.check?.success?ba.transmitted:Q.make('impact-work','0'),beast:prepared.player.check?.success?pa.transmitted:Q.make('impact-work','0')},
-  outcomes,playerCost:pc,beastCost:bc,after:bodies(s),rngBefore,rngAfter:s.rngState,
+  transmitted:{player:!interposition&&prepared.beast.check?.success?ba.transmitted:Q.make('impact-work','0'),
+   beast:prepared.player.check?.success?pa.transmitted:Q.make('impact-work','0'),
+   ...(interposition?{partner:prepared.beast.check?.success?ba.transmitted:Q.make('impact-work','0')}:{})},
+  outcomes,...(interposition?{partnerAction:{beastId:interposition.beastId,
+   combatantId:interposition.combatantId,before:interposition.before,after:interposition.after,
+   effect:interposition.effect,originalOpposingCheck:prepared.beast.check,
+   ownStaminaCost:1,redirectedOriginalContact:true,
+   noOtherThreatPrevented:true}}:{}),
+  playerCost:pc,beastCost:bc,after:bodies(s),rngBefore,rngAfter:s.rngState,
   ...(mortalTiming?{mortalTiming}:{}),
   position:{separation:Q.make('distance',end),elapsed,extent:Q.make('distance',extent),ended,steps:index,
    contactEstablished:end===extent,surfaceClearance:Q.make('distance',end-extent),...(aftermath?{aftermath}:{})},
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),...(r.partnerResponse?{observedPartnerResponse:{beastId:r.partnerResponse.beastId,response:r.partnerResponse.response,observedSignal:r.partnerResponse.observedSignal,noAutomaticCombatBonus:true,...(r.partnerResponse.nativeProtection?{observedNativeProtection:require('./tactical-partner-native').published(r.partnerResponse.nativeProtection)}:{})}}:{}),
+ ...(r.partnerAction?{observedPhysicalInterposition:{beastId:r.partnerAction.beastId,
+  ownStaminaCost:1,observedInjury:r.partnerAction.effect.result,oneContactRedirected:true,
+  noGuaranteedSafety:true}}:{}),
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
  playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.aftermath?{aftermath:r.aftermath}:{}),...(r.emergencyAid?{emergencyAid:r.emergencyAid}:{}),...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
@@ -247,7 +269,7 @@ function read(s,base,motion){
   }
   const companion=require('./tactical-partner-support').response(scratch,q.witness,i+1,q.intent);
   if(companion?.nativeProtection)require('./tactical-partner-native').commit(scratch,companion.nativeProtection);
-  const resolved=execute(scratch,pos,q.intent,q.witness,i+1,previousTiming);
+  const resolved=execute(scratch,pos,q.intent,q.witness,i+1,previousTiming,companion);
   const result=companion?{...resolved,partnerResponse:companion}:resolved;
   if(!eq(result,q.result))throw Error('Unverified tactical action result or physical consequence');
   previousTiming=result.mortalTiming??null;
@@ -260,7 +282,9 @@ function read(s,base,motion){
   (j.initial.reserves&&(scratch.player.mana!==s.player.mana||scratch.player.qi!==s.player.qi))||
   (j.initial.reactions&&!eq(reactions(scratch),reactions(s)))||
   (j.initial.partnerSources&&!eq(require('./tactical-partner-support').energies(scratch),
-   require('./tactical-partner-support').energies(s))))
+   require('./tactical-partner-support').energies(s)))||
+  (j.initial.partnerBodies&&Object.keys(j.initial.partnerBodies).some(id=>
+   !eq(scratch.table.combatants['beast:'+id],s.table.combatants['beast:'+id]))))
   throw Error('Tactical actions do not match canonical wound and RNG state');
  return pos;
 }
@@ -317,6 +341,8 @@ function verifyArchivedActionChain(q){
  let nativeEnergy=j.initial.nativeEnergy;
  const partnerRemaining=new Map((j.initial.partnerSources?.rows||[])
   .map(x=>[x.id,x.beast?.energy??null]));
+ const partnerBodyRemaining=new Map(Object.entries(j.initial.partnerBodies||{})
+  .map(([id,c])=>[id,require('./tactical-partner-interposition').body(c)]));
  if(nativeEnergy!==undefined&&(!Number.isInteger(nativeEnergy)||nativeEnergy<0||
    !Number.isInteger(q.nativeEnergyAfter)||q.nativeEnergyAfter<0||
    q.nativeEnergyAfter>nativeEnergy))
@@ -330,6 +356,19 @@ function verifyArchivedActionChain(q){
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
   if(!require('./tactical-partner-support').verifyArchivedResponse(r.result.partnerResponse,r.witness,f.tacticalOpening,r.index,j.initial,r.intent,partnerRemaining))
    throw Error('Unverified archived independent partner opportunity and response');
+  const action=r.result.partnerAction,physical=r.result.partnerResponse?.physicalInterposition;
+  if(!!action!==!!physical)throw Error('Unverified historical third-body interposition');
+  if(action){
+   if(action.combatantId!=='beast:'+action.beastId||action.beastId!==physical.beastId||
+    r.intent!=='guard'||action.ownStaminaCost!==1||action.redirectedOriginalContact!==true||
+    action.noOtherThreatPrevented!==true||!eq(action.before,partnerBodyRemaining.get(action.beastId))||
+    !eq(action.originalOpposingCheck,r.result.beastAction.check)||
+    action.after?.stamina!==action.before.stamina-1-(action.effect?.staminaLost||0)||
+    action.after?.status!==action.effect?.status||
+    !eq(action.after?.wounds,action.effect?.wounds??action.before.wounds))
+    throw Error('Unverified archived original third-body wound consequence');
+   partnerBodyRemaining.set(action.beastId,action.after);
+  }
   const pn=r.result.partnerResponse?.nativeProtection;
   if(pn){
    const law=require('./tactical-partner-native').lawForOrigin(pn.origin);
@@ -374,6 +413,9 @@ function verifyArchivedActionChain(q){
  if(j.initial.partnerSources!==undefined&&
   !eq(q.partnerEnergyAfter,[...partnerRemaining].map(([beastId,energy])=>({beastId,energy}))))
   throw Error('Unverified archived partner Energy endpoint');
+ if(j.initial.partnerBodies!==undefined&&
+  !eq(q.partnerConditionsAfter,[...partnerBodyRemaining].map(([beastId,condition])=>({beastId,condition}))))
+  throw Error('Unverified archived companion wound endpoint');
  if(nativeEnergy!==undefined&&q.nativeEnergyAfter!==nativeEnergy)
   throw Error('Archived native Energy no longer matches original committed expenditure');
  if(!last?.position.ended||!eq(last.after,q.finalCondition)||last.objective!==q.outcome)
@@ -385,6 +427,9 @@ function finish(s,view){
   source={origin:END,openingSeal:f.tacticalOpening.seal,started:o.started,finished:o.started+split.minutes,
    elapsed:view.elapsed,carryBefore:carry,carryAfter:split.remainder,battle:structuredClone(f),finalCondition:bodies(s),
    outcome:objective,...(f.tacticalActions?.initial?.nativeEnergy!==undefined?{nativeEnergyAfter:s.beasts[f.beastId].energy}:{}),...(f.tacticalActions?.initial?.partnerSources?{partnerEnergyAfter:require('./tactical-partner-support').energies(s)}:{}),
+   ...(f.tacticalActions?.initial?.partnerBodies?{partnerConditionsAfter:
+    Object.keys(f.tacticalActions.initial.partnerBodies).map(id=>({beastId:id,
+     condition:require('./tactical-partner-interposition').body(s.table.combatants['beast:'+id])}))}:{}),
    noFuturePursuitGuarantee:true};
  if((s.table.tacticalEncounterHistory||[]).length>=4096)throw Error('Tactical encounter archive limit');
  (s.table.tacticalEncounterHistory||=[]).push({source,seal:hash(source)});
@@ -414,18 +459,23 @@ function step(s,{intent,witnessIndex,...extra}={}){
   const derived=require('./tactical-standard').derive(trial,pos,intent,f.tacticalActions.rows.length+1,f.tacticalActions.rows,bodies(trial));
   standardBasis=derived.basisSeal;witness=derived.witness;
  }else witness=structuredClone(s.log[witnessIndex]);
+ if(witness?.details?.partnerInterpositionWitness)
+  require('./tactical-partner-interposition').prepare(trial,witness,intent);
  if(!f.tacticalActions){
   const initial={openingSeal:f.tacticalOpening.seal,bodies:bodies(trial),rng:trial.rngState,
    reserves:{mana:trial.player.mana,qi:trial.player.qi},reactions:reactions(trial),
    wardStart:wardState(trial),nativeEnergy:trial.beasts[f.beastId].energy,
-   partnerSources:require('./tactical-partner-support').sources(trial),partnerRound:f.round};
+   partnerSources:require('./tactical-partner-support').sources(trial),partnerRound:f.round,
+   partnerBodies:Object.fromEntries((trial.player.partnerIds||[])
+    .filter(id=>trial.table?.combatants?.['beast:'+id])
+    .map(id=>[id,structuredClone(trial.table.combatants['beast:'+id])]))};
   f.tacticalActions={initial,initialSeal:hash(initial),rows:[]};
  }
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);
  if(j.rows.some(r=>r.source.witnessHash===witnessHash))throw Error('Tactical action witness already consumed');
  const companion=require('./tactical-partner-support').response(trial,witness,j.rows.length+1,intent);
  if(companion?.nativeProtection)require('./tactical-partner-native').commit(trial,companion.nativeProtection);
- const resolved=execute(trial,pos,intent,witness,j.rows.length+1,j.rows.at(-1)?.source?.result?.mortalTiming??null),
+ const resolved=execute(trial,pos,intent,witness,j.rows.length+1,j.rows.at(-1)?.source?.result?.mortalTiming??null,companion),
   result=companion?{...resolved,partnerResponse:companion}:resolved,
   source={origin:ORIGIN,openingSeal:f.tacticalOpening.seal,index:j.rows.length+1,previous,witness,witnessHash,intent,result,...(standardBasis?{standardBasis}:{})};
  j.rows.push({source,seal:hash(source)});f.round++;

@@ -33,7 +33,7 @@ function derive(base,context){
 function forActor(d,actor){
  const c=d?.difficultyContexts;
  if(c===undefined)return undefined;
- if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['player','opponent','operation','playerCritical','opponentCritical','playerMorale','opponentMorale'].includes(k)))
+ if(!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).some(k=>!['player','opponent','operation','playerCritical','opponentCritical','playerMorale','opponentMorale','partnerCritical','partnerMorale'].includes(k)))
   throw Error('Only original actor-specific contextual difficulty observations are supported');
  for(const v of Object.values(c))validate(v);
  return c[actor];
