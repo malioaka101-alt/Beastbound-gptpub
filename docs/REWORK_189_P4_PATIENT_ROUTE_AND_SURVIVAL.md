@@ -332,3 +332,23 @@ opponent's changed/unchanged independent reaction are replayed from the
 original source-witnessed interval without a second choice roll or a
 separate GM story engine. V1 and unrelated combat actions retain their
 original decision law.
+
+
+## Independent nearby human response in real tactical encounters
+
+An original physically present, individually generated independent
+human can now be given the opportunity to **see** the same wild animal
+and decide whether to warn. The GM authors the actual witnessed shared
+sightline and scene; presence is checked against the real individual's
+own persistent shift, identity and current health, not inferred from a
+profession, local roster listing or convenient narrative. Their distinct
+original personality and fatigue, not player preference, decide whether
+they actually call out. The original decision is bound to the combat
+opening and exact action interval, replayed without player RNG or extra
+time. A genuinely observed warning can be narrated by the GM in that
+person's real voice; no inferred hidden beast tactic, extra combat bonus,
+recruited fighter, automatic rescue, social relationship or secret
+knowledge follows. No observed warning means nothing about that NPC's
+private thoughts. Existing source-supported human physical protection
+continues to belong to its own original separate wound combat owner;
+this is **not** an invented omnipotent ally.

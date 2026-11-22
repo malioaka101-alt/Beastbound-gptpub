@@ -318,6 +318,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.humanWarning&&r.humanWarning.actuallyWarned?{
+  witnessedBystanderWarning:require('./tactical-witnessed-human-warning').publicResult(r.humanWarning)
+ }:{}),
  ...(r.observedNonhostileSignal?{observedNonhostileSignal:{
   sightlineObserved:true,independentAnimalReaction:r.observedNonhostileSignal.independentAnimalReaction,
   noSpeechOrConsentInferred:true,noFreeMaterialOrSafetyGranted:true}}:{}),...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),...(r.partnerResponse?{observedPartnerResponse:{beastId:r.partnerResponse.beastId,response:r.partnerResponse.response,observedSignal:r.partnerResponse.observedSignal,noAutomaticCombatBonus:true,...(r.partnerResponse.nativeProtection?{observedNativeProtection:require('./tactical-partner-native').published(r.partnerResponse.nativeProtection)}:{})}}:{}),
@@ -365,10 +368,12 @@ function read(s,base,motion){
    const derived=require('./tactical-standard').derive(scratch,pos,q.intent,i+1,j.rows.slice(0,i),bodies(scratch));
    if(q.standardBasis!==derived.basisSeal||!eq(q.witness,derived.witness))throw Error('Unverified reused ordinary combat assessment');
   }
-  const companion=require('./tactical-partner-support').response(scratch,q.witness,i+1,q.intent);
+  const companion=require('./tactical-partner-support').response(scratch,q.witness,i+1,q.intent),
+   bystander=require('./tactical-witnessed-human-warning').respond(scratch,q.witness,i+1);
   if(companion?.nativeProtection)require('./tactical-partner-native').commit(scratch,companion.nativeProtection);
   const resolved=execute(scratch,pos,q.intent,q.witness,i+1,previousTiming,companion);
-  const result=companion?{...resolved,partnerResponse:companion}:resolved;
+  const result={...resolved,...(companion?{partnerResponse:companion}:{}),
+   ...(bystander?{humanWarning:bystander}:{})};
   if(!eq(result,q.result))throw Error('Unverified tactical action result or physical consequence');
   previousTiming=result.mortalTiming??null;
   pos={...result.position,last:publicResult(result)};scratch.battle.round++;used.add(q.witnessHash);
@@ -511,6 +516,9 @@ function verifyArchivedActionChain(q){
     throw Error('Unverified original source-owned shared companion contact and injury');
    partnerBodyRemaining.set(action.beastId,action.after);
   }
+  if(!require('./tactical-witnessed-human-warning').verifyArchived(
+   r.result.humanWarning,r.witness,f.tacticalOpening,j.initial.partnerSources?.seed??null,r.index))
+   throw Error('Unverified original independent local human warning opportunity');
   const triple=r.result.companionCollision,model=r.result.collision3;
   if(!!triple!==!!model)throw Error('Unverified original three-body collision patient receipt');
   if(triple){
@@ -648,10 +656,12 @@ function step(s,{intent,witnessIndex,...extra}={}){
  }
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);
  if(j.rows.some(r=>r.source.witnessHash===witnessHash))throw Error('Tactical action witness already consumed');
- const companion=require('./tactical-partner-support').response(trial,witness,j.rows.length+1,intent);
+ const companion=require('./tactical-partner-support').response(trial,witness,j.rows.length+1,intent),
+  bystander=require('./tactical-witnessed-human-warning').respond(trial,witness,j.rows.length+1);
  if(companion?.nativeProtection)require('./tactical-partner-native').commit(trial,companion.nativeProtection);
  const resolved=execute(trial,pos,intent,witness,j.rows.length+1,j.rows.at(-1)?.source?.result?.mortalTiming??null,companion),
-  result=companion?{...resolved,partnerResponse:companion}:resolved,
+  result={...resolved,...(companion?{partnerResponse:companion}:{}),
+   ...(bystander?{humanWarning:bystander}:{})},
   source={origin:ORIGIN,openingSeal:f.tacticalOpening.seal,index:j.rows.length+1,previous,witness,witnessHash,intent,result,...(standardBasis?{standardBasis}:{})};
  j.rows.push({source,seal:hash(source)});f.round++;
  C.event(trial,'combat','The committed physical actions resolve together in the witnessed interval.',publicResult(result));
