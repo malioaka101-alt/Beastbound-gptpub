@@ -1066,3 +1066,60 @@ cannot be decided by an incomplete invitation. The previously noted
 original wildlife repositioned-distance chronology bug remains
 an explicit P4 blocker. Nothing here unlocks production v2,
 live migration, merging or public gameplay.
+
+
+## Source-replay original wildlife reposition — current P4 correction
+
+The original wild-lives encounter witness originally established the
+FIRST animal distance. A genuinely independently selected watch action
+named "reposition" moves the animal three further metres away (up to
+24 m), but the next originalEncounter used to require that same first
+distance. This invalidated real subsequent animal status, safe
+give-space and some patient chains; tests skipped those authentic
+individual decisions rather than falsify movement.
+
+Within candidate-only v2, the SAME wild-lives source now preserves a
+bounded sealed originalRangeRepositions history. Every range update
+replays the original encounter and current individual source, precise
+previous/current distance, original animal xorshift RNG and behavioural
+decision context, action and actual witnessed minute. Both the original
+individual observed routine and its private archival copy anchor the
+movement, even if the ordinary 18-most-recent observation list rotates.
+Resealing a false changed separation, altered animal RNG decision or
+unwitnessed range history cannot pass original source verification.
+The existing first encounter remains the identity anchor; no free
+animal movement, relationship, trust, rescue or consent is created.
+
+A long local encounter may conservatively store 18 witnessed range
+repositions; once saturated, its next proposed wildlife watch is
+rejected BEFORE an additional animal RNG draw or side effect, until a
+genuine fresh original encounter witness is sourced. This is a
+fail-closed bounded observation mechanism, NOT a replacement for the
+broader long-term ecology, species migration or moving combat owner.
+Historical v1 remains unchanged.
+
+Actual executable proof: in candidate world seed 981102, the
+independent original animal chose to move from 2 m to 5 m, and the
+original wild status and later nonverbal give-space both succeeded.
+Individual source-forgery, forged distance, failed RNG replay,
+rewriting the original range and falsified movement chronology were
+rejected. Existing source-grown unconscious wild patient and two
+independent 75-minute aid journeys plus the 12-minute original
+physician inquiry remained green after removing the old skip for
+repositioned wildlife. GitHub Actions run:
+https://github.com/malioaka101-alt/Beastbound-gptpub/actions/runs/45081615810
+at tested commit 6c9d69994b3e3a003f3cb68379d699744d180b81
+passed 16/16 focused Node22 tests.
+
+Clinical boundary unchanged: the original Crossing infirmary,
+Lumenfall Annex clinic and Dr Vael's original Origin-pattern physician
+profession do NOT independently establish competent emergency
+treatment of this unowned non-sapient injured species. A physician
+who agrees only to hear an inquiry has not agreed to treat, return to,
+carry or transport the animal. Actual qualified wildlife medical
+capacity, supplies, physical return, independently chosen agreement,
+conserved time and original wound-owner treatment remain future
+source owners. A building or an animal's inability to move cannot
+supply missing consent or make a cure automatic. The candidate
+remains private, draft, unmerged and nonplayable, without live v1
+campaign mutations or unlocked v2 migration.
