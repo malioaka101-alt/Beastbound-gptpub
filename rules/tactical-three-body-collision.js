@@ -11,8 +11,8 @@ const Crypto=require('node:crypto'),Q=require('./typed-quantity'),
  Partner=require('./tactical-partner-support'),
  Provenance=require('./combat-provenance'),H=require('./unified'),
  Impact=require('./tactical-impact'),E=require('../engine');
-const ORIGIN='original-balanced-three-body-physical-collision-v2',
- WITNESS='gm-witnessed-balanced-three-body-contact-v2',
+const ORIGIN='original-source-three-body-impact-braking-v2',
+ WITNESS='gm-witnessed-three-body-contact-braking-v2',
  US=1000000n,MAX_MASS=1000000n;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
@@ -63,7 +63,7 @@ function individualChoice(s,b){
 }
 function law(w,position,companion,enemy){
  if(!w||Object.keys(w).sort().join('|')!==
-  'allThreeBodiesContactAtSameTime|beastEffectiveMass|contactAt|currentThreeBodyForceObservation|enemyEffectiveMass|enemyRadius|enemyStart|enemyTissue|enemyTowardSpeed|noExternalImpulseOrAddedAttack|noGuardOrBarrierEnergyConversion|noUnobservedFourthBodyOrRotationalCoupling|opponentAssessmentHash|origin|partnerAssessmentHash|partnerEffectiveMass|partnerId|partnerRadius|partnerStart|playerEffectiveMass|playerRadius|playerStart|playerTissue|playerTowardSpeed|sourceContactRegion|transmittedEnergyPermille'||
+  'allThreeBodiesContactAtSameTime|beastEffectiveMass|contactAt|currentThreeBodyForceObservation|enemyEffectiveMass|enemyRadius|enemyStart|enemyTissue|enemyTowardSpeed|noExternalImpulseOrAddedAttack|noGuardOrBarrierEnergyConversion|noUnobservedFourthBodyOrRotationalCoupling|opponentAssessmentHash|origin|partnerAssessmentHash|partnerEffectiveMass|partnerId|partnerRadius|partnerStart|playerEffectiveMass|playerRadius|playerStart|playerTissue|playerTowardSpeed'+(w.postImpactBraking===undefined?'':'|postImpactBraking')+'|sourceContactRegion|transmittedEnergyPermille'||
   w.origin!==WITNESS||w.allThreeBodiesContactAtSameTime!==true||
   w.noExternalImpulseOrAddedAttack!==true||
   w.noGuardOrBarrierEnergyConversion!==true||
@@ -80,7 +80,7 @@ function law(w,position,companion,enemy){
  if([mp,mb,me].some(x=>x<1000n||x>MAX_MASS)||
   !eq(w.partnerEffectiveMass,companion.combatAssessment.collisionBodyMass)||
   !eq(w.enemyEffectiveMass,enemy.combatAssessment.collisionBodyMass))
-  throw Error('Actual individual original effective masses disagree');
+  throw Error('Actual original individually measured three-body masses disagree');
  const px=n(w.playerStart,'distance'),cx=n(w.partnerStart,'distance'),
   ex=n(w.enemyStart,'distance'),
   rp=n(w.playerRadius,'distance'),rc=n(w.partnerRadius,'distance'),
@@ -91,22 +91,54 @@ function law(w,position,companion,enemy){
   !(px<cx&&cx<ex)||px+rp>=cx-rc||cx+rc>=ex-re||
   px+vp+rp!==cx-rc||ex-ve-re!==cx+rc||
   ex-px!==n(position.separation,'distance')||
-  rp+re!==n(position.extent,'distance')||
-  mp*vp!==me*ve)
-  throw Error('Three bodies do not really reach simultaneous first-second contact with balanced physical momentum');
- const kineticNum=mp*vp*vp+me*ve*ve,
-  denom=2000000n;
- if(kineticNum%denom!==0n)
-  throw Error('Fractional real three-body impact energy needs separate exact solver');
- const energy=kineticNum/denom,part=w.transmittedEnergyPermille;
+  rp+re!==n(position.extent,'distance'))
+  throw Error('Three bodies do not reach real simultaneous first-second contact');
+ const initialNum=mp*vp*vp+me*ve*ve,den=2000000n,
+  totalMass=mp+mb+me,momentum=mp*vp-me*ve,
+  magnitude=momentum<0n?-momentum:momentum;
+ if(initialNum%den||magnitude%totalMass)
+  throw Error('Exact three-body kinetic energy or impulse is fractional');
+ const velocity=magnitude/totalMass,residualNum=totalMass*velocity*velocity;
+ if(residualNum%den)throw Error('Unresolved exact post-contact kinetic energy');
+ const initialWork=initialNum/den,brakingWork=residualNum/den,
+  energy=initialWork-brakingWork;
+ if(energy<0n)throw Error('Inelastic source creates unphysical impact energy');
+ let postMotion=null;
+ if(velocity>0n){
+  const z=w.postImpactBraking;
+  if(!z||Object.keys(z).sort().join('|')!==
+   'actualFreeCommonMotion|commonDisplacement|groundDissipatedWork|groundResistanceObservation|noAdditionalContactOrActivePower|observedBodySupport|supportedDeceleration'||
+   z.actualFreeCommonMotion!==true||z.noAdditionalContactOrActivePower!==true||
+   !prose(z.groundResistanceObservation)||!prose(z.observedBodySupport))
+   throw Error('Unbalanced triple collision needs real original ground braking evidence');
+  const a=n(z.supportedDeceleration,'acceleration');
+  if(a<1n||a>10000n||(velocity*US)%a)
+   throw Error('Unresolved original common braking acceleration or duration');
+  const t=velocity*US/a,travelNum=velocity*t;
+  if(t<1n||t>3000000n||travelNum%(2n*US))
+   throw Error('Post-contact momentum cannot be stopped in original committed interval');
+  const distance=travelNum/(2n*US);
+  if(!eq(z.commonDisplacement,Q.make('distance',distance))||
+   !eq(z.groundDissipatedWork,Q.make('impact-work',brakingWork)))
+   throw Error('Actual braking ground work or body displacement is not conserved');
+  postMotion={originalSharedSpeed:Q.make('speed',velocity),
+   direction:momentum>0n?'toward-opponent-side':'toward-player-side',
+   elapsed:Q.make('elapsed',t),
+   commonDisplacement:Q.make('distance',distance),
+   groundDissipation:Q.make('impact-work',brakingWork),
+   finalSharedSpeed:Q.make('speed','0'),
+   noAdditionalPatientImpactOrRestraint:true};
+ }else if(w.postImpactBraking!==undefined)
+  throw Error('Balanced contact has no second source of braking energy');
+ const part=w.transmittedEnergyPermille;
  if(!part||Object.keys(part).sort().join('|')!=='enemy|ground|partner|player'||
   Object.values(part).some(x=>!Number.isInteger(x)||x<0||x>1000)||
-  Object.values(part).reduce((x,y)=>x+y,0)!==1000)
-  throw Error('Real three-body patient and ground work distribution must conserve');
+  Object.values(part).reduce((a,b)=>a+b,0)!==1000)
+  throw Error('Original impact patient and ground work must conserve');
  const transmitted={};
  for(const k of ['player','partner','enemy','ground']){
   const share=energy*BigInt(part[k]);
-  if(share%1000n)throw Error('Unresolved fractional impact work to real patient');
+  if(share%1000n)throw Error('Fractional patient-specific original impact transmission');
   transmitted[k]=Q.make('impact-work',share/1000n);
  }
  const tissue={player:w.playerTissue,partner:companion.combatAssessment.interceptionTissue,enemy:w.enemyTissue};
@@ -116,13 +148,17 @@ function law(w,position,companion,enemy){
   if(steps[k]===5)throw Error('Actual three-body Mortal patient timing is not source-supported');
  }
  return {kind:ORIGIN,companionId:companion.id,
-  sourceHash:hash(w),originalEnergy:Q.make('impact-work',energy),
+  sourceHash:hash(w),originalEnergy:Q.make('impact-work',initialWork),
+   impactDissipation:Q.make('impact-work',energy),
+   residualKineticEnergy:Q.make('impact-work',brakingWork),
   transmitted,steps,contactAt:w.contactAt,
+   ...(postMotion?{postMotion}:{}),
   playerDisplacement:Q.make('distance',vp),
   opponentDisplacement:Q.make('distance',ve),
   partnerDisplacement:Q.make('distance','0'),
   remainingOriginalVelocity:Q.make('speed','0'),
-  balancedTotalMomentum:true,simultaneousInelasticContact:true,
+  balancedTotalMomentum:momentum===0n,momentumConserved:true,
+   simultaneousInelasticContact:true,
   noAdditionalAttackRoll:true,noFutureControlOrAutomaticTreatment:true};
 }
 function resolve(s,{position,event,index,p,b,weapon,physical,prior}){
@@ -158,7 +194,9 @@ function resolve(s,{position,event,index,p,b,weapon,physical,prior}){
   partner:Combat.harm(s,c,physics.steps.partner,{nonlethal:false,privateDisplay:true})
  };
  H.sync(s);
- const remaining=Q.add(position.elapsed,Q.make('elapsed',US));
+ const remaining=Q.add(position.elapsed,Q.make('elapsed',
+  US+(physics.postMotion?n(physics.postMotion.elapsed,'elapsed'):0n)));
+
  const centre=n(position.separation,'distance')-
   n(physics.playerDisplacement,'distance')-
   n(physics.opponentDisplacement,'distance');

@@ -217,3 +217,17 @@ the residual Serious wound and its real penalty remain, with an additional
 original post-Critical rehabilitation penalty of one. No Mana or stamina
 refill, erased original wound, assumed clinical success or generic human
 recovery formula. Independent interruption blocks an invented completion.
+
+
+### Nonbalanced three-body momentum and actual braking
+
+The exact original three-body collinear resolver now also admits nonzero
+common post-contact speed. The momentum of all three original measured
+masses determines that speed, while actual remaining kinetic energy is
+conserved separately from the inelastic contact load. Source-witnessed
+passive ground resistance, exact braking time, measurable shared travel
+and complete ground dissipation must physically stop the bodies inside
+the committed tactical interval. Absent/mismatched support, non-integer
+motion or another collision remains blocked. Patient-specific damage
+comes only from the conserved inelastic portion, not duplicated from the
+energy still moving the bodies after first contact.
