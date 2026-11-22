@@ -750,7 +750,7 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
     /Unverified archived individual native effect and energy/);
    A.throws(()=>Actions.clockCarry(forgedNative(x=>{x.observedNativeAbility.observedEffect='permanent blindness';})),
     /Unverified archived individual native effect and energy/);
-   A.throws(()=>Actions.clockCarry(forgedNative(x=>{x.nativeAbility.visibilityContext.factors[0].level='decisive-advantage';})),
+   A.throws(()=>Actions.clockCarry(forgedNative(x=>{x.nativeAbility.visibilityContext=structuredClone(x.nativeAbility.visibilityContext);x.nativeAbility.visibilityContext.factors[0].level='decisive-advantage';})),
     /Unverified archived individual native effect and energy/);
    const lostSighting=structuredClone(departed),old=lostSighting.table.tacticalEncounterHistory.at(-1);
    old.source.battle.originalSpace.sourceEventHash='f'.repeat(64);
