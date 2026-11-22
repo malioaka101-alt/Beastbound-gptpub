@@ -42,10 +42,16 @@ test('independent practical response is a second verifiable individual choice',(
   noClinicianSkillOrFutureServiceInferred:false}),false);
 });
 test('heard acknowledgment does not force acceptance; fatigue, personality and response matter',()=>{
- const a=decision(base());
- const b=decision({...base(),priorAcknowledgment:false});
+ const a=decision({...base(),rngBefore:21181798});
+ const b=decision({...base(),rngBefore:21181798,priorAcknowledgment:false});
  A.equal(People.verifyWildPatientSupportChoice(a),true);
  A.equal(People.verifyWildPatientSupportChoice(b),true);
+ A.equal(a.willingToSeekAssistance,true);
+ A.equal(b.willingToSeekAssistance,false);
+ const refused=decision({...base(),rngBefore:12345});
+ const accepted=decision({...base(),rngBefore:987654321});
+ A.equal(refused.willingToSeekAssistance,false);
+ A.equal(accepted.willingToSeekAssistance,true);
  const fatigued=decision({...base(),fatigue:89});
  A.equal(fatigued.willingToSeekAssistance,false);
  A.equal(People.verifyWildPatientSupportChoice(fatigued),true);
