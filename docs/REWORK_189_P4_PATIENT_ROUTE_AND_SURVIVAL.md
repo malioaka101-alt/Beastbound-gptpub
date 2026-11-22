@@ -403,3 +403,23 @@ battle archive independently reconstruct each consecutive source-bound
 material effect and reject forged replenishment. This is **in-encounter
 persistence**; lasting across different fights requires separately
 world-owned damage custody and is not claimed complete here.
+
+
+## Source-contingent wilderness rest, not inviolable shelter
+
+An actually surveyed field camp is evidence of usable terrain, not a
+promise that a pursuing opponent or later severe storm cannot reach it.
+The original v2 wilderness survey, active shelter validation, rest status
+and completed-night owner now all refuse to certify an overnight camp
+while an **actually active original wild animal pursuit** or unresolved
+encounter continues. Settlement buildings also do not suppress a
+physically present enemy merely by being called shelter. The original
+world advances through the full chosen night exactly once, including
+independent weather and ecology. If the world establishes new severe
+weather or actual nearby danger across that interval, the candidate
+night reports an interrupted restorative opportunity and **does not**
+grant the night wound healing, Stamina, Qi or Mana refill; elapsed world
+time remains real and the GM describes the observed conditions, without
+inventing automatic combat damage or an assailant. A completed protected
+night is explicitly local and never guarantees future safety. The
+v1 shelter and original long-time mechanics remain unchanged.

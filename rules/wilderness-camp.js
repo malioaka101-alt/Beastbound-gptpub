@@ -22,8 +22,9 @@ function preflight(s,p={}){
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!(s.mechanicsVersion===2&&k==='gmContext'))||
   (p.gmContext!==undefined&&p.gmContext?.version!==2))
   throw Error('Scout a genuine local campsite; callers cannot choose its safety, DC, shelter ID, result or resources');
- if(s.battle||s.encounter)
-  throw Error('A present encounter or battle must be resolved before scouting a rest site');
+ if(s.battle||s.encounter||
+  s.mechanicsVersion===2&&s.table?.activeTacticalPursuit)
+  throw Error('A real unresolved combat or pursuing individual forbids certifying an unattended campsite');
  const loc=E.LOCATIONS[s.world?.location],cfg=SITES[loc?.biome];
  if(!loc||!cfg||!Array.isArray(loc.spawns)||!loc.spawns.length)
   throw Error('This procedure requires actual nearby open woodland, wetland or upland terrain (or a genuinely surveyed Riftglass exterior wardline); other places need their own witnessed local shelter');
@@ -106,6 +107,9 @@ function find(s,p={}){
    'You have not confirmed a safe sleeping place here; another plausible approach remains possible, but this attempt cost time and effort.'};
 }
 function valid(s,site){
+ if(s.mechanicsVersion===2&&
+  (s.table?.activeTacticalPursuit||s.battle||s.encounter))
+  throw Error('An earlier campsite survey cannot stop an original active threat');
  if(!site||site.origin!==ORIGIN||!/^fieldcamp_(forest|fen|hills|ruins)_[0-9]+$/.test(site.id)||
     site.location!==s.world.location||site.biome!==E.LOCATIONS[site.location]?.biome||
     site.terrain!==SITES[site.biome]?.description||

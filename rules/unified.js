@@ -245,6 +245,9 @@ function status(s){
 }
 const SHELTER_LIFETIME=6*1440;
 function verifiedShelter(s,id,hours){
+ if(s.mechanicsVersion===2&&
+  (s.table?.activeTacticalPursuit||s.battle||s.encounter))
+  throw Error('A previously surveyed camp is not protected from the currently unresolved individual opponent or actual conflict');
  if(typeof id!=='string'||!/^[a-z][a-z0-9_-]{3,60}$/.test(id))
   throw Error('Wild-country sleep requires an existing source-recorded shelter ID');
  const site=s.table?.sleepShelters?.[id],now=s.world.minutes;
@@ -265,8 +268,12 @@ function verifiedShelter(s,id,hours){
  return site;
 }
 function shelterStatus(s){
- const loc=require('../world/lived-places').location(s);
- if(loc?.biome==='settlement')return {settlementShelter:true,available:[]};
+ const loc=require('../world/lived-places').location(s),
+  presentThreat=!!(s.mechanicsVersion===2&&
+   (s.table?.activeTacticalPursuit||s.encounter||s.battle));
+ if(loc?.biome==='settlement')return {settlementShelter:true,available:[],
+  ...(s.mechanicsVersion===2?{presentThreat,restCanBegin:!presentThreat,
+   noGuaranteedFutureSafety:true}:{})};
  const found=[];
  for(const [id,site] of Object.entries(s.table?.sleepShelters||{})){
   try{
@@ -274,7 +281,9 @@ function shelterStatus(s){
    found.push({shelterId:id,name:verified.name,validUntilMinute:verified.validUntilMinute});
   }catch{}
  }
- return {settlementShelter:false,available:found.slice(0,20)};
+ return {settlementShelter:false,available:found.slice(0,20),
+  ...(s.mechanicsVersion===2?{presentThreat,restCanBegin:!presentThreat&&found.length>0,
+   noGuaranteedFutureSafety:true}:{})};
 }
 function sleep(s,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
@@ -283,19 +292,40 @@ function sleep(s,params={}){
  const {hours=8,shelterId}=params;
  // Only a full night unlocks night-scale resources, wound recovery and
  // another genuine encounter Recover use. Short rests need separate rules.
- C.int(hours,'sleep hours',8,12);if(s.battle||s.encounter)throw Error('Cannot sleep during an unresolved encounter');
+ C.int(hours,'sleep hours',8,12);if(s.battle||s.encounter||
+  s.mechanicsVersion===2&&s.table?.activeTacticalPursuit)
+  throw Error('Cannot complete an overnight rest while an actual wild opponent remains in pursuit or combat');
  const loc=require('../world/lived-places').location(s);
  if(loc?.biome!=='settlement')verifiedShelter(s,shelterId,hours);
  else if(shelterId!==undefined)throw Error('A wilderness shelter ID does not apply to normal settlement sleep');
  ensurePlayer(s);const c=s.table.combatants.player;
  if(['dying','dead','incapacitated'].includes(c.status))throw Error('A seriously injured person needs treatment, not unattended sleep');
- const before=E.day(s),beforeMinute=s.world.minutes;
+ const before=E.day(s),beforeMinute=s.world.minutes,
+  startingWeather=s.world.weather;
  const metabolic=s.mechanicsVersion===2?require('./candidate-metabolic-work'):null;
  const cooling=metabolic?.beforeNight(s,s.world.location,hours);
  E.advance(s,hours*60);
  // Overnight recovery also advances independent world ticks, ecology and
  // organisations; the older rest path skipped this important causal step.
  require('./world').finalizeTime(s,beforeMinute);
+ // The full time really passed. New witnessed storm or ongoing original
+ // danger can defeat the completed-night condition, not erase the world
+ // clock or grant the night healing anyway.
+ if(s.mechanicsVersion===2&&loc?.biome!=='settlement'&&(
+  s.battle||s.encounter||s.table?.activeTacticalPursuit||
+  (/storm|gale|flood|downpour|blizzard|whiteout/i.test(String(s.world.weather||''))&&
+   s.world.weather!==startingWeather))){
+  C.event(s,'world','The original night interval passes, but newly established severe weather or nearby hostility prevents an uninterrupted restorative wilderness night.',{
+   origin:'v2-original-shelter-night-interruption',
+   actualMinutesElapsed:hours*60,sourceLocation:s.world.location,
+   witnessedWeatherBefore:startingWeather,witnessedWeatherAfter:s.world.weather,
+   noInventedDamageOrAttacker:true,noFullNightRecovery:true});
+  if(cooling)metabolic.afterNight(s,cooling);
+  return {restInterrupted:true,elapsedMinutes:hours*60,
+   actualWorldTicks:true,noFullNightRecovery:true,
+   noFreeWoundHealingOrResourceRefill:true,
+   noFutureSafetyGuaranteed:true};
+ }
  // Rest restores exertion and energy, but does not magically erase Serious/Critical injuries.
  Combat.completedNight(s,'player');s.player.stamina=c.stamina;
  s.player.qi=Math.min(s.player.maxQi,s.player.qi+10);
@@ -312,7 +342,8 @@ function sleep(s,params={}){
     s.player.soul.reserve+3);
  if(cooling)metabolic.afterNight(s,cooling);
  // Combat.completedNight above heals exactly one original Light wound.
- return {sleptHours:hours,dayBefore:before,dayAfter:E.day(s),wounds:[...c.wounds],stamina:c.stamina,qi:s.player.qi,mana:s.player.mana};
+ return {sleptHours:hours,dayBefore:before,dayAfter:E.day(s),wounds:[...c.wounds],stamina:c.stamina,qi:s.player.qi,mana:s.player.mana,
+  ...(s.mechanicsVersion===2?{restInterrupted:false,noFutureSafetyGuaranteed:true}:{})};
 }
 // The existing Combat owner applies an actual completed night; a separate
 // NPC energy pool or an invented off-screen overnight interval is forbidden.
