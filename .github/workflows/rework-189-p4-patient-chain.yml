@@ -1,0 +1,36 @@
+name: Beastbound Candidate P4 Patient-Listener Source Check
+
+on:
+  push:
+    branches:
+      - implementation/189-capability-rework
+    paths:
+      - .github/workflows/rework-189-p4-patient-chain.yml
+      - tests/rework-189-p4-original-patient-person-support-chain.test.js
+      - tests/rework-189-p4-independent-patient-support.test.js
+      - rules/tactical-wild-patient-report.js
+      - rules/tactical-wild-patient-support.js
+      - world/emergent-people.js
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  p4-patient-listener-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax of source and tests
+        run: |
+          node --check world/emergent-people.js
+          node --check rules/tactical-wild-patient-report.js
+          node --check rules/tactical-wild-patient-support.js
+          node --check tests/rework-189-p4-original-patient-person-support-chain.test.js
+      - name: Actual candidate patient/report/support source tests
+        run: |
+          node --test tests/rework-189-p4-independent-patient-support.test.js tests/rework-189-p4-independent-person-wild-patient-report.test.js tests/rework-189-p4-original-patient-person-support-chain.test.js
