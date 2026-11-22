@@ -423,3 +423,21 @@ time remains real and the GM describes the observed conditions, without
 inventing automatic combat damage or an assailant. A completed protected
 night is explicitly local and never guarantees future safety. The
 v1 shelter and original long-time mechanics remain unchanged.
+
+
+## Persistent original barrier damage across later local encounters
+
+The same finite physical material ledger now carries damage **between
+completed actual fights** at the same original place. The authoritative
+source is the prior original completed battle archive, not a new mutable
+world hit-point pool. The archive owner reconstructs each site's
+chronological original primary/secondary material state, validates
+previous source seals, rejects a new fight which resets or drops an
+unrepaired object, and installs the actual last state into the next
+local action foundation. Untouched features may not spontaneously
+change while the GM is narrating a new fight. An independently sourced
+repair, demolition or new material feature still needs its actual
+future profession/material/world action owner; ordinary world ticks
+are **not** assumed to regenerate stone, timber or warded cover.
+No secret future enemy, free movement, player wound or automatic
+permission to enter a breached space follows from the damage record.

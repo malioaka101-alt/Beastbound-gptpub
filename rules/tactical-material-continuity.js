@@ -1,0 +1,58 @@
+'use strict';
+// #189 P4: material failure is part of real location history. A finished
+// actual encounter owns the source-verified damage; a future fight at
+// that SAME physical site must inherit it, not reset the wall or
+// overwrite another original feature. No invented automatic repairs.
+const Crypto=require('node:crypto'),Material=require('./tactical-material-response');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function all(s){
+ if(s?.mechanicsVersion!==2)return {};
+ const histories=s.table?.tacticalEncounterHistory||[];
+ if(!Array.isArray(histories)||histories.length>4096)
+  throw Error('Original combat material source archive is invalid');
+ const sites={};
+ for(const row of histories){
+  const q=row?.source,b=q?.battle,j=b?.tacticalActions,
+   loc=b?.tacticalOpening?.source?.location;
+  if(!q||row.seal!==hash(q))
+   throw Error('A material site cannot inherit an unsealed battle archive');
+  if(b?.mode!=='tactical-v2'||j?.initial?.tacticalMaterialsStart===undefined)
+   continue;
+  if(typeof loc!=='string'||!loc||
+   !j.initial.tacticalMaterialsStart||
+   typeof j.initial.tacticalMaterialsStart!=='object'||
+   Array.isArray(j.initial.tacticalMaterialsStart))
+   throw Error('An originally witnessed material location and foundation required');
+  const before=sites[loc]||{},
+   from=j.initial.tacticalMaterialsStart,
+   after=b.tacticalMaterials||{};
+  if(!eq(from,before)||!after||typeof after!=='object'||Array.isArray(after))
+   throw Error('A subsequent encounter cannot erase previously fractured material at the same place');
+  for(const [id,record] of Object.entries(after)){
+   if(typeof id!=='string'||!record||
+    Object.keys(record).sort().join('|')!==
+     'primaryCapacity|primaryFace|primaryRemaining|secondaryCapacity|secondaryRemaining|sourceHash'||
+    !['intact','fractured'].includes(record.primaryFace)||
+    record.sourceHash?.length!==64)
+    throw Error('Cross-encounter material state has no original source type');
+   // Exact legitimate source-owned current work was established by the
+   // canonical tactical action replay for this completed encounter.
+   if(!b.tacticalActions.rows.some(x=>
+    x.source?.result?.obstruction?.materialResponse?.featureId===id)&&
+    !eq(record,before[id]))
+    throw Error('An uncontacted material feature cannot change between fights');
+  }
+  for(const id of Object.keys(before))
+   if(!Object.hasOwn(after,id))
+    throw Error('A physical material feature disappeared without real repair or destruction');
+  sites[loc]=structuredClone(after);
+ }
+ return sites;
+}
+function at(s,location){
+ if(s?.mechanicsVersion!==2||typeof location!=='string'||!location)
+  throw Error('Original local candidate material source required');
+ return structuredClone(all(s)[location]||{});
+}
+module.exports=Object.freeze({at,all});

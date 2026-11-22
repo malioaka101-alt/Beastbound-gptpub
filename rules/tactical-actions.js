@@ -465,6 +465,9 @@ function clockCarry(s){
   carry=split.remainder;end=q.finished;seen.add(q.openingSeal);
  }
  if(!eq(s.table.tacticalClockCarry??Q.make('elapsed','0'),carry))throw Error('Unverified tactical clock remainder');
+ // The same original damage source survives completed combats and
+ // chronological world ticks; another local fight may not reset it.
+ if(s.mechanicsVersion===2)require('./tactical-material-continuity').all(s);
  return carry;
 }
 function verifyArchivedActionChain(q){
@@ -713,10 +716,14 @@ function step(s,{intent,witnessIndex,...extra}={}){
    // Retain original opponent anatomy even when three-body contact occurs
    // later than the first tactical action; no retroactive source created.
    collisionEnemyAssessment:structuredClone(trial.beasts[f.beastId].combatAssessment),
-   tacticalMaterialsStart:structuredClone(trial.battle.tacticalMaterials??{}),
+   tacticalMaterialsStart:require('./tactical-material-continuity').at(trial,trial.world.location),
    partnerBodies:Object.fromEntries((trial.player.partnerIds||[])
     .filter(id=>trial.table?.combatants?.['beast:'+id])
     .map(id=>[id,structuredClone(trial.table.combatants['beast:'+id])]))};
+  if(f.tacticalMaterials!==undefined&&
+   !eq(f.tacticalMaterials,initial.tacticalMaterialsStart))
+   throw Error('Original physical site condition changed after the battlefield opened');
+  f.tacticalMaterials=structuredClone(initial.tacticalMaterialsStart);
   f.tacticalActions={initial,initialSeal:hash(initial),rows:[]};
  }
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);
