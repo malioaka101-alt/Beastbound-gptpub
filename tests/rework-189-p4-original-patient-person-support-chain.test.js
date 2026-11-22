@@ -53,6 +53,9 @@ for(let seed=980101;seed<980185&&!success;seed++){
  const linked=U.linkWitnessedHuman(s,{npcId:personId,witness:originalPhysicalWitness});
  A.equal(linked.created,true);
  A.equal(s.table.combatants['npc_'+person.id].npcOrigin.originalTypedWitnessAdult,true);
+ // Some actually recorded baseline bodies cannot afford this real linked
+ // 4-Stamina trip. They are not compelled or silently given extra strength.
+ if(s.table.combatants['npc_'+person.id].stamina<4)continue;
  // Strong Survival aptitude is a clearly controlled test-only capability,
  // not a free award earned during this encounter.
  s.player.attributes.wis=25;s.player.skills.survival.rank=5;
