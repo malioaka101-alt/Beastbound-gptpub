@@ -1,0 +1,235 @@
+'use strict';
+// #189 P4 true third-body contact. Prior numeric Grade, rapport and individual
+// anatomy are CONTROLLED original owner fixtures. The actual wild encounter,
+// independent consent offer, chosen combat action, opposing d20, owned Stamina,
+// canonical wound consequence and replay are all source-resolved; moving motion
+// evidence is a CONTROLLED earlier observation fixture, not invented earned
+// mastery. The player's 1m/4s withdrawal travels 125mm by contact at 1s.
+// This is not
+// a live campaign migration, instant trust award, or commanded companion.
+const A=require('node:assert/strict'),Crypto=require('node:crypto'),
+ E=require('../engine'),N=require('../scripts/new-campaign'),R=require('../rules'),
+ W=require('../rules/world'),U=require('../rules/unified'),C=require('../rules/core'),
+ Q=require('../rules/typed-quantity'),Encounter=require('../rules/encounter'),
+ Actions=require('../rules/tactical-actions'),Request=require('../rules/tactical-request'),
+ Agency=require('../rules/combat-agency'),Provenance=require('../rules/combat-provenance'),
+ Partner=require('../rules/tactical-partner-support'),
+ Physical=require('../rules/tactical-partner-interposition');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const bodyProfile={force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),
+ reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
+ individualActionCalibration:'The near-field limb can support an actual bounded short physical contact on this witnessed ground.',
+ contactSurfaceObservation:'The original reachable and exposed short contact interface is stationary and individually calibrated.',
+ noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,
+ targetTissue:{contactRegion:'A precise original observed local vulnerable surface during this short unarmoured contact.',
+  localCalibration:'The actual local animal contact tissue permits a measured Light wound at the limited original reference.',
+  lightWoundReference:Q.make('impact-work','1000')}};
+const barrier={beastId:null,bodyBetweenHumanAndOpponent:
+ 'The animal is seen separately crossing a 125 mm lateral gap into the real short opposing contact line during the first second of withdrawal.',
+ contactLineStayedLocal:true,noCompelledInterposition:true,
+ noUnresolvedCollisionOrDisplacement:true,observedOwnInjuryRisk:true,
+ observedStationaryBlockingStance:false,opponentContactCouldReachActualBody:true};
+function actionWitness(z,beast,interpose){
+ const v=Encounter.sceneStatus(z).tactical,o=z.battle.tacticalOpening.source,
+  d={origin:Actions.WITNESS,actorId:o.actorId,beastId:o.beastId,
+   location:z.world.location,openingSeal:z.battle.tacticalOpening.seal,
+   index:v.actionPosition.steps+1,elapsed:v.elapsed,separation:v.separation,
+   conditionSeal:Actions.witnessCondition(z),
+   currentBodyAndLaneObservation:'The current player and separately approaching wild individual have a genuine reachable short stationary terrain interface.',
+   exitBoundaryObservation:'The locally known woodland retreat reaches a measured open boundary without any promise against future pursuit.',
+   restToRestClearLongitudinalLanes:true,
+   supportForBoundedLocalContactWithoutCentreImpulse:true,
+   noArmourWardWeaponOrActivePower:true,
+   playerForwardExtent:Q.make('distance','750'),beastForwardExtent:Q.make('distance','750'),
+   disengagementSeparation:Q.make('distance','5000'),
+   playerAction:bodyProfile,beastAction:bodyProfile};
+ if(interpose){
+  d.partnerOpportunity={beastId:beast.id,
+   currentNearFieldObservation:'This exact original voluntarily partnered animal remains visible beside the player in the short woodland contact lane.',
+   heardOrSeenLocalDanger:'The present animal has direct sight of the independently approaching wild individual before the committed contact.',
+   noAutomaticProtectionOrDamage:true,noCompelledAssistance:true,observedDuringCurrentInterval:true};
+  d.beastAction={...d.beastAction,reachBeyondSurface:Q.make('distance','750')};
+  d.partnerInterpositionWitness={...barrier,beastId:beast.id,
+   movingContact:{contactAt:Q.make('elapsed','1000000'),
+    initialLateralOffset:Q.make('distance','125'),
+    partnerAtContactLateralOffset:Q.make('distance','0'),
+    playerFirstSecondTravel:Q.make('distance','125'),
+    opponentFirstSecondReach:Q.make('distance','750'),
+    sourceHash:hash(beast.companionMotionEvidence),
+    noOtherBodiesOrCollision:true,noSimultaneousContact:true,
+    observedIndependentLateralStep:'The actual animal crosses its witnessed 125 mm lateral gap on solid ground within the single first-second contact interval.',
+    observedSameLocalSupport:'Both separately moving companions retain their observed independent local grounded support without crossing body centres.',
+    observedUnimpededExitFromContact:'After the short local interception the partner does not magically follow, guard again or gain a guaranteed position.'}};
+ }
+ return d;
+}
+let source=null;
+for(let seed=996000;seed<996100&&!source;seed++){
+ const o=E.newGame({seed,name:'Original Hare Contact Guardian',path:'undecided'});
+ o.player.attributes.cha=30;o.player.attributes.wis=30;
+ o.player.skills.beastcraft.rank=5;o.player.skills.contractLore={rank:5,xp:0};
+ A.equal(E.dispatch(o,'travel forest').ok,true);
+ for(let i=0;i<12;i++){
+  A.equal(E.dispatch(o,'explore').ok,true);
+  const a=o.beasts[o.encounter.beastId];
+  if(i>0&&a.species==='stonehare'&&!o.encounter.threat){
+   a.sapience=1;a.mood='attentive';a.personalityTags=['affiliative'];
+   a.contractGradeAssessment={grade:1,species:a.species,
+    evolutionStage:a.evolutionStage,individualGrade:a.individualGrade,
+    worldMinute:o.world.minutes,
+    source:'Controlled original earlier numeric individual Grade examination for this source integration fixture.'};
+   R.bonds.register(o,{beastId:a.id,start:'unfamiliar'});
+   const bond=R.bonds.fromSave(o,a.id);
+   bond.trust=80;bond.respect=70;bond.willingness=85;
+   const offered=R.act(o,{system:'bond',operation:'consentOffer',
+    params:{beastId:a.id,depth:'light'}});
+   if(offered.accepted){
+    const seal=R.act(o,{system:'bond',operation:'seal',
+     params:{beastId:a.id,depth:'light'}});
+    if(seal.sealed){
+     a.combatAssessment={beastId:a.id,species:a.species,
+      evolutionStage:a.evolutionStage,sapience:1,worldMinute:o.world.minutes,
+      source:'Original witnessed healthy individual stonehare size, hide and unarmoured defensive body profile in the supported local field.',
+      stats:{toughness:3,defense:8,stamina:8,vigor:0,will:1,
+       offM:0,durM:0,sapience:1,attack:1,damage:2,boxes:[3,2,1]},
+      behavior:{style:'cautious',nonlethal:true,canCommunicate:false,
+       withdrawalDC:12,parleyDC:20,
+       source:'The specific animal can hesitate or voluntarily move without obeying a human combat order.'},used:false};
+     a.companionMotionEvidence={origin:'original-observed-individual-lateral-step-v2',
+      beastId:a.id,species:a.species,evolutionStage:a.evolutionStage,
+      observedAtMinute:o.world.minutes,
+      firstSecondObservedTravel:Q.make('distance','125'),
+      locallyObservedLateralControl:'Controlled prior observed original animal can step 125 mm sideways on ordinary supported woodland footing within one second.',
+      originalBodySupport:'The animal currently has independently stable footings and source-observed ordinary local limb control without external force.',
+      noExternalImpulse:true};
+     source={beast:structuredClone(a),bond:structuredClone(bond),minute:o.world.minutes,seed,name:o.player.name};
+     break;
+    }
+   }
+  }
+  if(o.encounter)A.equal(E.dispatch(o,'leave').ok,true);
+ }
+}
+A.ok(source,'An actual original owner must obtain a voluntary animal contract');
+let successful=null,attempted=0,choices=0,contacts=0;
+for(let seed=997000;seed<999000&&!successful;seed++){
+ const z=N.createIsolatedCandidate({seed,slug:'p4_moving_third_body_'+seed,
+  mode:'guided',name:source.name,age:18,path:'undecided',startLocation:'forest'}).state;
+ const delta=Math.max(0,source.minute-z.world.minutes+1);
+ if(delta){const previous=z.world.minutes;E.advance(z,delta);W.finalizeTime(z,previous);U.sync(z,{source:'legacy'});}
+ let last=z.world.minutes;
+ A.equal(E.exploreIsolatedCandidate(z).ok,true);
+ W.finalizeTime(z,last);U.sync(z,{source:'legacy'});attempted++;
+ if(z.encounter.distanceMetres!==2||z.encounter.beastId===source.beast.id)continue;
+ const wild=z.beasts[z.encounter.beastId];
+ if(E.SPECIES[wild.species].intelligence==='sapient')continue;
+ wild.sapience=1;
+ wild.combatAssessment={beastId:wild.id,species:wild.species,evolutionStage:wild.evolutionStage,
+  sapience:1,worldMinute:z.world.minutes,
+  source:'This original actual wild individual has a field-observed short territorial contact stance and independently chosen local attack behavior.',
+  stats:{toughness:4,defense:12,stamina:8,vigor:1,will:1,offM:0,durM:0,
+   sapience:1,attack:2,damage:4,boxes:[3,2,1]},
+  behavior:{style:'territorial',nonlethal:true,canCommunicate:false,
+   withdrawalDC:12,parleyDC:20,
+   source:'A separately established territorial animal may physically attack, hold or freely retreat.'},used:false};
+ z.beasts[source.beast.id]=structuredClone(source.beast);
+ (z.table.bondRecords||={})[source.beast.id]=structuredClone(source.bond);
+ z.player.partnerIds.push(source.beast.id);
+ Provenance.begin(z,{beastId:wild.id});
+ if(Agency.choose(z).plan!=='attack')continue;
+ const details=actionWitness(z,source.beast,true);
+ const unsupported=structuredClone(z);
+ unsupported.beasts[source.beast.id].combatAssessment.evolutionStage='Unsupported invented form';
+ A.throws(()=>Physical.prepare(unsupported,{type:'story',details},'withdraw'),
+  /source-recorded individual beast combat profile/);
+ const coerced=structuredClone(z);
+ coerced.beasts[source.beast.id].consent=false;
+ Physical.prepare(coerced,{type:'story',details},'withdraw');
+ A.throws(()=>Partner.response(coerced,{type:'story',details},1,'withdraw'),
+  /authentic and locally witnessed separate voluntary partner/);
+ const uncalibrated=structuredClone(z);
+ uncalibrated.beasts[source.beast.id].combatAssessment=undefined;
+ A.throws(()=>Physical.prepare(uncalibrated,{type:'story',details},'withdraw'),
+  /source-recorded individual beast combat profile/);
+ const invalidPath=structuredClone(details);
+ invalidPath.partnerInterpositionWitness.noUnresolvedCollisionOrDisplacement=false;
+ const late=structuredClone(details);
+ late.partnerInterpositionWitness.movingContact.contactAt=Q.make('elapsed','2000000');
+ const unsupportedMotion=structuredClone(z);
+ unsupportedMotion.beasts[source.beast.id].companionMotionEvidence.firstSecondObservedTravel=Q.make('distance','50');
+ A.throws(()=>Physical.prepare(unsupportedMotion,{type:'story',details},'withdraw'),
+  /authentic individual source-observed lateral mobility/);
+ const trial=structuredClone(z);
+ let selected;
+ try{
+  Physical.prepare(trial,{type:'story',details},'withdraw');
+  selected=Partner.response(trial,{type:'story',details},1,'withdraw');
+ }catch(e){if(/unchosen physical companion interposition/.test(e.message))continue;throw e;}
+ if(!selected?.physicalInterposition)continue;
+ A.throws(()=>Partner.response(trial,{type:'story',details:invalidPath},1,'withdraw'),
+  /Witnessed supported stationary partner contact path/);
+ A.throws(()=>Partner.response(trial,{type:'story',details:late},1,'withdraw'),
+  /Unsupported moving third-body first-second lane and contact timing/);
+ const unsupportedIntent=structuredClone(trial);
+ A.throws(()=>Partner.response(unsupportedIntent,{type:'story',details},1,'guard'),
+  /Guard cannot silently borrow moving interposition timing/);
+ choices++;
+ const before=structuredClone(z),rng=z.rngState;
+ C.event(z,'story','The player begins withdrawal as a separately acting animal makes a supported lateral step toward the wild attack's original short contact lane.',details);
+ const request={requestId:'p4-moving-third-body-'+seed,expectedRevision:Request.revision(z),
+  operation:'exchange',args:{intent:'withdraw',witnessIndex:z.log.length-1}};
+ const result=Request.run(z,request);
+ A.equal(result.observedPartnerResponse.response,'moving-interpose');
+ A.equal(result.observedPhysicalInterposition.oneContactRedirected,true);
+ A.equal(z.player.stamina,before.player.stamina-1);
+ const row=z.battle.tacticalActions.rows[0].source.result;
+ A.equal(row.beastAction.reachable,true);
+ A.ok(row.beastAction.check);
+ A.equal(row.partnerAction.originalOpposingCheck.roll,row.beastAction.check.roll);
+ A.equal(row.partnerAction.before.stamina-row.partnerAction.after.stamina,
+  2+(row.partnerAction.effect.staminaLost||0));
+ A.equal(row.partnerAction.ownStaminaCost,2);
+ A.equal(row.partnerAction.motion.at.value,'1000000');
+ A.equal(row.partnerAction.motion.lateralTravel.value,'125');
+ A.equal(row.partnerAction.motion.lateralOffsetAtContact.value,'0');
+ A.equal(row.position.separation.value,'3000');
+ A.equal(row.partnerAction.motion.afterContactPosition,
+  'requires a new witnessed location, not automatically guarded');
+ A.equal(row.outcomes.player.result,'no effect');
+ A.deepEqual(row.after.player.wounds,before.table.combatants.player.wounds);
+ A.equal(row.partnerAction.combatantId,'beast:'+source.beast.id);
+ A.equal(z.player.mana,before.player.mana);
+ A.equal(z.world.minutes,before.world.minutes);
+ A.notEqual(z.rngState,rng);
+ A.deepEqual(Request.run(z,request),result,'Retry must not repeat the original physical risk');
+ contacts++;
+ if(!row.beastAction.check.success)continue;
+ A.equal(row.partnerAction.effect.result,'Light wound');
+ A.deepEqual(z.table.combatants['beast:'+source.beast.id].wounds,[1,0,0]);
+ A.equal(row.partnerAction.after.status,'ok');
+ const untouched=JSON.stringify(z);
+ A.equal(Encounter.sceneStatus(z).tactical.elapsed.value,'4000000');
+ A.equal(JSON.stringify(z),untouched);
+ let ended=null;
+ for(let turn=0;turn<13&&z.battle;turn++){
+  const witness=actionWitness(z,source.beast,false);
+  C.event(z,'story','The player retreats while the wild individual freely chooses whether to pursue again.',witness);
+  ended=Encounter.exchange(z,{intent:'withdraw',witnessIndex:z.log.length-1});
+ }
+ if(z.battle)continue;
+ A.equal(ended.ended,true);
+ const past=z.table.tacticalEncounterHistory.at(-1);
+ A.equal(past.source.partnerConditionsAfter[0].condition.wounds[0],1);
+ A.deepEqual(Actions.clockCarry(z),ended.remainingSubMinute);
+ const alter=structuredClone(z),archive=alter.table.tacticalEncounterHistory.at(-1);
+ archive.source.partnerConditionsAfter[0].condition.wounds[0]=0;
+ archive.seal=hash(archive.source);
+ A.throws(()=>Actions.clockCarry(alter),/Unverified archived companion wound endpoint/);
+ successful={ownerSource:source.seed,wildSeed:seed,attempted,choices,contacts,
+  oneOriginalAttackRoll:row.beastAction.check.roll,
+  ownStaminaSpent:2,observedLateralTravelMillimetres:125,
+  partnerInjury:row.partnerAction.effect.result,
+  playerNotHitByThatContact:true,closed:true,archiveTamperRejected:true};
+}
+A.ok(successful,'Real independent third body must take an actual wound while intercepting a source-generated opponent');
+console.log('P4 actual moving third-body original partner interception and wounded archive PASS: '+JSON.stringify(successful));

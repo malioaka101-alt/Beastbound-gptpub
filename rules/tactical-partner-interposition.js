@@ -53,7 +53,8 @@ function prepare(s,event,intent){
  const w=event?.details?.[field];
  if(w===undefined)return null;
  const id=event?.details?.partnerOpportunity?.beastId,b=s.beasts?.[id];
- if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||intent!=='guard'||
+ if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||
+  !['guard','withdraw'].includes(intent)||
   typeof id!=='string'||id===s.battle.beastId||!s.player.partnerIds?.includes(id)||
   !s.table?.bondRecords?.[id]||!b||b.location!==s.world.location||b.away===true)
   throw Error('Original local companion required for physical interception');
@@ -124,6 +125,9 @@ function contact(s,q,{intent,d,enemyAction,beastReachable,pm,em}){
   JSON.stringify(body(c))!==JSON.stringify(q.initialOwnCondition))
   throw Error('Original vulnerable third body is no longer in the contact path');
  const motion=q.motion?laneMotion(s,b,d[field]):null;
+ if(motion&&dist(d.beastAction?.reachBeyondSurface)!==
+    dist(d[field].movingContact.opponentFirstSecondReach))
+  throw Error('Moving third-body contact must use the real opposing source reach');
  if(!!q.motion!==!!motion||q.motion&&JSON.stringify(motion)!==JSON.stringify(q.motion))
   throw Error('Third-body moving contact cannot be reconstructed from original source');
  const before=body(c),cost=motion?2:1;c.stamina-=cost;

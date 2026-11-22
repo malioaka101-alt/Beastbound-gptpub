@@ -143,7 +143,7 @@ for(let seed=997000;seed<999000&&!successful;seed++){
   /Witnessed supported stationary partner contact path/);
  const unsupportedIntent=structuredClone(trial);
  A.throws(()=>Partner.response(unsupportedIntent,{type:'story',details},1,'withdraw'),
-  /cannot compel an unchosen physical companion interposition/);
+  /Withdraw cannot reuse stationary partner interception/);
  choices++;
  const before=structuredClone(z),rng=z.rngState;
  C.event(z,'story','The actual voluntary animal and wild opponent occupy the verified original short contact lane.',details);
