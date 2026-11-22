@@ -14,7 +14,7 @@ function scope(d){
   q.minSeparation?.kind!=='distance'||q.maxSeparation?.kind!=='distance'||
   Q.validate(q.minSeparation)>Q.validate(q.maxSeparation)||Q.validate(q.maxSeparation)>45000n||
   !prose(q.observation)||q.ordinaryContextRemainsApplicable!==true||
-  ['contactSchedule','obstruction','containmentCalibration'].some(k=>d[k]!==undefined)||
+  ['contactSchedule','obstruction','containmentCalibration','nativeMistWitness','nativePrismWitness','verifiedTechniqueId'].some(k=>d[k]!==undefined)||
   d.playerAction?.extendedForceSupport!==undefined||d.beastAction?.extendedForceSupport!==undefined||
   d.playerAction?.targetTissue?.fieldInjuryCalibration!==undefined||d.beastAction?.targetTissue?.fieldInjuryCalibration!==undefined||
   d.restToRestClearLongitudinalLanes!==true)

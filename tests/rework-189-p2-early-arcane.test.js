@@ -527,6 +527,12 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
     update(JSON.stringify(mist.battle.originalSpace.sourceEvent)).digest('hex'));
    A.equal(receipt.energyBefore-receipt.energyAfter,5);
    A.equal(receipt.noPhysicalDamageInferred,true);
+   const mistTransient=structuredClone(mist.battle.tacticalActions.rows[0].source.witness.details);
+   mistTransient.standardScope={maxAdditionalActions:2,minSeparation:Q.make('distance','1500'),
+    maxSeparation:Q.make('distance','45000'),
+    observation:'The previously witnessed local mist is an individual spell-like expression and is not assumed in later ordinary encounters.',
+    ordinaryContextRemainsApplicable:true};
+   A.throws(()=>require('../rules/tactical-standard').scope(mistTransient),/Bounded reusable ordinary combat assessment/);
    A.equal(manifest.nativeAbility,undefined);
    A.equal(Object.hasOwn(manifest.observedNativeAbility,'energySpent'),false);
    A.equal(Object.hasOwn(manifest.observedNativeAbility,'energyBefore'),false);
@@ -666,6 +672,12 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    A.equal(receipt.sightingHash,b.combatAssessment.nativeTechnique.sightingHash);
    A.equal(receipt.energyBefore-receipt.energyAfter,5);
    A.equal(receipt.noPhysicalDamageInferred,true);
+   const prismTransient=structuredClone(lit.battle.tacticalActions.rows[0].source.witness.details);
+   prismTransient.standardScope={maxAdditionalActions:2,minSeparation:Q.make('distance','1500'),
+    maxSeparation:Q.make('distance','45000'),
+    observation:'Earlier individual wing-light refraction is not presumed to repeat in a later ordinary tactical interval.',
+    ordinaryContextRemainsApplicable:true};
+   A.throws(()=>require('../rules/tactical-standard').scope(prismTransient),/Bounded reusable ordinary combat assessment/);
    const fakeEnergy=structuredClone(lit);fakeEnergy.beasts[selected.id].energy++;
    A.throws(()=>Encounter.sceneStatus(fakeEnergy),/Tactical actions do not match|native energy/);
    const fakeSpecies=structuredClone(lit);
