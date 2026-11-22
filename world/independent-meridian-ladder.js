@@ -40,8 +40,9 @@ function check(s,p,modifier,dc,description){
  finally{s.log.splice(0,s.log.length,...oldLog);}
 }
 function chance(p){return Meridian.chance(p);}
+function startMinute(ctx){return ctx.witnessedStart??ctx.workDay*1440+600;}
 function originalSource(ctx,origin,r,details){
- const x=Offscreen.opportunityEvidence(ctx,'meridian'),
+ const x=ctx.gmSceneWitness||Offscreen.opportunityEvidence(ctx,'meridian'),
   person=ctx.actor;
  return {origin,system:'meridian',actorId:person.actorId,
   individualOriginHash:person.originHash,
@@ -49,10 +50,28 @@ function originalSource(ctx,origin,r,details){
   originalCombatEntrySeal:ctx.body.npcOrigin.seal,
   originalFoundationRiteHash:r.foundationRiteSeal,
   target:'awakening',originalShiftHash:ctx.originalShiftHash,
-  originalSceneHash:hash(x),offscreenOpportunity:x,
-  day:ctx.workDay,startMinute:ctx.workDay*1440+600,
+  originalSceneHash:hash(x),...(ctx.gmSceneWitness?{gmSceneWitness:x,originalShiftProof:structuredClone(ctx.originalShift)}:{offscreenOpportunity:x}),
+  day:ctx.workDay,startMinute:startMinute(ctx),
   personalityAtAttempt:person.personality,
   fatigueAtAttempt:person.fatigue,originalSkillRankBonus:0,...details};
+}
+function validOpportunity(s,p,q){
+ if(q.gmSceneWitness===undefined)return q.originalShiftProof===undefined&&
+  (s.mechanicsVersion!==2||q.offscreenOpportunity!==undefined)&&Offscreen.verifyEvidence(s,p,q);
+ const sh=q.originalShiftProof,minute=q.startMinute%1440;
+ return s.mechanicsVersion===2&&q.offscreenOpportunity===undefined&&
+  Disc.disciplineSceneWitness(q.gmSceneWitness,p.actorId,'meridian','awakening',q.origin===PREP?'practice':'rite',q.startMinute)&&
+  hash(q.gmSceneWitness)===q.originalSceneHash&&!!sh&&sh.actorId===p.actorId&&sh.originHash===p.originHash&&
+  sh.location===s.table.combatants['npc_'+p.id].npcOrigin.location&&sh.fromDay<=q.day&&sh.throughDay>=q.day&&
+  sh.hash===q.originalShiftHash&&sh.hash===hash(Object.fromEntries(Object.entries(sh).filter(([k])=>k!=='hash')))&&
+  minute>=480&&minute+(q.origin===RITE?180:120)<=1080;
+}
+function finishWitnessed(s,ctx,q){
+ if(ctx.gmSceneWitness){
+  require('../engine').advance(s,q.actualMinutes);
+  require('../rules/world').finalizeTime(s,q.startMinute);
+  require('../rules/unified').sync(s,{source:'legacy'});
+ }
 }
 function verify(s,p){
  const r=p?.originalMeridianLadder;
@@ -108,7 +127,7 @@ function verify(s,p){
    q.choiceChance!==chance({personality:q.personalityAtAttempt,
      fatigue:q.fatigueAtAttempt})||
    q.pointsBefore!==points||q.cooldownBefore!==cooldown||
-   !Offscreen.verifyEvidence(s,p,q))
+   !validOpportunity(s,p,q))
    return false;
   const roll={rngState:q.rngBefore};
   if(q.choiceD100!==Core.die(roll,100)||
@@ -280,13 +299,13 @@ function verify(s,p){
   r.completedAtMinute===(awakened?
    saved.sessions.at(-1).source.startMinute:null);
 }
-function afterDaily(s,ctx){
+function resolve(s,ctx){
  const candidate=s.mechanicsVersion===2;
  const p=ctx.actor,body=ctx.body,
   foundation=foundationSeal(p),foundationRite=p?.meridianTraining?.sessions?.at(-1)?.source;
  // A daily slot cannot retrospectively precede the actual Foundation rite.
  if(!foundation||!num(foundationRite?.startMinute)||!num(foundationRite?.actualMinutes)||
-  ctx.workDay*1440+600<foundationRite.startMinute+foundationRite.actualMinutes||
+  startMinute(ctx)<foundationRite.startMinute+foundationRite.actualMinutes||
   ctx.workDay<=p.meridianTraining.lastAttemptDay||
   body.status!=='ok'||body.stamina<1||
   body.wounds.some(x=>x!==0))return null;
@@ -294,7 +313,7 @@ function afterDaily(s,ctx){
   throw Error('Original Meridian Stage I or later source was altered');
  let r=p.originalMeridianLadder;
  if(r?.stage===2)
-  return require('./independent-meridian-gates').afterDaily(s,ctx);
+  return ctx.gmSceneWitness?null:require('./independent-meridian-gates').afterDaily(s,ctx);
  if(r?.awakening.lastAttemptDay>=ctx.workDay||
   r&&ctx.workDay<r.awakening.cooldownUntil)return null;
  if(candidate&&require('../rules/independent-original-discipline-preparation').candidateUsedDay(p)>=ctx.workDay)return null;
@@ -303,7 +322,7 @@ function afterDaily(s,ctx){
  if(!r)r=newRecord(p,candidate);
  if(r.awakening.sessions.length>=480)return null;
  const track=r.awakening;
- if(candidate)track.candidateSkill=require('../rules/independent-candidate-skills').at(p,'meridian',ctx.workDay*1440+600);
+ if(candidate)track.candidateSkill=require('../rules/independent-candidate-skills').at(p,'meridian',startMinute(ctx));
  if(track.points>=pointsNeeded&&Object.keys(track.methods).length>=2&&(!candidate||track.successfulMethods.length>=2))
   return attemptRite(s,ctx,r);
  if(!candidate&&track.points>=pointsNeeded)return null;
@@ -361,6 +380,7 @@ function afterDaily(s,ctx){
  track.sessions.push({source:q,seal:hash(q)});
  track.lastAttemptDay=ctx.workDay;track.cooldownUntil=cooldown;
  p.originalMeridianLadder=r;
+ finishWitnessed(s,ctx,q);
  if(!verify(s,p))throw Error('Original Meridian Awakening practice source replay failed');
  return {kind:'original-meridian-primary-preparation',system:'meridian',
   actualOriginalCheck:accepted,sourceHash:hash(q),noPlayerKnowledge:true};
@@ -392,7 +412,7 @@ function attemptRite(s,ctx,r){
     originalCapacityOwner:'rules/build.js:meridianProfile'};
    primary=12;awareness=12;r.stage=2;r.primaryMapped=12;
    r.awareness=12;r.energy=energy;
-   r.completedAtMinute=ctx.workDay*1440+600;
+   r.completedAtMinute=startMinute(ctx);
   }else if(actual.degree==='setback'){
    outcome='stalled';cooldown=ctx.workDay+12;
   }else if(actual.degree==='failure'){
@@ -425,9 +445,40 @@ function attemptRite(s,ctx,r){
  track.sessions.push({source:q,seal:hash(q)});
  track.lastAttemptDay=ctx.workDay;
  if(outcome==='breakthrough')r.originalStageTwoSourceHash=hash(q);
+ finishWitnessed(s,ctx,q);
  if(!verify(s,p))throw Error('Original Meridian Stage II rite failed source replay');
  return {kind:'original-meridian-awakening-rite',system:'meridian',
   actualOriginalCheck:accepted,outcome,sourceHash:hash(q),
   noPlayerKnowledge:true};
 }
-module.exports={ORIGIN,PREP,RITE,afterDaily,verify};
+function afterDaily(s,ctx){
+ if(ctx.gmSceneWitness!==undefined||ctx.witnessedStart!==undefined)throw Error('Use the actual witnessed Awakening opportunity owner');
+ return resolve(s,ctx);
+}
+// Isolated candidate-only in-scene opportunity. Shares the original
+// preparation/rite/receipt/choice/check law with the autonomous day;
+// the caller does not choose a method, a roll, readiness or outcome.
+function witnessed(s,{actorId,witnessIndex,...extra}={}){
+ if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
+  !Number.isInteger(witnessIndex)||witnessIndex<0||s.battle||s.encounter||s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))
+  throw Error('Current isolated witnessed Awakening actor and opportunity required');
+ const p=require('./simulation').peek(s)?.emergentPeople?.people?.[actorId.slice(9)],day=Math.floor(s.world.minutes/1440);
+ if(!p||!foundationSeal(p)||!Disc.verifyNpcMeridian(s,p)||!verify(s,p)||p.originalMeridianLadder?.stage===2)
+  throw Error('Actually earned independent Foundation before Awakening required');
+ const t=p.originalMeridianLadder?.awakening;
+ if(require('../rules/independent-original-discipline-preparation').candidateUsedDay(p)>=day||
+  (p.originalRiftglassFieldRest?.attempts||[]).some(x=>x.source.day===day)||
+  t&&day<t.cooldownUntil||t?.sessions.length>=480)
+  throw Error('Unused independent Awakening decision day after real recovery required');
+ const ready=t?.points===pointsNeeded&&Object.keys(t.methods).length>=2&&t.successfulMethods.length>=2;
+ const c=Disc.originalActorSessionContext(s,{actorId,system:'meridian',target:'awakening',witnessIndex,action:ready?'rite':'practice'});
+ if(!c.sceneWitness||c.minute<480||c.minute+(ready?180:120)>1080||c.combatant.stamina<1||
+  c.combatant.wounds.some(x=>x!==0)||c.combatant.status!=='ok')
+  throw Error('Fit present individual and complete witnessed daylight opportunity required');
+ const result=resolve(s,{actor:p,body:c.combatant,workDay:day,site:s.world.location,
+  originalShift:c.presence.presence,originalShiftHash:c.presence.presence.hash,
+  gmSceneWitness:c.sceneWitness,witnessedStart:s.world.minutes});
+ if(!result)throw Error('Original Awakening owner rejected the current opportunity');
+ return {...result,privateToGM:true};
+}
+module.exports={ORIGIN,PREP,RITE,afterDaily,verify,witnessed};

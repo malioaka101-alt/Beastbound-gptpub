@@ -119,6 +119,52 @@ const foundationView=Phys.readNpc(s,p.actorId);
 A.equal(foundationView.exactAge,null);
 A.equal(foundationView.operationalCapabilities,null);
 A.equal(foundationView.contributions.meridian.relativePermille.force>=M.relative(record.foundationQuality).force,true);
+// Separate continuation of the same genuinely earned Foundation.
+// Preserve the unmodified autonomous chain below. A practical local
+// opportunity need not wait for a random daily activity selection.
+// The human remains free to accept/refuse; no chosen method or check.
+{
+ const branch=structuredClone(s),person=Realm.peek(branch).emergentPeople.people[p.id],
+  body=branch.table.combatants['npc_'+p.id],Core=require('../rules/core'),Presence=require('../world/person-presence'),
+  Early=require('../rules/independent-original-discipline-preparation');
+ let offers=0,attempts=0,positive=0,refused=0;
+ for(let i=0;i<240&&person.originalMeridianLadder?.stage!==2;i++){
+  const day=Math.floor(branch.world.minutes/1440),at=day*1440+600;
+  if(branch.world.minutes<at){const before=branch.world.minutes;E.advance(branch,at-before);World.finalizeTime(branch,before);}
+  const here=Presence.resolve(Realm.peek(branch),person.actorId,branch.world.location,day,branch.world.minutes%1440)?.presence,
+   t=person.originalMeridianLadder?.awakening;
+  if(branch.world.minutes%1440<=900&&here?.hash===person.shift?.hash&&person.status==='active'&&body.status==='ok'&&
+   body.stamina>=1&&body.wounds.every(x=>x===0)&&Early.candidateUsedDay(person)<day&&(!t||t.cooldownUntil<=day)){
+   const ready=t?.points===Disc.KEYS.meridian.tracks.awakening[0]&&Object.keys(t.methods).length>=2&&t.successfulMethods.length>=2;
+   Core.event(branch,'story','The individual is offered a quiet private opportunity to practise primary meridian mapping or undertake the prepared rite.',{
+    origin:Disc.NPC_DISCIPLINE_WITNESS,actorId:person.actorId,system:'meridian',target:'awakening',action:ready?'rite':'practice'});
+   const args={actorId:person.actorId,witnessIndex:branch.log.length-1},minute=branch.world.minutes,rng=branch.rngState,stock=body.stamina,
+    before=JSON.stringify(branch);
+   A.throws(()=>Ladder.witnessed(branch,{...args,roll:20}));A.equal(JSON.stringify(branch),before);
+   const result=Ladder.witnessed(branch,args);offers++;
+   const row=person.originalMeridianLadder.awakening.sessions.at(-1),q=row.source;
+   A.equal(q.gmSceneWitness.details.actorId,person.actorId);A.equal(q.offscreenOpportunity,undefined);
+   A.equal(branch.world.minutes,minute+q.actualMinutes);A.equal(branch.rngState,rng);
+   A.equal(body.stamina,stock-(q.origin===Ladder.PREP&&q.accepted?1:0));
+   A.equal(result.actualOriginalCheck,q.accepted);if(q.accepted)attempts++;else refused++;
+   if(q.origin===Ladder.PREP&&q.check?.success)positive++;
+   A.equal(Disc.verifyNpcMeridian(branch,person),true);
+   const frozen=JSON.stringify(branch);A.throws(()=>Ladder.witnessed(branch,args),/Unused independent|Foundation before Awakening/);A.equal(JSON.stringify(branch),frozen);
+  }
+  if(person.originalMeridianLadder?.stage===2)break;
+  const before=branch.world.minutes;E.advance(branch,(day+1)*1440+30-before);World.finalizeTime(branch,before);
+ }
+ A.ok(attempts&&positive,'Actual positive witnessed Awakening preparation required: '+JSON.stringify({offers,attempts,positive,refused}));
+ A.equal(person.originalMeridianLadder?.stage,2,'Actual witnessed-path Awakening required: '+JSON.stringify({offers,attempts,positive,refused,points:person.originalMeridianLadder?.awakening.points,region:person.regionId,wounds:body.wounds}));
+ const actual=person.originalMeridianLadder.awakening.sessions.find(x=>x.source.origin===Ladder.RITE&&x.source.outcome==='breakthrough');
+ A.ok(actual.source.gmSceneWitness,'The demonstrated alternative must use the same owner through a witnessed rite');
+ A.equal(actual.source.energyAfter.currentQi,0);
+ const bad=structuredClone(branch),bp=Realm.peek(bad).emergentPeople.people[p.id],row=bp.originalMeridianLadder.awakening.sessions.find(x=>x.source.gmSceneWitness),
+  h=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ row.source.gmSceneWitness.details.actorId='emergent:person_999999';row.source.originalSceneHash=h(row.source.gmSceneWitness);row.seal=h(row.source);
+ A.equal(Disc.verifyNpcMeridian(bad,bp),false);
+ console.log('P2 practical witnessed Awakening PASS: '+JSON.stringify({offers,attempts,positive,refused,day:actual.source.day,degree:actual.source.check.degree,noFreeQi:true}));
+}
 let nextDays=0;
 for(let i=0;i<60&&p.originalMeridianLadder?.stage!==2;i++){
  const start=s.world.minutes;
