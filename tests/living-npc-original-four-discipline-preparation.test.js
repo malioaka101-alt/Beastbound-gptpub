@@ -367,6 +367,9 @@ console.log('P2 candidate independent Rift preparation PASS: original exterior f
    controlledContact:'The adult can apply controlled hand pressure to the stationary calibrated instrument.',
    noActiveReinforcement:true,noAssistedOutput:true,noInjuryIntent:true});
   const args={actorId:p.actorId,witnessIndex:s.log.length-1},start=s.world.minutes,stock=body.stamina,playerRng=s.rngState;
+  // A single-source or ordinary individual cannot use a fabricated paired countertest.
+  const badPair=structuredClone(s);badPair.log[args.witnessIndex].details.pairedCompatibility={structureSignature:'a'.repeat(64)};
+  const frozenPair=JSON.stringify(badPair);A.throws(()=>Task.attempt(badPair,args),/No genuine paired anatomy/);A.equal(JSON.stringify(badPair),frozenPair);
   const before=JSON.stringify(s);A.throws(()=>Task.attempt(s,{...args,completed:true}));A.equal(JSON.stringify(s),before);
   const result=Task.attempt(s,args),row=p.candidateBoundedForceTasks[0];
   A.equal(result.accepted,accepted);A.equal(s.world.minutes,start+(accepted?30:5));A.equal(body.stamina,stock-(accepted?2:0));A.equal(s.rngState,playerRng);

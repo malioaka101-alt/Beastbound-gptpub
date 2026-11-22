@@ -43,6 +43,28 @@ function structuresAt(p,minute){
  }
  return found;
 }
+function eligiblePair(structures){
+ return Object.keys(structures).length===2&&structures.meridian?.earnedEarlyStructures.includes('awakening')&&
+  structures.arcane?.earnedEarlyStructures.includes('circle1')===true;
+}
+function pairedWitness(d,p,historical){
+ const paired=Object.keys(historical).length>1;
+ if(!paired){
+  if(d.pairedCompatibility!==undefined)throw Error('No genuine paired anatomy for independent countertest');
+  return null;
+ }
+ const t=d.pairedCompatibility;
+ if(!eligiblePair(historical)||!t||Object.keys(t).sort().join('|')!=='individualArcaneReference|individualMeridianReference|interferenceCountertest|observedInteraction|sharedSupportLimit|structureSignature'||
+  t.structureSignature!==signature(p,historical)||!prose(t.individualMeridianReference)||!prose(t.individualArcaneReference)||
+  !prose(t.interferenceCountertest)||!prose(t.sharedSupportLimit)||!['compatible','interfering'].includes(t.observedInteraction))
+  throw Error('Actual independent Meridian Awakening and First Circle paired countertest required');
+ return t;
+}
+function taskLaw(p,kind,minute,paired){
+ const Skills=require('./independent-candidate-skills'),a=p.mechanicalFoundation.baselineAttributes;
+ if(paired)return require('./passive-structural-compatibility').spec(kind==='force'?'force':'speed',a.wis,a.int,Skills.at(p,'cultivation',minute).rank,Skills.at(p,'arcana',minute).rank);
+ return {modifier:Math.floor((a[kind==='force'?'str':'dex']-10)/2)+2*Skills.at(p,'survival',minute).rank,dc:14,minutes:MINUTES,stamina:STA};
+}
 function witness(w,p,minute,site,shift){
  const d=w?.details;
  if(w?.type!=='story'||!prose(w.text)||w.day!==E.day({world:{minutes:minute}})||w.time!==E.clock({world:{minutes:minute}})||
@@ -83,26 +105,29 @@ function read(s,p,contributions){
    q.personality!==p.personality||!Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100)
    throw Error('Unverified independent bounded force receipt');
   const historical=structuresAt(p,q.startMinute);
-  if(Object.keys(historical).length>1||q.structureSignature!==signature(p,historical))
+  if(q.structureSignature!==signature(p,historical))
    throw Error('Independent bounded task anatomy did not exist at assessment time');
   const {d,kind,motion}=witness(q.witness,p,q.startMinute,q.location,sh.hash),
    rng={rngState:q.rngBefore},choice=Core.die(rng,100),chance=require('./independent-original-discipline-preparation').chance({personality:q.personality,fatigue:q.fatigue}),
-   skill=require('./independent-candidate-skills').at(p,'survival',q.startMinute),
-   modifier=Math.floor((p.mechanicalFoundation.baselineAttributes[kind==='force'?'str':'dex']-10)/2)+2*skill.rank;
+   paired=pairedWitness(d,p,historical),law=taskLaw(p,kind,q.startMinute,paired);
   let check=null;
-  if(q.accepted){const roll=Core.die(rng);check={dice:[roll],...Core.resolvedCheck(roll,modifier,14,false)};}
+  if(q.accepted){const roll=Core.die(rng);check={dice:[roll],...Core.resolvedCheck(roll,law.modifier,law.dc,false)};}
   if((q.kind??'force')!==kind||(kind==='movement'?!eq(q.movementDemand,motion.demand):q.movementDemand!==undefined))
    throw Error('Inconsistent independent bounded movement receipt');
   if(q.choice!==choice||q.chance!==chance||q.accepted!==(choice<=chance)||q.rngAfter!==rng.rngState||
-   !eq(q.check,check)||q.completed!==(check?.success===true))
+   !eq(q.check,check)||q.completed!==(check?.success===true&&(!paired||paired.observedInteraction==='compatible'))||
+   (paired?!eq(q.pairedLaw,law):q.pairedLaw!==undefined))
    throw Error('Inconsistent independent bounded force response');
+  // For a paired task, an actual accepted adverse retest withdraws only
+  // this channel's applicability. A refusal supplies no new physical evidence.
+  if(paired&&q.accepted&&!q.completed&&q.structureSignature===current){if(kind==='force')latest=null;else latestMovement=null;}
   if(q.completed&&q.structureSignature===current&&kind==='force')
    latest={resistance:structuredClone(RESISTANCE),sourceSeal:row.seal,location:q.location,completedMinute:q.startMinute+q.actualMinutes,
-    apparatus:d.apparatus,controlledContact:d.controlledContact,historicalOnly:true,noMaximumOrDamageInference:true};
+    apparatus:d.apparatus,controlledContact:d.controlledContact,historicalOnly:true,noMaximumOrDamageInference:true,...(paired?{pairedBoundedOnly:true}: {})};
   if(q.completed&&q.structureSignature===current&&kind==='movement')
    latestMovement={distance:structuredClone(motion.task.distance),elapsed:structuredClone(motion.task.elapsed),demand:structuredClone(motion.demand),
     course:motion.task.course,stableFooting:motion.task.stableFooting,clearRunout:motion.task.clearRunout,
-    sourceSeal:row.seal,location:q.location,completedMinute:q.startMinute+q.actualMinutes,historicalOnly:true,noPeakOrBrakingInference:true};
+    sourceSeal:row.seal,location:q.location,completedMinute:q.startMinute+q.actualMinutes,historicalOnly:true,noPeakOrBrakingInference:true,...(paired?{pairedBoundedOnly:true}: {})};
   used.add(q.witnessHash);prior=q.day;
  }
  return {latest,latestMovement,attemptCount:rows.length,structureSignature:current,exactAge:null,privateToGM:true};
@@ -119,29 +144,29 @@ function attempt(s,{actorId,witnessIndex,...extra}={}){
  if(!present||present.hash!==p.shift?.hash||body.npcOrigin.location!==site||
   p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||
   !life||!require('../world/independent-person-lives').verifyEntry(w,life)||
-  start%1440<480||start%1440>900||view.supportedIntrinsicRelative===null||
+  start%1440<480||start%1440>900||view.supportedIntrinsicRelative===null&&!view.independentPairEligible||
   Physical.currentTaskBlockers(s,body).length||previous.attemptCount>=4096||
   require('./independent-original-discipline-preparation').candidateUsedDay(p)>=day||
   (p.originalRiftglassFieldRest?.attempts||[]).some(r=>r.source.day===day))
   throw Error('Fit present independent adult and unused physical decision day required');
  if(previous.structureSignature!==signature(p,structuresAt(p,start)))
   throw Error('Current independent anatomy has not been chronologically established');
- const event=structuredClone(s.log[witnessIndex]),{kind,motion}=witness(event,p,start,site,present.hash);
+ const event=structuredClone(s.log[witnessIndex]),{d,kind,motion}=witness(event,p,start,site,present.hash),
+  paired=pairedWitness(d,p,structuresAt(p,start)),law=taskLaw(p,kind,start,paired);
  const rngBefore=p.rngState,staminaBefore=body.stamina,fatigue=p.fatigue,
   chance=require('./independent-original-discipline-preparation').chance(p),choice=Core.die(p,100),accepted=choice<=chance;
  let check=null;
  if(accepted){
-  const skill=view.earnedSkills.survival,modifier=Math.floor((p.mechanicalFoundation.baselineAttributes[kind==='force'?'str':'dex']-10)/2)+2*skill.rank;
-  check=Core.check(s,{modifier,dc:14,label:p.name+' independently attempts a bounded physical '+kind+' task',risky:false,privateDisplay:true,independentRngOwner:p});
+  check=Core.check(s,{modifier:law.modifier,dc:law.dc,label:p.name+' independently attempts a bounded physical '+kind+' task',risky:false,privateDisplay:true,independentRngOwner:p});
   body.stamina-=STA;
  }
- const q={origin:ORIGIN,kind,...(motion?{movementDemand:motion.demand}:{}),actorId,individualOriginHash:p.originHash,foundationSeal:p.mechanicalFoundation.seal,combatEntrySeal:body.npcOrigin.seal,
+ const q={origin:ORIGIN,kind,...(paired?{pairedLaw:law}:{}),...(motion?{movementDemand:motion.demand}:{}),actorId,individualOriginHash:p.originHash,foundationSeal:p.mechanicalFoundation.seal,combatEntrySeal:body.npcOrigin.seal,
   structureSignature:previous.structureSignature,day,startMinute:start,actualMinutes:accepted?MINUTES:5,location:site,shift:structuredClone(present),
   witness:event,witnessHash:hash(event),personality:p.personality,fatigue,chance,choice,accepted,rngBefore,rngAfter:p.rngState,
-  staminaBefore,staminaAfter:body.stamina,check,completed:check?.success===true};
+  staminaBefore,staminaAfter:body.stamina,check,completed:check?.success===true&&(!paired||paired.observedInteraction==='compatible')};
  (p.candidateBoundedForceTasks||=[]).push({source:q,seal:hash(q)});
  E.advance(s,q.actualMinutes);require('./world').finalizeTime(s,start);
  read(s,p,view.contributions);
  return {accepted,completed:q.completed,minutes:q.actualMinutes,staminaSpent:accepted?STA:0,privateToGM:true,noNewSkillOrPower:true};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,MOVEMENT,read,attempt});
+module.exports=Object.freeze({ORIGIN,WITNESS,MOVEMENT,read,attempt,eligiblePair});

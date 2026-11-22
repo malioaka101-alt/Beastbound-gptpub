@@ -206,6 +206,7 @@ A.ok(witnessedReady,'Genuine pre-rite preparation checkpoint is required');
   A.deepEqual(force.resistance,Q.make('force','100'));
   A.deepEqual(movement.demand,{speed:Q.make('speed','1000'),acceleration:Q.make('acceleration','250')});
   const latest=Physical.readNpc(s,p.actorId),before=JSON.stringify(s);
+  A.equal(latest.independentPairEligible,false);
   A.equal(latest.functionalTaskReadiness.force.actualOutputGuaranteed,false);
   A.equal(latest.functionalTaskReadiness.movement.independentDecisionRequired,true);
   A.equal(JSON.stringify(s),before);
