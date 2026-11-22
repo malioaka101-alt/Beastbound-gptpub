@@ -72,6 +72,39 @@ A.deepEqual(Physical.readPlayer(empty).overlapEnvelopePermille,owned.overlapEnve
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
 console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.sessions+' Circle sessions, '+(c.failed+first.failed)+' failed rites; original architecture and reserve-independent relative physiology '+JSON.stringify(result.relativePermille));
 
+// Separate continuation of the actually earned single-path Arcane
+// practitioner. Keep original mixed-path fixture unchanged.
+{
+ const x=structuredClone(s),Task=require('../rules/player-bounded-physical-task'),Q=require('../rules/typed-quantity');
+ const positive={};
+ for(const kind of ['force','movement']){
+  for(let i=0;i<24&&!positive[kind];i++){
+   if(x.player.stamina<2||x.world.minutes%1440<480||x.world.minutes%1440>1020){
+    // Use the original safe local night owner, not a prefilled stamina pool.
+    U.sleep(x,{hours:8});
+    if(x.player.stamina<2||x.world.minutes%1440<480||x.world.minutes%1440>1020)continue;
+   }
+   C.event(x,'story','The practitioner is offered an ordinary calibrated physical task without using active Mana or other assistance.',{
+    origin:Task.WITNESS,actorId:x.player.capabilityProfile.grouped.source.actorId,location:x.world.location,
+    structureSignature:Task.read(x).signature,kind,noActiveReinforcement:true,noReserveConversion:true,
+    ...(kind==='force'?{boundedForceTask:{apparatus:'Stationary calibrated spring instrument set to one hundred newtons.',calibratedResistance:Q.make('force','100'),controlledContact:'Controlled hand pressure with no strike or external assistance.',noAssistedOutput:true,noInjuryIntent:true}}:
+     {boundedMovementTask:{course:'A straight controlled lane marked at zero and two metres.',stableFooting:'Level firm dry ground with unobstructed movement.',clearRunout:'Separate unobstructed runout permits ordinary gradual stopping.',distance:Q.make('distance','2000'),elapsed:Q.make('elapsed','4000000'),fromRestConstantRamp:true,noAssistedOutput:true,noInjuryIntent:true}})});
+   const args={witnessIndex:x.log.length-1},before=x.world.minutes,stock=x.player.stamina,mana=x.player.mana,
+    skills=JSON.stringify(x.player.skills),frozen=JSON.stringify(x);
+   A.throws(()=>Task.attempt(x,{...args,roll:20}));A.equal(JSON.stringify(x),frozen);
+   const out=Task.attempt(x,args);A.equal(x.world.minutes,before+30);A.equal(x.player.stamina,stock-2);
+   A.equal(x.player.mana,mana);A.equal(JSON.stringify(x.player.skills),skills);
+   const view=Physical.readPlayer(x);A.equal(view.operationalCapabilities,null);
+   if(out.completed){positive[kind]=view.verifiedFunctionalEvidence[kind];A.equal(positive[kind].ordinaryBoundedOnly,true);}
+  }
+  A.ok(positive[kind],'Actual single-path calibrated '+kind+' success required');
+ }
+ const bad=structuredClone(x),row=bad.table.candidateOrdinaryPhysicalTasks.at(-1);
+ row.source.signature='f'.repeat(64);row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+ A.throws(()=>Task.read(bad),/anatomy did not exist/);
+ console.log('P2 single-path player physical tasks PASS: actual earned Circle I, calibrated 100N and 2m/4s, no reserve or PP gain, no operational maximum');
+}
+
 // Continue the SAME original actor through actual Meridian practice/rites.
 // A mixed rank fixture cannot substitute for the original earned structures.
 const M=require('../rules/meridian-early-capability'),Pair=require('../rules/passive-structural-compatibility');

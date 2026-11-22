@@ -123,8 +123,11 @@ function readPlayer(s){
  // output duration or change burst force, speed, injury or reserve.
  const remainingEnduranceReference=modelledIntrinsic&&c.status==='ok'&&!injuryUnresolved?
   Q.make('elapsed',Q.validate(modelledIntrinsic.endurance)*BigInt(condition.remainingStaminaPermille)/1000n):null;
- const forceEvidence=onlyPair&&blockers.every(x=>x==='overlapping-structures-require-compatibility')&&passiveCompatibility.latest.force?.boundedForceEvidence?.age===p.age?passiveCompatibility.latest.force.boundedForceEvidence:null;
- const movementEvidence=onlyPair&&blockers.every(x=>x==='overlapping-structures-require-compatibility')&&passiveCompatibility.latest.speed?.boundedMovementEvidence?.age===p.age?passiveCompatibility.latest.speed.boundedMovementEvidence:null;
+ const ordinaryTasks=require('./player-bounded-physical-task').read(s);
+ const pairForceEvidence=onlyPair&&blockers.every(x=>x==='overlapping-structures-require-compatibility')&&passiveCompatibility.latest.force?.boundedForceEvidence?.age===p.age?passiveCompatibility.latest.force.boundedForceEvidence:null;
+ const pairMovementEvidence=onlyPair&&blockers.every(x=>x==='overlapping-structures-require-compatibility')&&passiveCompatibility.latest.speed?.boundedMovementEvidence?.age===p.age?passiveCompatibility.latest.speed.boundedMovementEvidence:null;
+ const forceEvidence=pairForceEvidence||(!blockers.length&&ordinaryTasks.latest.force?.age===p.age?ordinaryTasks.latest.force:null);
+ const movementEvidence=pairMovementEvidence||(!blockers.length&&ordinaryTasks.latest.movement?.age===p.age?ordinaryTasks.latest.movement:null);
  const mundaneExperience=require('./mundane-physical-experience').read(s);
  const congenital=require('./congenital-capability').readPlayer(s);
  return {version:2,actorId:p.capabilityProfile.grouped.source.actorId,source:'original-early-structural-owners',
@@ -132,7 +135,7 @@ function readPlayer(s){
   supportedIntrinsicRelative:!blockers.length?ceiling:null,
   unresolvedCompatibility:blockers,condition,
   modelledBaseline:baseline,modelledIntrinsic,modelledNotMeasured:true,
-  passiveCompatibility,supportedPartialRelative,modelledPartialIntrinsic,
+  passiveCompatibility,ordinaryTasks,supportedPartialRelative,modelledPartialIntrinsic,
   verifiedFunctionalEvidence:{...(forceEvidence?{force:forceEvidence}:{}),...(movementEvidence?{movement:movementEvidence}:{})},
   boundedForceReadiness:boundedForceReadiness(s,c,p,forceEvidence),
   boundedMovementReadiness:boundedMovementReadiness(s,c,p,movementEvidence),
