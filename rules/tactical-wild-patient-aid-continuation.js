@@ -88,7 +88,6 @@ function verify(s,p){
  const q=p.originalWildPatientAidContinuation?.source;
  if(!q)return true;
  if(q.minute>s.world.minutes)return false;
- const original=Aid.arrivalPresence(p,q.minute,q.from);
  // Once second departure is recorded, the first visitor presence is
  // no longer the CURRENT location. Recompute the exact earlier original
  // arrival's signature directly from its sealed first-leg source.
