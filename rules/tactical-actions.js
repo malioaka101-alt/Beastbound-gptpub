@@ -109,12 +109,18 @@ function execute(s,position,intent,event,index){
  for(const [c,a,reachable,cost] of [[b,pa,playerReachable,bc],[p,ba,beastReachable,pc]])
   if(reachable&&a.steps>0&&c.wounds[0]>=c.boxes[0])throw Error('Unsupported repeated wound escalation');
  const rngBefore=s.rngState;p.stamina-=pc;b.stamina-=bc;
+ let events=null,outcomes;
+ if(d.contactSchedule!==undefined){
+  if(!playerReachable||!beastReachable||pm!==0n||em!==0n)throw Error('A timed double contact requires two actually reachable stationary committed attacks');
+  events=require('./tactical-contact-events').resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision});outcomes=events.outcomes;
+ }else{
  if(playerReachable)prepared.player.check=C.check(s,{modifier,dc:playerDC,label:weapon?'Bounded equipped contact':'Bounded unarmed contact',risky:false});
  if(beastReachable)prepared.beast.check=C.check(s,{modifier:b.attackModifier-Combat.penalty(b),dc:beastDC,label:'Independent bounded contact',risky:false,privateDisplay:true});
  // Both contact attempts are at the same event time; no retroactive
  // cancellation of the second already committed check or impact.
  const ps=prepared.player.check?.success?pa.steps:0,bs=prepared.beast.check?.success?ba.steps:0;
- const outcomes={player:Combat.harm(s,p,bs),beast:Combat.harm(s,b,ps,{nonlethal:weapon?true:decision.nonlethal})};
+ outcomes={player:Combat.harm(s,p,bs),beast:Combat.harm(s,b,ps,{nonlethal:weapon?true:decision.nonlethal})};
+ }
  if(p.status!=='ok'||b.status!=='ok')throw Error('Unsupported higher consequence in bounded contact');
  H.sync(s);
  const end=separation+pm+em,elapsed=Q.add(position.elapsed,Q.make('elapsed',T));
@@ -122,7 +128,8 @@ function execute(s,position,intent,event,index){
  // witnessed local break boundary while the opponent has not committed
  // pursuit. No automatic safety, death, bond, consent or global retreat.
  const ended=intent==='withdraw'&&end>=exit&&['hold','retreat'].includes(enemyAction);
- return {intent,decision,enemyAction,...(weapon?{originalEquippedWeapon:weapon}:{}),contactAt:Q.make('elapsed','1000000'),
+ return {intent,decision,enemyAction,...(weapon?{originalEquippedWeapon:weapon}:{}),contactAt:events?events.firstContact:Q.make('elapsed','1000000'),
+  ...(events?{eventSequence:events.eventSequence,interrupted:events.interrupted}:{}),
   playerAction:prepared.player,beastAction:prepared.beast,
   supportedWork:{player:pa.work,beast:ba.work},
   transmitted:{player:prepared.beast.check?.success?ba.transmitted:Q.make('impact-work','0'),beast:prepared.player.check?.success?pa.transmitted:Q.make('impact-work','0')},
@@ -134,7 +141,7 @@ function execute(s,position,intent,event,index){
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
- playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.interrupted?{interrupted:r.interrupted}:{})};}
+ playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
 function read(s,base,motion){
  let pos=start(motion);const j=s.battle.tacticalActions;
  if(j===undefined)return pos;

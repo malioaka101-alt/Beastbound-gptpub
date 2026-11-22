@@ -510,6 +510,61 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
   if(Agency.choose(y).plan==='attack')close=y;
  }
  A.ok(close,'Actual generated close-range approach scenario required');
+
+ // Independent simultaneous and staggered contact: no manufactured
+ // rolls or chosen enemy plans. Generated close-range cases exercise
+ // a successful early injury, legitimate miss, and simultaneous hits.
+ {
+  const Actions=require('../rules/tactical-actions');
+  let simultaneous=false,interrupted=false,laterContinued=false;
+  for(let seed=941012;seed<941650&&!(simultaneous&&interrupted&&laterContinued);seed++){
+   const z=N.createIsolatedCandidate({seed,slug:'candidate_timed_contact',mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
+   const start=z.world.minutes;E.exploreIsolatedCandidate(z);W.finalizeTime(z,start);U.sync(z,{source:'legacy'});
+   if(z.encounter?.distanceMetres!==2||Physical.readPlayer(z).unresolvedCompatibility.length)continue;
+   const animal=z.beasts[z.encounter.beastId];animal.sapience=1;
+   animal.combatAssessment={...structuredClone(x.beasts[id].combatAssessment),beastId:animal.id,species:animal.species,evolutionStage:animal.evolutionStage,worldMinute:z.world.minutes,used:false};delete animal.combatAssessment.usedAtMinute;
+   Provenance.begin(z,{beastId:animal.id});
+   if(Agency.choose(z).plan!=='attack')continue;
+   for(const kind of ['simultaneous','staggered']){
+    const q=structuredClone(z),o=q.battle.tacticalOpening.source,v=Encounter.sceneStatus(q).tactical;
+    const limb=(region)=>({force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
+     individualActionCalibration:'Supported short contact action for this observed standing individual.',contactSurfaceObservation:'Measured local reachable contact with the forward action limb.',
+     noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,targetTissue:{contactRegion:region,localCalibration:'Witnessed local low-energy contact response at the specific required action limb.',lightWoundReference:Q.make('impact-work','1000')}});
+    const playerRegion='The player forward striking limb at the supported contact interface.',beastRegion='The beast forward striking limb at the supported contact interface.';
+    C.event(q,'story','The two individuals have committed independent stationary contact actions at the witnessed relative timings and specific limb interfaces.',{
+     origin:Actions.WITNESS,actorId:o.actorId,beastId:o.beastId,location:q.world.location,openingSeal:q.battle.tacticalOpening.seal,
+     index:1,elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(q),
+     currentBodyAndLaneObservation:'The actually present bodies have supported stationary stance and measured localized limb reach.',
+     exitBoundaryObservation:'The original measured local exit remains beyond the stationary encounter.',
+     restToRestClearLongitudinalLanes:true,supportForBoundedLocalContactWithoutCentreImpulse:true,noArmourWardWeaponOrActivePower:true,
+     playerForwardExtent:Q.make('distance','500'),beastForwardExtent:Q.make('distance','1000'),disengagementSeparation:Q.make('distance','5000'),
+     playerAction:limb(beastRegion),beastAction:limb(playerRegion),
+     contactSchedule:{playerContactAt:Q.make('elapsed',kind==='simultaneous'?'1000000':'2000000'),beastContactAt:Q.make('elapsed','1000000'),
+      committedTimingObservation:'Both stationary body actions are independently committed before contact, with observed different action timings.',
+      bothCommittedBeforeEitherContact:true,stationarySupportedContactInterfaces:true,noLaterMovementOrUnresolvedImpulse:true,
+      ...(kind==='staggered'?{laterActionSupport:{actor:'player',requiredContactRegion:playerRegion,
+       observedLocalLoadAndFunctionalInterruption:'A Light injury of the actual forward action limb at this calibrated work disrupts the already committed subsequent contact.',
+       lightInjuryAtThisRegionInterruptsCurrentAction:true,minimumInterruptingWork:Q.make('impact-work','1000')}}:{})}});
+    const args={intent:'strike',witnessIndex:q.log.length-1},before=q.player.stamina;
+    const fake=structuredClone(q);fake.log[args.witnessIndex].details.contactSchedule.beastContactAt=Q.make('elapsed','3000000');
+    const fixed=JSON.stringify(fake);A.throws(()=>Encounter.exchange(fake,args));A.equal(JSON.stringify(fake),fixed);
+    const out=Encounter.exchange(q,args),receipt=q.battle.tacticalActions.rows[0].source.result;
+    A.equal(out.tactical.elapsed.value,'4000000');A.equal(q.player.stamina,before-1);
+    if(kind==='simultaneous'){
+     A.ok(receipt.playerAction.check&&receipt.beastAction.check);A.equal(receipt.interrupted,null);
+     if(out.playerEffect==='Light wound'&&out.opponentEffect==='Light wound'&&!simultaneous){simultaneous=true;console.log('P3 simultaneous independent impacts PASS: '+JSON.stringify({sequence:out.eventSequence,noRetroactiveCancellation:true}));}
+    }else if(out.interrupted){
+     A.equal(receipt.playerAction.check,null);A.equal(out.playerEffect,'Light wound');A.equal(out.opponentEffect,'no effect');
+     A.equal(receipt.transmitted.beast.value,'0');A.equal(out.interrupted.previouslyCommittedCostRetained,true);
+     if(!interrupted){interrupted=true;console.log('P3 earlier injury interruption PASS: '+JSON.stringify({sequence:out.eventSequence,interrupted:out.interrupted}));}
+    }else{
+     A.ok(receipt.playerAction.check);A.equal(receipt.beastAction.check.success,false);
+     if(!laterContinued){laterContinued=true;console.log('P3 missed early contact does not interrupt later action PASS: '+JSON.stringify({sequence:out.eventSequence}));}
+    }
+   }
+  }
+  A.ok(simultaneous&&interrupted&&laterContinued,'Actual independent simultaneous, successful interruption and failed interruption coverage required');
+ }
  const co=close.battle.tacticalOpening.source,cv=Encounter.sceneStatus(close).tactical;
  const eventDetails={origin:Movement.WITNESS,actorId:co.actorId,beastId:co.beastId,location:close.world.location,
   openingSeal:close.battle.tacticalOpening.seal,step:1,elapsed:cv.elapsed,separation:cv.separation,
