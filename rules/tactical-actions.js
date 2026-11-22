@@ -408,7 +408,7 @@ function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
   noGuaranteedSafety:true}}:{}),
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
- playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.aftermath?{aftermath:r.aftermath}:{}),...(r.emergencyAid?{emergencyAid:r.emergencyAid}:{}),...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
+ playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.aftermath?{aftermath:r.aftermath}:{}),...(r.emergencyAid?{emergencyAid:r.emergencyAid}:{}),...(r.obstruction?{obstruction:require('./tactical-obstacle').observed(r.obstruction)}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
 function read(s,base,motion){
  let pos=start(motion);const j=s.battle.tacticalActions;
  if(j===undefined)return pos;

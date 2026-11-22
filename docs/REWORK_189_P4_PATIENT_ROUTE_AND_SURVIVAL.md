@@ -568,3 +568,18 @@ until its source owner can be handled safely, rather than being erased.
 Time, ecological activity, institutions and the original calendar still
 advance normally. The genuine completed night and all historical v1
 rest paths retain their original reward law.
+
+
+## Source-owned impact numbers stay private to the original engine
+
+Obstructed tactical advance still produces an exact, sealed original
+kinetic energy, transmitted-work, patient injury and material-capacity
+receipt. These numbers remain in the **private original tactical archive**
+and continue to drive conservation, structural fracture and future cover
+condition. The original public combat result now reports only what the
+character could reasonably observe: physical collision, interrupted
+player movement, actual visible surface fracture and whether the
+structure stopped the movement during this contact. The GM narrates
+those witnessed consequences, not exact concealed work reserves, soil
+impulse, unmeasured force, future barrier endurance or a guaranteed
+breach. No physics is discarded, rerolled or silently replaced.

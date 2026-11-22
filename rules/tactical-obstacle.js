@@ -54,4 +54,29 @@ function resolve(s,{position,index,decision,enemyAction,pm,em,pc,bc,extent,separ
   position:{separation:Q.make('distance',end),elapsed,extent:Q.make('distance',extent),ended:false,steps:index,contactEstablished:false,surfaceClearance:Q.make('distance',end-extent)},
   objective:null,noFuturePursuitGuarantee:true};
 }
-module.exports=Object.freeze({resolve});
+// The original precise work-transfer ledger is PRIVATE mechanical evidence.
+// A player may see that a surface was struck, fractured and/or still
+// stopped them, but not the invisible exact energy of a measured wall.
+function observed(result){
+ if(!result||result.kind!=='anchored-obstacle-contact'||
+  result.beastCompletedIndependentGait!==true||
+  result.noExtraRoll!==true)
+  throw Error('Only an actual resolved original physical obstruction may be narrated');
+ const material=result.materialResponse;
+ return {observedActualContact:true,
+  playerMovementStoppedAtTheObstacle:true,
+  otherWildIndividualContinuedIndependentMotion:true,
+  ...(material?{
+   observedSurfaceState:{
+    face:material.primaryFace,
+    // Already witnessed bodily stop supports this observation; it says
+    // nothing about the remaining unobserved structural energy capacity.
+    supportHeldDuringThisImpact:true,
+    visiblyFractured:material.materialFailure===true,
+    noAutomaticGapOrFurtherCollapse:true
+   }
+  }:{surfaceCondition:'not independently assessed'}),
+  noHiddenMaterialCapacityOrExactEnergyDisclosed:true,
+  noUnmeasuredFollowupCollisionInferred:true};
+}
+module.exports=Object.freeze({resolve,observed});

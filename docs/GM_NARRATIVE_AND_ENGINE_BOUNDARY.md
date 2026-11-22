@@ -263,3 +263,12 @@ midnight Stamina award as completed sleep. The GM may narrate the actual
 elapsed hours and visible bad conditions, but not an unearned resource,
 medical recovery or guaranteed safe refuge. Real other source-backed
 Stamina events during that same interval are not silently overwritten.
+
+
+The engine's complete physical obstruction work-transfer ledger is
+private mechanical evidence. The GM consequence handoff receives an
+observed summary of the collision, interrupted movement and visibly
+fractured or surviving surface, without revealing exact impact energy
+or hidden structural capacities. A witnessed fracture is not proof of
+an accessible doorway, automatic player safety or inferred future
+barrier endurance.
