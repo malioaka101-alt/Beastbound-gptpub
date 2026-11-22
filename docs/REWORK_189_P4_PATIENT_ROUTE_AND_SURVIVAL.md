@@ -892,3 +892,79 @@ available and willing capable responder, genuine route and time,
 wildlife medical feasibility, patient-safe handling, source-owned treatment,
 subsequent ecology and unresolved risks, plus all broader P4 and P0–P9
 exact-head regression and explicit migration/activation approval.
+
+
+## Independent aid-seeking first linked leg — P4 source-owned continuation
+
+The patient support decision is NOT a journey. A separate locally witnessed
+departure opportunity for that SAME genuinely heard listener precedes a
+new single independent person-RNG decision, implemented in
+rules/tactical-wild-patient-aid-journey.js and world/emergent-people.js.
+The person remains free to decline. There is no caller-selected result,
+destination, professional, treatment, animal handling or player die.
+
+The sole currently supported route is one existing linked
+Engine.LOCATIONS exit whose ORIGINAL facilities include clinic or infirmary.
+The established travel-shared-original-law charges 4 of the independent
+human's genuinely available Combat Stamina and 75 minutes to
+crossing (145 minutes to ruins if a future original linked aid facility
+supports that route). At forest, the actual original route to crossing
+is the only eligible one. No route, weather clearance or nearby
+responder is invented. The independent person must have a source-linked
+uninjured original human wound body and adequate Stamina; fatigue,
+occupation, willingness and an uninformed GM description are not enough.
+The v2-only adult witness refinement permits an originally age-unknown
+GM-authored human to be linked ONLY through a separate typed observed
+adult/unarmed/unarmoured/uninjured event. V1 age provenance is unchanged.
+
+The person pays only on successful independently chosen departure.
+The player, original unconscious patient and animal body remain in place;
+world time is NOT fast-forwarded simply because the NPC starts walking.
+The person's saved journey contains the original patient, report,
+willing support receipt, specific witnessed departure, individual choice,
+signed original shift, source-verified physical human body, selected
+existing route, before/after human Stamina and truthful arrival minute.
+A repeat cannot reroll the person or create another journey. Source
+forgeries are rejected even if their outer receipt is resealed.
+
+The SAME existing emergent-person projection now reads the person's
+actual physical journey: absent from home during true transit; at the
+destination ONLY once real world time passes; with a short, bounded
+two-hour local visitor-presence window, not a perpetual attendance
+guarantee. Historical witnessing of that true shift is replayable.
+A person away on this journey does not mysteriously earn home-shift
+wages, develop powers, find medical personnel, heal anyone or teleport
+back on the next world tick. Additional travel/return must have its
+own source. A read-only public aid status does NOT reveal the remote
+arrival to a player who remains at the wildlife site.
+
+**Executed source evidence:** at GitHub focused Actions run
+https://github.com/malioaka101-alt/Beastbound-gptpub/actions/runs/45078446123
+on tested head 21ccaaf340bd6513f114362da4a531db4c099f97,
+6/6 actual Node tests passed, including a complete source-generated
+wounded Lanternfen Fox and a real GM-introduced adult physical witness,
+seed 980144. Earlier bodily injury was an openly CONTROLLED original
+Combat.harm fixture precondition, not an earned attack in this test.
+The same player paid 45 actual minutes and the original Survival check
+to rediscover that animal. The NPC independently heard the report,
+independently agreed to seek help, then independently chose to take a
+75-minute route spending 4 own Stamina; a genuine arrival was registered
+ONLY after further original-world clock advancement. Patient wounds
+and the player location/die did not change. Resealed departure and
+duplicate decision forgery failed.
+
+**Open original source defect:** if an animal independently repositions
+during initial wild watch, older wild-lives originalEncounter currently
+requires its pre-reposition exact distance. The broader original
+distance-chronology owner still needs a correction. The candidate
+integration test skips these incompatible moving cases instead of
+falsifying the creature's actual choice.
+
+**Not an accomplished rescue:** no independent clinically competent
+professional has been contacted or agreed, no supply/license/capacity
+or linked return route is established, no patient transport is proven,
+and no medical treatment, creature consent, death prevention or recovery
+occurs. Those must be actual separate P4 source owners. This remains
+a draft-only nonplayable v2 candidate, without migration or mainline
+activation. The successful focused workflow is not final six-shard
+regression or broad P4/P9 acceptance.
