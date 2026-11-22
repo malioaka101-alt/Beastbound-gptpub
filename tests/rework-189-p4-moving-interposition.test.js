@@ -175,7 +175,7 @@ for(let seed=997000;seed<999000&&!successful;seed++){
   /Guard cannot silently borrow moving interposition timing/);
  choices++;
  const before=structuredClone(z),rng=z.rngState;
- C.event(z,'story','The player begins withdrawal as a separately acting animal makes a supported lateral step toward the wild attack's original short contact lane.',details);
+ C.event(z,'story','The player begins withdrawal as a separately acting animal makes a supported lateral step toward the original wild opponent contact lane.',details);
  const request={requestId:'p4-moving-third-body-'+seed,expectedRevision:Request.revision(z),
   operation:'exchange',args:{intent:'withdraw',witnessIndex:z.log.length-1}};
  const result=Request.run(z,request);
