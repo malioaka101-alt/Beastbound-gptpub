@@ -1181,6 +1181,23 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
       return last;
      }
      const stabilizedExit=leave(easyAid),fatalExit=leave(lateAid);
+     // Closed genuine aftermath keeps animal Energy from the original
+     // exchange, even when the later real ecosystem might restore energy.
+     for(const actual of [easyAid,lateAid]){
+      const entry=actual.table.tacticalEncounterHistory.at(-1),
+       stored=entry.source,initial=stored.battle.tacticalActions.initial.nativeEnergy;
+      A.equal(stored.nativeEnergyAfter,initial);
+      const forged=structuredClone(actual),
+       last=forged.table.tacticalEncounterHistory.at(-1);
+      last.source.nativeEnergyAfter+=1;
+      last.seal=require('node:crypto').createHash('sha256').
+       update(JSON.stringify(last.source)).digest('hex');
+      A.throws(()=>Actions.clockCarry(forged),/Unverified archived native energy conservation|Archived native Energy/);
+      const expired=structuredClone(actual);
+      expired.beasts[animal.id].energy=Math.min(expired.beasts[animal.id].maxEnergy,expired.beasts[animal.id].energy+1);
+      A.deepEqual(Actions.clockCarry(expired),Actions.clockCarry(actual),
+       'Authentic later ordinary animal energy is not mistaken for a past combat expense');
+     }
      A.equal(stabilizedExit.elapsed.value,'24000000');A.equal(fatalExit.elapsed.value,'43000000');
      A.equal(stabilizedExit.remainingSubMinute.value,'24000000');A.equal(fatalExit.remainingSubMinute.value,'43000000');
      console.log('P3 actual emergency aid and closure PASS: '+JSON.stringify({roll:treated.playerCheck.roll,easyDC:treated.playerCheck.dc,hardDC:failed.playerCheck.dc,stabilised:treated.emergencyAid.stabilised,failedContinues:true,lateNoRoll:true,stabilisedExit:stabilizedExit.elapsed,fatalExit:fatalExit.elapsed,oneStaminaPerAttempt:true,noWoundHealingOrBond:true}));

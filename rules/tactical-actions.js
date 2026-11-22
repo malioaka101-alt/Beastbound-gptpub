@@ -290,6 +290,14 @@ function verifyArchivedActionChain(q){
   f.tacticalOpening.seal!==hash(f.tacticalOpening.source)||f.tacticalOpening.source.started!==q.started||
   !Array.isArray(j.rows)||!j.rows.length||j.rows.length>MAX)throw Error('Unverified archived original action foundation');
  let previous=j.initialSeal,last=null;
+ // A closed battle may outlive short encounter logs or later ordinary
+ // animal rest. Preserve the native spend from its signed ORIGINAL
+ // tactical receipts; never compare to a changing future wildlife pool.
+ let nativeEnergy=j.initial.nativeEnergy;
+ if(nativeEnergy!==undefined&&(!Number.isInteger(nativeEnergy)||nativeEnergy<0||
+   !Number.isInteger(q.nativeEnergyAfter)||q.nativeEnergyAfter<0||
+   q.nativeEnergyAfter>nativeEnergy))
+  throw Error('Unverified archived native energy conservation');
  for(let i=0;i<j.rows.length;i++){
   const x=j.rows[i],r=x?.source;
   if(!r||x.seal!==hash(r)||r.origin!==ORIGIN||r.openingSeal!==q.openingSeal||r.index!==i+1||
@@ -297,8 +305,30 @@ function verifyArchivedActionChain(q){
    r.result?.position?.steps!==i+1||(last&&!eq(r.witness.details.elapsed,last.position.elapsed)))
    throw Error('Unverified archived original action commitment chain');
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
+  const ability=r.result.nativeAbility;
+  if(ability!==undefined){
+   const source=require('./tactical-native-mist');
+   if(nativeEnergy===undefined||!ability||
+    Object.keys(ability).sort().join('|')!=='abilityName|effect|energyAfter|energyBefore|energySpent|noAdditionalCombatRoll|noPhysicalDamageInferred|origin|originalAuthoredPower|visibilityContext'||
+    ability.origin!==source.ORIGIN||ability.abilityName!=='Glimmer Veil'||
+    ability.effect!=='mist'||ability.energyBefore!==nativeEnergy||
+    ability.energySpent!==5||ability.energyAfter!==nativeEnergy-5||
+    ability.originalAuthoredPower!==4||
+    ability.noAdditionalCombatRoll!==true||ability.noPhysicalDamageInferred!==true||
+    r.result.enemyAction!=='glimmer-veil'||
+    r.result.observedNativeAbility?.abilityName!=='Glimmer Veil'||
+    r.result.observedNativeAbility?.noAutomaticDamageOrCompelledBond!==true||
+    r.result.beastCost!==0||r.result.decision?.plan!=='hold'||
+    f.originalSpace?.sourceEvent?.details?.species!=='fenfox')
+    throw Error('Unverified archived individual native mist and energy');
+   require('./situational-difficulty').validate(ability.visibilityContext);
+   nativeEnergy-=5;
+  }else if(r.result.enemyAction==='glimmer-veil'||r.result.observedNativeAbility!==undefined)
+   throw Error('Archived native ability witness lacks original Energy receipt');
   previous=x.seal;last=r.result;used.add(r.witnessHash);
  }
+ if(nativeEnergy!==undefined&&q.nativeEnergyAfter!==nativeEnergy)
+  throw Error('Archived native Energy no longer matches original committed expenditure');
  if(!last?.position.ended||!eq(last.after,q.finalCondition)||last.objective!==q.outcome)
   throw Error('Unverified archived final original action condition');
 }
@@ -307,7 +337,7 @@ function finish(s,view){
   objective=view.last.objective,
   source={origin:END,openingSeal:f.tacticalOpening.seal,started:o.started,finished:o.started+split.minutes,
    elapsed:view.elapsed,carryBefore:carry,carryAfter:split.remainder,battle:structuredClone(f),finalCondition:bodies(s),
-   outcome:objective,noFuturePursuitGuarantee:true};
+   outcome:objective,...(f.tacticalActions?.initial?.nativeEnergy!==undefined?{nativeEnergyAfter:s.beasts[f.beastId].energy}:{}),noFuturePursuitGuarantee:true};
  if((s.table.tacticalEncounterHistory||[]).length>=4096)throw Error('Tactical encounter archive limit');
  (s.table.tacticalEncounterHistory||=[]).push({source,seal:hash(source)});
  s.table.tacticalClockCarry=split.remainder;s.battle=null;
