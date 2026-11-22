@@ -37,6 +37,7 @@ function verifyArchived(s,row,personId,patientSeal){
    site:q.site,patientWitnessSeal:q.patientWitnessSeal,
    witnessHash:q.witnessHash,presenceHash:q.originalPresence.hash})||
   decision?.personOriginHash!==p.originHash||
+  decision.personality!==Person.patientResponseStyle(p)||
   decision.reportHash!==q.reportHash||
   !Person.verifyWildPatientReportChoice(decision)||
   q.noAutomaticMedicalAidOrForcedLabour!==true||
@@ -91,7 +92,7 @@ function report(s,{personId,witnessIndex,...extra}={}){
   d.actualAudibleDirectSpeech!==true||
   d.actuallySharedMeaning!==true||
   d.noUnwitnessedAidOrAgreement!==true)
-  throw Error('The person's genuine local reception of the patient report must be witnessed');
+  throw Error('The genuine local listener must have witnessed the patient report');
  const world=Realm.peek(s),p=world?.emergentPeople?.people?.[personId.slice(9)],
   day=Math.floor(s.world.minutes/1440),minute=s.world.minutes%1440,
   present=Presence.resolve(world,personId,s.world.location,day,minute);
@@ -142,7 +143,7 @@ function report(s,{personId,witnessIndex,...extra}={}){
  require('./world').finalizeTime(s,before);
  if(s.rngState!==originalPersonalRng&&
   Math.floor(before/1440)===Math.floor(s.world.minutes/1440))
-  throw Error('A patient's public report may not take a player's personal combat die');
+  throw Error('A witness report cannot consume the player combat die');
  if(hash(patientBefore)!==hash({wounds:c.wounds,status:c.status,
   stamina:c.stamina,dyingRounds:c.dyingRounds}))
   throw Error('Hearing an injured-animal report cannot heal, worsen or move the original injury');
