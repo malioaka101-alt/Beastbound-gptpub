@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -73,9 +73,11 @@ function profile(s,d,actor,physical,weapon=null){
  const work=force*stroke*BigInt(a.transferPermille);
  if(work%1000n)throw Error('Fractional transmitted action work unresolved');
  const energy=work/1000n,steps=Impact.tissue(a.targetTissue,energy,{field:true});
+ require('./tactical-mortal-time').calibration(a.targetTissue,steps);
  return {reach,work:Q.make('impact-work',force*stroke),transmitted:Q.make('impact-work',energy),steps};
 }
-function execute(s,position,intent,event,index){
+function execute(s,position,intent,event,index,previousTiming=null){
+ if(intent==='aftermath_observe')return require('./tactical-mortal-time').resolve(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_withdraw')return require('./tactical-aftermath').resolve(s,position,event,index,bodies(s));
  const f=s.battle,o=f.tacticalOpening.source,d=event?.details,prior=bodies(s),
   p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s),weapon=weaponSource(s);
@@ -147,6 +149,7 @@ function execute(s,position,intent,event,index){
  // Non-operational participants cannot take a fresh action. Actual
  // physical escape, medical rescue, death/time and other aftermath are
  // distinct events; do not imply departure or safety from a morale save.
+ const mortalTiming=require('./tactical-mortal-time').begin(d,position,events,outcomes);
  const halted=p.status!=='ok'||b.status!=='ok';
  const aftermath=halted?{playerStatus:p.status,opponentCondition:Combat.observedCombatant(b).condition,
   nextResolution:p.status!=='ok'?'incapacity-or-rescue':'opponent-aftermath',
@@ -162,6 +165,7 @@ function execute(s,position,intent,event,index){
   supportedWork:{player:pa.work,beast:ba.work},
   transmitted:{player:prepared.beast.check?.success?ba.transmitted:Q.make('impact-work','0'),beast:prepared.player.check?.success?pa.transmitted:Q.make('impact-work','0')},
   outcomes,playerCost:pc,beastCost:bc,after:bodies(s),rngBefore,rngAfter:s.rngState,
+  ...(mortalTiming?{mortalTiming}:{}),
   position:{separation:Q.make('distance',end),elapsed,extent:Q.make('distance',extent),ended,steps:index,
    contactEstablished:end===extent,surfaceClearance:Q.make('distance',end-extent),...(aftermath?{aftermath}:{})},
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
@@ -179,7 +183,7 @@ function read(s,base,motion){
  // private scratch copy; no second committed dice or wound.
  if(base.rngState!==s.battle.tacticalOpening.source.rngAtOpening)
   throw Error('Original tactical action RNG foundation changed');
- const scratch=structuredClone(base),used=new Set();
+ const scratch=structuredClone(base),used=new Set();let previousTiming=null;
  for(let i=0;i<j.rows.length;i++){
   const row=j.rows[i],q=row?.source;
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.index!==i+1||
@@ -189,8 +193,9 @@ function read(s,base,motion){
    const derived=require('./tactical-standard').derive(scratch,pos,q.intent,i+1,j.rows.slice(0,i),bodies(scratch));
    if(q.standardBasis!==derived.basisSeal||!eq(q.witness,derived.witness))throw Error('Unverified reused ordinary combat assessment');
   }
-  const result=execute(scratch,pos,q.intent,q.witness,i+1);
+  const result=execute(scratch,pos,q.intent,q.witness,i+1,previousTiming);
   if(!eq(result,q.result))throw Error('Unverified tactical action result or physical consequence');
+  previousTiming=result.mortalTiming??null;
   pos={...result.position,last:publicResult(result)};scratch.battle.round++;used.add(q.witnessHash);
  }
  if(!eq(bodies(scratch),bodies(s))||scratch.rngState!==s.rngState||s.player.stamina!==bodies(s).player.stamina)
@@ -244,8 +249,8 @@ function step(s,{intent,witnessIndex,...extra}={}){
   throw Error('Original tactical contact or withdrawal intent and witness required');
  const view=require('./encounter').sceneStatus(s).tactical,pos=view.actionPosition;
  if(!pos||pos.ended)throw Error('Resolve pending physical motion before a new action');
- if(pos.aftermath&&intent!=='aftermath_withdraw')throw Error('Resolve actual incapacitation or morale aftermath before another ordinary combat action');
- if(intent==='aftermath_withdraw'&&(!pos.aftermath||witnessIndex===undefined))throw Error('Actual stopped combat and witnessed local departure required');
+ if(pos.aftermath&&!['aftermath_withdraw','aftermath_observe'].includes(intent))throw Error('Resolve actual incapacitation or morale aftermath before another ordinary combat action');
+ if(['aftermath_withdraw','aftermath_observe'].includes(intent)&&(!pos.aftermath||witnessIndex===undefined))throw Error('Actual stopped combat and witnessed local aftermath required');
  // Once the ledger starts, unrelated original movement cannot append to
  // the historical opening path. One event owner handles further actions.
  const trial=structuredClone(s),f=trial.battle;
@@ -262,7 +267,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
  }
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);
  if(j.rows.some(r=>r.source.witnessHash===witnessHash))throw Error('Tactical action witness already consumed');
- const result=execute(trial,pos,intent,witness,j.rows.length+1),
+ const result=execute(trial,pos,intent,witness,j.rows.length+1,j.rows.at(-1)?.source?.result?.mortalTiming??null),
   source={origin:ORIGIN,openingSeal:f.tacticalOpening.seal,index:j.rows.length+1,previous,witness,witnessHash,intent,result,...(standardBasis?{standardBasis}:{})};
  j.rows.push({source,seal:hash(source)});f.round++;
  C.event(trial,'combat','The committed physical actions resolve together in the witnessed interval.',publicResult(result));

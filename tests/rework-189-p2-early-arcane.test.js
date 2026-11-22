@@ -627,6 +627,10 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
     const d=z.log[args.witnessIndex].details;
     d.playerAction.contactSurfaceObservation='The observed supported original edged weapon contact interface is calibrated for this particular local contact.';
     d.playerAction.targetTissue={...d.playerAction.targetTissue,contactRegion:'Actual observed supported local edged weapon contact surface.',lightWoundReference:Q.make('impact-work','100'),fieldInjuryCalibration:'The individually observed local contact response supports a broader fatal-risk wound assessment for the actual weapon.',actualLocalTissueResponseSupported:true,fatalRiskObservation:'The actual observed tissue response at this local interface supports the possibility of a mortal wound.',fatalRiskIndependentlySupported:true};
+    const Mortal=require('../rules/tactical-mortal-time');
+    d.playerAction.targetTissue.mortalTimingCalibration={kind:Mortal.MODEL,localPhysiologyObservation:'Disposable candidate witness: the particular local vital structure has a supported acute unarrested collapse response under this isolated calibration.',noAutomaticStabilisation:true};
+    const unsupported=structuredClone(z);unsupported.log[args.witnessIndex].details.playerAction.targetTissue.mortalTimingCalibration.deadline=Q.make('elapsed','1');
+    const untouched=JSON.stringify(unsupported);A.throws(()=>Encounter.exchange(unsupported,args),/Prospective supported acute Mortal/);A.equal(JSON.stringify(unsupported),untouched);
     const bad=structuredClone(z);delete bad.log[args.witnessIndex].details.playerAction.targetTissue.fatalRiskObservation;
     const frozen=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,args),/Unresolved fatal-risk tissue response/);A.equal(JSON.stringify(bad),frozen);
    }
@@ -650,7 +654,38 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    const out=Encounter.exchange(z,args);A.ok(out.playerCheck);A.equal(z.player.inventory[item],1);
    A.equal(z.battle.tacticalActions.rows[0].source.result.originalEquippedWeapon.assetRoot,weapon.assetRoot);
    if(out.playerCheck.success){A.equal(out.opponentEffect,lethal?'Mortal wound':'Strain');successful=true;
-    if(lethal){const foe=z.table.combatants[z.battle.enemyId];A.equal(foe.status,'dying');A.equal(foe.dyingRounds,Math.max(1,3+foe.vigor));A.equal(out.aftermath.dangerCleared,false);A.ok(z.battle);}}
+    if(lethal){
+     const Mortal=require('../rules/tactical-mortal-time'),Request=require('../rules/tactical-request');
+     const foe=z.table.combatants[z.battle.enemyId];A.equal(foe.status,'dying');A.equal(foe.dyingRounds,Math.max(1,3+foe.vigor));A.equal(out.aftermath.dangerCleared,false);A.ok(z.battle);
+     const timeline=z.battle.tacticalActions.rows[0].source.result.mortalTiming.beast;
+     A.equal(timeline.onset.value,'1000000');A.equal(timeline.deadline.value,'31000000');
+     A.equal(out.tactical.actionPosition.mortalTiming,undefined);
+     const rolls=z.rngState,minute=z.world.minutes,wounds=[...foe.wounds],stamina=z.player.stamina,id=z.battle.enemyId;
+     function observed(interval){
+      const v=Encounter.sceneStatus(z).tactical;
+      C.event(z,'story','No further contact, movement, treatment or external intervention occurs during the supported local observation interval.',{
+       origin:Mortal.WITNESS,actorId:opening.actorId,beastId:opening.beastId,location:z.world.location,openingSeal:z.battle.tacticalOpening.seal,
+       index:v.actionPosition.steps+1,elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(z),
+       currentPatientObservation:'The current patient remains visibly gravely injured at the same supported location.',
+       currentLocalSafetyObservation:'Local stationary observation supports this bounded interval without observed further contact or assistance.',
+       noFurtherContactMovementCareOrExternalIntervention:true,observationInterval:Q.make('elapsed',interval)});
+      return {intent:'aftermath_observe',witnessIndex:z.log.length-1};
+     }
+     const firstArgs=observed('8000000'),request={requestId:'candidate-mortal-observe-01',expectedRevision:Request.revision(z),operation:'exchange',args:firstArgs};
+     const first=Request.run(z,request),once=JSON.stringify(z);A.deepEqual(Request.run(z,request),first);A.equal(JSON.stringify(z),once);
+     A.equal(first.tactical.elapsed.value,'12000000');A.equal(z.table.combatants[id].status,'dying');A.equal(z.table.combatants[id].dyingRounds,Math.max(1,3+foe.vigor));
+     const finalArgs=observed('30000000'),fake=structuredClone(z);
+     fake.log[finalArgs.witnessIndex].details.noFurtherContactMovementCareOrExternalIntervention=false;
+     const frozen=JSON.stringify(fake);A.throws(()=>Encounter.exchange(fake,finalArgs),/Current untreated Mortal/);A.equal(JSON.stringify(fake),frozen);
+     const fatal=Encounter.exchange(z,finalArgs);A.equal(fatal.tactical.elapsed.value,'31000000');A.equal(z.table.combatants[id].status,'dead');
+     A.equal(z.table.combatants[id].dyingRounds,null);A.equal(fatal.opponentEffect,'death after untreated Mortal wound');
+     A.equal(fatal.aftermath.dangerCleared,false);A.equal(fatal.ended,false);A.equal(z.rngState,rolls);A.equal(z.world.minutes,minute);
+     A.equal(z.player.stamina,stamina);A.deepEqual(z.table.combatants[id].wounds,wounds);
+     const altered=structuredClone(z),row=altered.battle.tacticalActions.rows.at(-1);
+     row.source.result.mortalTiming.beast.deadline.value='9999999';row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+     A.throws(()=>Encounter.sceneStatus(altered),/Unverified tactical action result/);
+     console.log('P3 prospective actual Mortal clock PASS: '+JSON.stringify({onset:timeline.onset,deadline:timeline.deadline,first:first.tactical.elapsed,terminal:fatal.tactical.elapsed,noNewRNG:true,noFreeCareOrLoot:true,retryExact:true}));
+    }}
    console.log('P3 actual paid '+(lethal?'lethal sword':'staff')+' contact '+(successful?'PASS':'MISS')+': '+JSON.stringify({attempts,check:out.playerCheck,effect:out.opponentEffect,elapsed:out.tactical.elapsed,assetRoot:weapon.assetRoot}));
   }
   A.ok(successful,'Actual paid equipped contact with a successful real check required');

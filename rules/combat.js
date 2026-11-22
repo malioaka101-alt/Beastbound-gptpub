@@ -63,6 +63,16 @@ function harm(s,c,steps,{nonlethal=false,criticalContext=undefined,moraleContext
   result.status=c.status;
   return result;
 }
+// Candidate-only physiological endpoint. The tactical owner verifies the
+// prospective source and chronological interval before invoking this law.
+// Legacy newRound and all original wounds/recovery remain unchanged.
+function completeCandidateMortal(s,c,{at,deadline}={}){
+ const Q=require('./typed-quantity');
+ if(s.mechanicsVersion!==2||c.status!=='dying'||at?.kind!=='elapsed'||deadline?.kind!=='elapsed'||
+  Q.compare(at,deadline)!==0)throw Error('Actual candidate Mortal endpoint required');
+ c.status='dead';c.dyingRounds=null;
+ return {result:'death after untreated Mortal wound',status:c.status};
+}
 function register(s,{id,...p}){
   if(typeof id!=='string'||!/^[a-z][\w-]{1,50}$/.test(id))throw Error('Invalid combatant id');
   const c=(s.table ||= {}).combatants ||= {};
@@ -316,4 +326,4 @@ function observedCombatant(c){
    c.stamina<c.maxStamina/3?'badly winded':'no obvious wound';
  return {name:c.name,condition};
 }
-module.exports={severity,makeCombatant,penalty,harm,register,get,attack,contestForce,newRound,recover,independentRecoveryContext,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};
+module.exports={severity,makeCombatant,penalty,harm,completeCandidateMortal,register,get,attack,contestForce,newRound,recover,independentRecoveryContext,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};

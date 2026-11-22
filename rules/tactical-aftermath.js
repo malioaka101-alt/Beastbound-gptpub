@@ -11,7 +11,7 @@ const n=(q,k)=>{if(q?.kind!==k)throw Error('Actual typed aftermath separation re
 function resolve(s,pos,event,index,prior){
  const f=s.battle,o=f.tacticalOpening.source,d=event?.details,p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId);
  if(!pos?.aftermath||pos.ended||index!==pos.steps+1||index>32||!pos.extent||
-  p.status!=='ok'||p.stamina<1||!['fled','incapacitated','knocked_out'].includes(b.status)||
+  p.status!=='ok'||p.stamina<1||!['fled','incapacitated','knocked_out','dead'].includes(b.status)||
   p.ward||p.conditions?.length||s.player.conditions?.length||
   event?.type!=='story'||!prose(event.text)||event.day!==E.day(s)||event.time!==E.clock(s)||
   d?.origin!==WITNESS||d.actorId!==o.actorId||d.beastId!==o.beastId||d.openingSeal!==f.tacticalOpening.seal||
@@ -27,7 +27,7 @@ function resolve(s,pos,event,index,prior){
  // Preserve one known local exit rather than allowing a new closer
  // boundary to be chosen after victory. A repeated exit can be assessed
  // again only if the earlier geometry actually allows this same route.
- const original=f.tacticalActions.rows[ pos.steps-1 ];
+ const original=f.tacticalActions.rows.slice(0,pos.steps).reverse().find(r=>r.source?.witness?.details?.disengagementSeparation!==undefined);
  const establishedExit=original?.source?.witness?.details?.disengagementSeparation;
  if(!eq(d.disengagementSeparation,establishedExit))throw Error('Original local disengagement boundary changed');
  const exit=n(d.disengagementSeparation,'distance'),before=n(pos.separation,'distance'),extent=n(pos.extent,'distance');
