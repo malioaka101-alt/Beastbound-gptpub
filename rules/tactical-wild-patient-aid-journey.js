@@ -197,31 +197,39 @@ function depart(s,{personId,witnessIndex,...extra}={}){
   physical=prior&&Health.currentNpcWoundCondition(s,personId),
   body=s.table?.combatants?.['npc_'+prior?.id],
   witness=s.log[witnessIndex];
- if(!prior||!People.verify(base,prior)||prior.status!=='active'||
-  !support||!report||
-  !Support.verifyArchived(s,support,personId,s.encounter.patientWitnessSeal)||
-  support.source.independentChoice.willingToSeekAssistance!==true||
-  !b||!Wild.currentVerifiedWild(s,patientId)||
-  !injury?.immobile||injury.terminal||
-  !['incapacitated','knocked_out'].includes(injury.canonicalCondition)||
-  !to||!law||minute%DAY+law.minutes>DAY||
-  !presence?.presence||presence.presence.originHash!==prior.originHash||
-  !physical||physical.workAndOrdinaryPracticeBlocked||
-  body?.status!=='ok'||body?.wounds?.some(x=>x!==0)||
-  body.stamina<law.stamina||
-  (prior.originalSapientTerrestrialJourneys||[]).some(x=>x.source.departed)||
-  !Number.isInteger(witnessIndex)||witness?.type!=='story'||
-  witness?.day!==E.day(s)||witness?.time!==E.clock(s)||
-  witness?.details?.origin!==WITNESS||
-  witness.details.personId!==personId||
-  witness.details.beastId!==patientId||
-  witness.details.site!==from||
-  witness.details.patientWitnessSeal!==s.encounter.patientWitnessSeal||
-  witness.details.originalSupportSeal!==support.seal||
-  witness.details.worldMinute!==minute||
-  witness.details.actualLocallyWitnessedDepartureOpportunity!==true||
-  witness.details.noForcedJourneyOrRescue!==true)
-  throw Error('A fit, still-independent, physically present willing listener and an actual source-supported first aid-seeking leg are required');
+ // Source-by-source validation before the actor's ONE independent choice.
+ // A person, casualty, journey and actual departure witness are all distinct.
+ const prerequisites=[
+  ['original-independent-person',!!prior&&People.verify(base,prior)&&prior.status==='active'],
+  ['original-willing-report',!!support&&!!report&&
+   Support.verifyArchived(s,support,personId,s.encounter.patientWitnessSeal)&&
+   support.source.independentChoice.willingToSeekAssistance===true],
+  ['original-living-immobile-patient',!!b&&Wild.currentVerifiedWild(s,patientId)&&
+   !!injury?.immobile&&!injury.terminal&&
+   ['incapacitated','knocked_out'].includes(injury.canonicalCondition)],
+  ['physically-linked-one-leg-facility',!!to&&!!law&&
+   minute%DAY+law.minutes<=DAY],
+  ['original-actual-local-person',!!presence?.presence&&
+   presence.presence.originHash===prior?.originHash],
+  ['original-fit-human-body',!!physical&&!physical.workAndOrdinaryPracticeBlocked&&
+   body?.status==='ok'&&!body.wounds?.some(x=>x!==0)&&
+   body.stamina>=law?.stamina],
+  ['no-existing-independent-terrestrial-journey',
+   !(prior?.originalSapientTerrestrialJourneys||[]).some(x=>x.source.departed)],
+  ['witnessed-current-opportunity',!!witness&&
+   witness.type==='story'&&witness.day===E.day(s)&&
+   witness.time===E.clock(s)&&witness.details?.origin===WITNESS&&
+   witness.details.personId===personId&&
+   witness.details.beastId===patientId&&witness.details.site===from&&
+   witness.details.patientWitnessSeal===s.encounter.patientWitnessSeal&&
+   witness.details.originalSupportSeal===support?.seal&&
+   witness.details.worldMinute===minute&&
+   witness.details.actualLocallyWitnessedDepartureOpportunity===true&&
+   witness.details.noForcedJourneyOrRescue===true]
+ ];
+ const blocked=prerequisites.find(([name,met])=>!met);
+ if(blocked)
+  throw Error('First original wild-patient aid leg lacks source: '+blocked[0]);
  const trial=structuredClone(s),w=Realm.peek(trial),
   p=w.emergentPeople.people[personId.slice(9)],
   c=trial.table.combatants['npc_'+p.id],
