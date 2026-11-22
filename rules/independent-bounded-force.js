@@ -11,6 +11,38 @@ const MOVEMENT='gm-witnessed-independent-bounded-movement-opportunity-v2';
 function signature(p,contributions){
  return hash({foundation:p.mechanicalFoundation.seal,structures:Object.entries(contributions).map(([k,v])=>[k,v.sourceSeal,v.earnedEarlyStructures])});
 }
+// The original discipline owners have already independently replayed
+// these receipts at the capability boundary. Reconstruct the structures
+// actually completed BEFORE a physical assessment, not today's anatomy.
+// Do not let a resealed historical task borrow a later breakthrough.
+function structuresAt(p,minute){
+ const completed=row=>row&&Number.isSafeInteger(row.source.startMinute)&&
+  Number.isSafeInteger(row.source.actualMinutes)&&row.source.startMinute+row.source.actualMinutes<=minute;
+ const early=(system,outcomes)=>(p.originalEarlyDisciplinePreparation?.[system]?.sessions||[]).filter(x=>completed(x)&&outcomes.includes(x.source.outcome));
+ const found={};
+ const foundation=p.meridianTraining?.sessions?.find(x=>x.source.outcome==='breakthrough'&&completed(x));
+ if(foundation){
+  const awakening=p.originalMeridianLadder?.awakening?.sessions?.find(x=>x.source.outcome==='breakthrough'&&completed(x));
+  const gate=awakening&&p.originalMeridianGates?.gates?.[0],gateRow=gate&&p.originalMeridianGates.sessions.find(x=>x.seal===gate.sourceHash&&completed(x));
+  found.meridian={sourceSeal:(gateRow||awakening||foundation).seal,earnedEarlyStructures:gateRow?['foundation','awakening','gate-1']:awakening?['foundation','awakening']:['foundation']};
+ }
+ const arc=early('arcane',['ignited','circle-formed']);
+ if(arc.length)found.arcane={sourceSeal:arc.at(-1).seal,earnedEarlyStructures:arc.map(x=>x.source.target)};
+ const soul=early('soul',['breakthrough'])[0];
+ if(soul)found.soul={sourceSeal:soul.seal,earnedEarlyStructures:[soul.source.target]};
+ const body=early('body',['breakthrough'])[0];
+ if(body){
+  const second=p.originalBodyCycleTwo?.sessions?.find(x=>x.seal===p.originalBodyCycleTwo.originalCycleTwoSourceHash&&completed(x));
+  found.body={sourceSeal:(second||body).seal,earnedEarlyStructures:[body.source.effect.completedCycle,...(second?['Bone-Marrow Cycle']:[])]};
+ }
+ const rift=early('rift',['breakthrough'])[0];
+ if(rift){
+  const anchor=p.originalRiftExteriorAnchor?.completed&&p.originalRiftExteriorAnchor.attempts.at(-1);
+  const formed=completed(anchor);
+  found.rift={sourceSeal:formed?anchor.seal:rift.seal,earnedEarlyStructures:[rift.source.target,...(formed?['anchor']:[])]};
+ }
+ return found;
+}
 function witness(w,p,minute,site,shift){
  const d=w?.details;
  if(w?.type!=='story'||!prose(w.text)||w.day!==E.day({world:{minutes:minute}})||w.time!==E.clock({world:{minutes:minute}})||
@@ -34,6 +66,7 @@ function read(s,p,contributions){
  const rows=p.candidateBoundedForceTasks||[],current=signature(p,contributions),used=new Set();
  if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid independent bounded force history');
  let prior=-1,latest=null,latestMovement=null;
+ if(rows.length&&current!==signature(p,structuresAt(p,s.world.minutes)))throw Error('Independent current anatomy disagrees with original completed structures');
  for(const row of rows){
   const q=row?.source,sh=q?.shift;
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||
@@ -49,6 +82,9 @@ function read(s,p,contributions){
    !Number.isInteger(q.staminaBefore)||q.staminaBefore<STA||q.staminaAfter!==q.staminaBefore-(q.accepted?STA:0)||
    q.personality!==p.personality||!Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100)
    throw Error('Unverified independent bounded force receipt');
+  const historical=structuresAt(p,q.startMinute);
+  if(Object.keys(historical).length>1||q.structureSignature!==signature(p,historical))
+   throw Error('Independent bounded task anatomy did not exist at assessment time');
   const {d,kind,motion}=witness(q.witness,p,q.startMinute,q.location,sh.hash),
    rng={rngState:q.rngBefore},choice=Core.die(rng,100),chance=require('./independent-original-discipline-preparation').chance({personality:q.personality,fatigue:q.fatigue}),
    skill=require('./independent-candidate-skills').at(p,'survival',q.startMinute),
@@ -88,6 +124,8 @@ function attempt(s,{actorId,witnessIndex,...extra}={}){
   require('./independent-original-discipline-preparation').candidateUsedDay(p)>=day||
   (p.originalRiftglassFieldRest?.attempts||[]).some(r=>r.source.day===day))
   throw Error('Fit present independent adult and unused physical decision day required');
+ if(previous.structureSignature!==signature(p,structuresAt(p,start)))
+  throw Error('Current independent anatomy has not been chronologically established');
  const event=structuredClone(s.log[witnessIndex]),{kind,motion}=witness(event,p,start,site,present.hash);
  const rngBefore=p.rngState,staminaBefore=body.stamina,fatigue=p.fatigue,
   chance=require('./independent-original-discipline-preparation').chance(p),choice=Core.die(p,100),accepted=choice<=chance;

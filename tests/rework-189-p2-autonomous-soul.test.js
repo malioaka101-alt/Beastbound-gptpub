@@ -205,5 +205,19 @@ A.ok(witnessedReady,'Genuine pre-rite preparation checkpoint is required');
   A.ok(force&&movement,'Actual independent Soul practitioner force and movement successes required: '+JSON.stringify({offered,force:!!force,movement:!!movement}));
   A.deepEqual(force.resistance,Q.make('force','100'));
   A.deepEqual(movement.demand,{speed:Q.make('speed','1000'),acceleration:Q.make('acceleration','250')});
+  const latest=Physical.readNpc(s,p.actorId),before=JSON.stringify(s);
+  A.equal(latest.functionalTaskReadiness.force.actualOutputGuaranteed,false);
+  A.equal(latest.functionalTaskReadiness.movement.independentDecisionRequired,true);
+  A.equal(JSON.stringify(s),before);
+  const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id],
+   row=fp.candidateBoundedForceTasks.find(x=>x.source.completed),hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+  row.source.structureSignature=hash({foundation:fp.mechanicalFoundation.seal,structures:[]});
+  row.seal=hash(row.source);
+  A.throws(()=>Physical.readNpc(forged,fp.actorId),/anatomy did not exist at assessment time/);
+  const exhausted=structuredClone(s);exhausted.table.combatants['npc_'+p.id].stamina=0;
+  const tired=Physical.readNpc(exhausted,p.actorId);
+  A.deepEqual(tired.verifiedFunctionalEvidence,latest.verifiedFunctionalEvidence);
+  A.ok(tired.functionalTaskReadiness.force.blockers.includes('insufficient-task-stamina'));
+  A.ok(tired.functionalTaskReadiness.movement.blockers.includes('insufficient-task-stamina'));
   console.log('P2 attained independent Soul physical tasks PASS: '+JSON.stringify({offered,force,movement,exactAge:null,noPlayerProgress:true}));
  }

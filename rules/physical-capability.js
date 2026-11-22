@@ -163,13 +163,24 @@ function readNpc(s,actorId){
  if(!require('./independent-riftglass-field-refuge').verify(s,p))throw Error('Unverified independent field Survival proof');
  const earnedSkills=require('./independent-candidate-skills').timeline(p).read();
  const forceTasks=require('./independent-bounded-force').read(s,p,contributions);
+ const functionalEvidence=!expressed&&Object.keys(contributions).length<=1?{...(forceTasks.latest?{force:forceTasks.latest}:{}),...(forceTasks.latestMovement?{movement:forceTasks.latestMovement}:{})}:{};
+ const presence=require('../world/person-presence').resolve(w,actorId,s.world.location,Math.floor(s.world.minutes/1440),s.world.minutes%1440)?.presence;
+ const taskBlockers=currentTaskBlockers(s,body);
+ if(!presence||presence.hash!==p.shift?.hash||p.status!=='active'||body.npcOrigin.location!==s.world.location)taskBlockers.push('independent-current-presence-unresolved');
  return {version:2,actorId,contributions,earnedSkills,
   overlapEnvelopePermille:ceiling,supportedIntrinsicRelative:expressed||Object.keys(contributions).length>1?null:ceiling,
   matureReference:structuredClone(p.mechanicalFoundation.physicalBaseline.matureReference),
   ageBand:p.ageBand,exactAge:null,modelledBaseline:null,modelledIntrinsic:null,
   absoluteMeasurements:null,operationalCapabilities:null,privateToGM:true,
   physicalTaskConditionBlockers:currentTaskBlockers(s,body),
-  verifiedFunctionalEvidence:!expressed&&Object.keys(contributions).length<=1?{...(forceTasks.latest?{force:forceTasks.latest}:{}),...(forceTasks.latestMovement?{movement:forceTasks.latestMovement}:{})}:{},
+  verifiedFunctionalEvidence:functionalEvidence,
+  functionalTaskReadiness:Object.fromEntries(['force','movement'].map(k=>{
+   const b=[...taskBlockers],e=functionalEvidence[k];
+   if(!e)b.push('no-current-structurally-applicable-evidence');
+   else if(e.location!==s.world.location)b.push('different-environment-needs-new-support-evidence');
+   return [k,{bodyAndRecordedSitePermitNewOpportunity:!b.length,blockers:b,
+    independentDecisionRequired:true,newActualCheckRequired:true,actualOutputGuaranteed:false}];
+  })),
   independentForceTasks:forceTasks,
   condition:{status:body.status,wounds:[...body.wounds],stamina:body.stamina,maxStamina:body.maxStamina,
    originalWoundPenalty:require('./combat').penalty(body)},

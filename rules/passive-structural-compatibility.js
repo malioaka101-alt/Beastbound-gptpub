@@ -79,8 +79,8 @@ function compatibleSource(s,proof,w,minute,location,actorId){
  if(d.channel==='speed'&&!movementTask(d))throw Error('Calibrated movement task required for speed countertest');
  return d;
 }
-function read(s,known){
- const a=require('./character').candidatePhenotype(s),p=known||structures(s),
+function readWithStructures(s,p){
+ const a=require('./character').candidatePhenotype(s),
   actorId=a.source.actorId,rows=s.table?.candidatePassiveCompatibility||[];
  if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid original compatibility history');
  const used=new Set(),latest={};let last=-1;
@@ -137,8 +137,9 @@ function read(s,known){
  return {eligible,signature:p.signature,verifiedChannels:channels,latest,attemptCount:rows.length,
   noActiveOutputOrReserveConversion:true,noNewRankOrGeneralCompatibility:true};
 }
+function read(s){return readWithStructures(s,structures(s));}
 function attempt(s,{witnessIndex,...extra}={}){
- const proof=structures(s),prior=read(s,proof),c=s.table.combatants?.player,
+ const proof=structures(s),prior=readWithStructures(s,proof),c=s.table.combatants?.player,
   minute=s.world.minutes,location=s.world.location,actorId=s.player.capabilityProfile.grouped.source.actorId;
  if(Object.keys(extra).length||!prior.eligible||prior.attemptCount>=4096||
   !Number.isInteger(witnessIndex)||!Object.hasOwn(E.LOCATIONS,location)||s.battle||s.encounter||
