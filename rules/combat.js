@@ -35,6 +35,14 @@ function penalty(c){
 function harm(s,c,steps,{nonlethal=false,criticalContext=undefined,moraleContext=undefined,privateDisplay=false}={}){
   C.int(steps,'severity steps',0,100);
   if(steps===0)return {result:'no effect',status:c.status};
+  // Isolated v2, actually cast First-Circle Ward: the existing original
+  // three steps absorb the entire current hit, not a second HP pool.
+  if(s.mechanicsVersion===2&&c.ward?.steps>0&&c.wardSource==='arcane_ward'){
+   if(c.candidateWardExpiresAt?.kind!=='elapsed')throw Error('Original timed Arcane Ward required');
+   const before=c.ward.steps;c.ward.steps=Math.max(0,before-steps);
+   return {result:'Arcane Ward absorbed',status:c.status,
+    ward:{absorbed:true,before,remaining:c.ward.steps,collapsed:c.ward.steps===0}};
+  }
   if(steps>=7&&!nonlethal){c.status='dead';return {result:'killed outright',status:c.status};}
   if(steps===1){
     if(c.stamina>0){c.stamina--;return {result:'Strain',staminaLost:1,status:c.status};}

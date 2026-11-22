@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','cast_ward','ward_hold','ward_release'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -19,7 +19,22 @@ function reactions(s){
  const x=c=>({reactionUsed:c.reactionUsed===true,pressing:c.pressing===true});
  return {player:x(Combat.get(s,'player')),beast:x(Combat.get(s,s.battle.enemyId))};
 }
-function valid(c){return c.status==='ok'&&!c.ward&&!c.conditions?.length&&Array.isArray(c.wounds)&&c.wounds.length===3&&c.wounds.every((x,i)=>Number.isInteger(x)&&x>=0&&x<=c.boxes[i]);}
+function valid(c){return c.status==='ok'&&(!c.ward||(c.wardSource==='arcane_ward'&&c.candidateWardExpiresAt?.kind==='elapsed'))&&!c.conditions?.length&&Array.isArray(c.wounds)&&c.wounds.length===3&&c.wounds.every((x,i)=>Number.isInteger(x)&&x>=0&&x<=c.boxes[i]);}
+function wardState(s){
+ const c=Combat.get(s,'player');
+ return {ward:c.ward?structuredClone(c.ward):null,source:c.wardSource??null,expires:c.candidateWardExpiresAt??null};
+}
+function restoreWard(c,q){
+ if(!q||Object.keys(q).sort().join('|')!=='expires|source|ward'||
+  !(q.source===null||q.source==='arcane_ward')||
+  (q.source===null?(q.ward!==null||q.expires!==null):
+   (!Number.isInteger(q.ward?.steps)||q.ward.steps<0||q.ward.steps>3||
+    q.ward?.magnitude!==0||q.expires?.kind!=='elapsed'||Q.validate(q.expires)<1n)))
+  throw Error('Unverified original timed Ward state');
+ c.ward=q.ward?structuredClone(q.ward):null;
+ if(q.source===null){delete c.wardSource;delete c.candidateWardExpiresAt;}
+ else {c.wardSource=q.source;c.candidateWardExpiresAt=structuredClone(q.expires);}
+}
 function hasInjury(c){return c.wounds.some(x=>x>0)||Combat.penalty(c)>0;}
 function fieldReady(d,p,b){
  const injury=hasInjury(p)||hasInjury(b);
@@ -53,6 +68,7 @@ function project(s){
    throw Error('Unverified original defensive reaction snapshot');
   for(const [c,k] of [[p,'player'],[b,'beast']])Object.assign(c,structuredClone(z[k]));
  }
+ if(j.initial.wardStart!==undefined)restoreWard(p,j.initial.wardStart);
  return {...s,rngState:j.initial.rng,player:{...s.player,stamina:p.stamina,...(j.initial.reserves?{mana:j.initial.reserves.mana,qi:j.initial.reserves.qi}:{})},
   table:{...s.table,combatants:{...s.table.combatants,player:p,[f.enemyId]:b}},
   battle:{...f,round:openingRound(f)}};
@@ -95,7 +111,7 @@ function execute(s,position,intent,event,index,previousTiming=null){
  if(intent==='aftermath_observe')return require('./tactical-mortal-time').resolve(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_aid')return require('./tactical-mortal-time').aid(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_withdraw')return require('./tactical-aftermath').resolve(s,position,event,index,bodies(s));
- const supernatural=intent==='cast_spark'||intent==='qi_strike';
+ const supernatural=['cast_spark','qi_strike','cast_ward','ward_hold','ward_release'].includes(intent);
  const f=s.battle,o=f.tacticalOpening.source,d=event?.details,prior=bodies(s),
   p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s),weapon=weaponSource(s);
  if(!position||position.ended||!intents.includes(intent)||index!==position.steps+1||index>MAX||
@@ -121,6 +137,9 @@ function execute(s,position,intent,event,index,previousTiming=null){
  // Both plans committed before any check. A distant attack plan closes
  // by the same witnessed gentle gait; it cannot hit from an arbitrary range.
  const pa=supernatural?null:profile(s,d,'player',physical,weapon),ba=profile(s,d,'beast',physical),decision=Agency.choose(s);
+ if(['cast_ward','ward_hold','ward_release'].includes(intent))
+  return require('./tactical-ward').resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
+ if(p.ward)throw Error('Active Ward cannot be silently combined with unrelated attack mechanics');
  if(supernatural)return require('./tactical-supernatural').resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
  const containmentIntent=['capture','maintain_containment','release_containment'].includes(intent);
  if((hasInjury(p)||hasInjury(b)||pa.steps>2||ba.steps>2)&&(['obstructed_advance'].includes(intent)||containmentIntent))throw Error('Existing specialized movement and control require their own current injury support');
@@ -188,7 +207,7 @@ function execute(s,position,intent,event,index,previousTiming=null){
    contactEstablished:end===extent,surfaceClearance:Q.make('distance',end-extent),...(aftermath?{aftermath}:{})},
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
-function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),
+function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
  playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.aftermath?{aftermath:r.aftermath}:{}),...(r.emergencyAid?{emergencyAid:r.emergencyAid}:{}),...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
@@ -216,7 +235,9 @@ function read(s,base,motion){
   previousTiming=result.mortalTiming??null;
   pos={...result.position,last:publicResult(result)};scratch.battle.round++;used.add(q.witnessHash);
  }
- if(!eq(bodies(scratch),bodies(s))||scratch.rngState!==s.rngState||s.player.stamina!==bodies(s).player.stamina||
+ if(!eq(bodies(scratch),bodies(s))||
+  (j.initial.wardStart!==undefined&&!eq(wardState(scratch),wardState(s)))||
+  scratch.rngState!==s.rngState||s.player.stamina!==bodies(s).player.stamina||
   (j.initial.reserves&&(scratch.player.mana!==s.player.mana||scratch.player.qi!==s.player.qi))||
   (j.initial.reactions&&!eq(reactions(scratch),reactions(s))))
   throw Error('Tactical actions do not match canonical wound and RNG state');
@@ -297,7 +318,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
  // Once the ledger starts, unrelated original movement cannot append to
  // the historical opening path. One event owner handles further actions.
  const trial=structuredClone(s),f=trial.battle;
- if(['cast_spark','qi_strike'].includes(intent)&&f.tacticalActions&&!f.tacticalActions.initial.reserves)throw Error('Older tactical action foundation has no original active power reserves');
+ if(['cast_spark','qi_strike','cast_ward'].includes(intent)&&f.tacticalActions&&!f.tacticalActions.initial.reserves)throw Error('Older tactical action foundation has no original active power reserves');
  let standardBasis,witness;
  if(witnessIndex===undefined){
   if(!f.tacticalActions?.rows?.length||s.log.at(-1)?.type!=='combat'||!eq(s.log.at(-1)?.details,publicResult(f.tacticalActions.rows.at(-1).source.result)))
@@ -307,7 +328,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
  }else witness=structuredClone(s.log[witnessIndex]);
  if(!f.tacticalActions){
   const initial={openingSeal:f.tacticalOpening.seal,bodies:bodies(trial),rng:trial.rngState,
-   reserves:{mana:trial.player.mana,qi:trial.player.qi},reactions:reactions(trial)};
+   reserves:{mana:trial.player.mana,qi:trial.player.qi},reactions:reactions(trial),wardStart:wardState(trial)};
   f.tacticalActions={initial,initialSeal:hash(initial),rows:[]};
  }
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);
