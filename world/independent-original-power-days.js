@@ -58,6 +58,7 @@ function evidence(ctx,kind){
  return {origin:ORIGIN,kind,actorId:ctx.actor.actorId,
   independentLifeDay:ctx.workDay+1,
   independentDailySourceHash:ctx.dailySourceHash,
+  ...(ctx.actor.birthSource.mechanicalFoundationVersion===2?{dailyProof:structuredClone(ctx.dailyActivity)}:{}),
   originalWorkDay:ctx.workDay,sourceRegionId:ctx.actor.regionId,
   privatePhysicalSite:ctx.site,
   originalShiftHash:ctx.originalShiftHash,
@@ -92,6 +93,18 @@ function verifyEvidenceInternal(s,p,q,verifiedLife=null,expectedAction='practice
   !require('./independent-person-lives').verifyEntry(w,life)))
   return false;
  const row=life.history.find(y=>y.source.day===x.independentLifeDay);
+ if(s.mechanicsVersion===2){
+  // Candidate-only stronger persisted provenance. The old v1 format and
+  // original v1 replay are retained. All new candidate opportunities carry
+  // the real daily record before it ages out of the ordinary 80-day log.
+  const proof=x.dailyProof,Lives=require('./independent-person-lives');
+  if(!proof||!Lives.verifyDailySource(life,{source:proof,seal:x.independentDailySourceHash})||
+   proof.day!==x.independentLifeDay||proof.action!==expectedAction||proof.focus!==x.kind||
+   proof.noMagicProgress!==true||proof.noProfessionalCertification!==true||
+   proof.noUnpaidToPaidConversion!==true||proof.noForcedOtherPerson!==true||
+   !life.interests.includes(x.kind)||
+   (!row&&(!life.history.length||x.independentLifeDay>=life.history[0].source.day)))return false;
+ }
  if(row){
   if(row.seal!==x.independentDailySourceHash||
    row.source.action!==expectedAction||row.source.focus!==x.kind)

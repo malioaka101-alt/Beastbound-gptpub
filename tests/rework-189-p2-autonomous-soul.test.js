@@ -222,3 +222,18 @@ A.ok(witnessedReady,'Genuine pre-rite preparation checkpoint is required');
   A.ok(tired.functionalTaskReadiness.movement.blockers.includes('insufficient-task-stamina'));
   console.log('P2 attained independent Soul physical tasks PASS: '+JSON.stringify({offered,force,movement,exactAge:null,noPlayerProgress:true}));
  }
+
+ // The prior genuine Soul route contains actual old daily records,
+ // not newly invented history or generic proof hashes.
+ {
+  const life=Realm.peek(s).independentPersonLives.people[p.id],
+   row=p.originalEarlyDisciplinePreparation.soul.sessions.find(x=>x.source.offscreenOpportunity?.independentLifeDay<life.history[0].source.day);
+  A.ok(row,'Actual retired Soul day required');
+  A.equal(Power.verifyEvidence(s,p,row.source),true);
+  const forged=structuredClone(row.source),h=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+  forged.offscreenOpportunity.dailyProof.focus='arcane';
+  forged.offscreenOpportunity.independentDailySourceHash=h(forged.offscreenOpportunity.dailyProof);
+  forged.originalSceneHash=h(forged.offscreenOpportunity);
+  A.equal(Power.verifyEvidence(s,p,forged),false);
+  console.log('P2 retired autonomous Soul day source PASS: distinct original focus retained');
+ }

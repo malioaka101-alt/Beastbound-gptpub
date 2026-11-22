@@ -100,7 +100,30 @@ A.equal(success.staminaBefore,success.staminaAfter);
 A.equal(success.maxStaminaAfter,success.maxStaminaBefore+Build.meridianProfile(1).bonuses.stamina);
 A.equal(combatant.maxStamina,base+Build.meridianProfile(1).bonuses.stamina+(p.originalFirstPowerMilestones?.body?2:0));
 A.ok(record.candidateSkill.rank>=1);
-A.ok(record.sessions.every(x=>x.source.offscreenOpportunity));
+A.ok(record.sessions.every(x=>x.source.offscreenOpportunity?.dailyProof));
+ // The genuine early Foundation day must remain source-checkable after
+ // ordinary history truncation; a re-sealed false archived action is not
+ // made real merely by replacing its hash.
+ {
+  const life=Realm.peek(s).independentPersonLives.people[p.id],
+   row=record.sessions.find(x=>x.source.offscreenOpportunity.independentLifeDay<life.history[0].source.day);
+  A.ok(row,'Genuine retired Foundation day required');
+  A.equal(Power.verifyEvidence(s,p,row.source),true);
+  const h=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+  for(const falsify of [
+   proof=>{proof.action='rest'},
+   proof=>{proof.actorId='emergent:person_999999'},
+   proof=>{proof.rngAfter=proof.rngBefore},
+   proof=>{proof.day++}
+  ]){
+   const q=structuredClone(row.source),x=q.offscreenOpportunity;falsify(x.dailyProof);
+   x.independentDailySourceHash=h(x.dailyProof);q.originalSceneHash=h(x);
+   A.equal(Power.verifyEvidence(s,p,q),false);
+  }
+  const q=structuredClone(row.source);delete q.offscreenOpportunity.dailyProof;q.originalSceneHash=h(q.offscreenOpportunity);
+  A.equal(Power.verifyEvidence(s,p,q),false);
+  console.log('P2 retired autonomous Foundation day source PASS: actual archived activity, resealed wrong action/actor/RNG/date and absent daily proof rejected');
+ }
 // The next stage may already have begun during the final 30-day sample.
 A.ok(!p.originalMeridianLadder||p.originalMeridianLadder.stage===1||p.originalMeridianLadder.stage===2);
 A.deepEqual(p.knownTechniques,[]);
