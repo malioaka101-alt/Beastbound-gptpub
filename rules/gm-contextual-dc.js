@@ -76,7 +76,7 @@ function verifyContextual(evidence,minute){
     x.sourceEvent?.day!==Math.floor(minute/1440)+1||
     x.sourceEventHash!==sha(JSON.stringify(x.sourceEvent))):
     Object.keys(x).sort().join('|')!=='axis|level|quote|reason|source|sourceHash|sourceText'))
-  )throw Error('Unverified original contextual difficulty source quote');
+  throw Error('Unverified original contextual difficulty source quote');
   return {axis:x.axis,level:x.level,reason:x.reason};
  })};
  D.validate(context);
