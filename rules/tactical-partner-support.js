@@ -137,7 +137,7 @@ function response(s,event,index,intent){
   nativeProtection=Native.preflight(s,beast,kind,intent,d);
  return {origin:ORIGIN,beastId:beast.id,openingSeal:open.seal,index,round:s.battle.round,
   opportunityHash:digest(w),contractHash:digest(beast.contractConsentEvidence),
-  response:nativeProtection?'veil':kind,observedSignal:nativeProtection?Native.published(nativeProtection).observedEffect:LABELS[kind],
+  response:nativeProtection?(nativeProtection.abilityName==='Prism Flicker'?'prism':'veil'):kind,observedSignal:nativeProtection?Native.published(nativeProtection).observedEffect:LABELS[kind],
   ...(nativeProtection?{nativeProtection}:{}),
   noAutomaticCombatBonus:true,noPhysicalInterpositionOrDamage:true,
   noAdditionalRollTimeOrResource:!nativeProtection,noContinuingConsentInferred:true};

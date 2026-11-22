@@ -22,7 +22,7 @@ const move={force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),
 const moment={
  originalPrismFlickerObserved:true,effectBeforeOpposingContact:true,
  noBlindnessOrDamageOrExtraDurationAssumed:true,
- locallyObservedLightAndSightline:'The real Glasswing Skimmer releases vapour across the present opposing short contact sightline before the strike lands.'
+ locallyObservedLightAndSightline:'The observed Glasswing Skimmer refracts brief prismatic light across the opposing contact sightline before contact.'
 };
 const visibility={version:2,
  observation:'The individually observed native light briefly obscures the currently moving opposing animal contact line, without implying blindness.',
@@ -112,12 +112,24 @@ for(let seed=993100;seed<994100&&!verified;seed++){
  const d=witness(z,source.animal);
  let selected;
  try{selected=Partner.response(z,{type:'story',details:d},1,'guard');}
- catch(e){if(/unchosen partner prism/.test(e.message))continue;throw e;}
+ catch(e){if(/unchosen partner Prism Flicker/.test(e.message))continue;throw e;}
  previews++;
  if(!selected?.nativeProtection)continue;
+ // An original mist witness cannot impersonate optical prismatic light, and
+ // revocation/exhaustion cannot be overridden by a player or GM event.
+ const wrongKind=structuredClone(d);
+ wrongKind.partnerMistWitness=wrongKind.partnerPrismWitness;
+ delete wrongKind.partnerPrismWitness;
+ A.throws(()=>Partner.response(z,{type:'story',details:wrongKind},1,'guard'),/cannot impersonate/);
+ const withdrawn=structuredClone(z);
+ withdrawn.beasts[source.animal.id].consent=false;
+ A.throws(()=>Partner.response(withdrawn,{type:'story',details:d},1,'guard'),/authentic and locally witnessed/);
+ const empty=structuredClone(z);
+ empty.beasts[source.animal.id].energy=4;
+ A.throws(()=>Partner.response(empty,{type:'story',details:d},1,'guard'),/unchosen partner Prism Flicker/);
  C.event(z,'story','The actual original Glasswing Skimmer has a visible native light opportunity as the separately observed wild animal approaches along the local opposing line.',d);
  const args={intent:'guard',witnessIndex:z.log.length-1},
-  request={requestId:'p4-Glasswing Skimmer-prism-real-'+seed,expectedRevision:Request.revision(z),operation:'exchange',args},
+  request={requestId:'p4-glasswing-prism-real-'+seed,expectedRevision:Request.revision(z),operation:'exchange',args},
   beforeEnergy=z.beasts[source.animal.id].energy,beforeMinute=z.world.minutes,
   beforeMana=z.player.mana,beforeRng=z.rngState;
  const result=Request.run(z,request);
