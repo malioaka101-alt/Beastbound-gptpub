@@ -121,6 +121,17 @@ for(let seed=997000;seed<999000&&!successful;seed++){
  unsupported.beasts[source.beast.id].combatAssessment.evolutionStage='Unsupported invented form';
  A.throws(()=>Physical.prepare(unsupported,{type:'story',details},'guard'),
   /source-recorded individual beast combat profile/);
+ const coerced=structuredClone(z);
+ coerced.beasts[source.beast.id].consent=false;
+ Physical.prepare(coerced,{type:'story',details},'guard');
+ A.throws(()=>Partner.response(coerced,{type:'story',details},1,'guard'),
+  /authentic and locally witnessed separate voluntary partner/);
+ const uncalibrated=structuredClone(z);
+ uncalibrated.beasts[source.beast.id].combatAssessment=undefined;
+ A.throws(()=>Physical.prepare(uncalibrated,{type:'story',details},'guard'),
+  /source-recorded individual beast combat profile/);
+ const invalidPath=structuredClone(details);
+ invalidPath.partnerInterpositionWitness.noUnresolvedCollisionOrDisplacement=false;
  const trial=structuredClone(z);
  let selected;
  try{
@@ -128,6 +139,11 @@ for(let seed=997000;seed<999000&&!successful;seed++){
   selected=Partner.response(trial,{type:'story',details},1,'guard');
  }catch(e){if(/unchosen physical companion interposition/.test(e.message))continue;throw e;}
  if(!selected?.physicalInterposition)continue;
+ A.throws(()=>Partner.response(trial,{type:'story',details:invalidPath},1,'guard'),
+  /Witnessed supported stationary partner contact path/);
+ const unsupportedIntent=structuredClone(trial);
+ A.throws(()=>Partner.response(unsupportedIntent,{type:'story',details},1,'withdraw'),
+  /cannot compel an unchosen physical companion interposition/);
  choices++;
  const before=structuredClone(z),rng=z.rngState;
  C.event(z,'story','The actual voluntary animal and wild opponent occupy the verified original short contact lane.',details);

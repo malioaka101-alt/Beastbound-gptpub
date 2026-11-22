@@ -187,6 +187,10 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   interposition=require('./tactical-partner-interposition').contact(s,companion?.physicalInterposition,
     {intent,d,enemyAction,beastReachable,pm,em}),
   beastDC=interposition?interposition.dc:D.derive(Math.min(100,p.defense+(intent==='guard'?2:0)),beastContext).dc;
+ // Third-body acute Mortal/Serious aftermath requires a genuine separate
+ // patient timeline; no unsupported high-injury hit is silently reassigned.
+ if(interposition&&(ba.steps<0||ba.steps>2))
+  throw Error('Third-body interposition currently supports only no effect, Strain or Light wound');
  // Actual old canonical boxes and Critical/morale saves decide injury;
  // no separate injury pool. Substantial harm is resolved solely in this
  // ordinary field owner, not assumed from a successful hit.

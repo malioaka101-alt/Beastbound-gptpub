@@ -20,7 +20,8 @@ function prepare(s,event,intent){
   !s.table?.bondRecords?.[id]||!b||b.location!==s.world.location||b.away===true)
   throw Error('Original local companion required for physical interception');
  const {stats}=Provenance.assessed(s,id,{allowUsed:true});
- if(b.owner||b.gmWild||b.hp!==b.maxHp)throw Error('Original engine-local unconverted companion anatomy required');
+ if(b.owner||b.gmWild||b.hp!==b.maxHp||b.combatAssessment?.nativeTechnique!==undefined)
+  throw Error('Original engine-local non-warded unconverted companion anatomy required');
  H.ensureBeast(s,{beastId:id,...stats});
  const c=Combat.get(s,'beast:'+id);
  if(c.status!=='ok'||c.stamina<1||c.wounds.some(x=>x>0)||
