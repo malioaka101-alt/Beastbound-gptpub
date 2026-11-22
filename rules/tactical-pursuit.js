@@ -256,7 +256,8 @@ function reengage(s,{beastId,witnessIndex,...extra}={}){
   trial.encounter?.beastId!==beastId||
   !patient||patient.status!=='ok'||patient.stamina<1||
   !trial.beasts?.[beastId]||trial.beasts[beastId].away===true||
-  trial.beasts[beastId].location!==trial.world.location||
+  (trial.beasts[beastId].location!==undefined&&
+   trial.beasts[beastId].location!==trial.world.location)||
   ev?.type!=='story'||!prose(ev.text)||
   ev.day!==E.day(trial)||ev.time!==E.clock(trial)||
   !d||Object.keys(d).sort().join('|')!==

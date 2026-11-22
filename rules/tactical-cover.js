@@ -180,7 +180,7 @@ function verifyArchivedChain(q){
      ...(event.materialLink?{materialLink:structuredClone(event.materialLink)}:{})};
    else held=null;
   }else if(event!==undefined||d?.coverOpportunity!==undefined)return false;
-  if(['advance','withdraw','obstructed_advance','three_body_contact'].includes(intent))
+  if(['advance','withdraw','obstructed_advance','aftermath_withdraw','three_body_contact'].includes(intent))
    held=null;
   const material=r.result?.obstruction?.materialResponse;
   if(material?.featureId){

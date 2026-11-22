@@ -132,7 +132,11 @@ function profile(s,d,actor,physical,weapon=null){
 function execute(s,position,intent,event,index,previousTiming=null,companion=null){
  if(intent==='aftermath_observe')return require('./tactical-mortal-time').resolve(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_aid')return require('./tactical-mortal-time').aid(s,position,event,index,bodies(s),previousTiming);
- if(intent==='aftermath_withdraw')return require('./tactical-aftermath').resolve(s,position,event,index,bodies(s));
+ if(intent==='aftermath_withdraw'){
+  const result=require('./tactical-aftermath').resolve(s,position,event,index,bodies(s));
+  if(s.battle.playerCover)s.battle.playerCover=null;
+  return result;
+ }
  const supernatural=['cast_spark','qi_strike','cast_ward','ward_hold','ward_release'].includes(intent);
  const f=s.battle,o=f.tacticalOpening.source,d=event?.details,prior=bodies(s),
   p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s),weapon=weaponSource(s);
@@ -152,6 +156,8 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   (supernatural?d.noUnverifiedActivePowerOrArmour!==true:(weapon?d.noArmourWardOrActivePower!==true:d.noArmourWardWeaponOrActivePower!==true)))
   throw Error('Current witnessed tactical action geometry and body support required');
  if(intent==='three_body_contact'){
+  if(f.playerCover)
+   throw Error('A physical cover barrier must be vacated before a simultaneous three-body collision');
   if(event?.type!=='story'||!prose(event.text)||event.day!==E.day(s)||
    event.time!==E.clock(s)||d?.origin!==WITNESS||d.actorId!==o.actorId||
    d.beastId!==o.beastId||d.location!==o.location||
