@@ -596,7 +596,7 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    if(Physical.readPlayer(z).unresolvedCompatibility.length)continue;
    const item=lethal?'field_sword':'training_staff',actionId=lethal?'sword_contact':'staff_contact',offerId=lethal?'local_sword_quote':'local_staff_quote',start=z.world.minutes;
    const action={id:actionId,kind:'mundane',item,attribute:'str',damage:4,offM:0,attackBonus:0,canNonlethal:!lethal,worldMinute:start,source:lethal?'Witnessed local edged field sword with an original material and handling appraisal.':'Witnessed local blunt wooden training staff and measured handling appraisal.'};
-   z.table.merchantOffers??={};z.table.merchantOffers[offerId]={id:offerId,publiclyKnown:true,seller:'Witnessed travelling woodworker',source:lethal?'Personally witnessed finite quote for the actual edged field sword from the local smith.':'Personally witnessed local finite quote from a travelling woodworker for this blunt staff.',location:z.world.location,worldMinute:start,expiresAtMinute:start+60,priceScales:1,stock:1,item,action};
+   z.table.merchantOffers??={};z.table.merchantOffers[offerId]={id:offerId,publiclyKnown:true,seller:lethal?'Witnessed local smith':'Witnessed travelling woodworker',source:lethal?'Personally witnessed finite quote for the actual edged field sword from the local smith.':'Personally witnessed local finite quote from a travelling woodworker for this blunt staff.',location:z.world.location,worldMinute:start,expiresAtMinute:start+60,priceScales:1,stock:1,item,action};
    const bought=Gear.purchase(z,{offerId});A.equal(z.player.inventory[item],1);A.equal(z.table.merchantOffers[offerId].stock,0);
    Gear.equip(z,{item});W.finalizeTime(z,start);U.sync(z,{source:'legacy'});
    const before=z.world.minutes;A.equal(E.exploreIsolatedCandidate(z).ok,true);W.finalizeTime(z,before);U.sync(z,{source:'legacy'});
@@ -612,10 +612,10 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    const contact={force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
     individualActionCalibration:'Supported measured low-force short contact with a restrained loaded stroke.',contactSurfaceObservation:'Observed supported local blunt contact interface.',
     noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,targetTissue:{contactRegion:'Local witnessed blunt contact surface.',localCalibration:'Measured candidate reference for this supported local contact.',lightWoundReference:Q.make('impact-work','2000')}};
-   C.event(z,'story','The purchased staff is already equipped and the local observed geometry supports this precise bounded blunt contact.',{
+   C.event(z,'story',lethal?'The purchased sword is actually equipped and its observed supported local contact geometry is established.':'The purchased staff is already equipped and the local observed geometry supports this precise bounded blunt contact.',{
     origin:Actions.WITNESS,actorId:opening.actorId,beastId:opening.beastId,location:z.world.location,openingSeal:z.battle.tacticalOpening.seal,
     index:1,elapsed:view.elapsed,separation:view.separation,conditionSeal:Actions.witnessCondition(z),
-    currentBodyAndLaneObservation:'Current canonical bodies and supported direct local staff reach are observed.',
+    currentBodyAndLaneObservation:lethal?'Current canonical bodies and supported direct local sword reach are observed.':'Current canonical bodies and supported direct local staff reach are observed.',
     exitBoundaryObservation:'Clear measured lane extends to an observed local disengagement boundary.',
     restToRestClearLongitudinalLanes:true,supportForBoundedLocalContactWithoutCentreImpulse:true,noArmourWardOrActivePower:true,
     playerForwardExtent:Q.make('distance','500'),beastForwardExtent:Q.make('distance','750'),disengagementSeparation:Q.make('distance','5000'),
@@ -625,7 +625,8 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    const args={intent:'weapon_strike',witnessIndex:z.log.length-1};
    if(lethal){
     const d=z.log[args.witnessIndex].details;
-    d.playerAction.targetTissue={...d.playerAction.targetTissue,lightWoundReference:Q.make('impact-work','100'),fieldInjuryCalibration:'The individually observed local contact response supports a broader fatal-risk wound assessment for the actual weapon.',actualLocalTissueResponseSupported:true,fatalRiskObservation:'The actual observed tissue response at this local interface supports the possibility of a mortal wound.',fatalRiskIndependentlySupported:true};
+    d.playerAction.contactSurfaceObservation='The observed supported original edged weapon contact interface is calibrated for this particular local contact.';
+    d.playerAction.targetTissue={...d.playerAction.targetTissue,contactRegion:'Actual observed supported local edged weapon contact surface.',lightWoundReference:Q.make('impact-work','100'),fieldInjuryCalibration:'The individually observed local contact response supports a broader fatal-risk wound assessment for the actual weapon.',actualLocalTissueResponseSupported:true,fatalRiskObservation:'The actual observed tissue response at this local interface supports the possibility of a mortal wound.',fatalRiskIndependentlySupported:true};
     const bad=structuredClone(z);delete bad.log[args.witnessIndex].details.playerAction.targetTissue.fatalRiskObservation;
     const frozen=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,args),/Unresolved fatal-risk tissue response/);A.equal(JSON.stringify(bad),frozen);
    }
@@ -710,8 +711,8 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  // a successful early injury, legitimate miss, and simultaneous hits.
  {
   const Actions=require('../rules/tactical-actions');
-  let simultaneous=false,interrupted=false,laterContinued=false;
-  for(let seed=941012;seed<941650&&!(simultaneous&&interrupted&&laterContinued);seed++){
+  let simultaneous=false,interrupted=false,laterContinued=false,injuredContinued=false;
+  for(let seed=941012;seed<941650&&!(simultaneous&&interrupted&&laterContinued&&injuredContinued);seed++){
    const z=N.createIsolatedCandidate({seed,slug:'candidate_timed_contact',mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
    const start=z.world.minutes;E.exploreIsolatedCandidate(z);W.finalizeTime(z,start);U.sync(z,{source:'legacy'});
    if(z.encounter?.distanceMetres!==2||Physical.readPlayer(z).unresolvedCompatibility.length)continue;
@@ -740,6 +741,41 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
        observedLocalLoadAndFunctionalInterruption:'A Light injury of the actual forward action limb at this calibrated work disrupts the already committed subsequent contact.',
        lightInjuryAtThisRegionInterruptsCurrentAction:true,minimumInterruptingWork:Q.make('impact-work','1000')}}:{})}});
     const args={intent:'strike',witnessIndex:q.log.length-1},before=q.player.stamina;
+    if(kind==='simultaneous'&&!injuredContinued){
+     const injured=structuredClone(q),d=injured.log[args.witnessIndex].details;
+     d.playerAction.targetTissue.lightWoundReference=Q.make('impact-work','20000');
+     d.beastAction.targetTissue={...d.beastAction.targetTissue,lightWoundReference:Q.make('impact-work','500'),
+      fieldInjuryCalibration:'The independently assessed current local tissue response supports serious injury at the actual bounded contact.',
+      actualLocalTissueResponseSupported:true};
+     d.difficultyContexts={opponent:{version:2,observation:'The actual exposed local interface makes this particular bounded contact much easier.',
+      factors:[{axis:'target-exposure',level:'major-advantage',reason:'The supported current target interface is visibly exposed during this committed attempt.'}]}};
+     const first=Encounter.exchange(injured,args);
+     if(first.playerEffect==='Serious wound'&&!first.aftermath&&Agency.choose(injured).plan==='hold'){
+      const state=Encounter.sceneStatus(injured).tactical,prior=structuredClone(injured.log[args.witnessIndex].details);
+      const p=injured.table.combatants.player,b=injured.table.combatants[injured.battle.enemyId];
+      const wounds=[...p.wounds],foeWounds=[...b.wounds];
+      delete prior.contactSchedule;delete prior.difficultyContexts;
+      prior.beastAction.targetTissue={...limb(playerRegion).targetTissue,lightWoundReference:Q.make('impact-work','20000')};
+      prior.index=2;prior.elapsed=state.elapsed;prior.separation=state.separation;prior.conditionSeal=Actions.witnessCondition(injured);
+      prior.currentInjuredFunction={playerFunctionalObservation:'The current seriously wounded player remains conscious and can still use the particular supported short contact.',
+       beastFunctionalObservation:'The still active opposing body retains its observed stationary local support.',
+       playerWounds:wounds,beastWounds:foeWounds,currentLocalMotionAndContactSupported:true,noHealingOrRestoredFunctionAssumed:true};
+      prior.standardScope={maxAdditionalActions:1,minSeparation:Q.make('distance','2000'),maxSeparation:Q.make('distance','3000'),
+       observation:'This bounded observed contact and current wounded local function remain supported over the next short interval unless a new injury or circumstance occurs.',ordinaryContextRemainsApplicable:true};
+      C.event(injured,'story','The injured but conscious player maintains the observed supported local contact stance with the opposing stationary body.',prior);
+      const next={intent:'strike',witnessIndex:injured.log.length-1};
+      const bad=structuredClone(injured);bad.log[next.witnessIndex].details.currentInjuredFunction.playerWounds=[0,0,0];
+      const frozen=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,next),/unchanged wound-specific condition/);A.equal(JSON.stringify(bad),frozen);
+      const result=Encounter.exchange(injured,next);
+      A.equal(result.playerCheck.modifier,first.playerCheck.modifier-1);
+      A.deepEqual(injured.table.combatants.player.wounds,wounds);
+      const third=Encounter.exchange(injured,{intent:'guard'});
+      A.equal(third.resolution,'standard');A.equal(third.tactical.elapsed.value,'12000000');
+      A.deepEqual(injured.table.combatants.player.wounds,wounds);A.deepEqual(injured.table.combatants[injured.battle.enemyId].wounds,foeWounds);
+      injuredContinued=true;
+      console.log('P3 actual continuing wounded standard combat PASS: '+JSON.stringify({originalModifier:first.playerCheck.modifier,woundedModifier:result.playerCheck.modifier,wounds,thirdResolution:third.resolution,elapsed:third.tactical.elapsed,noHealing:true}));
+     }
+    }
     // Actual ordinary combat at the same independently committed close
     // geometry: serious injury, morale, Critical and later wound penalty.
     if(kind==='simultaneous'&&!q.battle.tacticalActions){
@@ -813,7 +849,7 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
     }
    }
   }
-  A.ok(simultaneous&&interrupted&&laterContinued,'Actual independent simultaneous, successful interruption and failed interruption coverage required');
+  A.ok(simultaneous&&interrupted&&laterContinued&&injuredContinued,'Actual simultaneous, interruption, miss and continued wounded combat required');
  }
  const co=close.battle.tacticalOpening.source,cv=Encounter.sceneStatus(close).tactical;
  const eventDetails={origin:Movement.WITNESS,actorId:co.actorId,beastId:co.beastId,location:close.world.location,

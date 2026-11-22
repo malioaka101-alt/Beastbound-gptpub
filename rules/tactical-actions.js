@@ -92,7 +92,8 @@ function execute(s,position,intent,event,index){
   (weapon?d.noArmourWardOrActivePower!==true:d.noArmourWardWeaponOrActivePower!==true))
   throw Error('Current witnessed tactical action geometry and body support required');
  fieldReady(d,p,b);
- require('./tactical-standard').scope(d);
+ const Standard=require('./tactical-standard');
+ if(Standard.scope(d)&&!Standard.supportsCondition(d,prior))throw Error('Reusable assessment requires the actual unchanged wound-specific condition');
  const pe=n(d.playerForwardExtent,'distance'),be=n(d.beastForwardExtent,'distance'),extent=pe+be,
   separation=n(position.separation,'distance'),gap=separation-extent,exit=n(d.disengagementSeparation,'distance');
  if(pe<=0n||be<=0n||gap<0n||(position.extent&&n(position.extent,'distance')!==extent)||

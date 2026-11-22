@@ -17,10 +17,17 @@ function scope(d){
   ['contactSchedule','obstruction','containmentCalibration'].some(k=>d[k]!==undefined)||
   d.playerAction?.extendedForceSupport!==undefined||d.beastAction?.extendedForceSupport!==undefined||
   d.playerAction?.targetTissue?.fieldInjuryCalibration!==undefined||d.beastAction?.targetTissue?.fieldInjuryCalibration!==undefined||
-  d.currentInjuredFunction!==undefined||
   d.restToRestClearLongitudinalLanes!==true)
   throw Error('Bounded reusable ordinary combat assessment required');
  return q;
+}
+// Reuse a wound-specific functional assessment only while the very
+// same established injuries persist. A changed wound, status, current
+// limb support or observed circumstance requires fresh GM context.
+function supportsCondition(d,current){
+ const wounded=current.player.wounds.some(x=>x!==0)||current.beast.wounds.some(x=>x!==0);
+ const z=d.currentInjuredFunction;
+ return wounded?!!z&&eq(z.playerWounds,current.player.wounds)&&eq(z.beastWounds,current.beast.wounds):z===undefined;
 }
 function basis(rows){
  for(let i=rows.length-1;i>=0;i--){
@@ -37,7 +44,7 @@ function derive(s,pos,intent,index,rows,current){
   !eq(current.player.wounds,src.result.after.player.wounds)||!eq(current.beast.wounds,src.result.after.beast.wounds)||
   current.player.status!=='ok'||current.beast.status!=='ok'||current.player.stamina<2||current.beast.stamina<2||
   current.player.stamina>src.result.after.player.stamina||current.beast.stamina>src.result.after.beast.stamina||
-  current.player.wounds.some(x=>x!==0)||current.beast.wounds.some(x=>x!==0)||
+  !supportsCondition(d,current)||
   d.location!==s.world.location||d.openingSeal!==s.battle.tacticalOpening.seal)
   throw Error('Ordinary combat scope changed or exhausted; current scene assessment required');
  // This is a derived input record, not a fabricated new GM observation.
@@ -46,4 +53,4 @@ function derive(s,pos,intent,index,rows,current){
   text:src.witness.text,details:{...structuredClone(d),index,elapsed:structuredClone(pos.elapsed),
   separation:structuredClone(pos.separation),conditionSeal:hash(current)}}};
 }
-module.exports=Object.freeze({scope,derive});
+module.exports=Object.freeze({scope,supportsCondition,derive});
