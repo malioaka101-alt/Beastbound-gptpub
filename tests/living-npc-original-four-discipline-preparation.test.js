@@ -383,3 +383,27 @@ console.log('P2 candidate independent Rift preparation PASS: original exterior f
   A.throws(()=>Physical.readNpc(changed,p.actorId),/Inconsistent independent bounded force/);
   console.log('P2 independent bounded force task '+JSON.stringify({accepted,result:result.completed,actualTime:result.minutes,staminaSpent:result.staminaSpent,exactAge:null,noNewPP:true}));
  }
+
+ // Movement uses the SAME original personal decision ledger, same cost,
+ // exact ramp arithmetic, no new skill or fabricated mature baseline.
+ {
+  const {s,p,body}=fixture('body',true,921204,true);
+  const Task=require('../rules/independent-bounded-force'),Physical=require('../rules/physical-capability'),Q=require('../rules/typed-quantity');
+  const details={origin:Task.MOVEMENT,actorId:p.actorId,individualOriginHash:p.originHash,location:s.world.location,presenceHash:p.shift.hash,
+   boundedMovementTask:{course:'A measured straight two metre controlled walking lane.',stableFooting:'Dry level ground without obstructions or loose stones.',
+    clearRunout:'Clear additional space to decelerate gradually after the endpoint.',distance:Q.make('distance','2000'),elapsed:Q.make('elapsed','4000000'),fromRestConstantRamp:true,noAssistedOutput:true,noInjuryIntent:true},
+   noActiveReinforcement:true,noAssistedOutput:true,noInjuryIntent:true};
+  Core.event(s,'story','The adult is offered a voluntary controlled walking assessment on the marked lane.',{...details,boundedMovementTask:{...details.boundedMovementTask,distance:Q.make('distance','100000')}});
+  const invalid=JSON.stringify(s);A.throws(()=>Task.attempt(s,{actorId:p.actorId,witnessIndex:s.log.length-1}),/bounded 2m/);A.equal(JSON.stringify(s),invalid);
+  Core.event(s,'story','The adult is offered a voluntary controlled walking assessment on the marked lane.',details);
+  const start=s.world.minutes,stock=body.stamina,rng=s.rngState,result=Task.attempt(s,{actorId:p.actorId,witnessIndex:s.log.length-1});
+  A.equal(result.accepted,true);A.equal(s.world.minutes,start+30);A.equal(body.stamina,stock-2);A.equal(s.rngState,rng);
+  const row=p.candidateBoundedForceTasks[0];
+  A.deepEqual(row.source.movementDemand,{speed:Q.make('speed','1000'),acceleration:Q.make('acceleration','250')});
+  const view=Physical.readNpc(s,p.actorId);A.equal(!!view.verifiedFunctionalEvidence.movement,result.completed);A.equal(view.exactAge,null);
+  A.equal(view.operationalCapabilities,null);A.deepEqual(view.earnedSkills.survival,{rank:0,xp:0});
+  const bad=structuredClone(s),bp=Realm.peek(bad).emergentPeople.people[p.id],br=bp.candidateBoundedForceTasks[0];
+  br.source.movementDemand.acceleration=Q.make('acceleration','1');br.seal=hash(br.source);
+  A.throws(()=>Physical.readNpc(bad,p.actorId),/Inconsistent independent bounded movement/);
+  console.log('P2 independent bounded movement task '+JSON.stringify({accepted:result.accepted,completed:result.completed,demand:row.source.movementDemand,noAgeInference:true}));
+ }

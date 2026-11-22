@@ -169,7 +169,7 @@ function readNpc(s,actorId){
   ageBand:p.ageBand,exactAge:null,modelledBaseline:null,modelledIntrinsic:null,
   absoluteMeasurements:null,operationalCapabilities:null,privateToGM:true,
   physicalTaskConditionBlockers:currentTaskBlockers(s,body),
-  verifiedFunctionalEvidence:!expressed&&Object.keys(contributions).length<=1&&forceTasks.latest?{force:forceTasks.latest}:{},
+  verifiedFunctionalEvidence:!expressed&&Object.keys(contributions).length<=1?{...(forceTasks.latest?{force:forceTasks.latest}:{}),...(forceTasks.latestMovement?{movement:forceTasks.latestMovement}:{})}:{},
   independentForceTasks:forceTasks,
   condition:{status:body.status,wounds:[...body.wounds],stamina:body.stamina,maxStamina:body.maxStamina,
    originalWoundPenalty:require('./combat').penalty(body)},

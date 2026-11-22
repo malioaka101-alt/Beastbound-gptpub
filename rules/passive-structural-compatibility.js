@@ -184,4 +184,4 @@ function attempt(s,{witnessIndex,...extra}={}){
  (s.table.candidatePassiveCompatibility||=[]).push({source,seal:hash(source)});
  return {check,compatible:source.accepted,channel:d.channel,minutes:MINUTES,staminaSpent:STA,status:read(s)};
 }
-module.exports=Object.freeze({SOURCE,CHANNELS,spec,structures,read,attempt});
+module.exports=Object.freeze({SOURCE,CHANNELS,spec,structures,read,attempt,movementTask});

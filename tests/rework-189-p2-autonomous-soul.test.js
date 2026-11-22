@@ -176,3 +176,34 @@ A.ok(witnessedReady,'Genuine pre-rite preparation checkpoint is required');
  A.equal(Early.verify(bad,bp),false);
  console.log('P2 genuinely witnessed candidate Soul rite PASS: '+JSON.stringify({day:formed.source.day,degree:formed.source.check.degree,attempted,refused,noFreeReserve:true}));
 }
+
+ // Genuine earned Soul Phase I actor: separate chronological voluntary
+ // opportunities, no stat edits, no chosen RNG, no same-day retry.
+ {
+  const Task=require('../rules/independent-bounded-force'),Q=require('../rules/typed-quantity'),Core=require('../rules/core'),
+   Physical=require('../rules/physical-capability'),Presence=require('../world/person-presence');
+  let force=null,movement=null,offered=0;
+  for(let i=0;i<120&&(!force||!movement);i++){
+   const day=Math.floor(s.world.minutes/1440),at=day*1440+600;
+   if(s.world.minutes<at){const before=s.world.minutes;E.advance(s,at-before);World.finalizeTime(s,before);}
+   const here=Presence.resolve(Realm.peek(s),p.actorId,s.world.location,day,s.world.minutes%1440)?.presence;
+   const view=Physical.readNpc(s,p.actorId);
+   if(s.world.minutes%1440<=900&&here?.hash===p.shift?.hash&&p.status==='active'&&view.supportedIntrinsicRelative!==null&&
+    !view.physicalTaskConditionBlockers.length&&Early.candidateUsedDay(p)<day){
+    const kind=force?'movement':'force',witness={origin:force?Task.MOVEMENT:Task.WITNESS,actorId:p.actorId,individualOriginHash:p.originHash,location:s.world.location,presenceHash:here.hash,
+     noActiveReinforcement:true,noAssistedOutput:true,noInjuryIntent:true,...(force?{boundedMovementTask:{course:'A measured two metre lane with a marked endpoint.',stableFooting:'Dry firm level ground with no loose stones or obstacles.',clearRunout:'A clear additional lane for gradual ordinary deceleration.',distance:Q.make('distance','2000'),elapsed:Q.make('elapsed','4000000'),fromRestConstantRamp:true,noAssistedOutput:true,noInjuryIntent:true}}:{calibratedResistance:Q.make('force','100'),apparatus:'A calibrated fixed spring instrument set at one hundred newtons.',controlledContact:'Controlled hand pressure against the stationary instrument.'})};
+    Core.event(s,'story','The present Soul practitioner is offered a voluntary controlled physical task.',witness);
+    const rng=s.rngState,stock=combatant.stamina,minute=s.world.minutes,skills=structuredClone(view.earnedSkills);
+    const out=Task.attempt(s,{actorId:p.actorId,witnessIndex:s.log.length-1});offered++;
+    A.equal(s.rngState,rng);A.equal(s.world.minutes,minute+out.minutes);A.equal(combatant.stamina,stock-out.staminaSpent);
+    const post=Physical.readNpc(s,p.actorId);A.deepEqual(post.earnedSkills,skills);A.equal(post.contributions.soul.sourceSeal,rite.seal);
+    if(out.completed){if(kind==='force')force=post.verifiedFunctionalEvidence.force;else movement=post.verifiedFunctionalEvidence.movement;}
+   }
+   if(force&&movement)break;
+   const before=s.world.minutes;E.advance(s,(day+1)*1440+30-before);World.finalizeTime(s,before);
+  }
+  A.ok(force&&movement,'Actual independent Soul practitioner force and movement successes required: '+JSON.stringify({offered,force:!!force,movement:!!movement}));
+  A.deepEqual(force.resistance,Q.make('force','100'));
+  A.deepEqual(movement.demand,{speed:Q.make('speed','1000'),acceleration:Q.make('acceleration','250')});
+  console.log('P2 attained independent Soul physical tasks PASS: '+JSON.stringify({offered,force,movement,exactAge:null,noPlayerProgress:true}));
+ }
