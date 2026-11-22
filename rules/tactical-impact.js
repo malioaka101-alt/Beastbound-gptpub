@@ -6,7 +6,8 @@
 // stage, grade, HP, v1 Toughness or a generic P2 model.
 const Crypto=require('node:crypto'),Q=require('./typed-quantity'),E=require('../engine'),
  C=require('./core'),Combat=require('./combat');
-const WITNESS='gm-witnessed-tactical-contact-coupling-v2',ORIGIN='candidate-tactical-contact-transfer-v2';
+const WITNESS='gm-witnessed-tactical-contact-coupling-v2',ORIGIN='candidate-tactical-contact-transfer-v2',
+ STOP_WITNESS='gm-witnessed-tactical-post-impact-braking-v2',STOP_ORIGIN='candidate-tactical-post-impact-braking-v2';
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function quantity(x,kind){if(x?.kind!==kind)throw Error('Typed local contact calibration required');return Q.validate(x);}
@@ -60,9 +61,46 @@ function apply(s,result){
  require('./unified').sync(s);
  return {...result,outcomes,after:{player:condition(p),beast:condition(b)}};
 }
+// First supported post-impact path: both observed bodies decelerate
+// longitudinally together under local ground resistance, without a
+// further collision, active work, a grip or a forced agreement. The
+// common motion is not a general restraint or paired-control mechanic.
+function stoppingLaw(s,event,o,parent,impact,elapsed){
+ const d=event?.details;
+ if(event?.type!=='story'||!prose(event.text)||event.day!==E.day(s)||event.time!==E.clock(s)||
+  d?.origin!==STOP_WITNESS||d.actorId!==o.actorId||d.beastId!==o.beastId||
+  d.location!==o.location||d.openingSeal!==s.battle.tacticalOpening.seal||
+  d.impactReceipt!==parent.seal||!eq(d.elapsed,elapsed)||
+  !eq(d.initialSharedVelocity,impact.sharedVelocity)||!eq(d.separation,s.battle.tacticalContinuation.source.result.separation)||
+  !prose(d.groundResistanceCalibration)||!prose(d.playerCurrentSupport)||!prose(d.beastCurrentSupport)||
+  d.unobstructedCommonLongitudinalPath!==true||d.sameFacingAndSurfaceClearance!==true||
+  d.noNewContactImpactOrLocalInjuryLoad!==true||d.noActiveWorkGripOrForcedRestraint!==true||
+  d.passiveConstantDeceleration!==true)
+  throw Error('Actual post-impact local braking and current body support witness required');
+ const v=quantity(impact.sharedVelocity.speed,'speed'),duration=quantity(impact.remainingOriginalTime,'elapsed'),
+  acc=quantity(d.supportedDeceleration,'acceleration'),
+  original=s.battle.tacticalContinuation.source.witness.details.collisionSupport,
+  mass=quantity(original.playerEffectiveMass,'mass')+quantity(original.beastEffectiveMass,'mass');
+ // Conservative first slice: exact 1s passive stop, no unproven
+ // sudden stop, speedup, external displacement or injury load.
+ // g * (mm/s)^2 / 2e6 = mJ; mm/s * us / 2e6 = mm.
+ if(v!==50n||duration!==1000000n||acc!==50n||v*1000000n!==acc*duration||
+  (v*duration)%2000000n!==0n||(mass*v*v)%2000000n!==0n||
+  !['toward-beast-side','toward-player-side'].includes(impact.sharedVelocity.direction))
+  throw Error('Unsupported exact residual passive braking trajectory');
+ const travel=v*duration/2000000n,work=mass*v*v/2000000n;
+ if(!eq(d.witnessedGroundDissipation,Q.make('impact-work',work)))
+  throw Error('Ground dissipation must account for remaining common kinetic energy');
+ return {elapsed:Q.make('elapsed',duration),commonDisplacement:Q.make('distance',travel),
+  direction:impact.sharedVelocity.direction,separation:structuredClone(d.separation),
+  surfaceClearance:Q.make('distance','0'),contactEstablished:true,
+  sharedVelocity:{direction:'stationary',speed:Q.make('speed','0')},
+  externalDissipation:Q.make('impact-work',work),remainingCommittedTime:Q.make('elapsed','0'),
+  postContactMotionResolved:true,noNewAttackOrRestraint:true,requiresCloseRangeResolution:true};
+}
 function read(s,o,contact,elapsed,ps,bs){
  const row=s.battle.tacticalImpact;
- if(row===undefined)return null;
+ if(row===undefined){if(s.battle.tacticalPostImpact!==undefined)throw Error('Post-impact receipt requires original impact');return null;}
  const q=row?.source,parent=s.battle.tacticalContinuation;
  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||!parent||!contact?.collision||
   q.collisionReceipt!==parent.seal||q.witnessHash!==hash(q.witness)||
@@ -84,7 +122,15 @@ function read(s,o,contact,elapsed,ps,bs){
   !eq(expected.after.beast,condition(Combat.get(s,s.battle.enemyId)))||
   s.player.stamina!==expected.after.player.stamina||s.player.conditions?.length)
   throw Error('Contact energy or canonical injury does not match original resolution');
- return expected;
+ const stop=s.battle.tacticalPostImpact;
+ if(stop===undefined)return expected;
+ const z=stop?.source;
+ if(!z||stop.seal!==hash(z)||z.origin!==STOP_ORIGIN||z.impactReceipt!==row.seal||
+  z.witnessHash!==hash(z.witness)||z.witnessHash===q.witnessHash)
+  throw Error('Unverified post-impact motion receipt');
+ const stopped=stoppingLaw(s,z.witness,o,row,expected,elapsed);
+ if(!eq(stopped,z.result))throw Error('Unverified post-impact braking geometry or energy');
+ return {...expected,postMotion:stopped};
 }
 function resolve(s,{intent,witnessIndex,...extra}={}){
  if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||intent!=='resolve_contact'||
@@ -108,4 +154,28 @@ function resolve(s,{intent,witnessIndex,...extra}={}){
  Object.assign(s,trial);
  return {resolved:true,tactical:after,playerEffect:outcome.outcomes.player.result,beastEffect:outcome.outcomes.beast.result,noNewAttackRoll:true};
 }
-module.exports=Object.freeze({WITNESS,read,resolve});
+function settle(s,{intent,witnessIndex,...extra}={}){
+ if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||intent!=='settle_contact_motion'||
+  Object.keys(extra).length||!Number.isInteger(witnessIndex)||witnessIndex<0||
+  s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))
+  throw Error('Actual pending post-impact motion and braking witness required');
+ const f=s.battle,o=f.tacticalOpening.source,view=require('./encounter').sceneStatus(s).tactical;
+ if(!view.impact||view.impact.postContactMotionResolved||f.tacticalPostImpact!==undefined)
+  throw Error('No unresolved post-impact motion');
+ const p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId);
+ // Don't bypass even a Light wound with a generic healthy-body model.
+ // This narrow passive response needs a new actual witness for THESE
+ // conditions. No serious/critical/collapsed actor resolution yet.
+ if([p,b].some(c=>c.status!=='ok'||c.wounds[1]||c.wounds[2]||c.conditions?.length||c.ward)||
+  s.player.conditions?.length)throw Error('Unsupported current post-impact condition');
+ const parent=f.tacticalImpact,witness=structuredClone(s.log[witnessIndex]),
+  result=stoppingLaw(s,witness,o,parent,parent.source.result,view.elapsed);
+ const source={origin:STOP_ORIGIN,impactReceipt:parent.seal,witness,witnessHash:hash(witness),result};
+ const trial=structuredClone(s);trial.battle.tacticalPostImpact={source,seal:hash(source)};
+ C.event(trial,'combat','The remaining common motion decelerates on the witnessed ground; both individuals come to rest without a new impact.',{
+  elapsed:Q.add(view.elapsed,result.elapsed),commonDisplacement:result.commonDisplacement,direction:result.direction});
+ const after=require('./encounter').sceneStatus(trial).tactical;
+ Object.assign(s,trial);
+ return {resolved:true,tactical:after,noAdditionalRollOrStamina:true};
+}
+module.exports=Object.freeze({WITNESS,STOP_WITNESS,read,resolve,settle});
