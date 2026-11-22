@@ -451,4 +451,36 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  receipt.source.result.pending.playerVelocity.speed.value='0';receipt.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(receipt.source)).digest('hex');
  A.throws(()=>Encounter.sceneStatus(alteredVelocity),/Unverified tactical movement geometry/);
  console.log('P3 actual near-contact interruption PASS: '+JSON.stringify({generatedEncounters:attempted,initialMetres:3,elapsed:intercepted.tactical.elapsed,separation:intercepted.tactical.separation,pending,noAdditionalRoll:true,noContactOrWound:true}));
+ // Two controlled geometric observations on separate copies of the same
+ // actually interrupted scenario; no chosen dice, no new actor or plan.
+ for(const extent of ['500','250']){
+  const y=structuredClone(close),v=Encounter.sceneStatus(y).tactical,parent=y.battle.tacticalMovement.at(-1);
+  C.event(y,'story','The remaining lane and stationary body extents along the actual line of approach are directly observable.',{
+   origin:Movement.RESUME,actorId:co.actorId,beastId:co.beastId,location:y.world.location,
+   openingSeal:y.battle.tacticalOpening.seal,interruptedReceipt:parent.seal,elapsed:v.elapsed,separation:v.separation,
+   bodyGeometryObservation:'Controlled fixture measures the forward surfaces along the same fixed facing line.',
+   brakingAndFootingObservation:'Firm level clear footing supports the already committed gradual deceleration without any extra active power.',
+   fixedFacingBodyExtents:true,remainingLaneUnobstructed:true,noActiveReinforcement:true,
+   playerForwardExtent:Q.make('distance','500'),beastForwardExtent:Q.make('distance',extent)});
+  const resume={intent:'continue_motion',witnessIndex:y.log.length-1},frozen=JSON.stringify(y);
+  A.throws(()=>Encounter.exchange(y,{...resume,contact:true}));A.equal(JSON.stringify(y),frozen);
+  const collision=structuredClone(y);collision.log[resume.witnessIndex].details.beastForwardExtent=Q.make('distance','750');
+  const c0=JSON.stringify(collision);A.throws(()=>Encounter.exchange(collision,resume),/Earlier physical collision/);A.equal(JSON.stringify(collision),c0);
+  const noWitness=structuredClone(y);noWitness.log[resume.witnessIndex].details.remainingLaneUnobstructed=false;
+  const nw=JSON.stringify(noWitness);A.throws(()=>Encounter.exchange(noWitness,resume),/remaining lane and body clearance/);A.equal(JSON.stringify(noWitness),nw);
+  const rng=y.rngState,minute=y.world.minutes,ps=y.player.stamina,bs=y.table.combatants[y.battle.enemyId].stamina,round=y.battle.round;
+  const out=Encounter.exchange(y,resume),end=out.tactical;
+  A.equal(end.pendingContact,null);A.equal(end.elapsed.value,'4000000');A.equal(end.separation.value,'1000');
+  A.equal(end.contactEstablished,extent==='500');A.equal(end.closeRange.surfaceClearance.value,extent==='500'?'0':'250');
+  A.equal(end.closeRange.playerVelocity.speed.value,'0');A.equal(end.closeRange.beastVelocity.speed.value,'0');
+  A.equal(y.rngState,rng);A.equal(y.world.minutes,minute);A.equal(y.battle.round,round);
+  A.equal(y.player.stamina,ps);A.equal(y.table.combatants[y.battle.enemyId].stamina,bs);
+  A.deepEqual(y.table.combatants.player.wounds,[0,0,0]);A.deepEqual(y.table.combatants[y.battle.enemyId].wounds,[0,0,0]);
+  const done=JSON.stringify(y);A.throws(()=>Encounter.exchange(y,resume),/No unresolved interrupted motion/);A.equal(JSON.stringify(y),done);
+  const forged=structuredClone(y),cr=forged.battle.tacticalContinuation;
+  cr.source.result.contactEstablished=!cr.source.result.contactEstablished;
+  cr.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(cr.source)).digest('hex');
+  A.throws(()=>Encounter.sceneStatus(forged),/Unverified remaining movement geometry/);
+  console.log('P3 actual residual deceleration PASS: '+JSON.stringify({extent,elapsed:end.elapsed,closeRange:end.closeRange,noNewRollOrStamina:true}));
+ }
 }

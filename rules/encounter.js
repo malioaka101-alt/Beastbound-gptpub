@@ -84,8 +84,8 @@ function tacticalOpening(s,fight,space){
   throw Error('Unverified original tactical opening assessment');
  const motion=require('./tactical-movement').read(s,q);
  return {mode:'tactical-v2',separation:motion.separation,elapsed:motion.elapsed,
-  contactEstablished:false,lineOfSight:'not independently established',exchangeAvailable:false,
-  movementOpportunityAvailable:motion.steps<14&&!motion.pending,movementSteps:motion.steps,pendingContact:motion.pending};
+  contactEstablished:motion.closeRange?.contactEstablished??false,lineOfSight:'not independently established',exchangeAvailable:false,
+  movementOpportunityAvailable:motion.steps<14&&!motion.pending&&!motion.closeRange,movementSteps:motion.steps,pendingContact:motion.pending,closeRange:motion.closeRange};
 }
 function sceneStatus(s,p={}){
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length)
@@ -150,7 +150,9 @@ function begin(s,p={}){
   startingDistanceMetres:space?.distanceMetres??null,...(candidate?{mode:'tactical-v2',exchangeAvailable:false}:{})};
 }
 function exchange(s,p={}){
- const fight=s.battle;if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&['approach','yield_space','hold'].includes(p?.intent))
+ const fight=s.battle;
+ if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&p?.intent==='continue_motion')return require('./tactical-movement').resume(s,p);
+ if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&['approach','yield_space','hold'].includes(p?.intent))
   return require('./tactical-movement').step(s,p);
  if(!fight||fight.mode!=='wounds-v1')throw Error('No canonical wound-model combat scene is active');
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!

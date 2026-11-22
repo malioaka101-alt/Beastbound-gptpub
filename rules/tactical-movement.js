@@ -7,6 +7,7 @@
 const Crypto=require('node:crypto'),E=require('../engine'),C=require('./core'),Q=require('./typed-quantity'),
  Combat=require('./combat'),Agency=require('./combat-agency');
 const WITNESS='gm-witnessed-tactical-open-lane-v2',ORIGIN='candidate-tactical-movement-v2',
+ RESUME='gm-witnessed-tactical-remaining-lane-v2',CONTINUATION='candidate-tactical-movement-continuation-v2',
  T=4000000n,D=1000n,MAX=14;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
@@ -63,6 +64,42 @@ function law(intent,plan,separation,playerStamina,enemyStamina,d){
   separation:Q.make('distance',separation+pp+ee),playerCost:costP,enemyCost:costE,
   elapsed:Q.make('elapsed',time),motionDemand:demand,noContactOrAttack:true,...(pending?{pending}: {})};
 }
+// Resolve only the exact already committed midpoint deceleration.
+ // Body extents are scene-observed geometry, NOT mass, attack damage,
+ // maximum reach, or a caller-selected contact result.
+function continuationLaw(s,event,opening,parent,pending,elapsed,separation){
+ const d=event?.details;
+ if(event?.type!=='story'||!prose(event.text)||event.day!==E.day(s)||event.time!==E.clock(s)||
+  d?.origin!==RESUME||d.actorId!==opening.actorId||d.beastId!==opening.beastId||
+  d.location!==opening.location||d.openingSeal!==s.battle.tacticalOpening.seal||
+  d.interruptedReceipt!==parent.seal||!eq(d.elapsed,Q.make('elapsed',elapsed))||
+  !eq(d.separation,Q.make('distance',separation))||!prose(d.bodyGeometryObservation)||
+  !prose(d.brakingAndFootingObservation)||d.fixedFacingBodyExtents!==true||
+  d.remainingLaneUnobstructed!==true||d.noActiveReinforcement!==true)
+  throw Error('Actual remaining lane and body clearance witness required');
+ if(!pending?.movementInterrupted||separation!==2000n||
+  !eq(pending.remainingCommittedTime,Q.make('elapsed','2000000'))||
+  !eq(pending.playerVelocity,{direction:'toward',speed:Q.make('speed','500')})||
+  !eq(pending.beastVelocity,{direction:'toward',speed:Q.make('speed','500')})||
+  !eq(pending.playerUncompletedDisplacement,Q.make('distance','500'))||
+  !eq(pending.beastUncompletedDisplacement,Q.make('distance','500')))
+  throw Error('Only actual symmetric midpoint deceleration is supported');
+ const pe=d.playerForwardExtent,be=d.beastForwardExtent;
+ if(pe?.kind!=='distance'||be?.kind!=='distance')throw Error('Typed observed forward body extents required');
+ const p=Q.validate(pe),b=Q.validate(be),end=separation-1000n;
+ if(p<=0n||b<=0n||p+b>end)
+  throw Error('Earlier physical collision requires event-specific impact resolution');
+ const gap=end-p-b;
+ // Monotonic approach, no intersection before the endpoint. Both
+ // velocities reach zero exactly at completion; never infer impact
+ // force, damage, grapple, consent, or successful attack from touching.
+ return {separation:Q.make('distance',end),elapsed:Q.make('elapsed',T/2n),
+  playerDisplacement:Q.make('distance','500'),beastDisplacement:Q.make('distance','500'),
+  playerVelocity:{direction:'stationary',speed:Q.make('speed','0')},
+  beastVelocity:{direction:'stationary',speed:Q.make('speed','0')},
+  surfaceClearance:Q.make('distance',gap),contactEstablished:gap===0n,
+  playerCost:0,enemyCost:0,noImpactOrDamageInference:true,requiresCloseRangeResolution:true};
+}
 function fit(c){return c?.status==='ok'&&Array.isArray(c.wounds)&&c.wounds.every(n=>n===0)&&!c.conditions?.length&&Combat.penalty(c)===0;}
 function read(s,opening){
  const f=s.battle,rows=f.tacticalMovement||[],p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId);
@@ -87,10 +124,22 @@ function read(s,opening){
   if(!eq(result,q.result))throw Error('Unverified tactical movement geometry or expense');
   separation=Q.validate(result.separation);elapsed+=Q.validate(result.elapsed);pending=result.pending||null;ps-=result.playerCost;bs-=result.enemyCost;used.add(q.witnessHash);
  }
+ let closeRange=null;
+ const continuation=f.tacticalContinuation;
+ if(continuation!==undefined){
+  const q=continuation?.source,parent=rows.at(-1);
+  if(!pending||!parent||!q||continuation.seal!==hash(q)||q.origin!==CONTINUATION||
+   q.openingSeal!==f.tacticalOpening.seal||q.interruptedReceipt!==parent.seal||
+   q.witnessHash!==hash(q.witness)||used.has(q.witnessHash))
+   throw Error('Unverified interrupted movement continuation');
+  closeRange=continuationLaw(s,q.witness,opening,parent,pending,elapsed,separation);
+  if(!eq(closeRange,q.result))throw Error('Unverified remaining movement geometry');
+  separation=Q.validate(closeRange.separation);elapsed+=Q.validate(closeRange.elapsed);pending=null;
+ }
  if(p.stamina!==ps||b.stamina!==bs||s.player.stamina!==ps||
   (rows.length&&(!fit(p)||!fit(b)||s.player.conditions?.length)))
   throw Error('Tactical movement does not match canonical physical condition');
- return {steps:rows.length,separation:Q.make('distance',separation),elapsed:Q.make('elapsed',elapsed),pending};
+ return {steps:rows.length,separation:Q.make('distance',separation),elapsed:Q.make('elapsed',elapsed),pending,closeRange};
 }
 function step(s,{intent,witnessIndex,...extra}={}){
  if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||Object.keys(extra).length||
@@ -100,6 +149,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
  const f=s.battle,o=f.tacticalOpening.source,view=require('./encounter').sceneStatus(s).tactical,
   physical=require('./physical-capability').readPlayer(s),p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId);
  if(view.pendingContact)throw Error('Resolve the suspended near-contact event before another movement');
+ if(view.closeRange)throw Error('Close-range physical resolution is required before another movement');
  if(view.movementSteps>=MAX||!fit(p)||!fit(b)||s.player.conditions?.length||
   physical.unresolvedCompatibility.length||!physical.modelledBaseline||
   Q.compare(demand.speed,physical.modelledBaseline.speed)>0||
@@ -124,4 +174,29 @@ function step(s,{intent,witnessIndex,...extra}={}){
  Object.assign(s,trial);
  return {resolved:true,tactical:after,playerDirection:result.playerDirection,beastDirection:result.beastDirection,playerStaminaSpent:result.playerCost,noAttackOrDamage:true};
 }
-module.exports=Object.freeze({WITNESS,read,step});
+function resume(s,{intent,witnessIndex,...extra}={}){
+ if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||Object.keys(extra).length||
+  intent!=='continue_motion'||!Number.isInteger(witnessIndex)||witnessIndex<0||
+  s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))
+  throw Error('Actual interrupted motion continuation witness required');
+ const f=s.battle,o=f.tacticalOpening.source,view=require('./encounter').sceneStatus(s).tactical;
+ if(!view.pendingContact||f.tacticalContinuation!==undefined)
+  throw Error('No unresolved interrupted motion to continue');
+ const p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s);
+ if(!fit(p)||!fit(b)||s.player.conditions?.length||physical.unresolvedCompatibility.length||
+  !physical.modelledBaseline||Q.compare(demand.acceleration,physical.modelledBaseline.acceleration)>0)
+  throw Error('Current remaining motion support unresolved');
+ const parent=f.tacticalMovement.at(-1),elapsed=Q.validate(view.elapsed),separation=Q.validate(view.separation),
+  witness=structuredClone(s.log[witnessIndex]),result=continuationLaw(s,witness,o,parent,view.pendingContact,elapsed,separation);
+ const source={origin:CONTINUATION,openingSeal:f.tacticalOpening.seal,interruptedReceipt:parent.seal,witness,
+  witnessHash:hash(witness),result};
+ const trial=structuredClone(s);
+ trial.battle.tacticalContinuation={source,seal:hash(source)};
+ C.event(trial,'combat',result.contactEstablished?'The committed approach finishes at rest, with the observed body surfaces just touching.':'The committed approach finishes at rest, with clearance between the observed bodies.',{
+  separation:result.separation,surfaceClearance:result.surfaceClearance,elapsed:Q.make('elapsed',elapsed+Q.validate(result.elapsed)),
+  contactEstablished:result.contactEstablished});
+ const after=require('./encounter').sceneStatus(trial).tactical;
+ Object.assign(s,trial);
+ return {resolved:true,tactical:after,playerStaminaSpent:0,noNewIndependentDecision:true,noAttackOrDamage:true};
+}
+module.exports=Object.freeze({WITNESS,RESUME,read,step,resume});
