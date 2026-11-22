@@ -338,6 +338,7 @@ function verifyArchivedActionChain(q){
     f.originalSpace?.sourceEvent?.details?.species!==law.species)
     throw Error('Unverified archived individual native effect and energy');
    require('./situational-difficulty').validate(ability.visibilityContext);
+   require('./tactical-native-visibility').verifyArchivedWitness(law,r.witness.details,ability.visibilityContext);
    nativeEnergy-=law.cost;
   }else if(['glimmer-veil','prism-flicker'].includes(r.result.enemyAction)||r.result.observedNativeAbility!==undefined)
    throw Error('Archived native ability witness lacks original Energy receipt');

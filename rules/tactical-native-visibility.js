@@ -42,6 +42,25 @@ function commit(s,pick){
   throw Error('Only the original independently chosen native species mechanism can spend Energy');
  return law.owner.commit(s,pick);
 }
+// Preserve original species-specific visibility evidence during archived replay.
+function verifyArchivedWitness(law,details,context){
+ const field=law?.species==='fenfox'?'nativeMistWitness':law?.species==='glasswing'?'nativePrismWitness':null,
+  w=field&&details?.[field],f=context?.factors?.find(x=>x.axis==='visibility'),
+  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+ if(!field||!w||!f||!['minor-obstacle','substantial-obstacle','major-obstacle'].includes(f.level)||
+   !prose(f.reason)||!prose(context.observation))
+  throw Error('Unverified archived native witnessed visibility interference');
+ if(field==='nativeMistWitness'){
+  if(Object.keys(w).sort().join('|')!=='effectBeforeNextSpellContact|locallyObservedMistAndSightline|noDamageOrExtraDurationAssumed|originalNativeMistObserved'||
+   w.originalNativeMistObserved!==true||w.effectBeforeNextSpellContact!==true||
+   w.noDamageOrExtraDurationAssumed!==true||!prose(w.locallyObservedMistAndSightline)||details.nativePrismWitness!==undefined)
+   throw Error('Unverified archived native witnessed visibility interference');
+ }else if(Object.keys(w).sort().join('|')!=='effectBeforeNextSpellContact|locallyObservedLightAndSightline|noBlindnessOrDamageOrExtraDurationAssumed|originalNativePrismObserved'||
+   w.originalNativePrismObserved!==true||w.effectBeforeNextSpellContact!==true||
+   w.noBlindnessOrDamageOrExtraDurationAssumed!==true||!prose(w.locallyObservedLightAndSightline)||details.nativeMistWitness!==undefined)
+   throw Error('Unverified archived native witnessed visibility interference');
+ return true;
+}
 function archived(origin){
  if(typeof origin!=='string')return null;
  const law=Object.values(RULES).find(x=>x.origin===origin);
@@ -49,4 +68,4 @@ function archived(origin){
  const {owner,...withoutOwner}=law;
  return withoutOwner;
 }
-module.exports=Object.freeze({assess,choice,preflight,commit,archived});
+module.exports=Object.freeze({assess,choice,preflight,commit,archived,verifyArchivedWitness});

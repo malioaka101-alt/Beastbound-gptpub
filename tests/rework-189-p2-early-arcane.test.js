@@ -752,6 +752,31 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
     /Unverified archived individual native effect and energy/);
    A.throws(()=>Actions.clockCarry(forgedNative(x=>{x.nativeAbility.visibilityContext=structuredClone(x.nativeAbility.visibilityContext);x.nativeAbility.visibilityContext.factors[0].level='decisive-advantage';})),
     /Unverified archived individual native effect and energy/);
+   // Re-sealed receipts cannot erase the original species-specific witness.
+   const forgedWitness=(change)=>{
+    const bad=structuredClone(departed),archival=bad.table.tacticalEncounterHistory.at(-1),
+     rows=archival.source.battle.tacticalActions.rows,
+     digest=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+    const row=rows.find(x=>x.source.result.nativeAbility);
+    change(row.source.witness.details,row.source.result);
+    row.source.witnessHash=digest(row.source.witness);
+    for(let i=0;i<rows.length;i++){
+     if(i)rows[i].source.previous=rows[i-1].seal;
+     rows[i].seal=digest(rows[i].source);
+    }
+    archival.seal=digest(archival.source);
+    return bad;
+   };
+   A.throws(()=>Actions.clockCarry(forgedWitness(d=>{delete d.nativePrismWitness;})),
+    /Unverified archived native witnessed visibility interference/);
+   A.throws(()=>Actions.clockCarry(forgedWitness(d=>{d.nativePrismWitness.effectBeforeNextSpellContact=false;})),
+    /Unverified archived native witnessed visibility interference/);
+   A.throws(()=>Actions.clockCarry(forgedWitness((d,result)=>{
+    const context=structuredClone(result.nativeAbility.visibilityContext);
+    context.factors.find(x=>x.axis==='visibility').level='neutral';
+    result.nativeAbility.visibilityContext=context;
+    d.difficultyContexts.player=context;
+   })),/Unverified archived native witnessed visibility interference/);
    const lostSighting=structuredClone(departed),old=lostSighting.table.tacticalEncounterHistory.at(-1);
    old.source.battle.originalSpace.sourceEventHash='f'.repeat(64);
    old.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(old.source)).digest('hex');
