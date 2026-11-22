@@ -48,6 +48,7 @@ function verifyArchived(s,row,personId,patientSeal){
    originalReportSeal:old.seal,witnessHash:q.witnessHash,
    presenceHash:q.originalPresence.hash})||
   q.independentChoice?.personOriginHash!==p.originHash||
+  q.independentChoice.personality!==People.patientResponseStyle(p)||
   q.independentChoice.requestHash!==q.requestHash||
   q.independentChoice.originalReportSeal!==old.seal||
   q.independentChoice.priorAcknowledgment!==old.source.independentResponse.acknowledged||
