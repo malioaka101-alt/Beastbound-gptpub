@@ -180,6 +180,29 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
  A.throws(()=>Encounter.sceneStatus(changed),/canonical wound and RNG|reserves|Tactical actions/);
  const empty=structuredClone(trained);empty.player.qi=0;
  A.throws(()=>Qi.attackProfile(empty,'qi_strike'),/Qi/);
+ // Distinct real exposed/timing conditions use this technique's one
+ // original player attack check. Never let the caller select a raw DC.
+ {
+  const easy=structuredClone(found),hard=structuredClone(found);
+  const easyArgs=witness(easy),hardArgs=witness(hard);
+  easy.log[easyArgs.witnessIndex].details.difficultyContexts={player:{
+   version:2,observation:'The actual local animal is stationary and unguarded at this already physically reachable first-Gate contact surface.',
+   factors:[{axis:'target-exposure',level:'decisive-advantage',reason:'The animal remains fully exposed during the supported genuinely learned short Meridian reinforcement.'}]}};
+  hard.log[hardArgs.witnessIndex].details.difficultyContexts={player:{
+   version:2,observation:'The independent beast presents a moving exposed contact surface and a genuinely narrowing action window at this original location.',
+   factors:[{axis:'target-exposure',level:'extreme-obstacle',reason:'The actual locally witnessed moving animal repeatedly shifts away from the small valid reinforcement impact region.'},
+    {axis:'timing',level:'major-obstacle',reason:'This precise independent movement has a materially shorter supported interception interval.'}]}};
+  const raw=structuredClone(hard);raw.log[hardArgs.witnessIndex].details.difficultyContexts.player.dc=35;
+  const before=JSON.stringify(raw);A.throws(()=>Encounter.exchange(raw,hardArgs));A.equal(JSON.stringify(raw),before);
+  const a=Encounter.exchange(easy,easyArgs),b=Encounter.exchange(hard,hardArgs);
+  A.equal(a.playerCheck.roll,b.playerCheck.roll);
+  A.equal(a.playerCheck.hit,true);A.equal(b.playerCheck.hit,false);
+  A.equal(a.learnedTechnique.resourceSpent,3);A.equal(b.learnedTechnique.resourceSpent,3);
+  A.equal(easy.player.qi,found.player.qi-3);A.equal(hard.player.qi,found.player.qi-3);
+  console.log('P4 actual Qi Strike contextual combat PASS: '+JSON.stringify({
+   sameRoll:a.playerCheck.roll,exposedHit:a.playerCheck.hit,difficultMiss:b.playerCheck.hit,
+   actualQiBoth:3,noRawDC:true,oneOriginalRoll:true}));
+ }
  console.log('P4 genuine Lower Gate Qi Strike actual source combat PASS: '+JSON.stringify({
   days:study.studyDays,sourceGeneratedEncounters:attempts,roll:out.playerCheck.roll,
   hit:out.playerCheck.hit,qiSpent:out.learnedTechnique.resourceSpent,unchangedMana:true,

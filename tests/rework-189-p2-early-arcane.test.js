@@ -289,6 +289,30 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
  // the encounter begins, without falsifying a past combat transaction.
  const deficient=structuredClone(source);deficient.player.mana=0;const noMana=JSON.stringify(deficient);
  A.throws(()=>Spark.attackProfile(deficient,'arcane_spark'),/Mana/);A.equal(JSON.stringify(deficient),noMana);
+ // Same original earned spell, same source-generated individual, same roll,
+ // but independently witnessed actual target exposure and timing matter.
+ {
+  const easy=structuredClone(ready),hard=structuredClone(ready);
+  const easyArgs=observe(easy),hardArgs=observe(hard);
+  easy.log[easyArgs.witnessIndex].details.difficultyContexts={player:{
+   version:2,observation:'The actually observed nearby wild individual has a stationary visible casting interface in a clear local exposure interval.',
+   factors:[{axis:'target-exposure',level:'decisive-advantage',reason:'The individual remains visibly stationary and fully exposed to the witnessed already accessible Spark line.'}]}};
+  hard.log[hardArgs.witnessIndex].details.difficultyContexts={player:{
+   version:2,observation:'The independently moving native wildlife presents two different genuine contact and timing difficulties at the same short range.',
+   factors:[{axis:'target-exposure',level:'extreme-obstacle',reason:'The beast continually shifts its exposed body surface beyond the narrow available Spark contact point.'},
+    {axis:'timing',level:'major-obstacle',reason:'The present narrow safe line appears only for a substantially shorter actual contact interval.'}]}};
+  const invalid=structuredClone(easy);invalid.log[easyArgs.witnessIndex].details.difficultyContexts.player.dc=2;
+  const noChange=JSON.stringify(invalid);A.throws(()=>Encounter.exchange(invalid,easyArgs),/Current source-backed situational difficulty|Independent witnessed difficulty|Only original actor/);A.equal(JSON.stringify(invalid),noChange);
+  const em=easy.player.mana,hm=hard.player.mana,one=Encounter.exchange(easy,easyArgs),two=Encounter.exchange(hard,hardArgs);
+  A.equal(one.playerCheck.roll,two.playerCheck.roll);
+  A.equal(one.playerCheck.hit,true);A.equal(two.playerCheck.hit,false);
+  A.equal(one.learnedTechnique.resourceSpent,2);A.equal(two.learnedTechnique.resourceSpent,2);
+  A.equal(easy.player.mana,em-2);A.equal(hard.player.mana,hm-2);
+  A.equal(one.tactical.elapsed.value,'4000000');A.equal(two.tactical.elapsed.value,'4000000');
+  console.log('P4 actual Arcane Spark contextual combat PASS: '+JSON.stringify({
+   sameRoll:one.playerCheck.roll,exposedHit:one.playerCheck.hit,obstructedMiss:two.playerCheck.hit,
+   actualManaBoth:2,noRawDC:true,oneOriginalRoll:true}));
+ }
  console.log('P4 genuinely earned Arcane Spark in actual wildlife PASS: '+JSON.stringify({
   courseDays:course.studyDays,sourceGeneratedEncounters:attempts,roll:first.playerCheck.roll,
   hit:first.playerCheck.hit,manaSpent:first.learnedTechnique.resourceSpent,
