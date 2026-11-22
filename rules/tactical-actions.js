@@ -309,8 +309,11 @@ function verifyArchivedActionChain(q){
   if(ability!==undefined){
    const source=require('./tactical-native-mist');
    if(nativeEnergy===undefined||!ability||
-    Object.keys(ability).sort().join('|')!=='abilityName|effect|energyAfter|energyBefore|energySpent|noAdditionalCombatRoll|noPhysicalDamageInferred|origin|originalAuthoredPower|visibilityContext'||
+    Object.keys(ability).sort().join('|')!=='abilityName|beastId|effect|energyAfter|energyBefore|energySpent|noAdditionalCombatRoll|noPhysicalDamageInferred|origin|originalAuthoredPower|sightingHash|visibilityContext'||
     ability.origin!==source.ORIGIN||ability.abilityName!=='Glimmer Veil'||
+    ability.beastId!==f.beastId||
+    ability.sightingHash!==hash(f.originalSpace?.sourceEvent)||
+    f.originalSpace?.sourceEvent?.details?.beastId!==f.beastId||
     ability.effect!=='mist'||ability.energyBefore!==nativeEnergy||
     ability.energySpent!==5||ability.energyAfter!==nativeEnergy-5||
     ability.originalAuthoredPower!==4||

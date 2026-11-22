@@ -521,6 +521,10 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    A.equal(manifest.playerEffect,ordinary.playerEffect);
    const receipt=mist.battle.tacticalActions.rows[0].source.result.nativeAbility;
    A.equal(receipt.originalAuthoredPower,4);A.equal(receipt.energySpent,5);
+   A.equal(receipt.beastId,selected.id);
+   A.equal(receipt.sightingHash,mist.beasts[selected.id].combatAssessment.nativeTechnique.sightingHash);
+   A.equal(receipt.sightingHash,require('node:crypto').createHash('sha256').
+    update(JSON.stringify(mist.battle.originalSpace.sourceEvent)).digest('hex'));
    A.equal(receipt.energyBefore-receipt.energyAfter,5);
    A.equal(receipt.noPhysicalDamageInferred,true);
    A.equal(manifest.nativeAbility,undefined);

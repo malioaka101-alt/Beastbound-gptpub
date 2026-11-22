@@ -76,7 +76,8 @@ function commit(s,pick){
   throw Error('No actual individual source-owned energy for Glimmer Veil');
  const before=b.energy;b.energy-=source.energyCost;
  return {internal:{origin:ORIGIN,abilityName:source.abilityName,effect:EFFECT,
-  originalAuthoredPower:source.originalAuthoredPower,energyBefore:before,
+  originalAuthoredPower:source.originalAuthoredPower,beastId:b.id,
+  sightingHash:b.combatAssessment.nativeTechnique.sightingHash,energyBefore:before,
   energySpent:source.energyCost,energyAfter:b.energy,noPhysicalDamageInferred:true,
   noAdditionalCombatRoll:true,visibilityContext:pick.visibilityContext},
  public:{abilityName:source.abilityName,observedEffect:'brief mist obscures the present short casting line',
