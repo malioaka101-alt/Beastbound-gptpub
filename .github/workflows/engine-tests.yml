@@ -1,5 +1,6 @@
 name: Beastbound Engine Tests
-# Draft PRs: fast edit-time checks, no repeated world-long full regressions.
+# Fast Development #189: do not block DRAFT implementation commits on CI.
+# Source checks and full regression run together on ready-for-review or explicit dispatch.
 # Ready-for-review and explicit workflow_dispatch: required foundation
 # regression for the exact head, every scoped file once, final 'test' gate.
 # Four explicitly transferred #189 assessments remain available via --all.
@@ -14,7 +15,7 @@ concurrency:
 jobs:
   edit-smoke:
     name: edit-smoke
-    if: ${{ github.event_name == 'pull_request' }}
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

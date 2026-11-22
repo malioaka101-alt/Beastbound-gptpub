@@ -75,13 +75,8 @@ const QUICK=[
  'living-independent-original-grade-fee-money-law.test.js',
  'living-original-terrestrial-travel-law.test.js',
  'voluntary-beast-social-arrangements.test.js',
- // P4 original companion and third-body tests must run with every code edit,
- // not only when the last commit happens to edit their exact test files.
- 'rework-189-p4-partner-source.test.js',
- 'rework-189-p4-tactical-companion-end-to-end.test.js',
- 'rework-189-p4-native-cooperation-regression.test.js',
- 'rework-189-p4-physical-interposition.test.js',
- 'rework-189-p4-moving-interposition.test.js'
+ // P4 integration tests are included by the full source inventory on the
+ // final ready-for-review/dispatch gate, not rerun on every draft edit.
 ];
 // These sources were MEASURED on GitHub Actions at >10s, several >350s.
 // They remain in every ready-for-review full regression and are NOT marked

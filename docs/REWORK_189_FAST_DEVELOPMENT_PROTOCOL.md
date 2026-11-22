@@ -1,0 +1,45 @@
+# #189 Fast Development — implementation-first batching
+This file records the project owner's explicit fast-development preference.
+It governs work on `implementation/189-capability-rework`; the original
+Master Prompt, source-owned rules, historical saves, and final approval gate
+retain precedence.
+
+## Development phase (draft PR #190)
+
+1. Build substantial connected implementations in **one broad work pass**:
+   original existing source owners first; mechanics, actor ecology/consent,
+   physical/tactical effect, resource conservation, persistence/replay and
+   relevant tests together. Do not substitute extra prototype architectures.
+2. Continue through related components without waiting for CI after each
+   intermediate push. Commit sensible integrated packages (not a series of
+   one-line commits and repeated test/retest cycles).
+3. Local syntax checks or very short pinpoint preflight are allowed if an
+   ambiguous source contract needs checking; they do not become a full gate
+   and must not dominate development time.
+4. While the PR is **draft**, no engine source suite, six-shard regression,
+   five autonomous #189 acceptance simulations or long terrestrial-arrival
+   positive chains are required as a per-push blocking check.
+5. Communicate actual implemented breadth, major source problems and open
+   proof, not a continuous CI-status diary. **Do not claim unrun code passed.**
+   Source-supported corrections can be consolidated within the same pass.
+
+## Final integration verification
+
+1. At the end of the broad implementation package, review the combined
+   source changes and gather failures in one batch, not one commit at a time.
+2. Mark the PR ready for review or explicitly dispatch the engine workflow
+   to run the **six runtime-balanced, exact-once foundation test shards**,
+   short source/parity checks and the existing final `test` gate against the
+   exact intended commit.
+3. Run the separately transferred long #189 autonomous assessments and
+   related scenario workflows at the same meaningful milestone, preferably
+   in parallel. These checks still need their actual success before review
+   approval or merge where required.
+4. Fix correlated failures as a coordinated patch and rerun the final gates
+   on the corrected exact head. Never infer success from another commit.
+5. Keep the v2 candidate **nonplayable and isolated**. No public dispatcher
+   bypass, live save migration or merging a draft PR as a shortcut.
+
+This restores the earlier project practice of **larger implementation
+batches with a final consolidated verification**, rather than repeated
+67–71-test pauses during each incremental tactical edit.
