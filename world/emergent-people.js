@@ -17,6 +17,20 @@ function draw(t){
 // A personally present, autonomous individual may respond to a real
 // spoken wildlife-patient report. This is the SAME person's persisted
 // life RNG, never a fresh player check or an automatic promise of help.
+// Natural-language GM personality descriptions remain intact. The limited
+// response calibration buckets are not compulsory character identities.
+function patientResponseStyle(p){
+ if(!p||typeof p.personality!=='string'||!p.personality.trim())
+  throw Error('An existing individual personality source is required');
+ return ['curious','steady','independent','reserved'].includes(p.personality)?
+  p.personality:'individual';
+}
+function patientReportBase(style){
+ return {curious:.62,steady:.71,independent:.43,reserved:.35,individual:.50}[style];
+}
+function patientSupportBase(style){
+ return {curious:.48,steady:.64,independent:.34,reserved:.27,individual:.46}[style];
+}
 const WILD_PATIENT_REPORT='independent-person-witnessed-wild-patient-report-v2';
 function verifyWildPatientReportChoice(q){
  if(!q||q.origin!==WILD_PATIENT_REPORT||
@@ -24,7 +38,7 @@ function verifyWildPatientReportChoice(q){
   !/^[0-9a-f]{64}$/.test(q.reportHash||'')||
   !Number.isInteger(q.rngBefore)||q.rngBefore<1||
   !Number.isInteger(q.rngAfter)||q.rngAfter!==nextRng(q.rngBefore)||
-  !['curious','steady','independent','reserved'].includes(q.personality)||
+  !['curious','steady','independent','reserved','individual'].includes(q.personality)||
   !['active','recovering','relocated'].includes(q.status)||
   !Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100||
   typeof q.acknowledged!=='boolean'||
@@ -32,7 +46,7 @@ function verifyWildPatientReportChoice(q){
   q.noMedicalCommitmentOrProfessionInferred!==true||
   q.noAutomaticTravelTreatmentOrRecruitedAid!==true)
   return false;
- const base={curious:.62,steady:.71,independent:.43,reserved:.35}[q.personality],
+ const base=patientReportBase(q.personality),
   probability=Math.max(.06,Math.min(.78,base-q.fatigue/330));
  return q.acknowledged===(q.status==='active'&&q.fatigue<=85&&
   q.rngAfter/4294967296<probability);
@@ -41,7 +55,7 @@ function considerWildPatientReport(w,p,reportHash){
  if(!/^[0-9a-f]{64}$/.test(reportHash||'')||!verify(w,p)||
   !Number.isInteger(p.rngState)||p.rngState<1)
   throw Error('An actual source-owned individual and reported patient encounter required');
- const rngBefore=p.rngState,personality=p.personality,
+ const rngBefore=p.rngState,personality=patientResponseStyle(p),
   fatigue=p.fatigue,status=p.status;
  draw(p);
  const q={origin:WILD_PATIENT_REPORT,personOriginHash:p.originHash,
@@ -50,7 +64,7 @@ function considerWildPatientReport(w,p,reportHash){
   actualSpokenReportHeard:true,
   noMedicalCommitmentOrProfessionInferred:true,
   noAutomaticTravelTreatmentOrRecruitedAid:true};
- const base={curious:.62,steady:.71,independent:.43,reserved:.35}[personality],
+ const base=patientReportBase(personality),
   probability=Math.max(.06,Math.min(.78,base-fatigue/330));
  q.acknowledged=status==='active'&&fatigue<=85&&
   p.rngState/4294967296<probability;
@@ -70,7 +84,7 @@ function verifyWildPatientSupportChoice(q){
   !/^[0-9a-f]{64}$/.test(q.originalReportSeal||'')||
   !Number.isInteger(q.rngBefore)||q.rngBefore<1||
   !Number.isInteger(q.rngAfter)||q.rngAfter!==nextRng(q.rngBefore)||
-  !['curious','steady','independent','reserved'].includes(q.personality)||
+  !['curious','steady','independent','reserved','individual'].includes(q.personality)||
   !['active','recovering','relocated'].includes(q.status)||
   !Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100||
   typeof q.priorAcknowledgment!=='boolean'||
@@ -80,7 +94,7 @@ function verifyWildPatientSupportChoice(q){
   q.noClinicianSkillOrFutureServiceInferred!==true||
   q.noPatientMovementMedicalAidOrForcedLabour!==true)
   return false;
- const base={curious:.48,steady:.64,independent:.34,reserved:.27}[q.personality];
+ const base=patientSupportBase(q.personality);
  const chance=Math.max(.04,Math.min(.71,base+
   (q.priorAcknowledgment?.07:0)-q.fatigue/250));
  return q.willingToSeekAssistance===(q.status==='active'&&q.fatigue<=75&&
@@ -92,7 +106,7 @@ function considerWildPatientSupport(w,p,requestHash,originalReportSeal,priorAckn
   typeof priorAcknowledgment!=='boolean'||!verify(w,p)||
   !Number.isInteger(p.rngState)||p.rngState<1)
   throw Error('Actual person, historical heard report and current request are required');
- const rngBefore=p.rngState,personality=p.personality,
+ const rngBefore=p.rngState,personality=patientResponseStyle(p),
   fatigue=p.fatigue,status=p.status;
  draw(p);
  const q={origin:WILD_PATIENT_SUPPORT,personOriginHash:p.originHash,
@@ -102,7 +116,7 @@ function considerWildPatientSupport(w,p,requestHash,originalReportSeal,priorAckn
   willingToSeekAssistance:false,priorReportActuallyHeard:true,
   noClinicianSkillOrFutureServiceInferred:true,
   noPatientMovementMedicalAidOrForcedLabour:true};
- const base={curious:.48,steady:.64,independent:.34,reserved:.27}[personality];
+ const base=patientSupportBase(personality);
  const chance=Math.max(.04,Math.min(.71,base+
   (priorAcknowledgment?.07:0)-fatigue/250));
  q.willingToSeekAssistance=status==='active'&&fatigue<=75&&
@@ -188,7 +202,7 @@ function considerPublicEventEntry(w,p,eventAdmissionHash){
  if(!/^[a-f0-9]{64}$/.test(eventAdmissionHash||'')||
   !verify(w,p)||!Number.isInteger(p.rngState)||p.rngState<1)
   throw Error('Only a verified independent present person and real public entry terms may be considered');
- const rngBefore=p.rngState,personality=p.personality,
+ const rngBefore=p.rngState,personality=patientResponseStyle(p),
   fatigue=p.fatigue,status=p.status;
  draw(p);
  const base=personality==='curious'?.64:
@@ -1538,7 +1552,7 @@ function assistanceStatus(s,params={}){
 }
 
 module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,
- considerWildPatientReport,verifyWildPatientReportChoice,considerWildPatientSupport,verifyWildPatientSupportChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
+ considerWildPatientReport,verifyWildPatientReportChoice,considerWildPatientSupport,verifyWildPatientSupportChoice,patientResponseStyle,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
  presence,sixday,heardStatus,meet,observeLocalWork,witnessedWorkStatus,
  proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
  assistLocalWork,assistanceStatus,_debug:{draw,role,make,live,name,hash}};
