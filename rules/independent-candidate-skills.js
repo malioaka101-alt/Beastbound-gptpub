@@ -38,6 +38,7 @@ function timeline(p){
  add(p.originalRiftMeasuredSense?.attempts,'arcana','sense');
  add(p.originalRiftExteriorAnchor?.attempts,'arcana','anchor');
  add(p.originalRiftglassFieldRest?.attempts,'survival','field');
+ add(p.candidateBoundedForceTasks,'survival','bounded-force');
  // One original discipline decision per actor per day, even if declined
  // or no PP awarded. Mundane refuge surveys are separate physical work:
  // they may coexist on the same day only at genuinely separate times.

@@ -355,3 +355,31 @@ console.log('P2 candidate independent Rift preparation PASS: original exterior f
  A.equal(shared.verifySources(s,p),true);
  console.log('P2 unified witnessed Cultivation PASS: '+JSON.stringify({soulAccepted:true,meridianAccepted:q.accepted,shared:actual,noDoubleDay:true}));
 }
+
+ // Actual independent bounded physical task on ordinary source-born adults.
+ // Reuse the existing separate consent fixtures; neither chooses a check.
+ for(const accepted of [true,false]){
+  const {s,p,body}=fixture('body',accepted,accepted?921204:921205,true);
+  const Task=require('../rules/independent-bounded-force'),Physical=require('../rules/physical-capability'),Q=require('../rules/typed-quantity');
+  Core.event(s,'story','The present adult is offered a voluntary controlled physical assessment against a calibrated resistance.',{
+   origin:Task.WITNESS,actorId:p.actorId,individualOriginHash:p.originHash,location:s.world.location,presenceHash:p.shift.hash,
+   calibratedResistance:Q.make('force','100'),apparatus:'A fixed spring resistance instrument with a calibrated one hundred newton setting.',
+   controlledContact:'The adult can apply controlled hand pressure to the stationary calibrated instrument.',
+   noActiveReinforcement:true,noAssistedOutput:true,noInjuryIntent:true});
+  const args={actorId:p.actorId,witnessIndex:s.log.length-1},start=s.world.minutes,stock=body.stamina,playerRng=s.rngState;
+  const before=JSON.stringify(s);A.throws(()=>Task.attempt(s,{...args,completed:true}));A.equal(JSON.stringify(s),before);
+  const result=Task.attempt(s,args),row=p.candidateBoundedForceTasks[0];
+  A.equal(result.accepted,accepted);A.equal(s.world.minutes,start+(accepted?30:5));A.equal(body.stamina,stock-(accepted?2:0));A.equal(s.rngState,playerRng);
+  A.equal(result.completed,row.source.check?.success===true);
+  const capability=Physical.readNpc(s,p.actorId);
+  A.equal(capability.exactAge,null);A.equal(capability.operationalCapabilities,null);
+  A.equal(!!capability.verifiedFunctionalEvidence.force,result.completed);
+  A.deepEqual(capability.earnedSkills.survival,{rank:0,xp:0});
+  A.deepEqual(p.originalEarlyDisciplinePreparation,undefined);
+  const frozen=JSON.stringify(s);A.throws(()=>Task.attempt(s,args),/unused physical decision day/);A.equal(JSON.stringify(s),frozen);
+  A.throws(()=>Early.practice(s,{actorId:p.actorId,system:'body'}),/already.*chose|already.*made|injury/);A.equal(JSON.stringify(s),frozen);
+  const changed=structuredClone(s),cp=Realm.peek(changed).emergentPeople.people[p.id],cr=cp.candidateBoundedForceTasks[0];
+  cr.source.completed=!cr.source.completed;cr.seal=hash(cr.source);
+  A.throws(()=>Physical.readNpc(changed,p.actorId),/Inconsistent independent bounded force/);
+  console.log('P2 independent bounded force task '+JSON.stringify({accepted,result:result.completed,actualTime:result.minutes,staminaSpent:result.staminaSpent,exactAge:null,noNewPP:true}));
+ }

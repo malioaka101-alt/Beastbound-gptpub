@@ -162,12 +162,15 @@ function readNpc(s,actorId){
   expressed=phenotype.loci.some(x=>x.expression==='expressed');
  if(!require('./independent-riftglass-field-refuge').verify(s,p))throw Error('Unverified independent field Survival proof');
  const earnedSkills=require('./independent-candidate-skills').timeline(p).read();
+ const forceTasks=require('./independent-bounded-force').read(s,p,contributions);
  return {version:2,actorId,contributions,earnedSkills,
   overlapEnvelopePermille:ceiling,supportedIntrinsicRelative:expressed||Object.keys(contributions).length>1?null:ceiling,
   matureReference:structuredClone(p.mechanicalFoundation.physicalBaseline.matureReference),
   ageBand:p.ageBand,exactAge:null,modelledBaseline:null,modelledIntrinsic:null,
   absoluteMeasurements:null,operationalCapabilities:null,privateToGM:true,
   physicalTaskConditionBlockers:currentTaskBlockers(s,body),
+  verifiedFunctionalEvidence:!expressed&&Object.keys(contributions).length<=1&&forceTasks.latest?{force:forceTasks.latest}:{},
+  independentForceTasks:forceTasks,
   condition:{status:body.status,wounds:[...body.wounds],stamina:body.stamina,maxStamina:body.maxStamina,
    originalWoundPenalty:require('./combat').penalty(body)},
   noResourceOrWoundMutation:true};

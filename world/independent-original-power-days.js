@@ -521,6 +521,7 @@ function afterDaily(s,w,life,activity,day){
  if(!ctx)return null;
  // A witnessed Domain already consumed this actor's original physical
  // discipline opportunity. No retroactive second practice or field night.
+ if(s.mechanicsVersion===2&&ctx.actor.candidateBoundedForceTasks?.some(x=>x.source.day===ctx.workDay))return null;
  if(ctx.actor.originalSharedPairMethods?.some(x=>x.source.day===ctx.workDay)||
   require('../rules/independent-original-cross-coherence').usedDay(ctx.actor,ctx.workDay)||
   ctx.actor.originalHumanEvolution?.rows?.some(x=>x.source.day===ctx.workDay)||
