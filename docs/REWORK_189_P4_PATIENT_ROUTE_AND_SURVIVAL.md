@@ -594,3 +594,17 @@ primary/secondary layer determines the remaining modest protection;
 there is no separate fake +2 on the HUD after that physical source is
 exhausted. The exact hidden mechanical capacity remains private, and
 mere co-presence of a companion never forces them to assist.
+
+
+## Patient-observation attestation and historical presence
+
+The new read-only wild-patient condition route now checks its current
+source against the actual original engine encounter event and signed
+original distance-space receipt, or against the original independently
+witnessed local following animal (including the recorded event and
+uninterrupted shared sightline). Being identified in the saved creature
+ledger alone never grants a live medical view. A different location,
+missing first-contact evidence, owned beast or former partner cannot be
+used as a remote wildlife-health sensor. The only published clinical
+information remains the original visible wound condition; no player
+resource, time, RNG, healing or animal choice is altered.

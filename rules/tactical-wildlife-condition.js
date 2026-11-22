@@ -41,9 +41,16 @@ function publicLocal(s,{beastId,...extras}={}){
  const b=s.beasts?.[beastId],c=s.table?.combatants?.['beast:'+beastId],
   loc=s.world?.location,opening=s.battle?.tacticalOpening,
   pursuit=s.table?.activeTacticalPursuit;
+ const space=s.battle?.originalSpace,first=space?.sourceEvent;
  const battle=s.battle?.mode==='tactical-v2'&&
   s.battle.beastId===beastId&&opening?.source?.beastId===beastId&&
-  opening.source.location===loc&&opening.seal===digest(opening.source);
+  opening.source.location===loc&&opening.seal===digest(opening.source)&&
+  opening.source.originalSpaceHash===digest(space)&&
+  space?.beastId===beastId&&space?.location===loc&&
+  first?.type==='encounter'&&
+  first.details?.origin==='engine-local-wildlife-encounter'&&
+  first.details.beastId===beastId&&first.details.location===loc&&
+  space.sourceEventHash===digest(first);
  let followed=false;
  if(pursuit?.beastId===beastId&&pursuit.location===loc&&
   s.encounter?.beastId===beastId&&
@@ -54,10 +61,19 @@ function publicLocal(s,{beastId,...extras}={}){
    q.origin===require('./tactical-pursuit').ORIGIN&&
    q.beastId===beastId&&q.originalEncounterSeal===pursuit.originalEncounterSeal&&
    q.independentReaction==='pursue'&&q.worldMinute<=s.world.minutes&&
+   q.witnessHash===digest(q.witness)&&
+   q.witness?.type==='story'&&
+   q.witness.details?.origin===require('./tactical-pursuit').WITNESS&&
+   q.witness.details.beastId===beastId&&
+   q.witness.details.originalEncounterSeal===pursuit.originalEncounterSeal&&
+   q.witness.details.actualUninterruptedLocalSightline===true&&
+   q.witness.details.sameAnimalAtObservedLocation===true&&
+   q.witness.details.worldMinute===q.worldMinute&&
    s.table?.tacticalEncounterHistory?.some(x=>x.seal===pursuit.originalEncounterSeal&&
     x.source?.battle?.beastId===beastId));
  }
- if(!b||!c||b.owner||s.player.partnerIds?.includes(beastId)||
+ if(!b||!c||b.owner||b.relationship!=='wild'||
+  s.player.partnerIds?.includes(beastId)||
   b.away===true||(b.location!==undefined&&b.location!==loc)||
   (!battle&&!followed))
   return {observed:false,presenceNotConfirmed:true,
