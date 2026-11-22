@@ -127,7 +127,9 @@ function begin(s,p={}){
  if(candidate){
   if(!space||s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))
    throw Error('Original measured local separation required for tactical opening');
-  const {a,stats,behavior}=require('./combat-provenance').assessed(s,p.beastId);
+  const reentry=s.table?.activeTacticalPursuit?.reentrySeal!==undefined&&
+    require('./tactical-pursuit').reentryProof(s,p.beastId)===true;
+  const {a,stats,behavior}=require('./combat-provenance').assessed(s,p.beastId,{allowUsed:reentry});
   if(Object.keys(stats).some(k=>JSON.stringify(stats[k])!==JSON.stringify(p[k]))||p.source!==a.source.trim())
    throw Error('Original assessed beast profile required for tactical opening');
   const physical=require('./physical-capability').readPlayer(s);

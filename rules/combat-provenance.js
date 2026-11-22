@@ -46,6 +46,11 @@ function assessed(s,id,{allowUsed=false}={}){
  return {b,a,stats,behavior};
 }
 function begin(s,p={}){
+ // A genuinely observed returning pursuer is the SAME original wounded
+ // individual; the separate v2 pursuit source is the only lawful path
+ // that reuses an already consumed original combat assessment.
+ if(s.mechanicsVersion===2&&s.table?.activeTacticalPursuit&&p?.witnessIndex!==undefined)
+  return require('./tactical-pursuit').reengage(s,p);
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!ALLOWED.includes(k)))
   throw Error('Combat begin accepts only an encountered beastId; combat stats must be independently pre-established');
  const id=p.beastId;

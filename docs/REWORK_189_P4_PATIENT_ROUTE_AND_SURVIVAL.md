@@ -259,3 +259,24 @@ clears precisely the previously retained one-point rehabilitation penalty.
 All original remaining Serious/Light wounds, patient Stamina, Energy and
 bond consent remain unchanged. No ability, speed, guaranteed future
 survival or general veterinary service is created.
+
+
+## Actual same-animal pursuit re-entry into real combat
+
+After a source-witnessed local withdrawal and genuinely independent
+pursuit, the **same** previously wounded and exhausted actual creature
+can now re-enter the original tactical engine. A new same-individual
+close-range observation first authenticates the active pursuit, source
+seal, original species, source assessment, physical position and current
+real patient condition. The original owner records a fresh encounter
+event tied directly to the previous pursuit, not a fictitious animal
+spawn, automatic new injury or unrelated fight. The original source
+assessment may be reused **only** through that verified candidate
+re-entry path. `Combat.ensureBeast` retains the already existing wound
+model body; the transition verifies identical original wounds, status,
+stamina and combat RNG before committing. The new fight then uses the
+existing independent behaviour and own source dice, while the original
+encounter/pursuit receipts remain archived and old v1 combat entry is
+unchanged. A bad or stale witness rejects without creating a second
+opponent. This closes the previous route's "pursuit but no real fight"
+engine dead end without letting the GM declare a successful attack.
