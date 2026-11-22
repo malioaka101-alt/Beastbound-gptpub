@@ -126,28 +126,28 @@ function status(s,{beastId,clinicianId,...extra}={}){
 function consult(s,{beastId,clinicianId,witnessIndex,...extra}={}){
  if(Object.keys(extra).length||!Number.isInteger(witnessIndex)||witnessIndex<0)
   throw Error('Only original patient, real professional and current clinical observation allowed');
- const {b,c,archive,doctor}=context(s,beastId,clinicianId),
-  event=s.log?.[witnessIndex],d=event?.details;
+ const trial=structuredClone(s),{b,c,archive,doctor}=context(trial,beastId,clinicianId),
+  event=trial.log?.[witnessIndex],d=event?.details;
  if(event?.type!=='story'||!prose(event.text)||
-  event.day!==E.day(s)||event.time!==E.clock(s)||
+  event.day!==E.day(trial)||event.time!==E.clock(trial)||
   !d||Object.keys(d).sort().join('|')!==
    'actualPatientArrivalSeal|beastId|clinicianId|currentCareAndThreatObservation|currentPatientResponseObservation|individualClinicianScopeObservation|noAssumedSpecialistTreatmentOrRevival|noUnwitnessedConsentOrPayment|origin|originalEncounterSeal|worldMinute'||
   d.origin!==WITNESS||d.beastId!==beastId||
   d.clinicianId!==clinicianId||
   d.originalEncounterSeal!==archive.archive.seal||
   d.actualPatientArrivalSeal!==archive.arrival.seal||
-  d.worldMinute!==s.world.minutes||
+  d.worldMinute!==trial.world.minutes||
   !prose(d.currentCareAndThreatObservation)||
   !prose(d.currentPatientResponseObservation)||
   !prose(d.individualClinicianScopeObservation)||
   d.noAssumedSpecialistTreatmentOrRevival!==true||
   d.noUnwitnessedConsentOrPayment!==true)
   throw Error('Only real individually witnessed clinical examination without invented healing allowed');
- if(!decide(s,{b,doctor,archive}))
+ if(!decide(trial,{b,doctor,archive}))
   throw Error('The present medical worker independently declines this consultation');
- const before={time:s.world.minutes,status:c.status,stamina:c.stamina,
-  wounds:[...c.wounds],rng:s.rngState};
- E.advance(s,MINUTES);Clock.finalizeTime(s,before.time);H.sync(s,{source:'wounds'});
+ const before={time:trial.world.minutes,status:c.status,stamina:c.stamina,
+  wounds:[...c.wounds],rng:trial.rngState};
+ E.advance(trial,MINUTES);Clock.finalizeTime(trial,before.time);H.sync(trial,{source:'wounds'});
  if(c.status!==before.status||c.stamina!==before.stamina||
   !eq(c.wounds,before.wounds))
   throw Error('Consultation changed actual patient without a qualified treatment owner');
@@ -157,7 +157,7 @@ function consult(s,{beastId,clinicianId,witnessIndex,...extra}={}){
   patientArrivalSeal:archive.arrival.seal,
   clinicianPresenceHash:doctor.shift.presence.hash,
   location:SITE,witness:structuredClone(event),witnessHash:hash(event),
-  startMinute:before.time,endMinute:s.world.minutes,
+  startMinute:before.time,endMinute:trial.world.minutes,
   canonicalWoundsBefore:before.wounds,canonicalWoundsAfter:[...c.wounds],
   patientStatusBefore:before.status,patientStatusAfter:c.status,
   canonicalPatientStaminaBefore:before.stamina,
@@ -169,13 +169,14 @@ function consult(s,{beastId,clinicianId,witnessIndex,...extra}={}){
  if(q.endMinute!==before.time+MINUTES)
   throw Error('Original clinical work and world-time conservation failed');
  const row={source:q,seal:hash(q)};
- (s.table.companionSpecialistTriage||=[]).push(row);
- C.event(s,'injury',doctor.p.name+' individually assesses '+b.name+
+ (trial.table.companionSpecialistTriage||=[]).push(row);
+ C.event(trial,'injury',doctor.p.name+' individually assesses '+b.name+
   ' at the real beast-physician clinic; the original injury remains.',{
   origin:ORIGIN,patientId:beastId,clinicianId,
   originalReceipt:row.seal,elapsedMinutes:MINUTES,
   noSpecialistCureOrAutomaticAdmission:true});
- recordHistory(s);
+ recordHistory(trial);
+ Object.assign(s,trial);
  return {patientId:beastId,consultationComplete:true,
   originalObservedInjury:Combat.observedCombatant(c).condition,
   elapsedMinutes:MINUTES,woundsUnchanged:true,sourceSeal:row.seal,

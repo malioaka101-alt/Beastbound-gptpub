@@ -84,6 +84,8 @@ function source(s,id,clinicianId,triage){
   proto.courseFeeScales>100000||
   !Number.isInteger(proto.dailyFoodQuantity)||proto.dailyFoodQuantity<1||
   proto.dailyFoodQuantity>10||
+  !Number.isInteger(proto.supportedDailyHungerRelief)||
+  proto.supportedDailyHungerRelief<1||proto.supportedDailyHungerRelief>50||
   typeof proto.foodItem!=='string'||!Object.hasOwn(E.RESOURCES,proto.foodItem))
   throw Error('Prospectively evidenced named individual veterinary method and costs required');
  const diet=E.SPECIES[b.species]?.diet,
@@ -170,7 +172,15 @@ function complete(s,{beastId,clinicianId,witnessIndex,...extras}={}){
   finance=H.spend(trial,{scales:proto.courseFeeScales,
    reason:'Original individually qualified beast specialist treatment'});
  H.applyItems(trial,food);
- E.advance(trial,days*DAY);W.finalizeTime(trial,old);H.sync(trial,{source:'wounds'});
+ // Source-proven diet and actual physical supplies cover EACH real day.
+ // The original world tick, changing NPC schedules, patient welfare,
+ // ecology and independent risks still advance every day.
+ for(let day=0;day<days;day++){
+  x.b.needs.hunger=Math.max(0,x.b.needs.hunger-proto.supportedDailyHungerRelief);
+  const at=trial.world.minutes;
+  E.advance(trial,DAY);W.finalizeTime(trial,at);
+ }
+ H.sync(trial,{source:'wounds'});
  // The named clinician must still actually serve at the original clinic,
  // and independent world consequences may defeat completion.
  const later=Realm.peek(trial)?.emergentPeople?.people?.[clinicianId.slice(9)],
@@ -179,6 +189,7 @@ function complete(s,{beastId,clinicianId,witnessIndex,...extras}={}){
  if(!later||later.status!=='active'||!People.verify(Realm.peek(trial),later)||
   !present?.presence||present.presence.originHash!==x.doctor.originHash||
   trial.world.location!==SITE||trial.beasts[beastId]?.location!==SITE||
+  trial.beasts[beastId]?.away===true||
   c.status!==patientBefore.status||c.stamina!==patientBefore.stamina||
   !eq(c.wounds,patientBefore.wounds))
   throw Error('Actual independent clinical course was interrupted; no cure or fee is committed');

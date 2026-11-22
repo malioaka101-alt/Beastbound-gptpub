@@ -231,3 +231,15 @@ the committed tactical interval. Absent/mismatched support, non-integer
 motion or another collision remains blocked. Patient-specific damage
 comes only from the conserved inelastic portion, not duplicated from the
 energy still moving the bodies after first contact.
+
+
+### Daily nutritional conservation and atomic animal consultation
+
+A long animal clinical course now records and performs each individual
+species-calibrated food-support action against already paid and stocked
+physical provisions, before letting the real world simulation advance each
+of its full days. It no longer merely subtracts a whole course of rations
+without feeding the patient's original living welfare body. Existing
+specialist consultations now resolve on private state first and commit
+only after all encounter, clinician, time and wound invariants hold;
+rejection leaves the previously verified patient and world unchanged.
