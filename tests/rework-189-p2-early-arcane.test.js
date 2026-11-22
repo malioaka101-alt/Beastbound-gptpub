@@ -314,6 +314,103 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    sameRoll:one.playerCheck.roll,exposedHit:one.playerCheck.hit,obstructedMiss:two.playerCheck.hit,
    actualManaBoth:2,noRawDC:true,oneOriginalRoll:true}));
  }
+ // The genuinely earned self-protection Ward persists for its full
+ // original one minute rather than the four-second tactical exchange. The
+ // independently acting animal remains able to strike its real field.
+ {
+  const Ward=require('../rules/arcane-ward');
+  const trained=structuredClone(source);if(trained.player.mana<4)U.sleep(trained,{hours:8});
+  let course=null;for(let i=0;i<6;i++){
+   if(trained.player.mana<2)U.sleep(trained,{hours:8});
+   course=Ward.study(trained,{route:'independent'});
+   if(course.learned)break;
+   require('../rules/time-passage').wait(trained,{minutes:6*1440});
+  }
+  A.ok(course?.learned,'Actual original First-Circle Ward course must be learned');
+  if(trained.player.mana<2)U.sleep(trained,{hours:8});
+  const profile=Ward.profile(trained,'arcane_ward');
+  A.equal(profile.manaCost,2);A.equal(profile.wardSteps,3);A.equal(profile.castingDC,12);
+  const original=structuredClone(trained);let retained=null,attempted=0;
+  function observation(x,intent='cast_ward'){
+   const a=Encounter.sceneStatus(x).tactical,o=x.battle.tacticalOpening.source;
+   C.event(x,'story','The actual source-trained protective spell is formed on the observed native forest contact lane with a real animal response.',{
+    origin:Actions.WITNESS,actorId:o.actorId,beastId:o.beastId,location:x.world.location,
+    openingSeal:x.battle.tacticalOpening.seal,index:a.actionPosition.steps+1,
+    elapsed:a.elapsed,separation:a.separation,conditionSeal:Actions.witnessCondition(x),
+    currentBodyAndLaneObservation:'The actual current caster and independently encountered animal have locally supported positions and short terrain.',
+    exitBoundaryObservation:'A genuine separate open forest exit is observed beyond the current local contact interface.',
+    restToRestClearLongitudinalLanes:true,supportForBoundedLocalContactWithoutCentreImpulse:true,
+    noUnverifiedActivePowerOrArmour:true,verifiedTechniqueId:'arcane_ward',
+    currentWardAndContactObservation:'The actual self-created First-Circle Ward field is being intentionally formed or dismissed in view of the beast.',
+    noOtherActivePowerOrArmour:true,
+    playerForwardExtent:Q.make('distance','750'),beastForwardExtent:Q.make('distance','750'),
+    disengagementSeparation:Q.make('distance','5000'),
+    beastAction:{force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),
+     reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
+     individualActionCalibration:'The independent local wild animal has a witnessed ordinary forceful near-field body response.',
+     contactSurfaceObservation:'A particular physically accessible native limb interface is observed at the existing woodland contact.',
+     noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,
+     targetTissue:{contactRegion:'Original actual local human body contact region during one independent animal hit.',
+      localCalibration:'This current low-energy natural impact has a witnessed specific ordinary light-wound reference.',
+      lightWoundReference:Q.make('impact-work','600')}}});
+   return {intent,witnessIndex:x.log.length-1};
+  }
+  for(let days=0;days<420&&!retained;days++){
+   const q=structuredClone(original);
+   if(days)require('../rules/time-passage').wait(q,{minutes:days*1440});
+   require('../world/lived-places').travel(q,{destinationId:'forest',minutes:75,
+    journey:'The established crossing-to-forest footpath is actually traversed through this isolated future without unresolved hazards.',uncontested:true});
+   const old=q.world.minutes;A.equal(E.exploreIsolatedCandidate(q).ok,true);
+   W.finalizeTime(q,old);U.sync(q,{source:'legacy'});attempted++;
+   if(q.encounter.distanceMetres!==2||E.SPECIES[q.beasts[q.encounter.beastId].species].intelligence==='sapient')continue;
+   const native=q.beasts[q.encounter.beastId],id=native.id;native.sapience=1;
+   native.combatAssessment={beastId:id,species:native.species,evolutionStage:native.evolutionStage,sapience:1,
+    worldMinute:q.world.minutes,
+    source:'Witnesed individually strong local native fast-contact anatomy and independent cautious combat behavior.',
+    stats:{toughness:5,defense:12,stamina:8,vigor:1,will:1,offM:0,durM:0,sapience:1,
+     attack:12,damage:4,boxes:[3,2,1]},
+    behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,
+     source:'Independent cautious native being may make a source-supported immediate protective contact.'},used:false};
+   Provenance.begin(q,{beastId:id});
+   if(Agency.choose(q).plan!=='attack')continue;
+   const beforeAction=structuredClone(q),args=observation(q);
+   const request={requestId:'p4-ward-wildlife-001',expectedRevision:Request.revision(q),operation:'exchange',args};
+   const resolved=Request.run(q,request);
+   if(resolved.wardEvent.cast&&resolved.wardEvent.absorbed){
+    retained={q,request,resolved,beforeAction,args};
+    A.deepEqual(Request.run(q,request),resolved);
+   }
+  }
+  A.ok(retained,'A genuine cast Ward must actually absorb a real independently committed native strike');
+  const {q,request,resolved,beforeAction,args}=retained;
+  A.equal(resolved.playerEffect,'Arcane Ward absorbed');
+  A.equal(resolved.wardEvent.resourceSpent,2);
+  A.equal(resolved.wardEvent.remainingSteps,1);
+  A.equal(resolved.wardEvent.durationMicroseconds,'60000000');
+  A.deepEqual(q.table.combatants.player.wounds,beforeAction.table.combatants.player.wounds);
+  A.equal(q.player.mana,beforeAction.player.mana-2);
+  A.equal(resolved.tactical.elapsed.value,'4000000');
+  A.equal(q.table.combatants.player.candidateWardExpiresAt.value,'60000000');
+  const unchanged=JSON.stringify(q);A.deepEqual(Request.run(q,request),resolved);A.equal(JSON.stringify(q),unchanged);
+  const forged=structuredClone(beforeAction),fArgs=observation(forged);
+  forged.log[fArgs.witnessIndex].details.verifiedTechniqueId='fictitious_ward';
+  const held=JSON.stringify(forged);A.throws(()=>Encounter.exchange(forged,fArgs),/timed Ward|learned|local|actual/);A.equal(JSON.stringify(forged),held);
+  const tampered=structuredClone(q);tampered.table.combatants.player.ward.steps=3;
+  A.throws(()=>Encounter.sceneStatus(tampered),/canonical wound and RNG|Unverified tactical action|Ward state/);
+  const empty=structuredClone(original);empty.player.mana=0;const snapshot=JSON.stringify(empty);
+  A.throws(()=>Ward.profile(empty,'arcane_ward'),/Mana/);A.equal(JSON.stringify(empty),snapshot);
+  const second=observation(q,'ward_release'),manaBefore=q.player.mana;
+  const ended=Encounter.exchange(q,second);
+  A.equal(ended.wardEvent.active,false);A.equal(ended.wardEvent.resourceSpent,0);
+  A.equal(q.table.combatants.player.ward,null);A.equal(q.player.mana,manaBefore);
+  A.equal(ended.tactical.elapsed.value,'8000000');
+  console.log('P4 actual learned 60s Ward protects against independent native contact PASS: '+JSON.stringify({
+   genuineStudyDays:course.studyDays,attemptedNativeWorlds:attempted,
+   castRoll:resolved.playerCheck.roll,absorbed:resolved.playerEffect,originalWardRemaining:1,
+   actualManaSpent:2,expiry:retained.q.battle.tacticalActions.rows[0].source.result.wardEvent.durationMicroseconds,
+   releaseNoExtraMana:true,noBodyWounds:true,replayExact:true}));
+ }
+
  console.log('P4 genuinely earned Arcane Spark in actual wildlife PASS: '+JSON.stringify({
   courseDays:course.studyDays,sourceGeneratedEncounters:attempts,roll:first.playerCheck.roll,
   hit:first.playerCheck.hit,manaSpent:first.learnedTechnique.resourceSpent,
