@@ -496,7 +496,7 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
     return args;
    }
    const fake=structuredClone(plain),fakeArgs=observe(fake,true),snapshot=JSON.stringify(fake);
-   A.throws(()=>Encounter.exchange(fake,fakeArgs),/cannot force an independently unchosen native mist/);
+   A.throws(()=>Encounter.exchange(fake,fakeArgs),/cannot force an independently unchosen native technique/);
    A.equal(JSON.stringify(fake),snapshot);
    const absent=structuredClone(mist),missing=observe(absent,false),unchanged=JSON.stringify(absent);
    A.throws(()=>Encounter.exchange(absent,missing),/Current witnessed native mist manifestation/);
