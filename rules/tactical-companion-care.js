@@ -25,6 +25,18 @@ function recordHistory(s){
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||
    typeof q.beastId!=='string'||typeof q.sourceWitnessHash!=='string'||
    used.has(q.sourceWitnessHash)||q.previous!==previous||
+   q.sourceWitnessHash!==hash(q.sourceWitness)||
+   q.sourceWitness?.type!=='story'||
+   q.sourceWitness?.details?.origin!==WITNESS||
+   q.sourceWitness?.details?.beastId!==q.beastId||
+   q.sourceWitness?.details?.archiveSeal!==q.archiveSeal||
+   q.sourceWitness?.details?.compatibleMedicalSourceHash!==q.compatibleMedicalSourceHash||
+   q.sourceWitness?.details?.noPresentHostility!==true||
+   q.sourceWitness?.details?.noRestraintOrCompulsion!==true||
+   !s.table?.tacticalEncounterHistory?.some(x=>x.seal===q.archiveSeal)||
+   !require('./tactical-partner-retrieval').history(s).some(x=>
+    x.seal===q.returnReceiptSeal&&x.source.beastId===q.beastId&&
+    x.source.encounterSeal===q.archiveSeal)||
    !Number.isInteger(q.atMinute)||q.atMinute<last||
    q.elapsedMinutes!==MINUTES||q.finishedMinute!==q.atMinute+MINUTES||
    !Number.isInteger(q.balmBefore)||q.balmBefore<1||
@@ -153,7 +165,9 @@ function treat(s,p={}){
  // The intervention itself is proven to have consumed no medical die BEFORE
  // advancing real time; do not prohibit legitimate NPC/ecology world ticks.
  E.advance(s,MINUTES);W.finalizeTime(s,start);H.sync(s,{source:'wounds'});
+ const returned=require('./tactical-partner-retrieval').actualReturn(s,beastId,past.seal);
  const source={origin:ORIGIN,beastId,sourceWitnessHash:witnessHash,
+  sourceWitness:structuredClone(event),returnReceiptSeal:returned.seal,
   archiveSeal:past.seal,compatibleMedicalSourceHash:hash(evidence),
   previous:rows.at(-1)?.seal??null,atMinute:start,finishedMinute:s.world.minutes,
   elapsedMinutes:MINUTES,balmBefore:stock,balmAfter:s.player.inventory[ITEM]??0,

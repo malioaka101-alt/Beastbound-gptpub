@@ -35,6 +35,11 @@ function history(s){
    hash(r.sourceWitness?.event)!==r.witnessHash||
    r.sourceWitness?.event?.details?.origin!==WITNESS||
    r.sourceWitness?.event?.details?.contactArchiveSeal!==r.encounterSeal||
+   r.sourceWitness?.event?.details?.noOtherBodyCollisionOrHostility!==true||
+   r.sourceWitness?.event?.details?.noForcedParticipation!==true||
+   r.sourceWitness?.event?.details?.actualPatientTraversesRoute!==true||
+   r.sourceWitness?.event?.details?.beastId!==r.beastId||
+   r.sourceWitness?.event?.details?.worldMinute!==r.minuteBefore||
    !Array.isArray(r.woundsBefore)||r.woundsBefore.length!==3||
    r.woundsBefore.some(x=>!Number.isInteger(x)||x<0)||
    !s.table?.tacticalEncounterHistory?.some(x=>x.seal===r.encounterSeal))

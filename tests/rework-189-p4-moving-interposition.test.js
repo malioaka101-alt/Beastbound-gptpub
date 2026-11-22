@@ -384,6 +384,13 @@ for(let seed=997000;seed<999000&&!successful;seed++){
  A.throws(()=>R.act(z,{system:'health',operation:'companionLightBalm',
   params:{beastId:source.beast.id,witnessIndex:careIndex}}),
   /original isolated Light wound/);
+ const invalidMedicalWitness=structuredClone(z);
+ const invalidSource=invalidMedicalWitness.table.companionBalmReceipts[0];
+ invalidSource.source.sourceWitness.details.noPresentHostility=false;
+ invalidSource.source.sourceWitnessHash=hash(invalidSource.source.sourceWitness);
+ invalidSource.seal=hash(invalidSource.source);
+ A.throws(()=>Care.recordHistory(invalidMedicalWitness),
+  /conservation history/);
  const badReceipt=structuredClone(z);
  badReceipt.table.companionBalmReceipts[0].source.balmAfter=999;
  A.throws(()=>Care.recordHistory(badReceipt),/conservation history/);

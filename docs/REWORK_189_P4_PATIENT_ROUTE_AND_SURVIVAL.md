@@ -42,3 +42,14 @@ remains an explicit blocked owner, not a successful automatic interception.
 The moving original-source test now includes the measured non-colliding
 path plus a rejected overlapping-body variant. A pure 2D sweep test
 covers middle-of-path collisions, reach and geometry tamper.
+
+
+The treatment archive now retains the actual original clean-care witness and
+the exact previously conserved patient-return receipt. Verifying old treatment
+receipts checks original combat closure, actual rescued patient identity,
+individual observed willingness, source-matched route and medical access,
+original clinical event conditions and one real stock decrement. It is no
+longer enough to present a balance-preserving wound row without an original
+arrival or compatible treatment witness. The real-source tests now include a
+recertified but false clinical hostility witness and reject its forged
+consequence. Unrun full acceptance remains the final gate.
