@@ -483,4 +483,53 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
   A.throws(()=>Encounter.sceneStatus(forged),/Unverified remaining movement geometry/);
   console.log('P3 actual residual deceleration PASS: '+JSON.stringify({extent,elapsed:end.elapsed,closeRange:end.closeRange,noNewRollOrStamina:true}));
  }
+
+ // Same actual interrupted movement, now a controlled measured geometry
+ // and effective-mass fixture in which contact is reached BEFORE rest.
+ // These measurements are not universal beast anatomy or actual P2 max.
+ {
+  const y=structuredClone(close),v=Encounter.sceneStatus(y).tactical,parent=y.battle.tacticalMovement.at(-1);
+  C.event(y,'story','The measured forward surfaces and the supported free collinear contact geometry establish an earlier collision.',{
+   origin:Movement.RESUME,actorId:co.actorId,beastId:co.beastId,location:y.world.location,
+   openingSeal:y.battle.tacticalOpening.seal,interruptedReceipt:parent.seal,elapsed:v.elapsed,separation:v.separation,
+   bodyGeometryObservation:'Controlled fixture measures the forward body surfaces along the same fixed facing line.',
+   brakingAndFootingObservation:'Firm level clear footing supports the original residual gradual deceleration up to contact.',
+   fixedFacingBodyExtents:true,remainingLaneUnobstructed:true,noActiveReinforcement:true,
+   playerForwardExtent:Q.make('distance','500'),beastForwardExtent:Q.make('distance','750'),
+   collisionSupport:{effectiveMassObservation:'Controlled calibration establishes the effective longitudinal inertial masses for this isolated contact, not species-wide masses.',
+    freeCollinearInstantaneousContact:true,noExternalImpulseAtOnset:true,noActivePowerOrAdditionalWork:true,
+    playerEffectiveMass:Q.make('mass','60000'),beastEffectiveMass:Q.make('mass','40000')}});
+  const args={intent:'continue_motion',witnessIndex:y.log.length-1};
+  for(const [change,reason] of [
+   [d=>{delete d.collisionSupport},/witnessed effective mass/],
+   [d=>{d.collisionSupport.beastEffectiveMass=Q.make('mass','0')},/supported effective mass/],
+   [d=>{d.beastForwardExtent=Q.make('distance','1500')},/positive initial clearance/],
+   [d=>{d.beastForwardExtent=Q.make('distance','751')},/fractional trajectory/],
+   [d=>{d.collisionSupport.noExternalImpulseAtOnset=false},/witnessed effective mass/]
+  ]){
+   const bad=structuredClone(y);change(bad.log[args.witnessIndex].details);
+   const frozen=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,args),reason);A.equal(JSON.stringify(bad),frozen);
+  }
+  const clock=y.world.minutes,rng=y.rngState,ps=y.player.stamina,bs=y.table.combatants[y.battle.enemyId].stamina;
+  const out=Encounter.exchange(y,args),view=out.tactical,cr=view.closeRange,hit=cr.collision;
+  A.equal(out.collisionPending,true);A.equal(view.elapsed.value,'3000000');
+  A.equal(view.separation.value,'1250');A.equal(cr.surfaceClearance.value,'0');
+  A.equal(view.contactEstablished,true);A.equal(cr.elapsed.value,'1000000');
+  A.equal(cr.playerDisplacement.value,'375');A.equal(cr.beastDisplacement.value,'375');
+  A.equal(cr.playerVelocity.speed.value,'250');A.equal(cr.beastVelocity.speed.value,'250');
+  A.equal(hit.relativeClosingSpeed.value,'500');A.equal(hit.remainingCommittedTime.value,'1000000');
+  A.equal(hit.playerUncompletedDisplacement.value,'125');A.equal(hit.beastUncompletedDisplacement.value,'125');
+  A.deepEqual(hit.relativeKineticEnergyBounds,{lower:Q.make('impact-work','3000'),upper:Q.make('impact-work','3000')});
+  A.equal(hit.impactTransmissionResolved,false);A.equal(hit.postContactMotionResolved,false);
+  A.equal(y.world.minutes,clock);A.equal(y.rngState,rng);
+  A.equal(y.player.stamina,ps);A.equal(y.table.combatants[y.battle.enemyId].stamina,bs);
+  A.deepEqual(y.table.combatants.player.wounds,[0,0,0]);A.deepEqual(y.table.combatants[y.battle.enemyId].wounds,[0,0,0]);
+  const done=JSON.stringify(y);A.throws(()=>Encounter.exchange(y,args),/No unresolved interrupted motion/);A.equal(JSON.stringify(y),done);
+  A.throws(()=>Encounter.exchange(y,{intent:'approach',witnessIndex:args.witnessIndex}),/Close-range physical resolution/);A.equal(JSON.stringify(y),done);
+  const forged=structuredClone(y),r=forged.battle.tacticalContinuation;
+  r.source.result.collision.relativeKineticEnergyBounds.upper.value='1';
+  r.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(r.source)).digest('hex');
+  A.throws(()=>Encounter.sceneStatus(forged),/Unverified remaining movement geometry/);
+  console.log('P3 actual earlier collision onset PASS: '+JSON.stringify({totalElapsed:view.elapsed,contactSeparation:view.separation,playerSpeed:cr.playerVelocity.speed,beastSpeed:cr.beastVelocity.speed,collision:hit,noAdditionalRollOrStamina:true}));
+ }
 }

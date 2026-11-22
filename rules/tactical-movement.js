@@ -87,8 +87,9 @@ function continuationLaw(s,event,opening,parent,pending,elapsed,separation){
  const pe=d.playerForwardExtent,be=d.beastForwardExtent;
  if(pe?.kind!=='distance'||be?.kind!=='distance')throw Error('Typed observed forward body extents required');
  const p=Q.validate(pe),b=Q.validate(be),end=separation-1000n;
- if(p<=0n||b<=0n||p+b>end)
-  throw Error('Earlier physical collision requires event-specific impact resolution');
+ if(p<=0n||b<=0n)throw Error('Positive observed forward body extents required');
+ if(p+b>end)return require('./tactical-collision').onset(separation,p+b,d.collisionSupport);
+ if(d.collisionSupport!==undefined)throw Error('Collision evidence cannot substitute for actual collision geometry');
  const gap=end-p-b;
  // Monotonic approach, no intersection before the endpoint. Both
  // velocities reach zero exactly at completion; never infer impact
@@ -192,11 +193,12 @@ function resume(s,{intent,witnessIndex,...extra}={}){
   witnessHash:hash(witness),result};
  const trial=structuredClone(s);
  trial.battle.tacticalContinuation={source,seal:hash(source)};
- C.event(trial,'combat',result.contactEstablished?'The committed approach finishes at rest, with the observed body surfaces just touching.':'The committed approach finishes at rest, with clearance between the observed bodies.',{
+ C.event(trial,'combat',result.collision?'The observed body surfaces meet before the committed movement finishes; impact and subsequent motion remain unresolved.':result.contactEstablished?'The committed approach finishes at rest, with the observed body surfaces just touching.':'The committed approach finishes at rest, with clearance between the observed bodies.',{
   separation:result.separation,surfaceClearance:result.surfaceClearance,elapsed:Q.make('elapsed',elapsed+Q.validate(result.elapsed)),
   contactEstablished:result.contactEstablished});
  const after=require('./encounter').sceneStatus(trial).tactical;
  Object.assign(s,trial);
- return {resolved:true,tactical:after,playerStaminaSpent:0,noNewIndependentDecision:true,noAttackOrDamage:true};
+ return {resolved:true,tactical:after,playerStaminaSpent:0,noNewIndependentDecision:true,noAttackOrDamage:true,
+  ...(result.collision?{collisionPending:true}:{})};
 }
 module.exports=Object.freeze({WITNESS,RESUME,read,step,resume});
