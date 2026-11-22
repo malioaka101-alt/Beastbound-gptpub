@@ -77,6 +77,8 @@ function law(w,position,companion,enemy){
   throw Error('Source-owned simultaneous real three-body contact and original mass/tissue references required');
  const mp=n(w.playerEffectiveMass,'mass'),mb=n(w.partnerEffectiveMass,'mass'),
   me=n(w.enemyEffectiveMass,'mass');
+ if(!eq(w.beastEffectiveMass,w.enemyEffectiveMass))
+  throw Error('Redundant wild-animal mass contradicts its original assessed body');
  if([mp,mb,me].some(x=>x<1000n||x>MAX_MASS)||
   !eq(w.partnerEffectiveMass,companion.combatAssessment.collisionBodyMass)||
   !eq(w.enemyEffectiveMass,enemy.combatAssessment.collisionBodyMass))
@@ -209,7 +211,7 @@ function resolve(s,{position,event,index,p,b,weapon,physical,prior}){
   enemyAction:'independently-committed-collision',
   playerAction:{attempted:true,reachable:true,check:null},
   beastAction:{attempted:true,reachable:true,check:null},
-  collision3:physics,companionCollision:{beastId:c.name?participant.id:participant.id,
+  collision3:physics,companionCollision:{beastId:participant.id,
    combatantId:'beast:'+participant.id,before,after:body(c),
    effect:effects.partner,sourceAssessmentHash:hash(participant.b.combatAssessment),
    independentContact:true,staminaCost:2},

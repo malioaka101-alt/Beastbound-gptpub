@@ -200,3 +200,26 @@ Archived independent bystander warnings also bind the true starting
 combat round (including actual pre-contact movement), so original replay
 does not misinterpret an observed warning as the first turn when the
 animal and player had already moved or acted.
+
+
+## Source-bound partner injury visibility and natural combat handoff
+
+The GM consequence handoff now includes only coarse, physically
+observable injury-condition changes of the player's **own present
+companions**. Hidden stranger wounds, future NPC plans, internal animal
+statistics and exact private injury-box values remain unavailable.
+Genuinely observed parley is relayed only from the original tactical
+source result; it cannot be used to override an independent attack.
+
+In a v2 tactical encounter, a player's spontaneous ordinary attack,
+guard, cover, withdrawal or parley description no longer invokes the
+incompatible historical HP-era combat shortcut. The intention is
+preserved as an unresolved scene act for the GM, whose actual current
+witness feeds one original `combat.exchange` resolution. It is not
+an action menu, automatic success, GM-selected roll, or engine-conjured
+fight. V1 natural action dispatch remains unchanged.
+
+New tactical action foundations seal the original animal's anatomical
+assessment at the beginning, allowing replay-verified true multi-body
+contact in subsequent rounds. Redundant witnessed opponent mass must
+agree with that source, not silently introduce additional energy.

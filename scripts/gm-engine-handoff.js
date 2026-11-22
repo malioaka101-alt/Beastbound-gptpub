@@ -15,11 +15,18 @@ function snapshot(s){
   .filter(([id,n])=>typeof id==='string'&&Number.isSafeInteger(n)&&n>=0)
   .sort(([a],[b])=>a.localeCompare(b)));
  const coins=Math.round(p.coins*100);
+ const observedPartners={};
+ for(const id of (Array.isArray(p.partnerIds)?p.partnerIds:[])){
+  const b=s.beasts?.[id],patient=s.table?.combatants?.['beast:'+id];
+  if(typeof id==='string'&&b&&b.away!==true&&b.location===w.location&&patient)
+   observedPartners[id]={name:b.name,
+    condition:require('../rules/combat').observedCombatant(patient).condition};
+ }
  return {
   worldMinute:safe(w.minutes),place:typeof w.location==='string'?w.location:null,
   playerResources:{stamina:safe(p.stamina),mana:safe(p.mana),qi:safe(p.qi),
    coinsScales:Number.isSafeInteger(coins)?coins:null},
-  inventory,
+  inventory,observedPartners,
   originalWounds:c&&Array.isArray(c.wounds)&&c.wounds.length===3&&
    c.wounds.every(n=>Number.isInteger(n)&&n>=0)?[...c.wounds]:null,
   originalCombatStatus:typeof c?.status==='string'?c.status:null
@@ -29,7 +36,7 @@ function snapshot(s){
 // never reflects arbitrary rules objects, private combat decisions or full
 // evolving world state into a supposedly player-safe GM handoff.
 const OBSERVED=Object.freeze({
- 'combat.exchange':['intent','enemyAction','playerCheck','playerEffect',
+ 'combat.exchange':['intent','enemyAction','playerCheck','playerEffect','observedParley',
   'opponentEffect','playerCost','ended','objective','observedNonhostileSignal',
   'witnessedBystanderWarning','observedThreeBodyCollision',
   'observedPhysicalInterposition','observedPartnerResponse',
@@ -94,6 +101,12 @@ function between(before,after,{mode,sourceOwner=null,originalRuleResult=null}={}
  if(before.originalCombatStatus!==after.originalCombatStatus)
   changes.push({kind:'original-player-condition',
    from:before.originalCombatStatus,to:after.originalCombatStatus});
+ for(const id of Object.keys(before.observedPartners||{}).sort()){
+  const b=before.observedPartners[id],a=after.observedPartners?.[id];
+  if(a&&a.condition!==b.condition)
+   changes.push({kind:'observed-partner-condition',partnerId:id,
+    name:a.name,from:b.condition,to:a.condition});
+ }
  return {
   source:'one-verified-v2-original-turn',
   mode,

@@ -686,9 +686,9 @@ function step(s,{intent,witnessIndex,...extra}={}){
    reserves:{mana:trial.player.mana,qi:trial.player.qi},reactions:reactions(trial),
    wardStart:wardState(trial),nativeEnergy:trial.beasts[f.beastId].energy,
    partnerSources:require('./tactical-partner-support').sources(trial),partnerRound:f.round,
-   ...(witness?.details?.threeBodyCollision?{
-    collisionEnemyAssessment:structuredClone(trial.beasts[f.beastId].combatAssessment)
-   }:{}),
+   // Retain original opponent anatomy even when three-body contact occurs
+   // later than the first tactical action; no retroactive source created.
+   collisionEnemyAssessment:structuredClone(trial.beasts[f.beastId].combatAssessment),
    partnerBodies:Object.fromEntries((trial.player.partnerIds||[])
     .filter(id=>trial.table?.combatants?.['beast:'+id])
     .map(id=>[id,structuredClone(trial.table.combatants['beast:'+id])]))};

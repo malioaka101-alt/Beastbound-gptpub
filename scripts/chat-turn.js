@@ -439,6 +439,19 @@ function execute(savePath, req) {
    stateHash:preHash,output:reading,message:reading.message,panel:P.core(E.importGame(saved)),hud:P.hudData(E.importGame(saved)),
    recap:recap(s)};
  }
+ // Do not feed a natural candidate tactical intention into older HP-era
+ // combat handlers or roll before the GM has witnessed its actual source.
+ if(req.mode==='act'&&s.mechanicsVersion===2&&s.battle?.mode==='tactical-v2'&&
+  typeof req.action==='string'&&
+  /^(?:(?:attack|strike|hit)(?:\\s|$)|defend$|guard$|block$|defend myself$|retreat$|withdraw$|flee$|try to retreat$|take cover$|seek cover$|move into cover$|recover in combat$|catch my breath in combat$|parley$|attempt to parley$)/i.test(req.action.trim())){
+  const pending=unresolvedSceneIntent(s,req.action.trim());
+  pending.gmAdjudication.originalOwner='combat.exchange';
+  pending.gmAdjudication.next='Resolve through a single actually witnessed original tactical action; no selected die or outcome';
+  return {id:req.id,ok:true,applied:false,revision:runtime.revision,
+   stateHash:preHash,output:pending,message:pending.message,
+   panel:P.core(E.importGame(saved)),hud:P.hudData(E.importGame(saved)),
+   recap:recap(s)};
+ }
  const oldRng=s.rngState, oldMinutes=s.world.minutes, oldLog=s.log.length;
  // Reuse the already loaded candidate save and one actual committed result.
  // Do not request a second status fetch, die or extra narrative time tick.
