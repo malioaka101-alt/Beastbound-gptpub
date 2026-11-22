@@ -86,3 +86,46 @@ test('a witnessed GM profession cannot bypass an unknown adult physical body',()
   /actual adult physical body/);
  A.equal(s.table.combatants['npc_'+p.id],undefined);
 });
+
+
+test('second aid leg requires original physical arrival, a real adjacent clinician and unspent human capacity',()=>{
+ const Continue=require('../rules/tactical-wild-patient-aid-continuation');
+ A.equal(Continue.originalClinicDestination('crossing'),'academy');
+ A.equal(Continue.originalClinicDestination('forest'),null);
+ A.equal(Continue.originalClinicDestination('ruins'),null);
+ const s=N.createIsolatedCandidate({seed:981020,slug:'p4_malformed_second_leg',
+  mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
+ A.deepEqual(Continue.eligibility(s,'emergent:person_1').eligible,false);
+ A.throws(()=>Continue.continueJourney(s,{personId:'emergent:person_1'}),
+  /blocked: no-genuine-original-patient-aid-first-leg/);
+ A.throws(()=>Continue.continueJourney(s,{personId:'emergent:person_1',to:'academy'}),
+  /actual independent person/);
+ A.throws(()=>Continue.continueJourney(s,{personId:'emergent:person_1',departed:true}),
+  /actual independent person/);
+ A.equal(Continue.structure({actorId:'emergent:person_1',
+  originalWildPatientAidContinuation:{source:{origin:Continue.ORIGIN},seal:'fake'}}),false);
+ A.equal(Continue.position({originalWildPatientAidContinuation:{
+  source:{origin:Continue.ORIGIN},seal:'fake'}},600).invalid,true);
+});
+
+test('fresh second-leg decision uses real person RNG and supports both departure and refusal',()=>{
+ const P=require('../world/emergent-people');
+ let accepted=false,declined=false;
+ for(const seed of [1,2,3,5,7,123,98191,2631431,2138765421]){
+  const s={rngState:seed};P._debug.draw(s);
+  const chance=Math.max(.04,Math.min(.78,.51-8/280));
+  const q={origin:'individual-aid-seeking-next-original-terrestrial-leg-v2',
+   personOriginHash:'a'.repeat(64),originalFirstLegSeal:'b'.repeat(64),
+   originalPresenceHash:'c'.repeat(64),
+   rngBefore:seed,rngAfter:s.rngState,personality:'individual',
+   status:'active',fatigue:8,separateIndependentChoice:true,
+   firstLegAlreadyArrived:true,departed:s.rngState/4294967296<chance,
+   noAppointedClinicianOrRescue:true};
+  A.equal(P.verifyWildPatientAidContinuationChoice(q),true);
+  A.equal(P.verifyWildPatientAidContinuationChoice({...q,departed:!q.departed}),false);
+  A.equal(P.verifyWildPatientAidContinuationChoice({...q,
+   originalFirstLegSeal:'nothing'}),false);
+  accepted ||= q.departed;declined ||= !q.departed;
+ }
+ A.equal(accepted,true);A.equal(declined,true);
+});
