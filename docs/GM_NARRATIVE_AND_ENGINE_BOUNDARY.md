@@ -170,3 +170,12 @@ retains the observed difficulty source and exactly corresponding original
 roll event, so improved or worsened working conditions are replayable.
 Unsupported new effects and missing mechanisms remain pending original
 owner design, never banned in-world or silently granted mechanically.
+
+
+For a genuine witnessed wildlife re-engagement, the GM may describe the
+same independent pursuer physically closing range, and the original
+pursuit owner now authenticates the exact same previous animal before
+an actual `combat.begin`. Existing wounds, Stamina and RNG do not reset;
+identity is not decided by a narrative shortcut or an enemy's name.
+The original encounter dispatcher now accepts a real three-body contact
+through `combat.exchange` as one of the shared original combat actions.

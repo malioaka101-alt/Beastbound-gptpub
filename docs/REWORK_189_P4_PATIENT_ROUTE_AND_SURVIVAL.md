@@ -280,3 +280,15 @@ encounter/pursuit receipts remain archived and old v1 combat entry is
 unchanged. A bad or stale witness rejects without creating a second
 opponent. This closes the previous route's "pursuit but no real fight"
 engine dead end without letting the GM declare a successful attack.
+
+
+### Original tactical dispatcher completeness
+
+The genuine physically evidenced three-body collision intent is now
+actually accepted by the single original `combat.exchange` dispatch
+entry, not merely defined inside an unreachable rule module. The GM
+interprets freeform physical intention and selects the original owner;
+the engine requires the same sourced geometry, independent companion
+and opponent decisions, original tissue, conserved energy and actual
+die/condition results as every other tactical action. It is neither
+an invented generic collision outcome nor a new numerical player menu.
