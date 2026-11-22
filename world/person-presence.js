@@ -176,10 +176,7 @@ function verifyWildPatientPhysicianResponse(w,q){
   !Number.isInteger(q.minute)||q.minute<0||
   typeof q.willingToHearInquiry!=='boolean'||
   q.hasWildlifeEmergencyQualificationEstablished!==false||
-  q.noTreatmentConsentResourcesTransportOrReferral===true&&
-   q.clinicianChoiceType!=='only-willingness-to-hear-a-medical-inquiry')
-  return false;
- if(q.noTreatmentConsentResourcesTransportOrReferral!==true||
+  q.noTreatmentConsentResourcesTransportOrReferral!==true||
   q.clinicianChoiceType!=='only-willingness-to-hear-a-medical-inquiry')
   return false;
  const digest=hash({origin:WILD_PATIENT_PHYSICIAN,
