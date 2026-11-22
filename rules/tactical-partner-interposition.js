@@ -8,7 +8,7 @@
 // crossing. It is NOT a general dash, contact collision or party formation.
 const Crypto=require('node:crypto'),Provenance=require('./combat-provenance'),
  H=require('./unified'),Combat=require('./combat'),D=require('./situational-difficulty'),
- Q=require('./typed-quantity');
+ Q=require('./typed-quantity'),Impact=require('./tactical-impact');
 const ORIGIN='candidate-independent-physical-partner-interposition-v2';
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
@@ -47,6 +47,17 @@ function laneMotion(s,b,w){
   afterContactPosition:'requires a new witnessed location, not automatically guarded',
   noCollisionOrUnresolvedImpulse:true};
 }
+// Redirected work must be evaluated on the original individual recipient's
+// assessed tissue, NOT the intended human target's local wound threshold.
+function recipientSeverity(beast,work){
+ const tissue=beast?.combatAssessment?.interceptionTissue;
+ if(!tissue||work?.kind!=='impact-work')
+  throw Error('Prior individual companion contact-tissue assessment required');
+ const steps=Impact.tissue(tissue,Q.validate(work),{field:true});
+ // A third patient's Mortal clock and physical aftermath are not yet owned.
+ if(steps>4)throw Error('Companion Mortal contact requires independent patient timing and aftermath');
+ return {ownSeverity:steps,tissueSourceHash:hash(tissue)};
+}
 const body=c=>({stamina:c.stamina,wounds:[...c.wounds],
  status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
 function prepare(s,event,intent){
@@ -59,6 +70,7 @@ function prepare(s,event,intent){
   !s.table?.bondRecords?.[id]||!b||b.location!==s.world.location||b.away===true)
   throw Error('Original local companion required for physical interception');
  const {stats}=Provenance.assessed(s,id,{allowUsed:true});
+ recipientSeverity(b,Q.make('impact-work','0'));
  if(w.movingContact!==undefined)actualMotionEvidence(s,b);
  if(b.owner||b.gmWild||b.hp!==b.maxHp||b.combatAssessment?.nativeTechnique!==undefined)
   throw Error('Original engine-local non-warded unconverted companion anatomy required');
@@ -109,7 +121,7 @@ function preflight(s,b,kind,intent,d,native){
   noFreeHumanDefense:true,noAdditionalAttackRoll:true,
   noOtherThreatsAutomaticallyPrevented:true};
 }
-function contact(s,q,{intent,d,enemyAction,beastReachable,pm,em}){
+function contact(s,q,{intent,d,enemyAction,beastReachable,pm,em,receivedWork}){
  if(!q)return null;
  if(s.mechanicsVersion!==2||!['guard','withdraw'].includes(intent)||enemyAction!=='strike'||
   !beastReachable||em!==0n||
@@ -130,9 +142,10 @@ function contact(s,q,{intent,d,enemyAction,beastReachable,pm,em}){
   throw Error('Moving third-body contact must use the real opposing source reach');
  if(!!q.motion!==!!motion||q.motion&&JSON.stringify(motion)!==JSON.stringify(q.motion))
   throw Error('Third-body moving contact cannot be reconstructed from original source');
+ const exposure=recipientSeverity(b,receivedWork);
  const before=body(c),cost=motion?2:1;c.stamina-=cost;
  return {c,before,beastId:b.id,combatantId:q.combatantId,
-  ownStaminaCost:cost,...(motion?{motion}:{}),
+  ownStaminaCost:cost,...exposure,...(motion?{motion}:{}),
   dc:D.derive(c.defense,D.forActor(d,'opponent')).dc};
 }
-module.exports=Object.freeze({ORIGIN,prepare,choice,preflight,contact,body,laneMotion});
+module.exports=Object.freeze({ORIGIN,prepare,choice,preflight,contact,body,laneMotion,recipientSeverity});

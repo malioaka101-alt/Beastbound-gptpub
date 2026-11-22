@@ -168,7 +168,6 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
  const pm=intent==='withdraw'?1000n:intent==='advance'?-1000n:intent==='obstructed_advance'?-500n:0n,em=enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
  const pc=1,bc=['strike','approach','retreat'].includes(enemyAction)?1:0;
- if((pa.steps>2||ba.steps>2)&&(pm!==0n||em!==0n))throw Error('Higher injury during moving contact requires actual interrupted trajectory resolution');
  if(p.stamina<pc||b.stamina<bc||gap+pm+em<0n||separation+pm+em>45000n||
   n(physical.modelledBaseline.speed,'speed')<500n||n(physical.modelledBaseline.acceleration,'acceleration')<250n)
   throw Error('Unsupported action expense, travel or collision');
@@ -185,12 +184,16 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   bHarm={nonlethal:weapon?weapon.canNonlethal:false,criticalContext:D.forActor(d,'opponentCritical'),moraleContext:D.forActor(d,'opponentMorale'),privateDisplay:true};
  const playerDC=D.derive(b.defense,playerContext).dc,
   interposition=require('./tactical-partner-interposition').contact(s,companion?.physicalInterposition,
-    {intent,d,enemyAction,beastReachable,pm,em}),
+    {intent,d,enemyAction,beastReachable,pm,em,receivedWork:ba.transmitted}),
   beastDC=interposition?interposition.dc:D.derive(Math.min(100,p.defense+(intent==='guard'?2:0)),beastContext).dc;
- // Third-body acute Mortal/Serious aftermath requires a genuine separate
- // patient timeline; no unsupported high-injury hit is silently reassigned.
- if(interposition&&(ba.steps<0||ba.steps>2))
-  throw Error('Third-body interposition currently supports only no effect, Strain or Light wound');
+ // Only the previously witnessed one-second lateral crossing can transfer
+ // a severe direct wound while the player withdraws. The original contact
+ // explicitly excludes a body-centre collision and simultaneous impact.
+ // Every other high-effect moving contact still requires physical resolution.
+ if((pa.steps>2||ba.steps>2)&&(pm!==0n||em!==0n)&&
+  !(intent==='withdraw'&&interposition?.motion&&pm===1000n&&em===0n&&
+    pa.steps<=2&&beastReachable&&!playerReachable))
+  throw Error('Higher injury during moving contact requires actual interrupted trajectory resolution');
  // Actual old canonical boxes and Critical/morale saves decide injury;
  // no separate injury pool. Substantial harm is resolved solely in this
  // ordinary field owner, not assumed from a successful hit.
@@ -208,7 +211,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  outcomes={player:Combat.harm(s,p,interposition?0:bs,pHarm),beast:Combat.harm(s,b,ps,bHarm)};
  if(interposition){
   const c=interposition.c;
-  interposition.effect=Combat.harm(s,c,bs,{nonlethal:decision.nonlethal,privateDisplay:true,
+  interposition.effect=Combat.harm(s,c,prepared.beast.check?.success?interposition.ownSeverity:0,{nonlethal:decision.nonlethal,privateDisplay:true,
    criticalContext:D.forActor(d,'partnerCritical'),moraleContext:D.forActor(d,'partnerMorale')});
   interposition.after=require('./tactical-partner-interposition').body(c);
  }
@@ -238,6 +241,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
    combatantId:interposition.combatantId,before:interposition.before,after:interposition.after,
    effect:interposition.effect,originalOpposingCheck:prepared.beast.check,
    ownStaminaCost:interposition.ownStaminaCost,
+   ownSeverity:interposition.ownSeverity,tissueSourceHash:interposition.tissueSourceHash,
    ...(interposition.motion?{motion:interposition.motion}:{}),
    redirectedOriginalContact:true,noOtherThreatPrevented:true}}:{}),
   playerCost:pc,beastCost:bc,after:bodies(s),rngBefore,rngAfter:s.rngState,
@@ -252,7 +256,9 @@ function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r
   ...(r.partnerAction.motion?{observedLateralStep:r.partnerAction.motion.lateralTravel,
    contactAt:r.partnerAction.motion.at,
    noFuturePositionAssumed:true}:{}),
-  observedInjury:r.partnerAction.effect.result,oneContactRedirected:true,
+  observedInjury:r.partnerAction.effect.result,
+  medicalAttentionRequired:r.partnerAction.originalOpposingCheck?.success===true&&r.partnerAction.ownSeverity>=3,
+  noAutomaticTreatmentOrHealing:true,oneContactRedirected:true,
   noGuaranteedSafety:true}}:{}),
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
@@ -377,6 +383,8 @@ function verifyArchivedActionChain(q){
     (r.intent==='withdraw'&&!action.motion)||
     action.redirectedOriginalContact!==true||
     action.noOtherThreatPrevented!==true||!eq(action.before,partnerBodyRemaining.get(action.beastId))||
+    !Number.isInteger(action.ownSeverity)||action.ownSeverity<0||action.ownSeverity>4||
+    typeof action.tissueSourceHash!=='string'||
     !eq(action.originalOpposingCheck,r.result.beastAction.check)||
     action.after?.stamina!==action.before.stamina-action.ownStaminaCost-(action.effect?.staminaLost||0)||
     action.after?.status!==action.effect?.status||
@@ -391,6 +399,18 @@ function verifyArchivedActionChain(q){
      r.result.beastAction?.reachable!==true)
      throw Error('Unverified archived original first-second partner movement');
    }
+   const b=j.initial.partnerSources.rows.find(x=>x.id===action.beastId)?.beast;
+   const attacking=r.witness.details.beastAction,
+    work=n(attacking.force,'force')*n(attacking.loadedStroke,'distance')*
+     BigInt(attacking.transferPermille);
+   if(work%1000n)throw Error('Archived companion transmitted work is fractional');
+   const exposure=b&&require('./tactical-partner-interposition').recipientSeverity(b,
+    Q.make('impact-work',work/1000n));
+   if(action.ownSeverity!==exposure?.ownSeverity||
+    action.tissueSourceHash!==exposure?.tissueSourceHash||
+    !eq(r.result.transmitted.partner,Q.make('impact-work',
+     action.originalOpposingCheck?.success?work/1000n:0n)))
+    throw Error('Unverified source-owned companion contact injury');
    partnerBodyRemaining.set(action.beastId,action.after);
   }
   const pn=r.result.partnerResponse?.nativeProtection;

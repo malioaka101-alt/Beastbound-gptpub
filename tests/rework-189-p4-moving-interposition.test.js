@@ -92,6 +92,7 @@ for(let seed=996000;seed<996100&&!source;seed++){
       source:'Original witnessed healthy individual stonehare size, hide and unarmoured defensive body profile in the supported local field.',
       stats:{toughness:3,defense:8,stamina:8,vigor:0,will:1,
        offM:0,durM:0,sapience:1,attack:1,damage:2,boxes:[3,2,1]},
+      interceptionTissue:structuredClone(bodyProfile.targetTissue),
       behavior:{style:'cautious',nonlethal:true,canCommunicate:false,
        withdrawalDC:12,parleyDC:20,
        source:'The specific animal can hesitate or voluntarily move without obeying a human combat order.'},used:false};
@@ -204,9 +205,42 @@ for(let seed=997000;seed<999000&&!successful;seed++){
  A.deepEqual(Request.run(z,request),result,'Retry must not repeat the original physical risk');
  contacts++;
  if(!row.beastAction.check.success)continue;
+ A.equal(row.partnerAction.ownSeverity,2);
+ A.equal(row.partnerAction.tissueSourceHash,hash(source.beast.combatAssessment.interceptionTissue));
  A.equal(row.partnerAction.effect.result,'Light wound');
  A.deepEqual(z.table.combatants['beast:'+source.beast.id].wounds,[1,0,0]);
  A.equal(row.partnerAction.after.status,'ok');
+ // A single source-witnessed opposing contact produces independently
+ // different original wound outcomes for different assessed recipients.
+ // Each alternative is isolated: it never changes or rerolls the real scene.
+ for(const [reference,expected,steps] of [['300','Serious wound',3],
+  ['200','Critical wound',4],['20000','no effect',0]]){
+  const alternate=structuredClone(before),id=source.beast.id;
+  alternate.beasts[id].combatAssessment.interceptionTissue={
+   ...structuredClone(bodyProfile.targetTissue),
+   lightWoundReference:Q.make('impact-work',reference),
+   fieldInjuryCalibration:'This original individual animal anatomy has a separately observed bounded higher-contact vulnerability for the precise local contact.',
+   actualLocalTissueResponseSupported:true};
+  const details=actionWitness(alternate,alternate.beasts[id],true);
+  Physical.prepare(alternate,{type:'story',details},'withdraw');
+  C.event(alternate,'story','A separately assessed animal has an original individual short contact risk during the same supported physical intervention.',details);
+  const req={requestId:'p4-recipient-'+reference+'-'+seed,
+   expectedRevision:Request.revision(alternate),operation:'exchange',
+   args:{intent:'withdraw',witnessIndex:alternate.log.length-1}};
+  const resolved=Request.run(alternate,req);
+  const alt=alternate.battle.tacticalActions.rows[0].source.result;
+  A.equal(resolved.observedPhysicalInterposition.observedInjury,expected);
+  A.equal(alt.partnerAction.ownSeverity,steps);
+  A.equal(alt.partnerAction.effect.result,expected);
+  A.equal(alt.outcomes.player.result,'no effect');
+  A.equal(alt.beastAction.check.roll,row.beastAction.check.roll);
+  A.equal(resolved.observedPhysicalInterposition.medicalAttentionRequired,steps>=3);
+  A.equal(resolved.observedPhysicalInterposition.noAutomaticTreatmentOrHealing,true);
+  A.deepEqual(Request.run(alternate,req),resolved);
+  const snapshot=JSON.stringify(alternate);
+  Encounter.sceneStatus(alternate);A.equal(JSON.stringify(alternate),snapshot);
+ }
+
  const untouched=JSON.stringify(z);
  A.equal(Encounter.sceneStatus(z).tactical.elapsed.value,'4000000');
  A.equal(JSON.stringify(z),untouched);
