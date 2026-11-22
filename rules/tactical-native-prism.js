@@ -6,7 +6,8 @@
 const Crypto=require('node:crypto'),E=require('../engine'),
  D=require('./situational-difficulty');
 const ORIGIN='gm-witnessed-native-prism-flicker-readiness-v2',
- SPECIES='glasswing',EFFECT='light';
+ SPECIES='glasswing',EFFECT='light',
+ OBSERVED_EFFECT='brief wing-reflected prismatic light crosses the current short casting line';
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function assess(s,b,a){
@@ -80,7 +81,7 @@ function commit(s,pick){
   sightingHash:b.combatAssessment.nativeTechnique.sightingHash,energyBefore:before,
   energySpent:source.energyCost,energyAfter:b.energy,noPhysicalDamageInferred:true,
   noAdditionalCombatRoll:true,visibilityContext:pick.visibilityContext},
- public:{abilityName:source.abilityName,observedEffect:'brief wing-reflected prismatic light crosses the current short casting line',
+ public:{abilityName:source.abilityName,observedEffect:OBSERVED_EFFECT,
   noAutomaticDamageOrCompelledBond:true}};
 }
-module.exports=Object.freeze({ORIGIN,assess,choice,preflight,commit});
+module.exports=Object.freeze({ORIGIN,OBSERVED_EFFECT,assess,choice,preflight,commit});

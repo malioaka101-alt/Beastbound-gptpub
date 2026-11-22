@@ -5,8 +5,8 @@
 // (brief refracted light). Neither authored "power" is a damage/joule law.
 const Mist=require('./tactical-native-mist'),Prism=require('./tactical-native-prism');
 const RULES=Object.freeze({
- fenfox:Object.freeze({owner:Mist,origin:Mist.ORIGIN,abilityName:'Glimmer Veil',action:'glimmer-veil',species:'fenfox',effect:'mist',cost:5,power:4}),
- glasswing:Object.freeze({owner:Prism,origin:Prism.ORIGIN,abilityName:'Prism Flicker',action:'prism-flicker',species:'glasswing',effect:'light',cost:5,power:4})
+ fenfox:Object.freeze({owner:Mist,origin:Mist.ORIGIN,abilityName:'Glimmer Veil',action:'glimmer-veil',species:'fenfox',effect:'mist',cost:5,power:4,observedEffect:Mist.OBSERVED_EFFECT}),
+ glasswing:Object.freeze({owner:Prism,origin:Prism.ORIGIN,abilityName:'Prism Flicker',action:'prism-flicker',species:'glasswing',effect:'light',cost:5,power:4,observedEffect:Prism.OBSERVED_EFFECT})
 });
 function member(s){const id=s.battle?.beastId;return s.beasts?.[id];}
 function byBeast(b,a){

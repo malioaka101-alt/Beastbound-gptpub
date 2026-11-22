@@ -286,6 +286,16 @@ function clockCarry(s){
 }
 function verifyArchivedActionChain(q){
  const f=q.battle,j=f.tacticalActions,used=new Set();
+ const space=f.originalSpace,first=space?.sourceEvent;
+ if(!space||space.origin!=='original-engine-wildlife-encounter-distance'||
+  space.beastId!==f.beastId||space.location!==f.tacticalOpening?.source?.location||
+  !Number.isInteger(space.distanceMetres)||space.distanceMetres<2||space.distanceMetres>17||
+  !first||first.type!=='encounter'||first.details?.origin!=='engine-local-wildlife-encounter'||
+  first.details.beastId!==f.beastId||first.details.location!==space.location||
+  first.details.distanceMetres!==space.distanceMetres||
+  space.sourceEventHash!==hash(first)||
+  f.tacticalOpening?.source?.originalSpaceHash!==hash(space))
+  throw Error('Unverified archived original wildlife sighting source');
  if(!j.initial||j.initialSeal!==hash(j.initial)||j.initial.openingSeal!==q.openingSeal||
   f.tacticalOpening.seal!==hash(f.tacticalOpening.source)||f.tacticalOpening.source.started!==q.started||
   !Array.isArray(j.rows)||!j.rows.length||j.rows.length>MAX)throw Error('Unverified archived original action foundation');
@@ -312,6 +322,7 @@ function verifyArchivedActionChain(q){
     Object.keys(ability).sort().join('|')!=='abilityName|beastId|effect|energyAfter|energyBefore|energySpent|noAdditionalCombatRoll|noPhysicalDamageInferred|origin|originalAuthoredPower|sightingHash|visibilityContext'||
     !law||ability.origin!==law.origin||ability.abilityName!==law.abilityName||
     ability.beastId!==f.beastId||
+     !eq(ability.visibilityContext,r.witness?.details?.difficultyContexts?.player)||
     ability.sightingHash!==hash(f.originalSpace?.sourceEvent)||
     f.originalSpace?.sourceEvent?.details?.beastId!==f.beastId||
     ability.effect!==law.effect||ability.energyBefore!==nativeEnergy||
@@ -320,6 +331,8 @@ function verifyArchivedActionChain(q){
     ability.noAdditionalCombatRoll!==true||ability.noPhysicalDamageInferred!==true||
     r.result.enemyAction!==law.action||
     r.result.observedNativeAbility?.abilityName!==law.abilityName||
+     Object.keys(r.result.observedNativeAbility||{}).sort().join('|')!=='abilityName|noAutomaticDamageOrCompelledBond|observedEffect'||
+     r.result.observedNativeAbility?.observedEffect!==law.observedEffect||
     r.result.observedNativeAbility?.noAutomaticDamageOrCompelledBond!==true||
     r.result.beastCost!==0||r.result.decision?.plan!=='hold'||
     f.originalSpace?.sourceEvent?.details?.species!==law.species)

@@ -732,6 +732,30 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    last.source.nativeEnergyAfter++;
    last.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(last.source)).digest('hex');
    A.throws(()=>Actions.clockCarry(altered),/Unverified archived native energy conservation|Archived native Energy/);
+   // Re-seal the whole archived chain, then reject false visuals and
+   // misrepresented witnessed visibility for the ORIGINAL Glasswing.
+   const forgedNative=(change)=>{
+    const bad=structuredClone(departed),archival=bad.table.tacticalEncounterHistory.at(-1),
+     rows=archival.source.battle.tacticalActions.rows,
+     digest=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+    change(rows.find(x=>x.source.result.nativeAbility).source.result);
+    for(let i=0;i<rows.length;i++){
+     if(i)rows[i].source.previous=rows[i-1].seal;
+     rows[i].seal=digest(rows[i].source);
+    }
+    archival.seal=digest(archival.source);
+    return bad;
+   };
+   A.throws(()=>Actions.clockCarry(forgedNative(x=>{x.nativeAbility.effect='mist';})),
+    /Unverified archived individual native effect and energy/);
+   A.throws(()=>Actions.clockCarry(forgedNative(x=>{x.observedNativeAbility.observedEffect='permanent blindness';})),
+    /Unverified archived individual native effect and energy/);
+   A.throws(()=>Actions.clockCarry(forgedNative(x=>{x.nativeAbility.visibilityContext.factors[0].level='decisive-advantage';})),
+    /Unverified archived individual native effect and energy/);
+   const lostSighting=structuredClone(departed),old=lostSighting.table.tacticalEncounterHistory.at(-1);
+   old.source.battle.originalSpace.sourceEventHash='f'.repeat(64);
+   old.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(old.source)).digest('hex');
+   A.throws(()=>Actions.clockCarry(lostSighting),/Unverified archived original wildlife sighting source/);
    const replenished=structuredClone(departed);
    replenished.beasts[selected.id].energy=Math.min(replenished.beasts[selected.id].maxEnergy,
     replenished.beasts[selected.id].energy+1);
