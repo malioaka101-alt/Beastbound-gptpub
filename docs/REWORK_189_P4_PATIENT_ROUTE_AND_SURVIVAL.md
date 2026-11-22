@@ -608,3 +608,22 @@ missing first-contact evidence, owned beast or former partner cannot be
 used as a remote wildlife-health sensor. The only published clinical
 information remains the original visible wound condition; no player
 resource, time, RNG, healing or animal choice is altered.
+
+
+## Original personally seen physical traces in the lived world
+
+The real original finite physical material archive now has a **separate
+player-known historical appearance view** in the existing place status
+owner. When the player has actually collided with a source-assessed
+obstruction, the same action receipt and archived encounter confirm the
+specific struck surface and whether its visible primary face fractured.
+Only personally witnessed original contacts at the requested established
+place are published; precise internal work, hidden capacity, unknown
+third-party repairs, new traversable gaps, available loot or future
+safety are **never** inferred from a prior strike. An active original
+fight may expose its own already committed witnessed surface contacts,
+without prematurely claiming the fight ended. A later ordinary visit
+can remember prior damage, but the old observation is not a fresh
+inspection of current condition. This reuses the original world place
+status and does not roll, award an ability, change a scene, create a
+new physics pool or need a new mutable global damage registry.
