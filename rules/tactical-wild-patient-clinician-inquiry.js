@@ -60,6 +60,8 @@ function structure(p){
   q.professionalChoice.originalArrivalSeal!==second.seal||
   q.professionalChoice.minute!==q.minute||
   q.professionalChoice.originalSpecialty!==physician.profession||
+  !Presence.verifyWildPatientPhysicianResponse({
+   worldSeed:q.professionalChoice.worldSeed},q.professionalChoice)||
   q.noOriginalWildlifeCredentialInferred!==true||
   q.noCaseAcceptanceDispatchTransportOrHealing!==true||
   q.noPlayerKnowledgeOrTimeSkip!==true||
@@ -72,7 +74,8 @@ function verify(s,p){
  if(!q)return true;
  if(s.world.minutes<q.minute)return false;
  const w=Realm.peek(s),doctor=E.NPCS[PHYSICIAN];
- if(!Presence.verifyWildPatientPhysicianResponse(w,q.professionalChoice)||
+ if(q.professionalChoice.worldSeed!==w.worldSeed||
+  !Presence.verifyWildPatientPhysicianResponse(w,q.professionalChoice)||
   doctor?.location!==SITE||
   !E.LOCATIONS[SITE]?.facilities?.includes('clinic')||
   !Presence.resolve(w,PHYSICIAN,SITE,Math.floor(q.minute/DAY),q.minute%DAY)||
