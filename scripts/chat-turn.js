@@ -422,6 +422,7 @@ function execute(savePath, req) {
  if(req.mode==='rule'&&['research.designPlansStatus',
    'world.localResearchStatus','world.localInnovationsStatus',
    'world.localHouseholdsStatus','world.startingWorld',
+   'world.wildPatientReportsStatus','world.wildPatientSupportStatus',
    'social.householdWorkDifficulty','discipline.practiceDifficulty'].includes(req.system+'.'+req.operation)){
    const viewed=Rules.act(s,req);
    return {id:req.id,ok:true,applied:false,revision:runtime.revision,
