@@ -70,7 +70,7 @@ function project(s){
  }
  if(j.initial.wardStart!==undefined)restoreWard(p,j.initial.wardStart);
  if(j.initial.partnerSources!==undefined&&
-  !eq(require('./tactical-partner-support').sources(s),j.initial.partnerSources))
+  !require('./tactical-partner-support').sameSourcesExceptEnergy(j.initial.partnerSources,require('./tactical-partner-support').sources(s)))
   throw Error('Companion source changed during the committed tactical interval');
  if(j.initial.nativeEnergy!==undefined){
   const original=s.beasts?.[f.beastId];
@@ -78,9 +78,12 @@ function project(s){
    j.initial.nativeEnergy>original.maxEnergy)
    throw Error('Original native energy snapshot is invalid');
  }
+ const restored={...s.beasts};
+ for(const row of j.initial.partnerSources?.rows||[])
+  if(row.beast&&Number.isInteger(row.beast.energy))restored[row.id]={...s.beasts[row.id],energy:row.beast.energy};
  return {...s,rngState:j.initial.rng,
-  ...(j.initial.nativeEnergy!==undefined?{beasts:{...s.beasts,
-   [f.beastId]:{...s.beasts[f.beastId],energy:j.initial.nativeEnergy}}}:{}),
+  beasts:{...restored,...(j.initial.nativeEnergy!==undefined?{
+   [f.beastId]:{...s.beasts[f.beastId],energy:j.initial.nativeEnergy}}:{})},
   player:{...s.player,stamina:p.stamina,...(j.initial.reserves?{mana:j.initial.reserves.mana,qi:j.initial.reserves.qi}:{})},
   table:{...s.table,combatants:{...s.table.combatants,player:p,[f.enemyId]:b}},
   battle:{...f,round:openingRound(f)}};
@@ -219,7 +222,7 @@ function execute(s,position,intent,event,index,previousTiming=null){
    contactEstablished:end===extent,surfaceClearance:Q.make('distance',end-extent),...(aftermath?{aftermath}:{})},
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
-function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),...(r.partnerResponse?{observedPartnerResponse:{beastId:r.partnerResponse.beastId,response:r.partnerResponse.response,observedSignal:r.partnerResponse.observedSignal,noAutomaticCombatBonus:true}}:{}),
+function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),...(r.partnerResponse?{observedPartnerResponse:{beastId:r.partnerResponse.beastId,response:r.partnerResponse.response,observedSignal:r.partnerResponse.observedSignal,noAutomaticCombatBonus:true,...(r.partnerResponse.nativeProtection?{observedNativeProtection:{abilityName:'Glimmer Veil',observedEffect:'brief mist obscures the observed opposing sightline',noInferredDamage:true}}:{})}}:{}),
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
  playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.aftermath?{aftermath:r.aftermath}:{}),...(r.emergencyAid?{emergencyAid:r.emergencyAid}:{}),...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
@@ -242,7 +245,8 @@ function read(s,base,motion){
    const derived=require('./tactical-standard').derive(scratch,pos,q.intent,i+1,j.rows.slice(0,i),bodies(scratch));
    if(q.standardBasis!==derived.basisSeal||!eq(q.witness,derived.witness))throw Error('Unverified reused ordinary combat assessment');
   }
-  const companion=require('./tactical-partner-support').response(scratch,q.witness,i+1);
+  const companion=require('./tactical-partner-support').response(scratch,q.witness,i+1,q.intent);
+  if(companion?.nativeProtection)require('./tactical-partner-veil').commit(scratch,companion.nativeProtection);
   const resolved=execute(scratch,pos,q.intent,q.witness,i+1,previousTiming);
   const result=companion?{...resolved,partnerResponse:companion}:resolved;
   if(!eq(result,q.result))throw Error('Unverified tactical action result or physical consequence');
@@ -254,7 +258,9 @@ function read(s,base,motion){
   (j.initial.nativeEnergy!==undefined&&scratch.beasts[s.battle.beastId].energy!==s.beasts[s.battle.beastId].energy)||
   scratch.rngState!==s.rngState||s.player.stamina!==bodies(s).player.stamina||
   (j.initial.reserves&&(scratch.player.mana!==s.player.mana||scratch.player.qi!==s.player.qi))||
-  (j.initial.reactions&&!eq(reactions(scratch),reactions(s))))
+  (j.initial.reactions&&!eq(reactions(scratch),reactions(s)))||
+  (j.initial.partnerSources&&!eq(require('./tactical-partner-support').energies(scratch),
+   require('./tactical-partner-support').energies(s))))
   throw Error('Tactical actions do not match canonical wound and RNG state');
  return pos;
 }
@@ -309,6 +315,8 @@ function verifyArchivedActionChain(q){
  // animal rest. Preserve the native spend from its signed ORIGINAL
  // tactical receipts; never compare to a changing future wildlife pool.
  let nativeEnergy=j.initial.nativeEnergy;
+ const partnerRemaining=new Map((j.initial.partnerSources?.rows||[])
+  .filter(x=>x.beast&&Number.isInteger(x.beast.energy)).map(x=>[x.id,x.beast.energy]));
  if(nativeEnergy!==undefined&&(!Number.isInteger(nativeEnergy)||nativeEnergy<0||
    !Number.isInteger(q.nativeEnergyAfter)||q.nativeEnergyAfter<0||
    q.nativeEnergyAfter>nativeEnergy))
@@ -320,8 +328,16 @@ function verifyArchivedActionChain(q){
    r.result?.position?.steps!==i+1||(last&&!eq(r.witness.details.elapsed,last.position.elapsed)))
    throw Error('Unverified archived original action commitment chain');
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
-  if(!require('./tactical-partner-support').verifyArchivedResponse(r.result.partnerResponse,r.witness,f.tacticalOpening,r.index,j.initial))
+  if(!require('./tactical-partner-support').verifyArchivedResponse(r.result.partnerResponse,r.witness,f.tacticalOpening,r.index,j.initial,r.intent,partnerRemaining))
    throw Error('Unverified archived independent partner opportunity and response');
+  const pn=r.result.partnerResponse?.nativeProtection;
+  if(pn){
+   if(pn.origin!==require('./tactical-partner-veil').ORIGIN||
+    pn.energyBefore!==partnerRemaining.get(pn.beastId)||pn.energySpent!==5||
+    pn.energyAfter!==pn.energyBefore-5||pn.energyAfter<0)
+    throw Error('Unverified original independent partner native Energy');
+   partnerRemaining.set(pn.beastId,pn.energyAfter);
+  }
   const ability=r.result.nativeAbility;
   if(ability!==undefined){
    const law=require('./tactical-native-visibility').archived(ability?.origin);
@@ -351,6 +367,11 @@ function verifyArchivedActionChain(q){
    throw Error('Archived native ability witness lacks original Energy receipt');
   previous=x.seal;last=r.result;used.add(r.witnessHash);
  }
+ if(q.partnerEnergyAfter!==undefined&&
+  !eq(q.partnerEnergyAfter,[...partnerRemaining].map(([beastId,energy])=>({beastId,energy}))))
+  throw Error('Unverified archived partner Energy endpoint');
+ if(j.rows.some(x=>x.source.result.partnerResponse?.nativeProtection)&&q.partnerEnergyAfter===undefined)
+  throw Error('Missing archive source-paid partner Energy endpoint');
  if(nativeEnergy!==undefined&&q.nativeEnergyAfter!==nativeEnergy)
   throw Error('Archived native Energy no longer matches original committed expenditure');
  if(!last?.position.ended||!eq(last.after,q.finalCondition)||last.objective!==q.outcome)
@@ -361,7 +382,8 @@ function finish(s,view){
   objective=view.last.objective,
   source={origin:END,openingSeal:f.tacticalOpening.seal,started:o.started,finished:o.started+split.minutes,
    elapsed:view.elapsed,carryBefore:carry,carryAfter:split.remainder,battle:structuredClone(f),finalCondition:bodies(s),
-   outcome:objective,...(f.tacticalActions?.initial?.nativeEnergy!==undefined?{nativeEnergyAfter:s.beasts[f.beastId].energy}:{}),noFuturePursuitGuarantee:true};
+   outcome:objective,...(f.tacticalActions?.initial?.nativeEnergy!==undefined?{nativeEnergyAfter:s.beasts[f.beastId].energy}:{}),...(f.tacticalActions?.initial?.partnerSources?{partnerEnergyAfter:require('./tactical-partner-support').energies(s)}:{}),
+   noFuturePursuitGuarantee:true};
  if((s.table.tacticalEncounterHistory||[]).length>=4096)throw Error('Tactical encounter archive limit');
  (s.table.tacticalEncounterHistory||=[]).push({source,seal:hash(source)});
  s.table.tacticalClockCarry=split.remainder;s.battle=null;
@@ -399,8 +421,9 @@ function step(s,{intent,witnessIndex,...extra}={}){
  }
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);
  if(j.rows.some(r=>r.source.witnessHash===witnessHash))throw Error('Tactical action witness already consumed');
- const companion=require('./tactical-partner-support').response(trial,witness,j.rows.length+1),
-  resolved=execute(trial,pos,intent,witness,j.rows.length+1,j.rows.at(-1)?.source?.result?.mortalTiming??null),
+ const companion=require('./tactical-partner-support').response(trial,witness,j.rows.length+1,intent);
+ if(companion?.nativeProtection)require('./tactical-partner-veil').commit(trial,companion.nativeProtection);
+ const resolved=execute(trial,pos,intent,witness,j.rows.length+1,j.rows.at(-1)?.source?.result?.mortalTiming??null),
   result=companion?{...resolved,partnerResponse:companion}:resolved,
   source={origin:ORIGIN,openingSeal:f.tacticalOpening.seal,index:j.rows.length+1,previous,witness,witnessHash,intent,result,...(standardBasis?{standardBasis}:{})};
  j.rows.push({source,seal:hash(source)});f.round++;

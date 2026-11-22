@@ -63,7 +63,7 @@ function publicPresence(s){
   assistance:'not established'}));
 }
 
-const Crypto=require('node:crypto'),ORIGIN='candidate-individual-partner-alert-v2';
+const Crypto=require('node:crypto'),ORIGIN='candidate-individual-partner-alert-v2',Veil=require('./tactical-partner-veil');
 const digest=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const text=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const LABELS=Object.freeze({alert:'An independently acting companion sounds a warning, without identifying the danger.',
@@ -79,7 +79,7 @@ function sources(s){
   const b=s.beasts?.[id],r=s.table?.bondRecords?.[id];
   return {id,beast:b?Object.fromEntries(['id','name','sapience','relationship','consent',
    'away','location','needs','condition','mood','injuries','conditions','agencyProfile',
-   'personalityTags','contractConsentEvidence'].filter(k=>b[k]!==undefined)
+   'personalityTags','contractConsentEvidence','species','techniques','energy','maxEnergy'].filter(k=>b[k]!==undefined)
    .map(k=>[k,structuredClone(b[k])])):null,
    bond:r?Object.fromEntries(['human','beast','sapience','fractured','contract','trust',
    'respect','willingness'].filter(k=>r[k]!==undefined)
@@ -88,7 +88,13 @@ function sources(s){
  return {seed:s.seed,playerName:s.player.name,location:s.world.location,
   minute:s.world.minutes,partnerIds:[...ids],rows};
 }
-function fromSources(q,opening,round){
+function sameSourcesExceptEnergy(prior,current){
+ if(!prior||!current)return false;
+ const strip=q=>{const x=structuredClone(q);for(const r of x.rows||[])if(r.beast)delete r.beast.energy;return x;};
+ return JSON.stringify(strip(prior))===JSON.stringify(strip(current));
+}
+function energies(s){return (s.player.partnerIds||[]).map(id=>({beastId:id,energy:s.beasts[id]?.energy??null}));}
+function fromSources(q,opening,round,remaining){
  if(!q||!Number.isInteger(q.seed)||!Number.isInteger(q.minute)||
   !Array.isArray(q.partnerIds)||!Array.isArray(q.rows)||q.rows.length!==q.partnerIds.length||
   typeof q.playerName!=='string'||q.location!==opening?.source?.location||
@@ -96,14 +102,17 @@ function fromSources(q,opening,round){
   q.rows.some((r,i)=>r.id!==q.partnerIds[i]))throw Error('Original companion source baseline is invalid');
  return {seed:q.seed,mechanicsVersion:2,world:{location:q.location,minutes:q.minute},
   player:{name:q.playerName,partnerIds:q.partnerIds},
-  beasts:Object.fromEntries(q.rows.filter(r=>r.beast).map(r=>[r.id,r.beast])),
+  beasts:Object.fromEntries(q.rows.filter(r=>r.beast).map(r=>[r.id,{...r.beast,...(remaining?.has(r.id)?{energy:remaining.get(r.id)}:{})}])),
   table:{bondRecords:Object.fromEntries(q.rows.filter(r=>r.bond).map(r=>[r.id,r.bond]))},
   battle:{mode:'tactical-v2',beastId:opening.source.beastId,round,tacticalOpening:opening}};
 }
 // A GM may witness a nearby *opportunity*, not choose a companion's action.
-function response(s,event,index){
+function response(s,event,index,intent){
  const d=event?.details,w=d?.partnerOpportunity;
- if(w===undefined)return null;
+ if(w===undefined){
+  if(d?.partnerMistWitness!==undefined)throw Error('No actual partner opportunity witnessed for mist');
+  return null;
+ }
  const open=s.battle?.tacticalOpening,source=open?.source;
  if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||
   event?.type!=='story'||d?.origin!=='gm-witnessed-tactical-mundane-action-v2'||
@@ -124,21 +133,23 @@ function response(s,event,index){
  const limit=Math.max(8,Math.min(76,20+Math.floor(p.trust/5)+Math.floor(p.willingness/9)+
   (p.disposition==='affiliative'?12:p.disposition==='reserved'?-8:0)-
   (p.welfareContext.carePriority?12:0)-(p.welfareContext.distressed?9:0)));
- const kind=draw<limit?'alert':draw<limit+25?'watch':'hold';
+ const kind=draw<limit?'alert':draw<limit+25?'watch':'hold',
+  nativeProtection=Veil.preflight(s,beast,kind,intent,d);
  return {origin:ORIGIN,beastId:beast.id,openingSeal:open.seal,index,round:s.battle.round,
   opportunityHash:digest(w),contractHash:digest(beast.contractConsentEvidence),
-  response:kind,observedSignal:LABELS[kind],noAutomaticCombatBonus:true,
-  noPhysicalInterpositionOrDamage:true,noAdditionalRollTimeOrResource:true,
-  noContinuingConsentInferred:true};
+  response:nativeProtection?'veil':kind,observedSignal:nativeProtection?Veil.OBSERVED:LABELS[kind],
+  ...(nativeProtection?{nativeProtection}:{}),
+  noAutomaticCombatBonus:true,noPhysicalInterpositionOrDamage:true,
+  noAdditionalRollTimeOrResource:!nativeProtection,noContinuingConsentInferred:true};
 }
-function verifyArchivedResponse(q,event,opening,index,initial){
+function verifyArchivedResponse(q,event,opening,index,initial,intent,remaining){
  const w=event?.details?.partnerOpportunity;
  if(q===undefined)return w===undefined;
  if(!w||!initial?.partnerSources||!Number.isInteger(initial.partnerRound)||initial.partnerRound<1)
   return false;
  try{
-  const origin=fromSources(initial.partnerSources,opening,initial.partnerRound+index-1);
-  return JSON.stringify(response(origin,event,index))===JSON.stringify(q);
+  const origin=fromSources(initial.partnerSources,opening,initial.partnerRound+index-1,remaining);
+  return JSON.stringify(response(origin,event,index,intent))===JSON.stringify(q);
  }catch{return false;}
 }
-module.exports=Object.freeze({individual,assess,publicPresence,response,verifyArchivedResponse,sources});
+module.exports=Object.freeze({individual,assess,publicPresence,response,verifyArchivedResponse,sources,sameSourcesExceptEnergy,energies});

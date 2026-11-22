@@ -102,4 +102,48 @@ for(const [name,mutate] of [
  A.ok(['alert','watch','hold'].includes(Support.response(distressed,event,1).response));
  A.equal(JSON.stringify(current),snapshot);A.equal(current.rngState,rng);
 }
+// Isolated source-choice regression: actual original v1 contract from above,
+// bounded synthetic rounds here are NOT an invented combat progression.
+{
+ const Veil=require('../rules/tactical-partner-veil'),E=require('../engine');
+ const q=structuredClone(s),seal='a'.repeat(64);
+ q.mechanicsVersion=2;q.beasts.fox.energy=20;q.beasts.fox.maxEnergy=20;
+ q.beasts.fox.techniques=[E.SPECIES.fenfox.ability.name];
+ q.battle={mode:'tactical-v2',beastId:'other_wild_beast',round:1,
+  tacticalOpening:{seal,source:{beastId:'other_wild_beast',location:q.world.location,started:q.world.minutes}}};
+ const w={beastId:'fox',
+  currentNearFieldObservation:'The personally witnessed original companion is beside the human on a stable short near-field lane.',
+  heardOrSeenLocalDanger:'The animal sees the actual other wild creature on the present short opposing contact line.',
+  noAutomaticProtectionOrDamage:true,noCompelledAssistance:true,observedDuringCurrentInterval:true};
+ const mist={effectBeforeOpposingContact:true,originalGlimmerVeilObserved:true,
+  noDamageOrExtraDurationAssumed:true,
+  locallyObservedMistAndSightline:'The real observed short mist veil interrupts the opposing near-field sightline before the attempted contact.'};
+ const context={version:2,
+  observation:'The current original fox mist briefly obscures only the opposing animal contact line without granting a permanent defense.',
+  factors:[{axis:'visibility',level:'substantial-obstacle',
+   reason:'Real locally witnessed fox mist impairs this specific opposing sightline during the short combat contact.'}]};
+ const ev={type:'story',details:{origin:'gm-witnessed-tactical-mundane-action-v2',openingSeal:seal,index:1,
+  partnerOpportunity:w,partnerMistWitness:mist,difficultyContexts:{opponent:context}}};
+ let selected;
+ for(let i=1;i<80&&!selected;i++){
+  q.battle.round=i;
+  try{const choice=Support.response(q,ev,1,'guard');
+   if(choice.nativeProtection)selected=choice;
+  }catch(e){A.match(e.message,/unchosen partner veil/);}
+ }
+ A.ok(selected,'Original independent partner can genuinely select its native defence');
+ const initial={partnerSources:Support.sources(q),partnerRound:q.battle.round};
+ A.equal(Support.verifyArchivedResponse(selected,ev,q.battle.tacticalOpening,1,initial,'guard',new Map([['fox',20]])),true);
+ A.equal(selected.nativeProtection.energySpent,5);
+ A.equal(require('../rules/situational-difficulty').derive(12,context).dc,20);
+ Veil.commit(q,selected.nativeProtection);A.equal(q.beasts.fox.energy,15);
+ const depleted=structuredClone(q);depleted.beasts.fox.energy=4;
+ A.equal(Veil.chosen(depleted,depleted.beasts.fox,'alert','guard'),false);
+ A.throws(()=>Support.response(depleted,ev,1,'guard'),/unchosen partner veil/);
+ const unwitnessed=structuredClone(ev);delete unwitnessed.details.partnerMistWitness;
+ const restore=structuredClone(q);restore.beasts.fox.energy=20;
+ A.throws(()=>Support.response(restore,unwitnessed,1,'guard'),/mist needs its witnessed/);
+ const forged=structuredClone(selected);forged.nativeProtection.energyAfter=11;
+ A.equal(Support.verifyArchivedResponse(forged,ev,q.battle.tacticalOpening,1,initial,'guard',new Map([['fox',20]])),false);
+}
 console.log('P4 original reciprocal partner source audit PASS: real independent contract; co-presence distinct from willingness; actual welfare informs independent readiness without a universal veto; no free bonus, RNG, time, technique, combatant or compelled assistance');
