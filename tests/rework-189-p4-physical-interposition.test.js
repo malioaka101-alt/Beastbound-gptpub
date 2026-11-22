@@ -117,6 +117,10 @@ for(let seed=997000;seed<999000&&!successful;seed++){
  Provenance.begin(z,{beastId:wild.id});
  if(Agency.choose(z).plan!=='attack')continue;
  const details=actionWitness(z,source.beast,true);
+ const unsupported=structuredClone(z);
+ unsupported.beasts[source.beast.id].combatAssessment.evolutionStage='Unsupported invented form';
+ A.throws(()=>Physical.prepare(unsupported,{type:'story',details},'guard'),
+  /source-recorded individual beast combat profile/);
  const trial=structuredClone(z);
  let selected;
  try{

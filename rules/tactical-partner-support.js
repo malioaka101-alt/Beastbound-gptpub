@@ -79,7 +79,7 @@ function sources(s){
   const b=s.beasts?.[id],r=s.table?.bondRecords?.[id];
   return {id,beast:b?Object.fromEntries(['id','name','sapience','relationship','consent',
    'away','location','needs','condition','mood','injuries','conditions','agencyProfile',
-   'personalityTags','contractConsentEvidence','species','techniques','energy','maxEnergy','combatAssessment','hp','maxHp','owner'].filter(k=>b[k]!==undefined)
+   'personalityTags','contractConsentEvidence','species','techniques','energy','maxEnergy','combatAssessment','evolutionStage','hp','maxHp','owner'].filter(k=>b[k]!==undefined)
    .map(k=>[k,structuredClone(b[k])])):null,
    bond:r?Object.fromEntries(['human','beast','sapience','fractured','contract','trust',
    'respect','willingness'].filter(k=>r[k]!==undefined)
