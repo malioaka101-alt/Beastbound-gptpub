@@ -164,6 +164,7 @@ function clockCarry(s){
     (q.battle?.entrySeal!==q.openingSeal||!q.battle?.rows?.at(-1)?.source?.result?.outcome||
      !eq(q.elapsed,q.battle.rows.at(-1).source.result.position.elapsed))))
    throw Error('Unverified tactical encounter clock history');
+  if(q.origin==='candidate-tactical-arena-completion-v2')require('./tactical-arena').verifyArchived(s,q);
   const split=clockSplit(carry,q.elapsed);
   if(q.finished!==q.started+split.minutes||!eq(q.carryAfter,split.remainder))throw Error('Unverified tactical time conservation');
   carry=split.remainder;end=q.finished;seen.add(q.openingSeal);

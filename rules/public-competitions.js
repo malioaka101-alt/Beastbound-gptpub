@@ -52,11 +52,11 @@ function validOpenAdmission(x){
 // Candidate local sporting rules are announced before entry; never
 // silently reinterpret the original work-only admission as combat consent.
 function validPhysicalContest(x){
- return !!(x&&Object.keys(x).sort().join('|')==='boundaryRule|kind|laneMillimetres|maxExchanges|simultaneousTie|targetPoints|unarmedOnly|voluntarySurrender'&&
+ return !!(x&&Object.keys(x).sort().join('|')==='boundaryRule|kind|laneMillimetres|maxExchanges|prohibitedStrikeRule|simultaneousTie|targetPoints|unarmedOnly|voluntarySurrender'&&
   ['ring-out','first-touch','points'].includes(x.kind)&&Number.isInteger(x.laneMillimetres)&&x.laneMillimetres>=2000&&x.laneMillimetres<=20000&&
   Number.isInteger(x.maxExchanges)&&x.maxExchanges>=1&&x.maxExchanges<=12&&
   Number.isInteger(x.targetPoints)&&(x.kind==='points'?x.targetPoints>=2&&x.targetPoints<=5:x.targetPoints===1)&&
-  x.boundaryRule==='whole-support-crosses-line'&&x.simultaneousTie==='draw'&&x.unarmedOnly===true&&x.voluntarySurrender===true);
+  x.boundaryRule==='whole-support-crosses-line'&&x.prohibitedStrikeRule==='disqualify-if-intercepted-before-contact'&&x.simultaneousTie==='draw'&&x.unarmedOnly===true&&x.voluntarySurrender===true);
 }
 const publishedTerms=a=>({
  title:a.title,description:a.description,criteria:a.criteria,
@@ -298,6 +298,7 @@ function announce(s,p={}){
   season,announcedCriteria:criteria,
   registrationNotAutomatic:true,hasPublishedOpenAdmission:!!source.openAdmission,
   hasOriginalWorkBenchmark:!!source.workReview,
+  ...(source.physicalContest?{publishedPhysicalContest:structuredClone(source.physicalContest)}:{}),
   rankAndPrizesNotGranted:true,elapsedMinutes:5};
 }
 function record(s,row,choice){
@@ -460,7 +461,14 @@ function status(s,p={}){
    (p.eventId===undefined||x.id===p.eventId));
  return {seasonalWorkBoard:localSeasonBoard(notices),events:notices.map(row=>{
   const a=verify(s,row);
-  return {eventId:a.eventId,title:a.title,venue:a.venue,
+  const sport=a.physicalContest?(()=>{
+   const Arena=require('./tactical-arena'),Clock=require('./tactical-actions');
+   Arena.verifyEntryRecords(s,row,a.physicalContest);Clock.clockCarry(s);
+   return {physicalContest:structuredClone(a.physicalContest),localPhysicalEntries:(row.candidateArenaEntries||[]).map(x=>({actorId:x.source.actorId,accepted:x.source.accepted})),
+    localPhysicalResults:(s.table.tacticalEncounterHistory||[]).filter(x=>x.source.origin==='candidate-tactical-arena-completion-v2'&&x.source.battle.eventId===row.id)
+     .map(x=>({actorId:x.source.battle.actorId,outcome:structuredClone(x.source.outcome),elapsed:x.source.elapsed,noOfficialRankOrPrize:true}))};
+  })():null;
+  return {eventId:a.eventId,title:a.title,venue:a.venue,...(sport||{}),
    eventDay:a.eventDay,startsAtMinuteOfDay:a.startsAtMinuteOfDay,
    season:a.season,description:a.description,
    announcedCriteria:a.criteria,eligibility:a.eligibility,
@@ -481,8 +489,8 @@ function status(s,p={}){
     originalOutcome:x.source.originalWork.originalOutcome,
     preannouncedWork:x.source.preannouncedWork,
     noEligibilityOrJudgeDecision:true})),
-   noConfirmedEntrants:!(row.entrants||[]).some(x=>x.source.registered),
-   noJudgedResults:true, // Peer benchmark is not an official scored contest result.
+   noConfirmedEntrants:!(row.entrants||[]).some(x=>x.source.registered)&&!(row.candidateArenaEntries||[]).some(x=>x.source.accepted),
+   noJudgedResults:!(sport?.localPhysicalResults.length), // Peer benchmark is not an official scored contest result.
    noCreditedRankOrRewards:true};
  }),note:'The original local event may include a voluntary witnessed professional work benchmark. A peer observation does not create official contest scoring, institutional recognition, funded rewards, skill progress or qualifications.'};
 }
