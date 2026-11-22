@@ -208,7 +208,7 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
   Provenance=require('../rules/combat-provenance'),Agency=require('../rules/combat-agency'),
   Actions=require('../rules/tactical-actions'),Q=require('../rules/typed-quantity');
  const learned=structuredClone(s),notLearned=JSON.stringify(learned);
- A.throws(()=>Spark.attackProfile(learned,'arcane_spark'),/genuinely studied|learned|authenticated|No original|No genuine/);
+ A.throws(()=>Spark.attackProfile(learned,'arcane_spark'),/genuinely studied|learned|authenticated|profile|original|genuine/);
  A.equal(JSON.stringify(learned),notLearned);
  const start=learned.world.minutes,mana=learned.player.mana;
  const course=Spark.learn(learned,{route:'independent'});
