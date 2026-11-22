@@ -313,6 +313,114 @@ function offerFood(s,p={}){
   hiddenNeedsNotDisplayed:true};
 }
 
+// Candidate v2: a lightly wounded but actually mobile individual
+// may independently take safe original food without accepting touching,
+// restraint, partnership or an unsupported veterinary procedure.
+// Distressed, serious, critical and immobile patients still need their
+// own specialist care and safe actual site evidence.
+const WOUNDED_FOOD='source-owned-mobile-wounded-wild-food-v2';
+function offerWoundedWildFood(s,p={}){
+ if(!p||typeof p!=='object'||Array.isArray(p)||
+  Object.keys(p).length!==1||typeof p.item!=='string')
+  throw Error('One original carried species-compatible food item is required, not a chosen animal response');
+ if(s.mechanicsVersion!==2)
+  throw Error('Wounded-wildlife feeding is an isolated v2 original adaptation');
+ const {b,ev,encounter}=originalEncounter(s),
+  Body=require('../rules/tactical-wildlife-condition'),
+  condition=Body.read(s,b),c=s.table?.combatants?.['beast:'+b.id];
+ if(!condition||!condition.actualWoundsPresent||
+  !condition.canOriginalLivingEncounter||condition.immobile||
+  condition.terminal||c.status!=='ok'||
+  c.stamina<1||c.wounds[1]>0||c.wounds[2]>0||
+  !c.wounds[0]||
+  (b.injuries||[]).length||(b.conditions||[]).length||
+  b.condition<50||
+  encounter.threat===true||
+  /terrified|panicked|hostile|fleeing|desperate/i.test(String(b.mood||'')))
+  throw Error('Only a source-wounded, independently mobile, safely observed Light-wound animal can choose this non-contact food');
+ const a=require('../rules/combat-provenance').assessed(s,b.id,{allowUsed:true});
+ if(a.a.used!==true||a.stats.sapience>2)
+  throw Error('An original nonsapient individually assessed wild patient is required');
+ if(encounter.woundedFoodOffer!==undefined){
+  const old=encounter.woundedFoodOffer;
+  if(old?.origin!==WOUNDED_FOOD||old.beastId!==b.id||
+   old.encounterHash!==hash(ev)||old.seal!==hash(old.source))
+   throw Error('Original wounded food choice cannot be overwritten or rerolled');
+  return {offered:false,repeated:true,beastId:b.id,
+   originalResponse:old.source.response,foodConsumed:0,elapsedMinutes:0,
+   noExtraAnimalChoice:true,noTreatmentOrConsent:true};
+ }
+ const item=p.item,diet=E.SPECIES[b.species]?.diet,
+  allowed=require('../rules/bond-care').FEED_BY_DIET;
+ if(!Array.isArray(allowed[diet])||!allowed[diet].includes(item)||
+  !Object.hasOwn(E.RESOURCES,item))
+  throw Error('Only the existing verified species diet permits noncontact food');
+ const inventory=require('../rules/unified'),count=C.int(
+  s.player.inventory?.[item]??0,'actual carried suitable food',0,100000);
+ if(count<1)throw Error('An actual carried food portion is required');
+ const plan=inventory.planItems(s,{[item]:-1}),
+  world=require('./simulation').ensure(s),eco=biome(world,s.world.location),
+  life=ensure(s,b,ev),disposition=Agency.profile(s,b).disposition,
+  hunger=C.int(b.needs.hunger,'original wild hunger',0,100),
+  fatigue=C.int(b.needs.fatigue,'original wild fatigue',0,100),
+  starting=s.world.minutes,seed=s.rngState,
+  choice=draw(life);
+ // Light injury makes self-protection more important; hunger, real
+ // individual temperament and local ecological pressure remain causal.
+ const base=hunger>=55?.54:hunger>=25?.34:.16,
+  nature=disposition==='affiliative'?.12:
+   disposition==='curious'?.07:
+   disposition==='reserved'?-.12:-.18,
+  chance=clamp(base+nature-(eco.pressure>74?.13:0)-
+   (fatigue>65?.11:0),.02,.70);
+ const response=choice<chance?'eaten':choice>.92?'departed':'ignored',
+  before=b.needs.hunger;
+ if(response==='eaten'){
+  inventory.applyItems(s,plan);
+  b.needs.hunger=clamp(before-12);
+ }
+ Agency.remember(s,b);
+ const originalWounds=[...c.wounds],source={origin:WOUNDED_FOOD,beastId:b.id,item,
+  encounterHash:hash(ev),originalWoundBodyHash:hash({
+   wounds:c.wounds,status:c.status,stamina:c.stamina}),
+  worldMinute:starting,individualLifeSourceHash:life.sourceHash,
+  independentResponse:response,response,
+  consumed:response==='eaten'?1:0,
+  animalHungerBefore:before,animalHungerAfter:b.needs.hunger,
+  noWoundTreatmentOrContact:true,noBondOrAutomaticTrust:true};
+ const rec={origin:WOUNDED_FOOD,beastId:b.id,encounterHash:source.encounterHash,
+  source,seal:hash(source)};
+ life.witnessed.push({origin:WOUNDED_FOOD,beastId:b.id,
+  worldMinute:starting,location:s.world.location,response,
+  sourceHash:rec.seal,observed:true});
+ if(life.witnessed.length>18)life.witnessed.shift();
+ memory(life,{type:'personally-witnessed-wounded-wild-food',
+  day:Math.floor(starting/DAY),location:s.world.location,
+  observed:true,response,sourceHash:rec.seal});
+ if(response==='departed'){b.away=true;s.encounter=null;}
+ else encounter.woundedFoodOffer=rec;
+ const text=response==='eaten'?
+  'The wounded animal chooses to eat one food portion from a respectful distance, with no medical cure or partnership.':
+  response==='departed'?
+   'The animal independently moves away from the food; its wound remains unaltered.':
+   'The animal declines the food; the portion remains in the player’s possession.';
+ C.event(s,'beast',text,{
+  origin:WOUNDED_FOOD,beastId:b.id,item,response,
+  sourceSeal:rec.seal,foodConsumed:source.consumed,
+  noTreatmentOrApproach:true,noConsentOrBond:true});
+ E.advance(s,OFFER_MINUTES);
+ require('../rules/world').finalizeTime(s,starting);
+ require('../rules/unified').sync(s,{source:'legacy'});
+ if(seed!==s.rngState&&Math.floor(starting/DAY)===Math.floor(s.world.minutes/DAY))
+  throw Error('The animal independent response must not spend the player’s combat die');
+ if(!Array.isArray(c.wounds)||hash(c.wounds)!==hash(originalWounds))
+  throw Error('Original patient wounds are not a food-offer treatment');
+ return {offered:true,beastId:b.id,accepted:response==='eaten',
+  response,foodConsumed:source.consumed,elapsedMinutes:OFFER_MINUTES,
+  originalWoundRemains:true,independentAnimalDecision:true,
+  noPlayerSkillRoll:true,noHealingOrBondOrContact:true};
+}
+
 // Giving a genuine wild animal room needs no shared spoken language.
 function giveSpace(s,p={}){
  noParams(p);
@@ -686,5 +794,5 @@ function track(s,p={}){
   hiddenMovementNotRevealed:true};
 }
 
-module.exports={identitySpecies,SOURCE,WATCH_MINUTES,SIGNAL_MINUTES,OFFER_MINUTES,TRACK_MINUTES,TRACK_STAMINA,watch,giveSpace,offerFood,status,memories,track,sixday,
+module.exports={identitySpecies,SOURCE,WATCH_MINUTES,SIGNAL_MINUTES,OFFER_MINUTES,TRACK_MINUTES,TRACK_STAMINA,watch,giveSpace,offerFood,status,memories,track,sixday,offerWoundedWildFood,
  _debug:{hash,originalEncounter,ensure,draw}};

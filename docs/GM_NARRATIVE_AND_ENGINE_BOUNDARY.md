@@ -311,3 +311,15 @@ barrier, remaining load capacity, NPC actions or safe shelter. Physical
 material receipts and their numerical fatigue remain in the original
 private action/encounter owner. No world tick or observation roll is
 needed merely to remember what was seen before.
+
+
+The GM can now resolve a respectful, genuinely species-compatible food
+offer to a currently observed **mobile Light-wounded** animal through
+its existing independent individual-choice and real carried-inventory
+owners. A wounded creature may eat, ignore the gesture or leave.
+Accepting food does not imply medical treatment, gratitude, bonding,
+spoken comprehension or permission to touch its injured body. The
+original player-owning wound ledger and physical injury remain intact.
+More severe patients and hazards remain narrative possibilities needing
+their proper medical, welfare and safety adjudication—not automatic
+impossibilities of the fictional world.

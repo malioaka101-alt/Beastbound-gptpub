@@ -627,3 +627,25 @@ can remember prior damage, but the old observation is not a fresh
 inspection of current condition. This reuses the original world place
 status and does not roll, award an ability, change a scene, create a
 new physics pool or need a new mutable global damage registry.
+
+
+## Independent noncontact nourishment for a mobile Light-wound wild animal
+
+A separate **v2-only** adaptation of the original witnessed individual
+wild-food owner permits a real, independently mobile, nonthreatening
+wild animal with its canonical *Light wound* to accept, refuse or leave
+species-safe food from a respectful distance. The animal must have the
+same original used anatomical combat assessment, actually present
+encounter, independently existing life, genuine personal food offer,
+verified species diet and paid inventory portion. Its independent
+response consumes its *own* existing beast-life RNG rather than the
+player's attack die. Hunger changes only if one food portion is taken;
+untaken food stays carried. The same encounter cannot be rerolled to
+force acceptance, win affection or repeatedly reduce hunger. A patient
+with Serious/Critical harm, active incapacitation, distress, unknown
+condition or threatening contact is not smuggled into this lightweight
+feed operation: real specialist care and site safety still need their
+own original owners. No wound healing, treatment, new partner, forced
+touch, growth, medicinal effect, or fake guaranteed animal safety is
+produced. The original healthy-animal food offering and all historical
+v1 records remain distinct and unchanged.
