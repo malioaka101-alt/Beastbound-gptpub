@@ -85,8 +85,18 @@ function request(s,{personId,witnessIndex,...extras}={}){
   (s.table?.combatants?.player?.status&&
    s.table.combatants.player.status!=='ok'))
   throw Error('An able player and a real locally heard patient report are required');
- const original=validateReport(s,personId),
-  beastId=s.encounter.beastId,b=s.beasts?.[beastId],
+ const original=validateReport(s,personId);
+ // A repeated request reads its sealed answer, not a new conversation at
+ // the original witness minute. No extra RNG, clock or consent is granted.
+ const previous=s.encounter.patientSupportRequests?.[personId];
+ if(previous!==undefined){
+  if(!verifyArchived(s,previous,personId,s.encounter.patientWitnessSeal))
+   throw Error('A prior independent help response must not be rerolled');
+  return {repeated:true,requested:false,personId,
+   willingToSeekAssistance:previous.source.independentChoice.willingToSeekAssistance,
+   elapsedMinutes:0,noSecondDecision:true};
+ }
+ const beastId=s.encounter.beastId,b=s.beasts?.[beastId],
   c=s.table?.combatants?.['beast:'+beastId],
   injury=b?Condition.read(s,b):null;
  if(!b||!c||!Wild.currentVerifiedWild(s,beastId)||
@@ -114,14 +124,6 @@ function request(s,{personId,witnessIndex,...extras}={}){
   p.status!=='active'||!present?.presence||
   present.presence.originHash!==p.originHash)
   throw Error('The listener must still be a truly present independent living person');
- const previous=s.encounter.patientSupportRequests?.[personId];
- if(previous!==undefined){
-  if(!verifyArchived(s,previous,personId,s.encounter.patientWitnessSeal))
-   throw Error('A prior independent help response must not be rerolled');
-  return {repeated:true,requested:false,personId,
-   willingToSeekAssistance:previous.source.independentChoice.willingToSeekAssistance,
-   elapsedMinutes:0,noSecondDecision:true};
- }
  const before=s.world.minutes,playerRng=s.rngState,
   patientBefore=hash({wounds:c.wounds,status:c.status,stamina:c.stamina,
    dyingRounds:c.dyingRounds}),
