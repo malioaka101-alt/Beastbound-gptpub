@@ -59,6 +59,59 @@ function considerWildPatientReport(w,p,reportHash){
  return {acknowledged:q.acknowledged,source:q};
 }
 
+// A request for practical help is a NEW independent decision, never a
+// reinterpretation of acknowledging an earlier report. Even a willing answer
+// means interest in seeking assistance, not a clinician or a completed rescue.
+const WILD_PATIENT_SUPPORT='independent-person-voluntary-wild-patient-support-v2';
+function verifyWildPatientSupportChoice(q){
+ if(!q||q.origin!==WILD_PATIENT_SUPPORT||
+  !/^[0-9a-f]{64}$/.test(q.personOriginHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.requestHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.originalReportSeal||'')||
+  !Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  !Number.isInteger(q.rngAfter)||q.rngAfter!==nextRng(q.rngBefore)||
+  !['curious','steady','independent','reserved'].includes(q.personality)||
+  !['active','recovering','relocated'].includes(q.status)||
+  !Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100||
+  typeof q.priorAcknowledgment!=='boolean'||
+  typeof q.willingToSeekAssistance!=='boolean'||
+  q.requestedAction!=='seek-qualified-local-assistance'||
+  q.priorReportActuallyHeard!==true||
+  q.noClinicianSkillOrFutureServiceInferred!==true||
+  q.noPatientMovementMedicalAidOrForcedLabour!==true)
+  return false;
+ const base={curious:.48,steady:.64,independent:.34,reserved:.27}[q.personality];
+ const chance=Math.max(.04,Math.min(.71,base+
+  (q.priorAcknowledgment?.07:0)-q.fatigue/250));
+ return q.willingToSeekAssistance===(q.status==='active'&&q.fatigue<=75&&
+  q.rngAfter/4294967296<chance);
+}
+function considerWildPatientSupport(w,p,requestHash,originalReportSeal,priorAcknowledgment){
+ if(!/^[0-9a-f]{64}$/.test(requestHash||'')||
+  !/^[0-9a-f]{64}$/.test(originalReportSeal||'')||
+  typeof priorAcknowledgment!=='boolean'||!verify(w,p)||
+  !Number.isInteger(p.rngState)||p.rngState<1)
+  throw Error('Actual person, historical heard report and current request are required');
+ const rngBefore=p.rngState,personality=p.personality,
+  fatigue=p.fatigue,status=p.status;
+ draw(p);
+ const q={origin:WILD_PATIENT_SUPPORT,personOriginHash:p.originHash,
+  requestHash,originalReportSeal,rngBefore,rngAfter:p.rngState,
+  personality,fatigue,status,priorAcknowledgment,
+  requestedAction:'seek-qualified-local-assistance',
+  willingToSeekAssistance:false,priorReportActuallyHeard:true,
+  noClinicianSkillOrFutureServiceInferred:true,
+  noPatientMovementMedicalAidOrForcedLabour:true};
+ const base={curious:.48,steady:.64,independent:.34,reserved:.27}[personality];
+ const chance=Math.max(.04,Math.min(.71,base+
+  (priorAcknowledgment?.07:0)-fatigue/250));
+ q.willingToSeekAssistance=status==='active'&&fatigue<=75&&
+  p.rngState/4294967296<chance;
+ if(!verifyWildPatientSupportChoice(q))
+  throw Error('Independent patient assistance decision failed source replay');
+ return {willingToSeekAssistance:q.willingToSeekAssistance,source:q};
+}
+
 // Reuse the SAME independently living person's RNG and actual conditions
 // when a verified local public invitation asks whether they are interested.
 // This is NOT entry consent, future attendance, service, sponsorship or
@@ -1485,7 +1538,7 @@ function assistanceStatus(s,params={}){
 }
 
 module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,
- considerWildPatientReport,verifyWildPatientReportChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
+ considerWildPatientReport,verifyWildPatientReportChoice,considerWildPatientSupport,verifyWildPatientSupportChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
  presence,sixday,heardStatus,meet,observeLocalWork,witnessedWorkStatus,
  proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
  assistLocalWork,assistanceStatus,_debug:{draw,role,make,live,name,hash}};
