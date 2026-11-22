@@ -257,7 +257,8 @@ function depart(s,{personId,witnessIndex,...extra}={}){
    origin:ORIGIN,actorId:personId,patientId,sourceSeal:row.seal,
    departed:q.departed,noAssumedArrivalOrRescuer:true,
    noPatientMovement:true});
- if(!verify(trial,p))throw Error('Original aid journey failed source, person or physical replay');
+ if(!structure(p))throw Error('Independent aid journey source structure invalid');
+ if(!verify(trial,p))throw Error('Original aid journey failed historical person or patient evidence');
  if(trial.world.minutes!==minute||
   trial.rngState!==s.rngState||
   JSON.stringify(trial.beasts[patientId])!==JSON.stringify(s.beasts[patientId])||
