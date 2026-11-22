@@ -441,3 +441,18 @@ future profession/material/world action owner; ordinary world ticks
 are **not** assumed to regenerate stone, timber or warded cover.
 No secret future enemy, free movement, player wound or automatic
 permission to enter a breached space follows from the damage record.
+
+
+## Original terrain cover in the shared tactical engine
+
+An actual source-established local forest trunk or ruins masonry feature
+now supports genuine witnessed lateral **occupy cover** and **leave
+cover** combat transitions. The player's real measured lateral movement
+and Stamina expense are required. The opponent keeps its independently
+chosen response and may make its original attack during the crossing;
+entering cover never retroactively prevents a hit. Once actually occupied,
+the original modest +2 exposure benefit applies during supported later
+stationary mundane contacts. Physically moving away loses that benefit.
+No imaginary indestructible wall, force/energy conversion, safe exit,
+social consent or instant recovery is awarded. Previously occupied cover
+is restored and replayed through the original tactical state chain.

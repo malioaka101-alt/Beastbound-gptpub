@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','cast_ward','ward_hold','ward_release','three_body_contact','signal_nonhostility','parley'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','cast_ward','ward_hold','ward_release','three_body_contact','signal_nonhostility','parley','take_cover','leave_cover'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -90,6 +90,7 @@ function project(s){
   player:{...s.player,stamina:p.stamina,...(j.initial.reserves?{mana:j.initial.reserves.mana,qi:j.initial.reserves.qi}:{})},
   table:{...s.table,combatants:{...partners,player:p,[f.enemyId]:b}},
   battle:{...f,round:openingRound(f),
+   ...(j.initial.coverStart!==undefined?{playerCover:structuredClone(j.initial.coverStart)}:{}),
    ...(j.initial.tacticalMaterialsStart!==undefined?{
     tacticalMaterials:structuredClone(j.initial.tacticalMaterialsStart)
    }: {})}};
@@ -173,6 +174,10 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   return require('./tactical-three-body-collision').resolve(s,{
    position,event,index,p,b,weapon,physical,prior});
  }
+ if(['take_cover','leave_cover'].includes(intent)){
+  if(!d.coverOpportunity)throw Error('Physical cover requires actual witnessed local evidence');
+ }else if(d.coverOpportunity!==undefined)
+  throw Error('Current cover witness is reserved for the actual cover motion');
  if(intent==='signal_nonhostility'){
   const cue=d.nonhostilityCue;
   if(!cue||Object.keys(cue).sort().join('|')!==
@@ -222,6 +227,8 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  const pa=supernatural?null:profile(s,d,'player',physical,weapon),ba=profile(s,d,'beast',physical),
   decision=Agency.choose(s,intent==='signal_nonhostility'?
    {observedNonHostility:d.nonhostilityCue}:{});
+ if(['take_cover','leave_cover'].includes(intent))
+  return require('./tactical-cover').resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
  if(['cast_ward','ward_hold','ward_release'].includes(intent))
   return require('./tactical-ward').resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
  if(p.ward)throw Error('Active Ward cannot be silently combined with unrelated attack mechanics');
@@ -238,7 +245,11 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  if(p.stamina<pc||b.stamina<bc||gap+pm+em<0n||separation+pm+em>45000n||
   n(physical.modelledBaseline.speed,'speed')<500n||n(physical.modelledBaseline.acceleration,'acceleration')<250n)
   throw Error('Unsupported action expense, travel or collision');
- if(intent==='obstructed_advance')return require('./tactical-obstacle').resolve(s,{position,index,decision,enemyAction,pm,em,pc,bc,extent,separation,gap,d,physical,p,b,prior,weapon});
+ if(intent==='obstructed_advance'){
+  const resolved=require('./tactical-obstacle').resolve(s,{position,index,decision,enemyAction,pm,em,pc,bc,extent,separation,gap,d,physical,p,b,prior,weapon});
+  if(s.battle.playerCover)s.battle.playerCover=null;
+  return resolved;
+ }
  if(d.obstruction!==undefined)throw Error('A witnessed obstruction requires physical collision resolution, not an open lane');
  // At one second the rest-to-rest gait has moved 125 mm. Range is a
  // physical precondition to the check, not a modifier or automatic hit.
@@ -252,7 +263,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  const playerDC=D.derive(b.defense,playerContext).dc,
   interposition=require('./tactical-partner-interposition').contact(s,companion?.physicalInterposition,
     {intent,d,enemyAction,beastReachable,pm,em,receivedWork:ba.transmitted}),
-  beastDC=interposition?interposition.dc:D.derive(Math.min(100,p.defense+(intent==='guard'?2:0)),beastContext).dc;
+  coverBonus=require('./tactical-cover').bonus(s,pm===0n?'stationary':'moving'),
+  beastDC=interposition?interposition.dc:D.derive(
+   Math.min(100,p.defense+(intent==='guard'?2:0)+coverBonus),beastContext).dc;
  // Only the previously witnessed one-second lateral crossing can transfer
  // a severe direct wound while the player withdraws. The original contact
  // explicitly excludes a body-centre collision and simultaneous impact.
@@ -301,6 +314,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  }
  }
  H.sync(s);
+ if(pm!==0n&&s.battle.playerCover)s.battle.playerCover=null;
  // Non-operational participants cannot take a fresh action. Actual
  // physical escape, medical rescue, death/time and other aftermath are
  // distinct events; do not imply departure or safety from a morale save.
@@ -356,6 +370,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.coverEvent?{observedCover:{
+  action:r.coverEvent.action,kind:r.coverEvent.kind,
+  effectiveFromFollowingRound:true,noUnbreakableProtectionOrSafeExit:true}}:{}),
  ...(r.parley?{observedParley:{check:r.parley.check,
   meaningActuallyConveyed:r.parley.meaningActuallyConveyed,
   mutuallyObservedPause:r.parley.mutuallyObservedPause,
@@ -429,6 +446,8 @@ function read(s,base,motion){
   (j.initial.reactions&&!eq(reactions(scratch),reactions(s)))||
   (j.initial.tacticalMaterialsStart!==undefined&&
    !eq(scratch.battle.tacticalMaterials??{},s.battle.tacticalMaterials??{}))||
+  (j.initial.coverStart!==undefined&&
+   !eq(scratch.battle.playerCover??null,s.battle.playerCover??null))||
   (j.initial.partnerSources&&!eq(require('./tactical-partner-support').energies(scratch),
    require('./tactical-partner-support').energies(s)))||
   (j.initial.partnerBodies&&Object.keys(j.initial.partnerBodies).some(id=>
@@ -711,7 +730,8 @@ function step(s,{intent,witnessIndex,...extra}={}){
  if(!f.tacticalActions){
   const initial={openingSeal:f.tacticalOpening.seal,bodies:bodies(trial),rng:trial.rngState,
    reserves:{mana:trial.player.mana,qi:trial.player.qi},reactions:reactions(trial),
-   wardStart:wardState(trial),nativeEnergy:trial.beasts[f.beastId].energy,
+   wardStart:wardState(trial),coverStart:structuredClone(f.playerCover??null),
+   nativeEnergy:trial.beasts[f.beastId].energy,
    partnerSources:require('./tactical-partner-support').sources(trial),partnerRound:f.round,
    // Retain original opponent anatomy even when three-body contact occurs
    // later than the first tactical action; no retroactive source created.
