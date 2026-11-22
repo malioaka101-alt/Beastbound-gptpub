@@ -72,7 +72,7 @@ s.player.attributes.int=30;s.player.skills.arcana.rank=5;
   bad=Craft.craft(c2,{gmContext:context('extreme-obstacle','material-condition','available reeds require exceptional precision to separate the usable fibres')}),
   normal=Craft.craft(c3);
  A.equal(good.check.roll,bad.check.roll);A.equal(good.check.roll,normal.check.roll);A.equal(good.check.dc,2);A.equal(bad.check.dc,32);
- for(const x of [c1,c2,c3]){A.equal(x.player.inventory.marsh_reed,0);A.equal(x.player.inventory.clean_rations,0);A.equal(x.world.minutes,material.world.minutes+70);A.ok(Production.verify(x));}
+ for(const x of [c1,c2,c3]){A.equal(x.player.inventory.marsh_reed??0,0);A.equal(x.player.inventory.clean_rations??0,0);A.equal(x.world.minutes,material.world.minutes+70);A.ok(Production.verify(x));}
  A.equal(c1.player.inventory.healing_balm??0,(material.player.inventory.healing_balm??0)+(good.succeeded?1:0));
  A.equal(c2.player.inventory.healing_balm??0,(material.player.inventory.healing_balm??0)+(bad.succeeded?1:0));
  console.log('Project-wide actual contextual material crafting PASS: '+JSON.stringify({easy:good.check.dc,neutral:normal.check.dc,hard:bad.check.dc,roll:good.check.roll,easyProduced:good.succeeded,hardProduced:bad.succeeded,actualInputsConserved:true}));
@@ -757,6 +757,30 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
         const stopped=JSON.stringify(v);A.throws(()=>Encounter.exchange(v,{intent:'guard'}),/Resolve actual incapacitation/);A.equal(JSON.stringify(v),stopped);
        }
        console.log('P3 actual broader field injury PASS: '+JSON.stringify({wound,playerEffect:out.playerEffect,opponentEffect:out.opponentEffect,aftermath:out.aftermath??null,playerPenalty:Injury.penalty(v.table.combatants.player),originalContactChecks:!!row.playerAction.check&&!!row.beastAction.check}));
+       if(out.aftermath&&v.table.combatants.player.status==='ok'&&v.table.combatants[v.battle.enemyId].status==='fled'){
+        const originalBeastId=v.battle.enemyId,After=require('../rules/tactical-aftermath'),initialRng=v.rngState,initialWounds=[...v.table.combatants.player.wounds],initialOpponent=[...v.table.combatants[v.battle.enemyId].wounds];
+        let close,steps=0;
+        for(;steps<4&&v.battle;steps++){
+         const state=Encounter.sceneStatus(v).tactical.actionPosition,o=v.battle.tacticalOpening.source;
+         C.event(v,'story','The seriously injured animal does not pursue during the witnessed clear short departure lane.',{
+          origin:After.WITNESS,actorId:o.actorId,beastId:o.beastId,openingSeal:v.battle.tacticalOpening.seal,location:v.world.location,index:state.steps+1,
+          elapsed:state.elapsed,separation:state.separation,conditionSeal:Actions.witnessCondition(v),
+          currentPlayerFunctionObservation:'The actually injured but conscious player retains the specific supported short walking ability.',
+          currentOpponentObservation:'The wounded animal is visibly not pursuing at the supported stationary reference during the interval.',
+          clearDepartureLaneObservation:'The actual open supported departure lane extends beyond the local measured disengagement boundary.',
+          actualCurrentConditionSupportsOneMetreStep:true,noPursuitDuringInterval:true,separateStationaryOpponentReference:true,noExternalMovementTreatmentOrLoot:true,
+          disengagementSeparation:Q.make('distance','5000')});
+         const args={intent:'aftermath_withdraw',witnessIndex:v.log.length-1};
+         const fake=structuredClone(v);fake.log[args.witnessIndex].details.disengagementSeparation=Q.make('distance','2100');
+         const frozen=JSON.stringify(fake);A.throws(()=>Encounter.exchange(fake,args),/Original local disengagement boundary changed/);A.equal(JSON.stringify(fake),frozen);
+         close=Encounter.exchange(v,args);A.equal(v.rngState,initialRng);A.deepEqual(v.table.combatants.player.wounds,initialWounds);
+        }
+        A.equal(v.battle,null);A.equal(close.ended,true);A.equal(close.objective,'local-disengagement');
+        A.equal(close.aftermath.dangerCleared,false);
+        A.deepEqual(v.table.combatants[originalBeastId].wounds,initialOpponent);
+        console.log('P3 actual wounded field departure PASS: '+JSON.stringify({steps,elapsed:close.elapsed,after:close.aftermath,noNewRoll:true,noHealing:true}));
+       }
+
       }
      }
     }

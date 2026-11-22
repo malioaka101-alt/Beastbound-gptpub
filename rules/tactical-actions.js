@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -76,6 +76,7 @@ function profile(s,d,actor,physical,weapon=null){
  return {reach,work:Q.make('impact-work',force*stroke),transmitted:Q.make('impact-work',energy),steps};
 }
 function execute(s,position,intent,event,index){
+ if(intent==='aftermath_withdraw')return require('./tactical-aftermath').resolve(s,position,event,index,bodies(s));
  const f=s.battle,o=f.tacticalOpening.source,d=event?.details,prior=bodies(s),
   p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s),weapon=weaponSource(s);
  if(!position||position.ended||!intents.includes(intent)||index!==position.steps+1||index>MAX||
@@ -242,7 +243,8 @@ function step(s,{intent,witnessIndex,...extra}={}){
   throw Error('Original tactical contact or withdrawal intent and witness required');
  const view=require('./encounter').sceneStatus(s).tactical,pos=view.actionPosition;
  if(!pos||pos.ended)throw Error('Resolve pending physical motion before a new action');
- if(pos.aftermath)throw Error('Resolve actual incapacitation or morale aftermath before another ordinary combat action');
+ if(pos.aftermath&&intent!=='aftermath_withdraw')throw Error('Resolve actual incapacitation or morale aftermath before another ordinary combat action');
+ if(intent==='aftermath_withdraw'&&(!pos.aftermath||witnessIndex===undefined))throw Error('Actual stopped combat and witnessed local departure required');
  // Once the ledger starts, unrelated original movement cannot append to
  // the historical opening path. One event owner handles further actions.
  const trial=structuredClone(s),f=trial.battle;
