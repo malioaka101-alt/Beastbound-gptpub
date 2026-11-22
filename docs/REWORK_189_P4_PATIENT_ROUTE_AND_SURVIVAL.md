@@ -201,3 +201,19 @@ Serious; all other wounds, patient Stamina and incapacity remain. No free
 resurrection, full rehabilitation, human-care duration transplant, or
 new healing pool. Time, money, personal evidence and each original wound
 change remain persisted in the source-owned clinical course receipt.
+
+
+## Original post-Critical companion rehabilitation
+
+A clinical downgrade of a Critical wound leaves an incapacitated patient
+incapacitated. A separate individual post-Critical motor recovery now
+requires the same genuine clinician, the source-prospective animal-specific
+rehabilitation method and duration, actual available ration resources,
+real payment, a continued clinic stay, and **witnessed return of the
+individual's own motor function**. Ordinary world ecology and people
+tick throughout the source-defined rehabilitation days. Only on completion
+does the existing patient's original combatant return to able status;
+the residual Serious wound and its real penalty remain, with an additional
+original post-Critical rehabilitation penalty of one. No Mana or stamina
+refill, erased original wound, assumed clinical success or generic human
+recovery formula. Independent interruption blocks an invented completion.

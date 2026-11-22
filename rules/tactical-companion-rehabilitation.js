@@ -38,7 +38,7 @@ function history(s){
    q.actualFoodUnitsUsed!==q.days*q.dailyFoodQuantity||
    q.foodStockAfter!==q.foodStockBefore-q.actualFoodUnitsUsed||
    q.playerCashAfterScales!==q.playerCashBeforeScales-q.feeScales||
-   q.noInstantFullFitnessOrHealing===false)
+   q.noInstantFullFitnessOrHealing!==true)
    throw Error('Unverified genuine post-Critical individual patient rehabilitation');
   seen.add(q.courseSeal);
  }
