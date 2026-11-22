@@ -307,6 +307,8 @@ for(let seed=980101;seed<980501&&!deepSuccess;seed++){
    forgedPerson.originalWildPatientPhysicianInquiry.seal=
     hash(forgedPerson.originalWildPatientPhysicianInquiry.source);
    A.equal(ClinicContact.verify(corruptDoctor,forgedPerson),false);
+   A.equal(People.verify(Realm.peek(corruptDoctor),forgedPerson),false,
+    'The original individual source must reject even resealed false physician consent');
    deepSuccess={seed,secondLegActuallyChosen:true,secondLegMinutes:75,
     destination:'academy',physicianOnTrueDaytimeShift:true,
     originalHumanStaminaPaid:8,
