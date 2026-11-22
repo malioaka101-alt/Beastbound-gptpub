@@ -21,7 +21,14 @@ function resolve(s,{position,index,decision,enemyAction,pm,em,pc,bc,extent,separ
   Object.values(partition).some(x=>!Number.isInteger(x)||x<0||x>1000)||partition.player+partition.barrier!==1000||
   energy*BigInt(partition.player)%1000n)
   throw Error('Obstacle kinetic energy partition must conserve');
- const work=energy*BigInt(partition.player)/1000n,steps=Impact.tissue(z.playerTissue,work);
+ const work=energy*BigInt(partition.player)/1000n,
+  barrierWork=energy-work,
+  material=z.materialAssessment===undefined?null:
+   require('./tactical-material-response').resolve(
+    z.materialAssessment,Q.make('impact-work',barrierWork),{
+     location:s.world.location,now:s.world.minutes
+    }),
+  steps=Impact.tissue(z.playerTissue,work);
  if(p.wounds[0]||b.wounds[0]||p.stamina<pc||b.stamina<bc)
   throw Error('Unsupported repeated obstacle injury or movement expense');
  const rngBefore=s.rngState;p.stamina-=pc;b.stamina-=bc;
@@ -36,7 +43,8 @@ function resolve(s,{position,index,decision,enemyAction,pm,em,pc,bc,extent,separ
    plannedPlayerTravel:Q.make('distance','1000'),actualPlayerTravel:Q.make('distance','500'),
    remainingPlayerTravelCancelled:Q.make('distance','500'),incomingKineticWork:Q.make('impact-work',energy),
    playerAbsorbed:Q.make('impact-work',work),barrierAbsorbed:Q.make('impact-work',energy-work),
-   playerVelocityAfter:Q.make('speed','0'),beastCompletedIndependentGait:true,noExtraRoll:true},
+   playerVelocityAfter:Q.make('speed','0'),beastCompletedIndependentGait:true,noExtraRoll:true,
+   ...(material?{materialResponse:material,noUniversalBarrierInvulnerability:true}:{})},
   outcomes,playerCost:pc,beastCost:bc,after:{player:cond(p),beast:cond(b)},rngBefore,rngAfter:s.rngState,
   position:{separation:Q.make('distance',end),elapsed,extent:Q.make('distance',extent),ended:false,steps:index,contactEstablished:false,surfaceClearance:Q.make('distance',end-extent)},
   objective:null,noFuturePursuitGuarantee:true};

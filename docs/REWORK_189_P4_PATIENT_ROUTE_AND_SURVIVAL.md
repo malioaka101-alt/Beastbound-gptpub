@@ -98,3 +98,18 @@ may continue following, or actually stop; breaking visual line of sight does
 not guarantee it. When pursuit persists, the source records that unresolved
 local danger and eventually requires a new actual encounter/physical owner;
 there is no fabricated remote attack, arbitrary hit or guaranteed mercy.
+
+
+## Physical material contact, distinct from magical Ward
+
+The original actual obstacle contact now accepts independently observed,
+finite primary surface and secondary load-bearing structure. It conserves
+the **same originally transmitted barrier share** of the physical work,
+not a new damage pool. Primary material can genuinely fracture when its
+calibrated capacity is surpassed, while the second original structure must
+actually be strong enough to arrest the rest. Unsupported break-through,
+fragment injury or continued body trajectories are rejected rather than
+being narrated as successes. This does not equate Ward steps with joules;
+the existing physical patient tissue owner still determines the impact
+on the player. Further persistent material custody and non-collinear
+collisions require their own original environment owners.
