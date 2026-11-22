@@ -54,6 +54,79 @@ function verifiedImmobilePatientEncounter(s,b,encounter,loc){
  return ev;
 }
 
+// Candidate v2: the first sighting is a witness of identity and INITIAL
+// separation, not an immutable command that a free animal never moves.
+// The SAME original animal's own watch RNG owns any later measured change.
+// A sealed replay chain refuses invented/selected positions or missing
+// witnessed routine events. V1 remains governed by its unmodified distance.
+const RANGE='original-independent-wild-range-reposition-v2';
+function nextWildRng(before){
+ if(!Number.isInteger(before)||before<1||before>0xffffffff)return null;
+ let x=before>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;
+ return (x>>>0)||0x91e10da5;
+}
+function replayWatchAction(q){
+ if(!q||!Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  q.rngAfter!==nextWildRng(q.rngBefore)||
+  !['independent','curious','reserved','affiliative'].includes(q.disposition)||
+  ['stressed','hungry','tired','forageAvailable'].some(k=>typeof q[k]!=='boolean'))
+  return false;
+ const pick=q.rngAfter/4294967296;
+ let action;
+ if(q.stressed&&pick<.50)action='withdraw';
+ else if(q.hungry&&q.forageAvailable&&pick<.92)action='forage';
+ else if(q.tired&&pick<.85)action='rest';
+ else if(pick<(.13+(q.disposition==='independent'?.12:0)))action='withdraw';
+ else if(q.forageAvailable&&pick<.48)action='forage';
+ else if(pick<.72)action='rest';
+ else if(pick<.87)action='reposition';
+ else action='survey';
+ return action==='reposition';
+}
+function replayMeasuredWildRange(s,b,ev,encounter){
+ const rows=encounter?.originalRangeRepositions;
+ if(!Array.isArray(rows)||!rows.length||rows.length>18||
+  s.mechanicsVersion!==2)return false;
+ const life=b?.individualLife,observed=life?.witnessed;
+ if(!life||!Array.isArray(observed)||
+  life.sourceHash!==hash(life.source))return false;
+ let distance=ev.details.distanceMetres,prior=null,at=-1;
+ for(const row of rows){
+  const q=row?.source,priorSeal=prior?.seal||null,
+   matching=observed.find(x=>x.type==='witnessed-wildlife-routine'&&
+    x.beastId===b.id&&x.originalEncounterHash===life.source.witnessHash&&
+    x.worldMinute===q?.worldMinute&&x.action==='reposition'&&
+    x.rangeRepositionSeal===row?.seal&&
+    x.distanceBeforeMetres===q?.distanceBeforeMetres&&
+    x.distanceAfterMetres===q?.distanceAfterMetres);
+  if(!q||row.seal!==hash(q)||q.origin!==RANGE||
+   q.beastId!==b.id||q.species!==b.species||
+   q.location!==s.world.location||
+   q.originalEncounterHash!==hash(ev)||
+   q.individualLifeSourceHash!==life.sourceHash||
+   q.previousRangeSeal!==priorSeal||
+   !Number.isInteger(q.worldMinute)||q.worldMinute<=at||
+   q.worldMinute>s.world.minutes||
+   !Number.isInteger(q.distanceBeforeMetres)||
+   q.distanceBeforeMetres!==distance||
+   !Number.isInteger(q.distanceAfterMetres)||
+   q.distanceAfterMetres!==Math.min(24,distance+3)||
+   q.noCompelledAnimalMotion!==true||
+   q.noHumanOrPlayerRollOrProximityAward!==true||
+   !replayWatchAction(q)||!matching)
+   return false;
+  const matchingEvent=(s.log||[]).filter(e=>
+   e.type==='beast'&&e.details?.origin==='witnessed-wildlife-routine'&&
+   e.details.beastId===b.id&&e.details.action==='reposition'&&
+   e.details.rangeRepositionSeal===row.seal&&
+   e.details.observedAtMinute===q.worldMinute);
+  if(matchingEvent.length&&matchingEvent.some(e=>
+   e.details.evidenceHash!==hash(matching)))return false;
+  distance=q.distanceAfterMetres;prior=row;at=q.worldMinute;
+ }
+ return encounter.distanceMetres===distance;
+}
+
 function originalEncounter(s,{safetyAction=false}={}){
  const encounter=s.encounter,b=s.beasts?.[encounter?.beastId],
   loc=E.LOCATIONS[s.world?.location];
@@ -82,11 +155,15 @@ function originalEncounter(s,{safetyAction=false}={}){
   verifiedImmobilePatientEncounter(s,b,encounter,loc):matches.at(-1);
  if(!ev)throw Error('Only an original engine-witnessed wildlife meeting can establish this individual');
  const distance=ev.details.distanceMetres;
- if(distance!==undefined&&(!Number.isInteger(distance)||distance<2||distance>17||
-   encounter.distanceMetres!==distance))
-  throw Error('An actual independently generated distance must match the original encounter');
+ if(distance!==undefined&&(!Number.isInteger(distance)||distance<2||distance>17))
+  throw Error('An actual independently generated initial distance must be genuine');
  if(ev.details.distanceMetres===undefined&&encounter.distanceMetres!==undefined)
   throw Error('The animal has no verified original distance measurement');
+ const changed=encounter.distanceMetres!==distance,
+  hasMovement=encounter.originalRangeRepositions!==undefined;
+ if((changed||hasMovement)&&
+  !replayMeasuredWildRange(s,b,ev,encounter))
+  throw Error('The animal current distance requires its own replayable witnessed reposition chronology');
  if(!b.needs||!Number.isFinite(b.needs.hunger)||
   !Number.isFinite(b.needs.fatigue)||
   b.needs.hunger<0||b.needs.hunger>100||
@@ -199,6 +276,7 @@ function watch(s,p={}){
  if(past&&s.world.minutes-past.lastWatchMinute<INTERVAL)
   throw Error('The animal needs a real interval before another distinct behaviour observation');
  const profile=Agency.profile(s,b),life=ensure(s,b,ev);
+ const animalRngBefore=life.rngState;
  const pick=draw(life),stressed=eco.pressure>73||eco.quality<30,
   hungry=b.needs.hunger>=50,tired=b.needs.fatigue>=50,
   forageAvailable=eco.forage>=30&&eco.water>=25;
@@ -228,13 +306,41 @@ function watch(s,p={}){
   b.needs.fatigue=clamp(b.needs.fatigue-12);
  }else if(action==='reposition'){
   const before=encounter.distanceMetres;
-  if(Number.isInteger(before))encounter.distanceMetres=Math.min(24,before+3);
+  if(Number.isInteger(before)){
+   // In the current candidate only, preserve the animal's *actual*
+   // independently drawn range action and original encounter provenance.
+   // A wider missing-distance original animal remains at unknown range.
+   if(s.mechanicsVersion===2){
+    const existing=encounter.originalRangeRepositions||[],
+     prior=existing.at(-1),distanceAfterMetres=Math.min(24,before+3),
+     source={origin:RANGE,beastId:b.id,species:b.species,
+      location:at,originalEncounterHash:hash(ev),
+      individualLifeSourceHash:life.sourceHash,
+      worldMinute:old,distanceBeforeMetres:before,
+      distanceAfterMetres,previousRangeSeal:prior?.seal||null,
+      rngBefore:animalRngBefore,rngAfter:life.rngState,
+      disposition:profile.disposition,
+      stressed,hungry,tired,forageAvailable,
+      noCompelledAnimalMotion:true,
+      noHumanOrPlayerRollOrProximityAward:true},
+     entry={source,seal:hash(source)};
+    if(!replayWatchAction(source)||existing.length>=18)
+     throw Error('The real animal range cannot outlive its original witnessed movement provenance');
+    encounter.originalRangeRepositions=[...existing,entry];
+   }
+   encounter.distanceMetres=Math.min(24,before+3);
+  }
   description='The animal deliberately shifts farther away and keeps its own space.';
  }else description='The animal pauses to survey its surroundings, without offering contact.';
  life.lastWatchMinute=old;
+ const range=action==='reposition'&&s.mechanicsVersion===2?
+  encounter.originalRangeRepositions?.at(-1):null;
  const observed={type:'witnessed-wildlife-routine',day:Math.floor(old/DAY),
   worldMinute:old,location:at,action,description,beastId:b.id,
   originalEncounterHash:life.source.witnessHash,
+  ...(range?{rangeRepositionSeal:range.seal,
+   distanceBeforeMetres:range.source.distanceBeforeMetres,
+   distanceAfterMetres:range.source.distanceAfterMetres}:{}),
   noAssumedAffection:true,noBondAward:true};
  life.witnessed.push(observed);if(life.witnessed.length>18)life.witnessed.shift();
  memory(life,{type:'observed',day:observed.day,location:at,
@@ -244,7 +350,10 @@ function watch(s,p={}){
    before:hungerBefore,after:b.needs.hunger});
  C.event(s,'beast',description,{origin:'witnessed-wildlife-routine',
   beastId:b.id,action,observedAtMinute:old,encounterHash:life.source.witnessHash,
-  evidenceHash:hash(observed),left:action==='withdraw'});
+  evidenceHash:hash(observed),left:action==='withdraw',
+  ...(range?{rangeRepositionSeal:range.seal,
+   distanceBeforeMetres:range.source.distanceBeforeMetres,
+   distanceAfterMetres:range.source.distanceAfterMetres}: {})});
  E.advance(s,WATCH_MINUTES);
  const W=require('../rules/world'),U=require('../rules/unified');
  W.finalizeTime(s,old);U.sync(s,{source:'legacy'});
@@ -962,4 +1071,5 @@ function currentVerifiedWild(s,id){
 }
 module.exports={currentVerifiedWild,identitySpecies,SOURCE,WATCH_MINUTES,SIGNAL_MINUTES,OFFER_MINUTES,TRACK_MINUTES,TRACK_STAMINA,watch,giveSpace,offerFood,status,memories,track,sixday,offerWoundedWildFood,
  _debug:{hash,originalEncounter,ensure,draw,sourcedSpaceResponse,
+  replayWatchAction,replayMeasuredWildRange,
   possibleImmobilePatient,verifiedImmobilePatientEncounter}};
