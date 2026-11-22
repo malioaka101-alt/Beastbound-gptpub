@@ -158,6 +158,63 @@ function historicalEmergentShift(person,shift,site,minute){
  const home=person.originalSapientTerrestrialJourneys.find(x=>x.source.departed)?.source.from;
  return position.location===site&&site===home&&day>Math.floor(position.arrivalMinute/1440);
 }
+// The original static named physician has no emergent personal RNG ledger.
+// A stable, source-salted independent *individual professional response*
+// is replayable without hijacking the player's d20 or inventing a new person.
+// Hearing an inquiry cannot be treated as accepting a wildlife case.
+const WILD_PATIENT_PHYSICIAN='original-local-physician-independent-inquiry-response-v2';
+function verifyWildPatientPhysicianResponse(w,q){
+ const clinician=Engine.NPCS[q?.physicianId];
+ if(!w||q?.origin!==WILD_PATIENT_PHYSICIAN||
+  clinician?.location!=='academy'||
+  clinician.profession!=='Origin-pattern physician'||
+  q.physicianName!==clinician.name||
+  q.originalSpecialty!==clinician.profession||
+  q.worldSeed!==w.worldSeed||
+  !/^[0-9a-f]{64}$/.test(q.requestSeal||'')||
+  !/^[0-9a-f]{64}$/.test(q.originalArrivalSeal||'')||
+  !Number.isInteger(q.minute)||q.minute<0||
+  typeof q.willingToHearInquiry!=='boolean'||
+  q.hasWildlifeEmergencyQualificationEstablished!==false||
+  q.noTreatmentConsentResourcesTransportOrReferral===true&&
+   q.clinicianChoiceType!=='only-willingness-to-hear-a-medical-inquiry')
+  return false;
+ if(q.noTreatmentConsentResourcesTransportOrReferral!==true||
+  q.clinicianChoiceType!=='only-willingness-to-hear-a-medical-inquiry')
+  return false;
+ const digest=hash({origin:WILD_PATIENT_PHYSICIAN,
+  worldSeed:w.worldSeed,physicianId:q.physicianId,
+  doctorSpecialty:clinician.profession,requestSeal:q.requestSeal,
+  originalArrivalSeal:q.originalArrivalSeal,minute:q.minute});
+ const draw=parseInt(digest.slice(0,8),16)/4294967296;
+ return q.individualChoiceDigest===digest&&
+  q.willingToHearInquiry===(draw<.63);
+}
+function considerWildPatientPhysicianInquiry(w,physicianId,requestSeal,originalArrivalSeal,minute){
+ const doctor=Engine.NPCS[physicianId];
+ if(!doctor||doctor.location!=='academy'||
+  doctor.profession!=='Origin-pattern physician'||
+  !/^[0-9a-f]{64}$/.test(requestSeal||'')||
+  !/^[0-9a-f]{64}$/.test(originalArrivalSeal||'')||
+  !Number.isInteger(minute)||minute<0||!Number.isInteger(w?.worldSeed))
+  throw Error('A real original named physician, arrived individual and request source are necessary');
+ const digest=hash({origin:WILD_PATIENT_PHYSICIAN,
+  worldSeed:w.worldSeed,physicianId,
+  doctorSpecialty:doctor.profession,requestSeal,
+  originalArrivalSeal,minute});
+ const source={origin:WILD_PATIENT_PHYSICIAN,physicianId,
+  physicianName:doctor.name,originalSpecialty:doctor.profession,
+  worldSeed:w.worldSeed,requestSeal,originalArrivalSeal,minute,
+  clinicianChoiceType:'only-willingness-to-hear-a-medical-inquiry',
+  individualChoiceDigest:digest,
+  willingToHearInquiry:parseInt(digest.slice(0,8),16)/4294967296<.63,
+  hasWildlifeEmergencyQualificationEstablished:false,
+  noTreatmentConsentResourcesTransportOrReferral:true};
+ if(!verifyWildPatientPhysicianResponse(w,source))
+  throw Error('Original physician willingness cannot replay');
+ return {willingToHearInquiry:source.willingToHearInquiry,source};
+}
+
 function localStatus(s,w){
  const day=Math.floor(s.world.minutes/1440),location=s.world.location;
  // The already-established local conversation shift for authored daytime
@@ -181,4 +238,4 @@ function localStatus(s,w){
   }).concat(localResidents),
   note:'Only people established at this actual scene appear. Public fame, a family name or a remote professional directory does not establish physical presence or permission to join.'};
 }
-module.exports={SOURCE,EMERGENT_SOURCE:Emergent.SHIFT,hash,seed,ensure,plan,verified,identity,resolve,proof,historicalEmergentShift,localStatus};
+module.exports={SOURCE,EMERGENT_SOURCE:Emergent.SHIFT,hash,seed,ensure,plan,verified,identity,resolve,proof,historicalEmergentShift,localStatus,considerWildPatientPhysicianInquiry,verifyWildPatientPhysicianResponse};
