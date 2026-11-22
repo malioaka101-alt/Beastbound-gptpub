@@ -53,7 +53,10 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
   p.birthSource?.mechanicalFoundationVersion!==(s.mechanicsVersion===2?2:1)||
   !Mechanics.verify(w,p))
   throw Error('Original source-sealed living adult physical foundation required');
- if(p.ageBand!=='adult, exact birthday not established'||
+ // Unknown GM-authored age stays unknown. Candidate-only adulthood may be
+ // proven by a same-minute typed physical witness; age is NOT inferred from
+ // profession, name, player assertion or a legacy descriptive shortcut.
+ if(!['adult, exact birthday not established','not established'].includes(p.ageBand)||
   p.status!=='active'||
   (p.career?.safetyIncidents?.length||0)>0)
   throw Error('Unresolved age, current recovery or workplace injury cannot be converted into uninjured combat condition');
@@ -101,6 +104,12 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
   /unarmoured/i.test(witness);
  if(!observed&&!legacy)
   throw Error('A current original scene or GM-attested physical baseline must establish this actual adult has no present wounds, weapon or armour; narrative keywords alone are not required');
+ const adultByFoundation=p.ageBand==='adult, exact birthday not established',
+  adultByTypedWitness=s.mechanicsVersion===2&&
+   p.origin===People.GM_ORIGIN&&p.ageBand==='not established'&&
+   observed?.details?.actuallyEstablishedAdult===true;
+ if(!adultByFoundation&&!adultByTypedWitness)
+  throw Error('An actual adult physical body requires an established adult source; GM profession or appearance alone cannot manufacture age');
  if(s.battle||s.encounter)
   throw Error('Cannot introduce a clean NPC wound state during an unresolved encounter');
  const foundation=p.mechanicalFoundation.baselineAttributes,
@@ -130,6 +139,7 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
   sceneWitnessHash:hash(witness),
   ...(observed?{originalTypedPhysicalWitnessHash:hash(observed)}:{}),
   size:'Medium',
+  ...(adultByTypedWitness?{originalTypedWitnessAdult:true}:{}),
   originalUnarmouredHumanBaseline:true,
   noInferredCombatRankTechniqueOrEquipment:true,
   occupationalFatigueNotConvertedIntoWoundDamage:true};
