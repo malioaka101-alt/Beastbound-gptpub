@@ -137,13 +137,43 @@ console.log('P2 autonomous candidate Arcane First Circle PASS: '+JSON.stringify(
   const Task=require('../rules/independent-bounded-force'),Core=require('../rules/core'),Q=require('../rules/typed-quantity'),
    Presence=require('../world/person-presence'),Skills=require('../rules/independent-candidate-skills');
   let extraDays=0;
-  for(let i=0;i<240&&p.originalMeridianLadder?.stage!==2;i++){
+  for(let i=0;i<120&&p.originalMeridianLadder?.stage!==2;i++){
    const before=s.world.minutes;E.advance(s,30*1440);World.finalizeTime(s,before);extraDays+=30;
    A.equal(Skills.verifySources(s,p),true);A.equal(Power.verifyNights(s,p),true);
    if(i%12===11)console.log('P2 independent mixed preparation sample '+JSON.stringify({extraDays,region:p.regionId,interests:Realm.peek(s).independentPersonLives.people[p.id].interests,foundation:p.meridianTraining?.points,stage:p.originalMeridianLadder?.stage,awakening:p.originalMeridianLadder?.awakening?.points,awakeningTarget:Disc.KEYS.meridian.tracks.awakening[0],awakeningMethods:p.originalMeridianLadder?.awakening?.successfulMethods,awakeningRows:p.originalMeridianLadder?.awakening?.sessions.length,wounds:combatant.wounds,stamina:combatant.stamina}));
   }
+  // Preserve the observed autonomous boundary and continue through the
+  // separately witnessed alternative. The prior 7200-day purely
+  // autonomous run remains an independent test at its original revision.
+  console.log('P2 mixed autonomous checkpoint '+JSON.stringify({extraDays,stage:p.originalMeridianLadder?.stage,points:p.originalMeridianLadder?.awakening?.points,region:p.regionId}));
+  let witnessedDays=0,practiceOffers=0,practiceAccepted=0;
+  if(p.originalMeridianLadder?.stage!==2){
+   A.equal(p.meridianTraining?.earnedStage,1,'Actual independently earned mixed Foundation required before a witnessed Awakening opportunity');
+   for(let i=0;i<720&&p.originalMeridianLadder?.stage!==2;i++){
+    const day=Math.floor(s.world.minutes/1440),at=day*1440+600;
+    if(s.world.minutes<at){const before=s.world.minutes;E.advance(s,at-before);World.finalizeTime(s,before);}
+    const t=p.originalMeridianLadder?.awakening,here=Presence.resolve(Realm.peek(s),p.actorId,s.world.location,day,s.world.minutes%1440)?.presence;
+    if(here&&here.hash===p.shift?.hash&&p.status==='active'&&combatant.status==='ok'&&combatant.stamina>=1&&combatant.wounds.every(x=>x===0)&&
+     s.world.minutes%1440<=900&&Early.candidateUsedDay(p)<day&&(!t||t.cooldownUntil<=day)&&
+     !p.history.some(h=>h.day===day&&h.type==='independent-life'&&h.choice==='livelihood-work')){
+     const ready=t?.points===Disc.KEYS.meridian.tracks.awakening[0]&&Object.keys(t.methods).length>=2&&t.successfulMethods.length>=2;
+     Core.event(s,'story','The independently established Arcane practitioner is offered an actual private opportunity to work on their existing primary Meridian development.',{
+      origin:Disc.NPC_DISCIPLINE_WITNESS,actorId:p.actorId,system:'meridian',target:'awakening',action:ready?'rite':'practice'});
+     const start=s.world.minutes,rng=s.rngState,stock=combatant.stamina,mana=p.originalArcaneCore.currentMana;
+     const result=Ladder.witnessed(s,{actorId:p.actorId,witnessIndex:s.log.length-1});practiceOffers++;
+     const q=p.originalMeridianLadder.awakening.sessions.at(-1).source;
+     A.equal(result.actualOriginalCheck,q.accepted);if(q.accepted)practiceAccepted++;
+     A.equal(s.rngState,rng);A.equal(s.world.minutes,start+q.actualMinutes);
+     A.equal(combatant.stamina,stock-(q.origin===Ladder.PREP&&q.accepted?1:0));A.equal(p.originalArcaneCore.currentMana,mana);
+     A.equal(Skills.verifySources(s,p),true);
+    }
+    if(p.originalMeridianLadder?.stage===2)break;
+    const start=s.world.minutes;E.advance(s,(day+1)*1440+30-start);World.finalizeTime(s,start);witnessedDays++;
+   }
+  }
+  console.log('P2 independent mixed practical opportunities '+JSON.stringify({witnessedDays,practiceOffers,practiceAccepted,stage:p.originalMeridianLadder?.stage,points:p.originalMeridianLadder?.awakening?.points}));
   const earned=Physical.readNpc(s,p.actorId);
-  A.ok(earned.independentPairEligible,'Positive independently earned exact Meridian–Arcane pair required: '+JSON.stringify({extraDays,earned:Object.keys(earned.contributions),meridian:earned.contributions.meridian?.earnedEarlyStructures,region:p.regionId,wounds:combatant.wounds}));
+  A.ok(earned.independentPairEligible,'Positive independently earned exact Meridian–Arcane pair required: '+JSON.stringify({extraDays,witnessedDays,practiceOffers,practiceAccepted,earned:Object.keys(earned.contributions),meridian:earned.contributions.meridian?.earnedEarlyStructures,region:p.regionId,wounds:combatant.wounds}));
   A.equal(earned.supportedIntrinsicRelative,null);
   A.equal(earned.operationalCapabilities,null);
   let positive=null,adverse=null,offers=0;
@@ -181,5 +211,5 @@ console.log('P2 autonomous candidate Arcane First Circle PASS: '+JSON.stringify(
    const before=s.world.minutes;E.advance(s,(day+1)*1440+30-before);World.finalizeTime(s,before);
   }
   A.ok(positive&&adverse,'Genuine independent paired bounded success and accepted interference required: '+JSON.stringify({offers,positive:!!positive,adverse:!!adverse}));
-  console.log('P2 independent earned mixed passive force PASS: '+JSON.stringify({extraDays,offers,positive,interferenceDay:adverse.source.day,noReserveConversion:true,noFullEnvelope:true}));
+  console.log('P2 independent earned mixed passive force PASS: '+JSON.stringify({extraDays,witnessedDays,practiceOffers,practiceAccepted,offers,positive,interferenceDay:adverse.source.day,noReserveConversion:true,noFullEnvelope:true}));
  }

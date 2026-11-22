@@ -134,13 +134,15 @@ A.equal(foundationView.contributions.meridian.relativePermille.force>=M.relative
   const here=Presence.resolve(Realm.peek(branch),person.actorId,branch.world.location,day,branch.world.minutes%1440)?.presence,
    t=person.originalMeridianLadder?.awakening;
   if(branch.world.minutes%1440<=900&&here?.hash===person.shift?.hash&&person.status==='active'&&body.status==='ok'&&
-   body.stamina>=1&&body.wounds.every(x=>x===0)&&Early.candidateUsedDay(person)<day&&(!t||t.cooldownUntil<=day)){
+   body.stamina>=1&&body.wounds.every(x=>x===0)&&Early.candidateUsedDay(person)<day&&(!t||t.cooldownUntil<=day)&&
+   !person.history.some(h=>h.day===day&&h.type==='independent-life'&&h.choice==='livelihood-work')){
    const ready=t?.points===Disc.KEYS.meridian.tracks.awakening[0]&&Object.keys(t.methods).length>=2&&t.successfulMethods.length>=2;
    Core.event(branch,'story','The individual is offered a quiet private opportunity to practise primary meridian mapping or undertake the prepared rite.',{
     origin:Disc.NPC_DISCIPLINE_WITNESS,actorId:person.actorId,system:'meridian',target:'awakening',action:ready?'rite':'practice'});
    const args={actorId:person.actorId,witnessIndex:branch.log.length-1},minute=branch.world.minutes,rng=branch.rngState,stock=body.stamina,
     before=JSON.stringify(branch);
    A.throws(()=>Ladder.witnessed(branch,{...args,roll:20}));A.equal(JSON.stringify(branch),before);
+   if(offers===0){const wrong=structuredClone(branch);wrong.log[args.witnessIndex].details.actorId='emergent:person_999999';const frozen=JSON.stringify(wrong);A.throws(()=>Ladder.witnessed(wrong,args),/genuine current witnessed/);A.equal(JSON.stringify(wrong),frozen);}
    const result=Ladder.witnessed(branch,args);offers++;
    const row=person.originalMeridianLadder.awakening.sessions.at(-1),q=row.source;
    A.equal(q.gmSceneWitness.details.actorId,person.actorId);A.equal(q.offscreenOpportunity,undefined);

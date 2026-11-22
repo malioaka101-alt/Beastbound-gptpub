@@ -55,9 +55,9 @@ function originalSource(ctx,origin,r,details){
   personalityAtAttempt:person.personality,
   fatigueAtAttempt:person.fatigue,originalSkillRankBonus:0,...details};
 }
-function validOpportunity(s,p,q){
+function validOpportunity(s,p,q,offscreenVerified=false){
  if(q.gmSceneWitness===undefined)return q.originalShiftProof===undefined&&
-  (s.mechanicsVersion!==2||q.offscreenOpportunity!==undefined)&&Offscreen.verifyEvidence(s,p,q);
+  (s.mechanicsVersion!==2||q.offscreenOpportunity!==undefined)&&(offscreenVerified||Offscreen.verifyEvidence(s,p,q));
  const sh=q.originalShiftProof,minute=q.startMinute%1440;
  return s.mechanicsVersion===2&&q.offscreenOpportunity===undefined&&
   Disc.disciplineSceneWitness(q.gmSceneWitness,p.actorId,'meridian','awakening',q.origin===PREP?'practice':'rite',q.startMinute)&&
@@ -105,6 +105,11 @@ function verify(s,p){
  let points=0,currentMethods={},cooldown=0,lastDay=-1,
   endMinute=foundationRite.startMinute+foundationRite.actualMinutes,awakened=false,sourceHash=null;
  const prior=[],track=Disc.KEYS.meridian.tracks.awakening;
+ // Revalidate the actual personal life once for this immediate replay.
+ // Individual shifts, days and receipts are still checked by the batch.
+ // No cached success survives any action or later read.
+ const offscreen=candidate?r.awakening.sessions.filter(x=>x?.source?.offscreenOpportunity!==undefined).map(x=>x.source):[];
+ if(offscreen.length&&!Offscreen.verifyEvidenceBatch(s,p,offscreen))return false;
  for(const row of r.awakening.sessions){
   const q=row?.source;
   if(candidate&&q)skill=shared.before('cultivation',q.startMinute);
@@ -127,7 +132,7 @@ function verify(s,p){
    q.choiceChance!==chance({personality:q.personalityAtAttempt,
      fatigue:q.fatigueAtAttempt})||
    q.pointsBefore!==points||q.cooldownBefore!==cooldown||
-   !validOpportunity(s,p,q))
+   !validOpportunity(s,p,q,candidate&&q.offscreenOpportunity!==undefined))
    return false;
   const roll={rngState:q.rngBefore};
   if(q.choiceD100!==Core.die(roll,100)||
@@ -468,6 +473,7 @@ function witnessed(s,{actorId,witnessIndex,...extra}={}){
  const t=p.originalMeridianLadder?.awakening;
  if(require('../rules/independent-original-discipline-preparation').candidateUsedDay(p)>=day||
   (p.originalRiftglassFieldRest?.attempts||[]).some(x=>x.source.day===day)||
+  p.history?.some(h=>h.day===day&&h.type==='independent-life'&&h.choice==='livelihood-work')||
   t&&day<t.cooldownUntil||t?.sessions.length>=480)
   throw Error('Unused independent Awakening decision day after real recovery required');
  const ready=t?.points===pointsNeeded&&Object.keys(t.methods).length>=2&&t.successfulMethods.length>=2;
