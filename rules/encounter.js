@@ -66,13 +66,33 @@ function inspectCover(s,fight){
   throw Error('Cover must be a previously occupied, source-established obstacle in the actual combat terrain');
  return held;
 }
+// Authentic initial separation, not yet a trajectory, range to contact,
+ // line of sight, arena boundary or measured enemy output. Later P3
+ // exchanges will own geometry updates; never fall back to v1 damage.
+function tacticalOpening(s,fight,space){
+ const Q=require('./typed-quantity'),x=fight.tacticalOpening,q=x?.source;
+ if(s.mechanicsVersion!==2||fight.mode!=='tactical-v2'||fight.round!==1||!space||!q||
+  x.seal!==hash(q)||q.origin!=='candidate-tactical-encounter-opening-v2'||
+  q.beastId!==fight.beastId||q.location!==s.world.location||q.started!==s.world.minutes||
+  q.originalSpaceHash!==hash(space)||q.actorId!==s.player.capabilityProfile.grouped.source.actorId||
+  q.playerStructureSignature!==require('./player-bounded-physical-task').signatureAt(s,q.started).signature||
+  JSON.stringify(q.separation)!==JSON.stringify(Q.make('distance',BigInt(space.distanceMetres)*1000n))||
+  q.elapsed!== '0'||q.lineOfSight!==null||q.contactEstablished!==false)
+  throw Error('Unverified original tactical opening geometry');
+ const {a,stats,behavior}=require('./combat-provenance').assessed(s,fight.beastId,{allowUsed:true});
+ if(!a.used||a.usedAtMinute!==q.started||q.assessmentSeal!==hash({stats,behavior,source:a.source,worldMinute:a.worldMinute}))
+  throw Error('Unverified original tactical opening assessment');
+ return {mode:'tactical-v2',separation:structuredClone(q.separation),elapsed:Q.make('elapsed','0'),
+  contactEstablished:false,lineOfSight:'not independently established',exchangeAvailable:false};
+}
 function sceneStatus(s,p={}){
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length)
   throw Error('Combat scene status is a read-only view; no caller-selected cover or enemy plans');
  const fight=s.battle,loc=E.LOCATIONS[s.world?.location]||require('../world/lived-places').location(s);
  if(!fight)return {active:false,location:loc?.name||'Unknown'};
  const held=inspectCover(s,fight),space=inspectSpace(s,fight);
- return {active:true,round:fight.round,location:loc.name,terrain:fight.terrain,
+ const opening=fight.mode==='tactical-v2'?tacticalOpening(s,fight,space):null;
+ return {active:true,round:fight.round,location:loc.name,terrain:fight.terrain,...(opening?{tactical:opening}:{}),
    cover:held?.kind||null,coverBonus:held?2:0,
    playerPosition:held?'behind-verified-cover':'not-at-verified-cover',
    startingDistanceMetres:space?.distanceMetres??null,
@@ -93,7 +113,23 @@ function begin(s,p={}){
  const existingPlayer=s.table?.combatants?.player;
  if(existingPlayer&&existingPlayer.status!=='ok')
   throw Error('Player is not able to initiate combat; witnessed external rescue is required');
- const space=originalSpace(s,p.beastId);
+ const space=originalSpace(s,p.beastId),candidate=s.mechanicsVersion===2;
+ let opening=null;
+ if(candidate){
+  if(!space||s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))
+   throw Error('Original measured local separation required for tactical opening');
+  const {a,stats,behavior}=require('./combat-provenance').assessed(s,p.beastId);
+  if(Object.keys(stats).some(k=>JSON.stringify(stats[k])!==JSON.stringify(p[k]))||p.source!==a.source.trim())
+   throw Error('Original assessed beast profile required for tactical opening');
+  const physical=require('./physical-capability').readPlayer(s);
+  const q={origin:'candidate-tactical-encounter-opening-v2',actorId:physical.actorId,beastId:p.beastId,
+   location:s.world.location,started:s.world.minutes,originalSpaceHash:hash(space),
+   assessmentSeal:hash({stats,behavior,source:a.source,worldMinute:a.worldMinute}),
+   playerStructureSignature:require('./player-bounded-physical-task').signatureAt(s,s.world.minutes).signature,
+   separation:require('./typed-quantity').make('distance',BigInt(space.distanceMetres)*1000n),
+   elapsed:'0',lineOfSight:null,contactEstablished:false};
+  opening={source:q,seal:hash(q)};
+ }
  H.ensurePlayer(s);
  if(!p.source||typeof p.source!=='string'||p.source.length<10)throw Error('Beast stat provenance/observation required');
  C.int(p.attack,'beast attack modifier',-20,50);C.int(p.damage,'beast damage',0,100);
@@ -102,13 +138,13 @@ function begin(s,p={}){
  enemy.source=p.source.slice(0,180);
  const site=require('../world/lived-places').location(s);
  if(!site)throw Error('Combat must occur at an established physical site');
- s.battle={mode:'wounds-v1',enemyId:linked.id,beastId:p.beastId,round:1,terrain:site.biome,
+ s.battle={mode:candidate?'tactical-v2':'wounds-v1',...(opening?{tacticalOpening:opening}:{}),enemyId:linked.id,beastId:p.beastId,round:1,terrain:site.biome,
    objective:'survive, negotiate, restrain or disengage',startedAt:E.clock(s),
    ...(space?{originalSpace:space}:{})};
  s.encounter=null;
  C.event(s,'combat','A dangerous encounter becomes an active fight. Neither side has to fight to the death.',{beastId:p.beastId});
  return {started:true,enemy:Combat.observedCombatant(enemy),round:1,
-  startingDistanceMetres:space?.distanceMetres??null};
+  startingDistanceMetres:space?.distanceMetres??null,...(candidate?{mode:'tactical-v2',exchangeAvailable:false}:{})};
 }
 function exchange(s,p={}){
  const fight=s.battle;if(!fight||fight.mode!=='wounds-v1')throw Error('No canonical wound-model combat scene is active');

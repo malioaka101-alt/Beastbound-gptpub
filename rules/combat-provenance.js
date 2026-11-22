@@ -50,6 +50,18 @@ function begin(s,p={}){
  const id=p.beastId;
  if(typeof id!=='string'||!s.beasts?.[id]||s.encounter?.beastId!==id||s.battle)
   throw Error('A current unengaged, known beast encounter is required');
+ // Candidate-only staged entry: validate and initialize the original
+ // wound bodies on an isolated transaction. Rejection never consumes an
+ // assessment or leaves behind half of an encounter. The ordinary v1
+ // path below retains its exact original call order and fields.
+ if(s.mechanicsVersion===2){
+  const trial=structuredClone(s),{a,stats,behavior}=assessed(trial,id);
+  const result=Encounter.begin(trial,{beastId:id,...stats,source:a.source.trim()});
+  trial.battle.enemyBehavior=behavior;a.used=true;a.usedAtMinute=trial.world.minutes;
+  Encounter.sceneStatus(trial);
+  Object.assign(s,trial);
+  return {...result,verifiedIndividualProfile:true,independentEnemyBehavior:true};
+ }
  const {a,stats,behavior}=assessed(s,id);
  const result=Encounter.begin(s,{beastId:id,...stats,source:a.source.trim()});
  s.battle.enemyBehavior=behavior;

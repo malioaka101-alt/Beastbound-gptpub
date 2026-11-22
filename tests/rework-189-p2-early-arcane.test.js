@@ -332,3 +332,46 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  A.equal(Physical.readPlayer(s).verifiedFunctionalEvidence.movement,undefined);
  A.ok(Physical.readPlayer(s).boundedMovementReadiness.blockers.includes('no-current-structurally-applicable-movement-evidence'));
  console.log('P2 bounded movement ramp PASS: one original check, exact 4000 mm / 2000000 us ramp, 4000 mm/s and 2000 mm/s2 demanded, no full envelope or braking inference, excessive course and resealed false acceleration rejected');
+
+
+// P3's first actual source integration, not a simulated combat outcome.
+// Keep the P2 assessment suite intact while testing the opening seam.
+// Controlled GM assessment data uses the original beast assessment
+// format; it is not a new typed force/impact or a chosen encounter.
+{
+ const x=N.createIsolatedCandidate({seed:941011,slug:'candidate_tactical_opening',mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
+ const before=x.world.minutes;
+ A.equal(E.exploreIsolatedCandidate(x).ok,true);
+ W.finalizeTime(x,before);U.sync(x,{source:'legacy'});
+ const id=x.encounter.beastId,b=x.beasts[id],d=x.encounter.distanceMetres,
+  Provenance=require('../rules/combat-provenance'),Encounter=require('../rules/encounter'),Q=require('../rules/typed-quantity');
+ A.ok(d>=2&&d<=17);
+ // Ordinary GM-established observed assessment, using the existing v1
+ // provenance owner for actual body boxes/behavior only, no typed force.
+ b.sapience=1;
+ b.combatAssessment={beastId:id,species:b.species,evolutionStage:b.evolutionStage,sapience:b.sapience,
+  worldMinute:x.world.minutes,source:'Controlled original assessment of the encountered individual build and observed physical condition.',
+  stats:{toughness:5,defense:12,stamina:8,vigor:1,will:1,offM:0,durM:0,sapience:1,attack:2,damage:4,boxes:[3,2,1]},
+  behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,source:'Observed wild individual remains guarded and may independently withdraw.'},used:false};
+ const old=JSON.stringify(x);
+ A.throws(()=>Provenance.begin(x,{beastId:id,distanceMetres:1}));A.equal(JSON.stringify(x),old);
+ const bad=structuredClone(x);bad.encounter.distanceMetres=d===17?16:d+1;
+ const frozen=JSON.stringify(bad);A.throws(()=>Provenance.begin(bad,{beastId:id}),/original local encounter observation/);A.equal(JSON.stringify(bad),frozen);
+ const rng=x.rngState,minute=x.world.minutes,player=structuredClone(x.table.combatants.player);
+ const opened=Provenance.begin(x,{beastId:id});
+ A.equal(opened.mode,'tactical-v2');A.equal(opened.startingDistanceMetres,d);
+ A.equal(x.rngState,rng);A.equal(x.world.minutes,minute);A.deepEqual(x.table.combatants.player,player);
+ A.equal(x.beasts[id].combatAssessment.used,true);
+ A.equal(x.encounter,null);A.equal(x.battle.round,1);
+ const view=Encounter.sceneStatus(x);A.deepEqual(view.tactical.separation,Q.make('distance',BigInt(d)*1000n));
+ A.equal(view.tactical.contactEstablished,false);A.equal(view.tactical.exchangeAvailable,false);
+ const openedState=JSON.stringify(x);
+ A.throws(()=>Encounter.exchange(x,{intent:'attack'}),/No canonical wound-model/);
+ A.equal(JSON.stringify(x),openedState);
+ A.throws(()=>E.dispatch(x,'attack'),/Unsupported mechanics version/);
+ A.equal(JSON.stringify(x),openedState);
+ const altered=structuredClone(x),q=altered.battle.tacticalOpening;
+ q.source.separation=Q.make('distance','1');q.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(q.source)).digest('hex');
+ A.throws(()=>Encounter.sceneStatus(altered),/Unverified original tactical opening geometry/);
+ console.log('P3 original tactical opening PASS: '+JSON.stringify({distanceMetres:d,sourceGeneratedEncounter:true,elapsed:0,noNewRoll:true,noDamage:true,legacyExchangeBlocked:true}));
+}

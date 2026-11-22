@@ -291,6 +291,18 @@
        previouslyWitnessed:true}:{})});
     return success(s);
   }
+  // Isolated #189 source-owner fixture route. Generates an actual local
+  // encounter using the existing ecology, clock and RNG, not a supplied
+  // beast or separation. The caller finalizes time and canonical health
+  // as with other isolated source-owner actions. Live dispatch stays v1.
+  function exploreIsolatedCandidate(s){
+    if(s?.mechanicsVersion!==2||!s.player?.capabilityProfile||
+      s.battle||s.encounter||!LOCATIONS[s.world.location]?.spawns.length||
+      s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal')||
+      s.table?.combatants?.player?.status!=='ok')
+      throw Error('An able isolated candidate at an actual wildlife habitat is required');
+    return explore(s);
+  }
   function forage(s){
     if(s.encounter||s.battle)return fail(s,'Finish the active encounter first.');
     const biome=LOCATIONS[s.world.location].biome;if(biome==='settlement')return fail(s,'Foraging is not permitted in town without an assigned plot.');
@@ -936,5 +948,5 @@
       'CURRENT: '+(s.flags.openingHook||'No opening hook')].join('\n');
   }
 
-  return {VERSION,verifyMechanicsVersion,HUMAN_ORIGIN_BASELINE,MERIDIAN_STAGES,SYNCHRONISATION,SOUL_PHASES,BODY_CYCLES,RIFT_STEPS,STAGES,SPECIES,LOCATIONS,RESOURCES,QUESTS,COMPETITIONS,NPCS,RESEARCH_KINDS,RESEARCH_NOVELTY,newGame,randomCharacter,dispatch,status,clock,day,advance,skillGain,applySkillPractice,exportGame,importGame,check,proceduralSpecies,money,coreHud,recap,branchesFor,integrateState};
+  return {VERSION,verifyMechanicsVersion,exploreIsolatedCandidate,HUMAN_ORIGIN_BASELINE,MERIDIAN_STAGES,SYNCHRONISATION,SOUL_PHASES,BODY_CYCLES,RIFT_STEPS,STAGES,SPECIES,LOCATIONS,RESOURCES,QUESTS,COMPETITIONS,NPCS,RESEARCH_KINDS,RESEARCH_NOVELTY,newGame,randomCharacter,dispatch,status,clock,day,advance,skillGain,applySkillPractice,exportGame,importGame,check,proceduralSpecies,money,coreHud,recap,branchesFor,integrateState};
 });
