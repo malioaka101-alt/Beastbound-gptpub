@@ -19,7 +19,7 @@ const base=()=>({
 const decision=(q)=>{
  const t={rngState:q.rngBefore};People._debug.draw(t);
  q.rngAfter=t.rngState;
- const base={curious:.48,steady:.64,independent:.34,reserved:.27}[q.personality];
+ const base={curious:.48,steady:.64,independent:.34,reserved:.27,individual:.46}[q.personality];
  const chance=Math.max(.04,Math.min(.71,base+(q.priorAcknowledgment?.07:0)-q.fatigue/250));
  q.willingToSeekAssistance=q.status==='active'&&q.fatigue<=75&&
   q.rngAfter/4294967296<chance;
