@@ -379,6 +379,7 @@ function act(s,{system,operation,params={}}={}){
   case 'health.linkBeast':throw Error('Beast combatant measurements must come from the current saved individual combat assessment via combat.begin');
   case 'health.status':return Unified.status(s);
   case 'world.pursuitStatus':return require('./tactical-pursuit').status(s);
+  case 'world.woundedWildStatus':return require('./tactical-wildlife-condition').publicLocal(s,params);
   case 'world.pursuitObserve':return require('./tactical-pursuit').observe(s,params);
   case 'world.pursuitRoute':return require('./tactical-pursuit').route(s,params);
   case 'health.companionFollowupStatus':return require('./tactical-companion-followup').status(s,params);
