@@ -601,7 +601,7 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
     const priorMinute=field.world.minutes;A.equal(E.exploreIsolatedCandidate(field).ok,true);
     W.finalizeTime(field,priorMinute);U.sync(field,{source:'legacy'});generations++;
     const animal=field.beasts[field.encounter.beastId];
-    if(animal.species!=='glasswing')continue;
+    if(animal.species!=='glasswing'||field.encounter.distanceMetres<6)continue;
     const sight=[...field.log].reverse().find(x=>x.type==='encounter'&&x.details?.beastId===animal.id);
     A.ok(sight);const sightHash=require('node:crypto').createHash('sha256').
      update(JSON.stringify(sight)).digest('hex');
@@ -686,6 +686,59 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    const impersonation=structuredClone(lit);
    impersonation.beasts[selected.id].combatAssessment.nativeTechnique.beastId='another_skimmer';
    A.throws(()=>Encounter.sceneStatus(impersonation),/Original wild individual Prism Flicker/);
+   // Original Glasswing LIGHT must remain verifiable after actual encounter closure.
+   // The player neither chooses its native action nor makes a second combat roll.
+   const departed=structuredClone(lit);
+   if(departed.table.combatants.player.ward?.steps){
+    const picked=Visible.choice(departed,Agency.choose(departed));
+    const release=witness(departed,picked.chosen);release.intent='ward_release';
+    const released=Encounter.exchange(departed,release);
+    A.equal(released.wardEvent.active,false);
+    A.equal(released.wardEvent.resourceSpent,0);
+   }
+   const limb=(tissue,ref)=>({
+    force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),
+    reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
+    individualActionCalibration:'The source-witnessed individual supports this ordinary limited limb contact, not a new supernatural strike.',
+    contactSurfaceObservation:'The measured open local forest lane only supports a conservative ordinary close-contact interface.',
+    noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,
+    targetTissue:{contactRegion:tissue,
+     localCalibration:'This previously supported bounded ordinary tissue response is not an inferred whole-body damage law.',
+     lightWoundReference:Q.make('impact-work',ref)}
+   });
+   let departedResult=null,lastRequest=null,withdrawals=0;
+   for(;withdrawals<18&&departed.battle;withdrawals++){
+    const view=Encounter.sceneStatus(departed).tactical,
+     args=observation(departed,'withdraw'),d=departed.log[args.witnessIndex].details;
+    d.noArmourWardWeaponOrActivePower=true;
+    d.playerAction=limb('The currently assessed native individual contact region on the original open woodland lane.','2000');
+    d.beastAction=limb('The current original nearby human contact surface for this individually witnessed native animal.','20000');
+    d.disengagementSeparation=Q.make('distance',String(Math.max(5000,Number(view.separation.value)+1000)));
+    lastRequest={requestId:'p4-prism-real-exit-'+withdrawals,expectedRevision:Request.revision(departed),operation:'exchange',args};
+    departedResult=Request.run(departed,lastRequest);
+   }
+   A.equal(departed.battle,null,'A source-witnessed open route and genuine independent response must permit an actual departure');
+   A.equal(departedResult.objective,'local-disengagement');
+   const archived=departed.table.tacticalEncounterHistory.at(-1).source,
+    used=archived.battle.tacticalActions.rows.map(x=>x.source.result.nativeAbility).filter(Boolean);
+   A.ok(used.length>=1);
+   A.ok(used.every(x=>x.effect==='light'&&x.abilityName==='Prism Flicker'));
+   A.equal(archived.nativeEnergyAfter,archived.battle.tacticalActions.initial.nativeEnergy-5*used.length);
+   A.deepEqual(Actions.clockCarry(departed),departedResult.remainingSubMinute);
+   const snapshot=JSON.stringify(departed);
+   A.deepEqual(Request.run(departed,lastRequest),departedResult);
+   A.equal(JSON.stringify(departed),snapshot);
+   const altered=structuredClone(departed),last=altered.table.tacticalEncounterHistory.at(-1);
+   last.source.nativeEnergyAfter++;
+   last.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(last.source)).digest('hex');
+   A.throws(()=>Actions.clockCarry(altered),/Unverified archived native energy conservation|Archived native Energy/);
+   const replenished=structuredClone(departed);
+   replenished.beasts[selected.id].energy=Math.min(replenished.beasts[selected.id].maxEnergy,
+    replenished.beasts[selected.id].energy+1);
+   A.deepEqual(Actions.clockCarry(replenished),departedResult.remainingSubMinute);
+   console.log('P4 original Prism Flicker archived source and energy PASS: '+JSON.stringify({
+    sourceLightManifests:used.length,withdrawals,conservedEnergy:true,exactArchive:true,
+    ordinaryLaterEnergyRecovery:true,noForcedAnimalAction:true}));
    console.log('P4 independent original Glasswing Prism Flicker PASS: '+JSON.stringify({
     originalWildlifeFutures:generations,sourceSpecies:'glasswing',nativeEnergySpent:5,
     actualWardRoll:luminous.playerCheck.roll,prismaticLightNotMist:true,

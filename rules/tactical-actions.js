@@ -314,7 +314,7 @@ function verifyArchivedActionChain(q){
     ability.beastId!==f.beastId||
     ability.sightingHash!==hash(f.originalSpace?.sourceEvent)||
     f.originalSpace?.sourceEvent?.details?.beastId!==f.beastId||
-    ability.effect!=='mist'||ability.energyBefore!==nativeEnergy||
+    ability.effect!==law.effect||ability.energyBefore!==nativeEnergy||
     ability.energySpent!==law.cost||ability.energyAfter!==nativeEnergy-law.cost||
     ability.originalAuthoredPower!==law.power||
     ability.noAdditionalCombatRoll!==true||ability.noPhysicalDamageInferred!==true||
@@ -323,7 +323,7 @@ function verifyArchivedActionChain(q){
     r.result.observedNativeAbility?.noAutomaticDamageOrCompelledBond!==true||
     r.result.beastCost!==0||r.result.decision?.plan!=='hold'||
     f.originalSpace?.sourceEvent?.details?.species!==law.species)
-    throw Error('Unverified archived individual native mist and energy');
+    throw Error('Unverified archived individual native effect and energy');
    require('./situational-difficulty').validate(ability.visibilityContext);
    nativeEnergy-=law.cost;
   }else if(['glimmer-veil','prism-flicker'].includes(r.result.enemyAction)||r.result.observedNativeAbility!==undefined)
