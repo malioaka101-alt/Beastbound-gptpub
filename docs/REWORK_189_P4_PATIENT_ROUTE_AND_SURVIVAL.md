@@ -83,3 +83,18 @@ wound boxes, status and Stamina remain unchanged. No free physician, spell,
 healing, forced agreement or generic weight conversion is inferred. Dying
 patients remain blocked until their own supported Mortal deadline/treatment
 owner exists; a carried patient cannot be silently declared stabilised.
+
+
+## Original opponent follow-through and actual pursuit routes
+
+The independent source-recorded wild temperament now decides whether the
+**same** physically able opponent follows after the original player's
+completed local withdrawal. Wounds, exhaustion and actual morale status
+change this possibility. A pursued player remains inside a genuine active
+local encountered danger; existing travel and medical gates cannot treat
+that sighting as a safe exit. An observed, physically feasible cover route
+costs two original Stamina and one real minute. The same independent animal
+may continue following, or actually stop; breaking visual line of sight does
+not guarantee it. When pursuit persists, the source records that unresolved
+local danger and eventually requires a new actual encounter/physical owner;
+there is no fabricated remote attack, arbitrary hit or guaranteed mercy.

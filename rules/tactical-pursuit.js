@@ -1,0 +1,176 @@
+'use strict';
+// #189 P4 post-disengagement ecology: whether the ORIGINAL independently
+// acting combatant follows into an actually observed local open lane.
+// No automatic pursuit, guaranteed escape, re-rolled combat or safe shelter.
+const Crypto=require('node:crypto'),E=require('../engine'),C=require('./core'),
+ Q=require('./typed-quantity'),H=require('./unified'),Combat=require('./combat'),
+ Clock=require('./world'),Actions=require('./tactical-actions');
+const ORIGIN='source-owned-original-wildlife-pursuit-after-disengagement-v2',
+ WITNESS='gm-witnessed-original-wildlife-post-contact-trace-v2',
+ ROUTE='gm-witnessed-pursuit-route-and-cover-v2',
+ ESCAPE='source-owned-independent-post-contact-pursuit-route-v2';
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
+ prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+const qty=(v,k)=>{if(v?.kind!==k)throw Error('Original typed pursuit distance and speed required');return Q.validate(v);};
+function history(s){
+ const rows=s.table?.tacticalPursuitHistory||[],seen=new Set();
+ if(!Array.isArray(rows)||rows.length>256)throw Error('Unverified ecological pursuit history');
+ for(const row of rows){
+  const r=row?.source;
+  if(!r||row.seal!==hash(r)||![ORIGIN,ESCAPE].includes(r.origin)||
+   r.witnessHash!==hash(r.witness)||
+   r.witness?.details?.origin!==(r.origin===ORIGIN?WITNESS:ROUTE)||
+   !s.table?.tacticalEncounterHistory?.some(x=>x.seal===r.originalEncounterSeal)||
+   r.noGuaranteedSafety!==true||r.noNewDiceForChoice!==true||
+   seen.has(r.witnessHash))
+   throw Error('Altered source-owned independent pursuit evidence');
+  seen.add(r.witnessHash);
+ }
+ return rows;
+}
+function initial(s){
+ if(s?.mechanicsVersion!==2||s.battle||s.encounter||
+  s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal'))
+  throw Error('A genuine closed mortal-world encounter required');
+ Actions.clockCarry(s);
+ const archive=s.table?.tacticalEncounterHistory?.at(-1),
+  q=archive?.source,original=q?.battle?.tacticalOpening?.source,
+  b=s.beasts?.[q?.battle?.beastId],
+  c=s.table?.combatants?.[q?.battle?.enemyId];
+ if(!archive||q.outcome!=='local-disengagement'||!original||
+  s.world.location!==original.location||s.world.minutes<q.finished||
+  s.world.minutes-q.finished>5||!b||!c||
+  !q.battle.enemyBehavior||b.away===true)
+  throw Error('No authentic original living local opponent after completed withdrawal');
+ if(history(s).some(x=>x.source.originalEncounterSeal===archive.seal&&x.source.origin===ORIGIN))
+  throw Error('Original wildlife pursuit decision already taken for this contact');
+ return {archive,q,b,c};
+}
+function disposition(q,c){
+ if(['dead','dying','incapacitated','knocked_out','fled'].includes(c.status)||c.stamina<1)
+  return {canFollow:false,style:q.battle.enemyBehavior.style};
+ const style=q.battle.enemyBehavior.style;
+ if(!['territorial','defensive','cautious','predatory'].includes(style))
+  throw Error('Original individual opponent temperament not established');
+ return {canFollow:true,style};
+}
+function decision(s,archive,b,c,style,interval){
+ const draw=Crypto.createHash('sha256').update([s.seed,b.id,archive.seal,
+  style,String(interval),'independent-post-disengagement-pursuit-v2'].join('|')).digest()[0]%100;
+ const propensity={territorial:43,defensive:22,cautious:12,predatory:67}[style];
+ const decline=c.wounds[2]>0?70:c.wounds[1]>0?30:c.wounds[0]>0?10:0;
+ return draw<Math.max(3,propensity-decline)?'pursue':
+  draw<Math.max(3,propensity-decline)+20?'observe':'withdraw';
+}
+function status(s){
+ const active=s.table?.activeTacticalPursuit;
+ return active?{active:true,opponentId:active.beastId,
+  observedDanger:'The established wild opponent continues in the local route',
+  next:'world.pursuitRoute',noGuaranteedEscape:true}:
+  {active:false,remainingThreatNotAssumedCleared:true,
+   next:'world.pursuitObserve after real local disengagement'};
+}
+function observe(s,{witnessIndex,...extra}={}){
+ if(Object.keys(extra).length||!Number.isInteger(witnessIndex)||witnessIndex<0)
+  throw Error('Original current independent wildlife observation required');
+ const {archive,q,b,c}=initial(s),event=s.log?.[witnessIndex],d=event?.details;
+ if(event?.type!=='story'||!prose(event.text)||
+  event.day!==E.day(s)||event.time!==E.clock(s)||
+  !d||Object.keys(d).sort().join('|')!==
+   'actualUninterruptedLocalSightline|beastId|currentOriginalOpponentObservation|originalEncounterSeal|origin|sameAnimalAtObservedLocation|witnessedDistance|worldMinute'||
+  d.origin!==WITNESS||d.beastId!==b.id||d.originalEncounterSeal!==archive.seal||
+  d.worldMinute!==s.world.minutes||d.sameAnimalAtObservedLocation!==true||
+  d.actualUninterruptedLocalSightline!==true||
+  !prose(d.currentOriginalOpponentObservation))
+  throw Error('Prior individual wild opponent must actually be observed, not assumed following');
+ const distance=qty(d.witnessedDistance,'distance');
+ if(distance<2000n||distance>45000n||distance%1000n!==0n)
+  throw Error('Original local pursuit separation unsupported by this witnessed field model');
+ const original=disposition(q,c),will=original.canFollow?
+  decision(s,archive,b,c,original.style,0):'unable';
+ const before=s.rngState,source={origin:ORIGIN,originalEncounterSeal:archive.seal,
+  beastId:b.id,witness:structuredClone(event),witnessHash:hash(event),
+  observedStatus:c.status,originalBehaviourStyle:original.style,
+  independentReaction:will,canFollow:original.canFollow,
+  worldMinute:s.world.minutes,noGuaranteedSafety:true,noNewDiceForChoice:true};
+ const row={source,seal:hash(source)};
+ (s.table.tacticalPursuitHistory||=[]).push(row);
+ if(will==='pursue'){
+  s.table.activeTacticalPursuit={beastId:b.id,originalEncounterSeal:archive.seal,
+   decisionSeal:row.seal,step:0,location:s.world.location};
+  // Existing original travel and clinical gates must continue to see a
+  // real unresolved nearby animal; do not offer a fictitious safe corridor.
+  s.encounter={beastId:b.id,observed:true,approaches:0,
+   threat:true,distanceMetres:Number(distance/1000n),
+   source:'source-owned-post-disengagement-continued-wildlife'};
+ }
+ if(s.rngState!==before)throw Error('Pursuit temperament cannot invent a die');
+ C.event(s,'beast',will==='pursue'?
+  'The original wild opponent independently follows along the observed local retreat lane.':
+  'The original wild opponent does not follow during the witnessed interval.',{
+  origin:ORIGIN,beastId:b.id,observedReaction:will,noFutureSafetyInferred:true});
+ return {observedReaction:will,active:will==='pursue',
+  sourceSeal:row.seal,noNewCombatAttackOrTime:true,noFutureSafetyGuaranteed:true};
+}
+function route(s,{witnessIndex,...extra}={}){
+ if(Object.keys(extra).length||!Number.isInteger(witnessIndex)||witnessIndex<0||
+  s?.mechanicsVersion!==2||s.battle)
+  throw Error('Original unresolved wildlife pursuit route required');
+ const active=s.table?.activeTacticalPursuit,enc=s.encounter,
+  b=s.beasts?.[active?.beastId],c=s.table?.combatants?.['beast:'+active?.beastId],
+  pc=s.table?.combatants?.player;
+ if(!active||!b||!c||!pc||enc?.beastId!==b.id||
+  active.location!==s.world.location||active.step>=3||
+  pc.status!=='ok'||pc.stamina<2||pc.wounds.some(x=>x>0)||
+  pc.conditions?.length||s.player.conditions?.length)
+  throw Error('No original witnessed escape-capable human or still unresolved local follower');
+ const event=s.log?.[witnessIndex],d=event?.details;
+ if(event?.type!=='story'||!prose(event.text)||
+  event.day!==E.day(s)||event.time!==E.clock(s)||
+  !d||Object.keys(d).sort().join('|')!==
+   'actualUnobstructedHumanRoute|beastId|currentFootingAndCoverObservation|humanTravelDistance|humanVerifiedSpeed|localCoverInterruptsDirectSight|noUnresolvedThirdBodyCollision|observedAnimalTrailingCues|origin|originalPursuitSeal|worldMinute'||
+  d.origin!==ROUTE||d.beastId!==b.id||
+  d.originalPursuitSeal!==active.decisionSeal||
+  d.worldMinute!==s.world.minutes||
+  d.actualUnobstructedHumanRoute!==true||
+  d.noUnresolvedThirdBodyCollision!==true||
+  !prose(d.currentFootingAndCoverObservation)||!prose(d.observedAnimalTrailingCues))
+  throw Error('Real current grounded escape geometry and sightline are required');
+ const length=qty(d.humanTravelDistance,'distance'),
+  speed=qty(d.humanVerifiedSpeed,'speed'),
+  p=require('./physical-capability').readPlayer(s);
+ if(length<1n||length>30000n||speed<1n||
+  length>speed*60n||!p.verifiedFunctionalEvidence?.movement||
+  !p.modelledBaseline?.speed||speed>qty(p.modelledBaseline.speed,'speed'))
+  throw Error('Actual individual can not establish the witnessed escape distance');
+ const archive=s.table.tacticalEncounterHistory.find(x=>x.seal===active.originalEncounterSeal),
+  style=archive.source.battle.enemyBehavior.style,
+  behavior=disposition(archive.source,c),
+  follow=behavior.canFollow?
+   decision(s,archive,b,c,style,active.step+1):'unable',
+  cover=d.localCoverInterruptsDirectSight===true,
+  escaped=cover&&follow!=='pursue',
+  old=s.world.minutes,rng=s.rngState,before=pc.stamina;
+ pc.stamina-=2;E.advance(s,1);Clock.finalizeTime(s,old);H.sync(s,{source:'wounds'});
+ if(pc.stamina!==before-2)throw Error('Original pursuit movement costs altered');
+ const source={origin:ESCAPE,originalEncounterSeal:active.originalEncounterSeal,
+  beastId:b.id,witness:structuredClone(event),witnessHash:hash(event),
+  originalPursuitSeal:active.decisionSeal,step:active.step+1,
+  independentReaction:follow,observedCover:cover,escaped,
+  minuteBefore:old,minuteAfter:s.world.minutes,staminaBefore:before,staminaAfter:pc.stamina,
+  noGuaranteedSafety:true,noNewDiceForChoice:true};
+ const row={source,seal:hash(source)};
+ (s.table.tacticalPursuitHistory||=[]).push(row);
+ if(escaped){s.table.activeTacticalPursuit=null;s.encounter=null;}
+ else {active.step++;if(active.step>=3)active.requiresNewPhysicalEncounter=true;}
+ C.event(s,'beast',escaped?
+  'The actual independently chosen wild response and the witnessed broken sightline allow local disengagement.':
+  'The observed opponent remains a present local danger; the route does not secure escape.',{
+  origin:ESCAPE,sourceSeal:row.seal,worldMinute:s.world.minutes,observedReaction:follow,
+  localSeparationAchieved:escaped,futureSafetyGuaranteed:false});
+ return {locallyEscaped:escaped,observedReaction:follow,
+  sourceSeal:row.seal,minuteSpent:1,staminaSpent:2,
+  noFuturePursuitGuarantee:true,
+  ...(active.step>=3&&!escaped?{requiresActualNewPhysicalEncounter:true}:{})};
+}
+module.exports=Object.freeze({ORIGIN,WITNESS,ROUTE,ESCAPE,status,observe,route,history,decision});
