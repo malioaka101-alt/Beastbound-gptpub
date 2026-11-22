@@ -241,6 +241,7 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
   ready=z;
  }
  A.ok(ready,'An actual source-generated close wildlife encounter with noncolliding independent response is required');
+ const originalWild=structuredClone(ready);
  const z=ready,o=z.battle.tacticalOpening.source,prior=Encounter.sceneStatus(z).tactical;
  const beastContact={force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),
   reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
@@ -292,7 +293,7 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
  // Same original earned spell, same source-generated individual, same roll,
  // but independently witnessed actual target exposure and timing matter.
  {
-  const easy=structuredClone(ready),hard=structuredClone(ready);
+  const easy=structuredClone(originalWild),hard=structuredClone(originalWild);
   const easyArgs=observe(easy),hardArgs=observe(hard);
   easy.log[easyArgs.witnessIndex].details.difficultyContexts={player:{
    version:2,observation:'The actually observed nearby wild individual has a stationary visible casting interface in a clear local exposure interval.',
