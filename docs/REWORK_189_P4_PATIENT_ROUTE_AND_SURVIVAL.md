@@ -27,3 +27,18 @@ player and companion Stamina and one actual world minute. They reject contested
 routes, unsupported long travel, witness tampering, duplicate retrieval and
 receipt tampering before the same animal can accept its separately supported
 Light Balm. These tests are committed as source, not claimed as executed.
+
+
+A second connected physical implementation extends the moving-contact
+witness with measured local 2D body footprints. The new source-owned
+three-body sweep checks all player, opponent and partner pairs over the
+entire independently supported first-second lateral crossing. An exact
+BigInt rational closest-approach calculation rejects intersecting paths
+even if the start and end snapshots appear separate. The original
+encounter separation and opposing source reach must agree. The pure
+geometry owner never decides damage, invents impulse, grants a defensive
+bonus or resolves a real three-body collision. A witnessed collision
+remains an explicit blocked owner, not a successful automatic interception.
+The moving original-source test now includes the measured non-colliding
+path plus a rejected overlapping-body variant. A pure 2D sweep test
+covers middle-of-path collisions, reach and geometry tamper.

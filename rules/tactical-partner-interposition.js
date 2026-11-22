@@ -30,7 +30,7 @@ function actualMotionEvidence(s,b){
 }
 function laneMotion(s,b,w){
  const m=w?.movingContact,source=actualMotionEvidence(s,b);
- if(!m||Object.keys(m).sort().join('|')!=='contactAt|initialLateralOffset|noOtherBodiesOrCollision|noSimultaneousContact|observedIndependentLateralStep|observedSameLocalSupport|observedUnimpededExitFromContact|opponentFirstSecondReach|partnerAtContactLateralOffset|playerFirstSecondTravel|sourceHash'||
+ if(!m||Object.keys(m).sort().join('|')!=='contactAt|initialLateralOffset|noOtherBodiesOrCollision|noSimultaneousContact|observedIndependentLateralStep|observedSameLocalSupport|observedUnimpededExitFromContact|opponentFirstSecondReach|partnerAtContactLateralOffset|playerFirstSecondTravel|sourceHash|threeBodyGeometry'||
   m.sourceHash!==hash(source)||at(m.contactAt)!==ONE_SECOND||
   dist(m.initialLateralOffset)!==TRAVEL||
   dist(m.partnerAtContactLateralOffset)!==0n||
@@ -40,7 +40,8 @@ function laneMotion(s,b,w){
   !prose(m.observedIndependentLateralStep)||!prose(m.observedSameLocalSupport)||
   !prose(m.observedUnimpededExitFromContact))
   throw Error('Unsupported moving third-body first-second lane and contact timing');
- return {model:MOTION,sourceHash:hash(source),initialLateralOffset:Q.make('distance',TRAVEL),
+ const geometry=require('./tactical-partner-geometry').resolve(m.threeBodyGeometry);
+ return {model:MOTION,sourceHash:hash(source),geometry,initialLateralOffset:Q.make('distance',TRAVEL),
   at:Q.make('elapsed',ONE_SECOND),lateralTravel:Q.make('distance',TRAVEL),
   playerTravelAtContact:Q.make('distance',TRAVEL),
   lateralOffsetAtContact:Q.make('distance','0'),
@@ -137,6 +138,11 @@ function contact(s,q,{intent,d,enemyAction,beastReachable,pm,em,receivedWork}){
   JSON.stringify(body(c))!==JSON.stringify(q.initialOwnCondition))
   throw Error('Original vulnerable third body is no longer in the contact path');
  const motion=q.motion?laneMotion(s,b,d[field]):null;
+ if(motion)require('./tactical-partner-geometry').resolve(
+  d[field].movingContact.threeBodyGeometry,{
+   separation:dist(d.separation),
+   reach:dist(d.beastAction?.reachBeyondSurface)
+  });
  if(motion&&dist(d.beastAction?.reachBeyondSurface)!==
     dist(d[field].movingContact.opponentFirstSecondReach))
   throw Error('Moving third-body contact must use the real opposing source reach');

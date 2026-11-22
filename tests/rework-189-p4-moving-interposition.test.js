@@ -56,6 +56,16 @@ function actionWitness(z,beast,interpose){
     playerFirstSecondTravel:Q.make('distance','125'),
     opponentFirstSecondReach:Q.make('distance','500'),
     sourceHash:hash(beast.companionMotionEvidence),
+    threeBodyGeometry:{
+     origin:require('../rules/tactical-partner-geometry').ORIGIN,
+     playerAtStart:{forward:Q.make('distance','1000'),lateral:Q.make('distance','0')},
+     opponentAtStart:{forward:Q.make('distance','3000'),lateral:Q.make('distance','0')},
+     partnerAtStart:{forward:Q.make('distance','2500'),lateral:Q.make('distance','125')},
+     playerFootprintRadius:Q.make('distance','200'),
+     opponentFootprintRadius:Q.make('distance','200'),
+     partnerFootprintRadius:Q.make('distance','150'),
+     currentFootprintObservation:'The actual three individual body footprints are separately measured on one unobstructed short woodland lateral crossing and forward contact lane.',
+     noUnresolvedFourthBodyOrMomentum:true},
     noOtherBodiesOrCollision:true,noSimultaneousContact:true,
     observedIndependentLateralStep:'The actual animal crosses its witnessed 125 mm lateral gap on solid ground within the single first-second contact interval.',
     observedSameLocalSupport:'Both separately moving companions retain their observed independent local grounded support without crossing body centres.',
@@ -163,6 +173,9 @@ for(let seed=997000;seed<999000&&!successful;seed++){
   /source-recorded individual beast combat profile/);
  const invalidPath=structuredClone(details);
  invalidPath.partnerInterpositionWitness.noUnresolvedCollisionOrDisplacement=false;
+ const overlap=structuredClone(details);
+ overlap.partnerInterpositionWitness.movingContact.threeBodyGeometry.partnerFootprintRadius=
+  Q.make('distance','900');
  const late=structuredClone(details);
  late.partnerInterpositionWitness.movingContact.contactAt=Q.make('elapsed','2000000');
  const unsupportedMotion=structuredClone(z);
@@ -178,6 +191,8 @@ for(let seed=997000;seed<999000&&!successful;seed++){
  if(!selected?.physicalInterposition)continue;
  A.throws(()=>Partner.response(trial,{type:'story',details:invalidPath},1,'withdraw'),
   /Witnessed supported stationary partner contact path/);
+ A.throws(()=>Partner.response(trial,{type:'story',details:overlap},1,'withdraw'),
+  /real unresolved body collision/);
  A.throws(()=>Partner.response(trial,{type:'story',details:late},1,'withdraw'),
   /Unsupported moving third-body first-second lane and contact timing/);
  const unsupportedIntent=structuredClone(trial);
