@@ -90,7 +90,7 @@ function register(s,{id,...p}){
   return {id,registered:true,status:c[id].status};
 }
 function get(s,id){const c=s.table?.combatants?.[id];if(!c)throw Error('Combatant not found');return c;}
-function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null,independentQiChoice=null,independentPairBeast=null}={}){
+function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null,independentQiChoice=null,independentPairBeast=null,difficultyContext=undefined}={}){
   if(arena)throw Error('Arena wards not ported yet: use non-arena combat only');
   const c=get(s,targetId),att=attackerId?get(s,attackerId):null;
   // The wound model calculates private human attributes internally, but
@@ -135,10 +135,12 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
   const pairRng=independentPairBeast===null?null:require('./independent-original-pair-methods').combatRng(s,independentPairBeast,{
    attackerId,targetId,modifier,damage,offM,nonlethal,
    extraAction:!!(adv||flank||press||charge||calledShot||activeDefense||coverBonus||castingDC!==null||independentSparkChoice||independentQiChoice)});
+  if(difficultyContext!==undefined){if(s.mechanicsVersion!==2||independentSparkChoice||independentQiChoice||independentPairBeast)throw Error('Isolated source-backed attack context only');require('./situational-difficulty').derive(c.defense,difficultyContext);}
   const {dice,kept}=C.roll(independentSpark?.p||independentQi?.p||pairRng||s,adv);
   if(independentQi)require('./independent-original-qi-strike').recordStrike(s,independentQi,kept);
   const total=kept+modifier+extra;
-  const defense=c.defense+aspect.defense+(activeDefense?3:0)+coverBonus-(c.pressing?2:0);
+  const originalDefense=c.defense+aspect.defense+(activeDefense?3:0)+coverBonus-(c.pressing?2:0);
+  const defense=difficultyContext===undefined?originalDefense:require('./situational-difficulty').derive(originalDefense,difficultyContext).dc;
   if(activeDefense)c.reactionUsed=true;
   // Attack spells must clear the casting threshold on THIS roll; no second die.
   if(castingDC!==null && total+C.naturalAdjustment(kept)<castingDC){
