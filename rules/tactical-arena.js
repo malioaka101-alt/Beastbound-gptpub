@@ -225,7 +225,8 @@ function actionLaw(s,f,policy,pos,intent,event,index,choice){
   const fP=n(cal.playerForce,'force'),fN=n(cal.opponentForce,'force'),
    rP=n(cal.playerResistance,'force'),rN=n(cal.opponentResistance,'force'),
    mP=n(cal.playerEffectiveMass,'mass'),mN=n(cal.opponentEffectiveMass,'mass');
-  if(!fP||!fN||fP>100n||fN>100n||fP>n(physical.modelledBaseline.force,'force')||
+  require('./tactical-physical-force').validate(s,physical,cal.playerForce,cal.playerExtendedForceSupport);
+  if(!fP||!fN||fN>100n||
    rP>100n||rN>100n||!mP||!mN||mP>1000000n||mN>1000000n||
    cal.supportedFollowThroughAndBraking!==true)
    throw Error('Unsupported calibrated arena force, inertia or ground resistance');

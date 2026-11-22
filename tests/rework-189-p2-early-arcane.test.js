@@ -45,7 +45,7 @@ function earn(target,methods,length,geometry,state=s){
  }
  A.fail('Actual original Arcane rite never succeeded');
 }
-const ordinary=structuredClone(s);
+const ordinary=structuredClone(s),originalOrdinaryCombat=structuredClone(s);
 const c=earn('core',['mana-attunement','formulae'],40);
 A.equal(s.player.arcane.coreIgnited,true);A.equal(s.player.arcane.circles,0);
 const core=P.permanent(s);A.deepEqual(core.earnedEarlyStructures,['core']);A.ok(core.relativePermille.force>1000);
@@ -64,6 +64,7 @@ const tampered=structuredClone(s);tampered.table.powerPhysiology.arcane.candidat
 A.throws(()=>P.permanent(tampered),/Invalid original Arcane rite/);
 A.equal(Object.keys(s.table.arcaneTechniques||{}).length,0,'no learned spell by fiat');
 const Physical=require('../rules/physical-capability');
+const originalCircleCombat=structuredClone(s);
 const beforeRead=JSON.stringify(s),owned=Physical.readPlayer(s);
 A.equal(JSON.stringify(s),beforeRead);
 A.deepEqual(owned.contributions.arcane,result);
@@ -925,9 +926,13 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  const Arena=require('../rules/tactical-arena'),Encounter=require('../rules/encounter'),Pub=require('../rules/public-competitions'),
   Realm=require('../world/simulation'),People=require('../world/emergent-people'),Atlas=require('../world/atlas'),
   Q=require('../rules/typed-quantity'),Clock=require('../rules/tactical-actions');
- const fresh=(kind,seed)=>{
-  const x=N.createIsolatedCandidate({seed,slug:'candidate_local_sport_'+kind,mode:'guided',age:18,path:'undecided',startLocation:'crossing'}).state,
-   w=Realm.ensure(x),people=People.ensure(w),region=Atlas.regions.find(r=>People.siteFor(r.id)==='crossing');
+ const fresh=(kind,seed,original=null)=>{
+  const x=original?structuredClone(original):N.createIsolatedCandidate({seed,slug:'candidate_local_sport_'+kind,mode:'guided',age:18,path:'undecided',startLocation:'crossing'}).state;
+  if(original){
+   for(let i=0;i<5&&(x.world.minutes%1440<480||x.world.minutes%1440>900||x.player.stamina<8);i++)U.sleep(x,{hours:8});
+   A.ok(x.world.location==='crossing'&&x.world.minutes%1440>=480&&x.world.minutes%1440<=900&&x.player.stamina>=8);
+  }
+  const localDay=Math.floor(x.world.minutes/1440),w=Realm.ensure(x),people=People.ensure(w),region=Atlas.regions.find(r=>People.siteFor(r.id)==='crossing');
   const eco=w.ecosystems[region.id],polity=w.countries[region.polity];
   Object.assign(eco,{quality:75,pressure:15,water:75,forage:80});Object.assign(polity,{prosperity:75,stability:78});
   const demand=People.sourceDemand(w,region),eventId='practice_'+kind,scheduled=x.world.minutes+25;
@@ -939,14 +944,14 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
   }
   const policy={kind,laneMillimetres:4000,maxExchanges:8,targetPoints:kind==='points'?2:1,holdDurationMicroseconds:kind==='pin'?8000000:0,boundaryRule:'whole-support-crosses-line',
    simultaneousTie:'draw',unarmedOnly:kind!=='disarm',voluntarySurrender:true,prohibitedStrikeRule:'disqualify-if-intercepted-before-contact'};
-  Pub.announce(x,{eventId,title:'Local supported sporting contest',description:'A voluntary unarmed local contest on a measured safe lane.',
+  Pub.announce(x,{eventId,title:'Local supported sporting contest',description:kind==='disarm'?'A voluntary local disarm contest using one actual blunt training staff on a measured safe lane.':'A voluntary unarmed local contest on a measured safe lane.',
    criteria:'The published physical objective determines the local result.',eligibility:'Present willing adults with current supported physical condition.',
    judging:'A witnessed local referee applies the announced objective and safety rule.',appeals:'Disputed geometry requires a witnessed local review.',
    prizeTerms:'No formal prize or ranking.',season:'Local practice',eventDay:E.day(x),startsAtMinuteOfDay:scheduled%1440,physicalContest:policy});
   Pub.interest(x,{eventId});
   const candidates=[];
   for(let i=0;i<12;i++){
-   const p=People._debug.make(w,people,0,demand);p.shift=People.shift(p,0,w);
+   const p=People._debug.make(w,people,localDay,demand);p.shift=People.shift(p,localDay,w);
    if(p.mechanicalFoundation.congenitalPhenotype.loci.some(l=>l.expression==='expressed'))continue;
    const contact=p.name+' is an uninjured, unarmed, unarmoured adult here at crossing, personally witnessed.';
    x.chatRuntime.scene=contact;
@@ -1060,8 +1065,17 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    const weaker=Encounter.exchange(ordinary,{intent:'retain',witnessIndex:wi});
    if(weaker.observedOpponentAction==='disarm')A.equal(weaker.disarmEvent.feasibility,'removal-physically-unsupported');
    for(let i=0;i<8&&x.battle;i++){
-    const v=Encounter.sceneStatus(x),intent=v.position.opponentCentre-v.position.playerCentre>500?'advance':'retain';
-    out=Encounter.exchange(x,{intent,witnessIndex:witness(x,'disarm')});
+    const v=Encounter.sceneStatus(x),intent=v.position.opponentCentre-v.position.playerCentre>500?'advance':'retain',idx=witness(x,'disarm'),pre=structuredClone(x);
+    out=Encounter.exchange(x,{intent,witnessIndex:idx});
+    if(out.outcome?.kind==='disarm'){
+     const weak=structuredClone(pre);weak.log[idx].details.disarmCalibration.playerRetention=Q.make('force','100');weak.log[idx].details.disarmCalibration.opponentRemovalForce=Q.make('force','20');
+     const weakOut=Encounter.exchange(weak,{intent,witnessIndex:idx});A.equal(weakOut.observedOpponentAction,'disarm');A.equal(weakOut.disarmEvent.feasibility,'removal-physically-unsupported');A.equal(weakOut.droppedWeapon,null);A.equal(weak.player.inventory.arena_staff,1);
+     const comparable=structuredClone(pre);comparable.log[idx].details.disarmCalibration.playerRetention=Q.make('force','40');comparable.log[idx].details.disarmCalibration.opponentRemovalForce=Q.make('force','60');
+     const contestOut=Encounter.exchange(comparable,{intent,witnessIndex:idx});A.equal(contestOut.disarmEvent.feasibility,'contested');
+     const originalCheck=(comparable.battle?.rows??comparable.table.tacticalEncounterHistory.at(-1).source.battle.rows).at(-1).source.result.opponentCheck;
+     A.ok(originalCheck&&typeof originalCheck.success==='boolean');A.equal(!!contestOut.droppedWeapon,originalCheck.success);
+     console.log('P3 actual same-interface ordinary and strong force-gap PASS: '+JSON.stringify({weak:weakOut.disarmEvent,strong:out.disarmEvent,comparableCheck:originalCheck.degree,realItemConserved:true}));
+    }
    }
    if(out?.outcome?.kind!=='disarm')continue;
    A.equal(out.disarmEvent.feasibility,'removal-force-dominates');A.equal(out.droppedWeapon.assetRoot,root);
@@ -1077,5 +1091,37 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    console.log('P3 actual source-owned disarm and recovery PASS: '+JSON.stringify({outcome:out.outcome,removed:out.droppedWeapon,restored:recovered,duplicateRejected:true}));actual=true;
   }
   A.ok(actual,'Actual independently resolved disarm and exact item conservation required');
+ }
+ // Same actual source-born player before Core and after earned Circle I.
+ // A witnessed demand above the ordinary reference is not authorized
+ // merely by a caller assertion; the completed architecture really changes
+ // the supported reference. It is still not an empirically measured maximum.
+ {
+  const Q=require('../rules/typed-quantity'),Task=require('../rules/player-bounded-physical-task');
+  const a=Physical.readPlayer(originalOrdinaryCombat),b=Physical.readPlayer(originalCircleCombat),demand=Q.make('force',Q.validate(a.modelledIntrinsic.force)+20n);
+  A.ok(Q.compare(demand,b.modelledIntrinsic.force)<=0&&Q.compare(demand,a.modelledIntrinsic.force)>0);
+  const addProof=(x,idx)=>{
+   const v=Physical.readPlayer(x),cal=x.log[idx].details.disarmCalibration;
+   cal.playerRetention=demand;cal.playerExtendedForceSupport={actorId:v.actorId,structureSignature:Task.signatureAt(x,x.world.minutes).signature,
+    modelledForceReference:v.modelledIntrinsic.force,observedBoundedForce:demand,
+    actualLocalLoadObservation:'The current independently calibrated retention interface is tested at exactly the stated supported physical load.',forceApplicationObservation:'The individual applies the witnessed local load at the actual blunt training weapon contact interface, without reinforcement.',noActiveReinforcement:true,noMaximumInferred:true};
+  };
+  const open=base=>{
+   const {x,eventId,candidates}=fresh('disarm',0,base);let accepted=false;
+   for(const id of candidates)if(admit(x,eventId,id,'disarm').accepted){accepted=true;break;}
+   A.ok(accepted);return x;
+  };
+  const low=open(originalOrdinaryCombat),li=witness(low,'disarm');addProof(low,li);const unchanged=JSON.stringify(low);
+  A.throws(()=>Encounter.exchange(low,{intent:'retain',witnessIndex:li}),/exceeds the original earned structural force reference/);A.equal(JSON.stringify(low),unchanged);
+  const high=open(originalCircleCombat);let realAttempt=false;
+  for(let i=0;i<8&&high.battle&&!realAttempt;i++){
+   const v=Encounter.sceneStatus(high),intent=v.position.opponentCentre-v.position.playerCentre>500?'advance':'retain',idx=witness(high,'disarm');addProof(high,idx);
+   const before=JSON.stringify(high),bad=structuredClone(high);bad.log[idx].details.disarmCalibration.playerExtendedForceSupport.structureSignature='f'.repeat(64);
+   const frozen=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,{intent,witnessIndex:idx}),/original earned structural force reference/);A.equal(JSON.stringify(bad),frozen);A.equal(JSON.stringify(high),before);
+   const out=Encounter.exchange(high,{intent,witnessIndex:idx});
+   if(out.observedOpponentAction==='disarm'&&out.disarmEvent.contactPossible){A.equal(out.disarmEvent.feasibility,'removal-physically-unsupported');A.equal(out.droppedWeapon,null);realAttempt=true;}
+  }
+  A.ok(realAttempt,'Actual independently attempted disarm against the genuinely developed body required');
+  console.log('P3 actual earned structure force distinction PASS: '+JSON.stringify({ordinaryReference:a.modelledIntrinsic.force,circleReference:b.modelledIntrinsic.force,supportedDemand:demand,ordinaryRejected:true,actualIndependentRemovalFailed:true,noMaximumOrActivePowerInferred:true}));
  }
 }

@@ -15,8 +15,8 @@ function resolve(s,f,policy,pos,intent,decision,d,physical,person,a,b,index,moti
   Impact.tissue(cal.playerTissue,10n)!==0||Impact.tissue(cal.opponentTissue,10n)!==0)
   throw Error('Actual paid training weapon and safe calibrated disarm interface required');
  const retention=n(cal.playerRetention,'force'),pull=n(cal.opponentRemovalForce,'force');
- if(!retention||!pull||retention>100n||pull>100n||retention>n(physical.modelledBaseline.force,'force'))
-  throw Error('Unsupported measured grip-force comparison');
+ if(!retention||!pull||pull>100n)throw Error('Unsupported measured grip-force comparison');
+ require('./tactical-physical-force').validate(s,physical,cal.playerRetention,cal.playerExtendedForceSupport);
  const {pm,nm,gap}=motion(pos,f,intent,decision.action);
  if(!['retain','release_weapon','advance','yield','guard'].includes(intent))throw Error('Original disarm contest intent required');
  if(intent==='release_weapon'&&(pm||nm))throw Error('Safe voluntary release requires stationary supported landing');

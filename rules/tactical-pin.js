@@ -19,10 +19,11 @@ function resolve(s,f,policy,pos,intent,decision,d,physical,person,a,b,index,moti
  const force={player:n(cal.playerHoldForce,'force'),opponent:n(cal.opponentHoldForce,'force')},
   resistance={player:n(cal.playerHoldResistance,'force'),opponent:n(cal.opponentHoldResistance,'force')},
   escape={player:n(cal.playerEscapeForce,'force'),opponent:n(cal.opponentEscapeForce,'force')};
- if([...Object.values(force),...Object.values(escape)].some(x=>x<=0n||x>100n)||
-  Object.values(resistance).some(x=>x<=0n||x>100n)||
-  force.player>n(physical.modelledBaseline.force,'force')||escape.player>n(physical.modelledBaseline.force,'force'))
+ if([force.opponent,escape.opponent,...Object.values(resistance)].some(x=>x<=0n||x>100n))
   throw Error('Unsupported actual local grappling force');
+ const Load=require('./tactical-physical-force');
+ Load.validate(s,physical,cal.playerHoldForce,cal.playerHoldExtendedSupport);
+ Load.validate(s,physical,cal.playerEscapeForce,cal.playerEscapeExtendedSupport);
  if(holder==='player'&&!['maintain','release'].includes(intent)||
   holder==='opponent'&&intent!=='escape'||
   !holder&&!['advance','yield','guard','grapple'].includes(intent))

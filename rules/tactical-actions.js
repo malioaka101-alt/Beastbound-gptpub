@@ -50,16 +50,16 @@ function weaponSource(s){
  const action=require('./player-combat-action').profile(s,entry[0]);
  return {item,actionId:entry[0],assetRoot:asset.originalRoot,modifier:action.modifier,canNonlethal:action.canNonlethal};
 }
-function profile(d,actor,physical,weapon=null){
+function profile(s,d,actor,physical,weapon=null){
  const a=d?.[actor+'Action'];
  const force=n(a?.force,'force'),stroke=n(a?.loadedStroke,'distance'),reach=n(a?.reachBeyondSurface,'distance');
- if(!force||force>100n||!stroke||stroke>20n||!reach||reach>(weapon?2000n:500n)||
+ if(!force||(actor==='beast'?force>100n:force>100n&&!a.extendedForceSupport)||!stroke||stroke>20n||!reach||reach>(weapon?2000n:500n)||
   !Number.isInteger(a.transferPermille)||a.transferPermille<0||a.transferPermille>1000||
   !prose(a.individualActionCalibration)||!prose(a.contactSurfaceObservation)||
   (weapon?(!eq(a.originalEquippedWeapon,weapon)||a.noActivePower!==true||a.witnessedBluntNonlethalContact!==true||!weapon.canNonlethal||!prose(a.originalMaterialAndReachObservation)):a.noWeaponOrActivePower!==true)||a.supportedNoBodyDisplacement!==true)
   throw Error('Current individual mundane contact calibration required');
- if(actor==='player'&&(!physical.modelledBaseline||force>n(physical.modelledBaseline.force,'force')))
-  throw Error('Mundane action exceeds original conservative physical model');
+ if(actor==='player')require('./tactical-physical-force').validate(s,physical,a.force,a.extendedForceSupport);
+ else if(a.extendedForceSupport!==undefined)throw Error('Independent beast force needs its own original capability owner');
  const work=force*stroke*BigInt(a.transferPermille);
  if(work%1000n)throw Error('Fractional transmitted action work unresolved');
  const energy=work/1000n,steps=Impact.tissue(a.targetTissue,energy);
@@ -87,7 +87,7 @@ function execute(s,position,intent,event,index){
   throw Error('Unverified body extent or local disengagement boundary');
  // Both plans committed before any check. A distant attack plan closes
  // by the same witnessed gentle gait; it cannot hit from an arbitrary range.
- const pa=profile(d,'player',physical,weapon),ba=profile(d,'beast',physical),decision=Agency.choose(s);
+ const pa=profile(s,d,'player',physical,weapon),ba=profile(s,d,'beast',physical),decision=Agency.choose(s);
  const containmentIntent=['capture','maintain_containment','release_containment'].includes(intent);
  if(position.containment&&!containmentIntent)throw Error('The existing physical containment must be resolved before an unrelated action');
  if(containmentIntent)return require('./tactical-containment').resolve(s,{position,intent,decision,index,extent,separation,gap,pe,be,d,physical,p,b,weapon});
