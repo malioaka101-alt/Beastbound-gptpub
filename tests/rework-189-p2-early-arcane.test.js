@@ -375,6 +375,32 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  A.throws(()=>Encounter.sceneStatus(altered),/Unverified original tactical opening geometry/);
  console.log('P3 original tactical opening PASS: '+JSON.stringify({distanceMetres:d,sourceGeneratedEncounter:true,elapsed:0,noNewRoll:true,noDamage:true,legacyExchangeBlocked:true}));
  const Movement=require('../rules/tactical-movement'),Agency=require('../rules/combat-agency');
+ // Actual transactional source operation with an unchanged retry,
+ // stale-revision rejection, and replay after a separate later action.
+ {
+  const Request=require('../rules/tactical-request'),z=structuredClone(x);
+  const logWitness=()=>{
+   const prior=Encounter.sceneStatus(z).tactical,o=z.battle.tacticalOpening.source;
+   C.event(z,'story','The observed supported clear lanes allow independently committed ordinary movement or holding in place.',{
+    origin:Movement.WITNESS,actorId:o.actorId,beastId:o.beastId,location:z.world.location,openingSeal:z.battle.tacticalOpening.seal,
+    step:prior.movementSteps+1,elapsed:prior.elapsed,separation:prior.separation,playerLane:'One metre of clear supported terrain on the current player side.',
+    beastLane:'One metre of separately observed supported movement along the current beast side.',
+    observedBeastLocomotionSupport:'The observed wild individual has already demonstrated the necessary ordinary short supported gait.',clearSeparateOneMetreLanes:true,stableFooting:true,unassistedRestToRest:true});
+   return z.log.length-1;
+  };
+  const args={intent:'hold',witnessIndex:logWitness()},request={requestId:'candidate-idempotent-001',expectedRevision:Request.revision(z),operation:'exchange',args};
+  const frozen=JSON.stringify(z);A.throws(()=>Request.run(z,{...request,expectedRevision:'0'.repeat(64)}),/Stale tactical state revision/);A.equal(JSON.stringify(z),frozen);
+  const first=Request.run(z,request),committed=JSON.stringify(z);
+  A.deepEqual(Request.run(z,request),first);A.equal(JSON.stringify(z),committed);
+  A.throws(()=>Request.run(z,{...request,args:{...args,intent:'approach'}}),/cannot be reused/);A.equal(JSON.stringify(z),committed);
+  const second={requestId:'candidate-idempotent-002',operation:'exchange',args:{intent:'hold',witnessIndex:logWitness()}};
+  second.expectedRevision=Request.revision(z);Request.run(z,second);
+  const later=JSON.stringify(z);A.deepEqual(Request.run(z,request),first);A.equal(JSON.stringify(z),later);
+  const tampered=structuredClone(z);tampered.table.tacticalRequests[0].source.result.resolved=false;
+  A.throws(()=>Request.run(tampered,request),/Unverified committed tactical request/);
+  console.log('P3 actual idempotent tactical request PASS: '+JSON.stringify({staleRejected:true,duplicateReplayedWithoutMutation:true,replayedAfterNextAction:true,ownerReceipts:z.table.tacticalRequests.length}));
+ }
+
  // Temporary capture is a real enclosure boundary, not taming or a
  // generated prize. Keep the encounter active and prove actual release.
  {
@@ -835,7 +861,9 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
     const retreat=structuredClone(exercise);let result,attempts=0;
     for(;attempts<12&&retreat.battle;attempts++){
      const idx=newWitness(retreat);
-     result=Encounter.exchange(retreat,{intent:'withdraw',witnessIndex:idx});
+     const Request=require('../rules/tactical-request'),request={requestId:'actual-withdrawal-'+attempts,expectedRevision:Request.revision(retreat),operation:'exchange',args:{intent:'withdraw',witnessIndex:idx}};
+     result=Request.run(retreat,request);
+     if(!retreat.battle){const before=JSON.stringify(retreat);A.deepEqual(Request.run(retreat,request),result);A.equal(JSON.stringify(retreat),before);console.log('P3 exact request retry after actual closure PASS');}
     }
     A.equal(retreat.battle,null);A.equal(result.objective,'local-disengagement');
     A.equal(retreat.table.tacticalEncounterHistory.length,1);
