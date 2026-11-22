@@ -69,6 +69,9 @@ function project(s){
   for(const [c,k] of [[p,'player'],[b,'beast']])Object.assign(c,structuredClone(z[k]));
  }
  if(j.initial.wardStart!==undefined)restoreWard(p,j.initial.wardStart);
+ if(j.initial.partnerSources!==undefined&&
+  !eq(require('./tactical-partner-support').sources(s),j.initial.partnerSources))
+  throw Error('Companion source changed during the committed tactical interval');
  if(j.initial.nativeEnergy!==undefined){
   const original=s.beasts?.[f.beastId];
   if(!original||!Number.isInteger(j.initial.nativeEnergy)||j.initial.nativeEnergy<0||
@@ -317,7 +320,7 @@ function verifyArchivedActionChain(q){
    r.result?.position?.steps!==i+1||(last&&!eq(r.witness.details.elapsed,last.position.elapsed)))
    throw Error('Unverified archived original action commitment chain');
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
-  if(!require('./tactical-partner-support').verifyArchivedResponse(r.result.partnerResponse,r.witness,f.tacticalOpening,r.index))
+  if(!require('./tactical-partner-support').verifyArchivedResponse(r.result.partnerResponse,r.witness,f.tacticalOpening,r.index,j.initial))
    throw Error('Unverified archived independent partner opportunity and response');
   const ability=r.result.nativeAbility;
   if(ability!==undefined){
@@ -390,7 +393,8 @@ function step(s,{intent,witnessIndex,...extra}={}){
  if(!f.tacticalActions){
   const initial={openingSeal:f.tacticalOpening.seal,bodies:bodies(trial),rng:trial.rngState,
    reserves:{mana:trial.player.mana,qi:trial.player.qi},reactions:reactions(trial),
-   wardStart:wardState(trial),nativeEnergy:trial.beasts[f.beastId].energy};
+   wardStart:wardState(trial),nativeEnergy:trial.beasts[f.beastId].energy,
+   partnerSources:require('./tactical-partner-support').sources(trial),partnerRound:f.round};
   f.tacticalActions={initial,initialSeal:hash(initial),rows:[]};
  }
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);

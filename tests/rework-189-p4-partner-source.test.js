@@ -75,7 +75,8 @@ for(const [name,mutate] of [
  A.ok(['alert','watch','hold'].includes(decision.response));
  A.equal(decision.noAutomaticCombatBonus,true);
  A.equal(decision.noAdditionalRollTimeOrResource,true);
- A.equal(Support.verifyArchivedResponse(decision,event,current.battle.tacticalOpening,1),true);
+ const initial={partnerSources:Support.sources(current),partnerRound:1};
+ A.equal(Support.verifyArchivedResponse(decision,event,current.battle.tacticalOpening,1,initial),true);
  A.deepEqual(Support.response(current,event,1),decision);
  const rephrased=structuredClone(event);
  rephrased.details.partnerOpportunity.currentNearFieldObservation='The same existing animal is clearly observable on this precisely established near field.';
@@ -85,7 +86,16 @@ for(const [name,mutate] of [
  const coercion=structuredClone(event);coercion.details.partnerOpportunity.noCompelledAssistance=false;
  A.throws(()=>Support.response(current,coercion,1),/Current witnessed individual partner/);
  const altered={...decision,response:decision.response==='watch'?'alert':'watch'};
- A.equal(Support.verifyArchivedResponse(altered,event,current.battle.tacticalOpening,1),false);
+ A.equal(Support.verifyArchivedResponse(altered,event,current.battle.tacticalOpening,1,initial),false);
+ const wrong=structuredClone(initial);
+ wrong.partnerSources.rows[0].beast.contractConsentEvidence.used=false;
+ A.equal(Support.verifyArchivedResponse(decision,event,current.battle.tacticalOpening,1,wrong),false);
+ const plausibleForgery=structuredClone(decision);
+ plausibleForgery.response=decision.response==='alert'?'hold':'alert';
+ plausibleForgery.observedSignal=plausibleForgery.response==='alert'?
+  'An independently acting companion sounds a warning, without identifying the danger.':
+  'The companion holds back and does not join the encounter.';
+ A.equal(Support.verifyArchivedResponse(plausibleForgery,event,current.battle.tacticalOpening,1,initial),false);
  const absent=structuredClone(current);absent.beasts.fox.away=true;
  A.throws(()=>Support.response(absent,event,1),/authentic and locally witnessed/);
  const distressed=structuredClone(current);distressed.beasts.fox.mood='terrified';

@@ -69,6 +69,37 @@ const text=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const LABELS=Object.freeze({alert:'An independently acting companion sounds a warning, without identifying the danger.',
  watch:'The companion watches the local danger without committing to intervene.',
  hold:'The companion holds back and does not join the encounter.'});
+// Source frozen on the original action baseline, so archive replay never
+// depends on how this same companion subsequently travels, rests or bonds.
+function sources(s){
+ const ids=s.player.partnerIds??[];
+ if(!Array.isArray(ids)||ids.length>256||ids.some(x=>typeof x!=='string')||
+  new Set(ids).size!==ids.length)throw Error('Invalid original tactical companion identities');
+ const rows=ids.map(id=>{
+  const b=s.beasts?.[id],r=s.table?.bondRecords?.[id];
+  return {id,beast:b?Object.fromEntries(['id','name','sapience','relationship','consent',
+   'away','location','needs','condition','mood','injuries','conditions','agencyProfile',
+   'personalityTags','contractConsentEvidence'].filter(k=>b[k]!==undefined)
+   .map(k=>[k,structuredClone(b[k])])):null,
+   bond:r?Object.fromEntries(['human','beast','sapience','fractured','contract','trust',
+   'respect','willingness'].filter(k=>r[k]!==undefined)
+   .map(k=>[k,structuredClone(r[k])])):null};
+ });
+ return {seed:s.seed,playerName:s.player.name,location:s.world.location,
+  minute:s.world.minutes,partnerIds:[...ids],rows};
+}
+function fromSources(q,opening,round){
+ if(!q||!Number.isInteger(q.seed)||!Number.isInteger(q.minute)||
+  !Array.isArray(q.partnerIds)||!Array.isArray(q.rows)||q.rows.length!==q.partnerIds.length||
+  typeof q.playerName!=='string'||q.location!==opening?.source?.location||
+  q.minute!==opening?.source?.started||
+  q.rows.some((r,i)=>r.id!==q.partnerIds[i]))throw Error('Original companion source baseline is invalid');
+ return {seed:q.seed,mechanicsVersion:2,world:{location:q.location,minutes:q.minute},
+  player:{name:q.playerName,partnerIds:q.partnerIds},
+  beasts:Object.fromEntries(q.rows.filter(r=>r.beast).map(r=>[r.id,r.beast])),
+  table:{bondRecords:Object.fromEntries(q.rows.filter(r=>r.bond).map(r=>[r.id,r.bond]))},
+  battle:{mode:'tactical-v2',beastId:opening.source.beastId,round,tacticalOpening:opening}};
+}
 // A GM may witness a nearby *opportunity*, not choose a companion's action.
 function response(s,event,index){
  const d=event?.details,w=d?.partnerOpportunity;
@@ -100,15 +131,14 @@ function response(s,event,index){
   noPhysicalInterpositionOrDamage:true,noAdditionalRollTimeOrResource:true,
   noContinuingConsentInferred:true};
 }
-function verifyArchivedResponse(q,event,opening,index){
+function verifyArchivedResponse(q,event,opening,index,initial){
  const w=event?.details?.partnerOpportunity;
  if(q===undefined)return w===undefined;
- return !!w&&q.origin===ORIGIN&&q.openingSeal===opening?.seal&&
-  q.beastId===w.beastId&&q.index===index&&
-  Number.isInteger(q.round)&&q.round>0&&
-  q.opportunityHash===digest(w)&&/^[0-9a-f]{64}$/.test(q.contractHash??'')&&
-  Object.hasOwn(LABELS,q.response)&&q.observedSignal===LABELS[q.response]&&
-  q.noAutomaticCombatBonus===true&&q.noPhysicalInterpositionOrDamage===true&&
-  q.noAdditionalRollTimeOrResource===true&&q.noContinuingConsentInferred===true;
+ if(!w||!initial?.partnerSources||!Number.isInteger(initial.partnerRound)||initial.partnerRound<1)
+  return false;
+ try{
+  const origin=fromSources(initial.partnerSources,opening,initial.partnerRound+index-1);
+  return JSON.stringify(response(origin,event,index))===JSON.stringify(q);
+ }catch{return false;}
 }
-module.exports=Object.freeze({individual,assess,publicPresence,response,verifyArchivedResponse});
+module.exports=Object.freeze({individual,assess,publicPresence,response,verifyArchivedResponse,sources});
