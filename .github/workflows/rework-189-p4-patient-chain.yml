@@ -12,6 +12,10 @@ on:
       - rules/tactical-wild-patient-support.js
       - rules/gm-contextual-dc.js
       - world/emergent-people.js
+      - rules/tactical-wild-patient-aid-journey.js
+      - rules/unified.js
+      - world/person-presence.js
+      - rules/travel-shared-original-law.js
   workflow_dispatch:
 
 permissions:
@@ -32,6 +36,9 @@ jobs:
           node --check rules/tactical-wild-patient-report.js
           node --check rules/tactical-wild-patient-support.js
           node --check rules/gm-contextual-dc.js
+          node --check rules/tactical-wild-patient-aid-journey.js
+          node --check rules/unified.js
+          node --check world/person-presence.js
           node --check tests/rework-189-p4-original-patient-person-support-chain.test.js
       - name: Actual candidate patient/report/support source tests
         run: |
