@@ -775,3 +775,20 @@ separate original social/profession, transport, medical and world-time
 sources. The same person cannot be repeatedly rerolled for a more
 helpful reaction during the same patient encounter. All prior v1
 conversation and ordinary player freedom remain intact.
+
+
+## Replay-verified independent listener history
+
+The personally heard wildlife patient report is now verifiable against
+the **one original autonomous person RNG**, stable birth identity,
+historical real work shift, actual witnessed player speech and original
+patient sighting. The person's later shift or different commitments do
+not invalidate genuine earlier attendance. Repeated reporting to that
+same listener in the same encounter returns the old witnessed reply
+and cannot draw another independent response. A player who has actually
+become incapacitated cannot make this sourced spoken report, and a
+report cannot change the original patient's wound/status/Stamina body.
+`world.wildPatientReportsStatus` exposes just real listeners and their
+observable acknowledgment, never hidden personal RNG, medical capacity,
+a scheduled treatment or private future plans. The read-only view
+costs no extra action, world time, animal response or person decision.

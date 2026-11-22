@@ -9,9 +9,12 @@ test('original person report choice cannot mint player or provider promises',()=
   noMedicalCommitmentOrProfessionInferred:true,
   noAutomaticTravelTreatmentOrRecruitedAid:true};
  A.equal(People.verifyWildPatientReportChoice(q),false);
- q.rngAfter=People._debug.draw({rngState:12345})*4294967296;
- // Source requires the *actual* advanced RNG integer, not a float-only
- // made-up response. The exact-head final gate will exercise positive
- // independent-person and co-present-report chains.
+ const individual={rngState:12345};
+ People._debug.draw(individual);
+ q.rngAfter=individual.rngState;
+ const probability=Math.max(.06,Math.min(.78,.71-q.fatigue/330));
+ q.acknowledged=q.rngAfter/4294967296<probability;
+ A.equal(People.verifyWildPatientReportChoice(q),true);
+ q.acknowledged=!q.acknowledged;
  A.equal(People.verifyWildPatientReportChoice(q),false);
 });

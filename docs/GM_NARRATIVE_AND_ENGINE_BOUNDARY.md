@@ -397,3 +397,12 @@ the information as heard testimony. No subsequent medical aid is
 invented just because an NPC listened or spoke. Social initiative and
 veterinary care remain ordinary meaningful possibilities with their
 own actual world sources.
+
+
+The GM can recall which independently co-present people actually heard
+an injured-animal report and whether they acknowledged it, using the
+original witnessed person and patient receipts. This does not restart
+their decision, assert an unseen consultation, arrange rescue or turn
+ordinary speech into a compulsory medical task. Historical work shift
+verification keeps that genuine conversation source-backed even after
+the listener leaves the area.
