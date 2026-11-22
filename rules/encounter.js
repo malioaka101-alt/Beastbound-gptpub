@@ -143,7 +143,9 @@ function begin(s,p={}){
  if(!p.source||typeof p.source!=='string'||p.source.length<10)throw Error('Beast stat provenance/observation required');
  C.int(p.attack,'beast attack modifier',-20,50);C.int(p.damage,'beast damage',0,100);
  const linked=H.ensureBeast(s,p);
- const enemy=s.table.combatants[linked.id];enemy.attackModifier=p.attack;enemy.damage=p.damage;
+ const enemy=s.table.combatants[linked.id];
+ if(candidate&&enemy.status==='dead')throw Error('A deceased beast cannot be registered as an active opponent');
+ enemy.attackModifier=p.attack;enemy.damage=p.damage;
  enemy.source=p.source.slice(0,180);
  const site=require('../world/lived-places').location(s);
  if(!site)throw Error('Combat must occur at an established physical site');

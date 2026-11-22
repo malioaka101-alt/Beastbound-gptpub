@@ -217,12 +217,16 @@ function clockCarry(s){
   if(!q||row.seal!==hash(q)||![END,'candidate-tactical-arena-completion-v2'].includes(q.origin)||seen.has(q.openingSeal)||!eq(q.carryBefore,carry)||
    !Number.isSafeInteger(q.started)||q.started<end||!Number.isInteger(q.finished)||q.finished>s.world.minutes||
    (q.origin===END?(q.battle?.tacticalOpening?.seal!==q.openingSeal||
-    q.battle?.tacticalActions?.rows?.at(-1)?.source?.result?.objective!=='local-disengagement'||
+    !['local-disengagement','terminal-player'].includes(q.outcome)||
+    q.battle?.tacticalActions?.rows?.at(-1)?.source?.result?.objective!==q.outcome||
+    !eq(q.finalCondition,q.battle.tacticalActions.rows.at(-1).source.result.after)||
+    (q.outcome==='terminal-player'&&q.finalCondition?.player?.status!=='dead')||
     !eq(q.elapsed,q.battle.tacticalActions.rows.at(-1).source.result.position.elapsed)):
     (q.battle?.entrySeal!==q.openingSeal||!q.battle?.rows?.at(-1)?.source?.result?.outcome||
      !eq(q.elapsed,q.battle.rows.at(-1).source.result.position.elapsed))))
    throw Error('Unverified tactical encounter clock history');
   if(q.origin==='candidate-tactical-arena-completion-v2')require('./tactical-arena').verifyArchived(s,q);
+  else verifyArchivedActionChain(q);
   const split=clockSplit(carry,q.elapsed);
   if(q.finished!==q.started+split.minutes||!eq(q.carryAfter,split.remainder))throw Error('Unverified tactical time conservation');
   carry=split.remainder;end=q.finished;seen.add(q.openingSeal);
@@ -230,19 +234,38 @@ function clockCarry(s){
  if(!eq(s.table.tacticalClockCarry??Q.make('elapsed','0'),carry))throw Error('Unverified tactical clock remainder');
  return carry;
 }
+function verifyArchivedActionChain(q){
+ const f=q.battle,j=f.tacticalActions,used=new Set();
+ if(!j.initial||j.initialSeal!==hash(j.initial)||j.initial.openingSeal!==q.openingSeal||
+  f.tacticalOpening.seal!==hash(f.tacticalOpening.source)||f.tacticalOpening.source.started!==q.started||
+  !Array.isArray(j.rows)||!j.rows.length||j.rows.length>MAX)throw Error('Unverified archived original action foundation');
+ let previous=j.initialSeal,last=null;
+ for(let i=0;i<j.rows.length;i++){
+  const x=j.rows[i],r=x?.source;
+  if(!r||x.seal!==hash(r)||r.origin!==ORIGIN||r.openingSeal!==q.openingSeal||r.index!==i+1||
+   r.previous!==previous||r.witnessHash!==hash(r.witness)||used.has(r.witnessHash)||
+   r.result?.position?.steps!==i+1||(last&&!eq(r.witness.details.elapsed,last.position.elapsed)))
+   throw Error('Unverified archived original action commitment chain');
+  if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
+  previous=x.seal;last=r.result;used.add(r.witnessHash);
+ }
+ if(!last?.position.ended||!eq(last.after,q.finalCondition)||last.objective!==q.outcome)
+  throw Error('Unverified archived final original action condition');
+}
 function finish(s,view){
  const f=s.battle,o=f.tacticalOpening.source,carry=clockCarry(s),split=clockSplit(carry,view.elapsed),
+  objective=view.last.objective,
   source={origin:END,openingSeal:f.tacticalOpening.seal,started:o.started,finished:o.started+split.minutes,
    elapsed:view.elapsed,carryBefore:carry,carryAfter:split.remainder,battle:structuredClone(f),finalCondition:bodies(s),
-   outcome:'local-disengagement',noFuturePursuitGuarantee:true};
+   outcome:objective,noFuturePursuitGuarantee:true};
  if((s.table.tacticalEncounterHistory||[]).length>=4096)throw Error('Tactical encounter archive limit');
  (s.table.tacticalEncounterHistory||=[]).push({source,seal:hash(source)});
  s.table.tacticalClockCarry=split.remainder;s.battle=null;
  const old=s.world.minutes;E.advance(s,split.minutes);require('./world').finalizeTime(s,old);H.sync(s,{source:'legacy'});
- C.event(s,'combat','The player reaches the witnessed local separation boundary without pursuit during the resolved interval; the encounter closes.',{
+ C.event(s,'combat',objective==='terminal-player'?'The actual fatal physiological endpoint closes the player encounter without assuming that other dangers have cleared.':'The player reaches the witnessed local separation boundary without pursuit during the resolved interval; the encounter closes.',{
   origin:END,beastId:f.beastId,elapsed:view.elapsed,worldMinutes:split.minutes,remainingSubMinute:split.remainder,noFuturePursuitGuarantee:true});
  clockCarry(s);
- return {ended:true,objective:'local-disengagement',elapsed:view.elapsed,worldMinutes:split.minutes,remainingSubMinute:split.remainder};
+ return {ended:true,objective,elapsed:view.elapsed,worldMinutes:split.minutes,remainingSubMinute:split.remainder};
 }
 function step(s,{intent,witnessIndex,...extra}={}){
  if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||Object.keys(extra).length||!intents.includes(intent)||

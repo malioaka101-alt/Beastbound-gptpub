@@ -810,15 +810,21 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  // a successful early injury, legitimate miss, and simultaneous hits.
  {
   const Actions=require('../rules/tactical-actions');
-  let simultaneous=false,interrupted=false,laterContinued=false,injuredContinued=false;
-  for(let seed=941012;seed<941650&&!(simultaneous&&interrupted&&laterContinued&&injuredContinued);seed++){
+  let simultaneous=false,interrupted=false,laterContinued=false,injuredContinued=false,playerTerminal=false;
+  for(let seed=941012;seed<941650&&!(simultaneous&&interrupted&&laterContinued&&injuredContinued&&playerTerminal);seed++){
    const z=N.createIsolatedCandidate({seed,slug:'candidate_timed_contact',mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
    const start=z.world.minutes;E.exploreIsolatedCandidate(z);W.finalizeTime(z,start);U.sync(z,{source:'legacy'});
    if(z.encounter?.distanceMetres!==2||Physical.readPlayer(z).unresolvedCompatibility.length)continue;
    const animal=z.beasts[z.encounter.beastId];animal.sapience=1;
    animal.combatAssessment={...structuredClone(x.beasts[id].combatAssessment),beastId:animal.id,species:animal.species,evolutionStage:animal.evolutionStage,worldMinute:z.world.minutes,used:false};delete animal.combatAssessment.usedAtMinute;
+   const lethalFixture=playerTerminal?null:structuredClone(z);
    Provenance.begin(z,{beastId:animal.id});
    if(Agency.choose(z).plan!=='attack')continue;
+   if(lethalFixture){
+    const assessed=lethalFixture.beasts[animal.id].combatAssessment;
+    assessed.behavior={...assessed.behavior,nonlethal:false,source:'Disposable independent individual assessment: a cautious but lethally defensive animal fights without a nonlethal restriction.'};
+    Provenance.begin(lethalFixture,{beastId:animal.id});
+   }
    for(const kind of ['simultaneous','staggered']){
     const q=structuredClone(z),o=q.battle.tacticalOpening.source,v=Encounter.sceneStatus(q).tactical;
     const limb=(region)=>({force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
@@ -840,6 +846,42 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
        observedLocalLoadAndFunctionalInterruption:'A Light injury of the actual forward action limb at this calibrated work disrupts the already committed subsequent contact.',
        lightInjuryAtThisRegionInterruptsCurrentAction:true,minimumInterruptingWork:Q.make('impact-work','1000')}}:{})}});
     const args={intent:'strike',witnessIndex:q.log.length-1},before=q.player.stamina;
+    if(kind==='simultaneous'&&!playerTerminal&&lethalFixture){
+     const Mortal=require('../rules/tactical-mortal-time'),Request=require('../rules/tactical-request'),v=lethalFixture,
+      o=v.battle.tacticalOpening.source,d=structuredClone(q.log[args.witnessIndex].details);
+     d.openingSeal=v.battle.tacticalOpening.seal;d.conditionSeal=Actions.witnessCondition(v);delete d.contactSchedule;
+     d.playerAction.targetTissue.lightWoundReference=Q.make('impact-work','20000');
+     d.beastAction.targetTissue={...d.beastAction.targetTissue,lightWoundReference:Q.make('impact-work','100'),
+      fieldInjuryCalibration:'The actual locally supported fatal contact on the present player anatomy has the candidate acute response.',
+      actualLocalTissueResponseSupported:true,fatalRiskObservation:'Current candidate local vital structure may sustain a genuinely fatal injury from this delivered contact.',
+      fatalRiskIndependentlySupported:true,mortalTimingCalibration:{kind:Mortal.MODEL,
+       localPhysiologyObservation:'Disposable supported local player anatomy has a prospectively calibrated acute unarrested collapse response.',noAutomaticStabilisation:true}};
+     d.difficultyContexts={opponent:{version:2,observation:'The actual stationary local target remains exposed during the independently committed incoming contact.',
+      factors:[{axis:'target-exposure',level:'decisive-advantage',reason:'Actual localized geometry exposes the particular contact region despite the attempted guard.'}]}};
+     C.event(v,'story','The independently acting animal commits an actual lethal contact at the currently supported guard interface.',d);
+     const wounded=Encounter.exchange(v,{intent:'guard',witnessIndex:v.log.length-1});
+     if(wounded.playerEffect==='Mortal wound'){
+      A.equal(v.table.combatants.player.status,'dying');A.ok(v.battle);
+      const current=Encounter.sceneStatus(v).tactical,inventory=structuredClone(v.player.inventory),rng=v.rngState,minute=v.world.minutes;
+      C.event(v,'story','An external GM world observation resolves the genuinely untreated local fatal interval without any action from the dying player.',{
+       origin:Mortal.WITNESS,actorId:o.actorId,beastId:o.beastId,location:v.world.location,openingSeal:v.battle.tacticalOpening.seal,
+       index:current.actionPosition.steps+1,elapsed:current.elapsed,separation:current.separation,conditionSeal:Actions.witnessCondition(v),
+       currentPatientObservation:'The player remains in the established grave physiological condition without any capacity to initiate another action.',
+       currentLocalSafetyObservation:'The independently witnessed local interval has no additional contact or external rescue before the due event.',
+       noFurtherContactMovementCareOrExternalIntervention:true,observationInterval:Q.make('elapsed','30000000')});
+      const request={requestId:'candidate-terminal-player-01',expectedRevision:Request.revision(v),operation:'exchange',args:{intent:'aftermath_observe',witnessIndex:v.log.length-1}};
+      const fatal=Request.run(v,request),frozen=JSON.stringify(v);A.deepEqual(Request.run(v,request),fatal);A.equal(JSON.stringify(v),frozen);
+      A.equal(fatal.ended,true);A.equal(fatal.objective,'terminal-player');A.equal(fatal.elapsed.value,'31000000');
+      A.equal(v.battle,null);A.equal(v.table.combatants.player.status,'dead');A.equal(v.rngState,rng);A.equal(v.world.minutes,minute);
+      A.deepEqual(v.player.inventory,inventory);A.equal(fatal.aftermath.dangerCleared,false);
+      A.equal(v.table.tacticalEncounterHistory.at(-1).source.outcome,'terminal-player');
+      A.equal(Actions.clockCarry(v).value,'31000000');
+      const tampered=structuredClone(v),archive=tampered.table.tacticalEncounterHistory.at(-1);archive.source.finalCondition.player.status='ok';archive.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(archive.source)).digest('hex');
+      A.throws(()=>Actions.clockCarry(tampered),/Unverified tactical encounter clock history/);
+      const denied=JSON.stringify(v);A.throws(()=>require('../rules').act(v,{system:'core',operation:'stoneSkip',params:{}}),/terminal player/);A.equal(JSON.stringify(v),denied);
+      playerTerminal=true;console.log('P3 actual terminal player closure PASS: '+JSON.stringify({injury:wounded.playerEffect,endpoint:fatal.elapsed,objective:fatal.objective,noFurtherPlayerAction:true,clockCarry:Actions.clockCarry(v),retryExact:true}));
+     }
+    }
     if(kind==='simultaneous'&&!injuredContinued){
      const injured=structuredClone(q),d=injured.log[args.witnessIndex].details;
      d.playerAction.targetTissue.lightWoundReference=Q.make('impact-work','20000');
@@ -948,7 +990,7 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
     }
    }
   }
-  A.ok(simultaneous&&interrupted&&laterContinued&&injuredContinued,'Actual simultaneous, interruption, miss and continued wounded combat required');
+  A.ok(simultaneous&&interrupted&&laterContinued&&injuredContinued&&playerTerminal,'Actual simultaneous, interruption, miss, continued wounded combat and terminal player closure required');
  }
  const co=close.battle.tacticalOpening.source,cv=Encounter.sceneStatus(close).tactical;
  const eventDetails={origin:Movement.WITNESS,actorId:co.actorId,beastId:co.beastId,location:close.world.location,

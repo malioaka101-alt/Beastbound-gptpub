@@ -68,13 +68,16 @@ function resolve(s,pos,event,index,prior,timing){
  const aftermath={...pos.aftermath,playerStatus:p.status,opponentCondition:Combat.observedCombatant(b).condition,
   nextResolution:p.status==='dead'?'terminal-player-aftermath':p.status!=='ok'?'incapacity-or-rescue':'opponent-aftermath',
   dangerCleared:false,noAutomaticDeathOrLoot:true,noAutomaticTreatment:true};
+ // A deceased player cannot make another active decision. Do not discard
+ // an unresolved simultaneous casualty merely to close the player's scene.
+ const ended=p.status==='dead'&&b.status!=='dying';
  return {intent:'aftermath_observe',enemyAction:'no-observed-intervention',decision:null,
   playerAction:{attempted:false,reachable:false,check:null},beastAction:{attempted:false,reachable:false,check:null},
   outcomes,playerCost:0,beastCost:0,after:{player:condition(p),beast:condition(b)},
   rngBefore:rng,rngAfter:s.rngState,mortalTiming:structuredClone(timing),aftermath,
-  position:{separation:pos.separation,elapsed:Q.make('elapsed',end),extent:pos.extent,ended:false,steps:index,
+  position:{separation:pos.separation,elapsed:Q.make('elapsed',end),extent:pos.extent,ended,steps:index,
    contactEstablished:pos.contactEstablished,surfaceClearance:pos.surfaceClearance,aftermath},
-  objective:null,noFuturePursuitGuarantee:true};
+  objective:ended?'terminal-player':null,noFuturePursuitGuarantee:true};
 }
 // Bounded fantasy local reversible response, not real-world medical
 // advice or a treatment law for every Mortal wound. A prospectively
@@ -84,6 +87,7 @@ function aid(s,pos,event,index,prior,timing){
  const gap=pos?.extent&&pos?.separation?Q.subtract(pos.separation,pos.extent):null;
  if(s.mechanicsVersion!==2||!pos?.aftermath||pos.ended||index!==pos.steps+1||index>32||
   p.status!=='ok'||p.stamina<1||p.ward||p.conditions?.length||s.player.conditions?.length||b.status!=='dying'||
+  !Number.isInteger(b.sapience)||b.sapience>2||
   t?.model!==MODEL||typeof t.manualArrestSource!=='string'||!gap||gap.kind!=='distance'||Q.validate(gap)>800n||
   event?.type!=='story'||!prose(event.text)||event.day!==E.day(s)||event.time!==E.clock(s)||
   d?.origin!==AID_WITNESS||d.actorId!==o.actorId||d.beastId!==o.beastId||d.openingSeal!==f.tacticalOpening.seal||
