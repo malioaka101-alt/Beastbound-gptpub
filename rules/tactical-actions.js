@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','cast_ward','ward_hold','ward_release','three_body_contact'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','cast_ward','ward_hold','ward_release','three_body_contact','signal_nonhostility'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -170,6 +170,23 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   return require('./tactical-three-body-collision').resolve(s,{
    position,event,index,p,b,weapon,physical,prior});
  }
+ if(intent==='signal_nonhostility'){
+  const cue=d.nonhostilityCue;
+  if(!cue||Object.keys(cue).sort().join('|')!==
+   'actualSightline|currentIndividualBodyLanguageObservation|noAssumedAnimalSpeechOrConsent|noOfferedItemOrUnwitnessedApproach|observedStillness|visibleWeaponLowering'||
+   cue.actualSightline!==true||cue.observedStillness!==true||
+   cue.visibleWeaponLowering!==true||
+   cue.noAssumedAnimalSpeechOrConsent!==true||
+   cue.noOfferedItemOrUnwitnessedApproach!==true||
+   !prose(cue.currentIndividualBodyLanguageObservation)||
+   d.restToRestClearLongitudinalLanes!==true||
+   d.partnerInterpositionWitness!==undefined||
+   d.containmentCalibration!==undefined||
+   d.contactSchedule!==undefined||d.obstruction!==undefined||
+   d.verifiedTechniqueId!==undefined)
+   throw Error('Actual unobstructed voluntary and visually observable harmless human gesture required');
+ }else if(d.nonhostilityCue!==undefined)
+  throw Error('A non-hostility witness can only be used for an actually observed nonviolent tactical action');
  fieldReady(d,p,b);
  const Standard=require('./tactical-standard');
  if(Standard.scope(d)&&!Standard.supportsCondition(d,prior))throw Error('Reusable assessment requires the actual unchanged wound-specific condition');
@@ -180,7 +197,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   throw Error('Unverified body extent or local disengagement boundary');
  // Both plans committed before any check. A distant attack plan closes
  // by the same witnessed gentle gait; it cannot hit from an arbitrary range.
- const pa=supernatural?null:profile(s,d,'player',physical,weapon),ba=profile(s,d,'beast',physical),decision=Agency.choose(s);
+ const pa=supernatural?null:profile(s,d,'player',physical,weapon),ba=profile(s,d,'beast',physical),
+  decision=Agency.choose(s,intent==='signal_nonhostility'?
+   {observedNonHostility:d.nonhostilityCue}:{});
  if(['cast_ward','ward_hold','ward_release'].includes(intent))
   return require('./tactical-ward').resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
  if(p.ward)throw Error('Active Ward cannot be silently combined with unrelated attack mechanics');
@@ -258,7 +277,13 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  // witnessed local break boundary while the opponent has not committed
  // pursuit. No automatic safety, death, bond, consent or global retreat.
  const ended=!halted&&intent==='withdraw'&&end>=exit&&['hold','retreat'].includes(enemyAction);
- return {intent,decision,enemyAction,...(weapon?{originalEquippedWeapon:weapon}:{}),contactAt:events?events.firstContact:Q.make('elapsed','1000000'),
+ return {intent,decision,enemyAction,
+  ...(intent==='signal_nonhostility'?{observedNonhostileSignal:{
+   sightlineObserved:true,independentAnimalReaction:decision.plan,
+   originalAttackIntentionMayPersist:decision.originalIndependentPlan==='attack',
+   noSpeechOrConsentInferred:true,noFreeMaterialOrSafetyGranted:true,
+   sameOriginalOpponent:true}}:{}),
+  ...(weapon?{originalEquippedWeapon:weapon}:{}),contactAt:events?events.firstContact:Q.make('elapsed','1000000'),
   ...(events?{eventSequence:events.eventSequence,interrupted:events.interrupted}:{}),
   playerAction:prepared.player,beastAction:prepared.beast,
   supportedWork:{player:pa.work,beast:ba.work},
@@ -292,7 +317,10 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
    contactEstablished:end===extent,surfaceClearance:Q.make('distance',end-extent),...(aftermath?{aftermath}:{})},
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
-function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),...(r.partnerResponse?{observedPartnerResponse:{beastId:r.partnerResponse.beastId,response:r.partnerResponse.response,observedSignal:r.partnerResponse.observedSignal,noAutomaticCombatBonus:true,...(r.partnerResponse.nativeProtection?{observedNativeProtection:require('./tactical-partner-native').published(r.partnerResponse.nativeProtection)}:{})}}:{}),
+function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.observedNonhostileSignal?{observedNonhostileSignal:{
+  sightlineObserved:true,independentAnimalReaction:r.observedNonhostileSignal.independentAnimalReaction,
+  noSpeechOrConsentInferred:true,noFreeMaterialOrSafetyGranted:true}}:{}),...(r.learnedTechnique?{learnedTechnique:r.learnedTechnique}:{}),...(r.wardEvent?{wardEvent:r.wardEvent}:{}),...(r.observedNativeAbility?{observedNativeAbility:r.observedNativeAbility}:{}),...(r.partnerResponse?{observedPartnerResponse:{beastId:r.partnerResponse.beastId,response:r.partnerResponse.response,observedSignal:r.partnerResponse.observedSignal,noAutomaticCombatBonus:true,...(r.partnerResponse.nativeProtection?{observedNativeProtection:require('./tactical-partner-native').published(r.partnerResponse.nativeProtection)}:{})}}:{}),
  ...(r.companionCollision?{observedThreeBodyCollision:{
   companionId:r.companionCollision.beastId,
   playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,

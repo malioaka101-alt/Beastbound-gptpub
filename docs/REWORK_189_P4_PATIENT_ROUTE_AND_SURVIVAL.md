@@ -308,3 +308,27 @@ resolved non-pursuit permits the original source-owned physical and
 medical actions but **never** guarantees later road or shelter safety.
 No second die, invented animal, forced partner assistance or new
 rest-time tick is introduced.
+
+
+## Nonviolent tactical animal communication without forced speech or mercy
+
+The GM can interpret a player's ordinary nonviolent attempt, such as
+slowing, visibly lowering a weapon or deliberately holding still, into
+`combat.exchange` with `signal_nonhostility`, using the same actual
+witnessed original battlefield assessment and sightline. A separately
+observed body-language witness requires a real visible posture, no
+invented offered food, no extra movement and no claim that an animal
+understands spoken human language. The same original wild organism
+chooses independently according to its actually sourced territorial,
+defensive, cautious or predatory temperament and original precommitted
+round. Visible non-hostility can sometimes turn an independently intended
+attack into a hold; it can just as readily be ignored. There is **no
+persuasion success button**, free invented empathy, compelled consent,
+reciprocal contract, automatic escape or guaranteed mercy. If the wild
+opponent independently attacks and is physically in reach, its original
+single attack check, anatomical work, wound effects and real Stamina
+resolve through the existing tactical combat owner. The action and
+opponent's changed/unchanged independent reaction are replayed from the
+original source-witnessed interval without a second choice roll or a
+separate GM story engine. V1 and unrelated combat actions retain their
+original decision law.

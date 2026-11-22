@@ -22,7 +22,7 @@ function verify(assessment){
    canCommunicate:b.canCommunicate,withdrawalDC:b.withdrawalDC,
    parleyDC:b.parleyDC,source:b.source.trim().slice(0,180)};
 }
-function choose(s){
+function choose(s,{observedNonHostility=null}={}){
  const battle=s.battle;
  if(!battle||!(battle.mode==='wounds-v1'||(s.mechanicsVersion===2&&battle.mode==='tactical-v2'))||!battle.enemyBehavior)
   throw Error('No established independent enemy combat behaviour for this encounter');
@@ -45,6 +45,28 @@ function choose(s){
  const scaled=roll*total/100;
  let cumulative=0,plan=ACTIONS[ACTIONS.length-1];
  for(let i=0;i<ACTIONS.length;i++){cumulative+=weights[i];if(scaled<cumulative){plan=ACTIONS[i];break;}}
+ // An actually visible ordinary human posture may change an independent
+ // animal's choice. It does not imply speech comprehension, obedience,
+ // assured mercy, skill rewards, or a second RNG/attack check.
+ if(observedNonHostility!==null){
+  if(s.mechanicsVersion!==2||battle.mode!=='tactical-v2'||
+   !observedNonHostility||typeof observedNonHostility!=='object'||
+   observedNonHostility.actualSightline!==true||
+   observedNonHostility.observedStillness!==true||
+   observedNonHostility.noAssumedAnimalSpeechOrConsent!==true)
+   throw Error('Only actual pre-resolved, personally visible non-hostile body language is considered');
+  const willingness={territorial:29,defensive:53,cautious:66,predatory:7}[profile.style],
+   cue=Crypto.createHash('sha256').update([s.seed,battle.beastId,battle.round,
+    battle.startedAt,'independent-observed-defensive-posture-v2'].join('|')).digest()[0]%100;
+  const reaction=plan==='attack'&&cue<willingness?'hold':plan;
+  return {plan:reaction,nonlethal:profile.nonlethal,
+   canCommunicate:profile.canCommunicate,
+   withdrawalDC:profile.withdrawalDC,parleyDC:profile.parleyDC,
+   originalIndependentPlan:plan,
+   actuallyNoticedNonHostility:true,
+   resolvedIndependentReaction:reaction,
+   noNewRollOrCompelledConsent:true};
+ }
  return {plan,nonlethal:profile.nonlethal,
   canCommunicate:profile.canCommunicate,
   withdrawalDC:profile.withdrawalDC,parleyDC:profile.parleyDC};
