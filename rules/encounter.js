@@ -85,7 +85,9 @@ function tacticalOpening(s,fight,space){
  const motion=require('./tactical-movement').read(s,q);
  return {mode:'tactical-v2',separation:motion.separation,elapsed:motion.elapsed,
   contactEstablished:motion.closeRange?.contactEstablished??false,lineOfSight:'not independently established',exchangeAvailable:false,
-  movementOpportunityAvailable:motion.steps<14&&!motion.pending&&!motion.closeRange,movementSteps:motion.steps,pendingContact:motion.pending,closeRange:motion.closeRange};
+  movementOpportunityAvailable:motion.steps<14&&!motion.pending&&!motion.closeRange,movementSteps:motion.steps,pendingContact:motion.pending,closeRange:motion.closeRange,
+  impact:motion.impact?{transmissionResolved:true,postContactMotionResolved:false,
+   sharedVelocity:motion.impact.sharedVelocity,playerEffect:motion.impact.outcomes.player.result,beastEffect:motion.impact.outcomes.beast.result}:null};
 }
 function sceneStatus(s,p={}){
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length)
@@ -151,6 +153,7 @@ function begin(s,p={}){
 }
 function exchange(s,p={}){
  const fight=s.battle;
+ if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&p?.intent==='resolve_contact')return require('./tactical-impact').resolve(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&p?.intent==='continue_motion')return require('./tactical-movement').resume(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&['approach','yield_space','hold'].includes(p?.intent))
   return require('./tactical-movement').step(s,p);

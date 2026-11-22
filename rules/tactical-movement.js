@@ -137,10 +137,11 @@ function read(s,opening){
   if(!eq(closeRange,q.result))throw Error('Unverified remaining movement geometry');
   separation=Q.validate(closeRange.separation);elapsed+=Q.validate(closeRange.elapsed);pending=null;
  }
- if(p.stamina!==ps||b.stamina!==bs||s.player.stamina!==ps||
-  (rows.length&&(!fit(p)||!fit(b)||s.player.conditions?.length)))
+ const impact=require('./tactical-impact').read(s,opening,closeRange,Q.make('elapsed',elapsed),ps,bs);
+ if(!impact&&(p.stamina!==ps||b.stamina!==bs||s.player.stamina!==ps||
+  (rows.length&&(!fit(p)||!fit(b)||s.player.conditions?.length))))
   throw Error('Tactical movement does not match canonical physical condition');
- return {steps:rows.length,separation:Q.make('distance',separation),elapsed:Q.make('elapsed',elapsed),pending,closeRange};
+ return {steps:rows.length,separation:Q.make('distance',separation),elapsed:Q.make('elapsed',elapsed),pending,closeRange,impact};
 }
 function step(s,{intent,witnessIndex,...extra}={}){
  if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||Object.keys(extra).length||

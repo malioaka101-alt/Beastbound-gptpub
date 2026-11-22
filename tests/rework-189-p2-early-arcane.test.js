@@ -531,5 +531,49 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
   r.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(r.source)).digest('hex');
   A.throws(()=>Encounter.sceneStatus(forged),/Unverified remaining movement geometry/);
   console.log('P3 actual earlier collision onset PASS: '+JSON.stringify({totalElapsed:view.elapsed,contactSeparation:view.separation,playerSpeed:cr.playerVelocity.speed,beastSpeed:cr.beastVelocity.speed,collision:hit,noAdditionalRollOrStamina:true}));
+ 
+  // Controlled candidate contact calibrations; same actual collision
+  // geometry, effective masses, original decisions and committed motion.
+  // No universal real-world joule thresholds or species assumptions.
+  const Impact=require('../rules/tactical-impact');
+  for(const reference of ['20000','1000']){
+   const z=structuredClone(y),before=Encounter.sceneStatus(z).tactical;
+   C.event(z,'story','The contact has a calibrated free collinear inelastic response, measured local tissue references and supported energy partition.',{
+    origin:Impact.WITNESS,actorId:co.actorId,beastId:co.beastId,location:z.world.location,
+    openingSeal:z.battle.tacticalOpening.seal,collisionReceipt:z.battle.tacticalContinuation.seal,
+    elapsed:before.elapsed,separation:before.separation,
+    couplingObservation:'Controlled fixture establishes immediate shared longitudinal motion without external impulse.',
+    energyPartitionCalibration:'Controlled material-response calibration gives distinct measured local absorption in each party and residual dissipation outside these tissues.',
+    perfectlyInelasticCollinear:true,noExternalImpulseOrWork:true,noEquipmentWardOrActiveReinforcement:true,
+    absorbedEnergyPermille:{player:500,beast:250,other:250},
+    playerTissue:{contactRegion:'Witnessed forward local contact surface of the player.',localCalibration:'Controlled candidate local response reference, specific to the observed contact configuration.',lightWoundReference:Q.make('impact-work',reference)},
+    beastTissue:{contactRegion:'Witnessed forward local contact surface of the beast.',localCalibration:'Separate controlled candidate local response reference for this contact and animal.',lightWoundReference:Q.make('impact-work','10000')}});
+   const params={intent:'resolve_contact',witnessIndex:z.log.length-1};
+   for(const [change,reason] of [
+    [d=>{d.absorbedEnergyPermille.other=900},/partition must conserve/],
+    [d=>{delete d.playerTissue},/Typed local contact/],
+    [d=>{d.playerTissue.lightWoundReference=Q.make('impact-work','1')},/Higher contact injury/],
+    [d=>{d.noEquipmentWardOrActiveReinforcement=false},/calibrated contact coupling/]
+   ]){
+    const bad=structuredClone(z);change(bad.log[params.witnessIndex].details);
+    const untouched=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,params),reason);A.equal(JSON.stringify(bad),untouched);
+   }
+   const old=JSON.stringify(z);A.throws(()=>Encounter.exchange(z,{...params,damage:2}));A.equal(JSON.stringify(z),old);
+   const sta=z.player.stamina,enemy=z.table.combatants[z.battle.enemyId].stamina,rng=z.rngState;
+   const out=Encounter.exchange(z,params),result=z.battle.tacticalImpact.source.result;
+   A.equal(out.tactical.elapsed.value,'3000000');A.equal(out.tactical.impact.sharedVelocity.speed.value,'50');
+   A.equal(out.tactical.impact.sharedVelocity.direction,'toward-beast-side');
+   A.deepEqual(result.transmitted,{player:Q.make('impact-work','1500'),beast:Q.make('impact-work','750'),other:Q.make('impact-work','750')});
+   A.deepEqual(z.table.combatants.player.wounds,reference==='1000'?[1,0,0]:[0,0,0]);
+   A.deepEqual(z.table.combatants[z.battle.enemyId].wounds,[0,0,0]);
+   A.equal(out.playerEffect,reference==='1000'?'Light wound':'no effect');
+   A.equal(out.beastEffect,'no effect');A.equal(z.player.stamina,sta);A.equal(z.table.combatants[z.battle.enemyId].stamina,enemy);
+   A.equal(z.rngState,rng);A.equal(out.tactical.impact.postContactMotionResolved,false);
+   const completed=JSON.stringify(z);A.throws(()=>Encounter.exchange(z,params),/No unresolved collision impact/);A.equal(JSON.stringify(z),completed);
+   const fake=structuredClone(z),row=fake.battle.tacticalImpact;row.source.result.transmitted.player.value='9999';
+   row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+   A.throws(()=>Encounter.sceneStatus(fake),/Contact energy or canonical injury/);
+   console.log('P3 actual canonical collision consequence PASS: '+JSON.stringify({reference,transmitted:result.transmitted,sharedVelocity:result.sharedVelocity,playerEffect:out.playerEffect,beastEffect:out.beastEffect,wounds:z.table.combatants.player.wounds,noNewAttackRoll:true}));
+  }
  }
 }
