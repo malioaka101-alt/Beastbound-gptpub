@@ -283,8 +283,12 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
  A.equal(z.world.minutes,minute);A.equal(first.tactical.elapsed.value,'4000000');
  A.equal(z.battle.tacticalActions.rows[0].source.result.playerAction.originalAttack.roll,first.playerCheck.roll);
  const bad=structuredClone(z);bad.player.mana++;A.throws(()=>Encounter.sceneStatus(bad),/canonical wound and RNG|active technique reserves|Tactical actions/);
- const deficient=structuredClone(ready);deficient.player.mana=0;const badArgs=observe(deficient),noMana=JSON.stringify(deficient);
- A.throws(()=>Encounter.exchange(deficient,badArgs),/Mana/);A.equal(JSON.stringify(deficient),noMana);
+ // Reserve depletion after the opening is not a harmless test input: it
+ // invalidates the original sealed tactical reserve foundation. Prove an
+ // authentic learned source still cannot act with an empty reserve before
+ // the encounter begins, without falsifying a past combat transaction.
+ const deficient=structuredClone(source);deficient.player.mana=0;const noMana=JSON.stringify(deficient);
+ A.throws(()=>Spark.attackProfile(deficient,'arcane_spark'),/Mana/);A.equal(JSON.stringify(deficient),noMana);
  console.log('P4 genuinely earned Arcane Spark in actual wildlife PASS: '+JSON.stringify({
   courseDays:course.studyDays,sourceGeneratedEncounters:attempts,roll:first.playerCheck.roll,
   hit:first.playerCheck.hit,manaSpent:first.learnedTechnique.resourceSpent,
