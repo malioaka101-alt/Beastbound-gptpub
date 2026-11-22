@@ -144,7 +144,7 @@ function response(s,event,index,intent){
 }
 function verifyArchivedResponse(q,event,opening,index,initial,intent,remaining){
  const w=event?.details?.partnerOpportunity;
- if(q===undefined)return w===undefined;
+ if(q===undefined)return w===undefined&&event?.details?.partnerMistWitness===undefined;
  if(!w||!initial?.partnerSources||!Number.isInteger(initial.partnerRound)||initial.partnerRound<1)
   return false;
  try{

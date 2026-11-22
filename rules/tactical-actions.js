@@ -316,7 +316,7 @@ function verifyArchivedActionChain(q){
  // tactical receipts; never compare to a changing future wildlife pool.
  let nativeEnergy=j.initial.nativeEnergy;
  const partnerRemaining=new Map((j.initial.partnerSources?.rows||[])
-  .filter(x=>x.beast&&Number.isInteger(x.beast.energy)).map(x=>[x.id,x.beast.energy]));
+  .map(x=>[x.id,x.beast?.energy??null]));
  if(nativeEnergy!==undefined&&(!Number.isInteger(nativeEnergy)||nativeEnergy<0||
    !Number.isInteger(q.nativeEnergyAfter)||q.nativeEnergyAfter<0||
    q.nativeEnergyAfter>nativeEnergy))
