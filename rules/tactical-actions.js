@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -78,6 +78,7 @@ function profile(s,d,actor,physical,weapon=null){
 }
 function execute(s,position,intent,event,index,previousTiming=null){
  if(intent==='aftermath_observe')return require('./tactical-mortal-time').resolve(s,position,event,index,bodies(s),previousTiming);
+ if(intent==='aftermath_aid')return require('./tactical-mortal-time').aid(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_withdraw')return require('./tactical-aftermath').resolve(s,position,event,index,bodies(s));
  const f=s.battle,o=f.tacticalOpening.source,d=event?.details,prior=bodies(s),
   p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s),weapon=weaponSource(s);
@@ -173,7 +174,7 @@ function execute(s,position,intent,event,index,previousTiming=null){
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  playerCheck:r.playerAction.check,opponentReached:r.beastAction.reachable,
  playerEffect:r.outcomes.player.result,opponentEffect:r.outcomes.beast.result,
- playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.aftermath?{aftermath:r.aftermath}:{}),...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
+ playerCost:r.playerCost,ended:r.position.ended,objective:r.objective,...(r.aftermath?{aftermath:r.aftermath}:{}),...(r.emergencyAid?{emergencyAid:r.emergencyAid}:{}),...(r.obstruction?{obstruction:r.obstruction}:{}),...(r.captureEvent?{captureEvent:r.captureEvent}:{}),...(r.interrupted?{interrupted:r.interrupted}:{}),...(r.eventSequence?{eventSequence:r.eventSequence.map(x=>({at:x.at,actor:x.actor,result:x.result}))}:{})};}
 function read(s,base,motion){
  let pos=start(motion);const j=s.battle.tacticalActions;
  if(j===undefined)return pos;
@@ -249,8 +250,8 @@ function step(s,{intent,witnessIndex,...extra}={}){
   throw Error('Original tactical contact or withdrawal intent and witness required');
  const view=require('./encounter').sceneStatus(s).tactical,pos=view.actionPosition;
  if(!pos||pos.ended)throw Error('Resolve pending physical motion before a new action');
- if(pos.aftermath&&!['aftermath_withdraw','aftermath_observe'].includes(intent))throw Error('Resolve actual incapacitation or morale aftermath before another ordinary combat action');
- if(['aftermath_withdraw','aftermath_observe'].includes(intent)&&(!pos.aftermath||witnessIndex===undefined))throw Error('Actual stopped combat and witnessed local aftermath required');
+ if(pos.aftermath&&!['aftermath_withdraw','aftermath_observe','aftermath_aid'].includes(intent))throw Error('Resolve actual incapacitation or morale aftermath before another ordinary combat action');
+ if(['aftermath_withdraw','aftermath_observe','aftermath_aid'].includes(intent)&&(!pos.aftermath||witnessIndex===undefined))throw Error('Actual stopped combat and witnessed local aftermath required');
  // Once the ledger starts, unrelated original movement cannot append to
  // the historical opening path. One event owner handles further actions.
  const trial=structuredClone(s),f=trial.battle;

@@ -73,6 +73,15 @@ function completeCandidateMortal(s,c,{at,deadline}={}){
  c.status='dead';c.dyingRounds=null;
  return {result:'death after untreated Mortal wound',status:c.status};
 }
+// One supported fictional arrest model; preserves the grave underlying
+// injury in the original wound track, never restores consciousness.
+function stabilizeCandidateMortal(s,c,{at,deadline,check}={}){
+ const Q=require('./typed-quantity');
+ if(s.mechanicsVersion!==2||c.status!=='dying'||at?.kind!=='elapsed'||deadline?.kind!=='elapsed'||
+  Q.compare(at,deadline)>=0||check?.success!==true)throw Error('Actual timely successful candidate stabilisation required');
+ c.wounds[2]=Math.max(1,c.wounds[2]);c.status='incapacitated';c.dyingRounds=null;
+ return {result:'Mortal deterioration arrested; Critical injury remains',status:c.status,wounds:[...c.wounds]};
+}
 function register(s,{id,...p}){
   if(typeof id!=='string'||!/^[a-z][\w-]{1,50}$/.test(id))throw Error('Invalid combatant id');
   const c=(s.table ||= {}).combatants ||= {};
@@ -326,4 +335,4 @@ function observedCombatant(c){
    c.stamina<c.maxStamina/3?'badly winded':'no obvious wound';
  return {name:c.name,condition};
 }
-module.exports={severity,makeCombatant,penalty,harm,completeCandidateMortal,register,get,attack,contestForce,newRound,recover,independentRecoveryContext,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};
+module.exports={severity,makeCombatant,penalty,harm,completeCandidateMortal,stabilizeCandidateMortal,register,get,attack,contestForce,newRound,recover,independentRecoveryContext,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};

@@ -628,7 +628,7 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
     d.playerAction.contactSurfaceObservation='The observed supported original edged weapon contact interface is calibrated for this particular local contact.';
     d.playerAction.targetTissue={...d.playerAction.targetTissue,contactRegion:'Actual observed supported local edged weapon contact surface.',lightWoundReference:Q.make('impact-work','100'),fieldInjuryCalibration:'The individually observed local contact response supports a broader fatal-risk wound assessment for the actual weapon.',actualLocalTissueResponseSupported:true,fatalRiskObservation:'The actual observed tissue response at this local interface supports the possibility of a mortal wound.',fatalRiskIndependentlySupported:true};
     const Mortal=require('../rules/tactical-mortal-time');
-    d.playerAction.targetTissue.mortalTimingCalibration={kind:Mortal.MODEL,localPhysiologyObservation:'Disposable candidate witness: the particular local vital structure has a supported acute unarrested collapse response under this isolated calibration.',noAutomaticStabilisation:true};
+    d.playerAction.targetTissue.mortalTimingCalibration={kind:Mortal.MODEL,localPhysiologyObservation:'Disposable candidate witness: the particular local vital structure has a supported acute unarrested collapse response under this isolated calibration.',noAutomaticStabilisation:true,manualArrestObservation:'The particular fictional external vital structure in this candidate specimen has a prospectively supported nonconsumptive reversible arrest mechanism.'};
     const unsupported=structuredClone(z);unsupported.log[args.witnessIndex].details.playerAction.targetTissue.mortalTimingCalibration.deadline=Q.make('elapsed','1');
     const untouched=JSON.stringify(unsupported);A.throws(()=>Encounter.exchange(unsupported,args),/Prospective supported acute Mortal/);A.equal(JSON.stringify(unsupported),untouched);
     const bad=structuredClone(z);delete bad.log[args.witnessIndex].details.playerAction.targetTissue.fatalRiskObservation;
@@ -661,16 +661,80 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
      A.equal(timeline.onset.value,'1000000');A.equal(timeline.deadline.value,'31000000');
      A.equal(out.tactical.actionPosition.mortalTiming,undefined);
      const rolls=z.rngState,minute=z.world.minutes,wounds=[...foe.wounds],stamina=z.player.stamina,id=z.battle.enemyId;
-     function observed(interval){
-      const v=Encounter.sceneStatus(z).tactical;
-      C.event(z,'story','No further contact, movement, treatment or external intervention occurs during the supported local observation interval.',{
-       origin:Mortal.WITNESS,actorId:opening.actorId,beastId:opening.beastId,location:z.world.location,openingSeal:z.battle.tacticalOpening.seal,
-       index:v.actionPosition.steps+1,elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(z),
+     function observed(interval,state=z){
+      const v=Encounter.sceneStatus(state).tactical;
+      C.event(state,'story','No further contact, movement, treatment or external intervention occurs during the supported local observation interval.',{
+       origin:Mortal.WITNESS,actorId:opening.actorId,beastId:opening.beastId,location:state.world.location,openingSeal:state.battle.tacticalOpening.seal,
+       index:v.actionPosition.steps+1,elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(state),
        currentPatientObservation:'The current patient remains visibly gravely injured at the same supported location.',
        currentLocalSafetyObservation:'Local stationary observation supports this bounded interval without observed further contact or assistance.',
        noFurtherContactMovementCareOrExternalIntervention:true,observationInterval:Q.make('elapsed',interval)});
-      return {intent:'aftermath_observe',witnessIndex:z.log.length-1};
+      return {intent:'aftermath_observe',witnessIndex:state.log.length-1};
      }
+     function aidWitness(state,level){
+      const v=Encounter.sceneStatus(state).tactical;
+      C.event(state,'story','The actor has witnessed access to the supported reversible response of the currently gravely injured local beast.',{
+       origin:Mortal.AID_WITNESS,actorId:opening.actorId,beastId:opening.beastId,location:state.world.location,openingSeal:state.battle.tacticalOpening.seal,
+       index:v.actionPosition.steps+1,elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(state),
+       manualArrestSource:timeline.manualArrestSource,currentReversibleResponseObservation:'The particular prospectively supported fictional vital response remains locally accessible for an actual intervention.',
+       actualHandReachAndFunctionObservation:'The actor has a free usable hand within the observed supported local reach and does not move the weapon or their centre.',
+       patientAndLocalThreatObservation:'The dying individual remains unable to resist and this brief immediate interval has no new observable threat.',
+       oneFreeHandAndSupportedLocalAccess:true,noFurtherHostilityMovementOrExternalCare:true,noConsumableOrLearnedPowerRequiredByThisLocalMethod:true,
+       difficultyContexts:{operation:{version:2,observation:'Candidate scenario tests genuinely different current access and therapeutic precision circumstances.',
+        factors:[{axis:'access',level,reason:'The observed access configuration makes the actual local emergency intervention substantially different in difficulty.'},
+         {axis:'precision',level,reason:'The present local response configuration materially differs in the precision necessary for this intervention.'}]}}});
+      return {intent:'aftermath_aid',witnessIndex:state.log.length-1};
+     }
+     const easyAid=structuredClone(z),hardAid=structuredClone(z),lateAid=structuredClone(z);
+     const easyArgs=aidWitness(easyAid,'decisive-advantage'),hardArgs=aidWitness(hardAid,'extreme-obstacle');
+     const invalidAid=structuredClone(easyAid);invalidAid.log[easyArgs.witnessIndex].details.manualArrestSource='invented';
+     const unmodified=JSON.stringify(invalidAid);A.throws(()=>Encounter.exchange(invalidAid,easyArgs),/Actual prospective supported emergency/);A.equal(JSON.stringify(invalidAid),unmodified);
+     const inv=structuredClone(easyAid.player.inventory);
+     const aidRequest={requestId:'candidate-mortal-aid-01',expectedRevision:Request.revision(easyAid),operation:'exchange',args:easyArgs};
+     const treated=Request.run(easyAid,aidRequest),paid=JSON.stringify(easyAid);A.deepEqual(Request.run(easyAid,aidRequest),treated);A.equal(JSON.stringify(easyAid),paid);
+     const failed=Encounter.exchange(hardAid,hardArgs);
+     A.equal(treated.tactical.elapsed.value,'12000000');A.equal(failed.tactical.elapsed.value,'12000000');
+     A.equal(treated.playerCheck.roll,failed.playerCheck.roll);A.equal(treated.playerCheck.dc,2);A.equal(failed.playerCheck.dc,55);
+     A.equal(treated.emergencyAid.stabilised,true);A.equal(failed.emergencyAid.stabilised,false);
+     A.equal(easyAid.table.combatants[id].status,'incapacitated');A.equal(easyAid.table.combatants[id].wounds[2],Math.max(1,wounds[2]));
+     A.deepEqual(easyAid.table.combatants[id].wounds.slice(0,2),wounds.slice(0,2));
+     A.equal(easyAid.table.combatants[id].dyingRounds,null);A.equal(hardAid.table.combatants[id].status,'dying');
+     A.equal(easyAid.player.stamina,stamina-1);A.equal(hardAid.player.stamina,stamina-1);A.deepEqual(easyAid.player.inventory,inv);
+     const ongoing=JSON.stringify(easyAid);A.throws(()=>Encounter.exchange(easyAid,easyArgs));A.equal(JSON.stringify(easyAid),ongoing);
+     Encounter.exchange(lateAid,observed('24000000',lateAid));A.equal(Encounter.sceneStatus(lateAid).tactical.elapsed.value,'28000000');
+     const lateRng=lateAid.rngState,tooLate=Encounter.exchange(lateAid,aidWitness(lateAid,'decisive-advantage'));
+     A.equal(tooLate.tactical.elapsed.value,'31000000');A.equal(tooLate.playerCheck,null);A.equal(lateAid.rngState,lateRng);
+     A.equal(tooLate.emergencyAid.interruptedByFatalEndpoint,true);A.equal(lateAid.table.combatants[id].status,'dead');
+     A.equal(lateAid.player.stamina,stamina-1);A.deepEqual(lateAid.player.inventory,inv);
+     const failedDeath=Encounter.exchange(hardAid,observed('30000000',hardAid));
+     A.equal(failedDeath.tactical.elapsed.value,'31000000');A.equal(hardAid.table.combatants[id].status,'dead');
+     // Close the actual scene after rescue and death, retaining the condition,
+     // paid Stamina, clock carry and original patient identity.
+     function leave(state){
+      const After=require('../rules/tactical-aftermath');let steps=0,last;
+      const before=state.rngState,initialState=state.table.combatants[id].status,patient=structuredClone(state.table.combatants[id].wounds);
+      while(state.battle&&steps++<4){
+       const v=Encounter.sceneStatus(state).tactical.actionPosition;
+       C.event(state,'story','The actor withdraws along the original witnessed short lane without further contact or pursuit.',{
+        origin:After.WITNESS,actorId:opening.actorId,beastId:opening.beastId,location:state.world.location,openingSeal:state.battle.tacticalOpening.seal,
+        index:v.steps+1,elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(state),
+        currentPlayerFunctionObservation:'The actor remains able to take the supported one metre step in this clear lane.',
+        currentOpponentObservation:'The actual nonpursuing injured or deceased patient remains in its recorded local condition.',
+        clearDepartureLaneObservation:'The original measured local departure boundary is still supported by the same clear lane.',
+        actualCurrentConditionSupportsOneMetreStep:true,noPursuitDuringInterval:true,separateStationaryOpponentReference:true,
+        noExternalMovementTreatmentOrLoot:true,disengagementSeparation:Q.make('distance','5000')});
+       last=Encounter.exchange(state,{intent:'aftermath_withdraw',witnessIndex:state.log.length-1});
+      }
+      A.equal(state.battle,null);A.equal(last.ended,true);A.equal(last.aftermath.dangerCleared,false);
+      A.equal(state.rngState,before);A.equal(state.table.combatants[id].status,initialState);A.deepEqual(state.table.combatants[id].wounds,patient);
+      A.deepEqual(state.player.inventory,inv);A.equal(state.player.partnerIds.includes(animal.id),false);
+      A.deepEqual(Actions.clockCarry(state),last.remainingSubMinute);
+      return last;
+     }
+     const stabilizedExit=leave(easyAid),fatalExit=leave(lateAid);
+     A.equal(stabilizedExit.elapsed.value,'24000000');A.equal(fatalExit.elapsed.value,'43000000');
+     A.equal(stabilizedExit.remainingSubMinute.value,'24000000');A.equal(fatalExit.remainingSubMinute.value,'43000000');
+     console.log('P3 actual emergency aid and closure PASS: '+JSON.stringify({roll:treated.playerCheck.roll,easyDC:treated.playerCheck.dc,hardDC:failed.playerCheck.dc,stabilised:treated.emergencyAid.stabilised,failedContinues:true,lateNoRoll:true,stabilisedExit:stabilizedExit.elapsed,fatalExit:fatalExit.elapsed,oneStaminaPerAttempt:true,noWoundHealingOrBond:true}));
      const firstArgs=observed('8000000'),request={requestId:'candidate-mortal-observe-01',expectedRevision:Request.revision(z),operation:'exchange',args:firstArgs};
      const first=Request.run(z,request),once=JSON.stringify(z);A.deepEqual(Request.run(z,request),first);A.equal(JSON.stringify(z),once);
      A.equal(first.tactical.elapsed.value,'12000000');A.equal(z.table.combatants[id].status,'dying');A.equal(z.table.combatants[id].dyingRounds,Math.max(1,3+foe.vigor));
