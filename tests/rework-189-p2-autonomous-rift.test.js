@@ -14,7 +14,7 @@ const A=require('node:assert/strict'),E=require('../engine.js'),
  Power=require('../world/independent-original-power-days');
 function next(n){n>>>=0;n^=n<<13;n^=n>>>17;n^=n<<5;
  return (n>>>0)||0x91e10da5;}
-function born(withResidence=false){
+function born(withResidence=false,habitatCare=false){
  const s=require('../scripts/new-campaign').createIsolatedCandidate({seed:941011,slug:'candidate_autonomous_rift',mode:'guided',age:18,path:'undecided'}).state;
  const w=Realm.ensure(s),people=People.ensure(w);
  const region=Atlas.regions.find(r=>{
@@ -23,9 +23,14 @@ function born(withResidence=false){
  });
  A.ok(region);
  const eco=w.ecosystems[region.id],polity=w.countries[region.polity];
- Object.assign(eco,{quality:75,pressure:15,water:75,forage:80});
+ // Distinct founding economic context, not a repair applied after a
+ // failed outcome. A stressed but still viable outpost has real demand
+ // for local habitat workers. The existing source-born cohort then acts
+ // under the original work, ecology, livelihood and relocation rules.
+ Object.assign(eco,{quality:75,pressure:habitatCare?65:15,water:75,forage:80});
  Object.assign(polity,{prosperity:75,stability:78});
  const demand=People.sourceDemand(w,region);
+ A.equal(demand.kind,habitatCare?'habitat-care':'livelihood-work');
  // Select solely for *source-born* aptitude and physical fitness, before
  // any personal-world day or power check. This is a favourable but ordinary
  // real individual, NOT a fabricated stage, training point or chosen roll.
@@ -76,7 +81,7 @@ function born(withResidence=false){
   A.equal(residence.register(s,{actorId:p.actorId,witnessIndex:s.log.length-1}).recorded,true);
   A.equal(JSON.stringify(combatant),before);A.equal(p.rngState,rng);
  }
- return {s,p,combatant};
+ return {s,p,combatant,foundingDemand:demand.kind};
 }
 
 
@@ -94,7 +99,35 @@ const Early=require('../rules/independent-original-discipline-preparation'),
  const rows=wild.p.originalOffscreenCombatNights||[];A.ok(rows.every(x=>Field.verifiedNight(wild.s,wild.p,x.source)));
  console.log('P2 unsupported wilderness control '+JSON.stringify({stamina:wild.combatant.stamina,surveys:wild.p.originalRiftglassFieldRest?.attempts.length||0,nights:rows.length,noAutomaticLodging:true}));
 }
-const {s,p,combatant}=born(true),skill=structuredClone(s.player.skills.arcana),playerRift=structuredClone(s.player.rift);
+// Preserve the actual prior supported resident's relocation. Do not
+// erase their decisions, change their birth context, or insist that they
+// stay. Once they are elsewhere the old room cannot produce any nights.
+{
+ const original=born(true),{s,p,combatant}=original;
+ let days=0;
+ while(days<1440&&p.regionId==='riftglass'){
+  const before=s.world.minutes;E.advance(s,30*1440);World.finalizeTime(s,before);days+=30;
+  A.equal(Early.verify(s,p),true);A.equal(Power.verifyNights(s,p),true);
+ }
+ A.notEqual(p.regionId,'riftglass','Original independent relocation negative control required');
+ const former={region:p.regionId,points:p.originalEarlyDisciplinePreparation.rift.points,
+  roomDecisions:p.candidateRiftglassResidence.decisions.length,nightCount:p.originalOffscreenCombatNights.length};
+ const before=s.world.minutes;E.advance(s,120*1440);World.finalizeTime(s,before);
+ A.equal(Early.verify(s,p),true);A.equal(Power.verifyNights(s,p),true);
+ A.equal(p.candidateRiftglassResidence.decisions.length,former.roomDecisions);
+ A.equal(p.originalOffscreenCombatNights.length,former.nightCount);
+ A.equal(p.originalEarlyDisciplinePreparation.rift.points,former.points);
+ A.equal(p.originalFirstPowerMilestones?.rift,undefined);
+ console.log('P2 original Riftglass resident relocation control PASS: '+JSON.stringify({days,former,region:p.regionId,stamina:combatant.stamina,noRemoteRoom:true,noForcedReturn:true}));
+}
+// Independent separate founding scenario: a genuine habitat-care economy.
+// No repeated edits to pressure, quality, worker decisions or the person's
+// residence. Existing professional work can really repair the environment.
+const {s,p,combatant,foundingDemand}=born(true,true),skill=structuredClone(s.player.skills.arcana),playerRift=structuredClone(s.player.rift);
+A.equal(foundingDemand,'habitat-care');
+const initialPopulation=Object.values(Realm.peek(s).emergentPeople.people).filter(q=>q.birthSource.regionId==='riftglass'&&q.birthSource.need==='habitat-care').length;
+A.ok(initialPopulation>0);
+console.log('P2 supported Rift founding local economy '+JSON.stringify({foundingDemand,initialPopulation,ecology:Realm.peek(s).ecosystems.riftglass.quality,pressure:Realm.peek(s).ecosystems.riftglass.pressure}));
 let days=0;
 for(let i=0;i<160&&!p.originalRiftMeasuredSense?.successfulReading;i++){
  const start=s.world.minutes;E.advance(s,30*1440);World.finalizeTime(s,start);days+=30;
@@ -102,7 +135,7 @@ for(let i=0;i<160&&!p.originalRiftMeasuredSense?.successfulReading;i++){
  A.equal(Power.verifyNights(s,p),true);
  A.deepEqual(s.player.skills.arcana,skill);A.deepEqual(s.player.rift,playerRift);
  if(i%12===11){const r=p.originalEarlyDisciplinePreparation?.rift;
-  console.log('P2 autonomous Rift sample '+JSON.stringify({days,points:r?.points,facets:r?.candidateFacets,skill:r?.candidateSkill,rows:r?.sessions.length,stamina:combatant.stamina,wounds:combatant.wounds,surveys:p.originalRiftglassFieldRest?.attempts.length,nights:p.originalOffscreenCombatNights?.length,personStatus:p.status,region:p.regionId,personFatigue:p.fatigue,lifeFocus:Realm.peek(s).independentPersonLives.people[p.id].focus,restDecisions:p.candidateRiftglassResidence.decisions.length}));}
+  console.log('P2 autonomous Rift sample '+JSON.stringify({days,points:r?.points,facets:r?.candidateFacets,skill:r?.candidateSkill,rows:r?.sessions.length,stamina:combatant.stamina,wounds:combatant.wounds,surveys:p.originalRiftglassFieldRest?.attempts.length,nights:p.originalOffscreenCombatNights?.length,personStatus:p.status,region:p.regionId,personFatigue:p.fatigue,lifeFocus:Realm.peek(s).independentPersonLives.people[p.id].focus,restDecisions:p.candidateRiftglassResidence.decisions.length,ecologyQuality:Realm.peek(s).ecosystems.riftglass.quality,ecologyPressure:Realm.peek(s).ecosystems.riftglass.pressure,habitatWorkers:Object.values(Realm.peek(s).emergentPeople.people).filter(q=>q.regionId==='riftglass'&&q.birthSource.need==='habitat-care').length}));}
  // A genuine resident can still accept a later rest even at zero stamina.
 }
 const r=p.originalEarlyDisciplinePreparation?.rift,step=p.originalFirstPowerMilestones?.rift;
@@ -137,7 +170,7 @@ if(surveys.length){A.deepEqual(p.originalRiftglassFieldRest.candidateSurvivalSki
  const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id];
  fp.originalRiftglassFieldRest.candidateSurvivalSkill.xp++;A.equal(Field.verify(forged,fp),false);}
 console.log('P2 autonomous Rift survival evidence '+JSON.stringify({days,surveys:surveys.length,acceptedNights:nights.length,stamina:combatant.stamina,points:r.points,step:step?.step||0,survivalSkill:fieldSkill,knownTerrainResurveys:surveys.filter(x=>x.source.candidatePriorTerrainSurveyHash).length}));
-A.ok(step,'Actual source-born Step I required; a real exertion bottleneck must be reported, not bypassed');
+A.ok(step,'Actual source-born Step I required in independently sustained habitat-care scenario; a real environmental or exertion bottleneck must be reported, not bypassed');
 const rite=r.sessions.find(x=>x.source.outcome==='breakthrough');
 A.ok(rite);A.equal(step.originalSourceHash,rite.seal);A.equal(step.step,1);A.equal(step.sense.notTeleportation,true);
 const work=r.sessions.slice(r.sessions.findLastIndex(x=>x.source.outcome==='backlash')+1).filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted);

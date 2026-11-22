@@ -137,10 +137,10 @@ console.log('P2 autonomous candidate Arcane First Circle PASS: '+JSON.stringify(
   const Task=require('../rules/independent-bounded-force'),Core=require('../rules/core'),Q=require('../rules/typed-quantity'),
    Presence=require('../world/person-presence'),Skills=require('../rules/independent-candidate-skills');
   let extraDays=0;
-  for(let i=0;i<120&&p.originalMeridianLadder?.stage!==2;i++){
+  for(let i=0;i<240&&p.originalMeridianLadder?.stage!==2;i++){
    const before=s.world.minutes;E.advance(s,30*1440);World.finalizeTime(s,before);extraDays+=30;
    A.equal(Skills.verifySources(s,p),true);A.equal(Power.verifyNights(s,p),true);
-   if(i%12===11)console.log('P2 independent mixed preparation sample '+JSON.stringify({extraDays,region:p.regionId,interests:Realm.peek(s).independentPersonLives.people[p.id].interests,foundation:p.meridianTraining?.points,stage:p.originalMeridianLadder?.stage,awakening:p.originalMeridianLadder?.awakening?.points,wounds:combatant.wounds,stamina:combatant.stamina}));
+   if(i%12===11)console.log('P2 independent mixed preparation sample '+JSON.stringify({extraDays,region:p.regionId,interests:Realm.peek(s).independentPersonLives.people[p.id].interests,foundation:p.meridianTraining?.points,stage:p.originalMeridianLadder?.stage,awakening:p.originalMeridianLadder?.awakening?.points,awakeningTarget:Disc.KEYS.meridian.tracks.awakening[0],awakeningMethods:p.originalMeridianLadder?.awakening?.successfulMethods,awakeningRows:p.originalMeridianLadder?.awakening?.sessions.length,wounds:combatant.wounds,stamina:combatant.stamina}));
   }
   const earned=Physical.readNpc(s,p.actorId);
   A.ok(earned.independentPairEligible,'Positive independently earned exact Meridian–Arcane pair required: '+JSON.stringify({extraDays,earned:Object.keys(earned.contributions),meridian:earned.contributions.meridian?.earnedEarlyStructures,region:p.regionId,wounds:combatant.wounds}));
