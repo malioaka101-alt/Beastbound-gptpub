@@ -136,3 +136,21 @@ The handoff doesn't constrain natural player intentions to actions in a
 menu. As other disciplines and owner-specific contextual gates are built,
 use their original mechanical outputs alongside this single compact
 common observation, not a second story-engine simulation.
+
+
+## Contextual difficulty for human physical acts and independent livelihood
+
+The source-owned ordinary bounded physical work and the original
+independent-person civic or martial practical activity now accept
+**current, witnessed v2 GM situational evidence** before their existing
+single checks. A real actor's current anatomy, earned skill, proper
+instruments, source knowledge, workplace, schedule, physical costs and
+viable action remain mandatory. The GM does not choose an outcome or
+supply a raw DC; the original owner supplies baseline resistance, and
+the witnessed circumstances can change it materially. Source receipts
+and old-state replay verify every effective check. Independent people
+continue to make their own original consent/participation decisions on
+their own RNG before performance; a favourable situation does not
+compel a person to accept a job or create a rank, licence or payment.
+Autonomous off-screen practice is independent of present GM sightings,
+and all v1 and legacy receipts retain their previous calculations.

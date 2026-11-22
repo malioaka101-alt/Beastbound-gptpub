@@ -252,6 +252,15 @@ function replay(s,p,cutoff=Infinity){
     (q.accepted&&(guide.status!=='used'||guide.used?.hash!==row.seal)))return null;
    sp.modifier+=1;if(q.accepted)appliedGuidance.add(q.peerGuidanceHash);
   }else if(q.peerGuidanceBonus!==undefined)return null;
+  if(q.contextualDifficulty!==undefined){
+   const x=q.contextualDifficulty,GM=require('./gm-contextual-dc');
+   if(q.dailyActivity||!sp||!x||
+    Object.keys(x).sort().join('|')!=='baseDC|dc|evidence'||
+    x.baseDC!==sp.dc||
+    GM.fixedProof(x.evidence,{minute:q.minute,location:q.site,
+     baseDC:sp.dc,dc:x.dc})!==true)return null;
+   sp={...sp,dc:x.dc};
+  }else if(q.witness?.details?.gmContext!==undefined)return null;
   if(!sp||q.minutes!==sp.minutes||!eq(q.law,sp)||q.staminaBefore<sp.stamina||
    q.minute%1440<480||q.minute%1440+q.minutes>1080||
    (!q.dailyActivity&&C.die(rng,100)!==q.choice)||!eq(q.skillBefore,v))return null;
@@ -343,6 +352,17 @@ function practice(s,{actorId,witnessIndex,minutes,...extra}={}){
  if(!law||minutes!==law.minutes||!witnessValid(p,q)||body.stamina<law.stamina||minute%1440<480||minute%1440+minutes>1080||
   rows.some(x=>x.source.witnessHash===q.witnessHash)||rows.at(-1)?.source.day>=day)
   throw Error('Actual paid ordinary local work and fresh witnessed practicum required');
+ // Independent personal participation is decided by its real actor.
+ // The GM only witnesses actual contextual task constraints pre-roll.
+ if(witness?.details?.gmContext!==undefined){
+  if(s.mechanicsVersion!==2)throw Error('Historical v1 civic law must remain untouched');
+  const GM=require('./gm-contextual-dc'),
+   evidence=GM.witness(s,witness.details.gmContext),
+   baseDC=law.dc,
+   dc=require('./situational-difficulty').derive(baseDC,evidence.context).dc;
+  q.contextualDifficulty={baseDC,dc,evidence};
+  law.dc=dc;
+ }
  const energy=job.energy?energyPreflight(s,p,q,job.energy):null;
  if(job.energy&&!energy)throw Error('Actual original energy and unused professional expenditure required');
  q.rngBefore=p.rngState;q.personality=p.personality;q.fatigue=p.fatigue;q.chance=Early.chance(p);

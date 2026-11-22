@@ -76,8 +76,17 @@ function read(s){
   const historical=signatureAt(s,q.started);
   if(historical.count>1||q.signature!==historical.signature)throw Error('Ordinary task anatomy did not exist at assessment time');
   const t=witness(q.witness,s,q.started,q.location,q.signature),ref=reference(s,q.started,t.demand),
-   checkLaw=law(t.kind,q.attribute,q.rank),rng={rngState:q.rngBefore},roll=C.die(rng),
+   baseLaw=law(t.kind,q.attribute,q.rank),context=q.contextualDifficulty,
+   checkLaw=context?{...baseLaw,dc:context.dc}:baseLaw,
+   rng={rngState:q.rngBefore},roll=C.die(rng),
    check={dice:[roll],...C.resolvedCheck(roll,checkLaw.modifier,checkLaw.dc,false)};
+  if(context!==undefined){
+   if(!context||Object.keys(context).sort().join('|')!=='baseDC|dc|evidence'||
+    context.baseDC!==baseLaw.dc||
+    require('./gm-contextual-dc').fixedProof(context.evidence,{
+     minute:q.started,location:q.location,baseDC:baseLaw.dc,dc:context.dc})!==true)
+    throw Error('Unverified actual GM difficulty for original physical task');
+  }
   if(q.kind!==t.kind||!eq(q.demand,t.demand)||!eq(q.reference,ref)||!eq(q.law,checkLaw)||!eq(q.check,check)||
    q.rngAfter!==rng.rngState||q.completed!==check.success)
    throw Error('Inconsistent ordinary player physical task response');
@@ -90,7 +99,7 @@ function read(s){
  }
  return {signature:current.signature,attemptCount:rows.length,latest};
 }
-function attempt(s,{witnessIndex,...extra}={}){
+function attempt(s,{witnessIndex,gmContext,...extra}={}){
  if(s.mechanicsVersion!==2||Object.keys(extra).length||!Number.isInteger(witnessIndex)||witnessIndex<0)
   throw Error('Original candidate ordinary task witness required');
  const Physical=require('./physical-capability'),view=Physical.readPlayer(s),p=s.player,c=s.table.combatants.player,
@@ -103,11 +112,17 @@ function attempt(s,{witnessIndex,...extra}={}){
  if((s.table.candidateOrdinaryPhysicalTasks||[]).some(x=>x.source.witnessHash===witnessHash))
   throw Error('Original physical opportunity already resolved');
  const ref=reference(s,started,t.demand),attribute=p.attributes[t.kind==='force'?'str':'dex'],rank=p.skills.survival.rank,
-  checkLaw=law(t.kind,attribute,rank),rngBefore=s.rngState,staminaBefore=c.stamina,
+  baseLaw=law(t.kind,attribute,rank),
+  evidence=gmContext===undefined?null:require('./gm-contextual-dc').witness(s,gmContext),
+  context=evidence?{baseDC:baseLaw.dc,
+   dc:require('./situational-difficulty').derive(baseLaw.dc,evidence.context).dc,
+   evidence}:null,
+  checkLaw=context?{...baseLaw,dc:context.dc}:baseLaw,
+  rngBefore=s.rngState,staminaBefore=c.stamina,
   check=C.check(s,{...checkLaw,label:'Ordinary bounded physical '+t.kind+' task',risky:false});
  c.stamina-=STA;p.stamina=c.stamina;
  const source={origin:ORIGIN,actorId:view.actorId,signature:prior.signature,kind:t.kind,location,started,finished:started+MINUTES,
-  witness:event,witnessHash,attribute,rank,law:checkLaw,rngBefore,rngAfter:s.rngState,staminaBefore,staminaAfter:c.stamina,
+  witness:event,witnessHash,attribute,rank,law:checkLaw,...(context?{contextualDifficulty:context}:{}),rngBefore,rngAfter:s.rngState,staminaBefore,staminaAfter:c.stamina,
   demand:t.demand,reference:ref,check,completed:check.success};
  (s.table.candidateOrdinaryPhysicalTasks||=[]).push({source,seal:hash(source)});
  E.advance(s,MINUTES);require('./world').finalizeTime(s,started);require('./unified').sync(s,{source:'legacy'});
