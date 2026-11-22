@@ -51,7 +51,14 @@ for(let seed=980101;seed<980501&&!deepSuccess;seed++){
   foundationSeal:person.mechanicalFoundation.seal,
   originalShiftHash:person.shift.hash,location:'forest',
   worldMinute:s.world.minutes});
- const linked=U.linkWitnessedHuman(s,{npcId:personId,witness:originalPhysicalWitness});
+ let linked;
+ try{linked=U.linkWitnessedHuman(s,{npcId:personId,witness:originalPhysicalWitness});}
+ catch(error){
+  // True original generated adults whose existing constitution cannot
+  // form a legal wound-body baseline are not given a substitute body.
+  if(/original human stamina formula has no legal baseline/.test(error.message))continue;
+  throw error;
+ }
  A.equal(linked.created,true);
  A.equal(s.table.combatants['npc_'+person.id].npcOrigin.originalTypedWitnessAdult,true);
  // Some actually recorded baseline bodies cannot afford this real linked
