@@ -434,7 +434,7 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    const out=Encounter.exchange(z,{intent:'capture',witnessIndex:idx});
    if(out.captureEvent.kind!=='physical-capture')continue;
    captured=true;A.ok(z.battle);A.equal(out.tactical.actionPosition.containment.supervisedOnly,true);
-   const fake=structuredClone(z),row=fake.battle.tacticalActions.rows[0];row.source.result.position.containment.enclosure.rearBoundary.value='1';row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+   const fake=structuredClone(z),row=fake.battle.tacticalActions.rows[0];row.source.result.position.containment.enclosure.rearBoundary=Q.make('distance','1');row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
    A.throws(()=>Encounter.sceneStatus(fake),/Unverified tactical action result/);
    const unchanged=JSON.stringify(z);A.throws(()=>Encounter.exchange(z,{intent:'withdraw',witnessIndex:idx}));A.equal(JSON.stringify(z),unchanged);
    const rel=Encounter.exchange(z,{intent:'release_containment',witnessIndex:witness()});
@@ -929,7 +929,9 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  const fresh=(kind,seed,original=null)=>{
   const x=original?structuredClone(original):N.createIsolatedCandidate({seed,slug:'candidate_local_sport_'+kind,mode:'guided',age:18,path:'undecided',startLocation:'crossing'}).state;
   if(original){
-   for(let i=0;i<5&&(x.world.minutes%1440<480||x.world.minutes%1440>900||x.player.stamina<8);i++)U.sleep(x,{hours:8});
+   if(x.player.stamina<8)U.sleep(x,{hours:8});
+   const tod=x.world.minutes%1440;
+   if(tod<480||tod>900){const start=x.world.minutes;E.advance(x,(600-tod+1440)%1440);W.finalizeTime(x,start);U.sync(x,{source:'legacy'});}
    A.ok(x.world.location==='crossing'&&x.world.minutes%1440>=480&&x.world.minutes%1440<=900&&x.player.stamina>=8);
   }
   const localDay=Math.floor(x.world.minutes/1440),w=Realm.ensure(x),people=People.ensure(w),region=Atlas.regions.find(r=>People.siteFor(r.id)==='crossing');
