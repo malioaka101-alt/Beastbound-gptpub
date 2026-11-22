@@ -76,3 +76,16 @@ test('no v1 response, source-free help request, fake patient or selected result'
  A.deepEqual(Support.status(candidate),
   {activePatientEncounter:true,requests:[],readOnlyNoSecondChoiceOrTime:true});
 });
+
+test('personality prose is preserved; non-archetype identity has a neutral, replayable response calibration',()=>{
+ const freeform={personality:'Practical, forgets formalities, and refuses to claim expertise he lacks.'};
+ A.equal(People.patientResponseStyle(freeform),'individual');
+ A.equal(freeform.personality,'Practical, forgets formalities, and refuses to claim expertise he lacks.');
+ for(const seed of [12345,21181798,987654321]){
+  const q=decision({...base(),rngBefore:seed,personality:'individual'});
+  A.equal(People.verifyWildPatientSupportChoice(q),true);
+  A.equal(People.verifyWildPatientSupportChoice({...q,
+   willingToSeekAssistance:!q.willingToSeekAssistance}),false);
+ }
+ A.equal(People.patientResponseStyle({personality:'steady'}),'steady');
+});
