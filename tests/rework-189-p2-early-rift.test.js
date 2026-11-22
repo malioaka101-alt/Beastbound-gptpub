@@ -13,6 +13,20 @@ const outside=structuredClone(s);outside.world.location='crossing';
 const outsideBefore=JSON.stringify(outside);
 A.throws(()=>D.practice(outside,{system:'rift',method:'boundaries',minutes:15}),/suitable existing practice environment/);
 A.equal(JSON.stringify(outside),outsideBefore);
+// Same source-born individual, actual local Sense practice with a
+// genuinely difficult or favourable contextual observation.
+{
+ const base=structuredClone(s);
+ base.chatRuntime.scene='The observed outer markings are clear and stable, but intermittent distracting local resonance obscures the finer boundaries.';
+ const context=(level,quote)=>({version:2,kind:'adjust',observation:'The current actual witnessed exterior affects the uncertainty of this original practice.',factors:[{axis:'interference',level,source:'scene',quote,reason:'The actual present condition changes the difficulty of resolving the existing boundary exercise.'}]});
+ const a=structuredClone(base),b=structuredClone(base),args={system:'rift',method:'boundaries',minutes:15};
+ const easy=D.practice(a,{...args,gmContext:context('major-advantage','outer markings are clear and stable')}),
+ hard=D.practice(b,{...args,gmContext:context('extreme-obstacle','intermittent distracting local resonance obscures the finer boundaries')});
+ A.equal(easy.check.roll,hard.check.roll);A.equal(hard.check.dc-easy.check.dc,32);
+ A.equal(a.world.minutes,b.world.minutes);A.equal(a.player.stamina,b.player.stamina);
+ P.preparation(a,a.table.disciplineTraining.rift,'sense');P.preparation(b,b.table.disciplineTraining.rift,'sense');
+ console.log('Project-wide actual contextual Rift practice PASS: '+JSON.stringify({easy:easy.check.dc,hard:hard.check.dc,roll:easy.check.roll,easyEarned:easy.earned,hardEarned:hard.earned}));
+}
 const check=C.resolvedCheck(18,20,14),facets={boundary:0,orientation:0};
 const practical=P.response(s,'sense','orientation',0,check,facets),theory=P.response(s,'sense','anchor-theory',0,check,facets);
 A.ok(practical.correction>theory.correction);

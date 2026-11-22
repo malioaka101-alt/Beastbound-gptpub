@@ -156,4 +156,38 @@ function homestead(){
   A.equal(FS.readFileSync(path,'utf8'),current);
  }finally{FS.rmSync(dir,{recursive:true,force:true});}
 }
+// Candidate household work: contextual task resistance must never change
+// the actual relative's independent decision whether to offer work.
+{
+ const House=require('../rules/household-work'),Places=require('../world/lived-places');
+ let accepted=false,declined=false;
+ for(let seed=836100;seed<836180&&!(accepted&&declined);seed++){
+  const s=New.createIsolatedCandidate({seed,slug:'candidate_gm_family_context',mode:'guided',age:10,homeRegion:'morrowfen_basin',originKind:'ordinary',startLocation:'crossing'}).state;
+  const person=Realm.ensure(s).originKin?.people?.kin_1;
+  if(!person)continue;
+  Places.establish(s,{placeId:'gm_family_worksite',name:'GM Family Worksite',kind:'family cottage',regionId:s.campaign.origin.birthRegionId,
+   sceneType:'settlement',description:'A dry courtyard with a familiar ordinary family bench and tools.',culture:'Ordinary chores and voluntary wages.'});
+  s.world.location='gm_family_worksite';
+  s.chatRuntime.scene='The familiar buckles are clearly sorted, but the remaining harness pieces are unusually awkward to inspect. '+person.name+' stands at the bench.';
+  const context=(level,quote)=>({version:2,kind:'adjust',observation:'The actual witnessed working conditions affect the difficulty of this ordinary task.',factors:[{axis:'task-complexity',level,source:'scene',quote,reason:'The real material access and complexity affect whether the original work is completed correctly.'}]});
+  const args={npcId:person.actorId,purpose:'Inspect and sort the household harness buckles',approach:'careful'},a=structuredClone(s),b=structuredClone(s);
+  const easy=House.perform(a,{...args,gmContext:context('major-advantage','familiar buckles are clearly sorted')}),
+   hard=House.perform(b,{...args,gmContext:context('extreme-obstacle','remaining harness pieces are unusually awkward to inspect')});
+  A.equal(easy.accepted,hard.accepted);A.equal(easy.minutes,hard.minutes);A.equal(easy.staminaSpent,hard.staminaSpent);
+  const ar=a.table.householdWork.records.at(-1).proof,br=b.table.householdWork.records.at(-1).proof;
+  A.equal(ar.independentRngBefore,br.independentRngBefore);A.equal(ar.independentRngAfter,br.independentRngAfter);
+  if(easy.accepted){
+   A.equal(easy.check.roll,hard.check.roll);A.ok(hard.check.dc-easy.check.dc>=26);
+   A.equal(ar.employerFundsBefore-ar.employerFundsAfter,easy.paidTalons);
+   A.equal(br.employerFundsBefore-br.employerFundsAfter,hard.paidTalons);
+   if(!accepted)console.log('Project-wide actual contextual accepted household work PASS: '+JSON.stringify({easy:easy.check.dc,hard:hard.check.dc,roll:easy.check.roll,easyPaid:easy.paidTalons,hardPaid:hard.paidTalons,independentConsentUnchanged:true}));
+   accepted=true;
+  }else{
+   A.equal(easy.check,undefined);A.equal(hard.check,undefined);A.equal(easy.paidTalons,0);A.equal(hard.paidTalons,0);A.equal(a.rngState,b.rngState);
+   if(!declined)console.log('Project-wide actual contextual refused household work PASS: '+JSON.stringify({minutes:easy.minutes,noWages:true,noWorkRoll:true,independentConsentUnchanged:true}));
+   declined=true;
+  }
+ }
+ A.ok(accepted&&declined,'Actual separately generated consenting and refusing family members required');
+}
 console.log('GM contextual DC: quoted scene evidence, original source baseline, bounded judgment, no-roll mundane scope, owner authority and replay passed');

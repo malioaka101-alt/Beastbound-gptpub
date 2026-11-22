@@ -21,8 +21,13 @@ function tissue(profile,energy,{field=false}={}){
   // This broader field law is not silently enabled in safe sporting,
   // collision or other contact owners. The actual vulnerable tissue
   // interface must support its broader response before an attack roll.
-  if(!field||!prose(profile.fieldInjuryCalibration)||profile.actualLocalTissueResponseSupported!==true||energy>=8n*threshold)
+  if(!field||!prose(profile.fieldInjuryCalibration)||profile.actualLocalTissueResponseSupported!==true)
    throw Error('Higher contact injury requires broader calibrated harm resolution');
+  if(energy>=8n*threshold){
+   if(!prose(profile.fatalRiskObservation)||profile.fatalRiskIndependentlySupported!==true||energy>=32n*threshold)
+    throw Error('Unresolved fatal-risk tissue response; no automatic death inference');
+   return 5;
+  }
   return energy<4n*threshold?3:4;
  }
  return energy*10n<threshold?0:energy<threshold?1:2;

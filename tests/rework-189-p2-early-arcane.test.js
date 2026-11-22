@@ -589,21 +589,24 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
  // Search only measured close geometry; never assign a live distance or roll.
  {
   const Gear=require('../rules/equipment'),Actions=require('../rules/tactical-actions');
+  for(const lethal of [false,true]){
   let successful=false,attempts=0;
-  for(let seed=941012;seed<941220&&!successful;seed++){
+  for(let seed=941012;seed<941650&&!successful;seed++){
    const z=N.createIsolatedCandidate({seed,slug:'candidate_paid_staff_contact',mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
    if(Physical.readPlayer(z).unresolvedCompatibility.length)continue;
-   const item='training_staff',actionId='staff_contact',offerId='local_staff_quote',start=z.world.minutes;
-   const action={id:actionId,kind:'mundane',item,attribute:'str',damage:4,offM:0,attackBonus:0,canNonlethal:true,worldMinute:start,source:'Witnessed local blunt wooden training staff and measured handling appraisal.'};
-   z.table.merchantOffers??={};z.table.merchantOffers[offerId]={id:offerId,publiclyKnown:true,seller:'Witnessed travelling woodworker',source:'Personally witnessed local finite quote from a travelling woodworker for this blunt staff.',location:z.world.location,worldMinute:start,expiresAtMinute:start+60,priceScales:1,stock:1,item,action};
+   const item=lethal?'field_sword':'training_staff',actionId=lethal?'sword_contact':'staff_contact',offerId=lethal?'local_sword_quote':'local_staff_quote',start=z.world.minutes;
+   const action={id:actionId,kind:'mundane',item,attribute:'str',damage:4,offM:0,attackBonus:0,canNonlethal:!lethal,worldMinute:start,source:lethal?'Witnessed local edged field sword with an original material and handling appraisal.':'Witnessed local blunt wooden training staff and measured handling appraisal.'};
+   z.table.merchantOffers??={};z.table.merchantOffers[offerId]={id:offerId,publiclyKnown:true,seller:'Witnessed travelling woodworker',source:lethal?'Personally witnessed finite quote for the actual edged field sword from the local smith.':'Personally witnessed local finite quote from a travelling woodworker for this blunt staff.',location:z.world.location,worldMinute:start,expiresAtMinute:start+60,priceScales:1,stock:1,item,action};
    const bought=Gear.purchase(z,{offerId});A.equal(z.player.inventory[item],1);A.equal(z.table.merchantOffers[offerId].stock,0);
    Gear.equip(z,{item});W.finalizeTime(z,start);U.sync(z,{source:'legacy'});
    const before=z.world.minutes;A.equal(E.exploreIsolatedCandidate(z).ok,true);W.finalizeTime(z,before);U.sync(z,{source:'legacy'});
-   if(z.encounter.distanceMetres!==3)continue;
+   if(z.encounter.distanceMetres!==(lethal?2:3))continue;
    const animal=z.beasts[z.encounter.beastId];animal.sapience=1;
    animal.combatAssessment={...structuredClone(x.beasts[id].combatAssessment),beastId:animal.id,species:animal.species,
     evolutionStage:animal.evolutionStage,worldMinute:z.world.minutes,used:false};delete animal.combatAssessment.usedAtMinute;
-   Provenance.begin(z,{beastId:animal.id});attempts++;
+   Provenance.begin(z,{beastId:animal.id});
+   if(lethal&&Agency.choose(z).plan!=='hold')continue;
+   attempts++;
    const opening=z.battle.tacticalOpening.source,view=Encounter.sceneStatus(z).tactical,weapon=Actions.weaponSource(z);
    A.equal(weapon.assetRoot,Gear.ownedAsset(z,item).originalRoot);
    const contact={force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
@@ -617,10 +620,16 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
     restToRestClearLongitudinalLanes:true,supportForBoundedLocalContactWithoutCentreImpulse:true,noArmourWardOrActivePower:true,
     playerForwardExtent:Q.make('distance','500'),beastForwardExtent:Q.make('distance','750'),disengagementSeparation:Q.make('distance','5000'),
     playerAction:{...contact,reachBeyondSurface:Q.make('distance','2000'),noWeaponOrActivePower:false,originalEquippedWeapon:weapon,noActivePower:true,
-     witnessedBluntNonlethalContact:true,originalMaterialAndReachObservation:'Witnessed paid blunt wood staff, its actual material and supported reach along this clear line.'},
+     witnessedBluntNonlethalContact:!lethal,witnessedLethalWeaponContact:lethal,originalMaterialAndReachObservation:lethal?'Witnessed paid steel field sword, its actual documented contact surface and reachable local interface.':'Witnessed paid blunt wood staff, its actual material and supported reach along this clear line.'},
     beastAction:contact});
    const args={intent:'weapon_strike',witnessIndex:z.log.length-1};
-   if(attempts===1){
+   if(lethal){
+    const d=z.log[args.witnessIndex].details;
+    d.playerAction.targetTissue={...d.playerAction.targetTissue,lightWoundReference:Q.make('impact-work','100'),fieldInjuryCalibration:'The individually observed local contact response supports a broader fatal-risk wound assessment for the actual weapon.',actualLocalTissueResponseSupported:true,fatalRiskObservation:'The actual observed tissue response at this local interface supports the possibility of a mortal wound.',fatalRiskIndependentlySupported:true};
+    const bad=structuredClone(z);delete bad.log[args.witnessIndex].details.playerAction.targetTissue.fatalRiskObservation;
+    const frozen=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,args),/Unresolved fatal-risk tissue response/);A.equal(JSON.stringify(bad),frozen);
+   }
+   if(!lethal&&attempts===1){
     const context=(level,axis='target-exposure')=>({version:2,observation:'Current witnessed circumstances substantially change the actual contact difficulty.',factors:[{axis,level,reason:'The observed target access and exposed contact interface materially change this particular attempt.'}]});
     const easy=structuredClone(z),hard=structuredClone(z),neutral=structuredClone(z);
     easy.log[args.witnessIndex].details.difficultyContexts={player:context('major-advantage')};
@@ -639,10 +648,12 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    A.throws(()=>Encounter.exchange(wrong,args),/mundane contact calibration/);A.equal(JSON.stringify(wrong),unchanged);
    const out=Encounter.exchange(z,args);A.ok(out.playerCheck);A.equal(z.player.inventory[item],1);
    A.equal(z.battle.tacticalActions.rows[0].source.result.originalEquippedWeapon.assetRoot,weapon.assetRoot);
-   if(out.playerCheck.success){A.equal(out.opponentEffect,'Strain');successful=true;}
-   console.log('P3 actual paid staff contact '+(successful?'PASS':'MISS')+': '+JSON.stringify({attempts,check:out.playerCheck,effect:out.opponentEffect,elapsed:out.tactical.elapsed,assetRoot:weapon.assetRoot}));
+   if(out.playerCheck.success){A.equal(out.opponentEffect,lethal?'Mortal wound':'Strain');successful=true;
+    if(lethal){const foe=z.table.combatants[z.battle.enemyId];A.equal(foe.status,'dying');A.equal(foe.dyingRounds,Math.max(1,3+foe.vigor));A.equal(out.aftermath.dangerCleared,false);A.ok(z.battle);}}
+   console.log('P3 actual paid '+(lethal?'lethal sword':'staff')+' contact '+(successful?'PASS':'MISS')+': '+JSON.stringify({attempts,check:out.playerCheck,effect:out.opponentEffect,elapsed:out.tactical.elapsed,assetRoot:weapon.assetRoot}));
   }
   A.ok(successful,'Actual paid equipped contact with a successful real check required');
+  }
  }
 
  const initial=x.battle.tacticalOpening.source,enemyId=x.battle.enemyId;

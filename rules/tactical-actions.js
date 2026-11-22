@@ -66,7 +66,7 @@ function profile(s,d,actor,physical,weapon=null){
  if(!force||(actor==='beast'?force>100n:force>100n&&!a.extendedForceSupport)||!stroke||stroke>20n||!reach||reach>(weapon?2000n:500n)||
   !Number.isInteger(a.transferPermille)||a.transferPermille<0||a.transferPermille>1000||
   !prose(a.individualActionCalibration)||!prose(a.contactSurfaceObservation)||
-  (weapon?(!eq(a.originalEquippedWeapon,weapon)||a.noActivePower!==true||a.witnessedBluntNonlethalContact!==true||!weapon.canNonlethal||!prose(a.originalMaterialAndReachObservation)):a.noWeaponOrActivePower!==true)||a.supportedNoBodyDisplacement!==true)
+  (weapon?(!eq(a.originalEquippedWeapon,weapon)||a.noActivePower!==true||(weapon.canNonlethal?a.witnessedBluntNonlethalContact!==true:a.witnessedLethalWeaponContact!==true)||!prose(a.originalMaterialAndReachObservation)):a.noWeaponOrActivePower!==true)||a.supportedNoBodyDisplacement!==true)
   throw Error('Current individual mundane contact calibration required');
  if(actor==='player')require('./tactical-physical-force').validate(s,physical,a.force,a.extendedForceSupport);
  else if(a.extendedForceSupport!==undefined)throw Error('Independent beast force needs its own original capability owner');
@@ -124,7 +124,7 @@ function execute(s,position,intent,event,index){
  const prepared={player:{attempted:attacking,reachable:playerReachable,check:null},beast:{attempted:enemyAction==='strike',reachable:beastReachable,check:null}};
  const D=require('./situational-difficulty'),playerContext=D.forActor(d,'player'),beastContext=D.forActor(d,'opponent'),
   pHarm={nonlethal:decision.nonlethal,criticalContext:D.forActor(d,'playerCritical'),moraleContext:D.forActor(d,'playerMorale')},
-  bHarm={nonlethal:weapon?true:false,criticalContext:D.forActor(d,'opponentCritical'),moraleContext:D.forActor(d,'opponentMorale'),privateDisplay:true};
+  bHarm={nonlethal:weapon?weapon.canNonlethal:false,criticalContext:D.forActor(d,'opponentCritical'),moraleContext:D.forActor(d,'opponentMorale'),privateDisplay:true};
  const playerDC=D.derive(b.defense,playerContext).dc,beastDC=D.derive(Math.min(100,p.defense+(intent==='guard'?2:0)),beastContext).dc;
  // Actual old canonical boxes and Critical/morale saves decide injury;
  // no separate injury pool. Substantial harm is resolved solely in this
