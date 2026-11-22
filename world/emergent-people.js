@@ -169,6 +169,51 @@ function considerWildPatientAidDeparture(w,p,supportSeal,witnessHash){
  return {departed:q.departed,source:q};
 }
 
+// A second existing linked leg is NOT covered by agreeing to the first.
+// An already arrived, genuinely active individual makes a separate choice.
+// No new power, human Stamina or medical expertise is issued by this choice.
+const WILD_PATIENT_CONTINUATION='individual-aid-seeking-next-original-terrestrial-leg-v2';
+function continuationProbability(style,fatigue){
+ const base={curious:.61,steady:.70,independent:.43,reserved:.31,individual:.51}[style];
+ return Math.max(.04,Math.min(.78,base-fatigue/280));
+}
+function verifyWildPatientAidContinuationChoice(q){
+ if(!q||q.origin!==WILD_PATIENT_CONTINUATION||
+  !/^[0-9a-f]{64}$/.test(q.personOriginHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.originalFirstLegSeal||'')||
+  !/^[0-9a-f]{64}$/.test(q.originalPresenceHash||'')||
+  !Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  q.rngAfter!==nextRng(q.rngBefore)||
+  !['curious','steady','independent','reserved','individual'].includes(q.personality)||
+  !['active','recovering','relocated'].includes(q.status)||
+  !Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100||
+  typeof q.departed!=='boolean'||q.noAppointedClinicianOrRescue!==true||
+  q.separateIndependentChoice===true&&q.firstLegAlreadyArrived!==true)
+  return false;
+ if(q.separateIndependentChoice!==true||q.firstLegAlreadyArrived!==true)
+  return false;
+ return q.departed===(q.status==='active'&&q.fatigue<70&&
+  q.rngAfter/4294967296<continuationProbability(q.personality,q.fatigue));
+}
+function considerWildPatientAidContinuation(w,p,originalFirstLegSeal,originalPresenceHash){
+ if(!verify(w,p)||!/^([0-9a-f]{64})$/.test(originalFirstLegSeal||'')||
+  !/^([0-9a-f]{64})$/.test(originalPresenceHash||''))
+  throw Error('Real independent person, first actually arrived leg and original visitor shift required');
+ const rngBefore=p.rngState,personality=patientResponseStyle(p),
+  fatigue=p.fatigue,status=p.status;
+ draw(p);
+ const q={origin:WILD_PATIENT_CONTINUATION,personOriginHash:p.originHash,
+  originalFirstLegSeal,originalPresenceHash,rngBefore,rngAfter:p.rngState,
+  personality,status,fatigue,separateIndependentChoice:true,
+  firstLegAlreadyArrived:true,
+  departed:status==='active'&&fatigue<70&&
+   p.rngState/4294967296<continuationProbability(personality,fatigue),
+  noAppointedClinicianOrRescue:true};
+ if(!verifyWildPatientAidContinuationChoice(q))
+  throw Error('Independent next-leg willingness did not replay');
+ return {departed:q.departed,source:q};
+}
+
 // Reuse the SAME independently living person's RNG and actual conditions
 // when a verified local public invitation asks whether they are interested.
 // This is NOT entry consent, future attendance, service, sponsorship or
@@ -1613,7 +1658,7 @@ function assistanceStatus(s,params={}){
 }
 
 module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,
- considerWildPatientReport,verifyWildPatientReportChoice,considerWildPatientSupport,verifyWildPatientSupportChoice,patientResponseStyle,considerWildPatientAidDeparture,verifyWildPatientAidDepartureChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
+ considerWildPatientReport,verifyWildPatientReportChoice,considerWildPatientSupport,verifyWildPatientSupportChoice,patientResponseStyle,considerWildPatientAidDeparture,verifyWildPatientAidDepartureChoice,considerWildPatientAidContinuation,verifyWildPatientAidContinuationChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
  presence,sixday,heardStatus,meet,observeLocalWork,witnessedWorkStatus,
  proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
  assistLocalWork,assistanceStatus,_debug:{draw,role,make,live,name,hash}};
