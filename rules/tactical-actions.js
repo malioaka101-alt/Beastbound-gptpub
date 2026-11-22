@@ -368,11 +368,12 @@ function verifyArchivedActionChain(q){
    throw Error('Archived native ability witness lacks original Energy receipt');
   previous=x.seal;last=r.result;used.add(r.witnessHash);
  }
- if(q.partnerEnergyAfter!==undefined&&
+ // All new candidate action histories, including refused help, must close
+ // with an exact partner Energy endpoint. This is not optional merely when
+ // a native manifestation happened: missing rows conceal source tampering.
+ if(j.initial.partnerSources!==undefined&&
   !eq(q.partnerEnergyAfter,[...partnerRemaining].map(([beastId,energy])=>({beastId,energy}))))
   throw Error('Unverified archived partner Energy endpoint');
- if(j.rows.some(x=>x.source.result.partnerResponse?.nativeProtection)&&q.partnerEnergyAfter===undefined)
-  throw Error('Missing archive source-paid partner Energy endpoint');
  if(nativeEnergy!==undefined&&q.nativeEnergyAfter!==nativeEnergy)
   throw Error('Archived native Energy no longer matches original committed expenditure');
  if(!last?.position.ended||!eq(last.after,q.finalCondition)||last.objective!==q.outcome)
