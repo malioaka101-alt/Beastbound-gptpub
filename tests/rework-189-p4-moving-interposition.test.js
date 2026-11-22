@@ -40,7 +40,7 @@ function actionWitness(z,beast,interpose){
    restToRestClearLongitudinalLanes:true,
    supportForBoundedLocalContactWithoutCentreImpulse:true,
    noArmourWardWeaponOrActivePower:true,
-   playerForwardExtent:Q.make('distance','750'),beastForwardExtent:Q.make('distance','750'),
+   playerForwardExtent:Q.make('distance','850'),beastForwardExtent:Q.make('distance','850'),
    disengagementSeparation:Q.make('distance','5000'),
    playerAction:bodyProfile,beastAction:bodyProfile};
  if(interpose){
@@ -48,13 +48,13 @@ function actionWitness(z,beast,interpose){
    currentNearFieldObservation:'This exact original voluntarily partnered animal remains visible beside the player in the short woodland contact lane.',
    heardOrSeenLocalDanger:'The present animal has direct sight of the independently approaching wild individual before the committed contact.',
    noAutomaticProtectionOrDamage:true,noCompelledAssistance:true,observedDuringCurrentInterval:true};
-  d.beastAction={...d.beastAction,reachBeyondSurface:Q.make('distance','750')};
+  d.beastAction={...d.beastAction,reachBeyondSurface:Q.make('distance','500')};
   d.partnerInterpositionWitness={...barrier,beastId:beast.id,
    movingContact:{contactAt:Q.make('elapsed','1000000'),
     initialLateralOffset:Q.make('distance','125'),
     partnerAtContactLateralOffset:Q.make('distance','0'),
     playerFirstSecondTravel:Q.make('distance','125'),
-    opponentFirstSecondReach:Q.make('distance','750'),
+    opponentFirstSecondReach:Q.make('distance','500'),
     sourceHash:hash(beast.companionMotionEvidence),
     noOtherBodiesOrCollision:true,noSimultaneousContact:true,
     observedIndependentLateralStep:'The actual animal crosses its witnessed 125 mm lateral gap on solid ground within the single first-second contact interval.',
