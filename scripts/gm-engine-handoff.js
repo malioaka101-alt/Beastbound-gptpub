@@ -15,18 +15,31 @@ function snapshot(s){
   .filter(([id,n])=>typeof id==='string'&&Number.isSafeInteger(n)&&n>=0)
   .sort(([a],[b])=>a.localeCompare(b)));
  const coins=Math.round(p.coins*100);
- const observedPartners={};
- for(const id of (Array.isArray(p.partnerIds)?p.partnerIds:[])){
-  const b=s.beasts?.[id],patient=s.table?.combatants?.['beast:'+id];
-  if(typeof id==='string'&&b&&b.away!==true&&b.location===w.location&&patient)
-   observedPartners[id]={name:b.name,
+ // The original companion-presence owner decides co-presence. A missing
+ // location is unknown, not permission to narrate the partner's arrival
+ // or absence, and never a source of unseen precise wound boxes.
+ const nearby=require('../rules/tactical-partner-support').publicPresence(s),
+  knownNearbyIds=new Set(nearby.map(x=>x.beastId)),
+  observedPartners={};
+ for(const sighting of nearby){
+  const id=sighting.beastId,
+   patient=s.table?.combatants?.['beast:'+id];
+  if(patient)
+   observedPartners[id]={name:sighting.name,
     condition:require('../rules/combat').observedCombatant(patient).condition};
  }
+ const unconfirmedPartnerPresenceIds=(Array.isArray(p.partnerIds)?p.partnerIds:[])
+  .filter(id=>typeof id==='string'&&!knownNearbyIds.has(id));
  return {
   worldMinute:safe(w.minutes),place:typeof w.location==='string'?w.location:null,
   playerResources:{stamina:safe(p.stamina),mana:safe(p.mana),qi:safe(p.qi),
    coinsScales:Number.isSafeInteger(coins)?coins:null},
   inventory,observedPartners,
+  witnessedNearbyPartners:nearby.map(x=>({
+   beastId:x.beastId,name:x.name,observedPresence:true,
+   assistance:'not established'
+  })),
+  unconfirmedPartnerPresenceIds,
   originalWounds:c&&Array.isArray(c.wounds)&&c.wounds.length===3&&
    c.wounds.every(n=>Number.isInteger(n)&&n>=0)?[...c.wounds]:null,
   originalCombatStatus:typeof c?.status==='string'?c.status:null
@@ -116,6 +129,9 @@ function between(before,after,{mode,sourceOwner=null,originalRuleResult=null}={}
   mode,
   ...(sourceOwner?{originalRuleOwner:sourceOwner}:{}),
   confirmedPlayerKnownChanges:changes,
+  currentlyWitnessedCompanions:after.witnessedNearbyPartners||[],
+  unconfirmedCompanionPresenceIsNotProofOfAbsence:
+   (after.unconfirmedPartnerPresenceIds||[]).length>0,
   ...(sourceOwner&&originalRuleResult&&observedFromOriginalOwner(sourceOwner,originalRuleResult)?
    {confirmedObservedOriginalEffects:observedFromOriginalOwner(sourceOwner,originalRuleResult)}:{}),
   otherConsequences:'Use the actual original rule output and source record for any additional effects; no hidden NPC/animal state inferred here',

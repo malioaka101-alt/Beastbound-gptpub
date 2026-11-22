@@ -583,3 +583,14 @@ structure stopped the movement during this contact. The GM narrates
 those witnessed consequences, not exact concealed work reserves, soil
 impulse, unmeasured force, future barrier endurance or a guaranteed
 breach. No physics is discarded, rerolled or silently replaced.
+
+
+## Coherent source-owned cover in scene review
+
+Read-only scene inspection now uses the same structural integrity and
+exposure value as the v2 tactical action owner. Where a specifically
+observed original damaged feature is actually occupied, its surviving
+primary/secondary layer determines the remaining modest protection;
+there is no separate fake +2 on the HUD after that physical source is
+exhausted. The exact hidden mechanical capacity remains private, and
+mere co-presence of a companion never forces them to assist.

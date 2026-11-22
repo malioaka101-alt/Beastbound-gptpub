@@ -109,7 +109,17 @@ function sceneStatus(s,p={}){
  const held=inspectCover(s,fight),space=inspectSpace(s,fight);
  const opening=fight.mode==='tactical-v2'?tacticalOpening(s,fight,space):null;
  return {active:true,round:fight.round,location:loc.name,terrain:fight.terrain,...(opening?{tactical:opening}:{}),
-   cover:held?.kind||null,coverBonus:held?2:0,
+   cover:held?.kind||null,
+   coverBonus:held?(fight.mode==='tactical-v2'?
+    require('./tactical-cover').bonus(s):2):0,
+   ...(held?.materialLink?{
+    observedCoverIntegrity:(()=>{
+     const rec=fight.tacticalMaterials?.[held.materialLink.featureId];
+     return {primaryFace:rec.primaryFace,
+      structurallySupported:require('./tactical-cover').protectedExposure(s,held.materialLink)>0,
+      noHiddenRemainingWorkOrGuaranteedSafety:true};
+    })()
+   }:{}),
    playerPosition:held?'behind-verified-cover':'not-at-verified-cover',
    startingDistanceMetres:space?.distanceMetres??null,
    currentDistanceMetres:opening?Number(opening.separation.value)/1000:space&&fight.round===1?space.distanceMetres:null,

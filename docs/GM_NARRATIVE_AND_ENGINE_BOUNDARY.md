@@ -272,3 +272,22 @@ fractured or surviving surface, without revealing exact impact energy
 or hidden structural capacities. A witnessed fracture is not proof of
 an accessible doorway, automatic player safety or inferred future
 barrier endurance.
+
+
+## Precisely sourced local cover and companion co-presence
+
+The read-only combat scene now reports the same original structural
+cover protection that the one authentic tactical action actually uses:
+full supported cover, damaged secondary-supported cover, or a physically
+exhausted barrier. The GM may describe the witnessed fractured face,
+not the hidden remaining work or a promise of future immunity. This
+corrects the former read-only +2 regardless of real cover deterioration.
+
+The compact GM handoff reuses the original independent partner-presence
+owner rather than a second homegrown location check. Only companions
+*actually certified present* have their already observed condition
+summarised; a missing recorded location is unconfirmed, never evidence
+that the creature is elsewhere or teleported back. Nearby partner
+presence is not proof of combat willingness, consent to intervention,
+intact wounds or strength. The GM can continue natural dialogue without
+copying mechanical interface text.
