@@ -383,3 +383,17 @@ encounter, player search and original animal identity. Merely naming
 an old beast or a different place cannot create current presence.
 Sapient beast people require their own genuine social and medical
 channels and do not become ordinary wild-animal handling targets.
+
+
+### A genuine report can be heard without guaranteeing a rescue
+
+With a source-confirmed immobile wildlife patient actually present,
+the GM may facilitate ordinary player speech to an independently
+present person. The engine verifies actual hearing/comprehension and
+lets that person choose whether to acknowledge, based on their own
+living individual source—not a stock profession personality, a roster
+spawn, a player-selected outcome or secret state. The person can retain
+the information as heard testimony. No subsequent medical aid is
+invented just because an NPC listened or spoke. Social initiative and
+veterinary care remain ordinary meaningful possibilities with their
+own actual world sources.

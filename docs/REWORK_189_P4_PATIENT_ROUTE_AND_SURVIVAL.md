@@ -749,3 +749,29 @@ invent spoken understanding or override their rights. A patient-only
 encounter also has no free exact attack separation or newly available
 ordinary combat invitation. This remains original v2 and does not
 rewrite prior v1 wildlife or introduce a second source registry.
+
+
+## Actually present independent human receives a patient warning
+
+A grounded v2 `world.reportWildPatient` route connects an original
+successful immobile-patient sighting to a **truly co-present, source-
+verified emergent person**. The GM must have actually witnessed an
+audible, intelligible report in the present scene. The encounter's
+original saved patient-search seal and that person's real work/presence
+shift establish the contact: a regional NPC list or historical person
+name is insufficient. Informing them takes two actual world minutes.
+The original independent person's existing `rngState`, personality,
+fatigue and current ability determine whether they visibly
+**acknowledge** the report or hear it without a public promise.
+The person retains the result in their original individual life history;
+this never spends the player's combat die or creates a new NPC.
+
+Acknowledgment is **not** a physician contract, emergency dispatch,
+physical approach, consent, successful rescue, promised cure, free item,
+trust reward, salary, clinic service or transfer of bodily custody.
+A person may know of the report while lacking the expertise, resources,
+freedom or wish to intervene. Any actual subsequent help requires its
+separate original social/profession, transport, medical and world-time
+sources. The same person cannot be repeatedly rerolled for a more
+helpful reaction during the same patient encounter. All prior v1
+conversation and ordinary player freedom remain intact.

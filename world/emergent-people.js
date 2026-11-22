@@ -14,6 +14,51 @@ function draw(t){
  t.rngState=(x>>>0)||0x91e10da5;
  return t.rngState/4294967296;
 }
+// A personally present, autonomous individual may respond to a real
+// spoken wildlife-patient report. This is the SAME person's persisted
+// life RNG, never a fresh player check or an automatic promise of help.
+const WILD_PATIENT_REPORT='independent-person-witnessed-wild-patient-report-v2';
+function verifyWildPatientReportChoice(q){
+ if(!q||q.origin!==WILD_PATIENT_REPORT||
+  !/^[0-9a-f]{64}$/.test(q.personOriginHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.reportHash||'')||
+  !Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  !Number.isInteger(q.rngAfter)||q.rngAfter!==nextRng(q.rngBefore)||
+  !['curious','steady','independent','reserved'].includes(q.personality)||
+  !['active','recovering','relocated'].includes(q.status)||
+  !Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100||
+  typeof q.acknowledged!=='boolean'||
+  q.actualSpokenReportHeard!==true||
+  q.noMedicalCommitmentOrProfessionInferred!==true||
+  q.noAutomaticTravelTreatmentOrRecruitedAid!==true)
+  return false;
+ const base={curious:.62,steady:.71,independent:.43,reserved:.35}[q.personality],
+  probability=Math.max(.06,Math.min(.78,base-q.fatigue/330));
+ return q.acknowledged===(q.status==='active'&&q.fatigue<=85&&
+  q.rngAfter/4294967296<probability);
+}
+function considerWildPatientReport(w,p,reportHash){
+ if(!/^[0-9a-f]{64}$/.test(reportHash||'')||!verify(w,p)||
+  !Number.isInteger(p.rngState)||p.rngState<1)
+  throw Error('An actual source-owned individual and reported patient encounter required');
+ const rngBefore=p.rngState,personality=p.personality,
+  fatigue=p.fatigue,status=p.status;
+ draw(p);
+ const q={origin:WILD_PATIENT_REPORT,personOriginHash:p.originHash,
+  reportHash,rngBefore,rngAfter:p.rngState,
+  personality,fatigue,status,acknowledged:false,
+  actualSpokenReportHeard:true,
+  noMedicalCommitmentOrProfessionInferred:true,
+  noAutomaticTravelTreatmentOrRecruitedAid:true};
+ const base={curious:.62,steady:.71,independent:.43,reserved:.35}[personality],
+  probability=Math.max(.06,Math.min(.78,base-fatigue/330));
+ q.acknowledged=status==='active'&&fatigue<=85&&
+  p.rngState/4294967296<probability;
+ if(!verifyWildPatientReportChoice(q))
+  throw Error('Person report choice does not replay from original individual source');
+ return {acknowledged:q.acknowledged,source:q};
+}
+
 // Reuse the SAME independently living person's RNG and actual conditions
 // when a verified local public invitation asks whether they are interested.
 // This is NOT entry consent, future attendance, service, sponsorship or
@@ -1439,7 +1484,8 @@ function assistanceStatus(s,params={}){
   note:'Only work personally attempted is shown; signed employment, private aptitude, wages and hidden competence cannot be invented.'};
 }
 
-module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
+module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,
+ considerWildPatientReport,verifyWildPatientReportChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
  presence,sixday,heardStatus,meet,observeLocalWork,witnessedWorkStatus,
  proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
  assistLocalWork,assistanceStatus,_debug:{draw,role,make,live,name,hash}};
