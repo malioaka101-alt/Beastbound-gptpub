@@ -180,6 +180,9 @@ function watch(s,p={}){
  if(s.battle||s.encounter||b.away||
     b.location!==s.world.location)
   throw Error('The original visible beast is no longer safely available for non-invasive observation');
+ const injury=require('../rules/tactical-wildlife-condition').read(s,b);
+ if(injury&&!injury.canPerformGenericHealthyRoutine)
+  throw Error('A source-injured individual wild animal requires actual specialised observed care, not an assumed healthy activity');
  if(s.table?.combatants?.player?.status&&
     s.table.combatants.player.status!=='ok')
   throw Error('An incapacitated observer cannot safely watch wildlife');
@@ -245,10 +248,16 @@ function sixday(s,days){
    const region=b.gmWild.source.regionId,
     eco=s.table?.realm?.ecosystems?.[region];
    if(!eco)throw Error('Independent wildlife requires its source regional ecology');
-   const selection=roll(life),
+   const injury=require('../rules/tactical-wildlife-condition').read(s,b),
+    restricted=!!injury&&!injury.canOriginalHabitatRelocate,
+    selection=restricted?null:roll(life),
     highStress=eco.quality<30||eco.pressure>75,
     shortage=eco.forage<30||eco.water<25,
-    action=highStress&&selection<.62?'sheltered-from-habitat-pressure':
+    action=restricted?injury.terminal?
+      'original-combat-terminal-no-living-routine':
+      injury.immobile?'original-canonical-immobility-in-habitat':
+       'original-injury-local-shelter-only':
+     highStress&&selection<.62?'sheltered-from-habitat-pressure':
      shortage&&selection<.75?'searched-for-resources':
      selection<.44?'foraged-in-established-habitat':
      selection<.78?'rested-in-established-habitat':
@@ -417,6 +426,8 @@ function engage(s,p={}){
   throw Error('Approach only an original currently observed individual, never a selected reaction or combat outcome');
  const b=s.beasts?.[p.beastId],site=Places.location(s),last=b?.individualLife?.witnessed?.at(-1);
  if(!b?.gmWild?.profile||!verify(s,b)||!site||
+    (require('../rules/tactical-wildlife-condition').read(s,b)&&
+     !require('../rules/tactical-wildlife-condition').read(s,b).canOriginalLivingEncounter)||
     b.location!==site.id||b.away||
     !last||last.type!=='witnessed-wildlife-routine'||
     last.location!==site.id||last.action==='withdraw'||

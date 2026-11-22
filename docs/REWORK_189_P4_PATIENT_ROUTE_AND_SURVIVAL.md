@@ -492,3 +492,23 @@ cannot live independently. Ordinary wildlife feeding/watching cannot
 convert a source-proven canonical wounded patient into a suddenly
 healthy animal. Genuine veterinary and wounded-wildlife interactions
 remain separately source-owned. Historical v1 wildlife life is intact.
+
+
+## Original wild-injury custody across ALL three individual sources
+
+The source-owned canonical Combat wound condition now constrains three
+originally distinct wildlife life owners: witnessed ordinary wild lives,
+GM-founded genuinely source-assessed individual wildlife, and
+regionally generated individual wildlife. None can draw an ordinary
+healthy walking/foraging decision when that same creature's actual
+original combat body is terminal or immobile. Critical/Serious wounds
+or exhaustion restrict ordinary future autonomously simulated activity
+to local shelter, without resetting the individual's body, spawning a
+replacement, restoring vitality or awarding unsupported navigation/
+foraging progression. GM-established animal observations and approach
+are likewise prevented from treating a terminal or incapacitated
+patient as healthy and available for routine contact; regional
+tracking cannot report an independent living encounter with a creature
+whose original body is not able to act. All three retain independent
+personality and true world tick chronology for uninjured creatures,
+with v1 historic behaviour unchanged.
