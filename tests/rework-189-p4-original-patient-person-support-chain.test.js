@@ -1,0 +1,135 @@
+'use strict';
+// Genuine original GM person + engine animal + paid search + two independent
+// social choices on an isolated v2 candidate. The prior combat wound itself
+// is a CONTROLLED test precondition, not a claimed earned field attack.
+const A=require('node:assert/strict'),Crypto=require('node:crypto'),
+ N=require('../scripts/new-campaign'),E=require('../engine'),
+ Opening=require('../scripts/gm-campaign-opening'),
+ People=require('../world/emergent-people'),
+ Realm=require('../world/simulation'),
+ Presence=require('../world/person-presence'),
+ Wild=require('../world/wild-lives'),U=require('../rules/unified'),
+ C=require('../rules/core'),Combat=require('../rules/combat'),
+ World=require('../rules/world'),
+ Report=require('../rules/tactical-wild-patient-report'),
+ Support=require('../rules/tactical-wild-patient-support');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const fullWitness='Ronan Fenwell crosses the woodland footpath carrying a worn satchel and pauses beside the dry copperwood stumps.';
+const identity={name:'Ronan Fenwell',
+ profession:'Seasonal woodland path tender',
+ purpose:'Keep the familiar woodland path accessible for neighbours and animals when practical work is available.',
+ personality:'Talks quickly about details he has actually seen but will not promise to take charge of a stranger.',
+ background:'Has done ordinary seasonal path clearing and watches the local coppice without specialist medical training.',
+ witness:fullWitness};
+let success=null,attempts=0,foundSearches=0;
+for(let seed=980101;seed<980185&&!success;seed++){
+ const s=N.createIsolatedCandidate({seed,slug:'p4_true_patient_'+seed,
+  mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
+ Opening.apply(s,{locationId:'forest',scene:fullWitness+
+  ' The footpath is open and no creature has yet been located by either person.',
+  focus:'Walk the original forest path',weather:'Clear cool woodland air',
+  hour:9,minute:0});
+ const joined=People.registerGM(s,identity),personId=joined.npcId,
+  world=Realm.peek(s),person=world.emergentPeople.people[personId.slice(9)];
+ A.equal(People.verify(world,person),true);
+ A.equal(People.patientResponseStyle(person),'individual');
+ A.ok(Presence.resolve(world,personId,'forest',0,s.world.minutes)?.presence,
+  'A genuinely sourced independent person is present before wildlife search');
+ // Strong Survival aptitude is a clearly controlled test-only capability,
+ // not a free award earned during this encounter.
+ s.player.attributes.wis=25;s.player.skills.survival.rank=5;
+ const beforeEncounter=s.world.minutes,first=E.exploreIsolatedCandidate(s);
+ World.finalizeTime(s,beforeEncounter);U.sync(s,{source:'legacy'});
+ if(!first.ok||!s.encounter||s.encounter.threat)continue;
+ const b=s.beasts[s.encounter.beastId];
+ if(E.SPECIES[b.species]?.intelligence==='sapient')continue;
+ // Source-confirm the individual and then allow genuine ecological withdrawal.
+ const watched=Wild.watch(s);
+ if(!watched.watched)continue;
+ if(s.encounter)Wild.giveSpace(s);
+ if(s.encounter)continue; // Never clear a real live encounter by fixture fiat.
+ if(b.location!=='forest'||!b.individualLife?.witnessed?.length)continue;
+ attempts++;
+ // Original individual's earlier injury is deliberately pre-established
+ // in this controlled disposable fixture, not fabricated as a new player hit.
+ b.sapience=1;
+ const vessel=U.ensureBeast(s,{beastId:b.id,toughness:5,defense:12,
+  vigor:0,will:0,stamina:8,boxes:[3,2,1],offM:0,durM:0,sapience:1});
+ const patient=s.table.combatants[vessel.id];
+ // Exercise the ORIGINAL wound owner; the nonlethal contact magnitude is a
+ // controlled prior-incident precondition, not evidence of a new battle.
+ const wound=Combat.harm(s,patient,4,{nonlethal:true});
+ if(patient.status!=='knocked_out'&&patient.status!=='incapacitated')continue;
+ if(patient.status==='incapacitated')continue; // nonlethal source required
+ const originalWounds=[...patient.wounds],patientStatus=patient.status,
+  beastIndividualRng=b.individualLife.rngState;
+ const beforeSearch=s.world.minutes,firstCheckRng=s.rngState,
+  tracked=Wild.track(s,{beastId:b.id});
+ A.equal(tracked.searched,true);
+ A.equal(tracked.minutes,Wild.TRACK_MINUTES);
+ A.equal(s.world.minutes-beforeSearch,Wild.TRACK_MINUTES);
+ A.notEqual(s.rngState,firstCheckRng,'Actual player search used the original one d20');
+ if(!tracked.found||!tracked.patientSighting)continue;
+ foundSearches++;
+ A.equal(s.encounter.patientOnly,true);
+ A.equal(b.individualLife.rngState,beastIndividualRng,
+  'An unconscious animal cannot be rolled into a new encounter choice');
+ A.equal(Wild.currentVerifiedWild(s,b.id),true);
+ const patientSeal=s.encounter.patientWitnessSeal,searchBefore=s.world.minutes;
+ C.event(s,'story','I found the same unconscious wild animal by the old path. Ronan, can you hear me describe where it lies?',{
+  origin:Report.WITNESS,personId,beastId:b.id,site:'forest',
+  patientWitnessSeal:patientSeal,worldMinute:searchBefore,
+  actualAudibleDirectSpeech:true,actuallySharedMeaning:true,
+  noUnwitnessedAidOrAgreement:true});
+ const priorPlayerRng=s.rngState,priorPersonRng=person.rngState;
+ const heard=Report.report(s,{personId,witnessIndex:s.log.length-1});
+ A.equal(heard.reported,true);
+ A.equal(s.world.minutes,searchBefore+2);
+ A.equal(s.rngState,priorPlayerRng);
+ A.notEqual(person.rngState,priorPersonRng);
+ A.equal(Report.status(s).reports.length,1);
+ const reported=s.encounter.patientReports[personId];
+ A.equal(Report.verifyArchived(s,reported,personId,patientSeal),true);
+ C.event(s,'story','Ronan, would you be willing to look for a qualified person nearby who could advise what help is safe?',{
+  origin:Support.WITNESS,personId,beastId:b.id,site:'forest',
+  patientWitnessSeal:patientSeal,originalReportSeal:reported.seal,
+  worldMinute:s.world.minutes,directRequestAudiblyHeard:true,
+  actualPracticalHelpAsked:true,noAssumedProviderOrPatientMovement:true});
+ const beforeChoice=s.world.minutes,reportedPersonRng=person.rngState,
+  offered=Support.request(s,{personId,witnessIndex:s.log.length-1});
+ A.equal(offered.requested,true);
+ A.equal(s.world.minutes,beforeChoice+2);
+ A.notEqual(person.rngState,reportedPersonRng);
+ A.equal(s.rngState,priorPlayerRng,'Second NPC choice cannot reuse the search die');
+ A.deepEqual(patient.wounds,originalWounds);
+ A.equal(patient.status,patientStatus);
+ A.equal(s.encounter.patientWitnessSeal,patientSeal);
+ A.equal(Support.status(s).requests.length,1);
+ const response=s.encounter.patientSupportRequests[personId];
+ A.equal(Support.verifyArchived(s,response,personId,patientSeal),true);
+ A.equal(Support.status(s).requests[0].willingToSeekAssistance,
+  offered.willingToSeekAssistance);
+ A.equal(offered.noGuaranteedReferralJourneyMedicalCareOrBeastConsent,true);
+ const repeatedTime=s.world.minutes,repeatedPersonRng=person.rngState,
+  repeated=Support.request(s,{personId,witnessIndex:s.log.length-1});
+ A.equal(repeated.repeated,true);
+ A.equal(s.world.minutes,repeatedTime);
+ A.equal(person.rngState,repeatedPersonRng);
+ const corrupt=structuredClone(s),bad=corrupt.encounter.patientSupportRequests[personId];
+ bad.source.independentChoice.willingToSeekAssistance=
+  !bad.source.independentChoice.willingToSeekAssistance;
+ bad.seal=hash(bad.source); // Even an internally resealed forgery fails.
+ A.throws(()=>Support.status(corrupt),/original heard-report or person source/);
+ const falseCopy=structuredClone(s);
+ falseCopy.encounter.patientSupportRequests[personId].source.originalReportSeal='0'.repeat(64);
+ A.throws(()=>Support.status(falseCopy),/original heard-report or person source/);
+ success={seed,wildSpecies:b.species,patientId:b.id,personId,
+  searchMinutes:Wild.TRACK_MINUTES,conversationMinutes:4,
+  originalSearchCheck:true,woundBodyUnchanged:true,
+  independentlyChosenSupport:offered.willingToSeekAssistance,
+  repeatNoReroll:true,resealedForgeryRejected:true};
+}
+A.ok(success,'A genuinely independent animal, recorded nonlethal prior wound, paid patient search, and present listener must complete the full candidate chain');
+console.log('P4 original person and injured-wildlife search/report/support integrated source PASS:',
+ JSON.stringify({...success,qualifiedWorlds:attempts,paidSearchVictories:foundSearches,
+  controlledEarlierWoundExplicit:true,notARealRescue:true}));
