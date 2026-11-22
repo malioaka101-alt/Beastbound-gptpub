@@ -76,10 +76,10 @@ for(let seed=980101;seed<980501&&!deepSuccess;seed++){
  // Source-confirm the individual and then allow genuine ecological withdrawal.
  const watched=Wild.watch(s);
  if(!watched.watched)continue;
- // The original witness owner does not yet replay accumulated range
- // changes after the individual's own repositioning. Never pretend it
- // stayed at its first measured separation for the later farewell.
- if(watched.observedAction==='reposition')continue;
+ // The original animal range is now source-replayed after genuine
+ // self-chosen repositioning; do not skip or overwrite such movement.
+ if(watched.observedAction==='reposition')
+  A.equal(Wild.currentVerifiedWild(s,b.id),true);
  if(s.encounter)Wild.giveSpace(s);
  if(s.encounter)continue; // Never clear a real live encounter by fixture fiat.
  if(b.location!=='forest'||!b.individualLife?.witnessed?.length)continue;
