@@ -107,6 +107,7 @@ function sceneStatus(s,p={}){
    preciseDistanceUnverified:opening?false:!space||fight.round>1,
    lineOfSight:'not independently established',
    cooperativeEffect:'requires a real independently acting ally and its own source',
+   ...(s.mechanicsVersion===2?{observedNearbyPartners:require('./tactical-partner-support').publicPresence(s)}:{}),
    availableCover:!held?COVER[loc.biome]?.kind||null:null,
    note:'Only player-known cover and terrain; enemy decisions and hidden statistics remain sealed'};
 }
