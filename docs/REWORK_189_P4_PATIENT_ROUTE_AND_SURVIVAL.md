@@ -792,3 +792,49 @@ report cannot change the original patient's wound/status/Stamina body.
 observable acknowledgment, never hidden personal RNG, medical capacity,
 a scheduled treatment or private future plans. The read-only view
 costs no extra action, world time, animal response or person decision.
+
+
+## Voluntary next-step request to the actual patient listener — P4 draft continuation
+
+The new **world.requestWildPatientSupport** source owner is a **separate, real
+decision after a heard patient report**, not a reworded acknowledgment or a
+compulsory emergency service. Its request must be witnessed as intelligible
+speech addressed to the **same actually present individual** whose earlier
+original report receipt is still in the current patient-only encounter. It
+checks the original living unconscious animal and its genuine same-site search
+source, patient wound body, specific earlier report seal, person's historical
+attendance and present attendance, current player ability to speak,
+witnessed request and source-matched location/time.
+
+The **world/emergent-people.js:considerWildPatientSupport** source owner
+consumes precisely the original independent listener's next personal RNG
+decision, not the player combat die. Their personality, present activity
+status, fatigue and prior acknowledgment alter independently selected
+willingness. The answer can be **willing to look for qualified local
+assistance**, or a refusal. A prior acknowledgment increases willingness
+without guaranteeing it. One requested answer per individual/per patient
+encounter is archived and replay-checked against the actual report,
+independently scheduled presence, original witness and individual choice.
+A repeated request cannot fish for a better reaction.
+**world.wildPatientSupportStatus** shows only the actually heard request
+and observable willingness, with no private plans or personal random state.
+
+The bounded conversation takes **two genuine world minutes**; no extra player
+die, wound, animal response, healing, item transfer, journey, appointed
+physician, paid work, legal authority, beast consent or assured later rescue
+is granted. The actor's history records their response, but actual pursuit
+of assistance still needs independently evidenced movement, contact with
+a real capable responder, willing acceptance, medical qualifications and
+appropriate care. Earlier voluntary interest does not reserve an actor's
+future schedule or control their behaviour. An unconscious animal cannot
+itself express consent to handling from a human's promise.
+
+Implemented on isolated draft #190 only. The original rule index has the v2
+operation adapter, but the public v2 dispatcher remains intentionally locked
+pending final rework acceptance and explicit campaign migration. Lightweight
+source-choice and v1-negative tests are in
+tests/rework-189-p4-independent-patient-support.test.js and the bounded smoke
+inventory. **A true positive end-to-end case with a genuinely born/present
+person, an original paid patient search and an actual witnessed follow-up
+still requires execution and final source acceptance.** Do not label this
+complete emergency dispatch, medical rescue, treatment or P4 acceptance.
