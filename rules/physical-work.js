@@ -6,7 +6,7 @@ const Crypto=require('node:crypto'),E=require('../engine.js'),
  C=require('./core'),H=require('./unified'),W=require('./world');
 const proof=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const prepared=new WeakSet();
-function plan(s,{inputs,minutes,stamina,minimumRemaining=1,modifier,dc,label,event}={}){
+function plan(s,{inputs,minutes,stamina,minimumRemaining=1,modifier,dc,label,event,gmContext}={}){
  if(!inputs||typeof inputs!=='object'||Array.isArray(inputs)||
    Object.keys(inputs).length===0||
    Object.keys(inputs).some(k=>!Number.isInteger(inputs[k])||
@@ -25,13 +25,20 @@ function plan(s,{inputs,minutes,stamina,minimumRemaining=1,modifier,dc,label,eve
     !event.details||typeof event.details!=='object'||
     Array.isArray(event.details))
   throw Error('A genuinely source-described work scene is needed before spending materials');
+ let effectiveDC=dc,contextualDifficulty;
+ if(gmContext!==undefined){
+  if(s.mechanicsVersion!==2||gmContext.version!==2)throw Error('Original candidate physical work context required');
+  const GM=require('./gm-contextual-dc'),evidence=GM.witness(s,gmContext);
+  effectiveDC=require('./situational-difficulty').derive(dc,evidence.context).dc;
+  contextualDifficulty={baseDC:dc,dc:effectiveDC,evidence};
+ }
  const current=C.int(s.player?.stamina,'actual physical work stamina',0,100000);
  if(current<stamina+minimumRemaining)
   throw Error('Insufficient actual Stamina for safe physical work');
  const items=H.planItems(s,Object.fromEntries(
   Object.entries(inputs).map(([k,amount])=>[k,-amount])));
- const selected=Object.freeze({items,minutes,stamina,modifier,dc,label,
-  event:{type:event.type,text:event.text,details:structuredClone(event.details)},
+ const selected=Object.freeze({items,minutes,stamina,modifier,dc:effectiveDC,label,
+  event:{type:event.type,text:event.text,details:{...structuredClone(event.details),...(contextualDifficulty?{contextualDifficulty}:{})}},
   startedAtMinute:s.world.minutes,startedAtStamina:current,
   materials:Object.freeze({...inputs})});
  prepared.add(selected);
@@ -102,8 +109,15 @@ function verifyReceipt({originalWorkbench:w,originalRoll:e,witnessHash,rollHash,
     !Number.isInteger(c.roll)||c.roll<1||c.roll>20||
     c.dice[0]!==c.roll||
     !Number.isInteger(c.modifier)||c.modifier< -100||c.modifier>100||
-    !Number.isInteger(c.dc)||c.dc<2||c.dc>40)
+    !Number.isInteger(c.dc)||c.dc<2||c.dc>100)
   return false;
+ const context=w.details.contextualDifficulty;
+ if(context!==undefined){
+  try{
+   if(!Number.isInteger(context.baseDC)||context.baseDC<2||context.baseDC>40||context.dc!==c.dc||
+    !require('./gm-contextual-dc').fixedProof(context.evidence,{minute:startedAtMinute,location:w.details.location,baseDC:context.baseDC,dc:c.dc}))return false;
+  }catch{return false;}
+ }else if(c.dc>40)return false;
  const naturalBonus=C.naturalAdjustment(c.roll),
   total=c.roll+c.modifier+naturalBonus,
   margin=total-c.dc,degree=C.degree(margin);

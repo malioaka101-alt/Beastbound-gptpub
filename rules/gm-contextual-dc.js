@@ -53,6 +53,12 @@ function verifyContextual(evidence,minute){
  if(JSON.stringify(context)!==JSON.stringify(evidence.context))throw Error('Original contextual difficulty factors changed');
  return context;
 }
+function fixedProof(evidence,{minute,location,baseDC,dc}){
+ const context=verifyContextual(evidence,minute);
+ if(evidence.location!==location||require('./situational-difficulty').derive(baseDC,context).dc!==dc)
+  throw Error('Unverified original contextual task resistance');
+ return true;
+}
 function verifyPractice(receipt,baseDC){
  const proof=receipt.contextualDifficulty;
  if(proof===undefined)return;
@@ -118,4 +124,4 @@ function noRoll(s,gmContext){
  const e=witness(s,gmContext,{allowNoRoll:true});
  return e.kind==='adjust'?e:e;
 }
-module.exports={sourceText,witness,adjust,noRoll,verifyContextual,verifyPractice};
+module.exports={sourceText,witness,adjust,noRoll,verifyContextual,verifyPractice,fixedProof};

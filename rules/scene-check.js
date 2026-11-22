@@ -158,7 +158,7 @@ function perform(s,p={}){
  // The precommitted physical check is immutable. Only mundane, witnessed
  // local terrain supports GM adjudication; ecological and specialist checks
  // never accept this bypass or a caller-selected difficulty.
- if(p.gmRuling!==undefined&&a.origin!=='engine-local-scene')
+ if(p.gmRuling!==undefined&&a.origin!=='engine-local-scene'&&!(s.mechanicsVersion===2&&a.origin==='engine-habitat-survey'&&p.gmRuling.version===2&&p.gmRuling.kind==='adjust'))
   throw Error('GM terrain ruling cannot replace ecological or specialist checks');
  const ruling=p.gmRuling===undefined?null:
   GM.witness(s,p.gmRuling,{allowNoRoll:true});
@@ -227,6 +227,7 @@ function perform(s,p={}){
    rollEventIndex,rollEventHash:digest(rollEvent),
    // Authentic original roll evidence is retained beyond the scene log.
    rollEvent:structuredClone(rollEvent),
+   ...(ruling?.version===2?{contextualDifficulty:{baseDC:a.dc,dc:check.dc,evidence:structuredClone(ruling)}}:{}),
    finding:check.success?'Habitat traces interpreted; no species identity independently confirmed':
     'The available trace cannot be interpreted reliably'
   };

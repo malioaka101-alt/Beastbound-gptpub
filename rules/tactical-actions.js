@@ -109,6 +109,7 @@ function execute(s,position,intent,event,index){
   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
  const pm=intent==='withdraw'?1000n:intent==='advance'?-1000n:intent==='obstructed_advance'?-500n:0n,em=enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
  const pc=1,bc=['strike','approach','retreat'].includes(enemyAction)?1:0;
+ if((pa.steps>2||ba.steps>2)&&(pm!==0n||em!==0n))throw Error('Higher injury during moving contact requires actual interrupted trajectory resolution');
  if(p.stamina<pc||b.stamina<bc||gap+pm+em<0n||separation+pm+em>45000n||
   n(physical.modelledBaseline.speed,'speed')<500n||n(physical.modelledBaseline.acceleration,'acceleration')<250n)
   throw Error('Unsupported action expense, travel or collision');

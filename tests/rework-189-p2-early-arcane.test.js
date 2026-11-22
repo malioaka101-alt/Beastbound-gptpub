@@ -45,6 +45,38 @@ s.player.attributes.int=30;s.player.skills.arcana.rank=5;
   console.log('Project-wide actual contextual practice PASS: '+JSON.stringify({system,easy:e.check.dc,hard:d.check.dc,sameRoll:e.check.roll,easyEarned:e.earned,hardEarned:d.earned}));
  }
 }
+// Shared contextual resolution through actual ecology and material owners.
+{
+ const Habitat=require('../rules/habitat-survey'),Scene=require('../rules/scene-check'),Craft=require('../rules/field-crafting'),Production=require('../rules/physical-production-ledger');
+ const scene='The unbroken visible tracks lie on clear ground, while falling leaves intermittently obscure the weaker impressions.';
+ const context=(level,axis,quote)=>({version:2,kind:'adjust',observation:'The actual immediately witnessed circumstances substantially affect the current task difficulty.',factors:[{axis,level,source:'scene',quote,reason:'The particular observed factor changes this original task resistance instead of adding a free skill or output.'}]});
+ const habitat=N.createIsolatedCandidate({seed:912433101,slug:'candidate_context_habitat',mode:'guided',age:18,path:'undecided',startLocation:'fen'}).state;
+ habitat.chatRuntime.scene=scene;
+ const prepared=Habitat.prepare(habitat),e=structuredClone(habitat),d=structuredClone(habitat),n=structuredClone(habitat);
+ const easy=Scene.perform(e,{checkId:prepared.checkId,gmRuling:context('major-advantage','visibility','unbroken visible tracks lie on clear ground')}),
+  hard=Scene.perform(d,{checkId:prepared.checkId,gmRuling:context('extreme-obstacle','visibility','falling leaves intermittently obscure the weaker impressions')}),
+  neutral=Scene.perform(n,{checkId:prepared.checkId});
+ A.equal(easy.roll,hard.roll);A.equal(hard.roll,neutral.roll);A.equal(easy.dc,2);A.equal(hard.dc,32);A.equal(e.world.minutes,d.world.minutes);
+ A.equal(Habitat.historical(e,prepared.checkId).success,easy.success);
+ A.equal(Habitat.historical(d,prepared.checkId).success,hard.success);
+ const tampered=structuredClone(e);tampered.table.sceneChecks[prepared.checkId].gmRuling.factors[0].quote='invented historical source';tampered.table.habitatSurveyFindings[prepared.checkId].contextualDifficulty.evidence.factors[0].quote='invented historical source';
+ A.throws(()=>Habitat.historical(tampered,prepared.checkId),/contextual difficulty source quote/);
+ console.log('Project-wide actual contextual habitat investigation PASS: '+JSON.stringify({easy:easy.dc,neutral:neutral.dc,hard:hard.dc,roll:easy.roll,easySuccess:easy.success,hardSuccess:hard.success}));
+ const material=structuredClone(s);
+ // Explicit controlled fixture of original carried ingredients. The actual
+ // recipe owner handles every consumed material, check, minute and output.
+ material.player.inventory.marsh_reed=2;material.player.inventory.clean_rations=1;
+ material.chatRuntime.scene='The prepared recipe has a clean stable work surface, but the available reeds require exceptional precision to separate the usable fibres.';
+ const c1=structuredClone(material),c2=structuredClone(material),c3=structuredClone(material);
+ const good=Craft.craft(c1,{gmContext:context('major-advantage','support','clean stable work surface')}),
+  bad=Craft.craft(c2,{gmContext:context('extreme-obstacle','material-condition','available reeds require exceptional precision to separate the usable fibres')}),
+  normal=Craft.craft(c3);
+ A.equal(good.check.roll,bad.check.roll);A.equal(good.check.roll,normal.check.roll);A.equal(good.check.dc,2);A.equal(bad.check.dc,32);
+ for(const x of [c1,c2,c3]){A.equal(x.player.inventory.marsh_reed,0);A.equal(x.player.inventory.clean_rations,0);A.equal(x.world.minutes,material.world.minutes+70);A.ok(Production.verify(x));}
+ A.equal(c1.player.inventory.healing_balm??0,(material.player.inventory.healing_balm??0)+(good.succeeded?1:0));
+ A.equal(c2.player.inventory.healing_balm??0,(material.player.inventory.healing_balm??0)+(bad.succeeded?1:0));
+ console.log('Project-wide actual contextual material crafting PASS: '+JSON.stringify({easy:good.check.dc,neutral:normal.check.dc,hard:bad.check.dc,roll:good.check.roll,easyProduced:good.succeeded,hardProduced:bad.succeeded,actualInputsConserved:true}));
+}
 const base=P.permanent(s);A.ok(Object.values(base.relativePermille).every(x=>x===1000));
 const strong=C.resolvedCheck(18,20,14);
 const practical=P.response(s,'core','mana-attunement',0,strong),
@@ -701,7 +733,7 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
     // geometry: serious injury, morale, Critical and later wound penalty.
     if(kind==='simultaneous'&&!q.battle.tacticalActions){
      const Injury=require('../rules/combat');
-     const hard=(reason)=>({version:2,observation:'The actual current injury or shock substantially challenges the individual's current ability to continue fighting.',factors:[{axis:'environmental-stress',level:'major-obstacle',reason}]});
+     const hard=(reason)=>({version:2,observation:'The actual current injury or shock substantially challenges the current ability of this individual to continue fighting.',factors:[{axis:'environmental-stress',level:'major-obstacle',reason}]});
      const easy={version:2,observation:'The actual observed contact surface is exposed within the supported stationary geometry.',factors:[{axis:'target-exposure',level:'major-advantage',reason:'The particular local target surface is visibly open to the independently committed contact.'}]};
      if(!simultaneous){
       for(const [reference,wound] of [['500','Serious wound'],['250','Critical wound']]){
