@@ -112,5 +112,79 @@ A.throws(()=>P.permanent(wrongGate),/Unverified original first Gate receipt/);
 const missingGate=structuredClone(s);delete missingGate.table.powerPhysiology.meridian.candidateFirstGate;
 A.throws(()=>P.permanent(missingGate),/Original earned first Gate anatomy required/);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
+// P4: the SAME genuine opened-Gate practitioner first learns the existing
+// source-authored Qi Strike over twelve actual days. The learning outcome,
+// real reserve, independent native encounter and one wound law own combat.
+{
+ const Qi=require('../rules/meridian-qi-strike'),Places=require('../world/lived-places'),
+  Encounter=require('../rules/encounter'),Provenance=require('../rules/combat-provenance'),
+  Agency=require('../rules/combat-agency'),Actions=require('../rules/tactical-actions'),
+  Request=require('../rules/tactical-request'),Q=require('../rules/typed-quantity'),C=require('../rules/core');
+ const trained=structuredClone(s),qiBefore=trained.player.qi,start=trained.world.minutes;
+ const study=Qi.learn(trained,{route:'independent'});
+ A.equal(study.learned,true);A.equal(trained.world.minutes,start+12*1440);A.equal(trained.player.qi,qiBefore-3);
+ const learned=Qi.attackProfile(trained,'qi_strike');A.equal(learned.damage,8);A.equal(learned.qiCost,3);
+ let z=null,attempts=0;
+ for(let day=0;day<60&&!z;day++){
+  const x=structuredClone(trained);
+  if(day)require('../rules/time-passage').wait(x,{minutes:day*1440});
+  Places.travel(x,{destinationId:'forest',minutes:75,journey:'The already established adjacent forest footpath is crossed without new unresolved dangers in the independent fixture.',uncontested:true});
+  const before=x.world.minutes;A.equal(E.exploreIsolatedCandidate(x).ok,true);W.finalizeTime(x,before);U.sync(x,{source:'legacy'});attempts++;
+  if(x.encounter.distanceMetres!==2)continue;
+  const b=x.beasts[x.encounter.beastId],id=b.id;b.sapience=1;
+  b.combatAssessment={beastId:id,species:b.species,evolutionStage:b.evolutionStage,sapience:1,
+   worldMinute:x.world.minutes,source:'Actually observed locally encountered wild animal individual wound and temperament assessment.',
+   stats:{toughness:5,defense:12,stamina:8,vigor:1,will:1,offM:0,durM:0,sapience:1,attack:2,damage:4,boxes:[3,2,1]},
+   behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,
+    source:'Independently observed woodland animal has a cautious individual response pattern.'},used:false};
+  Provenance.begin(x,{beastId:id});
+  if(Agency.choose(x).plan==='attack')continue;
+  z=x;
+ }
+ A.ok(z,'Actual sourced near-field wild encounter with nonintersecting independent movement required');
+ function witness(x){
+  const v=Encounter.sceneStatus(x).tactical,o=x.battle.tacticalOpening.source;
+  C.event(x,'story','The real First-Gate reinforcement is initiated at a verified local woodland animal near-field interface.',{
+   origin:Actions.WITNESS,actorId:o.actorId,beastId:o.beastId,location:x.world.location,
+   openingSeal:x.battle.tacticalOpening.seal,index:v.actionPosition.steps+1,
+   elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(x),
+   currentBodyAndLaneObservation:'Two independently functioning bodies remain supported within the observed short local lane.',
+   exitBoundaryObservation:'A genuine short forest exit boundary lies beyond the present ordinary supported path.',
+   restToRestClearLongitudinalLanes:true,supportForBoundedLocalContactWithoutCentreImpulse:true,noUnverifiedActivePowerOrArmour:true,
+   playerForwardExtent:Q.make('distance','500'),beastForwardExtent:Q.make('distance','750'),
+   disengagementSeparation:Q.make('distance','5000'),verifiedTechniqueId:'qi_strike',
+   currentLearnedTechniqueLineObservation:'The actually learned First-Gate technique has an open current short-range line at this surface.',
+   actualLocalTargetAndResistanceObservation:'The observed independent wild animal remains inside a witnessed bounded physical contact interface.',
+   clearSupportedLocalTechniqueLine:true,noInventedLongRangeOrDamageConversion:true,
+   beastAction:{force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),
+    reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
+    individualActionCalibration:'Supported low-force animal action grounded in the local individual observed anatomy.',
+    contactSurfaceObservation:'The wild animal has a physically verified short accessible natural contact interface.',
+    noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,
+    targetTissue:{contactRegion:'Actual near-field player contact interface.',
+     localCalibration:'Current source-calibrated mundane natural low-energy contact threshold of the individual.',
+     lightWoundReference:Q.make('impact-work','20000')}}});
+  return {intent:'qi_strike',witnessIndex:x.log.length-1};
+ }
+ const args=witness(z),qi=z.player.qi,mana=z.player.mana,stamina=z.player.stamina;
+ const forged=structuredClone(z);delete forged.table.meridianTechniques.qi_strike;
+ const snapshot=JSON.stringify(forged);A.throws(()=>Encounter.exchange(forged,args));A.equal(JSON.stringify(forged),snapshot);
+ const request={requestId:'p4-earned-qi-001',expectedRevision:Request.revision(z),operation:'exchange',args};
+ const out=Request.run(z,request),saved=JSON.stringify(z);
+ A.deepEqual(Request.run(z,request),out);A.equal(JSON.stringify(z),saved);
+ A.equal(out.learnedTechnique.techniqueId,'qi_strike');A.equal(out.learnedTechnique.resourceSpent,3);
+ A.equal(out.learnedTechnique.noPhysicalForceOrImpactEnergyInferred,true);
+ A.equal(z.player.qi,qi-3);A.equal(z.player.mana,mana);A.equal(z.player.stamina,stamina-1);
+ A.equal(out.tactical.elapsed.value,'4000000');
+ const changed=structuredClone(z);changed.player.qi++;
+ A.throws(()=>Encounter.sceneStatus(changed),/canonical wound and RNG|reserves|Tactical actions/);
+ const empty=structuredClone(trained);empty.player.qi=0;
+ A.throws(()=>Qi.attackProfile(empty,'qi_strike'),/Qi/);
+ console.log('P4 genuine Lower Gate Qi Strike actual source combat PASS: '+JSON.stringify({
+  days:study.studyDays,sourceGeneratedEncounters:attempts,roll:out.playerCheck.roll,
+  hit:out.playerCheck.hit,qiSpent:out.learnedTechnique.resourceSpent,unchangedMana:true,
+  oneOriginalWoundLaw:true,noInventedForce:true,requestRetryExact:true}));
+}
+
 console.log('P2 first Gate after genuinely earned rites: '+(gateAttempts+1)+' actual attempts; '+JSON.stringify(third.relativePermille));
 console.log('P2 actual early Meridian PASS: '+foundationSessions+' foundation and '+awakeningSessions+ ' awakening sessions; '+(f.failed+a.failed)+' legitimate failed rites retained; both genuine successful rites, relative physiology and empty reserve preservation; score '+profile.score+'; '+JSON.stringify(second.relativePermille));
