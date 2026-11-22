@@ -483,8 +483,8 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    delete plain.beasts[selected.id].combatAssessment.nativeTechnique;
    Provenance.begin(plain,{beastId:selected.id});
    A.equal(Agency.choose(mist).plan,'hold');A.equal(Agency.choose(plain).plan,'hold');
-   function observe(x,veiled){
-    const args=observation(x,'cast_ward'),d=x.log[args.witnessIndex].details;
+   function observe(x,veiled,intent='cast_ward'){
+    const args=observation(x,intent),d=x.log[args.witnessIndex].details;
     if(veiled){
      d.nativeMistWitness={locallyObservedMistAndSightline:'The original individual releases its visibly witnessed flank mist before the following current spell-contact window.',
       originalNativeMistObserved:true,effectBeforeNextSpellContact:true,noDamageOrExtraDurationAssumed:true};
@@ -520,6 +520,39 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    A.equal(receipt.originalAuthoredPower,4);A.equal(receipt.energySpent,5);
    A.equal(receipt.energyBefore-receipt.energyAfter,5);
    A.equal(receipt.noPhysicalDamageInferred,true);
+   A.equal(manifest.nativeAbility,undefined);
+   A.equal(Object.hasOwn(manifest.observedNativeAbility,'energySpent'),false);
+   A.equal(Object.hasOwn(manifest.observedNativeAbility,'energyBefore'),false);
+   // Exact second action in this SAME individual encounter: the player
+   // releases a genuinely formed Ward while the native individual makes
+   // another autonomous decision. Neither a second free cast nor a free
+   // native-energy refresh can enter the original signed combat replay.
+   A.equal(mist.table.combatants.player.wardSource,'arcane_ward');
+   const independentAgain=Native.choice(mist,Agency.choose(mist));
+   const next=observe(mist,independentAgain.chosen,'ward_release');
+   const manaOnce=mist.player.mana,energyOnce=mist.beasts[selected.id].energy;
+   const nextRequest={requestId:'p4-native-veil-followup-002',
+    expectedRevision:Request.revision(mist),operation:'exchange',args:next};
+   const afterRelease=Request.run(mist,nextRequest),nextCommitted=JSON.stringify(mist);
+   A.deepEqual(Request.run(mist,nextRequest),afterRelease);
+   A.equal(JSON.stringify(mist),nextCommitted);
+   A.deepEqual(Request.run(mist,request),manifest);
+   A.equal(afterRelease.tactical.elapsed.value,'8000000');
+   A.equal(afterRelease.wardEvent.active,false);
+   A.equal(afterRelease.wardEvent.resourceSpent,0);
+   A.equal(mist.player.mana,manaOnce);
+   A.equal(mist.beasts[selected.id].energy,energyOnce-(independentAgain.chosen?5:0));
+   A.equal(mist.beasts[selected.id].energy,before-5-(independentAgain.chosen?5:0));
+   A.equal(mist.table.combatants.player.ward,null);
+   A.equal(afterRelease.observedNativeAbility?.abilityName,
+    independentAgain.chosen?'Glimmer Veil':undefined);
+   const twoRows=mist.battle.tacticalActions.rows;
+   A.equal(twoRows.length,2);
+   const secondNative=twoRows[1].source.result.nativeAbility;
+   A.equal(secondNative?.energyBefore,independentAgain.chosen?energyOnce:undefined);
+   A.equal(secondNative?.energyAfter,independentAgain.chosen?energyOnce-5:undefined);
+   A.equal(mist.beasts[selected.id].energy>=0,true);
+
    const tampered=structuredClone(mist);tampered.beasts[selected.id].energy++;
    A.throws(()=>Encounter.sceneStatus(tampered),/Tactical actions do not match|native energy/);
    const forged=structuredClone(mist);
@@ -528,6 +561,7 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    console.log('P4 independent original Glimmer Veil PASS: '+JSON.stringify({
     sourceGeneratedWorlds:candidates,sourceSpecies:'fenfox',nativeEnergySpent:5,
     sameWardRoll:manifest.playerCheck.roll,noExtraRng:true,noDamageToJoules:true,
+    twoIndependentActions:true,secondNativeUse:independentAgain.chosen,
     sourceLocked:true,energyReplayExact:true,privateNativeEnergyNotPublic:true}));
   }
 
