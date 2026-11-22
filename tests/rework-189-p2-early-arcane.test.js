@@ -1050,6 +1050,13 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    }else{A.ok(['time-limit','surrender','boundary-exit'].includes(last.outcome.kind));if(last.outcome.kind==='time-limit')pinTimeout=true;}
   }
   A.deepEqual(Pub.status(x,{eventId}).events[0].localPhysicalResults[0].outcome,last.outcome);
+  // Even a fully resealed final result must agree with original checks,
+  // committed movement and the announced physical objective after closure.
+  const altered=structuredClone(x),closure=altered.table.tacticalEncounterHistory.at(-1),final=closure.source.battle.rows.at(-1),seal=y=>require('node:crypto').createHash('sha256').update(JSON.stringify(y)).digest('hex');
+  final.source.result.outcome={...final.source.result.outcome,winner:final.source.result.outcome.winner==='player'?'opponent':'player'};
+  closure.source.outcome=structuredClone(final.source.result.outcome);final.seal=seal(final.source);closure.seal=seal(closure.source);
+  A.throws(()=>Clock.clockCarry(altered),/Unverified archived arena mechanical outcome/);
+  A.deepEqual(Clock.clockCarry(x),last.remainingSubMinute);
   A.deepEqual(Clock.clockCarry(x),last.remainingSubMinute);
   console.log('P3 actual voluntary local arena PASS: '+JSON.stringify({kind,steps,outcome:last.outcome,position:last.position,shoveTravel,noOfficialRankOrPrize:true,noNewWounds:true,voluntarySurrenderVerified:true,foulInterceptionVerified:true}));
  }

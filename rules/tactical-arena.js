@@ -23,6 +23,42 @@ function actor(s,id){
 function body(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status};}
 function bodies(s,f){return {player:body(Combat.get(s,'player')),opponent:body(Combat.get(s,f.enemyId))};}
 function fit(c){return c.status==='ok'&&c.wounds.every(x=>x===0)&&!c.ward&&!c.conditions?.length&&Combat.penalty(c)===0;}
+function staticBody(c){
+ const x=structuredClone(c);
+ delete x.stamina;delete x.wounds;delete x.status;
+ return x;
+}
+// Preserve only the originally verified inputs needed by this physical
+// resolver, not an entire campaign clone or a frozen independent life.
+function mechanics(s,p,a,b,v){
+ return {playerAttributes:{str:s.player.attributes.str,dex:s.player.attributes.dex},
+  combatRank:s.player.skills.combat.rank,
+  individual:{actorId:p.actorId,originHash:p.originHash,fatigue:p.fatigue,status:p.status,
+   baselineAttributes:{str:p.mechanicalFoundation.baselineAttributes.str,dex:p.mechanicalFoundation.baselineAttributes.dex}},
+  playerBody:staticBody(a),opponentBody:staticBody(b),
+  physical:{actorId:v.actorId,modelledBaseline:structuredClone(v.modelledBaseline),
+   modelledIntrinsic:structuredClone(v.modelledIntrinsic),unresolvedCompatibility:structuredClone(v.unresolvedCompatibility)},
+  signature:require('./player-bounded-physical-task').signatureAt(s,s.world.minutes).signature};
+}
+function verifyMechanics(s,q){
+ const m=q.initial?.mechanics,v=m?.physical,p=m?.individual;
+ if(!m||!v||!p||v.actorId!==s.player.capabilityProfile.grouped.source.actorId||
+  !Array.isArray(v.unresolvedCompatibility)||v.unresolvedCompatibility.length||
+  v.modelledBaseline?.force?.kind!=='force'||v.modelledIntrinsic?.force?.kind!=='force'||
+  !Q.validate(v.modelledBaseline.force)||!Q.validate(v.modelledIntrinsic.force)||
+  m.signature!==require('./player-bounded-physical-task').signatureAt(s,q.startMinute).signature||
+  p.actorId!==q.actorId||p.originHash!==q.personOriginHash||p.status!=='active'||
+  !Number.isInteger(p.fatigue)||p.fatigue<0||p.fatigue>=76||
+  !Number.isInteger(m.combatRank)||m.combatRank<0||m.combatRank>5||
+  ['str','dex'].some(k=>!Number.isInteger(m.playerAttributes?.[k])||m.playerAttributes[k]<1||m.playerAttributes[k]>30||
+   !Number.isInteger(p.baselineAttributes?.[k])||p.baselineAttributes[k]<1||p.baselineAttributes[k]>20)||
+  !m.playerBody||!m.opponentBody||m.opponentBody.npcOrigin?.seal!==q.entryBodySeal||
+  [m.playerBody,m.opponentBody].some(c=>!Number.isInteger(c.defense)||c.defense<1||c.defense>100||
+   !Number.isInteger(c.maxStamina)||c.maxStamina<2||!Array.isArray(c.boxes)||c.boxes.length!==3||
+   c.boxes.some(x=>!Number.isInteger(x)||x<1)||c.conditions?.length||c.ward))
+  throw Error('Original archived arena mechanical foundation required');
+ return m;
+}
 function notice(s,id){
  const row=s.table?.competitionNotices?.['public_competition_'+id],policy=row?.source?.physicalContest;
  if(!row||!Public.validPhysicalContest(policy))throw Error('Original published typed local combat contest required');
@@ -78,7 +114,7 @@ function verifyEntryRecords(s,row,policy){
     !Array.isArray(c.wounds)||!eq(c.wounds,[0,0,0]))||
    (s.log.length<90&&!s.log.some(e=>hash(e)===q.witnessHash)))
    throw Error('Unverified original arena admission history');
-  seen.add(q.actorId);
+  verifyMechanics(s,q);seen.add(q.actorId);
  }
  return true;
 }
@@ -110,7 +146,7 @@ function begin(s,{eventId,npcId,witnessIndex,...extra}={}){
   source={origin:'candidate-arena-entry-v2',eventId,noticeHash:row.sourceHash,actorId:npcId,personOriginHash:p.originHash,
    entryBodySeal:c.npcOrigin.seal,presence:structuredClone(presence),startMinute:minute,entryMinute:minute+5,
    geometry:g,witness:structuredClone(ev),witnessHash:hash(ev),choice:choice.source,accepted:choice.consentsToEnter,
-   initial:{bodyPlayer:body(pc),bodyOpponent:body(c),rng:s.rngState,npcRng:choice.source.rngAfter,...(weapon?{weapon}:{})},
+   initial:{bodyPlayer:body(pc),bodyOpponent:body(c),rng:s.rngState,npcRng:choice.source.rngAfter,mechanics:mechanics(s,p,pc,c,pv),...(weapon?{weapon}:{})},
    noCompulsoryEntryOrOfficialRank:true};
  const record={source,seal:hash(source)};
  (tr.candidateArenaEntries||=[]).push(record);
@@ -180,6 +216,9 @@ function actionLaw(s,f,policy,pos,intent,event,index,choice){
    throw Error('Unverified independent arena action commitment');
   p.rngState=choice.rngAfter;decision=choice;
  }
+ return resolveCommitted(s,f,policy,pos,intent,decision,d,physical,p,a,b,index);
+}
+function resolveCommitted(s,f,policy,pos,intent,decision,d,physical,p,a,b,index){
  const action=decision.action;
  if(intent==='surrender'||action==='surrender'){
   if(pos.hold&&(!prose(d.pinCalibration?.safeGroundAndReleaseObservation)||d.pinCalibration.refereeCanReleaseAtPin!==true))
@@ -285,7 +324,8 @@ function read(s){
  const f=s.battle;
  if(s.mechanicsVersion!==2||f?.mode!=='tactical-arena-v2'||!Array.isArray(f.rows)||f.round!==f.rows.length+1)
   throw Error('Original isolated local tactical arena required');
- const {policy}=entry(s,f),scratch=structuredClone(s),sf=scratch.battle,{p,c}=actor(scratch,f.actorId),a=Combat.get(scratch,'player');
+ const {policy,q}=entry(s,f),scratch=structuredClone(s),sf=scratch.battle,{p,c}=actor(scratch,f.actorId),a=Combat.get(scratch,'player');
+ if(!eq(mechanics(s,p,a,c,require('./physical-capability').readPlayer(s)),q.initial.mechanics))throw Error('Current arena mechanical foundation differs from original entry');
  Object.assign(a,structuredClone(f.initial.bodyPlayer));Object.assign(c,structuredClone(f.initial.bodyOpponent));
  scratch.player.stamina=a.stamina;scratch.rngState=f.initial.rng;p.rngState=f.initial.npcRng;
  let pos=position(f),outcome=null,last=null,previous=f.entrySeal;
@@ -349,13 +389,37 @@ function verifyArchived(s,q){
  if(!ent?.source.accepted||ent.source.actorId!==f.actorId||ent.source.entryMinute!==f.startedMinute||
   !eq(f.initial,ent.source.initial)||!eq(f.geometry,ent.source.geometry)||f.rows.length>policy.maxExchanges)
   throw Error('Archived arena completion requires original accepted entry');
- let previous=f.entrySeal,elapsed=Q.make('elapsed','0'),ended=false;
+ const m=verifyMechanics(s,ent.source),original=ent.source.initial,
+  a={...structuredClone(m.playerBody),...structuredClone(original.bodyPlayer)},
+  b={...structuredClone(m.opponentBody),...structuredClone(original.bodyOpponent)},
+  p={...structuredClone(m.individual),mechanicalFoundation:{baselineAttributes:structuredClone(m.individual.baselineAttributes)},rngState:original.npcRng},
+  scratch={mechanicsVersion:2,world:{minutes:f.startedMinute,location:row.venue},log:[],rngState:original.rng,
+   player:{capabilityProfile:s.player.capabilityProfile,rift:s.player.rift,attributes:structuredClone(m.playerAttributes),
+    skills:{combat:{rank:m.combatRank}},stamina:a.stamina},
+   table:{healthModel:'wounds-v1',powerPhysiology:s.table.powerPhysiology,combatants:{player:a,[f.enemyId]:b}},battle:f};
+ let previous=f.entrySeal,elapsed=Q.make('elapsed','0'),ended=false,pos=position(f);
  for(let i=0;i<f.rows.length;i++){
   const r=f.rows[i],z=r?.source;
   if(ended||!z||r.seal!==hash(z)||z.origin!==ROW||z.previous!==previous||z.round!==i+1||z.witnessHash!==hash(z.witness)||
    z.witness?.details?.entrySeal!==f.entrySeal||!People.verifyPhysicalContestChoice(z.result?.decision)||
    z.result.decision.context.entrySeal!==f.entrySeal||z.result.decision.context.round!==i+1)
    throw Error('Unverified archived arena commitment chain');
+  const d=z.witness?.details,decision=z.result.decision,
+   context={entrySeal:f.entrySeal,gapMillimetres:pos.opponentCentre-pos.playerCentre-f.geometry.playerBodyExtent-f.geometry.opponentBodyExtent,
+    kind:policy.kind,holder:pos.hold?.holder??'none',round:i+1,stamina:b.stamina};
+  if(!allowed(policy,z.intent)||!fit(a)||!fit(b)||z.witness?.type!=='story'||!prose(z.witness.text)||
+   z.witness.day!==E.day(scratch)||z.witness.time!==E.clock(scratch)||
+   d?.origin!==WITNESS||d.actorId!==f.actorId||d.round!==i+1||d.location!==row.venue||
+   !eq(d.position,pos)||d.conditionSeal!==hash(bodies(scratch,f))||
+   !prose(d.localRefereeObservation)||!prose(d.currentSupportObservation)||d.safeRunoutAndNoObstacles!==true||
+   (policy.kind==='disarm'?d.oneTrainingWeaponNoReinforcement!==true:d.unarmedNoReinforcement!==true)||
+   d.controlledContactNoOtherEffect!==true||!eq(decision.context,context)||decision.personOriginHash!==p.originHash||
+   decision.rngBefore!==p.rngState||decision.fatigue!==p.fatigue||decision.status!==p.status)
+   throw Error('Unverified archived arena witness or independent chronology');
+  p.rngState=decision.rngAfter;
+  const replay=resolveCommitted(scratch,f,policy,pos,z.intent,decision,d,m.physical,p,a,b,i+1);
+  if(!eq(replay,z.result))throw Error('Unverified archived arena mechanical outcome');
+  pos=replay.position;
   const dt=z.result.outcome?.kind==='surrender'?Q.make('elapsed','1000000'):z.result.outcome?.kind==='foul-disqualification'?Q.make('elapsed','500000'):
    ['pin','disarm'].includes(policy.kind)?z.result.actionDuration:Q.make('elapsed','4000000');
   if(n(dt,'elapsed')<=0n||n(dt,'elapsed')>4000000n)throw Error('Invalid archived arena event duration');
