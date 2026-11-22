@@ -29,6 +29,15 @@ function notice(s,id){
  Public.verify(s,row);
  return {row,policy};
 }
+function equipmentTerms(d,policy){
+ return policy.kind==='disarm'?d?.onePaidBluntTrainingWeaponOnly===true&&d?.opponentUnarmedUnarmouredNoActivePower===true&&d?.playerUnarmouredNoActivePower===true:d?.unarmedUnarmouredNoActivePower===true;
+}
+function equippedFor(s,policy){
+ if(policy.kind!=='disarm')return s.player.equippedWeapon?false:null;
+ const w=Clock.weaponSource(s);
+ if(!w?.canNonlethal)throw Error('Actual paid equipped nonlethal training weapon required');
+ return w;
+}
 function geometry(d,policy){
  const g=d.geometry;
  if(!g||g.unit!=='mm')throw Error('Observed longitudinal arena and support footprints required');
@@ -61,8 +70,9 @@ function verifyEntryRecords(s,row,policy){
    q.witness.day!==E.day({world:{minutes:q.startMinute}})||q.witness.time!==E.clock({world:{minutes:q.startMinute}})||
    d?.origin!==ENTRY||d.eventId!==q.eventId||d.actorId!==q.actorId||d.noticeHash!==row.sourceHash||d.presenceHash!==sh.hash||
    d.location!==row.venue||!prose(d.localReferee)||!prose(d.measuredLaneAndSafeRunout)||
-   d.bothInformedOfOriginalRules!==true||d.voluntaryEntryAndSurrender!==true||d.unarmedUnarmouredNoActivePower!==true||
+   d.bothInformedOfOriginalRules!==true||d.voluntaryEntryAndSurrender!==true||!equipmentTerms(d,policy)||
    !eq(geometry(d,policy),q.geometry)||!q.initial||q.initial.npcRng!==q.choice.rngAfter||
+   (policy.kind==='disarm'?(!q.initial.weapon||q.initial.weapon.canNonlethal!==true||!eq(d.originalEquippedWeapon,q.initial.weapon)):(q.initial.weapon!==undefined))||
    !Number.isInteger(q.initial.rng)||q.initial.rng<1||q.initial.rng>0xffffffff||
    [q.initial.bodyPlayer,q.initial.bodyOpponent].some(c=>!c||c.status!=='ok'||!Number.isInteger(c.stamina)||c.stamina<2||
     !Array.isArray(c.wounds)||!eq(c.wounds,[0,0,0]))||
@@ -79,17 +89,17 @@ function begin(s,{eventId,npcId,witnessIndex,...extra}={}){
   throw Error('Actual local isolated contest entry and witness required');
  const {row,policy}=notice(s,eventId),{w,p,c}=actor(s,npcId),pc=Combat.get(s,'player'),
   presence=Presence.resolve(w,npcId,s.world.location,Math.floor(s.world.minutes/1440),s.world.minutes%1440)?.presence,
-  ev=s.log[witnessIndex],d=ev?.details,minute=s.world.minutes;
+  ev=s.log[witnessIndex],d=ev?.details,minute=s.world.minutes,weapon=equippedFor(s,policy);
  if(s.world.location!==row.venue||minute<row.source.scheduledAtMinute||minute+5>row.source.scheduledAtMinute+60||
   minute%1440>=1434||(row.candidateArenaEntries||[]).some(x=>x.source.actorId===npcId)||
   !row.interests.some(x=>x.actorId==='player'&&x.source.voluntarilyInterested)||
   !row.interests.some(x=>x.actorId===npcId&&x.source.voluntarilyInterested)||
   !presence||presence.hash!==p.shift?.hash||c.npcOrigin.location!==s.world.location||
-  !fit(pc)||!fit(c)||pc.stamina<2||c.stamina<2||s.player.equippedWeapon||s.player.conditions?.length||
+  !fit(pc)||!fit(c)||pc.stamina<2||c.stamina<2||weapon===false||p.mundaneWeapon||s.player.conditions?.length||
   ev?.type!=='story'||!prose(ev.text)||ev.day!==E.day(s)||ev.time!==E.clock(s)||
   d?.origin!==ENTRY||d.eventId!==eventId||d.noticeHash!==row.sourceHash||d.actorId!==npcId||d.presenceHash!==presence.hash||
   d.location!==s.world.location||!prose(d.localReferee)||!prose(d.measuredLaneAndSafeRunout)||
-  d.bothInformedOfOriginalRules!==true||d.voluntaryEntryAndSurrender!==true||d.unarmedUnarmouredNoActivePower!==true)
+  d.bothInformedOfOriginalRules!==true||d.voluntaryEntryAndSurrender!==true||!equipmentTerms(d,policy)||(weapon&&!eq(d.originalEquippedWeapon,weapon)))
   throw Error('Real published terms, local presence, voluntary interest and measured safe arena required');
  verifyEntryRecords(s,row,policy);
  const g=geometry(d,policy),pv=require('./physical-capability').readPlayer(s),nv=require('./physical-capability').readNpc(s,npcId);
@@ -100,7 +110,7 @@ function begin(s,{eventId,npcId,witnessIndex,...extra}={}){
   source={origin:'candidate-arena-entry-v2',eventId,noticeHash:row.sourceHash,actorId:npcId,personOriginHash:p.originHash,
    entryBodySeal:c.npcOrigin.seal,presence:structuredClone(presence),startMinute:minute,entryMinute:minute+5,
    geometry:g,witness:structuredClone(ev),witnessHash:hash(ev),choice:choice.source,accepted:choice.consentsToEnter,
-   initial:{bodyPlayer:body(pc),bodyOpponent:body(c),rng:s.rngState,npcRng:choice.source.rngAfter},
+   initial:{bodyPlayer:body(pc),bodyOpponent:body(c),rng:s.rngState,npcRng:choice.source.rngAfter,...(weapon?{weapon}:{})},
    noCompulsoryEntryOrOfficialRank:true};
  const record={source,seal:hash(source)};
  (tr.candidateArenaEntries||=[]).push(record);
@@ -129,13 +139,13 @@ function entry(s,f){
   q.startMinute<row.source.scheduledAtMinute||q.entryMinute>row.source.scheduledAtMinute+60||
   q.witness.day!==E.day({world:{minutes:q.startMinute}})||q.witness.time!==E.clock({world:{minutes:q.startMinute}})||
   !eq(geometry(d,policy),q.geometry)||!eq(f.geometry,q.geometry)||s.world.location!==row.venue||
-  f.enemyId!=='npc_'+p.id||!eq(f.initial,q.initial)||f.initial.npcRng!==q.choice.rngAfter)
+  f.enemyId!=='npc_'+p.id||!eq(f.initial,q.initial)||f.initial.npcRng!==q.choice.rngAfter||!eq(equippedFor(s,policy),q.initial.weapon??null))
   throw Error('Unverified original local arena entry or independent choice');
  verifyEntryRecords(s,row,policy);
  return {q,policy};
 }
 function position(f){return {playerCentre:f.geometry.playerCentre,opponentCentre:f.geometry.opponentCentre,playerPoints:0,opponentPoints:0,elapsed:Q.make('elapsed','0'),hold:null};}
-function allowed(policy,intent){return ['advance','yield','guard','surrender','strike',...(policy.kind==='pin'?['grapple','maintain','escape','release']:[policy.kind==='ring-out'?'shove':'touch'])].includes(intent);}
+function allowed(policy,intent){return ['advance','yield','guard','surrender','strike',...(policy.kind==='pin'?['grapple','maintain','escape','release']:policy.kind==='disarm'?['retain','release_weapon']:[policy.kind==='ring-out'?'shove':'touch'])].includes(intent);}
 function motion(pos,f,a,b){
  let pm=a==='advance'?1000:a==='yield'?-1000:0,nm=b==='advance'?-1000:b==='yield'?1000:0;
  const gap=pos.opponentCentre-pos.playerCentre-f.geometry.playerBodyExtent-f.geometry.opponentBodyExtent;
@@ -152,12 +162,12 @@ function actionLaw(s,f,policy,pos,intent,event,index,choice){
  const {p,w,c:b}=actor(s,f.actorId),a=Combat.get(s,'player'),d=event?.details,
   context={entrySeal:f.entrySeal,gapMillimetres:pos.opponentCentre-pos.playerCentre-f.geometry.playerBodyExtent-f.geometry.opponentBodyExtent,
    kind:policy.kind,holder:pos.hold?.holder??'none',round:index,stamina:b.stamina};
- if(!allowed(policy,intent)||!fit(a)||!fit(b)||s.player.equippedWeapon||s.player.conditions?.length||
+ if(!allowed(policy,intent)||!fit(a)||!fit(b)||!eq(equippedFor(s,policy),f.initial.weapon??null)||s.player.conditions?.length||
   event?.type!=='story'||!prose(event.text)||event.day!==E.day(s)||event.time!==E.clock(s)||
   d?.origin!==WITNESS||d.entrySeal!==f.entrySeal||d.round!==index||d.actorId!==p.actorId||
   d.location!==s.world.location||!eq(d.position,pos)||d.conditionSeal!==hash(bodies(s,f))||
   !prose(d.localRefereeObservation)||!prose(d.currentSupportObservation)||
-  d.safeRunoutAndNoObstacles!==true||d.unarmedNoReinforcement!==true||d.controlledContactNoOtherEffect!==true)
+  d.safeRunoutAndNoObstacles!==true||(policy.kind==='disarm'?d.oneTrainingWeaponNoReinforcement!==true:d.unarmedNoReinforcement!==true)||d.controlledContactNoOtherEffect!==true)
   throw Error('Current original judged arena geometry, condition and lawful action required');
  const physical=require('./physical-capability').readPlayer(s),npc=require('./physical-capability').readNpc(s,p.actorId);
  if(physical.unresolvedCompatibility.length||!physical.modelledBaseline||!npc.supportedIntrinsicRelative)
@@ -194,6 +204,7 @@ function actionLaw(s,f,policy,pos,intent,event,index,choice){
    playerCheck:null,opponentCheck:null,playerCost:1,opponentCost:1,noNewWounds:true,
    interruptedBeforeContact:true,prohibitedStrikeRule:policy.prohibitedStrikeRule};
  }
+ if(policy.kind==='disarm')return require('./tactical-disarm').resolve(s,f,policy,pos,intent,decision,d,physical,p,a,b,index,motion);
  if(policy.kind==='pin')return require('./tactical-pin').resolve(s,f,policy,pos,intent,decision,d,physical,p,a,b,index,motion);
  const {pm,nm,gap}=motion(pos,f,intent,action),kind=policy.kind;
  const actionName=kind==='ring-out'?'shove':'touch',reach=kind==='ring-out'?0:250;
@@ -311,6 +322,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
   const carry=Clock.clockCarry(trial),split=Clock.clockSplit(carry,after.pos.elapsed),
    source={origin:END,openingSeal:f.entrySeal,started:f.startedMinute,finished:f.startedMinute+split.minutes,
     elapsed:after.pos.elapsed,carryBefore:carry,carryAfter:split.remainder,battle:structuredClone(f),outcome:after.outcome,noOfficialRankOrPrize:true};
+  if(result.droppedWeapon)require('./tactical-disarm').drop(trial,source,result.droppedWeapon);
   (trial.table.tacticalEncounterHistory||=[]).push({source,seal:hash(source)});
   trial.table.tacticalClockCarry=split.remainder;trial.battle=null;
   const old=trial.world.minutes;E.advance(trial,split.minutes);require('./world').finalizeTime(trial,old);H.sync(trial,{source:'legacy'});
@@ -320,7 +332,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
   objective:current.policy.kind,outcome:after.outcome,playerPoints:after.pos.playerPoints,opponentPoints:after.pos.opponentPoints,noOfficialRankOrPrize:true});
  Object.assign(s,trial);
  return {resolved:true,ended:!!after.outcome,outcome:after.outcome,position:after.pos,playerCheck:result.playerCheck,
-  observedOpponentAction:result.decision.action,shove:result.shove??null,holdEvent:result.holdEvent??null,noNewWounds:true,...(clock||{})};
+  observedOpponentAction:result.decision.action,shove:result.shove??null,holdEvent:result.holdEvent??null,disarmEvent:result.disarmEvent??null,droppedWeapon:result.droppedWeapon??null,noNewWounds:true,...(clock||{})};
 }
 // Read archived encounter-time support without rewriting later current
 // bodies, RNG or calendars. Exact active mechanics were reconciled at
@@ -344,13 +356,14 @@ function verifyArchived(s,q){
    z.result.decision.context.entrySeal!==f.entrySeal||z.result.decision.context.round!==i+1)
    throw Error('Unverified archived arena commitment chain');
   const dt=z.result.outcome?.kind==='surrender'?Q.make('elapsed','1000000'):z.result.outcome?.kind==='foul-disqualification'?Q.make('elapsed','500000'):
-   policy.kind==='pin'?z.result.actionDuration:Q.make('elapsed','4000000');
+   ['pin','disarm'].includes(policy.kind)?z.result.actionDuration:Q.make('elapsed','4000000');
   if(n(dt,'elapsed')<=0n||n(dt,'elapsed')>4000000n)throw Error('Invalid archived arena event duration');
   elapsed=Q.add(elapsed,dt);
   if(!eq(z.result.position.elapsed,elapsed))throw Error('Unverified archived arena elapsed time');
   ended=!!z.result.outcome;previous=r.seal;
  }
  if(!ended||!eq(q.elapsed,elapsed))throw Error('Archived arena has no resolved original objective');
+ if(policy.kind==='disarm')require('./tactical-disarm').verifyDrop(s,q);
  return true;
 }
 function witnessCondition(s){return hash(bodies(s,s.battle));}

@@ -803,8 +803,14 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
   const eco=w.ecosystems[region.id],polity=w.countries[region.polity];
   Object.assign(eco,{quality:75,pressure:15,water:75,forage:80});Object.assign(polity,{prosperity:75,stability:78});
   const demand=People.sourceDemand(w,region),eventId='practice_'+kind,scheduled=x.world.minutes+25;
+  if(kind==='disarm'){
+   const Gear=require('../rules/equipment'),item='arena_staff',id='arena_staff_contact',offerId='arena_staff_quote',minute=x.world.minutes;
+   const action={id,kind:'mundane',item,attribute:'str',damage:4,offM:0,attackBonus:0,canNonlethal:true,worldMinute:minute,source:'Witnessed local wooden blunt training staff and supported handling appraisal.'};
+   x.table.merchantOffers??={};x.table.merchantOffers[offerId]={id:offerId,publiclyKnown:true,seller:'Local training woodworker',source:'Witnessed original finite quote for one available blunt training staff.',location:x.world.location,worldMinute:minute,expiresAtMinute:minute+60,priceScales:1,stock:1,item,action};
+   Gear.purchase(x,{offerId});Gear.equip(x,{item});W.finalizeTime(x,minute);U.sync(x,{source:'legacy'});
+  }
   const policy={kind,laneMillimetres:4000,maxExchanges:8,targetPoints:kind==='points'?2:1,holdDurationMicroseconds:kind==='pin'?8000000:0,boundaryRule:'whole-support-crosses-line',
-   simultaneousTie:'draw',unarmedOnly:true,voluntarySurrender:true,prohibitedStrikeRule:'disqualify-if-intercepted-before-contact'};
+   simultaneousTie:'draw',unarmedOnly:kind!=='disarm',voluntarySurrender:true,prohibitedStrikeRule:'disqualify-if-intercepted-before-contact'};
   Pub.announce(x,{eventId,title:'Local supported sporting contest',description:'A voluntary unarmed local contest on a measured safe lane.',
    criteria:'The published physical objective determines the local result.',eligibility:'Present willing adults with current supported physical condition.',
    judging:'A witnessed local referee applies the announced objective and safety rule.',appeals:'Disputed geometry requires a witnessed local review.',
@@ -831,7 +837,8 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    origin:Arena.ENTRY,eventId,noticeHash:row.sourceHash,actorId:npcId,presenceHash:p.shift.hash,location:x.world.location,
    localReferee:'A witnessed volunteer referee applies the published local rules, not formal institutional authority.',
    measuredLaneAndSafeRunout:'The marked four-metre lane has safe level runout beyond both boundary lines.',
-   bothInformedOfOriginalRules:true,voluntaryEntryAndSurrender:true,unarmedUnarmouredNoActivePower:true,geometry});
+   bothInformedOfOriginalRules:true,voluntaryEntryAndSurrender:true,unarmedUnarmouredNoActivePower:kind!=='disarm',geometry,
+   ...(kind==='disarm'?{onePaidBluntTrainingWeaponOnly:true,opponentUnarmedUnarmouredNoActivePower:true,playerUnarmouredNoActivePower:true,originalEquippedWeapon:Clock.weaponSource(x)}:{})});
   const args={eventId,npcId,witnessIndex:x.log.length-1};
   const old=JSON.stringify(x);A.throws(()=>Encounter.begin(x,{...args,consent:true}));A.equal(JSON.stringify(x),old);
   return Encounter.begin(x,args);
@@ -842,7 +849,7 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    origin:Arena.WITNESS,entrySeal:f.entrySeal,round:f.round,actorId:f.actorId,location:x.world.location,position:v.position,
    conditionSeal:Arena.witnessCondition(x),localRefereeObservation:'The local volunteer referee observes the marked support boundaries and both committed actions.',
    currentSupportObservation:'Both actually present individuals have supported unassisted short steps and controlled local contact.',
-   safeRunoutAndNoObstacles:true,unarmedNoReinforcement:true,controlledContactNoOtherEffect:true,
+   safeRunoutAndNoObstacles:true,unarmedNoReinforcement:kind!=='disarm',oneTrainingWeaponNoReinforcement:kind==='disarm',controlledContactNoOtherEffect:true,
    contactCalibration:{originalLocalMaterialSupport:'Controlled local candidate fixture supports this precise low-impact sporting interface.',
     groundAndBodySupport:'Firm level ground and witnessed supported following and braking throughout controlled contact.',
     playerForce:Q.make('force','100'),opponentForce:Q.make('force','60'),playerResistance:Q.make('force','40'),opponentResistance:Q.make('force','40'),
@@ -850,6 +857,7 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
     supportedFollowThroughAndBraking:true,tissueTransferPermille:0,gentleContactWork:Q.make('impact-work','10'),
     playerTissue:{contactRegion:'Observed supported local sporting contact surface.',localCalibration:'Controlled local response specific to the measured contact interface.',lightWoundReference:Q.make('impact-work','20000')},
     opponentTissue:{contactRegion:'Observed supported opponent sporting contact surface.',localCalibration:'Controlled local response specific to this contact and individual.',lightWoundReference:Q.make('impact-work','20000')}},
+   ...(kind==='disarm'?{disarmCalibration:{originalEquippedWeapon:Clock.weaponSource(x),gripAndMaterialObservation:'Observed original blunt staff and the actual supported retained and removal forces.',clearLandingAndRefereeObservation:'The local referee observes a free supported landing surface and no possible uncontrolled contact.',noBladeOrJointInjury:true,safeUnoccupiedLanding:true,noTransferToOpponent:true,gentleLocalWork:Q.make('impact-work','10'),playerRetention:Q.make('force','20'),opponentRemovalForce:Q.make('force','100'),playerTissue:{contactRegion:'Observed supported safe hand contact.',localCalibration:'Actual controlled local hand-contact response for the action.',lightWoundReference:Q.make('impact-work','20000')},opponentTissue:{contactRegion:'Observed supported safe opponent hand contact.',localCalibration:'Actual controlled local hand-contact response for the action.',lightWoundReference:Q.make('impact-work','20000')}}}:{}),
    ...(kind==='pin'?{pinCalibration:{gripAndLeverageObservation:'The measured local grip support and actual leverage allow controlled non-injurious restraint.',
     safeGroundAndReleaseObservation:'The referee can observe the continuous hold and release both willing participants at the exact objective.',
     onlySupportedControlledContact:true,noChokeOrJointInjury:true,refereeCanReleaseAtPin:true,
@@ -911,4 +919,35 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
   console.log('P3 actual voluntary local arena PASS: '+JSON.stringify({kind,steps,outcome:last.outcome,position:last.position,shoveTravel,noOfficialRankOrPrize:true,noNewWounds:true,voluntarySurrenderVerified:true,foulInterceptionVerified:true}));
  }
  A.ok(actualPin,'At least one genuine successful pin from independent seeded trials');A.ok(pinTimeout,'A failed to establish or maintain hold contest must not award a pin');
+ {
+  const Disarm=require('../rules/tactical-disarm'),Gear=require('../rules/equipment');let actual=false;
+  for(let seed=784321;seed<784329&&!actual;seed++){
+   const {x,eventId,candidates}=fresh('disarm',seed);let admitted=false;
+   for(const id of candidates){if(admit(x,eventId,id,'disarm').accepted){admitted=true;break;}}
+   if(!admitted)continue;
+   const entry=x.battle.entrySeal,root=Clock.weaponSource(x).assetRoot,ordinary=structuredClone(x);let out;
+   // Strong actual retention makes an attempted removal physically
+   // unsupported, without granting an automatic win or free roll.
+   const wi=witness(ordinary,'disarm');ordinary.log[wi].details.disarmCalibration.playerRetention=Q.make('force','100');ordinary.log[wi].details.disarmCalibration.opponentRemovalForce=Q.make('force','20');
+   const weaker=Encounter.exchange(ordinary,{intent:'retain',witnessIndex:wi});
+   if(weaker.observedOpponentAction==='disarm')A.equal(weaker.disarmEvent.feasibility,'removal-physically-unsupported');
+   for(let i=0;i<8&&x.battle;i++){
+    const v=Encounter.sceneStatus(x),intent=v.position.opponentCentre-v.position.playerCentre>500?'advance':'retain';
+    out=Encounter.exchange(x,{intent,witnessIndex:witness(x,'disarm')});
+   }
+   if(out?.outcome?.kind!=='disarm')continue;
+   A.equal(out.disarmEvent.feasibility,'removal-force-dominates');A.equal(out.droppedWeapon.assetRoot,root);
+   A.equal(x.player.inventory.arena_staff,0);A.equal(x.player.equippedWeapon,undefined);A.equal(Disarm.outstanding(x).length,1);
+   const fake=structuredClone(x);fake.player.inventory.arena_staff=1;A.throws(()=>Disarm.outstanding(fake),/cannot be duplicated/);
+   const before=x.world.minutes;
+   C.event(x,'story','The original paid staff remains on the observed clear arena ground and can now be recovered safely.',{origin:Disarm.WITNESS,openingSeal:entry,assetRoot:root,item:'arena_staff',location:x.world.location,originalWeaponStillThere:true,safeAccessibleGround:true,groundObservation:'The original marked staff is still lying at the witnessed local landing position, safely accessible.'});
+   const args={openingSeal:entry,witnessIndex:x.log.length-1},bad=structuredClone(x);bad.log[args.witnessIndex].details.assetRoot='false';
+   const frozen=JSON.stringify(bad);A.throws(()=>Disarm.recover(bad,args));A.equal(JSON.stringify(bad),frozen);
+   const recovered=Disarm.recover(x,args);A.equal(recovered.recovered,true);A.equal(x.world.minutes,before+1);A.equal(x.player.inventory.arena_staff,1);
+   A.equal(x.player.equippedWeapon,undefined);A.equal(Gear.ownedAsset(x,'arena_staff').originalRoot,root);A.equal(Disarm.outstanding(x).length,0);
+   const done=JSON.stringify(x);A.throws(()=>Disarm.recover(x,args));A.equal(JSON.stringify(x),done);
+   console.log('P3 actual source-owned disarm and recovery PASS: '+JSON.stringify({outcome:out.outcome,removed:out.droppedWeapon,restored:recovered,duplicateRejected:true}));actual=true;
+  }
+  A.ok(actual,'Actual independently resolved disarm and exact item conservation required');
+ }
 }
