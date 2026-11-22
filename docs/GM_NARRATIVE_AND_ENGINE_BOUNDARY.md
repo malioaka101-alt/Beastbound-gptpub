@@ -112,3 +112,27 @@ A genuine three-body collision must not first pass the two-body
 supported contacts through the actual collision source, preserving the
 existing obstacle and open-lane paths. This is an implementation correction,
 not a claim that all real-world interactions are supported.
+
+
+## Rework #189 candidate GM consequence handoff
+
+Actual **v2** chat-turn transactions now return an optional
+`output.gmHandoff`, assembled from the **already loaded pre-action
+and genuinely committed post-action state**, without another engine
+call. It gives only player-visible source-controlled differences in
+elapsed time, place, owned inventory, personal stamina/Mana/Qi/money,
+and original visible player wounds/condition. It never reads or leaks
+unseen NPC schedules, thoughts, beast resources, secret progression or
+private intentions. The original rule result remains the authority for
+other effects; no generic GM consequence inference replaces source
+ownership. Idempotent turn receipts retain this identical handoff.
+
+**The GM remains free to choose the scene, voice, dialogue, implications,
+individual reactions and new ordinary witnessed possibilities.** A
+handed-off resource delta is not the prose of the scene; a source receipt
+is not automatic NPC consent, knowledge, cure or reward. Ordinary
+conversation/known information still runs without this engine operation.
+The handoff doesn't constrain natural player intentions to actions in a
+menu. As other disciplines and owner-specific contextual gates are built,
+use their original mechanical outputs alongside this single compact
+common observation, not a second story-engine simulation.

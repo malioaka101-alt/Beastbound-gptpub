@@ -43,3 +43,18 @@ retain precedence.
 This restores the earlier project practice of **larger implementation
 batches with a final consolidated verification**, rather than repeated
 67–71-test pauses during each incremental tactical edit.
+
+
+## GM/engine integration checkpoint
+
+In large mechanical development batches, verify that newly created
+original owners can be narrated naturally without forcing the player to
+supply schemas, physics parameters or raw DCs. Use the GM's actually
+witnessed scene, known world circumstances and original source owner;
+then return one genuine engine consequence for fresh GM prose. The v2
+chat executor now exposes a minimal player-known consequence delta
+with no additional roll, read request or world simulation. Do not
+turn it into a universal GM storyteller or a replacement for original
+specialised actions, NPC independence, source-authenticated abilities
+or private world simulation. Check together at the final consolidated
+test gate with the existing campaign-safe v1 paths.

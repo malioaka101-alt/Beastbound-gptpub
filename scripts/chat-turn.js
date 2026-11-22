@@ -6,6 +6,7 @@ const Health=Rules.unified, Core=Rules.core;
 const PersonPresence=require('../world/person-presence');
 const LivedPlaces=require('../world/lived-places');
 const Preflight=require('./turn-preflight'),Pickup=require('./turn-scene');
+const GmHandoff=require('./gm-engine-handoff');
 const Sequence=require('./turn-sequence');
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const legalId=x=>typeof x==='string' && /^[a-z0-9][a-z0-9_-]{4,79}$/.test(x);
@@ -439,6 +440,9 @@ function execute(savePath, req) {
    recap:recap(s)};
  }
  const oldRng=s.rngState, oldMinutes=s.world.minutes, oldLog=s.log.length;
+ // Reuse the already loaded candidate save and one actual committed result.
+ // Do not request a second status fetch, die or extra narrative time tick.
+ const gmBefore=s.mechanicsVersion===2?GmHandoff.snapshot(s):null;
  const before=JSON.stringify(s);
  let response={},ok=true;
  if(req.mode==='act'){
@@ -839,6 +843,17 @@ function execute(savePath, req) {
  // Reject conflicting legacy HP mutations BEFORE a save can be written.
  Health.validate(s);
  const changed=(ok || s.rngState!==oldRng || s.world.minutes!==oldMinutes) && JSON.stringify(s)!==before;
+ if(changed&&gmBefore&&['act','rule','check'].includes(req.mode)){
+  // This is player-visible state Deltas only; the GM chooses the language,
+  // significance and independently motivated response from actual canon.
+  // The original rule's response remains authoritative for details not
+  // represented by these shared visible summaries.
+  response.gmHandoff=GmHandoff.between(gmBefore,GmHandoff.snapshot(s),{
+   mode:req.mode,
+   sourceOwner:req.mode==='rule'?req.system+'.'+req.operation:
+    req.mode==='check'?'core.check':null
+  });
+ }
 
  if(!changed)return {id:req.id,ok,applied:false,revision:runtime.revision,message:response.message,output:response,stateHash:preHash,panel:P.core(E.importGame(saved)),hud:P.hudData(E.importGame(saved))};
  runtime.applied ||= {};
