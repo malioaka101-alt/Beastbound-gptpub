@@ -111,12 +111,19 @@ const PHYSICAL_CONTEST='independent-physical-contest-action-v2';
 function physicalContestAction(context,rng,fatigue,status){
  if(status!=='active'||context.stamina<=1||fatigue>=76)return 'surrender';
  const x=rng/4294967296;
+ if(context.kind==='pin'){
+  if(context.holder==='player')return x<.92?'escape':'surrender';
+  if(context.holder==='opponent')return x<.90?'maintain':'release';
+  if(context.gapMillimetres>0)return x<.80?'advance':'guard';
+  return x<.65?'grapple':x<.87?'guard':'yield';
+ }
  if(context.gapMillimetres>500)return x<.72?'advance':x<.90?'guard':'yield';
  return x<.57?(context.kind==='ring-out'?'shove':'touch'):x<.80?'guard':x<.95?'yield':'advance';
 }
 function validPhysicalContestContext(c){
- return !!(c&&Object.keys(c).sort().join('|')==='entrySeal|gapMillimetres|kind|round|stamina'&&
-  /^[a-f0-9]{64}$/.test(c.entrySeal||'')&&['ring-out','first-touch','points'].includes(c.kind)&&
+ return !!(c&&Object.keys(c).sort().join('|')==='entrySeal|gapMillimetres|holder|kind|round|stamina'&&
+  /^[a-f0-9]{64}$/.test(c.entrySeal||'')&&['ring-out','first-touch','points','pin'].includes(c.kind)&&['none','player','opponent'].includes(c.holder)&&
+  (c.kind==='pin'||c.holder==='none')&&
   Number.isInteger(c.round)&&c.round>=1&&c.round<=12&&Number.isInteger(c.gapMillimetres)&&c.gapMillimetres>=0&&
   Number.isInteger(c.stamina)&&c.stamina>=0);
 }

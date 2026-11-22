@@ -716,7 +716,7 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
   const eco=w.ecosystems[region.id],polity=w.countries[region.polity];
   Object.assign(eco,{quality:75,pressure:15,water:75,forage:80});Object.assign(polity,{prosperity:75,stability:78});
   const demand=People.sourceDemand(w,region),eventId='practice_'+kind,scheduled=x.world.minutes+25;
-  const policy={kind,laneMillimetres:4000,maxExchanges:8,targetPoints:kind==='points'?2:1,boundaryRule:'whole-support-crosses-line',
+  const policy={kind,laneMillimetres:4000,maxExchanges:8,targetPoints:kind==='points'?2:1,holdDurationMicroseconds:kind==='pin'?8000000:0,boundaryRule:'whole-support-crosses-line',
    simultaneousTie:'draw',unarmedOnly:true,voluntarySurrender:true,prohibitedStrikeRule:'disqualify-if-intercepted-before-contact'};
   Pub.announce(x,{eventId,title:'Local supported sporting contest',description:'A voluntary unarmed local contest on a measured safe lane.',
    criteria:'The published physical objective determines the local result.',eligibility:'Present willing adults with current supported physical condition.',
@@ -762,11 +762,19 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
     playerEffectiveMass:Q.make('mass','50000'),opponentEffectiveMass:Q.make('mass','50000'),
     supportedFollowThroughAndBraking:true,tissueTransferPermille:0,gentleContactWork:Q.make('impact-work','10'),
     playerTissue:{contactRegion:'Observed supported local sporting contact surface.',localCalibration:'Controlled local response specific to the measured contact interface.',lightWoundReference:Q.make('impact-work','20000')},
-    opponentTissue:{contactRegion:'Observed supported opponent sporting contact surface.',localCalibration:'Controlled local response specific to this contact and individual.',lightWoundReference:Q.make('impact-work','20000')}}});
+    opponentTissue:{contactRegion:'Observed supported opponent sporting contact surface.',localCalibration:'Controlled local response specific to this contact and individual.',lightWoundReference:Q.make('impact-work','20000')}},
+   ...(kind==='pin'?{pinCalibration:{gripAndLeverageObservation:'The measured local grip support and actual leverage allow controlled non-injurious restraint.',
+    safeGroundAndReleaseObservation:'The referee can observe the continuous hold and release both willing participants at the exact objective.',
+    onlySupportedControlledContact:true,noChokeOrJointInjury:true,refereeCanReleaseAtPin:true,
+    gentleLocalWork:Q.make('impact-work','10'),playerHoldForce:Q.make('force','100'),opponentHoldForce:Q.make('force','20'),
+    playerHoldResistance:Q.make('force','40'),opponentHoldResistance:Q.make('force','40'),
+    playerEscapeForce:Q.make('force','100'),opponentEscapeForce:Q.make('force','20'),
+    playerTissue:{contactRegion:'Observed safe local grip contact surface.',localCalibration:'Controlled safe local response for this exact supported grip.',lightWoundReference:Q.make('impact-work','20000')},
+    opponentTissue:{contactRegion:'Observed safe opponent grip contact surface.',localCalibration:'Measured controlled local grip response for this contact.',lightWoundReference:Q.make('impact-work','20000')}}}:{})});
   return x.log.length-1;
  };
- for(const kind of ['first-touch','points','ring-out']){
-  const {x,eventId,candidates}=fresh(kind,784321+(kind==='points'?1:kind==='ring-out'?2:0));
+ for(const kind of ['first-touch','points','ring-out','pin']){
+  const {x,eventId,candidates}=fresh(kind,784321+(kind==='points'?1:kind==='ring-out'?2:kind==='pin'?3:0));
   let admitted=false;
   for(const id of candidates){
    const out=admit(x,eventId,id,kind);
@@ -789,7 +797,9 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
   const originalRank=structuredClone(x.player.rankings),initialWounds=structuredClone(x.table.combatants.player.wounds);
   let last,steps=0,shoveTravel=0;
   for(;steps<8&&x.battle;steps++){
-   const idx=witness(x,kind),args={intent:kind==='ring-out'?'shove':'touch',witnessIndex:idx},before=JSON.stringify(x);
+   const view=Encounter.sceneStatus(x),hold=view.position.hold,
+    intent=kind==='pin'?(hold?.holder==='player'?'maintain':hold?.holder==='opponent'?'escape':view.position.opponentCentre-view.position.playerCentre>500?'advance':'grapple'):kind==='ring-out'?'shove':'touch';
+   const idx=witness(x,kind),args={intent,witnessIndex:idx},before=JSON.stringify(x);
    A.throws(()=>Encounter.exchange(x,{...args,score:9}));A.equal(JSON.stringify(x),before);
    last=Encounter.exchange(x,args);shoveTravel+=Number(last.shove?.displacement.value??0);
    A.deepEqual(x.table.combatants.player.wounds,initialWounds);
@@ -801,6 +811,10 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
   }
   A.equal(x.battle,null);A.equal(last.outcome.kind,kind);A.deepEqual(x.player.rankings,originalRank);
   if(kind==='ring-out')A.ok(shoveTravel>0,'Actual force-caused displacement required');
+  if(kind==='pin'){
+   A.equal(last.position.hold.heldDuration.value,'8000000');A.equal(last.outcome.winner,'player');
+   A.equal(last.holdEvent.feasibility,'escape-physically-unsupported');
+  }
   A.deepEqual(Pub.status(x,{eventId}).events[0].localPhysicalResults[0].outcome,last.outcome);
   A.deepEqual(Clock.clockCarry(x),last.remainingSubMinute);
   console.log('P3 actual voluntary local arena PASS: '+JSON.stringify({kind,steps,outcome:last.outcome,position:last.position,shoveTravel,noOfficialRankOrPrize:true,noNewWounds:true,voluntarySurrenderVerified:true,foulInterceptionVerified:true}));

@@ -52,10 +52,11 @@ function validOpenAdmission(x){
 // Candidate local sporting rules are announced before entry; never
 // silently reinterpret the original work-only admission as combat consent.
 function validPhysicalContest(x){
- return !!(x&&Object.keys(x).sort().join('|')==='boundaryRule|kind|laneMillimetres|maxExchanges|prohibitedStrikeRule|simultaneousTie|targetPoints|unarmedOnly|voluntarySurrender'&&
-  ['ring-out','first-touch','points'].includes(x.kind)&&Number.isInteger(x.laneMillimetres)&&x.laneMillimetres>=2000&&x.laneMillimetres<=20000&&
+ return !!(x&&Object.keys(x).sort().join('|')==='boundaryRule|holdDurationMicroseconds|kind|laneMillimetres|maxExchanges|prohibitedStrikeRule|simultaneousTie|targetPoints|unarmedOnly|voluntarySurrender'&&
+  ['ring-out','first-touch','points','pin'].includes(x.kind)&&Number.isInteger(x.laneMillimetres)&&x.laneMillimetres>=2000&&x.laneMillimetres<=20000&&
   Number.isInteger(x.maxExchanges)&&x.maxExchanges>=1&&x.maxExchanges<=12&&
   Number.isInteger(x.targetPoints)&&(x.kind==='points'?x.targetPoints>=2&&x.targetPoints<=5:x.targetPoints===1)&&
+  x.holdDurationMicroseconds===(x.kind==='pin'?8000000:0)&&
   x.boundaryRule==='whole-support-crosses-line'&&x.prohibitedStrikeRule==='disqualify-if-intercepted-before-contact'&&x.simultaneousTie==='draw'&&x.unarmedOnly===true&&x.voluntarySurrender===true);
 }
 const publishedTerms=a=>({

@@ -134,8 +134,8 @@ function entry(s,f){
  verifyEntryRecords(s,row,policy);
  return {q,policy};
 }
-function position(f){return {playerCentre:f.geometry.playerCentre,opponentCentre:f.geometry.opponentCentre,playerPoints:0,opponentPoints:0,elapsed:Q.make('elapsed','0')};}
-function allowed(policy,intent){return ['advance','yield','guard','surrender','strike',policy.kind==='ring-out'?'shove':'touch'].includes(intent);}
+function position(f){return {playerCentre:f.geometry.playerCentre,opponentCentre:f.geometry.opponentCentre,playerPoints:0,opponentPoints:0,elapsed:Q.make('elapsed','0'),hold:null};}
+function allowed(policy,intent){return ['advance','yield','guard','surrender','strike',...(policy.kind==='pin'?['grapple','maintain','escape','release']:[policy.kind==='ring-out'?'shove':'touch'])].includes(intent);}
 function motion(pos,f,a,b){
  let pm=a==='advance'?1000:a==='yield'?-1000:0,nm=b==='advance'?-1000:b==='yield'?1000:0;
  const gap=pos.opponentCentre-pos.playerCentre-f.geometry.playerBodyExtent-f.geometry.opponentBodyExtent;
@@ -151,7 +151,7 @@ function motion(pos,f,a,b){
 function actionLaw(s,f,policy,pos,intent,event,index,choice){
  const {p,w,c:b}=actor(s,f.actorId),a=Combat.get(s,'player'),d=event?.details,
   context={entrySeal:f.entrySeal,gapMillimetres:pos.opponentCentre-pos.playerCentre-f.geometry.playerBodyExtent-f.geometry.opponentBodyExtent,
-   kind:policy.kind,round:index,stamina:b.stamina};
+   kind:policy.kind,holder:pos.hold?.holder??'none',round:index,stamina:b.stamina};
  if(!allowed(policy,intent)||!fit(a)||!fit(b)||s.player.equippedWeapon||s.player.conditions?.length||
   event?.type!=='story'||!prose(event.text)||event.day!==E.day(s)||event.time!==E.clock(s)||
   d?.origin!==WITNESS||d.entrySeal!==f.entrySeal||d.round!==index||d.actorId!==p.actorId||
@@ -191,6 +191,7 @@ function actionLaw(s,f,policy,pos,intent,event,index,choice){
    playerCheck:null,opponentCheck:null,playerCost:1,opponentCost:1,noNewWounds:true,
    interruptedBeforeContact:true,prohibitedStrikeRule:policy.prohibitedStrikeRule};
  }
+ if(policy.kind==='pin')return require('./tactical-pin').resolve(s,f,policy,pos,intent,decision,d,physical,p,a,b,index,motion);
  const {pm,nm,gap}=motion(pos,f,intent,action),kind=policy.kind;
  const actionName=kind==='ring-out'?'shove':'touch',reach=kind==='ring-out'?0:250;
  // Reach at one second of the committed gait: displacement / 8.
@@ -255,7 +256,7 @@ function actionLaw(s,f,policy,pos,intent,event,index,choice){
  // boxes or claim sporting safety from a rule label alone.
  Combat.harm(s,a,0);Combat.harm(s,b,0);H.sync(s);
  const next={playerCentre:pc,opponentCentre:nc,playerPoints:pointsP,opponentPoints:pointsN,
-  elapsed:Q.add(pos.elapsed,Q.make('elapsed','4000000'))};
+  elapsed:Q.add(pos.elapsed,Q.make('elapsed','4000000')),hold:null};
  const L=policy.laneMillimetres,pg=f.geometry.playerSupportHalfWidth,bg=f.geometry.opponentSupportHalfWidth,
   outsideP=pc+pg<=0||pc-pg>=L,outsideN=nc+bg<=0||nc-bg>=L;
  let outcome=null;
@@ -316,7 +317,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
   objective:current.policy.kind,outcome:after.outcome,playerPoints:after.pos.playerPoints,opponentPoints:after.pos.opponentPoints,noOfficialRankOrPrize:true});
  Object.assign(s,trial);
  return {resolved:true,ended:!!after.outcome,outcome:after.outcome,position:after.pos,playerCheck:result.playerCheck,
-  observedOpponentAction:result.decision.action,shove:result.shove??null,noNewWounds:true,...(clock||{})};
+  observedOpponentAction:result.decision.action,shove:result.shove??null,holdEvent:result.holdEvent??null,noNewWounds:true,...(clock||{})};
 }
 // Read archived encounter-time support without rewriting later current
 // bodies, RNG or calendars. Exact active mechanics were reconciled at
@@ -339,8 +340,10 @@ function verifyArchived(s,q){
    z.witness?.details?.entrySeal!==f.entrySeal||!People.verifyPhysicalContestChoice(z.result?.decision)||
    z.result.decision.context.entrySeal!==f.entrySeal||z.result.decision.context.round!==i+1)
    throw Error('Unverified archived arena commitment chain');
-  const dt=z.result.outcome?.kind==='surrender'?'1000000':z.result.outcome?.kind==='foul-disqualification'?'500000':'4000000';
-  elapsed=Q.add(elapsed,Q.make('elapsed',dt));
+  const dt=z.result.outcome?.kind==='surrender'?Q.make('elapsed','1000000'):z.result.outcome?.kind==='foul-disqualification'?Q.make('elapsed','500000'):
+   policy.kind==='pin'?z.result.actionDuration:Q.make('elapsed','4000000');
+  if(n(dt,'elapsed')<=0n||n(dt,'elapsed')>4000000n)throw Error('Invalid archived arena event duration');
+  elapsed=Q.add(elapsed,dt);
   if(!eq(z.result.position.elapsed,elapsed))throw Error('Unverified archived arena elapsed time');
   ended=!!z.result.outcome;previous=r.seal;
  }
