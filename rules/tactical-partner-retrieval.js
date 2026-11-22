@@ -70,10 +70,9 @@ function context(s,id){
   c.status!=='ok'||c.stamina<BEAST_COST||
   !c.wounds.some(n=>n>0)||c.conditions?.length||b.conditions?.length)
   throw Error('An able handler and actually ambulatory original injured companion required');
- const contact=f?.tacticalActions?.rows?.find(row=>
-  row?.source?.result?.partnerAction?.beastId===id&&
-  /wound$/.test(String(row.source.result.partnerAction.effect?.result)));
- if(!contact||!f.tacticalActions.initial?.partnerSources?.rows?.some(x=>x.id===id))
+ const contact=require('./tactical-companion-contact').find(f,id);
+ if(!contact||!/wound$/.test(String(contact.effect?.result))||
+  !f.tacticalActions.initial?.partnerSources?.rows?.some(x=>x.id===id))
   throw Error('No original actual intercepted companion injury in this local encounter');
  if(history(s).some(x=>x.source.encounterSeal===archive.seal&&x.source.beastId===id))
   throw Error('The companion has already returned from this exact encounter');

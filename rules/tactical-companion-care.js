@@ -77,11 +77,10 @@ function context(s,id){
   s.player.conditions?.length)
   throw Error('One conscious present partner with an original isolated Light wound and an able handler required');
  const initial=battle.tacticalActions?.initial?.partnerSources?.rows?.find(x=>x.id===id),
-  strike=battle.tacticalActions?.rows?.find(x=>x?.source?.result?.partnerAction?.beastId===id&&
-   x.source.result.partnerAction.effect?.result==='Light wound');
+  strike=require('./tactical-companion-contact').find(battle,id,{
+   severities:['Light wound']});
  if(!initial?.beast||!strike||
-  strike.source.result.partnerAction.tissueSourceHash!==
-   hash(initial.beast.combatAssessment?.interceptionTissue))
+  strike.tissueSourceHash!==hash(initial.beast.combatAssessment?.interceptionTissue))
   throw Error('Current Light wound lacks an original physical interposition receipt');
  const evidence=b.companionMedicalEvidence,earlier=initial.beast.companionMedicalEvidence,
   tissue=initial.beast.combatAssessment?.interceptionTissue;

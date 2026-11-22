@@ -60,8 +60,8 @@ function context(s,beastId){
   !p||p.status!=='ok'||p.stamina<PLAYER_COST||!c||
   !['incapacitated','knocked_out'].includes(c.status)||
   !c.wounds.some(x=>x>0)||c.conditions?.length||
-  !f.tacticalActions?.rows?.some(x=>x.source?.result?.partnerAction?.beastId===beastId &&
-   ['Critical wound','Mortal wound'].includes(x.source.result.partnerAction.effect?.result)))
+  !require('./tactical-companion-contact').find(f,beastId,{
+   severities:['Critical wound','Mortal wound']}))
   throw Error('Original immobile, individually present and wounded companion with capable handler required');
  const initial=f.tacticalActions.initial?.partnerSources?.rows?.find(x=>x.id===beastId)?.beast,
   evidence=b.companionEvacuationEvidence;

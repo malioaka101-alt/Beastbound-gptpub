@@ -370,3 +370,16 @@ already committed, compel consent, form a bond, guarantee mercy or award
 a rank, reward or safe departure. Non-sapient animals retain their own
 separate visible-body-language signals. Every outcome remains in the
 single original tactical source/replay, with no extra negotiation die.
+
+
+## Shared original injury-to-rescue and medical care source
+
+Both true physical interposition and measured, simultaneous three-body
+contact can injure the very same established companion's canonical wound
+body. Wounded local voluntary return, incapacitated bodily evacuation and
+source-qualified Light-wound care now recognise either **original source
+contact**, but only with the actual pre-existing participant identity,
+original wound effect, prior tissue assessment and archived action seal.
+This does not create extra attacks, free transport, healing, cooperation
+or a second body. All source-controlled independent pursuit and current
+patient condition gates still apply before a rescue or treatment.
