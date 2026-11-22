@@ -380,6 +380,8 @@ function act(s,{system,operation,params={}}={}){
   case 'health.status':return Unified.status(s);
   case 'world.pursuitStatus':return require('./tactical-pursuit').status(s);
   case 'world.woundedWildStatus':return require('./tactical-wildlife-condition').publicLocal(s,params);
+  case 'world.wildPatientAidJourney':return require('./tactical-wild-patient-aid-journey').depart(s,params);
+  case 'world.wildPatientAidJourneyStatus':return require('./tactical-wild-patient-aid-journey').status(s,params);
   case 'world.pursuitObserve':return require('./tactical-pursuit').observe(s,params);
   case 'world.pursuitRoute':return require('./tactical-pursuit').route(s,params);
   case 'health.companionFollowupStatus':return require('./tactical-companion-followup').status(s,params);
