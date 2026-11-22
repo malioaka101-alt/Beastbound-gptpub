@@ -547,6 +547,18 @@ function earnedPersonal(s,id){
   throw Error('The personal technique has lost its original verified physical, arcane or spiritual source');
  let counted=0;
  for(const a of rec.attempts){
+  if(a?.contextualDifficulty!==undefined){
+   const z=a.contextualDifficulty,
+    originalDC=15+Math.min(6,B.effectGrade(p.magnitude,{
+     trivial:p.magnitude===0}));
+   if(!z||Object.keys(z).sort().join('|')!=='baseDC|dc|evidence'||
+    z.baseDC!==originalDC||
+    require('./gm-contextual-dc').fixedProof(z.evidence,{
+     minute:a.startedMinute,location:z.evidence?.location,
+     baseDC:originalDC,dc:z.dc})!==true||
+    a.originalCheck?.details?.dc!==z.dc)
+    throw Error('Personal technique development has unverified actual scene difficulty');
+  }
   if(!a||!Number.isInteger(a.startedMinute)||a.startedMinute<d.source.finishedAtMinute||
      !Number.isInteger(a.minutes)||a.minutes<15||a.minutes>480||
      a.startedMinute+a.minutes>s.world.minutes||
@@ -628,8 +640,8 @@ function personalStatus(s,p={}){
 }
 function developPersonal(s,p={}){
  if(!p||typeof p!=='object'||Array.isArray(p)||
-    Object.keys(p).some(k=>!['id','minutes','approach'].includes(k)))
-  throw Error('Only a real existing design, actual practice duration and personal method may be supplied');
+    Object.keys(p).some(k=>!['id','minutes','approach',...(s.mechanicsVersion===2?['gmContext']:[])].includes(k)))
+  throw Error('Only an actual design, practice duration, personal method and source-backed GM context may be supplied');
  const {id,minutes=120,approach}=p;
  const {d,p:design}=originalDesign(s,id);
  C.int(minutes,'actual personal technique development minutes',15,480);
@@ -679,7 +691,10 @@ function developPersonal(s,p={}){
   'earned personal practice skill',0,5),attribute=C.int(pchar.attributes?.[spec.attribute],
   'practised attribute',1,30);
  const budget=B.effectGrade(design.magnitude,{trivial:design.magnitude===0});
- const dc=15+Math.min(6,budget);
+ const baseDC=15+Math.min(6,budget),
+  gmEvidence=p.gmContext===undefined?null:
+   require('./gm-contextual-dc').witness(s,p.gmContext),
+  dc=gmEvidence?require('./situational-difficulty').derive(baseDC,gmEvidence.context).dc:baseDC;
  const check=C.check(s,{modifier:Math.floor((attribute-10)/2)+2*rank,
   dc,label:spec.name+' — '+design.title.slice(0,42)+' personal experiment'});
  pchar.stamina-=staminaSpent;
@@ -694,6 +709,7 @@ function developPersonal(s,p={}){
  const originalCheck=structuredClone(s.log.at(-1));
  const entry={startedMinute:start,minutes,approach:approach.trim(),
   originalCheck,rollHash:hash(originalCheck),degree:check.degree,
+  ...(gmEvidence?{contextualDifficulty:{baseDC,dc,evidence:gmEvidence}}:{}),
   earned:check.progress,staminaSpent,energySpent};
  record.attempts.push(entry);
  let completed=false;

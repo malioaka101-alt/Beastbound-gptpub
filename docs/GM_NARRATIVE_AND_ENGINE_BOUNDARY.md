@@ -154,3 +154,19 @@ their own RNG before performance; a favourable situation does not
 compel a person to accept a job or create a rank, licence or payment.
 Autonomous off-screen practice is independent of present GM sightings,
 and all v1 and legacy receipts retain their previous calculations.
+
+
+### Creative technique research and personal invention
+
+Actual personal technique development under the original
+`creation.developPersonal` owner now accepts optional **v2** GM
+scene factors during a newly attempted technique experiment. A physically
+possible source-supported design and known technique, personally earned
+skill, actual resource reserves, individually chosen method, real time
+and separate authentic dice roll all remain necessary. GM-sourced actual
+circumstances influence only the check's resistance, not the degree of
+progress or new effect selected after seeing a roll. The source archive
+retains the observed difficulty source and exactly corresponding original
+roll event, so improved or worsened working conditions are replayable.
+Unsupported new effects and missing mechanisms remain pending original
+owner design, never banned in-world or silently granted mechanically.
