@@ -227,13 +227,15 @@ for(let seed=980101;seed<980501&&!deepSuccess;seed++){
    beforeBody=s.table.combatants['npc_'+person.id].stamina,
    beforeCreature=JSON.stringify(s.table.combatants['beast:'+b.id]);
   const next=Continuation.continueJourney(s,{personId});
+  const nextPerson=Realm.peek(s).emergentPeople.people[personId.slice(9)];
+  A.ok(nextPerson.originalWildPatientAidContinuation,'The original person ledger must persist the decision');
   A.equal(next.independentFreshDecision,true);
   A.equal(s.world.minutes,beforeNext);
   A.equal(s.world.location,'forest');
   A.equal(s.rngState,firstSearchRng);
-  A.notEqual(actual.rngState,originalRng);
+  A.notEqual(nextPerson.rngState,originalRng);
   A.equal(JSON.stringify(s.table.combatants['beast:'+b.id]),beforeCreature);
-  A.equal(Continuation.verify(s,actual),true);
+  A.equal(Continuation.verify(s,nextPerson),true);
   const already=Continuation.continueJourney(s,{personId});
   A.equal(already.repeated,true);
   A.equal(s.world.minutes,beforeNext);
@@ -242,7 +244,7 @@ for(let seed=980101;seed<980501&&!deepSuccess;seed++){
    A.equal(next.travelMinutes,75);
    A.equal(next.independentlyPaidStamina,4);
    A.equal(s.table.combatants['npc_'+person.id].stamina,beforeBody-4);
-   A.equal(Aid.position(actual,beforeNext).inTransit,true);
+   A.equal(Aid.position(nextPerson,beforeNext).inTransit,true);
    A.equal(Presence.resolve(Realm.peek(s),personId,'crossing',
     Math.floor(beforeNext/1440),beforeNext%1440),null);
    A.equal(Presence.resolve(Realm.peek(s),personId,'academy',
@@ -250,9 +252,9 @@ for(let seed=980101;seed<980501&&!deepSuccess;seed++){
    E.advance(s,75);World.finalizeTime(s,beforeNext);
    const end=s.world.minutes,arrived=Presence.resolve(Realm.peek(s),
     personId,'academy',Math.floor(end/1440),end%1440);
-   A.equal(Aid.position(actual,end).arrived,true);
+   A.equal(Aid.position(nextPerson,end).arrived,true);
    A.equal(arrived?.presence?.source,Aid.ARRIVAL);
-   A.equal(Presence.historicalEmergentShift(actual,arrived.presence,'academy',end),true);
+   A.equal(Presence.historicalEmergentShift(nextPerson,arrived.presence,'academy',end),true);
    const doctor=Presence.resolve(Realm.peek(s),'vale','academy',
     Math.floor(end/1440),end%1440);
    A.equal(doctor?.profession,'Origin-pattern physician');
