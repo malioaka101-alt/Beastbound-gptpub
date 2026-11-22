@@ -13,7 +13,8 @@ const A=require('node:assert/strict'),Crypto=require('node:crypto'),
  World=require('../rules/world'),
  Report=require('../rules/tactical-wild-patient-report'),
  Support=require('../rules/tactical-wild-patient-support'),
- Aid=require('../rules/tactical-wild-patient-aid-journey');
+ Aid=require('../rules/tactical-wild-patient-aid-journey'),
+ Continuation=require('../rules/tactical-wild-patient-aid-continuation');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const fullWitness='Ronan Fenwell crosses the woodland footpath carrying a worn satchel and pauses beside the dry copperwood stumps.';
 const identity={name:'Ronan Fenwell',
@@ -22,8 +23,8 @@ const identity={name:'Ronan Fenwell',
  personality:'Talks quickly about details he has actually seen but will not promise to take charge of a stranger.',
  background:'Has done ordinary seasonal path clearing and watches the local coppice without specialist medical training.',
  witness:fullWitness};
-let success=null,attempts=0,foundSearches=0;
-for(let seed=980101;seed<980185&&!success;seed++){
+let success=null,deepSuccess=null,attempts=0,foundSearches=0;
+for(let seed=980101;seed<980501&&!deepSuccess;seed++){
  const s=N.createIsolatedCandidate({seed,slug:'p4_true_patient_'+seed,
   mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
  Opening.apply(s,{locationId:'forest',scene:fullWitness+
@@ -215,8 +216,65 @@ for(let seed=980101;seed<980185&&!success;seed++){
   originalSearchCheck:true,woundBodyUnchanged:true,
   independentlyChosenSupport:offered.willingToSeekAssistance,
   repeatNoReroll:true,resealedForgeryRejected:true};
+ // A source-generated adult with at least 8 original Stamina may choose
+ // two real paid original linked legs. Unfit people are never strengthened.
+ if(bodyBefore>=8){
+  const eligible=Continuation.eligibility(s,personId);
+  A.equal(eligible.eligible,true,JSON.stringify(eligible));
+  A.equal(eligible.nextLinkedSite,'academy');
+  A.equal(eligible.originalHumanStaminaCost,4);
+  const beforeNext=s.world.minutes,originalRng=actual.rngState,
+   beforeBody=s.table.combatants['npc_'+person.id].stamina,
+   beforeCreature=JSON.stringify(s.table.combatants['beast:'+b.id]);
+  const next=Continuation.continueJourney(s,{personId});
+  A.equal(next.independentFreshDecision,true);
+  A.equal(s.world.minutes,beforeNext);
+  A.equal(s.world.location,'forest');
+  A.equal(s.rngState,firstSearchRng);
+  A.notEqual(actual.rngState,originalRng);
+  A.equal(JSON.stringify(s.table.combatants['beast:'+b.id]),beforeCreature);
+  A.equal(Continuation.verify(s,actual),true);
+  const already=Continuation.continueJourney(s,{personId});
+  A.equal(already.repeated,true);
+  A.equal(s.world.minutes,beforeNext);
+  if(next.departed){
+   A.equal(next.nextRoute,'academy');
+   A.equal(next.travelMinutes,75);
+   A.equal(next.independentlyPaidStamina,4);
+   A.equal(s.table.combatants['npc_'+person.id].stamina,beforeBody-4);
+   A.equal(Aid.position(actual,beforeNext).inTransit,true);
+   A.equal(Presence.resolve(Realm.peek(s),personId,'crossing',
+    Math.floor(beforeNext/1440),beforeNext%1440),null);
+   A.equal(Presence.resolve(Realm.peek(s),personId,'academy',
+    Math.floor(beforeNext/1440),beforeNext%1440),null);
+   E.advance(s,75);World.finalizeTime(s,beforeNext);
+   const end=s.world.minutes,arrived=Presence.resolve(Realm.peek(s),
+    personId,'academy',Math.floor(end/1440),end%1440);
+   A.equal(Aid.position(actual,end).arrived,true);
+   A.equal(arrived?.presence?.source,Aid.ARRIVAL);
+   A.equal(Presence.historicalEmergentShift(actual,arrived.presence,'academy',end),true);
+   const doctor=Presence.resolve(Realm.peek(s),'vale','academy',
+    Math.floor(end/1440),end%1440);
+   A.equal(doctor?.profession,'Origin-pattern physician');
+   A.equal(Aid.status(s,{personId}).knownPersonallyWitnessedAidJourneys[0]
+    .currentlyPersonallyObservedAtDestination,false);
+   A.equal(JSON.stringify(s.table.combatants['beast:'+b.id]),beforeCreature);
+   const fake=structuredClone(s),person2=fake.table.realm.emergentPeople.people[personId.slice(9)];
+   person2.originalWildPatientAidContinuation.source.independentChoice.departed=false;
+   person2.originalWildPatientAidContinuation.seal=
+    hash(person2.originalWildPatientAidContinuation.source);
+   A.equal(Continuation.structure(person2),false);
+   deepSuccess={seed,secondLegActuallyChosen:true,secondLegMinutes:75,
+    destination:'academy',physicianOnTrueDaytimeShift:true,
+    originalHumanStaminaPaid:8,
+    patientNeverRelocated:true,doesNotAssignRescue:true,
+    laterOriginalPresenceActuallyVerified:true};
+  }
+ }
 }
 A.ok(success,'The original independent wildlife search, real source-linked GM adult and real delayed aid-seeking departure must complete without guaranteeing a responder');
+A.ok(deepSuccess,'The SAME original independently generated patient chain must reach a second self-chosen real 4-Stamina route without increasing human capability or assigning a physician');
+console.log('P4 two-stage independent aid journey PASS:',JSON.stringify(deepSuccess));
 console.log('P4 original person and injured-wildlife search/report/support integrated source PASS:',
  JSON.stringify({...success,qualifiedWorlds:attempts,paidSearchVictories:foundSearches,
   controlledEarlierWoundExplicit:true,notARealRescue:true}));
