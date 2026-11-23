@@ -295,6 +295,58 @@ test('clinician consultation no longer uses prestige/title or fabricated probabi
   method:'animal-assessment',domain:'medical',day:0,authoredOnly:true
  }).demonstratedOriginalPractice,true);
  A.equal(Care.provider(s,p.actorId).p.actorId,p.actorId);
+ A.throws(()=>Care.provider(s,p.actorId,{method:'animal-assessment',
+  attestationId:'not_earned_assessment'}),/lacks current earned and independently attested/);
+ A.throws(()=>Care.provider(s,p.actorId,{method:'wound-repair',
+  attestationId:'not_earned_treatment'}),/lacks current earned and independently attested/);
+ // An unrelated observational task remains evidence of observation only.
+ // Separate original successful hands-on medical METHOD work must actually
+ // be sourced before anyone may even consider this specific clinical scope.
+ Career.retireDuty(w,p,{id:'original_animal_assessment_duty',day:0,
+  reason:'The historical non-contact assessment assignment is completed; previous observations remain real.'});
+ Career.authorDuty(w,p,{
+  id:'source_wound_repair_duty',
+  role:'Current independently witnessed supervised wound-repair practice',
+  method:'wound-repair',domain:'medical',effect:null,
+  goal:'Carry out actual supervised simple dressing and wound handling practice, never surgery or automatic cure',
+  institutionId:null,day:0,
+  witness:'A genuinely observed separate clinical practice opportunity, not an automatic successful treatment on a patient.'});
+ let earned=false;
+ for(let n=0;n<35;n++){
+  Career.work(w,p,0);
+  earned=Career.methodEvidence(p,{method:'wound-repair',
+   domain:'medical',day:0,authoredOnly:true}).demonstratedOriginalPractice;
+  if(earned)break;
+ }
+ A.equal(earned,true,'Real original independent practice checks must earn the exact method');
+ A.throws(()=>Care.provider(s,p.actorId,{method:'wound-repair',
+  attestationId:'local_practice_attestation'}),/lacks current earned and independently attested/,
+ 'Original work itself cannot invent a formal institution attestation');
+ const officer=Object.values(w.notables||{}).find(n=>
+  n.polity===p.polity&&w.institutions[n.institution]?.status==='active');
+ A.ok(officer);
+ Career.issueAttestation(w,p,{
+  id:'local_practice_attestation',issuerId:officer.institution,
+  witnessId:officer.id,method:'wound-repair',
+  scope:'Observed supervised simple dressing practice only, no invasive surgery, unrelated beast anatomy or automatic treatment permission.',
+  day:0,expiresDay:2,
+  witness:'The genuine institution officer records the actual original earned limited work method, with no new professional licence.'});
+ const read=Care.provider(s,p.actorId,{method:'wound-repair',
+  attestationId:'local_practice_attestation'});
+ A.equal(read.evidence.demonstratedExactMethod,true);
+ A.equal(read.evidence.independentlyAttestedExactMethod,true);
+ A.equal(read.evidence.noImpliedLegalLicenceOrPatientConsent,true);
+ A.equal(read.noIndependentDecisionToAcceptOrTreatInferred,true);
+ A.throws(()=>Care.provider(s,p.actorId,{method:'animal-assessment',
+  attestationId:'local_practice_attestation'}),/lacks current earned and independently attested/,
+ 'An attestation for treatment cannot be borrowed by a different medical method');
+ Career.revokeAttestation(w,p,{id:'local_practice_attestation',day:0,
+  reason:'Institution withdraws its limited evidence of work scope after a genuine review.'});
+ A.throws(()=>Care.provider(s,p.actorId,{method:'wound-repair',
+  attestationId:'local_practice_attestation'}),/lacks current earned and independently attested/,
+ 'Revoked evidence cannot be used to justify a later medical procedure');
+ A.equal(Care.provider(s,p.actorId).p.actorId,p.actorId,
+ 'Retaining actual past experience should still support ordinary assessment context');
  A.equal(typeof Care.decide,'undefined','No scripted specialist consent probability remains');
  A.equal(s.world.location,'academy');
  A.equal(s.world.minutes,9*60);
