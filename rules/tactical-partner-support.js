@@ -45,6 +45,28 @@ function individual(s,id){
   assessmentOnly:true,noAutomaticCombatEffect:true,
   noPromisedIntervention:true};
 }
+// Physical freedom to move is a living individual body's ordinary condition,
+// not a destination-specific lottery. The GM must STILL witness the beast's
+// independent acceptance and actual footing before any movement commits.
+// This is only a source-aware read, never a contract or a forced action.
+function physicalMovementReadiness(s,id){
+ const pair=individual(s,id),b=s.beasts?.[id],
+  c=s.table?.combatants?.['beast:'+id];
+ let reason=null;
+ if(!pair)reason='original-individual-partner-source-unavailable';
+ else if(!c||c.status!=='ok'||!Number.isInteger(c.stamina)||
+  c.stamina<1||!Array.isArray(c.wounds)||c.wounds.length!==3)
+  reason='original-body-cannot-actively-walk';
+ else if(pair.welfareContext.distressed||
+  /terrified|panicked|fleeing|hostile|desperate/i.test(String(b.mood))||
+  b.conditions?.length||c.conditions?.length)
+  reason='original-observed-distress-or-condition-prevents-this-walk';
+ return {privateToGM:true,beastId:id,
+  canSafelyConsiderObservedWalk:reason===null,reason,
+  actuallyConsented:false,noDecisionDiceDrawn:true,
+  sourceOriginalPartnerAndWelfareRequired:true,
+  noCompelledWalkingOrFutureResponse:true};
+}
 function assess(s){
  if(!s?.player||!s.world)return [];
  const ids=s.player.partnerIds??[];
@@ -159,4 +181,4 @@ function verifyArchivedResponse(q,event,opening,index,initial,intent,remaining){
   return JSON.stringify(response(origin,event,index,intent))===JSON.stringify(q);
  }catch{return false;}
 }
-module.exports=Object.freeze({individual,assess,publicPresence,response,verifyArchivedResponse,sources,sameSourcesExceptEnergy,energies});
+module.exports=Object.freeze({individual,physicalMovementReadiness,assess,publicPresence,response,verifyArchivedResponse,sources,sameSourcesExceptEnergy,energies});
