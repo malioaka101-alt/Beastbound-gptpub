@@ -39,7 +39,8 @@ function all(s){
    // Exact legitimate source-owned current work was established by the
    // canonical tactical action replay for this completed encounter.
    if(!b.tacticalActions.rows.some(x=>
-    x.source?.result?.obstruction?.materialResponse?.featureId===id)&&
+    x.source?.result?.obstruction?.materialResponse?.featureId===id||
+    x.source?.result?.coverMaterialInterception?.featureId===id)&&
     !eq(record,before[id]))
     throw Error('An uncontacted material feature cannot change between fights');
   }
