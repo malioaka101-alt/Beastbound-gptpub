@@ -301,6 +301,26 @@ test('no material, no earned medical attestation or a refusing patient cannot tr
  A.throws(()=>Clinic.completeWitnessedLightCare(fakeMethod,{
   ...args,attestationId:'unearned_other_method_001'}),
   /original practitioner|attested|genuine|independently/);
+ // A genuine issued occupational attestation for a different scope
+ // does NOT authorise clinical application merely because its written
+ // method label is similar. Do not forge or hand-edit an attestation.
+ const world=Realm.peek(s),actualDoctor=world.emergentPeople.people[healerId.slice(9)],
+  officer=Object.values(world.notables||{}).find(x=>
+   x.polity===actualDoctor.polity&&world.institutions[x.institution]?.status==='active');
+ const narrowerId='original_balm_materials_only_9856';
+ Career.issueAttestation(world,actualDoctor,{
+  id:narrowerId,issuerId:officer.institution,witnessId:officer.id,
+  method:Clinic.LIGHT_METHOD,
+  scope:'Only laboratory demonstration of applying existing substances to nonliving test materials; no clinical anatomy or actual patient care.',
+  day:0,expiresDay:5,
+  witness:'An original public officer signs only a limited witnessed materials demonstration and not a living patient treatment right.'});
+ const different=signedLightCare(s,healerId,patientId,narrowerId);
+ const insufficient=JSON.stringify(s);
+ A.throws(()=>Clinic.completeWitnessedLightCare(s,{
+  ...args,attestationId:narrowerId,witnessIndex:different}),
+  /earned original exact medical balm method|attestation/);
+ A.equal(JSON.stringify(s),insufficient,
+  'A real but non-patient attestation cannot grant human tissue competence or spend materials');
  A.equal(Clinic.verifyLightCare(s).length,0);
  A.throws(()=>Clinic.completeWitnessedLightCare(s,{
   ...args,patientId:'beast:nonexistent',
