@@ -127,7 +127,7 @@ test('GM-witnessed animal locomotion is source-aware, not a second destination l
  // CONTROLLED read-only fixture: no earned bond, tame check or actual
  // in-world companion is claimed by this regression test.
  s.beasts[id]=animal;s.player.partnerIds.push(id);
- s.table.bondRecords||={};
+ s.table||={};s.table.bondRecords||={};
  s.table.bondRecords[id]={human:s.player.name,beast:animal.name,
   sapience:1,fractured:false,contract:{depth:'light'},
   trust:67,respect:72,willingness:84};
