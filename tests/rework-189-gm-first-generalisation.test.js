@@ -409,3 +409,42 @@ test('GM-owned ordinary work agreement records only a witnessed individual yes/n
  A.equal(refused.world.minutes,before.time);
  A.equal(People.localWorkOffersStatus(refused).knownWorkOffers[0].accepted,false);
 });
+
+test('ordinary NPC work is GM-established, but genuine original professional performance remains mechanically resolved',()=>{
+ const {s,w,p}=prepared(983891),shift=People.presence(w,p.actorId,
+  s.world.location,Math.floor(s.world.minutes/1440)),before={
+   time:s.world.minutes,playerRng:s.rngState,workerRng:p.rngState,
+   playerStamina:s.player.stamina};
+ A.ok(shift);
+ A.throws(()=>People.observeLocalWork(s,{npcId:p.actorId}),
+  /Original current GM-witnessed person work/);
+ A.equal(s.rngState,before.playerRng);
+ A.equal(p.rngState,before.workerRng);
+ Core.event(s,'story','The independent woodland worker chooses to attempt their own ordinary maintenance task while the player watches without making demands of them.',{
+  origin:People.GM_WORK_OBSERVATION,actorId:p.actorId,
+  personOriginHash:p.originHash,shiftHash:shift.hash,
+  location:s.world.location,worldMinute:s.world.minutes,
+  independentlyChoseToWork:true,notCompelledByPlayerOrEngine:true,
+  noAutomaticWageOrQualification:true});
+ const result=People.observeLocalWork(s,{npcId:p.actorId,
+  witnessIndex:s.log.length-1});
+ A.equal(result.witnessed,true);
+ A.equal(result.noWorkerWillingnessDie,true);
+ A.equal(result.noAutomaticLicenceWageOrPromotion,true);
+ A.equal(result.originalWorkReceiptHash.length,64);
+ A.equal(s.world.minutes,before.time+30);
+ A.equal(s.rngState,before.playerRng);
+ A.equal(s.player.stamina,before.playerStamina);
+ const person=Realm.peek(s).emergentPeople.people[p.id];
+ A.equal(Career.verify(person),true);
+ A.equal(People.verify(Realm.peek(s),person),true);
+ A.equal(person.career.workCount>=1,true);
+ A.equal(People.witnessedWorkStatus(s,{npcId:p.actorId}).personallyWitnessedWork.length,1);
+ A.equal(s.player.skills.crafting?.rank??0,s.player.skills.crafting?.rank??0);
+ const {s:refused}=prepared(983892);
+ const saved=JSON.stringify(refused);
+ A.throws(()=>People.observeLocalWork(refused,{npcId:p.actorId,
+  witnessIndex:0}),/genuinely present|Original current GM-witnessed/);
+ A.equal(JSON.stringify(refused),saved,
+  'No worker or world resources change merely because the GM portrays a refusal');
+});
