@@ -235,10 +235,17 @@ function localMethodEvidence(s,{actorId,method,domain=null}={}){
    noRemoteWorkEvidenceOrPersonnelDisclosure:true,
    noAutomaticDialogueConsentOrSkill:true};
  const evidence=require('./person-careers').methodEvidence(p,{
-  method,domain,day});
+  method,domain,day}),
+  body=require('../rules/unified').currentNpcWoundCondition(s,actorId),
+  blocked=p.status!=='active'||body?.workAndOrdinaryPracticeBlocked===true;
+ // Source-verified presence and earned work are distinct from actual current
+ // bodily capacity. Unknown/unlinked anatomy must not become free fitness.
  return {privateToGM:true,currentlyPersonallyPresent:true,actorId,
   actualOriginalPresenceSeal:present.presence.hash,
   originalMethodEvidence:evidence,
+  blockedByOriginalCurrentWorkCondition:blocked,
+  currentOriginalObservedCondition:body?.observed?.condition??null,
+  unlinkedPhysicalCapacityNotAssumed:body===null,
   noAutomaticDecisionToHelpOrAcceptWork:true,
   noLicenceServiceContractOrMedicalEffectInferred:true};
 }
