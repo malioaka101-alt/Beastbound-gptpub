@@ -3016,7 +3016,11 @@ function offerCoordination(w,params={}){
   typeof meetingWitness!=='string'||meetingWitness.trim().length<45||
   meetingWitness.length>600||
   (e.coordinationMandates||[]).some(x=>x.id===id||
-   x.memberActorId===memberActorId&&x.startDay===startDay)||
+   // An already-decided v1 mandate cannot reroll on the same day.
+   // In candidate v2 each genuinely new GM answer is independently signed,
+   // and a prior refusal is not a permanent one-day ban on conversation.
+   w.mechanicsVersion!==2&&
+    x.memberActorId===memberActorId&&x.startDay===startDay)||
   coordinatorStatus(w,e.id,{day:startDay}).mandateId!==null)
   throw Error('A real independently present voluntary member and unoccupied limited coordination term are required');
  const agency=Agency.ensure(w),agencyBefore=agency.rngState,
