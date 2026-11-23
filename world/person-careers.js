@@ -1381,7 +1381,7 @@ function methodEvidence(p,{method,domain=null,day,
   actualSuccessReceipts:proofs,
   demonstratedOriginalPractice:demonstrated,
   currentlyScopedAttestations:current.map(a=>({
-   id:a.id,issuerId:a.issuerId,issuedDay:a.issuedDay,originalScope:a.scope,
+   id:a.id,issuerId:a.issuerId,originalScope:a.scope,
    sourceHash:a.sourceHash,earnedSuccessfulWorkHash:a.source.workHash,
    expiresDay:a.expiresDay})),
   independentlyAttestedPractice:demonstrated&&current.length>0,
@@ -1403,8 +1403,10 @@ function scopedMethodEvidence(p,{method,domain,day,attestationId=null}={}){
    (typeof attestationId!=='string'||!/^[a-z][a-z0-9_-]{5,69}$/.test(attestationId))))
   throw Error('Original method-scoped professional evidence needs one actual domain and optional signed attestation');
  const proof=methodEvidence(p,{method,domain,day,authoredOnly:true});
- const match=attestationId===null?null:
-  proof.currentlyScopedAttestations.find(a=>a.id===attestationId)||null;
+ const raw=attestationId===null?null:
+  (p.career?.attestations||[]).find(a=>a.id===attestationId)||null,
+  historical=proof.currentlyScopedAttestations.find(a=>a.id===attestationId)||null,
+  match=raw&&historical?{...historical,issuedDay:raw.issuedDay}:null;
  return {...proof,requestedAttestationId:attestationId,
   originalAttestation:match,
   demonstratedExactMethod:proof.demonstratedOriginalPractice,
