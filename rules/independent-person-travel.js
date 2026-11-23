@@ -225,6 +225,16 @@ function depart(s,{actorId,to,witnessIndex,gmOffscreenWitness,...extra}={}){
  if(p.history.length>24)p.history.shift();
  const q0=p.originalPersonTerrestrialRoutes.at(-1)?.source;
  const diagnostic=q0&&{
+  archivedArray:Array.isArray(p.originalPersonTerrestrialRoutes),
+  noPriorAid:!(p.originalWildPatientAidJourneys||[]).some(x=>x.source?.departed),
+  noPriorVisitor:!(p.originalSapientTerrestrialJourneys||[]).some(x=>x.source?.departed),
+  origin:q0.origin===ORIGIN,
+  actor:q0.actorId===p.actorId,originHash:q0.personOriginHash===p.originHash,
+  timeWhole:whole(q0.minute,0),day:q0.day===Math.floor(q0.minute/DAY),
+  timeFits:q0.minute%DAY+q0.law.minutes<=DAY,
+  staminaWhole:whole(q0.staminaBefore,q0.law.stamina),
+  staminaAfterWhole:whole(q0.staminaAfter),
+  maxStaminaWhole:whole(q0.humanMaxStamina,q0.staminaBefore),
   seal:q0&&p.originalPersonTerrestrialRoutes.at(-1).seal===hash(q0),
   prev:q0.previousSeal===(prev?.seal||p.originHash),
   route:!!E.LOCATIONS[q0.from]?.exits?.includes(q0.to),
