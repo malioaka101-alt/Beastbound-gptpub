@@ -300,6 +300,47 @@ function applyRest(c,nights,weeks){
  if(weeks)c.wounds[0]=0;
  if(['incapacitated','knocked_out'].includes(c.status)&&c.wounds[2]===0)c.status='ok';
 }
+// Generic original patient physiology for a completed, independently
+// justified clinical course. Providers, species compatibility, consent,
+// supplies, costs, care days, hazard and medical success are NOT decided here.
+// Original owners must establish those requirements before calling this pure
+// body transition. Never silently heal Critical injuries on ordinary rest.
+function completedClinicalDowngrade(s,id,from){
+ const c=get(s,id),idx={serious:1,critical:2}[from];
+ if(!idx||c.status==='dead'||c.status==='dying'||
+  c.wounds[idx]<1||c.wounds[idx-1]>=c.boxes[idx-1])
+  throw Error('Original actual patient and available wound receiving box required for a completed clinical step');
+ const before=[...c.wounds],status=c.status,stamina=c.stamina;
+ c.wounds[idx]--;c.wounds[idx-1]++;
+ return {combatantId:id,from,to:from==='critical'?'serious':'light',
+  originalBefore:before,originalAfter:[...c.wounds],
+  statusUnchanged:c.status===status,staminaUnchanged:c.stamina===stamina,
+  noClinicalTimeStaffConsentOrMaterialInferred:true};
+}
+// An independently verified rehabilitative source can change the original
+// patient motor status without erasing wounds or refilling Stamina.
+function completedMotorRehabilitation(s,id){
+ const c=get(s,id);
+ if(!['knocked_out','incapacitated'].includes(c.status)||
+  c.wounds[2]!==0||c.lingeringPenalty)
+  throw Error('Previously sourced completed clinical motor recovery and no remaining Critical wound required');
+ const before=[...c.wounds],stamina=c.stamina;
+ c.status='ok';c.dyingRounds=null;c.lingeringPenalty=1;
+ return {combatantId:id,originalWoundsUnchanged:JSON.stringify(c.wounds)===JSON.stringify(before),
+  originalStaminaUnchanged:c.stamina===stamina,
+  lingeringFunctionalPenalty:1,noInstantFullFitnessOrMedicalConsent:true};
+}
+function completedMotorFollowup(s,id){
+ const c=get(s,id);
+ if(c.status!=='ok'||c.lingeringPenalty!==1)
+  throw Error('Previously verified functional restriction and genuine completed followup are required');
+ const wounds=[...c.wounds],stamina=c.stamina;
+ c.lingeringPenalty=0;
+ return {combatantId:id,remainingOriginalWounds:[...c.wounds],
+  originalWoundsUnchanged:JSON.stringify(c.wounds)===JSON.stringify(wounds),
+  originalStaminaUnchanged:c.stamina===stamina,
+  noAdditionalMedicalWoundCureInferred:true};
+}
 // Shared ORIGINAL balm effect: one Light box only. The caller is the
 // original material/consent/time owner; this is never a generic free heal.
 function completedLightBalm(s,id){
@@ -345,4 +386,4 @@ function observedCombatant(c){
    c.stamina<c.maxStamina/3?'badly winded':'no obvious wound';
  return {name:c.name,condition};
 }
-module.exports={severity,makeCombatant,penalty,harm,completeCandidateMortal,stabilizeCandidateMortal,register,get,attack,contestForce,newRound,recover,independentRecoveryContext,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};
+module.exports={severity,makeCombatant,penalty,harm,completeCandidateMortal,stabilizeCandidateMortal,completedClinicalDowngrade,completedMotorRehabilitation,completedMotorFollowup,register,get,attack,contestForce,newRound,recover,independentRecoveryContext,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};
