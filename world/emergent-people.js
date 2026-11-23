@@ -546,7 +546,8 @@ function verify(w,p){
   !Careers.verify(p)||
   !require('../rules/independent-sapient-terrestrial-journey').structure(p)||
   (w.mechanicsVersion===2&&(!require('../rules/tactical-wild-patient-aid-journey').structure(p)||
-   !require('../rules/tactical-wild-patient-field-contact').structure(p)))||
+   !require('../rules/tactical-wild-patient-field-contact').structure(p)||
+   !require('../rules/independent-person-travel').structure(p)))||
   typeof p.profession!=='string'||p.profession.length<5||
   typeof p.purpose!=='string'||p.purpose.length<15)return false;
  return true;
@@ -838,6 +839,13 @@ function presence(w,id,location,day,minute){
  const visitor=require('../rules/independent-sapient-terrestrial-journey'),
   queryMinute=minute===undefined?day*1440:day*1440+minute,
   visiting=visitor.position(p,queryMinute);
+ const generalTravel=require('../rules/independent-person-travel'),
+  routePosition=w.mechanicsVersion===2?generalTravel.position(p,queryMinute):null;
+ if(routePosition?.invalid||routePosition?.inTransit)return null;
+ if(routePosition?.arrived){
+  if(routePosition.location!==location)return null;
+  return generalTravel.arrivalPresence(p,queryMinute,location);
+ }
  const patientAid=require('../rules/tactical-wild-patient-aid-journey'),
   aidPosition=w.mechanicsVersion===2?patientAid.position(p,queryMinute):null;
  if(aidPosition?.invalid||aidPosition?.inTransit)return null;
@@ -878,7 +886,17 @@ function presence(w,id,location,day,minute){
 function live(w,p,day,s=null){
  if(!verify(w,p))throw Error('Unverified independent person cannot act');
  if(p.lastTickDay>=day)return;
- // A patient-aid departure never creates invisible home-shift earnings or
+ // A general original journey never creates invisible home-shift earnings.
+ // This applies regardless of why the individual chose to travel.
+ if(w.mechanicsVersion===2&&
+  require('../rules/independent-person-travel').awayFromHome(p,day*1440)){
+  p.lastTickDay=day;p.shift=shift(p,day,w);
+  p.history.push({day,type:'independent-life',
+   choice:'verified-person-route-no-assumed-home-work-or-return',observed:false});
+  if(p.history.length>24)p.history.shift();
+  return;
+ }
+ // A historical patient-aid departure never creates invisible home-shift earnings or
  // unobserved teleportation back to the original workplace.
  if(w.mechanicsVersion===2&&
   require('../rules/tactical-wild-patient-aid-journey').awayFromHome(p,day*1440)){
