@@ -20,7 +20,96 @@ function phrase(s){
   throw Error('A genuine personal offer needs a readable freeform proposal');
  return s.trim();
 }
+// Candidate v2: natural NPC speech is GM-owned, not decided by an extra
+// membership/willingness die. The actual answer is already in a current
+// typed story witness. This action only records its consequential group
+// state and preserves the independently consenting person's exact words.
+// Invalid sources must not charge time or edit the group or RNG history.
+const GM_INVITATION_RESPONSE='gm-witnessed-independent-group-response-v2';
+function witnessedInvitation(s,p={}){
+ return C.atomic(s,trial=>witnessedInvitationCore(trial,p));
+}
+function witnessedInvitationCore(s,p={}){
+ fields(p,['groupId','npcId','proposal','witnessIndex']);
+ if(!Number.isInteger(p.witnessIndex)||p.witnessIndex<0)
+  throw Error('An original GM-witnessed independent NPC response is required');
+ const proposal=phrase(p.proposal),w=Realm.peek(s),
+  time=s.world.minutes,day=Math.floor(time/1440),
+  e=G.lookup(w,p.groupId),
+  npc=People.resolve(w,p.npcId,s.world.location,day,time%1440),
+  original=s.log?.[p.witnessIndex],q=original?.details;
+ if(!e||e.origin!=='player-declaration'||e.founder.name!==s.player?.name||
+  !npc||npc.location!==s.world.location||
+  e.additionalMembers.some(m=>m.actorId===npc.actorId&&m.active!==false)||
+  (e.invitations||[]).some(x=>x.npcId===p.npcId&&x.day===day))
+  throw Error('A real founder, current independent local individual and unspent group invitation required');
+ if(s.battle||s.encounter||s.table?.combatants?.player?.status&&
+  s.table.combatants.player.status!=='ok')
+  throw Error('A currently unresolved physical conflict prevents a considered group invitation');
+ const signedShift=npc.presence?.hash??null;
+ if(!original||original.type!=='story'||
+  typeof original.text!=='string'||original.text.trim().length<12||
+  original.text.length>900||original.day!==E.day(s)||
+  original.time!==E.clock(s)||
+  q?.origin!==GM_INVITATION_RESPONSE||
+  q.groupId!==e.id||q.groupOriginHash!==e.originHash||
+  q.actorId!==npc.actorId||q.npcId!==p.npcId||
+  q.location!==s.world.location||q.worldMinute!==time||
+  q.originalShiftHash!==signedShift||q.proposal!==proposal||
+  !['accepted','considering','declined'].includes(q.decision)||
+  q.independentlyResponded===false||q.independentlyResponded!==true||
+  q.notCompelledByPlayerOrEngine!==true||
+  q.noEngineConsentOrWillingnessRoll!==true)
+  throw Error('The actual personally witnessed independent response, site, proposal and present person must be source-established');
+ const priorRng=s.rngState;
+ const now=day,placeProof=Places.originalSiteProof(s),
+  details={origin:'witnessed-independent-group-membership-v2',
+   groupId:e.id,groupOriginHash:e.originHash,founder:e.founder.name,
+   npcId:p.npcId,npcName:npc.name,actorId:npc.actorId,
+   presence:npc.presence??null,
+   location:s.world.location,day:now,minutes:0,
+   ...(placeProof?{placeProof}:{}),
+   proposal,decision:q.decision,
+   personallyConsenting:q.decision==='accepted',
+   membershipScope:'nonexclusive voluntary membership',
+   inheritedPowerGranted:false,formalOfficeGranted:false,
+   response:original.text,originalGmResponse:structuredClone(original),
+   originalGmResponseHash:G.hash(original),
+   noAdditionalNpcConsentRoll:true,noCannedDialogue:true,
+   noArtificialConversationTime:true};
+ C.event(s,'story',
+  'The association records '+npc.name+'\'s independently witnessed response to the invitation.',
+  details);
+ const witness=structuredClone(s.log.at(-1)),w1=Realm.ensure(s),
+  group=G.lookup(w1,p.groupId),
+  agency=Agency.ensure(w1);
+ if(!group||group.originHash!==e.originHash)
+  throw Error('Original group identity changed while witnessing an invitation');
+ group.invitations||=[];
+ group.invitations.push({day:now,npcId:p.npcId,actorId:npc.actorId,
+  npcName:npc.name,proposal,decision:q.decision,response:original.text,
+  witnessHash:G.hash(witness),source:'GM-witnessed independent in-person NPC response'});
+ const recordId=Agency._debug.logDecision(w1,agency,group,now,p.npcId,
+  q.decision,{witnessHash:G.hash(witness),realOffer:true,
+   independentlyDecided:true,originalResponseHash:G.hash(original),
+   noNpcConsentRngSpent:true});
+ let joined=false;
+ if(q.decision==='accepted'){
+  const accepted=G.admitMemberFromEvidence(w1,group.id,{
+   actorId:npc.actorId,name:npc.name,origin:Agency.ORIGIN,witness});
+  joined=accepted.joined;
+  group.additionalMembers.find(x=>x.actorId===npc.actorId).joinedDay=now;
+ }
+ if(s.rngState!==priorRng||s.world.minutes!==time)
+  throw Error('Recording genuine GM-owned consent cannot consume an engine roll or invented conversation time');
+ return {discussed:true,groupId:group.id,npcId:p.npcId,npcName:npc.name,
+  proposal,heard:original.text,decision:q.decision,joined,
+  knownMembers:group.members,minutes:0,eventId:recordId,
+  noRerolledConsentOrNpcWillingness:true,noArtificialDialogueCost:true,
+  noCompulsoryMembership:true,noEmploymentOrKinshipPowerInferred:true};
+}
 function invitation(s,p={}){
+ if(s?.mechanicsVersion===2)return witnessedInvitation(s,p);
  fields(p,['groupId','npcId','proposal']);
  const original=Realm.peek(s),day=Math.floor(s.world.minutes/1440),
   npc=People.resolve(original,p.npcId,s.world.location,day),
