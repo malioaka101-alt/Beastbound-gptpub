@@ -50,6 +50,10 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  b.stamina-=cost;
  const enemy=reached?C.check(s,{modifier:b.attackModifier-Combat.penalty(b),dc,
   label:'Source-owned native contact against First-Circle Ward',risky:false,privateDisplay:true}):null;
+ const coverBlock=require('./tactical-cover').interceptContact(s,{
+  d,opponentCheck:enemy,
+  uncoveredDC:D.derive(Math.min(100,p.defense),D.forActor(d,'opponent')).dc,
+  transmitted:ba.transmitted});
  let check=null,spent=0,backlash=false;
  const nativeResult=native.chosen?Native.commit(s,native):null;
  if(cast){
@@ -75,7 +79,9 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   playerStatus:p.status,opponentCondition:Combat.observedCombatant(b).condition,
   nextResolution:p.status!=='ok'?'incapacity-or-rescue':'opponent-aftermath',
   dangerCleared:false,noAutomaticDeathOrLoot:true,noAutomaticTreatment:true}:null;
- return {intent,decision,enemyAction:plan,...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
+ return {intent,decision,enemyAction:plan,
+  ...(coverBlock?{coverMaterialInterception:coverBlock}:{}),
+  ...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
   wardEvent:{action:intent,cast:check?.success??false,resourceSpent:spent,backlash,
    remainingSteps:p.ward?.steps??0,active:!!p.ward,expired,
    absorbed:player.result==='Arcane Ward absorbed',durationMicroseconds:String(ONE_MIN),
