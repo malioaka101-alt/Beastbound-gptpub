@@ -107,13 +107,21 @@ function provider(s,clinicianId,{site=s?.world?.location,method=null,attestation
   if(!practices.some(x=>x.demonstratedOriginalPractice))
    throw Error('Original earned medical observation or practice is required for the proposed assessment');
  }else{
-  // General source-owned career/presence read, not a clinic-specific
-  // invented qualification or independent decision to take a patient.
-  const local=Presence.localScopedMethodEvidence(s,{
-   actorId:clinicianId,method,domain:'medical',attestationId});
-  evidence=local.originalScopedMethodEvidence??null;
-  if(!local.currentlyPersonallyPresent||
-   !evidence?.demonstratedExactMethod||!evidence.independentlyAttestedExactMethod)
+  // V2 shares the same present-worker method reader across ALL professions.
+  // Keep the original historical helper for v1: private campaigns and old
+  // receipts must never need an opt-in v2-only local-inspection interface.
+  let locallyPresent=true;
+  if(s.mechanicsVersion===2){
+   const local=Presence.localScopedMethodEvidence(s,{
+    actorId:clinicianId,method,domain:'medical',attestationId});
+   evidence=local.originalScopedMethodEvidence??null;
+   locallyPresent=local.currentlyPersonallyPresent===true;
+  }else{
+   evidence=Career.scopedMethodEvidence(p,{
+    method,domain:'medical',day,attestationId});
+  }
+  if(!locallyPresent||!evidence?.demonstratedExactMethod||
+   !evidence.independentlyAttestedExactMethod)
    throw Error('This original practitioner lacks current earned and independently attested practice in the exact proposed procedure');
  }
  const shift=Presence.resolve(w,clinicianId,site,
