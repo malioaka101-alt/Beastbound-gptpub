@@ -62,7 +62,13 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  const player=Combat.harm(s,p,enemy?.success?ba.steps:0,{nonlethal:decision.nonlethal,
   criticalContext:D.forActor(d,'playerCritical'),moraleContext:D.forActor(d,'playerMorale')});
  let expired=false;
- if(hold&&p.candidateWardExpiresAt&&end===Q.validate(p.candidateWardExpiresAt)){clear(p);expired=true;}
+ // The source-owned finite Ward also collapses when actual native contact
+ // exhausts its remaining steps. A zero-step object cannot masquerade as
+ // a living shield in another tactical action or archived cover transition.
+ if(p.ward?.steps===0||
+  hold&&p.candidateWardExpiresAt&&end===Q.validate(p.candidateWardExpiresAt)){
+  clear(p);expired=true;
+ }
  if(beforeMana-s.player.mana!==spent)throw Error('Actual Ward Mana conservation violated');
  H.sync(s);
  const aftermath=p.status!=='ok'||b.status!=='ok'?{
