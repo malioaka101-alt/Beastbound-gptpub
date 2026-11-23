@@ -62,43 +62,48 @@ function structure(person){
   (person.originalSapientTerrestrialJourneys||[]).some(x=>x.source?.departed))return false;
  let previous=person.originHash,location=null,end=-1;
  for(const row of routes){
-  const q=row?.source,law=q&&typeof q.to==='string'&&q.to?Law.legSpec(q.to):null;
-  if(!q||!law||row.seal!==hash(q)||q.origin!==ORIGIN||
-   q.actorId!==person.actorId||q.personOriginHash!==person.originHash||
-   q.previousSeal!==previous||!whole(q.minute,end+1)||
-   q.day!==Math.floor(q.minute/DAY)||
-   !E.LOCATIONS[q.from]?.exits?.includes(q.to)||
-   !eq(q.law,law)||q.arrivalMinute!==q.minute+law.minutes||
-   q.minute%DAY+law.minutes>DAY||
-   location!==null&&q.from!==location||
-   !whole(q.staminaBefore,law.stamina)||
-   !whole(q.staminaAfter)||
-   q.staminaAfter!==q.staminaBefore-law.stamina||
-   !whole(q.humanMaxStamina,q.staminaBefore)||
-   !/^[a-f0-9]{64}$/.test(q.originalBodySeal||'')||
-   !/^[a-f0-9]{64}$/.test(q.witnessHash||'')||
-   q.witnessHash!==hash(q.witness)||
-   ![WITNESS,OFFSCREEN].includes(q.witness?.details?.origin)||
-   q.witness?.details?.actorId!==person.actorId||
-   q.witness?.details?.from!==q.from||
-   q.witness?.details?.to!==q.to||
-   q.witness?.details?.minute!==q.minute||
-   q.witness?.details?.independentlyEstablishedChoice!==true||
-   q.witness?.details?.notCompelledByPlayerOrEngine!==true||
-   (q.witness?.details?.origin===OFFSCREEN&&
-    (q.witness?.details?.privateToGM!==true||
-     typeof q.witness?.text!=='string'||q.witness.text.trim().length<35))||
-   !q.originalPresence||q.originalPresence.hash!==hash(Object.fromEntries(
-    Object.entries(q.originalPresence).filter(([k])=>k!=='hash')))||
-   q.originalPresence.actorId!==person.actorId||
-   q.originalPresence.location!==q.from||
-   q.originalPresence.originHash!==person.originHash||
-   q.noChoiceRngNoPlayerTravelOrTreatment!==true||
-   q.noFutureReturnResourcesOrArrivalKnownToPlayer!==true)return false;
+  const q=row?.source;
+  if(!q||typeof q.to!=='string'||!q.to||
+   !E.LOCATIONS[q.to]||!q.originalPresence||!q.witness)return false;
+  const law=Law.legSpec(q.to),d=q.witness.details,
+   prior={...q.originalPresence};
+  delete prior.hash;
+  const signatures=[
+   row.seal===hash(q),q.origin===ORIGIN,
+   q.actorId===person.actorId,q.personOriginHash===person.originHash,
+   q.previousSeal===previous,whole(q.minute,end+1),
+   q.day===Math.floor(q.minute/DAY),
+   !!E.LOCATIONS[q.from]?.exits?.includes(q.to),
+   eq(q.law,law),q.arrivalMinute===q.minute+law.minutes,
+   q.minute%DAY+law.minutes<=DAY,
+   location===null||q.from===location,
+   whole(q.staminaBefore,law.stamina),
+   whole(q.staminaAfter),q.staminaAfter===q.staminaBefore-law.stamina,
+   whole(q.humanMaxStamina,q.staminaBefore),
+   /^[a-f0-9]{64}$/.test(q.originalBodySeal||''),
+   /^[a-f0-9]{64}$/.test(q.witnessHash||''),
+   q.witnessHash===hash(q.witness),
+   !!d&&[WITNESS,OFFSCREEN].includes(d.origin),
+   d?.actorId===person.actorId,d?.from===q.from,
+   d?.to===q.to,d?.minute===q.minute,
+   d?.independentlyEstablishedChoice===true,
+   d?.notCompelledByPlayerOrEngine===true,
+   d?.origin!==OFFSCREEN||
+    (d.privateToGM===true&&typeof q.witness.text==='string'&&
+     q.witness.text.trim().length>=35),
+   q.originalPresence.hash===hash(prior),
+   q.originalPresence.actorId===person.actorId,
+   q.originalPresence.location===q.from,
+   q.originalPresence.originHash===person.originHash,
+   q.noChoiceRngNoPlayerTravelOrTreatment===true,
+   q.noFutureReturnResourcesOrArrivalKnownToPlayer===true
+  ];
+  if(signatures.some(v=>v!==true))return false;
   previous=row.seal;location=q.to;end=q.arrivalMinute;
  }
  return true;
 }
+
 function position(person,minute){
  if(!whole(minute)||!structure(person))return {invalid:true};
  let mostRecent=null;
