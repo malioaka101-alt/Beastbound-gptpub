@@ -606,6 +606,13 @@ test('one independent person retains safe work history but current source-linked
  A.equal(exposure.incidentType,'controlled-exposure');
  A.equal(p.career.safetyIncidents.length,1);
  A.equal(Career.verify(p),true);
+ A.equal(s.mechanicsVersion,2,'This source improvement must remain inside isolated v2');
+ const unlinked=Presence.localMethodEvidence(s,{
+  actorId:p.actorId,method:'herbal-nursing',domain:'medical'});
+ A.equal(unlinked.currentlyPersonallyPresent,true);
+ A.equal(unlinked.originalMethodEvidence.demonstratedOriginalPractice,true);
+ A.equal(unlinked.unlinkedPhysicalCapacityNotAssumed,true,
+  'Unlinked physical capability cannot be inferred as healthy just from professional experience');
  const linked=U.linkWitnessedHuman(s,{npcId:p.actorId,witness:physical});
  A.equal(linked.created,true,'Past safe work is not a lifelong physical-entry ban');
  A.equal(U.currentNpcWoundCondition(s,p.actorId).workAndOrdinaryPracticeBlocked,false);
