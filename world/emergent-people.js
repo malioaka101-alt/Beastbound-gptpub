@@ -545,8 +545,12 @@ function verify(w,p){
   !Number.isInteger(p.rngState)||p.rngState<1||
   !Careers.verify(p)||
   !require('../rules/independent-sapient-terrestrial-journey').structure(p)||
-  (w.mechanicsVersion===2&&(!require('../rules/tactical-wild-patient-aid-journey').structure(p)||
-   !require('../rules/tactical-wild-patient-field-contact').structure(p)||
+  (w.mechanicsVersion===2&&(
+   (p.originalWildPatientAidJourneys!==undefined&&
+    !require('../rules/tactical-wild-patient-aid-journey').structure(p))||
+   (p.originalWildPatientFieldContact!==undefined||
+    p.originalWildPatientFieldContacts!==undefined)&&
+    !require('../rules/tactical-wild-patient-field-contact').structure(p)||
    !require('../rules/independent-person-travel').structure(p)))||
   typeof p.profession!=='string'||p.profession.length<5||
   typeof p.purpose!=='string'||p.purpose.length<15)return false;
@@ -847,7 +851,8 @@ function presence(w,id,location,day,minute){
   return generalTravel.arrivalPresence(p,queryMinute,location);
  }
  const patientAid=require('../rules/tactical-wild-patient-aid-journey'),
-  aidPosition=w.mechanicsVersion===2?patientAid.position(p,queryMinute):null;
+  aidPosition=w.mechanicsVersion===2&&p.originalWildPatientAidJourneys?
+   patientAid.position(p,queryMinute):null;
  if(aidPosition?.invalid||aidPosition?.inTransit)return null;
  if(aidPosition?.arrived){
   if(aidPosition.location!==location)return null;
@@ -898,7 +903,7 @@ function live(w,p,day,s=null){
  }
  // A historical patient-aid departure never creates invisible home-shift earnings or
  // unobserved teleportation back to the original workplace.
- if(w.mechanicsVersion===2&&
+ if(w.mechanicsVersion===2&&p.originalWildPatientAidJourneys&&
   require('../rules/tactical-wild-patient-aid-journey').awayFromHome(p,day*1440)){
   p.lastTickDay=day;p.shift=shift(p,day,w);
   p.history.push({day,type:'independent-life',
