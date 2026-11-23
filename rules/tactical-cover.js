@@ -40,6 +40,85 @@ function originalWardMotion(p,pos,d,opportunity){
   expiresAtEnd:expiry===end,noNewManaOrWardCast:true};
 }
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+
+// A real, occupied, separately measured obstruction can intercept a
+// PHYSICAL native opponent strike whose one original check would have hit
+// the exposed person but is prevented by that material cover. The original
+// Beast combat profile supplies transmitted impact-work. The GM may witness
+// which ORIGINAL obstacle intersects the present line, never choose the
+// opposing die, grant extra barrier HP or claim Ward energy is mechanical
+// work. Unmeasured generic shelter still has only its historical modest
+// cover DC, not an invented breakage/material state.
+const INTERCEPT='original-cover-received-independent-physical-contact-v2',
+ INTERCEPT_WITNESS='gm-witnessed-current-same-material-cover-contact-lane-v2';
+const SHA=/^[0-9a-f]{64}$/;
+function materialInterceptionSource(s,d){
+ const w=d?.physicalCoverInterception;
+ if(w===undefined)return null;
+ const link=s.battle?.playerCover?.materialLink,
+  material=s.battle?.tacticalMaterials?.[link?.featureId],
+  a=w?.originalMaterialAssessment,
+  hash=require('node:crypto').createHash('sha256'),
+  srcHash=a&&hash.update(JSON.stringify(a)).digest('hex');
+ if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||
+  !w||Object.keys(w).sort().join('|')!==
+   'actuallySamePreviouslyDamagedFeature|currentIndependentPhysicalContactLane|noDoubleWardOrWoundResult|noUnobservedFragmentsOrNewTarget|originalMaterialAssessment|origin'||
+  w.origin!==INTERCEPT_WITNESS||
+  !prose(w.currentIndependentPhysicalContactLane)||
+  w.actuallySamePreviouslyDamagedFeature!==true||
+  w.noDoubleWardOrWoundResult!==true||
+  w.noUnobservedFragmentsOrNewTarget!==true||
+  !link||!material||!verifiedMaterialLink(s,link)||
+  !SHA.test(srcHash||'')||link.sourceHash!==srcHash||
+  a?.materialSourceId!==link.featureId||
+  a.site!==s.world.location||
+  typeof a.observedAtMinute!=='number'||
+  !Number.isSafeInteger(a.observedAtMinute)||
+  a.observedAtMinute>s.world.minutes||
+  !['intact','fractured'].includes(material.primaryFace))
+  throw Error('Only original occupied and measured physical barrier can intercept the actual current independent creature contact lane');
+ return {a,link,material};
+}
+function interceptContact(s,{d,opponentCheck,uncoveredDC,transmitted}={}){
+ const source=materialInterceptionSource(s,d),
+  held=s.battle?.playerCover,
+  materialCover=held?.materialLink&&
+   protectedExposure(s,held.materialLink)>0;
+ if(!Number.isInteger(uncoveredDC)||uncoveredDC<2||uncoveredDC>100)
+  throw Error('The same original uncovered defensive difficulty is required');
+ if(opponentCheck===null||opponentCheck===undefined)return null;
+ if(typeof opponentCheck.success!=='boolean'||
+  !Number.isInteger(opponentCheck.total)||!Number.isInteger(opponentCheck.dc))
+  throw Error('An actual resolved independent opposing strike check is required');
+ // The original one die identifies WHICH defensive layer actually
+ // prevented contact. A failed check below the bare body's resistance is
+ // simply a miss; only the interval [bare DC, covered DC) reaches a wall.
+ const physicallyIntercepted=!opponentCheck.success&&
+  opponentCheck.total>=uncoveredDC&&
+  opponentCheck.total<opponentCheck.dc&&
+  opponentCheck.dc>uncoveredDC;
+ if(!physicallyIntercepted)return null;
+ if(!materialCover)return null; // original uncalibrated cover law unchanged
+ if(!source)
+  throw Error('Actually intercepted source-linked material requires an already witnessed identical physical lane and original material calibration');
+ if(transmitted?.kind!=='impact-work')
+  throw Error('The original wild creature must have real source-owned physical impact work');
+ const Material=require('./tactical-material-response'),
+  out=Material.resolve(source.a,transmitted,{
+   location:s.world.location,now:s.world.minutes,previous:source.material});
+ const originalSteps=s.table.combatants.player.ward?.steps??null;
+ (s.battle.tacticalMaterials||={})[out.featureId]=Material.record(out);
+ if((s.table.combatants.player.ward?.steps??null)!==originalSteps)
+  throw Error('Physical cover must never spend the same original hit against Arcane Ward');
+ return {origin:INTERCEPT,featureId:out.featureId,sourceHash:out.sourceHash,
+  bareDefense:uncoveredDC,coveredDefense:opponentCheck.dc,
+  originalOpponentCheck:{roll:opponentCheck.roll,total:opponentCheck.total,
+   dc:opponentCheck.dc,success:opponentCheck.success},
+  materialResponse:out,
+  physicalCoverOnly:true,noWardStepOrHumanWoundFromThisMiss:true,
+  noSecondOpponentRollOrResource:true};
+}
+
 const qty=(q,k)=>{if(q?.kind!==k)throw Error('Original typed cover distance required');return Q.validate(q)};
 const body=c=>({stamina:c.stamina,wounds:[...c.wounds],status:c.status,
  dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
@@ -294,5 +373,6 @@ function verifyArchivedChain(q){
  }
  return JSON.stringify(held)===JSON.stringify(battle.playerCover??null);
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,WARD_MOTION,originalWardMotion,identity,bonus,resolve,
+module.exports=Object.freeze({ORIGIN,WITNESS,WARD_MOTION,INTERCEPT,INTERCEPT_WITNESS,
+ originalWardMotion,materialInterceptionSource,interceptContact,identity,bonus,resolve,
  verifiedMaterialLink,protectedExposure,verifyArchivedChain});
