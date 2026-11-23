@@ -156,9 +156,12 @@ function actualSurface(s,d,id,gap,physical){
  // Existing conservative ordinary baseline; Qi is genuinely expended,
  // but its authored wound damage adds no quantified force. A later
  // calibrated Qi-assisted force requires its own physiologic source.
+ const originalForce=Q.validate(x.force);
+ if(originalForce>100n)
+  throw Error('Unmeasured Qi amplification cannot change original verified bounded human force');
  const force=require('./tactical-physical-force').validate(s,physical,x.force),
   stroke=Q.validate(x.loadedStroke),initial=Q.validate(physical.modelledBaseline.force);
- if(force>100n||force>initial||stroke<1n||stroke>20n)
+ if(force>initial||stroke<1n||stroke>20n)
   throw Error('Unmeasured Qi amplification cannot change original verified bounded human force');
  const total=force*stroke*BigInt(x.transferPermille);
  if(total%1000n!==0n||total<1000n)
