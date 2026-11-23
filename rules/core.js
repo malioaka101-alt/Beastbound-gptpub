@@ -6,6 +6,17 @@ const int=(n,name,min=-Infinity,max=Infinity)=>{if(!Number.isInteger(n)||n<min||
 // One pure finite two-account conservation law for an ORIGINAL witnessed
 // transfer. Caller-owned systems still establish the real actors, physical
 // stock, consent, price, reason and immutable receipt; this grants none.
+// One original source-state transaction for any consequential domain:
+ // travel, medicine, craft, profession or combat. Failed downstream
+ // verification cannot leave a half-spent roll, time, resource or actor.
+ // This is NOT a result-authoring engine or a duplicate check/die owner.
+function atomic(s,act){
+  if(!s||typeof s!=='object'||Array.isArray(s)||typeof act!=='function')
+    throw Error('An original state and verified mechanical action are required');
+  const trial=structuredClone(s),result=act(trial);
+  Object.assign(s,trial);
+  return result;
+}
 function conservedTransfer({sourceBefore,sourceAfter,targetBefore,targetAfter,
  amount,maxBalance=Number.MAX_SAFE_INTEGER}={}){
  return [sourceBefore,sourceAfter,targetBefore,targetAfter,amount,maxBalance]
@@ -134,4 +145,4 @@ function wardHit(target,severity){
   target.ward.steps=Math.max(0,target.ward.steps-severity);
   return {absorbed:true,remaining:target.ward.steps,collapsed:target.ward.steps===0};
 }
-module.exports={int,conservedTransfer,conservedScales,conservedItems,die,roll,degree,progress,naturalAdjustment,resolvedCheck,compactCheckRecord,event,check,opposed,assist,assistChecks,castAttack,wardHit};
+module.exports={atomic,int,conservedTransfer,conservedScales,conservedItems,die,roll,degree,progress,naturalAdjustment,resolvedCheck,compactCheckRecord,event,check,opposed,assist,assistChecks,castAttack,wardHit};
