@@ -171,3 +171,50 @@ test('offscreen medical inquiry rejects v1, missing arrival and injected doctor 
   originalWildPatientPhysicianInquiry:{source:{origin:Clinic.ORIGIN},
    seal:'fabrication'}}),false);
 });
+
+
+test('a real field practitioner may freely decline noncontact observations, with original individual replay',()=>{
+ const P=require('../world/emergent-people');
+ let willing=false,refused=false;
+ for(const seed of [1,3,7,32,123,98191,2631431,2138765421]){
+  const owned={rngState:seed};
+  P._debug.draw(owned);
+  const chance=Math.max(.06,Math.min(.80,.54-10/330)),
+   q={origin:'independent-wild-patient-field-observer-reply-v2',
+    responderOriginHash:'a'.repeat(64),requestHash:'b'.repeat(64),
+    originalAttestationSeal:'c'.repeat(64),
+    rngBefore:seed,rngAfter:owned.rngState,
+    personality:'individual',status:'active',fatigue:10,
+    willingToShareObservations:owned.rngState/4294967296<chance,
+    actualScopedNoncontactFieldworkVerified:true,
+    noWildlifeEmergencyLicenceTreatmentTransportOrDispatch:true};
+  A.equal(P.verifyWildPatientFieldReplyChoice(q),true);
+  A.equal(P.verifyWildPatientFieldReplyChoice({...q,
+   willingToShareObservations:!q.willingToShareObservations}),false);
+  A.equal(P.verifyWildPatientFieldReplyChoice({...q,
+   originalAttestationSeal:'unproved'}),false);
+  willing||=q.willingToShareObservations;
+  refused||=!q.willingToShareObservations;
+ }
+ A.ok(willing&&refused,'Some original independent observers must decline while others agree to discuss observations');
+});
+test('no field practitioner, no mature doctor inquiry, no conversation or patient movement',()=>{
+ const Field=require('../rules/tactical-wild-patient-field-contact');
+ const s=N.createIsolatedCandidate({seed:983900,slug:'p4_no_fabricated_field_observer',
+  mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state,
+  before=JSON.stringify(s);
+ A.equal(Field.eligibility(s,'emergent:person_1','emergent:person_2').eligible,false);
+ A.throws(()=>Field.contact(s,{personId:'emergent:person_1',
+  responderId:'emergent:person_2'}),/original-clinician-inquiry-must-actually-mature/);
+ A.throws(()=>Field.contact(s,{personId:'emergent:person_1',
+  responderId:'emergent:person_1'}),/distinct original people/);
+ A.throws(()=>Field.contact(s,{personId:'emergent:person_1',
+  responderId:'emergent:person_2',forceYes:true}),/existing distinct original people/);
+ A.equal(JSON.stringify(s),before);
+ const anonymous={actorId:'emergent:person_1',originHash:'a'.repeat(64),
+  originalWildPatientFieldContact:{source:{origin:Field.ORIGIN},seal:'fake'}};
+ A.equal(Field.structure(anonymous),false);
+ const nonmember={actorId:'emergent:person_2',originHash:'b'.repeat(64),
+  originalWildPatientFieldContacts:[{source:{origin:Field.ORIGIN},seal:'fake'}]};
+ A.equal(Field.structure(nonmember),false);
+});
