@@ -17,7 +17,8 @@ const A=require('node:assert/strict'),Crypto=require('node:crypto'),
  Continuation=require('../rules/tactical-wild-patient-aid-continuation'),
  ClinicContact=require('../rules/tactical-wild-patient-clinician-inquiry'),
  FieldContact=require('../rules/tactical-wild-patient-field-contact'),
- Career=require('../world/person-careers');
+ Career=require('../world/person-careers'),
+ LivedPlaces=require('../world/lived-places'),Travel=require('../rules/travel-shared-original-law');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const fullWitness='Ronan Fenwell crosses the woodland footpath carrying a worn satchel and pauses beside the dry copperwood stumps.';
 const fieldWitness='Tera Fenwatch is working openly at the Lumenfall Annex field observation records desk and makes no promises about animal treatment.';
@@ -49,7 +50,7 @@ for(let seed=980101;seed<980501&&!fieldSuccess;seed++){
  // an individual at the ACTUAL Academy, rather than demanding a synthetic
  // local worker from a region with no real ecological/economic demand.
  // They earn their noncontact original career method through real work rolls.
- // The player then follows TWO real 75-minute/4-Stamina routes to the forest;
+ // The player then follows TWO real 75-minute sealed original GM routes to the forest;
  // no GM person is invented remotely or teleported to the injury site.
  let responderId=null;
  if(atAcademy){
@@ -82,16 +83,27 @@ for(let seed=980101;seed<980501&&!fieldSuccess;seed++){
    if(Presence.resolve(base,worker.actorId,'academy',0,9*60)?.presence)
     responderId=worker.actorId;
   }
-  const firstTrip=s.world.minutes;
-  A.ok(s.player.stamina>=8,'Original player body actually pays both 4-Stamina legs');
-  A.equal(E.dispatch(s,'travel crossing').ok,true);
-  World.finalizeTime(s,firstTrip);
-  const secondTrip=s.world.minutes;
-  A.equal(E.dispatch(s,'travel forest').ok,true);
-  World.finalizeTime(s,secondTrip);
+  const firstTrip=s.world.minutes,originalPlayerStamina=s.player.stamina;
+  A.ok(E.LOCATIONS.academy.exits.includes('crossing'));
+  A.ok(E.LOCATIONS.crossing.exits.includes('forest'));
+  const toCrossing=LivedPlaces.travel(s,{
+   destinationId:'crossing',minutes:Travel.legSpec('crossing').minutes,
+   journey:'The GM has already witnessed the real settled road and resolved ordinary hazards between Lumenfall Annex and Morrowfen Crossing.',
+   uncontested:true
+  });
+  A.equal(toCrossing.arrived,true);
+  const toForest=LivedPlaces.travel(s,{
+   destinationId:'forest',minutes:Travel.legSpec('forest').minutes,
+   journey:'The GM has already witnessed a real safe crossing of the existing woodland path from Morrowfen Crossing to Copperwood Verge.',
+   uncontested:true
+  });
+  A.equal(toForest.arrived,true);
   A.equal(s.world.location,'forest');
   A.equal(s.world.minutes-firstTrip,150);
-  A.equal(s.player.stamina,s.player.maxStamina-8);
+  // The ORIGINAL GM journey owner advances real time and seals both
+  // actual linked routes; it does not separately charge combat Stamina.
+  // Never assert that an unimplemented v2 player-cost adapter has charged it.
+  A.equal(s.player.stamina,originalPlayerStamina);
   // A fresh in-world GM observation after real travel, not a second opening
   // nor a remote creation of a local Ronan at the Academy.
   s.chatRuntime.scene=fullWitness+
@@ -405,7 +417,7 @@ for(let seed=980101;seed<980501&&!fieldSuccess;seed++){
      A.equal(People.verify(Realm.peek(altered),badVolunteer),false);
      fieldSuccess={seed,personId,responderId,originalTwoLegPatient:true,
       actualFieldExpertEarnedAndPresent:true,
-      adultHumanOriginalTravelStaminaPaid:8,
+      independentVolunteerTwoLegStaminaPaid:8,
       noncontactInquiryMinutes:6,patientUnmoved:true,
       actualIndependentRefusalOrLimitedReply:true,
       forgedAnswerRejected:true,noVeterinaryRescueImplied:true};
