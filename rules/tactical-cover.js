@@ -185,6 +185,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   d.obstruction!==undefined||d.contactSchedule!==undefined||
   d.containmentCalibration!==undefined||d.verifiedTechniqueId!==undefined||
   d.threeBodyCollision!==undefined||d.partnerInterpositionWitness!==undefined||
+  d.physicalCoverInterception!==undefined||
   position.containment||p.status!=='ok'||b.status!=='ok'||
   (enter&&held)||(leave&&!held)||
   (w.materialLink!==undefined&&!verifiedMaterialLink(s,w.materialLink))||
