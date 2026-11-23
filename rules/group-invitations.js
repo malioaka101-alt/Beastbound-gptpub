@@ -41,8 +41,8 @@ function witnessedInvitationCore(s,p={}){
  if(!e||e.origin!=='player-declaration'||e.founder.name!==s.player?.name||
   !npc||npc.location!==s.world.location||
   e.additionalMembers.some(m=>m.actorId===npc.actorId&&m.active!==false)||
-  (e.invitations||[]).some(x=>
-   x.npcId===p.npcId&&x.originalGmResponseHash===G.hash(original)))
+  (original&&(e.invitations||[]).some(x=>
+   x.npcId===p.npcId&&x.originalGmResponseHash===G.hash(original))))
   throw Error('A real founder, current independent local individual and unspent group invitation required');
  // Unlike v1's once-per-day random invitation, an actual new GM-witnessed
  // response can follow changed circumstances even on the same day. Its
@@ -105,6 +105,8 @@ function witnessedInvitationCore(s,p={}){
   joined=accepted.joined;
   group.additionalMembers.find(x=>x.actorId===npc.actorId).joinedDay=now;
  }
+ if(!G.validate(group,w1))
+  throw Error('Signed independent group answer must preserve the original association ledger');
  if(s.rngState!==priorRng||s.world.minutes!==time)
   throw Error('Recording genuine GM-owned consent cannot consume an engine roll or invented conversation time');
  return {discussed:true,groupId:group.id,npcId:p.npcId,npcName:npc.name,
