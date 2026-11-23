@@ -190,4 +190,4 @@ function consult(s,{beastId,clinicianId,witnessIndex,...extra}={}){
   elapsedMinutes:MINUTES,woundsUnchanged:true,sourceSeal:row.seal,
   noTreatmentOrInferredPrognosis:true};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,MINUTES,status,consult,context,recordHistory});
+module.exports=Object.freeze({ORIGIN,WITNESS,MINUTES,status,consult,context,provider,recordHistory});
