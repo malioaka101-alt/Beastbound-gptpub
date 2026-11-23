@@ -7,12 +7,11 @@ on:
     paths:
       - .github/workflows/rework-189-p4-patient-chain.yml
       - tests/rework-189-p4-original-patient-person-support-chain.test.js
-      - tests/rework-189-p4-patient-aid-source-guards.test.js tests/rework-189-p4-wild-range-source.test.js
+      - tests/rework-189-p4-patient-aid-source-guards.test.js
       - tests/rework-189-p4-wild-range-source.test.js
       - world/wild-lives.js
       - tests/rework-189-p4-independent-patient-support.test.js
       - rules/tactical-wild-patient-report.js
-      - world/wild-lives.js
       - tests/rework-189-p4-original-wildlife-range-chronology.test.js
       - rules/tactical-wild-patient-support.js
       - rules/gm-contextual-dc.js
@@ -44,7 +43,6 @@ jobs:
           node --check world/emergent-people.js
           node --check world/wild-lives.js
           node --check tests/rework-189-p4-wild-range-source.test.js
-          node --check world/wild-lives.js
           node --check tests/rework-189-p4-original-wildlife-range-chronology.test.js
           node --check rules/tactical-wild-patient-report.js
           node --check rules/tactical-wild-patient-support.js
@@ -60,4 +58,4 @@ jobs:
           node --check tests/rework-189-p4-patient-aid-source-guards.test.js
       - name: Actual candidate patient/report/support source tests
         run: |
-          node --test tests/rework-189-p4-independent-patient-support.test.js tests/rework-189-p4-independent-person-wild-patient-report.test.js tests/rework-189-p4-original-patient-person-support-chain.test.js tests/rework-189-p4-patient-aid-source-guards.test.js tests/rework-189-p4-original-wildlife-range-chronology.test.js
+          node --test tests/rework-189-p4-independent-patient-support.test.js tests/rework-189-p4-independent-person-wild-patient-report.test.js tests/rework-189-p4-original-patient-person-support-chain.test.js tests/rework-189-p4-patient-aid-source-guards.test.js tests/rework-189-p4-original-wildlife-range-chronology.test.js tests/rework-189-p4-wild-range-source.test.js
