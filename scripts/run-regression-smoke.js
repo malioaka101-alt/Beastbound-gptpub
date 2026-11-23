@@ -82,6 +82,8 @@ const QUICK=[
  'rework-189-p4-original-patient-person-support-chain.test.js',
  'rework-189-p4-patient-aid-source-guards.test.js',
  'rework-189-p4-original-wildlife-range-chronology.test.js',
+ 'rework-189-p4-wild-range-source.test.js',
+ 'rework-189-p4-wildlife-field-professional-provenance.test.js',
  // P4 integration tests are included by the full source inventory on the
  // final ready-for-review/dispatch gate, not rerun on every draft edit.
 ];
