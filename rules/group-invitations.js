@@ -298,7 +298,133 @@ function taskRequest(s,p={}){
  * can the second actual member freely consider it. Neither decision creates
  * completed work, a salary, a government office or treasury control.
  */
+// Candidate v2 coordinator and recipient speak as autonomous individuals.
+// The GM's two actually recorded answers are source inputs, not caller
+// selected success flags. This reuses the ONE original voluntary-task ledger.
+// The historical v1 two-draw response owner remains unchanged.
+function witnessedCoordinatorTask(s,p={}){
+ return C.atomic(s,trial=>witnessedCoordinatorTaskCore(trial,p));
+}
+function witnessedCoordinatorTaskCore(s,p={}){
+ fields(p,['groupId','coordinatorNpcId','memberNpcId','task','untilDay',
+  'issuerWitnessIndex','recipientWitnessIndex'],
+  ['groupId','coordinatorNpcId','memberNpcId','task','untilDay',
+   'issuerWitnessIndex']);
+ const task=phrase(p.task),minute=s.world.minutes,day=Math.floor(minute/1440),
+  place=s.world.location,w=Realm.peek(s),e=G.lookup(w,p.groupId),
+  active=e?G.coordinatorStatus(w,e.id,{day}):null,
+  mandate=e?.coordinationMandates?.find(x=>x.id===active?.mandateId),
+  issuer=People.resolve(w,p.coordinatorNpcId,place,day,minute%1440),
+  recipient=People.resolve(w,p.memberNpcId,place,day,minute%1440),
+  issuerMember=e?.additionalMembers?.find(x=>
+   x.actorId===issuer?.actorId&&x.active!==false),
+  recipientMember=e?.additionalMembers?.find(x=>
+   x.actorId===recipient?.actorId&&x.active!==false),
+  site=Places.location(s),issuerEvent=s.log?.[p.issuerWitnessIndex],
+  recipientEvent=p.recipientWitnessIndex===undefined?null:
+   s.log?.[p.recipientWitnessIndex],first=issuerEvent?.details,
+  second=recipientEvent?.details;
+ if(!Number.isInteger(p.issuerWitnessIndex)||p.issuerWitnessIndex<0||
+  p.recipientWitnessIndex!==undefined&&
+   (!Number.isInteger(p.recipientWitnessIndex)||p.recipientWitnessIndex<0)||
+  !e||e.origin!=='player-declaration'||e.founder.name!==s.player?.name||
+  !mandate?.agreed||mandate.id!==active.mandateId||
+  mandate.memberActorId!==issuerMember?.actorId||
+  !issuer||!recipient||!issuerMember||!recipientMember||
+  issuerMember.actorId===recipientMember.actorId||
+  !site||A.R[site.regionId]?.polity!==e.polity||
+  mandate.untilDay<day||
+  !Number.isInteger(p.untilDay)||p.untilDay<day||
+  p.untilDay>10000000||task.trim().length<30||task.length>750||
+  s.battle||s.encounter||s.table?.combatants?.player?.status&&
+  s.table.combatants.player.status!=='ok')
+  throw Error('Only a real local current coordinator and separate voluntary member may independently discuss an optional, bounded task');
+ const issuerPresenceHash=issuer.presence?G.hash(issuer.presence):null,
+  recipientPresenceHash=recipient.presence?G.hash(recipient.presence):null;
+ const valid=(event,details,origin,actorId,seal,presenceSeal)=>
+  event?.type==='story'&&typeof event.text==='string'&&
+  event.text.trim().length>=15&&event.text.length<=900&&
+  event.day===E.day(s)&&event.time===E.clock(s)&&
+  details?.origin===origin&&details.groupId===e.id&&
+  details.groupOriginHash===e.originHash&&
+  details.mandateId===mandate.id&&
+  details.mandateSourceHash===mandate.sourceHash&&
+  details.actorId===actorId&&details.memberConsentHash===seal&&
+  details.originalPresenceHash===presenceSeal&&
+  details.recipientActorId===recipientMember.actorId&&
+  details.task===task&&details.untilDay===p.untilDay&&
+  details.location===place&&details.worldMinute===minute&&
+  details.independentlyResponded===true&&
+  details.notCompelledByPlayerOrEngine===true&&
+  details.noEngineWillingnessRoll===true;
+ if(!valid(issuerEvent,first,G.GM_COORDINATOR_ISSUER,
+   issuerMember.actorId,issuerMember.hash,issuerPresenceHash)||
+   !['offered','declined'].includes(first.decision))
+  throw Error('The original coordinator must independently choose whether to offer this exact task');
+ const issuerAgreed=first.decision==='offered';
+ if(issuerAgreed?
+   (!valid(recipientEvent,second,G.GM_COORDINATOR_RECIPIENT,
+    recipientMember.actorId,recipientMember.hash,recipientPresenceHash)||
+    !['accepted','considering','declined'].includes(second.decision)):
+   recipientEvent!==null)
+  throw Error('Only an actual separate member answer after the coordinator voluntarily offered the work may be recorded');
+ const decision=issuerAgreed?second.decision:'not-offered',
+  t=Agency.ensure(w),rngBefore=t.rngState,
+  scopeOverlap=Math.min(4,Agency._debug.common(mandate.scope,task)),
+  context={scopeOverlap,groupStatusAtOffer:e.status,
+   groupCompletedEfforts:e.completedEfforts,
+   groupFailedEfforts:e.failedEfforts},
+  issuerSource=G.hash(issuerEvent),
+  recipientSource=recipientEvent?G.hash(recipientEvent):null,
+  id='group_coordtask_'+G.hash({groupId:e.id,mandateId:mandate.id,
+   recipientActorId:recipientMember.actorId,minute,task,
+   issuerSource,recipientSource}).slice(0,23),
+  originalSite=Places.originalSiteProof(s);
+ const details={origin:G.COORDINATOR_TASK,id,
+  groupId:e.id,groupOriginHash:e.originHash,
+  originalFounder:e.founder.name,
+  mandateId:mandate.id,mandateSourceHash:mandate.sourceHash,
+  issuerActorId:issuerMember.actorId,issuerMembershipHash:issuerMember.hash,
+  issuerName:issuerMember.name,issuerNpcId:p.coordinatorNpcId,
+  memberActorId:recipientMember.actorId,memberConsentHash:recipientMember.hash,
+  memberName:recipientMember.name,npcId:p.memberNpcId,
+  issuerPresenceHash,recipientPresenceHash,
+  issuerWasPresent:true,recipientWasPresent:true,founderWasPresent:true,
+  place,regionId:site.regionId,day,minute,minutes:0,
+  ...(originalSite?{placeProof:originalSite}:{}),
+  untilDay:p.untilDay,roleScope:mandate.scope,task,...context,
+  issuerChance:null,issuerDraw:null,issuerAgreed,
+  recipientChance:null,recipientDraw:null,decision,
+  agencyBefore:rngBefore,agencyAfter:rngBefore,
+  gmFirstCoordinatorResponses:true,
+  originalIssuerResponse:structuredClone(issuerEvent),
+  originalRecipientResponse:recipientEvent?structuredClone(recipientEvent):null,
+  originalIssuerResponseHash:issuerSource,
+  originalRecipientResponseHash:recipientSource,
+  noAdditionalNpcConsentRoll:true,noCompulsoryWork:true,
+  noAutomaticPayOrStatus:true,noNewWorkResult:true,
+  noNewGroupFundsSpent:true,noPublicOfficeOrTreasuryPower:true,
+  noPlayerSelectedNpcAnswers:true};
+ C.event(s,'story','The voluntary association records the two independently established responses about a possible task, without creating work or a compulsory obligation.',details);
+ const result=G.recordVoluntaryTask(Realm.ensure(s),e.id,
+  structuredClone(s.log.at(-1)));
+ Agency._debug.logDecision(Realm.ensure(s),t,e,day,p.memberNpcId,
+  decision,{source:'original-two-independent-gm-response-coordinator-task-v2',
+   coordinatorActorId:issuerMember.actorId,
+   issuerAgreed,taskId:result.taskId,issuerResponseHash:issuerSource,
+   recipientResponseHash:recipientSource,noAdditionalNpcConsentRoll:true});
+ if(t.rngState!==rngBefore||s.world.minutes!==minute)
+  throw Error('GM-authored independently volunteered work cannot consume a second NPC consent die or imaginary dialogue time');
+ return {discussed:true,groupId:e.id,
+  coordinatorActorId:issuerMember.actorId,
+  memberActorId:recipientMember.actorId,taskId:result.taskId,
+  issuerAgreed,decision,memberAccepted:result.accepted,
+  minutes:0,untilDay:p.untilDay,noCompulsoryWork:true,
+  noGuaranteedWork:true,noInventedFundsOrPower:true,
+  noAdditionalNpcConsentRoll:true};
+}
 function coordinatorTaskRequest(s,p={}){
+ if(s?.mechanicsVersion===2)return witnessedCoordinatorTask(s,p);
  fields(p,['groupId','coordinatorNpcId','memberNpcId','task','untilDay']);
  const task=phrase(p.task),w0=Realm.peek(s),
   startDay=Math.floor(s.world.minutes/1440),
