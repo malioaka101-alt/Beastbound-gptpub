@@ -9,11 +9,12 @@ const test=require('node:test'),A=require('node:assert/strict'),
  Invitations=require('../rules/group-invitations'),
  People=require('../world/emergent-people'),
  G=require('../world/emergent-groups'),Agency=require('../world/group-member-agency'),
+ Presence=require('../world/person-presence'),Engine=require('../engine'),
  Career=require('../world/person-careers'),Core=require('../rules/core'),
  Realm=require('../world/simulation');
 
 const siteId='willow_role_v2_hall';
-function scene(){
+function scene(memberAnswer='accepted'){
  const s=New.createIsolatedCandidate({seed:927422,slug:'rework_189_role_gm_first_v2',
   mode:'guided',age:25,path:'undecided',startLocation:'crossing'}).state;
  const sight='Talia Meadow is beside the real canal record table at Willow Role Hall, checking a working river chart independently of the player.';
@@ -51,25 +52,55 @@ function scene(){
  const formed=act('formGroup',{name:'Willow Role Observation Circle',
   kind:'informal voluntary recordkeeping group',
   purpose:'Share original canal observations without involuntary labour or assumed professional qualifications.'});
- const w=Realm.peek(s),originalAgency=Agency.ensure(w);
+ const w=Realm.peek(s),group=G.lookup(w,formed.id),
+  current=Presence.resolve(w,npc.npcId,s.world.location,
+   Math.floor(s.world.minutes/1440),s.world.minutes%1440),
+  proposal='Would you freely join this local record circle, keeping your independent work and right to refuse requests?',
+  beforeResponseMinute=s.world.minutes,originalAgencyRng=Agency.ensure(w).rngState;
+ A.ok(current,'Actual original present worker is required for membership');
+ Core.event(s,'story',
+  memberAnswer==='accepted'?
+   'Talia independently decides to join the river observation circle, but keeps her freedom to refuse any subsequent assignment.':
+   'Talia explains in her own words that she will not join the circle now; her independent professional work will continue.',{
+   origin:'gm-witnessed-independent-group-response-v2',
+   groupId:formed.id,groupOriginHash:group.originHash,
+   actorId:npc.npcId,npcId:npc.npcId,
+   proposal,decision:memberAnswer,
+   location:s.world.location,worldMinute:s.world.minutes,
+   originalShiftHash:current.presence?.hash??null,
+   independentlyResponded:true,notCompelledByPlayerOrEngine:true,
+   noEngineConsentOrWillingnessRoll:true});
+ const originalAnswer=structuredClone(s.log.at(-1));
+ const invitation=act('inviteGroupMember',{groupId:formed.id,npcId:npc.npcId,
+  proposal,witnessIndex:s.log.length-1});
+ A.equal(invitation.joined,memberAnswer==='accepted');
+ A.equal(invitation.decision,memberAnswer);
+ A.equal(invitation.heard,originalAnswer.text);
+ A.equal(invitation.minutes,0);
+ A.equal(s.world.minutes,beforeResponseMinute);
+ A.equal(Agency.ensure(Realm.peek(s)).rngState,originalAgencyRng,
+  'A GM-owned response must not draw another NPC consent random number');
+ A.equal(G.validate(G.lookup(Realm.peek(s),formed.id),Realm.peek(s)),true);
+ if(memberAnswer!=='accepted')return {s,act,npc,duty,groupId:formed.id,
+  roleId:null,originalAnswer,originalAgencyRng};
+ // The separate role acceptance remains the ORIGINAL independently sourced
+ // agency rule. This positive disposable test seed is not a new NPC reply.
+ const agency=Agency.ensure(Realm.peek(s));
  let acceptanceSeed=null;
  for(let n=1;n<100000;n++){
   const t={rngState:n};
   if(Agency.draw(t)<.015){acceptanceSeed=n;break;}
  }
  A.ok(acceptanceSeed);
- originalAgency.rngState=acceptanceSeed;
- const invitation=act('inviteGroupMember',{groupId:formed.id,npcId:npc.npcId,
-  proposal:'Would you freely join this local record circle, keeping your independent work and right to refuse requests?'});
- A.equal(invitation.joined,true);
- originalAgency.rngState=acceptanceSeed;
+ agency.rngState=acceptanceSeed;
  const role=act('offerGroupResponsibility',{groupId:formed.id,npcId:npc.npcId,
   title:'Voluntary water records steward',
   scope:'Independently prepare available public canal observations while preserving the right to refuse work or end participation.',
   untilDay:4});
  A.equal(role.agreed,true);
  const p=Realm.peek(s).emergentPeople.people[npc.npcId.slice('emergent:'.length)];
- return {s,act,npc,duty,groupId:formed.id,roleId:role.id,p};
+ return {s,act,npc,duty,groupId:formed.id,roleId:role.id,p,
+  originalAnswer,originalAgencyRng};
 }
 
 test('a witnessed independent v2 career check enters a voluntary role exactly once without extra consent RNG',()=>{
@@ -145,4 +176,32 @@ test('a witnessed independent v2 career check enters a voluntary role exactly on
   A.equal(G.validate(fw.emergentGroups.entries[groupId],fw),false,tamper);
  }
  A.equal(s.mechanicsVersion,2);
+});
+
+test('GM first member consent records the actual answer without extra time, RNG, or forced association',()=>{
+ const declined=scene('declined'),
+  s=declined.s,group=G.lookup(Realm.peek(s),declined.groupId);
+ A.equal(group.members,1);
+ A.equal(group.additionalMembers.length,0);
+ A.equal(group.invitations.length,1);
+ A.equal(group.invitations[0].decision,'declined');
+ A.equal(Agency.ensure(Realm.peek(s)).rngState,declined.originalAgencyRng);
+ const after=JSON.stringify(s);
+ A.throws(()=>declined.act('inviteGroupMember',{
+  groupId:declined.groupId,npcId:declined.npc.npcId,
+  proposal:group.invitations[0].proposal,
+  witnessIndex:s.log.length-2}),/unspent group invitation|current independent local/);
+ A.equal(JSON.stringify(s),after,'The same NPC answer must not be rewritten by rerolling it');
+ const joined=scene('accepted'),real=G.lookup(Realm.peek(joined.s),joined.groupId);
+ A.equal(real.members,2);
+ A.equal(real.additionalMembers[0].witness.details.originalGmResponseHash,
+  G.hash(joined.originalAnswer));
+ const wrong=structuredClone(joined.s),
+  w=Realm.peek(wrong),target=w.emergentGroups.entries[joined.groupId];
+ target.additionalMembers[0].witness.details.originalGmResponse.details.decision='declined';
+ A.equal(G.validate(target,w),false,
+  'Changing an independently witnessed acceptance into a private refusal must invalidate membership');
+ A.equal(joined.s.mechanicsVersion,2);
+ A.throws(()=>Engine.exportGame(joined.s),/Unsupported mechanics version|migration/,
+  'Candidate group consent must never be exported as a playable live campaign');
 });
