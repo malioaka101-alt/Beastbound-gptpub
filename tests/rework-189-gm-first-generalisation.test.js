@@ -485,3 +485,38 @@ test('ordinary NPC work is GM-established, but genuine original professional per
  A.equal(JSON.stringify(refused),saved,
   'No worker or world resources change merely because the GM portrays a refusal');
 });
+
+test('general professional evidence is site-independent: a real forest worker can have practice without becoming a universal veterinarian',()=>{
+ const Care=require('../rules/tactical-companion-specialist');
+ const {s,w,p}=prepared(983899);
+ Career.authorDuty(w,p,{
+  id:'existing_herbal_nursing_duty',
+  role:'Source-observed ordinary medicinal plant care and dressing assistant',
+  method:'herbal-nursing',domain:'medical',effect:null,
+  goal:'Observe and practise credible simple medicinal preparation without surgery or automatic treatment',
+  institutionId:null,day:0,
+  witness:'An independently established woodland professional has this real simple herbal healthcare task within local surroundings.'});
+ let practiced=false;
+ for(let i=0;i<28;i++){
+  Career.work(w,p,0);
+  practiced=Career.methodEvidence(p,{
+   method:'herbal-nursing',domain:'medical',day:0,authoredOnly:true}).demonstratedOriginalPractice;
+  if(practiced)break;
+ }
+ A.equal(practiced,true,'Original medical familiarity requires actual original task checks');
+ const q=Care.provider(s,p.actorId);
+ A.equal(q.site,'forest');
+ A.equal(q.noLegalLicenceOrUniversalPatientScopeInferred,true);
+ A.equal(q.noIndependentDecisionToAcceptOrTreatInferred,true);
+ A.equal(Career.scopedMethodEvidence(p,{method:'herbal-nursing',
+  domain:'medical',day:0}).demonstratedExactMethod,true);
+ A.equal(Career.scopedMethodEvidence(p,{method:'herbal-nursing',
+  domain:'medical',day:0}).independentlyAttestedExactMethod,false);
+ A.throws(()=>Care.provider(s,p.actorId,{site:'academy'}),
+  /Original present individual, real site/);
+ A.throws(()=>Care.provider(s,p.actorId,{
+  method:'critical-surgery',attestationId:'unearned_medical_scope'}),
+  /lacks current earned and independently attested/);
+ A.equal(s.world.minutes,9*60);
+ A.equal(s.world.location,'forest');
+});
