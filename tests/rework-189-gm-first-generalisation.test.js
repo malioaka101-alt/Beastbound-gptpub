@@ -354,3 +354,58 @@ test('clinician consultation no longer uses prestige/title or fabricated probabi
  A.equal(Career.methodEvidence(p,{method:'animal-assessment',
   domain:'medical',day:0}).noBlanketLicenceCertificationOrMedicalAuthority,true);
 });
+
+test('GM-owned ordinary work agreement records only a witnessed individual yes/no, no personality dice or invented working time',()=>{
+ const {s,w,p}=prepared(983887),day=Math.floor(s.world.minutes/1440),
+  shift=People.presence(w,p.actorId,s.world.location,day),
+  purpose='Help repair a genuinely observed broken field record board together';
+ A.ok(shift,'The individual has source-owned local presence');
+ const before={time:s.world.minutes,playerRng:s.rngState,
+  personRng:p.rngState,playerStamina:s.player.stamina};
+ A.throws(()=>People.proposeLocalWork(s,{
+  npcId:p.actorId,purpose,accepted:true}),
+  /Real independently witnessed local work agreement/);
+ A.equal(s.world.minutes,before.time);
+ A.throws(()=>People.assistLocalWork(s,{npcId:p.actorId}),
+  /real GM-established independent work agreement/);
+ const C=require('../rules/core');
+ C.event(s,'story','The local independent worker considers the task, weighs their other obligations and chooses to cooperate for this particular board repair.',{
+  origin:People.GM_WORK_AGREEMENT,actorId:p.actorId,
+  personOriginHash:p.originHash,shiftHash:shift.hash,
+  location:s.world.location,worldMinute:s.world.minutes,
+  purpose,acceptedIndependently:true,notCompelledByPlayerOrEngine:true,
+  noAutomaticWageOrJob:true});
+ const index=s.log.length-1,record=People.proposeLocalWork(s,{
+  npcId:p.actorId,purpose,witnessIndex:index});
+ A.equal(record.independentlyAccepted,true);
+ A.equal(record.elapsedMinutes,0);
+ A.equal(record.workerDecisionRngSpent,0);
+ A.equal(s.world.minutes,before.time);
+ A.equal(s.rngState,before.playerRng);
+ A.equal(p.rngState,before.personRng);
+ A.equal(s.player.stamina,before.playerStamina);
+ A.equal(People.localWorkOffersStatus(s).knownWorkOffers.some(o=>
+  o.offerId===record.offerId&&o.accepted===true),true);
+ A.throws(()=>People.proposeLocalWork(s,{
+  npcId:p.actorId,purpose,witnessIndex:index}),/cannot be silently rerolled/);
+ const forged=structuredClone(s);
+ forged.log[index].details.acceptedIndependently=false;
+ A.throws(()=>People.assistLocalWork(forged,{
+  npcId:p.actorId,offerId:record.offerId
+ }),/original independent acceptance witness/);
+ const {s:refused,w:refusedWorld,p:refusing}=prepared(983888),
+  sh=People.presence(refusedWorld,refusing.actorId,refused.world.location,
+   Math.floor(refused.world.minutes/1440));
+ C.event(refused,'story','The worker decides to decline this offer because their ordinary private commitments and existing plans take precedence today.',{
+  origin:People.GM_WORK_AGREEMENT,actorId:refusing.actorId,
+  personOriginHash:refusing.originHash,shiftHash:sh.hash,
+  location:refused.world.location,worldMinute:refused.world.minutes,
+  purpose,acceptedIndependently:false,notCompelledByPlayerOrEngine:true,
+  noAutomaticWageOrJob:true});
+ const declined=People.proposeLocalWork(refused,{npcId:refusing.actorId,
+  purpose,witnessIndex:refused.log.length-1});
+ A.equal(declined.independentlyAccepted,false);
+ A.equal(refusedWorld.emergentPeople.people[refusing.id].rngState,refusing.rngState);
+ A.equal(refused.world.minutes,before.time);
+ A.equal(People.localWorkOffersStatus(refused).knownWorkOffers[0].accepted,false);
+});
