@@ -74,6 +74,8 @@ function source(s,id,clinicianId,triage){
   proto.clinicalSite!==SITE||
   proto.individualSpeciesCareSupported!==true||
   proto.noHumanProtocolAutomaticallyTransferred!==true||
+  typeof proto.careMethod!=='string'||
+  typeof proto.careAttestationId!=='string'||
   !prose(proto.priorSpeciesTreatmentObservation)||
   !prose(proto.actualInpatientMethodAndNutritionalSupport)||
   !Number.isInteger(proto.seriousCareDays)||proto.seriousCareDays<1||
@@ -121,10 +123,16 @@ function context(s,beastId,clinicianId){
   s.world.minutes<visit.source.endMinute||
   s.world.minutes-visit.source.endMinute>DAY)
   throw Error('Actual original recent specialist visit and still injured patient required');
- // Reuse the same original earned method and actual physical practitioner
- // evidence as the earlier assessment. Neither title nor a clinic is proof.
- Care.provider(s,clinicianId);
+ // Initial assessment work does NOT authorize an actual patient course.
+ // The source-precommitted species protocol must match the specifically
+ // earned, currently attested medical method, independently of profession
+ // titles and earlier non-contact observer practice.
  const protocol=source(s,beastId,clinicianId,visit.source),
+  qualified=Care.provider(s,clinicianId,{site:SITE,
+   method:protocol.careMethod,attestationId:protocol.careAttestationId});
+ if(!qualified.evidence?.independentlyAttestedExactMethod)
+  throw Error('The original practitioner lacks attested work in this exact proposed course');
+
   kind=c.wounds[2]>0?'critical':c.wounds[1]>0?'serious':null,
   days=kind==='critical'?protocol.criticalCareDays:protocol.seriousCareDays;
  if(!kind||kind==='serious'&&c.wounds[0]>=c.boxes[0]||
