@@ -390,7 +390,13 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  ...(r.coverEvent?{observedCover:{
   action:r.coverEvent.action,kind:r.coverEvent.kind,
-  effectiveFromFollowingRound:true,noUnbreakableProtectionOrSafeExit:true}}:{}),
+  effectiveFromFollowingRound:true,noUnbreakableProtectionOrSafeExit:true,
+  ...(r.coverEvent.wardContinuity?{observedOriginalWardMotion:{
+   finitePriorWardContinued:true,
+   wardAbsorbedActualContact:r.coverEvent.wardContinuity.absorbedRealContact,
+   originalWardExpiredOrCollapsed:r.coverEvent.wardContinuity.expired,
+   noNewCastOrManaGranted:true,
+   physicalCoverDidNotDefendBeforeOccupation:true}}:{})}}:{}),
  ...(r.parley?{observedParley:{check:r.parley.check,
   meaningActuallyConveyed:r.parley.meaningActuallyConveyed,
   mutuallyObservedPause:r.parley.mutuallyObservedPause,
