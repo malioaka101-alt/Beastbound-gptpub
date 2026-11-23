@@ -307,7 +307,7 @@ test('GM-first direct group task uses already spoken independent member answer, 
   /individually witnessed|optional task|consenting group member/);
  A.equal(JSON.stringify(s),before);
  Core.event(s,'story',
-  'Talia independently agrees to consider sharing the real river measurements she is already recording, but makes no commitment to finish the survey.',{
+  'Talia independently accepts this optional request to share real river measurements that she has already recorded, without promising that any new survey work will be completed.',{
   origin:G.GM_MEMBER_TASK_RESPONSE,
   groupId,groupOriginHash:group.originHash,
   memberActorId:member.actorId,memberConsentHash:member.hash,
@@ -337,8 +337,9 @@ test('GM-first direct group task uses already spoken independent member answer, 
   'An agreement is not work already performed');
  A.equal(G.eligibleVoluntaryTask(e,npc.npcId,day+1)?.id,row.id);
  A.equal(e.funds,funds);A.equal(s.player.coins,money);
- A.equal(p.career.workCount,work);
- A.equal(p.rngState,workerRng);
+ const currentWorker=newW.emergentPeople.people[p.id];
+ A.equal(currentWorker.career.workCount,work);
+ A.equal(currentWorker.rngState,workerRng);
  A.equal(s.rngState,playerRng);A.equal(s.world.minutes,time);
  A.equal(Agency.ensure(newW).rngState,npcRng);
  const saved=JSON.stringify(s);
@@ -346,13 +347,21 @@ test('GM-first direct group task uses already spoken independent member answer, 
   witnessIndex:s.log.findIndex(x=>G.hash(x)===G.hash(spoken))}),
   /already|witness|task/);
  A.equal(JSON.stringify(s),saved,'No second dice, time or task receipt on exact replay');
- for(const kind of ['answer','identity','place','evidence']){
+ for(const kind of ['answer','identity','place','evidence','forged-id']){
   const fake=structuredClone(s),fw=Realm.peek(fake),
    e2=fw.emergentGroups.entries[groupId],f=e2.voluntaryTasks[0].witness.details;
   if(kind==='answer')f.originalGmResponse.details.decision='declined';
   if(kind==='identity')f.originalGmResponse.details.memberActorId='emergent:pretender';
   if(kind==='place')f.originalGmResponse.details.location='false-place';
   if(kind==='evidence')f.originalGmResponseHash='0'.repeat(64);
+  if(kind==='forged-id'){
+   // Rehash BOTH the entire task witness and the row, simulating an
+   // attacker who attempts to create a second accepted task from the
+   // same original person and response by renaming the receipt only.
+   f.id='group_task_forged_identity_001';
+   e2.voluntaryTasks[0].id=f.id;
+   e2.voluntaryTasks[0].witnessHash=G.hash(e2.voluntaryTasks[0].witness);
+  }
   A.equal(G.validate(e2,fw),false,kind+' cannot alter independent agreement source');
  }
  A.equal(s.mechanicsVersion,2);
