@@ -7,7 +7,7 @@
 const Crypto=require('node:crypto'),E=require('../engine'),C=require('./core'),
  Q=require('./typed-quantity'),Combat=require('./combat'),H=require('./unified'),
  Partner=require('./tactical-partner-support'),Return=require('./tactical-partner-retrieval'),
- Lived=require('../world/lived-places');
+ Lived=require('../world/lived-places'),Custody=require('./physical-journey-custody');
 const ORIGIN='source-owned-independent-companion-medical-journey-v2',
  WITNESS='gm-witnessed-independent-companion-onward-route-v2',
  MAX_MINUTES=120,MAX_DISTANCE=5000000n,PLAYER_COST=1,COMPANION_COST=1;
@@ -82,7 +82,7 @@ function status(s,{beastId,...rest}={}){
   noAutomaticTravelOrForeignPlaneEntry:true,
   noHealingOrGuaranteedAmbulatoryConsent:true};
 }
-function travel(s,{beastId,destinationId,minutes,journey,uncontested,witnessIndex,means,arrivalWeather,...rest}={}){
+function travelCore(s,{beastId,destinationId,minutes,journey,uncontested,witnessIndex,means,arrivalWeather,...rest}={}){
  if(Object.keys(rest).length||typeof destinationId!=='string'||
   !Number.isInteger(minutes)||minutes<1||minutes>MAX_MINUTES||
   !Number.isInteger(witnessIndex)||witnessIndex<0)
@@ -104,34 +104,30 @@ function travel(s,{beastId,destinationId,minutes,journey,uncontested,witnessInde
   !prose(d.currentIndividualGaitObservation)||
   !prose(d.currentRouteAndProvisionObservation))
   throw Error('Existing independent companion route requires present authentic mobility and consent evidence');
- const distance=qty(d.observedTravelDistance,'distance'),
-  speed=qty(d.individuallySupportedSpeed,'speed');
- if(distance<1n||distance>MAX_DISTANCE||speed<1n||speed>100000n||
-  distance>speed*BigInt(minutes*60))
-  throw Error('The actual wounded companion cannot traverse this observed journey');
+ Custody.geometry({distance:d.observedTravelDistance,speed:d.individuallySupportedSpeed,
+  minutes,maxDistance:Number(MAX_DISTANCE),maxSpeed:100000});
  if(!choice(s,{b,pair,returnRow,destinationId}))
   throw Error('Independent companion declines this onward movement');
  const before={location:s.world.location,beastLocation:b.location,
   minute:s.world.minutes,player:p.stamina,companion:c.stamina,
-  wounds:[...c.wounds],rng:s.rngState};
+  wounds:[...c.wounds],rng:s.rngState,
+  originalCarrier:Custody.body(p),originalPatient:Custody.body(c)};
  const originals=history(s);
  if(originals.some(x=>x.source.witnessHash===hash(witness)))
   throw Error('Original companion journey witness already consumed');
  const result=Lived.travel(s,{destinationId,minutes,journey,uncontested,
   ...(means===undefined?{}:{means}),
   ...(arrivalWeather===undefined?{}:{arrivalWeather})});
- const ledger=s.table?.realm?.livedPlaces?.journeys?.at(-1);
- if(!result?.arrived||!ledger||ledger.from!==before.location||
-  ledger.to!==destinationId||ledger.endMinute!==s.world.minutes||
-  s.world.minutes!==before.minute+minutes)
-  throw Error('Existing actual world travel failed to arrive or conserve original time');
- if(c.status!=='ok'||!eq(c.wounds,before.wounds)||
-  p.stamina<PLAYER_COST||c.stamina<COMPANION_COST)
-  throw Error('Patient became unable to continue; no invented transfer');
- p.stamina-=PLAYER_COST;c.stamina-=COMPANION_COST;
+ if(!result?.arrived)
+  throw Error('Original independent world journey did not finish');
+ const original=Custody.journey(s,{from:before.location,to:destinationId,
+  start:before.minute,minutes});
+ Custody.transfer({carrier:p,patient:c,
+  beforeCarrier:before.originalCarrier,beforePatient:before.originalPatient,
+  carrierCost:PLAYER_COST,patientCost:COMPANION_COST});
  b.location=destinationId;
  H.sync(s,{source:'wounds'});
- const routeSource=structuredClone(ledger),
+ const routeSource=original.originalJourney,
   source={origin:ORIGIN,beastId,returnSeal:returnRow.seal,
    witness:structuredClone(witness),witnessHash:hash(witness),
    journeyHash:hash(routeSource),originalJourney:routeSource,
@@ -158,5 +154,8 @@ function travel(s,{beastId,destinationId,minutes,journey,uncontested,witnessInde
   companionObservedCondition:Combat.observedCombatant(c).condition,
   playerStaminaCost:PLAYER_COST,companionStaminaCost:COMPANION_COST,
   healed:false,sourceSeal:row.seal,noFutureSafetyGuarantee:true};
+}
+function travel(s,params={}){
+ return Custody.atomic(s,trial=>travelCore(trial,params));
 }
 module.exports=Object.freeze({ORIGIN,WITNESS,status,travel,context,choice,history});
