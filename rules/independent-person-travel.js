@@ -22,6 +22,7 @@ function arrivalPresence(person,minute,site){
  const row=person.originalPersonTerrestrialRoutes.findLast(x=>
   x.seal===pos.sourceSeal),q=row.source,
   day=Math.floor(q.arrivalMinute/DAY);
+ if(Math.floor(minute/DAY)>day+5)return null;
  const source={source:ARRIVAL,npcId:person.actorId,
   actorId:person.actorId,personId:person.id,name:person.name,
   profession:person.profession,polity:person.polity,
@@ -31,17 +32,37 @@ function arrivalPresence(person,minute,site){
   noNewHomeOrAppointmentOrWorkInferred:true};
  return {...source,hash:hash(source)};
 }
+// Historical attendance is checked at the *actual* source minute. A later
+// witnessed departure cannot retrospectively erase an earlier arrival.
+function historicalArrivalPresence(person,shift,site,minute){
+ if(!person||!shift||!whole(minute)||!structure(person))return false;
+ const routes=person.originalPersonTerrestrialRoutes||[],
+  index=routes.findIndex(x=>x.seal===shift.arrivedBy);
+ if(index<0)return false;
+ const row=routes[index],q=row.source,
+  day=Math.floor(q.arrivalMinute/DAY);
+ if(q.to!==site||q.arrivalMinute>minute||
+  Math.floor(minute/DAY)>day+5||
+  routes.slice(index+1).some(x=>x.source.minute<minute))return false;
+ const body={source:ARRIVAL,npcId:person.actorId,actorId:person.actorId,
+  personId:person.id,name:person.name,profession:person.profession,
+  polity:person.polity,originHash:person.originHash,
+  location:site,arrivedBy:row.seal,arrivalMinute:q.arrivalMinute,
+  scheduledAtDay:day,fromDay:day,throughDay:day+5,
+  noNewHomeOrAppointmentOrWorkInferred:true};
+ return shift.hash===hash(body)&&eq(shift,{...body,hash:hash(body)});
+}
 function structure(person){
  if(!person)return false;
  const routes=person.originalPersonTerrestrialRoutes;
  if(routes===undefined)return true;
- if(!Array.isArray(routes)||routes.length>24||
+ if(!Array.isArray(routes)||
   (person.originalWildPatientAidJourneys||[]).some(x=>x.source?.departed)||
   (person.originalSapientTerrestrialJourneys||[]).some(x=>x.source?.departed))return false;
  let previous=person.originHash,location=null,end=-1;
  for(const row of routes){
-  const q=row?.source,law=q&&Law.legSpec(q.to);
-  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||
+  const q=row?.source,law=q&&typeof q.to==='string'&&q.to?Law.legSpec(q.to):null;
+  if(!q||!law||row.seal!==hash(q)||q.origin!==ORIGIN||
    q.actorId!==person.actorId||q.personOriginHash!==person.originHash||
    q.previousSeal!==previous||!whole(q.minute,end+1)||
    q.day!==Math.floor(q.minute/DAY)||
@@ -63,7 +84,7 @@ function structure(person){
    q.witness?.details?.minute!==q.minute||
    q.witness?.details?.independentlyEstablishedChoice!==true||
    q.witness?.details?.notCompelledByPlayerOrEngine!==true||
-   q.originalPresence?.hash!==hash(Object.fromEntries(
+   !q.originalPresence||q.originalPresence.hash!==hash(Object.fromEntries(
     Object.entries(q.originalPresence).filter(([k])=>k!=='hash')))||
    q.originalPresence.actorId!==person.actorId||
    q.originalPresence.location!==q.from||
@@ -197,4 +218,4 @@ function depart(s,{actorId,to,witnessIndex,...extra}={}){
   noAutomaticFutureArrivalOrReturnKnowledge:true};
 }
 module.exports=Object.freeze({ORIGIN,WITNESS,ARRIVAL,structure,position,
- arrivalPresence,awayFromHome,verify,eligibility,depart});
+ arrivalPresence,historicalArrivalPresence,awayFromHome,verify,eligibility,depart});
