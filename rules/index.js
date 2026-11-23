@@ -588,7 +588,6 @@ function act(s,{system,operation,params={}}={}){
   case 'world.watchWildBeast':return WildLives.watch(s,params);
   case 'world.giveWildSpace':return WildLives.giveSpace(s,params);
   case 'world.offerWildFood':return WildLives.offerFood(s,params);
-  case 'world.offerWoundedWildFood':return WildLives.offerWoundedWildFood(s,params);
   case 'world.wildBehaviourStatus':return WildLives.status(s,params);
   case 'world.wildMemoriesStatus':return WildLives.memories(s,params);
   case 'world.seekKnownWildBeast':return WildLives.track(s,params);
