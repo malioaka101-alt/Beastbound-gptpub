@@ -111,3 +111,51 @@ test('narrow historical wrappers cannot move source-free patients or rewrite v1 
  /Patient transport cannot begin|previously evacuated immobile animal/);
  A.equal(JSON.stringify(s),before);
 });
+
+test('GM-witnessed animal locomotion is source-aware, not a second destination lottery or free consent',()=>{
+ const Partner=require('../rules/tactical-partner-support'),
+  Return=require('../rules/tactical-partner-retrieval'),
+  s=newWorld(1895105),id='source_test_partner',
+  animal={id,name:'Controlled original bonded animal',sapience:1,
+   relationship:'reciprocal partner',consent:true,away:false,
+   location:s.world.location,needs:{hunger:15,fatigue:10},
+   condition:95,injuries:[],conditions:[],mood:'attentive',
+   agencyProfile:{origin:'individual-behaviour-v1',disposition:'curious'},
+   contractConsentEvidence:{origin:'resolved-voluntary-animal-contract-offer',
+    beastId:id,beastWilling:true,used:true,depth:'light',worldMinute:0,
+    sealedAtMinute:0,source:'Controlled test-only original witnessed and sealed voluntary companion contract source.'}};
+ // CONTROLLED read-only fixture: no earned bond, tame check or actual
+ // in-world companion is claimed by this regression test.
+ s.beasts[id]=animal;s.player.partnerIds.push(id);
+ s.table.bondRecords||={};
+ s.table.bondRecords[id]={human:s.player.name,beast:animal.name,
+  sapience:1,fractured:false,contract:{depth:'light'},
+  trust:67,respect:72,willingness:84};
+ s.table.combatants||={};
+ s.table.combatants['beast:'+id]=Combat.makeCombatant({
+  name:animal.name,toughness:5,defense:12,stamina:9,boxes:[3,2,1],sapience:1});
+ const beforeRng=s.rngState;
+ const ready=Partner.physicalMovementReadiness(s,id);
+ A.equal(ready.canSafelyConsiderObservedWalk,true);
+ A.equal(ready.actuallyConsented,false,
+  'A body-readiness check cannot create an animal agreement');
+ A.equal(Return.choice(s,{b:animal,pair:Partner.individual(s,id),
+  archive:{seal:'controlled_prior_event'}}),true);
+ A.equal(Walk.choice(s,{b:animal,pair:Partner.individual(s,id),
+  returnRow:{seal:'controlled_earlier_return'},destinationId:'academy'}),true);
+ A.equal(Walk.choice(s,{b:animal,pair:Partner.individual(s,id),
+  returnRow:{seal:'controlled_earlier_return'},destinationId:'forest'}),true,
+ 'Choosing a different destination cannot reroll the same living animal agreement');
+ A.equal(s.rngState,beforeRng);
+ const scared=structuredClone(s);
+ scared.beasts[id].mood='terrified';
+ A.equal(Partner.physicalMovementReadiness(scared,id).canSafelyConsiderObservedWalk,false);
+ A.equal(Walk.choice(scared,{b:scared.beasts[id],destinationId:'academy'}),false);
+ const invalid=structuredClone(s);
+ invalid.beasts[id].contractConsentEvidence.beastWilling=false;
+ A.equal(Partner.physicalMovementReadiness(invalid,id).canSafelyConsiderObservedWalk,false);
+ const unfit=structuredClone(s);
+ unfit.table.combatants['beast:'+id].status='knocked_out';
+ A.equal(Partner.physicalMovementReadiness(unfit,id).canSafelyConsiderObservedWalk,false);
+ A.equal(Partner.physicalMovementReadiness(s,'nonexistent').canSafelyConsiderObservedWalk,false);
+});
