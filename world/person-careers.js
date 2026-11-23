@@ -595,6 +595,51 @@ function workOfferStatus(p,{day}={}){
    automatic skill, qualification, apprenticeship contract or power system.
    The previously known task remains the learner's OWN genuine d20 work. */
 const PEER='independently-witnessed-peer-guidance-v1';
+const GM_PEER_LEARNER_RESPONSE='gm-witnessed-independent-peer-learner-answer-v2',
+ GM_PEER_TEACHER_RESPONSE='gm-witnessed-independent-peer-teacher-answer-v2';
+function verifiedGmPeerReplies(q){
+ const offer=q?.originalGmOpportunity,
+  learner=q?.originalGmLearnerReply,teacher=q?.originalGmTeacherReply,
+  premise=offer?.details,ld=learner?.details,td=teacher?.details,
+  choice=q?.learnerChoice;
+ const same=(ev,d,origin,actorId)=>ev?.type==='story'&&
+  typeof ev.text==='string'&&ev.text.trim().length>=15&&
+  ev.text.length<=900&&ev.day===offer.day&&ev.time===offer.time&&
+  d?.origin===origin&&d.actorId===actorId&&
+  d.learnerId==='emergent:'+q.learnerId&&
+  d.teacherId==='emergent:'+q.teacherId&&
+  d.guidanceId===q.id&&d.method===q.method&&
+  d.location===q.place&&d.worldMinute===q.originalGmMinute&&
+  d.opportunityHash===q.originalGmOpportunityHash&&
+  d.independentlyResponded===true&&
+  d.notCompelledByPlayerOrEngine===true&&
+  d.noEngineWillingnessRoll===true;
+ if(offer?.type!=='story'||offer.day!==q.day+1||
+  typeof offer.text!=='string'||offer.text!==q.witness||
+  hash(offer)!==q.originalGmOpportunityHash||
+  !['gm-witnessed-voluntary-recognised-peer-guidance-v1',
+   'gm-witnessed-voluntary-affiliated-peer-guidance-v1'].includes(premise?.origin)||
+  premise.actorId!=='emergent:'+q.learnerId||
+  premise.teacherId!=='emergent:'+q.teacherId||
+  premise.guidanceId!==q.id||premise.location!==q.place||
+  !Number.isInteger(q.originalGmMinute)||q.originalGmMinute<0||
+  Math.floor(q.originalGmMinute/1440)!==q.day||
+  !same(learner,ld,GM_PEER_LEARNER_RESPONSE,'emergent:'+q.learnerId)||
+  hash(learner)!==q.originalGmLearnerReplyHash||
+  !['accepted','declined'].includes(ld.decision)||
+  choice?.accepted!==(ld.decision==='accepted')||
+  choice.rngBefore!==choice.rngAfter||
+  !Number.isInteger(choice.rngBefore)||choice.rngBefore<1||
+  choice.draw!==null||choice.willingness!==null||
+  q.teacherRngBefore!==q.teacherRngAfter||
+  q.teacherChoice!==null||q.willingness!==null||
+  q.noAdditionalPeerConsentDice!==true)return false;
+ if(ld.decision==='declined')
+  return teacher===null&&q.originalGmTeacherReplyHash===null;
+ return same(teacher,td,GM_PEER_TEACHER_RESPONSE,'emergent:'+q.teacherId)&&
+  hash(teacher)===q.originalGmTeacherReplyHash&&
+  ['accepted','declined'].includes(td.decision);
+}
 const peerChance=fatigue=>Math.min(.75,Math.max(.20,.62-(fatigue>65?.20:fatigue>40?.10:0)));
 function peerStep(seed){
  let x=seed>>>0;
@@ -612,7 +657,8 @@ function bilateralPeerChoice(q){
  return l.rngAfter===next.rngState&&l.draw===next.draw&&l.accepted===(l.draw<l.willingness);
 }
 function verifyPeerGuidance(p,e){
- const q=e?.source,pr=q?.teacherWork;
+ const q=e?.source,pr=q?.teacherWork,
+  gmFirst=q?.gmFirstPeerGuidance===true;
  if(!e||e.origin!==PEER||e.sourceHash!==hash(q)||
   q?.origin!==PEER||e.id!==q.id||
   q.learnerId!==p.id||q.learnerOriginHash!==p.originHash||
@@ -635,19 +681,26 @@ function verifyPeerGuidance(p,e){
   !Number.isInteger(pr.day)||pr.day>e.day||
   !Number.isInteger(q.teacherRngBefore)||q.teacherRngBefore<1||
   !Number.isInteger(q.teacherRngAfter)||q.teacherRngAfter<1||
-  (q.learnerChoice!==undefined&&!bilateralPeerChoice(q))||
+  (q.learnerChoice!==undefined&&
+   (gmFirst?!verifiedGmPeerReplies(q):!bilateralPeerChoice(q)))||
+  (gmFirst&&q.learnerChoice===undefined)||
   (q.affiliation!==undefined&&(!q.learnerChoice||!['household','group'].includes(q.affiliation?.kind)||
    typeof q.affiliation.id!=='string'||!['originHash','learnerProof','teacherProof'].every(k=>/^[a-f0-9]{64}$/.test(q.affiliation[k]||''))))||
-  (q.learnerChoice?.accepted===false?
-   q.teacherRngBefore!==q.teacherRngAfter||q.teacherChoice!==null:
-   peerStep(q.teacherRngBefore).rngState!==q.teacherRngAfter||
-    q.teacherChoice!==peerStep(q.teacherRngBefore).draw)||
+  (gmFirst?
+   (q.teacherRngBefore!==q.teacherRngAfter||q.teacherChoice!==null):
+   (q.learnerChoice?.accepted===false?
+    q.teacherRngBefore!==q.teacherRngAfter||q.teacherChoice!==null:
+    peerStep(q.teacherRngBefore).rngState!==q.teacherRngAfter||
+     q.teacherChoice!==peerStep(q.teacherRngBefore).draw))||
   !Number.isInteger(q.teacherFatigueBefore)||q.teacherFatigueBefore<0||
   q.teacherFatigueBefore>100||
   !Number.isInteger(q.learnerFatigueBefore)||q.learnerFatigueBefore<0||
   q.learnerFatigueBefore>100||
-  q.willingness!==peerChance(q.teacherFatigueBefore)||
-  e.accepted!==((q.learnerChoice?.accepted??true)&&q.teacherChoice<q.willingness)||
+  q.willingness!==(gmFirst?null:peerChance(q.teacherFatigueBefore))||
+  e.accepted!==(gmFirst?
+   (q.learnerChoice.accepted&&
+    q.originalGmTeacherReply?.details?.decision==='accepted'):
+   ((q.learnerChoice?.accepted??true)&&q.teacherChoice<q.willingness))||
   !['declined','accepted','used'].includes(e.status))return false;
  if(!e.accepted)return e.status==='declined'&&e.used===null&&
   q.teacherFatigueAfter===q.teacherFatigueBefore&&
@@ -713,7 +766,8 @@ function affiliatedGuidanceEvidence(w,p){
  }
  return rows;
 }
-function observePeerGuidance(w,learner,teacher,params={},bilateral=false,affiliation=null){
+function observePeerGuidance(w,learner,teacher,params={},bilateral=false,affiliation=null,
+ gmReplies=null){
  if(!params||typeof params!=='object'||Array.isArray(params)||
   Object.keys(params).some(k=>!['id','method','day','witness'].includes(k)))
   throw Error('Instruction cannot choose mentor consent, skill gain or a successful check');
@@ -739,20 +793,37 @@ function observePeerGuidance(w,learner,teacher,params={},bilateral=false,affilia
  if(affiliation&&(!bilateral||!context))throw Error('An established shared affiliation and optional bilateral instruction are required');
  if(affiliation&&require('./renown-and-practice').RESTRICTED_METHODS.some(r=>r.id.replace(/_/g,'-')===method))
   throw Error('A shared affiliation cannot authorise restricted archive instruction');
- const teacherRngBefore=teacher.rngState,
+ const gmFirst=w.mechanicsVersion===2,
+  teacherRngBefore=teacher.rngState,
   teacherFatigueBefore=teacher.fatigue,
   learnerFatigueBefore=learner.fatigue,
-  willingness=peerChance(teacherFatigueBefore);
+  willingness=gmFirst?null:peerChance(teacherFatigueBefore);
+ if(gmFirst&&(!bilateral||!gmReplies?.opportunity||
+  !gmReplies?.learner||gmReplies?.teacher===undefined||
+  !Number.isInteger(gmReplies.minute)))
+  throw Error('Actual source-witnessed learner and teacher choices are required; an opportunity alone is not consent');
  // Both real people decide once; a refusing learner does not consume
  // the teacher's RNG. Existing legacy guidance keeps its original law.
  let learnerChoice;
  if(bilateral){
-  const rngBefore=learner.rngState,willingness=peerChance(learnerFatigueBefore),
-   choice=draw(learner);
-  learnerChoice={rngBefore,rngAfter:learner.rngState,willingness,draw:choice,accepted:choice<willingness};
+  if(gmFirst){
+   const value=gmReplies.learner?.details?.decision;
+   if(!['accepted','declined'].includes(value)||
+    (value==='accepted'?!gmReplies.teacher:gmReplies.teacher!==null))
+    throw Error('An independently declined learner cannot produce an invented teacher agreement');
+   learnerChoice={rngBefore:learner.rngState,rngAfter:learner.rngState,
+    willingness:null,draw:null,accepted:value==='accepted'};
+  }else{
+   const rngBefore=learner.rngState,willingness=peerChance(learnerFatigueBefore),
+    choice=draw(learner);
+   learnerChoice={rngBefore,rngAfter:learner.rngState,willingness,draw:choice,accepted:choice<willingness};
+  }
  }
- const teacherChoice=learnerChoice?.accepted===false?null:draw(teacher),
-  accepted=(learnerChoice?.accepted??true)&&teacherChoice<willingness;
+ const teacherChoice=gmFirst?null:
+  learnerChoice?.accepted===false?null:draw(teacher),
+  accepted=gmFirst?
+   learnerChoice.accepted&&gmReplies.teacher?.details?.decision==='accepted':
+   (learnerChoice?.accepted??true)&&teacherChoice<willingness;
  if(accepted){
   teacher.fatigue=clamp(teacher.fatigue+2);
   learner.fatigue=clamp(learner.fatigue+2);
@@ -767,6 +838,17 @@ function observePeerGuidance(w,learner,teacher,params={},bilateral=false,affilia
   teacherRngBefore,teacherRngAfter:teacher.rngState,teacherChoice,
   teacherFatigueBefore,teacherFatigueAfter:teacher.fatigue,
   learnerFatigueBefore,learnerFatigueAfter:learner.fatigue,willingness,
+  ...(gmFirst?{gmFirstPeerGuidance:true,
+   originalGmOpportunity:structuredClone(gmReplies.opportunity),
+   originalGmOpportunityHash:hash(gmReplies.opportunity),
+   originalGmLearnerReply:structuredClone(gmReplies.learner),
+   originalGmLearnerReplyHash:hash(gmReplies.learner),
+   originalGmTeacherReply:gmReplies.teacher?
+    structuredClone(gmReplies.teacher):null,
+   originalGmTeacherReplyHash:gmReplies.teacher?
+    hash(gmReplies.teacher):null,
+   originalGmMinute:gmReplies.minute,
+   noAdditionalPeerConsentDice:true}:{}),
   ...(bilateral?{learnerChoice}: {}),...(context?{affiliation:context}:{})};
  const e={id,origin:PEER,method,teacherId:teacher.id,
   teacherOriginHash:teacher.originHash,day,accepted,
@@ -1491,7 +1573,7 @@ function publicWitness(x){
   reportedEffects:x.observedChange,
   noInferredFormalRank:true,noInferredMagicOrFamilyKnowledge:true};
 }
-module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,GM_PROFESSIONAL_WORK_RESPONSE,WILD_PATIENT_FIELD_METHOD,wildPatientFieldPractice,methodEvidence,scopedMethodEvidence,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,affiliatedContext,affiliatedGuidanceEvidence,
+module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,GM_PROFESSIONAL_WORK_RESPONSE,GM_PEER_LEARNER_RESPONSE,GM_PEER_TEACHER_RESPONSE,WILD_PATIENT_FIELD_METHOD,wildPatientFieldPractice,methodEvidence,scopedMethodEvidence,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,affiliatedContext,affiliatedGuidanceEvidence,
  payVerifiedTradeWork,verifyLocalTradePayments,tradePaymentStatus,
  SAFETY,observeWorkplaceSafety,workplaceSafetyStatus,
  publicWitness,_debug:{draw,hash,innate,task,initial,bilateralPeerChoice}};
