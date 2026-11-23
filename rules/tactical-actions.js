@@ -648,6 +648,80 @@ function verifyArchivedActionChain(q){
      throw Error('Archival previously measured material capacity and actual independent strike contact did not conserve');
     materialLedger[id]=Material.record(calculated);
    }
+   const t=r.result?.materialTechniqueContact,
+    witnessTechnique=r.witness?.details?.materialTechniqueTarget,
+    techniqueIntent=['cast_spark_surface','qi_strike_surface'].includes(r.intent);
+   if(techniqueIntent||witnessTechnique!==undefined||t!==undefined){
+    const Super=require('./tactical-supernatural'),
+     a=witnessTechnique?.originalMaterialAssessment,
+     id=a?.materialSourceId,prior=id?materialLedger[id]:null,
+     hashA=a?hash(a):null,
+     spark=r.intent==='cast_spark_surface',
+     expectedTechnique=spark?'arcane_spark':'qi_strike',
+     spend=t?.resourceSpent;
+    if(!techniqueIntent||!t||!witnessTechnique||!a||!prior||
+     witnessTechnique.origin!==Super.SURFACE_WITNESS||
+     witnessTechnique.techniqueId!==expectedTechnique||
+     t.origin!==Super.SURFACE||
+     t.techniqueId!==expectedTechnique||
+     t.featureId!==id||t.sourceHash!==hashA||
+     prior.sourceHash!==hashA||
+     t.originalResource!==(spark?'mana':'qi')||
+     t.originalAuthoredWoundDamage!==(spark?6:8)||
+     t.noBeastBodyOrSecondTargetHit!==true||
+     t.noInventedMagicalForceOrFragments!==true||
+     r.result.learnedTechnique?.techniqueId!==expectedTechnique||
+     r.result.learnedTechnique?.resourceSpent!==spend||
+     r.result.outcomes?.beast?.result!=='no effect'||
+     r.result.playerAction?.nonlivingSourceTarget!==true||
+     r.result.playerCost!==1||
+     r.result.coverMaterialInterception!==undefined)
+     throw Error('Archived distinct learned supernatural material attack requires the same original target and single cost');
+    if(spark){
+     const c=t.castingCheck;
+     if(!c||!Number.isInteger(c.roll)||c.roll<1||c.roll>20||
+      !Number.isInteger(c.modifier)||c.modifier<-100||c.modifier>100||
+      c.dc!==12||
+      !Number.isInteger(c.margin)||
+      !['exceptional','strong','success','setback','failure'].includes(c.degree)||
+      t.originalCastingDC!==12||
+      !c||t.actuallyFormedArcaneContact!==c.success||
+      t.noMaterialDamageInferred!==true||
+      t.materialResponse!==undefined||
+      t.originalBoundedPhysicalWork!==undefined||
+      !Number.isInteger(spend)||spend!==(c.success?2:c.degree==='setback'?1:2)||
+      !eq(r.result.playerAction.check?.roll,c.roll)||
+      !eq(r.result.playerAction.check?.success,c.success)||
+      c.success!==C.resolvedCheck(c.roll,c.modifier,c.dc,false).success||
+      c.margin!==C.resolvedCheck(c.roll,c.modifier,c.dc,false).margin||
+      c.degree!==C.resolvedCheck(c.roll,c.modifier,c.dc,false).degree)
+      throw Error('Archived Arcane material contact must use one authentic original casting result and spend real Mana without converting wound damage to joules');
+    }else{
+     const x=witnessTechnique?.qiContact,
+      material=r.result.materialTechniqueContact.materialResponse;
+     if(!x||!material||x.force?.kind!=='force'||
+      x.loadedStroke?.kind!=='distance'||
+      !Number.isInteger(x.transferPermille)||x.transferPermille<1||
+      x.transferPermille>1000||
+      t.exactContactWithoutSecondD20!==true||
+      t.noQiWoundDamageToPhysicalWork!==true||
+      t.actuallyFormedArcaneContact!==undefined||
+      spend!==3)
+      throw Error('Archived physically contacted Qi surface must not be assigned Arcane effect or invented force');
+     const total=Q.validate(x.force)*Q.validate(x.loadedStroke)*
+      BigInt(x.transferPermille);
+     if(total<1000n||total%1000n!==0n)
+      throw Error('Archived reinforced physical work cannot be inferred fractionally from authored Qi wound damage');
+     const work=Q.make('impact-work',total/1000n),
+      response=require('./tactical-material-response').resolve(a,work,{
+       location:f.tacticalOpening.source.location,now:q.started,
+       previous:prior});
+     if(!eq(t.originalBoundedPhysicalWork,work)||
+      !eq(t.materialResponse,response))
+      throw Error('Archived source-owned physical Qi strike cannot change the measured material response');
+     materialLedger[id]=require('./tactical-material-response').record(response);
+    }
+   }
    const assessed=r.witness?.details?.obstruction?.materialAssessment,
     actual=r.result?.obstruction?.materialResponse;
    if(!!assessed!==!!actual)
