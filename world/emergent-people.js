@@ -1689,6 +1689,11 @@ function assistLocalWork(s,params={}){
     typeof params.npcId!=='string'||
     (params.offerId!==undefined&&typeof params.offerId!=='string'))
   throw Error('Work assistance names only a real present person and optionally their witnessed offer, never consent, pay, skill, DC or outcome');
+ // The GM's ordinary narrative cooperation needs no source call. If the
+ // group attempts actual work with effects, never draw a worker-consent
+ // lottery merely because a specific original job adapter has no result.
+ if(s.mechanicsVersion===2&&params.offerId===undefined)
+  throw Error('Candidate cooperative work needs the real GM-established independent work agreement, not an automatic NPC consent roll');
  if(s.encounter||s.battle||
     (s.table?.combatants?.player?.status&&s.table.combatants.player.status!=='ok'))
   throw Error('Immediate danger or incapacity prevents ordinary cooperative work');
@@ -1723,8 +1728,6 @@ function assistLocalWork(s,params={}){
  const score=C.int(s.player.attributes?.[attribute],'actual '+attribute,1,30),
   rank=C.int(s.player.skills?.[skill]?.rank,'earned '+skill+' skill',0,5);
  if(!Careers.verify(p))throw Error('Independent worker career must be genuine');
- if(s.mechanicsVersion===2&&params.offerId===undefined)
-  throw Error('Candidate cooperative work needs the real GM-established independent work agreement, not an automatic NPC consent roll');
  const offer=params.offerId===undefined?null:currentOffer(s,params.offerId,p.actorId);
  if(offer&&(offer.day!==day||offer.location!==s.world.location||
     offer.shiftHash!==shift.hash||offer.personOriginHash!==p.originHash))
