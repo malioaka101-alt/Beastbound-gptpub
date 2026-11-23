@@ -368,13 +368,25 @@ test('GM-owned ordinary work agreement records only a witnessed individual yes/n
  A.equal(s.world.minutes,before.time);
  A.throws(()=>People.assistLocalWork(s,{npcId:p.actorId}),
   /real GM-established independent work agreement/);
+ // The work is an open GM-authored existing duty, not an invented new
+ // skill, success, profession label or job-type lookup.
+ Career.authorDuty(w,p,{
+  id:'gm_agreed_board_repair',
+  role:'Local practical ordinary field noticeboard repair worker',
+  method:'tool-repair',domain:'trade',effect:null,
+  goal:'Restore an already existing damaged woodland noticeboard with observed tools',
+  institutionId:null,day,witness:'A currently present independent woodland worker has established a source-witnessed simple board repair duty.'});
  const C=require('../rules/core');
  C.event(s,'story','The local independent worker considers the task, weighs their other obligations and chooses to cooperate for this particular board repair.',{
   origin:People.GM_WORK_AGREEMENT,actorId:p.actorId,
   personOriginHash:p.originHash,shiftHash:shift.hash,
   location:s.world.location,worldMinute:s.world.minutes,
   purpose,acceptedIndependently:true,notCompelledByPlayerOrEngine:true,
-  noAutomaticWageOrJob:true});
+  noAutomaticWageOrJob:true,
+  actualWorkDutyId:'gm_agreed_board_repair',
+  playerSkill:'crafting',playerAttribute:'int',
+  skillApproach:'Use actual earned Crafting familiarity to assist with wooden board repair',
+  estimatedWorkMinutes:40});
  const index=s.log.length-1,record=People.proposeLocalWork(s,{
   npcId:p.actorId,purpose,witnessIndex:index});
  A.equal(record.independentlyAccepted,true);
@@ -393,6 +405,21 @@ test('GM-owned ordinary work agreement records only a witnessed individual yes/n
  A.throws(()=>People.assistLocalWork(forged,{
   npcId:p.actorId,offerId:record.offerId
  }),/original independent acceptance witness/);
+ const previouslyUnchanged=JSON.stringify(forged);
+ A.equal(JSON.stringify(forged),previouslyUnchanged,'Rejecting forged agreement must spend no work die');
+ const originalPersonalRng=s.rngState;
+ const work=People.assistLocalWork(s,{npcId:p.actorId,offerId:record.offerId});
+ A.equal(work.asked,true);
+ A.equal(work.agreed,true);
+ A.equal(work.offerId,record.offerId);
+ A.equal(work.check?.roll>=1&&work.check?.roll<=20,true);
+ A.equal(work.observed?.day,day);
+ A.equal(s.world.minutes,before.time+40);
+ A.notEqual(s.rngState,originalPersonalRng,'Only actual performed player work spends a player d20');
+ const actualPerson=Realm.peek(s).emergentPeople.people[p.id];
+ A.equal(Career.verify(actualPerson),true);
+ A.equal(actualPerson.career.workCount>=1,true);
+ A.equal(People.localWorkOffersStatus(s).knownWorkOffers[0].completedWork,true);
  const {s:refused,w:refusedWorld,p:refusing}=prepared(983888),
   sh=People.presence(refusedWorld,refusing.actorId,refused.world.location,
    Math.floor(refused.world.minutes/1440));
