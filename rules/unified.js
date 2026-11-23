@@ -57,9 +57,11 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
  // proven by a same-minute typed physical witness; age is NOT inferred from
  // profession, name, player assertion or a legacy descriptive shortcut.
  if(!['adult, exact birthday not established','not established'].includes(p.ageBand)||
-  p.status!=='active'||
-  (p.career?.safetyIncidents?.length||0)>0)
-  throw Error('Unresolved age, current recovery or workplace injury cannot be converted into uninjured combat condition');
+  p.status!=='active')
+  throw Error('Unresolved age or current recovery cannot be converted into an uninjured combat condition');
+ // A historical safety receipt is not proof of a current injury. The
+ // independent person must still have an actual same-minute physically
+ // uninjured witness below; recovering people remain ineligible.
  if(p.knownTechniques?.length||p.practicedDisciplines?.length)
   throw Error('Legacy technique or power entries require original source adjudication');
  const day=Math.floor(s.world.minutes/1440),minute=s.world.minutes%1440,
