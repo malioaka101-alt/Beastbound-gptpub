@@ -115,11 +115,15 @@ function context(s,beastId,clinicianId){
   !c||!['ok','incapacitated','knocked_out'].includes(c.status)||
   !c.wounds.some(x=>x>0)||!doctor||
   !People.verify(Realm.peek(s),doctor)||doctor.status!=='active'||
-  !/beast[ -]?(physician|surgeon|doctor)|veterinar|animal[ -]?(physician|surgeon|medic)/i.test(doctor.profession)||
+  // No practitioner is qualified by a medical-sounding occupation title.
+
   history(s).some(x=>x.source.consultationSeal===visit.seal)||
   s.world.minutes<visit.source.endMinute||
   s.world.minutes-visit.source.endMinute>DAY)
   throw Error('Actual original recent specialist visit and still injured patient required');
+ // Reuse the same original earned method and actual physical practitioner
+ // evidence as the earlier assessment. Neither title nor a clinic is proof.
+ Care.provider(s,clinicianId);
  const protocol=source(s,beastId,clinicianId,visit.source),
   kind=c.wounds[2]>0?'critical':c.wounds[1]>0?'serious':null,
   days=kind==='critical'?protocol.criticalCareDays:protocol.seriousCareDays;
