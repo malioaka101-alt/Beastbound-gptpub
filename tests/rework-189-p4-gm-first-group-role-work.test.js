@@ -5,7 +5,9 @@
 // to that person's existing group role without a consent lottery or second die.
 const test=require('node:test'),A=require('node:assert/strict'),
  New=require('../scripts/new-campaign'),Opening=require('../scripts/gm-campaign-opening'),
- Rules=require('../rules'),People=require('../world/emergent-people'),
+ GroupRules=require('../rules/emergent-groups'),
+ Invitations=require('../rules/group-invitations'),
+ People=require('../world/emergent-people'),
  G=require('../world/emergent-groups'),Agency=require('../world/group-member-agency'),
  Career=require('../world/person-careers'),Core=require('../rules/core'),
  Realm=require('../world/simulation');
@@ -22,7 +24,19 @@ function scene(){
   culture:'Members may share genuine river records or decline without any obligation to earn a rank.'},
   scene:sight,focus:'Voluntary group work and ordinary living professions',
   weather:'Cool river mist',hour:10,minute:0});
- const act=(op,params)=>Rules.act(s,{system:'social',operation:op,params});
+ // Candidate v2 remains deliberately rejected by the public Rules.act and
+ // live save export. Exercise only the genuine original source owners on an
+ // isolated constructor; NEVER turn on a public v2 game dispatcher.
+ const act=(op,params)=>{
+  if(op==='introduceWitnessedPerson')return People.registerGM(s,params);
+  if(op==='authorWitnessedPersonDuty')return People.authorWitnessedDuty(s,params);
+  if(op==='formGroup')return GroupRules.form(s,params);
+  if(op==='inviteGroupMember')return Invitations.invitation(s,params);
+  if(op==='offerGroupResponsibility')return Invitations.offerResponsibility(s,params);
+  if(op==='observeGroupRoleWork')return Invitations.observeResponsibilityWork(s,params);
+  if(op==='groupRoleWorkStatus')return Invitations.responsibilityWorkStatus(s,params);
+  throw Error('Unexpected source action in isolated v2 regression');
+ };
  const npc=act('introduceWitnessedPerson',{
   name:'Talia Meadow',profession:'Independent canal surveyor',
   purpose:'Maintain accurate local river records through genuine independent observation and work.',
@@ -33,7 +47,7 @@ function scene(){
   id:'willow_v2_ordinary_survey',role:'Independent riverside surveyor',
   method:'canal-survey',domain:'trade',
   goal:'Prepare genuine practical observations about the local canal levels',
-  witness:'Talia Meadow is independently recording and checking the riverside observation chart.'});
+  witness:sight});
  const formed=act('formGroup',{name:'Willow Role Observation Circle',
   kind:'informal voluntary recordkeeping group',
   purpose:'Share original canal observations without involuntary labour or assumed professional qualifications.'});
@@ -77,8 +91,8 @@ test('a witnessed independent v2 career check enters a voluntary role exactly on
   worldMinute:start,independentlyChoseToWork:false,
   notCompelledByPlayerOrEngine:true,noAutomaticWageOrQualification:true});
  const beforeRefusal=JSON.stringify(refusal);
- A.throws(()=>Rules.act(refusal,{system:'social',operation:'observeGroupRoleWork',
-  params:{groupId,roleId,npcId:npc.npcId,witnessIndex:refusal.log.length-1}}),
+ A.throws(()=>Invitations.observeResponsibilityWork(refusal,{
+  groupId,roleId,npcId:npc.npcId,witnessIndex:refusal.log.length-1}),
   /independently chosen professional work|GM-witnessed|genuinely present/);
  A.equal(JSON.stringify(refusal),beforeRefusal,
   'A declined work request must not spend dice, advance time or create a role receipt');
