@@ -33,7 +33,7 @@ function initial(p){
   supernaturalSystemRanks:{},knownTechniques:[]};
 }
 function credibleAssistance(a){
- if(!a||!['survival','diplomacy','crafting'].includes(a.skill)||
+ if(!a||typeof a.skill!=='string'||!/^[a-zA-Z][a-zA-Z0-9_-]{2,49}$/.test(a.skill)||
     !['success','strong','exceptional','setback','failure','severe failure'].includes(a.degree)||
     typeof a.success!=='boolean'||
     a.success!==['success','strong','exceptional'].includes(a.degree)||
@@ -1050,7 +1050,7 @@ function workplaceSafetyStatus(p){
  }));
 }
 
-function task(w,p,day=w.lastTickDay,visitorDuty=null){
+function task(w,p,day=w.lastTickDay,visitorDuty=null,selectedDutyId=null){
  const workRegion=visitorDuty?.regionId||p.regionId,
   workPolity=Atlas.R[workRegion]?.polity,
   eco=w.ecosystems?.[workRegion],host=w.countries?.[workPolity],
@@ -1101,16 +1101,19 @@ function task(w,p,day=w.lastTickDay,visitorDuty=null){
  // A newly witnessed person cannot be assigned the original procedural
  // trade template merely because their actual profession is unfamiliar.
  // Only duties independently established in their own source are playable.
- const credible=visitorDuty?
-  available.filter(d=>d.authoredDutyId===visitorDuty.id):
+ const credible=selectedDutyId!==null?
+  available.filter(d=>d.authoredDutyId===selectedDutyId):
+  visitorDuty?
+   available.filter(d=>d.authoredDutyId===visitorDuty.id):
   p.origin==='gm-witnessed-lived-person-v1'?
    available.filter(d=>d.authoredDutyId):available;
- if(!credible.length||visitorDuty&&credible.length!==1)
+ if(!credible.length||visitorDuty&&credible.length!==1||
+  selectedDutyId!==null&&credible.length!==1)
   throw Error('Only the exact originally agreed, source-verified independent visitor trade duty can be attempted');
  // Ordinary independent local duties still use their own task-selection RNG.
  // A separately ACCEPTED visitor agreement already names its exact task;
  // only an actual independent work choice and genuine d20 remain.
- const work=visitorDuty?credible[0]:
+ const work=selectedDutyId!==null||visitorDuty?credible[0]:
   credible[Math.floor(draw(p)*credible.length)];
  const pressure=eco.pressure>69?3:eco.quality<38?2:0,
   scarcity=eco.water<40||eco.forage<40?2:0,
@@ -1161,7 +1164,7 @@ function currentCapability(p){
   noCultivationOrCombatPowerAward:true};
 }
 
-function work(w,p,day,context='independent-duty',assistance=null,visitorService=null){
+function work(w,p,day,context='independent-duty',assistance=null,visitorService=null,selectedDutyId=null){
  if(p.status==='recovering')throw Error('A recovering worker cannot be compelled into another work check');
  if(!Number.isInteger(day)||day<0||
    !['independent-duty','locally-witnessed-duty','locally-assisted-duty',
@@ -1205,8 +1208,12 @@ function work(w,p,day,context='independent-duty',assistance=null,visitorService=
    site:'crossing',arrivalSeal:pos.sourceHash,minute:sourceMinute};
  }
  const assisted=context==='locally-assisted-duty';
- if((!assisted&&assistance!==null)||
-    (assisted&&(!assistance||!['survival','diplomacy','crafting'].includes(assistance.skill)||
+ if((selectedDutyId!==null&&
+   (!assisted||typeof selectedDutyId!=='string'||
+    !/^[a-z][a-z0-9_-]{3,60}$/.test(selectedDutyId)))||
+  (!assisted&&assistance!==null)||
+    (assisted&&(!assistance||typeof assistance.skill!=='string'||
+    !/^[a-zA-Z][a-zA-Z0-9_-]{2,49}$/.test(assistance.skill)||
      !['success','strong','exceptional','setback','failure','severe failure'].includes(assistance.degree)||
      typeof assistance.success!=='boolean'||
      assistance.success!==['success','strong','exceptional'].includes(assistance.degree)||
@@ -1214,7 +1221,7 @@ function work(w,p,day,context='independent-duty',assistance=null,visitorService=
   throw Error('Cooperative work needs an actual separately resolved and witnessed player skill check');
  const support=assisted&&assistance.success?
    (['strong','exceptional'].includes(assistance.degree)?2:1):0;
- const c=ensure(p),job=task(w,p,day,visitorDuty),
+ const c=ensure(p),job=task(w,p,day,visitorDuty,selectedDutyId),
   innovation=require('./independent-innovations').workBonus(w,p,job.method),
   local=w.ecosystems[job.regionId],
   polity=w.countries[job.polity],
