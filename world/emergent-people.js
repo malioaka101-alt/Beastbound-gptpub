@@ -169,6 +169,50 @@ function considerWildPatientAidDeparture(w,p,supportSeal,witnessHash){
  return {departed:q.departed,source:q};
 }
 
+// A genuine witnessed local field practitioner remains a person. Their
+// noncontact observation answer is a new individual choice, not a clinical
+// licence, a mandatory dispatch or a second roll of the player's dice.
+const WILD_PATIENT_FIELD_REPLY='independent-wild-patient-field-observer-reply-v2';
+function verifyWildPatientFieldReplyChoice(q){
+ if(!q||q.origin!==WILD_PATIENT_FIELD_REPLY||
+  !/^[0-9a-f]{64}$/.test(q.responderOriginHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.requestHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.originalAttestationSeal||'')||
+  !Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  q.rngAfter!==nextRng(q.rngBefore)||
+  !['curious','steady','independent','reserved','individual'].includes(q.personality)||
+  !['active','recovering','relocated'].includes(q.status)||
+  !Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100||
+  typeof q.willingToShareObservations!=='boolean'||
+  q.actualScopedNoncontactFieldworkVerified!==true||
+  q.noWildlifeEmergencyLicenceTreatmentTransportOrDispatch!==true)
+  return false;
+ const base={curious:.68,steady:.65,independent:.43,reserved:.33,individual:.54}[q.personality],
+  probability=Math.max(.06,Math.min(.80,base-q.fatigue/330));
+ return q.willingToShareObservations===(q.status==='active'&&q.fatigue<75&&
+  q.rngAfter/4294967296<probability);
+}
+function considerWildPatientFieldReply(w,p,requestHash,originalAttestationSeal){
+ if(!verify(w,p)||!/^([0-9a-f]{64})$/.test(requestHash||'')||
+  !/^([0-9a-f]{64})$/.test(originalAttestationSeal||''))
+  throw Error('The actual source-owned field practitioner and earned attestation are required');
+ const rngBefore=p.rngState,personality=patientResponseStyle(p),
+  fatigue=p.fatigue,status=p.status;
+ draw(p);
+ const base={curious:.68,steady:.65,independent:.43,reserved:.33,individual:.54}[personality],
+  probability=Math.max(.06,Math.min(.80,base-fatigue/330));
+ const q={origin:WILD_PATIENT_FIELD_REPLY,responderOriginHash:p.originHash,
+  requestHash,originalAttestationSeal,rngBefore,rngAfter:p.rngState,
+  personality,status,fatigue,
+  willingToShareObservations:status==='active'&&fatigue<75&&
+   p.rngState/4294967296<probability,
+  actualScopedNoncontactFieldworkVerified:true,
+  noWildlifeEmergencyLicenceTreatmentTransportOrDispatch:true};
+ if(!verifyWildPatientFieldReplyChoice(q))
+  throw Error('Original independent field observer reply failed source replay');
+ return {willingToShareObservations:q.willingToShareObservations,source:q};
+}
+
 // A second existing linked leg is NOT covered by agreeing to the first.
 // An already arrived, genuinely active individual makes a separate choice.
 // No new power, human Stamina or medical expertise is issued by this choice.
@@ -1658,7 +1702,7 @@ function assistanceStatus(s,params={}){
 }
 
 module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,
- considerWildPatientReport,verifyWildPatientReportChoice,considerWildPatientSupport,verifyWildPatientSupportChoice,patientResponseStyle,considerWildPatientAidDeparture,verifyWildPatientAidDepartureChoice,considerWildPatientAidContinuation,verifyWildPatientAidContinuationChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
+ considerWildPatientReport,verifyWildPatientReportChoice,considerWildPatientSupport,verifyWildPatientSupportChoice,patientResponseStyle,considerWildPatientAidDeparture,verifyWildPatientAidDepartureChoice,considerWildPatientAidContinuation,verifyWildPatientAidContinuationChoice,considerWildPatientFieldReply,verifyWildPatientFieldReplyChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
  presence,sixday,heardStatus,meet,observeLocalWork,witnessedWorkStatus,
  proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
  assistLocalWork,assistanceStatus,_debug:{draw,role,make,live,name,hash}};
