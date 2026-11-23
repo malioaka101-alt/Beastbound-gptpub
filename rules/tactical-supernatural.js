@@ -41,6 +41,9 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  // supernatural wound never cancels that simultaneous independent response.
  const beastCheck=enemyReached?C.check(s,{modifier:b.attackModifier-Combat.penalty(b),
   dc:beastDC,label:'Independent nearby animal contact',risky:false,privateDisplay:true}):null;
+ const coverBlock=require('./tactical-cover').interceptContact(s,{
+  d,opponentCheck:beastCheck,uncoveredDC:D.derive(
+   Math.min(100,p.defense),bContext).dc,transmitted:ba.transmitted});
  const nativeResult=native.chosen?Native.commit(s,native):null;
  if(id==='qi_strike')s.player.qi-=ability.qiCost;
  const spell=Combat.attack(s,{targetId:s.battle.enemyId,attackerId:'player',
@@ -60,7 +63,9 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    nextResolution:p.status!=='ok'?'incapacity-or-rescue':'opponent-aftermath',
    dangerCleared:false,noAutomaticDeathOrLoot:true,noAutomaticTreatment:true}:null;
  const condition=c=>({stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
- return {intent,decision,enemyAction,...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
+ return {intent,decision,enemyAction,
+  ...(coverBlock?{coverMaterialInterception:coverBlock}:{}),
+  ...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
   learnedTechnique:{techniqueId:id,source:ability.source,originalAuthoredDamage:ability.damage,
    originalWoundLaw:true,noPhysicalForceOrImpactEnergyInferred:true,
    actualResource:id==='arcane_spark'?'mana':'qi',resourceSpent:spent,hit:spell.hit===true,fizzle:spell.fizzle??null},
