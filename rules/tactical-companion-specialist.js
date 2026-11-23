@@ -73,30 +73,47 @@ function provenance(s,id){
  if(!real)throw Error('No genuine original patient arrival at the clinic');
  return {archive,arrival:real};
 }
-function provider(s,clinicianId){
- if(typeof clinicianId!=='string'||!/^emergent:person_[0-9]+$/.test(clinicianId))
-  throw Error('An actual original living individual beast specialist is required');
- const w=Realm.peek(s),p=w.emergentPeople?.people?.[clinicianId.slice(9)];
+// General original practitioner read, not an NPC-choice or appointment
+// engine. For an assessment, any genuinely earned local medical practice
+// can be relevant context; for an actual advanced treatment, the caller
+// MUST specify the original exact earned method plus independently issued,
+// unexpired, unrevoked same-method attestation. Even that evidence is not a
+// professional licence or a guarantee of practical species competence.
+function provider(s,clinicianId,{site=s?.world?.location,method=null,attestationId=null}={}){
+ if(typeof clinicianId!=='string'||!/^emergent:person_[0-9]+$/.test(clinicianId)||
+  typeof site!=='string'||site!==s?.world?.location||
+  (method===null)!==(attestationId===null))
+  throw Error('Original present individual, real site and matched professional method evidence required');
+ const w=Realm.peek(s),p=w?.emergentPeople?.people?.[clinicianId.slice(9)];
  if(!p||p.actorId!==clinicianId||p.status!=='active'||!People.verify(w,p)||
   p.fatigue>75||p.career?.safetyIncidents?.length)
   throw Error('An actually present physically fit original person is required');
- // No profession title, prestige, random specialist directory or presumed
- // licence establishes real clinical competence. Source-earned practice in
- // ANY GM-authored medical method is evidence only, not a patient contract.
  const Career=require('../world/person-careers'),
   day=Math.floor(s.world.minutes/DAY),
-  medical=(p.career?.authoredDuties||[]).filter(d=>d.domain==='medical'),
-  proof=medical.map(d=>Career.methodEvidence(p,{
-   method:d.method,domain:'medical',day,authoredOnly:true})),
-  relevant=proof.some(x=>x.demonstratedOriginalPractice);
- if(!relevant)
-  throw Error('An independently demonstrated original medical practice and actual patient scope are required; a professional-sounding title grants none');
- const minute=s.world.minutes,shift=Presence.resolve(w,clinicianId,SITE,
-  Math.floor(minute/DAY),minute%DAY);
+  medical=(p.career?.authoredDuties||[]).filter(d=>d.domain==='medical');
+ let evidence=null;
+ if(method===null){
+  // Even a genuinely qualified observer does not thereby gain a treatment
+  // permission or a patient contract. This is an initial read/assessment.
+  const practices=medical.map(d=>Career.methodEvidence(p,{
+   method:d.method,domain:'medical',day,authoredOnly:true}));
+  if(!practices.some(x=>x.demonstratedOriginalPractice))
+   throw Error('Original earned medical observation or practice is required for the proposed assessment');
+ }else{
+  evidence=Career.scopedMethodEvidence(p,{
+   method,domain:'medical',day,attestationId});
+  if(!evidence.demonstratedExactMethod||!evidence.independentlyAttestedExactMethod)
+   throw Error('This original practitioner lacks current earned and independently attested practice in the exact proposed procedure');
+ }
+ const shift=Presence.resolve(w,clinicianId,site,
+  Math.floor(s.world.minutes/DAY),s.world.minutes%DAY);
  if(!shift?.presence||shift.presence.originHash!==p.originHash)
-  throw Error('Actual present independent specialist shift at the original clinic required');
- return {p,shift};
+  throw Error('An actually present independent original professional is required at the current site');
+ return {p,shift,site,evidence,
+  noLegalLicenceOrUniversalPatientScopeInferred:true,
+  noIndependentDecisionToAcceptOrTreatInferred:true};
 }
+
 function context(s,beastId,clinicianId){
  if(s?.mechanicsVersion!==2||s.battle||s.encounter||
   s.table?.activeTacticalPursuit||
