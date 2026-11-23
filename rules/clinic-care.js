@@ -286,7 +286,10 @@ function verifyAssessments(s){
    used.has(q.witnessHash)||
    q.witnessHash!==assessmentHash(q.witness)||
    q.witness?.type!=='story'||
+   typeof q.witness.text!=='string'||
+   q.witness.text.trim().length<25||q.witness.text.length>900||
    q.witness?.day!==Math.floor(q.startMinute/DAY)+1||
+   q.witness?.time!==q.originalStartClock||
    d?.origin!==GM_ASSESSMENT||
    d.patientId!==q.patientId||d.clinicianId!==q.clinicianId||
    d.location!==q.location||d.worldMinute!==q.startMinute||
@@ -308,8 +311,28 @@ function verifyAssessments(s){
    !Array.isArray(q.woundsAfter)||q.woundsAfter.length!==3||
    q.woundsBefore.some((n,i)=>!Number.isInteger(n)||n<0||n>20||
     q.woundsAfter[i]!==n)||
-   q.patientStatusBefore!==q.patientStatusAfter||
-   q.patientStaminaBefore!==q.patientStaminaAfter||
+   q.patientStatusBefore!=='ok'||
+   q.patientStatusAfter!==q.patientStatusBefore||
+   !Number.isInteger(q.patientStaminaBefore)||
+   q.patientStaminaBefore<0||
+   q.patientStaminaAfter!==q.patientStaminaBefore||
+   q.originalObservedCondition!==(
+    q.woundsBefore[2]?'gravely wounded':
+    q.woundsBefore[1]?'visibly hurt':
+    q.woundsBefore[0]?'minor visible wounds':'no obvious wound')||
+   typeof q.clinicianOriginHash!=='string'||
+   !/^[a-f0-9]{64}$/.test(q.clinicianOriginHash)||
+   typeof q.clinicianPresenceSeal!=='string'||
+   !/^[a-f0-9]{64}$/.test(q.clinicianPresenceSeal)||
+   (q.patientKind==='player'?
+    (q.patientId!=='player'||q.patientCombatantId!=='player'||
+     q.patientPresenceSeal!==null):
+    (q.patientKind==='human'?
+     (!/^emergent:person_[0-9]+$/.test(q.patientId)||
+      q.patientCombatantId!=='npc_'+q.patientId.slice(9)):
+     (!q.patientId.startsWith('beast:')||
+      q.patientCombatantId!==q.patientId))||
+    !/^[a-f0-9]{64}$/.test(q.patientPresenceSeal||''))||
    q.noCureOrProcedurePerformed!==true||
    q.noClinicalConsentRollOrInventedFee!==true)
    throw Error('Clinical observation history is not supported by the original patient, worker, consent and physical wound receipt');
@@ -383,8 +406,8 @@ function assessCurrentPatientCore(s,p={}){
   clinicianPresenceSeal:clinician.shift.presence.hash,
   location:originalLocation,witness:structuredClone(ev),
   witnessHash:assessmentHash(ev),
-  startMinute:beforeMinute,endMinute:s.world.minutes,
-  actualMinutes:d.actualMinutes,
+  startMinute:beforeMinute,originalStartClock:E.clock({world:{minutes:beforeMinute}}),
+  endMinute:s.world.minutes,actualMinutes:d.actualMinutes,
   originalObservedCondition:patient.observed.condition,
   woundsBefore:priorWounds,woundsAfter:[...ending.wounds],
   patientStatusBefore:priorStatus,patientStatusAfter:ending.status,
@@ -409,4 +432,4 @@ function assessCurrentPatientCore(s,p={}){
 }
 
 module.exports={intake,recover,status,verifyHistory,
- CLINICAL_ASSESSMENT,GM_ASSESSMENT,assessedPatient,assessCurrentPatient,verifyAssessments};
+ CLINICAL_ASSESSMENT,GM_ASSESSMENT,assessCurrentPatient,verifyAssessments};
