@@ -406,9 +406,12 @@ function originalWorkerOfferAnswer(p,q){
   typeof ev.text==='string'&&ev.text.trim().length>=15&&ev.text.length<=900&&
   offer.day===q.startDay+1&&ev.day===offer.day&&
   ev.time===offer.time&&
-  a?.origin==='gm-witnessed-recognised-professional-opportunity-v1'&&
+  ['gm-witnessed-recognised-professional-opportunity-v1',
+   'gm-witnessed-current-institutional-work-offer-v2'].includes(a?.origin)&&
   a.actorId===p.actorId&&a.offerId===q.id&&
   a.dutyId===q.dutyId&&a.officerId===q.issuerWitnessId&&
+  a.endDay===q.endDay&&a.risk===q.risk&&
+  a.safetyPlan===q.safetyPlan&&a.agreedScope===q.agreedScope&&
   a.location===d?.location&&
   d.origin===GM_PROFESSIONAL_WORK_RESPONSE&&
   d.actorId===p.actorId&&d.personOriginHash===p.originHash&&
@@ -520,6 +523,9 @@ function offerDuty(w,p,params={}){
     (x.dutyId===dutyId&&x.issuerId===issuerId&&x.startDay===startDay)||
     (recognitionSeal!==undefined&&x.source.recognitionSeal===recognitionSeal)))
   throw Error('An actual institution offer, distinct day and autonomous locally eligible worker are required');
+ if(w.mechanicsVersion!==2&&(originalIssuerOffer!==undefined||
+  originalWorkerResponse!==undefined||originalWorldMinute!==undefined))
+  throw Error('The original historical professional decision input cannot be substituted');
  const fatigueAtDecision=p.fatigue,pressureAtDecision=ecology.pressure,
   gmFirst=w.mechanicsVersion===2,
   willingness=gmFirst?null:workerChance(c.aptitude,fatigueAtDecision,pressureAtDecision);
@@ -793,6 +799,8 @@ function observePeerGuidance(w,learner,teacher,params={},bilateral=false,affilia
  if(affiliation&&(!bilateral||!context))throw Error('An established shared affiliation and optional bilateral instruction are required');
  if(affiliation&&require('./renown-and-practice').RESTRICTED_METHODS.some(r=>r.id.replace(/_/g,'-')===method))
   throw Error('A shared affiliation cannot authorise restricted archive instruction');
+ if(w.mechanicsVersion!==2&&gmReplies!==null)
+  throw Error('Historical original peer willingness requires its own original personal source');
  const gmFirst=w.mechanicsVersion===2,
   teacherRngBefore=teacher.rngState,
   teacherFatigueBefore=teacher.fatigue,
