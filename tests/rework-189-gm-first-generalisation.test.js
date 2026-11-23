@@ -414,7 +414,7 @@ test('ordinary NPC work is GM-established, but genuine original professional per
  const {s,w,p}=prepared(983891),shift=People.presence(w,p.actorId,
   s.world.location,Math.floor(s.world.minutes/1440)),before={
    time:s.world.minutes,playerRng:s.rngState,workerRng:p.rngState,
-   playerStamina:s.player.stamina};
+   playerStamina:s.player.stamina,playerSkills:JSON.stringify(s.player.skills)};
  A.ok(shift);
  A.throws(()=>People.observeLocalWork(s,{npcId:p.actorId}),
   /Original current GM-witnessed person work/);
@@ -440,11 +440,12 @@ test('ordinary NPC work is GM-established, but genuine original professional per
  A.equal(People.verify(Realm.peek(s),person),true);
  A.equal(person.career.workCount>=1,true);
  A.equal(People.witnessedWorkStatus(s,{npcId:p.actorId}).personallyWitnessedWork.length,1);
- A.equal(s.player.skills.crafting?.rank??0,s.player.skills.crafting?.rank??0);
+ A.equal(JSON.stringify(s.player.skills),before.playerSkills,
+  'Observing an independent worker earns no player skill or practice points');
  const {s:refused}=prepared(983892);
  const saved=JSON.stringify(refused);
  A.throws(()=>People.observeLocalWork(refused,{npcId:p.actorId,
-  witnessIndex:0}),/genuinely present|Original current GM-witnessed/);
+  witnessIndex:0}),/genuinely present|Original current GM-witnessed|professional work attempt/);
  A.equal(JSON.stringify(refused),saved,
   'No worker or world resources change merely because the GM portrays a refusal');
 });
