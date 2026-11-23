@@ -1382,6 +1382,31 @@ function methodEvidence(p,{method,domain=null,day,
   noAutomaticActionConsentCureOrTechnique:true,
   noPrestigeTitleAptitudeOrRankSubstitution:true};
 }
+// Method-by-method professional scope is general to EVERY profession.
+// Exact signed successful work and a current same-method attestation can
+// support a specific offered procedure; neither job title nor a different
+// method (e.g. non-contact observation vs invasive care) can substitute.
+// The original attestation is evidence of its stated scope, NOT a legal
+// licence, blanket authority, permission, guaranteed success or a cure.
+// Actual competency within that evidence remains a contextual GM judgment;
+// an effect still needs its own original mechanical source and prerequisites.
+function scopedMethodEvidence(p,{method,domain,day,attestationId=null}={}){
+ if(domain===undefined||domain===null||
+  (attestationId!==null&&
+   (typeof attestationId!=='string'||!/^[a-z][a-z0-9_-]{5,69}$/.test(attestationId))))
+  throw Error('Original method-scoped professional evidence needs one actual domain and optional signed attestation');
+ const proof=methodEvidence(p,{method,domain,day,authoredOnly:true});
+ const match=attestationId===null?null:
+  proof.currentlyScopedAttestations.find(a=>a.id===attestationId)||null;
+ return {...proof,requestedAttestationId:attestationId,
+  originalAttestation:match,
+  demonstratedExactMethod:proof.demonstratedOriginalPractice,
+  independentlyAttestedExactMethod:!!match&&proof.demonstratedOriginalPractice,
+  noUnobservedProcedureCompetenceGranted:true,
+  noImpliedLegalLicenceOrPatientConsent:true,
+  noClinicalEffectWithoutOriginalRule:true};
+}
+
 // Compatibility-only reader for earlier isolated P4 source test records.
 // Future gameplay must use general methodEvidence, not a special wildlife
 // dialogue/clinician workflow. A historical signed record must remain replayable.
@@ -1407,7 +1432,7 @@ function publicWitness(x){
   reportedEffects:x.observedChange,
   noInferredFormalRank:true,noInferredMagicOrFamilyKnowledge:true};
 }
-module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,WILD_PATIENT_FIELD_METHOD,wildPatientFieldPractice,methodEvidence,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,affiliatedContext,affiliatedGuidanceEvidence,
+module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,WILD_PATIENT_FIELD_METHOD,wildPatientFieldPractice,methodEvidence,scopedMethodEvidence,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,affiliatedContext,affiliatedGuidanceEvidence,
  payVerifiedTradeWork,verifyLocalTradePayments,tradePaymentStatus,
  SAFETY,observeWorkplaceSafety,workplaceSafetyStatus,
  publicWitness,_debug:{draw,hash,innate,task,initial,bilateralPeerChoice}};
