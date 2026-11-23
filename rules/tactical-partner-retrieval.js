@@ -78,13 +78,11 @@ function context(s,id){
   throw Error('The companion has already returned from this exact encounter');
  return {archive,b,c,p,pair,localThreatReceipt};
 }
-function choice(s,{archive,b,pair}){
- const draw=Crypto.createHash('sha256').update([s.seed,b.id,archive.seal,
-  'independent-injured-companion-return-v2'].join('|')).digest()[0]%100;
- const threshold=Math.min(90,Math.max(8,Math.floor(pair.trust/2)+
-  Math.floor(pair.willingness/3)+Math.floor(pair.respect/8)-
-  (pair.welfareContext.carePriority?12:0)-(pair.welfareContext.distressed?14:0)));
- return draw<threshold&&!/terrified|fleeing|panicked|hostile/i.test(String(b.mood));
+function choice(s,{b}={}){
+ // Original partner anatomy/welfare may forbid walking; the GM establishes
+ // the actual independent movement in its signed witnessed current scene.
+ // Do not invent a second seeded refusal after its movement was observed.
+ return !!b&&Partner.physicalMovementReadiness(s,b.id).canSafelyConsiderObservedWalk;
 }
 function status(s,p={}){
  if(!p||Object.keys(p).sort().join('|')!=='beastId'||typeof p.beastId!=='string')
