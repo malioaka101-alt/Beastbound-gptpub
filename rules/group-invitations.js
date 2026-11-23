@@ -298,6 +298,76 @@ function taskRequest(s,p={}){
  * can the second actual member freely consider it. Neither decision creates
  * completed work, a salary, a government office or treasury control.
  */
+// A v2 coordinator has to FIRST personally accept the limited office in
+// an original current GM conversation. This rule binds the source witness
+// to the real scene log, existing member and present actor before delegating
+// to the same original association mandate owner. No new legal power.
+function witnessedCoordinatorMandate(s,p={}){
+ if(s?.mechanicsVersion!==2)
+  throw Error('Original v1 coordinator mandate mechanics remain the historical source');
+ return C.atomic(s,trial=>witnessedCoordinatorMandateCore(trial,p));
+}
+function witnessedCoordinatorMandateCore(s,p={}){
+ fields(p,['groupId','npcId','scope','untilDay','witnessIndex']);
+ const scope=typeof p.scope==='string'?p.scope.trim():'',
+  moment=s.world.minutes,day=Math.floor(moment/1440),
+  w=Realm.peek(s),e=G.lookup(w,p.groupId),
+  candidate=People.resolve(w,p.npcId,s.world.location,day,moment%1440),
+  member=e?.additionalMembers?.find(x=>
+   x.actorId===candidate?.actorId&&x.active!==false),
+  site=Places.location(s),
+  event=s.log?.[p.witnessIndex],q=event?.details,
+  active=e?G.coordinatorStatus(w,e.id,{day}):null,
+  presenceSeal=candidate?.presence?G.hash(candidate.presence):null;
+ if(!Number.isInteger(p.witnessIndex)||p.witnessIndex<0||
+  !e||e.origin!=='player-declaration'||e.founder.name!==s.player?.name||
+  !candidate||!member||!site||
+  A.LOCATION_REGION[s.world.location]!==site.regionId||
+  A.R[site.regionId]?.polity!==e.polity||
+  active?.mandateId!==null||s.battle||s.encounter||
+  !Number.isInteger(p.untilDay)||p.untilDay<day||p.untilDay>10000000||
+  scope.length<38||scope.length>520)
+  throw Error('Only an existing local voluntary member may personally accept or decline a bounded, noncompulsory coordinator mandate');
+ if(!event||event.type!=='story'||typeof event.text!=='string'||
+  event.text.trim().length<45||event.text.length>600||
+  event.day!==E.day(s)||event.time!==E.clock(s)||
+  q?.origin!==G.GM_COORDINATION_RESPONSE||
+  q.groupId!==e.id||q.groupOriginHash!==e.originHash||
+  q.memberActorId!==member.actorId||q.memberConsentHash!==member.hash||
+  q.scope!==scope||q.untilDay!==p.untilDay||
+  q.location!==s.world.location||q.worldMinute!==moment||
+  q.originalPresenceHash!==presenceSeal||
+  !['accepted','declined'].includes(q.decision)||
+  q.independentlyResponded!==true||
+  q.notCompelledByPlayerOrEngine!==true||
+  q.noExtraNpcConsentDie!==true)
+  throw Error('Coordinator willingness must already be individually established in the actual GM scene, not invented by a group appointment action');
+ const agency=Agency.ensure(w),rng=agency.rngState,
+  id='group_coordination_'+G.hash({
+   groupId:e.id,memberActorId:member.actorId,
+   source:G.hash(event),scope,untilDay:p.untilDay}).slice(0,24);
+ const result=G.offerCoordination(Realm.ensure(s),{
+  id,groupId:e.id,memberActorId:member.actorId,
+  regionId:site.regionId,place:s.world.location,
+  startDay:day,untilDay:p.untilDay,scope,
+  meetingWitness:event.text,gmWitness:structuredClone(event)});
+ if(Agency.ensure(Realm.peek(s)).rngState!==rng||
+  s.world.minutes!==moment)
+  throw Error('Actually witnessed coordinator consent must not consume a random answer or artificial dialogue time');
+ C.event(s,'story',
+  'The voluntary group records a real independently witnessed limited coordinator response without granting an office, salary or command over members.',{
+   origin:G.COORDINATION,roleId:result.id,
+   groupId:e.id,memberActorId:member.actorId,
+   gmResponseHash:G.hash(event),decision:q.decision,
+   originalCoordinationSource:
+    G.lookup(Realm.peek(s),e.id).coordinationMandates.at(-1).sourceHash,
+   noExtraConsentRoll:true,noWorkOrSalary:true,
+   worldMinute:moment});
+ return {...result,originalGmResponseHash:G.hash(event),
+  noAdditionalConsentRoll:true,noWorkPerformed:true,
+  noLegalOfficeOrTreasuryCommand:true};
+}
+
 // Candidate v2 coordinator and recipient speak as autonomous individuals.
 // The GM's two actually recorded answers are source inputs, not caller
 // selected success flags. This reuses the ONE original voluntary-task ledger.
@@ -885,4 +955,4 @@ function studyWitnessedGroupMethod(s,p={}){
   noAutomaticSkillRankOrAcademyAccreditation:true};
 }
 
-module.exports={GM_INVITATION_RESPONSE,invitation,status,taskRequest,coordinatorTaskRequest,taskStatus,offerResponsibility,responsibilityStatus,observeResponsibilityWork,responsibilityWorkStatus,studyWitnessedGroupMethod};
+module.exports={GM_INVITATION_RESPONSE,invitation,status,taskRequest,witnessedCoordinatorMandate,coordinatorTaskRequest,taskStatus,offerResponsibility,responsibilityStatus,observeResponsibilityWork,responsibilityWorkStatus,studyWitnessedGroupMethod};
