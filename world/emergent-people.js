@@ -1752,7 +1752,7 @@ function localWorkOffersStatus(s,params={}){
 
 // Actual local cooperative work, not automatic employment or payment.
 // The worker decides independently whether to accept a practical helper.
-function assistLocalWork(s,params={}){
+function assistLocalWorkCore(s,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
     Object.keys(params).some(k=>!['npcId','offerId'].includes(k))||
     typeof params.npcId!=='string'||
@@ -1782,11 +1782,33 @@ function assistLocalWork(s,params={}){
  if(s.table?.localWorkAssistance?.lastByDay?.[p.id]===day)
   throw Error('The same task and shift have already received a work-help attempt; a distinct real task needs its own scene');
  const need=p.birthSource.need,
-  skill=need==='habitat-care'||need==='local-provisioning'?'survival':
+  baselineSkill=need==='habitat-care'||need==='local-provisioning'?'survival':
     need==='community-relief'?'diplomacy':
-    need==='livelihood-work'?'crafting':null,
-  attribute=skill==='survival'?'wis':skill==='diplomacy'?'cha':'int';
- if(!skill)throw Error('The independently established type of local work is not supported');
+    need==='livelihood-work'?'crafting':null;
+ const gmEvent=verifiedAgreement&&s.mechanicsVersion===2?
+  s.log.find(e=>hash(e)===verifiedAgreement.eventHash):null,
+  actualIntent=gmEvent?.details,
+  selectedDutyId=s.mechanicsVersion===2?actualIntent?.actualWorkDutyId:null,
+  skill=s.mechanicsVersion===2?actualIntent?.playerSkill:baselineSkill,
+  attribute=s.mechanicsVersion===2?actualIntent?.playerAttribute:
+   baselineSkill==='survival'?'wis':baselineSkill==='diplomacy'?'cha':'int',
+  taskLabel=s.mechanicsVersion===2?actualIntent?.skillApproach:
+   need.replace(/-/g,' '),
+  timeCost=s.mechanicsVersion===2?actualIntent?.estimatedWorkMinutes:40;
+ if(s.mechanicsVersion===2){
+  const duty=p.career?.authoredDuties?.find(d=>d.id===selectedDutyId);
+  if(!gmEvent||actualIntent.origin!==GM_WORK_AGREEMENT||
+   typeof selectedDutyId!=='string'||!duty||
+   duty.status!=='available'||duty.regionId!==p.regionId||
+   typeof skill!=='string'||!Object.hasOwn(s.player.skills||{},skill)||
+   typeof attribute!=='string'||
+   !['str','dex','con','int','wis','cha'].includes(attribute)||
+   typeof taskLabel!=='string'||taskLabel.trim().length<18||
+   taskLabel.length>280||
+   !Number.isInteger(timeCost)||timeCost<1||timeCost>240||
+   s.world.minutes%DAY+timeCost>DAY)
+   throw Error('The GM-agreed work needs an actual originally authorised duty, established character skill/approach and physically plausible time; no fixed job menu substitutes');
+ }else if(!skill)throw Error('The independently established type of local work is not supported');
  const C=require('../rules/core'),Time=require('../rules/world'),
   U=require('../rules/unified'),Practice=require('../rules/earned-practice');
  const sta=C.int(s.player.stamina,'current work Stamina',0,10000),
@@ -1806,16 +1828,16 @@ function assistLocalWork(s,params={}){
  const agrees=offer? p.fatigue<=75:
     p.fatigue<=75&&draw(p)<
     (p.personality==='independent'?.51:p.personality==='reserved'?.58:.74);
- const duration=agrees?40:5;
+ const duration=agrees?timeCost:5;
  let check=null,observed=null,practice=null,workReceiptHash=null,support=0;
  if(agrees){
   const difficulty=12+(eco.pressure>69?3:eco.quality<38?2:0)+
     (eco.water<40||eco.forage<40?2:0)+(host.stability<40?2:0);
   check=C.check(s,{modifier:Math.floor((score-10)/2)+2*rank,
-   dc:difficulty,label:'Assist '+p.name+' with real '+need.replace(/-/g,' ')+' work'});
+   dc:difficulty,label:'Assist '+p.name+' with real '+taskLabel+' work'});
   const proof={skill,degree:check.degree,success:check.success,
    rollEventHash:hash(s.log.at(-1))};
-  const result=Careers.work(w,p,day,'locally-assisted-duty',proof);
+  const result=Careers.work(w,p,day,'locally-assisted-duty',proof,null,selectedDutyId);
   support=result.assistanceBonus;
   observed=Careers.publicWitness(result);
   workReceiptHash=result.receiptHash;
@@ -1862,6 +1884,13 @@ function assistLocalWork(s,params={}){
   ...(offer?{offerId:offer.id,agreementHonoured:agrees}:{}),
   noUncontractedPay:true,noAutomaticRankOrContract:true,
   noControlOfIndependentWorker:true};
+}
+function assistLocalWork(s,params={}){
+ // Only the isolated candidate adopts the GM-source original transaction.
+ // Existing live v1 worker-response/professional receipts remain unchanged.
+ if(s?.mechanicsVersion===2)
+  return require('../rules/core').atomic(s,trial=>assistLocalWorkCore(trial,params));
+ return assistLocalWorkCore(s,params);
 }
 function assistanceStatus(s,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
