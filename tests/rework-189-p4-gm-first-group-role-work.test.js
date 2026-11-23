@@ -192,6 +192,38 @@ test('GM first member consent records the actual answer without extra time, RNG,
   proposal:group.invitations[0].proposal,
   witnessIndex:s.log.length-2}),/unspent group invitation|current independent local/);
  A.equal(JSON.stringify(s),after,'The same NPC answer must not be rewritten by rerolling it');
+ // A DIFFERENT sincerely witnessed response, to a genuinely revised
+ // proposal, need not wait an artificial next-day invitation lottery.
+ const revisedProposal='Would you join only for sharing your own source-owned river observations, with no assignment, transfer of property, or compulsory work?',
+  here=Presence.resolve(Realm.peek(s),declined.npc.npcId,s.world.location,
+   Math.floor(s.world.minutes/1440),s.world.minutes%1440),
+  revisedGroup=G.lookup(Realm.peek(s),declined.groupId),
+  changedMinute=s.world.minutes,changedAgency=Agency.ensure(Realm.peek(s)).rngState;
+ Core.event(s,'story',
+  'After the founder clarifies there is no compulsory assignment or loss of rights over her notes, Talia independently changes her answer and agrees to voluntary participation.',{
+   origin:'gm-witnessed-independent-group-response-v2',
+   groupId:revisedGroup.id,groupOriginHash:revisedGroup.originHash,
+   actorId:declined.npc.npcId,npcId:declined.npc.npcId,
+   proposal:revisedProposal,decision:'accepted',
+   location:s.world.location,worldMinute:s.world.minutes,
+   originalShiftHash:here.presence?.hash??null,
+   independentlyResponded:true,notCompelledByPlayerOrEngine:true,
+   noEngineConsentOrWillingnessRoll:true});
+ const changed=declined.act('inviteGroupMember',{
+  groupId:declined.groupId,npcId:declined.npc.npcId,
+  proposal:revisedProposal,witnessIndex:s.log.length-1});
+ A.equal(changed.joined,true);
+ A.equal(revisedGroup.invitations.length,1,
+  'The earlier object is a snapshot after atomic replacement, not a live second ledger');
+ const updatedGroup=G.lookup(Realm.peek(s),declined.groupId);
+ A.equal(updatedGroup.invitations.length,2);
+ A.equal(updatedGroup.invitations[0].decision,'declined');
+ A.equal(updatedGroup.invitations[1].decision,'accepted');
+ A.equal(updatedGroup.members,2);
+ A.equal(s.world.minutes,changedMinute);
+ A.equal(Agency.ensure(Realm.peek(s)).rngState,changedAgency,
+  'A genuinely revised conversation remains a dialogue choice, not a new willingness roll');
+ A.equal(G.validate(updatedGroup,Realm.peek(s)),true);
  const joined=scene('accepted'),real=G.lookup(Realm.peek(joined.s),joined.groupId);
  A.equal(real.members,2);
  A.equal(real.additionalMembers[0].witness.details.originalGmResponseHash,
