@@ -1,5 +1,9 @@
 # #189 P4 — real post-contact patient whereabouts
 
+> **Historical candidate-only integration record — GM-first correction (23 November 2026).** This file describes prior P4 special-case experiments, not the approved engine architecture or a required sequence of story interactions. The six case-scripted decision/writer routes `world.reportWildPatient`, `world.requestWildPatientSupport`, `world.wildPatientAidJourney`, `world.wildPatientAidContinue`, `world.wildPatientClinicianInquiry` and `world.wildPatientFieldContact` were removed from the active candidate `rules/index.js` dispatcher. Their signed-source readers and archival modules are retained only to verify historical draft fixtures; no new patient/doctor/field-worker dialogue route should be built on them. They do not authorize rescue.
+
+> Reusable mechanical source owners now include canonical `Combat` wounds/conditions; `world/person-careers.js:methodEvidence` (any earned work method); `world/person-presence.js:localMethodEvidence` (any genuinely present individual); `rules/independent-person-travel.js` (GM-established physical NPC journeys with original Combat Stamina); `rules/medical-light-balm.js` (shared original item/wound transaction); and the existing real clinical and injury owners. Ordinary NPC decisions and speech belong to the GM. V1 and existing signed draft history remain immutable. **The P4 cross-system combat specification in Dossier 15 governs further development, not this example chain.**
+
 Local player disengagement does not entail automatic patient arrival.
 The existing original encounter archive and patient wound model remain authoritative.
 An isolated v2 companion-return action requires an actually witnessed short
