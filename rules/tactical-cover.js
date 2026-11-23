@@ -365,6 +365,42 @@ function verifyArchivedChain(q){
   }
   if(['advance','withdraw','obstructed_advance','aftermath_withdraw','three_body_contact'].includes(intent))
    held=null;
+  // Replay an intercepted original native physical strike only against
+  // the same already occupied, previously damaged and individually
+  // witnessed material. Ordinary misses have no invented wall collision.
+  const lane=d?.physicalCoverInterception,
+   block=r.result?.coverMaterialInterception;
+  if(lane!==undefined||block!==undefined){
+   if(!['strike','weapon_strike','guard','cast_spark','qi_strike',
+    'cast_ward','ward_hold','ward_release'].includes(intent)||
+    !held?.materialLink||!lane?.originalMaterialAssessment)
+    return false;
+   const seen={mechanicsVersion:2,world:{location,minutes:q.started},
+    table:{combatants:{player:{ward:null}}},battle:{
+     mode:'tactical-v2',playerCover:held,tacticalMaterials:ledger}};
+   if(!block){
+    try{materialInterceptionSource(seen,d)}catch{return false}
+   }else{
+    const original=d?.beastAction,check=r.result?.beastAction?.check;
+    if(original?.force?.kind!=='force'||
+     original?.loadedStroke?.kind!=='distance'||
+     !Number.isInteger(original.transferPermille)||
+     original.transferPermille<0||original.transferPermille>1000)
+     return false;
+    const raw=Q.validate(original.force)*Q.validate(original.loadedStroke)*
+     BigInt(original.transferPermille);
+    if(raw%1000n!==0n)return false;
+    let expected=null;
+    try{expected=interceptContact(seen,{
+     d,opponentCheck:check,uncoveredDC:block.bareDefense,
+     transmitted:Q.make('impact-work',raw/1000n)});
+    }catch{return false}
+    if(JSON.stringify(expected)!==JSON.stringify(block)||
+     r.result.outcomes?.player?.result!=='no effect')
+     return false;
+    // interceptContact has already advanced the scratch material ledger.
+   }
+  }
   const material=r.result?.obstruction?.materialResponse;
   if(material?.featureId){
    const M=require('./tactical-material-response');
@@ -372,7 +408,9 @@ function verifyArchivedChain(q){
   }
   round++;
  }
- return JSON.stringify(held)===JSON.stringify(battle.playerCover??null);
+ return JSON.stringify(held)===JSON.stringify(battle.playerCover??null)&&
+  JSON.stringify(ledger)===JSON.stringify(battle.tacticalMaterials??
+   j.initial.tacticalMaterialsStart??{});
 }
 module.exports=Object.freeze({ORIGIN,WITNESS,WARD_MOTION,INTERCEPT,INTERCEPT_WITNESS,
  originalWardMotion,materialInterceptionSource,interceptContact,identity,bonus,resolve,
