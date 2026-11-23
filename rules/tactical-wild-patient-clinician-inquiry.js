@@ -125,6 +125,41 @@ function readiness(s,person){
   noWildlifeRescueCompetenceEstablished:true,
   noRemotePlayerKnowledge:true};
 }
+// Read-only local professional source check. Neither a clinic building nor
+// an origin-pattern physician's name nor a GM's specialist-sounding title
+// creates a wildlife emergency practitioner. This reader requires CURRENT
+// actual co-presence and the ORIGINAL earned field-method career archive.
+// Its output is noncontact practice evidence ONLY; clinical treatment still
+// needs a separately sourced licensed/safely willing specialist and supplies.
+function localFieldPractice(s,{actorId,...extra}={}){
+ if(s?.mechanicsVersion!==2||Object.keys(extra).length||
+  typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
+  throw Error('A real source-known independent local career is required for a wildlife field-practice inquiry');
+ if(s.world.location!==SITE)
+  return {privateToGM:true,currentlyPersonallyObserved:false,
+   noRemoteProfessionOrPersonnelDisclosure:true,
+   noEmergencyVeterinaryQualificationInferred:true};
+ const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],
+  day=Math.floor(s.world.minutes/DAY),minute=s.world.minutes%DAY,
+  at=p&&Presence.resolve(w,actorId,SITE,day,minute);
+ if(!p||!People.verify(w,p)||p.actorId!==actorId||
+  !at?.presence||at.presence.location!==SITE)
+  return {privateToGM:true,currentlyPersonallyObserved:false,
+   noRemoteProfessionOrPersonnelDisclosure:true,
+   noEmergencyVeterinaryQualificationInferred:true};
+ const Career=require('../world/person-careers'),
+  proof=Career.wildPatientFieldPractice(p,{day});
+ return {privateToGM:true,currentlyPersonallyObserved:true,
+  actorId,originalPresentShiftHash:at.presence.hash,
+  originalFieldPracticeSource:proof,
+  mayIndependentlyBeAskedForNoncontactObservations:
+   proof.provenNoncontactWildlifeFieldPractice,
+  independentlyAttestedFieldMethod:proof.independentlyAttestedPractice,
+  noGuaranteedWillingnessToRespond:true,
+  noEmergencyVeterinaryQualificationInferred:true,
+  noTreatingTransportingOrHandlingWildPatient:true};
+}
+
 function inquire(s,{personId:humanId,...extra}={}){
  if(Object.keys(extra).length||!personId(humanId))
   throw Error('The real independent original person is the only possible patient-aid inquirer');
@@ -200,4 +235,4 @@ function status(s,{personId:humanId,...extra}={}){
   noRemotePlayerKnowledge:true};
 }
 module.exports=Object.freeze({ORIGIN,SITE,PHYSICIAN,MINUTES,
- structure,verify,readiness,inquire,status});
+ structure,verify,readiness,localFieldPractice,inquire,status});
