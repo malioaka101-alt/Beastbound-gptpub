@@ -497,6 +497,10 @@ function verifyLightCare(s){
    !professional||professional.originHash!==q.clinicianOriginHash||
    !require('../world/person-careers').verify(professional)||
    !attestation||attestation.method!==LIGHT_METHOD||
+   typeof attestation.scope!=='string'||
+   !/\bhuman\b/i.test(attestation.scope)||
+   !/\blight\b/i.test(attestation.scope)||
+   !/\bbalm\b/i.test(attestation.scope)||
    !q.originalAttestationSource||
    q.originalAttestationSource.id!==q.attestationId||
    q.originalAttestationSource.method!==LIGHT_METHOD||
@@ -583,6 +587,10 @@ function completeWitnessedLightCareCore(s,p={}){
   attestation=doctor.p.career.attestations.find(x=>x.id===p.attestationId);
  if(!evidence?.originalAttestation||!attestation||
   attestation.status!=='issued'||attestation.method!==LIGHT_METHOD||
+  typeof attestation.scope!=='string'||
+  !/\bhuman\b/i.test(attestation.scope)||
+  !/\blight\b/i.test(attestation.scope)||
+  !/\bbalm\b/i.test(attestation.scope)||
   evidence.demonstratedExactMethod!==true||
   evidence.independentlyAttestedExactMethod!==true)
   throw Error('An earned original exact medical balm method plus independently signed unexpired personal attestation is required');
