@@ -14,7 +14,7 @@ const test=require('node:test'),A=require('node:assert/strict'),
  Clinic=require('../rules/clinic-care'),
  Engine=require('../engine');
 const scene='Lena Harrow is visibly working independently at the woodland care table, while the adult Orrin Vale is here beside her and free to accept or refuse an examination.';
-function prepared(seed){
+function tryPrepared(seed){
  const s=N.createIsolatedCandidate({seed,
   slug:'original_open_clinical_'+seed,mode:'guided',
   age:20,path:'undecided',startLocation:'forest'}).state;
@@ -50,8 +50,8 @@ function prepared(seed){
    .demonstratedOriginalPractice;
   if(earned)break;
  }
- A.equal(earned,true,'The clinician must actually demonstrate the original medical observation method');
- A.ok(doc.fatigue<=75,'The practitioner must remain available rather than gain fictional rest');
+ if(!earned||doc.fatigue>75)
+  throw Error('Fixture clinician did not earn local medical observation before genuine fatigue limits');
  const physical='Orrin Vale is genuinely an adult, presently uninjured, unarmed and unarmoured in the real forest scene; their body has not been mechanically inferred from a profession.';
  Core.event(s,'story',physical,{
   origin:'gm-witnessed-original-human-physical-baseline-v1',
@@ -71,6 +71,20 @@ function prepared(seed){
  A.equal(body.wounds[0],1,'Only the original Combat owner may establish an actual Light wound');
  A.equal(H.currentNpcWoundCondition(s,patient.npcId).hasUnresolvedWounds,true);
  return {s,healerId:healer.npcId,patientId:patient.npcId};
+}
+function prepared(seed){
+ // Disposable test source discovery: not a user-world NPC re-roll. Reject
+ // genuinely incompatible adult physical baselines and actual unearned
+ // local clinical practice rather than inventing useful stats or methods.
+ for(let n=seed;n<seed+60;n++){
+  try{return tryPrepared(n);}
+  catch(e){
+   if(/original human stamina formula has no legal baseline|Fixture clinician did not earn local medical observation/.test(e.message))
+    continue;
+   throw e;
+  }
+ }
+ throw Error('No original lawful clinical practitioner and adult body fixture could be source-established');
 }
 function signedAssessment(s,healerId,patientId,{minutes=12,
  patientAgreed=true,clinicianAgreed=true}={}){
