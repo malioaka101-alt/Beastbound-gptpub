@@ -140,6 +140,16 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  const supernatural=['cast_spark','qi_strike','cast_ward','ward_hold','ward_release'].includes(intent);
  const f=s.battle,o=f.tacticalOpening.source,d=event?.details,prior=bodies(s),
   p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s),weapon=weaponSource(s);
+ const movingUnderWard=['take_cover','leave_cover'].includes(intent)&&
+  p.ward?.steps>0&&p.wardSource==='arcane_ward',
+  validDeclaredPower=supernatural?
+   d?.noUnverifiedActivePowerOrArmour===true:
+   movingUnderWard?
+    d?.noUnverifiedActivePowerOrArmour===true&&
+    d?.noArmourWardWeaponOrActivePower===undefined&&
+    d?.noArmourWardOrActivePower===undefined:
+   (weapon?d?.noArmourWardOrActivePower===true:
+    d?.noArmourWardWeaponOrActivePower===true);
  if(!position||position.ended||!intents.includes(intent)||index!==position.steps+1||index>MAX||
   !valid(p)||!valid(b)||s.player.conditions?.length||!eq(weapon,o.equippedMundaneSource??null)||(intent==='weapon_strike'&&!weapon)||(intent==='strike'&&weapon)||
   physical.unresolvedCompatibility.length||!physical.modelledBaseline)
@@ -153,7 +163,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
    d.restToRestClearLongitudinalLanes!==false:
    d.restToRestClearLongitudinalLanes!==true)||
   d.supportForBoundedLocalContactWithoutCentreImpulse!==(intent!=='three_body_contact')||
-  (supernatural?d.noUnverifiedActivePowerOrArmour!==true:(weapon?d.noArmourWardOrActivePower!==true:d.noArmourWardWeaponOrActivePower!==true)))
+  !validDeclaredPower||
+  (!['take_cover','leave_cover'].includes(intent)&&
+    d.originalActiveWardDuringMotion!==undefined))
   throw Error('Current witnessed tactical action geometry and body support required');
  if(intent==='three_body_contact'){
   if(f.playerCover)
