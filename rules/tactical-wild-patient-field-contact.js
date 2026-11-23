@@ -36,8 +36,7 @@ function validSource(q){
   !/^[a-f0-9]{64}$/.test(q.originalPhysicianInquirySeal||'')||
   !/^[a-f0-9]{64}$/.test(q.originalSecondArrivalSeal||'')||
   !/^[a-f0-9]{64}$/.test(q.patientWitnessSeal||'')||
-  !/^[a-f0-9]{64}$/.test(q.patientId||'')&&
-   !/^[a-z][a-z0-9_-]{1,60}$/.test(q.patientId||'')||
+  !/^[a-z][a-z0-9_-]{1,60}$/.test(q.patientId||'')||
   q.site!==SITE||!int(q.minute)||q.day!==Math.floor(q.minute/DAY)||
   q.minutes!==MINUTES||q.endMinute!==q.minute+MINUTES||
   q.minute%DAY<8*60||q.endMinute%DAY>18*60||
@@ -183,6 +182,8 @@ function contact(s,{personId,responderId,...extra}={}){
  const w=Realm.peek(s),p=w.emergentPeople?.people?.[personId.slice(9)],
   saved=p?.originalWildPatientFieldContact;
  if(saved){
+  if(saved.source.responderId!==responderId)
+   throw Error('An existing independent field reply cannot be reassigned to another person or rerolled');
   if(!verify(s,personId))throw Error('A saved independent field response failed replay');
   return {privateToGM:true,repeated:true,originallyWilling:
    s.world.minutes>=saved.source.endMinute?
