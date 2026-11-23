@@ -5,7 +5,7 @@
 const Crypto=require('node:crypto'),E=require('../engine'),C=require('./core'),
  Q=require('./typed-quantity'),H=require('./unified'),Combat=require('./combat'),
  Clock=require('./world'),Actions=require('./tactical-actions'),
- Support=require('./tactical-partner-support');
+ Support=require('./tactical-partner-support'),Custody=require('./physical-journey-custody');
 const ORIGIN='source-owned-immobile-companion-local-evacuation-v2',
  WITNESS='gm-witnessed-immobile-companion-physical-rescue-v2',
  ASSESSMENT='original-individual-supported-carry-load-v2',MINUTES=2,
@@ -94,7 +94,7 @@ function status(s,{beastId,...rest}={}){
   reason:ready?'The original immobile patient has prospectively supported bodily transport':reason,
   noAutomaticConsentCureOrSafety:true,noSpecialistCreated:true};
 }
-function rescue(s,{beastId,witnessIndex,...extra}={}){
+function rescueCore(s,{beastId,witnessIndex,...extra}={}){
  if(Object.keys(extra).length||!Number.isInteger(witnessIndex)||witnessIndex<0)
   throw Error('Only source-owned injured patient and witnessed physical route accepted');
  const {archive,b,c,p,evidence,load,localThreatReceipt}=context(s,beastId),
@@ -115,16 +115,15 @@ function rescue(s,{beastId,witnessIndex,...extra}={}){
   !prose(d.observedCarrierFunction)||!prose(d.observedPatientSupportAndAirway)||
   !prose(d.observedRouteAndFooting))
   throw Error('Actual witnessed nonhostile patient carry and stable support required');
- const distance=quantity(d.estimatedDistance,'distance'),
-  speed=quantity(d.supportedLoadedSpeed,'speed');
- if(distance<1n||distance>MAX_DISTANCE||speed<1n||speed>MAX_SPEED||
-  distance>speed*BigInt(MINUTES*60))
-  throw Error('Actual measured rescue cannot be completed with supported loaded speed');
+ Custody.geometry({distance:d.estimatedDistance,speed:d.supportedLoadedSpeed,
+  minutes:MINUTES,maxDistance:Number(MAX_DISTANCE),maxSpeed:Number(MAX_SPEED)});
  const existing=history(s),originalWounds=[...c.wounds],origStatus=c.status,
-  old=s.world.minutes,rng=s.rngState,stamina=p.stamina;
+  old=s.world.minutes,rng=s.rngState,stamina=p.stamina,
+  originalCarrier=Custody.body(p),originalPatient=Custody.body(c);
  if(existing.some(x=>x.source.witnessHash===hash(event)))
   throw Error('The same patient-carry opportunity already resolved');
- p.stamina-=PLAYER_COST;
+ Custody.transfer({carrier:p,patient:c,beforeCarrier:originalCarrier,
+  beforePatient:originalPatient,carrierCost:PLAYER_COST,patientCost:0});
  if(s.rngState!==rng)throw Error('No additional rescue die permitted');
  E.advance(s,MINUTES);Clock.finalizeTime(s,old);H.sync(s,{source:'wounds'});
  if(!eq(c.wounds,originalWounds)||c.status!==origStatus||p.stamina!==stamina-PLAYER_COST)
@@ -145,5 +144,8 @@ function rescue(s,{beastId,witnessIndex,...extra}={}){
  return {evacuated:true,beastId,elapsedMinutes:MINUTES,playerStaminaSpent:PLAYER_COST,
   observedCondition:Combat.observedCombatant(c).condition,
   woundsUnchanged:true,medicalTreatmentPerformed:false,receiptSeal:row.seal};
+}
+function rescue(s,params={}){
+ return Custody.atomic(s,trial=>rescueCore(trial,params));
 }
 module.exports=Object.freeze({ORIGIN,WITNESS,ASSESSMENT,MINUTES,status,rescue,history,context});
