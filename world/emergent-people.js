@@ -1403,7 +1403,76 @@ function meet(s,params={}){
   minutes:duration,noAutomaticTeaching:true,noContract:true,
   noCompulsoryFees:true,noInheritedStatus:true};
 }
+// Candidate v2: ordinary consent to show/work is GM portrayal. Only the
+// actual performed task is mechanical and may need an original Career.work
+// check. No dice, time charge or profession menu simply for asking.
+const GM_WORK_OBSERVATION='gm-witnessed-independent-professional-work-v2';
+function witnessOriginalLocalWork(s,params={}){
+ if(s?.mechanicsVersion!==2||!params||typeof params!=='object'||
+  Array.isArray(params)||Object.keys(params).sort().join('|')!=='npcId|witnessIndex'||
+  typeof params.npcId!=='string'||!Number.isInteger(params.witnessIndex)||
+  params.witnessIndex<0||s.encounter||s.battle)
+  throw Error('Original current GM-witnessed person work, not a chosen demonstration or success, required');
+ const old=s.world.minutes,day=Math.floor(old/DAY),
+  w=require('./simulation').peek(s),
+  p=w?.emergentPeople?.people?.[params.npcId.slice('emergent:'.length)],
+  sh=presence(w,params.npcId,s.world.location,day),
+  present=p&&require('./person-presence').resolve(w,p.actorId,s.world.location,day,old%DAY),
+  witness=s.log?.[params.witnessIndex],d=witness?.details;
+ if(!p||!verify(w,p)||p.status!=='active'||p.actorId!==params.npcId||
+  !sh||!present?.presence||
+  require('../rules/unified').currentNpcWoundCondition(s,p.actorId)?.workAndOrdinaryPracticeBlocked||
+  p.fatigue>85)
+  throw Error('The actually working independent person must be genuinely present and physically capable');
+ if(witness?.type!=='story'||typeof witness.text!=='string'||
+  witness.text.trim().length<30||witness.day!==Engine.day(s)||
+  witness.time!==Engine.clock(s)||
+  d?.origin!==GM_WORK_OBSERVATION||d.actorId!==p.actorId||
+  d.personOriginHash!==p.originHash||d.shiftHash!==sh.hash||
+  d.location!==s.world.location||d.worldMinute!==old||
+  d.independentlyChoseToWork!==true||d.notCompelledByPlayerOrEngine!==true||
+  d.noAutomaticWageOrQualification!==true)
+  throw Error('Only an actually witnessed independently chosen professional work attempt may resolve original mechanics');
+ const original=structuredClone(s),trial=structuredClone(s),
+  world=require('./simulation').peek(trial),
+  person=world.emergentPeople.people[p.id],
+  result=Careers.work(world,person,day,'locally-witnessed-duty'),
+  publicWork=Careers.publicWitness(result);
+ const Time=require('../rules/world'),U=require('../rules/unified'),
+  Core=require('../rules/core'),minutes=30;
+ Engine.advance(trial,minutes);Time.finalizeTime(trial,old);U.sync(trial,{source:'legacy'});
+ const source={origin:GM_WORK_OBSERVATION,actorId:person.actorId,
+  personOriginHash:person.originHash,originalWitnessHash:hash(witness),
+  originalWorkHash:result.receiptHash,
+  location:s.world.location,minuteBefore:old,minuteAfter:trial.world.minutes,
+  originalWorkSucceeded:result.success,
+  noWillingnessRollOrPlayerSkillAward:true,noWageOrLicence:true};
+ Core.event(trial,'story','The independent worker completes an actual observed work attempt; its outcome is recorded through the original profession mechanics.',{
+  ...source,noInstantPromotionOrJobAssigned:true});
+ trial.table||={};trial.table.personWorkWitnesses||={records:[]};
+ trial.table.personWorkWitnesses.records.push({
+  npcId:person.actorId,name:person.name,profession:person.profession,
+  day,site:s.world.location,observed:publicWork,
+  witnessHash:hash(trial.log.at(-1)),personOriginHash:person.originHash,
+  actualLocalPresence:sh.hash});
+ if(trial.table.personWorkWitnesses.records.length>100)
+  trial.table.personWorkWitnesses.records.shift();
+ person.history.push({day,type:'gm-witnessed-independent-professional-work',
+  outcome:result.success?'completed':'attempted',observedWorkHash:result.receiptHash,
+  location:s.world.location,originalWitnessHash:hash(witness)});
+ if(person.history.length>24)person.history.shift();
+ if(trial.rngState!==original.rngState||
+  trial.world.minutes!==old+minutes||
+  !verify(world,person)||!Careers.verify(person))
+  throw Error('Original professional work source or independent actor dice cannot be conserved');
+ Object.assign(s,trial);
+ return {witnessed:true,actorId:person.actorId,
+  originalWorkResult:publicWork,minutes,
+  originalWorkReceiptHash:result.receiptHash,
+  noWorkerWillingnessDie:true,noAutomaticLicenceWageOrPromotion:true};
+}
 function observeLocalWork(s,params={}){
+ if(s?.mechanicsVersion===2)return witnessOriginalLocalWork(s,params);
  if(!params||typeof params!=='object'||Array.isArray(params)||
   Object.keys(params).join('|')!=='npcId'||
   typeof params.npcId!=='string')
@@ -1811,6 +1880,6 @@ function assistanceStatus(s,params={}){
 
 module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,
  considerWildPatientReport,verifyWildPatientReportChoice,considerWildPatientSupport,verifyWildPatientSupportChoice,patientResponseStyle,considerWildPatientAidDeparture,verifyWildPatientAidDepartureChoice,considerWildPatientAidContinuation,verifyWildPatientAidContinuationChoice,considerWildPatientFieldReply,verifyWildPatientFieldReplyChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
- presence,sixday,heardStatus,meet,observeLocalWork,witnessedWorkStatus,
+ presence,sixday,heardStatus,meet,GM_WORK_OBSERVATION,witnessOriginalLocalWork,observeLocalWork,witnessedWorkStatus,
  GM_WORK_AGREEMENT,witnessLocalWorkAgreement,proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
  assistLocalWork,assistanceStatus,_debug:{draw,role,make,live,name,hash}};
