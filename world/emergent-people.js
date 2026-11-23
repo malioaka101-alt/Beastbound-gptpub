@@ -1763,6 +1763,8 @@ function assistLocalWork(s,params={}){
  // lottery merely because a specific original job adapter has no result.
  if(s.mechanicsVersion===2&&params.offerId===undefined)
   throw Error('Candidate cooperative work needs the real GM-established independent work agreement, not an automatic NPC consent roll');
+ const verifiedAgreement=s.mechanicsVersion===2?
+  currentOffer(s,params.offerId,params.npcId):null;
  if(s.encounter||s.battle||
     (s.table?.combatants?.player?.status&&s.table.combatants.player.status!=='ok'))
   throw Error('Immediate danger or incapacity prevents ordinary cooperative work');
@@ -1797,7 +1799,7 @@ function assistLocalWork(s,params={}){
  const score=C.int(s.player.attributes?.[attribute],'actual '+attribute,1,30),
   rank=C.int(s.player.skills?.[skill]?.rank,'earned '+skill+' skill',0,5);
  if(!Careers.verify(p))throw Error('Independent worker career must be genuine');
- const offer=params.offerId===undefined?null:currentOffer(s,params.offerId,p.actorId);
+ const offer=verifiedAgreement||(params.offerId===undefined?null:currentOffer(s,params.offerId,p.actorId));
  if(offer&&(offer.day!==day||offer.location!==s.world.location||
     offer.shiftHash!==shift.hash||offer.personOriginHash!==p.originHash))
   throw Error('The accepted offer is no longer supported by the same genuine present shift');
