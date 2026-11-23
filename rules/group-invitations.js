@@ -443,7 +443,88 @@ function taskStatus(s,p={}){
 // Connect the ORIGINAL independently chosen bounded group responsibility
 // to real, physically present consenting members, including GM-established
 // places. This does not hire a worker, move an asset or complete service.
+// A new GM-first v2 response belongs to the member's actual conversation.
+// It is not a second role-consent lottery or a fabricated work assignment.
+// The original group source owner signs its existing INTERNAL_ROLE ledger.
+function witnessedResponsibility(s,p={}){
+ fields(p,['groupId','npcId','title','scope','untilDay','recognisedReportId','witnessIndex'],
+  ['groupId','npcId','title','scope','untilDay','witnessIndex']);
+ if(!Number.isInteger(p.witnessIndex)||p.witnessIndex<0)
+  throw Error('An actually witnessed independent group role response is required');
+ const title=typeof p.title==='string'?p.title.trim():'',
+  scope=typeof p.scope==='string'?p.scope.trim():'',
+  minute=s.world.minutes,day=Math.floor(minute/1440),place=s.world.location,
+  w=Realm.peek(s),group=G.lookup(w,p.groupId),site=Places.location(s),
+  person=People.resolve(w,p.npcId,place,day,minute%1440),
+  member=group?.additionalMembers?.find(m=>
+   m.actorId===person?.actorId&&m.active!==false),
+  reply=s.log?.[p.witnessIndex],q=reply?.details;
+ if(title.length<7||title.length>110||scope.length<35||scope.length>530||
+  !Number.isInteger(p.untilDay)||p.untilDay<day||p.untilDay>10000000||
+  !group||group.origin!=='player-declaration'||
+  group.founder.name!==s.player?.name||!member||
+  !site||A.R[site.regionId]?.polity!==group.polity||
+  !person||person.actorId!==member.actorId||person.name!==member.name||
+  s.battle||s.encounter||s.table?.combatants?.player?.status&&
+  s.table.combatants.player.status!=='ok')
+  throw Error('A real temporary role requires an active voluntary member, same actual site and able founder');
+ if(!reply||reply.type!=='story'||typeof reply.text!=='string'||
+  reply.text.trim().length<12||reply.text.length>900||
+  reply.day!==E.day(s)||reply.time!==E.clock(s)||
+  q?.origin!==G.GM_ROLE_RESPONSE||
+  q.groupId!==group.id||q.groupOriginHash!==group.originHash||
+  q.memberActorId!==member.actorId||q.memberConsentHash!==member.hash||
+  q.roleTitle!==title||q.scope!==scope||
+  q.untilDay!==p.untilDay||q.place!==place||
+  q.worldMinute!==minute||
+  q.originalShiftHash!==(person.presence?G.hash(person.presence):null)||
+  !['accepted','declined'].includes(q.decision)||
+  q.independentlyResponded!==true||
+  q.notCompelledByPlayerOrEngine!==true||
+  q.noEngineRoleConsentRoll!==true)
+  throw Error('Only an original personally witnessed member choice on this exact role is mechanically valid');
+ const report=p.recognisedReportId;
+ if(report!==undefined){
+  const recognised=G.recognisedRoleProof(w,member.actorId,report,day,site.regionId),
+   actor=w.emergentPeople?.people?.[member.actorId.slice(9)];
+  if(!recognised||!actor||
+   !require('./world-practice').professionalRecognition(s,actor).some(x=>
+    x.reportId===report&&x.acknowledged&&x.publicFromDay<=day))
+   throw Error('A real separately recognised public report is required, never title prestige alone');
+ }
+ const siteProof=Places.originalSiteProof(s),
+  id='group_role_'+G.hash({groupId:group.id,
+   memberActorId:member.actorId,title,scope,minute}).slice(0,24),
+  witnessedOffer=s.player.name+' asks '+member.name+' at '+place+
+   ' to consider the specific freely described responsibility "'+title+
+   '" without employment, mandatory service or assumed completion.',
+  beforeRng=Agency.ensure(w).rngState;
+ const result=G.proposeVoluntaryRole(Realm.ensure(s),{
+  id,groupId:group.id,memberActorId:member.actorId,
+  title,scope,startDay:day,untilDay:p.untilDay,
+  regionId:site.regionId,place,witness:witnessedOffer,
+  ...(report!==undefined?{recognisedReportId:report}:{}),
+  ...(siteProof?{siteMinute:minute,placeProof:siteProof}:{}),
+  gmResponseWitness:structuredClone(reply)});
+ if(Agency.ensure(Realm.peek(s)).rngState!==beforeRng||
+  s.world.minutes!==minute)
+  throw Error('GM-owned group role decision cannot spend an extra NPC draw or dialogue clock');
+ C.event(s,'story',
+  'The existing voluntary association records '+member.name+
+  "'s independently witnessed answer concerning the limited group responsibility.",{
+   origin:G.INTERNAL_ROLE,roleId:id,groupId:group.id,
+   originalRoleResponseHash:G.hash(reply),
+   memberActorId:member.actorId,roleSourceHash:
+    G.lookup(Realm.peek(s),group.id).internalRoles.at(-1).sourceHash,
+   place,day,minutes:0,independentChoice:result.status,
+   noNewWorkOrMemberDues:true,noExtraConsentRoll:true});
+ return {...result,npcId:p.npcId,title,scope,untilDay:p.untilDay,
+  actualMinutes:0,noExtraNpcConsentRoll:true,noAutomaticEmployment:true,
+  noNewResourcesOrFacility:true,noCompulsoryWork:true};
+}
 function offerResponsibility(s,p={}){
+ if(s?.mechanicsVersion===2)
+  return C.atomic(s,trial=>witnessedResponsibility(trial,p));
  fields(p,['groupId','npcId','title','scope','untilDay','recognisedReportId'],['groupId','npcId','title','scope','untilDay']);
  const title=typeof p.title==='string'?p.title.trim():'',
   scope=typeof p.scope==='string'?p.scope.trim():'',
