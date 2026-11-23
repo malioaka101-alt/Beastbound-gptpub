@@ -17,7 +17,7 @@ const test=require('node:test'),A=require('node:assert/strict'),
 const task='Voluntarily inspect the existing river-level notebooks together and share only observed crossing data with neighbours, without promising success.';
 const scope='Coordinate optional on-site river survey notes with independent fellow members, without compelling attendance or claiming control of their work.';
 
-function make(){
+function make(mandateAnswer='accepted'){
  const s=New.createIsolatedCandidate({
   seed:984581,slug:'rework_189_original_coordinator_v2',
   mode:'guided',age:25,path:'undecided',startLocation:'crossing'}).state,
@@ -72,7 +72,7 @@ function make(){
   memberActorId:coordinator.npcId,memberConsentHash:member.hash,
   scope,untilDay,location:s.world.location,worldMinute:s.world.minutes,
   originalPresenceHash:onSite.presence?Groups.hash(onSite.presence):null,
-  decision:'accepted',independentlyResponded:true,
+  decision:mandateAnswer,independentlyResponded:true,
   notCompelledByPlayerOrEngine:true,noExtraNpcConsentDie:true});
  const beforeMandate=JSON.stringify(s);
  A.throws(()=>Invitations.witnessedCoordinatorMandate(s,{
@@ -82,11 +82,12 @@ function make(){
  const role=Invitations.witnessedCoordinatorMandate(s,{
   groupId:e.id,npcId:coordinator.npcId,scope,untilDay,
   witnessIndex:s.log.length-1});
- A.equal(role.agreed,true);
+ A.equal(role.agreed,mandateAnswer==='accepted');
  A.equal(role.noAdditionalConsentRoll,true);
  const current=World.peek(s),group=Groups.lookup(current,e.id);
  A.equal(Agency.ensure(current).rngState,firstRng);
- A.equal(Groups.coordinatorStatus(current,e.id,{day}).mandateId,role.id);
+ A.equal(Groups.coordinatorStatus(current,e.id,{day}).mandateId,
+  mandateAnswer==='accepted'?role.id:null);
  A.equal(Groups.validate(group,current),true);
  return {s,formed,people,role,day,firstRng};
 }
@@ -194,4 +195,54 @@ test('coordinator can decline to offer and a member never acquires an invented r
  A.equal(q.originalRecipientResponseHash,null);
  A.equal(Groups.validate(group,World.peek(s)),true);
  A.equal(Groups.eligibleVoluntaryTask(group,people[1].npcId,day+1),null);
+});
+
+test('refusing a coordinator mandate conveys no office; a new genuine personal answer can later accept it without another draw',()=>{
+ const t=make('declined'),{s,formed,people,role,day}=t,
+  w=World.peek(s),group=Groups.lookup(w,formed.id);
+ A.equal(role.agreed,false);
+ A.equal(group.coordinationMandates[0].agreed,false);
+ A.equal(Groups.coordinatorStatus(w,formed.id,{day}).mandateId,null);
+ const base={groupId:formed.id,coordinatorNpcId:people[0].npcId,
+  memberNpcId:people[1].npcId,task,untilDay:day+4};
+ const [offer,memberAnswer]=answer(s,{groupId:formed.id,role,
+  issuer:people[0],recipient:people[1],untilDay:day+4});
+ const previously=JSON.stringify(s);
+ A.throws(()=>Invitations.coordinatorTaskRequest(s,{
+  ...base,issuerWitnessIndex:offer.index,recipientWitnessIndex:memberAnswer.index}),
+  /current coordinator|optional|bounded task|separate voluntary member/);
+ A.equal(JSON.stringify(s),previously,'A declined mandate never grants task-ordering power');
+ const current=World.peek(s),e=Groups.lookup(current,formed.id),
+  member=e.additionalMembers.find(m=>m.actorId===people[0].npcId),
+  here=Presence.resolve(current,people[0].npcId,s.world.location,
+   Math.floor(s.world.minutes/1440),s.world.minutes%1440),
+  before=s.world.minutes,agency=Agency.ensure(current).rngState;
+ Core.event(s,'story',
+  'After a separate unpressured conversation, Nerra now independently accepts the limited coordination mandate but still cannot oblige any other member.',{
+   origin:Groups.GM_COORDINATION_RESPONSE,
+   groupId:formed.id,groupOriginHash:e.originHash,
+   memberActorId:people[0].npcId,memberConsentHash:member.hash,
+   scope,untilDay:day+6,location:s.world.location,
+   worldMinute:s.world.minutes,
+   originalPresenceHash:here.presence?Groups.hash(here.presence):null,
+   decision:'accepted',independentlyResponded:true,
+   notCompelledByPlayerOrEngine:true,noExtraNpcConsentDie:true});
+ const accepted=Invitations.witnessedCoordinatorMandate(s,{
+  groupId:formed.id,npcId:people[0].npcId,scope,untilDay:day+6,
+  witnessIndex:s.log.length-1});
+ A.equal(accepted.agreed,true);
+ A.notEqual(accepted.id,role.id,'The changed response is a distinct actual source');
+ const latest=World.peek(s),currentGroup=Groups.lookup(latest,formed.id);
+ A.equal(currentGroup.coordinationMandates.length,2);
+ A.equal(currentGroup.coordinationMandates[0].agreed,false);
+ A.equal(currentGroup.coordinationMandates[1].agreed,true);
+ A.equal(Groups.coordinatorStatus(latest,formed.id,{day}).mandateId,accepted.id);
+ A.equal(Groups.validate(currentGroup,latest),true);
+ A.equal(s.world.minutes,before);
+ A.equal(Agency.ensure(latest).rngState,agency,
+  'A genuine changed personal response needs no fresh automated consent draw');
+ const forged=structuredClone(s),fw=World.peek(forged),
+  bad=fw.emergentGroups.entries[formed.id];
+ bad.coordinationMandates[0].source.originalGmCoordinatorResponse.details.decision='accepted';
+ A.equal(Groups.validate(bad,fw),false,'A false re-labelled earlier refusal is not valid authority');
 });
