@@ -132,8 +132,7 @@ function context(s,beastId,clinicianId){
    method:protocol.careMethod,attestationId:protocol.careAttestationId});
  if(!qualified.evidence?.independentlyAttestedExactMethod)
   throw Error('The original practitioner lacks attested work in this exact proposed course');
-
-  kind=c.wounds[2]>0?'critical':c.wounds[1]>0?'serious':null,
+ const kind=c.wounds[2]>0?'critical':c.wounds[1]>0?'serious':null,
   days=kind==='critical'?protocol.criticalCareDays:protocol.seriousCareDays;
  if(!kind||kind==='serious'&&c.wounds[0]>=c.boxes[0]||
   kind==='critical'&&c.wounds[1]>=c.boxes[1])
