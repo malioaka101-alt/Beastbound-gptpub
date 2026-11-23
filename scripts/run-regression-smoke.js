@@ -75,8 +75,9 @@ const QUICK=[
  'living-independent-original-grade-fee-money-law.test.js',
  'living-original-terrestrial-travel-law.test.js',
  'voluntary-beast-social-arrangements.test.js',
- // Lightweight P4 patient listener decision proof; the longer complete
- // actual human/wildlife source chain remains part of final acceptance.
+ // GM-first generalisation and historical P4 source/replay compatibility.
+ // Specific old patient scripts are no longer active public choice routes.
+ 'rework-189-gm-first-generalisation.test.js',
  'rework-189-p4-independent-patient-support.test.js',
  'rework-189-p4-independent-person-wild-patient-report.test.js',
  'rework-189-p4-original-patient-person-support-chain.test.js',
