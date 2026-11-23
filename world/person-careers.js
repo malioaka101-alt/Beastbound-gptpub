@@ -1336,24 +1336,32 @@ function wildPatientFieldPractice(p,{day}={}){
  const c=p.career,method=WILD_PATIENT_FIELD_METHOD,
   duties=(c?.authoredDuties||[]).filter(x=>
    x.method===method&&x.domain==='medical'&&x.effect===null),
-  receipts=(c?.workReceipts||[]).filter(r=>{
-   const q=r?.source,d=duties.find(x=>x.id===q?.task?.authoredDutyId);
+  validWork=(q,seal)=>{
+   const d=duties.find(x=>x.id===q?.task?.authoredDutyId);
    return !!(q?.outcome?.success===true&&q.day<=day&&d&&
     q.task.method===method&&q.task.domain==='medical'&&
-    d.workProofHashes.includes(r.sourceHash)&&
-    r.sourceHash===hash(q)&&q.personOriginHash===p.originHash);
-  }),
-  attested=(c?.attestations||[]).filter(a=>
-   a.status==='issued'&&a.method===method&&a.issuedDay<=day&&
-   (a.expiresDay===null||day<=a.expiresDay)&&
-   a.source?.work?.task?.domain==='medical'&&
-   receipts.some(r=>r.sourceHash===a.source.workHash)&&
-   a.sourceHash===hash(a.source));
- const documentedPractice=receipts.length>0&&
-  (c?.demonstratedMethods?.[method]||0)>=receipts.length;
+    d.workProofHashes.includes(seal)&&
+    seal===hash(q)&&q.personOriginHash===p.originHash);
+  },
+  receipts=(c?.workReceipts||[]).filter(r=>validWork(r?.source,r?.sourceHash)),
+  // Issued scoped institutional attestations embed the ORIGINAL successful
+  // work source, so normal rotation of the 24-item recent work window must
+  // not erase genuine past competence. Revocation only ends the attestation;
+  // it does not falsify a historically completed field observation.
+  archived=(c?.attestations||[]).filter(a=>a.method===method&&
+   a.issuedDay<=day&&a.sourceHash===hash(a.source)&&
+   a.source.workHash===hash(a.source.work)&&
+   validWork(a.source.work,a.source.workHash)),
+  attested=archived.filter(a=>a.status==='issued'&&
+   (a.expiresDay===null||day<=a.expiresDay)),
+  lifetimeProofHashes=[...new Set([
+   ...receipts.map(r=>r.sourceHash),
+   ...archived.map(a=>a.source.workHash)])],
+  documentedPractice=lifetimeProofHashes.length>0&&
+   (c?.demonstratedMethods?.[method]||0)>=lifetimeProofHashes.length;
  return {privateToGM:true,actorId:p.actorId,
   method,existingOriginalCareerRank:c?.competenceRank??null,
-  actualSuccessReceipts:receipts.map(r=>r.sourceHash),
+  actualSuccessReceipts:lifetimeProofHashes,
   currentlyScopedAttestations:attested.map(a=>({
    id:a.id,issuerId:a.issuerId,originalScope:a.scope,
    sourceHash:a.sourceHash,earnedSuccessfulWorkHash:a.source.workHash,
