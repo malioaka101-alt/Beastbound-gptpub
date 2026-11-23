@@ -1324,50 +1324,77 @@ function work(w,p,day,context='independent-duty',assistance=null,visitorService=
   ...(supportFromPeer?{oneOriginalWorkCheckPeerSupport:peerBonus}:{}),
   noTechniqueOrSpellLearned:true,noContractOrGuildRank:true};
 }
-// Private evidence gate for a very narrow wildlife field-practice method.
-// A person with a medical-sounding occupation, aptitude or high generic rank
-// has not thereby completed any wildlife patient work. A GM's duty title
-// and practical attestation grant *only their proven witnessed scope*, not
-// an emergency veterinary licence or permission to touch another beast.
-const WILD_PATIENT_FIELD_METHOD='wildlife-triage';
-function wildPatientFieldPractice(p,{day}={}){
+// Reusable original-work evidence: medical care, agriculture, engineering,
+// ecological observation, craft and future GM-authored professional methods
+// use ONE competence reader. Its evidence is from the existing career owner,
+// not from a job title, GM preference, invented licence or NPC personality.
+// This is an inspection, NEVER a test roll or source of patient treatment.
+function methodEvidence(p,{method,domain=null,day,
+ authoredOnly=false,effectMustBeNull=false}={}){
  if(!Number.isInteger(day)||day<0||!verify(p))
   throw Error('Actual person, original verified work and source world day required');
- const c=p.career,method=WILD_PATIENT_FIELD_METHOD,
-  duties=(c?.authoredDuties||[]).filter(x=>
-   x.method===method&&x.domain==='medical'&&x.effect===null),
-  validWork=(q,seal)=>{
-   const d=duties.find(x=>x.id===q?.task?.authoredDutyId);
-   return !!(q?.outcome?.success===true&&q.day<=day&&d&&
-    q.task.method===method&&q.task.domain==='medical'&&
-    d.workProofHashes.includes(seal)&&
-    seal===hash(q)&&q.personOriginHash===p.originHash);
+ if(!METHOD.test(method||'')||
+  (domain!==null&&!METHOD.test(domain))||
+  typeof authoredOnly!=='boolean'||typeof effectMustBeNull!=='boolean')
+  throw Error('Original career evidence needs one genuine open method and optional source domain');
+ const c=p.career,duties=c?.authoredDuties||[],
+  matched=duties.filter(d=>d.method===method&&
+   (domain===null||d.domain===domain)&&
+   (!effectMustBeNull||d.effect===null)),
+  valid=(q,seal)=>{
+   if(!q||q.origin!==WORK||q.personId!==p.id||
+    q.personOriginHash!==p.originHash||
+    q.task?.method!==method||
+    (domain!==null&&q.task.domain!==domain)||
+    q.outcome?.success!==true||!Number.isInteger(q.day)||
+    q.day>day||seal!==hash(q))return false;
+   const dutyId=q.task.authoredDutyId;
+   if(dutyId===undefined)return !authoredOnly&&!effectMustBeNull;
+   const d=matched.find(x=>x.id===dutyId);
+   return !!(d&&d.workProofHashes.includes(seal)&&
+    d.domain===q.task.domain&&d.method===q.task.method&&
+    d.effect===q.task.effect);
   },
-  receipts=(c?.workReceipts||[]).filter(r=>validWork(r?.source,r?.sourceHash)),
-  // Issued scoped institutional attestations embed the ORIGINAL successful
-  // work source, so normal rotation of the 24-item recent work window must
-  // not erase genuine past competence. Revocation only ends the attestation;
-  // it does not falsify a historically completed field observation.
-  archived=(c?.attestations||[]).filter(a=>a.method===method&&
-   a.issuedDay<=day&&a.sourceHash===hash(a.source)&&
+  recent=(c?.workReceipts||[]).filter(r=>
+   r?.sourceHash===hash(r.source)&&valid(r.source,r.sourceHash)),
+  historical=(c?.attestations||[]).filter(a=>
+   a.method===method&&a.issuedDay<=day&&
+   a.sourceHash===hash(a.source)&&
    a.source.workHash===hash(a.source.work)&&
-   validWork(a.source.work,a.source.workHash)),
-  attested=archived.filter(a=>a.status==='issued'&&
+   valid(a.source.work,a.source.workHash)),
+  current=historical.filter(a=>a.status==='issued'&&
    (a.expiresDay===null||day<=a.expiresDay)),
-  lifetimeProofHashes=[...new Set([
-   ...receipts.map(r=>r.sourceHash),
-   ...archived.map(a=>a.source.workHash)])],
-  documentedPractice=lifetimeProofHashes.length>0&&
-   (c?.demonstratedMethods?.[method]||0)>=lifetimeProofHashes.length;
- return {privateToGM:true,actorId:p.actorId,
-  method,existingOriginalCareerRank:c?.competenceRank??null,
-  actualSuccessReceipts:lifetimeProofHashes,
-  currentlyScopedAttestations:attested.map(a=>({
+  proofs=[...new Set([
+   ...recent.map(r=>r.sourceHash),
+   ...historical.map(a=>a.source.workHash)])],
+  demonstrated=proofs.length>0&&
+   (c?.demonstratedMethods?.[method]||0)>=proofs.length;
+ return {privateToGM:true,actorId:p.actorId,method,domain,
+  existingOriginalCareerRank:c?.competenceRank??null,
+  actualSuccessReceipts:proofs,
+  demonstratedOriginalPractice:demonstrated,
+  currentlyScopedAttestations:current.map(a=>({
    id:a.id,issuerId:a.issuerId,originalScope:a.scope,
    sourceHash:a.sourceHash,earnedSuccessfulWorkHash:a.source.workHash,
    expiresDay:a.expiresDay})),
-  provenNoncontactWildlifeFieldPractice:documentedPractice,
-  independentlyAttestedPractice:documentedPractice&&attested.length>0,
+  independentlyAttestedPractice:demonstrated&&current.length>0,
+  noBlanketLicenceCertificationOrMedicalAuthority:true,
+  noAutomaticActionConsentCureOrTechnique:true,
+  noPrestigeTitleAptitudeOrRankSubstitution:true};
+}
+// Compatibility-only reader for earlier isolated P4 source test records.
+// Future gameplay must use general methodEvidence, not a special wildlife
+// dialogue/clinician workflow. A historical signed record must remain replayable.
+const WILD_PATIENT_FIELD_METHOD='wildlife-triage';
+function wildPatientFieldPractice(p,{day}={}){
+ const general=methodEvidence(p,{method:WILD_PATIENT_FIELD_METHOD,
+  domain:'medical',day,authoredOnly:true,effectMustBeNull:true});
+ return {privateToGM:true,actorId:p.actorId,method:general.method,
+  existingOriginalCareerRank:general.existingOriginalCareerRank,
+  actualSuccessReceipts:general.actualSuccessReceipts,
+  currentlyScopedAttestations:general.currentlyScopedAttestations,
+  provenNoncontactWildlifeFieldPractice:general.demonstratedOriginalPractice,
+  independentlyAttestedPractice:general.independentlyAttestedPractice,
   noEmergencyVeterinaryLicenceFromOrdinaryWork:true,
   noWildBeastTreatmentOrTransportCompetenceInferred:true,
   noAppearanceProfessionAptitudeOrRankShortcut:true};
@@ -1380,7 +1407,7 @@ function publicWitness(x){
   reportedEffects:x.observedChange,
   noInferredFormalRank:true,noInferredMagicOrFamilyKnowledge:true};
 }
-module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,WILD_PATIENT_FIELD_METHOD,wildPatientFieldPractice,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,affiliatedContext,affiliatedGuidanceEvidence,
+module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,WILD_PATIENT_FIELD_METHOD,wildPatientFieldPractice,methodEvidence,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,affiliatedContext,affiliatedGuidanceEvidence,
  payVerifiedTradeWork,verifyLocalTradePayments,tradePaymentStatus,
  SAFETY,observeWorkplaceSafety,workplaceSafetyStatus,
  publicWitness,_debug:{draw,hash,innate,task,initial,bilateralPeerChoice}};
