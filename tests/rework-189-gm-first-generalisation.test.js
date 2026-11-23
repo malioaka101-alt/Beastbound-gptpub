@@ -416,6 +416,15 @@ test('ordinary NPC work is GM-established, but genuine original professional per
    time:s.world.minutes,playerRng:s.rngState,workerRng:p.rngState,
    playerStamina:s.player.stamina,playerSkills:JSON.stringify(s.player.skills)};
  A.ok(shift);
+ // A GM-established person does not inherit an invented trade method
+ // from their name. The actual work first needs an original sourced duty.
+ Career.authorDuty(w,p,{
+  id:'observed_ordinary_tool_repair',
+  role:'Ordinary real woodland tools and noticeboard maintenance worker',
+  method:'tool-repair',domain:'trade',effect:null,
+  goal:'Carry out individual practical repairs on established forest equipment',
+  day:Math.floor(s.world.minutes/1440),institutionId:null,
+  witness:'The GM has genuinely established the local worker doing their own open maintenance duty before observing its mechanical result.'});
  A.throws(()=>People.observeLocalWork(s,{npcId:p.actorId}),
   /Original current GM-witnessed person work/);
  A.equal(s.rngState,before.playerRng);
