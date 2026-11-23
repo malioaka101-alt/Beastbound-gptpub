@@ -49,6 +49,9 @@ jobs:
           node --check rules/physical-journey-custody.js
           node --check rules/tactical-companion-journey.js
           node --check rules/tactical-severe-transport.js
+          node --check rules/tactical-companion-evacuation.js
+          node --check rules/tactical-partner-retrieval.js
+          node --check rules/tactical-partner-support.js
           node --check tests/rework-189-gm-first-movement-custody.test.js
           node --check rules/tactical-companion-care.js
           node --check tests/rework-189-gm-first-generalisation.test.js
@@ -65,4 +68,6 @@ jobs:
           node tests/clinic-original-treatment-course-source.test.js
           node tests/clinic-and-defeat.test.js
           node tests/physician-rescue.test.js
+          node tests/living-original-terrestrial-travel-law.test.js
+          node tests/voluntary-beast-social-arrangements.test.js
           node --test tests/rework-189-gm-first-movement-custody.test.js tests/rework-189-gm-first-generalisation.test.js tests/rework-189-p4-independent-patient-support.test.js tests/rework-189-p4-independent-person-wild-patient-report.test.js tests/rework-189-p4-original-patient-person-support-chain.test.js tests/rework-189-p4-patient-aid-source-guards.test.js tests/rework-189-p4-original-wildlife-range-chronology.test.js tests/rework-189-p4-wild-range-source.test.js tests/rework-189-p4-wildlife-field-professional-provenance.test.js
