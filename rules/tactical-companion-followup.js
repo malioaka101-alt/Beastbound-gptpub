@@ -104,7 +104,7 @@ function followup(s,{patientId,clinicianId,witnessIndex,...extra}={}){
  if(q.c.status!==before.status||q.c.stamina!==before.stamina||
   !eq(q.c.wounds,before.wounds))
   throw Error('Actual living patient status changed without qualified followup');
- q.c.lingeringPenalty=0;H.sync(trial,{source:'wounds'});
+ Combat.completedMotorFollowup(trial,'beast:'+patientId);H.sync(trial,{source:'wounds'});
  const source={origin:ORIGIN,patientId,clinicianId,
   rehabilitationSeal:q.rehab.seal,witness:structuredClone(e),
   witnessHash:hash(e),startMinute:before.minute,endMinute:trial.world.minutes,
