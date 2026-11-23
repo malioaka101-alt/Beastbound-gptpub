@@ -1,4 +1,4 @@
-name: Beastbound Candidate P4 Patient-Listener Source Check
+name: Beastbound Candidate P4 GM-First Source and Compatibility Check
 
 on:
   push:
@@ -22,6 +22,8 @@ on:
       - rules/tactical-wild-patient-aid-continuation.js
       - rules/tactical-wild-patient-clinician-inquiry.js
       - rules/tactical-wild-patient-field-contact.js
+      - rules/independent-person-travel.js
+      - tests/rework-189-gm-first-generalisation.test.js
       - scripts/chat-turn.js
       - rules/npc-conversations.js
       - rules/index.js
@@ -57,6 +59,8 @@ jobs:
           node --check rules/tactical-wild-patient-aid-continuation.js
           node --check rules/tactical-wild-patient-clinician-inquiry.js
           node --check rules/tactical-wild-patient-field-contact.js
+          node --check rules/independent-person-travel.js
+          node --check tests/rework-189-gm-first-generalisation.test.js
           node --check scripts/chat-turn.js
           node --check rules/npc-conversations.js
           node --check rules/index.js
@@ -66,4 +70,4 @@ jobs:
           node --check tests/rework-189-p4-patient-aid-source-guards.test.js
       - name: Actual candidate patient/report/support source tests
         run: |
-          node --test tests/rework-189-p4-independent-patient-support.test.js tests/rework-189-p4-independent-person-wild-patient-report.test.js tests/rework-189-p4-original-patient-person-support-chain.test.js tests/rework-189-p4-patient-aid-source-guards.test.js tests/rework-189-p4-original-wildlife-range-chronology.test.js tests/rework-189-p4-wild-range-source.test.js tests/rework-189-p4-wildlife-field-professional-provenance.test.js
+          node --test tests/rework-189-gm-first-generalisation.test.js tests/rework-189-p4-independent-patient-support.test.js tests/rework-189-p4-independent-person-wild-patient-report.test.js tests/rework-189-p4-original-patient-person-support-chain.test.js tests/rework-189-p4-patient-aid-source-guards.test.js tests/rework-189-p4-original-wildlife-range-chronology.test.js tests/rework-189-p4-wild-range-source.test.js tests/rework-189-p4-wildlife-field-professional-provenance.test.js
