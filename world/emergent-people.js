@@ -1628,16 +1628,18 @@ function currentOffer(s,id,npcId){
   (e.details?.offerId===id||
    e.details?.origin===GM_WORK_AGREEMENT&&hash(e)===rec.eventHash));
  if(!ev||hash(ev)!==rec.eventHash||
-    ev.details.npcId!==rec.npcId||
+    (ev.details.origin===GM_WORK_AGREEMENT?
+     (ev.details.actorId!==rec.npcId||
+      ev.details.worldMinute!==rec.createdAtMinute||
+      ev.details.acceptedIndependently!==true||
+      ev.details.notCompelledByPlayerOrEngine!==true||
+      ev.details.noAutomaticWageOrJob!==true):
+     ev.details.npcId!==rec.npcId||ev.details.day!==rec.day||
+      ev.details.accepted!==true)||
     ev.details.personOriginHash!==rec.personOriginHash||
     ev.details.shiftHash!==rec.shiftHash||
     ev.details.location!==rec.location||
-    ev.details.day!==rec.day||ev.details.purpose!==rec.purpose||
-    (ev.details.origin===GM_WORK_AGREEMENT?
-     (ev.details.acceptedIndependently!==true||
-      ev.details.notCompelledByPlayerOrEngine!==true||
-      ev.details.noAutomaticWageOrJob!==true):
-     ev.details.accepted!==true)||
+    ev.details.purpose!==rec.purpose||
     !Number.isInteger(rec.createdAtMinute)||rec.createdAtMinute>s.world.minutes)
   throw Error('This work agreement lacks its original independent acceptance witness');
  return rec;
