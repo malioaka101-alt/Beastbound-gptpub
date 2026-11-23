@@ -98,7 +98,7 @@ function structure(person){
    q.noChoiceRngNoPlayerTravelOrTreatment===true,
    q.noFutureReturnResourcesOrArrivalKnownToPlayer===true
   ];
-  if(signatures.some(v=>v!==true))return false;
+  if(signatures.some(v=>v!==true))throw Error('General travel signed structure predicate '+signatures.findIndex(v=>v!==true));
   previous=row.seal;location=q.to;end=q.arrivalMinute;
  }
  return true;
