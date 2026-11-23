@@ -416,6 +416,9 @@ for(let seed=980101;seed<980501&&!fieldSuccess;seed++){
      const freshVolunteer=Realm.peek(s).emergentPeople.people[personId.slice(9)];
      A.equal(FieldContact.verify(s,personId),true);
      A.equal(FieldContact.contact(s,{personId,responderId}).repeated,true);
+     A.throws(()=>FieldContact.contact(s,{personId,
+      responderId:'emergent:person_999'}),
+      /cannot be reassigned to another person or rerolled/);
      E.advance(s,6);World.finalizeTime(s,beforeContact);
      const matured=FieldContact.status(s,{personId});
      A.equal(matured.conversationCompleted,true);
