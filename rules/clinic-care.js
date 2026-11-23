@@ -453,6 +453,11 @@ function verifyLightCare(s){
  for(const row of history){
   const q=row?.source,d=q?.witness?.details,
    bw=q?.woundsBefore,aw=q?.woundsAfter;
+  const world=require('../world/simulation').peek(s),
+   professional=world?.emergentPeople?.people?.[q?.clinicianId?.slice(9)],
+   attestation=professional?.career?.attestations?.find(a=>
+    a.id===q?.attestationId&&
+    a.sourceHash===q?.originalAttestationSourceHash);
   if(!q||row.seal!==assessmentHash(q)||
    q.origin!==LIGHT_CARE||seen.has(q.witnessHash)||
    q.witnessHash!==assessmentHash(q.witness)||
@@ -489,6 +494,20 @@ function verifyLightCare(s){
    !/^[a-f0-9]{64}$/.test(q.clinicianOriginHash||'')||
    !/^[a-f0-9]{64}$/.test(q.clinicianPresenceSeal||'')||
    !/^[a-f0-9]{64}$/.test(q.providerSourceHash||'')||
+   !professional||professional.originHash!==q.clinicianOriginHash||
+   !require('../world/person-careers').verify(professional)||
+   !attestation||attestation.method!==LIGHT_METHOD||
+   !q.originalAttestationSource||
+   q.originalAttestationSource.id!==q.attestationId||
+   q.originalAttestationSource.method!==LIGHT_METHOD||
+   q.originalAttestationSource.personId!==professional.id||
+   q.originalAttestationSource.personOriginHash!==professional.originHash||
+   assessmentHash(q.originalAttestationSource)!==q.originalAttestationSourceHash||
+   assessmentHash(q.originalAttestationSource)!==attestation.sourceHash||
+   !Number.isInteger(attestation.issuedDay)||
+   attestation.issuedDay>Math.floor(q.startMinute/DAY)||
+   (attestation.status==='revoked'&&
+    attestation.revocation?.source?.day<=Math.floor(q.startMinute/DAY))||
    !Number.isInteger(q.actualBalmBefore)||q.actualBalmBefore<1||
    q.actualBalmAfter!==q.actualBalmBefore-1||
    q.balmUnitsConsumed!==1||
@@ -560,8 +579,10 @@ function completeWitnessedLightCareCore(s,p={}){
  const Combat=require('./combat'),before=[...patient.c.wounds],
   beforeStamina=patient.c.stamina,beforeStatus=patient.c.status,
   plan=Health.planItems(s,{healing_balm:-1}),
-  evidence=doctor.evidence;
- if(!evidence?.originalAttestation||
+  evidence=doctor.evidence,
+  attestation=doctor.p.career.attestations.find(x=>x.id===p.attestationId);
+ if(!evidence?.originalAttestation||!attestation||
+  attestation.status!=='issued'||attestation.method!==LIGHT_METHOD||
   evidence.demonstratedExactMethod!==true||
   evidence.independentlyAttestedExactMethod!==true)
   throw Error('An earned original exact medical balm method plus independently signed unexpired personal attestation is required');
@@ -594,6 +615,8 @@ function completeWitnessedLightCareCore(s,p={}){
    clinicianPresenceSeal:doctor.shift.presence.hash,
    location:from,method:LIGHT_METHOD,attestationId:p.attestationId,
    providerSourceHash:assessmentHash(evidence.originalAttestation),
+   originalAttestationSource:structuredClone(attestation.source),
+   originalAttestationSourceHash:attestation.sourceHash,
    witness:structuredClone(ev),witnessHash:assessmentHash(ev),
    startMinute:at,originalStartClock:ev.time,
    endMinute:s.world.minutes,actualMinutes:d.actualMinutes,
