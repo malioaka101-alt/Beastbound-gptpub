@@ -1198,3 +1198,112 @@ wildlife field observer is never a substitute for that missing
 licensed/qualified care. Full six-shard integration, autonomous
 acceptance and migration remain unrun/unapproved for this draft
 milestone, and live campaigns remain unchanged.
+
+
+## P4 original independently heard noncontact field observation — actual person-to-person next link
+
+Candidate-only `rules/tactical-wild-patient-field-contact.js` extends the
+genuinely witnessed original patient -> personally heard human report ->
+independent request for help -> first 75-minute 4-human-Stamina
+journey -> second independently chosen 75-minute 4-human-Stamina
+journey -> existing Lumenfall Annex Dr Vael 12-minute physician
+inquiry. **After that doctor inquiry actually matures in world time**
+(not when the volunteer first asks, and regardless of whether the
+doctor was independently willing to hear it), the same physically
+present aid-seeker may separately approach a different **original
+independent person** whose current Lumenfall attendance is genuinely
+supported by `world/person-presence.js`.
+
+The responder's experience is not guessed. The `world/person-careers.js`
+existing original career owner must verify their *successful*
+`wildlife-triage` **noncontact field-observation duty** through an
+actual original career roll and appropriately scoped institutional
+attestation. A title, uninformed GM mention, clinic building, generic
+rank, unearned duty, expired or revoked scoped attestation and the
+existing physician's unrelated Origin-pattern specialization are
+inadequate. The observer must presently be active and genuinely
+physically co-present at the original clinic when the conversation
+begins, and the first aid-seeker must still be within their source
+established 120-minute arrival window.
+
+`world/emergent-people.js` now owns a new **actual second person's
+independent RNG choice**, which may accept **or refuse to share
+noncontact field observations**. This response is distinct from
+Dr Vael's original independent limited inquiry decision, and
+distinct from the volunteer's earlier patient-report, support and
+travel decisions. The original two citizens both retain signed
+copies of the exact same patient-specific request and personal choice.
+The only information available after the original
+`rules/npc-conversations.js` **six-minute FOLLOWUP**
+duration has actually elapsed is whether the independent observer
+willingly spoke about their narrow observed work. There is no
+patient examination, safe-handling authority, informed beast
+consent, diagnosis, signed emergency veterinarian's case,
+employment, medical fee, travel dispatch, transport, supplies,
+wound healing or partnership. No later outcome is generated from
+the physician's social willingness alone.
+
+The new field-contact owner verifies the original two-person
+source correspondence, authentic saved prior inquiry and patient,
+original clinician source, genuine historical same-site attendance,
+earned attestation and its own original successful work,
+original individual RNG decision, original exact local contact
+minute, and the immutable physical patient source. A duplicated
+request to the same original volunteer returns the saved original
+choice without additional personal RNG or world time. The current
+private response does not become player-known offsite information
+merely because the GM's world model has processed it.
+
+### Executed full-source proof
+
+The original independent integration test uses a specially
+**controlled isolated test precondition** in which the player first
+physically encounters a newly GM-witnessed observer at the real
+Lumenfall Annex before entering the forest. The person's own
+career actually rolls successful field observations and an
+existing guild-affiliated local officer issues an original
+noncontact-only scoped practical attestation. The player later
+moves Academy -> Crossing -> Forest by the existing
+`world/lived-places.js` GM-documented journeys: each is a real
+75-minute elapsed trip and follows an original linked exit.
+**This GM-documented journey owner does not charge Combat
+Stamina**, so its player-side exertion is NOT falsely claimed as
+paid 8 Stamina. The separately enacted aid-seeker's two original
+journeys DO pay the genuine source-linked NPC Combat Stamina
+4 + 4.
+
+At test seed **980375**, the original patient was found in the
+forest after a genuine original source search, and the same real
+injured animal stayed immobile while the original field worker,
+independent patient listener and named physician followed
+their own source-confirmed circumstances. After the two
+independently consented human aid legs and 12 actually elapsed
+physician-inquiry minutes, the volunteer's bounded six-minute
+question to the genuine co-present original field practitioner
+was source-recorded. The answer did **not** become available
+until those separate six minutes actually passed. Forged
+response, missing/unqualified person, source-free initiation,
+forced reply and unauthorized arbitrary patient effects
+were rejected. This proof is a deliberately controlled
+earlier original Combat.harm nonlethal injury fixture, NOT
+an earned combat strike or actual successful emergency rescue.
+
+The focused original Node22 workflow passed **24/24** at
+runtime commit `1884f80a90d9313598222f42939f238297944fc0`,
+https://github.com/malioaka101-alt/Beastbound-gptpub/actions/runs/45091135852
+The independent professional negative-gate supplement was added
+subsequently and must only be called verified once its own focused
+workflow passes. Full six-shard, autonomous world acceptance
+and migration remain deferred as per #189 fast-development protocol.
+
+**Remaining actionable gaps:** Actual wildlife-emergency veterinarian
+training and treatment authority from a real source (beyond
+ordinary field observation); independent willingness to be
+responsible for an actual patient; own medical supplies,
+capacity and finances; safe return travel and person-specific
+Stamina/recovery; clinician's original species-appropriate
+assessment and medicine; physical source-backed patient
+stabilization, transport, treatment and later welfare.
+Do not confuse a serious clinical question with saving a wild
+beast. The candidate remains unmerged, private and nonplayable
+without edits to any existing campaign save.
