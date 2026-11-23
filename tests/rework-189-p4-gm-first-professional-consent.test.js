@@ -170,6 +170,13 @@ function peerChoice(s,{learner,teacher,groupId,method,refusal=false,guideId}){
  return {...args,originalOpportunity:opportunity,originalLearner:l.event,
   originalTeacher:t?.event??null};
 }
+function peerAction(x){
+ return {actorId:x.actorId,teacherId:x.teacherId,
+  witnessIndex:x.witnessIndex,
+  learnerWitnessIndex:x.learnerWitnessIndex,
+  ...(x.teacherWitnessIndex===undefined?{}:
+   {teacherWitnessIndex:x.teacherWitnessIndex})};
+}
 test('same original earned method, real group affiliation, separate learner and mentor choices: source-verified guidance only, no free practice',()=>{
  const {s,ids}=prepared(985411),groupId=groupMembers(s,ids),
   w=Realm.peek(s),learner=worker(w,ids[0]),teacher=worker(w,ids[1]),
@@ -192,7 +199,7 @@ test('same original earned method, real group affiliation, separate learner and 
   beforeSkill=learner.career.skillPoints,beforeWork=learner.career.workCount;
  const agreement=peerChoice(s,{learner,teacher,groupId,method,
   guideId:'real_general_peer_guidance_v2_01'});
- const result=Civic.affiliatedGuidance(s,agreement);
+ const result=Civic.affiliatedGuidance(s,peerAction(agreement));
  A.equal(result.accepted,true);
  A.equal(result.noGuaranteedLearning,true);
  A.equal(result.noRankOrSpellGranted,true);
@@ -219,7 +226,7 @@ test('same original earned method, real group affiliation, separate learner and 
   Career._debug.hash(agreement.originalTeacher));
  A.equal(Career.peerGuidanceStatus(l,{day})[0].status,'accepted');
  const after=JSON.stringify(s);
- A.throws(()=>Civic.affiliatedGuidance(s,agreement),
+ A.throws(()=>Civic.affiliatedGuidance(s,peerAction(agreement)),
   /genuinely present|teachable|original|required/);
  A.equal(JSON.stringify(s),after,
   'The same personal agreement cannot grant another original teaching receipt');
@@ -248,7 +255,7 @@ test('learner refusal is not a teacher refusal or an automatic teaching/skill re
   fatigue=learner.fatigue;
  const refusal=peerChoice(s,{learner,teacher,groupId,method,
   refusal:true,guideId:'real_declined_peer_guidance_v2_01'});
- const result=Civic.affiliatedGuidance(s,refusal);
+ const result=Civic.affiliatedGuidance(s,peerAction(refusal));
  A.equal(result.accepted,false);
  const cur=Realm.peek(s),l=worker(cur,ids[0]),t=worker(cur,ids[1]);
  A.equal(l.rngState,learnerRng);
