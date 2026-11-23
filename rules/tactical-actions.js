@@ -571,6 +571,64 @@ function verifyArchivedActionChain(q){
    throw Error('Unverified archived original action commitment chain');
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
   if(j.initial.tacticalMaterialsStart!==undefined){
+   const observed=r.witness?.details?.physicalCoverInterception,
+    block=r.result?.coverMaterialInterception,
+    check=r.result?.beastAction?.check,
+    materialSource=observed?.originalMaterialAssessment,
+    id=materialSource?.materialSourceId,
+    priorMaterial=id?materialLedger[id]:null;
+   if(observed!==undefined){
+    if(!observed||!materialSource||!priorMaterial||
+     !['guard','strike','weapon_strike','cast_spark','qi_strike',
+      'cast_ward','ward_hold','ward_release'].includes(r.intent)||
+     observed.origin!==require('./tactical-cover').INTERCEPT_WITNESS||
+     observed.actuallySamePreviouslyDamagedFeature!==true||
+     observed.noDoubleWardOrWoundResult!==true||
+     observed.noUnobservedFragmentsOrNewTarget!==true||
+     typeof observed.currentIndependentPhysicalContactLane!=='string'||
+     observed.currentIndependentPhysicalContactLane.trim().length<25||
+     observed.currentIndependentPhysicalContactLane.length>900)
+     throw Error('Archival material contact lacks a previous actually measured, occupied original barrier');
+    const priorHash=require('node:crypto').createHash('sha256').
+     update(JSON.stringify(materialSource)).digest('hex');
+    if(priorHash!==priorMaterial.sourceHash)
+     throw Error('Archived material source cannot be exchanged for a different wall');
+   }
+   if(block!==undefined){
+    const Material=require('./tactical-material-response'),
+     d=r.witness?.details,
+     sourceAction=d?.beastAction,
+     force=sourceAction?.force,stroke=sourceAction?.loadedStroke;
+    if(!observed||!check||!materialSource||!priorMaterial||
+     !force||!stroke||force.kind!=='force'||stroke.kind!=='distance'||
+     !Number.isInteger(sourceAction.transferPermille)||
+     sourceAction.transferPermille<0||sourceAction.transferPermille>1000||
+     !Number.isInteger(block.bareDefense)||block.bareDefense<2||
+     block.bareDefense>=check.dc||
+     !Number.isInteger(check.total)||check.success!==false||
+     check.total<block.bareDefense||check.total>=check.dc||
+     block.coveredDefense!==check.dc||
+     block.originalOpponentCheck?.roll!==check.roll||
+     block.originalOpponentCheck?.total!==check.total||
+     block.originalOpponentCheck?.dc!==check.dc||
+     block.originalOpponentCheck?.success!==false||
+     block.physicalCoverOnly!==true||
+     block.noWardStepOrHumanWoundFromThisMiss!==true||
+     block.noSecondOpponentRollOrResource!==true||
+     r.result.outcomes?.player?.result!=='no effect')
+     throw Error('Archival cover intercepted no real original independent strike');
+    const amount=Q.validate(force)*Q.validate(stroke)*BigInt(sourceAction.transferPermille);
+    if(amount%1000n!==0n)throw Error('Archival beast contact work was fractional');
+    const calculated=Material.resolve(materialSource,
+     Q.make('impact-work',amount/1000n),{
+      location:f.tacticalOpening.source.location,now:q.started,
+      previous:priorMaterial});
+    if(block.origin!==require('./tactical-cover').INTERCEPT||
+     block.featureId!==id||block.sourceHash!==priorMaterial.sourceHash||
+     !eq(block.materialResponse,calculated))
+     throw Error('Archival previously measured material capacity and actual independent strike contact did not conserve');
+    materialLedger[id]=Material.record(calculated);
+   }
    const assessed=r.witness?.details?.obstruction?.materialAssessment,
     actual=r.result?.obstruction?.materialResponse;
    if(!!assessed!==!!actual)
