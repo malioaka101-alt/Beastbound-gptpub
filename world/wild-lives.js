@@ -383,6 +383,14 @@ function watch(s,p={}){
 // already source-supported diet mapping; an offer is never a tame action.
 const OFFER_MINUTES=8;
 function offerFood(s,p={}){
+ // One natural GM/player intention: offer food. The original individual's
+ // condition determines which original sourced welfare law is applicable.
+ // A separately named 'feed wounded fox' player operation is unnecessary.
+ if(s?.mechanicsVersion===2&&s.encounter?.beastId&&
+  s.beasts?.[s.encounter.beastId]&&
+  require('../rules/tactical-wildlife-condition').read(
+   s,s.beasts[s.encounter.beastId])?.actualWoundsPresent)
+  return offerWoundedWildFood(s,p);
  if(!p||typeof p!=='object'||Array.isArray(p)||
     Object.keys(p).length!==1||typeof p.item!=='string')
   throw Error('Wild feeding accepts exactly one genuinely owned food item, not chosen behaviour, trust, skill, species or quantity');
