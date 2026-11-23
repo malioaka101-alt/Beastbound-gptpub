@@ -114,7 +114,7 @@ test('one independently GM-established journey pays original combat Stamina and 
   if(!linked.created||s.table.combatants['npc_'+p.id].stamina<8)continue;
   A.equal(Travel.eligibility(s,{actorId:p.actorId,to:'academy'}).eligible,false);
   const untrusted=JSON.stringify(s);
-  A.throws(()=>Travel.depart(s,{actorId:p.actorId,to:'crossing',witnessIndex:s.log.length-1}),/must first establish/);
+  A.throws(()=>Travel.depart(s,{actorId:p.actorId,to:'crossing',witnessIndex:s.log.length-1}),/Only independently chosen, source-attested person movement/);
   A.equal(JSON.stringify(s),untrusted);
   const story=p.name+' independently decides to take the ordinary road to Morrowfen Crossing; the player does not direct their intentions.';
   Core.event(s,'story',story,{
@@ -185,4 +185,33 @@ test('patient-specific social/medical scripts no longer occupy public GM action 
  A.equal(s.mechanicsVersion??1,1,'The v1 mainline still rejects all v2 candidate mechanics');
  A.equal(Travel.eligibility(s,{actorId:'emergent:person_999',to:'crossing'}).eligible,false);
  A.equal(Career.methodEvidence({},{method:'wildlife-triage',day:0}).demonstratedOriginalPractice,false);
+});
+
+test('the same canonical medical consumable removes one original Light box regardless of patient identity; no story choice is computed',()=>{
+ const Medicine=require('../rules/medical-light-balm'),
+  Combat=require('../rules/combat');
+ for(const patientId of ['control_person','control_beast']){
+  const s=E.newGame({seed:983776,name:'Controlled Medicine',path:'undecided'});
+  Combat.register(s,{id:patientId,name:'Witnessed '+patientId,
+   toughness:5,defense:11,stamina:10,boxes:[3,2,1]});
+  const c=s.table.combatants[patientId],harm=Combat.harm(s,c,2);
+  A.equal(harm.result,'Light wound');
+  const originalTime=s.world.minutes,originalRng=s.rngState;
+  const before=s.player.inventory.healing_balm,
+   result=Medicine.apply(s,{combatantId:patientId});
+  A.equal(result.originalLightBoxRemoved,true);
+  A.equal(result.noIndependentConsentClinicianOrAnatomyGranted,true);
+  A.equal(result.noTimeAdvancedOrAdditionalMedicalDie,true);
+  A.equal(s.world.minutes,originalTime);
+  A.equal(s.rngState,originalRng);
+  A.deepEqual(c.wounds,[0,0,0]);
+  A.equal(s.player.inventory.healing_balm,before-1);
+  const after=JSON.stringify(s);
+  A.throws(()=>Medicine.apply(s,{combatantId:patientId}),
+   /One source-owned healing balm and an actual existing Light wound/);
+  A.equal(JSON.stringify(s),after);
+ }
+ const untouched=E.newGame({seed:983777});
+ A.throws(()=>require('../rules/medical-light-balm').apply(untouched,{combatantId:'imaginary'}),
+  /Only an already verified original combatant/);
 });
