@@ -433,7 +433,19 @@ function responsibilityStatus(s,p={}){
 // a member's already accepted voluntary group responsibility, at the same
 // genuinely visited physical site. No new work resolver or employee payroll.
 function observeResponsibilityWork(s,p={}){
- fields(p,['groupId','roleId','npcId']);
+ // A meaningful v2 work change must be atomic with its group attribution.
+ // The worker's genuine one original Career.work check is NEVER repeated
+ // merely because a separate group linkage cannot be source-verified.
+ if(s?.mechanicsVersion===2)
+  return C.atomic(s,trial=>observeResponsibilityWorkCore(trial,p));
+ return observeResponsibilityWorkCore(s,p); // Exact historical v1 behaviour.
+}
+function observeResponsibilityWorkCore(s,p={}){
+ const v2=s?.mechanicsVersion===2;
+ fields(p,v2?['groupId','roleId','npcId','witnessIndex']:
+  ['groupId','roleId','npcId']);
+ if(v2&&(!Number.isInteger(p.witnessIndex)||p.witnessIndex<0))
+  throw Error('A real GM-witnessed independent decision to work is required, not a selected willingness result');
  const day=Math.floor(s.world.minutes/1440),w=Realm.peek(s),
   e=G.lookup(w,p.groupId),role=e?.internalRoles?.find(x=>x.id===p.roleId),
   member=e?.additionalMembers?.find(x=>
@@ -455,24 +467,36 @@ function observeResponsibilityWork(s,p={}){
    x.status==='available'&&x.regionId===person.regionId))
   throw Error('A genuinely present GM professional with an authored duty must have freely accepted an unexpired group role at this exact place; no presumed employee, assignment or remote shift');
  const originalShift=structuredClone(personal.presence),
-  beforeWorkCount=person.career.workCount;
- const witnessed=require('../world/emergent-people').observeLocalWork(s,{npcId:p.npcId});
- if(!witnessed.freelyAgreed)
+  beforeWorkCount=person.career.workCount,
+  gmWitness=v2?structuredClone(s.log?.[p.witnessIndex]):undefined;
+ // Candidate v2 worker intent is genuinely witnessed before the original
+ // physical task. It cannot be inferred from role membership or the founder.
+ const witnessed=require('../world/emergent-people').observeLocalWork(s,
+  v2?{npcId:p.npcId,witnessIndex:p.witnessIndex}:{npcId:p.npcId});
+ if(!v2&&!witnessed.freelyAgreed)
   return {...witnessed,groupId:e.id,roleId:role.id,
    roleWorkRecorded:false,noCompulsoryService:true,noGroupPayroll:true};
  const current=Realm.peek(s),worker=current.emergentPeople?.people?.[person.id],
   event=s.log.at(-1),observed=s.table?.personWorkWitnesses?.records?.at(-1),
   receipt=worker?.career?.workReceipts?.at(-1);
+ const properWitness=v2?
+  witnessed.witnessed===true&&
+  witnessed.originalWorkReceiptHash===receipt?.sourceHash&&
+  event?.details?.origin==='gm-witnessed-independent-professional-work-v2'&&
+  event.details.originalWitnessHash===G.hash(gmWitness)&&
+  event.details.originalWorkHash===receipt?.sourceHash&&
+  event.details.noWillingnessRollOrPlayerSkillAward===true:
+  event?.details?.origin==='local-independent-person-work-witness-v1'&&
+  event.details.localWorkSourceHash===receipt?.sourceHash;
  if(!worker||worker.career.workCount!==beforeWorkCount+1||
-  !receipt||!event||event.details?.origin!==
-   'local-independent-person-work-witness-v1'||
+  !receipt||!event||!properWitness||
   observed?.witnessHash!==G.hash(event)||
-  observed.npcId!==p.npcId||
-  event.details.localWorkSourceHash!==receipt.sourceHash)
+  observed.npcId!==p.npcId)
   throw Error('The original independent work owner did not confirm exactly one witnessed career receipt');
  const linked=G.retainOriginalRoleWork(current,e.id,{
   roleId:role.id,npcId:p.npcId,shift:originalShift,
-  event:structuredClone(event),workReceipt:structuredClone(receipt)});
+  event:structuredClone(event),workReceipt:structuredClone(receipt),
+  ...(v2?{originalGmWorkWitness:gmWitness}:{})});
  return {...witnessed,groupId:e.id,roleId:role.id,
   roleWorkRecorded:true,originalRoleWorkId:linked.serviceId,
   originalWorkHash:linked.originalWorkHash,
