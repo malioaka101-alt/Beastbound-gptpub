@@ -678,4 +678,4 @@ function studyWitnessedGroupMethod(s,p={}){
   noAutomaticSkillRankOrAcademyAccreditation:true};
 }
 
-module.exports={invitation,status,taskRequest,coordinatorTaskRequest,taskStatus,offerResponsibility,responsibilityStatus,observeResponsibilityWork,responsibilityWorkStatus,studyWitnessedGroupMethod};
+module.exports={GM_INVITATION_RESPONSE,invitation,status,taskRequest,coordinatorTaskRequest,taskStatus,offerResponsibility,responsibilityStatus,observeResponsibilityWork,responsibilityWorkStatus,studyWitnessedGroupMethod};
