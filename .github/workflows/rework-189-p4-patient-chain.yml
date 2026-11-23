@@ -23,6 +23,8 @@ on:
       - rules/tactical-wild-patient-clinician-inquiry.js
       - rules/tactical-wild-patient-field-contact.js
       - rules/independent-person-travel.js
+      - rules/medical-light-balm.js
+      - rules/tactical-companion-care.js
       - tests/rework-189-gm-first-generalisation.test.js
       - scripts/chat-turn.js
       - rules/npc-conversations.js
@@ -60,6 +62,8 @@ jobs:
           node --check rules/tactical-wild-patient-clinician-inquiry.js
           node --check rules/tactical-wild-patient-field-contact.js
           node --check rules/independent-person-travel.js
+          node --check rules/medical-light-balm.js
+          node --check rules/tactical-companion-care.js
           node --check tests/rework-189-gm-first-generalisation.test.js
           node --check scripts/chat-turn.js
           node --check rules/npc-conversations.js
@@ -70,4 +74,6 @@ jobs:
           node --check tests/rework-189-p4-patient-aid-source-guards.test.js
       - name: Actual candidate patient/report/support source tests
         run: |
+          node tests/living-independent-original-light-balm-parity.test.js
+          node tests/clinic-original-treatment-course-source.test.js
           node --test tests/rework-189-gm-first-generalisation.test.js tests/rework-189-p4-independent-patient-support.test.js tests/rework-189-p4-independent-person-wild-patient-report.test.js tests/rework-189-p4-original-patient-person-support-chain.test.js tests/rework-189-p4-patient-aid-source-guards.test.js tests/rework-189-p4-original-wildlife-range-chronology.test.js tests/rework-189-p4-wild-range-source.test.js tests/rework-189-p4-wildlife-field-professional-provenance.test.js
