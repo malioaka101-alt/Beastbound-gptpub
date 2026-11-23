@@ -545,7 +545,8 @@ function verify(w,p){
   !Number.isInteger(p.rngState)||p.rngState<1||
   !Careers.verify(p)||
   !require('../rules/independent-sapient-terrestrial-journey').structure(p)||
-  (w.mechanicsVersion===2&&!require('../rules/tactical-wild-patient-aid-journey').structure(p))||
+  (w.mechanicsVersion===2&&(!require('../rules/tactical-wild-patient-aid-journey').structure(p)||
+   !require('../rules/tactical-wild-patient-field-contact').structure(p)))||
   typeof p.profession!=='string'||p.profession.length<5||
   typeof p.purpose!=='string'||p.purpose.length<15)return false;
  return true;
