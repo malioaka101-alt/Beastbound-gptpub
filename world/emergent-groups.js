@@ -2010,6 +2010,7 @@ function internalPositionStatus(w,groupId,{day}={}){
  * or an exclusive command over other members or beasts.
  */
 const INTERNAL_ROLE='group-member-voluntary-practical-responsibility-v1';
+const GM_ROLE_RESPONSE='gm-witnessed-independent-group-role-response-v2';
 function responsibilityChance(q){
  return clamp(.50+(q.groupSuccesses>q.groupFailures?.09:0)-
    (q.groupStatus==='inactive'?.16:0),.18,.76);
@@ -2061,9 +2062,13 @@ function verifyInternalRole(e,entry,w=null){
   !['organising','inactive','active','operating'].includes(q.groupStatus)||
   !Number.isInteger(q.agencyBefore)||q.agencyBefore<1||
   !Number.isInteger(q.agencyAfter)||q.agencyAfter<1||
-  typeof q.draw!=='number'||q.draw<0||q.draw>=1||
-  q.agreeChance!==responsibilityChance(q)||
-  q.agreed!==(q.draw<q.agreeChance))
+  (q.originalGmRoleResponse!==undefined?
+   (q.agencyBefore!==q.agencyAfter||
+    q.draw!==null||q.agreeChance!==null||
+    q.noRoleConsentRng!==true):
+   (typeof q.draw!=='number'||q.draw<0||q.draw>=1||
+    q.agreeChance!==responsibilityChance(q)||
+    q.agreed!==(q.draw<q.agreeChance))))
   return false;
  const member=e.additionalMembers?.find(m=>
   m.actorId===entry.memberActorId&&m.hash===entry.memberConsentHash&&
@@ -2080,6 +2085,27 @@ function verifyInternalRole(e,entry,w=null){
    require('./renown-and-practice').J[a.jobId]?.region!==q.regionId||
    (w&&JSON.stringify(recognisedRoleProof(w,q.memberActorId,a.reportId,q.startDay,q.regionId))!==JSON.stringify(a)))return false;
  }
+ // Candidate v2 role consent is a separately witnessed actual member,
+ // never a second RNG answer to words already spoken in the GM scene.
+ if(q.originalGmRoleResponse!==undefined){
+  const answer=q.originalGmRoleResponse,d=answer?.details;
+  return answer?.type==='story'&&hash(answer)===q.originalGmRoleResponseHash&&
+   typeof answer.text==='string'&&answer.text.trim().length>=12&&
+   answer.text.length<=900&&answer.day===q.startDay+1&&
+   d?.origin===GM_ROLE_RESPONSE&&d.groupId===q.groupId&&
+   d.groupOriginHash===q.groupOriginHash&&
+   d.memberActorId===q.memberActorId&&
+   d.memberConsentHash===q.memberConsentHash&&
+   d.roleTitle===q.title&&d.scope===q.scope&&
+   d.untilDay===q.untilDay&&d.place===q.place&&
+   Number.isInteger(d.worldMinute)&&d.worldMinute>=0&&
+   Math.floor(d.worldMinute/1440)===q.startDay&&
+   d.originalShiftHash===q.presentProof&&
+   d.decision===(q.agreed?'accepted':'declined')&&
+   d.independentlyResponded===true&&
+   d.notCompelledByPlayerOrEngine===true&&
+   d.noEngineRoleConsentRoll===true;
+ }
  const Agency=require('./group-member-agency'),rng={rngState:q.agencyBefore};
  const next=Agency.draw(rng);
  return next===q.draw&&rng.rngState===q.agencyAfter;
@@ -2088,10 +2114,12 @@ function proposeVoluntaryRole(w,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
    Object.keys(params).some(k=>!['id','groupId','memberActorId','title',
     'scope','startDay','untilDay','regionId','place','witness',
-    'siteMinute','placeProof','recognisedReportId'].includes(k)))
+    'siteMinute','placeProof','recognisedReportId',
+    'gmResponseWitness'].includes(k)))
   throw Error('A practical group responsibility cannot specify consent, command power, compulsory service or pay');
  const {id,groupId,memberActorId,title,scope,startDay,untilDay,
-  regionId,place,witness,siteMinute,placeProof,recognisedReportId}=params;
+  regionId,place,witness,siteMinute,placeProof,recognisedReportId,
+  gmResponseWitness}=params;
  const e=lookup(w,groupId),reg=Atlas.R[regionId],
   member=e?.origin==='player-declaration'?
    e.additionalMembers.find(m=>m.actorId===memberActorId&&m.active!==false):null;
@@ -2128,10 +2156,24 @@ function proposeVoluntaryRole(w,params={}){
   presentProof:person.presence?hash(person.presence):null,
   groupStatus:e.status,groupSuccesses:e.completedEfforts,
   groupFailures:e.failedEfforts};
- const agreeChance=responsibilityChance(q0),draw=Agency.draw(t),
-  agreed=draw<agreeChance;
- const q={...q0,agencyBefore,agencyAfter:t.rngState,
-  agreeChance,draw,agreed};
+ let q;
+ if(gmResponseWitness!==undefined){
+  const decision=gmResponseWitness?.details?.decision;
+  if(!['accepted','declined'].includes(decision)||
+    gmResponseWitness?.details?.origin!==GM_ROLE_RESPONSE)
+   throw Error('Only independently witnessed member role response can replace the old choice draw');
+  q={...q0,agencyBefore,agencyAfter:t.rngState,
+   agreeChance:null,draw:null,agreed:decision==='accepted',
+   originalGmRoleResponse:structuredClone(gmResponseWitness),
+   originalGmRoleResponseHash:hash(gmResponseWitness),
+   noRoleConsentRng:true};
+ }else{
+  const agreeChance=responsibilityChance(q0),draw=Agency.draw(t),
+   agreed=draw<agreeChance;
+  q={...q0,agencyBefore,agencyAfter:t.rngState,
+   agreeChance,draw,agreed};
+ }
+ const agreed=q.agreed;
  const entry={id,origin:INTERNAL_ROLE,memberActorId,
   memberConsentHash:member.hash,title,scope,startDay,untilDay,
   agreed,status:agreed?'agreed':'declined',source:q,sourceHash:hash(q)};
@@ -2966,7 +3008,7 @@ module.exports={SOURCE_PLAYER,SOURCE_NPC,hash,seed,peek,ensure,validate,all,look
  INTERNAL_PRIORITY,deliberateInternalPriority,internalPriorityStatus,
  INTERNAL_POSITION,considerInternalPosition,internalPositionStatus,
  INDEPENDENT_WORK_POSITION,reassessPublishedWork,
- INTERNAL_ROLE,proposeVoluntaryRole,voluntaryRoleStatus,recognisedRoleProof,individualAffiliations,
+ INTERNAL_ROLE,GM_ROLE_RESPONSE,proposeVoluntaryRole,voluntaryRoleStatus,recognisedRoleProof,individualAffiliations,
  ROLE_WORK,verifyRoleWork,retainOriginalRoleWork,roleWorkStatus,
  PRIORITY_WORK,priorityWorkStatus,
  COORDINATION,offerCoordination,coordinatorStatus,
