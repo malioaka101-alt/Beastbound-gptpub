@@ -10,6 +10,7 @@ const Crypto=require('node:crypto'),E=require('../engine'),
  Law=require('./travel-shared-original-law');
 const ORIGIN='gm-established-independent-person-terrestrial-route-v2',
  WITNESS='gm-witnessed-independent-person-route-intent-v2',
+ OFFSCREEN='gm-private-independently-chosen-person-route-v2',
  ARRIVAL='original-general-person-terrestrial-arrival-v2',DAY=1440;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
@@ -77,13 +78,16 @@ function structure(person){
    !/^[a-f0-9]{64}$/.test(q.originalBodySeal||'')||
    !/^[a-f0-9]{64}$/.test(q.witnessHash||'')||
    q.witnessHash!==hash(q.witness)||
-   q.witness?.details?.origin!==WITNESS||
+   ![WITNESS,OFFSCREEN].includes(q.witness?.details?.origin)||
    q.witness?.details?.actorId!==person.actorId||
    q.witness?.details?.from!==q.from||
    q.witness?.details?.to!==q.to||
    q.witness?.details?.minute!==q.minute||
    q.witness?.details?.independentlyEstablishedChoice!==true||
    q.witness?.details?.notCompelledByPlayerOrEngine!==true||
+   (q.witness?.details?.origin===OFFSCREEN&&
+    (q.witness?.details?.privateToGM!==true||
+     typeof q.witness?.text!=='string'||q.witness.text.trim().length<35))||
    !q.originalPresence||q.originalPresence.hash!==hash(Object.fromEntries(
     Object.entries(q.originalPresence).filter(([k])=>k!=='hash')))||
    q.originalPresence.actorId!==person.actorId||
@@ -133,14 +137,15 @@ function verify(s,actorId){
  return true;
 }
 function eligibility(s,{actorId,to}={}){
- const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId?.slice(9)],
-  minute=s?.world?.minutes??-1,
-  day=Math.floor(minute/DAY),from=s?.world?.location,
-  current=p&&Presence.resolve(w,actorId,from,day,minute%DAY),
+ const w=Realm.peek(s),p=w?.emergentPeople?.people?.[
+   id(actorId)?actorId.slice(9):''],
+  minute=s?.world?.minutes??-1,day=Math.floor(minute/DAY),
+  pos=p&&position(p,minute),
+  from=pos?.arrived?pos.location:p?.shift?.location,
+  current=p&&from&&Presence.resolve(w,actorId,from,day,minute%DAY),
   body=p&&s.table?.combatants?.['npc_'+p.id],
   condition=p&&Unified.currentNpcWoundCondition(s,actorId),
-  spec=to&&E.LOCATIONS[to]?Law.legSpec(to):null,
-  pos=p&&position(p,minute);
+  spec=to&&E.LOCATIONS[to]?Law.legSpec(to):null;
  let reason=null;
  if(s?.mechanicsVersion!==2||!id(actorId))
   reason='real-original-person-required';
@@ -162,25 +167,36 @@ function eligibility(s,{actorId,to}={}){
  else if(s.battle||s.world?.planeId&&s.world.planeId!=='mortal')
   reason='immediate-danger-or-foreign-realm-scene-unavailable';
  return {privateToGM:true,eligible:!reason,reason,
-  ...(reason?{}:{originalRouteMinutes:spec.minutes,
-   originalHumanStaminaCost:spec.stamina}),
+  ...(reason?{ }:{originalPresentSite:from,
+   originalRouteMinutes:spec.minutes,originalHumanStaminaCost:spec.stamina}),
   noForcedPersonDecisionOrDestinationNoFreeTravel:true};
 }
-function depart(s,{actorId,to,witnessIndex,...extra}={}){
+function depart(s,{actorId,to,witnessIndex,gmOffscreenWitness,...extra}={}){
  if(Object.keys(extra).length||!id(actorId)||typeof to!=='string'||
-  !whole(witnessIndex)||witnessIndex>=s.log.length)
-  throw Error('Only original GM-witnessed individual intent and genuine route may be recorded');
+  (witnessIndex!==undefined&&(!whole(witnessIndex)||witnessIndex>=s.log.length))||
+  (witnessIndex===undefined)===(gmOffscreenWitness===undefined))
+  throw Error('Exactly one GM-witnessed local or independently established private person-route intent is required');
  const gate=eligibility(s,{actorId,to});
  if(!gate.eligible)throw Error('Actual independent route unavailable: '+gate.reason);
- const now=s.world.minutes,from=s.world.location,witness=s.log[witnessIndex],
+ const now=s.world.minutes,from=gate.originalPresentSite,
+  local=witnessIndex!==undefined,
+  witness=local?s.log[witnessIndex]:{
+   type:'private-gm-world-intent',text:gmOffscreenWitness?.description,
+   details:{origin:OFFSCREEN,actorId,from,to,minute:now,
+    independentlyEstablishedChoice:gmOffscreenWitness?.independentlyEstablishedChoice,
+    notCompelledByPlayerOrEngine:gmOffscreenWitness?.notCompelledByPlayerOrEngine,
+    privateToGM:true}},
   details=witness?.details;
- if(!witness||witness.type!=='story'||
-  witness.day!==E.day(s)||witness.time!==E.clock(s)||
-  details?.origin!==WITNESS||details.actorId!==actorId||
-  details.from!==from||details.to!==to||details.minute!==now||
-  details.independentlyEstablishedChoice!==true||
+ if(!witness||details?.origin!==(local?WITNESS:OFFSCREEN)||
+  local&&(witness.type!=='story'||witness.day!==E.day(s)||
+   witness.time!==E.clock(s)||from!==s.world.location)||
+  !local&&(witness.type!=='private-gm-world-intent'||
+   typeof witness.text!=='string'||witness.text.trim().length<35||
+   witness.text.length>700)||
+  details.actorId!==actorId||details.from!==from||details.to!==to||
+  details.minute!==now||details.independentlyEstablishedChoice!==true||
   details.notCompelledByPlayerOrEngine!==true)
-  throw Error('The GM must first establish the independent person’s own intent in the actual witnessed scene');
+  throw Error('Only independently chosen, source-attested person movement can enter the mechanical travel ledger');
  const trial=structuredClone(s),w=Realm.peek(trial),
   p=w.emergentPeople.people[actorId.slice(9)],
   body=trial.table.combatants['npc_'+p.id],
@@ -204,7 +220,8 @@ function depart(s,{actorId,to,witnessIndex,...extra}={}){
  p.originalPersonTerrestrialRoutes.push(row);
  body.stamina=source.staminaAfter;
  p.history.push({day:source.day,type:'independently-gm-established-terrestrial-departure',
-  from,to,sourceSeal:row.seal,observed:true,noMedicalAgreementOrArrivalInferred:true});
+  from,to,sourceSeal:row.seal,observed:local,
+  noMedicalAgreementOrArrivalInferred:true});
  if(p.history.length>24)p.history.shift();
  if(!structure(p)||!verify(trial,actorId)||!People.verify(w,p)||
   trial.world.minutes!==now||trial.world.location!==playerPosition||
@@ -217,5 +234,6 @@ function depart(s,{actorId,to,witnessIndex,...extra}={}){
   noIndependentDecisionRolledOrForced:true,
   noAutomaticFutureArrivalOrReturnKnowledge:true};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,ARRIVAL,structure,position,
+
+module.exports=Object.freeze({ORIGIN,WITNESS,OFFSCREEN,ARRIVAL,structure,position,
  arrivalPresence,historicalArrivalPresence,awayFromHome,verify,eligibility,depart});
