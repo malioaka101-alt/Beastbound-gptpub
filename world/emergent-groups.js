@@ -994,6 +994,11 @@ function verifiedDirectMemberResponse(q){
   Number.isInteger(q.minute)&&q.minute>=0&&
   Math.floor(q.minute/1440)===q.day&&
   spoken.worldMinute===q.minute&&
+  // Identical provenance is required even if a history record is later
+  // re-sealed. A new original GM answer creates a different task identity.
+  q.id==='group_task_'+hash({groupId:q.groupId,
+   memberActorId:q.memberActorId,task:q.task,
+   minute:q.minute,gmResponseHash:q.originalGmResponseHash}).slice(0,22)&&
   spoken.decision===q.decision&&
   ['accepted','considering','declined'].includes(spoken.decision)&&
   spoken.independentlyResponded===true&&
