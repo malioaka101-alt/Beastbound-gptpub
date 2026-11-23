@@ -266,7 +266,7 @@ test('original nonretrofitted Light balm treatment conserves one real item, corr
   'An actually witnessed immediate care plan need not falsely claim a separate clinic admission');
  const before=JSON.stringify(s);
  A.throws(()=>Clinic.completeWitnessedLightCare(s,{...args,witnessIndex:idx}),
-  /Light wound|actually witnessed|current patient/);
+  /Light wound|actually witnessed|current patient|conscious original patient|unresolved Combat wound/);
  A.equal(JSON.stringify(s),before);
  for(const key of ['wound','stock','method','original-witness']){
   const fake=structuredClone(s),q=fake.table.sourceClinicalLightCare[0].source;
@@ -287,13 +287,23 @@ test('no material, no earned medical attestation or a refusing patient cannot tr
  A.throws(()=>Clinic.completeWitnessedLightCare(s,args),
   /actually witnessed|source-qualified|physical/);
  A.equal(JSON.stringify(s),initial);
+ // A subsequent separate and genuinely witnessed answer is affirmative,
+ // but it still cannot conjure a physical unit of medicine.
+ const agreed=signedLightCare(s,healerId,patientId,attestationId);
  const missing=structuredClone(s);
  delete missing.player.inventory.healing_balm;
+ const missingBefore=JSON.stringify(missing);
  A.throws(()=>Clinic.completeWitnessedLightCare(missing,{
-  ...args,witnessIndex:bad}),/actually witnessed|source-qualified|physical|real previously owned/);
+  ...args,witnessIndex:agreed}),/real previously owned healing_balm/);
+ A.equal(JSON.stringify(missing),missingBefore,
+  'Even an actual consensual plan must be atomic when supply is absent');
  const fakeMethod=structuredClone(s);
  A.throws(()=>Clinic.completeWitnessedLightCare(fakeMethod,{
   ...args,attestationId:'unearned_other_method_001'}),
   /original practitioner|attested|genuine|independently/);
  A.equal(Clinic.verifyLightCare(s).length,0);
+ A.throws(()=>Clinic.completeWitnessedLightCare(s,{
+  ...args,patientId:'beast:nonexistent',
+  witnessIndex:agreed}),/identified original beast patient|source patient/,
+  'Human balm competence must never create a species-agnostic animal cure');
 });
