@@ -4,7 +4,8 @@
 // magic, patient action, unconscious consent or recovery from transport.
 const Crypto=require('node:crypto'),E=require('../engine'),C=require('./core'),
  Q=require('./typed-quantity'),H=require('./unified'),Combat=require('./combat'),
- Lived=require('../world/lived-places'),Evac=require('./tactical-companion-evacuation');
+ Lived=require('../world/lived-places'),Evac=require('./tactical-companion-evacuation'),
+ Custody=require('./physical-journey-custody');
 const ORIGIN='original-source-immobile-companion-supported-transport-v2',
  WITNESS='gm-witnessed-immobile-companion-loaded-journey-v2',
  MAX_MINUTES=120,MAX_DISTANCE=3000000n,COST=5;
@@ -74,7 +75,7 @@ function status(s,{patientId,...extra}={}){
  return {patientId,canAttemptGenuineSupportedTransport:ready,reason,
   noAutomaticClinicalTreatmentOrPatientLocomotion:true};
 }
-function transport(s,{patientId,destinationId,minutes,journey,uncontested,witnessIndex,means,arrivalWeather,...extra}={}){
+function transportCore(s,{patientId,destinationId,minutes,journey,uncontested,witnessIndex,means,arrivalWeather,...extra}={}){
  if(Object.keys(extra).length||typeof patientId!=='string'||typeof destinationId!=='string'||
   !Number.isInteger(minutes)||minutes<1||minutes>MAX_MINUTES||
   !Number.isInteger(witnessIndex)||witnessIndex<0)
@@ -94,26 +95,24 @@ function transport(s,{patientId,destinationId,minutes,journey,uncontested,witnes
   !prose(d.currentBodilyCarryAndAirwayObservation)||
   !prose(d.currentRouteAndThreatObservation))
   throw Error('Actual supported carried patient and real uncontested route witness required');
- const distance=quantity(d.routeDistance,'distance'),
-  speed=quantity(d.loadedSpeed,'speed');
- if(distance<1n||distance>MAX_DISTANCE||speed<1n||speed>1000n||
-  distance>speed*BigInt(minutes*60))
-  throw Error('Original present handler cannot actually carry the same patient this far');
+ Custody.geometry({distance:d.routeDistance,speed:d.loadedSpeed,minutes,
+  maxDistance:Number(MAX_DISTANCE),maxSpeed:1000});
  const before={location:s.world.location,time:s.world.minutes,
   playerStamina:pc.stamina,patientStamina:c.stamina,
-  status:c.status,wounds:[...c.wounds]},prior=history(s);
+  status:c.status,wounds:[...c.wounds],
+  originalCarrier:Custody.body(pc),originalPatient:Custody.body(c)},prior=history(s);
  if(prior.some(x=>x.source.witnessHash===hash(witness)))
   throw Error('Patient transport witness was already committed');
  const res=Lived.travel(s,{destinationId,minutes,journey,uncontested,
   ...(means!==undefined?{means}:{}),...(arrivalWeather!==undefined?{arrivalWeather}:{})});
- const trip=s.table?.realm?.livedPlaces?.journeys?.at(-1);
- if(!res?.arrived||!trip||trip.from!==before.location||
-  trip.to!==destinationId||trip.endMinute!==before.time+minutes)
-  throw Error('Original lived-world journey failed to establish arrival');
- if(c.stamina!==before.patientStamina||c.status!==before.status||
-  !same(c.wounds,before.wounds)||pc.stamina<COST)
-  throw Error('Patient and original human bodily conservation failed across travel');
- pc.stamina-=COST;patient.location=destinationId;H.sync(s,{source:'wounds'});
+ if(!res?.arrived)
+  throw Error('Original world journey has not actually completed');
+ const proof=Custody.journey(s,{from:before.location,to:destinationId,
+  start:before.time,minutes}),trip=proof.originalJourney;
+ Custody.transfer({carrier:pc,patient:c,
+  beforeCarrier:before.originalCarrier,beforePatient:before.originalPatient,
+  carrierCost:COST,patientCost:0});
+ patient.location=destinationId;H.sync(s,{source:'wounds'});
  const source={origin:ORIGIN,patientId,evacuationSeal:e.seal,
   witness:structuredClone(witness),witnessHash:hash(witness),
   originalJourney:structuredClone(trip),originalJourneyHash:hash(trip),
@@ -135,5 +134,8 @@ function transport(s,{patientId,destinationId,minutes,journey,uncontested,witnes
   observedInjury:Combat.observedCombatant(c).condition,
   originalPatientWoundsUnchanged:true,patientStaminaSpent:0,
   playerStaminaSpent:COST,medicalTreatmentPerformed:false,receiptSeal:row.seal};
+}
+function transport(s,params={}){
+ return Custody.atomic(s,trial=>transportCore(trial,params));
 }
 module.exports=Object.freeze({ORIGIN,WITNESS,status,transport,context,history});
