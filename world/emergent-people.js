@@ -1477,7 +1477,77 @@ function witnessedWorkStatus(s,params={}){
 }
 // A witnessed proposal is an offer to work together, not employment by fiat.
 // A genuine person can accept or refuse, and either side can later stop.
+// Candidate-v2 general GM-first professional cooperation receipt.
+// The GM has already portrayed the worker's *own* acceptance/refusal in
+// normal freeform dialogue. Code records ONLY a formal work-agreement
+// source where later original assisted work actually requires the proof.
+// No NPC personality keyword, response lottery, automatic wage, teacher,
+// salary, promotion, professional qualification, or extra dialogue clock.
+const GM_WORK_AGREEMENT='gm-witnessed-independent-local-work-agreement-v2';
+function witnessLocalWorkAgreement(s,params={}){
+ if(s?.mechanicsVersion!==2||!params||typeof params!=='object'||
+  Array.isArray(params)||
+  Object.keys(params).sort().join('|')!=='npcId|purpose|witnessIndex'||
+  typeof params.npcId!=='string'||typeof params.purpose!=='string'||
+  params.purpose.trim().length<10||params.purpose.length>240||
+  !Number.isInteger(params.witnessIndex)||params.witnessIndex<0||
+  s.battle||s.encounter||
+  (s.table?.combatants?.player?.status&&s.table.combatants.player.status!=='ok'))
+  throw Error('Real independently witnessed local work agreement, never a chosen NPC response, required');
+ const minute=s.world.minutes,day=Math.floor(minute/DAY),
+  w=require('./simulation').peek(s),
+  person=w?.emergentPeople?.people?.[params.npcId.slice('emergent:'.length)],
+  shift=presence(w,params.npcId,s.world.location,day),
+  event=s.log?.[params.witnessIndex],d=event?.details,
+  purpose=params.purpose.trim();
+ if(!person||person.actorId!==params.npcId||
+  !verify(w,person)||person.status!=='active'||
+  !shift||!require('./person-presence').resolve(w,person.actorId,s.world.location,day,minute%DAY)?.presence||
+  require('../rules/unified').currentNpcWoundCondition(s,person.actorId)?.workAndOrdinaryPracticeBlocked)
+  throw Error('A real healthy independent worker must already be physically present');
+ if(event?.type!=='story'||typeof event.text!=='string'||
+  event.text.trim().length<30||event.day!==Engine.day(s)||
+  event.time!==Engine.clock(s)||
+  d?.origin!==GM_WORK_AGREEMENT||d.actorId!==person.actorId||
+  d.personOriginHash!==person.originHash||d.shiftHash!==shift.hash||
+  d.location!==s.world.location||d.worldMinute!==minute||
+  d.purpose!==purpose||typeof d.acceptedIndependently!=='boolean'||
+  d.notCompelledByPlayerOrEngine!==true||d.noAutomaticWageOrJob!==true)
+  throw Error('Only the GM-established individual response in the current real scene can authorize a work agreement');
+ const ledger=s.table?.localWorkProposals;
+ if(ledger&&(!ledger.records||!ledger.byShift||
+  typeof ledger.records!=='object'||Array.isArray(ledger.records)||
+  typeof ledger.byShift!=='object'||Array.isArray(ledger.byShift)))
+  throw Error('Original witnessed work agreement history must be intact');
+ const key=person.id+'|'+shift.hash+'|'+hash(purpose.toLowerCase()),
+  existing=Object.values(ledger?.records||{}).filter(x=>
+   x.npcId===person.actorId&&x.shiftHash===shift.hash),
+  id='work_offer_'+person.id+'_'+minute+'_'+params.witnessIndex;
+ if(ledger?.byShift?.[key]||ledger?.records?.[id]||
+  existing.some(x=>x.state==='accepted'))
+  throw Error('An actually established same-shift agreement cannot be silently rerolled or overwritten');
+ const accepted=d.acceptedIndependently;
+ const record={id,npcId:person.actorId,personId:person.id,
+  name:person.name,personOriginHash:person.originHash,
+  shiftHash:shift.hash,day,location:s.world.location,purpose,
+  accepted,state:accepted?'accepted':'declined',
+  eventHash:hash(event),createdAtMinute:minute,
+  fulfilledAtMinute:null,workReceiptHash:null};
+ s.table||={};
+ s.table.localWorkProposals||={records:{},byShift:{}};
+ s.table.localWorkProposals.records[id]=record;
+ s.table.localWorkProposals.byShift[key]=id;
+ person.history.push({day,type:'gm-witnessed-independent-work-agreement',
+  outcome:record.state,location:s.world.location,offerId:id,
+  eventHash:record.eventHash});
+ if(person.history.length>24)person.history.shift();
+ return {privateToGM:true,recorded:true,offerId:id,actorId:person.actorId,
+  independentlyAccepted:accepted,originalWitnessHash:record.eventHash,
+  elapsedMinutes:0,workerDecisionRngSpent:0,
+  noAutomaticWageLicenceSkillOrFurtherCooperation:true};
+}
 function proposeLocalWork(s,params={}){
+ if(s?.mechanicsVersion===2)return witnessLocalWorkAgreement(s,params);
  if(!params||typeof params!=='object'||Array.isArray(params)||
     Object.keys(params).sort().join('|')!=='npcId|purpose'||
     typeof params.npcId!=='string'||typeof params.purpose!=='string'||
@@ -1552,15 +1622,22 @@ function currentOffer(s,id,npcId){
  if(!rec||rec.id!==id||rec.npcId!==npcId||
     rec.state!=='accepted'||rec.accepted!==true)
   throw Error('A still-accepted, genuinely witnessed work offer is required');
- const ev=s.log.find(e=>e.details?.origin==='locally-witnessed-voluntary-work-offer-v1'&&
-   e.details.offerId===id);
+ const ev=s.log.find(e=>
+  (e.details?.origin==='locally-witnessed-voluntary-work-offer-v1'||
+   e.details?.origin===GM_WORK_AGREEMENT)&&
+  (e.details?.offerId===id||
+   e.details?.origin===GM_WORK_AGREEMENT&&hash(e)===rec.eventHash));
  if(!ev||hash(ev)!==rec.eventHash||
     ev.details.npcId!==rec.npcId||
     ev.details.personOriginHash!==rec.personOriginHash||
     ev.details.shiftHash!==rec.shiftHash||
     ev.details.location!==rec.location||
     ev.details.day!==rec.day||ev.details.purpose!==rec.purpose||
-    ev.details.accepted!==true||
+    (ev.details.origin===GM_WORK_AGREEMENT?
+     (ev.details.acceptedIndependently!==true||
+      ev.details.notCompelledByPlayerOrEngine!==true||
+      ev.details.noAutomaticWageOrJob!==true):
+     ev.details.accepted!==true)||
     !Number.isInteger(rec.createdAtMinute)||rec.createdAtMinute>s.world.minutes)
   throw Error('This work agreement lacks its original independent acceptance witness');
  return rec;
@@ -1644,6 +1721,8 @@ function assistLocalWork(s,params={}){
  const score=C.int(s.player.attributes?.[attribute],'actual '+attribute,1,30),
   rank=C.int(s.player.skills?.[skill]?.rank,'earned '+skill+' skill',0,5);
  if(!Careers.verify(p))throw Error('Independent worker career must be genuine');
+ if(s.mechanicsVersion===2&&params.offerId===undefined)
+  throw Error('Candidate cooperative work needs the real GM-established independent work agreement, not an automatic NPC consent roll');
  const offer=params.offerId===undefined?null:currentOffer(s,params.offerId,p.actorId);
  if(offer&&(offer.day!==day||offer.location!==s.world.location||
     offer.shiftHash!==shift.hash||offer.personOriginHash!==p.originHash))
@@ -1728,5 +1807,5 @@ function assistanceStatus(s,params={}){
 module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,
  considerWildPatientReport,verifyWildPatientReportChoice,considerWildPatientSupport,verifyWildPatientSupportChoice,patientResponseStyle,considerWildPatientAidDeparture,verifyWildPatientAidDepartureChoice,considerWildPatientAidContinuation,verifyWildPatientAidContinuationChoice,considerWildPatientFieldReply,verifyWildPatientFieldReplyChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
  presence,sixday,heardStatus,meet,observeLocalWork,witnessedWorkStatus,
- proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
+ GM_WORK_AGREEMENT,witnessLocalWorkAgreement,proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
  assistLocalWork,assistanceStatus,_debug:{draw,role,make,live,name,hash}};
