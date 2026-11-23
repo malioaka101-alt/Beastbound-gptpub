@@ -401,6 +401,55 @@ function verifyArchivedChain(q){
     // interceptContact has already advanced the scratch material ledger.
    }
   }
+  const surface=r.result?.materialTechniqueContact,
+   witnessedSurface=d?.materialTechniqueTarget,
+   surfaceIntent=['cast_spark_surface','qi_strike_surface'].includes(intent);
+  if(surfaceIntent||surface!==undefined||witnessedSurface!==undefined){
+   const arcane=intent==='cast_spark_surface',
+    technique=arcane?'arcane_spark':'qi_strike',
+    material=witnessedSurface?.originalMaterialAssessment,
+    id=material?.materialSourceId,prior=ledger[id],
+    sha=material?require('node:crypto').createHash('sha256').
+     update(JSON.stringify(material)).digest('hex'):null;
+   if(!surfaceIntent||!surface||!witnessedSurface||!material||
+    held!==null||!prior||prior.sourceHash!==sha||
+    witnessedSurface.origin!==
+     require('./tactical-supernatural').SURFACE_WITNESS||
+    witnessedSurface.techniqueId!==technique||
+    surface.origin!==require('./tactical-supernatural').SURFACE||
+    surface.techniqueId!==technique||
+    surface.featureId!==id||surface.sourceHash!==sha||
+    surface.noBeastBodyOrSecondTargetHit!==true||
+    surface.noInventedMagicalForceOrFragments!==true)
+    return false;
+   if(arcane){
+    if(surface.materialResponse!==undefined||
+     surface.originalBoundedPhysicalWork!==undefined||
+     surface.noMaterialDamageInferred!==true)
+     return false;
+   }else{
+    const x=witnessedSurface.qiContact;
+    if(!x||x.force?.kind!=='force'||
+     x.loadedStroke?.kind!=='distance'||
+     !Number.isInteger(x.transferPermille)||x.transferPermille<1||
+     x.transferPermille>1000||
+     !surface.materialResponse)
+     return false;
+    const raw=Q.validate(x.force)*Q.validate(x.loadedStroke)*
+     BigInt(x.transferPermille);
+    if(raw<1000n||raw%1000n!==0n)return false;
+    const force=Q.make('impact-work',raw/1000n),
+     M=require('./tactical-material-response');
+    let outcome;
+    try{outcome=M.resolve(material,force,{
+      location,now:q.started,previous:prior})}catch{return false}
+    if(JSON.stringify(outcome)!==JSON.stringify(surface.materialResponse)||
+     JSON.stringify(force)!==
+      JSON.stringify(surface.originalBoundedPhysicalWork))
+     return false;
+    ledger[id]=M.record(outcome);
+   }
+  }
   const material=r.result?.obstruction?.materialResponse;
   if(material?.featureId){
    const M=require('./tactical-material-response');
