@@ -66,13 +66,8 @@ function witness(state,material,techniqueId){
     noQiDamageToImpactWorkConversion:true}})
  };
 }
-function measured(q,technique,physical){
- const d={materialTechniqueTarget:q};
- return Super.actualSurface(qState, d,technique,400n,physical);
-}
-let qState;
 test('a learned Spark may only contact a real source-owned nonliving obstacle; spell damage never becomes material work',()=>{
- const {state,material,physical}=base();qState=state;
+ const {state,material,physical}=base();
  const w=witness(state,material,'arcane_spark'),
   before=JSON.stringify(state.battle.tacticalMaterials);
  const z=Super.actualSurface(state,{materialTechniqueTarget:w},
@@ -258,7 +253,7 @@ function scopedAction(base,techniqueId){
  state.table.combatants.player=p;
  return {state,p,b,context};
 }
-test('material actions preserve real original Arcane/Qi separate cost paths and one four-second action; no body or beast is injured by targeting stone',()=>{
+test('material actions preserve original separate Arcane/Qi costs and one four-second action; no body or beast is injured by targeting nonliving cover',()=>{
  const source=isolatedOwner();
  for(const kind of ['arcane_spark','qi_strike']){
   const baseState=base(),{state,p,b,context}=scopedAction(baseState,kind),
