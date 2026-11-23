@@ -5,7 +5,7 @@
 const Crypto=require('node:crypto'),E=require('../engine'),C=require('./core'),
  Combat=require('./combat'),W=require('./world'),H=require('./unified'),
  Actions=require('./tactical-actions'),Partner=require('./tactical-partner-support'),
- Q=require('./typed-quantity');
+ Q=require('./typed-quantity'),Custody=require('./physical-journey-custody');
 const ORIGIN='source-owned-wounded-companion-local-retrieval-v2',
  WITNESS='gm-witnessed-wounded-companion-return-route-v2',
  MINUTES=1,PLAYER_COST=2,BEAST_COST=1,MAX_DISTANCE=30000n,MAX_DELAY=120;
@@ -99,7 +99,7 @@ function status(s,p={}){
   routeCanBeAttempted:ready,reason:ready?'May independently accept an observed, supported local return route':reason,
   notAutomaticallyAtPlayerBoundary:true,noCompelledTravelOrSafetyAssumed:true};
 }
-function escort(s,{beastId,witnessIndex,...extra}={}){
+function escortCore(s,{beastId,witnessIndex,...extra}={}){
  if(Object.keys(extra).length||!Number.isInteger(witnessIndex)||witnessIndex<0)
   throw Error('Only original injured patient and witnessed route index are accepted');
  const {archive,b,c,p,pair,localThreatReceipt}=context(s,beastId),ev=s.log?.[witnessIndex],d=ev?.details;
@@ -113,20 +113,19 @@ function escort(s,{beastId,witnessIndex,...extra}={}){
   !prose(d.currentInjuryLocomotionObservation)||
   !prose(d.currentPatientChoiceObservation)||!prose(d.currentRouteAndThreatObservation))
   throw Error('Current genuine, safe, individually supported patient return route and consent witness required');
- const mm=num(d.estimatedTravelDistance,'distance'),
-  speed=num(d.individuallySupportedSpeed,'speed');
- if(mm<1n||mm>MAX_DISTANCE||speed<1n||speed>100000n||
-  mm>speed*BigInt(MINUTES*60))
-  throw Error('Observed wounded companion cannot traverse the actual measured route in the original minute');
+ Custody.geometry({distance:d.estimatedTravelDistance,speed:d.individuallySupportedSpeed,
+  minutes:MINUTES,maxDistance:Number(MAX_DISTANCE),maxSpeed:100000});
  if(!choice(s,{archive,b,pair}))
   throw Error('Independent injured animal declines this movement, no compelled retrieval');
  const previous=history(s),witnessHash=hash(ev);
  if(previous.some(x=>x.source.witnessHash===witnessHash))
   throw Error('Patient movement witness has already been consumed');
- const before={player:p.stamina,beast:c.stamina,minute:s.world.minutes,rng:s.rngState,wounds:[...c.wounds]},
+ const before={player:p.stamina,beast:c.stamina,minute:s.world.minutes,rng:s.rngState,wounds:[...c.wounds],
+  originalCarrier:Custody.body(p),originalPatient:Custody.body(c)},
   evidence={event:structuredClone(ev),assessmentHash:hash(b.combatAssessment),
    originalPatientWoundHash:hash(c.wounds),originalEncounterSeal:archive.seal};
- p.stamina-=PLAYER_COST;c.stamina-=BEAST_COST;
+ Custody.transfer({carrier:p,patient:c,beforeCarrier:before.originalCarrier,
+  beforePatient:before.originalPatient,carrierCost:PLAYER_COST,patientCost:BEAST_COST});
  if(s.rngState!==before.rng)throw Error('Independent patient choice may not invent a movement die');
  E.advance(s,MINUTES);W.finalizeTime(s,before.minute);H.sync(s,{source:'wounds'});
  const source={origin:ORIGIN,beastId,encounterSeal:archive.seal,localThreatReceipt,witnessHash,
@@ -157,5 +156,8 @@ function escort(s,{beastId,witnessIndex,...extra}={}){
 }
 function actualReturn(s,id,archiveSeal){
  return history(s).find(x=>x.source.beastId===id&&x.source.encounterSeal===archiveSeal)||null;
+}
+function escort(s,params={}){
+ return Custody.atomic(s,trial=>escortCore(trial,params));
 }
 module.exports=Object.freeze({ORIGIN,WITNESS,MINUTES,status,escort,history,context,choice,actualReturn});
