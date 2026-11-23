@@ -1,0 +1,185 @@
+'use strict';
+// #189 GM/engine boundary: one general professional evidence reader, one
+// general original physical person-journey owner, and no forced willingness
+// or scripted medical-referral story. Real original world/NPC sources only.
+const test=require('node:test'),A=require('node:assert/strict'),
+ E=require('../engine'),N=require('../scripts/new-campaign'),
+ Opening=require('../scripts/gm-campaign-opening'),People=require('../world/emergent-people'),
+ Career=require('../world/person-careers'),Presence=require('../world/person-presence'),
+ Realm=require('../world/simulation'),U=require('../rules/unified'),
+ Travel=require('../rules/independent-person-travel'),Core=require('../rules/core'),
+ World=require('../rules/world'),Rules=require('../rules');
+const witness='Ila Coppermere tends the woodland record board and does ordinary forest assessment work without promises of rescue.';
+const identity={name:'Ila Coppermere',
+ profession:'Coppice survey and small-tools repair worker',
+ purpose:'Record woodland conditions and maintain useful tools when their own circumstances make work possible.',
+ personality:'Thoughtful, independent of player demands, and particularly careful about promises and medical claims.',
+ background:'This forest worker has no established clinical animal qualifications but can earn practical experience.',
+ witness};
+function prepared(seed){
+ const s=N.createIsolatedCandidate({seed,slug:'gm_first_generic_'+seed,
+  mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
+ Opening.apply(s,{locationId:'forest',scene:witness+
+  ' The ordinary timber path leads towards Morrowfen Crossing.',
+  focus:'Witness a local worker',weather:'Light woodland mist',hour:9,minute:0});
+ const joined=People.registerGM(s,identity),w=Realm.peek(s),
+  p=w.emergentPeople.people[joined.npcId.slice(9)];
+ A.equal(People.verify(w,p),true);
+ return {s,w,p};
+}
+test('open professional methods are useful across different work domains, with no NPC-choice, licence or medical cure',()=>{
+ const {s,w,p}=prepared(983701);
+ A.equal(Career.methodEvidence(p,{method:'habitat-survey',domain:'ecology',day:0}).demonstratedOriginalPractice,false);
+ Career.authorDuty(w,p,{
+  id:'real_habitat_scope',role:'Firsthand woodland habitat survey and observation worker',
+  method:'habitat-survey',domain:'ecology',effect:null,
+  goal:'Record visible habitat conditions on existing forest field notes',
+  institutionId:null,day:0,witness:'A witnessed individual forest worker already has an ordinary survey duty at their home woodland site.'
+ });
+ let success=false;
+ for(let n=0;n<12;n++){
+  Career.work(w,p,0);
+  success=Career.methodEvidence(p,{method:'habitat-survey',domain:'ecology',day:0}).demonstratedOriginalPractice;
+  if(success)break;
+ }
+ A.equal(success,true,'A real original career roll must earn the general method');
+ const officer=Object.values(w.notables||{}).find(n=>
+  n.polity===p.polity&&w.institutions[n.institution]?.status==='active');
+ A.ok(officer);
+ Career.issueAttestation(w,p,{
+  id:'real_general_method_attestation',
+  issuerId:officer.institution,witnessId:officer.id,
+  method:'habitat-survey',scope:'Practical firsthand habitat recordkeeping at the presently observed scope only, not a clinical licence.',
+  day:0,expiresDay:6,
+  witness:'An existing established guild official confirms only the already successful original source work.'
+ });
+ const broad=Career.methodEvidence(p,{method:'habitat-survey',domain:'ecology',day:0}),
+  otherDomain=Career.methodEvidence(p,{method:'habitat-survey',domain:'medical',day:0}),
+  local=Presence.localMethodEvidence(s,{actorId:p.actorId,method:'habitat-survey',domain:'ecology'});
+ A.equal(broad.demonstratedOriginalPractice,true);
+ A.equal(broad.independentlyAttestedPractice,true);
+ A.equal(otherDomain.demonstratedOriginalPractice,false);
+ A.equal(local.currentlyPersonallyPresent,true);
+ A.equal(local.originalMethodEvidence.demonstratedOriginalPractice,true);
+ A.equal(local.noAutomaticDecisionToHelpOrAcceptWork,true);
+ A.equal(local.noLicenceServiceContractOrMedicalEffectInferred,true);
+ A.equal(broad.noBlanketLicenceCertificationOrMedicalAuthority,true);
+ const remote=structuredClone(s);remote.world.location='academy';
+ A.equal(Presence.localMethodEvidence(remote,{
+  actorId:p.actorId,method:'habitat-survey',domain:'ecology'}).currentlyPersonallyPresent,false);
+ A.equal(Presence.localMethodEvidence(remote,{
+  actorId:p.actorId,method:'habitat-survey',domain:'ecology'}).originalMethodEvidence,undefined);
+ A.equal(Career.methodEvidence(p,{method:'tool-repair',domain:'trade',day:0}).demonstratedOriginalPractice,false);
+ Career.retireDuty(w,p,{id:'real_habitat_scope',day:0,
+  reason:'The original forest survey duty ends but the actually earned experience remains available.'});
+ Career.authorDuty(w,p,{
+  id:'second_trade_scope',role:'Independent tool maintenance and small repair work',
+  method:'tool-repair',domain:'trade',effect:null,
+  goal:'Repair previously existing tools using ordinary practical skill',
+  institutionId:null,day:0,witness:'The same witnessed worker now has a second original trade task without instant professional competence.'
+ });
+ let trade=false;
+ for(let n=0;n<22;n++){
+  Career.work(w,p,0);
+  trade=Career.methodEvidence(p,{method:'tool-repair',domain:'trade',day:0}).demonstratedOriginalPractice;
+  if(trade)break;
+ }
+ A.equal(trade,true,'The general profession reader supports genuinely different ordinary methods');
+ A.equal(Career.methodEvidence(p,{method:'habitat-survey',domain:'ecology',day:0}).demonstratedOriginalPractice,true);
+ A.equal(Career.methodEvidence(p,{method:'habitat-survey',domain:'ecology',day:7}).independentlyAttestedPractice,false);
+ const forged=structuredClone(p);forged.career.attestations[0].scope='Full emergency veterinary authority';
+ A.throws(()=>Career.methodEvidence(forged,{method:'habitat-survey',domain:'ecology',day:0}),/original verified work/);
+ A.equal(Career.verify(p),true);
+});
+test('one independently GM-established journey pays original combat Stamina and moves the same real person, without code choosing why',()=>{
+ let witnessCase=null;
+ for(let seed=983710;seed<983840&&!witnessCase;seed++){
+  const {s,w,p}=prepared(seed),originalMinute=s.world.minutes,
+   physical='The adult '+p.name+' stands here uninjured, unarmed and unarmoured, independently considering the path ahead.';
+  Core.event(s,'story',physical,{
+   origin:'gm-witnessed-original-human-physical-baseline-v1',
+   actorId:p.actorId,actuallyEstablishedAdult:true,
+   actuallyEstablishedUninjured:true,actuallyEstablishedUnarmed:true,
+   actuallyEstablishedUnarmoured:true,
+   individualOriginHash:p.originHash,
+   foundationSeal:p.mechanicalFoundation.seal,
+   originalShiftHash:p.shift.hash,location:'forest',
+   worldMinute:s.world.minutes});
+  let linked;
+  try{linked=U.linkWitnessedHuman(s,{npcId:p.actorId,witness:physical});}
+  catch(e){
+   if(/original human stamina formula has no legal baseline/.test(e.message))continue;
+   throw e;
+  }
+  if(!linked.created||s.table.combatants['npc_'+p.id].stamina<8)continue;
+  A.equal(Travel.eligibility(s,{actorId:p.actorId,to:'academy'}).eligible,false);
+  const untrusted=JSON.stringify(s);
+  A.throws(()=>Travel.depart(s,{actorId:p.actorId,to:'crossing',witnessIndex:s.log.length-1}),/must first establish/);
+  A.equal(JSON.stringify(s),untrusted);
+  const story=p.name+' independently decides to take the ordinary road to Morrowfen Crossing; the player does not direct their intentions.';
+  Core.event(s,'story',story,{
+   origin:Travel.WITNESS,actorId:p.actorId,from:'forest',to:'crossing',
+   minute:s.world.minutes,independentlyEstablishedChoice:true,
+   notCompelledByPlayerOrEngine:true});
+  const idx=s.log.length-1,playerRng=s.rngState,personRng=p.rngState,
+   playerStamina=s.player.stamina,body=s.table.combatants['npc_'+p.id],
+   beforeBodyStamina=body.stamina;
+  const start=Travel.depart(s,{actorId:p.actorId,to:'crossing',witnessIndex:idx});
+  A.equal(start.originalNpcStaminaPaid,4);
+  A.equal(s.world.minutes,originalMinute);
+  A.equal(s.rngState,playerRng);
+  A.equal(s.player.stamina,playerStamina);
+  A.equal(Realm.peek(s).emergentPeople.people[p.id].rngState,personRng);
+  A.equal(s.table.combatants['npc_'+p.id].stamina,beforeBodyStamina-4);
+  A.equal(Travel.verify(s,p.actorId),true);
+  A.equal(People.verify(Realm.peek(s),Realm.peek(s).emergentPeople.people[p.id]),true);
+  A.equal(Presence.resolve(Realm.peek(s),p.actorId,'forest',0,s.world.minutes%1440),null);
+  A.equal(Travel.position(Realm.peek(s).emergentPeople.people[p.id],s.world.minutes).inTransit,true);
+  const startMinute=s.world.minutes;E.advance(s,75);World.finalizeTime(s,startMinute);
+  const found=Presence.resolve(Realm.peek(s),p.actorId,'crossing',0,s.world.minutes%1440);
+  A.equal(found?.presence?.source,Travel.ARRIVAL);
+  A.equal(Travel.verify(s,p.actorId),true);
+  A.equal(found.presence.arrivedBy,Realm.peek(s).emergentPeople.people[p.id].originalPersonTerrestrialRoutes[0].seal);
+  A.equal(Presence.resolve(Realm.peek(s),p.actorId,'academy',0,s.world.minutes%1440),null);
+  // No new RNG or chat-level choice to travel onward: the person may make
+  // a new independent GM-established decision, with original Stamina.
+  const secondStory=p.name+' independently decides to continue towards Lumenfall Annex from the physical Crossing.';
+  Core.event(s,'story',secondStory,{
+   origin:Travel.WITNESS,actorId:p.actorId,from:'crossing',to:'academy',
+   minute:s.world.minutes,independentlyEstablishedChoice:true,
+   notCompelledByPlayerOrEngine:true});
+  A.equal(Travel.depart(s,{actorId:p.actorId,to:'academy',witnessIndex:s.log.length-1}).originalNpcStaminaPaid,4);
+  A.equal(Travel.verify(s,p.actorId),true);
+  const secondMinute=s.world.minutes;E.advance(s,75);World.finalizeTime(s,secondMinute);
+  A.equal(Presence.resolve(Realm.peek(s),p.actorId,'academy',0,s.world.minutes%1440)?.presence?.source,Travel.ARRIVAL);
+  A.equal(Travel.verify(s,p.actorId),true);
+  A.equal(s.table.combatants['npc_'+p.id].stamina,beforeBodyStamina-8);
+  A.equal(s.world.location,'forest');
+  A.equal(s.rngState,playerRng);
+  A.equal(s.player.stamina,playerStamina);
+  A.equal(Realm.peek(s).emergentPeople.people[p.id].rngState,personRng);
+  const tampered=structuredClone(s),altered=tampered.table.realm.emergentPeople.people[p.id];
+  altered.originalPersonTerrestrialRoutes[0].source.staminaAfter+=1;
+  A.equal(Travel.verify(tampered,p.actorId),false);
+  A.equal(People.verify(Realm.peek(tampered),altered),false);
+  witnessCase={seed,realTraveller:p.actorId,sourceRoutes:2,
+   paidOriginalNpcStamina:8,playerUnmoved:true,
+   noIndependentChoiceRoll:true,historyForgingRejected:true};
+ }
+ A.ok(witnessCase,'An independently originated worker with a real legal physical body must travel on genuine linked roads');
+ console.log('P4 GM-first person mobility PASS:',JSON.stringify(witnessCase));
+});
+test('patient-specific social/medical scripts no longer occupy public GM action routes',()=>{
+ const s=N.createIsolatedCandidate({seed:983999,slug:'no_forced_npc_help_scripts',
+  mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
+ const forbidden=['reportWildPatient','requestWildPatientSupport','wildPatientAidJourney',
+  'wildPatientAidContinue','wildPatientClinicianInquiry','wildPatientFieldContact'];
+ const before=JSON.stringify(s);
+ for(const operation of forbidden){
+  A.throws(()=>Rules.act(s,{system:'world',operation,params:{}}),
+   /Unsupported rule operation/);
+ }
+ A.equal(JSON.stringify(s),before);
+ A.equal(Travel.eligibility(s,{actorId:'emergent:person_999',to:'academy'}).eligible,false);
+ A.equal(Career.methodEvidence({},{method:'wildlife-triage',day:0}).demonstratedOriginalPractice,false);
+});
