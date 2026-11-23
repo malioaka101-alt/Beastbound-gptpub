@@ -7,7 +7,9 @@ on:
     paths:
       - .github/workflows/rework-189-p4-patient-chain.yml
       - tests/rework-189-p4-original-patient-person-support-chain.test.js
-      - tests/rework-189-p4-patient-aid-source-guards.test.js
+      - tests/rework-189-p4-patient-aid-source-guards.test.js tests/rework-189-p4-wild-range-source.test.js
+      - tests/rework-189-p4-wild-range-source.test.js
+      - world/wild-lives.js
       - tests/rework-189-p4-independent-patient-support.test.js
       - rules/tactical-wild-patient-report.js
       - world/wild-lives.js
@@ -40,6 +42,8 @@ jobs:
       - name: Syntax of source and tests
         run: |
           node --check world/emergent-people.js
+          node --check world/wild-lives.js
+          node --check tests/rework-189-p4-wild-range-source.test.js
           node --check world/wild-lives.js
           node --check tests/rework-189-p4-original-wildlife-range-chronology.test.js
           node --check rules/tactical-wild-patient-report.js
