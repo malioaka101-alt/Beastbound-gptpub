@@ -40,7 +40,8 @@ function all(s){
    // canonical tactical action replay for this completed encounter.
    if(!b.tacticalActions.rows.some(x=>
     x.source?.result?.obstruction?.materialResponse?.featureId===id||
-    x.source?.result?.coverMaterialInterception?.featureId===id)&&
+    x.source?.result?.coverMaterialInterception?.featureId===id||
+    x.source?.result?.materialTechniqueContact?.materialResponse?.featureId===id)&&
     !eq(record,before[id]))
     throw Error('An uncontacted material feature cannot change between fights');
   }
@@ -56,18 +57,32 @@ function all(s){
   for(const action of j.rows){
    const r=action?.source,d=r?.witness?.details,
     obstacle=r?.result?.obstruction?.materialResponse,
-    cover=r?.result?.coverMaterialInterception?.materialResponse;
-   if(obstacle&&cover)
+    cover=r?.result?.coverMaterialInterception?.materialResponse,
+    technique=r?.result?.materialTechniqueContact?.materialResponse;
+   if([obstacle,cover,technique].filter(Boolean).length>1)
     throw Error('One original action cannot charge two full material collisions');
-   if(!obstacle&&!cover)continue;
+   if(!obstacle&&!cover&&!technique)continue;
    const material=obstacle?d?.obstruction?.materialAssessment:
-    d?.physicalCoverInterception?.originalMaterialAssessment,
+    cover?d?.physicalCoverInterception?.originalMaterialAssessment:
+    d?.materialTechniqueTarget?.originalMaterialAssessment,
     id=material?.materialSourceId,previous=id?measured[id]??null:null;
    if(!material||!id||material.site!==loc)
     throw Error('Archived original contact lacks the true individually measured material');
    let incoming;
    if(obstacle)incoming=r.result.obstruction.barrierAbsorbed;
-   else{
+   else if(technique){
+    const x=d?.materialTechniqueTarget?.qiContact;
+    if(r.intent!=='qi_strike_surface'||x?.force?.kind!=='force'||
+     x.loadedStroke?.kind!=='distance'||
+     !Number.isInteger(x.transferPermille)||x.transferPermille<1||
+     x.transferPermille>1000)
+     throw Error('Original Qi against physical material needs actually supported independent body work');
+    const measured=Q.validate(x.force)*Q.validate(x.loadedStroke)*
+     BigInt(x.transferPermille);
+    if(measured<1000n||measured%1000n!==0n)
+     throw Error('A Qi technique cannot create invented physical material energy');
+    incoming=Q.make('impact-work',measured/1000n);
+   }else{
     const p=d?.beastAction;
     if(p?.force?.kind!=='force'||p?.loadedStroke?.kind!=='distance'||
      !Number.isInteger(p.transferPermille)||p.transferPermille<0||
@@ -83,7 +98,7 @@ function all(s){
    try{original=Material.resolve(material,incoming,{
     location:loc,now:q.started,previous})}
    catch(e){throw Error('Archived barrier changed its physically supported capacity: '+e.message)}
-   if(!eq(original,obstacle||cover))
+   if(!eq(original,obstacle||cover||technique))
     throw Error('One archived barrier cannot change independently of its original measured impact');
    measured[id]=Material.record(original);
   }
