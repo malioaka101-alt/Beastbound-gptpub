@@ -1324,6 +1324,47 @@ function work(w,p,day,context='independent-duty',assistance=null,visitorService=
   ...(supportFromPeer?{oneOriginalWorkCheckPeerSupport:peerBonus}:{}),
   noTechniqueOrSpellLearned:true,noContractOrGuildRank:true};
 }
+// Private evidence gate for a very narrow wildlife field-practice method.
+// A person with a medical-sounding occupation, aptitude or high generic rank
+// has not thereby completed any wildlife patient work. A GM's duty title
+// and practical attestation grant *only their proven witnessed scope*, not
+// an emergency veterinary licence or permission to touch another beast.
+const WILD_PATIENT_FIELD_METHOD='wildlife-triage';
+function wildPatientFieldPractice(p,{day}={}){
+ if(!Number.isInteger(day)||day<0||!verify(p))
+  throw Error('Actual person, original verified work and source world day required');
+ const c=p.career,method=WILD_PATIENT_FIELD_METHOD,
+  duties=(c?.authoredDuties||[]).filter(x=>
+   x.method===method&&x.domain==='medical'&&x.effect===null),
+  receipts=(c?.workReceipts||[]).filter(r=>{
+   const q=r?.source,d=duties.find(x=>x.id===q?.task?.authoredDutyId);
+   return !!(q?.outcome?.success===true&&q.day<=day&&d&&
+    q.task.method===method&&q.task.domain==='medical'&&
+    d.workProofHashes.includes(r.sourceHash)&&
+    r.sourceHash===hash(q)&&q.personOriginHash===p.originHash);
+  }),
+  attested=(c?.attestations||[]).filter(a=>
+   a.status==='issued'&&a.method===method&&a.issuedDay<=day&&
+   (a.expiresDay===null||day<=a.expiresDay)&&
+   a.source?.work?.task?.domain==='medical'&&
+   receipts.some(r=>r.sourceHash===a.source.workHash)&&
+   a.sourceHash===hash(a.source));
+ const documentedPractice=receipts.length>0&&
+  (c?.demonstratedMethods?.[method]||0)>=receipts.length;
+ return {privateToGM:true,actorId:p.actorId,
+  method,existingOriginalCareerRank:c?.competenceRank??null,
+  actualSuccessReceipts:receipts.map(r=>r.sourceHash),
+  currentlyScopedAttestations:attested.map(a=>({
+   id:a.id,issuerId:a.issuerId,originalScope:a.scope,
+   sourceHash:a.sourceHash,earnedSuccessfulWorkHash:a.source.workHash,
+   expiresDay:a.expiresDay})),
+  provenNoncontactWildlifeFieldPractice:documentedPractice,
+  independentlyAttestedPractice:documentedPractice&&attested.length>0,
+  noEmergencyVeterinaryLicenceFromOrdinaryWork:true,
+  noWildBeastTreatmentOrTransportCompetenceInferred:true,
+  noAppearanceProfessionAptitudeOrRankShortcut:true};
+}
+
 function publicWitness(x){
  return {day:x.day,work:x.taskMethod,goal:x.goal,
   visibleOutcome:x.success?x.degree+' practical result':
@@ -1331,7 +1372,7 @@ function publicWitness(x){
   reportedEffects:x.observedChange,
   noInferredFormalRank:true,noInferredMagicOrFamilyKnowledge:true};
 }
-module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,affiliatedContext,affiliatedGuidanceEvidence,
+module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,WILD_PATIENT_FIELD_METHOD,wildPatientFieldPractice,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,affiliatedContext,affiliatedGuidanceEvidence,
  payVerifiedTradeWork,verifyLocalTradePayments,tradePaymentStatus,
  SAFETY,observeWorkplaceSafety,workplaceSafetyStatus,
  publicWitness,_debug:{draw,hash,innate,task,initial,bilateralPeerChoice}};
