@@ -104,6 +104,11 @@ test('real original institutional work offer records independently witnessed acc
  forged.career.workOffers[0].source.originalGmWorkerResponse.details.decision='accepted';
  A.equal(Career.verify(forged),false,
   'A signed refusal cannot be relabelled as institutional employment');
+ const rewrittenSafety=structuredClone(replies[0].p);
+ rewrittenSafety.career.workOffers[0].source.originalGmIssuerOffer.details.risk=
+  'another-hazard-never-agreed';
+ A.equal(Career.verify(rewrittenSafety),false,
+  'An exact original risk and its real safety plan cannot be rewritten under an accepted source');
  const legitimate=replies[0].p;
  A.throws(()=>Civic.recognisedOffer(s,{
   actorId:legitimate.actorId,
@@ -196,7 +201,8 @@ test('same original earned method, real group affiliation, separate learner and 
  A.equal(Career.verify(teacher),true);
  const beforeMinute=s.world.minutes,playerRng=s.rngState,
   beforeLearnerRng=learner.rngState,beforeTeacherRng=teacher.rngState,
-  beforeSkill=learner.career.skillPoints,beforeWork=learner.career.workCount;
+  beforeSkill=learner.career.skillPoints,beforeWork=learner.career.workCount,
+  beforeLearnerFatigue=learner.fatigue,beforeTeacherFatigue=teacher.fatigue;
  const agreement=peerChoice(s,{learner,teacher,groupId,method,
   guideId:'real_general_peer_guidance_v2_01'});
  const result=Civic.affiliatedGuidance(s,peerAction(agreement));
@@ -210,6 +216,10 @@ test('same original earned method, real group affiliation, separate learner and 
  A.equal(t.rngState,beforeTeacherRng);
  A.equal(l.career.workCount,beforeWork);
  A.equal(l.career.skillPoints,beforeSkill);
+ A.equal(l.fatigue,Math.min(100,beforeLearnerFatigue+2));
+ A.equal(t.fatigue,Math.min(100,beforeTeacherFatigue+2));
+ A.deepEqual(l.career.knownTechniques,[],
+  'One actual accepted lesson cannot create a new supernatural technique');
  A.equal(s.rngState,playerRng);
  A.equal(s.world.minutes,beforeMinute);
  const record=l.career.peerGuidance.at(-1),q=record.source;
@@ -233,6 +243,10 @@ test('same original earned method, real group affiliation, separate learner and 
  const fake=structuredClone(l);
  fake.career.peerGuidance[0].source.originalGmTeacherReply.details.decision='declined';
  A.equal(Career.verify(fake),false,'Rewriting the actual mentor answer must invalidate one-use guidance');
+ const revisedOffer=structuredClone(l);
+ revisedOffer.career.peerGuidance[0].source.originalGmOpportunityHash='0'.repeat(64);
+ A.equal(Career.verify(revisedOffer),false,
+  'A witnessed opportunity cannot be replaced after individual assent');
 });
 test('learner refusal is not a teacher refusal or an automatic teaching/skill result',()=>{
  const {s,ids}=prepared(985412),groupId=groupMembers(s,ids),
