@@ -1129,36 +1129,36 @@ campaign mutations or unlocked v2 migration.
 
 ## P4 earned noncontact wildlife field practice — original living-career owner
 
-The original \`world/person-careers.js\` is now the source of a
+The original `world/person-careers.js` is now the source of a
 **specific** wildlife field-practice readiness check, not a second
-career/power/rank engine. Its \`wildPatientFieldPractice\` reader
+career/power/rank engine. Its `wildPatientFieldPractice` reader
 verifies the actual individual, actual successful original independently
-rolled \`wildlife-triage\` method, an actually authored medical-domain
+rolled `wildlife-triage` method, an actually authored medical-domain
 duty and its workProofHashes, original career advancement and any
 separately earned scoped institutional practical attestation. No
 title, anatomy, aptitude, professional-sounding GM description,
 generic rank, imaginary certificate or mere duty assignment creates
 completed practice.
 
-The original \`issueAttestation\` procedure still requires an
+The original `issueAttestation` procedure still requires an
 established active institution, named institution-affiliated witness,
 the person's genuine original successful method check and the real
 attestation scope. Scoped attestation is **not** a veterinary licence.
 Expiry and explicit revocation invalidate *current attestation*,
 without erasing historically earned real field experience. The
-first 24 rolling recent \`workReceipts\` are NOT the whole person's
+first 24 rolling recent `workReceipts` are NOT the whole person's
 professional life: a genuine previously successful medical-domain
-\`wildlife-triage\` source remains verifiable through the original
+`wildlife-triage` source remains verifiable through the original
 attestation's retained sealed work snapshot and source-linked original
 duty even after those 24 recent work entries rotate. This prevents
 merely passing time or practicing unrelated work from destroying a
 legitimate individual's earlier verified ability.
 
-The new **internal-only** \`localFieldPractice\` reader on
-\`rules/tactical-wild-patient-clinician-inquiry.js\` additionally
+The new **internal-only** `localFieldPractice` reader on
+`rules/tactical-wild-patient-clinician-inquiry.js` additionally
 checks that the *same* independent career worker is genuinely
 physically present at the original Lumenfall Annex clinic using
-\`world/person-presence.js\`. It returns only GM-private
+`world/person-presence.js`. It returns only GM-private
 **noncontact field observation competence evidence**, not a
 patient referral, appointment, patient medical information, consent,
 commission, licensed emergency vet or permission to touch, carry
@@ -1171,7 +1171,7 @@ emergency specialist by association with this mechanism.
 
 At Node22 focused workflow
 https://github.com/malioaka101-alt/Beastbound-gptpub/actions/runs/45087926293
-on actual code head \`c77777233fffd7c0035c5dfd3fb595594c5d09ec\`,
+on actual code head `c77777233fffd7c0035c5dfd3fb595594c5d09ec`,
 **22/22 source tests passed**. Seed 983016 exercised the same original
 wild creature genuinely moving from 15 m to 18 m, a valid later
 nonverbal give-space, exact source replay, false range/choice rejection
