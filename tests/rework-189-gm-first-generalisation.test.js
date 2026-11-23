@@ -205,7 +205,7 @@ test('the same canonical medical consumable removes one original Light box regar
   A.equal(s.world.minutes,originalTime);
   A.equal(s.rngState,originalRng);
   A.deepEqual(c.wounds,[0,0,0]);
-  A.equal(s.player.inventory.healing_balm,before-1);
+  A.equal(s.player.inventory.healing_balm??0,before-1);
   const after=JSON.stringify(s);
   A.throws(()=>Medicine.apply(s,{combatantId:patientId}),
    /One source-owned healing balm and an actual existing Light wound/);
