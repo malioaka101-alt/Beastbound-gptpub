@@ -6,7 +6,8 @@ const test=require('node:test'),A=require('node:assert/strict'),
  Opening=require('../scripts/gm-campaign-opening'),
  People=require('../world/emergent-people'),
  Career=require('../world/person-careers'),
- Realm=require('../world/simulation');
+ Realm=require('../world/simulation'),
+ Clinic=require('../rules/tactical-wild-patient-clinician-inquiry');
 const originalWitness='Tera Fenwatch works beside the Lumenfall woodland record desk and records observations without approaching wild patients.';
 function prepared(seed){
  const s=N.createIsolatedCandidate({seed,slug:'p4_earned_wild_field_'+seed,
@@ -26,7 +27,8 @@ function prepared(seed){
  return {s,w,p};
 }
 test('profession label, physician title, aptitude and an unearned rank are not wildlife field experience',()=>{
- const {p}=prepared(983501);
+ const {s,p}=prepared(983501);
+ A.equal(Clinic.localFieldPractice(s,{actorId:p.actorId}).currentlyPersonallyObserved,true);
  const read=Career.wildPatientFieldPractice(p,{day:0});
  A.equal(read.provenNoncontactWildlifeFieldPractice,false);
  A.equal(read.independentlyAttestedPractice,false);
@@ -40,7 +42,7 @@ test('profession label, physician title, aptitude and an unearned rank are not w
 test('a true original medical-domain wildlife field duty can acquire witnessed successful work and scoped institutional attestation, not a veterinary licence',()=>{
  let verified=null;
  for(let seed=983501;seed<983541&&!verified;seed++){
-  const {w,p}=prepared(seed),day=0;
+  const {s,w,p}=prepared(seed),day=0;
   Career.authorDuty(w,p,{
    id:'local_wild_observation',role:'Noncontact wildlife field observer and record keeper',
    method:Career.WILD_PATIENT_FIELD_METHOD,domain:'medical',effect:null,
@@ -74,6 +76,17 @@ test('a true original medical-domain wildlife field duty can acquire witnessed s
   A.equal(attested.independentlyAttestedPractice,true);
   A.equal(attested.currentlyScopedAttestations.length,1);
   A.equal(attested.noEmergencyVeterinaryLicenceFromOrdinaryWork,true);
+  const local=Clinic.localFieldPractice(s,{actorId:p.actorId});
+  A.equal(local.currentlyPersonallyObserved,true);
+  A.equal(local.originalFieldPracticeSource.provenNoncontactWildlifeFieldPractice,true);
+  A.equal(local.independentlyAttestedFieldMethod,true);
+  A.equal(local.noEmergencyVeterinaryQualificationInferred,true);
+  A.equal(local.noTreatingTransportingOrHandlingWildPatient,true);
+  const remote=structuredClone(s);
+  remote.world.location='forest';
+  A.equal(Clinic.localFieldPractice(remote,{actorId:p.actorId}).currentlyPersonallyObserved,false);
+  A.equal(Clinic.localFieldPractice(remote,{actorId:p.actorId}).originalFieldPracticeSource,undefined);
+  A.equal(Clinic.localFieldPractice(remote,{actorId:p.actorId}).noRemoteProfessionOrPersonnelDisclosure,true);
   A.equal(attested.noWildBeastTreatmentOrTransportCompetenceInferred,true);
   // A normal old-age archive rotation must never erase a genuinely
   // successful historical method sealed inside its institution's original
@@ -105,6 +118,7 @@ test('a true original medical-domain wildlife field duty can acquire witnessed s
   Career.revokeAttestation(w,p,{id:'wildlife_field_attestation',day,
    reason:'The institutional field-observation authorization is withdrawn without erasing past work.'});
   A.equal(Career.wildPatientFieldPractice(p,{day}).independentlyAttestedPractice,false);
+  A.equal(Clinic.localFieldPractice(s,{actorId:p.actorId}).independentlyAttestedFieldMethod,false);
   A.equal(Career.wildPatientFieldPractice(p,{day}).provenNoncontactWildlifeFieldPractice,true);
   verified={seed,workProofs:attested.actualSuccessReceipts.length,
    originalInstitution:officer.institution,realWorkAndAttestation:true,
