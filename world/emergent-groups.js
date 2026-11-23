@@ -970,9 +970,40 @@ function verifyCoordinatorTask(e,row){
   q.decision!=='not-offered')return false;
  return rng.rngState===q.agencyAfter;
 }
+// Source of truth for candidate-v2 founder-to-member voluntary invitations.
+// A currently present independent person's ACTUAL answer, not a job request
+// or automatically rolled social result, must be recorded before this row.
+// This is never a guarantee of task completion, wages, paid service or skills.
+const GM_MEMBER_TASK_RESPONSE='gm-witnessed-independent-member-task-answer-v2';
+function verifiedDirectMemberResponse(q){
+ const original=q?.originalGmResponse,spoken=original?.details;
+ return original?.type==='story'&&
+  typeof original.text==='string'&&
+  original.text.trim().length>=15&&original.text.length<=900&&
+  hash(original)===q.originalGmResponseHash&&
+  original.day===q.day+1&&
+  spoken?.origin===GM_MEMBER_TASK_RESPONSE&&
+  spoken.groupId===q.groupId&&
+  spoken.groupOriginHash===q.groupOriginHash&&
+  spoken.memberActorId===q.memberActorId&&
+  spoken.memberConsentHash===q.memberConsentHash&&
+  spoken.npcId===q.npcId&&
+  spoken.task===q.task&&spoken.untilDay===q.untilDay&&
+  spoken.location===q.place&&
+  spoken.originalPresenceHash===q.originalPresenceHash&&
+  Number.isInteger(q.minute)&&q.minute>=0&&
+  Math.floor(q.minute/1440)===q.day&&
+  spoken.worldMinute===q.minute&&
+  spoken.decision===q.decision&&
+  ['accepted','considering','declined'].includes(spoken.decision)&&
+  spoken.independentlyResponded===true&&
+  spoken.notCompelledByPlayerOrEngine===true&&
+  spoken.noEngineWillingnessRoll===true;
+}
 function verifyVoluntaryTask(e,row){
  if(row?.origin===COORDINATOR_TASK)return verifyCoordinatorTask(e,row);
- const ev=row?.witness,q=ev?.details;
+ const ev=row?.witness,q=ev?.details,
+  gmFirst=q?.gmFirstDirectMemberResponse===true;
  if(!q||e.origin!=='player-declaration'||
   row.origin!==VOLUNTARY_TASK||
   row.witnessHash!==hash(ev)||
@@ -989,7 +1020,7 @@ function verifyVoluntaryTask(e,row){
   !Number.isInteger(q.untilDay)||q.untilDay<q.day||q.untilDay>10000000||
   typeof q.task!=='string'||q.task.trim().length<30||
   q.task.length>750||q.task!==row.task||
-  q.minutes!==18||q.issuerActorId!=='player'||
+  q.minutes!==(gmFirst?0:18)||q.issuerActorId!=='player'||
   q.issuerWasPresent!==true||
   q.noCompulsoryWork!==true||q.noAutomaticPayOrStatus!==true||
   q.noNewWorkResult!==true||q.noNewGroupFundsSpent!==true||
@@ -999,12 +1030,19 @@ function verifyVoluntaryTask(e,row){
   typeof q.memberName!=='string'||q.memberName.length<3||
   !Number.isInteger(q.agencyBefore)||q.agencyBefore<1||
   !Number.isInteger(q.agencyAfter)||q.agencyAfter<1||
-  typeof q.draw!=='number'||q.draw<0||q.draw>=1||
+  (gmFirst?
+   (q.draw!==null||q.acceptChance!==null||
+    q.agencyBefore!==q.agencyAfter||
+    q.noAdditionalNpcConsentRoll!==true):
+   (typeof q.draw!=='number'||q.draw<0||q.draw>=1))||
   !['accepted','declined','considering'].includes(row.decision)||
   !['organising','inactive','active','operating'].includes(q.groupStatusAtOffer)||
   !Number.isInteger(q.groupCompletedEfforts)||q.groupCompletedEfforts<0||
   !Number.isInteger(q.groupFailedEfforts)||q.groupFailedEfforts<0||
-  q.acceptChance!==voluntaryTaskChance(q))
+  (gmFirst?(!verifiedDirectMemberResponse(q)|| 
+    (q.originalPresenceHash!==null&&
+     typeof q.originalPresenceHash!=='string')):
+   q.acceptChance!==voluntaryTaskChance(q)))
   return false;
  const member=e.additionalMembers?.find(m=>
   m.actorId===row.memberActorId&&
@@ -1013,6 +1051,7 @@ function verifyVoluntaryTask(e,row){
   m.witness.details.day<=q.day&&
   (m.active!==false||m.departure?.day>q.day));
  if(!member)return false;
+ if(gmFirst)return true;
  const Agency=require('./group-member-agency'),test={rngState:q.agencyBefore},
   x=Agency.draw(test),answer=x<q.acceptChance?'accepted':
    x<Math.min(.92,q.acceptChance+.25)?'considering':'declined';
@@ -1035,6 +1074,7 @@ function recordVoluntaryTask(w,groupId,event){
    // V1 prevents repeated consent dice on the same day. V2 does not
    // reroll consent; its original GM response source seals are unique.
    !q.gmFirstCoordinatorResponses&&
+   !q.gmFirstDirectMemberResponse&&
     x.memberActorId===row.memberActorId&&x.day===row.day))
   throw Error('The real member has already responded today or this proposed work lacks personal independent consent');
  e.voluntaryTasks||=[];e.voluntaryTasks.push(row);
@@ -3121,7 +3161,7 @@ module.exports={SOURCE_PLAYER,SOURCE_NPC,hash,seed,peek,ensure,validate,all,look
  verifyCoordinationReview,verifyPurposeCoordinatorReview,
  reconsiderCoordinatorOnOriginalFailure,
  reconsiderCoordinatorOnPurposeDissent,coordinationReviewStatus,
- VOLUNTARY_TASK,TASK_SERVICE,COORDINATOR_TASK,
+ VOLUNTARY_TASK,TASK_SERVICE,COORDINATOR_TASK,GM_MEMBER_TASK_RESPONSE,
  GM_COORDINATOR_ISSUER,GM_COORDINATOR_RECIPIENT,
  voluntaryTaskChance,coordinatorTaskOfferChance,verifyVoluntaryTask,
  recordVoluntaryTask,eligibleVoluntaryTask,retainOriginalTaskService,
