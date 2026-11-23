@@ -2584,6 +2584,7 @@ function priorityWorkStatus(w,groupId){
  * immutable original founder or implied voting rights for other people.
  */
 const COORDINATION='independently-agreed-group-operational-coordinator-v1';
+const GM_COORDINATION_RESPONSE='gm-witnessed-independent-coordination-mandate-v2';
 function coordinationChance(q){
  return clamp(.52+
   (q.originalGroupCompletedEfforts>q.originalGroupFailedEfforts?.07:0)-
@@ -2618,9 +2619,12 @@ function verifyCoordinationMandate(e,row){
   !Number.isInteger(q.originalGroupFailedEfforts)||q.originalGroupFailedEfforts<0||
   !Number.isInteger(q.agencyBefore)||q.agencyBefore<1||
   !Number.isInteger(q.agencyAfter)||q.agencyAfter<1||
-  typeof q.decisionDraw!=='number'||q.decisionDraw<0||
-  q.decisionDraw>=1||q.independentChance!==coordinationChance(q)||
-  q.agreed!==(q.decisionDraw<q.independentChance)||
+  (q.originalGmCoordinatorResponse!==undefined?
+   (q.decisionDraw!==null||q.independentChance!==null||
+    q.agencyBefore!==q.agencyAfter||q.noCoordinationConsentDie!==true):
+   (typeof q.decisionDraw!=='number'||q.decisionDraw<0||
+    q.decisionDraw>=1||q.independentChance!==coordinationChance(q)||
+    q.agreed!==(q.decisionDraw<q.independentChance)))||
   typeof q.previousCoordinator!=='string'||
   !['founder','member'].includes(q.previousCoordinatorKind))
   return false;
@@ -2631,6 +2635,27 @@ function verifyCoordinationMandate(e,row){
   x.witness.details.day<=row.startDay&&
   (x.active!==false||x.departure?.day>row.startDay));
  if(!person)return false;
+ if(q.originalGmCoordinatorResponse!==undefined){
+  const event=q.originalGmCoordinatorResponse,details=event?.details;
+  return event?.type==='story'&&
+   hash(event)===q.originalGmCoordinatorResponseHash&&
+   typeof event.text==='string'&&event.text.trim().length>=15&&
+   event.text.length<=900&&event.day===q.startDay+1&&
+   details?.origin===GM_COORDINATION_RESPONSE&&
+   details.groupId===q.groupId&&
+   details.groupOriginHash===q.groupOriginHash&&
+   details.memberActorId===q.memberActorId&&
+   details.memberConsentHash===q.originalMembershipHash&&
+   details.scope===q.scope&&details.untilDay===q.untilDay&&
+   details.location===q.place&&
+   details.originalPresenceHash===q.presenceHash&&
+   Number.isInteger(details.worldMinute)&&details.worldMinute>=0&&
+   Math.floor(details.worldMinute/1440)===q.startDay&&
+   details.decision===(q.agreed?'accepted':'declined')&&
+   details.independentlyResponded===true&&
+   details.notCompelledByPlayerOrEngine===true&&
+   details.noExtraNpcConsentDie===true;
+ }
  const agency=require('./group-member-agency'),rng={rngState:q.agencyBefore};
  const choice=agency.draw(rng);
  return choice===q.decisionDraw&&rng.rngState===q.agencyAfter;
@@ -2969,10 +2994,11 @@ function coordinatorStatus(w,groupId,{day}={}){
 function offerCoordination(w,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
    Object.keys(params).some(k=>!['id','groupId','memberActorId','regionId',
-    'place','startDay','untilDay','scope','meetingWitness'].includes(k)))
+    'place','startDay','untilDay','scope','meetingWitness',
+    'gmWitness'].includes(k)))
   throw Error('The coordinator cannot be appointed by claimed consent, title, payroll, law or compulsory order');
  const {id,groupId,memberActorId,regionId,place,
-  startDay,untilDay,scope,meetingWitness}=params;
+  startDay,untilDay,scope,meetingWitness,gmWitness}=params;
  const e=lookup(w,groupId),reg=Atlas.R[regionId],
   member=e?.origin==='player-declaration'?
    e.additionalMembers.find(x=>x.actorId===memberActorId&&x.active!==false):null;
@@ -3005,10 +3031,36 @@ function offerCoordination(w,params={}){
   originalGroupFailedEfforts:e.failedEfforts,
   previousCoordinator:prior.name,
   previousCoordinatorKind:prior.mandateId?'member':'founder'};
- const independentChance=coordinationChance(partially),
-  decisionDraw=Agency.draw(agency),agreed=decisionDraw<independentChance;
- const source={...partially,agencyBefore,agencyAfter:agency.rngState,
-  independentChance,decisionDraw,agreed};
+ let source;
+ if(w.mechanicsVersion===2){
+  const d=gmWitness?.details;
+  if(gmWitness?.type!=='story'||
+   d?.origin!==GM_COORDINATION_RESPONSE||
+   d.groupId!==e.id||d.groupOriginHash!==e.originHash||
+   d.memberActorId!==memberActorId||
+   d.memberConsentHash!==member.hash||
+   d.scope!==scope||d.untilDay!==untilDay||
+   d.location!==place||d.originalPresenceHash!==partially.presenceHash||
+   !Number.isInteger(d.worldMinute)||
+   Math.floor(d.worldMinute/1440)!==startDay||
+   !['accepted','declined'].includes(d.decision)||
+   d.independentlyResponded!==true||
+   d.notCompelledByPlayerOrEngine!==true||
+   d.noExtraNpcConsentDie!==true)
+   throw Error('Original bounded coordinator acceptance requires the individually witnessed member response, not a new roll');
+  source={...partially,agencyBefore,agencyAfter:agency.rngState,
+   independentChance:null,decisionDraw:null,
+   agreed:d.decision==='accepted',
+   originalGmCoordinatorResponse:structuredClone(gmWitness),
+   originalGmCoordinatorResponseHash:hash(gmWitness),
+   noCoordinationConsentDie:true};
+ }else{
+  const independentChance=coordinationChance(partially),
+   decisionDraw=Agency.draw(agency),agreed=decisionDraw<independentChance;
+  source={...partially,agencyBefore,agencyAfter:agency.rngState,
+   independentChance,decisionDraw,agreed};
+ }
+ const agreed=source.agreed;
  const row={id,origin:COORDINATION,memberActorId,memberName:member.name,
   originalMembershipHash:member.hash,startDay,untilDay,scope,
   agreed,status:agreed?'accepted':'declined',
@@ -3060,7 +3112,7 @@ module.exports={SOURCE_PLAYER,SOURCE_NPC,hash,seed,peek,ensure,validate,all,look
  INTERNAL_ROLE,GM_ROLE_RESPONSE,proposeVoluntaryRole,voluntaryRoleStatus,recognisedRoleProof,individualAffiliations,
  ROLE_WORK,verifyRoleWork,retainOriginalRoleWork,roleWorkStatus,
  PRIORITY_WORK,priorityWorkStatus,
- COORDINATION,offerCoordination,coordinatorStatus,
+ COORDINATION,GM_COORDINATION_RESPONSE,offerCoordination,coordinatorStatus,
  COORDINATION_REVIEW,COORDINATION_PURPOSE_REVIEW,
  verifyCoordinationReview,verifyPurposeCoordinatorReview,
  reconsiderCoordinatorOnOriginalFailure,
