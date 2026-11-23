@@ -41,8 +41,12 @@ function witnessedInvitationCore(s,p={}){
  if(!e||e.origin!=='player-declaration'||e.founder.name!==s.player?.name||
   !npc||npc.location!==s.world.location||
   e.additionalMembers.some(m=>m.actorId===npc.actorId&&m.active!==false)||
-  (e.invitations||[]).some(x=>x.npcId===p.npcId&&x.day===day))
+  (e.invitations||[]).some(x=>
+   x.npcId===p.npcId&&x.originalGmResponseHash===G.hash(original)))
   throw Error('A real founder, current independent local individual and unspent group invitation required');
+ // Unlike v1's once-per-day random invitation, an actual new GM-witnessed
+ // response can follow changed circumstances even on the same day. Its
+ // original source must be distinct; replaying the same response is barred.
  if(s.battle||s.encounter||s.table?.combatants?.player?.status&&
   s.table.combatants.player.status!=='ok')
   throw Error('A currently unresolved physical conflict prevents a considered group invitation');
@@ -88,7 +92,8 @@ function witnessedInvitationCore(s,p={}){
  group.invitations||=[];
  group.invitations.push({day:now,npcId:p.npcId,actorId:npc.actorId,
   npcName:npc.name,proposal,decision:q.decision,response:original.text,
-  witnessHash:G.hash(witness),source:'GM-witnessed independent in-person NPC response'});
+  witnessHash:G.hash(witness),originalGmResponseHash:G.hash(original),
+  source:'GM-witnessed independent in-person NPC response'});
  const recordId=Agency._debug.logDecision(w1,agency,group,now,p.npcId,
   q.decision,{witnessHash:G.hash(witness),realOffer:true,
    independentlyDecided:true,originalResponseHash:G.hash(original),
