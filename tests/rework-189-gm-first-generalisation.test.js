@@ -143,12 +143,14 @@ test('one independently GM-established journey pays original combat Stamina and 
   A.equal(Presence.resolve(Realm.peek(s),p.actorId,'academy',0,s.world.minutes%1440),null);
   // No new RNG or chat-level choice to travel onward: the person may make
   // a new independent GM-established decision, with original Stamina.
-  const secondStory=p.name+' independently decides to continue towards Lumenfall Annex from the physical Crossing.';
-  Core.event(s,'story',secondStory,{
-   origin:Travel.WITNESS,actorId:p.actorId,from:'crossing',to:'academy',
-   minute:s.world.minutes,independentlyEstablishedChoice:true,
-   notCompelledByPlayerOrEngine:true});
-  A.equal(Travel.depart(s,{actorId:p.actorId,to:'academy',witnessIndex:s.log.length-1}).originalNpcStaminaPaid,4);
+  const secondStory=p.name+' independently decides to continue towards Lumenfall Annex from the physical Crossing, for reasons known only to them.';
+  const publicLogSize=s.log.length;
+  A.equal(Travel.depart(s,{
+   actorId:p.actorId,to:'academy',
+   gmOffscreenWitness:{description:secondStory,
+    independentlyEstablishedChoice:true,notCompelledByPlayerOrEngine:true}
+  }).originalNpcStaminaPaid,4);
+  A.equal(s.log.length,publicLogSize,'A private off-screen motive must not appear in the player-facing event log');
   A.equal(Travel.verify(s,p.actorId),true);
   const secondMinute=s.world.minutes;E.advance(s,75);World.finalizeTime(s,secondMinute);
   A.equal(Presence.resolve(Realm.peek(s),p.actorId,'academy',0,s.world.minutes%1440)?.presence?.source,Travel.ARRIVAL);
@@ -170,8 +172,7 @@ test('one independently GM-established journey pays original combat Stamina and 
  console.log('P4 GM-first person mobility PASS:',JSON.stringify(witnessCase));
 });
 test('patient-specific social/medical scripts no longer occupy public GM action routes',()=>{
- const s=N.createIsolatedCandidate({seed:983999,slug:'no_forced_npc_help_scripts',
-  mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
+ const s=E.newGame({seed:983999,name:'Unaffected Legacy',path:'undecided'});
  const forbidden=['reportWildPatient','requestWildPatientSupport','wildPatientAidJourney',
   'wildPatientAidContinue','wildPatientClinicianInquiry','wildPatientFieldContact'];
  const before=JSON.stringify(s);
@@ -181,5 +182,7 @@ test('patient-specific social/medical scripts no longer occupy public GM action 
  }
  A.equal(JSON.stringify(s),before);
  A.equal(Travel.eligibility(s,{actorId:'emergent:person_999',to:'academy'}).eligible,false);
+ A.equal(s.mechanicsVersion??1,1,'The v1 mainline still rejects all v2 candidate mechanics');
+ A.equal(Travel.eligibility(s,{actorId:'emergent:person_999',to:'crossing'}).eligible,false);
  A.equal(Career.methodEvidence({},{method:'wildlife-triage',day:0}).demonstratedOriginalPractice,false);
 });
