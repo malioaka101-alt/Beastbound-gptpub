@@ -654,9 +654,53 @@ function recognisedOfferCore(s,{actorId,witnessIndex,workerWitnessIndex,...extra
    originalWorkerResponse:structuredClone(workerReply),
    originalWorldMinute:s.world.minutes}:{})});
 }
+// Two personally present professionals may discuss a teaching opportunity,
+// but their separate ACTUAL replies must be witnessed before a candidate
+// v2 one-use guidance agreement exists. Conversation never awards a method.
+function peerReplies(s,{opportunity,learnerWitnessIndex,
+ teacherWitnessIndex,learner,teacher,method,guidanceId}){
+ const origin=require('../world/person-careers'),
+  signed=s.log?.[learnerWitnessIndex],
+  ld=signed?.details,
+  mentor=teacherWitnessIndex===undefined?null:s.log?.[teacherWitnessIndex],
+  td=mentor?.details,
+  expected=digest(opportunity),
+  minute=s.world.minutes,location=s.world.location,
+  same=(ev,d,source,actorId)=>ev?.type==='story'&&
+   typeof ev.text==='string'&&ev.text.trim().length>=15&&
+   ev.text.length<=900&&ev.day===opportunity.day&&
+   ev.time===opportunity.time&&d?.origin===source&&
+   d.actorId===actorId&&d.learnerId===learner.actorId&&
+   d.teacherId===teacher.actorId&&d.guidanceId===guidanceId&&
+   d.method===method&&d.location===location&&
+   d.worldMinute===minute&&d.opportunityHash===expected&&
+   d.independentlyResponded===true&&
+   d.notCompelledByPlayerOrEngine===true&&
+   d.noEngineWillingnessRoll===true;
+ if(!Number.isInteger(learnerWitnessIndex)||learnerWitnessIndex<0||
+  learnerWitnessIndex>=s.log.length||
+  !same(signed,ld,origin.GM_PEER_LEARNER_RESPONSE,learner.actorId)||
+  !['accepted','declined'].includes(ld.decision)||
+  (ld.decision==='declined'?
+    teacherWitnessIndex!==undefined:
+    !Number.isInteger(teacherWitnessIndex)||teacherWitnessIndex<0||
+    teacherWitnessIndex>=s.log.length||
+    !same(mentor,td,origin.GM_PEER_TEACHER_RESPONSE,teacher.actorId)||
+    !['accepted','declined'].includes(td.decision)))
+  throw Error('Actual independently witnessed learner choice and, only if invited, teacher choice must precede professional guidance');
+ return {opportunity:structuredClone(opportunity),learner:structuredClone(signed),
+  teacher:mentor?structuredClone(mentor):null,minute};
+}
 const GUIDANCE_WITNESS='gm-witnessed-voluntary-recognised-peer-guidance-v1';
-function recognisedGuidance(s,{actorId,teacherId,witnessIndex,...extra}={}){
- if(Object.keys(extra).length||!/^emergent:person_[0-9]+$/.test(actorId||'')||
+function recognisedGuidance(s,p={}){
+ if(s?.mechanicsVersion===2)
+  return C.atomic(s,trial=>recognisedGuidanceCore(trial,p));
+ return recognisedGuidanceCore(s,p);
+}
+function recognisedGuidanceCore(s,{actorId,teacherId,witnessIndex,
+ learnerWitnessIndex,teacherWitnessIndex,...extra}={}){
+ if((s.mechanicsVersion!==2&&(learnerWitnessIndex!==undefined||
+  teacherWitnessIndex!==undefined))||Object.keys(extra).length||!/^emergent:person_[0-9]+$/.test(actorId||'')||
   !/^emergent:person_[0-9]+$/.test(teacherId||'')||actorId===teacherId||
   !Number.isInteger(witnessIndex)||witnessIndex<0||witnessIndex>=s.log.length)
   throw Error('Actual distinct learner, teacher and witnessed guidance required');
@@ -683,14 +727,27 @@ function recognisedGuidance(s,{actorId,teacherId,witnessIndex,...extra}={}){
  // Require an actual successful original career work receipt as well as
  // acknowledged public work. The career owner will resolve both choices,
  // fatigue and one matching work-check bonus, not award automatic PP.
- return Careers.observePeerGuidance(w,learner,teacher,{id:d.guidanceId,method,day,witness:ev.text},true);
+ const gmReplies=s.mechanicsVersion===2?peerReplies(s,{
+  opportunity:ev,learnerWitnessIndex,teacherWitnessIndex,
+  learner,teacher,method,guidanceId:d.guidanceId}):null;
+ return Careers.observePeerGuidance(w,learner,teacher,{
+  id:d.guidanceId,method,day,witness:ev.text},true,null,gmReplies);
 }
 // An actual shared household or group can provide a teaching opportunity,
  // but the teacher still needs a demonstrated method and each person decides.
  // Restricted archives and unearned techniques are deliberately not taught here.
 const AFFILIATED_WITNESS='gm-witnessed-voluntary-affiliated-peer-guidance-v1';
-function affiliatedGuidance(s,{actorId,teacherId,witnessIndex,...extra}={}){
+function affiliatedGuidance(s,p={}){
+ if(s?.mechanicsVersion===2)
+  return C.atomic(s,trial=>affiliatedGuidanceCore(trial,p));
+ return affiliatedGuidanceCore(s,p);
+}
+function affiliatedGuidanceCore(s,{actorId,teacherId,witnessIndex,
+ learnerWitnessIndex,teacherWitnessIndex,...extra}={}){
  only(extra,[]);
+ if(s.mechanicsVersion!==2&&
+  (learnerWitnessIndex!==undefined||teacherWitnessIndex!==undefined))
+  throw Error('Original v1 guidance responses and historical consent law remain unchanged');
  if(!/^emergent:person_[0-9]+$/.test(actorId||'')||
   !/^emergent:person_[0-9]+$/.test(teacherId||'')||actorId===teacherId||
   !Number.isInteger(witnessIndex)||witnessIndex<0||witnessIndex>=s.log.length)
@@ -713,8 +770,12 @@ function affiliatedGuidance(s,{actorId,teacherId,witnessIndex,...extra}={}){
   typeof d.method!=='string'||Lore.RESTRICTED_METHODS.some(r=>r.id.replace(/_/g,'-')===d.method)||
   typeof ev.text!=='string'||!Careers.affiliatedContext(w,learner,teacher,d.affiliationKind,d.affiliationId,day))
   throw Error('Actual co-present affiliated peers and an appropriate voluntary teachable method are required');
- return Careers.observePeerGuidance(w,learner,teacher,{id:d.guidanceId,method:d.method,day,witness:ev.text},true,
-  {kind:d.affiliationKind,id:d.affiliationId});
+ const gmReplies=s.mechanicsVersion===2?peerReplies(s,{
+  opportunity:ev,learnerWitnessIndex,teacherWitnessIndex,
+  learner,teacher,method:d.method,guidanceId:d.guidanceId}):null;
+ return Careers.observePeerGuidance(w,learner,teacher,{
+  id:d.guidanceId,method:d.method,day,witness:ev.text},true,
+  {kind:d.affiliationKind,id:d.affiliationId},gmReplies);
 }
 function verifyReport(r,s){
  if(r?.origin===NPC_SOURCE)return verifyIndependent(r,s);
