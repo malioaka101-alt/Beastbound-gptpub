@@ -14,7 +14,7 @@ const test=require('node:test'),A=require('node:assert/strict'),
  Realm=require('../world/simulation');
 
 const siteId='willow_role_v2_hall';
-function scene(memberAnswer='accepted'){
+function scene(memberAnswer='accepted',roleAnswer='accepted'){
  const s=New.createIsolatedCandidate({seed:927422,slug:'rework_189_role_gm_first_v2',
   mode:'guided',age:25,path:'undecided',startLocation:'crossing'}).state;
  const sight='Talia Meadow is beside the real canal record table at Willow Role Hall, checking a working river chart independently of the player.';
@@ -83,24 +83,43 @@ function scene(memberAnswer='accepted'){
  A.equal(G.validate(G.lookup(Realm.peek(s),formed.id),Realm.peek(s)),true);
  if(memberAnswer!=='accepted')return {s,act,npc,duty,groupId:formed.id,
   roleId:null,originalAnswer,originalAgencyRng};
- // The separate role acceptance remains the ORIGINAL independently sourced
- // agency rule. This positive disposable test seed is not a new NPC reply.
- const agency=Agency.ensure(Realm.peek(s));
- let acceptanceSeed=null;
- for(let n=1;n<100000;n++){
-  const t={rngState:n};
-  if(Agency.draw(t)<.015){acceptanceSeed=n;break;}
- }
- A.ok(acceptanceSeed);
- agency.rngState=acceptanceSeed;
+ // Member-role agreement is separately GM-witnessed in candidate v2,
+ // rather than relying on a second NPC-consent lottery or predetermined menu.
+ const active=G.lookup(Realm.peek(s),formed.id),
+  member=active.additionalMembers.find(m=>m.actorId===npc.npcId),
+  present=Presence.resolve(Realm.peek(s),npc.npcId,s.world.location,
+   Math.floor(s.world.minutes/1440),s.world.minutes%1440),
+  title='Voluntary water records steward',
+  scope='Independently prepare available public canal observations while preserving the right to refuse work or end participation.',
+  roleMinute=s.world.minutes,roleRng=Agency.ensure(Realm.peek(s)).rngState;
+ A.ok(member&&present);
+ Core.event(s,'story',
+  roleAnswer==='accepted'?
+   'Talia freely accepts the temporary responsibility to keep river observations while retaining independent control over her labour.':
+   'Talia freely declines the temporary records responsibility but retains ordinary voluntary membership.',{
+   origin:G.GM_ROLE_RESPONSE,
+   groupId:active.id,groupOriginHash:active.originHash,
+   memberActorId:member.actorId,memberConsentHash:member.hash,
+   roleTitle:title,scope,untilDay:4,place:s.world.location,
+   worldMinute:s.world.minutes,
+   originalShiftHash:present.presence?G.hash(present.presence):null,
+   decision:roleAnswer,independentlyResponded:true,
+   notCompelledByPlayerOrEngine:true,noEngineRoleConsentRoll:true});
+ const originalRoleAnswer=structuredClone(s.log.at(-1));
  const role=act('offerGroupResponsibility',{groupId:formed.id,npcId:npc.npcId,
-  title:'Voluntary water records steward',
-  scope:'Independently prepare available public canal observations while preserving the right to refuse work or end participation.',
-  untilDay:4});
- A.equal(role.agreed,true);
+  title,scope,untilDay:4,witnessIndex:s.log.length-1});
+ A.equal(role.agreed,roleAnswer==='accepted');
+ A.equal(role.actualMinutes,0);
+ A.equal(role.noExtraNpcConsentRoll,true);
+ A.equal(s.world.minutes,roleMinute);
+ A.equal(Agency.ensure(Realm.peek(s)).rngState,roleRng,
+  'Actual role willingness was GM-owned, without an extra independent NPC role die');
+ const roleLedger=G.lookup(Realm.peek(s),formed.id);
+ A.equal(G.validate(roleLedger,Realm.peek(s)),true);
+ A.deepEqual(roleLedger.internalRoles.at(-1).source.originalGmRoleResponse,originalRoleAnswer);
  const p=Realm.peek(s).emergentPeople.people[npc.npcId.slice('emergent:'.length)];
  return {s,act,npc,duty,groupId:formed.id,roleId:role.id,p,
-  originalAnswer,originalAgencyRng};
+  originalAnswer,originalRoleAnswer,originalAgencyRng};
 }
 
 test('a witnessed independent v2 career check enters a voluntary role exactly once without extra consent RNG',()=>{
@@ -242,6 +261,22 @@ test('GM first member consent records the actual answer without extra time, RNG,
  A.equal(G.validate(target,w),false,
   'Changing an independently witnessed acceptance into a private refusal must invalidate membership');
  A.equal(joined.s.mechanicsVersion,2);
+ const badRole=structuredClone(joined.s),badWorld=Realm.peek(badRole),
+  badGroup=badWorld.emergentGroups.entries[joined.groupId];
+ badGroup.internalRoles[0].source.originalGmRoleResponse.details.decision='declined';
+ A.equal(G.validate(badGroup,badWorld),false,
+  'Forging a later refusal over an independently accepted temporary role is rejected');
+ const refusedRole=scene('accepted','declined'),
+  refusedGroup=G.lookup(Realm.peek(refusedRole.s),refusedRole.groupId);
+ A.equal(refusedGroup.members,2);
+ A.equal(refusedGroup.internalRoles[0].agreed,false);
+ A.equal(G.validate(refusedGroup,Realm.peek(refusedRole.s)),true);
+ const refusedState=JSON.stringify(refusedRole.s);
+ A.throws(()=>refusedRole.act('observeGroupRoleWork',{
+  groupId:refusedRole.groupId,roleId:refusedRole.roleId,npcId:refusedRole.npc.npcId,
+  witnessIndex:0}),/freely accepted|genuinely present|unexpired group role/);
+ A.equal(JSON.stringify(refusedRole.s),refusedState,
+  'A voluntary member who declined a role cannot be compelled to work that role');
  A.throws(()=>Engine.exportGame(joined.s),/Unsupported mechanics version|migration/,
   'Candidate group consent must never be exported as a playable live campaign');
 });
