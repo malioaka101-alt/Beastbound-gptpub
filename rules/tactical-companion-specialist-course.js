@@ -130,8 +130,10 @@ function context(s,beastId,clinicianId){
  const protocol=source(s,beastId,clinicianId,visit.source),
   qualified=Care.provider(s,clinicianId,{site:SITE,
    method:protocol.careMethod,attestationId:protocol.careAttestationId});
- if(!qualified.evidence?.independentlyAttestedExactMethod)
-  throw Error('The original practitioner lacks attested work in this exact proposed course');
+ if(!qualified.evidence?.independentlyAttestedExactMethod||
+  !qualified.evidence.originalAttestation||
+  qualified.evidence.originalAttestation.issuedDay*DAY>protocol.observedAtMinute)
+  throw Error('The proposed procedure lacked a genuinely earned and independently issued source before the original treatment protocol was observed');
  const kind=c.wounds[2]>0?'critical':c.wounds[1]>0?'serious':null,
   days=kind==='critical'?protocol.criticalCareDays:protocol.seriousCareDays;
  if(!kind||kind==='serious'&&c.wounds[0]>=c.boxes[0]||
