@@ -74,17 +74,20 @@ function make(){
   originalPresenceHash:onSite.presence?Groups.hash(onSite.presence):null,
   decision:'accepted',independentlyResponded:true,
   notCompelledByPlayerOrEngine:true,noExtraNpcConsentDie:true});
- const role=Groups.offerCoordination(w,{
-  id:'original_gm_first_coordination_term_984581',
-  groupId:e.id,memberActorId:coordinator.npcId,
-  regionId:'morrowfen_basin',place:s.world.location,
-  startDay:day,untilDay,scope,
-  meetingWitness:'A genuinely present local founder discusses optional coordination with a freely consenting member at the public table.',
-  gmWitness:structuredClone(s.log.at(-1))});
+ const beforeMandate=JSON.stringify(s);
+ A.throws(()=>Invitations.witnessedCoordinatorMandate(s,{
+  groupId:e.id,npcId:coordinator.npcId,scope,untilDay,
+  witnessIndex:s.log.length-1,accepted:true}),/accepts only|actual|original/);
+ A.equal(JSON.stringify(s),beforeMandate,'The caller may not select a coordinator decision');
+ const role=Invitations.witnessedCoordinatorMandate(s,{
+  groupId:e.id,npcId:coordinator.npcId,scope,untilDay,
+  witnessIndex:s.log.length-1});
  A.equal(role.agreed,true);
- A.equal(Agency.ensure(w).rngState,firstRng);
- A.equal(Groups.coordinatorStatus(w,e.id,{day}).mandateId,role.id);
- A.equal(Groups.validate(e,w),true);
+ A.equal(role.noAdditionalConsentRoll,true);
+ const current=World.peek(s),group=Groups.lookup(current,e.id);
+ A.equal(Agency.ensure(current).rngState,firstRng);
+ A.equal(Groups.coordinatorStatus(current,e.id,{day}).mandateId,role.id);
+ A.equal(Groups.validate(group,current),true);
  return {s,formed,people,role,day,firstRng};
 }
 function answer(s,{groupId,role,issuer,recipient,taskText=task,untilDay,issuerDecision='offered',recipientDecision='accepted'}){
