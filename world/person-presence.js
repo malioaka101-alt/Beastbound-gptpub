@@ -249,6 +249,30 @@ function localMethodEvidence(s,{actorId,method,domain=null}={}){
   noAutomaticDecisionToHelpOrAcceptWork:true,
   noLicenceServiceContractOrMedicalEffectInferred:true};
 }
+// Exact original method + independently issued attestation at a real local
+// place. Reuses existing Career evidence and the same local presence/condition
+// read for ANY professional domain: medicine, construction, craft or research.
+// This never authors a new medical procedure, licence, contract or agreement.
+// Absent people yield no remote private evidence; unlinked bodies remain unknown.
+function localScopedMethodEvidence(s,{actorId,method,domain,attestationId}={}){
+ if(s?.mechanicsVersion!==2||typeof domain!=='string'||
+  !domain.trim()||typeof method!=='string'||!method.trim()||
+  typeof attestationId!=='string'||
+  !/^[a-z][a-z0-9_-]{5,69}$/.test(attestationId))
+  throw Error('A real original local method and exact independent attestation are required');
+ const local=localMethodEvidence(s,{actorId,method,domain});
+ if(!local.currentlyPersonallyPresent)return local;
+ const w=require('./simulation').peek(s),
+  p=w.emergentPeople.people[actorId.slice('emergent:'.length)],
+  scoped=require('./person-careers').scopedMethodEvidence(p,{
+   method,domain,attestationId,day:Math.floor(s.world.minutes/1440)});
+ return {...local,originalScopedMethodEvidence:scoped,
+  originalLocalEvidenceAvailable:scoped.demonstratedExactMethod&&
+   scoped.independentlyAttestedExactMethod,
+  noIndependentAgreementOrActualWorkResult:true,
+  noInferredPatientOrMaterialCompatibility:true,
+  noLegalLicenceOrClinicalOutcomeGranted:true};
+}
 function localStatus(s,w){
  const day=Math.floor(s.world.minutes/1440),location=s.world.location;
  // The already-established local conversation shift for authored daytime
@@ -272,4 +296,4 @@ function localStatus(s,w){
   }).concat(localResidents),
   note:'Only people established at this actual scene appear. Public fame, a family name or a remote professional directory does not establish physical presence or permission to join.'};
 }
-module.exports={SOURCE,EMERGENT_SOURCE:Emergent.SHIFT,hash,seed,ensure,plan,verified,identity,resolve,proof,historicalEmergentShift,localMethodEvidence,localStatus,considerWildPatientPhysicianInquiry,verifyWildPatientPhysicianResponse};
+module.exports={SOURCE,EMERGENT_SOURCE:Emergent.SHIFT,hash,seed,ensure,plan,verified,identity,resolve,proof,historicalEmergentShift,localMethodEvidence,localScopedMethodEvidence,localStatus,considerWildPatientPhysicianInquiry,verifyWildPatientPhysicianResponse};
