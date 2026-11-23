@@ -215,3 +215,74 @@ test('the same canonical medical consumable removes one original Light box regar
  A.throws(()=>require('../rules/medical-light-balm').apply(untouched,{combatantId:'imaginary'}),
   /Only an already verified original combatant/);
 });
+
+test('original clinical physiology serves any actual human or beast without running a provider, consent or story routine',()=>{
+ const Combat=require('../rules/combat');
+ for(const id of ['npc_real_patient','beast_real_patient']){
+  const s=E.newGame({seed:983780,name:'Physical Clinical Boundary'}),
+   originalMinute=s.world.minutes,rng=s.rngState;
+  Combat.register(s,{id,name:'Already assessed '+id,
+   toughness:10,defense:12,vigor:1,stamina:11,boxes:[3,2,1]});
+  const c=s.table.combatants[id];
+  c.wounds=[0,1,1];c.status='incapacitated';
+  const crit=Combat.completedClinicalDowngrade(s,id,'critical');
+  A.equal(crit.from,'critical');A.equal(crit.to,'serious');
+  A.deepEqual(c.wounds,[0,2,0]);
+  A.equal(c.status,'incapacitated');
+  A.equal(c.stamina,11);
+  const severe=Combat.completedClinicalDowngrade(s,id,'serious');
+  A.equal(severe.to,'light');A.deepEqual(c.wounds,[1,1,0]);
+  const motor=Combat.completedMotorRehabilitation(s,id);
+  A.equal(motor.originalWoundsUnchanged,true);
+  A.equal(c.status,'ok');A.equal(c.lingeringPenalty,1);
+  const followup=Combat.completedMotorFollowup(s,id);
+  A.equal(followup.originalWoundsUnchanged,true);
+  A.equal(c.lingeringPenalty,0);
+  A.deepEqual(c.wounds,[1,1,0]);
+  A.equal(c.stamina,11);
+  A.equal(s.world.minutes,originalMinute);
+  A.equal(s.rngState,rng);
+  A.throws(()=>Combat.completedMotorFollowup(s,id),
+   /Previously verified functional restriction/);
+ }
+});
+test('clinician consultation no longer uses prestige/title or fabricated probability; general earned medical work still cannot imply treatment',()=>{
+ const Care=require('../rules/tactical-companion-specialist');
+ const clinicWitness='Orin Reedwell is keeping animal welfare medical observation records in the Lumenfall Annex study hall; no care has been promised.';
+ const s=N.createIsolatedCandidate({seed:983785,slug:'gm_first_source_clinician',
+   mode:'guided',age:18,path:'undecided',startLocation:'academy'}).state;
+ Opening.apply(s,{locationId:'academy',scene:clinicWitness+
+   ' An original clinical learning room is present, without an assumed treatment appointment.',
+   focus:'Witness independent local medical practice',weather:'Fair daylight',hour:9,minute:0});
+ const added=People.registerGM(s,{name:'Orin Reedwell',
+  profession:'Ordinary workshop aide without a medical-sounding title',
+  purpose:'Record actual individual animal examination evidence and learn through real professional work.',
+  personality:'Earnest but independent, able to decline requests and unwilling to promise unlearned treatments.',
+  background:'An independent local assistant with no assumed veterinary licence, practice or guaranteed clinical service.',
+  witness:clinicWitness});
+ const w=Realm.peek(s),p=w.emergentPeople.people[added.npcId.slice(9)];
+ A.throws(()=>Care.provider(s,p.actorId),/independently demonstrated original medical practice/);
+ Career.authorDuty(w,p,{
+  id:'original_animal_assessment_duty',
+  role:'Current firsthand noninvasive animal medical assessment recorder',
+  method:'animal-assessment',domain:'medical',effect:null,
+  goal:'Record actual visible health and welfare signs without veterinary surgery',
+  institutionId:null,day:0,
+  witness:'This originally present adult is honestly witnessed doing a narrow medical observation duty.'});
+ for(let n=0;n<25;n++){
+  Career.work(w,p,0);
+  if(Career.methodEvidence(p,{
+   method:'animal-assessment',domain:'medical',day:0,authoredOnly:true
+  }).demonstratedOriginalPractice)break;
+ }
+ A.equal(Career.methodEvidence(p,{
+  method:'animal-assessment',domain:'medical',day:0,authoredOnly:true
+ }).demonstratedOriginalPractice,true);
+ A.equal(Care.provider(s,p.actorId).p.actorId,p.actorId);
+ A.equal(typeof Care.decide,'undefined','No scripted specialist consent probability remains');
+ A.equal(s.world.location,'academy');
+ A.equal(s.world.minutes,9*60);
+ A.equal(s.encounter,null);
+ A.equal(Career.methodEvidence(p,{method:'animal-assessment',
+  domain:'medical',day:0}).noBlanketLicenceCertificationOrMedicalAuthority,true);
+});
