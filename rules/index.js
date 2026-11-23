@@ -380,12 +380,9 @@ function act(s,{system,operation,params={}}={}){
   case 'health.status':return Unified.status(s);
   case 'world.pursuitStatus':return require('./tactical-pursuit').status(s);
   case 'world.woundedWildStatus':return require('./tactical-wildlife-condition').publicLocal(s,params);
-  // Legacy P4 patient-chain readers are retained ONLY to inspect and replay
-  // already-sealed draft records. No new scenario-scripted NPC choices,
-  // referrals, requests or rescue trips are publicly dispatchable.
-  case 'world.wildPatientAidJourneyStatus':return require('./tactical-wild-patient-aid-journey').status(s,params);
-  case 'world.wildPatientFieldContactPrivateStatus':return require('./tactical-wild-patient-field-contact').status(s,params);
-  case 'world.wildPatientClinicianInquiryPrivateStatus':return require('./tactical-wild-patient-clinician-inquiry').status(s,params);
+  // Earlier P4 patient-case readers and writers are archival only.
+  // General GM mechanics, not a closed medical-referral story graph,
+  // support any future grounded situation.
   case 'world.pursuitObserve':return require('./tactical-pursuit').observe(s,params);
   case 'world.pursuitRoute':return require('./tactical-pursuit').route(s,params);
   case 'health.companionFollowupStatus':return require('./tactical-companion-followup').status(s,params);
@@ -590,8 +587,6 @@ function act(s,{system,operation,params={}}={}){
   case 'world.sceneContinuityStatus':return require('../scripts/scene-continuity').status(s,params);
   case 'world.watchWildBeast':return WildLives.watch(s,params);
   case 'world.giveWildSpace':return WildLives.giveSpace(s,params);
-  case 'world.wildPatientReportsStatus':return require('./tactical-wild-patient-report').status(s,params);
-  case 'world.wildPatientSupportStatus':return require('./tactical-wild-patient-support').status(s,params);
   case 'world.offerWildFood':return WildLives.offerFood(s,params);
   case 'world.offerWoundedWildFood':return WildLives.offerWoundedWildFood(s,params);
   case 'world.wildBehaviourStatus':return WildLives.status(s,params);
