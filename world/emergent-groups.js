@@ -2184,6 +2184,54 @@ function voluntaryRoleStatus(w,groupId,{day}={}){
  * group's historical record survives rotating short scene/work journals.
  */
 const ROLE_WORK='original-independent-person-work-during-voluntary-group-role-v1';
+// Original v1 self-contained work-event evidence remains byte-compatible.
+// Candidate v2 instead retains BOTH the GM-witnessed independent decision
+// to work and its separately resolved original Career.work event. Neither
+// the player nor a role assignment may select success or add a second roll.
+function verifiedRoleWorkWitness(q,details,shift,receipt,job,role){
+ if(details?.origin==='local-independent-person-work-witness-v1'){
+  return q.originalGmWorkWitness===undefined&&
+   details.npcId===q.memberActorId&&
+   details.name===role.source.memberName&&
+   details.location===q.location&&details.day===q.day&&
+   details.minutes===30&&details.freelyAgreed===true&&
+   details.presenceHash===shift.hash&&
+   details.personOriginHash===q.personOriginHash&&
+   details.localWorkSourceHash===q.workReceiptHash&&
+   details.observed?.work===job.method&&
+   details.observed?.goal===job.goal&&
+   details.observed?.visibleOutcome===(receipt.source.outcome.success?
+    receipt.source.outcome.degree+' practical result':
+    'The task did not achieve its intended effect');
+ }
+ if(details?.origin!=='gm-witnessed-independent-professional-work-v2')
+  return false;
+ const prior=q.originalGmWorkWitness,choice=prior?.details;
+ return !!prior&&prior.type==='story'&&
+  hash(prior)===details.originalWitnessHash&&
+  choice?.origin==='gm-witnessed-independent-professional-work-v2'&&
+  choice.actorId===q.memberActorId&&
+  choice.personOriginHash===q.personOriginHash&&
+  choice.shiftHash===shift.hash&&
+  choice.location===q.location&&
+  choice.worldMinute===details.minuteBefore&&
+  prior.day===q.day+1&&
+  typeof prior.text==='string'&&prior.text.trim().length>=30&&
+  choice.independentlyChoseToWork===true&&
+  choice.notCompelledByPlayerOrEngine===true&&
+  choice.noAutomaticWageOrQualification===true&&
+  details.actorId===q.memberActorId&&
+  details.personOriginHash===q.personOriginHash&&
+  details.location===q.location&&
+  Number.isInteger(details.minuteBefore)&&details.minuteBefore>=0&&
+  Math.floor(details.minuteBefore/1440)===q.day&&
+  details.minuteAfter===details.minuteBefore+30&&
+  details.originalWorkHash===q.workReceiptHash&&
+  details.originalWorkSucceeded===receipt.source.outcome.success&&
+  details.noWillingnessRollOrPlayerSkillAward===true&&
+  details.noWageOrLicence===true&&
+  details.noInstantPromotionOrJobAssigned===true;
+}
 function verifyRoleWork(e,row,w=null){
  const q=row?.source,role=e.internalRoles?.find(x=>x.id===row?.roleId),
   shift=q?.originalShift,event=q?.originalEvent,
@@ -2221,14 +2269,7 @@ function verifyRoleWork(e,row,w=null){
   shift.hash!==hash(Object.fromEntries(
    Object.entries(shift).filter(([k])=>k!=='hash')))||
   !event||event.type!=='story'||hash(event)!==q.originalEventHash||
-  !details||details.origin!=='local-independent-person-work-witness-v1'||
-  details.npcId!==q.memberActorId||
-  details.name!==role.source.memberName||
-  details.location!==q.location||details.day!==q.day||
-  details.minutes!==30||details.freelyAgreed!==true||
-  details.presenceHash!==shift.hash||
-  details.personOriginHash!==q.personOriginHash||
-  details.localWorkSourceHash!==q.workReceiptHash||
+  !details||
   !r||r.origin!=='source-verified-person-work-v1'||
   r.sourceHash!==q.workReceiptHash||
   r.sourceHash!==hash(r.source)||
@@ -2240,11 +2281,7 @@ function verifyRoleWork(e,row,w=null){
   r.source.outcome?.success!==Boolean(r.source.outcome.success)||
   !Number.isInteger(r.source.roll)||r.source.roll<1||r.source.roll>20||
   typeof job.method!=='string'||
-  details.observed?.work!==job.method||
-  details.observed?.goal!==job.goal||
-  details.observed?.visibleOutcome!==(r.source.outcome.success?
-   r.source.outcome.degree+' practical result':
-   'The task did not achieve its intended effect')||
+  !verifiedRoleWorkWitness(q,details,shift,r,job,role)||
   q.noExtraCareerProgress!==true||
   q.noGroupPayrollOrProperty!==true||
   q.noAutomaticRoleCompletion!==true)
@@ -2301,7 +2338,7 @@ function verifyRoleWork(e,row,w=null){
  return true;
 }
 function retainOriginalRoleWork(w,groupId,{roleId,npcId,shift,
- event,workReceipt}={}){
+ event,workReceipt,originalGmWorkWitness}={}){
  const e=lookup(w,groupId),role=e?.internalRoles?.find(x=>x.id===roleId),
   p=typeof npcId==='string'&&npcId.startsWith('emergent:')?
    w?.emergentPeople?.people?.[npcId.slice('emergent:'.length)]:null;
@@ -2319,6 +2356,8 @@ function retainOriginalRoleWork(w,groupId,{roleId,npcId,shift,
   location:role.source.place,day:workReceipt.source.day,
   originalShift:structuredClone(shift),
   originalEvent:structuredClone(event),originalEventHash:hash(event),
+  ...(originalGmWorkWitness!==undefined?{
+   originalGmWorkWitness:structuredClone(originalGmWorkWitness)}:{}),
   originalCareerReceipt:structuredClone(workReceipt),
   workReceiptHash:workReceipt.sourceHash,
   noExtraCareerProgress:true,noGroupPayrollOrProperty:true,
