@@ -1374,7 +1374,7 @@ function methodEvidence(p,{method,domain=null,day,
   actualSuccessReceipts:proofs,
   demonstratedOriginalPractice:demonstrated,
   currentlyScopedAttestations:current.map(a=>({
-   id:a.id,issuerId:a.issuerId,originalScope:a.scope,
+   id:a.id,issuerId:a.issuerId,issuedDay:a.issuedDay,originalScope:a.scope,
    sourceHash:a.sourceHash,earnedSuccessfulWorkHash:a.source.workHash,
    expiresDay:a.expiresDay})),
   independentlyAttestedPractice:demonstrated&&current.length>0,
