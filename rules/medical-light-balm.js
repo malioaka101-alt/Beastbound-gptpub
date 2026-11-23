@@ -24,7 +24,7 @@ function apply(s,{combatantId,...extra}={}){
  if(s.world.minutes!==start||s.rngState!==rng||
   c.status!==oldStatus||c.stamina!==oldStamina||
   c.wounds[0]!==before[0]-1||c.wounds[1]!==before[1]||
-  c.wounds[2]!==before[2]||s.player.inventory[ITEM]!==stock-1)
+  c.wounds[2]!==before[2]||(s.player.inventory[ITEM]??0)!==stock-1)
   throw Error('Original generic balm treatment violated wound, item, time or die conservation');
  return {combatantId,item:ITEM,consumed:1,
   woundsBefore:before,woundsAfter:[...c.wounds],
