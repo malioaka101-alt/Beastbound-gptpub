@@ -395,6 +395,32 @@ function attestationStatus(p,{day}={}){
  * All numbers are local physical/livelihood evidence, not a wage conversion.
  */
 const WORK_OFFER='individual-source-work-offer-v1';
+const GM_PROFESSIONAL_WORK_RESPONSE='gm-witnessed-independent-professional-worker-answer-v2';
+function originalWorkerOfferAnswer(p,q){
+ const offer=q?.originalGmIssuerOffer,ev=q?.originalGmWorkerResponse,
+  a=offer?.details,d=ev?.details;
+ return !!offer&&!!ev&&offer.type==='story'&&ev.type==='story'&&
+  hash(offer)===q.originalGmIssuerOfferHash&&
+  hash(ev)===q.originalGmWorkerResponseHash&&
+  typeof offer.text==='string'&&offer.text===q.issuerOfferWitness&&
+  typeof ev.text==='string'&&ev.text.trim().length>=15&&ev.text.length<=900&&
+  offer.day===q.startDay+1&&ev.day===offer.day&&
+  ev.time===offer.time&&
+  a?.origin==='gm-witnessed-recognised-professional-opportunity-v1'&&
+  a.actorId===p.actorId&&a.offerId===q.id&&
+  a.dutyId===q.dutyId&&a.officerId===q.issuerWitnessId&&
+  a.location===d?.location&&
+  d.origin===GM_PROFESSIONAL_WORK_RESPONSE&&
+  d.actorId===p.actorId&&d.personOriginHash===p.originHash&&
+  d.offerId===q.id&&d.dutyId===q.dutyId&&
+  d.issuerId===q.issuerId&&d.issuerEventHash===hash(offer)&&
+  d.worldMinute===q.originalWorldMinute&&
+  Number.isInteger(d.worldMinute)&&d.worldMinute>=0&&
+  Math.floor(d.worldMinute/1440)===q.startDay&&
+  ['accepted','declined'].includes(d.decision)&&
+  d.independentlyResponded===true&&d.notCompelledByPlayerOrEngine===true&&
+  d.noEngineWillingnessRoll===true;
+}
 const OFFER_END='individual-work-offer-ending-v1';
 const workerChance=(aptitude,fatigue,pressure)=>
  Math.min(.85,Math.max(.18,.55+(aptitude-5)*.025-
@@ -409,7 +435,8 @@ function recognisedOfferSource(p,q){
   r.report.receiptHash===a.reportHash&&r.report.id===a.reportId;
 }
 function verifyWorkOffer(p,o){
- const q=o?.source, c=p.career;
+ const q=o?.source, c=p.career,
+  gmFirst=q?.gmFirstProfessionalOffer===true;
  if(!o||o.origin!==WORK_OFFER||o.sourceHash!==hash(q)||
   q?.origin!==WORK_OFFER||q.id!==o.id||q.personId!==p.id||
   q.personOriginHash!==p.originHash||
@@ -436,9 +463,13 @@ function verifyWorkOffer(p,o){
   q.fatigueAtDecision>100||
   !Number.isInteger(q.pressureAtDecision)||q.pressureAtDecision<0||
   q.pressureAtDecision>100||
-  typeof q.workerDraw!=='number'||q.workerDraw<0||q.workerDraw>=1||
-  q.willingness!==workerChance(c.aptitude,q.fatigueAtDecision,q.pressureAtDecision)||
-  o.accepted!==(q.workerDraw<q.willingness)||
+  (gmFirst?
+   (q.workerDraw!==null||q.willingness!==null||
+    q.noExtraNpcConsentDie!==true||!originalWorkerOfferAnswer(p,q)):
+   (typeof q.workerDraw!=='number'||q.workerDraw<0||q.workerDraw>=1||
+    q.willingness!==workerChance(c.aptitude,q.fatigueAtDecision,q.pressureAtDecision)))||
+  o.accepted!==(gmFirst?q.originalGmWorkerResponse.details.decision==='accepted':
+   q.workerDraw<q.willingness)||
   !c.authoredDuties?.some(d=>d.id===o.dutyId&&d.sourceHash===o.dutyHash&&
     d.regionId===o.regionId&&d.institutionId===o.issuerId)||
   !recognisedOfferSource(p,q)||
@@ -469,10 +500,12 @@ function offerDuty(w,p,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
    Object.keys(params).some(k=>!['id','dutyId','issuerId','witnessId',
     'startDay','endDay','risk','safetyPlan','agreedScope',
-    'issuerOfferWitness','recognitionSeal'].includes(k)))
+    'issuerOfferWitness','recognitionSeal',
+    'originalIssuerOffer','originalWorkerResponse','originalWorldMinute'].includes(k)))
   throw Error('A worker cannot be assigned a chosen acceptance, salary, rank or decision');
  const {id,dutyId,issuerId,witnessId,startDay,endDay,risk,safetyPlan,
-  agreedScope,issuerOfferWitness,recognitionSeal}=params;
+  agreedScope,issuerOfferWitness,recognitionSeal,
+  originalIssuerOffer,originalWorkerResponse,originalWorldMinute}=params;
  const c=ensure(p),d=c.authoredDuties?.find(x=>x.id===dutyId);
  if(c.workOffers===undefined)c.workOffers=[];
  const officer=w?.notables?.[witnessId],issuer=w?.institutions?.[issuerId],
@@ -487,8 +520,12 @@ function offerDuty(w,p,params={}){
     (x.dutyId===dutyId&&x.issuerId===issuerId&&x.startDay===startDay)||
     (recognitionSeal!==undefined&&x.source.recognitionSeal===recognitionSeal)))
   throw Error('An actual institution offer, distinct day and autonomous locally eligible worker are required');
- const fatigueAtDecision=p.fatigue,pressureAtDecision=ecology.pressure;
- const willingness=workerChance(c.aptitude,fatigueAtDecision,pressureAtDecision);
+ const fatigueAtDecision=p.fatigue,pressureAtDecision=ecology.pressure,
+  gmFirst=w.mechanicsVersion===2,
+  willingness=gmFirst?null:workerChance(c.aptitude,fatigueAtDecision,pressureAtDecision);
+ if(gmFirst&&(!originalIssuerOffer||!originalWorkerResponse||
+   !Number.isInteger(originalWorldMinute)))
+  throw Error('A genuine personally witnessed independent worker answer to an existing local professional offer is required');
  // Validate the authored offer *before* consuming the worker's one decision.
  const provisional={id,origin:WORK_OFFER,dutyId,dutyHash:d.sourceHash,
   issuerId,issuerWitnessId:witnessId,regionId:d.regionId,
@@ -499,11 +536,24 @@ function offerDuty(w,p,params={}){
   issuerId,issuerWitnessId:witnessId,dutyRegion:d.regionId,
   startDay,endDay,risk,safetyPlan,agreedScope,
   issuerOfferWitness,fatigueAtDecision,pressureAtDecision,willingness,
+  ...(gmFirst?{gmFirstProfessionalOffer:true,
+   originalGmIssuerOffer:structuredClone(originalIssuerOffer),
+   originalGmIssuerOfferHash:hash(originalIssuerOffer),
+   originalGmWorkerResponse:structuredClone(originalWorkerResponse),
+   originalGmWorkerResponseHash:hash(originalWorkerResponse),
+   originalWorldMinute,noExtraNpcConsentDie:true}:{}),
   ...(recognitionSeal!==undefined?{recognitionSeal}:{})};
- const pretend={...provisional,source:{...prelim,workerDraw:0.99},sourceHash:hash({...prelim,workerDraw:0.99})};
+ const preview={...prelim,workerDraw:gmFirst?null:0.99},
+  pretend={...provisional,
+   ...(gmFirst?{
+    accepted:originalWorkerResponse.details?.decision==='accepted',
+    status:originalWorkerResponse.details?.decision==='accepted'?'accepted':'declined'}:{}),
+   source:preview,sourceHash:hash(preview)};
  if(!verifyWorkOffer(p,pretend))
   throw Error('A real risk, written safety measure and witnessed offer are required before worker consent');
- const workerDraw=draw(p),accepted=workerDraw<willingness;
+ const workerDraw=gmFirst?null:draw(p),
+  accepted=gmFirst?originalWorkerResponse.details.decision==='accepted':
+   workerDraw<willingness;
  const q={...prelim,workerDraw},o={...provisional,accepted,
   status:accepted?'accepted':'declined',source:q,sourceHash:hash(q)};
  c.workOffers.push(o);
@@ -1441,7 +1491,7 @@ function publicWitness(x){
   reportedEffects:x.observedChange,
   noInferredFormalRank:true,noInferredMagicOrFamilyKnowledge:true};
 }
-module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,WILD_PATIENT_FIELD_METHOD,wildPatientFieldPractice,methodEvidence,scopedMethodEvidence,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,affiliatedContext,affiliatedGuidanceEvidence,
+module.exports={ORIGIN,WORK,VERSION,TITLES,THRESHOLDS,DUTY,ATTEST,WORK_OFFER,GM_PROFESSIONAL_WORK_RESPONSE,WILD_PATIENT_FIELD_METHOD,wildPatientFieldPractice,methodEvidence,scopedMethodEvidence,ensure,verify,work,currentCapability,authorDuty,retireDuty,authoredDutyStatus,issueAttestation,revokeAttestation,attestationStatus,offerDuty,endWorkOffer,workOfferStatus,observePeerGuidance,peerGuidanceStatus,civicGuidance,retainCivicGuidance,mentorshipEvidence,affiliatedContext,affiliatedGuidanceEvidence,
  payVerifiedTradeWork,verifyLocalTradePayments,tradePaymentStatus,
  SAFETY,observeWorkplaceSafety,workplaceSafetyStatus,
  publicWitness,_debug:{draw,hash,innate,task,initial,bilateralPeerChoice}};
