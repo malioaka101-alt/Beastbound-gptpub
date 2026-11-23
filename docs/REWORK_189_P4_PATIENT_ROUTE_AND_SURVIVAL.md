@@ -1288,13 +1288,20 @@ were rejected. This proof is a deliberately controlled
 earlier original Combat.harm nonlethal injury fixture, NOT
 an earned combat strike or actual successful emergency rescue.
 
-The focused original Node22 workflow passed **24/24** at
-runtime commit `1884f80a90d9313598222f42939f238297944fc0`,
-https://github.com/malioaka101-alt/Beastbound-gptpub/actions/runs/45091135852
-The independent professional negative-gate supplement was added
-subsequently and must only be called verified once its own focused
-workflow passes. Full six-shard, autonomous world acceptance
-and migration remain deferred as per #189 fast-development protocol.
+The original focused Node22 workflow first passed **24/24** at
+runtime commit `1884f80a90d9313598222f42939f238297944fc0`.
+The subsequent **actual** code head
+`d369a02d6184d30e1d3d8d534174e9138c98890c` passed
+**24/24** again on
+https://github.com/malioaka101-alt/Beastbound-gptpub/actions/runs/45091342822
+with additional checks rejecting a source-free recipient,
+an actual worker who had lost the necessary current attestation,
+forced local professional knowledge and reassigning one independently
+saved response to a different observer. The original prior physician
+contact and both human volunteer journeys still pass unchanged.
+
+Full six-shard, autonomous world acceptance and migration remain
+deferred as per #189 fast-development protocol.
 
 **Remaining actionable gaps:** Actual wildlife-emergency veterinarian
 training and treatment authority from a real source (beyond
