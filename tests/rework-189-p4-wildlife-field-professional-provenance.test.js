@@ -75,6 +75,27 @@ test('a true original medical-domain wildlife field duty can acquire witnessed s
   A.equal(attested.currentlyScopedAttestations.length,1);
   A.equal(attested.noEmergencyVeterinaryLicenceFromOrdinaryWork,true);
   A.equal(attested.noWildBeastTreatmentOrTransportCompetenceInferred,true);
+  // A normal old-age archive rotation must never erase a genuinely
+  // successful historical method sealed inside its institution's original
+  // attestation. These controlled original career calls do not represent
+  // free player progression or a newly appointed animal clinician.
+  Career.retireDuty(w,p,{id:'local_wild_observation',day,
+   reason:'The independent local field observation duty closes while its original proven work remains in the archive.'});
+  Career.authorDuty(w,p,{
+   id:'other_habitat_duty',role:'Routine independent habitat survey recorder',
+   method:'habitat-survey',domain:'ecology',effect:null,
+   goal:'Record existing woodland habitat changes without treating any animal',
+   institutionId:null,day,
+   witness:'The worker now has a genuinely sourced unrelated habitat recording duty.'
+  });
+  for(let n=0;n<27;n++)Career.work(w,p,day);
+  A.equal(p.career.workReceipts.length,24);
+  A.equal(p.career.workReceipts.some(r=>
+   r.source.task.method===Career.WILD_PATIENT_FIELD_METHOD),false);
+  const archived=Career.wildPatientFieldPractice(p,{day});
+  A.equal(archived.provenNoncontactWildlifeFieldPractice,true);
+  A.equal(archived.independentlyAttestedPractice,true);
+  A.equal(archived.actualSuccessReceipts.includes(r.earnedWorkHash),true);
   A.equal(Career.wildPatientFieldPractice(p,{day:7}).independentlyAttestedPractice,false,
    'Expired original scoped attestation is never a standing credential');
   const forged=structuredClone(p);
