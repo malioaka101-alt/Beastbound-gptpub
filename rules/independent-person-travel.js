@@ -223,13 +223,37 @@ function depart(s,{actorId,to,witnessIndex,gmOffscreenWitness,...extra}={}){
   from,to,sourceSeal:row.seal,observed:local,
   noMedicalAgreementOrArrivalInferred:true});
  if(p.history.length>24)p.history.shift();
+ const q0=p.originalPersonTerrestrialRoutes.at(-1)?.source;
+ const diagnostic=q0&&{
+  seal:q0&&p.originalPersonTerrestrialRoutes.at(-1).seal===hash(q0),
+  prev:q0.previousSeal===(prev?.seal||p.originHash),
+  route:!!E.LOCATIONS[q0.from]?.exits?.includes(q0.to),
+  law:eq(q0.law,Law.legSpec(q0.to)),
+  correctDuration:q0.arrivalMinute===q0.minute+q0.law.minutes,
+  stamina:q0.staminaAfter===q0.staminaBefore-q0.law.stamina,
+  bodySeal:/^[a-f0-9]{64}$/.test(q0.originalBodySeal||''),
+  witnessHash:q0.witnessHash===hash(q0.witness),
+  witnessOrigin:[WITNESS,OFFSCREEN].includes(q0.witness?.details?.origin),
+  witnessPerson:q0.witness?.details?.actorId===p.actorId,
+  witnessFrom:q0.witness?.details?.from===q0.from,
+  witnessTo:q0.witness?.details?.to===q0.to,
+  witnessMinute:q0.witness?.details?.minute===q0.minute,
+  witnessChoice:q0.witness?.details?.independentlyEstablishedChoice===true,
+  witnessNotForced:q0.witness?.details?.notCompelledByPlayerOrEngine===true,
+  shiftHash:q0.originalPresence?.hash===hash(Object.fromEntries(Object.entries(q0.originalPresence||{}).filter(([k])=>k!=='hash'))),
+  shiftPerson:q0.originalPresence?.actorId===p.actorId,
+  shiftFrom:q0.originalPresence?.location===q0.from,
+  shiftOrigin:q0.originalPresence?.originHash===p.originHash,
+  noChoice:q0.noChoiceRngNoPlayerTravelOrTreatment===true,
+  noFuture:q0.noFutureReturnResourcesOrArrivalKnownToPlayer===true
+ };
  const checked={routeHistory:structure(p),historicalPhysicalWitness:verify(trial,actorId),
   originalLivingPerson:People.verify(w,p),
   noWorldClockChange:trial.world.minutes===now,
   noPlayerMovement:trial.world.location===playerPosition,
   noPlayerRngDraw:trial.rngState===rng,noPersonChoiceRngDraw:p.rngState===personRng};
  if(Object.values(checked).some(v=>v!==true))
-  throw Error('Generic independent travel violated original person provenance or resource conservation: '+JSON.stringify(checked));
+  throw Error('Generic independent travel violated original person provenance or resource conservation: '+JSON.stringify(checked)+' / '+JSON.stringify(diagnostic));
  Object.assign(s,trial);
  return {privateToGM:true,departed:true,actorId,from,to,
   originalRouteMinutes:law.minutes,originalNpcStaminaPaid:law.stamina,
