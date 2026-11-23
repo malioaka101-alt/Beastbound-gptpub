@@ -598,8 +598,14 @@ function recognisedMethod(jobId){
 }
 // Acknowledgement is evidence to consider a separate existing duty. No
 // vacancy, employer assent, salary or worker consent is inferred from it.
-function recognisedOffer(s,{actorId,witnessIndex,...extra}={}){
- if(Object.keys(extra).length||!/^emergent:person_[0-9]+$/.test(actorId||'')||
+function recognisedOffer(s,p={}){
+ if(s?.mechanicsVersion===2)
+  return C.atomic(s,trial=>recognisedOfferCore(trial,p));
+ return recognisedOfferCore(s,p);
+}
+function recognisedOfferCore(s,{actorId,witnessIndex,workerWitnessIndex,...extra}={}){
+ if((s.mechanicsVersion!==2&&workerWitnessIndex!==undefined)||
+  Object.keys(extra).length||!/^emergent:person_[0-9]+$/.test(actorId||'')||
   !Number.isInteger(witnessIndex)||witnessIndex<0||witnessIndex>=s.log.length)
   throw Error('Actual individual and witnessed professional offer required');
  const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],ev=s.log[witnessIndex],d=ev?.details,
@@ -619,9 +625,34 @@ function recognisedOffer(s,{actorId,witnessIndex,...extra}={}){
   typeof ev.text!=='string'||!ev.text.includes(p.name)||
   !professionalRecognition(s,p).some(x=>x.reportId===review.report.id&&x.acknowledged&&x.publicFromDay<=day))
   throw Error('A current co-present officer, recognised work and independently witnessed matching local duty are required');
+ let workerReply=null;
+ if(s.mechanicsVersion===2){
+  workerReply=s.log?.[workerWitnessIndex];
+  const reply=workerReply?.details;
+  if(!Number.isInteger(workerWitnessIndex)||workerWitnessIndex<0||
+   !workerReply||workerReply.type!=='story'||
+   workerReply.day!==ev.day||workerReply.time!==ev.time||
+   typeof workerReply.text!=='string'||
+   workerReply.text.trim().length<15||workerReply.text.length>900||
+   reply?.origin!==Careers.GM_PROFESSIONAL_WORK_RESPONSE||
+   reply.actorId!==p.actorId||reply.personOriginHash!==p.originHash||
+   reply.offerId!==d.offerId||reply.dutyId!==duty.id||
+   reply.issuerId!==duty.institutionId||
+   reply.issuerEventHash!==digest(ev)||
+   reply.location!==site||reply.worldMinute!==s.world.minutes||
+   !['accepted','declined'].includes(reply.decision)||
+   reply.independentlyResponded!==true||
+   reply.notCompelledByPlayerOrEngine!==true||
+   reply.noEngineWillingnessRoll!==true)
+   throw Error('Original individual worker must independently accept or decline the actual witnessed institutional offer, without another consent die');
+ }
  return Careers.offerDuty(w,p,{id:d.offerId,dutyId:duty.id,issuerId:duty.institutionId,
   witnessId:d.officerId,startDay:day,endDay:d.endDay,risk:d.risk,safetyPlan:d.safetyPlan,
-  agreedScope:d.agreedScope,issuerOfferWitness:ev.text,recognitionSeal:review.seal});
+  agreedScope:d.agreedScope,issuerOfferWitness:ev.text,recognitionSeal:review.seal,
+  ...(s.mechanicsVersion===2?{
+   originalIssuerOffer:structuredClone(ev),
+   originalWorkerResponse:structuredClone(workerReply),
+   originalWorldMinute:s.world.minutes}:{})});
 }
 const GUIDANCE_WITNESS='gm-witnessed-voluntary-recognised-peer-guidance-v1';
 function recognisedGuidance(s,{actorId,teacherId,witnessIndex,...extra}={}){
