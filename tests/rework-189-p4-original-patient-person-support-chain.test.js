@@ -388,6 +388,21 @@ for(let seed=980101;seed<980501&&!fieldSuccess;seed++){
    if(responderId){
     const gate=FieldContact.eligibility(s,personId,responderId);
     if(gate.eligible){
+     const noScope=structuredClone(s),
+      originalResponder=noScope.table.realm.emergentPeople.people[responderId.slice(9)];
+     // A missing practical attestation cannot be replaced by the person's
+     // medical-looking title or their past positive unlicensed work.
+     originalResponder.career.attestations=[];
+     A.equal(FieldContact.eligibility(noScope,personId,responderId).eligible,false);
+     A.equal(FieldContact.eligibility(noScope,personId,responderId).reason,
+      'no-original-earned-scoped-noncontact-field-practice');
+     A.throws(()=>FieldContact.contact(noScope,{personId,responderId}),
+      /no-original-earned-scoped-noncontact-field-practice/);
+     const noRecipient=structuredClone(s);
+     const now=noRecipient.world.minutes;
+     A.equal(FieldContact.eligibility(noRecipient,personId,'emergent:person_999').eligible,false);
+     A.equal(noRecipient.world.minutes,now);
+
      const beforeContact=s.world.minutes,originalPatientBody=
       JSON.stringify(s.table.combatants['beast:'+b.id]),
       originalPlayerRng=s.rngState;
