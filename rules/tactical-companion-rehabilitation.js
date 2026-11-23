@@ -133,7 +133,7 @@ function complete(s,{patientId,clinicianId,witnessIndex,...extra}={}){
   q.c.status!==before.status||q.c.stamina!==before.stamina||
   !eq(q.c.wounds,before.wounds))
   throw Error('Independent hospital time or actual original patient condition interrupted recovery');
- q.c.status='ok';q.c.dyingRounds=null;q.c.lingeringPenalty=1;
+ Combat.completedMotorRehabilitation(trial,'beast:'+patientId);
  H.sync(trial,{source:'wounds'});
  const source={origin:ORIGIN,beastId:patientId,clinicianId,
   courseSeal:q.prior.seal,witness:structuredClone(witness),
