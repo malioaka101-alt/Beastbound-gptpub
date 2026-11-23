@@ -223,10 +223,13 @@ function depart(s,{actorId,to,witnessIndex,gmOffscreenWitness,...extra}={}){
   from,to,sourceSeal:row.seal,observed:local,
   noMedicalAgreementOrArrivalInferred:true});
  if(p.history.length>24)p.history.shift();
- if(!structure(p)||!verify(trial,actorId)||!People.verify(w,p)||
-  trial.world.minutes!==now||trial.world.location!==playerPosition||
-  trial.rngState!==rng||p.rngState!==personRng)
-  throw Error('Generic independent travel violated original person provenance or resource conservation');
+ const checked={routeHistory:structure(p),historicalPhysicalWitness:verify(trial,actorId),
+  originalLivingPerson:People.verify(w,p),
+  noWorldClockChange:trial.world.minutes===now,
+  noPlayerMovement:trial.world.location===playerPosition,
+  noPlayerRngDraw:trial.rngState===rng,noPersonChoiceRngDraw:p.rngState===personRng};
+ if(Object.values(checked).some(v=>v!==true))
+  throw Error('Generic independent travel violated original person provenance or resource conservation: '+JSON.stringify(checked));
  Object.assign(s,trial);
  return {privateToGM:true,departed:true,actorId,from,to,
   originalRouteMinutes:law.minutes,originalNpcStaminaPaid:law.stamina,
