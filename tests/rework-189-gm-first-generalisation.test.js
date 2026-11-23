@@ -277,7 +277,7 @@ test('clinician consultation no longer uses prestige/title or fabricated probabi
   background:'An independent local assistant with no assumed veterinary licence, practice or guaranteed clinical service.',
   witness:clinicWitness});
  const w=Realm.peek(s),p=w.emergentPeople.people[added.npcId.slice(9)];
- A.throws(()=>Care.provider(s,p.actorId),/independently demonstrated original medical practice/);
+ A.throws(()=>Care.provider(s,p.actorId),/Original earned medical observation or practice/);
  Career.authorDuty(w,p,{
   id:'original_animal_assessment_duty',
   role:'Current firsthand noninvasive animal medical assessment recorder',
