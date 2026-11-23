@@ -335,6 +335,10 @@ test('clinician consultation no longer uses prestige/title or fabricated probabi
   attestationId:'local_practice_attestation'});
  A.equal(read.evidence.demonstratedExactMethod,true);
  A.equal(read.evidence.independentlyAttestedExactMethod,true);
+ A.equal(read.evidence.originalAttestation.issuedDay,0);
+ A.equal(Object.hasOwn(Career.methodEvidence(p,{method:'wound-repair',
+  domain:'medical',day:0}).currentlyScopedAttestations[0],'issuedDay'),false,
+ 'Existing historical professional evidence shape must not be rewritten by a new treatment-scope reader');
  A.equal(read.evidence.noImpliedLegalLicenceOrPatientConsent,true);
  A.equal(read.noIndependentDecisionToAcceptOrTreatInferred,true);
  A.throws(()=>Care.provider(s,p.actorId,{method:'animal-assessment',
