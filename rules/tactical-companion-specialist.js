@@ -107,9 +107,13 @@ function provider(s,clinicianId,{site=s?.world?.location,method=null,attestation
   if(!practices.some(x=>x.demonstratedOriginalPractice))
    throw Error('Original earned medical observation or practice is required for the proposed assessment');
  }else{
-  evidence=Career.scopedMethodEvidence(p,{
-   method,domain:'medical',day,attestationId});
-  if(!evidence.demonstratedExactMethod||!evidence.independentlyAttestedExactMethod)
+  // General source-owned career/presence read, not a clinic-specific
+  // invented qualification or independent decision to take a patient.
+  const local=Presence.localScopedMethodEvidence(s,{
+   actorId:clinicianId,method,domain:'medical',attestationId});
+  evidence=local.originalScopedMethodEvidence??null;
+  if(!local.currentlyPersonallyPresent||
+   !evidence?.demonstratedExactMethod||!evidence.independentlyAttestedExactMethod)
    throw Error('This original practitioner lacks current earned and independently attested practice in the exact proposed procedure');
  }
  const shift=Presence.resolve(w,clinicianId,site,
