@@ -131,6 +131,9 @@ function readiness(s,person){
 // actual co-presence and the ORIGINAL earned field-method career archive.
 // Its output is noncontact practice evidence ONLY; clinical treatment still
 // needs a separately sourced licensed/safely willing specialist and supplies.
+// Historical P4 compatibility view ONLY. New local profession evidence
+// is the original general Presence.localMethodEvidence reader for any
+// profession, any credible original method and any actual place.
 function localFieldPractice(s,{actorId,...extra}={}){
  if(s?.mechanicsVersion!==2||Object.keys(extra).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
@@ -139,18 +142,19 @@ function localFieldPractice(s,{actorId,...extra}={}){
   return {privateToGM:true,currentlyPersonallyObserved:false,
    noRemoteProfessionOrPersonnelDisclosure:true,
    noEmergencyVeterinaryQualificationInferred:true};
- const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],
-  day=Math.floor(s.world.minutes/DAY),minute=s.world.minutes%DAY,
-  at=p&&Presence.resolve(w,actorId,SITE,day,minute);
- if(!p||!People.verify(w,p)||p.actorId!==actorId||
-  !at?.presence||at.presence.location!==SITE)
+ const result=Presence.localMethodEvidence(s,{
+  actorId,method:require('../world/person-careers').WILD_PATIENT_FIELD_METHOD,
+  domain:'medical'});
+ if(!result.currentlyPersonallyPresent)
   return {privateToGM:true,currentlyPersonallyObserved:false,
    noRemoteProfessionOrPersonnelDisclosure:true,
    noEmergencyVeterinaryQualificationInferred:true};
  const Career=require('../world/person-careers'),
+  w=Realm.peek(s),p=w.emergentPeople.people[actorId.slice(9)],
+  day=Math.floor(s.world.minutes/DAY),
   proof=Career.wildPatientFieldPractice(p,{day});
  return {privateToGM:true,currentlyPersonallyObserved:true,
-  actorId,originalPresentShiftHash:at.presence.hash,
+  actorId,originalPresentShiftHash:result.actualOriginalPresenceSeal,
   originalFieldPracticeSource:proof,
   mayIndependentlyBeAskedForNoncontactObservations:
    proof.provenNoncontactWildlifeFieldPractice,
