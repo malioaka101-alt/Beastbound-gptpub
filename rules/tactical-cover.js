@@ -194,6 +194,15 @@ function verifyArchivedChain(q){
  if(held!==null)return false; // v2 original tactical openings begin unoccupied
  let round=j.initial.partnerRound;
  if(!Number.isInteger(round)||round<1)return false;
+ // A closed battle cannot obtain an Arcane Ward merely by writing a cover
+ // receipt. Trace its actual original cast or historical opening source.
+ let ward=null;
+ const starting=j.initial.wardStart;
+ if(starting?.source==='arcane_ward'&&
+  starting.ward?.steps>0&&starting.expires?.kind==='elapsed')
+  ward={steps:starting.ward.steps,expiry:starting.expires};
+ else if(starting?.source!==undefined&&starting.source!==null)
+  return false;
  for(const row of rows){
   const r=row?.source,intent=r?.intent,d=r?.witness?.details,
    event=r?.result?.coverEvent;
@@ -220,12 +229,60 @@ function verifyArchivedChain(q){
      Q.validate(ledger[d.coverOpportunity.materialLink.featureId].secondaryRemaining)===0n)||
     (intent==='take_cover'&&held!==null)||
     (intent==='leave_cover'&&held===null))return false;
+   const m=event.wardContinuity,
+    own=d.coverOpportunity.originalActiveWardDuringMotion,
+    spoken=d.originalActiveWardDuringMotion;
+   if(m!==undefined){
+    if(!ward||m.origin!==WARD_MOTION||
+     own!==true||spoken!==true||
+     d.noUnverifiedActivePowerOrArmour!==true||
+     d.noArmourWardWeaponOrActivePower!==undefined||
+     d.noArmourWardOrActivePower!==undefined||
+     m.stepsBefore!==ward.steps||
+     m.originalExpiry?.kind!=='elapsed'||
+     JSON.stringify(m.originalExpiry)!==JSON.stringify(ward.expiry)||
+     m.noNewManaOrWardCast!==true||
+     r.witness.details.elapsed?.kind!=='elapsed'||
+     m.expiresAtEnd!==(Q.validate(ward.expiry)===
+      Q.validate(r.witness.details.elapsed)+FOUR_SECONDS)||
+     Q.validate(ward.expiry)<Q.validate(r.witness.details.elapsed)+FOUR_SECONDS||
+     !Number.isInteger(m.stepsAfter)||m.stepsAfter<0||
+     m.stepsAfter>m.stepsBefore||
+     m.absorbedRealContact!==(r.result?.outcomes?.player?.result==='Arcane Ward absorbed')||
+     (m.absorbedRealContact?m.stepsAfter>=m.stepsBefore:
+      m.stepsAfter!==m.stepsBefore)||
+     m.expired!==(m.expiresAtEnd||m.stepsAfter===0))
+     return false;
+    ward=m.expired?null:{steps:m.stepsAfter,expiry:m.originalExpiry};
+   }else if(own!==undefined||spoken!==undefined)return false;
    if(intent==='take_cover')
     held={kind:event.kind,source:event.source,location,terrain:battle.terrain,
      establishedRound:round,
      ...(event.materialLink?{materialLink:structuredClone(event.materialLink)}:{})};
    else held=null;
-  }else if(event!==undefined||d?.coverOpportunity!==undefined)return false;
+  }else if(event!==undefined||d?.coverOpportunity!==undefined||
+   d?.originalActiveWardDuringMotion!==undefined)return false;
+  const wEvent=r.result?.wardEvent;
+  if(wEvent!==undefined){
+   if(!['cast_ward','ward_hold','ward_release'].includes(intent)||
+    wEvent.action!==intent||
+    !Number.isInteger(wEvent.remainingSteps)||
+    wEvent.remainingSteps<0||wEvent.remainingSteps>3||
+    wEvent.active!==(wEvent.remainingSteps>0)||
+    (intent==='cast_ward'&&wEvent.cast===true&&
+     (r.result?.learnedTechnique?.techniqueId!=='arcane_ward'||
+      r.result.learnedTechnique?.resourceSpent!==2)))
+    return false;
+   if(!wEvent.active)ward=null;
+   else if(intent==='cast_ward'){
+    if(!wEvent.cast||r.witness?.details?.elapsed?.kind!=='elapsed')return false;
+    ward={steps:wEvent.remainingSteps,expiry:Q.make('elapsed',
+     Q.validate(r.witness.details.elapsed)+60000000n)};
+   }else{
+    if(!ward||wEvent.remainingSteps>ward.steps)return false;
+    ward={...ward,steps:wEvent.remainingSteps};
+   }
+  }
   if(['advance','withdraw','obstructed_advance','aftermath_withdraw','three_body_contact'].includes(intent))
    held=null;
   const material=r.result?.obstruction?.materialResponse;
