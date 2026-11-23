@@ -609,6 +609,12 @@ test('one independent person retains safe work history but current source-linked
  A.equal(U.currentNpcWoundCondition(s,p.actorId).workAndOrdinaryPracticeBlocked,false);
  A.equal(Care.provider(s,p.actorId).p.actorId,p.actorId,
   'Currently fit original professional remains available for assessment context');
+ const beforeInjuryRead=Presence.localMethodEvidence(s,{
+  actorId:p.actorId,method:'herbal-nursing',domain:'medical'});
+ A.equal(beforeInjuryRead.currentlyPersonallyPresent,true);
+ A.equal(beforeInjuryRead.blockedByOriginalCurrentWorkCondition,false);
+ A.equal(beforeInjuryRead.unlinkedPhysicalCapacityNotAssumed,false);
+ A.equal(beforeInjuryRead.originalMethodEvidence.demonstratedOriginalPractice,true);
  A.equal(s.world.minutes,before);
  A.equal(s.rngState,rngAfterEarnedWork.player);
  A.equal(p.rngState,rngAfterEarnedWork.worker);
@@ -619,6 +625,15 @@ test('one independent person retains safe work history but current source-linked
  const current=U.currentNpcWoundCondition(s,p.actorId);
  A.equal(current.hasUnresolvedWounds,true);
  A.equal(current.workAndOrdinaryPracticeBlocked,true);
+ const afterInjuryRead=Presence.localMethodEvidence(s,{
+  actorId:p.actorId,method:'herbal-nursing',domain:'medical'});
+ A.equal(afterInjuryRead.currentlyPersonallyPresent,true,
+  'The person is not silently removed from the locality by a Light wound');
+ A.equal(afterInjuryRead.originalMethodEvidence.demonstratedOriginalPractice,true,
+  'An injury does not retroactively erase earned practical knowledge');
+ A.equal(afterInjuryRead.blockedByOriginalCurrentWorkCondition,true,
+  'General professional lookup cannot misstate known bodily incapacity');
+ A.equal(afterInjuryRead.currentOriginalObservedCondition,'minor visible wounds');
  A.throws(()=>Care.provider(s,p.actorId),
   /currently unable to work under the original wound and stamina record/);
  A.equal(Career.verify(p),true,'No earned methods or valid history are erased by injury');
