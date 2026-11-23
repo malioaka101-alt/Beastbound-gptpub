@@ -65,6 +65,10 @@ test('one original Combat source conserves walking and unconscious carried bodie
   const s=newWorld(1895102),a=combatant(s,'carrier_'+mode),
    p=combatant(s,'patient_'+mode,patientStatus,patientWounds,8);
   const originalA=C.body(a),originalP=C.body(p);
+  A.throws(()=>C.transfer({carrier:a,patient:a,beforeCarrier:originalA,
+   beforePatient:originalA,carrierCost:costA,patientCost:0}),
+   /Original physically costed carrier\/patient source required/);
+  A.equal(a.stamina,originalA.stamina);
   const response=C.transfer({carrier:a,patient:p,
    beforeCarrier:originalA,beforePatient:originalP,
    carrierCost:costA,patientCost:costP});
