@@ -47,6 +47,48 @@ function all(s){
   for(const id of Object.keys(before))
    if(!Object.hasOwn(after,id))
     throw Error('A physical material feature disappeared without real repair or destruction');
+  // Reconstruct ORIGINAL finite material state from every archived real
+  // contact. A signed action mentioning an obstacle cannot fabricate a
+  // repair, a second hit or a larger remaining physical capacity.
+  if(!Array.isArray(j.rows))
+   throw Error('Original archived material action chronology required');
+  const Q=require('./typed-quantity'),measured=structuredClone(before);
+  for(const action of j.rows){
+   const r=action?.source,d=r?.witness?.details,
+    obstacle=r?.result?.obstruction?.materialResponse,
+    cover=r?.result?.coverMaterialInterception?.materialResponse;
+   if(obstacle&&cover)
+    throw Error('One original action cannot charge two full material collisions');
+   if(!obstacle&&!cover)continue;
+   const material=obstacle?d?.obstruction?.materialAssessment:
+    d?.physicalCoverInterception?.originalMaterialAssessment,
+    id=material?.materialSourceId,previous=id?measured[id]??null:null;
+   if(!material||!id||material.site!==loc)
+    throw Error('Archived original contact lacks the true individually measured material');
+   let incoming;
+   if(obstacle)incoming=r.result.obstruction.barrierAbsorbed;
+   else{
+    const p=d?.beastAction;
+    if(p?.force?.kind!=='force'||p?.loadedStroke?.kind!=='distance'||
+     !Number.isInteger(p.transferPermille)||p.transferPermille<0||
+     p.transferPermille>1000)
+     throw Error('Previously measured cover requires an actual independent beast physical contact');
+    const transmitted=Q.validate(p.force)*Q.validate(p.loadedStroke)*
+     BigInt(p.transferPermille);
+    if(transmitted%1000n!==0n)
+     throw Error('Original beast contact work may not be fractional');
+    incoming=Q.make('impact-work',transmitted/1000n);
+   }
+   let original;
+   try{original=Material.resolve(material,incoming,{
+    location:loc,now:q.started,previous})}
+   catch(e){throw Error('Archived barrier changed its physically supported capacity: '+e.message)}
+   if(!eq(original,obstacle||cover))
+    throw Error('One archived barrier cannot change independently of its original measured impact');
+   measured[id]=Material.record(original);
+  }
+  if(!eq(measured,after))
+   throw Error('Archived material cannot regenerate or change without an actual source-resolved contact');
   sites[loc]=structuredClone(after);
  }
  return sites;
