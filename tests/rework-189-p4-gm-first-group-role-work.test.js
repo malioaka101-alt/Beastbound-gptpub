@@ -1,0 +1,134 @@
+'use strict';
+// #189 isolated v2: accepted voluntary responsibility does not force work.
+// The GM independently establishes an actual person's choice to attempt a
+// sourced duty; exactly one original Career.work check may then be attributed
+// to that person's existing group role without a consent lottery or second die.
+const test=require('node:test'),A=require('node:assert/strict'),
+ New=require('../scripts/new-campaign'),Opening=require('../scripts/gm-campaign-opening'),
+ Rules=require('../rules'),People=require('../world/emergent-people'),
+ G=require('../world/emergent-groups'),Agency=require('../world/group-member-agency'),
+ Career=require('../world/person-careers'),Core=require('../rules/core'),
+ Realm=require('../world/simulation');
+
+const siteId='willow_role_v2_hall';
+function scene(){
+ const s=New.createIsolatedCandidate({seed:927422,slug:'rework_189_role_gm_first_v2',
+  mode:'guided',age:25,path:'undecided',startLocation:'crossing'}).state;
+ const sight='Talia Meadow is beside the real canal record table at Willow Role Hall, checking a working river chart independently of the player.';
+ Opening.apply(s,{place:{placeId:siteId,name:'Willow Role Hall',
+  regionId:s.campaign.origin.birthRegionId,
+  description:'A covered riverside common hall with original open records, a wooden table and a public entrance.',
+  kind:'ordinary riverside gathering hall',sceneType:'settlement',
+  culture:'Members may share genuine river records or decline without any obligation to earn a rank.'},
+  scene:sight,focus:'Voluntary group work and ordinary living professions',
+  weather:'Cool river mist',hour:10,minute:0});
+ const act=(op,params)=>Rules.act(s,{system:'social',operation:op,params});
+ const npc=act('introduceWitnessedPerson',{
+  name:'Talia Meadow',profession:'Independent canal surveyor',
+  purpose:'Maintain accurate local river records through genuine independent observation and work.',
+  personality:'Patient and careful about promises, including the right to decline a request.',
+  background:'An established ordinary records worker without assumed magical mastery or employment.',
+  witness:'Talia Meadow is seen recording river levels at the actual riverside gathering hall.'});
+ const duty=act('authorWitnessedPersonDuty',{npcId:npc.npcId,
+  id:'willow_v2_ordinary_survey',role:'Independent riverside surveyor',
+  method:'canal-survey',domain:'trade',
+  goal:'Prepare genuine practical observations about the local canal levels',
+  witness:'Talia Meadow is independently recording and checking the riverside observation chart.'});
+ const formed=act('formGroup',{name:'Willow Role Observation Circle',
+  kind:'informal voluntary recordkeeping group',
+  purpose:'Share original canal observations without involuntary labour or assumed professional qualifications.'});
+ const w=Realm.peek(s),originalAgency=Agency.ensure(w);
+ let acceptanceSeed=null;
+ for(let n=1;n<100000;n++){
+  const t={rngState:n};
+  if(Agency.draw(t)<.015){acceptanceSeed=n;break;}
+ }
+ A.ok(acceptanceSeed);
+ originalAgency.rngState=acceptanceSeed;
+ const invitation=act('inviteGroupMember',{groupId:formed.id,npcId:npc.npcId,
+  proposal:'Would you freely join this local record circle, keeping your independent work and right to refuse requests?'});
+ A.equal(invitation.joined,true);
+ originalAgency.rngState=acceptanceSeed;
+ const role=act('offerGroupResponsibility',{groupId:formed.id,npcId:npc.npcId,
+  title:'Voluntary water records steward',
+  scope:'Independently prepare available public canal observations while preserving the right to refuse work or end participation.',
+  untilDay:4});
+ A.equal(role.agreed,true);
+ const p=Realm.peek(s).emergentPeople.people[npc.npcId.slice('emergent:'.length)];
+ return {s,act,npc,duty,groupId:formed.id,roleId:role.id,p};
+}
+
+test('a witnessed independent v2 career check enters a voluntary role exactly once without extra consent RNG',()=>{
+ const {s,act,npc,duty,groupId,roleId,p}=scene(),w=Realm.peek(s),
+  day=Math.floor(s.world.minutes/1440),
+  shift=People.presence(w,npc.npcId,s.world.location,day);
+ A.ok(shift);
+ const start=s.world.minutes,playerRng=s.rngState,workerRng=p.rngState,
+  coins=s.player.coins,groupFunds=G.lookup(w,groupId).funds,
+  workCount=p.career.workCount;
+ A.throws(()=>act('observeGroupRoleWork',{groupId,roleId,npcId:npc.npcId}),
+  /GM-witnessed independent decision|witnessIndex|accepts only/);
+ A.equal(s.world.minutes,start);
+ A.equal(p.rngState,workerRng);
+ const refusal=structuredClone(s);
+ Core.event(refusal,'story','Talia considers the survey request but independently decides not to attempt this work at the present moment.',{
+  origin:People.GM_WORK_OBSERVATION,actorId:npc.npcId,
+  personOriginHash:p.originHash,shiftHash:shift.hash,location:s.world.location,
+  worldMinute:start,independentlyChoseToWork:false,
+  notCompelledByPlayerOrEngine:true,noAutomaticWageOrQualification:true});
+ const beforeRefusal=JSON.stringify(refusal);
+ A.throws(()=>Rules.act(refusal,{system:'social',operation:'observeGroupRoleWork',
+  params:{groupId,roleId,npcId:npc.npcId,witnessIndex:refusal.log.length-1}}),
+  /independently chosen professional work|GM-witnessed|genuinely present/);
+ A.equal(JSON.stringify(refusal),beforeRefusal,
+  'A declined work request must not spend dice, advance time or create a role receipt');
+ const witnessedText='Talia independently chooses to carry out the established canal survey now, working from actual notes; her own competence determines the result.';
+ Core.event(s,'story',witnessedText,{
+  origin:People.GM_WORK_OBSERVATION,actorId:npc.npcId,
+  personOriginHash:p.originHash,shiftHash:shift.hash,
+  location:s.world.location,worldMinute:start,
+  independentlyChoseToWork:true,notCompelledByPlayerOrEngine:true,
+  noAutomaticWageOrQualification:true});
+ const witnessIndex=s.log.length-1,realDecision=structuredClone(s.log[witnessIndex]),
+  report=act('observeGroupRoleWork',{groupId,roleId,npcId:npc.npcId,witnessIndex});
+ A.equal(report.roleWorkRecorded,true);
+ A.equal(report.noWorkerWillingnessDie,true);
+ A.equal(report.noAdditionalRollOrTime,true);
+ A.equal(report.minutes,30);
+ A.equal(s.world.minutes,start+30);
+ A.equal(s.player.coins,coins);
+ A.equal(s.rngState,playerRng);
+ const after=Realm.peek(s),person=after.emergentPeople.people[p.id],group=G.lookup(after,groupId);
+ A.equal(person.career.workCount,workCount+1);
+ A.notEqual(person.rngState,workerRng,
+  'Only actually attempted original independent work spends the worker RNG');
+ A.equal(group.funds,groupFunds);
+ A.equal(group.roleWork.length,1);
+ const row=group.roleWork[0],q=row.source;
+ A.deepEqual(q.originalGmWorkWitness,realDecision);
+ A.equal(q.originalEvent.details.originalWitnessHash,G.hash(realDecision));
+ A.equal(q.originalEvent.details.originalWorkHash,q.workReceiptHash);
+ A.equal(q.originalCareerReceipt.source.task.authoredDutyId,duty.id);
+ A.equal(G.verifyRoleWork(group,row,after),true);
+ A.equal(G.validate(group,after),true);
+ A.equal(Career.verify(person),true);
+ A.equal(act('groupRoleWorkStatus',{groupId,roleId}).witnessedRoleWork.length,1);
+ const stored=JSON.stringify(s);
+ A.throws(()=>act('observeGroupRoleWork',{groupId,roleId,npcId:npc.npcId,witnessIndex}),
+  /GM-witnessed|actual|already|not a selected|work/);
+ A.equal(JSON.stringify(s),stored,
+  'Replaying the same scene cannot spend a second worker die or duplicate a signed work receipt');
+ // The old story log may rotate without erasing the signed work decision.
+ const pruned=structuredClone(s);
+ pruned.table.personWorkWitnesses.records=[];
+ A.equal(G.validate(G.lookup(Realm.peek(pruned),groupId),Realm.peek(pruned)),true);
+ for(const tamper of ['choice','work','shift']){
+  const fake=structuredClone(s),fw=Realm.peek(fake),
+   q=fw.emergentGroups.entries[groupId].roleWork[0].source;
+  if(tamper==='choice')q.originalGmWorkWitness.details.independentlyChoseToWork=false;
+  if(tamper==='work')q.originalEvent.details.originalWorkHash='0'.repeat(64);
+  if(tamper==='shift')q.originalShift.location='false-location';
+  A.equal(G.validate(fw.emergentGroups.entries[groupId],fw),false,tamper);
+ }
+ A.equal(s.mechanicsVersion,2);
+});
