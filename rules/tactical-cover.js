@@ -6,6 +6,39 @@ const Q=require('./typed-quantity'),C=require('./core'),Combat=require('./combat
  H=require('./unified'),D=require('./situational-difficulty');
 const ORIGIN='original-v2-physical-cover-occupation',
  WITNESS='gm-witnessed-real-covered-body-lane-v2';
+const WARD_MOTION='original-first-circle-ward-physical-cover-continuity-v2',
+ FOUR_SECONDS=4000000n;
+// Read source-owned current Ward rather than granting a second shield
+// from descriptive prose. A real crossing lasts four seconds and does not
+// renew the one-minute spell or give material cover before occupation.
+function originalWardMotion(p,pos,d,opportunity){
+ const active=p?.ward?.steps>0;
+ if(!active){
+  if(d?.originalActiveWardDuringMotion!==undefined||
+   opportunity?.originalActiveWardDuringMotion!==undefined)
+   throw Error('No active original Arcane Ward exists to carry through cover');
+  if(p?.ward&&p.wardSource!=='arcane_ward')
+   throw Error('An unrecognised shield requires its separate original source');
+  return null;
+ }
+ if(d?.originalActiveWardDuringMotion!==true||
+  opportunity?.originalActiveWardDuringMotion!==true||
+  d.noUnverifiedActivePowerOrArmour!==true||
+  d.noArmourWardWeaponOrActivePower!==undefined||
+  d.noArmourWardOrActivePower!==undefined||
+  p.wardSource!=='arcane_ward'||p.ward.magnitude!==0||
+  !Number.isInteger(p.ward.steps)||p.ward.steps>3||
+  p.candidateWardExpiresAt?.kind!=='elapsed'||
+  pos?.elapsed?.kind!=='elapsed')
+  throw Error('Only the authentic active First-Circle Ward can accompany an original cover movement');
+ const expiry=Q.validate(p.candidateWardExpiresAt),
+  from=Q.validate(pos.elapsed),end=from+FOUR_SECONDS;
+ if(expiry<=from||expiry<end)
+  throw Error('Existing Ward expires within the unresolved lateral movement and cannot provide fictitious protection');
+ return {origin:WARD_MOTION,stepsBefore:p.ward.steps,
+  originalExpiry:structuredClone(p.candidateWardExpiresAt),
+  expiresAtEnd:expiry===end,noNewManaOrWardCast:true};
+}
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const qty=(q,k)=>{if(q?.kind!==k)throw Error('Original typed cover distance required');return Q.validate(q)};
 const body=c=>({stamina:c.stamina,wounds:[...c.wounds],status:c.status,
@@ -60,7 +93,9 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  const expectedKeys=['actuallyTraversableLateralLane',
   'currentCoverAndEnemySightlineObservation','kind','lateralTravel',
   'noThirdBodyContactOrAutomaticShelter','origin','site','source',
-  ...(w?.materialLink===undefined?[]:['materialLink'])].sort().join('|');
+  ...(w?.materialLink===undefined?[]:['materialLink']),
+  ...(w?.originalActiveWardDuringMotion===undefined?[]:
+   ['originalActiveWardDuringMotion'])].sort().join('|');
  if(!actual||!['take_cover','leave_cover'].includes(intent)||!w||
   Object.keys(w).sort().join('|')!==expectedKeys||
   w.origin!==WITNESS||w.site!==s.world.location||
@@ -71,13 +106,14 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   d.obstruction!==undefined||d.contactSchedule!==undefined||
   d.containmentCalibration!==undefined||d.verifiedTechniqueId!==undefined||
   d.threeBodyCollision!==undefined||d.partnerInterpositionWitness!==undefined||
-  position.containment||p.ward||p.status!=='ok'||b.status!=='ok'||
+  position.containment||p.status!=='ok'||b.status!=='ok'||
   (enter&&held)||(leave&&!held)||
   (w.materialLink!==undefined&&!verifiedMaterialLink(s,w.materialLink))||
   (leave&&held?.materialLink&&w.materialLink!==undefined&&
    JSON.stringify(held.materialLink)!==JSON.stringify(w.materialLink))||
   (enter&&w.materialLink&&protectedExposure(s,w.materialLink)===0))
   throw Error('Actually available cover cannot ignore the same physically exhausted or misidentified structure');
+ const wardMotion=originalWardMotion(p,position,d,w);
  const lateral=qty(w.lateralTravel,'distance');
  if(lateral<1n||lateral>1000n||
   !physical.verifiedFunctionalEvidence?.movement||
@@ -105,6 +141,15 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   nonlethal:decision.nonlethal,
   criticalContext:D.forActor(d,'playerCritical'),
   moraleContext:D.forActor(d,'playerMorale')});
+ // A physically depleted or elapsed original Ward ends after this
+ // actual contact, not before its already-committed defensive check.
+ const wardAfter=wardMotion?{...wardMotion,
+  stepsAfter:p.ward?.steps??0,
+  absorbedRealContact:result.result==='Arcane Ward absorbed',
+  expired:wardMotion.expiresAtEnd||p.ward?.steps===0}:null;
+ if(wardAfter?.expired){
+  p.ward=null;delete p.wardSource;delete p.candidateWardExpiresAt;
+ }
  const other=Combat.harm(s,b,0);
  H.sync(s);
  if(enter)s.battle.playerCover={...actual,establishedRound:s.battle.round,
@@ -120,6 +165,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   coverEvent:{origin:ORIGIN,action:intent,kind:actual.kind,source:actual.source,
    site:actual.location,lateralTravel:w.lateralTravel,
    ...(enter&&w.materialLink?{materialLink:structuredClone(w.materialLink)}:{}),
+   ...(wardAfter?{wardContinuity:wardAfter}:{}),
    effectiveFromFollowingRound:true,noUnbreakableProtectionOrSafeExit:true},
   playerAction:{attempted:false,reachable:false,check:null},
   beastAction:{attempted:action==='strike',reachable,check},
@@ -191,5 +237,5 @@ function verifyArchivedChain(q){
  }
  return JSON.stringify(held)===JSON.stringify(battle.playerCover??null);
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,identity,bonus,resolve,
+module.exports=Object.freeze({ORIGIN,WITNESS,WARD_MOTION,originalWardMotion,identity,bonus,resolve,
  verifiedMaterialLink,protectedExposure,verifyArchivedChain});
