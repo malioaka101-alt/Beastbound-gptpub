@@ -64,13 +64,11 @@ function context(s,id){
   throw Error('Companion return cannot happen after this journey');
  return {b,c,p,pair,returnRow:row};
 }
-function choice(s,{b,pair,returnRow,destinationId}){
- const drawn=Crypto.createHash('sha256').update([s.seed,b.id,
-  returnRow.seal,destinationId,'independent-companion-journey-v2'].join('|')).digest()[0]%100;
- const likelihood=Math.max(6,Math.min(90,Math.floor(pair.trust/2)+
-  Math.floor(pair.willingness/3)+Math.floor(pair.respect/10)-
-  (pair.welfareContext.carePriority?15:0)));
- return drawn<likelihood;
+function choice(s,{b}={}){
+ // Original individual and physical readiness only; the separately signed
+ // current GM scene supplies the person's observed voluntary animal choice.
+ // Never reroll a destination to contradict an actual witnessed agreement.
+ return !!b&&Partner.physicalMovementReadiness(s,b.id).canSafelyConsiderObservedWalk;
 }
 function status(s,{beastId,...rest}={}){
  if(Object.keys(rest).length||typeof beastId!=='string')
