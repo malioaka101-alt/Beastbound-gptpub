@@ -34,6 +34,8 @@ function scene(memberAnswer='accepted',roleAnswer='accepted'){
   if(op==='formGroup')return GroupRules.form(s,params);
   if(op==='inviteGroupMember')return Invitations.invitation(s,params);
   if(op==='offerGroupResponsibility')return Invitations.offerResponsibility(s,params);
+  if(op==='groupTaskRequest')return Invitations.taskRequest(s,params);
+  if(op==='groupTasksStatus')return Invitations.taskStatus(s,params);
   if(op==='observeGroupRoleWork')return Invitations.observeResponsibilityWork(s,params);
   if(op==='groupRoleWorkStatus')return Invitations.responsibilityWorkStatus(s,params);
   throw Error('Unexpected source action in isolated v2 regression');
@@ -279,4 +281,121 @@ test('GM first member consent records the actual answer without extra time, RNG,
   'A voluntary member who declined a role cannot be compelled to work that role');
  A.throws(()=>Engine.exportGame(joined.s),/Unsupported mechanics version|migration/,
   'Candidate group consent must never be exported as a playable live campaign');
+});
+
+
+test('GM-first direct group task uses already spoken independent member answer, original task ledger, and no added consent/time',()=>{
+ // Deliberately use a member who DID NOT accept a separate group role.
+ // Being part of a voluntary circle is sufficient to hear a task request;
+ // being a member never compels an answer or successful work.
+ const {s,act,npc,groupId,p}=scene('accepted','declined'),
+  w=Realm.peek(s),group=G.lookup(w,groupId),
+  member=group.additionalMembers.find(x=>x.actorId===npc.npcId),
+  here=Presence.resolve(w,npc.npcId,s.world.location,
+   Math.floor(s.world.minutes/1440),s.world.minutes%1440),
+  task='Would you voluntarily compare the actual canal-level readings in your own notebook, and share any confirmed measurements without promising completion or paid work?',
+  day=Math.floor(s.world.minutes/1440),untilDay=day+4,
+  params={groupId,npcId:npc.npcId,task,untilDay},
+  time=s.world.minutes,playerRng=s.rngState,
+  npcRng=Agency.ensure(w).rngState,workerRng=p.rngState,
+  money=s.player.coins,funds=group.funds,work=p.career.workCount;
+ A.ok(member&&here?.presence);
+ const before=JSON.stringify(s);
+ A.throws(()=>act('groupTaskRequest',params),/accepts only|witnessIndex/);
+ A.equal(JSON.stringify(s),before);
+ A.throws(()=>act('groupTaskRequest',{...params,witnessIndex:99999}),
+  /individually witnessed|optional task|consenting group member/);
+ A.equal(JSON.stringify(s),before);
+ Core.event(s,'story',
+  'Talia independently agrees to consider sharing the real river measurements she is already recording, but makes no commitment to finish the survey.',{
+  origin:G.GM_MEMBER_TASK_RESPONSE,
+  groupId,groupOriginHash:group.originHash,
+  memberActorId:member.actorId,memberConsentHash:member.hash,
+  npcId:npc.npcId,task,untilDay,
+  location:s.world.location,worldMinute:s.world.minutes,
+  originalPresenceHash:G.hash(here.presence),
+  decision:'accepted',
+  independentlyResponded:true,notCompelledByPlayerOrEngine:true,
+  noEngineWillingnessRoll:true});
+ const spoken=structuredClone(s.log.at(-1));
+ const r=act('groupTaskRequest',{...params,witnessIndex:s.log.length-1});
+ A.equal(r.decision,'accepted');
+ A.equal(r.heard,spoken.text);
+ A.equal(r.memberAccepted,true);
+ A.equal(r.minutes,0);
+ A.equal(r.noAdditionalNpcConsentRoll,true);
+ const newW=Realm.peek(s),e=G.lookup(newW,groupId),row=e.voluntaryTasks.at(-1);
+ A.equal(row.decision,'accepted');
+ A.equal(row.origin,G.VOLUNTARY_TASK);
+ A.equal(row.witness.details.originalGmResponseHash,G.hash(spoken));
+ A.equal(row.witness.details.draw,null);
+ A.equal(row.witness.details.acceptChance,null);
+ A.equal(row.witness.details.agencyBefore,row.witness.details.agencyAfter);
+ A.equal(G.verifyVoluntaryTask(e,row),true);
+ A.equal(G.validate(e,newW),true);
+ A.equal(G.eligibleVoluntaryTask(e,npc.npcId,day),null,
+  'An agreement is not work already performed');
+ A.equal(G.eligibleVoluntaryTask(e,npc.npcId,day+1)?.id,row.id);
+ A.equal(e.funds,funds);A.equal(s.player.coins,money);
+ A.equal(p.career.workCount,work);
+ A.equal(p.rngState,workerRng);
+ A.equal(s.rngState,playerRng);A.equal(s.world.minutes,time);
+ A.equal(Agency.ensure(newW).rngState,npcRng);
+ const saved=JSON.stringify(s);
+ A.throws(()=>act('groupTaskRequest',{...params,
+  witnessIndex:s.log.findIndex(x=>G.hash(x)===G.hash(spoken))}),
+  /already|witness|task/);
+ A.equal(JSON.stringify(s),saved,'No second dice, time or task receipt on exact replay');
+ for(const kind of ['answer','identity','place','evidence']){
+  const fake=structuredClone(s),fw=Realm.peek(fake),
+   e2=fw.emergentGroups.entries[groupId],f=e2.voluntaryTasks[0].witness.details;
+  if(kind==='answer')f.originalGmResponse.details.decision='declined';
+  if(kind==='identity')f.originalGmResponse.details.memberActorId='emergent:pretender';
+  if(kind==='place')f.originalGmResponse.details.location='false-place';
+  if(kind==='evidence')f.originalGmResponseHash='0'.repeat(64);
+  A.equal(G.validate(e2,fw),false,kind+' cannot alter independent agreement source');
+ }
+ A.equal(s.mechanicsVersion,2);
+});
+
+test('direct member task refusal is respected and a genuinely new answer can occur without an arbitrary next-day reroll',()=>{
+ const {s,act,npc,groupId}=scene('accepted','declined'),
+  w=Realm.peek(s),group=G.lookup(w,groupId),
+  member=group.additionalMembers.find(x=>x.actorId===npc.npcId),
+  here=Presence.resolve(w,npc.npcId,s.world.location,
+   Math.floor(s.world.minutes/1440),s.world.minutes%1440),
+  task='Would you voluntarily review the existing canal notes without any obligation to share new observations or complete a project?',
+  revisedTask='Would you instead voluntarily contribute only the already verified notebook measurements, keeping independent ownership and without further work or payment?',
+  day=Math.floor(s.world.minutes/1440),untilDay=day+3,
+  initialTime=s.world.minutes,rng=Agency.ensure(w).rngState,
+  playerRng=s.rngState;
+ const speak=(t,decision,line)=>{
+  Core.event(s,'story',line,{
+   origin:G.GM_MEMBER_TASK_RESPONSE,groupId,
+   groupOriginHash:G.lookup(Realm.peek(s),groupId).originHash,
+   memberActorId:member.actorId,memberConsentHash:member.hash,
+   npcId:npc.npcId,task:t,untilDay,location:s.world.location,
+   worldMinute:s.world.minutes,originalPresenceHash:G.hash(here.presence),
+   decision,independentlyResponded:true,
+   notCompelledByPlayerOrEngine:true,noEngineWillingnessRoll:true});
+  return act('groupTaskRequest',{
+   groupId,npcId:npc.npcId,task:t,untilDay,witnessIndex:s.log.length-1});
+ };
+ const decline=speak(task,'declined',
+  'Talia independently declines the requested extra canal work, retaining her ordinary membership without any penalty.');
+ A.equal(decline.decision,'declined');
+ A.equal(G.eligibleVoluntaryTask(G.lookup(Realm.peek(s),groupId),npc.npcId,day+1),null);
+ const reconsider=speak(revisedTask,'accepted',
+  'After a separate, unpressured clarification, Talia independently agrees to share only already verified measurements without accepting any new work.');
+ A.equal(reconsider.decision,'accepted');
+ const e=G.lookup(Realm.peek(s),groupId);
+ A.equal(e.voluntaryTasks.length,2);
+ A.deepEqual(e.voluntaryTasks.map(x=>x.decision),['declined','accepted']);
+ A.equal(G.verifyVoluntaryTask(e,e.voluntaryTasks[0]),true);
+ A.equal(G.verifyVoluntaryTask(e,e.voluntaryTasks[1]),true);
+ A.equal(G.eligibleVoluntaryTask(e,npc.npcId,day+1)?.id,e.voluntaryTasks[1].id);
+ A.equal(G.validate(e,Realm.peek(s)),true);
+ A.equal(s.world.minutes,initialTime);
+ A.equal(s.rngState,playerRng);
+ A.equal(Agency.ensure(Realm.peek(s)).rngState,rng);
 });
