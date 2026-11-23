@@ -62,7 +62,7 @@ function materialInterceptionSource(s,d){
   srcHash=a&&hash.update(JSON.stringify(a)).digest('hex');
  if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||
   !w||Object.keys(w).sort().join('|')!==
-   'actuallySamePreviouslyDamagedFeature|currentIndependentPhysicalContactLane|noDoubleWardOrWoundResult|noUnobservedFragmentsOrNewTarget|originalMaterialAssessment|origin'||
+   'actuallySamePreviouslyDamagedFeature|currentIndependentPhysicalContactLane|noDoubleWardOrWoundResult|noUnobservedFragmentsOrNewTarget|origin|originalMaterialAssessment'||
   w.origin!==INTERCEPT_WITNESS||
   !prose(w.currentIndependentPhysicalContactLane)||
   w.actuallySamePreviouslyDamagedFeature!==true||
