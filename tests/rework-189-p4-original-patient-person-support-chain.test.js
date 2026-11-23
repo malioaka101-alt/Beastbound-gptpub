@@ -41,6 +41,7 @@ for(let seed=980101;seed<980501&&!fieldSuccess;seed++){
  let responderId=null;
  if(seed>=980262){
   const base=Realm.peek(s),d=People.sourceDemand(base,Atlas.R.lumenfall);
+  if(seed===980262)console.log('Field fixture diagnosis:',JSON.stringify({seed,demand:d?.kind||null,ecology:base.ecosystems?.lumenfall,country:base.countries?.reedmarch?.prosperity}));
   if(d){
    const t=People.ensure(base),
     worker=People._debug.make(base,t,0,d);
@@ -73,6 +74,7 @@ for(let seed=980101;seed<980501&&!fieldSuccess;seed++){
    }
   }
  }
+ if(seed===980262)console.log('Field source diagnosis:',JSON.stringify({seed,responderId}));
  const joined=People.registerGM(s,identity),personId=joined.npcId,
   world=Realm.peek(s),person=world.emergentPeople.people[personId.slice(9)];
  A.equal(People.verify(world,person),true);
@@ -347,6 +349,7 @@ for(let seed=980101;seed<980501&&!fieldSuccess;seed++){
    // inquiry all independently hold. No veterinary service is invented.
    if(responderId){
     const gate=FieldContact.eligibility(s,personId,responderId);
+   if(seed<980270)console.log('Field gate diagnosis:',JSON.stringify({seed,gate,responderId}));
     if(gate.eligible){
      const beforeContact=s.world.minutes,originalPatientBody=
       JSON.stringify(s.table.combatants['beast:'+b.id]),
