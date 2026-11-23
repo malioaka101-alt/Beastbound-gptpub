@@ -21,6 +21,8 @@ on:
       - rules/tactical-wild-patient-aid-journey.js
       - rules/tactical-wild-patient-aid-continuation.js
       - rules/tactical-wild-patient-clinician-inquiry.js
+      - rules/tactical-wild-patient-field-contact.js
+      - scripts/chat-turn.js
       - rules/npc-conversations.js
       - rules/index.js
       - rules/unified.js
@@ -54,6 +56,8 @@ jobs:
           node --check rules/tactical-wild-patient-aid-journey.js
           node --check rules/tactical-wild-patient-aid-continuation.js
           node --check rules/tactical-wild-patient-clinician-inquiry.js
+          node --check rules/tactical-wild-patient-field-contact.js
+          node --check scripts/chat-turn.js
           node --check rules/npc-conversations.js
           node --check rules/index.js
           node --check rules/unified.js
