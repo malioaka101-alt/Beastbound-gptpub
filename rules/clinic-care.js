@@ -431,5 +431,195 @@ function assessCurrentPatientCore(s,p={}){
   noUnwitnessedConsentOrCost:true};
 }
 
+
+// One presently supported original material action, NOT a universal medical
+// technique: a practitioner with genuinely earned + independently attested
+// balm application can treat one CURRENT original Light wound on a
+// consenting human (including a linked emergent adult). This reuses Combat
+// completedLightBalm, Unified's actual item inventory/conservation and the
+// SAME open-site bodily/presence reader as clinical assessment. No species
+// competence, veterinary procedure, emergency incapacity or advanced surgery
+// is inferred. Other legitimate methods must be integrated by their own
+// actual source and are not ruled impossible.
+const LIGHT_CARE='original-source-consented-human-light-balm-care-v2',
+ GM_LIGHT_CARE='gm-witnessed-source-current-human-light-balm-care-v2',
+ LIGHT_METHOD='wound-balm-application';
+function verifyLightCare(s){
+ const history=s.table?.sourceClinicalLightCare;
+ if(history===undefined)return [];
+ if(!Array.isArray(history)||history.length>256)
+  throw Error('Original clinical Light-care receipt history is invalid');
+ const seen=new Set();
+ for(const row of history){
+  const q=row?.source,d=q?.witness?.details,
+   bw=q?.woundsBefore,aw=q?.woundsAfter;
+  if(!q||row.seal!==assessmentHash(q)||
+   q.origin!==LIGHT_CARE||seen.has(q.witnessHash)||
+   q.witnessHash!==assessmentHash(q.witness)||
+   q.witness?.type!=='story'||
+   q.witness?.day!==Math.floor(q.startMinute/DAY)+1||
+   q.witness?.time!==q.originalStartClock||
+   typeof q.witness?.text!=='string'||
+   q.witness.text.trim().length<25||q.witness.text.length>900||
+   d?.origin!==GM_LIGHT_CARE||
+   d.patientId!==q.patientId||d.clinicianId!==q.clinicianId||
+   d.location!==q.location||d.worldMinute!==q.startMinute||
+   d.patientSourceSeal!==q.patientSourceSeal||
+   d.patientPresenceSeal!==q.patientPresenceSeal||
+   d.clinicianOriginHash!==q.clinicianOriginHash||
+   d.clinicianPresenceSeal!==q.clinicianPresenceSeal||
+   d.method!==LIGHT_METHOD||q.method!==LIGHT_METHOD||
+   d.attestationId!==q.attestationId||
+   d.originalCondition!==q.originalCondition||
+   d.actualMinutes!==q.actualMinutes||
+   d.patientActuallyConsented!==true||
+   d.clinicianIndependentlyAccepted!==true||
+   d.playerActuallyProvidedBalm!==true||
+   d.noOtherWoundOrStatusChosen!==true||
+   d.notCompelledByPlayerOrEngine!==true||
+   !Number.isInteger(q.startMinute)||q.startMinute<0||
+   !Number.isInteger(q.actualMinutes)||q.actualMinutes<10||
+   q.actualMinutes>90||
+   q.endMinute!==q.startMinute+q.actualMinutes||
+   !['player','human'].includes(q.patientKind)||
+   (q.patientKind==='player'?
+    (q.patientId!=='player'||q.patientCombatantId!=='player'):
+    (!/^emergent:person_[0-9]+$/.test(q.patientId)||
+     q.patientCombatantId!=='npc_'+q.patientId.slice(9)))||
+   !/^[a-f0-9]{64}$/.test(q.clinicianOriginHash||'')||
+   !/^[a-f0-9]{64}$/.test(q.clinicianPresenceSeal||'')||
+   !/^[a-f0-9]{64}$/.test(q.providerSourceHash||'')||
+   !Number.isInteger(q.actualBalmBefore)||q.actualBalmBefore<1||
+   q.actualBalmAfter!==q.actualBalmBefore-1||
+   q.balmUnitsConsumed!==1||
+   !Array.isArray(bw)||bw.length!==3||!Array.isArray(aw)||aw.length!==3||
+   bw.some((x,i)=>!Number.isInteger(x)||x<0||x>20||
+    aw[i]!==(i===0?x-1:x))||
+   bw[0]<1||q.originalCondition!==(
+    bw[2]?'gravely wounded':bw[1]?'visibly hurt':'minor visible wounds')||
+   q.patientStatusBefore!=='ok'||
+   q.patientStatusAfter!=='ok'||
+   q.patientStaminaAfter!==q.patientStaminaBefore||
+   q.noAdditionalTreatmentRollOrFreeMaterial!==true||
+   q.noWagesOrFullRecoveryGranted!==true)
+   throw Error('Original evidence for individually consented balm care, exact Light injury, physical material and unchanged other wound state was altered');
+  seen.add(q.witnessHash);
+ }
+ return history;
+}
+function completeWitnessedLightCare(s,p={}){
+ if(s?.mechanicsVersion!==2)
+  throw Error('Open human Light-care is an isolated candidate v2 original source, not a retroactive v1 cure');
+ return C.atomic(s,trial=>completeWitnessedLightCareCore(trial,p));
+}
+function completeWitnessedLightCareCore(s,p={}){
+ if(!p||typeof p!=='object'||Array.isArray(p)||
+  Object.keys(p).some(x=>!['patientId','clinicianId','attestationId','witnessIndex'].includes(x))||
+  typeof p.patientId!=='string'||typeof p.clinicianId!=='string'||
+  typeof p.attestationId!=='string'||
+  !Number.isInteger(p.witnessIndex)||p.witnessIndex<0)
+  throw Error('Only an original human patient, actual medical professional, specific attestation and witnessed material treatment are accepted');
+ if(s.battle||s.encounter||s.table?.activeTacticalPursuit||
+  s.table?.realm?.riftWalk?.active||
+  (s.world.planeId&&s.world.planeId!=='mortal'))
+  throw Error('Ordinary consensual Light wound treatment cannot begin during an unresolved emergency encounter');
+ const patient=assessedPatient(s,p.patientId);
+ if(!['player','human'].includes(patient.kind))
+  throw Error('One verified human Light-care method cannot be transferred to any beast or species without original individual species-specific clinical competence');
+ if(patient.c.wounds[0]<1)
+  throw Error('The real present patient has no original Light wound that balm can treat');
+ const doctor=require('./tactical-companion-specialist').provider(
+   s,p.clinicianId,{method:LIGHT_METHOD,attestationId:p.attestationId}),
+  ev=s.log?.[p.witnessIndex],d=ev?.details,
+  at=s.world.minutes,from=s.world.location,
+  stock=s.player.inventory?.healing_balm??0,
+  previous=verifyLightCare(s);
+ if(!ev||ev.type!=='story'||typeof ev.text!=='string'||
+  ev.text.trim().length<25||ev.text.length>900||
+  ev.day!==E.day(s)||ev.time!==E.clock(s)||
+  d?.origin!==GM_LIGHT_CARE||
+  d.patientId!==p.patientId||d.clinicianId!==p.clinicianId||
+  d.location!==from||d.worldMinute!==at||
+  d.patientSourceSeal!==patient.sourceSeal||
+  d.patientPresenceSeal!==patient.actualPresenceSeal||
+  d.clinicianOriginHash!==doctor.p.originHash||
+  d.clinicianPresenceSeal!==doctor.shift.presence.hash||
+  d.method!==LIGHT_METHOD||d.attestationId!==p.attestationId||
+  d.originalCondition!==patient.observed.condition||
+  !Number.isInteger(d.actualMinutes)||d.actualMinutes<10||
+  d.actualMinutes>90||
+  d.patientActuallyConsented!==true||
+  d.clinicianIndependentlyAccepted!==true||
+  d.playerActuallyProvidedBalm!==true||
+  d.noOtherWoundOrStatusChosen!==true||
+  d.notCompelledByPlayerOrEngine!==true||
+  previous.some(row=>row.source.witnessHash===assessmentHash(ev)))
+  throw Error('An actually witnessed uncoerced patient, source-qualified present clinician, genuine single Light injury and voluntarily provided balm are required');
+ if(!Number.isInteger(stock)||stock<1)
+  throw Error('A real previously owned healing_balm unit is required; no free medical supplies or debt are created');
+ const Combat=require('./combat'),before=[...patient.c.wounds],
+  beforeStamina=patient.c.stamina,beforeStatus=patient.c.status,
+  plan=Health.planItems(s,{healing_balm:-1}),
+  evidence=doctor.evidence;
+ if(!evidence?.originalAttestation||
+  evidence.demonstratedExactMethod!==true||
+  evidence.independentlyAttestedExactMethod!==true)
+  throw Error('An earned original exact medical balm method plus independently signed unexpired personal attestation is required');
+ E.advance(s,d.actualMinutes);
+ W.finalizeTime(s,at);
+ Health.sync(s,{source:'wounds'});
+ const later=s.table.combatants?.[patient.combatantId],
+  realm=require('../world/simulation').peek(s),
+  person=require('../world/person-presence').resolve(
+   realm,p.clinicianId,from,Math.floor(s.world.minutes/DAY),
+   s.world.minutes%DAY);
+ if(!later||s.world.location!==from||
+  later.status!==beforeStatus||later.stamina!==beforeStamina||
+  JSON.stringify(later.wounds)!==JSON.stringify(before)||
+  !person?.presence||person.presence.originHash!==doctor.p.originHash)
+  throw Error('The genuine patient or independent clinician changed before the completed balm application; no resources or effect are committed');
+ // Care remains tied to the same actual local patient rather than a
+ // previously witnessed person who travelled away during world ticks.
+ assessedPatient(s,p.patientId);
+ Health.applyItems(s,plan);
+ const physical=Combat.completedLightBalm(s,patient.combatantId);
+ Health.sync(s,{source:'wounds'});
+ const after=s.table.combatants[patient.combatantId],
+  source={origin:LIGHT_CARE,
+   patientId:p.patientId,patientKind:patient.kind,
+   patientCombatantId:patient.combatantId,
+   patientSourceSeal:patient.sourceSeal,
+   patientPresenceSeal:patient.actualPresenceSeal,
+   clinicianId:p.clinicianId,clinicianOriginHash:doctor.p.originHash,
+   clinicianPresenceSeal:doctor.shift.presence.hash,
+   location:from,method:LIGHT_METHOD,attestationId:p.attestationId,
+   providerSourceHash:assessmentHash(evidence.originalAttestation),
+   witness:structuredClone(ev),witnessHash:assessmentHash(ev),
+   startMinute:at,originalStartClock:ev.time,
+   endMinute:s.world.minutes,actualMinutes:d.actualMinutes,
+   originalCondition:patient.observed.condition,
+   woundsBefore:before,woundsAfter:[...after.wounds],
+   patientStatusBefore:beforeStatus,patientStatusAfter:after.status,
+   patientStaminaBefore:beforeStamina,patientStaminaAfter:after.stamina,
+   actualBalmBefore:stock,
+   actualBalmAfter:s.player.inventory?.healing_balm??0,
+   balmUnitsConsumed:1,noAdditionalTreatmentRollOrFreeMaterial:true,
+   noWagesOrFullRecoveryGranted:true};
+ const row={source,seal:assessmentHash(source)};
+ (s.table.sourceClinicalLightCare||=[]).push(row);
+ C.event(s,'injury',doctor.p.name+' completes one physically supplied and source-qualified original Light wound balm application for '+patient.name+'; all other wounds remain.',{
+  origin:LIGHT_CARE,patientId:p.patientId,clinicianId:p.clinicianId,
+  careSeal:row.seal,elapsedMinutes:d.actualMinutes,
+  consumedActualBalmUnits:1,noOtherInjuriesOrResourcesHealed:true});
+ verifyLightCare(s);
+ return {completed:true,patientId:p.patientId,
+  clinicianId:p.clinicianId,originalTreatment:physical.treated,
+  actualBalmUnitsUsed:1,elapsedMinutes:d.actualMinutes,
+  sourceSeal:row.seal,noAutomaticOtherWoundRecovery:true,
+  noNewSpeciesCapabilityOrMedicalLicence:true,
+  noNewWagesOrAdditionalTreatmentRoll:true};
+}
+
 module.exports={intake,recover,status,verifyHistory,
- CLINICAL_ASSESSMENT,GM_ASSESSMENT,assessCurrentPatient,verifyAssessments};
+ CLINICAL_ASSESSMENT,GM_ASSESSMENT,assessCurrentPatient,verifyAssessments,
+ LIGHT_CARE,GM_LIGHT_CARE,LIGHT_METHOD,completeWitnessedLightCare,verifyLightCare};
