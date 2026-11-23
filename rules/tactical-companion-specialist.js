@@ -78,9 +78,19 @@ function provider(s,clinicianId){
   throw Error('An actual original living individual beast specialist is required');
  const w=Realm.peek(s),p=w.emergentPeople?.people?.[clinicianId.slice(9)];
  if(!p||p.actorId!==clinicianId||p.status!=='active'||!People.verify(w,p)||
-  !/beast[ -]?(physician|surgeon|doctor)|veterinar|animal[ -]?(physician|surgeon|medic)/i.test(p.profession)||
   p.fatigue>75||p.career?.safetyIncidents?.length)
-  throw Error('A personally established, able qualified animal medical worker is required');
+  throw Error('An actually present physically fit original person is required');
+ // No profession title, prestige, random specialist directory or presumed
+ // licence establishes real clinical competence. Source-earned practice in
+ // ANY GM-authored medical method is evidence only, not a patient contract.
+ const Career=require('../world/person-careers'),
+  day=Math.floor(s.world.minutes/DAY),
+  medical=(p.career?.authoredDuties||[]).filter(d=>d.domain==='medical'),
+  proof=medical.map(d=>Career.methodEvidence(p,{
+   method:d.method,domain:'medical',day,authoredOnly:true})),
+  relevant=proof.some(x=>x.demonstratedOriginalPractice);
+ if(!relevant)
+  throw Error('An independently demonstrated original medical practice and actual patient scope are required; a professional-sounding title grants none');
  const minute=s.world.minutes,shift=Presence.resolve(w,clinicianId,SITE,
   Math.floor(minute/DAY),minute%DAY);
  if(!shift?.presence||shift.presence.originHash!==p.originHash)
@@ -109,12 +119,7 @@ function context(s,beastId,clinicianId){
   throw Error('A real specialist must be consulted in their documented daytime practice window');
  return {b,c,archive,doctor};
 }
-function decide(s,{b,doctor,archive}){
- const p=doctor.p,draw=Crypto.createHash('sha256').update([
-  s.seed,p.actorId,p.originHash,b.id,archive.archive.seal,
-  'independent-veterinary-triage-choice-v2'].join('|')).digest()[0]%100;
- return draw<(p.personality?.toLowerCase().includes('cautious')?50:70);
-}
+
 function status(s,{beastId,clinicianId,...extra}={}){
  if(Object.keys(extra).length||typeof beastId!=='string'||typeof clinicianId!=='string')
   throw Error('Real patient and known individual medical worker required');
@@ -131,7 +136,7 @@ function consult(s,{beastId,clinicianId,witnessIndex,...extra}={}){
  if(event?.type!=='story'||!prose(event.text)||
   event.day!==E.day(trial)||event.time!==E.clock(trial)||
   !d||Object.keys(d).sort().join('|')!==
-   'actualPatientArrivalSeal|beastId|clinicianId|currentCareAndThreatObservation|currentPatientResponseObservation|individualClinicianScopeObservation|noAssumedSpecialistTreatmentOrRevival|noUnwitnessedConsentOrPayment|origin|originalEncounterSeal|worldMinute'||
+   'actualClinicianVoluntaryAcceptance|actualPatientArrivalSeal|beastId|clinicianId|currentCareAndThreatObservation|currentPatientResponseObservation|individualClinicianScopeObservation|noAssumedSpecialistTreatmentOrRevival|noUnwitnessedConsentOrPayment|notCompelledByPlayerOrEngine|origin|originalEncounterSeal|worldMinute'||
   d.origin!==WITNESS||d.beastId!==beastId||
   d.clinicianId!==clinicianId||
   d.originalEncounterSeal!==archive.archive.seal||
@@ -141,10 +146,13 @@ function consult(s,{beastId,clinicianId,witnessIndex,...extra}={}){
   !prose(d.currentPatientResponseObservation)||
   !prose(d.individualClinicianScopeObservation)||
   d.noAssumedSpecialistTreatmentOrRevival!==true||
-  d.noUnwitnessedConsentOrPayment!==true)
+  d.noUnwitnessedConsentOrPayment!==true||
+  d.actualClinicianVoluntaryAcceptance!==true||
+  d.notCompelledByPlayerOrEngine!==true)
   throw Error('Only real individually witnessed clinical examination without invented healing allowed');
- if(!decide(trial,{b,doctor,archive}))
-  throw Error('The present medical worker independently declines this consultation');
+ // The GM establishes this person's independent willingness from their
+ // actual personality, circumstances and patient/resources, before calling
+ // the engine. No random acceptance, automatic rescue or forced dialogue.
  const before={time:trial.world.minutes,status:c.status,stamina:c.stamina,
   wounds:[...c.wounds],rng:trial.rngState};
  E.advance(trial,MINUTES);Clock.finalizeTime(trial,before.time);H.sync(trial,{source:'wounds'});
@@ -182,4 +190,4 @@ function consult(s,{beastId,clinicianId,witnessIndex,...extra}={}){
   elapsedMinutes:MINUTES,woundsUnchanged:true,sourceSeal:row.seal,
   noTreatmentOrInferredPrognosis:true};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,MINUTES,status,consult,context,recordHistory,decide});
+module.exports=Object.freeze({ORIGIN,WITNESS,MINUTES,status,consult,context,recordHistory});
