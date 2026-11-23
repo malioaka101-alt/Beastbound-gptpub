@@ -52,7 +52,7 @@ function body(c){
 }
 function transfer({carrier,patient,beforeCarrier,beforePatient,
  carrierCost,patientCost=0}={}){
- if(![carrierCost,patientCost].every(integer)||carrierCost<1||
+ if(carrier===patient||![carrierCost,patientCost].every(integer)||carrierCost<1||
   !beforeCarrier||!beforePatient)
   throw Error('Original physically costed carrier/patient source required');
  const x=body(carrier),y=body(patient);
