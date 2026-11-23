@@ -195,7 +195,8 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  if(d?.physicalCoverInterception!==undefined){
   if(!['strike','weapon_strike','guard','cast_spark','qi_strike',
    'cast_ward','ward_hold','ward_release'].includes(intent)||
-   d.coverOpportunity!==undefined||d.partnerInterpositionWitness!==undefined)
+   d.coverOpportunity!==undefined||d.partnerInterpositionWitness!==undefined||
+   d.contactSchedule!==undefined)
    throw Error('Source-backed material contact does not grant a second attack, instant movement or compulsory companion intercept');
   require('./tactical-cover').materialInterceptionSource(s,d);
  }
