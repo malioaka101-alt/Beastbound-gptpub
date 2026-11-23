@@ -83,7 +83,7 @@ test('one original Combat source conserves walking and unconscious carried bodie
  }
 });
 test('original world travel and all its ticks are rolled back unless the completed physical custody validates',()=>{
- const s=newWorld(1895103),before=JSON.stringify(s),from=s.world.location;
+ const s=newWorld(1895103),before=JSON.stringify(s),from=s.world.location,startMinute=s.world.minutes;
  A.throws(()=>C.atomic(s,trial=>{
   const q=actualTravel(trial);
   C.journey(trial,q);
@@ -97,8 +97,8 @@ test('original world travel and all its ticks are rolled back unless the complet
  });
  A.equal(result.arrived,true);
  A.equal(s.world.location,destination({world:{location:from}}));
- A.equal(s.world.minutes,75);
- A.equal(C.journey(s,{from,to:s.world.location,start:0,minutes:75}).originalJourneyHash,
+ A.equal(s.world.minutes,startMinute+75);
+ A.equal(C.journey(s,{from,to:s.world.location,start:startMinute,minutes:75}).originalJourneyHash,
   result.signedJourney);
 });
 test('narrow historical wrappers cannot move source-free patients or rewrite v1 campaigns',()=>{
