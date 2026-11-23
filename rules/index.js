@@ -698,7 +698,13 @@ function act(s,{system,operation,params={}}={}){
   case 'social.retireWitnessedPersonDuty':return EmergentPeople.retireWitnessedDuty(s,params);
   case 'social.witnessedPersonDutiesStatus':return EmergentPeople.witnessedDutyStatus(s,params);
   case 'social.witnessedPeopleStatus':return EmergentPeople.gmStatus(s,params);
-  case 'social.speakLocalPerson':return EmergentPeople.meet(s,params);
+  case 'social.speakLocalPerson':
+   // Existing v1 compatibility must remain exactly intact. Candidate v2
+   // ordinary dialogue belongs to the GM using already known context;
+   // do not roll a special canned conversation/personality response.
+   if(s.mechanicsVersion===2)
+    throw Error('Ordinary NPC dialogue is GM-authored; use original mechanical owners only when an actual consequential effect is required');
+   return EmergentPeople.meet(s,params);
   case 'social.metPeopleStatus':{
    if(!params||typeof params!=='object'||Array.isArray(params)||
     Object.keys(params).length)throw Error('Personal emergent meetings status is read-only and accepts no remote private facts');
