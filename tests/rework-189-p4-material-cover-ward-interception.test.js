@@ -162,12 +162,15 @@ test('archived take-cover and genuine independent contact preserve one original 
  reset.battle.tacticalMaterials=structuredClone(original);
  A.equal(Cover.verifyArchivedChain(reset),false,
   'An original physically damaged wall must not regenerate after an exchange');
- const first={battle:{mode:'tactical-v2',
+ const first={started:1000,battle:{mode:'tactical-v2',
   tacticalOpening:{source:{location:'forest'}},
   tacticalActions:{initial:{tacticalMaterialsStart:{}},
-   rows:[{source:{result:{obstruction:{materialResponse:initial}}}}]},
+   rows:[{source:{
+    witness:{details:{obstruction:{materialAssessment:a()}}},
+    result:{obstruction:{materialResponse:initial,
+     barrierAbsorbed:work(30)}}}}]},
   tacticalMaterials:original}},
-  second={battle},entries=[];
+  second={started:1000,battle},entries=[];
  for(const q of [first,second])entries.push({source:q,seal:hash(q)});
  const s={mechanicsVersion:2,table:{tacticalEncounterHistory:entries}};
  A.deepEqual(Continuity.all(s).forest,after);
@@ -176,6 +179,6 @@ test('archived take-cover and genuine independent contact preserve one original 
  reversed.table.tacticalEncounterHistory[1].seal=
   hash(reversed.table.tacticalEncounterHistory[1].source);
  A.throws(()=>Continuity.all(reversed),
-  /uncontacted material feature|subsequent encounter cannot erase|no original source type/,
+  /uncontacted material feature|cannot regenerate|physically supported capacity|subsequent encounter cannot erase|no original source type/,
   'Original cross-battle source continuity must reject a forged repaired material endpoint');
 });
