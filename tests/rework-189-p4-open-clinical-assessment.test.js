@@ -38,7 +38,7 @@ function tryPrepared(seed){
  Career.authorDuty(w,doc,{
   id:'actual_medical_observation_duty',
   role:'Independent local clinical wound and physical assessment worker',
-  method:'field-wound-assessment',domain:'medical',institutionId:null,
+  method:Clinic.LIGHT_METHOD,domain:'medical',institutionId:null,
   goal:'Observe existing physical wound evidence without diagnosing a hidden disease or granting a treatment licence',
   day:0,witness:'A real local worker has an ordinary previously witnessed medical assessment duty and must genuinely earn the specific work method.'
  });
@@ -46,7 +46,7 @@ function tryPrepared(seed){
  for(let k=0;k<12;k++){
   Career.work(w,doc,0);
   earned=Career.methodEvidence(doc,{
-   method:'field-wound-assessment',domain:'medical',day:0})
+   method:Clinic.LIGHT_METHOD,domain:'medical',day:0})
    .demonstratedOriginalPractice;
   if(earned)break;
  }
@@ -180,4 +180,120 @@ test('a real person may decline examination, and unrelated healthy condition can
   patientId,clinicianId:healerId,witnessIndex:notAgreed}),
  /actually present|physically fit|present independent|current site/);
  A.equal(s.world.location,'forest');
+});
+
+
+function attestActualHumanBalm(s,clinicianId){
+ const w=Realm.peek(s),doc=w.emergentPeople.people[clinicianId.slice(9)],
+  officer=Object.values(w.notables||{}).find(n=>
+   n.polity===doc.polity&&w.institutions[n.institution]?.status==='active');
+ A.ok(officer,'A genuine independently established public medical attestation issuer is needed');
+ const id='source_human_balm_attestation_9856';
+ Career.issueAttestation(w,doc,{
+  id,issuerId:officer.institution,witnessId:officer.id,
+  method:Clinic.LIGHT_METHOD,
+  scope:'An original practical and limited human Light-wound balm-application method, not advanced surgery or blanket veterinary authority.',
+  day:0,expiresDay:5,
+  witness:'An established original institution officer attests only this worker’s actually demonstrated original balm application method.'
+ });
+ A.equal(Career.scopedMethodEvidence(doc,{
+  method:Clinic.LIGHT_METHOD,domain:'medical',
+  attestationId:id,day:0}).independentlyAttestedExactMethod,true);
+ return id;
+}
+function signedLightCare(s,clinicianId,patientId,attestationId,{consent=true}={}){
+ const w=Realm.peek(s),doc=w.emergentPeople.people[clinicianId.slice(9)],
+  clinician=Presence.resolve(w,clinicianId,s.world.location,
+   Math.floor(s.world.minutes/1440),s.world.minutes%1440),
+  patient=Presence.resolve(w,patientId,s.world.location,
+   Math.floor(s.world.minutes/1440),s.world.minutes%1440),
+  body=H.currentNpcWoundCondition(s,patientId),
+  observed=Combat.observedCombatant(Combat.get(s,body.combatantId));
+ A.ok(clinician?.presence&&patient?.presence);
+ Core.event(s,'story',
+  'Lena independently agrees to apply one physical dose of previously owned balm to Orrin’s actual Light wound while Orrin consents to this narrow treatment, not surgery or other healing.',{
+   origin:Clinic.GM_LIGHT_CARE,patientId,clinicianId,
+   location:s.world.location,worldMinute:s.world.minutes,
+   patientSourceSeal:body.originalEntrySeal,
+   patientPresenceSeal:patient.presence.hash,
+   clinicianOriginHash:doc.originHash,
+   clinicianPresenceSeal:clinician.presence.hash,
+   method:Clinic.LIGHT_METHOD,attestationId,
+   originalCondition:observed.condition,actualMinutes:15,
+   patientActuallyConsented:consent,
+   clinicianIndependentlyAccepted:true,
+   playerActuallyProvidedBalm:true,
+   noOtherWoundOrStatusChosen:true,
+   notCompelledByPlayerOrEngine:true});
+ return s.log.length-1;
+}
+test('original nonretrofitted Light balm treatment conserves one real item, correct human wound transition, current independent clinician and world time',()=>{
+ const {s,healerId,patientId}=prepared(985611),
+  attestationId=attestActualHumanBalm(s,healerId),
+  minute=s.world.minutes,coins=s.player.coins,
+  balm=s.player.inventory.healing_balm,
+  doc=Realm.peek(s).emergentPeople.people[healerId.slice(9)],
+  workerRng=doc.rngState,
+  id='npc_'+patientId.slice(9),
+  prior=structuredClone(Combat.get(s,id));
+ A.equal(Clinic.verifyAssessments(s).length,0,
+  'No mandatory academy consultation, hospital course or scripted referral was introduced');
+ const args={patientId,clinicianId:healerId,attestationId,
+  witnessIndex:999999};
+ const initial=JSON.stringify(s);
+ A.throws(()=>Clinic.completeWitnessedLightCare(s,args),
+  /actually witnessed|source-qualified|physical|original/);
+ A.equal(JSON.stringify(s),initial,'Unwitnessed care cannot spend a physical item or change a wound');
+ const idx=signedLightCare(s,healerId,patientId,attestationId);
+ const result=Clinic.completeWitnessedLightCare(s,{...args,witnessIndex:idx});
+ A.equal(result.completed,true);
+ A.equal(result.originalTreatment,'Light wound');
+ A.equal(result.actualBalmUnitsUsed,1);
+ A.equal(result.noAutomaticOtherWoundRecovery,true);
+ A.equal(s.world.minutes,minute+15);
+ A.equal(s.player.coins,coins);
+ A.equal(s.player.inventory.healing_balm,balm-1);
+ const now=Combat.get(s,id);
+ A.equal(now.wounds[0],prior.wounds[0]-1);
+ A.equal(now.wounds[1],prior.wounds[1]);
+ A.equal(now.wounds[2],prior.wounds[2]);
+ A.equal(now.status,prior.status);
+ A.equal(now.stamina,prior.stamina);
+ A.equal(Realm.peek(s).emergentPeople.people[healerId.slice(9)].rngState,workerRng);
+ A.equal(Clinic.verifyLightCare(s).length,1);
+ A.equal(Clinic.verifyLightCare(s)[0].seal,result.sourceSeal);
+ A.equal(Clinic.verifyAssessments(s).length,0,
+  'An actually witnessed immediate care plan need not falsely claim a separate clinic admission');
+ const before=JSON.stringify(s);
+ A.throws(()=>Clinic.completeWitnessedLightCare(s,{...args,witnessIndex:idx}),
+  /Light wound|actually witnessed|current patient/);
+ A.equal(JSON.stringify(s),before);
+ for(const key of ['wound','stock','method','original-witness']){
+  const fake=structuredClone(s),q=fake.table.sourceClinicalLightCare[0].source;
+  if(key==='wound')q.woundsAfter[0]++;
+  if(key==='stock')q.actualBalmAfter++;
+  if(key==='method')q.method='unearned-field-surgery';
+  if(key==='original-witness')q.witness.details.patientActuallyConsented=false;
+  A.throws(()=>Clinic.verifyLightCare(fake),/Original evidence/);
+ }
+ A.throws(()=>Engine.exportGame(s),/Unsupported mechanics version|migration/);
+});
+test('no material, no earned medical attestation or a refusing patient cannot trigger an original human cure',()=>{
+ const {s,healerId,patientId}=prepared(985612),
+  attestationId=attestActualHumanBalm(s,healerId);
+ const bad=signedLightCare(s,healerId,patientId,attestationId,{consent:false}),
+  args={patientId,clinicianId:healerId,attestationId,witnessIndex:bad},
+  initial=JSON.stringify(s);
+ A.throws(()=>Clinic.completeWitnessedLightCare(s,args),
+  /actually witnessed|source-qualified|physical/);
+ A.equal(JSON.stringify(s),initial);
+ const missing=structuredClone(s);
+ delete missing.player.inventory.healing_balm;
+ A.throws(()=>Clinic.completeWitnessedLightCare(missing,{
+  ...args,witnessIndex:bad}),/actually witnessed|source-qualified|physical|real previously owned/);
+ const fakeMethod=structuredClone(s);
+ A.throws(()=>Clinic.completeWitnessedLightCare(fakeMethod,{
+  ...args,attestationId:'unearned_other_method_001'}),
+  /original practitioner|attested|genuine|independently/);
+ A.equal(Clinic.verifyLightCare(s).length,0);
 });
