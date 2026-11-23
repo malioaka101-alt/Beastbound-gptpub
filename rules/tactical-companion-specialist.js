@@ -86,8 +86,10 @@ function provider(s,clinicianId,{site=s?.world?.location,method=null,attestation
   throw Error('Original present individual, real site and matched professional method evidence required');
  const w=Realm.peek(s),p=w?.emergentPeople?.people?.[clinicianId.slice(9)];
  if(!p||p.actorId!==clinicianId||p.status!=='active'||!People.verify(w,p)||
-  p.fatigue>75||p.career?.safetyIncidents?.length)
+  p.fatigue>75)
   throw Error('An actually present physically fit original person is required');
+ // An old, source-verified workplace incident is history, not lifelong
+ // disqualification. Current physical condition and status decide fitness.
  const Career=require('../world/person-careers'),
   day=Math.floor(s.world.minutes/DAY),
   medical=(p.career?.authoredDuties||[]).filter(d=>d.domain==='medical');
