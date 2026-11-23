@@ -193,8 +193,7 @@ function complete(s,{beastId,clinicianId,witnessIndex,...extras}={}){
   c.status!==patientBefore.status||c.stamina!==patientBefore.stamina||
   !eq(c.wounds,patientBefore.wounds))
   throw Error('Actual independent clinical course was interrupted; no cure or fee is committed');
- if(x.kind==='critical'){c.wounds[2]--;c.wounds[1]++;}
- else {c.wounds[1]--;c.wounds[0]++;}
+ Combat.completedClinicalDowngrade(trial,'beast:'+beastId,x.kind);
  // Knocked-out/immobile patients remain under their ORIGINAL incapacity
  // rather than gaining full action from one repaired internal lesion.
  H.sync(trial,{source:'wounds'});
