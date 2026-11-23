@@ -1,0 +1,200 @@
+'use strict';
+// #189 GM-first physical person travel, shared across EVERY plausible cause:
+// going to work, visiting family, carrying news, looking for help or leaving.
+// The GM has already portrayed the individual's own choice. This owner
+// calculates ONLY real route, original human Combat Stamina, dated position
+// and replay; it never rolls willingness or selects a medical destination.
+const Crypto=require('node:crypto'),E=require('../engine'),
+ Realm=require('../world/simulation'),People=require('../world/emergent-people'),
+ Presence=require('../world/person-presence'),Unified=require('./unified'),
+ Law=require('./travel-shared-original-law');
+const ORIGIN='gm-established-independent-person-terrestrial-route-v2',
+ WITNESS='gm-witnessed-independent-person-route-intent-v2',
+ ARRIVAL='original-general-person-terrestrial-arrival-v2',DAY=1440;
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
+ eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
+ id=x=>typeof x==='string'&&/^emergent:person_[0-9]+$/.test(x),
+ whole=(n,min=0)=>Number.isInteger(n)&&n>=min;
+function arrivalPresence(person,minute,site){
+ if(!whole(minute)||!structure(person))return null;
+ const pos=position(person,minute);
+ if(!pos?.arrived||pos.location!==site)return null;
+ const row=person.originalPersonTerrestrialRoutes.findLast(x=>
+  x.seal===pos.sourceSeal),q=row.source,
+  day=Math.floor(q.arrivalMinute/DAY);
+ const source={source:ARRIVAL,npcId:person.actorId,
+  actorId:person.actorId,personId:person.id,name:person.name,
+  profession:person.profession,polity:person.polity,
+  originHash:person.originHash,location:site,arrivedBy:row.seal,
+  arrivalMinute:q.arrivalMinute,scheduledAtDay:day,
+  fromDay:day,throughDay:day+5,
+  noNewHomeOrAppointmentOrWorkInferred:true};
+ return {...source,hash:hash(source)};
+}
+function structure(person){
+ if(!person)return false;
+ const routes=person.originalPersonTerrestrialRoutes;
+ if(routes===undefined)return true;
+ if(!Array.isArray(routes)||routes.length>24||
+  (person.originalWildPatientAidJourneys||[]).some(x=>x.source?.departed)||
+  (person.originalSapientTerrestrialJourneys||[]).some(x=>x.source?.departed))return false;
+ let previous=person.originHash,location=null,end=-1;
+ for(const row of routes){
+  const q=row?.source,law=q&&Law.legSpec(q.to);
+  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||
+   q.actorId!==person.actorId||q.personOriginHash!==person.originHash||
+   q.previousSeal!==previous||!whole(q.minute,end+1)||
+   q.day!==Math.floor(q.minute/DAY)||
+   !E.LOCATIONS[q.from]?.exits?.includes(q.to)||
+   !eq(q.law,law)||q.arrivalMinute!==q.minute+law.minutes||
+   q.minute%DAY+law.minutes>DAY||
+   location!==null&&q.from!==location||
+   !whole(q.staminaBefore,law.stamina)||
+   !whole(q.staminaAfter)||
+   q.staminaAfter!==q.staminaBefore-law.stamina||
+   !whole(q.humanMaxStamina,q.staminaBefore)||
+   !/^[a-f0-9]{64}$/.test(q.originalBodySeal||'')||
+   !/^[a-f0-9]{64}$/.test(q.witnessHash||'')||
+   q.witnessHash!==hash(q.witness)||
+   q.witness?.details?.origin!==WITNESS||
+   q.witness?.details?.actorId!==person.actorId||
+   q.witness?.details?.from!==q.from||
+   q.witness?.details?.to!==q.to||
+   q.witness?.details?.minute!==q.minute||
+   q.witness?.details?.independentlyEstablishedChoice!==true||
+   q.witness?.details?.notCompelledByPlayerOrEngine!==true||
+   q.originalPresence?.hash!==hash(Object.fromEntries(
+    Object.entries(q.originalPresence).filter(([k])=>k!=='hash')))||
+   q.originalPresence.actorId!==person.actorId||
+   q.originalPresence.location!==q.from||
+   q.originalPresence.originHash!==person.originHash||
+   q.noChoiceRngNoPlayerTravelOrTreatment!==true||
+   q.noFutureReturnResourcesOrArrivalKnownToPlayer!==true)return false;
+  previous=row.seal;location=q.to;end=q.arrivalMinute;
+ }
+ return true;
+}
+function position(person,minute){
+ if(!whole(minute)||!structure(person))return {invalid:true};
+ let mostRecent=null;
+ for(const row of person.originalPersonTerrestrialRoutes||[]){
+  const q=row.source;
+  if(q.minute>minute)break;
+  if(minute<q.arrivalMinute)
+   return {inTransit:true,from:q.from,to:q.to,
+    sourceSeal:row.seal,arrivalMinute:q.arrivalMinute};
+  mostRecent=row;
+ }
+ return mostRecent?{arrived:true,location:mostRecent.source.to,
+  arrivalMinute:mostRecent.source.arrivalMinute,sourceSeal:mostRecent.seal}:null;
+}
+function awayFromHome(person,minute){
+ const first=person?.originalPersonTerrestrialRoutes?.[0]?.source;
+ if(!first)return false;
+ const pos=position(person,minute);
+ if(pos?.invalid||pos?.inTransit)return true;
+ if(!pos?.arrived)return false;
+ // A return home permits work only after the actual arrival day.
+ return pos.location!==first.from||
+  Math.floor(minute/DAY)<=Math.floor(pos.arrivalMinute/DAY);
+}
+function verify(s,actorId){
+ if(s?.mechanicsVersion!==2||!id(actorId))return false;
+ const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)];
+ if(!p||!structure(p))return false;
+ for(const row of p.originalPersonTerrestrialRoutes||[]){
+  const q=row.source;
+  if(s.world.minutes<q.minute||
+   q.originalBodySeal!==s.table.combatants['npc_'+p.id]?.npcOrigin?.seal||
+   !Presence.historicalEmergentShift(p,q.originalPresence,q.from,q.minute))
+   return false;
+ }
+ return true;
+}
+function eligibility(s,{actorId,to}={}){
+ const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId?.slice(9)],
+  minute=s?.world?.minutes??-1,
+  day=Math.floor(minute/DAY),from=s?.world?.location,
+  current=p&&Presence.resolve(w,actorId,from,day,minute%DAY),
+  body=p&&s.table?.combatants?.['npc_'+p.id],
+  condition=p&&Unified.currentNpcWoundCondition(s,actorId),
+  spec=to&&E.LOCATIONS[to]?Law.legSpec(to):null,
+  pos=p&&position(p,minute);
+ let reason=null;
+ if(s?.mechanicsVersion!==2||!id(actorId))
+  reason='real-original-person-required';
+ else if(!E.LOCATIONS[from]?.exits?.includes(to)||!spec||
+  !whole(minute)||minute%DAY+spec.minutes>DAY)
+  reason='original-linked-route-and-time-required';
+ else if(!p||p.status!=='active'||!People.verify(w,p)||
+  !structure(p)||!current?.presence||current.location!==from)
+  reason='original-person-physically-present-required';
+ else if((p.originalWildPatientAidJourneys||[]).some(x=>x.source?.departed)||
+  (p.originalSapientTerrestrialJourneys||[]).some(x=>x.source?.departed))
+  reason='person-existing-route-has-different-original-owner';
+ else if(pos?.invalid||pos?.inTransit)
+  reason='existing-original-journey-not-yet-arrived';
+ else if(!body||!body.npcOrigin?.seal||
+  condition?.workAndOrdinaryPracticeBlocked||body.status!=='ok'||
+  body.wounds?.some(x=>x!==0)||body.stamina<spec.stamina)
+  reason='original-human-combat-body-unfit-or-insufficient-stamina';
+ else if(s.battle||s.world?.planeId&&s.world.planeId!=='mortal')
+  reason='immediate-danger-or-foreign-realm-scene-unavailable';
+ return {privateToGM:true,eligible:!reason,reason,
+  ...(reason?{}:{originalRouteMinutes:spec.minutes,
+   originalHumanStaminaCost:spec.stamina}),
+  noForcedPersonDecisionOrDestinationNoFreeTravel:true};
+}
+function depart(s,{actorId,to,witnessIndex,...extra}={}){
+ if(Object.keys(extra).length||!id(actorId)||typeof to!=='string'||
+  !whole(witnessIndex)||witnessIndex>=s.log.length)
+  throw Error('Only original GM-witnessed individual intent and genuine route may be recorded');
+ const gate=eligibility(s,{actorId,to});
+ if(!gate.eligible)throw Error('Actual independent route unavailable: '+gate.reason);
+ const now=s.world.minutes,from=s.world.location,witness=s.log[witnessIndex],
+  details=witness?.details;
+ if(!witness||witness.type!=='story'||
+  witness.day!==E.day(s)||witness.time!==E.clock(s)||
+  details?.origin!==WITNESS||details.actorId!==actorId||
+  details.from!==from||details.to!==to||details.minute!==now||
+  details.independentlyEstablishedChoice!==true||
+  details.notCompelledByPlayerOrEngine!==true)
+  throw Error('The GM must first establish the independent person’s own intent in the actual witnessed scene');
+ const trial=structuredClone(s),w=Realm.peek(trial),
+  p=w.emergentPeople.people[actorId.slice(9)],
+  body=trial.table.combatants['npc_'+p.id],
+  shift=Presence.resolve(w,actorId,from,Math.floor(now/DAY),now%DAY).presence,
+  prev=p.originalPersonTerrestrialRoutes?.at(-1),
+  law=Law.legSpec(to),rng=trial.rngState,
+  personRng=p.rngState,playerPosition=trial.world.location,
+  source={origin:ORIGIN,actorId,personOriginHash:p.originHash,
+   previousSeal:prev?.seal||p.originHash,from,to,
+   minute:now,day:Math.floor(now/DAY),
+   law,arrivalMinute:now+law.minutes,
+   staminaBefore:body.stamina,staminaAfter:body.stamina-law.stamina,
+   humanMaxStamina:body.maxStamina,
+   originalBodySeal:body.npcOrigin.seal,
+   originalPresence:structuredClone(shift),
+   witness:structuredClone(witness),witnessHash:hash(witness),
+   noChoiceRngNoPlayerTravelOrTreatment:true,
+   noFutureReturnResourcesOrArrivalKnownToPlayer:true};
+ const row={source,seal:hash(source)};
+ p.originalPersonTerrestrialRoutes||=[];
+ p.originalPersonTerrestrialRoutes.push(row);
+ body.stamina=source.staminaAfter;
+ p.history.push({day:source.day,type:'independently-gm-established-terrestrial-departure',
+  from,to,sourceSeal:row.seal,observed:true,noMedicalAgreementOrArrivalInferred:true});
+ if(p.history.length>24)p.history.shift();
+ if(!structure(p)||!verify(trial,actorId)||!People.verify(w,p)||
+  trial.world.minutes!==now||trial.world.location!==playerPosition||
+  trial.rngState!==rng||p.rngState!==personRng)
+  throw Error('Generic independent travel violated original person provenance or resource conservation');
+ Object.assign(s,trial);
+ return {privateToGM:true,departed:true,actorId,from,to,
+  originalRouteMinutes:law.minutes,originalNpcStaminaPaid:law.stamina,
+  noPlayerWorldTimeOrPlayerTravelCharged:true,
+  noIndependentDecisionRolledOrForced:true,
+  noAutomaticFutureArrivalOrReturnKnowledge:true};
+}
+module.exports=Object.freeze({ORIGIN,WITNESS,ARRIVAL,structure,position,
+ arrivalPresence,awayFromHome,verify,eligibility,depart});
