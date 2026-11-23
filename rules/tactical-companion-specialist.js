@@ -90,6 +90,11 @@ function provider(s,clinicianId,{site=s?.world?.location,method=null,attestation
   throw Error('An actually present physically fit original person is required');
  // An old, source-verified workplace incident is history, not lifelong
  // disqualification. Current physical condition and status decide fitness.
+ // When linked, the original Combat owner holds the current person's
+ // wound and stamina condition. Past safe work is not current fitness.
+ const currentBody=H.currentNpcWoundCondition(s,clinicianId);
+ if(currentBody?.workAndOrdinaryPracticeBlocked)
+  throw Error('This practitioner is currently unable to work under the original wound and stamina record');
  const Career=require('../world/person-careers'),
   day=Math.floor(s.world.minutes/DAY),
   medical=(p.career?.authoredDuties||[]).filter(d=>d.domain==='medical');
