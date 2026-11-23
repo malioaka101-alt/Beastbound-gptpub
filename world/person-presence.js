@@ -144,6 +144,9 @@ function historicalEmergentShift(person,shift,site,minute){
   shift.originHash!==person.originHash||shift.location!==site||
   !Number.isInteger(shift.fromDay)||shift.fromDay>day||shift.throughDay<day||
   shift.throughDay-shift.fromDay!==5||shift.scheduledAtDay!==shift.fromDay)return false;
+ const General=require('../rules/independent-person-travel');
+ if(shift.source===General.ARRIVAL)
+  return General.historicalArrivalPresence(person,shift,site,minute);
  const Aid=require('../rules/tactical-wild-patient-aid-journey');
  if(shift.source===Aid.ARRIVAL)
   return Aid.arrivalPresence(person,minute,site)?.hash===seal;
