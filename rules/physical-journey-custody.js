@@ -73,13 +73,7 @@ function transfer({carrier,patient,beforeCarrier,beforePatient,
 // postcondition passes. On any throw, not even World.finalizeTime survives.
 // The action result must never contain references into the uncommitted trial.
 function atomic(s,act){
- if(!s||typeof s!=='object'||Array.isArray(s)||typeof act!=='function')
-  throw Error('An existing source-verified state and original mechanic are required');
- const trial=structuredClone(s),result=act(trial);
- if(result&&typeof result==='object'&&
-  JSON.stringify(result).length>1000000)
-  throw Error('Cannot commit an unbounded original movement result');
- Object.assign(s,trial);
- return result;
+ return require('./core').atomic(s,act);
 }
+
 module.exports=Object.freeze({geometry,journey,body,transfer,atomic});
