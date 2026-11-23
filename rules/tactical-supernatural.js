@@ -82,4 +82,213 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    ...(aftermath?{aftermath}:{})},
   ...(aftermath?{aftermath}:{}),objective:null,noFuturePursuitGuarantee:true};
 }
-module.exports=Object.freeze({resolve});
+
+// This is not a replacement magical-material energy conversion. It is
+// the original learned technique owner applied to one ALREADY MEASURED,
+// actually present nonliving material feature. Original Spark owns cast
+// success, Mana and possible fizzle, but its existing bodily damage
+// formula never licenses an invented structural work capacity. Original
+// Qi Strike can physically contact the barrier ONLY via a separately
+// bounded and witnessed human force+stroke, never "8 damage = 8 joules".
+const SURFACE='original-v2-authored-technique-to-real-material-contact',
+ SURFACE_WITNESS='gm-witnessed-authentic-learned-technique-material-lane-v2';
+function actualSurface(s,d,id,gap,physical){
+ const q=d?.materialTechniqueTarget,
+  M=require('./tactical-material-response'),
+  Crypto=require('node:crypto'),
+  w=s.battle?.tacticalMaterials,
+  a=q?.originalMaterialAssessment,
+  prior=w?.[a?.materialSourceId],
+  hash=a?Crypto.createHash('sha256').update(JSON.stringify(a)).digest('hex'):null,
+  spark=id==='arcane_spark',
+  expected=['actuallySameExistingNonlivingFeature','currentMaterialAndTechniqueLineObservation',
+   'materialSourceHash','noAutomaticDamageTransferOrFragmentHit',
+   'noSecondTargetOrReaction','originalMaterialAssessment','origin',
+   'techniqueId','targetDistance',
+   ...(spark?['sparkLine']:['qiContact'])].sort().join('|');
+ if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||
+  !q||Object.keys(q).sort().join('|')!==expected||
+  q.origin!==SURFACE_WITNESS||q.techniqueId!==id||
+  q.actuallySameExistingNonlivingFeature!==true||
+  q.noAutomaticDamageTransferOrFragmentHit!==true||
+  q.noSecondTargetOrReaction!==true||
+  !prose(q.currentMaterialAndTechniqueLineObservation)||
+  !a||a.origin!==M.ORIGIN||
+  a.site!==s.world.location||
+  !Number.isSafeInteger(a.observedAtMinute)||
+  a.observedAtMinute<0||a.observedAtMinute>s.world.minutes||
+  !prior||q.materialSourceHash!==hash||prior.sourceHash!==hash||
+  !['intact','fractured'].includes(prior.primaryFace)||
+  Q.validate(prior.primaryRemaining)===0n&&
+   Q.validate(prior.secondaryRemaining)===0n||
+  q.targetDistance?.kind!=='distance'||
+  Q.validate(q.targetDistance)>(spark?1000n:500n)||
+  Q.validate(q.targetDistance)<1n||
+  gap<0n||
+  s.battle.playerCover!==null&&s.battle.playerCover!==undefined||
+  d.obstruction!==undefined||d.contactSchedule!==undefined||
+  d.coverOpportunity!==undefined||
+  d.physicalCoverInterception!==undefined||
+  d.partnerInterpositionWitness!==undefined||
+  d.containmentCalibration!==undefined||
+  d.playerAction!==undefined||
+  d.clearSupportedLocalTechniqueLine!==undefined)
+  throw Error('An actual reachable previously measured material target and distinct one-technique source line are required');
+ if(spark){
+  const z=q.sparkLine;
+  if(!z||Object.keys(z).sort().join('|')!==
+   'actualUnblockedArcaneLine|noMechanicalImpactWorkOrGuaranteedScorch'||
+   z.actualUnblockedArcaneLine!==true||
+   z.noMechanicalImpactWorkOrGuaranteedScorch!==true||
+   q.qiContact!==undefined)
+   throw Error('Original Spark can be observed reaching the material surface, not treated as physical joules');
+  return {id,a,prior,sourceHash:hash,work:null};
+ }
+ const x=q.qiContact;
+ if(!x||Object.keys(x).sort().join('|')!==
+  'actualBodyToSurfaceContactObservation|force|loadedStroke|noQiDamageToImpactWorkConversion|transferPermille'||
+  !prose(x.actualBodyToSurfaceContactObservation)||
+  x.noQiDamageToImpactWorkConversion!==true||
+  !Number.isInteger(x.transferPermille)||x.transferPermille<1||
+  x.transferPermille>1000||
+  x.force?.kind!=='force'||x.loadedStroke?.kind!=='distance')
+  throw Error('An original Qi technique is only physical material contact with independently established actual body work');
+ // Existing conservative ordinary baseline; Qi is genuinely expended,
+ // but its authored wound damage adds no quantified force. A later
+ // calibrated Qi-assisted force requires its own physiologic source.
+ const force=require('./tactical-physical-force').validate(s,physical,x.force),
+  stroke=Q.validate(x.loadedStroke),initial=Q.validate(physical.modelledBaseline.force);
+ if(force>100n||force>initial||stroke<1n||stroke>20n)
+  throw Error('Unmeasured Qi amplification cannot change original verified bounded human force');
+ const total=force*stroke*BigInt(x.transferPermille);
+ if(total%1000n!==0n||total<1000n)
+  throw Error('Original Qi material contact cannot infer fractional or unsupported physical work');
+ const input=Q.make('impact-work',total/1000n),
+  result=M.resolve(a,input,{
+   location:s.world.location,now:s.world.minutes,previous:prior});
+ return {id,a,prior,sourceHash:hash,work:input,result};
+}
+function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision}){
+ const spark=intent==='cast_spark_surface',
+  id=spark?'arcane_spark':intent==='qi_strike_surface'?'qi_strike':null;
+ if(!id||s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||
+  d?.verifiedTechniqueId!==id||
+  position.containment||p.status!=='ok'||b.status!=='ok'||p.ward||
+  p.stamina<1||!prose(d.currentLearnedTechniqueLineObservation)||
+  !prose(d.actualLocalTargetAndResistanceObservation)||
+  d.noInventedLongRangeOrDamageConversion!==true)
+  throw Error('Actual learned current source-backed Arcane or Qi material action required');
+ const ability=spark?require('./arcane-spark').attackProfile(s,id):
+  require('./meridian-qi-strike').attackProfile(s,id);
+ if(ability.techniqueId!==id||ability.offM!==0||ability.nonlethal!==true||
+  !prose(ability.source)||
+  (spark?(ability.manaCost!==2||ability.castingDC!==12||ability.damage!==6):
+   (ability.qiCost!==3||ability.damage!==8)))
+  throw Error('The authentic separately learned technique and its resource budget are required');
+ const target=actualSurface(s,d,id,gap,physical),
+  Native=require('./tactical-native-visibility'),
+  native=Native.preflight(s,decision,d),
+  plan=native.chosen?native.action:
+   decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
+   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach',
+  em=plan==='retreat'?1000n:plan==='approach'?-1000n:0n,
+  cost=['strike','approach','retreat'].includes(plan)?1:0,
+  reached=plan==='strike'&&gap<=ba.reach;
+ if(gap+em<0n||separation+em>45000n||b.stamina<cost||
+  Q.validate(physical.modelledBaseline.speed)<500n||
+  Q.validate(physical.modelledBaseline.acceleration)<250n)
+  throw Error('Actual independent beast physical response to the material technique cannot be supported');
+ const D=require('./situational-difficulty'),
+  dc=D.derive(p.defense,D.forActor(d,'opponent')).dc,
+  rng=s.rngState,oldMana=s.player.mana,oldQi=s.player.qi;
+ p.stamina--;b.stamina-=cost;
+ const enemy=reached?C.check(s,{
+  modifier:b.attackModifier-Combat.penalty(b),dc,
+  label:'Independent creature action while material technique is attempted',
+  risky:false,privateDisplay:true}):null;
+ const nativeResult=native.chosen?Native.commit(s,native):null;
+ let cast=null,spent=0;
+ if(spark){
+  cast=C.check(s,{
+   modifier:ability.modifier,dc:ability.castingDC,
+   label:'Actually learned First-Circle Spark against a real material surface',
+   risky:false,difficultyContext:D.forActor(d,'operation')});
+  spent=cast.success?2:cast.degree==='setback'?1:2;
+  if(s.player.mana<spent)throw Error('Cannot spend original learned Arcane Mana a second time');
+  s.player.mana-=spent;
+ }else{
+  spent=ability.qiCost;
+  if(s.player.qi<spent)throw Error('Actual original Qi was already exhausted');
+  s.player.qi-=spent;
+  (s.battle.tacticalMaterials||={})[target.id]=
+   require('./tactical-material-response').record(target.result);
+ }
+ const effect=Combat.harm(s,p,enemy?.success?ba.steps:0,{
+  nonlethal:decision.nonlethal,
+  criticalContext:D.forActor(d,'playerCritical'),
+  moraleContext:D.forActor(d,'playerMorale')}),
+  unchangedBeast=Combat.harm(s,b,0);
+ if(oldMana-s.player.mana!==(spark?spent:0)||
+  oldQi-s.player.qi!==(spark?0:spent))
+  throw Error('Original Arcane and Meridian resource cost conservation failed');
+ H.sync(s);
+ const arrested=p.status!=='ok'||b.status!=='ok',
+  aftermath=arrested?{
+   playerStatus:p.status,opponentCondition:Combat.observedCombatant(b).condition,
+   nextResolution:p.status!=='ok'?'incapacity-or-rescue':'opponent-aftermath',
+   dangerCleared:false,noAutomaticDeathOrLoot:true,
+   noAutomaticTreatment:true}:null;
+ const body=c=>({
+  stamina:c.stamina,wounds:[...c.wounds],status:c.status,
+  dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
+ return {intent,decision,enemyAction:plan,
+  ...(nativeResult?{
+   nativeAbility:nativeResult.internal,
+   observedNativeAbility:nativeResult.public}:{}),
+  materialTechniqueContact:{
+   origin:SURFACE,techniqueId:id,featureId:target.id,
+   sourceHash:target.sourceHash,
+   originalLearnedTechniqueSource:ability.source,
+   originalAuthoredWoundDamage:ability.damage,
+   originalResource:spark?'mana':'qi',
+   resourceSpent:spent,
+   ...(spark?{
+    actuallyFormedArcaneContact:cast.success,
+    castingCheck:{roll:cast.roll,success:cast.success,degree:cast.degree,
+     modifier:cast.modifier,dc:cast.dc,margin:cast.margin},
+    originalCastingDC:ability.castingDC,
+    noMaterialDamageInferred:true}:{
+    originalBoundedPhysicalWork:target.work,
+    materialResponse:target.result,
+    exactContactWithoutSecondD20:true,
+    noQiWoundDamageToPhysicalWork:true}),
+   noBeastBodyOrSecondTargetHit:true,
+   noInventedMagicalForceOrFragments:true},
+  learnedTechnique:{techniqueId:id,source:ability.source,
+   originalAuthoredDamage:ability.damage,originalWoundLawNotUsedOnStone:true,
+   actualResource:spark?'mana':'qi',resourceSpent:spent,
+   noPhysicalForceOrImpactEnergyInferred:spark,
+   ...(spark?{hit:cast.success,fizzle:cast.success?null:cast.degree}:{
+    hit:true,fizzle:null})},
+  playerAction:{attempted:true,reachable:true,
+   check:spark?cast:null,
+   nonlivingSourceTarget:true},
+  beastAction:{attempted:plan==='strike',reachable:reached,check:enemy},
+  supportedWork:{beast:ba.work,noMagicalImpactWorkConjured:true},
+  transmitted:{player:enemy?.success?ba.transmitted:
+   Q.make('impact-work','0'),beast:Q.make('impact-work','0')},
+  outcomes:{player:effect,beast:unchangedBeast},
+  playerCost:1,beastCost:cost,
+  rngBefore:rng,rngAfter:s.rngState,
+  after:{player:body(p),beast:body(b)},
+  position:{separation:Q.make('distance',separation+em),
+   elapsed:Q.add(position.elapsed,Q.make('elapsed',4000000n)),
+   extent:Q.make('distance',extent),ended:false,steps:index,
+   contactEstablished:separation+em===extent,
+   surfaceClearance:Q.make('distance',separation+em-extent),
+   ...(aftermath?{aftermath}:{})},
+  ...(aftermath?{aftermath}:{}),
+  objective:null,noFuturePursuitGuarantee:true};
+}
+
+module.exports=Object.freeze({resolve,SURFACE,SURFACE_WITNESS,actualSurface,resolveMaterial});
