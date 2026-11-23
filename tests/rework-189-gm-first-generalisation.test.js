@@ -176,7 +176,8 @@ test('patient-specific social/medical scripts no longer occupy public GM action 
  const forbidden=['reportWildPatient','requestWildPatientSupport','wildPatientAidJourney',
   'wildPatientAidContinue','wildPatientClinicianInquiry','wildPatientFieldContact',
   'wildPatientReportsStatus','wildPatientSupportStatus','wildPatientAidJourneyStatus',
-  'wildPatientFieldContactPrivateStatus','wildPatientClinicianInquiryPrivateStatus'];
+  'wildPatientFieldContactPrivateStatus','wildPatientClinicianInquiryPrivateStatus',
+  'offerWoundedWildFood'];
  const before=JSON.stringify(s);
  for(const operation of forbidden){
   A.throws(()=>Rules.act(s,{system:'world',operation,params:{}}),
@@ -218,6 +219,19 @@ test('the same canonical medical consumable removes one original Light box regar
   /Only an already verified original combatant/);
 });
 
+test('ordinary wild food uses its normal open action, never a separate wounded-beast menu command',()=>{
+ const Wild=require('../world/wild-lives'),E=require('../engine');
+ const s=E.newGame({seed:983793,name:'Unmodified Wild Food'}),
+  before=JSON.stringify(s);
+ A.throws(()=>Wild.offerFood(s,{item:'clean_rations',forceAnimalToEat:true}),
+  /Wild feeding accepts exactly one/);
+ A.equal(JSON.stringify(s),before);
+ const absent={mechanicsVersion:2,world:{location:'forest'},beasts:{},
+  encounter:{beastId:'nonexistent'},player:{inventory:{clean_rations:1}}};
+ A.throws(()=>Wild.offerFood(absent,{item:'clean_rations'}),
+  /Watching a wild individual requires/);
+ A.throws(()=>Wild.offerWoundedWildFood(s,{item:'clean_rations'}),/isolated v2/);
+});
 test('original clinical physiology serves any actual human or beast without running a provider, consent or story routine',()=>{
  const Combat=require('../rules/combat');
  for(const id of ['npc_real_patient','beast_real_patient']){
