@@ -17,9 +17,16 @@ const A=require('node:assert/strict'),Crypto=require('node:crypto'),
  Continuation=require('../rules/tactical-wild-patient-aid-continuation'),
  ClinicContact=require('../rules/tactical-wild-patient-clinician-inquiry'),
  FieldContact=require('../rules/tactical-wild-patient-field-contact'),
- Career=require('../world/person-careers'),Atlas=require('../world/atlas');
+ Career=require('../world/person-careers');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const fullWitness='Ronan Fenwell crosses the woodland footpath carrying a worn satchel and pauses beside the dry copperwood stumps.';
+const fieldWitness='Tera Fenwatch is working openly at the Lumenfall Annex field observation records desk and makes no promises about animal treatment.';
+const fieldIdentity={name:'Tera Fenwatch',
+ profession:'Noncontact wildlife field observer',
+ purpose:'Keep sound records of personally witnessed wild animals without touching or pretending to diagnose them.',
+ personality:'Careful with unproven requests, independently deciding whether to share only source-known field facts.',
+ background:'Has ordinary observational experience but no assumed emergency veterinary licence or patient handling capacity.',
+ witness:fieldWitness};
 const identity={name:'Ronan Fenwell',
  profession:'Seasonal woodland path tender',
  purpose:'Keep the familiar woodland path accessible for neighbours and animals when practical work is available.',
@@ -28,53 +35,72 @@ const identity={name:'Ronan Fenwell',
  witness:fullWitness};
 let success=null,deepSuccess=null,fieldSuccess=null,attempts=0,foundSearches=0;
 for(let seed=980101;seed<980501&&!fieldSuccess;seed++){
+ const atAcademy=seed>=980262;
  const s=N.createIsolatedCandidate({seed,slug:'p4_true_patient_'+seed,
-  mode:'guided',age:18,path:'undecided',startLocation:'forest'}).state;
- Opening.apply(s,{locationId:'forest',scene:fullWitness+
-  ' The footpath is open and no creature has yet been located by either person.',
-  focus:'Walk the original forest path',weather:'Clear cool woodland air',
-  hour:9,minute:0});
- // CONTROLLED world precondition: one real source-emergent local person
- // (not a fabricated named veterinary service) earns an actual narrow
- // independent wildlife-field method at their own academy home. All
- // work is still rolled through the original career RNG/attestation law.
+  mode:'guided',age:18,path:'undecided',
+  startLocation:atAcademy?'academy':'forest'}).state;
+ Opening.apply(s,{locationId:atAcademy?'academy':'forest',
+  scene:atAcademy?fieldWitness+
+   ' The clinic and field records desk are present but provide no animal welfare service by themselves.':
+   fullWitness+' The footpath is open and no creature has yet been located by either person.',
+  focus:atAcademy?'Meet an independent record keeper':'Walk the original forest path',
+  weather:'Clear cool woodland air',hour:9,minute:0});
+ // CONTROLLED original precondition: the player first physically witnesses
+ // an individual at the ACTUAL Academy, rather than demanding a synthetic
+ // local worker from a region with no real ecological/economic demand.
+ // They earn their noncontact original career method through real work rolls.
+ // The player then follows TWO real 75-minute/4-Stamina routes to the forest;
+ // no GM person is invented remotely or teleported to the injury site.
  let responderId=null;
- if(seed>=980262){
-  const base=Realm.peek(s),d=People.sourceDemand(base,Atlas.R.lumenfall);
-  if(seed===980262)console.log('Field fixture diagnosis:',JSON.stringify({seed,demand:d?.kind||null,ecology:base.ecosystems?.lumenfall,country:base.countries?.reedmarch?.prosperity}));
-  if(d){
-   const t=People.ensure(base),
-    worker=People._debug.make(base,t,0,d);
-   worker.shift=People.shift(worker,0,base);
-   Career.authorDuty(base,worker,{
-    id:'sourced_wildlife_field_record',role:'Noncontact wildlife field observer and routine record keeper',
-    method:Career.WILD_PATIENT_FIELD_METHOD,domain:'medical',effect:null,
-    goal:'Record visible signs of wildlife distress without approach, treatment or implied consent',
-    institutionId:null,day:0,
-    witness:'A real independently generated local worker has a source-owned noncontact wildlife observation duty at their home district.'
-   });
-   for(let i=0;i<20;i++){
-    Career.work(base,worker,0);
-    if(Career.wildPatientFieldPractice(worker,{day:0})
-      .provenNoncontactWildlifeFieldPractice)break;
-   }
-   const officer=Object.values(base.notables||{}).find(n=>
-    n.polity===worker.polity&&base.institutions[n.institution]?.status==='active');
+ if(atAcademy){
+  const joinedField=People.registerGM(s,fieldIdentity),
+   base=Realm.peek(s),
+   worker=base.emergentPeople.people[joinedField.npcId.slice(9)];
+  Career.authorDuty(base,worker,{
+   id:'sourced_wildlife_field_record',role:'Noncontact wildlife field observer and routine record keeper',
+   method:Career.WILD_PATIENT_FIELD_METHOD,domain:'medical',effect:null,
+   goal:'Record visible signs of wildlife distress without approach, treatment or implied consent',
+   institutionId:null,day:0,
+   witness:'The currently witnessed original fieldworker has a legitimate sourced noncontact wildlife observation duty.'
+  });
+  for(let i=0;i<20;i++){
+   Career.work(base,worker,0);
    if(Career.wildPatientFieldPractice(worker,{day:0})
-     .provenNoncontactWildlifeFieldPractice&&officer){
-    Career.issueAttestation(base,worker,{
-     id:'patient_chain_field_scope',issuerId:officer.institution,
-     witnessId:officer.id,method:Career.WILD_PATIENT_FIELD_METHOD,
-     scope:'Proven noncontact wildlife observations only; no animal emergency treatment, transport or assigned clinical responsibility.',
-     day:0,expiresDay:3,
-     witness:'An established guild-affiliated named witness verifies this independently completed wildlife field observation work.'
-    });
-    if(Presence.resolve(base,worker.actorId,'academy',0,9*60)?.presence)
-     responderId=worker.actorId;
-   }
+     .provenNoncontactWildlifeFieldPractice)break;
   }
+  const officer=Object.values(base.notables||{}).find(n=>
+   n.polity===worker.polity&&base.institutions[n.institution]?.status==='active');
+  if(Career.wildPatientFieldPractice(worker,{day:0})
+     .provenNoncontactWildlifeFieldPractice&&officer){
+   Career.issueAttestation(base,worker,{
+    id:'patient_chain_field_scope',issuerId:officer.institution,
+    witnessId:officer.id,method:Career.WILD_PATIENT_FIELD_METHOD,
+    scope:'Proven noncontact wildlife observations only; no emergency treatment, transport or clinical responsibility.',
+    day:0,expiresDay:3,
+    witness:'An original named institution-affiliated person attests this independent successful noncontact wildlife work.'
+   });
+   if(Presence.resolve(base,worker.actorId,'academy',0,9*60)?.presence)
+    responderId=worker.actorId;
+  }
+  const firstTrip=s.world.minutes;
+  A.ok(s.player.stamina>=8,'Original player body actually pays both 4-Stamina legs');
+  A.equal(E.dispatch(s,'travel crossing').ok,true);
+  World.finalizeTime(s,firstTrip);
+  const secondTrip=s.world.minutes;
+  A.equal(E.dispatch(s,'travel forest').ok,true);
+  World.finalizeTime(s,secondTrip);
+  A.equal(s.world.location,'forest');
+  A.equal(s.world.minutes-firstTrip,150);
+  A.equal(s.player.stamina,s.player.maxStamina-8);
+  // A fresh in-world GM observation after real travel, not a second opening
+  // nor a remote creation of a local Ronan at the Academy.
+  s.chatRuntime.scene=fullWitness+
+   ' The original woodland footpath is now actually visible nearby.';
+  C.event(s,'story',s.chatRuntime.scene,{
+   origin:'gm-actually-witnessed-current-local-scene-v2',
+   location:'forest',worldMinute:s.world.minutes,
+   noInferredWildlifeOrNPCConsent:true});
  }
- if(seed===980262)console.log('Field source diagnosis:',JSON.stringify({seed,responderId}));
  const joined=People.registerGM(s,identity),personId=joined.npcId,
   world=Realm.peek(s),person=world.emergentPeople.people[personId.slice(9)];
  A.equal(People.verify(world,person),true);
@@ -349,7 +375,6 @@ for(let seed=980101;seed<980501&&!fieldSuccess;seed++){
    // inquiry all independently hold. No veterinary service is invented.
    if(responderId){
     const gate=FieldContact.eligibility(s,personId,responderId);
-   if(seed<980270)console.log('Field gate diagnosis:',JSON.stringify({seed,gate,responderId}));
     if(gate.eligible){
      const beforeContact=s.world.minutes,originalPatientBody=
       JSON.stringify(s.table.combatants['beast:'+b.id]),
