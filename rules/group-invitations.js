@@ -207,7 +207,95 @@ function status(s,p={}){
  * decides independently; acceptance does not produce instant work.
  * A later original monthly member-work result may be associated with it.
  */
+// Isolated v2: an actually present voluntary member has already answered
+// a founder's open-ended task request in the GM's real conversation. Record
+// that answer in the original task ledger; do not roll agreement again.
+// Pure dialogue remains prose and never needs this action without a task.
+function witnessedDirectTaskRequest(s,p={}){
+ return C.atomic(s,trial=>witnessedDirectTaskRequestCore(trial,p));
+}
+function witnessedDirectTaskRequestCore(s,p={}){
+ fields(p,['groupId','npcId','task','untilDay','witnessIndex']);
+ const task=phrase(p.task),now=s.world.minutes,
+  day=Math.floor(now/1440),w=Realm.peek(s),
+  e=G.lookup(w,p.groupId),
+  npc=People.resolve(w,p.npcId,s.world.location,day,now%1440),
+  member=e?.additionalMembers?.find(x=>
+   x.actorId===npc?.actorId&&x.active!==false),
+  site=Places.location(s),scene=s.log?.[p.witnessIndex],q=scene?.details;
+ if(!Number.isInteger(p.witnessIndex)||p.witnessIndex<0||
+  !e||e.origin!=='player-declaration'||e.founder.name!==s.player?.name||
+  !member||!npc||npc.name!==member.name||
+  !site||A.R[site.regionId]?.polity!==e.polity||
+  !Number.isInteger(p.untilDay)||p.untilDay<day||p.untilDay>10000000||
+  s.battle||s.encounter||s.table?.combatants?.player?.status&&
+    s.table.combatants.player.status!=='ok')
+  throw Error('An actually present consenting group member and an unexpired optional task are required before source-backed work discussion');
+ const presenceHash=npc.presence?G.hash(npc.presence):null;
+ if(!scene||scene.type!=='story'||
+  typeof scene.text!=='string'||scene.text.trim().length<15||
+  scene.text.length>900||scene.day!==E.day(s)||
+  scene.time!==E.clock(s)||
+  q?.origin!==G.GM_MEMBER_TASK_RESPONSE||
+  q.groupId!==e.id||q.groupOriginHash!==e.originHash||
+  q.memberActorId!==member.actorId||
+  q.memberConsentHash!==member.hash||
+  q.npcId!==p.npcId||
+  q.task!==task||q.untilDay!==p.untilDay||
+  q.location!==s.world.location||q.worldMinute!==now||
+  q.originalPresenceHash!==presenceHash||
+  !['accepted','considering','declined'].includes(q.decision)||
+  q.independentlyResponded!==true||
+  q.notCompelledByPlayerOrEngine!==true||
+  q.noEngineWillingnessRoll!==true)
+  throw Error('An original individually witnessed member answer to this exact optional task is required; do not choose NPC consent in action parameters');
+ const t=Agency.ensure(w),before=t.rngState,
+  sourceHash=G.hash(scene),
+  id='group_task_'+G.hash({groupId:e.id,
+   memberActorId:member.actorId,task,
+   minute:now,gmResponseHash:sourceHash}).slice(0,22),
+  partial={groupStatusAtOffer:e.status,
+   groupCompletedEfforts:e.completedEfforts,
+   groupFailedEfforts:e.failedEfforts},
+  placeProof=Places.originalSiteProof(s);
+ const details={origin:G.VOLUNTARY_TASK,id,
+  groupId:e.id,groupOriginHash:e.originHash,
+  founder:e.founder.name,issuerActorId:'player',issuerWasPresent:true,
+  memberActorId:member.actorId,memberConsentHash:member.hash,
+  memberName:member.name,npcId:p.npcId,
+  place:s.world.location,regionId:site.regionId,day,minute:now,
+  ...(placeProof?{placeProof}:{}),
+  untilDay:p.untilDay,task,minutes:0,...partial,
+  acceptChance:null,draw:null,
+  agencyBefore:before,agencyAfter:before,decision:q.decision,
+  gmFirstDirectMemberResponse:true,
+  originalGmResponse:structuredClone(scene),
+  originalGmResponseHash:sourceHash,
+  originalPresenceHash:presenceHash,
+  noAdditionalNpcConsentRoll:true,
+  noCompulsoryWork:true,noAutomaticPayOrStatus:true,
+  noNewWorkResult:true,noNewGroupFundsSpent:true};
+ C.event(s,'story',
+  'The existing association records the member\'s own previously witnessed response to an optional task without authoring new work or consent.',details);
+ const rw=Realm.ensure(s),group=G.lookup(rw,e.id),
+  recorded=G.recordVoluntaryTask(rw,e.id,structuredClone(s.log.at(-1)));
+ Agency._debug.logDecision(rw,Agency.ensure(rw),group,day,p.npcId,q.decision,{
+  source:'gm-witnessed-independent-original-direct-member-task-v2',
+  originalResponseHash:sourceHash,taskId:recorded.taskId,
+  noCompelledWorkOrAdditionalNpcConsentRoll:true});
+ if(Agency.ensure(rw).rngState!==before||s.world.minutes!==now)
+  throw Error('Recording original member consent must not charge another willingness die or imaginary conversation time');
+ return {discussed:true,groupId:e.id,npcId:p.npcId,
+  taskId:recorded.taskId,task,
+  decision:q.decision,heard:scene.text,
+  memberAccepted:recorded.accepted,minutes:0,
+  untilDay:p.untilDay,noAdditionalNpcConsentRoll:true,
+  noAutomaticWork:true,noGuaranteedSuccess:true,
+  noForcedDuty:true,noMemberFees:true,
+  noNewMoneyOrLegalOffice:true};
+}
 function taskRequest(s,p={}){
+ if(s?.mechanicsVersion===2)return witnessedDirectTaskRequest(s,p);
  fields(p,['groupId','npcId','task','untilDay']);
  const task=phrase(p.task),w0=Realm.peek(s),
   startDay=Math.floor(s.world.minutes/1440),
