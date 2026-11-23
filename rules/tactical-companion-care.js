@@ -153,10 +153,8 @@ function treat(s,p={}){
  const stock=s.player.inventory?.[ITEM];
  if(!Number.isInteger(stock)||stock<1)
   throw Error('One real owned Healing Balm is required');
- const items=H.planItems(s,{[ITEM]:-1}),
-  before=[...c.wounds],start=s.world.minutes,rng=s.rngState,sta=c.stamina;
- H.applyItems(s,items);
- Combat.completedLightBalm(s,'beast:'+beastId);
+ const before=[...c.wounds],start=s.world.minutes,rng=s.rngState,sta=c.stamina;
+ require('./medical-light-balm').apply(s,{combatantId:'beast:'+beastId});
  const after=[...c.wounds],treatmentRngAfter=s.rngState;
  if(treatmentRngAfter!==rng)
   throw Error('The original single balm application cannot roll a second medical die');
