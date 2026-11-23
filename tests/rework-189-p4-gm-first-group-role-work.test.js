@@ -62,7 +62,7 @@ function scene(memberAnswer='accepted'){
   memberAnswer==='accepted'?
    'Talia independently decides to join the river observation circle, but keeps her freedom to refuse any subsequent assignment.':
    'Talia explains in her own words that she will not join the circle now; her independent professional work will continue.',{
-   origin:'gm-witnessed-independent-group-response-v2',
+   origin:Invitations.GM_INVITATION_RESPONSE,
    groupId:formed.id,groupOriginHash:group.originHash,
    actorId:npc.npcId,npcId:npc.npcId,
    proposal,decision:memberAnswer,
@@ -186,6 +186,14 @@ test('GM first member consent records the actual answer without extra time, RNG,
  A.equal(group.invitations.length,1);
  A.equal(group.invitations[0].decision,'declined');
  A.equal(Agency.ensure(Realm.peek(s)).rngState,declined.originalAgencyRng);
+ const invalidBefore=JSON.stringify(s);
+ A.throws(()=>declined.act('inviteGroupMember',{
+  groupId:declined.groupId,npcId:declined.npc.npcId,
+  proposal:group.invitations[0].proposal,witnessIndex:1000000}),
+  /source-established|unspent group invitation/,
+  'Missing GM response must be rejected, not hashed as a fabricated fact');
+ A.equal(JSON.stringify(s),invalidBefore,
+  'An absent witness must not consume time, consent RNG, funds or membership');
  const after=JSON.stringify(s);
  A.throws(()=>declined.act('inviteGroupMember',{
   groupId:declined.groupId,npcId:declined.npc.npcId,
@@ -201,7 +209,7 @@ test('GM first member consent records the actual answer without extra time, RNG,
   changedMinute=s.world.minutes,changedAgency=Agency.ensure(Realm.peek(s)).rngState;
  Core.event(s,'story',
   'After the founder clarifies there is no compulsory assignment or loss of rights over her notes, Talia independently changes her answer and agrees to voluntary participation.',{
-   origin:'gm-witnessed-independent-group-response-v2',
+   origin:Invitations.GM_INVITATION_RESPONSE,
    groupId:revisedGroup.id,groupOriginHash:revisedGroup.originHash,
    actorId:declined.npc.npcId,npcId:declined.npc.npcId,
    proposal:revisedProposal,decision:'accepted',
