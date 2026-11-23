@@ -192,6 +192,13 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   return require('./tactical-three-body-collision').resolve(s,{
    position,event,index,p,b,weapon,physical,prior});
  }
+ if(d?.physicalCoverInterception!==undefined){
+  if(!['strike','weapon_strike','guard','cast_spark','qi_strike',
+   'cast_ward','ward_hold','ward_release'].includes(intent)||
+   d.coverOpportunity!==undefined||d.partnerInterpositionWitness!==undefined)
+   throw Error('Source-backed material contact does not grant a second attack, instant movement or compulsory companion intercept');
+  require('./tactical-cover').materialInterceptionSource(s,d);
+ }
  if(['take_cover','leave_cover'].includes(intent)){
   if(!d.coverOpportunity)throw Error('Physical cover requires actual witnessed local evidence');
  }else if(d.coverOpportunity!==undefined)
@@ -311,7 +318,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
    beastStillIndependent:true,noAutomaticTruceOrBond:true,
    cannotCancelAlreadyCommittedAttack:true};
  }
- let events=null,outcomes;
+ let events=null,outcomes,materialBlock=null;
  if(d.contactSchedule!==undefined){
   if(!playerReachable||!beastReachable||pm!==0n||em!==0n)throw Error('A timed double contact requires two actually reachable stationary committed attacks');
   events=require('./tactical-contact-events').resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm});outcomes=events.outcomes;
@@ -321,6 +328,11 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  // Both contact attempts are at the same event time; no retroactive
  // cancellation of the second already committed check or impact.
  const ps=prepared.player.check?.success?pa.steps:0,bs=prepared.beast.check?.success?ba.steps:0;
+ materialBlock=!interposition?require('./tactical-cover').interceptContact(s,{
+  d,opponentCheck:prepared.beast.check,
+  uncoveredDC:D.derive(Math.min(100,p.defense+
+   (intent==='guard'?2:0)),beastContext).dc,
+  transmitted:ba.transmitted}):null;
  outcomes={player:Combat.harm(s,p,interposition?
    (prepared.beast.check?.success?(interposition.playerSeverity??0):0):bs,pHarm),
   beast:Combat.harm(s,b,ps,bHarm)};
@@ -368,7 +380,8 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
       ground:prepared.beast.check?.success?interposition.transmitted.ground:Q.make('impact-work','0')
     }: {})
    }: {})},
-  outcomes,...(interposition?{partnerAction:{beastId:interposition.beastId,
+  outcomes,...(materialBlock?{coverMaterialInterception:materialBlock}:{}),
+  ...(interposition?{partnerAction:{beastId:interposition.beastId,
    combatantId:interposition.combatantId,before:interposition.before,after:interposition.after,
    effect:interposition.effect,originalOpposingCheck:prepared.beast.check,
    ownStaminaCost:interposition.ownStaminaCost,
@@ -388,6 +401,13 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.coverMaterialInterception?{observedMaterialCoverContact:{
+  originalPhysicalContactStoppedByOccupiedCover:true,
+  exposedBodyNotStruckByThisPhysicalContact:true,
+  originalArcaneWardNotSpentOnThisMiss:true,
+  observedFace:r.coverMaterialInterception.materialResponse.primaryFace,
+  visibleFracture:r.coverMaterialInterception.materialResponse.materialFailure,
+  noHiddenWallCapacityOrForceDisclosed:true}}:{}),
  ...(r.coverEvent?{observedCover:{
   action:r.coverEvent.action,kind:r.coverEvent.kind,
   effectiveFromFollowingRound:true,noUnbreakableProtectionOrSafeExit:true,
