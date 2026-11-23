@@ -212,6 +212,33 @@ function considerWildPatientPhysicianInquiry(w,physicianId,requestSeal,originalA
  return {willingToHearInquiry:source.willingToHearInquiry,source};
 }
 
+// GM-private, site-agnostic professional evidence. This never authors a
+// person, profession, appointment, availability to help, conversation or
+// licensed treatment; it only inspects an existing person's original work.
+// The GM decides ordinary dialogue and willingness from the lived context.
+function localMethodEvidence(s,{actorId,method,domain=null}={}){
+ if(s?.mechanicsVersion!==2||
+  typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
+  typeof method!=='string'||typeof domain!=='string'&&domain!==null)
+  throw Error('An original person, open career method and real world are required');
+ const w=require('./simulation').peek(s),p=w?.emergentPeople?.
+  people?.[actorId.slice('emergent:'.length)],
+  site=s.world?.location,at=s.world?.minutes??-1,
+  day=Math.floor(at/1440),minute=at%1440,
+  present=p&&resolve(w,actorId,site,day,minute);
+ if(!p||!Emergent.verify(w,p)||p.actorId!==actorId||
+  !present?.presence||present.location!==site)
+  return {privateToGM:true,currentlyPersonallyPresent:false,
+   noRemoteWorkEvidenceOrPersonnelDisclosure:true,
+   noAutomaticDialogueConsentOrSkill:true};
+ const evidence=require('./person-careers').methodEvidence(p,{
+  method,domain,day});
+ return {privateToGM:true,currentlyPersonallyPresent:true,actorId,
+  actualOriginalPresenceSeal:present.presence.hash,
+  originalMethodEvidence:evidence,
+  noAutomaticDecisionToHelpOrAcceptWork:true,
+  noLicenceServiceContractOrMedicalEffectInferred:true};
+}
 function localStatus(s,w){
  const day=Math.floor(s.world.minutes/1440),location=s.world.location;
  // The already-established local conversation shift for authored daytime
@@ -235,4 +262,4 @@ function localStatus(s,w){
   }).concat(localResidents),
   note:'Only people established at this actual scene appear. Public fame, a family name or a remote professional directory does not establish physical presence or permission to join.'};
 }
-module.exports={SOURCE,EMERGENT_SOURCE:Emergent.SHIFT,hash,seed,ensure,plan,verified,identity,resolve,proof,historicalEmergentShift,localStatus,considerWildPatientPhysicianInquiry,verifyWildPatientPhysicianResponse};
+module.exports={SOURCE,EMERGENT_SOURCE:Emergent.SHIFT,hash,seed,ensure,plan,verified,identity,resolve,proof,historicalEmergentShift,localMethodEvidence,localStatus,considerWildPatientPhysicianInquiry,verifyWildPatientPhysicianResponse};
