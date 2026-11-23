@@ -174,7 +174,9 @@ test('one independently GM-established journey pays original combat Stamina and 
 test('patient-specific social/medical scripts no longer occupy public GM action routes',()=>{
  const s=E.newGame({seed:983999,name:'Unaffected Legacy',path:'undecided'});
  const forbidden=['reportWildPatient','requestWildPatientSupport','wildPatientAidJourney',
-  'wildPatientAidContinue','wildPatientClinicianInquiry','wildPatientFieldContact'];
+  'wildPatientAidContinue','wildPatientClinicianInquiry','wildPatientFieldContact',
+  'wildPatientReportsStatus','wildPatientSupportStatus','wildPatientAidJourneyStatus',
+  'wildPatientFieldContactPrivateStatus','wildPatientClinicianInquiryPrivateStatus'];
  const before=JSON.stringify(s);
  for(const operation of forbidden){
   A.throws(()=>Rules.act(s,{system:'world',operation,params:{}}),
