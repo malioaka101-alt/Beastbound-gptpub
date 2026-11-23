@@ -61,6 +61,19 @@ test('open professional methods are useful across different work domains, with n
  A.equal(otherDomain.demonstratedOriginalPractice,false);
  A.equal(local.currentlyPersonallyPresent,true);
  A.equal(local.originalMethodEvidence.demonstratedOriginalPractice,true);
+ const scopedLocal=Presence.localScopedMethodEvidence(s,{
+  actorId:p.actorId,method:'habitat-survey',domain:'ecology',
+  attestationId:'real_general_method_attestation'});
+ A.equal(scopedLocal.currentlyPersonallyPresent,true);
+ A.equal(scopedLocal.originalLocalEvidenceAvailable,true);
+ A.equal(scopedLocal.originalScopedMethodEvidence.originalAttestation.issuedDay,0);
+ A.equal(scopedLocal.noIndependentAgreementOrActualWorkResult,true);
+ A.equal(scopedLocal.noLegalLicenceOrClinicalOutcomeGranted,true);
+ const mismatched=Presence.localScopedMethodEvidence(s,{
+  actorId:p.actorId,method:'habitat-survey',domain:'medical',
+  attestationId:'real_general_method_attestation'});
+ A.equal(mismatched.originalLocalEvidenceAvailable,false,
+  'An ecology attestation is never transferable to a medical domain');
  A.equal(local.noAutomaticDecisionToHelpOrAcceptWork,true);
  A.equal(local.noLicenceServiceContractOrMedicalEffectInferred,true);
  A.equal(broad.noBlanketLicenceCertificationOrMedicalAuthority,true);
@@ -69,6 +82,12 @@ test('open professional methods are useful across different work domains, with n
   actorId:p.actorId,method:'habitat-survey',domain:'ecology'}).currentlyPersonallyPresent,false);
  A.equal(Presence.localMethodEvidence(remote,{
   actorId:p.actorId,method:'habitat-survey',domain:'ecology'}).originalMethodEvidence,undefined);
+ const remoteScope=Presence.localScopedMethodEvidence(remote,{
+  actorId:p.actorId,method:'habitat-survey',domain:'ecology',
+  attestationId:'real_general_method_attestation'});
+ A.equal(remoteScope.currentlyPersonallyPresent,false);
+ A.equal(remoteScope.originalScopedMethodEvidence,undefined,
+  'Remote professional attestations must not leak through the local inspector');
  A.equal(Career.methodEvidence(p,{method:'tool-repair',domain:'trade',day:0}).demonstratedOriginalPractice,false);
  Career.retireDuty(w,p,{id:'real_habitat_scope',day:0,
   reason:'The original forest survey duty ends but the actually earned experience remains available.'});
@@ -333,6 +352,14 @@ test('clinician consultation no longer uses prestige/title or fabricated probabi
   witness:'The genuine institution officer records the actual original earned limited work method, with no new professional licence.'});
  const read=Care.provider(s,p.actorId,{method:'wound-repair',
   attestationId:'local_practice_attestation'});
+ const sharedRead=Presence.localScopedMethodEvidence(s,{
+  actorId:p.actorId,method:'wound-repair',domain:'medical',
+  attestationId:'local_practice_attestation'});
+ A.deepEqual(read.evidence,sharedRead.originalScopedMethodEvidence,
+  'Specialist work scope must reuse one original independent professional source');
+ A.equal(sharedRead.originalLocalEvidenceAvailable,true);
+ A.equal(sharedRead.blockedByOriginalCurrentWorkCondition,false);
+ A.equal(sharedRead.noInferredPatientOrMaterialCompatibility,true);
  A.equal(read.evidence.demonstratedExactMethod,true);
  A.equal(read.evidence.independentlyAttestedExactMethod,true);
  A.equal(read.evidence.originalAttestation.issuedDay,0);
@@ -349,6 +376,11 @@ test('clinician consultation no longer uses prestige/title or fabricated probabi
  A.throws(()=>Care.provider(s,p.actorId,{method:'wound-repair',
   attestationId:'local_practice_attestation'}),/lacks current earned and independently attested/,
  'Revoked evidence cannot be used to justify a later medical procedure');
+ A.equal(Presence.localScopedMethodEvidence(s,{
+  actorId:p.actorId,method:'wound-repair',domain:'medical',
+  attestationId:'local_practice_attestation'
+ }).originalLocalEvidenceAvailable,false,
+ 'General professional evidence cannot reuse revoked original institutional authorisation');
  A.equal(Care.provider(s,p.actorId).p.actorId,p.actorId,
  'Retaining actual past experience should still support ordinary assessment context');
  A.equal(typeof Care.decide,'undefined','No scripted specialist consent probability remains');
