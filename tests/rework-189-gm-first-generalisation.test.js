@@ -512,6 +512,27 @@ test('general professional evidence is site-independent: a real forest worker ca
  A.equal(q.site,'forest');
  A.equal(q.noLegalLicenceOrUniversalPatientScopeInferred,true);
  A.equal(q.noIndependentDecisionToAcceptOrTreatInferred,true);
+ // A verified, non-injuring workplace-safety event stays in the worker's
+ // history. It cannot impose a permanent exclusion on later fit clinicians.
+ const priorWork=p.career.workReceipts.at(-1),
+  realHazard=require('../world/atlas').R[p.regionId].dangers[0],
+  rngBeforeIncident=p.rngState,minuteBeforeIncident=s.world.minutes;
+ A.ok(priorWork?.source?.outcome?.success,
+  'The recorded exposure must follow genuine successful source work');
+ A.ok(realHazard,'An original regional danger must exist before observation');
+ const safety=Career.observeWorkplaceSafety(w,p,{
+  id:'normal_medical_exposure_case',
+  workHash:priorWork.sourceHash,hazard:realHazard,
+  witness:'A present worker independently notes an ordinary controlled exposure after a real medical preparation task, without claiming a lasting injury.',
+  day:0});
+ A.equal(safety.incidentType,'controlled-exposure');
+ A.equal(safety.changedFatigue,0);
+ A.equal(p.status,'active');
+ A.equal(p.rngState,rngBeforeIncident);
+ A.equal(s.world.minutes,minuteBeforeIncident);
+ A.equal(Career.verify(p),true);
+ A.equal(Care.provider(s,p.actorId).p.actorId,p.actorId,
+  'A historical safe-exposure receipt cannot disqualify a presently fit, practiced medical worker');
  A.equal(Career.scopedMethodEvidence(p,{method:'herbal-nursing',
   domain:'medical',day:0}).demonstratedExactMethod,true);
  A.equal(Career.scopedMethodEvidence(p,{method:'herbal-nursing',
