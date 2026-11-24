@@ -39,7 +39,7 @@ function intermediates(p,minute,maxCycle=7){
  const b=bone?.sessions?.find(x=>x.seal===bone.originalCycleTwoSourceHash&&done(x)&&x.source.completedAfter&&x.source.check?.success);
  const reset=b&&bone.sessions.findLast(x=>done(x)&&x.source.target==='cycle2-rite'&&x.source.accepted&&x.source.check?.success===false&&end(x.source)<=end(b.source));
  const methods=b&&['bone','marrow'].map(k=>bone.sessions.find(x=>done(x)&&x.source.method===k&&x.source.accepted&&x.source.check?.success&&end(x.source)<=b.source.startMinute&&(!reset||x.source.startMinute>=end(reset.source))));
- const o=organ?.sessions?.find(x=>done(x)&&x.source.originalCycleTwoSourceHash===b?.seal&&x.source.startMinute>=end(b.source)&&x.source.integratedAfter&&x.source.check?.success&&x.source.accepted&&['heart','lungs','liver','kidneys'].every(k=>x.source.organsAfter?.[k]>=2));
+ const o=b&&organ?.sessions?.find(x=>done(x)&&x.source.originalCycleTwoSourceHash===b?.seal&&x.source.startMinute>=end(b.source)&&x.source.integratedAfter&&x.source.check?.success&&x.source.accepted&&['heart','lungs','liver','kidneys'].every(k=>x.source.organsAfter?.[k]>=2));
  if(b&&methods.every(Boolean)&&o)out.push({name:'Marrow-Tissue Harmonisation',after:2,completedMinute:end(o.source),sourceSeals:[...methods.map(x=>x.seal),b.seal,o.seal],scope:{boneMarrowMethods:['bone','marrow'],organSupport:structuredClone(o.source.organsAfter)},noAdditionalCapacity:true});
  if(maxCycle<4)return out;
  const n=p.originalBodyNerveSenseFour;
