@@ -52,7 +52,7 @@ const OBSERVED=Object.freeze({
  'combat.exchange':['intent','enemyAction','playerCheck','playerEffect','observedParley',
   'opponentEffect','playerCost','ended','objective','observedNonhostileSignal',
   'witnessedBystanderWarning','observedThreeBodyCollision',
-  'observedCover','obstruction',
+  'observedCover','obstruction','observedIntrinsicMovement',
   'observedPhysicalInterposition','observedPartnerResponse',
   'learnedTechnique','wardEvent','observedNativeAbility','observedSeaBurst','observedPhysiqueBurst','observedConstitutionBurst','observedIntentResponse','observedMeridianSustainedDefense','observedMeridianCirculation','aftermath'],
  'world.reportWildPatient':['reported','personId','beastId','heard',

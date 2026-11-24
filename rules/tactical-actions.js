@@ -212,6 +212,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
    position,event,index,p,b,weapon,physical,prior});
  }
  const reinforcementIntent=['reinforce_activate','reinforce_hold','reinforce_release'].includes(intent);
+ if(d.localMovement!==undefined&&(!['advance','withdraw'].includes(intent)||weapon||f.playerCover||companion||
+  ['partnerOpportunity','partnerInterpositionWitness','physicalCoverInterception','contactSchedule','obstruction','containmentCalibration','verifiedTechniqueId'].some(k=>d[k]!==undefined)))
+  throw Error('Intrinsic clear-lane movement must use its actual original independent movement context');
  if(d.intentGuardResponse!==undefined&&(intent!=='reinforce_activate'||weapon||f.playerCover||companion||d.partnerOpportunity!==undefined||d.partnerInterpositionWitness!==undefined||d.physicalCoverInterception!==undefined))
   throw Error('Embodied guard cue requires its own unarmed local activation without other technique or partner');
  if(p.candidateMeridianReinforcement&&!reinforcementIntent)
@@ -304,10 +307,12 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  if(d.containmentCalibration!==undefined)throw Error('Containment witness requires the original containment event owner');
  const enemyAction=decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
- const pm=intent==='withdraw'?1000n:intent==='advance'?-1000n:intent==='obstructed_advance'?-500n:0n,em=enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
+ const intrinsicMotion=d.localMovement!==undefined?require('./tactical-intrinsic-motion').resolve(physical,d,intent,enemyAction,separation,extent):null;
+ const pm=intrinsicMotion?intrinsicMotion.pm:intent==='withdraw'?1000n:intent==='advance'?-1000n:intent==='obstructed_advance'?-500n:0n,
+  em=intrinsicMotion?intrinsicMotion.em:enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
  const pc=1,bc=['strike','approach','retreat'].includes(enemyAction)?1:0;
  if(p.stamina<pc||b.stamina<bc||gap+pm+em<0n||separation+pm+em>45000n||
-  n(physical.modelledBaseline.speed,'speed')<500n||n(physical.modelledBaseline.acceleration,'acceleration')<250n)
+  (!intrinsicMotion&&(n(physical.modelledBaseline.speed,'speed')<500n||n(physical.modelledBaseline.acceleration,'acceleration')<250n)))
   throw Error('Unsupported action expense, travel or collision');
  if(intent==='obstructed_advance'){
   const resolved=require('./tactical-obstacle').resolve(s,{position,index,decision,enemyAction,pm,em,pc,bc,extent,separation,gap,d,physical,p,b,prior,weapon});
@@ -334,7 +339,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  // a severe direct wound while the player withdraws. The original contact
  // explicitly excludes a body-centre collision and simultaneous impact.
  // Every other high-effect moving contact still requires physical resolution.
- if((pa.steps>2||ba.steps>2)&&(pm!==0n||em!==0n)&&
+ if(!intrinsicMotion&&(pa.steps>2||ba.steps>2)&&(pm!==0n||em!==0n)&&
   !(intent==='withdraw'&&interposition?.motion&&pm===1000n&&em===0n&&
     pa.steps<=2&&beastReachable&&!playerReachable))
   throw Error('Higher injury during moving contact requires actual interrupted trajectory resolution');
@@ -392,7 +397,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  const aftermath=halted?{playerStatus:p.status,opponentCondition:Combat.observedCombatant(b).condition,
   nextResolution:p.status!=='ok'?'incapacity-or-rescue':'opponent-aftermath',
   dangerCleared:false,noAutomaticDeathOrLoot:true,noAutomaticTreatment:true}:null;
- const end=separation+pm+em,elapsed=Q.add(position.elapsed,Q.make('elapsed',T));
+ const end=separation+pm+em,elapsed=Q.add(position.elapsed,Q.make('elapsed',intrinsicMotion?intrinsicMotion.time:T));
  // A genuine withdrawal ends only on reaching the independently
  // witnessed local break boundary while the opponent has not committed
  // pursuit. No automatic safety, death, bond, consent or global retreat.
@@ -404,7 +409,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
    originalAttackIntentionMayPersist:decision.originalIndependentPlan==='attack',
    noSpeechOrConsentInferred:true,noFreeMaterialOrSafetyGranted:true,
    sameOriginalOpponent:true}}:{}),
-  ...(weapon?{originalEquippedWeapon:weapon}:{}),contactAt:events?events.firstContact:Q.make('elapsed','1000000'),
+  ...(weapon?{originalEquippedWeapon:weapon}:{}),...(intrinsicMotion?{intrinsicMovement:intrinsicMotion.source}:{contactAt:events?events.firstContact:Q.make('elapsed','1000000')}),
   ...(events?{eventSequence:events.eventSequence,interrupted:events.interrupted}:{}),
   playerAction:prepared.player,beastAction:prepared.beast,
   supportedWork:{player:pa.work,beast:ba.work,
@@ -442,6 +447,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.intrinsicMovement?{observedIntrinsicMovement:{direction:r.intrinsicMovement.direction,distance:r.intrinsicMovement.distance,elapsed:r.intrinsicMovement.elapsed,noActivePower:true}}:{}),
  ...(r.maintainedMeridian?{observedMeridianSustainedDefense:{
   action:r.maintainedMeridian.action,
   ...(r.maintainedMeridian.techniqueId==='full_gate_sustained_reinforcement'?
@@ -653,6 +659,7 @@ function verifyArchivedActionChain(q,s){
    r.result?.position?.steps!==i+1||(last&&!eq(r.witness.details.elapsed,last.position.elapsed)))
    throw Error('Unverified archived original action commitment chain');
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
+  if(!require('./tactical-intrinsic-motion').verifyArchived(x,f.tacticalOpening.source.actorId))throw Error('Unverified archived intrinsic local movement');
   const qiAction=['qi_strike','qi_strike_surface'].includes(r.intent),
    qiPulse=r.result?.meridianActiveCirculation,
    qiSpent=r.result?.learnedTechnique?.actualResource==='qi'?

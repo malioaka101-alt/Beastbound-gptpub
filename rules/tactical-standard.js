@@ -9,13 +9,15 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
 const ordinary=['strike','weapon_strike','guard','advance','withdraw'];
 function scope(d){
  const q=d?.standardScope;if(q===undefined)return null;
- if(!q||Object.keys(q).sort().join('|')!=='maxAdditionalActions|maxSeparation|minSeparation|observation|ordinaryContextRemainsApplicable'||
-  !Number.isInteger(q.maxAdditionalActions)||q.maxAdditionalActions<1||q.maxAdditionalActions>6||
+ const conditionBound=q?.untilContextChanges===true;
+ if(!q||Object.keys(q).sort().join('|')!==(conditionBound?'maxSeparation|minSeparation|observation|ordinaryContextRemainsApplicable|untilContextChanges':'maxAdditionalActions|maxSeparation|minSeparation|observation|ordinaryContextRemainsApplicable')||
+  (!conditionBound&&(!Number.isInteger(q.maxAdditionalActions)||q.maxAdditionalActions<1||q.maxAdditionalActions>6))||
   q.minSeparation?.kind!=='distance'||q.maxSeparation?.kind!=='distance'||
   Q.validate(q.minSeparation)>Q.validate(q.maxSeparation)||Q.validate(q.maxSeparation)>45000n||
   !prose(q.observation)||q.ordinaryContextRemainsApplicable!==true||
   ['contactSchedule','obstruction','containmentCalibration','nativeMistWitness','nativePrismWitness','verifiedTechniqueId','humanWarningOpportunity','nonhostilityCue','parleyEvidence'].some(k=>d[k]!==undefined)||
-  d.playerAction?.extendedForceSupport!==undefined||d.beastAction?.extendedForceSupport!==undefined||
+  (d.playerAction?.extendedForceSupport!==undefined&&!(conditionBound&&d.playerAction.extendedForceSupport.advancedMeridianProjection===true))||d.beastAction?.extendedForceSupport!==undefined||
+  (d.localMovement!==undefined&&!conditionBound)||
   d.playerAction?.targetTissue?.fieldInjuryCalibration!==undefined||d.beastAction?.targetTissue?.fieldInjuryCalibration!==undefined||
   d.restToRestClearLongitudinalLanes!==true)
   throw Error('Bounded reusable ordinary combat assessment required');
@@ -39,7 +41,8 @@ function basis(rows){
 function derive(s,pos,intent,index,rows,current){
  const origin=basis(rows),src=origin?.source,d=src?.witness?.details,q=scope(d);
  if(!origin||!q||!ordinary.includes(intent)||!ordinary.includes(src.intent)||pos.containment||
-  index-src.index<1||index-src.index>q.maxAdditionalActions||
+  index-src.index<1||(!q.untilContextChanges&&index-src.index>q.maxAdditionalActions)||
+  (d.localMovement!==undefined&&intent!==src.intent)||
   pos.separation?.kind!=='distance'||Q.validate(pos.separation)<Q.validate(q.minSeparation)||Q.validate(pos.separation)>Q.validate(q.maxSeparation)||
   !eq(current.player.wounds,src.result.after.player.wounds)||!eq(current.beast.wounds,src.result.after.beast.wounds)||
   current.player.status!=='ok'||current.beast.status!=='ok'||current.player.stamina<2||current.beast.stamina<2||
