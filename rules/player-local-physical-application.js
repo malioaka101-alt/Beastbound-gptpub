@@ -41,6 +41,7 @@ function witness(s,w,actorId,minute,site){
   return {keys:['speed','acceleration','impactTolerance'],required:z.required,interval:z.elapsed,intent:'local_jump',
    ballistic:d.localBallistic,trajectory:z,result:{from:d.from,to:d.to,...z}};
  }
+ if(d.localBallistic!==undefined)throw Error('Ballistic geometry belongs to its original jump or fall action');
  if(d.kind==='movement'){
   const t=d.localMovement;
   if(!t||d.localExertion!==undefined||d.playerAction!==undefined||!prose(t.clearPathObservation)||
@@ -58,7 +59,7 @@ function witness(s,w,actorId,minute,site){
  if(!t||d.localMovement!==undefined||!id(t.objectId)||!label(t.objectName)||
   !prose(t.loadAndContactObservation)||!prose(t.destinationAndSupportObservation)||
   t.actualPermissionAndNoOtherBodyAffected!==true||t.singleControlledLoadedStroke!==true||
-  t.noFractureProjectileOrUnresolvedHazard!==true||t.actualConstantAlignedResistance!==true||n(t.force,'force')<=0n||n(t.distance,'distance')<=0n||
+  t.noFractureProjectileOrUnresolvedHazard!==true||(!vertical&&t.actualConstantAlignedResistance!==true)||n(t.force,'force')<=0n||n(t.distance,'distance')<=0n||
   n(t.elapsed,'elapsed')<=0n||n(t.elapsed,'elapsed')>4000000n||
   (d.localQiAmplification?!eq(d.playerAction,{force:t.force}):d.playerAction!==undefined))
   throw Error('Actual single safe supported nonliving load displacement required; sustained or hazardous work needs its owner');

@@ -173,7 +173,7 @@ test('actual noncombat owner moves a supported load beyond combat calibration an
  p.capabilityProfile={grouped:{source:{actorId:'test-person'}},physicalBaseline:{seal:'controlled-baseline',matureReference:Base.reference({str:10,dex:10,con:10,int:10,wis:10,cha:10})}};
  const b=Base.atAge(p.capabilityProfile.physicalBaseline.matureReference,20);
  f.physical.modelledBaseline={...b};f.physical.supportedIntrinsicRelative={...f.physical.supportedIntrinsicRelative,force:12000};
- f.physical.modelledIntrinsic={...f.physical.modelledIntrinsic,force:P.scale('force',b.force,12000),speed:P.scale('speed',b.speed,6250),acceleration:P.scale('acceleration',b.acceleration,10000)};
+ f.physical.modelledIntrinsic={...f.physical.modelledIntrinsic,force:P.scale('force',b.force,12000),speed:P.scale('speed',b.speed,6250),acceleration:P.scale('acceleration',b.acceleration,10000),impactTolerance:P.scale('impactTolerance',b.impactTolerance,20000)};
  s.table={combatants:{player:c}};s.log=[];
  const text='The actual local support, permission, controlled operation and complete witnessed episode are established.';
  const deps={'node:crypto':Crypto,'./typed-quantity':Q,'./physical-capability':{...P,readPlayer:()=>f.physical},
@@ -222,7 +222,7 @@ test('actual noncombat owner moves a supported load beyond combat calibration an
   actualMortalGravityAndNegligibleDragObservation:text,noAerialThrustOrExternalImpulse:true,localAbsorptionPermille:500,actualEnergyPartitionObservation:text,
   landingTissue:{intrinsicLocalTolerance:true,lightWoundReference:q('impact-work',1000000),localCalibration:text,contactRegion:text}}});
  s.log.push(jump);const z=L.apply(s,{witnessIndex:s.log.length-1});
- A.equal(z.landingSpeed.value,'11492');A.equal(z.landingKineticWork.value,'4621400');A.equal(z.localAbsorbedWork.value,'2310700');
+ A.equal(z.landingSpeed.value,'11491');A.equal(z.landingKineticWork.value,'4621400');A.equal(z.localAbsorbedWork.value,'2310700');
  A.equal(z.landingEffect,'Strain');A.equal(z.staminaSpent,2);A.equal(s.player.stamina,3);A.equal(s.world.minutes,104);A.equal(s.rngState,rng);
  const load=add('lift_01',4000,'south support','raised support'),details=s.log[load].details,
   v={mass:q('mass',300000),rise:q('distance',500),elapsed:q('elapsed',1000000),actualMassAndVerticalLoadSupportObservation:text,
@@ -230,6 +230,16 @@ test('actual noncombat owner moves a supported load beyond combat calibration an
  details.kind='lift';details.localExertion={...details.localExertion,force:vl.force,distance:vl.distance,elapsed:vl.elapsed,verticalLoad:v};
  const lifted=L.apply(s,{witnessIndex:load});A.equal(lifted.verticalLoad.force.value,'3540');A.equal(lifted.usefulMechanicalWork.value,'1470000');
  A.equal(s.world.minutes,105);A.equal(s.player.stamina,2);
+ const fall=structuredClone(jump);Object.assign(fall,{day:E.day(s),time:E.clock(s)});
+ Object.assign(fall.details,{kind:'fall',applicationId:'fall_01',from:'raised platform',to:'lower floor'});
+ Object.assign(fall.details.localBallistic,{horizontalDistance:q('distance',0),departureHeight:q('distance',4900),arrivalHeight:q('distance',0),
+  flightElapsed:q('elapsed',1000000),launchElapsed:q('elapsed',0),localAbsorptionPermille:1000});
+ s.log.push(fall);const dropped=L.apply(s,{witnessIndex:s.log.length-1});
+ A.equal(dropped.landingEffect,'Strain');A.equal(dropped.landingKineticWork.value,'3361400');A.equal(s.player.stamina,0);
+ A.equal(s.world.minutes,106);A.equal(s.rngState,rng);A.equal(s.player.qi,45);
+ const altered=structuredClone(s),last=altered.table.localPhysicalApplications.at(-1);
+ last.source.landing.outcome.result='no effect';last.seal=hash(last.source);
+ A.throws(()=>L.read(altered),/Inconsistent original local/);
 
  const tampered=structuredClone(s),row=tampered.table.localPhysicalApplications[0];row.source.result.usefulMechanicalWork=q('impact-work',2000001);row.seal=hash(row.source);
  A.throws(()=>L.read(tampered),/Inconsistent original local/);
@@ -242,7 +252,7 @@ test('vertical geometry separates launch, falling and landing, and derives load 
    actualMassAndLaunchSupportObservation:text,actualClearAirbornePathObservation:text,actualLandingAndBrakingSupportObservation:text,
    actualMortalGravityAndNegligibleDragObservation:text,noAerialThrustOrExternalImpulse:true,localAbsorptionPermille:500,actualEnergyPartitionObservation:text,
    landingTissue:{intrinsicLocalTolerance:true,lightWoundReference:q('impact-work',1000000),localCalibration:text,contactRegion:text}};
- const z=V.trajectory(b);A.equal(z.required.speed.value,'11492');A.equal(z.required.acceleration.value,'11492');
+ const z=V.trajectory(b);A.equal(z.required.speed.value,'11491');A.equal(z.required.acceleration.value,'11491');
  A.equal(z.elapsed.value,'4000000');A.equal(z.landingKineticWork.value,'4621400');
  delete f.d.playerAction;f.d.localBallistic=b;f.w.channel='movement';f.w.locomotorSupportObservation=text;
  const active=f.prepare('local_jump');A.equal(active.deliveryBudget.deliveryWindow.value,'1000000');A.equal(active.qiSpent,15);
