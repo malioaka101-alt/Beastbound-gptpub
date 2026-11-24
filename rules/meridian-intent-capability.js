@@ -53,7 +53,7 @@ function verify(s,web){
  if(!forms&&!tests){need(stage<6,'embodiment proof missing');return null;}
  need(web?.formed&&stage>=5&&stage<=6&&forms&&typeof forms==='object'&&!Array.isArray(forms)&&
   Object.keys(forms).length<=100&&Array.isArray(tests)&&tests.length<=4096,'actual Stage V origin and intent history required');
- const score=R.profile(s,'fineGate').score,used=new Set(),intervals=[],deviations=[];
+ const score=R.profile(s,'fineGate').score,used=new Set(),intervals=[];
  let formed=null;
  for(const [id,f] of Object.entries(forms)){
   const x=f?.source;
@@ -100,6 +100,7 @@ function verify(s,web){
  // Separate anatomy and intent work cannot be booked into the same time.
  for(const r of Object.values(net.routes))for(const z of [...r.attempts,...r.care])intervals.push([z.source.startedMinute,z.source.startedMinute+z.source.minutes]);
  for(const z of net.integrationAttempts)intervals.push([z.source.startedMinute,z.source.startedMinute+z.source.minutes]);
+ for(const key of ['meridianWebSustainedPractice','meridianWebAlternatePractice'])for(const z of s.table[key]?.attempts||[])intervals.push([z.source.startedMinute,z.source.finishedMinute]);
  intervals.sort((a,b)=>a[0]-b[0]);let end=-1;
  for(const [start,finish] of intervals){need(start>=end,'overlapping anatomical work and intent practice');end=finish;}
  need((stage===6)===!!formed,'current stage lacks actual embodiment');

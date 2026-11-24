@@ -28,7 +28,10 @@ function fixture(score=5000){
      transitions:[36,72,108].map(gate=>({gate,day:1,quality:'Sound',source:'Actual controlled original Gate band transition'})),deviationHistory:[]}}}};
  const Web=owner('../rules/meridian-web-capability',{'./core':C,'../engine':E,'./capability-response':{...R,profile:()=>({score})},
   './meridian-shared-original-web':Law,'node:crypto':Crypto,'./meridian-shared-original-sea':SeaLaw,'./build':Build});
- const early={permanent:s=>({earnedGates:structuredClone(s.player.meridian.gates),earnedSea:sea,earnedWeb:Web.verify(s,sea)})},
+ const Intent=owner('../rules/meridian-intent-capability',{'node:crypto':Crypto,'./core':C,'../engine':E,'./meridian-web-capability':Web,
+  './capability-response':{...R,profile:()=>({score})},'./meridian-shared-original-advanced':require('../rules/meridian-shared-original-advanced'),
+  './meridian-shared-original-sea':SeaLaw,'./build':Build});
+ const early={permanent:s=>{const web=Web.verify(s,sea);return {earnedGates:structuredClone(s.player.meridian.gates),earnedSea:sea,earnedWeb:web,earnedIntent:Intent.verify(s,web)};}},
   original=owner('../rules/meridian-living-anatomy',{'node:crypto':Crypto,'../engine.js':{day:E.day,clock:E.clock,advance:(s,n)=>{s.world.minutes+=n;}},
    './core':C,'./build':Build,'./meridian-shared-original-web':Law,'./meridian-early-capability':early,
    './meridian-web-capability':Web,'./capability-response':{profile:()=>({score})},'./earned-practice':{award:()=>({})},
@@ -53,7 +56,7 @@ function fixture(score=5000){
   const ids=Object.keys(net().routes).sort(),index=witness(original.TRANSITION,{routeIds:ids,seaFormationSeal:sea.sourceSeal,returnFlow:observation,stressResponse:observation,physicalBasis:observation});
   state.rngState=seed(wanted);return original.completeWeb(state,{witnessIndex:index,minutes:30});
  }
- return {state,Web,original,sea,map,work,care,integrate,net,early,witness,observation};
+ return {state,Web,original,sea,map,work,care,integrate,net,early,witness,observation,Intent};
 }
 const seg=(kind,number)=>({kind,number});
 test('actual original check corrections distinguish potential and preserve failure without calendar reward',()=>{
@@ -220,4 +223,75 @@ test('actual tactical Web activation, independent opponent hit, focused magnitud
  const exhausted=attempt(webAlternate,'reinforce_hold','attack');
  A.equal(p.stamina,0);A.equal(exhausted.maintainedMeridian.afterState,null);
  A.equal(archive,null);
+});
+
+function intentFixture(){
+ const f=circuitFixture(),s=f.state,law=require('../rules/meridian-shared-original-advanced');
+ const original=owner('../rules/meridian-living-intent',{'node:crypto':Crypto,'./core':C,
+  '../engine.js':{day:E.day,clock:E.clock,advance:(x,n)=>{x.world.minutes+=n;}},'./build':Build,
+  './meridian-living-anatomy':f.original,'./meridian-early-capability':f.early,
+  './meridian-intent-capability':f.Intent,'./meridian-web-capability':f.Web,
+  './meridian-shared-original-advanced':law,'./capability-response':{profile:()=>({score:5000})},
+  './earned-practice':{award:()=>({noExtraRoll:true})},'./world':{finalizeTime:()=>{}}});
+ const intentId='guard_return',routeId='route_a',obs=f.observation;
+ const form={name:'Guard return',movement:obs,principle:obs,automaticSignal:obs,limit:obs,interference:obs};
+ function map(route=routeId){
+  const w=f.witness(original.OBSERVE,{intentId,routeId:route,webFormationSeal:f.early.permanent(s).earnedWeb.formed.sourceSeal,
+   intentForm:form,observedResponse:obs,trainingOrigin:obs,noAutomaticMindDamageOrTechnique:true});
+  return original.map(s,{id:intentId,routeId:route,...form,witnessIndex:w});
+ }
+ function attempt(kind,wanted=20,stop=true){
+  const f0=f.net().intentForms[intentId],d={intentId,routeId:f0.source.routeId,formSeal:f0.seal,noAutomaticMindDamageOrTechnique:true,
+   bodilyFeedback:obs,voluntaryAction:obs,responseWithoutPrompt:obs,controllableStop:obs,pressureCountertest:obs,
+   noUnboundedAutomaticAction:stop};
+  const w=f.witness(kind==='practice'?original.PRACTICE:original.EMBODY,d);s.rngState=seed(wanted);
+  return original[kind](s,{id:intentId,witnessIndex:w,minutes:kind==='practice'?15:30});
+ }
+ return {...f,intent:original,mapIntent:map,attempt,intentId};
+}
+test('Living Intent maps only connected actual anatomy, then earns potential-sensitive practice before embodiment',()=>{
+ const f=intentFixture(),s=f.state;
+ f.map('route_isolated',[seg('minor',2)],[108]);f.work('route_isolated');
+ A.throws(()=>f.mapIntent('route_isolated'),/healthy connected/);
+ A.equal(f.mapIntent().mapped,true);
+ A.equal(f.net().intentForms[f.intentId].points,0);
+ A.throws(()=>f.attempt('embody'),/earned successful/);
+ s.player.attributes.wis=10;s.player.skills.cultivation.rank=0;
+ const qi=s.player.qi,st=s.player.stamina,bad=f.attempt('practice',1);
+ A.equal(bad.earned,0);A.equal(bad.stabilityLost,2);A.equal(s.player.qi,qi-3);A.equal(s.player.stamina,st-2);
+ A.equal(s.player.stamina,s.table.combatants.player.stamina);
+ A.equal(s.player.meridian.stage,5);A.equal(s.player.meridian.stability,93);
+ s.player.attributes.wis=30;s.player.skills.cultivation.rank=5;
+ const success=f.attempt('practice');A.ok(success.earned>3);A.equal(s.player.meridian.stage,5);
+ f.attempt('practice');A.equal(f.net().intentForms[f.intentId].points,6);
+ A.throws(()=>f.attempt('embody',20,false),/interruption/);
+ const old=s.player.maxQi,before=s.player.qi,at=s.world.minutes;
+ const roll=f.attempt('embody');A.equal(roll.formed,true);A.equal(s.player.meridian.stage,6);
+ A.equal(s.player.maxQi,old+10);A.equal(s.player.qi,before-7);
+ A.equal(s.player.meridian.flow,16);A.equal(s.player.meridian.recoveryRate,35);A.equal(s.player.meridian.intentDepth,1);
+ const result=f.early.permanent(s).earnedIntent.formed;
+ A.equal(result.completedMinute,at+30);A.equal(result.noAutomaticCombatAction,true);
+ A.equal(result.voluntaryStopEstablished,true);
+ A.equal(f.intent.status(s).embodied,true);
+ const dry=structuredClone(s);dry.player.qi=0;A.deepEqual(f.early.permanent(dry).earnedIntent,f.early.permanent(s).earnedIntent);
+ const altered=structuredClone(s),r=altered.table.powerPhysiology.meridian.advancedNetwork.intentTests[0];
+ r.source.candidate.qiAfter++;r.seal=hash(r.source);
+ A.throws(()=>f.early.permanent(altered),/resource or pressure/);
+});
+test('failed embodiment pays actual cost, does not advance, and previously learned Web forms persist after successful Stage VI',()=>{
+ const f=intentFixture(),s=f.state;
+ f.study(f.learning.web,f.primary);
+ f.study(f.learning.webAlternate,f.alternate);
+ const prior=f.learning.web.combatProfile(s),alt=f.learning.webAlternate.combatProfile(s);
+ f.mapIntent();f.attempt('practice');f.attempt('practice');
+ s.player.attributes.wis=10;s.player.skills.cultivation.rank=0;
+ const qi=s.player.qi,max=s.player.maxQi,bad=f.attempt('embody',1);
+ A.equal(bad.formed,false);A.equal(s.player.meridian.stage,5);A.equal(s.player.qi,qi-7);A.equal(s.player.maxQi,max);
+ s.player.attributes.wis=30;s.player.skills.cultivation.rank=5;
+ A.equal(f.attempt('embody').formed,true);A.equal(s.player.meridian.stage,6);
+ A.equal(f.learning.web.combatProfile(s).sourceHash,prior.sourceHash);
+ A.equal(f.learning.webAlternate.combatProfile(s).sourceHash,alt.sourceHash);
+ A.equal(f.learning.web.combatProfile(s).qiCost,10);A.equal(f.learning.web.combatProfile(s).originalQiFlow,16);
+ const forged=structuredClone(s),net=forged.table.powerPhysiology.meridian.advancedNetwork;
+ net.intentTests.pop();A.throws(()=>f.early.permanent(forged),/lacks actual embodiment/);
 });
