@@ -169,4 +169,4 @@ function attempt(s,{actorId,witnessIndex,...extra}={}){
  read(s,p,view.contributions);
  return {accepted,completed:q.completed,minutes:q.actualMinutes,staminaSpent:accepted?STA:0,privateToGM:true,noNewSkillOrPower:true};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,MOVEMENT,read,attempt,eligiblePair});
+module.exports=Object.freeze({ORIGIN,WITNESS,MOVEMENT,read,attempt,eligiblePair,structuresAt});

@@ -1,0 +1,136 @@
+'use strict';
+// GM-private candidate: an independent person's voluntary witnessed local
+// movement. Reuses actual original early source, local trajectory and
+// shared world clock. No player clone, invented date of birth, new skill,
+// forced consent, offscreen travel or advancement. Initial mundane /
+// early single Meridian only; other structures require reconciliation.
+const Q=require('./typed-quantity'),P=require('./physical-capability'),Base=require('./individual-physical-baseline'),
+ L=require('./player-local-physical-application'),Clock=require('./shared-world-clock'),Core=require('./core'),
+ E=require('../engine'),Crypto=require('node:crypto');
+const ORIGIN='candidate-independent-local-movement-v2',
+ hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
+ prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
+ completed=(r,m)=>r&&Number.isSafeInteger(r.source.startMinute)&&Number.isSafeInteger(r.source.actualMinutes)&&r.source.startMinute+r.source.actualMinutes<=m;
+function relativeAt(p,minute){
+ const hist=require('./independent-bounded-force').structuresAt(p,minute),keys=Object.keys(hist);
+ if(keys.some(k=>k!=='meridian'))throw Error('Independent mixed or other discipline movement requires original physiological reconciliation');
+ const h=hist.meridian;
+ if(!h)return {structures:hist,relative:P.envelope([])};
+ const foundation=p.meridianTraining?.foundationQuality,
+  awakening=p.originalMeridianLadder?.awakening?.sessions?.find(x=>completed(x,minute)&&x.source.outcome==='breakthrough'),
+  gates=(p.originalMeridianGates?.gates||[]).filter(g=>p.originalMeridianGates.sessions.some(x=>x.seal===g.sourceHash&&completed(x,minute)));
+ if(gates.length>1)throw Error('Independent later Gate projection needs original owner reconciliation');
+ return {structures:hist,relative:require('./meridian-early-capability').relative(foundation,awakening?.source.check.degree??null,gates[0]?.quality??null)};
+}
+function ageModel(p,w,minute,previous=null){
+ // Range is an actual GM-private observation, not a generated birth date.
+ // Compare previous observations after allowing integer-year ageing at
+ // unknown birthday; never silently replace a known disjoint age range.
+ if(!w||Object.keys(w).sort().join('|')!=='actualAgeEvidenceObservation|maxYears|minYears'||
+  !prose(w.actualAgeEvidenceObservation)||!Number.isInteger(w.minYears)||!Number.isInteger(w.maxYears)||
+  w.minYears<18||w.maxYears>120||w.minYears>w.maxYears)
+  throw Error('Actual supported adult age interval required; exact age is not invented');
+ if(previous){
+  const days=Math.floor(minute/1440)-Math.floor(previous.minute/1440),
+   lo=previous.minYears+Math.floor(days/365),hi=previous.maxYears+Math.ceil(days/365);
+  if(w.maxYears<lo||w.minYears>hi)throw Error('Independent age evidence conflicts with earlier known interval');
+ }
+ const mature=p.mechanicalFoundation.physicalBaseline.matureReference,keys=['speed','acceleration'],
+  ranges=Object.fromEntries(keys.map(k=>[k,{min:null,max:null}]));
+ for(let y=w.minYears;y<=w.maxYears;y++){
+  const b=Base.atAge(mature,y);
+  for(const k of keys){const v=Q.validate(b[k]),r=ranges[k];if(r.min===null||v<r.min)r.min=v;if(r.max===null||v>r.max)r.max=v;}
+ }
+ const h=relativeAt(p,minute),baseline={},model={},upper={};
+ for(const k of keys){
+  baseline[k]=Q.make(P.KINDS[k],ranges[k].min);
+  model[k]=P.scale(k,baseline[k],h.relative[k]);upper[k]=P.scale(k,Q.make(P.KINDS[k],ranges[k].max),h.relative[k]);
+ }
+ return {actorId:p.actorId,ageRange:{minYears:w.minYears,maxYears:w.maxYears,minute},exactAge:null,
+  foundationSeal:p.mechanicalFoundation.seal,structures:h.structures,relative:h.relative,
+  baseline,model,upper,modelledNotMeasured:true,privateToGM:true};
+}
+function opportunity(s,p,w,minute,site,presence,previousAge){
+ const d=w?.details;
+ if(d?.kind!=='movement'||d.localQiAmplification!==undefined||d.localJourney!==undefined||
+  d.localSustained!==undefined||d.episodeElapsed===undefined||d.independentPresenceHash!==presence.hash||
+  !prose(d.independentVoluntaryOpportunityObservation)||d.noAssumedConsent!==true)
+  throw Error('Actual independent unassisted local movement opportunity required');
+ const t=L.witness(s,w,p.actorId,minute,site),ref=ageModel(p,d.independentAgeRange,minute,previousAge);
+ if(t.journey||t.ballistic||t.sustained||!eq(t.interval,d.episodeElapsed))
+  throw Error('Initial independent movement requires its actual short local trajectory');
+ return {d,t,ref,result:L.solve(t,ref,null)};
+}
+function sourceActor(s,actorId){
+ const view=P.readNpc(s,actorId),world=require('../world/simulation').peek(s),
+  p=world.emergentPeople.people[actorId.slice(9)],body=s.table.combatants['npc_'+p.id];
+ if(!view.supportedIntrinsicRelative||Object.keys(view.contributions).some(k=>k!=='meridian')||
+  !p.mechanicalFoundation.physicalBaseline||p.ageBand!=='adult, exact birthday not established')
+  throw Error('Actual independent single-source adult physiology required');
+ return {world,p,body,view};
+}
+function read(s,actorId){
+ const {p,body}=sourceActor(s,actorId),rows=s.table.independentLocalPhysicalApplications||[];
+ if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid independent local application history');
+ Clock.read(s);
+ let last=-1,previousAge=null,previous=null,latest=null;const used=new Set();
+ for(const row of rows.filter(x=>x?.source?.actorId===actorId)){
+  const x=row.source,d=x.witness?.details,sh=x.presence;
+  if(row.seal!==hash(x)||x.origin!==ORIGIN||x.individualOriginHash!==p.originHash||
+   x.foundationSeal!==p.mechanicalFoundation.seal||x.combatEntrySeal!==body.npcOrigin.seal||
+   x.previous!==previous||!Number.isSafeInteger(x.started)||x.started<last||
+   !Number.isSafeInteger(x.finished)||x.finished>s.world.minutes||x.witnessHash!==hash(x.witness)||
+   !sh||sh.actorId!==actorId||sh.originHash!==p.originHash||sh.location!==x.location||
+   sh.fromDay>Math.floor(x.started/1440)||sh.throughDay<Math.floor(x.started/1440)||
+   sh.hash!==hash(Object.fromEntries(Object.entries(sh).filter(([k])=>k!=='hash')))||used.has(d?.applicationId)||
+   x.personality!==p.personality||!Number.isInteger(x.rngBefore)||x.rngBefore<1||x.rngBefore>0xffffffff||
+   !Number.isInteger(x.staminaBefore)||x.staminaBefore<1||x.noNewSkillOrPower!==true)
+   throw Error('Unverified independent movement source history');
+  const t=opportunity(s,p,x.witness,x.started,x.location,sh,previousAge),
+   random={rngState:x.rngBefore},choice=Core.die(random,100),
+   chance=require('./independent-original-discipline-preparation').chance({personality:x.personality,fatigue:x.fatigue}),
+   accepted=choice<=chance;
+  if(!eq(x.reference,t.ref)||x.choice!==choice||x.chance!==chance||x.rngAfter!==random.rngState||
+   x.accepted!==accepted||x.staminaAfter!==x.staminaBefore-(accepted?1:0)||
+   !eq(x.result,accepted?t.result:null)||
+   (accepted?!eq(x.elapsed,d.episodeElapsed)||x.clockOrdinal===undefined:
+    x.clockOrdinal!==undefined||x.elapsed!==undefined||x.carryBefore!==undefined||x.carryAfter!==undefined||x.finished!==x.started))
+   throw Error('Inconsistent independent movement choice, capability or resource receipt');
+  previousAge=t.ref.ageRange;previous=row.seal;last=x.finished;used.add(d.applicationId);
+  if(accepted)latest={to:d.to,location:x.location,sourceSeal:row.seal,historicalOnly:true};
+ }
+ return {previousAge,previous,latest,used,privateToGM:true};
+}
+function apply(s,{actorId,witnessIndex,...extra}={}){
+ if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
+  !Number.isInteger(witnessIndex)||witnessIndex<0)
+  throw Error('Original independent actor and witnessed opportunity required');
+ const trial=structuredClone(s),{world,p,body,view}=sourceActor(trial,actorId),
+  started=trial.world.minutes,location=trial.world.location,prior=read(trial,actorId),
+  presence=require('../world/person-presence').resolve(world,actorId,location,Math.floor(started/1440),started%1440)?.presence,
+  life=world.independentPersonLives?.people?.[p.id];
+ if(!presence||presence.hash!==p.shift?.hash||body.npcOrigin.location!==location||p.status!=='active'||
+  !life||!require('../world/independent-person-lives').verifyEntry(world,life)||
+  P.currentTaskBlockers(trial,body,body.conditions||[],1).length||body.ward||body.candidateMeridianReinforcement||
+  body.candidateBurstCharge||(trial.table.independentLocalPhysicalApplications||[]).length>=4096)
+  throw Error('Actual fit present independent individual required');
+ const event=structuredClone(trial.log[witnessIndex]),t=opportunity(trial,p,event,started,location,presence,prior.previousAge),d=t.d;
+ if(prior.used.has(d.applicationId))throw Error('Already resolved independent opportunity');
+ if(!eq(t.ref.relative,view.supportedIntrinsicRelative))throw Error('Historical independent anatomy disagrees with current verified owner');
+ const rngBefore=p.rngState,chance=require('./independent-original-discipline-preparation').chance(p),
+  choice=Core.die(p,100),accepted=choice<=chance,staminaBefore=body.stamina,
+  timing=accepted?Clock.plan(trial,d.episodeElapsed):null;
+ if(!eq(Clock.read(trial).carry,d.worldSubMinute))throw Error('Stale independent local opportunity');
+ if(accepted)body.stamina--;
+ const source={origin:ORIGIN,actorId,individualOriginHash:p.originHash,foundationSeal:p.mechanicalFoundation.seal,combatEntrySeal:body.npcOrigin.seal,
+  previous:prior.previous,started,finished:started+(timing?.minutes??0),location,presence:structuredClone(presence),
+  witness:event,witnessHash:hash(event),reference:t.ref,personality:p.personality,fatigue:p.fatigue,rngBefore,rngAfter:p.rngState,
+  choice,chance,accepted,staminaBefore,staminaAfter:body.stamina,result:accepted?t.result:null,noNewSkillOrPower:true,
+  ...(timing?{clockOrdinal:timing.clockOrdinal,elapsed:timing.elapsed,carryBefore:timing.carryBefore,carryAfter:timing.carryAfter}:{})};
+ (trial.table.independentLocalPhysicalApplications||=[]).push({source,seal:hash(source)});
+ if(timing){trial.table.tacticalClockCarry=timing.carryAfter;E.advance(trial,timing.minutes);require('./world').finalizeTime(trial,started);}
+ read(trial,actorId);Object.assign(s,trial);
+ // No hidden stats, exact age, source math, or private roll in observed result.
+ return {accepted,completed:accepted,...(accepted?{from:d.from,to:d.to,distance:t.result.distance,elapsed:t.interval}:{}),noNewSkillOrPower:true};
+}
+module.exports=Object.freeze({ORIGIN,relativeAt,ageModel,read,apply});

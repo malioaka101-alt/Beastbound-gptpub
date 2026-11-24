@@ -14,8 +14,8 @@ function split(carry,elapsed){
 }
 function read(s){
  if(s.mechanicsVersion!==2)throw Error('Isolated candidate shared world clock required');
- const fights=s.table.tacticalEncounterHistory||[],locals=s.table.localPhysicalApplications||[];
- if(!Array.isArray(fights)||!Array.isArray(locals)||fights.length>4096||locals.length>4096)
+ const fights=s.table.tacticalEncounterHistory||[],locals=s.table.localPhysicalApplications||[],independent=s.table.independentLocalPhysicalApplications||[];
+ if(!Array.isArray(fights)||!Array.isArray(locals)||!Array.isArray(independent)||fights.length>4096||locals.length>4096||independent.length>4096)
   throw Error('Invalid shared clock source histories');
  let carry=ZERO,end=-1,ordinal=0;
  const later=[],seen=new Set();
@@ -45,6 +45,12 @@ function read(s){
   if(x?.clockOrdinal!==undefined)later.push({row,kind:'local'});
   else if(x?.witness?.details?.episodeElapsed!==undefined||x?.carryBefore!==undefined||x?.carryAfter!==undefined)
    throw Error('Fractional local receipt requires shared ordering');
+ }
+ for(const row of independent){
+  const x=row?.source;
+  if(!x||typeof x.accepted!=='boolean'||row.seal!==hash(x))throw Error('Unverified independent clock receipt');
+  if(x.accepted){if(x.clockOrdinal===undefined)throw Error('Independent movement requires shared ordering');later.push({row,kind:'local'});}
+  else if(x.clockOrdinal!==undefined||x.elapsed!==undefined||x.finished!==x.started)throw Error('Refusal cannot consume movement time');
  }
  later.sort((a,b)=>a.row.source.clockOrdinal-b.row.source.clockOrdinal);
  for(const {row,kind} of later){
