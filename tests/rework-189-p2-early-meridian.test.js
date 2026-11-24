@@ -210,5 +210,76 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
   oneOriginalWoundLaw:true,noInventedForce:true,requestRetryExact:true}));
 }
 
+
+// Candidate progression must not stop after one gate. Opening all LOWER
+// meridians uses the same original one-Gate-at-a-time engine check, with
+// source-audited later signatures and no fabricated superior force.
+{
+ const Build=require('../rules/build'),
+  candidate=structuredClone(s),firstSigned=structuredClone(candidate.table.powerPhysiology.meridian.candidateFirstGate),
+  initialQi=candidate.player.qi;
+ let actualChecks=0,attempted=0;
+ for(let required=2;required<=36;required++){
+  let achieved=null;
+  for(let attempt=0;attempt<85;attempt++){
+   const oldMinutes=candidate.world.minutes,oldQi=candidate.player.qi;
+   const r=D.gatePractice(candidate,{minutes:15});
+   attempted++;actualChecks++;
+   A.equal(candidate.world.minutes,oldMinutes+15);
+   A.equal(candidate.player.qi,oldQi,'Gate opening never grants Qi refill');
+   A.equal(r.check.dc,required===36?16:13,
+    'Original Lower Gate 36 requires its real transition difficulty');
+   A.equal(r.gate,required);
+   if(r.opened){achieved=r;break;}
+  }
+  A.ok(achieved,'Each original Lower Gate must be actually opened, not time-awarded');
+  A.equal(achieved.opened.number,required);
+  A.equal(candidate.player.meridian.gates.length,required);
+  A.deepEqual(candidate.table.powerPhysiology.meridian.candidateFirstGate,
+   firstSigned,'Later Gate work cannot alter the original first Gate');
+  const earned=P.permanent(candidate);
+  A.equal(earned.earnedGates.length,required);
+  A.deepEqual(earned.earnedGates.at(-1),achieved.opened);
+  A.deepEqual(earned.relativePermille,third.relativePermille,
+   'Original first-Gate D14 body envelope does not invent relative physical force from additional uncalibrated Gates');
+  if(required===2){
+   const forged=structuredClone(candidate);
+   forged.table.powerPhysiology.meridian.candidateLowerGates[2][0].source.check.roll=1;
+   A.throws(()=>P.permanent(forged),
+    /Unverified original first Gate receipt|Inconsistent original Meridian check receipt/);
+   const missing=structuredClone(candidate);
+   delete missing.table.powerPhysiology.meridian.candidateLowerGates[2];
+   A.throws(()=>P.permanent(missing),
+    /Invalid first Gate evidence|Unverified original subsequent ordered Lower Gate anatomical completion/);
+   const fake=structuredClone(candidate);
+   fake.player.meridian.gates.push({number:3,band:'Lower',quality:'Perfect'});
+   fake.table.powerPhysiology.meridian.gateRecords.push({
+    number:3,band:'Lower',quality:'Perfect',day:E.day(fake)});
+   A.throws(()=>P.permanent(fake),
+    /Unverified original subsequent ordered Lower Gate anatomical completion|Invalid first Gate evidence/);
+  }
+  if(required<36)A.equal(Build.meridianProfile(3,{
+    gatesP:candidate.player.meridian.gates.filter(x=>x.quality==='Perfect').length,
+    gatesS:candidate.player.meridian.gates.filter(x=>x.quality==='Sound').length,
+    gatesF:candidate.player.meridian.gates.filter(x=>x.quality==='Flawed').length
+   }).reinforcement,null);
+ }
+ A.equal(candidate.player.meridian.stage,3);
+ A.equal(candidate.table.powerPhysiology.meridian.gateRecords.length,36);
+ A.equal(candidate.table.powerPhysiology.meridian.transitions.at(-1).gate,36);
+ const earned=P.permanent(candidate),
+  counts=require('../rules/meridian-shared-original-gates').verifiedGates(earned.earnedGates),
+  profile=Build.meridianProfile(3,{gatesP:counts.Perfect,gatesS:counts.Sound,gatesF:counts.Flawed});
+ A.deepEqual(profile.reinforcement,{magnitude:1,cost:3});
+ A.equal(profile.flow,4);
+ A.equal(candidate.player.qi,initialQi,'Actual Gate construction conserves present energy pool');
+ A.throws(()=>D.gatePractice(candidate,{minutes:15}),/Lower Gate 1–36/,
+  'Candidate Middle Gates await different individually verified band pressure and chronological law');
+ console.log('P2 original individual Lower Gates 2–36 reached through real Gate rolls: '+JSON.stringify({
+  gates:earned.earnedGates.length,checks:actualChecks,attempts:attempted,
+  profile:profile.reinforcement,transitionGate:36,originalFirstGateUnchanged:true
+ }));
+}
+
 console.log('P2 first Gate after genuinely earned rites: '+(gateAttempts+1)+' actual attempts; '+JSON.stringify(third.relativePermille));
 console.log('P2 actual early Meridian PASS: '+foundationSessions+' foundation and '+awakeningSessions+ ' awakening sessions; '+(f.failed+a.failed)+' legitimate failed rites retained; both genuine successful rites, relative physiology and empty reserve preservation; score '+profile.score+'; '+JSON.stringify(second.relativePermille));
