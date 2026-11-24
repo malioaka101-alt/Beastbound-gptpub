@@ -146,30 +146,37 @@ function actualSurface(s,d,id,gap,physical){
  }
  const x=q.qiContact;
  if(!x||Object.keys(x).sort().join('|')!==
-  'actualBodyToSurfaceContactObservation|force|loadedStroke|noQiDamageToImpactWorkConversion|transferPermille'||
+  ['actualBodyToSurfaceContactObservation','force','loadedStroke',
+   'noQiDamageToImpactWorkConversion','transferPermille',
+   ...(x?.structuralForceProof===undefined?[]:['structuralForceProof'])]
+   .sort().join('|')||
   !prose(x.actualBodyToSurfaceContactObservation)||
   x.noQiDamageToImpactWorkConversion!==true||
   !Number.isInteger(x.transferPermille)||x.transferPermille<1||
   x.transferPermille>1000||
   x.force?.kind!=='force'||x.loadedStroke?.kind!=='distance')
   throw Error('An original Qi technique is only physical material contact with independently established actual body work');
- // Existing conservative ordinary baseline; Qi is genuinely expended,
- // but its authored wound damage adds no quantified force. A later
- // calibrated Qi-assisted force requires its own physiologic source.
+ // A Qi strike is still a different learned technique with its own exact
+ // reserve cost; this verifies the independently witnessed PHYSICAL work.
+ // For >100 N the original permanent Meridian/Body owner, signed structure,
+ // injury state and new loaded witness all need to agree. This does not
+ // represent an extra active Qi reinforcement source.
  const originalForce=Q.validate(x.force);
- if(originalForce>100n)
-  throw Error('Unmeasured Qi amplification cannot change original verified bounded human force');
- const force=require('./tactical-physical-force').validate(s,physical,x.force),
-  stroke=Q.validate(x.loadedStroke),initial=Q.validate(physical.modelledBaseline.force);
- if(force>initial||stroke<1n||stroke>20n)
-  throw Error('Unmeasured Qi amplification cannot change original verified bounded human force');
+ if((originalForce>100n)!==(x.structuralForceProof!==undefined))
+  throw Error('Only genuine larger permanent anatomical force needs its own original current structural source');
+ const bound=require('./tactical-physical-force').physicalSource(
+   s,physical,x.force,x.structuralForceProof),
+  force=bound.force,stroke=Q.validate(x.loadedStroke);
+ if(stroke<1n||stroke>20n)
+  throw Error('Unsupported actually measured Qi Strike contact displacement');
  const total=force*stroke*BigInt(x.transferPermille);
  if(total%1000n!==0n||total<1000n)
   throw Error('Original Qi material contact cannot infer fractional or unsupported physical work');
  const input=Q.make('impact-work',total/1000n),
   result=M.resolve(a,input,{
    location:s.world.location,now:s.world.minutes,previous:prior});
- return {id:a.materialSourceId,a,prior,sourceHash:hash,work:input,result};
+ return {id:a.materialSourceId,a,prior,sourceHash:hash,work:input,result,
+  ...(bound.source?{structuralForceSource:bound.source}:{})};
 }
 function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision}){
  const spark=intent==='cast_spark_surface',
@@ -263,6 +270,8 @@ function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physic
     noMaterialDamageInferred:true}:{
     originalBoundedPhysicalWork:target.work,
     materialResponse:target.result,
+    ...(target.structuralForceSource?
+     {originalPermanentForceSource:target.structuralForceSource}:{}),
     exactContactWithoutSecondD20:true,
     noQiWoundDamageToPhysicalWork:true}),
    noBeastBodyOrSecondTargetHit:true,
