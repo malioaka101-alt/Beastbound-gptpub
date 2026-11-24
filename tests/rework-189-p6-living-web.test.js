@@ -705,3 +705,74 @@ test('Stage VIII paid finite pulses collapse or expire, require current support 
  a.source.sustainedUntil+=10;a.seal=hash(a.source);A.throws(()=>f.early.permanent(saved),/pulse outcome or expiry/);
  s.player.meridian.stability=54;A.throws(()=>f.domainAction('pulse'),/current healthy local/);
 });
+
+test('Stage IX distinct individual formation, real metabolic maintenance and earlier learned forms remain source-owned',()=>{
+ const f=domainFixture(),s=f.state,obs=f.observation,
+  law=require('../rules/meridian-shared-original-advanced');
+ f.studyDelivery(f.learning.physique);
+ s.player.qi=100;f.mapDomain();f.domainAction('practice');f.domainAction('practice');f.domainAction('form');
+ // Controlled prior Sea and phenotype; actual original Web through Domain actions above.
+ const Cap=owner('../rules/meridian-constitution-capability',{'node:crypto':Crypto,
+  './meridian-web-capability':f.Web,'./capability-response':{...R,profile:()=>({score:5000})},
+  './meridian-shared-original-advanced':law,'./meridian-shared-original-sea':SeaLaw,'./build':Build});
+ const prior=f.early.permanent;
+ f.early.permanent=x=>{const a=prior(x);return {...a,earnedConstitution:Cap.verify(x,a.earnedWeb,a.earnedDomain)};};
+ const G=owner('../rules/meridian-transcendent-constitution',{'node:crypto':Crypto,
+  '../engine.js':{day:E.day,clock:E.clock,advance:(x,n)=>{x.world.minutes+=n;}},
+  './core':C,'./build':Build,'./meridian-living-anatomy':f.original,
+  './meridian-living-domain':f.domain,'./meridian-early-capability':f.early,
+  './meridian-constitution-capability':Cap,'./meridian-web-capability':f.Web,
+  './meridian-shared-original-advanced':law,'./capability-response':{profile:()=>({score:5000})},
+  './earned-practice':{award:()=>({noExtraRoll:true})},'./world':{finalizeTime:()=>{}}});
+ const id='individual_constitution',domainId=f.domainId,tissueId=f.defaultId,
+  plan={name:'Individual returning circulation',physicalTransformation:obs,metabolicLimit:obs,
+   maintenance:obs,injuryBoundary:obs,individualConsequence:obs,lifespanLimit:obs},
+  root=Cap.root(f.early.permanent(s).earnedDomain,domainId,tissueId);
+ function witness(origin,details){
+  C.event(s,'story',obs,{origin,actorId:'actor_web_test',location:s.world.location,
+   constitutionId:id,constitutionRootHash:hash(root),...details});return s.log.length-1;
+ }
+ function map(override={}){
+  const w=witness(G.OBSERVE,{constitutionPlan:plan,examinedAlteration:obs,independentLimit:obs,metabolicBurden:obs,...override});
+  return G.map(s,{id,domainId,tissueId,...plan,witnessIndex:w});
+ }
+ function action(kind,wanted=20,override={}){
+  const record=f.net().constitutions[id],origin=kind==='practice'?G.PRACTICE:kind==='form'?G.FORM:G.CARE,
+   w=witness(origin,{planSeal:record.seal,noAutomaticImmortalityOrEvolution:true,tissueChange:obs,
+    metabolicCost:obs,sustainedPhysiology:obs,counterEvidence:obs,observedTradeoff:obs,
+    physicalMaintenance:obs,observedLimit:obs,...override});
+  s.rngState=seed(wanted);return G[kind](s,{id,witnessIndex:w,minutes:kind==='form'?30:15});
+ }
+ s.player.qi=Math.min(150,s.player.maxQi);s.player.stamina=80;s.table.combatants.player.stamina=80;
+ const oldMax=s.player.maxQi,oldEvolution=s.player.humanEvolution;
+ A.throws(()=>map({automaticImmortality:true}),/named constitutional power|finite metabolic/);
+ A.equal(map().mapped,true);A.throws(()=>action('form'),/physically earned/);
+ const before=s.player.qi;A.throws(()=>action('practice',20,{planSeal:'forged'}),/exact current/);
+ A.equal(s.player.qi,before);
+ s.player.attributes.con=10;s.player.skills.cultivation.rank=0;
+ let qi=s.player.qi,sta=s.player.stamina;
+ const failed=action('practice',1);A.equal(failed.points,0);A.equal(failed.stabilityLoss,2);
+ A.equal(s.player.qi,qi-5);A.equal(s.player.stamina,sta-4);
+ s.player.attributes.con=30;s.player.skills.cultivation.rank=5;
+ let points=0;for(let j=0;j<8&&points<8;j++)points=action('practice').points;
+ A.equal(points,8);A.equal(s.player.meridian.stage,8);
+ s.player.attributes.con=10;s.player.skills.cultivation.rank=0;qi=s.player.qi;
+ A.equal(action('form',1).formed,false);A.equal(s.player.maxQi,oldMax);A.equal(s.player.qi,qi-10);
+ s.player.attributes.con=30;s.player.skills.cultivation.rank=5;qi=s.player.qi;sta=s.player.stamina;
+ const expected={rngState:seed(20)};C.die(expected);
+ A.equal(action('form').formed,true);A.equal(s.rngState,expected.rngState);
+ A.equal(s.player.meridian.stage,9);A.equal(s.player.maxQi,oldMax+150);A.equal(s.player.qi,qi-10);
+ A.equal(s.player.stamina,sta-5);A.equal(s.player.stamina,s.table.combatants.player.stamina);
+ A.equal(s.player.meridian.flow,30);A.equal(s.player.meridian.recoveryRate,80);
+ A.deepEqual(s.player.humanEvolution,oldEvolution);
+ A.equal(f.learning.physique.combatProfile(s).magnitude,4);A.equal(f.learning.physique.combatProfile(s).qiCost,15);
+ A.equal(f.domainAction('pulse').sustained,true);
+ s.player.attributes.con=10;s.player.skills.cultivation.rank=0;qi=s.player.qi;
+ A.equal(action('care',1).maintained,false);A.equal(G.status(s).burden,2);A.equal(s.player.qi,qi-3);
+ s.player.attributes.con=30;s.player.skills.cultivation.rank=5;
+ A.equal(action('care').maintained,true);A.equal(G.status(s).burden,1);
+ const forged=structuredClone(s),rec=forged.table.powerPhysiology.meridian.advancedNetwork.constitutionCare.at(-1);
+ rec.source.candidate.qiAfter++;rec.seal=hash(rec.source);
+ A.throws(()=>f.early.permanent(forged),/resource or pressure/);
+ A.equal(f.early.permanent(s).earnedConstitution.formed.constitutionId,id);
+});
