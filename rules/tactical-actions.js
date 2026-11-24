@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','sea_burst','physique_burst','cast_spark_surface','qi_strike_surface','cast_ward','ward_hold','ward_release','reinforce_activate','reinforce_hold','reinforce_release','three_body_contact','signal_nonhostility','parley','take_cover','leave_cover'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','sea_burst','physique_burst','constitution_burst','cast_spark_surface','qi_strike_surface','cast_ward','ward_hold','ward_release','reinforce_activate','reinforce_hold','reinforce_release','three_body_contact','signal_nonhostility','parley','take_cover','leave_cover'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -155,7 +155,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   if(s.battle.playerCover)s.battle.playerCover=null;
   return result;
  }
- const supernatural=['cast_spark','qi_strike','sea_burst','physique_burst','cast_spark_surface','qi_strike_surface',
+ const supernatural=['cast_spark','qi_strike','sea_burst','physique_burst','constitution_burst','cast_spark_surface','qi_strike_surface',
   'cast_ward','ward_hold','ward_release','reinforce_activate','reinforce_hold','reinforce_release'].includes(intent);
  const f=s.battle,o=f.tacticalOpening.source,d=event?.details,prior=bodies(s),
   p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s),weapon=weaponSource(s);
@@ -216,9 +216,11 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   throw Error('Embodied guard cue requires its own unarmed local activation without other technique or partner');
  if(p.candidateMeridianReinforcement&&!reinforcementIntent)
   throw Error('Maintained Meridian focus requires genuine next action upkeep or release; unrelated attack cannot free-stack with active Qi');
- if(['sea_burst','physique_burst'].includes(intent)&&(weapon||f.playerCover||d.partnerInterpositionWitness!==undefined||d.partnerOpportunity!==undefined||d.physicalCoverInterception!==undefined))
+ if(['sea_burst','physique_burst','constitution_burst'].includes(intent)&&(weapon||f.playerCover||d.partnerInterpositionWitness!==undefined||d.partnerOpportunity!==undefined||d.physicalCoverInterception!==undefined))
   throw Error('The initial Sea burst adapter supports only the independently learned unarmed local contact without simultaneous cover or partner technique');
- if(d.tissueDeliveryRootHash!==undefined&&!(intent==='physique_burst'||reinforcementIntent&&d.verifiedTechniqueId==='physique_sustained_reinforcement')||d.verifiedTechniqueId==='physique_sustained_reinforcement'&&(weapon||f.playerCover||companion||d.partnerOpportunity!==undefined))throw Error('Integrated tissue delivery requires one supported unarmed local technique without a second source');
+ const tissueReinforcement=require('./tactical-meridian-reinforcement').isTissue(d.verifiedTechniqueId),
+  tissueBurst=['physique_burst','constitution_burst'].includes(intent);
+ if(d.tissueDeliveryRootHash!==undefined&&!(tissueBurst||reinforcementIntent&&tissueReinforcement)||tissueReinforcement&&(weapon||f.playerCover||companion||d.partnerOpportunity!==undefined)||intent==='constitution_burst'&&companion)throw Error('Integrated tissue delivery requires one supported unarmed local technique without a second source');
  const materialTechniqueIntent=['cast_spark_surface','qi_strike_surface'].includes(intent);
  if(materialTechniqueIntent&&d?.materialTechniqueTarget===undefined||
   !materialTechniqueIntent&&d?.materialTechniqueTarget!==undefined)
@@ -443,7 +445,7 @@ function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  ...(r.maintainedMeridian?{observedMeridianSustainedDefense:{
   action:r.maintainedMeridian.action,
   ...(r.maintainedMeridian.techniqueId==='full_gate_sustained_reinforcement'?
-    {actualLearned108GateForm:true}:require('./tactical-meridian-reinforcement').isPhysique(r.maintainedMeridian.techniqueId)?{actualLearnedPhysiqueForm:true,localContactMatched:r.maintainedMeridian.tissueDelivery.matched}:require('./tactical-meridian-reinforcement').isWeb(r.maintainedMeridian.techniqueId)?
+    {actualLearned108GateForm:true}:require('./tactical-meridian-reinforcement').isDomain(r.maintainedMeridian.techniqueId)?{actualLearnedDomainForm:true,localContactMatched:r.maintainedMeridian.tissueDelivery.matched}:require('./tactical-meridian-reinforcement').isPhysique(r.maintainedMeridian.techniqueId)?{actualLearnedPhysiqueForm:true,localContactMatched:r.maintainedMeridian.tissueDelivery.matched}:require('./tactical-meridian-reinforcement').isWeb(r.maintainedMeridian.techniqueId)?
     {actualLearnedWebForm:true,alternateCircuit:r.maintainedMeridian.techniqueId==='web_alternate_sustained_reinforcement'}:{actualLearned36GateForm:true}),
   originalQiSpent:r.maintainedMeridian.qiSpent,
   actuallyPreventedWoundSteps:r.maintainedMeridian.genuinelyPreventedSteps,
@@ -451,7 +453,7 @@ function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
   noUnmeasuredForceOrInvulnerability:true,
   separateFromOriginalArcaneWard:true}}:{}),
  ...(r.maintainedMeridian?.intentResponse?{observedIntentResponse:{activatedBeforeContact:r.maintainedMeridian.intentResponse.early,reason:r.maintainedMeridian.intentResponse.reason,noExtraAction:true}}:{}),
- ...(r.seaBurstPulse?(r.intent==='physique_burst'?{observedPhysiqueBurst:{sourceOwnedQiSpent:30,oneOriginalContact:true,integratedTissueDelivery:true,noSustainedPowerOrFreeForce:true}}:{observedSeaBurst:{sourceOwnedQiSpent:12,oneOriginalContact:true,noSustainedPowerOrFreeForce:true}}):{}),
+ ...(r.seaBurstPulse?(r.intent==='constitution_burst'?{observedConstitutionBurst:{sourceOwnedQiSpent:60,oneOriginalContact:true,integratedTissueDelivery:true,noSustainedPowerOrFreeForce:true}}:r.intent==='physique_burst'?{observedPhysiqueBurst:{sourceOwnedQiSpent:30,oneOriginalContact:true,integratedTissueDelivery:true,noSustainedPowerOrFreeForce:true}}:{observedSeaBurst:{sourceOwnedQiSpent:12,oneOriginalContact:true,noSustainedPowerOrFreeForce:true}}):{}),
  ...(r.meridianActiveCirculation?{observedMeridianCirculation:{
   sourceOwnedQiSpent:r.meridianActiveCirculation.source.qiCost,
   singleOriginalLowerGateStrike:true,
@@ -669,8 +671,8 @@ function verifyArchivedActionChain(q,s){
   if(qiAction&&j.initial.activeQiProvenance!==undefined&&
    j.initial.activeQiProvenance!==require('./meridian-qi-strike').ACTIVE)
    throw Error('Unknown original active Qi source version');
-  if(['sea_burst','physique_burst'].includes(r.intent)||r.result?.seaBurstPulse!==undefined){
-   const B=require('./meridian-sea-burst');(r.intent==='physique_burst'?B.physique:B).verifyArchived(s,x,remainingQi,q.started);
+  if(['sea_burst','physique_burst','constitution_burst'].includes(r.intent)||r.result?.seaBurstPulse!==undefined){
+   const B=require('./meridian-sea-burst');(r.intent==='constitution_burst'?B.constitution:r.intent==='physique_burst'?B.physique:B).verifyArchived(s,x,remainingQi,q.started);
   }
   if(qiSpent){
    if(!Number.isInteger(qiSpent)||qiSpent<0||
@@ -687,11 +689,11 @@ function verifyArchivedActionChain(q,s){
     full.afterState.learnedAtMinute!==learned.learnedAtMinute)
     throw Error('Archived full-Gate defense requires the original independently earned personal lesson before the encounter');
   }
-  if(Reinforce.isWeb(full?.techniqueId)||full?.techniqueId==='physique_sustained_reinforcement'){
+  if(Reinforce.isDirected(full?.techniqueId)){
    const proof=require('./meridian-sustained-reinforcement').forTechnique(full.techniqueId).verifyAt(s,q.started);
    if(proof.sourceHash!==full.gateSourceHash||proof.learnedAtMinute!==full.webLearnedMinute)
     throw Error('Archived Web defense must use its own original personally learned healthy directed circuit before the encounter');
-   if(full.techniqueId==='physique_sustained_reinforcement'&&!eq(full.tissueDelivery,require('./meridian-physique-delivery').defence(r.witness.details,proof.root.tissueDelivery,{reached:r.result.beastAction.reachable,native:!!r.result.nativeAbility})))throw Error('Archived integrated tissue contact region differs');
+   if(Reinforce.isTissue(full.techniqueId)&&!eq(full.tissueDelivery,require('./meridian-physique-delivery').defence(r.witness.details,proof.root.tissueDelivery,{reached:r.result.beastAction.reachable,native:!!r.result.nativeAbility})))throw Error('Archived integrated tissue contact region differs');
   }
   if(full?.intentResponse!==undefined||r.witness?.details?.intentGuardResponse!==undefined)
    require('./meridian-intent-response').verifyArchived(s,x,q.started);
@@ -1033,7 +1035,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
  // Once the ledger starts, unrelated original movement cannot append to
  // the historical opening path. One event owner handles further actions.
  const trial=structuredClone(s),f=trial.battle;
- if(['cast_spark','qi_strike','sea_burst','physique_burst','cast_spark_surface','qi_strike_surface','cast_ward',
+ if(['cast_spark','qi_strike','sea_burst','physique_burst','constitution_burst','cast_spark_surface','qi_strike_surface','cast_ward',
   'reinforce_activate','reinforce_hold','reinforce_release'].includes(intent)&&
   f.tacticalActions&&!f.tacticalActions.initial.reserves)throw Error('Older tactical action foundation has no original active power reserves');
  let standardBasis,witness;

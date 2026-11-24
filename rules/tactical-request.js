@@ -28,6 +28,10 @@ function revision(s){
   ...(s.table?.meridianIntentGuardPractice?.attempts?.length?{lastIntentGuardStudy:s.table.meridianIntentGuardPractice.attempts.at(-1).seal}:{}),
   ...(s.table?.meridianPhysiqueSustainedReinforcement?{physiqueReinforcement:s.table.meridianPhysiqueSustainedReinforcement}:{}),
   ...(s.table?.meridianPhysiqueBurst?{physiqueBurst:s.table.meridianPhysiqueBurst}:{}),
+  ...(s.table?.meridianDomainSustainedReinforcement?{domainReinforcement:s.table.meridianDomainSustainedReinforcement}:{}),
+  ...(s.table?.meridianConstitutionBurst?{constitutionBurst:s.table.meridianConstitutionBurst}:{}),
+  ...(s.table?.meridianDomainSustainedPractice?.attempts?.length?{lastDomainStudy:s.table.meridianDomainSustainedPractice.attempts.at(-1).seal}:{}),
+  ...(s.table?.meridianConstitutionBurstPractice?.attempts?.length?{lastConstitutionStudy:s.table.meridianConstitutionBurstPractice.attempts.at(-1).seal}:{}),
   ...(s.table?.meridianSeaBurst?{seaBurstLesson:s.table.meridianSeaBurst}:{}),
   ...(s.table?.meridianSeaFormation?.candidateAttempts?.length?{seaFormationReceipt:s.table.meridianSeaFormation.candidateAttempts.at(-1).seal}:{})});
 }

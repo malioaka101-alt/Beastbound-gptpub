@@ -10,9 +10,9 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   d.contactSchedule!==undefined||d.obstruction!==undefined||d.containmentCalibration!==undefined||
   position.containment||p.status!=='ok'||b.status!=='ok')
   throw Error('An actual supported local supernatural technique line is required');
- const physique=intent==='physique_burst',burst=intent==='sea_burst'||physique,
-  Burst=burst?(physique?require('./meridian-sea-burst').physique:require('./meridian-sea-burst')):null,
-  price=physique?30:12,magnitude=physique?5:3,
+ const constitution=intent==='constitution_burst',physique=intent==='physique_burst',burst=intent==='sea_burst'||physique||constitution,
+  Burst=burst?(constitution?require('./meridian-sea-burst').constitution:physique?require('./meridian-sea-burst').physique:require('./meridian-sea-burst')):null,
+  price=constitution?60:physique?30:12,magnitude=constitution?6:physique?5:3,
   id=burst?Burst.ID:intent==='cast_spark'?'arcane_spark':intent==='qi_strike'?'qi_strike':null;
  if(!id||d.verifiedTechniqueId!==id||d.playerAction!==undefined||p.stamina<1||
   burst&&(d.physicalCoverInterception!==undefined||d.partnerInterpositionWitness!==undefined||d.materialTechniqueTarget!==undefined))

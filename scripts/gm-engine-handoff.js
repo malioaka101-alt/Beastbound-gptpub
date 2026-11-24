@@ -54,7 +54,7 @@ const OBSERVED=Object.freeze({
   'witnessedBystanderWarning','observedThreeBodyCollision',
   'observedCover','obstruction',
   'observedPhysicalInterposition','observedPartnerResponse',
-  'learnedTechnique','wardEvent','observedNativeAbility','observedSeaBurst','observedPhysiqueBurst','observedIntentResponse','observedMeridianSustainedDefense','observedMeridianCirculation','aftermath'],
+  'learnedTechnique','wardEvent','observedNativeAbility','observedSeaBurst','observedPhysiqueBurst','observedConstitutionBurst','observedIntentResponse','observedMeridianSustainedDefense','observedMeridianCirculation','aftermath'],
  'world.reportWildPatient':['reported','personId','beastId','heard',
   'acknowledged','elapsedMinutes','independentPersonDecision',
   'noGuaranteedAidTravelOrTreatment'],

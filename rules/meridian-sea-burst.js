@@ -7,12 +7,12 @@ const Learning=require('./meridian-sustained-reinforcement'),
 const T=4000000n,hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
-function create(Learn,physical=false){
-const ID=Learn.ID,ORIGIN=physical?'source-earned-physique-one-contact-burst-v2':'source-earned-dantian-sea-one-contact-burst-v2',PRICE=physical?30:12,MAGNITUDE=physical?5:3,INTENT=physical?'physique_burst':'sea_burst';
+function create(Learn,physical=false,constitutional=false){
+const ID=Learn.ID,ORIGIN=constitutional?'source-earned-constitution-one-contact-burst-v2':physical?'source-earned-physique-one-contact-burst-v2':'source-earned-dantian-sea-one-contact-burst-v2',PRICE=constitutional?60:physical?30:12,MAGNITUDE=constitutional?6:physical?5:3,INTENT=constitutional?'constitution_burst':physical?'physique_burst':'sea_burst';
 function attackProfile(s){
  const profile=Learn.combatProfile(s),base=require('./meridian-qi-strike').attackProfile(s,'qi_strike');
  return {...base,techniqueId:ID,qiCost:profile.qiCost,offM:profile.magnitude,
-  source:physical?'Independently learned integrated arm tissue compression released through the original learned Qi Strike contact carrier':'Independently learned Dantian Sea compression released through the original learned Qi Strike contact carrier',
+  source:constitutional?'Independently learned individual constitutional arm tissue compression released through the original learned Qi Strike contact carrier':physical?'Independently learned integrated arm tissue compression released through the original learned Qi Strike contact carrier':'Independently learned Dantian Sea compression released through the original learned Qi Strike contact carrier',
   burstSourceHash:profile.sourceHash,burstRoot:profile.burstRoot,learnedAtMinute:profile.learnedAtMinute};
 }
 function line(d){
@@ -69,4 +69,5 @@ function verifyArchived(s,row,remainingQi,started){
 }
 return Object.freeze({ID,ORIGIN,attackProfile,pulse,verifyArchived});
 }
-module.exports=Object.freeze({...create(Learning.burst),physique:create(Learning.physiqueBurst,true)});
+module.exports=Object.freeze({...create(Learning.burst),physique:create(Learning.physiqueBurst,true),
+ ...(Learning.constitutionBurst?{constitution:create(Learning.constitutionBurst,true,true)}:{})});

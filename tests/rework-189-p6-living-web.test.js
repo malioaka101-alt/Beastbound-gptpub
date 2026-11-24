@@ -541,9 +541,8 @@ test('independent Stage VII tissue reinforcement and burst require real integrat
  const organ=deliveryFixture({kind:'ordinary',tissueKey:'organ:heart'});
  A.throws(()=>organ.learning.physique.activeSource(organ.state,organ.primary),/contact-supporting/);
 });
-test('Stage VII maintained local defence protects only actual matched independent contact; activation and unmatched contact remain exposed',()=>{
- const f=deliveryFixture(),s=f.state,form=f.learning.physique;
- f.studyDelivery(form);
+function exerciseTissueDefence(f,form,price,magnitude){
+ const s=f.state;
  const Combat=require('../rules/combat');
  s.battle={mode:'tactical-v2',enemyId:'beast:demo'};s.player.qi=40;s.player.mana=8;
  const p=Combat.makeCombatant({name:'Practitioner',toughness:10,defense:12,stamina:8}),
@@ -564,25 +563,28 @@ test('Stage VII maintained local defence protects only actual matched independen
   const result=Tactical.resolve(x,{position:pos,intent,d,index:(pos.steps||0)+1,extent:1000n,separation:1000n,gap:0n,
    physical:{modelledBaseline:{speed:q('speed',500),acceleration:q('acceleration',250)}},
    p:x.table.combatants.player,b:x.table.combatants['beast:demo'],
-   ba:{reach:500n,steps:4,work:q('impact-work',30),transmitted:q('impact-work',30)},decision:{plan,nonlethal:true}});
+   ba:{reach:500n,steps:magnitude,work:q('impact-work',30),transmitted:q('impact-work',30)},decision:{plan,nonlethal:true}});
   return {source:{intent,witness:{details:d},result}};
  }
  const first=action(s,{elapsed:q('elapsed',0)},'reinforce_activate',null,'hold'),pos=first.source.result.position;
- A.equal(first.source.result.maintainedMeridian.genuinelyPreventedSteps,0);A.equal(s.player.qi,25);
+ A.equal(first.source.result.maintainedMeridian.genuinelyPreventedSteps,0);A.equal(s.player.qi,40-price);
  const unmatched=structuredClone(s);
  let archive=Tactical.archivedStep(null,first);
  const matched=action(s,pos,'reinforce_hold','left-arm','attack'),m=matched.source.result.maintainedMeridian;
- A.equal(m.genuinelyPreventedSteps,4);A.deepEqual(p.wounds,[0,0,0]);A.equal(s.player.qi,25);
+ A.equal(m.genuinelyPreventedSteps,magnitude);A.deepEqual(p.wounds,[0,0,0]);A.equal(s.player.qi,40-price);
  archive=Tactical.archivedStep(archive,matched);A.ok(archive);
  const miss=action(unmatched,pos,'reinforce_hold','trunk','attack'),mm=miss.source.result.maintainedMeridian;
  A.equal(mm.tissueDelivery.matched,false);A.equal(mm.genuinelyPreventedSteps,0);A.equal(mm.afterState,null);
  A.ok(unmatched.table.combatants.player.wounds.some(v=>v>0));
  const release=action(s,matched.source.result.position,'reinforce_release',null,'hold');
- A.equal(Tactical.archivedStep(archive,release),null);A.equal(s.player.qi,25);
+ A.equal(Tactical.archivedStep(archive,release),null);A.equal(s.player.qi,40-price);
+ A.equal(Q.validate(release.source.result.position.elapsed),12000000n);
+}
+test('Stage VII maintained local defence protects only actual matched independent contact; activation and unmatched contact remain exposed',()=>{
+ const f=deliveryFixture(),form=f.learning.physique;f.studyDelivery(form);exerciseTissueDefence(f,form,15,4);
 });
-test('actual Stage VII one-contact burst pays 30 Qi through original Combat.attack and verifies historical integrated tissue',()=>{
- const f=deliveryFixture(),s=f.state,form=f.learning.physiqueBurst;
- f.studyDelivery(f.learning.burst);f.studyDelivery(form);
+function exerciseTissueBurst(f,form,price,magnitude,intent){
+ const s=f.state;
  const Combat=owner('../rules/combat',{'./core':C,'./world':{},
   './personal-aspect':{defensiveEffect:()=>({defense:0,toughness:0})},'./independent-original-pair-methods':{defensiveEffect:()=>({defense:0,toughness:0})}});
  const calls=[],combat={...Combat,attack:(x,args)=>{calls.push(args);return Combat.attack(x,args);}};
@@ -591,7 +593,7 @@ test('actual Stage VII one-contact burst pays 30 Qi through original Combat.atta
  const Super=owner('../rules/tactical-supernatural',{'./typed-quantity':Q,'./core':C,'./combat':combat,'./unified':f.health,
   './meridian-sea-burst':B,'./tactical-native-visibility':{preflight:()=>({chosen:false})},
   './situational-difficulty':f.D,'./tactical-cover':{bonus:()=>0,interceptContact:()=>null}});
- s.battle={mode:'tactical-v2',enemyId:'beast:demo'};s.player.qi=45;s.player.mana=8;
+ s.battle={mode:'tactical-v2',enemyId:'beast:demo'};s.player.qi=price+15;s.player.mana=8;
  const p=Combat.makeCombatant({name:'Practitioner',toughness:10,defense:12,stamina:8}),
   b=Combat.makeCombatant({name:'Opponent',toughness:10,defense:12,stamina:8,durM:5,sapience:3});
  s.table.combatants={player:p,'beast:demo':b};s.player.stamina=p.stamina;
@@ -601,23 +603,27 @@ test('actual Stage VII one-contact burst pays 30 Qi through original Combat.atta
   noProjectionOrSecondTechnique:true,seaFormationSeal:proof.root.seaFormationSeal,carrierLessonHash:proof.root.carrierLessonHash,
   elapsed,separation:q('distance',1200),playerForwardExtent:q('distance',500),beastForwardExtent:q('distance',500),
   ...f.deliveryLine(proof.root.tissueDelivery)};
- const args={position:{elapsed},intent:'physique_burst',d,index:1,extent:1000n,separation:1200n,gap:200n,
+ const args={position:{elapsed},intent,d,index:1,extent:1000n,separation:1200n,gap:200n,
   physical:{modelledBaseline:{speed:q('speed',500),acceleration:q('acceleration',250)}},p,b,
   ba:{reach:500n,steps:1,work:q('impact-work',15),transmitted:q('impact-work',10)},decision:{plan:'hold',nonlethal:true}};
- const profile=B.physique.attackProfile(s);
- A.throws(()=>B.physique.pulse(s,{ability:profile,elapsed,witness:{...d,actualContactCarrierRegion:'right-arm'},gap:200n}),/carrier source/);
- A.throws(()=>B.physique.pulse(s,{ability:profile,elapsed,witness:d,gap:501n}),/supported release/);
+ const Adapter=intent==='constitution_burst'?B.constitution:B.physique,profile=Adapter.attackProfile(s);
+ A.throws(()=>Adapter.pulse(s,{ability:profile,elapsed,witness:{...d,actualContactCarrierRegion:'right-arm'},gap:200n}),/carrier source/);
+ A.throws(()=>Adapter.pulse(s,{ability:profile,elapsed,witness:d,gap:501n}),/supported release/);
  s.rngState=seed(14);const expected={rngState:s.rngState};C.die(expected);
  const result=Super.resolve(s,args);
- A.equal(calls.length,1);A.equal(calls[0].damage,8);A.equal(calls[0].offM,5);
+ A.equal(calls.length,1);A.equal(calls[0].damage,8);A.equal(calls[0].offM,magnitude);
  A.equal(s.rngState,expected.rngState);A.equal(s.player.qi,15);A.equal(s.player.mana,8);
- A.equal(result.learnedTechnique.resourceSpent,30);A.equal(result.learnedTechnique.originalOffensiveMagnitude,5);
+ A.equal(result.learnedTechnique.resourceSpent,price);A.equal(result.learnedTechnique.originalOffensiveMagnitude,magnitude);
  A.equal(result.learnedTechnique.hit,true);A.equal(result.meridianActiveCirculation,undefined);
- const row={source:{intent:'physique_burst',witness:{details:d},result}};
- A.equal(B.physique.verifyArchived(s,row,45,s.world.minutes),true);
+ const row={source:{intent,witness:{details:d},result}};
+ A.equal(Q.validate(result.position.elapsed),4000000n);
+ A.equal(Adapter.verifyArchived(s,row,price+15,s.world.minutes),true);
  const forged=structuredClone(row);forged.source.result.seaBurstPulse.source.root.tissueDelivery.region='right-arm';
  forged.source.result.seaBurstPulse.seal=hash(forged.source.result.seaBurstPulse.source);
- A.throws(()=>B.physique.verifyArchived(s,forged,45,s.world.minutes),/personally earned/);
+ A.throws(()=>Adapter.verifyArchived(s,forged,price+15,s.world.minutes),/personally earned/);
+}
+test('actual Stage VII one-contact burst pays 30 Qi through original Combat.attack and verifies historical integrated tissue',()=>{
+ const f=deliveryFixture(),form=f.learning.physiqueBurst;f.studyDelivery(f.learning.burst);f.studyDelivery(form);exerciseTissueBurst(f,form,30,5,'physique_burst');
 });
 
 function domainFixture(){
@@ -700,6 +706,7 @@ test('Stage VIII genuine preparation and separate formation preserve prior techn
  A.equal(f.learning.physique.combatProfile(s).originalQiFlow,25);A.equal(f.Response.verifyAt(s,f.web.ID,s.world.minutes).root.routeId,'route_a');
  const forged=structuredClone(s),r=forged.table.powerPhysiology.meridian.advancedNetwork.domainTests.at(-1);r.source.candidate.qiAfter++;r.seal=hash(r.source);
  A.throws(()=>f.early.permanent(forged),/resource or pressure/);
+ exerciseTissueDefence(f,higher,22,5);
 });
 test('Stage VIII paid finite pulses collapse or expire, require current support at changed site, and do not control another actor',()=>{
  const f=domainFixture(),s=f.state;f.mapDomain();f.domainAction('practice');f.domainAction('practice');f.domainAction('form');
@@ -808,4 +815,6 @@ test('Stage IX distinct individual formation, real metabolic maintenance and ear
  const altered=structuredClone(s),row=altered.table.meridianConstitutionBurstPractice.attempts.at(-1);
  row.source.burstStudy.root.tissueDelivery.advanced.constitutionId='other';row.seal=hash(row.source);
  A.throws(()=>higher.learned(altered),/burst study source differs/);
+ A.equal(f.Response.verifyAt(s,f.web.ID,s.world.minutes).root.routeId,'route_a');
+ exerciseTissueBurst(f,higher,60,6,'constitution_burst');
 });
