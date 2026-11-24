@@ -70,6 +70,7 @@ function load(roll=6){
     permanent:()=>({system:'meridian',earnedGates:structuredClone(gates)})
    },
    './meridian-shared-original-gates':Gates,
+   './situational-difficulty':{forActor:()=>undefined,derive:dc=>({dc})},
    './unified':{sync:()=>{}}
   };
  Vm.runInNewContext('(function(require,module,exports,structuredClone){'+src+'\n})',
