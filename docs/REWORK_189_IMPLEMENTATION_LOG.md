@@ -482,3 +482,5 @@ Adapted existing shared witnessed owner with distinct original evidence/laws, ca
 Focused higher architecture regression: first run incomplete: TypeError: H.stamp is not a function
 
 Exported existing H.stamp for higher-owner use; fixture Arcane IX capacity corrected to original Build 210. Retry incomplete: Error: Original predecessor, fresh witnessed architecture and unused safe personal discipline day required
+
+Corrected fixed-two-practice fixture to stop when actual preparation is ready; exceptional score-9 checks may resolve six points in one operation, no artificial second attempt. 2 groups / 213 assertions passed in focused V8 execution, all six higher Circles and four higher Soul phases, controlled previous proofs and witness/night/cosmology stubs. Native and natural acceptance pending.

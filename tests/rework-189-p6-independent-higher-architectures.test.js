@@ -55,7 +55,7 @@ for(const system of ['arcane','soul'])test('candidate '+system+' higher formatio
  for(let stage=4;stage<=(arc?9:7);stage++){
   if(stage>4){tomorrow();if(arc&&stage===8){const w=witness(8,'map',{lawSeal:'false'});const snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/predecessor/);A.equal(JSON.stringify(s),snap);}
    A.equal(act(stage,'map').independentlyAccepted,true);}
-  for(let i=0;i<2;i++){tomorrow();if(!arc)tomorrow();const prev=status().currentEnergy;const v=act(stage,'practice'),q=rows().at(-1).source;A.equal(v.independentlyAccepted,true);A.equal(q.candidateResponse.next/1000,q.after.points);A.equal(status().currentEnergy,prev-q.energySpent);}
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();if(!arc)tomorrow();const prev=status().currentEnergy;const v=act(stage,'practice'),q=rows().at(-1).source;A.equal(v.independentlyAccepted,true);A.equal(q.candidateResponse.next/1000,q.after.points);A.equal(status().currentEnergy,prev-q.energySpent);}
   tomorrow();if(!arc){tomorrow();tomorrow();}const result=act(stage,'form'),last=rows().at(-1);
   A.equal(result.formed,true);A.equal(status().earnedStage,stage);A.equal(Projection.higher(get(),system,last.source.minute+last.source.actualMinutes-1).length,stage-4);
   const completed=Projection.higher(get(),system,s.world.minutes);A.equal(completed.length,stage-3);A.equal(completed.at(-1).seal,last.seal);A.equal(owner.verify(s,get(),system),true);
