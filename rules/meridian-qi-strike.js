@@ -172,18 +172,19 @@ function tacticalPulse(s,{ability,elapsed,witness}={}){
   witness.actualLocalTargetAndResistanceObservation.trim().length<25||
   witness.actualLocalTargetAndResistanceObservation.length>900||
   !m||m.stage!==3||
-  !Array.isArray(m.gates)||m.gates.length!==1||
+  !Array.isArray(m.gates)||m.gates.length<1||m.gates.length>36||
   m.gates[0]?.number!==1||m.gates[0]?.band!=='Lower'||
   phys?.primaryMapped!==12||
-  phys?.gateRecords?.length!==1||
+  phys?.gateRecords?.length!==m.gates.length||
   !Number.isInteger(s.player.qi)||s.player.qi<3||
   !Number.isInteger(s.table?.combatants?.player?.stamina)||
   s.table.combatants.player.stamina<1||
   s.table.combatants.player.status!=='ok')
   throw Error('Original earned First-Gate one-contact Qi Strike, real circulation and current bodily ability required');
  const original=Early.permanent(s),gateInfo=gate(s);
- if(original.system!=='meridian'||original.earnedGates?.length!==1||
-  JSON.stringify(original.earnedGates[0])!==JSON.stringify(m.gates[0])||
+ if(original.system!=='meridian'||
+  original.earnedGates?.length!==m.gates.length||
+  JSON.stringify(original.earnedGates)!==JSON.stringify(m.gates)||
   gateInfo.record.quality!==m.gates[0].quality||
   gateInfo.qi!==ability.qiCost)
   throw Error('The currently usable Lower Gate and 12 mapped Primaries must match the earned original Meridian physiology');
@@ -219,7 +220,8 @@ function verifyTacticalPulse(p,witness,elapsed,actualCost){
   x.originalGateRecordHash!==digest(x.originalGateRecord)||
   x.originalPermanentPhysiology?.system!=='meridian'||
   !Array.isArray(x.originalPermanentPhysiology.earnedGates)||
-  x.originalPermanentPhysiology.earnedGates.length!==1||
+  x.originalPermanentPhysiology.earnedGates.length<1||
+  x.originalPermanentPhysiology.earnedGates.length>36||
   JSON.stringify(x.originalPermanentPhysiology.earnedGates[0])!==
     JSON.stringify(x.initialGate)||
   x.originalPermanentPhysiologyHash!==digest(x.originalPermanentPhysiology)||
