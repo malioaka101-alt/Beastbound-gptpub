@@ -228,6 +228,29 @@ function act(s,{system,operation,params={}}={}){
   case 'character.assessPotential':return Character.assess(s,params);
   case 'discipline.status':return Disciplines.status(s);
   case 'power.status':return PowerOverview.read(s);
+  // Draft #189 only: independent legitimate Gate-36 sustained technique
+  // learning. The original Gate sequence and check own advancement; this
+  // separately attests a real learned art, NEVER a free rank-given buff.
+  case 'meridian.sustainedPractice':{
+   if(s.mechanicsVersion!==2)throw Error('Nonplayable candidate sustained Meridian training only');
+   return require('./meridian-sustained-reinforcement').practice(s,params);
+  }
+  case 'meridian.sustainedStatus':{
+   if(s.mechanicsVersion!==2||Object.keys(params).length)
+    throw Error('Only candidate source-backed personal Meridian status supported');
+   const owner=require('./meridian-sustained-reinforcement'),
+    gates=s.player?.meridian?.gates?.length||0;
+   if(gates<36)return {earnedLowerGates:gates,
+    eligibleForTraining:false,personallyLearned:false,
+    noAutomaticallyAwardedTechnique:true};
+   const actual=owner.activeSource(s),personal=owner.learned(s);
+   return {earnedLowerGates:gates,eligibleForTraining:true,
+    personallyLearned:!!personal,
+    originalSourceMagnitude:actual.profile.reinforcement.magnitude,
+    originalActivationQiCost:actual.profile.reinforcement.cost,
+    noAutomaticallyAwardedTechnique:true,
+    noUnverifiedSustainedDefense:true};
+  }
   case 'cross.qiManaStatus':return require('./cross-discipline-coherence').status(s);
   case 'cross.npcWardCalibrate':return require('./independent-original-cross-coherence').experiment(s,params,true);
   case 'cross.npcQiManaExperiment':return require('./independent-original-cross-coherence').experiment(s,params);
