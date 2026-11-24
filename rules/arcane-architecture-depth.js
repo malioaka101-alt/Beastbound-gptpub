@@ -31,7 +31,7 @@ function valid(stage,kind,d,record,maxChannels){
  return kind==='form'&&eq(d.confirmedComponents,Object.keys(sp.components))&&text(d.integrationCountertest);
 }
 function initial(stage,d,maxChannels){return {scope:scope(stage,d,maxChannels),components:Object.fromEntries(Object.keys(SPEC[stage].components).map(k=>[k,0]))};}
-const total=r=>Object.values(r.components).reduce((a,b)=>a+b,0);
+const total=r=>Object.values(r.components).reduce((a,b)=>a+Math.round(b*1000),0)/1000;
 function correction(stage,record,d,check,score,response){
  const component=d.architectureComponent,previous=Math.round(record.components[component]*1000);
  const result=response(previous,SPEC[stage].components[component],check,score);

@@ -70,3 +70,29 @@ for(const system of ['arcane','soul'])test('candidate '+system+' higher formatio
  const badP=structuredClone(get());badP[key].candidateHandoff.energy++;A.equal(owner.verify(s,badP,system),false);
  const forged=structuredClone(get()),q=forged[key].sessions.find(x=>x.source.kind==='practice');q.source.candidateResponse.next++;q.seal=hash(q.source);A.equal(owner.verify(s,forged,system),false);
 });
+
+test('Arcane scoped feedback cannot be replaced with repeated or out-of-scope work',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,witness,choose}=fixture('arcane');
+ const scope={channels:3,patternId:'fixture_4'};
+ choose('success');let w=witness(4,'map',{architectureScope:{...scope,channels:4}}),snap=JSON.stringify(s);
+ A.throws(()=>owner.work(s,w,'arcane'),/predecessor/);A.equal(JSON.stringify(s),snap);
+ A.equal(act(4,'map').independentlyAccepted,true);
+ tomorrow();choose('success');w=witness(4,'practice',{architectureScope:{...scope,patternId:'different_pattern'}});snap=JSON.stringify(s);
+ A.throws(()=>owner.work(s,w,'arcane'),/predecessor/);A.equal(JSON.stringify(s),snap);
+ A.equal(act(4,'practice','refuse').independentlyAccepted,false);A.equal(status().stages[0].points,0);
+ A.equal(status().intermediateStages.length,0);A.equal(rows().at(-1).source.skillAfter,undefined);
+ tomorrow();const before=status().currentEnergy,sta=phys().stamina;
+ A.equal(act(4,'practice','injury').independentlyAccepted,true);
+ A.equal(status().currentEnergy,before-3);A.equal(phys().stamina,sta-2);A.equal(status().stages[0].points,0);A.equal(status().stages[0].strain,3);A.equal(status().stability,94);
+ tomorrow();A.equal(act(4,'repair').independentlyAccepted,true);A.equal(status().stages[0].strain,1);
+ tomorrow();A.equal(act(4,'practice').independentlyAccepted,true);
+ const f=status().stages[0].architecture.components;A.equal(f.matrixFeedback,3);A.equal(f.dynamicReconfiguration,0);
+ A.equal(status().intermediateStages.length,1);A.equal(status().earnedStage,3);
+ tomorrow();choose('success');w=witness(4,'practice',{architectureComponent:'matrixFeedback'});snap=JSON.stringify(s);
+ A.throws(()=>owner.work(s,w,'arcane'),/predecessor/);A.equal(JSON.stringify(s),snap);
+ choose('success');w=witness(4,'form');snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,'arcane'),/predecessor/);A.equal(JSON.stringify(s),snap);
+ A.equal(act(4,'practice').independentlyAccepted,true);tomorrow();
+ A.equal(act(4,'form').formed,true);A.equal(status().earnedStage,4);
+ const forged=structuredClone(get()),q=forged.originalArcaneHigherArchitecture.sessions.find(x=>x.source.candidateResponse?.complete);
+ q.source.candidateResponse.scope.channels=2;q.seal=hash(q.source);A.equal(owner.verify(s,forged,'arcane'),false);
+});
