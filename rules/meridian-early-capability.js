@@ -234,9 +234,11 @@ function permanent(s){
   seaReference=sea?require('./meridian-sea-capability').structuralReference(quality,q2,gates,sea):null,
   webReference=web?.formed?require('./meridian-web-capability').structuralReference(seaReference,web):seaReference,
   intentReference=intent?.formed?require('./meridian-intent-capability').structuralReference(webReference,intent):webReference,
-  physiqueReference=physique?.formed?require('./meridian-physique-capability').structuralReference(intentReference,physique):intentReference;
+  physiqueReference=physique?.formed?require('./meridian-physique-capability').structuralReference(intentReference,physique):intentReference,
+  intrinsicReference=stage>=3&&gates.length>1?require('./meridian-structural-calibration').project({foundation:quality,awakening:q2,gates,sea,web,intent,physique,domain,constitution}):null;
  return {version:2,system:'meridian',earnedEarlyStructures:rows.map(r=>r.source.target),
   relativePermille,absoluteMeasurements:null,earnedGates:stage>=3?structuredClone(gates):[],
+  ...(intrinsicReference?{candidateIntrinsicReference:intrinsicReference}:{}),
   ...(sea?{earnedSea:sea,modelledAdvancedStructuralReference:domain?.formed?
    require('./meridian-domain-capability').structuralReference(physiqueReference,domain):physiqueReference,
    advancedPhysicalCalibrationPending:true}:{}),

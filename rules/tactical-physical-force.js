@@ -5,6 +5,18 @@
 // Reject larger work merely inferred from a stage or a legacy damage stat.
 const Q=require('./typed-quantity'),Task=require('./player-bounded-physical-task');
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+function forceReference(s,physical,proof){
+ if(proof?.advancedMeridianProjection===true){
+  const owned=physical?.contributions?.meridian,ref=physical?.advancedReference;
+  if(!owned||!ref||!eq(ref,owned.candidateIntrinsicReference)||!physical.modelledAdvancedIntrinsic?.force||
+   Object.keys(physical.contributions).length!==1)
+   throw Error('Actual sole-source advanced Meridian intrinsic reference required');
+  const hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+  return {reference:physical.modelledAdvancedIntrinsic.force,signature:hash({origin:'advanced-meridian-bounded-contact-v2',
+   anatomy:owned,baseline:physical.modelledBaseline.force,age:physical.condition.age}),advanced:true,relative:ref.relativePermille.force};
+ }
+ return {reference:physical.modelledEarlyIntrinsic?.force??physical.modelledIntrinsic?.force,signature:Task.signatureAt(s,s.world.minutes).signature,advanced:false};
+}
 function validate(s,physical,quantity,proof){
  if(quantity?.kind!=='force')throw Error('Original typed combat force required');
  const value=Q.validate(quantity);
@@ -14,8 +26,8 @@ function validate(s,physical,quantity,proof){
   if(value>Q.validate(physical.modelledBaseline.force))throw Error('Mundane action exceeds original conservative physical model');
   return value;
  }
- const reference=physical.modelledIntrinsic?.force,signature=Task.signatureAt(s,s.world.minutes).signature;
- if(!reference||!proof||Object.keys(proof).sort().join('|')!=='actorId|actualLocalLoadObservation|forceApplicationObservation|modelledForceReference|noActiveReinforcement|noMaximumInferred|observedBoundedForce|structureSignature'||
+ const {reference,signature,advanced}=forceReference(s,physical,proof);
+ if(!reference||!proof||Object.keys(proof).sort().join('|')!==(advanced?'actorId|actualLocalLoadObservation|advancedMeridianProjection|forceApplicationObservation|modelledForceReference|noActiveReinforcement|noMaximumInferred|observedBoundedForce|structureSignature':'actorId|actualLocalLoadObservation|forceApplicationObservation|modelledForceReference|noActiveReinforcement|noMaximumInferred|observedBoundedForce|structureSignature')||
   proof.actorId!==physical.actorId||proof.structureSignature!==signature||
   !eq(proof.modelledForceReference,reference)||!eq(proof.observedBoundedForce,quantity)||
   !prose(proof.actualLocalLoadObservation)||!prose(proof.forceApplicationObservation)||
@@ -44,15 +56,14 @@ function physicalSource(s,physical,quantity,proof){
   system=systems.length===1?systems[0]:null,
   owned=system?physical.contributions[system]:null,
   condition=physical?.condition,
-  ref=physical?.modelledIntrinsic?.force,
-  relative=physical?.supportedIntrinsicRelative?.force;
+  projection=forceReference(s,physical,proof),ref=projection.reference,
+  relative=projection.advanced?projection.relative:owned?.relativePermille?.force;
  if(!['meridian','body'].includes(system)||
   !owned||owned.system!==system||
   !Array.isArray(owned.earnedEarlyStructures)||
   !owned.earnedEarlyStructures.length||
-  !Number.isSafeInteger(owned.relativePermille?.force)||
-  owned.relativePermille.force<=1000||
-  relative!==owned.relativePermille.force||
+  !Number.isSafeInteger(relative)||relative<=1000||
+  (!projection.advanced&&physical.supportedIntrinsicRelative?.force!==relative&&!physical.advancedReference)||
   !ref||v>Q.validate(ref)||
   physical.modelledNotMeasured!==true||
   condition?.status!=='ok'||!Array.isArray(condition.wounds)||
@@ -69,7 +80,8 @@ function physicalSource(s,physical,quantity,proof){
   actualBoundedForce:structuredClone(quantity),
   originalIndividualModelReference:structuredClone(ref),
   originalIndividualBaselineForce:structuredClone(physical.modelledBaseline.force),
-  originalEarnedRelativeForcePermille:owned.relativePermille.force,
+  originalEarnedRelativeForcePermille:relative,
+  ...(projection.advanced?{advancedMeridianProjection:true,originalReferenceAge:condition.age}:{}),
   originalEarnedRelativeSource:structuredClone(owned),
   originalEarnedAnatomyHash:hash(owned),
   originalCurrentStructureSignature:proof.structureSignature,
@@ -91,20 +103,22 @@ function physicalSource(s,physical,quantity,proof){
 function verifyArchivedSource(force,proof,source){
  const n=Q.validate(force);
  if(n<=100n)return proof===undefined&&source===undefined;
+ const advanced=source?.advancedMeridianProjection===true;
  if(!proof||!source||source.origin!==PASSIVE||
   !['meridian','body'].includes(source.system)||
-  Object.keys(source).sort().join('|')!==
-   'actorId|actualBoundedForce|currentIndependentLoadObservationHash|noFreeTechniqueOrEnergyOrWoundBonus|noMaximumForceInferred|noNewActiveQiAmplification|origin|originalCurrentStructureSignature|originalEarnedAnatomyHash|originalEarnedRelativeForcePermille|originalEarnedRelativeSource|originalIndividualBaselineForce|originalIndividualModelReference|passiveOnly|system'||
+  Object.keys(source).sort().join('|')!==(advanced?
+   'actorId|actualBoundedForce|advancedMeridianProjection|currentIndependentLoadObservationHash|noFreeTechniqueOrEnergyOrWoundBonus|noMaximumForceInferred|noNewActiveQiAmplification|origin|originalCurrentStructureSignature|originalEarnedAnatomyHash|originalEarnedRelativeForcePermille|originalEarnedRelativeSource|originalIndividualBaselineForce|originalIndividualModelReference|originalReferenceAge|passiveOnly|system':
+   'actorId|actualBoundedForce|currentIndependentLoadObservationHash|noFreeTechniqueOrEnergyOrWoundBonus|noMaximumForceInferred|noNewActiveQiAmplification|origin|originalCurrentStructureSignature|originalEarnedAnatomyHash|originalEarnedRelativeForcePermille|originalEarnedRelativeSource|originalIndividualBaselineForce|originalIndividualModelReference|passiveOnly|system')||
   typeof source.actorId!=='string'||!source.actorId||
   !Number.isSafeInteger(source.originalEarnedRelativeForcePermille)||
   source.originalEarnedRelativeForcePermille<=1000||
   source.originalEarnedRelativeForcePermille>
-   (source.system==='body'?18000:12000)||
+   (advanced?100000000000:source.system==='body'?18000:12000)||
+  (advanced?(source.system!=='meridian'||proof.advancedMeridianProjection!==true||!Number.isInteger(source.originalReferenceAge)||source.originalReferenceAge<3||source.originalReferenceAge>120):proof.advancedMeridianProjection!==undefined)||
   source.originalEarnedRelativeSource?.system!==source.system||
   !Array.isArray(source.originalEarnedRelativeSource.earnedEarlyStructures)||
   !source.originalEarnedRelativeSource.earnedEarlyStructures.length||
-  source.originalEarnedRelativeSource.relativePermille?.force!==
-   source.originalEarnedRelativeForcePermille||
+  (advanced?source.originalEarnedRelativeSource.candidateIntrinsicReference?.relativePermille?.force:source.originalEarnedRelativeSource.relativePermille?.force)!==source.originalEarnedRelativeForcePermille||
   source.passiveOnly!==true||source.noNewActiveQiAmplification!==true||
   source.noFreeTechniqueOrEnergyOrWoundBonus!==true||
   source.noMaximumForceInferred!==true||
@@ -128,8 +142,9 @@ function verifyArchivedSource(force,proof,source){
   return false;
  const Crypto=require('node:crypto'),
   h=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ if(advanced&&source.originalCurrentStructureSignature!==h({origin:'advanced-meridian-bounded-contact-v2',anatomy:source.originalEarnedRelativeSource,baseline:source.originalIndividualBaselineForce,age:source.originalReferenceAge}))return false;
  return h(source.originalEarnedRelativeSource)===source.originalEarnedAnatomyHash&&
   source.currentIndependentLoadObservationHash===h(proof);
 }
 
-module.exports=Object.freeze({validate,physicalSource,verifyArchivedSource,PASSIVE});
+module.exports=Object.freeze({validate,physicalSource,verifyArchivedSource,forceReference,PASSIVE});

@@ -38,6 +38,12 @@ function scale(channel,baseline,permille){
 }
 // The same current body gates both player and independent human task
 // preflight. No speculative conversion of wounds into a force multiplier.
+function scaleIntrinsic(baseline,reference){
+ if(!baseline||!reference||!Number.isSafeInteger(reference.latencyPpm)||reference.latencyPpm<1||reference.latencyPpm>1000000||
+  reference.relativePermille?.latency!==Math.ceil(reference.latencyPpm/1000))throw Error('Original exact relative intrinsic projection required');
+ return Object.fromEntries(Object.entries(baseline).map(([k,v])=>[k,k==='latency'?
+  Q.make('elapsed',(Q.validate(v)*BigInt(reference.latencyPpm)+999999n)/1000000n):scale(k,v,reference.relativePermille[k])]));
+}
 function currentTaskBlockers(s,c,conditions=[],minimumStamina=2){
  const blockers=[];
  if(c.status!=='ok')blockers.push('not-currently-able-to-act');
@@ -102,7 +108,12 @@ function readPlayer(s){
  // Character.candidatePhenotype already verified the original source and
  // actual age; this is a modelled envelope, NEVER a measurement.
  const baseline=require('./individual-physical-baseline').atAge(foundation.matureReference,p.age<=120?p.age:0);
- const modelledIntrinsic=baseline&&!blockers.length?Object.fromEntries(Object.entries(baseline).map(([k,v])=>[k,scale(k,v,ceiling[k])])):null;
+ const modelledEarlyIntrinsic=baseline&&!blockers.length?Object.fromEntries(Object.entries(baseline).map(([k,v])=>[k,scale(k,v,ceiling[k])])):null;
+ // The exact single-source advanced envelope is an individually age-scaled
+ // candidate, not a measurement or an assumed mixed-path compatibility.
+ const advancedReference=systems.length===1&&systems[0]==='meridian'&&!blockers.length?contributions.meridian.candidateIntrinsicReference??null:null;
+ const modelledAdvancedIntrinsic=baseline&&advancedReference?scaleIntrinsic(baseline,advancedReference):null,
+  modelledIntrinsic=modelledAdvancedIntrinsic??modelledEarlyIntrinsic;
  // Compatibility for the exact two earned paths on individual tested
  // channels. Unknown other channels remain unknown, not zero or additive.
  const passiveCompatibility=require('./passive-structural-compatibility').read(s);
@@ -132,9 +143,9 @@ function readPlayer(s){
  const congenital=require('./congenital-capability').readPlayer(s);
  return {version:2,actorId:p.capabilityProfile.grouped.source.actorId,source:'original-early-structural-owners',
   contributions,overlapEnvelopePermille:ceiling,
-  supportedIntrinsicRelative:!blockers.length?ceiling:null,
+  supportedIntrinsicRelative:!blockers.length?(advancedReference?.relativePermille??ceiling):null,
   unresolvedCompatibility:blockers,condition,
-  modelledBaseline:baseline,modelledIntrinsic,modelledNotMeasured:true,
+  modelledBaseline:baseline,modelledIntrinsic,modelledEarlyIntrinsic,modelledAdvancedIntrinsic,advancedReference,modelledNotMeasured:true,
   passiveCompatibility,ordinaryTasks,supportedPartialRelative,modelledPartialIntrinsic,
   verifiedFunctionalEvidence:{...(forceEvidence?{force:forceEvidence}:{}),...(movementEvidence?{movement:movementEvidence}:{})},
   boundedForceReadiness:boundedForceReadiness(s,c,p,forceEvidence),
@@ -200,4 +211,4 @@ function readNpc(s,actorId){
    originalWoundPenalty:require('./combat').penalty(body)},
   noResourceOrWoundMutation:true};
 }
-module.exports=Object.freeze({CHANNELS,KINDS,envelope,scale,currentTaskBlockers,readPlayer,readNpc});
+module.exports=Object.freeze({CHANNELS,KINDS,envelope,scale,scaleIntrinsic,currentTaskBlockers,readPlayer,readNpc});
