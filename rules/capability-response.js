@@ -84,4 +84,31 @@ function earlyMeridian(previous,length,check,score){
  return {previous,correction:gain,next:previous+gain,ready:previous+gain===total,
   qualityPermille:q,unit:'milli-preparation-point'};
 }
-module.exports=Object.freeze({R,E,WEIGHTS,rate,profile,correction,cost,firstGate,earlyMeridian});
+// Candidate Mid/High Gates are not a second rank ladder. The ORIGINAL
+// 108-Gate anatomy demands 5 or 8 real preparation points for each
+// individually source-identified Gate. Potential changes the quality
+// correction per genuinely resolved check, not time alone, Gate quality,
+// injuries or an already opened Gate. A fully prepared candidate still
+// needs a genuine successful original check; a high-potential exceptional
+// attempt cannot magically assert a Middle/High opened structure at zero
+// preparation. No automatic opening or calendar gate.
+function bandGate(previous,check,score,points){
+ if(points!==5&&points!==8)
+  throw Error('An original five-point Middle or eight-point High Gate required');
+ const total=points*1000,ready=Math.floor(total*9/10);
+ integer(previous,0,ready,'original individual band Gate preparation');
+ integer(check?.progress,0,3,'resolved original band Gate progress');
+ if(check.success!==(check.progress>0))
+  throw Error('Inconsistent original resolved Meridian band Gate check');
+ if(check.success&&previous>=ready)
+  return {previous,correction:total-previous,next:total,complete:true,
+   reason:'prepared-successful-original-band-gate'};
+ if(!check.success)return {previous,correction:0,next:previous,complete:false,
+  reason:'no-successful-pressure-correction'};
+ const q=[0,600,850,1000][check.progress],
+  change=correction(total-previous,score,q,1000,1000),
+  gain=Math.min(ready-previous,Math.max(1,change));
+ return {previous,correction:gain,next:previous+gain,complete:false,
+  reason:'observed-individual-band-gate-correction'};
+}
+module.exports=Object.freeze({R,E,WEIGHTS,rate,profile,correction,cost,firstGate,bandGate,earlyMeridian});
