@@ -67,7 +67,8 @@ function load(roll=6){
    './world':{finalizeTime:()=>{}},
    './typed-quantity':require('../rules/typed-quantity'),
    './meridian-early-capability':{
-    permanent:()=>({system:'meridian',earnedGates:structuredClone(gates)})
+    permanent:s=>({system:'meridian',
+     earnedGates:structuredClone(s.player.meridian.gates)})
    },
    './meridian-shared-original-gates':Gates,
    './situational-difficulty':{forActor:()=>undefined,derive:dc=>({dc})},
@@ -145,4 +146,34 @@ test('source editing, a missing original Gate, imagined prior instruction and un
  const v1=structuredClone(f.s);v1.mechanicsVersion=1;
  A.throws(()=>S.practice(v1,{witnessIndex:0,minutes:15}),
   /candidate Lower Gate body/);
+});
+
+
+test('already learned first-tier defense remains a three-Qi magnitude-one technique after the original 108-Gate profile appears',()=>{
+ const f=fixture(),S=load();
+ S.practice(f.s,{witnessIndex:0,minutes:15});
+ const earnedAt36=S.learned(f.s),original=S.combatProfile(f.s);
+ A.equal(original.magnitude,1);
+ // Separate disposable higher-Gate source sketch: the full actual
+ // individually completed Gates are verified by the connected
+ // p2-early-meridian.test.js, NOT forged as real accomplishments here.
+ const phys=f.s.table.powerPhysiology.meridian;
+ for(let number=37;number<=108;number++){
+  const gate={number,band:number<=72?'Middle':'High',quality:'Sound'};
+  f.s.player.meridian.gates.push(gate);
+  phys.gateRecords.push({...gate,day:1});
+  if(number===72||number===108)phys.transitions.push({
+   gate:number,quality:'Sound',day:1});
+ }
+ const profile=Gates.profile(3,f.s.player.meridian.gates);
+ f.s.player.meridian.flow=profile.flow;
+ f.s.player.meridian.stableQiLimit=profile.qi;
+ A.deepEqual(profile.reinforcement,{magnitude:2,cost:6});
+ A.equal(S.learned(f.s).attemptSeal,earnedAt36.attemptSeal,
+  'A later Gate cannot alter an original successful study receipt');
+ A.equal(S.combatProfile(f.s).sourceHash,original.sourceHash,
+  'The originally learned Gate36 lesson retains its exact first-band anatomy root');
+ A.equal(S.combatProfile(f.s).magnitude,1,
+  'Tier-II physical capacity must never be confused with Tier-II learned mastery');
+ A.equal(S.combatProfile(f.s).qiCost,3);
 });
