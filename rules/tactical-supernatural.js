@@ -19,6 +19,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   (id==='arcane_spark'?(ability.manaCost!==2||ability.castingDC!==12||ability.damage!==6):
    (ability.qiCost!==3||ability.damage!==8)))
   throw Error('Original learned source, resource and wound budget changed');
+ const qiPulse=id==='qi_strike'?require('./meridian-qi-strike').tacticalPulse(s,{
+  ability,elapsed:position.elapsed,witness:d}):null;
  const Native=require('./tactical-native-visibility'),native=Native.preflight(s,decision,d);
  const enemyAction=native.chosen?native.action:decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
    decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
@@ -55,8 +57,10 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   moraleContext:D.forActor(d,'playerMorale')});
  const hitBeast=spell.hit?(spell.wound??{result:'no effect',status:b.status}):Combat.harm(s,b,0);
  const spent=id==='arcane_spark'?beforeMana-s.player.mana:beforeQi-s.player.qi;
- if(!Number.isInteger(spent)||spent<0||spent>(id==='arcane_spark'?2:3))
-  throw Error('Actual active power expense did not conserve');
+ if(!Number.isInteger(spent)||spent<0||spent>(id==='arcane_spark'?2:3)||
+  (qiPulse&&(spent!==qiPulse.source.qiCost||
+   s.player.qi!==qiPulse.source.qiAfter)))
+  throw Error('Actual active power expense and real first-Gate circulation did not conserve');
  H.sync(s);
  const halted=p.status!=='ok'||b.status!=='ok',
   aftermath=halted?{playerStatus:p.status,opponentCondition:Combat.observedCombatant(b).condition,
@@ -64,6 +68,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    dangerCleared:false,noAutomaticDeathOrLoot:true,noAutomaticTreatment:true}:null;
  const condition=c=>({stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
  return {intent,decision,enemyAction,
+  ...(qiPulse?{meridianActiveCirculation:qiPulse}:{}),
   ...(coverBlock?{coverMaterialInterception:coverBlock}:{}),
   ...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
   learnedTechnique:{techniqueId:id,source:ability.source,originalAuthoredDamage:ability.damage,
@@ -195,6 +200,8 @@ function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physic
   (spark?(ability.manaCost!==2||ability.castingDC!==12||ability.damage!==6):
    (ability.qiCost!==3||ability.damage!==8)))
   throw Error('The authentic separately learned technique and its resource budget are required');
+ const qiPulse=!spark?require('./meridian-qi-strike').tacticalPulse(s,{
+  ability,elapsed:position.elapsed,witness:d}):null;
  const target=actualSurface(s,d,id,gap,physical),
   Native=require('./tactical-native-visibility'),
   native=Native.preflight(s,decision,d),
@@ -239,8 +246,10 @@ function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physic
   moraleContext:D.forActor(d,'playerMorale')}),
   unchangedBeast=Combat.harm(s,b,0);
  if(oldMana-s.player.mana!==(spark?spent:0)||
-  oldQi-s.player.qi!==(spark?0:spent))
-  throw Error('Original Arcane and Meridian resource cost conservation failed');
+  oldQi-s.player.qi!==(spark?0:spent)||
+  (qiPulse&&(spent!==qiPulse.source.qiCost||
+   s.player.qi!==qiPulse.source.qiAfter)))
+  throw Error('Original Arcane and Meridian resource cost or one-contact active circulation conservation failed');
  H.sync(s);
  const arrested=p.status!=='ok'||b.status!=='ok',
   aftermath=arrested?{
@@ -252,6 +261,7 @@ function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physic
   stamina:c.stamina,wounds:[...c.wounds],status:c.status,
   dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
  return {intent,decision,enemyAction:plan,
+  ...(qiPulse?{meridianActiveCirculation:qiPulse}:{}),
   ...(nativeResult?{
    nativeAbility:nativeResult.internal,
    observedNativeAbility:nativeResult.public}:{}),
