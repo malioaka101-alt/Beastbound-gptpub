@@ -227,7 +227,11 @@ function isolatedOwner({success=true}={}){
   if(p==='./meridian-qi-strike')return {attackProfile:()=>({
    techniqueId:'qi_strike',nonlethal:true,offM:0,damage:8,
    qiCost:3,modifier:2,
-   source:'An independently learned original Lower Gate Meridian Qi Strike source'})};
+   source:'An independently learned original Lower Gate Meridian Qi Strike source'}),
+   // The independent Gate anatomy and lesson are separately tested;
+   // this narrowly isolated material owner verifies its Qi accounting.
+   tacticalPulse:s=>({source:{qiCost:3,qiBefore:s.player.qi,
+    qiAfter:s.player.qi-3,oneOriginalContactOnly:true},seal:'controlled-fixture'})};
   throw Error('Unrecognised original unit dependency '+p);
  };
  Vm.runInNewContext('(function(require,module,exports,structuredClone){'+input+'\n})',
