@@ -163,3 +163,16 @@ test('Scoped Fold mastery is earned under varied pressure, affects only supporte
  const bad=structuredClone(get());const q=bad.originalRiftLocalSpatial.sessions.find(x=>x.source.masteryControl);q.source.masteryControl.sourceSeals=[earned.seal];q.seal=hash(q.source);A.equal(owner.verify(s,bad),false);
  A.equal(owner.verify(s,get()),true);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
 });
+
+test('Fold mastery current control cannot use stale return cycles after adverse work or exceed tested pressure',()=>{
+ const d={fromObservedPosition:left,toObservedPosition:right,segmentId:'test_segment',measuredDistanceMetres:4},scopeBase={kind:'fold',anchorSeal:'anchor',site:'ruins',accepted:true,actualMinutes:5,supportSeal:null,mitigation:0,before:{foldStrain:0},after:{foldStrain:0},woundsBefore:[0,0,0],woundsAfter:[0,0,0]};
+ const mk=(minute,risk,back=false,success=true)=>row({...scopeBase,minute,riskAdjustment:risk,witness:{details:{...d,fromObservedPosition:back?right:left,toObservedPosition:back?left:right}},check:{success,degree:success?'strong':'failure'}});
+ const rows=[mk(0,0),mk(5,0,true),mk(10,3),mk(15,3,true)],scope=Mastery.foldScope(rows[0].source);
+ A.equal(Mastery.fold(rows,scope,20).degree,5);A.equal(Mastery.foldControl(rows,mk(20,6).source),null);
+ rows.push(mk(20,6),mk(25,6,true));const expanded=Mastery.foldControl(rows,mk(30,6).source);
+ A.equal(expanded.controlDC,1);A.ok(expanded.sourceSeals.includes(rows[5].seal));
+ rows.push(mk(30,3,false,false),mk(35,3),mk(40,3,true));
+ A.equal(Mastery.fold(rows,scope,45).degree,5);A.equal(Mastery.foldControl(rows,mk(45,3).source),null);
+ rows.push(mk(45,0),mk(50,0,true));A.equal(Mastery.foldControl(rows,mk(55,3).source).controlDC,1);
+ A.equal(Mastery.foldControl(rows,mk(55,6).source),null);
+});
