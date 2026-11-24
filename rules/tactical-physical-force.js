@@ -68,7 +68,9 @@ function physicalSource(s,physical,quantity,proof){
   origin:PASSIVE,system,actorId:physical.actorId,
   actualBoundedForce:structuredClone(quantity),
   originalIndividualModelReference:structuredClone(ref),
+  originalIndividualBaselineForce:structuredClone(physical.modelledBaseline.force),
   originalEarnedRelativeForcePermille:owned.relativePermille.force,
+  originalEarnedRelativeSource:structuredClone(owned),
   originalEarnedAnatomyHash:hash(owned),
   originalCurrentStructureSignature:proof.structureSignature,
   currentIndependentLoadObservationHash:hash(proof),
@@ -92,10 +94,17 @@ function verifyArchivedSource(force,proof,source){
  if(!proof||!source||source.origin!==PASSIVE||
   !['meridian','body'].includes(source.system)||
   Object.keys(source).sort().join('|')!==
-   'actorId|actualBoundedForce|currentIndependentLoadObservationHash|noFreeTechniqueOrEnergyOrWoundBonus|noMaximumForceInferred|noNewActiveQiAmplification|origin|originalCurrentStructureSignature|originalEarnedAnatomyHash|originalEarnedRelativeForcePermille|originalIndividualModelReference|passiveOnly|system'||
+   'actorId|actualBoundedForce|currentIndependentLoadObservationHash|noFreeTechniqueOrEnergyOrWoundBonus|noMaximumForceInferred|noNewActiveQiAmplification|origin|originalCurrentStructureSignature|originalEarnedAnatomyHash|originalEarnedRelativeForcePermille|originalEarnedRelativeSource|originalIndividualBaselineForce|originalIndividualModelReference|passiveOnly|system'||
   typeof source.actorId!=='string'||!source.actorId||
   !Number.isSafeInteger(source.originalEarnedRelativeForcePermille)||
   source.originalEarnedRelativeForcePermille<=1000||
+  source.originalEarnedRelativeForcePermille>
+   (source.system==='body'?18000:12000)||
+  source.originalEarnedRelativeSource?.system!==source.system||
+  !Array.isArray(source.originalEarnedRelativeSource.earnedEarlyStructures)||
+  !source.originalEarnedRelativeSource.earnedEarlyStructures.length||
+  source.originalEarnedRelativeSource.relativePermille?.force!==
+   source.originalEarnedRelativeForcePermille||
   source.passiveOnly!==true||source.noNewActiveQiAmplification!==true||
   source.noFreeTechniqueOrEnergyOrWoundBonus!==true||
   source.noMaximumForceInferred!==true||
@@ -110,10 +119,17 @@ function verifyArchivedSource(force,proof,source){
   !prose(proof.forceApplicationObservation)||
   !/^[0-9a-f]{64}$/.test(source.originalEarnedAnatomyHash||''))
   return false;
- if(n>Q.validate(source.originalIndividualModelReference))return false;
- const Crypto=require('node:crypto');
- return source.currentIndependentLoadObservationHash===
-  Crypto.createHash('sha256').update(JSON.stringify(proof)).digest('hex');
+ if(n>Q.validate(source.originalIndividualModelReference)||
+  source.originalIndividualBaselineForce?.kind!=='force'||
+  !eq(require('./physical-capability').scale('force',
+   source.originalIndividualBaselineForce,
+   source.originalEarnedRelativeForcePermille),
+   source.originalIndividualModelReference))
+  return false;
+ const Crypto=require('node:crypto'),
+  h=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ return h(source.originalEarnedRelativeSource)===source.originalEarnedAnatomyHash&&
+  source.currentIndependentLoadObservationHash===h(proof);
 }
 
 module.exports=Object.freeze({validate,physicalSource,verifyArchivedSource,PASSIVE});
