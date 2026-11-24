@@ -845,13 +845,13 @@ function gatePractice(s,params={}){
   gradeBonus=originalLaw.foundationBonus(phys.foundationQuality);
  const theory=witnessedTheory(s,'meridian',guidanceId);
  const candidate=s.mechanicsVersion===2;
- // The first 36 genuine Lower Gates all retain the ORIGINAL Gate practice
- // check, stage, band, anatomy, Qi capacity, world time and GM source.
- // The candidate physiological correction is replayed separately for EACH
- // opened Gate. Unverified Middle/High work and forced-pressure deviations
- // remain blocked until their different source owners are implemented.
- if(candidate&&(next>36||force))
-  throw Error('Candidate supported original Lower Gate 1–36 practice requires genuine unforced individual Gate evidence');
+ // Original Gate 1–108 keeps its specific band length, genuine pressure,
+ // transition difficulty, established or independent source, and one
+ // historical d20. Candidate work provides an individually replayable
+ // correction without a universal calendar lock. Forced circulation is
+ // still gated in v2 pending full forced deviation physiology.
+ if(candidate&&force)
+  throw Error('Candidate forced-pressure opening needs distinct originally observed injury and failure support');
  const Response=candidate?require('./capability-response'):null,
   Early=candidate?require('./meridian-early-capability'):null,
   response=candidate?Response.profile(s,'fineGate'):null;
@@ -861,7 +861,8 @@ function gatePractice(s,params={}){
  if(candidate&&phys.candidateRites)Early.permanent(s);
  const gateEvidence=candidate?Early.gateEvidence(s,
   next===1?phys.candidateFirstGate||[]:
-   phys.candidateLowerGates?.[next]||[],phys.foundationQuality,next):null;
+   next<=36?phys.candidateLowerGates?.[next]||[]:
+    phys.candidateBandGates?.[next]||[],phys.foundationQuality,next):null;
  const stage=s.table.meridianGateTraining||{gate:next,progress:0,forced:false};
  if(stage.gate!==next||!Number.isInteger(stage.progress)||stage.progress<0||
    typeof stage.forced!=='boolean')
@@ -870,23 +871,29 @@ function gatePractice(s,params={}){
  // The structural boundary is real: its check is harder, but does NOT
  // require a pre-selected true flag, universal price or specific teacher.
  const previous=candidate?(stage.candidatePreparation??0):0;
- if(candidate&&(!Number.isInteger(previous)||previous<0||previous>2700||
-  stage.progress!==Math.floor(previous/1000)||stage.forced||gateEvidence.opened||gateEvidence.next!==previous))
+ const preparationCeiling=pts===3?2700:Math.floor(pts*900);
+ if(candidate&&(!Number.isInteger(previous)||previous<0||
+  previous>preparationCeiling||
+  stage.progress!==Math.floor(previous/1000)||
+  stage.forced||gateEvidence.opened||gateEvidence.next!==previous))
   throw Error('Candidate Gate preparation record conflicts with original owner');
  s.table.meridianGateTraining=stage;
  const aptitude=Potential.read(s,'gateStability');
  const roll=C.check(s,{modifier:modifier(s,'meridian')+gradeBonus+(candidate?0:aptitude.modifier)+(theory?.bonus||0),
   dc:actualDC,label:'Gate '+next+' ('+band+(transition?', structural transition':'')+')'});
- const capability=candidate?Response.firstGate(previous,roll,response.score):null;
+ const capability=candidate?(pts===3?
+  Response.firstGate(previous,roll,response.score):
+  Response.bandGate(previous,roll,response.score,pts)):null;
  let gain=candidate?Math.floor(capability.next/1000)-stage.progress:
   roll.progress+(roll.success?Math.max(0,aptitude.modifier):0),severe=roll.degree==='severe failure'||(force&&roll.margin<=-5);
  if(force){gain+=roll.success?2:1;stage.forced=true;}
  stage.progress+=gain;
  if(candidate)stage.candidatePreparation=capability.next;
- let deviation=null;
+ let deviation=null,mitigation=null,conAtTime=null;
  if(severe){
   const base=band==='Lower'?0:band==='Middle'?1:2;
-  const mitigation=C.check(s,{modifier:Math.floor((s.player.attributes.con-10)/2),
+  if(candidate&&next>36)conAtTime=s.player.attributes.con;
+  mitigation=C.check(s,{modifier:Math.floor((s.player.attributes.con-10)/2),
    dc:15,label:'Resist Qi deviation, Gate '+next});
   const severity=cap(base+(force&&band==='High'?1:0)-
    (mitigation.success?1:0),0,4);
@@ -920,9 +927,14 @@ function gatePractice(s,params={}){
  const startMinute=s.world.minutes;
  if(candidate){
   const receipt=Early.gateReceipt({
-   gate:next,started:startMinute,minutes,check:roll,response:capability,opened});
+   gate:next,started:startMinute,minutes,check:roll,response:capability,opened,
+   ...(next>36?{pressure:{
+    severity:deviation,mitigation:mitigation?structuredClone(mitigation):null,
+    conAtTime,postPreparation:stage.gate===next?
+     stage.candidatePreparation:capability.next}}:{})});
   if(next===1)(phys.candidateFirstGate||=[]).push(receipt);
-  else ((phys.candidateLowerGates||={})[next]||=[]).push(receipt);
+  else if(next<=36)((phys.candidateLowerGates||={})[next]||=[]).push(receipt);
+  else ((phys.candidateBandGates||={})[next]||=[]).push(receipt);
  }
  E.advance(s,minutes);W.finalizeTime(s,startMinute);
  U.sync(s,{source:'legacy'});
