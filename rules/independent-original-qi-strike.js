@@ -118,6 +118,26 @@ function afterDaily(s,ctx){
  return {kind:'original-basic-technique-study',system:'meridian',techniqueId:ID,
   studyDay,learned:source.learned,actualQiSpent:cost,originalSourceHash:row.seal,noPlayerKnowledge:true};
 }
+// v2 capability route: the actual canonical basic form is demonstrated
+// through the existing witnessed circulation owner. Legacy courses and
+// their histories remain untouched; no automatic combat action is enabled.
+function candidateSpecification(){
+ const form=require('./meridian-qi-strike').FORM,qiCost=Build.qiTechniqueCost(form);
+ if(qiCost!==T.energyCost||form.damage!==8||form.rng!=='close'||form.area!=='single'||form.projectionM!==0||form.riders!==0)
+  throw Error('Original First-Gate Qi Strike form differs from the established source');
+ return {techniqueId:ID,qiCost,baseDC:T.dc,damage:form.damage,range:'close',nonlethal:true};
+}
+function candidateStatus(s,p){
+ if(s?.mechanicsVersion!==2||!p)return null;
+ const Circulation=require('./independent-meridian-circulation'),learned=Circulation.rows(p).find(x=>
+  x.source.scope?.application==='qi-strike'&&x.source.accepted&&x.source.check?.success&&x.source.completedMinute<=s.world.minutes);
+ if(!learned)return null;
+ const v=available(s,p);
+ if(!v)throw Error('Candidate Qi Strike requires verified original Meridian history');
+ return {...candidateSpecification(),originalSourceHash:learned.seal,
+  learnedAtMinute:learned.source.completedMinute,privateToGM:true,
+  combatReady:false,noAutomaticStageOrCombatGrant:true};
+}
 function privateStatus(s,p){
  if(!available(s,p))return [];
  return rows(p).filter(x=>x.source.learned).map(x=>({techniqueId:ID,
@@ -195,4 +215,4 @@ function recordStrike(s,ctx,roll){
  (r.rests||=[]).push(row);r.energy=energyAfter;
 }
 module.exports={ORIGIN,STRIKE,rows,nextDay,practical,replayStudy,replayStrike,afterDaily,privateStatus,
- profile,lastEnd,available,prepareStrike,recordStrike};
+ profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus};
