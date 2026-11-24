@@ -168,4 +168,75 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   ...(aftermath?{aftermath}:{}),objective:null,
   noFuturePursuitGuarantee:true};
 }
-module.exports=Object.freeze({ID,ORIGIN,actions,snapshot,restore,validHeld,resolve});
+
+// Archive replays the original one-action state transitions. This is not
+// a second RNG or treatment owner; it validates the original source
+// commitment after the proper tactical real-body simulation has resolved.
+function archivedStep(previous,row){
+ const r=row?.source,m=r?.result?.maintainedMeridian,
+  intent=r?.intent,actual=actions.includes(intent);
+ if(!actual){
+  if(m!==undefined||previous!==null)
+   throw Error('A maintained living Meridian defense cannot persist through an unrelated free action');
+  return null;
+ }
+ if(!m||m.origin!==ORIGIN||m.action!==intent||m.techniqueId!==ID||
+  m.noWardStepsOrExtraHit!==true||
+  m.noMaterialForceFromAuthoredWoundDamage!==true||
+  m.concentrationEndsIfActualWoundedOrUnable!==true||
+  !/^[a-f0-9]{64}$/.test(m.gateSourceHash||'')||
+  m.qiSpent!==(intent==='reinforce_activate'?3:0)||
+  r.result.learnedTechnique?.techniqueId!==ID||
+  r.result.learnedTechnique?.actualResource!=='qi'||
+  r.result.learnedTechnique.resourceSpent!==m.qiSpent||
+  r.result.playerCost!==(intent==='reinforce_release'?0:1)||
+  !Number.isInteger(m.originalPhysicalWoundSteps)||
+  m.originalPhysicalWoundSteps<0||
+  !Number.isInteger(m.genuinelyPreventedSteps)||
+  m.genuinelyPreventedSteps<0||m.genuinelyPreventedSteps>1||
+  m.actualOriginalIndependentContact!==
+   (r.result.beastAction?.check?.success===true)||
+  m.genuinelyPreventedSteps!==
+   (intent==='reinforce_hold'&&m.actualOriginalIndependentContact?
+    Math.min(1,m.originalPhysicalWoundSteps):0)||
+  m.afterState!==null&&
+   (m.afterState?.origin!==ORIGIN||m.afterState.techniqueId!==ID||
+    m.afterState.magnitude!==1||m.afterState.qiSpent!==3||
+    m.afterState.gateSourceHash!==m.gateSourceHash||
+    m.afterState.noWardOrExtraAttack!==true||
+    m.afterState.noAutomaticJoulesOrImmunity!==true))
+  throw Error('Unverified original 36-Gate sustained defense action and physical contact');
+ if(intent==='reinforce_activate'){
+  if(previous!==null||m.initialState!==null||
+   m.afterState!==null&&
+    (m.afterState.maintainedActions!==0||
+     !m.afterState.startedAt||!m.afterState.keptUntil||
+     Q.validate(m.afterState.startedAt)!==
+      Q.validate(r.result.position.elapsed)||
+     Q.validate(m.afterState.keptUntil)!==
+      Q.validate(r.result.position.elapsed)))
+   throw Error('Archived original sustained Qi activation cannot stack or start before its real action');
+ }else{
+  if(!previous||JSON.stringify(previous)!==JSON.stringify(m.initialState)||
+   previous.gateSourceHash!==m.gateSourceHash||
+   Q.validate(previous.keptUntil)!==
+    Q.validate(r.witness?.details?.elapsed))
+   throw Error('A real preceding continuously maintained original Gate-36 state is required');
+  if(intent==='reinforce_release'){
+   if(m.afterState!==null||m.genuinelyPreventedSteps!==0)
+    throw Error('Original voluntary release is not another hidden defensive hit');
+  }else if(m.afterState&&
+   (m.afterState.maintainedActions!==previous.maintainedActions+1||
+    Q.validate(m.afterState.startedAt)!==Q.validate(previous.startedAt)||
+    Q.validate(m.afterState.keptUntil)!==
+     Q.validate(r.result.position.elapsed)))
+   throw Error('A maintained technique cannot extend its own duration or skip upkeep');
+ }
+ if(m.afterState!==null&&
+  (r.result.after.player.status!=='ok'||
+   r.result.after.player.wounds.some(x=>x>0)))
+  throw Error('Original pressure focus cannot remain on a body already injured or out of action');
+ return m.afterState?structuredClone(m.afterState):null;
+}
+
+module.exports=Object.freeze({ID,ORIGIN,actions,snapshot,restore,validHeld,resolve,archivedStep});
