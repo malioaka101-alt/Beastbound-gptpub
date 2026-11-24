@@ -112,6 +112,6 @@ function historicalNpc(p,minute){
  const rows=(p.originalEarlyDisciplinePreparation?.arcane?.sessions||[]).filter(x=>['ignited','circle-formed'].includes(x.source.outcome)&&require('./independent-physical-projection').completed(x,minute));
  if(!rows.length)return null;
  const base={...relativeFromRites(rows),sourceSeal:rows.at(-1).seal,privateToGM:true},Later=require('./independent-later-physical-projection');
- return Later.extendHigher(Later.extendThird(Later.extend(base,Later.arcane(p,minute),'arcane',rows.at(-1).seal),Later.matrix(p,minute),'arcane'),Later.higher(p,'arcane',minute),'arcane');
+ return {...Later.extendHigher(Later.extendThird(Later.extend(base,Later.arcane(p,minute),'arcane',rows.at(-1).seal),Later.matrix(p,minute),'arcane'),Later.higher(p,'arcane',minute),'arcane'),intermediateStages:require('./arcane-architecture-depth').intermediates(p,minute)};
 }
 module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,relativeFromRites});

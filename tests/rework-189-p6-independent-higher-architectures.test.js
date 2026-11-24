@@ -5,6 +5,7 @@ const test=require('node:test'),A=require('node:assert/strict'),Fs=require('node
  E=require('../engine'),Core=require('../rules/core'),Build=require('../rules/build'),Law=require('../rules/higher-architecture-shared-original-law'),
  Skills=require('../rules/independent-candidate-skills'),Projection=require('../rules/independent-later-physical-projection'),
  Dynamic=require('../rules/arcane-dynamic-architecture'),Arcane=require('../rules/arcane-higher-circles'),Soul=require('../rules/soul-higher-architecture');
+const Depth=require('../rules/arcane-architecture-depth');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),row=source=>({source,seal:hash(source)});
 function load(path,deps){const m={exports:{}},src=Fs.readFileSync(require.resolve(path),'utf8');Vm.runInThisContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected '+k);return deps[k];},m,m.exports,structuredClone);return m.exports;}
 function fixture(system){
@@ -27,13 +28,14 @@ function fixture(system){
  './independent-original-arcane-matrix-three':{ORIGIN:origin,verify:()=>true},'./independent-original-soul-lattice-three':{verify:()=>true},
  './arcane-dynamic-architecture':Dynamic,'./arcane-higher-circles':{...Arcane,originalLaw:(_s,r)=>JSON.stringify(r)===JSON.stringify(ref)?actualLaw:null},'./soul-higher-architecture':Soul,'./higher-architecture-shared-original-law':Law,
  '../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>ctrl.history},'../world/lived-places':{location:()=>({biome:'settlement'})},
- './independent-later-reserve-handoff':Night,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p,system)},'../world/independent-original-power-days':{},'./independent-original-basic-techniques':{ORIGIN:'study',rows:()=>[]},'./independent-arcane-external-mana':{ORIGIN:'external'}};
+ './arcane-architecture-depth':Depth,'./independent-later-reserve-handoff':Night,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p,system)},'../world/independent-original-power-days':{},'./independent-original-basic-techniques':{ORIGIN:'study',rows:()=>[]},'./independent-arcane-external-mana':{ORIGIN:'external'}};
  owner=load('../rules/independent-original-higher-architectures',deps);
  function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
  function witness(stage,kind,extra={}){
   const o=arc?(stage===4?Dynamic:Arcane):Soul,sp=o.SPEC?.[stage],prose='Actual controlled evidence of a bounded independent architecture and physical countertest.';
   const details={origin:o[{map:'MAP',practice:'PRACTICE',repair:'REPAIR',form:stage===4&&arc?'BREAKTHROUGH':'TEST'}[kind]],actorId,location:'crossing',[arc?'circle':'phase']:stage};
   for(const k of ['design','channelInteraction','interference','safety','observedChannelResponse','knownCountertest','channelTest','failureLimit','actualDamage','method','changedDuringCasting','interferenceCounter','channelModel','countertest','measuredResponse','resistance','examinedFailure','restorativeGeometry','independentCountertest','limitObserved','identityBoundary','ethicalLimit','repairMethod','observedResponse','independentBoundary','diagnosis','recoveryMethod','actualFunction','identityPreservation','selfMaintenance',...(sp?.sourceFields||sp?.sources||[])])details[k]=prose;
+  if(arc){const spec=Depth.SPEC[stage],scope={channels:Build.arcaneProfile(stage-1).channels,[spec.scope]:spec.scope==='radiusMetres'?4:'fixture_'+stage};details.architectureScope=scope;details.architectureComponent=Object.keys(spec.components).find(k=>(status()?.stages.find(x=>x.stage===stage)?.architecture?.components[k]??0)<spec.components[k]);details.componentCountertest=prose;details.confirmedComponents=Object.keys(spec.components);details.integrationCountertest=prose;}
   Object.assign(details,{kind:sp?.kind,existingChannels:Build.arcaneProfile(stage-1).channels,nonSentient:true,measuredRangeMetres:5,...(arc&&stage===8&&kind==='map'?{lawRef:ref,lawSeal:actualLaw.seal}:{}),...extra});
   s.log.push({type:'story',text:prose,day:E.day(s),time:E.clock(s),details});return {actorId,witnessIndex:s.log.length-1};
  }
@@ -55,7 +57,7 @@ for(const system of ['arcane','soul'])test('candidate '+system+' higher formatio
  for(let stage=4;stage<=(arc?9:7);stage++){
   if(stage>4){tomorrow();if(arc&&stage===8){const w=witness(8,'map',{lawSeal:'false'});const snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/predecessor/);A.equal(JSON.stringify(s),snap);}
    A.equal(act(stage,'map').independentlyAccepted,true);}
-  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();if(!arc)tomorrow();const prev=status().currentEnergy;const v=act(stage,'practice'),q=rows().at(-1).source;A.equal(v.independentlyAccepted,true);A.equal(q.candidateResponse.next/1000,q.after.points);A.equal(status().currentEnergy,prev-q.energySpent);}
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();if(!arc)tomorrow();const prev=status().currentEnergy;const v=act(stage,'practice'),q=rows().at(-1).source;A.equal(v.independentlyAccepted,true);A.equal((arc?q.candidateResponse.totalNext:q.candidateResponse.next)/1000,q.after.points);if(arc){A.equal(q.after.architecture.components[q.candidateResponse.component],q.candidateResponse.next/1000);}A.equal(status().currentEnergy,prev-q.energySpent);}
   tomorrow();if(!arc){tomorrow();tomorrow();}const result=act(stage,'form'),last=rows().at(-1);
   A.equal(result.formed,true);A.equal(status().earnedStage,stage);A.equal(Projection.higher(get(),system,last.source.minute+last.source.actualMinutes-1).length,stage-4);
   const completed=Projection.higher(get(),system,s.world.minutes);A.equal(completed.length,stage-3);A.equal(completed.at(-1).seal,last.seal);A.equal(owner.verify(s,get(),system),true);
@@ -63,6 +65,7 @@ for(const system of ['arcane','soul'])test('candidate '+system+' higher formatio
   A.equal(projection.sourceSeal,last.seal);A.ok(projection.relativePermille.latency>=1);A.ok(projection.relativePermille.force>(arc?8000:10000));
  }
  A.equal(JSON.stringify(get()[priorKey]),prior);A.equal(s.rngState,777);A.equal(s.player.mana,99);A.equal(s.player.soulReserve,99);
+ if(arc){A.deepEqual(status().intermediateStages.map(x=>x.name),['Circle-Lattice Stabilisation','Field-Matrix Coherence','Astral Circuit Synthesis']);const stages=status().intermediateStages;for(const x of stages)A.equal(Depth.intermediates(get(),x.completedMinute-1).some(v=>v.name===x.name),false);}
  A.equal(status().capacity,arc?210:110);A.equal(status().earnedStage,arc?9:7);
  const badP=structuredClone(get());badP[key].candidateHandoff.energy++;A.equal(owner.verify(s,badP,system),false);
  const forged=structuredClone(get()),q=forged[key].sessions.find(x=>x.source.kind==='practice');q.source.candidateResponse.next++;q.seal=hash(q.source);A.equal(owner.verify(s,forged,system),false);
