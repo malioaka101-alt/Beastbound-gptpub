@@ -19,7 +19,7 @@ function fixture(score=5000){
   m={stage:4,gates,stability:95,stableQiLimit:sea.profile.qi,flow:sea.profile.flow,recoveryRate:sea.profile.recovery,
    dantianSea:{rings:1,density:3,purity:3,formedAtMinute:685,source:'Controlled original Sea formation fixture'}},
   state={mechanicsVersion:2,world:{minutes:1440,location:'forest'},rngState:seed(20),log:[],
-   player:{meridian:m,qi:100,maxQi:sea.profile.qi,stamina:80,conditions:[],attributes:{wis:30},
+   player:{meridian:m,qi:100,maxQi:sea.profile.qi,stamina:80,conditions:[],attributes:{wis:30,con:30},
     skills:{cultivation:{rank:5},medicine:{rank:5}},capabilityProfile:{grouped:{source:{actorId:'actor_web_test'}}}},
    table:{combatants:{player:{status:'ok',stamina:80,wounds:[0,0,0],ward:null}},
     meridianSeaFormation:{points:5,formedAtMinute:685,attempts:[{formed:true,minute:685,progress:5}]},
@@ -31,7 +31,12 @@ function fixture(score=5000){
  const Intent=owner('../rules/meridian-intent-capability',{'node:crypto':Crypto,'./core':C,'../engine':E,'./meridian-web-capability':Web,
   './capability-response':{...R,profile:()=>({score})},'./meridian-shared-original-advanced':require('../rules/meridian-shared-original-advanced'),
   './meridian-shared-original-sea':SeaLaw,'./build':Build});
- const early={permanent:s=>{const web=Web.verify(s,sea);return {earnedGates:structuredClone(s.player.meridian.gates),earnedSea:sea,earnedWeb:web,earnedIntent:Intent.verify(s,web)};}},
+ const phenotype={seal:'b'.repeat(64),loci:[{templateId:'iron-reed-tendons',expression:'expressed',structure:'elastic-tendon-weave'},
+  {templateId:'facet-sight-membrane',expression:'dormant',structure:null}]};
+ const Phys=owner('../rules/meridian-physique-capability',{'node:crypto':Crypto,'../engine':E,'./meridian-web-capability':Web,
+  './capability-response':{...R,profile:()=>({score})},'./meridian-shared-original-advanced':require('../rules/meridian-shared-original-advanced'),
+  './meridian-shared-original-sea':SeaLaw,'./build':Build,'./character':{candidatePhenotype:()=>phenotype}});
+ const early={permanent:s=>{const web=Web.verify(s,sea),intent=Intent.verify(s,web);return {earnedGates:structuredClone(s.player.meridian.gates),earnedSea:sea,earnedWeb:web,earnedIntent:intent,earnedPhysique:Phys.verify(s,web,intent)};}},
   original=owner('../rules/meridian-living-anatomy',{'node:crypto':Crypto,'../engine.js':{day:E.day,clock:E.clock,advance:(s,n)=>{s.world.minutes+=n;}},
    './core':C,'./build':Build,'./meridian-shared-original-web':Law,'./meridian-early-capability':early,
    './meridian-web-capability':Web,'./capability-response':{profile:()=>({score})},'./earned-practice':{award:()=>({})},
@@ -56,7 +61,7 @@ function fixture(score=5000){
   const ids=Object.keys(net().routes).sort(),index=witness(original.TRANSITION,{routeIds:ids,seaFormationSeal:sea.sourceSeal,returnFlow:observation,stressResponse:observation,physicalBasis:observation});
   state.rngState=seed(wanted);return original.completeWeb(state,{witnessIndex:index,minutes:30});
  }
- return {state,Web,original,sea,map,work,care,integrate,net,early,witness,observation,Intent};
+ return {state,Web,original,sea,map,work,care,integrate,net,early,witness,observation,Intent,Phys};
 }
 const seg=(kind,number)=>({kind,number});
 test('actual original check corrections distinguish potential and preserve failure without calendar reward',()=>{
@@ -389,4 +394,82 @@ test('actual tactical embodied guard uses original contact and ten Qi, not an ex
  A.equal(mm.intentResponse.early,false);A.equal(mm.genuinelyPreventedSteps,0);
  A.equal(late.player.qi,10);A.equal(mm.afterState,null);
  A.ok(late.table.combatants.player.wounds.some(x=>x>0));
+});
+
+function physiqueFixture(){
+ const f=guardResponseFixture(),s=f.state,law=require('../rules/meridian-shared-original-advanced');
+ f.studyResponse();
+ // Controlled reserve fixture, not a reward from forming Stage VI.
+ s.player.qi=100;
+ const ownerPhys=owner('../rules/meridian-physique-integration',{'node:crypto':Crypto,'./core':C,
+  '../engine.js':{day:E.day,clock:E.clock,advance:(x,n)=>{x.world.minutes+=n;}},'./build':Build,
+  './meridian-living-anatomy':f.original,'./meridian-living-intent':f.intent,'./meridian-early-capability':f.early,
+  './meridian-physique-capability':f.Phys,'./meridian-web-capability':f.Web,
+  './meridian-shared-original-advanced':law,'./capability-response':{profile:()=>({score:5000})},
+  './earned-practice':{award:()=>({noExtraRoll:true})},'./world':{finalizeTime:()=>{}}});
+ const obs=f.observation,defaultId='tissue_arm';
+ function register(anatomySource={kind:'ordinary',tissueKey:'muscle:left-arm'},id=defaultId,routeId='route_a'){
+  const tissueInterface={tissue:'Existing examined tissue',existingAnatomy:obs,organResponse:obs,adaptationMethod:obs,
+   metabolicCost:obs,injuryRisk:obs,limit:obs};
+  const intent=f.early.permanent(s).earnedIntent.formed,
+   w=f.witness(ownerPhys.OBSERVE,{interfaceId:id,routeId,intentId:f.intentId,intentFormationSeal:intent.sourceSeal,
+    tissueInterface,anatomySource,examination:obs,tissueResponse:obs,
+    actualExistingTissueAndRouteCompatibility:true,noNewTraitOrganOrExternalConduit:true});
+  return ownerPhys.register(s,{id,routeId,intentId:f.intentId,...tissueInterface,witnessIndex:w});
+ }
+ function attempt(kind,wanted=20,valid=true,id=defaultId){
+  const x=f.net().tissueInterfaces[id],w=f.witness(kind==='work'?ownerPhys.PRACTICE:ownerPhys.EMBODY,
+   {interfaceId:id,routeId:x.source.routeId,interfaceSeal:x.seal,noNewTraitOrganOrExternalConduit:true,
+   adaptation:obs,welfareCountertest:obs,crossBodyResponse:obs,materialCost:obs,failureBoundary:obs,
+   actualSustainedWholeBodyReturnFlow:valid});
+  s.rngState=seed(wanted);return ownerPhys[kind](s,{id,witnessIndex:w,minutes:kind==='work'?15:30});
+ }
+ return {...f,ownerPhys,register,attemptTissue:attempt,defaultId};
+}
+test('tissue mapping uses actual embodied route and unique ordinary or expressed congenital structure, not invented or dormant organ',()=>{
+ const f=physiqueFixture(),s=f.state;
+ A.throws(()=>f.register({kind:'ordinary',tissueKey:'organ:dragon-core'}),/bounded ordinary/);
+ A.throws(()=>f.register({kind:'congenital',templateId:'facet-sight-membrane'}),/actually expressed/);
+ A.throws(()=>f.register({kind:'ordinary',tissueKey:'organ:heart'},'wrong_route','route_b'),/intent-integrated/);
+ const qi=s.player.qi;
+ A.equal(f.register().registered,true);
+ A.throws(()=>f.register({kind:'ordinary',tissueKey:'muscle:left-arm'},'duplicate_arm'),/duplicate tissue/);
+ A.equal(f.register({kind:'congenital',templateId:'iron-reed-tendons'},'iron_tissue').registered,true);
+ const x=f.net().tissueInterfaces.iron_tissue;
+ A.equal(x.source.candidateRoot.anatomy.structure,'elastic-tendon-weave');
+ A.equal(x.source.candidateRoot.anatomy.noNewTraitOrConduit,true);
+ A.equal(x.points,0);A.equal(s.player.qi,qi);A.equal(s.player.meridian.stage,6);
+});
+test('Stage VII paid tissue corrections use Constitution, actual RNG, welfare and separate formation; no free Qi or ability',()=>{
+ const f=physiqueFixture(),s=f.state;f.register();
+ A.throws(()=>f.attemptTissue('finish'),/not completed/);
+ s.player.attributes.con=10;s.player.skills.cultivation.rank=0;
+ const qi=s.player.qi,sta=s.player.stamina,bad=f.attemptTissue('work',1);
+ A.equal(bad.earned,0);A.equal(bad.stabilityLoss,2);A.equal(s.player.qi,qi-4);A.equal(s.player.stamina,sta-3);
+ A.equal(s.player.meridian.stability,93);
+ s.player.attributes.con=30;s.player.skills.cultivation.rank=5;
+ const success=f.attemptTissue('work');A.ok(success.earned>3);A.equal(success.check.modifier,22);
+ f.attemptTissue('work');A.equal(f.net().tissueInterfaces[f.defaultId].points,6);
+ A.throws(()=>f.attemptTissue('finish',20,false),/return-flow/);
+ s.player.attributes.con=10;s.player.skills.cultivation.rank=0;
+ const old=s.player.maxQi,before=s.player.qi,failed=f.attemptTissue('finish',1);
+ A.equal(failed.formed,false);A.equal(s.player.qi,before-9);A.equal(s.player.maxQi,old);A.equal(s.player.meridian.stage,6);
+ s.player.attributes.con=30;s.player.skills.cultivation.rank=5;
+ const now=s.player.qi,st=s.player.stamina,minute=s.world.minutes,expected={rngState:seed(20)};C.die(expected);
+ A.equal(f.attemptTissue('finish').formed,true);A.equal(s.rngState,expected.rngState);
+ A.equal(s.player.meridian.stage,7);A.equal(s.player.maxQi,old+60);A.equal(s.player.qi,now-9);
+ A.equal(s.player.stamina,st-4);A.equal(s.table.combatants.player.stamina,s.player.stamina);
+ A.equal(s.player.meridian.flow,20);A.equal(s.player.meridian.recoveryRate,45);
+ const formed=f.early.permanent(s).earnedPhysique.formed;
+ A.equal(formed.completedMinute,minute+30);A.equal(formed.noAutomaticTissueTechnique,true);
+ A.equal(formed.profile.reinforcement.magnitude,4);A.equal(formed.profile.reinforcement.cost,15);
+ A.equal(formed.profile.burst.magnitude,5);A.equal(formed.profile.burst.cost,30);
+ A.equal(f.ownerPhys.status(s).integrated,true);
+ const web=f.learning.web.combatProfile(s);
+ A.equal(web.magnitude,3);A.equal(web.qiCost,10);A.equal(web.originalQiFlow,20);
+ A.equal(f.Response.verifyAt(s,f.web.ID,s.world.minutes).root.routeId,'route_a');
+ const dry=structuredClone(s);dry.player.qi=0;A.deepEqual(f.early.permanent(dry).earnedPhysique,f.early.permanent(s).earnedPhysique);
+ const forged=structuredClone(s),rec=forged.table.powerPhysiology.meridian.advancedNetwork.tissueTests.at(-1);
+ rec.source.candidate.qiAfter++;rec.seal=hash(rec.source);
+ A.throws(()=>f.early.permanent(forged),/resource or pressure/);
 });
