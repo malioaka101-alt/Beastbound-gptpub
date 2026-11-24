@@ -172,7 +172,7 @@ function tacticalPulse(s,{ability,elapsed,witness}={}){
   witness.actualLocalTargetAndResistanceObservation.trim().length<25||
   witness.actualLocalTargetAndResistanceObservation.length>900||
   !m||m.stage!==3||
-  !Array.isArray(m.gates)||m.gates.length<1||m.gates.length>36||
+  !Array.isArray(m.gates)||m.gates.length<1||m.gates.length>108||
   m.gates[0]?.number!==1||m.gates[0]?.band!=='Lower'||
   phys?.primaryMapped!==12||
   phys?.gateRecords?.length!==m.gates.length||
@@ -221,7 +221,7 @@ function verifyTacticalPulse(p,witness,elapsed,actualCost){
   x.originalPermanentPhysiology?.system!=='meridian'||
   !Array.isArray(x.originalPermanentPhysiology.earnedGates)||
   x.originalPermanentPhysiology.earnedGates.length<1||
-  x.originalPermanentPhysiology.earnedGates.length>36||
+  x.originalPermanentPhysiology.earnedGates.length>108||
   JSON.stringify(x.originalPermanentPhysiology.earnedGates[0])!==
     JSON.stringify(x.initialGate)||
   x.originalPermanentPhysiologyHash!==digest(x.originalPermanentPhysiology)||
