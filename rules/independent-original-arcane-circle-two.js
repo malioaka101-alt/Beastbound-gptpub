@@ -49,8 +49,8 @@ function verify(s,p){
    if(row.seal!==hash(q)||!H.validNight(s,p,'arcane',q,previousEnd,priorNights,mana,Build.arcaneProfile(completed?2:1).mana,ORIGINAL_EIGHT_HOUR_MANA_RECOVERY))return false;
    mana=q.after;previousEnd=q.completedMinute;continue;
   }
-  if(candidate&&q?.origin!==ORIGIN)return false;
   const External=require('./independent-arcane-external-mana');
+  if(candidate&&q?.origin!==ORIGIN&&!(q?.origin===External.ORIGIN&&q.purpose===External.PURPOSE))return false;
   if(q?.origin===Study.ORIGIN){
    const stage=completed?2:1,capacity=Build.arcaneProfile(stage).mana;
    if(!Study.verifyRow(s,p,row,'second',stage,mana,capacity,previousEnd,studies))return false;

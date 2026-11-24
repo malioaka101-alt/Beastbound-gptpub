@@ -81,7 +81,7 @@ function debit(s,p,witness){
   d.actorId!==p.actorId||!s.log.some(x=>hash(x)===h))
   throw Error('Actual original Arcane Mana and fresh individual domain witness required');
  const r=ledger(p,v.owner),last=r.sessions.at(-1)?.source,
-  end=last?(last.endMinute??((last.startMinute??last.minute)+last.actualMinutes)):0;
+  end=last?(last.completedMinute??last.endMinute??((last.startMinute??last.minute)+last.actualMinutes)):0;
  if(!int(end,0,minute)||r.sessions.length>=(v.owner==='higher'?960:480)||
   r.sessions.some(x=>x.source.witnessHash===h))
   throw Error('No unused chronological original Arcane resource slot');

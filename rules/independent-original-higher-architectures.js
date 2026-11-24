@@ -194,7 +194,7 @@ function replay(s,p,system,base){
   const q=row?.source,External=require('./independent-arcane-external-mana');
   if(candidate&&q?.origin===H.NIGHT){if(row.seal!==hash(q)||!H.validNight(s,p,system,q,state.lastEnd,restDays,state.energy,state.capacity,system==='arcane'?12:3))return null;
    state.energy=q.after;state.lastEnd=q.completedMinute;continue;}
-  if(candidate&&q?.origin!==ORIGIN)return null;
+  if(candidate&&q?.origin!==ORIGIN&&!(system==='arcane'&&q?.origin===External.ORIGIN&&q.purpose===External.PURPOSE))return null;
   if(q?.origin===Study.ORIGIN){
    if(system!=='arcane'||!Study.verifyRow(s,p,row,'higher',state.stage,state.energy,state.capacity,state.lastEnd,studies))return null;
    studies.push(row);state.energy=q.manaAfter;state.lastEnd=q.endMinute;continue;

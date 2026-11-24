@@ -117,6 +117,7 @@ function permanentNpc(s,p){
  const owner=require('./independent-original-rift-exterior-anchor-two');
  if(!owner.verify(s,p)||!require('./independent-original-rift-local-spatial').verify(s,p))throw Error('Unverified independent local Rift proof');
  if(p.originalRiftRealmJourney&&!require('./independent-original-rift-realm-walking').verify(s,p))throw Error('Unverified original realm travel');
+ if(p.originalRiftBoundaryDomains&&!require('./independent-original-rift-boundary-domain').verify(s,p))throw Error('Unverified original Boundary Domain');
  return historicalNpc(p,s.world.minutes);
 }
 function historicalNpc(p,minute){
@@ -125,7 +126,7 @@ function historicalNpc(p,minute){
  if(!row)return null;
  const q=({exceptional:1000,strong:850,success:650})[row.source.check.degree];
  const a=p.originalRiftExteriorAnchor,formed=a?.completed&&completed(a.attempts.at(-1))?a.anchor:null;
- const base=relative([row],q,formed),{fold,weave,pocket,adaptation,walk}=localAt(p,minute);
+ const base=relative([row],q,formed),{fold,weave,pocket,adaptation,walk,domain}=localAt(p,minute);
  if(fold){if(!formed||fold.source.anchorSeal!==a.attempts.at(-1).seal||fold.source.minute<a.attempts.at(-1).source.startMinute+a.attempts.at(-1).source.actualMinutes)throw Error('Actual original Fold predecessor required');
   extendLocal(base,fold,'fold',[3000,875,-225,7000]);}
  if(weave){if(!fold||weave.source.anchorSeal!==fold.source.anchorSeal||weave.source.minute<fold.source.minute+fold.source.actualMinutes)throw Error('Actual original Fold before Weaving required');
@@ -133,10 +134,11 @@ function historicalNpc(p,minute){
  if(pocket){if(!weave||pocket.source.anchorSeal!==weave.source.anchorSeal)throw Error('Original Weave required before Pocket');extendAdvanced(base,pocket,'pocket',[80000,8750,40/15,520000],40,15);}
  if(adaptation){if(!pocket||adaptation.source.anchorSeal!==pocket.source.anchorSeal)throw Error('Original Pocket required before adaptation');extendAdvanced(base,adaptation,'adaptation',[1100000,61250,0,11400000],15,4);}
  if(walk){if(!adaptation||walk.source.adaptationSourceSeal!==adaptation.seal)throw Error('Original adaptation required before realm travel');extendAdvanced(base,walk,'realm-walking',[28800000,800000,0,1488000000],4,.7);}
- return {...base,sourceSeal:walk?.seal??adaptation?.seal??pocket?.seal??weave?.seal??fold?.seal??(formed?a.attempts.at(-1).seal:row.seal),privateToGM:true};
+ if(domain){if(!walk||domain.source.walkSeal!==walk.seal||domain.source.minute<walk.source.minute+walk.source.actualMinutes)throw Error('Original Realm Walking required before Domain');extendAdvanced(base,domain,'boundary-domain',[2970000000,17875000,0,2998500000000],.7,.06);}
+ return {...base,sourceSeal:domain?.seal??walk?.seal??adaptation?.seal??pocket?.seal??weave?.seal??fold?.seal??(formed?a.attempts.at(-1).seal:row.seal),privateToGM:true};
 }
 // Pure projection; current caller must replay the actual local spatial owner.
-function localAt(p,minute){const rows=p.originalRiftLocalSpatial?.sessions||[],first=(kind,from,to)=>rows.find(x=>{const q=x.source;return q.origin==='source-earned-independent-original-local-spatial-action-v1'&&q.kind===kind&&q.accepted===true&&q.check?.success===true&&q.before?.step===from&&q.after?.step===to&&Number.isSafeInteger(q.minute)&&Number.isSafeInteger(q.actualMinutes)&&q.actualMinutes>0&&q.minute+q.actualMinutes<=minute;});const walk=p.originalRiftRealmJourney?.rows?.find(x=>x.source.kind==='enter'&&x.source.accepted&&x.source.check?.success&&x.source.minute+x.source.actualMinutes<=minute);return {fold:first('fold',2,3),weave:first('weave',3,4),pocket:first('pocket',4,5),adaptation:first('adaptation',5,6),walk};}
+function localAt(p,minute){const rows=p.originalRiftLocalSpatial?.sessions||[],first=(kind,from,to)=>rows.find(x=>{const q=x.source;return q.origin==='source-earned-independent-original-local-spatial-action-v1'&&q.kind===kind&&q.accepted===true&&q.check?.success===true&&q.before?.step===from&&q.after?.step===to&&Number.isSafeInteger(q.minute)&&Number.isSafeInteger(q.actualMinutes)&&q.actualMinutes>0&&q.minute+q.actualMinutes<=minute;});const walk=p.originalRiftRealmJourney?.rows?.find(x=>x.source.kind==='enter'&&x.source.accepted&&x.source.check?.success&&x.source.minute+x.source.actualMinutes<=minute);const domain=p.originalRiftBoundaryDomains?.rows?.find(x=>x.source.kind==='domain'&&x.source.accepted&&x.source.check?.success&&x.source.stepBefore===7&&x.source.stepAfter===8&&x.source.minute+x.source.actualMinutes<=minute);return {fold:first('fold',2,3),weave:first('weave',3,4),pocket:first('pocket',4,5),adaptation:first('adaptation',5,6),walk,domain};}
 function extendLocal(base,row,label,deltas){const quality=({exceptional:1000,strong:850,success:650})[row.source.check.degree];if(!quality)throw Error('Original successful spatial structure quality required');
  for(const [i,k] of ['force','speed','latency','impactTolerance'].entries())base.relativePermille[k]+=Math.trunc(deltas[i]*quality/1000);
  base.earnedEarlyStructures.push(label);base.laterCalibration='candidate-D14-signed-increment-v1';}

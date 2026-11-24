@@ -46,15 +46,17 @@ function blank(base){return {step:2,position:null,foldStrain:0,weaveStrain:0,
 function activeWeave(state,segment,minute){
  return state.weaves.filter(x=>x.segmentId===segment&&x.activeFrom<=minute&&minute<x.activeUntil).at(-1)||null;
 }
+// Historical read only; full reciprocal Domain replay at aggregate verification.
+function domainSupport(p,segment,minute){return (p.originalRiftBoundaryDomains?.rows||[]).findLast(x=>{const q=x.source,d=q.witness?.details;return x.seal===hash(q)&&q.kind==='domain'&&q.accepted&&q.check?.success&&d?.mode==='reinforce'&&d.segmentId===segment&&q.minute+q.actualMinutes<=minute&&minute<q.minute+q.actualMinutes+d.durationMinutes;});}
 function mode(p,state,q){
  const rank=q.candidateSkillRank??0;
  const d=q.witness.details,risk=Law.pressureAdjust(q.pressure),
   attribute=p.mechanicalFoundation.baselineAttributes.int;
  if(q.kind==='fold'){
   const patch=activeWeave(state,d.segmentId,q.minute);
-  const mitigation=patch?.mode==='reinforce'?1:0;
-  return {...Law.foldSpec(d.measuredDistanceMetres,state.foldStrain,risk,attribute,rank,mitigation,0),
-   supportSeal:mitigation?patch.sourceSeal:null,mitigation};
+  const weave=patch?.mode==='reinforce'?1:0,domain=q.candidateSkillRank!==undefined?domainSupport(p,d.segmentId,q.minute):null,mitigation=domain?2:weave;
+  return {...Law.foldSpec(d.measuredDistanceMetres,state.foldStrain,risk,attribute,rank,weave,domain?2:0),
+   supportSeal:domain?.seal??(weave?patch.sourceSeal:null),mitigation};
  }
  if(q.kind==='pocket'){
   const patch=activeWeave(state,d.segmentId,q.minute);
@@ -277,7 +279,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   throw Error('Actual present uninjured independent exterior Rift practitioner required');
  const base=proof(s,p),state=base&&replay(s,p,base);
  if(!state)throw Error('Genuinely earned and source-verified original personal exterior Anchor II required');
- if(candidate&&(!require('./independent-candidate-skills').verifySources(s,p)||p.originalRiftBoundaryDomains||p.originalRiftRealmJourney&&require('./independent-original-rift-realm-walking').awayDuring(p,minute,minute+ (kind==='fold'?5:minutes??(kind==='pocket'?180:60)))))throw Error('Original candidate individual Rift and other skill sources required');
+ if(candidate&&(!require('./independent-candidate-skills').verifySources(s,p)||p.originalRiftRealmJourney&&require('./independent-original-rift-realm-walking').awayDuring(p,minute,minute+ (kind==='fold'?5:minutes??(kind==='pocket'?180:60)))))throw Error('Original candidate individual Rift and other skill sources required');
  const l=p.originalRiftLocalSpatial||{origin:ORIGIN,anchorSeal:base.seal,anchorHash:base.anchorHash,sessions:[]},
   pressure=Exterior.snapshot(w,day),plannedMinutes=kind==='fold'?5:minutes??(kind==='pocket'?180:60),
   q={origin:ORIGIN,kind,actorId,identityOriginHash:p.originHash,foundationSeal:p.mechanicalFoundation.seal,

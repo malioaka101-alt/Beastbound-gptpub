@@ -14,12 +14,12 @@ function timeline(p){
    // Declined rites, non-PP readings and Gate work still consume a
    // discipline decision. An actor cannot hide a second same-day choice
    // merely by removing its skill fields.
-   const witnessed=['local-rift','higher-architecture','nerve4','living-physique','rift-pocket-transfer','realm-walk'].includes(kind),start=witnessed?q.minute:q.startMinute;
+   const witnessed=['local-rift','higher-architecture','nerve4','living-physique','rift-pocket-transfer','realm-walk','rift-domain'].includes(kind),start=witnessed?q.minute:q.startMinute;
    const end=start+(kind==='field'?q.scoutMinutes:q.actualMinutes);
    if(row.seal!==hash(q)||q.actorId!==p.actorId||(witnessed?q.identityOriginHash:q.individualOriginHash)!==p.originHash||
     !Number.isSafeInteger(q.day)||!Number.isSafeInteger(start)||start<0||
     q.day!==Math.floor(start/1440)||!Number.isSafeInteger(end)||end<=start||
-    witnessed&&(kind==='rift-pocket-transfer'?q.kind!=='pocket-transfer'||q.actualMinutes!==5||proof:!Number.isInteger(q.candidateSkillRank)||(kind==='realm-walk'?!['prepare','enter','return'].includes(q.kind):kind==='local-rift'?!['fold','weave','pocket','adaptation'].includes(q.kind):!(kind==='living-physique'?['map','work','care','form','repeat','tissue-map','tissue-work','tissue-care','sustain']:['map','extend','practice','repair','form']).includes(q.kind)))||
+    witnessed&&(kind==='rift-pocket-transfer'?q.kind!=='pocket-transfer'||q.actualMinutes!==5||proof:!Number.isInteger(q.candidateSkillRank)||(kind==='rift-domain'?q.kind!=='domain':kind==='realm-walk'?!['prepare','enter','return'].includes(q.kind):kind==='local-rift'?!['fold','weave','pocket','adaptation'].includes(q.kind):!(kind==='living-physique'?['map','work','care','form','repeat','tissue-map','tissue-work','tissue-care','sustain']:['map','extend','practice','repair','form']).includes(q.kind)))||
     kind!=='field'&&typeof q.accepted!=='boolean')
     throw Error('Invalid candidate discipline decision receipt');
    decisions.push({kind,start,end,day:q.day,seal:row.seal});
@@ -39,11 +39,11 @@ function timeline(p){
  add(p.originalMeridianSea?.attempts,'cultivation','sea');
  add(p.originalMeridianWeb?.sessions,'cultivation','web');
  add(p.originalMeridianAdvanced?.sessions,'cultivation','advanced-meridian');
- add(p.originalArcaneCircleTwo?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'arcana','circle2');
- add(p.originalSoulThreadTwo?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'cultivation','thread2');
- add(p.originalArcaneMatrix?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'arcana','matrix3');
- add(p.originalSoulLatticeThree?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'cultivation','lattice3');
- for(const [system,key] of [['arcane','originalArcaneHigherArchitecture'],['soul','originalSoulHigherArchitecture']])add(p[key]?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),groups[system],'higher-architecture');
+ add(p.originalArcaneCircleTwo?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'&&!(x.source?.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&x.source.purpose==='rift-boundary-domain')),'arcana','circle2');
+ add(p.originalSoulThreadTwo?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'&&!(x.source?.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&x.source.purpose==='rift-boundary-domain')),'cultivation','thread2');
+ add(p.originalArcaneMatrix?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'&&!(x.source?.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&x.source.purpose==='rift-boundary-domain')),'arcana','matrix3');
+ add(p.originalSoulLatticeThree?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'&&!(x.source?.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&x.source.purpose==='rift-boundary-domain')),'cultivation','lattice3');
+ for(const [system,key] of [['arcane','originalArcaneHigherArchitecture'],['soul','originalSoulHigherArchitecture']])add(p[key]?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'&&!(x.source?.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&x.source.purpose==='rift-boundary-domain')),groups[system],'higher-architecture');
  add(p.originalBodyCycleTwo?.sessions,'survival','cycle2');
  add(p.originalBodyOrganCycleThree?.sessions,'survival','cycle3');
  add(p.originalBodyNerveSenseFour?.sessions,'survival','nerve4');
@@ -53,6 +53,7 @@ function timeline(p){
  add(p.originalRiftLocalSpatial?.sessions,'arcana','local-rift');
  add(p.originalRiftLocalSpatial?.transfers,'arcana','rift-pocket-transfer');
  add(p.originalRiftRealmJourney?.rows,'arcana','realm-walk');
+ add(p.originalRiftBoundaryDomains?.rows,'arcana','rift-domain');
  add(p.originalRiftglassFieldRest?.attempts,'survival','field');
  add(p.candidateBoundedForceTasks,'survival','bounded-force');
  // One original discipline decision per actor per day, even if declined
@@ -112,7 +113,8 @@ function verifySources(s,p){
    !(p.originalRiftExteriorAnchor?require('./independent-original-rift-exterior-anchor-two').verify(s,p):require('./independent-original-rift-sense-observation').verify(s,p))||
    !require('./independent-riftglass-field-refuge').verify(s,p)||
    !require('./independent-original-rift-local-spatial').verify(s,p)||
-   !require('./independent-original-rift-realm-walking').verify(s,p))return false;
+   !require('./independent-original-rift-realm-walking').verify(s,p)||
+   !require('./independent-original-rift-boundary-domain').verify(s,p))return false;
   return true;
  }catch{return false;}
 }

@@ -37,6 +37,7 @@ function replay(s,p){
  const state={strain:0,step:7,domains:[],first:null,lastEnd:base.end,lastDay:-1};
  if(l===undefined)return state;
  if(l.origin!==ORIGIN||l.walkSeal!==base.seal||!Array.isArray(l.rows)||!l.rows.length||l.rows.length>480)return null;
+ const candidate=s.mechanicsVersion===2;let timeline=null;try{if(candidate)timeline=require('./independent-candidate-skills').timeline(p);}catch{return null;}
  const used=new Set(),ids=new Set(),debits=new Set();
  for(const row of l.rows){
   const q=row?.source,sh=q?.shift,d=q?.witness?.details;
@@ -56,7 +57,9 @@ function replay(s,p){
    q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||
    !int(q.staminaBefore,13)||!int(q.maxBefore,q.staminaBefore)||q.maxAfter!==q.maxBefore||
    !eq(q.woundsBefore,[0,0,0]))return null;
-  const sp=PC.domainSpec(d.areaSquareMetres,state.strain,q.risk,1,p.mechanicalFoundation.baselineAttributes.int,0),
+  const skill=candidate?timeline.before('arcana',q.minute):null;
+  if(candidate?(q.candidateSkillRank!==skill.rank||q.accepted&&!eq(q.skillBefore,skill)||!q.accepted&&(q.skillBefore!==undefined||q.skillAfter!==undefined)):q.candidateSkillRank!==undefined)return null;
+  const sp=PC.domainSpec(d.areaSquareMetres,state.strain,q.risk,1,p.mechanicalFoundation.baselineAttributes.int,skill?.rank??0),
    rng={rngState:q.rngBefore};
   if(q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance))return null;
   const check=q.accepted?checkRecord(Core.die(rng,20),sp):null,wound=check?.degree==='severe failure';
@@ -64,6 +67,7 @@ function replay(s,p){
    q.actualMinutes!==(q.accepted?120:5)||q.minute+q.actualMinutes>s.world.minutes||
    q.staminaSpent!==(q.accepted?13:0)||q.staminaAfter!==q.staminaBefore-q.staminaSpent||
    q.manaSpent!==(q.accepted?18:0)||!eq(q.woundsAfter,wound?[1,0,0]:[0,0,0]))return null;
+  if(candidate&&q.accepted){E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillAfter,skill))return null;}
   if(q.accepted){
    if(debits.has(q.manaDebitSeal)||!Mana.proof(s,p,q.manaDebitSeal,q.manaOwner,q.witnessHash,q.minute)||
     !Custody.debitProof(s,p,q.materialDebitSeal,PC.MATERIALS,Mana.PURPOSE,q.witnessHash,q.minute))return null;
@@ -81,7 +85,7 @@ function replay(s,p){
  // Every existing original Arcane payment belongs to exactly one successful
  // acceptance of a Domain procedure. Failure still paid, refusal never paid.
  for(const r of [p.originalArcaneCircleTwo,p.originalArcaneMatrix,p.originalArcaneHigherArchitecture])
-  if(r?.sessions.some(x=>x.source.origin===Mana.ORIGIN&&!debits.has(x.seal)))return null;
+  if(r?.sessions.some(x=>x.source.origin===Mana.ORIGIN&&x.source.purpose===Mana.PURPOSE&&!debits.has(x.seal)))return null;
  return state;
 }
 function verify(s,p){
@@ -89,6 +93,7 @@ function verify(s,p){
  try{return replay(s,p)!==null;}catch{return false;}
 }
 function form(s,{actorId,witnessIndex,...extra}={}){
+ const candidate=s.mechanicsVersion===2;
  if(Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
   !int(witnessIndex,0,s.log.length-1))throw Error('Only the actual individual and fresh measured Domain witness are accepted');
  const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],
@@ -109,12 +114,13 @@ function form(s,{actorId,witnessIndex,...extra}={}){
   pressure,pressureHash:hash(pressure),risk,tolerance:1,strainBefore:state.strain,stepBefore:state.step,
   noPortalOrGlobalRewrite:true};
  if(!witnessValid(s,p,q)||l.rows.length>=480||state.strain>=24||state.lastDay>=day||
-  Higher.usedDay(p,day)||minute<state.lastEnd||minute%1440<480||minute%1440+120>1080||
+  (candidate?Early.candidateUsedDay(p)>=day:Higher.usedDay(p,day))||minute<state.lastEnd||minute%1440<480||minute%1440+120>1080||
   l.rows.some(x=>x.source.witnessHash===q.witnessHash||
    x.source.accepted&&x.source.witness.details.domainId===d.domainId)||
   state.domains.some(x=>x.segmentId===d.segmentId&&x.opened<=minute&&minute<x.expires))
   throw Error('Fresh actual bounded field geometry and safe unused original discipline day required');
- const sp=PC.domainSpec(d.areaSquareMetres,state.strain,risk,1,p.mechanicalFoundation.baselineAttributes.int,0),
+ let skill=null;if(candidate){const Skills=require('./independent-candidate-skills');if(!Skills.verifySources(s,p)||!Skills.timeline(p).available(minute,minute+120))throw Error('Original verified unoccupied Domain interval required');skill=Skills.at(p,'rift',minute);q.candidateSkillRank=skill.rank;}
+ const sp=PC.domainSpec(d.areaSquareMetres,state.strain,risk,1,p.mechanicalFoundation.baselineAttributes.int,skill?.rank??0),
   energy=Mana.current(s,p);
  if(body.stamina<sp.stamina||!energy||energy.mana<sp.mana||!Custody.canConsume(s,p,PC.MATERIALS))
   throw Error('Actual original 18 Mana, 13 Stamina and individually held construction materials required');
@@ -127,6 +133,7 @@ function form(s,{actorId,witnessIndex,...extra}={}){
   const actual=Core.check(s,{modifier:sp.modifier,dc:sp.dc,independentRngOwner:p,privateDisplay:true,
    label:p.name+' original bounded Boundary Domain VIII'});
   check=checkRecord(actual.roll,sp);body.stamina-=sp.stamina;
+  if(candidate){q.skillBefore=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(day/6));q.skillAfter=structuredClone(skill);}
   if(check.degree==='severe failure')Combat.harm(s,body,2);
  }
  Object.assign(q,{rngBefore,rngAfter:p.rngState,personality:p.personality,fatigue:p.fatigue,chance,choice,accepted,check,
@@ -146,4 +153,4 @@ function privateStatus(s,p){
   activeDomains:state.domains.filter(x=>x.opened<=s.world.minutes&&s.world.minutes<x.expires),
   noPortalOrGlobalRewrite:true};
 }
-module.exports={ORIGIN,verify,form,privateStatus};
+module.exports={ORIGIN,verify,form:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>form(t,p)):form(s,p),privateStatus};
