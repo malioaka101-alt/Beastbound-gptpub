@@ -16,6 +16,16 @@ const ID='lower_gate_sustained_reinforcement',
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+// The earned tier-one lesson is permanently bound to the actual first
+// THIRTY-SIX Gate history. Opening Gate 37 or 108 cannot rewrite the
+// previously learned circulation or turn it into tier two for free.
+function firstTierSignature(gates,records,transitions){
+ const first=transitions?.find(x=>x.gate===36);
+ if(!first||gates.length<36||records.length<36)
+  throw Error('The original attained lower-band transition record is required');
+ return hash({gates:gates.slice(0,36),
+  gateRecords:records.slice(0,36),transition:first});
+}
 function foundation(s){
  if(s?.mechanicsVersion!==2||s.battle||s.encounter||
   s.player?.meridian?.stage!==3||
@@ -24,22 +34,22 @@ function foundation(s){
  const P=require('./meridian-early-capability').permanent(s),
   Gates=require('./meridian-shared-original-gates'),
   earned=P.earnedGates;
- if(earned.length!==36||!eq(earned,s.player.meridian.gates)||
-  s.table.powerPhysiology.meridian.gateRecords.length!==36||
+ if(earned.length<36||earned.length>108||
+  !eq(earned,s.player.meridian.gates)||
+  s.table.powerPhysiology.meridian.gateRecords.length!==earned.length||
   !s.table.powerPhysiology.meridian.transitions?.some(x=>
    x.gate===36&&x.quality===earned[35].quality&&
    x.day===s.table.powerPhysiology.meridian.gateRecords[35].day))
   throw Error('Thirty-six genuinely source-opened, verified original Lower Gates required');
  const profile=Gates.profile(3,earned),
   cost=profile.reinforcement?.cost,magnitude=profile.reinforcement?.magnitude;
- if(cost!==PRICE||magnitude!==1||profile.flow<4||
+ if(cost<PRICE||magnitude<1||profile.flow<4||
   s.player.meridian.flow!==profile.flow||
   s.player.meridian.stableQiLimit!==profile.qi)
   throw Error('Only actual original 36-Gate sustained reinforcement physiology qualifies');
- return {earned,profile,sourceHash:hash({
-  gates:earned,gateRecords:s.table.powerPhysiology.meridian.gateRecords,
-  transition:s.table.powerPhysiology.meridian.transitions.find(x=>x.gate===36)
- })};
+ return {earned,profile,sourceHash:firstTierSignature(earned,
+  s.table.powerPhysiology.meridian.gateRecords,
+  s.table.powerPhysiology.meridian.transitions)};
 }
 function activeSource(s){
  if(s?.mechanicsVersion!==2||s.player?.meridian?.stage!==3)
@@ -50,20 +60,18 @@ function activeSource(s){
   Gates=require('./meridian-shared-original-gates'),
   original=require('./meridian-early-capability').permanent(s),
   gates=original.earnedGates;
- if(gates.length!==36||!eq(gates,p.gates)||
-  phys.gateRecords?.length!==36||!phys.transitions?.some(x=>
+ if(gates.length<36||gates.length>108||!eq(gates,p.gates)||
+  phys.gateRecords?.length!==gates.length||!phys.transitions?.some(x=>
    x.gate===36&&x.quality===gates[35].quality&&
    x.day===phys.gateRecords[35].day))
   throw Error('Original individual 36-Gate physiology must still be authentic');
  const profile=Gates.profile(3,gates);
- if(profile.reinforcement?.magnitude!==1||
-  profile.reinforcement?.cost!==PRICE||profile.flow<4||
+ if(profile.reinforcement?.magnitude<1||
+  profile.reinforcement?.cost<PRICE||profile.flow<4||
   p.stability<35||p.flow!==profile.flow||p.stableQiLimit!==profile.qi)
   throw Error('Meridian circulation is not currently structurally supported');
- return {profile,sourceHash:hash({
-  gates,gateRecords:phys.gateRecords,
-  transition:phys.transitions.find(x=>x.gate===36)
- })};
+ return {profile,sourceHash:firstTierSignature(gates,
+  phys.gateRecords,phys.transitions)};
 }
 function witness(s,index){
  const ev=s.log?.[index],d=ev?.details,
@@ -225,7 +233,10 @@ function combatProfile(s){
  if(s.player.qi<PRICE)
   throw Error('Insufficient existing real Qi for active 36-Gate reinforcement');
  return {techniqueId:ID,qiCost:PRICE,
-  magnitude:active.profile.reinforcement.magnitude,
+  // A genuine higher-stage body remains capable of its older form.
+  // The original Gate-108 magnitude-two form costs six Qi and requires
+  // independent actual mastery; existing tier-one teaching is always 1.
+  magnitude:1,
   sourceHash:active.sourceHash,learnedAtMinute:item.learnedAtMinute,
   originalQiFlow:active.profile.flow,
   noAutomaticPowerBeforeActivation:true,
