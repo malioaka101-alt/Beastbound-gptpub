@@ -69,3 +69,25 @@ test('independent accepted or declined movement spends only own RNG, body and ex
  const bad=structuredClone(s),row=bad.table.independentLocalPhysicalApplications[0];row.source.reference.model.speed=q('speed',999999);row.seal=hash(row.source);
  A.throws(()=>N.read(bad,actorId),/Inconsistent independent/);
 });
+
+test('earned independent Meridian foundation supports an actual faster movement without changing player or inventing a power',()=>{
+ const ordinary=fixture(),advanced=fixture(true);
+ const i=ordinary.add('run_npc1','gate','yard',20000),before=JSON.stringify(ordinary.s);
+ A.throws(()=>ordinary.N.apply(ordinary.s,{actorId:ordinary.actorId,witnessIndex:i}),/reference insufficient/);
+ A.equal(JSON.stringify(ordinary.s),before);
+ const {s,N,actorId}=advanced,p=advanced.get(s);
+ for(let seed=1;seed<10000;seed++){const random={rngState:seed};if(Core.die(random,100)<=59){p.rngState=seed;break;}}
+ // Mix an earlier controlled local player clock receipt with the
+ // independent NPC action, without pretending a real player move here.
+ const timing=Clock.plan(s,q('elapsed',58000000)),source={started:600,finished:600,clockOrdinal:timing.clockOrdinal,
+ elapsed:timing.elapsed,carryBefore:timing.carryBefore,carryAfter:timing.carryAfter,
+ witness:{details:{episodeElapsed:timing.elapsed,worldSubMinute:timing.carryBefore}}};
+ s.table.localPhysicalApplications=[{source,seal:hash(source)}];s.table.tacticalClockCarry=timing.carryAfter;
+ const j=advanced.add('run_npc2','gate','yard',20000),z=N.apply(s,{actorId,witnessIndex:j});
+ A.equal(z.accepted,true);A.equal(z.distance.value,'20000');A.equal(s.world.minutes,601);
+ A.equal(Clock.read(s).carry.value,'2000000');A.equal(Clock.read(s).nextOrdinal,3);
+ A.equal(s.player.qi,99);A.equal(s.rngState,777);
+ A.equal(N.read(s,actorId).latest.to,'yard');
+ const wrong=advanced.add('run_npc3','yard','shop',2000,{minYears:65,maxYears:70,actualAgeEvidenceObservation:obs}),snap=JSON.stringify(s);
+ A.throws(()=>N.apply(s,{actorId,witnessIndex:wrong}),/conflicts/);A.equal(JSON.stringify(s),snap);
+});
