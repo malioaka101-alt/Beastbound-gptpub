@@ -160,6 +160,7 @@ function privateStatus(s,p){
  const r=p.originalBodyOrganCycleThree;
  return {privateToGM:true,
   originalSourceOwner:'rules/disciplines.js:organWork',
+  ...(s.mechanicsVersion===2?{intermediateStages:require('./body-functional-depth').intermediates(p,s.world.minutes,3)}:{}),
   verifiedOriginalBodyCycles:r?.completed?
    ['Muscle-Tendon Cycle','Bone-Marrow Cycle','Organ Cycle']:
    ['Muscle-Tendon Cycle','Bone-Marrow Cycle'],

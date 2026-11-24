@@ -33,18 +33,21 @@ function response(c,r,d,check,score,correct){
 }
 function apply(r,d){if(d.complete)r[d.phase]=structuredClone(d);return (r.load?3:0)+(r.recovery?3:0);}
 const end=q=>(q.startMinute??q.minute)+q.actualMinutes;
-function intermediates(p,minute){
+function intermediates(p,minute,maxCycle=7){
  const out=[],done=x=>x&&Number.isSafeInteger(end(x.source))&&end(x.source)<=minute;
  const bone=p.originalBodyCycleTwo,organ=p.originalBodyOrganCycleThree;
  const b=bone?.sessions?.find(x=>x.seal===bone.originalCycleTwoSourceHash&&done(x)&&x.source.completedAfter&&x.source.check?.success);
- const methods=b&&['bone','marrow'].map(k=>bone.sessions.find(x=>done(x)&&x.source.method===k&&x.source.accepted&&x.source.check?.success&&end(x.source)<=end(b.source)));
- const o=organ?.sessions?.find(x=>done(x)&&x.source.originalCycleTwoSourceHash===b?.seal&&x.source.integratedAfter&&x.source.check?.success&&x.source.accepted&&['heart','lungs','liver','kidneys'].every(k=>x.source.organsAfter?.[k]>=2));
+ const reset=b&&bone.sessions.findLast(x=>done(x)&&x.source.target==='cycle2-rite'&&x.source.accepted&&x.source.check?.success===false&&end(x.source)<=end(b.source));
+ const methods=b&&['bone','marrow'].map(k=>bone.sessions.find(x=>done(x)&&x.source.method===k&&x.source.accepted&&x.source.check?.success&&end(x.source)<=b.source.startMinute&&(!reset||x.source.startMinute>=end(reset.source))));
+ const o=organ?.sessions?.find(x=>done(x)&&x.source.originalCycleTwoSourceHash===b?.seal&&x.source.startMinute>=end(b.source)&&x.source.integratedAfter&&x.source.check?.success&&x.source.accepted&&['heart','lungs','liver','kidneys'].every(k=>x.source.organsAfter?.[k]>=2));
  if(b&&methods.every(Boolean)&&o)out.push({name:'Marrow-Tissue Harmonisation',after:2,completedMinute:end(o.source),sourceSeals:[...methods.map(x=>x.seal),b.seal,o.seal],scope:{boneMarrowMethods:['bone','marrow'],organSupport:structuredClone(o.source.organsAfter)},noAdditionalCapacity:true});
+ if(maxCycle<4)return out;
  const n=p.originalBodyNerveSenseFour;
  const nf=n?.sessions?.find(x=>done(x)&&x.source.kind==='form'&&x.source.check?.success&&x.source.after?.integrated&&x.source.after.completed);
  const np=nf&&n.sessions.find(x=>done(x)&&x.source.kind==='practice'&&x.source.check?.success&&x.source.after?.integrated&&end(x.source)<=nf.source.minute);
  const root=organ?.sessions?.find(x=>x.seal===nf?.source.organSourceHash&&done(x)&&x.source.completedAfter&&x.source.integratedAfter&&x.source.check?.success);
  if(nf&&np&&root&&Object.values(nf.source.after.progress).every(x=>x===2))out.push({name:'Sense-Organ Integration',after:4,completedMinute:end(nf.source),sourceSeals:[root.seal,np.seal,nf.seal],scope:{regions:Object.keys(nf.source.after.progress),organSupport:structuredClone(root.source.organsAfter)},noFreeReaction:true});
+ if(maxCycle<5)return out;
  const rows=p.originalBodyLivingPhysiques?.sessions||[],form=rows.find(x=>done(x)&&x.source.cycle===5&&x.source.kind==='form'&&x.source.check?.success&&ready(x.source.after?.physiology));
  if(form){const work=rows.filter(x=>done(x)&&x.source.cycle===5&&x.source.kind==='work'&&x.source.candidateResponse?.complete&&end(x.source)<=form.source.minute);
  if(eq(work.map(x=>x.source.candidateResponse.phase),['load','recovery']))out.push({name:'Blood-Essence Consolidation',after:5,completedMinute:end(form.source),sourceSeals:[...work.map(x=>x.seal),form.seal],scope:structuredClone(form.source.after.physiology),noNewEnergy:true});}
