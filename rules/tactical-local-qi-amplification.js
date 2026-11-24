@@ -21,7 +21,7 @@ function law(d,intent,root,reference){
   channel=['strike','weapon_strike','local_exertion'].includes(intent)?'force':intent==='guard'?'impactTolerance':
    ['advance','withdraw','local_jump'].includes(intent)?'movement':null;
  if(!w||!channel||w.channel!==channel||!Object.hasOwn(prices,w.techniqueId)||
-  (intent!=='local_jump'&&d.localBallistic!==undefined)||(intent!=='local_exertion'&&d.localExertion!==undefined)||
+  (intent!=='local_jump'&&d.localBallistic!==undefined)||(intent!=='local_exertion'&&(d.localExertion!==undefined||d.localSustained!==undefined))||
   Object.keys(w).sort().join('|')!==(channel==='impactTolerance'?'actualLocalApplicationObservation|channel|contactRegion|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId':channel==='movement'?'actualLocalApplicationObservation|channel|delivery|locomotorSupportObservation|noSecondTechniqueOrPersistentBonus|region|techniqueId':'actualLocalApplicationObservation|channel|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId')||
   w.noSecondTechniqueOrPersistentBonus!==true||w.region!==region||
   !prose(w.actualLocalApplicationObservation)||!Delivery.line(w.delivery,root)||

@@ -6,7 +6,7 @@
 // world minutes. No fictitious setup/settling time is required.
 const Q=require('./typed-quantity'),P=require('./physical-capability'),M=require('./tactical-intrinsic-motion'),
  A=require('./tactical-local-qi-amplification'),E=require('../engine'),Crypto=require('node:crypto');
-const Vertical=()=>require('./local-vertical-physics'),Clock=()=>require('./shared-world-clock');
+const Vertical=()=>require('./local-vertical-physics'),Clock=()=>require('./shared-world-clock'),Sustain=()=>require('./meridian-sustained-local-work');
 const ORIGIN='candidate-original-local-physical-application-v2',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
@@ -40,7 +40,8 @@ function witness(s,w,actorId,minute,site){
   !prose(d.actualSafeCompletionObservation)||d.unopposedCertainSupportedOperation!==true||
   d.noNewSkillPowerRewardOrSecondEffect!==true||d.elapsed?.kind!=='elapsed'||n(d.elapsed,'elapsed')!==0n)
   throw Error('Actual current local noncombat opportunity with complete observed world-time episode required');
- const duration=episode(d);
+ const duration=episode(d),sustained=d.localSustained!==undefined;
+ if(sustained)Sustain().interval(d);
  if(['jump','fall'].includes(d.kind)){
   if(d.localExertion!==undefined||d.localMovement!==undefined||d.playerAction!==undefined||
    !d.localBallistic||d.kind==='fall'&&(d.localQiAmplification!==undefined||n(d.localBallistic.launchElapsed,'elapsed')!==0n)||
@@ -70,10 +71,10 @@ function witness(s,w,actorId,minute,site){
   !prose(t.loadAndContactObservation)||!prose(t.destinationAndSupportObservation)||
   t.actualPermissionAndNoOtherBodyAffected!==true||t.singleControlledLoadedStroke!==true||
   t.noFractureProjectileOrUnresolvedHazard!==true||(!vertical&&t.actualConstantAlignedResistance!==true)||n(t.force,'force')<=0n||n(t.distance,'distance')<=0n||
-  n(t.elapsed,'elapsed')<=0n||n(t.elapsed,'elapsed')>duration||n(t.elapsed,'elapsed')>4000000n||
+  n(t.elapsed,'elapsed')<=0n||n(t.elapsed,'elapsed')>duration||(!sustained&&n(t.elapsed,'elapsed')>4000000n)||
   (d.localQiAmplification?!eq(d.playerAction,{force:t.force}):d.playerAction!==undefined))
   throw Error('Actual single safe supported nonliving load displacement required; sustained or hazardous work needs its owner');
- return {keys:['force'],required:{force:t.force},interval:t.elapsed,intent:'local_exertion',
+ return {keys:sustained?['force','endurance']:['force'],sustained,required:{force:t.force},interval:t.elapsed,intent:'local_exertion',
   result:{objectId:t.objectId,objectName:t.objectName,from:d.from,to:d.to,distance:t.distance,
    usefulMechanicalWork:vertical?vertical.usefulMechanicalWork:Q.make('impact-work',n(t.force,'force')*n(t.distance,'distance')),...(vertical?{verticalLoad:vertical}:{})}};
 }
@@ -83,8 +84,8 @@ function historicalBaseline(s,ref,minute,keys){
  return ref.age===age&&!!base&&keys.every(k=>eq(ref.baseline[k],base[k]));
 }
 function activeReference(ref,t){
- if(!t.ballistic)return ref;
- const {baseline,relative,model}=ref,keys=['speed','acceleration'],pick=x=>Object.fromEntries(keys.map(k=>[k,x[k]]));
+ if(!t.ballistic&&!t.sustained)return ref;
+ const {baseline,relative,model}=ref,keys=t.sustained?['force']:['speed','acceleration'],pick=x=>Object.fromEntries(keys.map(k=>[k,x[k]]));
  return {...ref,baseline:pick(baseline),relative:pick(relative),model:pick(model)};
 }
 function solve(t,ref,active){
@@ -120,13 +121,15 @@ function read(s){
    x.witnessHash!==hash(x.witness)||x.signature!==signature(s,x.started))
    throw Error('Unverified local physical application receipt');
   const t=witness(s,x.witness,actorId,x.started,x.location),d=x.witness.details,active=x.amplification,
-   objectKey=t.result.objectId?x.location+'|'+d.localSceneId+'|'+t.result.objectId:null;
-  if(used.has(d.applicationId)||(d.episodeElapsed!==undefined?x.clockOrdinal===undefined||!eq(x.elapsed,d.episodeElapsed):x.clockOrdinal!==undefined||x.finished!==x.started+d.episodeMinutes)||
+   objectKey=t.result.objectId?x.location+'|'+d.localSceneId+'|'+t.result.objectId:null,
+   sustained=t.sustained?Sustain().plan(d,x.reference,active,x.sustained?.maxStamina):null;
+  if((sustained?!eq(sustained,x.sustained):x.sustained!==undefined)||used.has(d.applicationId)||(d.episodeElapsed!==undefined?x.clockOrdinal===undefined||!eq(x.elapsed,d.episodeElapsed):x.clockOrdinal!==undefined||x.finished!==x.started+d.episodeMinutes)||
    !P.verifyIntrinsicChannels(x.reference,actorId,t.keys)||!historicalBaseline(s,x.reference,x.started,t.keys)||
    !eq(x.required,t.required)||!eq(x.result,solve(t,x.reference,active))||
-   !Number.isSafeInteger(x.staminaBefore)||x.staminaBefore<1||x.staminaAfter!==x.staminaBefore-1||
+   !Number.isSafeInteger(x.staminaBefore)||x.staminaBefore<(sustained?.staminaSpent??1)||x.staminaAfter!==x.staminaBefore-(sustained?.staminaSpent??1)||
+   (sustained&&x.staminaBefore>sustained.maxStamina)||
    !Number.isSafeInteger(x.qiBefore)||x.qiBefore<0||
-   x.qiAfter!==x.qiBefore-(active?.qiSpent??0)||x.qiAfter<0||
+   x.qiAfter!==x.qiBefore-(sustained?.totalQi??active?.qiSpent??0)||x.qiAfter<0||
    x.noCheckOrProgression!==true||!verifyLanding(s,x)||
    (d.localQiAmplification?!active||!eq(active.reference,activeReference(x.reference,t))||!A.verifyLocalSource(s,active,d,t.intent,actorId,x.started,x.qiBefore):active!==null)||
    (objectKey&&objects[objectKey]&&objects[objectKey].to!==d.from))
@@ -152,17 +155,20 @@ function apply(s,{witnessIndex,...extra}={}){
  const reference=P.intrinsicChannels(view,t.keys),
   amplification=d.localQiAmplification?A.prepare(trial,view,d,t.intent,c,d.elapsed):null,
   result=solve(t,reference,amplification),qiBefore=p.qi,staminaBefore=c.stamina,
-  timing=d.episodeElapsed!==undefined?Clock().plan(trial,d.episodeElapsed):null,minutes=timing?.minutes??d.episodeMinutes;
+  timing=d.episodeElapsed!==undefined?Clock().plan(trial,d.episodeElapsed):null,minutes=timing?.minutes??d.episodeMinutes,
+  sustained=t.sustained?Sustain().plan(d,reference,amplification,c.maxStamina):null,
+  staminaCost=sustained?.staminaSpent??1,qiCost=sustained?.totalQi??amplification?.qiSpent??0;
+ if(staminaBefore<staminaCost||qiBefore<qiCost)throw Error('Actual sustained reserve or current endurance insufficient');
  if(timing&&!eq(timing.carryBefore,d.worldSubMinute))throw Error('Current exact world moment differs from witnessed opportunity');
- A.spend(trial,amplification);c.stamina--;const paidStaminaAfter=c.stamina,landing=landingConsequence(trial,c,result);p.stamina=c.stamina;
+ A.spend(trial,amplification);if(sustained)p.qi-=sustained.upkeepQi;c.stamina-=staminaCost;const paidStaminaAfter=c.stamina,landing=landingConsequence(trial,c,result);p.stamina=c.stamina;
  const source={origin:ORIGIN,actorId:view.actorId,location,started,finished:started+minutes,...(timing?{clockOrdinal:timing.clockOrdinal,elapsed:timing.elapsed,carryBefore:timing.carryBefore,carryAfter:timing.carryAfter}:{}),
   previous:prior.previous,signature:signature(trial,started),witness:event,witnessHash:hash(event),
-  reference,required:t.required,amplification,result,qiBefore,qiAfter:p.qi,staminaBefore,staminaAfter:paidStaminaAfter,...(landing?{landing}:{}),noCheckOrProgression:true};
+  reference,required:t.required,amplification,result,...(sustained?{sustained}:{}),qiBefore,qiAfter:p.qi,staminaBefore,staminaAfter:paidStaminaAfter,...(landing?{landing}:{}),noCheckOrProgression:true};
  (trial.table.localPhysicalApplications||=[]).push({source,seal:hash(source)});
  if(timing)trial.table.tacticalClockCarry=timing.carryAfter;
  E.advance(trial,minutes);require('./world').finalizeTime(trial,started);require('./unified').sync(trial,{source:'legacy'});
  read(trial);Object.assign(s,trial);
- return {completed:true,kind:d.kind,...result,elapsedMinutes:minutes,...(timing?{elapsed:timing.elapsed,remainingSubMinute:timing.carryAfter}:{}),qiSpent:amplification?.qiSpent??0,
-  staminaSpent:1+(landing?paidStaminaAfter-landing.after.stamina:0),...(landing?{landingEffect:landing.outcome.result}:{}),check:null,noNewSkillOrPower:true,localSiteUnchanged:true};
+ return {completed:true,kind:d.kind,...result,elapsedMinutes:minutes,...(timing?{elapsed:timing.elapsed,remainingSubMinute:timing.carryAfter}:{}),qiSpent:qiCost,...(sustained?{sustained}:{}),
+  staminaSpent:staminaCost+(landing?paidStaminaAfter-landing.after.stamina:0),...(landing?{landingEffect:landing.outcome.result}:{}),check:null,noNewSkillOrPower:true,localSiteUnchanged:true};
 }
 module.exports=Object.freeze({ORIGIN,signature,witness,solve,read,apply});

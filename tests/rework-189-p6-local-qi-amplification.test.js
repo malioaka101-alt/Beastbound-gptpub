@@ -172,8 +172,8 @@ test('actual noncombat owner moves a supported load beyond combat calibration an
  p.stamina=c.stamina;p.maxStamina=c.maxStamina;p.rift={};p.livedYears={age:20,nextBirthdayInDays:300};
  p.capabilityProfile={grouped:{source:{actorId:'test-person'}},physicalBaseline:{seal:'controlled-baseline',matureReference:Base.reference({str:10,dex:10,con:10,int:10,wis:10,cha:10})}};
  const b=Base.atAge(p.capabilityProfile.physicalBaseline.matureReference,20);
- f.physical.modelledBaseline={...b};f.physical.supportedIntrinsicRelative={...f.physical.supportedIntrinsicRelative,force:12000};
- f.physical.modelledIntrinsic={...f.physical.modelledIntrinsic,force:P.scale('force',b.force,12000),speed:P.scale('speed',b.speed,6250),acceleration:P.scale('acceleration',b.acceleration,10000),impactTolerance:P.scale('impactTolerance',b.impactTolerance,20000)};
+ f.physical.modelledBaseline={...b};f.physical.supportedIntrinsicRelative={...f.physical.supportedIntrinsicRelative,force:12000,endurance:1000};
+ f.physical.modelledIntrinsic={...f.physical.modelledIntrinsic,force:P.scale('force',b.force,12000),speed:P.scale('speed',b.speed,6250),acceleration:P.scale('acceleration',b.acceleration,10000),impactTolerance:P.scale('impactTolerance',b.impactTolerance,20000),endurance:b.endurance};
  s.table={combatants:{player:c}};s.log=[];
  const text='The actual local support, permission, controlled operation and complete witnessed episode are established.';
  const deps={'node:crypto':Crypto,'./typed-quantity':Q,'./physical-capability':{...P,readPlayer:()=>f.physical},
@@ -181,7 +181,8 @@ test('actual noncombat owner moves a supported load beyond combat calibration an
   '../engine':E,'./player-bounded-physical-task':require('../rules/player-bounded-physical-task'),
   './individual-physical-baseline':Base,'./world':require('../rules/world'),'./unified':{sync:()=>{}},
   './local-vertical-physics':require('../rules/local-vertical-physics'),'./combat':C,
-  './shared-world-clock':require('../rules/shared-world-clock')};
+  './shared-world-clock':require('../rules/shared-world-clock'),
+  './meridian-sustained-local-work':require('../rules/meridian-sustained-local-work')};
  const module={exports:{}},source=fs.readFileSync(path.resolve(__dirname,'../rules/player-local-physical-application.js'),'utf8');
  vm.runInNewContext('(function(require,module,exports,structuredClone){'+source+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k]},module,module.exports,structuredClone);
  const L=module.exports;
@@ -255,6 +256,21 @@ test('actual noncombat owner moves a supported load beyond combat calibration an
 
  const tampered=structuredClone(s),row=tampered.table.localPhysicalApplications[0];row.source.result.usefulMechanicalWork=q('impact-work',2000001);row.seal=hash(row.source);
  A.throws(()=>L.read(tampered),/Inconsistent original local/);
+ // Controlled restoration represents a separate fixture, not in-game free recovery.
+ s.player.stamina=8;s.table.combatants.player.stamina=8;s.player.qi=60;
+ const idx=add('sustain_01',6000,'raised support','far support',true),sd=s.log[idx].details;
+ delete sd.episodeMinutes;sd.episodeElapsed=q('elapsed',13000000);sd.worldSubMinute=q('elapsed',1000000);
+ sd.localExertion.elapsed=q('elapsed',12000000);sd.localExertion.distance=q('distance',2000);
+ sd.localSustained={activationElapsed:q('elapsed',1000000),actualContinuousLoadAndTissueSupportObservation:text,
+  actualContinuousFlowAndHeatSupportObservation:text,actualControlledCessationObservation:text,noPersistentEffectOrSecondTechnique:true};
+ const sustained=L.apply(s,{witnessIndex:idx});A.equal(sustained.sustained.initialQi,15);A.equal(sustained.sustained.upkeepQi,30);
+ A.equal(sustained.qiSpent,45);A.equal(s.player.qi,15);A.equal(sustained.staminaSpent,1);
+ A.equal(sustained.usefulMechanicalWork.value,'12000000');A.equal(sustained.remainingSubMinute.value,'14000000');
+ A.equal(sustained.sustained.ended,true);A.equal(L.read(s).objects['crossing|yard_01|stone_block'].to,'far support');
+ const next=structuredClone(s.log[idx]);Object.assign(next.details,{applicationId:'sustain_02',from:'far support',to:'end support',worldSubMinute:q('elapsed',14000000)});
+ s.log.push(next);let unchanged2=JSON.stringify(s);A.throws(()=>L.apply(s,{witnessIndex:s.log.length-1}),/sustained reserve/);A.equal(JSON.stringify(s),unchanged2);
+ const alteredUpkeep=structuredClone(s),last2=alteredUpkeep.table.localPhysicalApplications.at(-1);
+ last2.source.sustained.upkeepQi=0;last2.seal=hash(last2.source);A.throws(()=>L.read(alteredUpkeep),/Inconsistent original local/);
 });
 
 test('vertical geometry separates launch, falling and landing, and derives load from actual mass',()=>{
@@ -294,4 +310,20 @@ test('shared clock orders fractional local and tactical sources across minute bo
  const bad=structuredClone(s),row=bad.table.localPhysicalApplications[1];row.source.clockOrdinal=2;row.seal=hash(row.source);
  A.throws(()=>Clock.read(bad),/duplicate shared world clock ordinal/);
  const forged=structuredClone(s);forged.table.tacticalClockCarry=q('elapsed',0);A.throws(()=>Clock.read(forged),/remainder/);
+});
+
+test('continuous workload and upkeep are independently conserved, not a new skill or universal rate',()=>{
+ const S=require('../rules/meridian-sustained-local-work'),d={kind:'force',episodeElapsed:q('elapsed',13000000),
+  localExertion:{force:q('force',6000),elapsed:q('elapsed',12000000)},localQiAmplification:{},localSustained:{
+  activationElapsed:q('elapsed',1000000),actualContinuousLoadAndTissueSupportObservation:obs,actualContinuousFlowAndHeatSupportObservation:obs,
+  actualControlledCessationObservation:obs,noPersistentEffectOrSecondTechnique:true}},
+  ref={model:{force:q('force',4800),endurance:q('elapsed',600000000)}},active={channel:'force',qiSpent:15};
+ const z=S.plan(d,ref,active,8);A.equal(z.totalQi,45);A.equal(z.staminaSpent,1);
+ d.localExertion.elapsed=q('elapsed',12000001);d.episodeElapsed=q('elapsed',13000001);
+ A.equal(S.plan(d,ref,active,8).totalQi,46);
+ delete d.localQiAmplification;d.localSustained.activationElapsed=q('elapsed',0);d.localExertion.elapsed=q('elapsed',300000000);
+ d.episodeElapsed=q('elapsed',300000000);d.localExertion.force=q('force',4800);
+ A.equal(S.plan(d,ref,null,8).staminaSpent,4);A.equal(S.plan(d,ref,null,8).totalQi,0);
+ d.localExertion.elapsed=q('elapsed',600000001);d.episodeElapsed=q('elapsed',600000001);
+ A.throws(()=>S.plan(d,ref,null,8),/workload/);
 });
