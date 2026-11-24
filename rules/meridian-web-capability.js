@@ -32,7 +32,7 @@ function mapProof(s,d,sea){
  const actual=Object.fromEntries(fields.map(k=>[k,d[k]]));
  requireTrue(witness(s,d.witness,MAP,d.createdMinute,x?.location)&&d.witnessHash===hash(d.witness)&&
   x.routeId===d.routeId&&x.subject==='original-individual-meridian-anatomy'&&x.seaFormationSeal===sea.sourceSeal&&
-  eq(x.candidateRoute,actual)&&x.noInventedAnatomyOrAutomaticIntegration===true&&
+  x.candidateRoute&&eq(Object.fromEntries(fields.map(k=>[k,x.candidateRoute[k]])),actual)&&x.noInventedAnatomyOrAutomaticIntegration===true&&
   int(d.createdMinute,sea.completedMinute,s.world.minutes)&&d.dantian==='lower','mapped anatomy requires the exact witnessed lower-Dantian route and actual Sea');
  return true;
 }
@@ -44,9 +44,11 @@ function check(s,a,law,mod,qi,sta,loss,restore=0){
   int(b.rngBefore,1,0xffffffff)&&int(b.qiBefore,qi,100000)&&int(b.staminaBefore,sta,100000)&&
   b.qiAfter===b.qiBefore-qi&&b.staminaAfter===b.staminaBefore-sta&&
   b.stabilityAfter===Math.min(100,Math.max(1,b.stabilityBefore-loss)+restore)&&
-  a.qiSpent===(qi||a.qiSpent)&&a.staminaSpent===sta,'check chronology, resource or pressure proof differs');
+  (qi?a.qiSpent===qi:a.qiSpent===undefined)&&a.staminaSpent===sta,'check chronology, resource or pressure proof differs');
  const rng={rngState:b.rngBefore},die=C.die(rng),expected={dice:[die],...C.resolvedCheck(die,mod,law.dc)};
- requireTrue(eq(a.check,expected)&&a.roll===die&&b.rngAfter===rng.rngState,'actual check or RNG receipt differs');
+ requireTrue(eq(a.check,expected)&&a.roll===die&&b.rngAfter===rng.rngState&&
+  a.checkEvent?.type==='roll'&&eq(a.checkEvent.details,expected)&&
+  (a.checkEventHash??a.originalCheckHash)===hash(a.checkEvent),'actual check or RNG receipt differs');
  return expected;
 }
 function row(r,origin){requireTrue(r?.origin===origin&&r.source?.origin===origin&&r.seal===hash(r.source),'receipt seal differs');return r.source;}
@@ -70,7 +72,8 @@ function verify(s,sea){
  const stage=s.player.meridian.stage,net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  if(!net){requireTrue(stage<5,'completed connected network missing');return null;}
  requireTrue(sea&&stage>=4&&stage<=5&&net.origin===ORIGIN&&net.routes&&!Array.isArray(net.routes)&&
-  Array.isArray(net.history)&&net.history.length===0&&Array.isArray(net.integrationAttempts)&&Array.isArray(net.transitions),'network structure or prior Sea differs');
+  Array.isArray(net.history)&&net.history.length===0&&Array.isArray(net.integrationAttempts)&&Array.isArray(net.transitions)&&
+  Object.keys(net).every(k=>['origin','routes','history','integrationAttempts','transitions'].includes(k)),'network structure or prior Sea differs');
  const routes=Object.values(net.routes),score=R.profile(s,'fineGate').score,used=new Set(),segments=new Set(),intervals=[];
  requireTrue(routes.length<=100,'route scope exceeded');
  for(const [id,r] of Object.entries(net.routes)){

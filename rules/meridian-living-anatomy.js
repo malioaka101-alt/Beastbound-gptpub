@@ -336,7 +336,7 @@ function workOriginal(s,p={}){
   minutes,approach:p.approach?.trim()||null,qiSpent:qiCost,staminaSpent:staminaCost,
   roll:check.roll,check:structuredClone(check),earned,
   newIntegrity:route.integrity,setback,checkEventHash:hash(s.log.at(-1)),
-  ...(candidate?{candidate:{...Web.finish(s,proof),score,response:delta}}:{})};
+  ...(candidate?{candidate:{...Web.finish(s,proof),score,response:delta},checkEvent:structuredClone(s.log.at(-1))}:{})};
  const result={origin:ORIGIN,routeId:route.id,source,seal:hash(source)};
  route.attempts.push(result);
  if(candidate)require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});
@@ -390,7 +390,7 @@ function treatOriginal(s,p={}){
   startedMinute:before,minutes,staminaSpent:staminaCost,
   witness:structuredClone(witness),witnessHash,
   roll:check.roll,check:structuredClone(check),
-  stabilityRecovered:restored,originalCheckHash:hash(s.log.at(-1)),...(candidate?{candidate:Web.finish(s,proof)}:{})};
+  stabilityRecovered:restored,originalCheckHash:hash(s.log.at(-1)),...(candidate?{candidate:Web.finish(s,proof),checkEvent:structuredClone(s.log.at(-1))}:{})};
  route.care.push({origin:TREAT,source,seal:hash(source)});
  if(candidate)require('./earned-practice').award(s,{skill:'medicine',check,risky:true});
  E.advance(s,minutes);require('./world').finalizeTime(s,before);
@@ -542,6 +542,7 @@ function status(s){
  const m=s.player?.meridian;
  if(!m||m.stage<4)return {stage:m?.stage||0,
   available:false,note:'A genuinely formed Stage IV Dantian Sea is needed'};
+ if(s.mechanicsVersion===2)prior(s);
  const evidence=coverage(s);
  const net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  return {stage:m.stage,available:true,
