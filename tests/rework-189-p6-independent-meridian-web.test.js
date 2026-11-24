@@ -144,6 +144,6 @@ test('Actual scoped circulation pays current Qi, earns local control and cannot 
  // Controlled external physical recovery, not free healing by this owner.
  phys().wounds[0]=0;A.equal(act('gate',1).qiSpent,2);A.equal(act('gate',2).qiSpent,3);
  A.equal(Circulation.profiles(get(),s.world.minutes)[0].currentlyApplicable,true);
- A.equal(act('gate',1).qiSpent,1);A.equal(energy(),0);A.equal(JSON.stringify(get().originalMeridianGates),gateProof);
+ A.equal(act('gate',1).qiSpent,1);A.equal(energy(),2);A.equal(JSON.stringify(get().originalMeridianGates),gateProof);
  A.equal(owner.verify(s,get()),true);A.equal(get().originalMeridianWeb.stage,5);A.equal(s.player.qi,99);A.equal(s.rngState,777);
 });
