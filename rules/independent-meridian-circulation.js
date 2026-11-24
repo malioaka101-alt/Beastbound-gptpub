@@ -1,7 +1,8 @@
 'use strict';
 // Candidate bounded self-circulation: uses existing Qi account, actual
 // original anatomical evidence, individual choice, historical proficiency.
-// No learned combat art, Gate quality upgrade, or structural promotion.
+// Basic Qi Strike acquisition is separately witnessed; no automatic combat
+// activation, Gate quality upgrade or structural promotion.
 const Crypto=require('node:crypto'),C=require('./core'),G=require('./meridian-shared-original-gates'),W=require('./meridian-shared-original-web');
 const ORIGIN='candidate-independent-meridian-scoped-circulation-v1',WITNESS='witnessed-independent-meridian-scoped-circulation-v1';
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -60,7 +61,8 @@ function plan(p,q,energy,history){
  const v=mastery(history,scope,q.startMinute),baseQi=d.pressure+1,control=v.currentlyApplicable&&d.pressure<=v.verifiedPressure?{sourceSeals:v.currentSourceSeals,overheadSaved:1}:null;
  // Only one unit of local exercise overhead; actual circulated pressure
  // remains paid. No effect on other techniques, reserves or gate quality.
- return {dc:scope.baseDC+d.pressure,qiSpent:baseQi-(control?.overheadSaved??0),staminaSpent:1,control};
+ const D=require('./situational-difficulty');
+ return {dc:D.derive(scope.baseDC+d.pressure,D.forActor(d,'operation')).dc,qiSpent:baseQi-(control?.overheadSaved??0),staminaSpent:1,control};
 }
 function witnessValid(q,p){
  const w=q.witness,d=w?.details,E=require('../engine');
