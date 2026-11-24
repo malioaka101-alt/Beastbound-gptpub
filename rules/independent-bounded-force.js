@@ -35,7 +35,8 @@ function structuresAt(p,minute){
  const body=early('body',['breakthrough'])[0];
  if(body){
   const second=p.originalBodyCycleTwo?.sessions?.find(x=>x.seal===p.originalBodyCycleTwo.originalCycleTwoSourceHash&&completed(x));
-  found.body={sourceSeal:(second||body).seal,earnedEarlyStructures:[body.source.effect.completedCycle,...(second?['Bone-Marrow Cycle']:[])]};
+  const third=require('./body-early-capability').organAt(p,minute);
+  found.body={sourceSeal:(third||second||body).seal,earnedEarlyStructures:[body.source.effect.completedCycle,...(second?['Bone-Marrow Cycle']:[]),...(third?['Organ Cycle']:[])]};
  }
  const rift=early('rift',['breakthrough'])[0];
  if(rift){

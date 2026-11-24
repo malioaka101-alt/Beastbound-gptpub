@@ -107,7 +107,7 @@ function permanentNpc(s,p){
   throw Error('Original independently earned Body proof required');
  if(!p.originalEarlyDisciplinePreparation?.body?.sessions.some(x=>x.source.outcome==='breakthrough'))return null;
  const owner=require('./independent-original-body-cycle-two');
- if(!owner.verify(s,p))throw Error('Unverified independent Bone-Marrow proof');
+ if(!owner.verify(s,p)||!require('./independent-original-body-organ-cycle-three').verify(s,p))throw Error('Unverified independent Body refinement proof');
  return historicalNpc(p,s.world.minutes);
 }
 function historicalNpc(p,minute){
@@ -117,8 +117,15 @@ function historicalNpc(p,minute){
  const second=p.originalBodyCycleTwo?.completed?p.originalBodyCycleTwo.sessions.find(x=>x.seal===p.originalBodyCycleTwo.originalCycleTwoSourceHash&&completed(x)):null;
  const rows=[{source:{...row.source,cycle:row.source.effect.completedCycle}}];
  if(second)rows.push({source:{...second.source,cycle:'Bone-Marrow Cycle'}});
- return {...relative(rows),sourceSeal:second?.seal||row.seal,privateToGM:true};
+ const third=organAt(p,minute),base=relative(rows);
+ if(third){const q=third.source;if(!second||q.originalCycleTwoSourceHash!==second.seal||!require('./body-shared-original-organ-cycle-three').formed(q.organsAfter,q.integratedAfter)||!q.check?.success)throw Error('Actual integrated Organ Cycle and completed predecessor required');
+  const quality=({exceptional:1000,strong:850,success:650})[q.check.degree];if(!quality)throw Error('Original successful Organ formation quality required');
+  // D14 II→III signed increments on the existing quality-scaled baseline; other channels await source calibration.
+  const delta={force:82000,speed:5875,latency:-250,impactTolerance:460000};for(const [k,v] of Object.entries(delta))base.relativePermille[k]+=Math.trunc(v*quality/1000);
+  base.earnedEarlyStructures.push('Organ Cycle');base.organFormationQuality=quality;base.laterCalibration='candidate-D14-signed-increment-v1';}
+ return {...base,sourceSeal:third?.seal||second?.seal||row.seal,privateToGM:true};
 }
 // Read-only relative Body-cycle law for auditing source-owned force;
 // this pure ratio grants neither a completed rite nor any ability.
-module.exports=Object.freeze({SPEC,response,preparation,recordPractice,rite,relative,permanent,permanentNpc,historicalNpc});
+function organAt(p,minute){return p.originalBodyOrganCycleThree?.sessions?.find(x=>x.seal===p.originalBodyOrganCycleThree.originalCycleThreeSourceHash&&x.source.origin==='source-earned-independent-original-body-organ-cycle-three-v1'&&x.source.completedAfter===true&&require('./independent-physical-projection').completed(x,minute));}
+module.exports=Object.freeze({organAt,SPEC,response,preparation,recordPractice,rite,relative,permanent,permanentNpc,historicalNpc});

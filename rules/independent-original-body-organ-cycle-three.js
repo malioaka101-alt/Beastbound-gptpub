@@ -44,6 +44,9 @@ function verify(s,p){
   !r.organs||!Law.ORGANS.every(k=>Number.isInteger(r.organs[k])&&
    r.organs[k]>=0&&r.organs[k]<=Law.REQUIRED_PER_ORGAN))
   return false;
+ const candidate=s.mechanicsVersion===2, prior=p.originalBodyCycleTwo.sessions.find(x=>x.seal===r.originalCycleTwoSourceHash);
+ if(candidate&&(!prior||prior.source.completedAfter!==true||!Number.isSafeInteger(prior.source.startMinute+prior.source.actualMinutes)))return false;
+ let shared=null;try{shared=candidate?require('./independent-candidate-skills').timeline(p):null;}catch{return false;}
  const body=s.table?.combatants?.['npc_'+p.id],
   Offscreen=require('../world/independent-original-power-days');
  if(!body?.npcOrigin?.seal)return false;
@@ -54,7 +57,7 @@ function verify(s,p){
  const offscreen=r.sessions.map(row=>row?.source).filter(q=>q?.offscreenOpportunity!==undefined);
  if(offscreen.length&&!Offscreen.verifyEvidenceBatch(s,p,offscreen))return false;
  let organs=Law.empty(),integrated=false,completed=false,
-  completionSeal=null,lastDay=-1,previousEnd=0;
+  completionSeal=null,lastDay=-1,previousEnd=candidate?prior.source.startMinute+prior.source.actualMinutes:0;
  for(const row of r.sessions){
   const q=row?.source;
   if(!q||row.seal!==hash(q)||completed||
@@ -90,13 +93,15 @@ function verify(s,p){
    q.focus!==(q.accepted?focusFor(p,organs,integrated):null))
    return false;
   let injury=false,gain=0,staminaSpent=0,staminaAdded=0;
+  const skill=candidate?shared.before('survival',q.startMinute):null;
+  if(candidate&&(q.originalSkillRankBonus!==2*skill.rank||(!q.accepted&&(q.skillBefore!==undefined||q.skillAfter!==undefined))))return false;
   if(!q.accepted){
    if(q.actualMinutes!==5||q.check!==null||
     q.earned!==0||q.staminaSpent!==0||
     q.originalPhysicalBacklash!==false)return false;
   }else{
    const dc=Law.DC,
-    mod=Math.floor((p.mechanicalFoundation.baselineAttributes.con-10)/2),
+    mod=Math.floor((p.mechanicalFoundation.baselineAttributes.con-10)/2)+(candidate?2*skill.rank:0),
     roll=Core.die(roller,20),
     margin=roll+mod+Core.naturalAdjustment(roll)-dc,
     degree=Core.degree(margin),success=margin>=0,
@@ -109,6 +114,8 @@ function verify(s,p){
     q.check.degree!==degree||q.check.success!==success||
     q.earned!==gain||q.staminaSpent!==staminaSpent||
     q.originalPhysicalBacklash!==injury)return false;
+   if(candidate){const before=structuredClone(skill);require('../engine').applySkillPractice(skill,success?2:1,Math.floor(q.day/6));
+    if(JSON.stringify(q.skillBefore)!==JSON.stringify(before)||JSON.stringify(q.skillAfter)!==JSON.stringify(skill))return false;}
    organs=grown.organs;integrated=grown.integrated;
    if(Law.formed(organs,integrated)){
     completed=true;completionSeal=row.seal;
@@ -116,12 +123,12 @@ function verify(s,p){
    }
   }
   if(JSON.stringify(q.woundsAfter)!==JSON.stringify(injury?[1,0,0]:[0,0,0])||
-   q.staminaAfter!==q.staminaBefore-staminaSpent+staminaAdded||
+   q.staminaAfter!==q.staminaBefore-staminaSpent+(candidate?0:staminaAdded)||
    q.maxStaminaAfter!==q.maxStaminaBefore+staminaAdded||
    q.toughnessAfter!==q.toughnessBefore+
-    (completed?Law.TOUGHNESS_GAIN:0)||
+    (completed&&!candidate?Law.TOUGHNESS_GAIN:0)||
    q.criticalBoxAfter!==q.criticalBoxBefore+
-    (completed?Law.CRITICAL_BOX_GAIN:0)||
+    (completed&&!candidate?Law.CRITICAL_BOX_GAIN:0)||
    JSON.stringify(q.organsAfter)!==JSON.stringify(organs)||
    q.integratedAfter!==integrated||
    q.completedAfter!==completed||
@@ -160,8 +167,8 @@ function privateStatus(s,p){
   personallyIntegrated:r?.integrated||false,
   earnedOrganCycle:r?.completed||false,
   sourceVerifiedStaminaCapacityGain:r?.completed?Law.STAMINA_GAIN:0,
-  sourceVerifiedToughnessGain:r?.completed?Law.TOUGHNESS_GAIN:0,
-  sourceVerifiedCriticalWoundBoxGain:r?.completed?Law.CRITICAL_BOX_GAIN:0,
+  sourceVerifiedToughnessGain:r?.completed&&s.mechanicsVersion!==2?Law.TOUGHNESS_GAIN:0,
+  sourceVerifiedCriticalWoundBoxGain:r?.completed&&s.mechanicsVersion!==2?Law.CRITICAL_BOX_GAIN:0,
   noAutomaticQiManaOrLearnedTechnique:true};
 }
 function safeCheck(s,args){
@@ -170,7 +177,7 @@ function safeCheck(s,args){
  finally{s.log.splice(0,s.log.length,...earlier);}
 }
 function afterDaily(s,ctx){
- const p=ctx.actor,body=ctx.body;
+ const p=ctx.actor,body=ctx.body,candidate=s.mechanicsVersion===2;
  if(!previous(p)||!Early.verify(s,p)||!Second.verify(s,p)||
   !verify(s,p)||p.originalBodyOrganCycleThree?.completed||
   body.status!=='ok'||body.wounds.some(x=>x!==0)||
@@ -180,7 +187,7 @@ function afterDaily(s,ctx){
  if(r.sessions.length>=480||r.lastAttemptDay>=ctx.workDay||
   Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay)||
-  p.meridianTraining?.lastAttemptDay>=ctx.workDay)return null;
+  p.meridianTraining?.lastAttemptDay>=ctx.workDay||candidate&&Early.candidateUsedDay(p)>=ctx.workDay)return null;
  const initialRng=p.rngState,choiceChance=Early.chance(p),
   choice=Core.die(p,100),accepted=choice<=choiceChance,
   focus=focusFor(p,r.organs,r.integrated),
@@ -188,25 +195,25 @@ function afterDaily(s,ctx){
   staminaBefore=body.stamina,maxStaminaBefore=body.maxStamina,
   toughnessBefore=body.toughness,criticalBoxBefore=body.boxes[2],
   originalWounds=[...body.wounds];
- let check=null,gain=0,backlash=false,spent=0;
+ const skill=candidate?require('./independent-candidate-skills').at(p,'body',ctx.workDay*1440+600):null,rankBonus=candidate?2*skill.rank:0;
+ let check=null,gain=0,backlash=false,spent=0,skillProof=null;
  if(accepted){
-  const mod=Math.floor((p.mechanicalFoundation.baselineAttributes.con-10)/2),
+  const mod=Math.floor((p.mechanicalFoundation.baselineAttributes.con-10)/2)+rankBonus,
    result=safeCheck(s,{modifier:mod,dc:Law.DC,
     label:'Original independent Cycle III integrated organ physiology',
     independentRngOwner:p}),
    grown=Law.grow(r.organs,r.integrated,focus,result.degree);
   check={roll:result.roll,modifier:result.modifier,dc:result.dc,
    margin:result.margin,degree:result.degree,success:result.success};
+  if(candidate){const before=structuredClone(skill);require('../engine').applySkillPractice(skill,result.success?2:1,Math.floor(ctx.workDay/6));skillProof={skillBefore:before,skillAfter:structuredClone(skill)};}
   gain=grown.earned;r.organs=grown.organs;r.integrated=grown.integrated;
   spent=Law.staminaCost(120);body.stamina-=spent;
   backlash=result.degree==='severe failure';
   if(backlash)Combat.harm(s,body,2);
   if(Law.formed(r.organs,r.integrated)){
    r.completed=true;
-   body.stamina+=Law.STAMINA_GAIN;
    body.maxStamina+=Law.STAMINA_GAIN;
-   body.toughness+=Law.TOUGHNESS_GAIN;
-   body.boxes[2]+=Law.CRITICAL_BOX_GAIN;
+   if(!candidate){body.stamina+=Law.STAMINA_GAIN;body.toughness+=Law.TOUGHNESS_GAIN;body.boxes[2]+=Law.CRITICAL_BOX_GAIN;}
   }
  }
  const Offscreen=require('../world/independent-original-power-days');
@@ -233,6 +240,7 @@ function afterDaily(s,ctx){
    criticalBoxBefore,criticalBoxAfter:body.boxes[2],
    woundsBefore:originalWounds,woundsAfter:[...body.wounds],
    originalPhysicalBacklash:backlash,completedAfter:r.completed,
+   ...(candidate?{originalSkillRankBonus:rankBonus,...(skillProof||{})}:{}),
    noExtraTimeTechniqueOrOtherDiscipline:true};
  const seal=hash(source);
  r.sessions.push({source,seal});

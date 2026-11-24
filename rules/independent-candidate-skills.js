@@ -40,6 +40,7 @@ function timeline(p){
  add(p.originalArcaneMatrix?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'arcana','matrix3');
  add(p.originalSoulLatticeThree?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'cultivation','lattice3');
  add(p.originalBodyCycleTwo?.sessions,'survival','cycle2');
+ add(p.originalBodyOrganCycleThree?.sessions,'survival','cycle3');
  add(p.originalRiftMeasuredSense?.attempts,'arcana','sense');
  add(p.originalRiftExteriorAnchor?.attempts,'arcana','anchor');
  add(p.originalRiftglassFieldRest?.attempts,'survival','field');
@@ -91,6 +92,7 @@ function verifySources(s,p){
    !require('./independent-original-arcane-matrix-three').verify(s,p)||
    !require('./independent-original-soul-lattice-three').verify(s,p)||
    !require('./independent-original-body-cycle-two').verify(s,p)||
+   !require('./independent-original-body-organ-cycle-three').verify(s,p)||
    !(p.originalRiftExteriorAnchor?require('./independent-original-rift-exterior-anchor-two').verify(s,p):require('./independent-original-rift-sense-observation').verify(s,p))||
    !require('./independent-riftglass-field-refuge').verify(s,p))return false;
   return true;
