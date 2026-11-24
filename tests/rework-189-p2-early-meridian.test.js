@@ -112,17 +112,37 @@ A.throws(()=>P.permanent(wrongGate),/Unverified original first Gate receipt/);
 const missingGate=structuredClone(s);delete missingGate.table.powerPhysiology.meridian.candidateFirstGate;
 A.throws(()=>P.permanent(missingGate),/Original earned first Gate anatomy required/);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
-// P4: the SAME genuine opened-Gate practitioner first learns the existing
-// source-authored Qi Strike over twelve actual days. The learning outcome,
-// real reserve, independent native encounter and one wound law own combat.
-{
+// P4/P6: the SAME actual opened-Gate practitioner branches into the original
+// twelve-day route and the capability demonstration route. Both use a
+// genuine source-generated wild encounter, same wound/action owners and
+// independent movement. No generated anatomy or extra roll.
+for(const route of ['independent','capability']){
  const Qi=require('../rules/meridian-qi-strike'),Places=require('../world/lived-places'),
   Encounter=require('../rules/encounter'),Provenance=require('../rules/combat-provenance'),
   Agency=require('../rules/combat-agency'),Actions=require('../rules/tactical-actions'),
   Request=require('../rules/tactical-request'),Q=require('../rules/typed-quantity'),C=require('../rules/core');
- const trained=structuredClone(s),qiBefore=trained.player.qi,start=trained.world.minutes;
- const study=Qi.learn(trained,{route:'independent'});
- A.equal(study.learned,true);A.equal(trained.world.minutes,start+12*1440);A.equal(trained.player.qi,qiBefore-3);
+ const trained=structuredClone(s);
+ if(route==='capability'&&(trained.player.stamina<2||trained.player.qi<6))U.sleep(trained,{hours:8});
+ const qiBefore=trained.player.qi,start=trained.world.minutes,staminaBefore=trained.player.stamina;
+ let study;
+ if(route==='capability'){
+  const actorId=trained.player.capabilityProfile.grouped.source.actorId;
+  C.event(trained,'story','The practitioner deliberately demonstrates a single controlled First-Gate contact at a safe established practice surface.',{
+   origin:Qi.WITNESS,actorId,location:trained.world.location,techniqueId:'qi_strike',gate:1,
+   actualControlledContactObservation:'The observed practice surface permits one harmless measured Qi-reinforced contact.',
+   actualReinforcementObservation:'The practitioner directs the actual first opened Lower Gate into a single bounded contact form.',
+   actualPressureLimit:'The chosen ordinary surface and controlled return allow the practitioner to stop before excessive pressure.',
+   controlledReturn:true,noLivingTargetOrDamage:true,actualUnassistedOrConsentedInstruction:true,noSustainedReinforcementOrSecondTechnique:true
+  });
+  study=Qi.learn(trained,{route,witnessIndex:trained.log.length-1});
+  A.equal(trained.world.minutes,start+15);A.equal(trained.player.stamina,staminaBefore-1);
+  A.equal(Qi.candidateLearned(trained).route,'capability');
+  A.equal(Qi.status(trained).known,true);
+ }else{
+  study=Qi.learn(trained,{route});
+  A.equal(trained.world.minutes,start+12*1440);
+ }
+ A.equal(study.learned,true);A.equal(trained.player.qi,qiBefore-3);
  const learned=Qi.attackProfile(trained,'qi_strike');A.equal(learned.damage,8);A.equal(learned.qiCost,3);
  let z=null,attempts=0;
  for(let day=0;day<60&&!z;day++){
@@ -170,13 +190,22 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
  const args=witness(z),qi=z.player.qi,mana=z.player.mana,stamina=z.player.stamina;
  const forged=structuredClone(z);delete forged.table.meridianTechniques.qi_strike;
  const snapshot=JSON.stringify(forged);A.throws(()=>Encounter.exchange(forged,args));A.equal(JSON.stringify(forged),snapshot);
- const request={requestId:'p4-earned-qi-001',expectedRevision:Request.revision(z),operation:'exchange',args};
+ const request={requestId:'p4-p6-earned-qi-'+route,expectedRevision:Request.revision(z),operation:'exchange',args};
  const out=Request.run(z,request),saved=JSON.stringify(z);
  A.deepEqual(Request.run(z,request),out);A.equal(JSON.stringify(z),saved);
  A.equal(out.learnedTechnique.techniqueId,'qi_strike');A.equal(out.learnedTechnique.resourceSpent,3);
  A.equal(out.learnedTechnique.noPhysicalForceOrImpactEnergyInferred,true);
  A.equal(z.player.qi,qi-3);A.equal(z.player.mana,mana);A.equal(z.player.stamina,stamina-1);
  A.equal(out.tactical.elapsed.value,'4000000');
+ if(route==='capability'){
+  A.equal(Qi.candidateLearned(z).route,'capability');
+  const archived=z.battle.tacticalActions.rows.at(-1).source.result.meridianActiveCirculation;
+  A.equal(Qi.verifyTacticalPulse(archived,z.log[args.witnessIndex]?.details??z.battle.tacticalActions.rows.at(-1).source.witness.details,z.battle.tacticalActions.rows.at(-1).source.witness.details.elapsed,3),true);
+  const tampered=structuredClone(originalWild);
+  tampered.table.meridianQiStrikeStudy.candidateAttempts[0].source.qiAfter++;
+  const a=witness(tampered),snapshot=JSON.stringify(tampered);
+  A.throws(()=>Encounter.exchange(tampered,a),/altered/);A.equal(JSON.stringify(tampered),snapshot);
+ }
  const changed=structuredClone(z);changed.player.qi++;
  A.throws(()=>Encounter.sceneStatus(changed),/canonical wound and RNG|reserves|Tactical actions/);
  const empty=structuredClone(trained);empty.player.qi=0;
@@ -197,7 +226,7 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
   const before=JSON.stringify(raw);A.throws(()=>Encounter.exchange(raw,hardArgs));A.equal(JSON.stringify(raw),before);
   const a=Encounter.exchange(easy,easyArgs),b=Encounter.exchange(hard,hardArgs);
   A.equal(a.playerCheck.roll,b.playerCheck.roll);
-  A.equal(a.playerCheck.hit,true);A.equal(b.playerCheck.hit,false);
+  if(route==='independent'){A.equal(a.playerCheck.hit,true);A.equal(b.playerCheck.hit,false);}else A.ok(!b.playerCheck.hit||a.playerCheck.hit,'higher contextual resistance cannot improve success on the same roll');
   A.equal(a.learnedTechnique.resourceSpent,3);A.equal(b.learnedTechnique.resourceSpent,3);
   A.equal(easy.player.qi,originalWild.player.qi-3);A.equal(hard.player.qi,originalWild.player.qi-3);
   console.log('P4 actual Qi Strike contextual combat PASS: '+JSON.stringify({
@@ -205,7 +234,7 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
    actualQiBoth:3,noRawDC:true,oneOriginalRoll:true}));
  }
  console.log('P4 genuine Lower Gate Qi Strike actual source combat PASS: '+JSON.stringify({
-  days:study.studyDays,sourceGeneratedEncounters:attempts,roll:out.playerCheck.roll,
+  route,days:study.studyDays??null,minutes:study.elapsedMinutes??null,sourceGeneratedEncounters:attempts,roll:out.playerCheck.roll,
   hit:out.playerCheck.hit,qiSpent:out.learnedTechnique.resourceSpent,unchangedMana:true,
   oneOriginalWoundLaw:true,noInventedForce:true,requestRetryExact:true}));
 }
