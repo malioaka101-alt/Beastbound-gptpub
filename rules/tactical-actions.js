@@ -623,7 +623,10 @@ function verifyArchivedActionChain(q){
  // animal rest. Preserve the native spend from its signed ORIGINAL
  // tactical receipts; never compare to a changing future wildlife pool.
  let nativeEnergy=j.initial.nativeEnergy,
-  remainingQi=j.initial.reserves?.qi;
+  remainingQi=j.initial.reserves?.qi,
+  meridianMaintained=j.initial.reinforcementStart??null;
+ if(meridianMaintained!==null)
+  throw Error('A new actual battlefield cannot begin with a previously unverified active maintained Meridian state');
  const partnerRemaining=new Map((j.initial.partnerSources?.rows||[])
   .map(x=>[x.id,x.beast?.energy??null]));
  const partnerBodyRemaining=new Map(Object.entries(j.initial.partnerBodies||{})
@@ -663,6 +666,8 @@ function verifyArchivedActionChain(q){
     throw Error('Historical Qi cannot be spent beyond its original finite reserve');
    remainingQi-=qiSpent;
   }
+  meridianMaintained=require('./tactical-meridian-reinforcement').archivedStep(
+   meridianMaintained,x);
   if(j.initial.tacticalMaterialsStart!==undefined){
    const observed=r.witness?.details?.physicalCoverInterception,
     block=r.result?.coverMaterialInterception,
