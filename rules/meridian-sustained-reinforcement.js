@@ -10,7 +10,7 @@
 const Crypto=require('node:crypto'),C=require('./core'),
  E=require('../engine.js'),W=require('./world'),Q=require('./typed-quantity');
 const MAX=64;
-function createTier({ID,ORIGIN,WITNESS,PRICE,MAGNITUDE,END,practiceKey,learnedKey,BURST=false,WEB=false,ALT=false,PHYS=false}){
+function createTier({ID,ORIGIN,WITNESS,PRICE,MAGNITUDE,END,practiceKey,learnedKey,BURST=false,WEB=false,ALT=false,PHYS=false,ADVANCED=0}){
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
@@ -25,6 +25,10 @@ function tierSignature(gates,records,transitions){
   gateRecords:records.slice(0,END),transition:first,
   ...(END===108?{bandTransitions:transitions.filter(x=>[36,72,108].includes(x.gate))}:{})});
 }
+function deliveryRoot(s,original,minute,prior,circuit=null){
+ const previous=ADVANCED===8?physique.learned(s):ADVANCED===9?physiqueBurst.learned(s):null;
+ return require('./meridian-physique-delivery').root(s,original,ID,minute,prior,circuit,previous);
+}
 function burstRoot(s,original){
  const sea=original.earnedSea,carrier=s.table?.meridianTechniques?.qi_strike;
  if(!sea||!carrier||sea.completedMinute>s.world.minutes||!Number.isInteger(carrier.learnedAtMinute)||carrier.learnedAtMinute>s.world.minutes)
@@ -33,12 +37,12 @@ function burstRoot(s,original){
  if(base.damage!==8||base.offM!==0||base.qiCost!==3)throw Error('Original learned contact carrier changed');
  return {seaFormationSeal:sea.sourceSeal,seaCompletedMinute:sea.completedMinute,
   carrierLessonHash:hash(carrier),carrierLearnedMinute:carrier.learnedAtMinute,
-  ...(PHYS?{tissueDelivery:require('./meridian-physique-delivery').root(s,original,ID,s.world.minutes,burst.learned(s))}:{})};
+  ...(PHYS?{tissueDelivery:deliveryRoot(s,original,s.world.minutes,burst.learned(s))}:{})};
 }
 function burstDC(s,stability){const Sea=require('./meridian-shared-original-sea');return Sea.working({...Sea.qualities(s.player.meridian.gates),foundationQuality:s.table.powerPhysiology.meridian.foundationQuality,stability,minutes:15}).actualDC;}
 function webRoot(s,original,legs,minute=s.world.minutes){
  const root=require('./meridian-web-capability').circuitProof(s,original.earnedWeb,legs,minute);
- if(PHYS)return {...root,tissueDelivery:require('./meridian-physique-delivery').root(s,original,ID,minute,web.learned(s),root)};
+ if(PHYS)return {...root,tissueDelivery:deliveryRoot(s,original,minute,web.learned(s),root)};
  if(!ALT)return root;
  const prior=web.learned(s),row=web.sourceRows(s).learned;
  if(!prior||prior.learnedAtMinute>minute||!row||
@@ -95,6 +99,7 @@ function activeSource(s,legs){
    x.day===phys.gateRecords[END-1].day))
   throw Error('Original individual Gate physiology must still be authentic');
  const profile=p.stage===9?original.earnedConstitution.formed.profile:p.stage===8?original.earnedDomain.formed.profile:p.stage===7?original.earnedPhysique.formed.profile:p.stage===6?original.earnedIntent.formed.profile:p.stage===5?original.earnedWeb.formed.profile:p.stage===4?original.earnedSea.profile:Gates.profile(3,gates);
+ if(ADVANCED&&p.stage<ADVANCED)throw Error('Actual formed individual advanced Meridian stage required');
  if(PHYS&&p.stage<7)throw Error('Actual formed Stage VII tissue integration required');
  if(WEB){
   if(p.stage<5||profile.reinforcement?.magnitude<MAGNITUDE||profile.reinforcement?.cost<PRICE||
@@ -147,6 +152,7 @@ function witness(s,index){
 function studyDC(s,stability,legs){
  if(!PHYS)return WEB?webDC(stability,legs):BURST?burstDC(s,stability):require('./meridian-shared-original-gates').gateSpec(END).actualDC;
  const original=require('./meridian-early-capability').permanent(s),route=s.table.powerPhysiology.meridian.advancedNetwork.routes[original.earnedPhysique.formed.routeId];
+ if(ADVANCED)return require('./meridian-shared-original-advanced').law(ADVANCED,{kind:BURST?'form':'practice',radius:original.earnedDomain.formed.radiusMetres,stability,minutes:30}).dc;
  return require('./meridian-shared-original-advanced').law(7,{kind:BURST?'form':'practice',load:route.source.load,stability,minutes:30}).dc;
 }
 function checked(x){
@@ -210,7 +216,7 @@ function sourceRows(s){
   if(BURST){const b=x.burstStudy,root=b?.root,carrier=s.table?.meridianTechniques?.qi_strike,
    formed=s.table?.meridianSeaFormation?.candidateAttempts?.find(y=>y.seal===root?.seaFormationSeal&&y.source.formedSea);
    if(!b||!root||!formed||!carrier||hash(carrier)!==root.carrierLessonHash||
-    PHYS&&(!eq(root.tissueDelivery,require('./meridian-physique-delivery').root(s,require('./meridian-early-capability').permanent(s),ID,x.startedMinute,burst.learned(s)))||
+    PHYS&&(!eq(root.tissueDelivery,deliveryRoot(s,require('./meridian-early-capability').permanent(s),x.startedMinute,burst.learned(s)))||
      !require('./meridian-physique-delivery').burstLine(x.witnessEvent.details,root.tissueDelivery)||
      !Number.isInteger(b.staminaBefore)||b.staminaBefore<x.staminaSpent||b.staminaAfter!==b.staminaBefore-x.staminaSpent||
      x.witnessEvent.day!==E.day({world:{minutes:x.startedMinute}})||x.witnessEvent.time!==E.clock({world:{minutes:x.startedMinute}})||
@@ -355,7 +361,7 @@ function verifyAt(s,minute){
  const row=sourceRows(s).learned,item=learned(s);
  if(!row||!item||item.learnedAtMinute>minute)throw Error('Original Web lesson must precede the actual action');
  const original=require('./meridian-early-capability').permanent(s),root=WEB?webRoot(s,original,webLegs(row.source.webStudy.root),minute):row.source.burstStudy.root;
- if(PHYS&&BURST&&!eq(root.tissueDelivery,require('./meridian-physique-delivery').root(s,original,ID,minute,burst.learned(s))))throw Error('Original integrated contact route is not supported at this action');
+ if(PHYS&&BURST&&!eq(root.tissueDelivery,deliveryRoot(s,original,minute,burst.learned(s))))throw Error('Original integrated contact route is not supported at this action');
  if(hash(root)!==item.gateSourceHash)throw Error('Original learned Web circuit is not supported at this actual action');
  return {root,sourceHash:item.gateSourceHash,learnedAtMinute:item.learnedAtMinute};
 }
@@ -368,5 +374,7 @@ const web=createTier({ID:'web_sustained_reinforcement',ORIGIN:'original-learned-
 const webAlternate=createTier({ID:'web_alternate_sustained_reinforcement',ORIGIN:'original-learned-alternate-web-sustained-reinforcement-v2',WITNESS:'gm-witnessed-alternate-web-sustained-circulation-v2',PRICE:10,MAGNITUDE:3,END:108,practiceKey:'meridianWebAlternatePractice',learnedKey:'meridianWebAlternateReinforcement',WEB:true,ALT:true});
 const physique=createTier({ID:'physique_sustained_reinforcement',ORIGIN:'original-learned-tissue-sustained-reinforcement-v2',WITNESS:'gm-witnessed-tissue-sustained-circulation-v2',PRICE:15,MAGNITUDE:4,END:108,practiceKey:'meridianPhysiqueSustainedPractice',learnedKey:'meridianPhysiqueSustainedReinforcement',WEB:true,PHYS:true});
 const physiqueBurst=createTier({ID:'physique_contact_burst',ORIGIN:'original-learned-tissue-contact-burst-v2',WITNESS:'gm-witnessed-tissue-contact-burst-v2',PRICE:30,MAGNITUDE:5,END:108,practiceKey:'meridianPhysiqueBurstPractice',learnedKey:'meridianPhysiqueBurst',BURST:true,PHYS:true});
-function forTechnique(id){if(id===physique.ID)return physique;if(id===physiqueBurst.ID)return physiqueBurst;if(id===web.ID)return web;if(id===webAlternate.ID)return webAlternate;if(id===lower.ID)return lower;if(id===full.ID)return full;if(id===burst.ID)return burst;throw Error('Unknown independently learned sustained Meridian technique');}
-module.exports=Object.freeze({...lower,full,burst,web,webAlternate,physique,physiqueBurst,forTechnique});
+const domain=createTier({ID:'domain_sustained_reinforcement',ORIGIN:'original-learned-domain-tissue-sustained-reinforcement-v2',WITNESS:'gm-witnessed-domain-tissue-sustained-circulation-v2',PRICE:22,MAGNITUDE:5,END:108,practiceKey:'meridianDomainSustainedPractice',learnedKey:'meridianDomainSustainedReinforcement',WEB:true,PHYS:true,ADVANCED:8});
+const constitutionBurst=createTier({ID:'constitution_contact_burst',ORIGIN:'original-learned-constitution-contact-burst-v2',WITNESS:'gm-witnessed-constitution-contact-burst-v2',PRICE:60,MAGNITUDE:6,END:108,practiceKey:'meridianConstitutionBurstPractice',learnedKey:'meridianConstitutionBurst',BURST:true,PHYS:true,ADVANCED:9});
+function forTechnique(id){if(id===domain.ID)return domain;if(id===constitutionBurst.ID)return constitutionBurst;if(id===physique.ID)return physique;if(id===physiqueBurst.ID)return physiqueBurst;if(id===web.ID)return web;if(id===webAlternate.ID)return webAlternate;if(id===lower.ID)return lower;if(id===full.ID)return full;if(id===burst.ID)return burst;throw Error('Unknown independently learned sustained Meridian technique');}
+module.exports=Object.freeze({...lower,full,burst,web,webAlternate,physique,physiqueBurst,domain,constitutionBurst,forTechnique});

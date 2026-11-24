@@ -492,7 +492,10 @@ function deliveryFixture(anatomy={kind:'ordinary',tissueKey:'muscle:left-arm'}){
    actualDeliveredTissueKey:root.tissueKey,actualLocalDeliveryAndReturnFlowObservation:obs,
    actualLocalPressureAndToleranceObservation:obs,noAutomaticWholeBodyProtectionOrNewTrait:true,
    actualContactCarrierRegion:root.region,actualIntegratedContactCarrierObservation:obs,
-   actualContactRegionObservation:obs,observedIncomingContactRegion:root.region};
+   actualContactRegionObservation:obs,observedIncomingContactRegion:root.region,
+   ...(root.advanced?{advancedFormationSeal:root.advanced.constitutionFormationSeal??root.advanced.domainFormationSeal,
+    priorIntegratedLessonSeal:root.advanced.priorLessonSeal,actualAdvancedDeliveryAndLimitingObservation:obs,
+    noExternalFieldOrAutomaticTransformation:true}:{})};
  }
  function study(form,wanted=20,legs=f.primary){
   const active=form.activeSource(s,legs),root=active.webRoot??active.burstRoot,d=root.tissueDelivery;
@@ -685,6 +688,15 @@ test('Stage VIII genuine preparation and separate formation preserve prior techn
  const proof=f.early.permanent(s).earnedDomain.formed;A.equal(proof.completedMinute,at+30);A.equal(proof.radiusMetres,10);
  A.equal(f.domain.status(s).active,false);A.equal(f.domain.status(s).formed,true);
  A.equal(f.learning.physique.combatProfile(s).magnitude,4);A.equal(f.learning.physiqueBurst.combatProfile(s).magnitude,5);
+ A.equal(f.learning.domain.learned(s),null);
+ A.throws(()=>f.learning.domain.combatProfile(s),/independently earned/);
+ const higher=f.learning.domain,priorQi=s.player.qi,priorMinute=s.world.minutes,priorStamina=s.player.stamina;
+ A.equal(f.studyDelivery(higher).learned,true);
+ A.equal(s.player.qi,priorQi-22);A.equal(s.player.stamina,priorStamina-1);
+ A.equal(s.world.minutes,priorMinute+15);
+ A.equal(higher.combatProfile(s).magnitude,5);A.equal(higher.combatProfile(s).qiCost,22);
+ A.equal(higher.verifyAt(s,s.world.minutes).root.tissueDelivery.advanced.stage,8);
+ A.throws(()=>higher.verifyAt(s,priorMinute),/must precede/);
  A.equal(f.learning.physique.combatProfile(s).originalQiFlow,25);A.equal(f.Response.verifyAt(s,f.web.ID,s.world.minutes).root.routeId,'route_a');
  const forged=structuredClone(s),r=forged.table.powerPhysiology.meridian.advancedNetwork.domainTests.at(-1);r.source.candidate.qiAfter++;r.seal=hash(r.source);
  A.throws(()=>f.early.permanent(forged),/resource or pressure/);
@@ -709,7 +721,7 @@ test('Stage VIII paid finite pulses collapse or expire, require current support 
 test('Stage IX distinct individual formation, real metabolic maintenance and earlier learned forms remain source-owned',()=>{
  const f=domainFixture(),s=f.state,obs=f.observation,
   law=require('../rules/meridian-shared-original-advanced');
- f.studyDelivery(f.learning.physique);
+ f.studyDelivery(f.learning.physique);f.studyDelivery(f.learning.burst);f.studyDelivery(f.learning.physiqueBurst);
  s.player.qi=100;f.mapDomain();f.domainAction('practice');f.domainAction('practice');f.domainAction('form');
  // Controlled prior Sea and phenotype; actual original Web through Domain actions above.
  const Cap=owner('../rules/meridian-constitution-capability',{'node:crypto':Crypto,
@@ -775,4 +787,25 @@ test('Stage IX distinct individual formation, real metabolic maintenance and ear
  rec.source.candidate.qiAfter++;rec.seal=hash(rec.source);
  A.throws(()=>f.early.permanent(forged),/resource or pressure/);
  A.equal(f.early.permanent(s).earnedConstitution.formed.constitutionId,id);
+ const higher=f.learning.constitutionBurst;
+ A.equal(higher.learned(s),null);
+ A.throws(()=>higher.combatProfile(s),/independently earned/);
+ // Controlled reserve for the isolated advanced learning checks, not a refill granted by the owner.
+ s.player.qi=150;s.player.stamina=80;s.table.combatants.player.stamina=80;
+ s.player.attributes.wis=10;s.player.skills.cultivation.rank=0;
+ const beforeBad=s.world.minutes;A.equal(f.studyDelivery(higher,1).learned,false);
+ A.equal(s.player.qi,90);A.equal(s.world.minutes,beforeBad+15);
+ s.player.attributes.wis=30;s.player.skills.cultivation.rank=5;
+ const beforeGood=s.world.minutes;A.equal(f.studyDelivery(higher).learned,true);
+ A.equal(s.player.qi,30);A.equal(s.world.minutes,beforeGood+15);
+ const proof=higher.verifyAt(s,s.world.minutes);
+ A.equal(proof.root.tissueDelivery.advanced.constitutionId,id);
+ A.equal(proof.root.tissueDelivery.advanced.stage,9);
+ A.throws(()=>higher.verifyAt(s,beforeGood),/must precede/);
+ s.player.qi=60;A.equal(higher.combatProfile(s).magnitude,6);
+ A.equal(higher.combatProfile(s).qiCost,60);
+ A.equal(f.learning.physiqueBurst.combatProfile(s).magnitude,5);
+ const altered=structuredClone(s),row=altered.table.meridianConstitutionBurstPractice.attempts.at(-1);
+ row.source.burstStudy.root.tissueDelivery.advanced.constitutionId='other';row.seal=hash(row.source);
+ A.throws(()=>higher.learned(altered),/burst study source differs/);
 });

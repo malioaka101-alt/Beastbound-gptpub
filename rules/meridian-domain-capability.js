@@ -132,7 +132,7 @@ function verify(s,web,phys){
  for(const f of Object.values(net.intentForms||{}))for(const z of f.practices)intervals.push([z.source.minute,z.source.minute+z.source.minutes]);
  for(const f of Object.values(net.tissueInterfaces||{}))for(const z of f.attempts)intervals.push([z.source.minute,z.source.minute+z.source.minutes]);
  for(const z of [...(net.intentTests||[]),...(net.tissueTests||[])])intervals.push([z.source.minute,z.source.minute+z.source.minutes]);
- for(const key of ['meridianWebSustainedPractice','meridianWebAlternatePractice','meridianSeaBurstPractice','meridianIntentGuardPractice','meridianPhysiqueSustainedPractice','meridianPhysiqueBurstPractice'])
+ for(const key of ['meridianWebSustainedPractice','meridianWebAlternatePractice','meridianSeaBurstPractice','meridianIntentGuardPractice','meridianPhysiqueSustainedPractice','meridianPhysiqueBurstPractice','meridianDomainSustainedPractice','meridianConstitutionBurstPractice'])
   for(const z of s.table[key]?.attempts||[])intervals.push([z.source.startedMinute,z.source.finishedMinute??z.source.startedMinute+z.source.minutes]);
  intervals.sort((a,b)=>a[0]-b[0]);let end=-1;
  for(const [start,finish] of intervals){need(start>=end&&finish>start,'overlapping actual anatomy, domain or technique work');end=finish;}

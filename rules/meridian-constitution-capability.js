@@ -97,7 +97,7 @@ function verify(s,web,domain){
  for(const z of [...(net.domainPulses||[]),...(net.domainTests||[])])intervals.push([z.source.minute,z.source.minute+z.source.minutes]);
  for(const f of Object.values(net.domainPlans||{}))for(const z of f.attempts)intervals.push([z.source.minute,z.source.minute+z.source.minutes]);
  for(const r of Object.values(net.routes||{}))for(const z of [...r.attempts,...r.care])intervals.push([z.source.startedMinute,z.source.startedMinute+z.source.minutes]);
- for(const key of ['meridianWebSustainedPractice','meridianWebAlternatePractice','meridianSeaBurstPractice','meridianIntentGuardPractice','meridianPhysiqueSustainedPractice','meridianPhysiqueBurstPractice'])
+ for(const key of ['meridianWebSustainedPractice','meridianWebAlternatePractice','meridianSeaBurstPractice','meridianIntentGuardPractice','meridianPhysiqueSustainedPractice','meridianPhysiqueBurstPractice','meridianDomainSustainedPractice','meridianConstitutionBurstPractice'])
   for(const z of s.table[key]?.attempts||[])intervals.push([z.source.startedMinute,z.source.finishedMinute??z.source.startedMinute+z.source.minutes]);
  intervals.sort((a,b)=>a[0]-b[0]);let end=-1;
  for(const [start,finish] of intervals){need(start>=end&&finish>start,'overlapping actual domain, adaptation, technique or maintenance');end=finish;}
