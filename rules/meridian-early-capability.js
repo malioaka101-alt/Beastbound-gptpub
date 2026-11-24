@@ -52,13 +52,16 @@ function rite(s,record,{target,check,quality,started}){
 // First Gate source is the existing original gatePractice check and its
 // accumulated correction, not a stage count. Unforced lower-Gate deviation
 // never reduces progress under the original law (only Mild is possible).
-function gateEvidence(s,receipts,foundationQuality){
+function gateEvidence(s,receipts,foundationQuality,gateNumber=1){
  const score=R.profile(s,'fineGate').score;
- if(!Array.isArray(receipts)||receipts.length>4096)throw Error('Invalid first Gate evidence');
+ if(!Number.isInteger(gateNumber)||gateNumber<1||gateNumber>36)
+  throw Error('Original supported Lower Meridian Gate index required');
+ if(!Array.isArray(receipts)||receipts.length>4096)
+  throw Error('Invalid first Gate evidence');
  let next=0,last=-1,opened=null;
  for(const row of receipts){
   const {source,seal}=row;
-  if(opened||!source||seal!==hash(source)||source.gate!==1||
+  if(opened||!source||seal!==hash(source)||source.gate!==gateNumber||
    !Number.isInteger(source.started)||source.started<last||source.started+source.minutes>s.world.minutes||
    !Number.isInteger(source.minutes)||source.minutes<15||source.minutes>480)
    throw Error('Unverified original first Gate receipt');
@@ -67,7 +70,7 @@ function gateEvidence(s,receipts,foundationQuality){
   const response=R.firstGate(next,source.check,score);
   if(JSON.stringify(source.response)!==JSON.stringify(response))
    throw Error('Inconsistent first Gate correction receipt');
-  const expected=response.complete?{number:1,band:'Lower',
+  const expected=response.complete?{number:gateNumber,band:'Lower',
    quality:require('./meridian-shared-original-gates').gateQuality(source.check.degree,foundationQuality,false)}:null;
   if(JSON.stringify(source.opened)!==JSON.stringify(expected))
    throw Error('Inconsistent first Gate structural outcome');
@@ -75,9 +78,11 @@ function gateEvidence(s,receipts,foundationQuality){
  }
  return {next,opened,last};
 }
-function gateReceipt({started,minutes,check,response,opened}){
+function gateReceipt({gate=1,started,minutes,check,response,opened}){
  checked(check);
- const source={gate:1,started,minutes,check,response,opened};
+ if(!Number.isInteger(gate)||gate<1||gate>36)
+  throw Error('Actual individual Lower Meridian Gate receipt required');
+ const source={gate,started,minutes,check,response,opened};
  return {source,seal:hash(source)};
 }
 // Single immutable D14 calibration for both PC and NPC earned receipts.
@@ -124,18 +129,53 @@ function permanent(s){
  q2=rows.length===2?rows[1].source.quality:null;
  // One actual Gate, not all Lower Gates. Preserve the separate earlier
  // quality increments; D14 lower-band endpoint minus ideal Awakening.
- const gateRows=phys?.candidateFirstGate||[];
- const g=gateEvidence(s,gateRows,phys?.foundationQuality);
- const gates=s.player.meridian.gates||[];
+ const gateRows=phys?.candidateFirstGate||[],
+  g=gateEvidence(s,gateRows,phys?.foundationQuality),
+  gates=s.player.meridian.gates||[],
+  records=phys?.gateRecords||[],
+  subsequent=phys?.candidateLowerGates||{};
  if(stage===3){
-  if(gates.length!==1||phys.gateRecords.length!==1||!g.opened||
+  if(gates.length<1||gates.length>36||records.length!==gates.length||!g.opened||
    JSON.stringify(gates[0])!==JSON.stringify(g.opened)||
-   JSON.stringify({number:phys.gateRecords[0].number,band:phys.gateRecords[0].band,quality:phys.gateRecords[0].quality})!==JSON.stringify(g.opened))
+   JSON.stringify({number:records[0].number,band:records[0].band,quality:records[0].quality})!==JSON.stringify(g.opened))
    throw Error('Original earned first Gate anatomy required');
- }else if(g.opened||gates.length)throw Error('First Gate anatomy conflicts with Meridian stage');
+ }else if(g.opened||gates.length||records.length)
+  throw Error('First Gate anatomy conflicts with Meridian stage');
+ if(!subsequent||typeof subsequent!=='object'||Array.isArray(subsequent)||
+  Object.keys(subsequent).some(k=>!/^([2-9]|[12][0-9]|3[0-6])$/.test(k)||
+    Number(k)>gates.length))
+  throw Error('Candidate subsequent Lower Gate evidence cannot add phantom anatomy');
+ let priorEnd=g.last;
+ for(let number=2;number<=gates.length;number++){
+  const rowsForGate=subsequent[number],
+   recorded=gateEvidence(s,rowsForGate,phys.foundationQuality,number);
+  if(!recorded.opened||
+   !Number.isInteger(records[number-1]?.day)||
+   records[number-1].day<1||
+   records[number-1].day>require('../engine').day(s)||
+   JSON.stringify(gates[number-1])!==JSON.stringify(recorded.opened)||
+   JSON.stringify({number:records[number-1].number,
+    band:records[number-1].band,quality:records[number-1].quality})!==
+    JSON.stringify(recorded.opened)||
+   rowsForGate[0].source.started<priorEnd)
+   throw Error('Unverified original subsequent ordered Lower Gate anatomical completion');
+  priorEnd=recorded.last;
+ }
+ const next=gates.length+1;
+ if(subsequent[next]!==undefined){
+  const unfinished=gateEvidence(s,subsequent[next],phys.foundationQuality,next);
+  if(unfinished.opened)throw Error('Unapplied earned Lower Gate would contradict original anatomy');
+  if(s.table.meridianGateTraining?.gate!==next||
+   s.table.meridianGateTraining?.candidatePreparation!==unfinished.next)
+   throw Error('Current unfinished Lower Gate preparation differs from signed original work');
+ }
+ if(stage!==3&&Object.keys(subsequent).length)
+  throw Error('Candidate Lower Gate evidence requires the actually awakened stage');
+ // D14's earlier first-Gate response is a physiological envelope only;
+ // no extra N/J or peak strength is manufactured from 2–36 Gate count.
  const relativePermille=relative(quality,q2,stage===3?g.opened.quality:null);
  return {version:2,system:'meridian',earnedEarlyStructures:rows.map(r=>r.source.target),
-  relativePermille,absoluteMeasurements:null,earnedGates:stage===3?[g.opened]:[],
+  relativePermille,absoluteMeasurements:null,earnedGates:stage===3?structuredClone(gates):[],
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true};
 }
 module.exports=Object.freeze({preparation,recordPractice,rite,permanent,gateEvidence,gateReceipt,relative});
