@@ -968,6 +968,16 @@ function seaPrerequisites(s){
     phys.gateRecords.length!==108||p.gates.length!==108)
   throw Error('All 108 individually recorded, anatomically consistent Meridian Gates are required');
  const history=s.table?.disciplineTraining?.meridian?.history||[];
+ // Candidate Stage-IV entry must not trust an imported 108-number
+ // array alone. Verify every original candidate independently signed
+ // Foundation/Awakening/Gate 1–108 practice check and pressure outcome.
+ // The legacy v1 Sea prerequisite/path stays byte-for-byte equivalent.
+ if(s.mechanicsVersion===2){
+  const actual=require('./meridian-early-capability').permanent(s);
+  if(actual.earnedGates.length!==108||
+   JSON.stringify(actual.earnedGates)!==JSON.stringify(p.gates))
+   throw Error('Dantian Sea needs all 108 genuinely earned and source-replayed individual Meridian Gates');
+ }
  if(!history.some(h=>h.target==='foundation'&&
       typeof h.change==='string'&&h.change.startsWith('Stage I Foundation Tempering; ')&&
       Number.isInteger(h.day)&&h.day>=1&&h.day<=E.day(s))||
