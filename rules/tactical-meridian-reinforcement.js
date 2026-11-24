@@ -1,0 +1,171 @@
+'use strict';
+// Candidate P4: one actually LEARNED 36-Gate defensive Qi form.
+// Activation pays the source-profile 3 Qi. Maintaining it is an actual
+// focused four-second action costing one real Stamina; its one original
+// magnitude reduces at most ONE genuinely landed wound step, not raw
+// joules or the independent opponent roll. It never stacks with Ward,
+// another action, a different active form or free perpetual recovery.
+// A wounded, incapacitated or exhausted body cannot retain the focus.
+const Q=require('./typed-quantity'),C=require('./core'),
+ Combat=require('./combat'),Health=require('./unified');
+const ID='lower_gate_sustained_reinforcement',
+ ORIGIN='source-learned-meridian-lower-gate-maintained-defense-v2',
+ T=4000000n,actions=['reinforce_activate','reinforce_hold','reinforce_release'];
+const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+const snapshot=p=>p?.candidateMeridianReinforcement?
+ structuredClone(p.candidateMeridianReinforcement):null;
+const body=c=>({stamina:c.stamina,wounds:[...c.wounds],status:c.status,
+ dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
+function restore(p,source){
+ if(source!==null&&(!source||source.origin!==ORIGIN||
+  source.techniqueId!==ID||source.magnitude!==1||
+  source.qiSpent!==3||source.startedAt?.kind!=='elapsed'||
+  source.keptUntil?.kind!=='elapsed'||
+  Q.validate(source.keptUntil)<Q.validate(source.startedAt)||
+  !Number.isInteger(source.maintainedActions)||
+  source.maintainedActions<0||source.maintainedActions>32))
+  throw Error('Source-owned maintained reinforcement snapshot required');
+ if(source===null)delete p.candidateMeridianReinforcement;
+ else p.candidateMeridianReinforcement=structuredClone(source);
+}
+function validHeld(p,elapsed){
+ const x=p?.candidateMeridianReinforcement;
+ if(!x||x.origin!==ORIGIN||x.techniqueId!==ID||
+  x.magnitude!==1||x.qiSpent!==3||
+  x.keptUntil?.kind!=='elapsed'||
+  Q.validate(x.keptUntil)!==Q.validate(elapsed)||
+  p.status!=='ok'||p.wounds.some(v=>v>0)||
+  p.ward)
+  throw Error('Real source-learned uninterrupted living Meridian defensive circulation must still be maintained');
+ return x;
+}
+function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision}={}){
+ if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||
+  !actions.includes(intent)||p.status!=='ok'||b.status!=='ok'||
+  p.ward||position.containment||p.wounds.some(v=>v>0)||
+  p.stamina<0||!prose(d.currentLearnedTechniqueLineObservation)||
+  !prose(d.actualLocalTargetAndResistanceObservation)||
+  !prose(d.currentPressureAndBodyToleranceObservation)||
+  d.verifiedTechniqueId!==ID||
+  d.noInventedLongRangeOrDamageConversion!==true||
+  d.contactSchedule!==undefined||d.obstruction!==undefined||
+  d.containmentCalibration!==undefined||d.playerAction!==undefined||
+  d.materialTechniqueTarget!==undefined||
+  d.physicalCoverInterception!==undefined||
+  d.partnerInterpositionWitness!==undefined)
+  throw Error('Only a real current learned individual 36-Gate sustained circulation and independent attack line qualify');
+ const activate=intent==='reinforce_activate',
+  hold=intent==='reinforce_hold',
+  release=intent==='reinforce_release',
+  current=activate?null:validHeld(p,position.elapsed);
+ if(activate&&snapshot(p))throw Error('Already active Meridian reinforcement may not be stacked or reset for free');
+ const owner=require('./meridian-sustained-reinforcement'),
+  profile=activate?owner.combatProfile(s):null,
+  start=Q.validate(position.elapsed),end=start+T,
+  mana=s.player.mana,qi=s.player.qi,oldRng=s.rngState;
+ if(activate&&(profile.magnitude!==1||profile.qiCost!==3||
+  p.stamina<1||s.player.qi<profile.qiCost)||
+  hold&&p.stamina<1)
+  throw Error('Actual original ongoing Qi circulation cost or physical effort is unavailable');
+ if(current&&!activate&&
+  (!current.gateSourceHash||current.maintainedActions>=32))
+  throw Error('Previously maintained real Meridian source or current tactical interval is exhausted');
+ const Native=require('./tactical-native-visibility'),
+  native=Native.preflight(s,decision,d),
+  plan=native.chosen?native.action:
+   decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
+   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach',
+  em=plan==='retreat'?1000n:plan==='approach'?-1000n:0n,
+  beastCost=['strike','approach','retreat'].includes(plan)?1:0,
+  reached=plan==='strike'&&gap<=ba.reach;
+ if(gap<0n||gap+em<0n||separation+em>45000n||
+  b.stamina<beastCost||
+  Q.validate(physical.modelledBaseline.speed)<500n||
+  Q.validate(physical.modelledBaseline.acceleration)<250n)
+  throw Error('Original independent beast position or present physical body does not support this maintained Qi action');
+ const D=require('./situational-difficulty'),
+  beastDC=D.derive(Math.min(100,p.defense+
+   require('./tactical-cover').bonus(s)),D.forActor(d,'opponent')).dc;
+ b.stamina-=beastCost;
+ const enemy=reached?C.check(s,{
+  modifier:b.attackModifier-Combat.penalty(b),
+  dc:beastDC,label:'Independent original animal contact during actual sustained Qi practice',
+  risky:false,privateDisplay:true}):null;
+ const nativeResult=native.chosen?Native.commit(s,native):null;
+ const beforeCondition=body(p);
+ // The original simultaneous independent contact is not retroactively
+ // cancelled by activating; reinforcement begins only AFTER its four
+ // seconds. A hold requires already continuously supported circulation.
+ const actuallyReached=enemy?.success===true,
+  originalSteps=actuallyReached?ba.steps:0,
+  prevented=hold&&actuallyReached?Math.min(1,originalSteps):0,
+  playerResult=Combat.harm(s,p,Math.max(0,originalSteps-prevented),{
+   nonlethal:decision.nonlethal,
+   criticalContext:D.forActor(d,'playerCritical'),
+   moraleContext:D.forActor(d,'playerMorale')});
+ if(activate){
+  p.stamina--;
+  s.player.qi-=3;
+  if(p.status==='ok'&&!p.wounds.some(v=>v>0))
+   p.candidateMeridianReinforcement={origin:ORIGIN,techniqueId:ID,
+    magnitude:1,qiSpent:3,gateSourceHash:profile.sourceHash,
+    learnedAtMinute:profile.learnedAtMinute,
+    startedAt:Q.make('elapsed',end),keptUntil:Q.make('elapsed',end),
+    maintainedActions:0,
+    noWardOrExtraAttack:true,noAutomaticJoulesOrImmunity:true};
+ }else if(hold){
+  p.stamina--;
+  if(p.status==='ok'&&!p.wounds.some(v=>v>0)){
+   p.candidateMeridianReinforcement={
+    ...current,keptUntil:Q.make('elapsed',end),
+    maintainedActions:current.maintainedActions+1};
+  }else delete p.candidateMeridianReinforcement;
+ }else delete p.candidateMeridianReinforcement;
+ // An interrupted activation/hold is not a free retry. The already
+ // committed Qi, Stamina and independent contact remain authoritative.
+ const afterState=snapshot(p);
+ if(mana!==s.player.mana||qi-s.player.qi!==(activate?3:0))
+  throw Error('Sustained Lower-Gate reinforcement must conserve exact original Qi and untouched Mana');
+ Health.sync(s);
+ const stopped=p.status!=='ok'||b.status!=='ok',
+  aftermath=stopped?{
+   playerStatus:p.status,opponentCondition:Combat.observedCombatant(b).condition,
+   nextResolution:p.status!=='ok'?'incapacity-or-rescue':'opponent-aftermath',
+   dangerCleared:false,noAutomaticDeathOrLoot:true,
+   noAutomaticTreatment:true}:null;
+ return {intent,decision,enemyAction:plan,
+  ...(nativeResult?{nativeAbility:nativeResult.internal,
+   observedNativeAbility:nativeResult.public}:{}),
+  maintainedMeridian:{
+   origin:ORIGIN,action:intent,techniqueId:ID,
+   gateSourceHash:activate?profile.sourceHash:current.gateSourceHash,
+   initialState:current?structuredClone(current):null,
+   afterState,qiSpent:activate?3:0,
+   actualOriginalIndependentContact:actuallyReached,
+   originalPhysicalWoundSteps:originalSteps,
+   genuinelyPreventedSteps:prevented,
+   noWardStepsOrExtraHit:true,
+   noMaterialForceFromAuthoredWoundDamage:true,
+   concentrationEndsIfActualWoundedOrUnable:true},
+  learnedTechnique:{techniqueId:ID,actualResource:'qi',
+   resourceSpent:activate?3:0,
+   noPhysicalForceOrImpactEnergyInferred:true,
+   noActiveQiStrikeDamage:true},
+  playerAction:{attempted:true,reachable:true,check:null},
+  beastAction:{attempted:plan==='strike',reachable:reached,check:enemy},
+  supportedWork:{beast:ba.work,noMagicalImpactWorkConjured:true},
+  transmitted:{player:actuallyReached?ba.transmitted:
+   Q.make('impact-work','0'),beast:Q.make('impact-work','0')},
+  outcomes:{player:playerResult,beast:Combat.harm(s,b,0)},
+  playerCost:activate||hold?1:0,beastCost,
+  rngBefore:oldRng,rngAfter:s.rngState,after:{
+   player:body(p),beast:body(b)},
+  position:{separation:Q.make('distance',separation+em),
+   elapsed:Q.make('elapsed',end),extent:Q.make('distance',extent),
+   ended:false,steps:index,contactEstablished:separation+em===extent,
+   surfaceClearance:Q.make('distance',separation+em-extent),
+   ...(aftermath?{aftermath}:{})},
+  ...(aftermath?{aftermath}:{}),objective:null,
+  noFuturePursuitGuarantee:true};
+}
+module.exports=Object.freeze({ID,ORIGIN,actions,snapshot,restore,validHeld,resolve});
