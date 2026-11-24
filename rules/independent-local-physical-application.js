@@ -30,14 +30,16 @@ function ageModel(p,w,minute,previous=null){
   !prose(w.actualAgeEvidenceObservation)||!Number.isInteger(w.minYears)||!Number.isInteger(w.maxYears)||
   w.minYears<18||w.maxYears>120||w.minYears>w.maxYears)
   throw Error('Actual supported adult age interval required; exact age is not invented');
+ let minYears=w.minYears,maxYears=w.maxYears;
  if(previous){
   const days=Math.floor(minute/1440)-Math.floor(previous.minute/1440),
    lo=previous.minYears+Math.floor(days/365),hi=previous.maxYears+Math.ceil(days/365);
-  if(w.maxYears<lo||w.minYears>hi)throw Error('Independent age evidence conflicts with earlier known interval');
+  if(days<0||w.maxYears<lo||w.minYears>hi)throw Error('Independent age evidence conflicts with earlier known interval');
+  minYears=Math.max(minYears,lo);maxYears=Math.min(maxYears,hi);
  }
  const mature=p.mechanicalFoundation.physicalBaseline.matureReference,keys=['speed','acceleration'],
   ranges=Object.fromEntries(keys.map(k=>[k,{min:null,max:null}]));
- for(let y=w.minYears;y<=w.maxYears;y++){
+ for(let y=minYears;y<=maxYears;y++){
   const b=Base.atAge(mature,y);
   for(const k of keys){const v=Q.validate(b[k]),r=ranges[k];if(r.min===null||v<r.min)r.min=v;if(r.max===null||v>r.max)r.max=v;}
  }
@@ -46,7 +48,7 @@ function ageModel(p,w,minute,previous=null){
   baseline[k]=Q.make(P.KINDS[k],ranges[k].min);
   model[k]=P.scale(k,baseline[k],h.relative[k]);upper[k]=P.scale(k,Q.make(P.KINDS[k],ranges[k].max),h.relative[k]);
  }
- return {actorId:p.actorId,ageRange:{minYears:w.minYears,maxYears:w.maxYears,minute},exactAge:null,
+ return {actorId:p.actorId,ageRange:{minYears,maxYears,minute},exactAge:null,
   foundationSeal:p.mechanicalFoundation.seal,structures:h.structures,relative:h.relative,
   baseline,model,upper,modelledNotMeasured:true,privateToGM:true};
 }

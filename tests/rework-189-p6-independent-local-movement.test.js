@@ -1,0 +1,71 @@
+'use strict';
+const test=require('node:test'),A=require('node:assert/strict'),Fs=require('node:fs'),Vm=require('node:vm'),Crypto=require('node:crypto'),
+ Q=require('../rules/typed-quantity'),P=require('../rules/physical-capability'),Base=require('../rules/individual-physical-baseline'),
+ Clock=require('../rules/shared-world-clock'),Core=require('../rules/core');
+const q=(k,n)=>Q.make(k,String(n)),hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
+ obs='Actual independent local opportunity, age evidence and supported clear movement are witnessed.';
+function load(path,deps){
+ const m={exports:{}},src=Fs.readFileSync(require.resolve(path),'utf8');
+ Vm.runInNewContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{
+  if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k];},m,m.exports,structuredClone);return m.exports;
+}
+function fixture(stage=false){
+ const actorId='emergent:person_1',id='person_1',minute=600,
+  p={id,actorId,name:'Independent person',originHash:'origin',personality:'steady',fatigue:0,rngState:1,status:'active',
+   ageBand:'adult, exact birthday not established',mechanicalFoundation:{seal:'foundation',physicalBaseline:{matureReference:Base.reference({str:10,dex:12,con:10,int:10,wis:10,cha:10})}}},
+  sh={actorId,originHash:'origin',location:'crossing',fromDay:0,throughDay:5};
+ sh.hash=hash(sh);p.shift=sh;
+ if(stage)p.meridianTraining={foundationQuality:'Firm',sessions:[{seal:'rite',source:{startMinute:500,actualMinutes:50,outcome:'breakthrough'}}]};
+ const w={emergentPeople:{people:{[id]:p}},independentPersonLives:{people:{[id]:{id}}}},
+  c={npcOrigin:{seal:'body',location:'crossing'},status:'ok',stamina:8,maxStamina:8,wounds:[0,0,0],boxes:[3,3,3]},
+  s={mechanicsVersion:2,world:{minutes:minute,location:'crossing'},player:{stamina:9,qi:99},rngState:777,table:{realm:w,combatants:{npc_person_1:c}},log:[]};
+ const get=x=>x.table.realm.emergentPeople.people[id],E=require('../engine'),
+  structures=(p,m)=>p.meridianTraining&&m>=550?{meridian:{sourceSeal:'rite',earnedEarlyStructures:['foundation']}}:{};
+ const relative=require('../rules/meridian-early-capability').relative;
+ const phys={...P,readNpc:x=>{const person=get(x),h=structures(person,x.world.minutes),meridian=h.meridian;
+  return {contributions:meridian?{meridian}: {},supportedIntrinsicRelative:meridian?relative('Firm'):P.envelope([])};}};
+ const L=load('../rules/player-local-physical-application',{'./typed-quantity':Q,'./physical-capability':P,
+  './tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion'),'./tactical-local-qi-amplification':{},'../engine':E,'node:crypto':Crypto});
+ const N=load('../rules/independent-local-physical-application',{'./typed-quantity':Q,'./physical-capability':phys,'./individual-physical-baseline':Base,
+  './player-local-physical-application':L,'./shared-world-clock':Clock,'./core':Core,'../engine':E,'node:crypto':Crypto,
+  './independent-bounded-force':{structuresAt:structures},'./meridian-early-capability':{relative},
+  '../world/simulation':{peek:x=>x.table.realm},'../world/person-presence':{resolve:realm=>({presence:realm.emergentPeople.people[id].shift})},
+  '../world/independent-person-lives':{verifyEntry:()=>true},'./independent-original-discipline-preparation':{chance:()=>59},
+  './world':{finalizeTime:()=>{}}});
+ function add(applicationId,from='gate',to='yard',distance=2000,age={minYears:25,maxYears:40,actualAgeEvidenceObservation:obs}){
+  s.log.push({type:'story',text:obs,day:E.day(s),time:E.clock(s),details:{origin:L.ORIGIN,actorId,location:'crossing',applicationId,localSceneId:'yard_01',kind:'movement',from,to,
+   elapsed:q('elapsed',0),episodeElapsed:q('elapsed',4000000),worldSubMinute:Clock.read(s).carry,
+   actualEpisodeAndTimeObservation:obs,actualBodyAndSupportObservation:obs,actualSafeCompletionObservation:obs,
+   unopposedCertainSupportedOperation:true,noNewSkillPowerRewardOrSecondEffect:true,
+   localMovement:{distance:q('distance',distance),elapsed:q('elapsed',4000000),clearPathObservation:obs,footingAndBrakingObservation:obs,unassistedRestToRest:true},
+   independentPresenceHash:sh.hash,independentVoluntaryOpportunityObservation:obs,noAssumedConsent:true,independentAgeRange:age}});
+  return s.log.length-1;
+ }
+ return {s,N,actorId,get,add};
+}
+test('age interval uses individual baseline and historical original anatomy, not an invented exact age',()=>{
+ const f=fixture(true),p=f.get(f.s),w={minYears:25,maxYears:65,actualAgeEvidenceObservation:obs};
+ const early=f.N.ageModel(p,w,540),late=f.N.ageModel(p,w,600);
+ A.equal(early.exactAge,null);A.equal(early.model.speed.value,'7920');A.equal(early.upper.speed.value,'8800');
+ A.equal(late.model.speed.value,'9591');A.equal(late.structures.meridian.sourceSeal,'rite');
+ const narrowed=f.N.ageModel(p,{...w,minYears:20,maxYears:30},600,late.ageRange);
+ A.equal(narrowed.ageRange.minYears,25);A.equal(narrowed.ageRange.maxYears,30);
+ A.throws(()=>f.N.ageModel(p,{...w,minYears:70,maxYears:80},600,late.ageRange),/conflicts/);
+});
+test('independent accepted or declined movement spends only own RNG, body and exact shared time',()=>{
+ const f=fixture(),{s,N,actorId}=f;
+ function choose(accept){for(let seed=1;seed<10000;seed++){const z={rngState:seed};if((Core.die(z,100)<=59)===accept){f.get(s).rngState=seed;return z.rngState;}}throw Error('fixture seed');}
+ const expected=choose(true),idx=f.add('move_npc1'),z=N.apply(s,{actorId,witnessIndex:idx});
+ A.equal(z.accepted,true);A.equal(z.completed,true);A.equal(z.distance.value,'2000');
+ A.equal(s.rngState,777);A.equal(s.player.stamina,9);A.equal(s.player.qi,99);A.equal(f.get(s).rngState,expected);
+ A.equal(s.table.combatants.npc_person_1.stamina,7);A.equal(s.world.minutes,600);A.equal(Clock.read(s).carry.value,'4000000');
+ A.equal(N.read(s,actorId).latest.to,'yard');A.equal(z.reference,undefined);A.equal(z.choice,undefined);
+ const next=choose(false),i=f.add('move_npc2','yard','shop'),refusal=N.apply(s,{actorId,witnessIndex:i});
+ A.equal(refusal.accepted,false);A.equal(f.get(s).rngState,next);A.equal(s.table.combatants.npc_person_1.stamina,7);
+ A.equal(Clock.read(s).carry.value,'4000000');A.equal(N.read(s,actorId).latest.to,'yard');A.equal(s.rngState,777);
+ const before=JSON.stringify(s);A.throws(()=>N.apply(s,{actorId,witnessIndex:i}),/Already resolved/);A.equal(JSON.stringify(s),before);
+ const j=f.add('move_npc3','yard','shop',999999),snapshot=JSON.stringify(s);
+ A.throws(()=>N.apply(s,{actorId,witnessIndex:j}),/reference insufficient/);A.equal(JSON.stringify(s),snapshot);
+ const bad=structuredClone(s),row=bad.table.independentLocalPhysicalApplications[0];row.source.reference.model.speed=q('speed',999999);row.seal=hash(row.source);
+ A.throws(()=>N.read(bad,actorId),/Inconsistent independent/);
+});
