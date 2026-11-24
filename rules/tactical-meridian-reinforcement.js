@@ -54,7 +54,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   d.materialTechniqueTarget!==undefined||
   d.physicalCoverInterception!==undefined||
   d.partnerInterpositionWitness!==undefined)
-  throw Error('Only a real current learned individual 36-Gate sustained circulation and independent attack line qualify');
+  throw Error('Only a real current learned individual sustained circulation and independent attack line qualify');
  const activate=intent==='reinforce_activate',
   hold=intent==='reinforce_hold',
   release=intent==='reinforce_release',
@@ -128,7 +128,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  // committed Qi, Stamina and independent contact remain authoritative.
  const afterState=snapshot(p);
  if(mana!==s.player.mana||qi-s.player.qi!==(activate?selected.cost:0))
-  throw Error('Sustained Lower-Gate reinforcement must conserve exact original Qi and untouched Mana');
+  throw Error('Sustained Meridian reinforcement must conserve exact original Qi and untouched Mana');
  Health.sync(s);
  const stopped=p.status!=='ok'||b.status!=='ok',
   aftermath=stopped?{
@@ -184,6 +184,7 @@ function archivedStep(previous,row){
   return null;
  }
  if(!m||m.origin!==ORIGIN||m.action!==intent||!selected||
+  m.techniqueId===FULL_ID&&r.witness?.details?.verifiedTechniqueId!==FULL_ID||
   m.noWardStepsOrExtraHit!==true||
   m.noMaterialForceFromAuthoredWoundDamage!==true||
   m.concentrationEndsIfActualWoundedOrUnable!==true||

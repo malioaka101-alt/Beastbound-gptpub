@@ -78,10 +78,11 @@ function action(f,intent,position,plan='hold',i=1){
   p:f.p,b:f.b,ba:f.ba,decision:{plan,nonlethal:true}});
 }
 function row(index,intent,pre,after,{contact=false,originalSteps=0,stopped=0,qiSpent=0}={}){
- const end=q('elapsed',index*4000000),
+ const techniqueId=after?.techniqueId||pre?.techniqueId||Rule.ID,
+  end=q('elapsed',index*4000000),
   prior=q('elapsed',(index-1)*4000000),
   actor={status:'ok',wounds:[0,0,0]},
-  proof={origin:Rule.ORIGIN,action:intent,techniqueId:Rule.ID,
+  proof={origin:Rule.ORIGIN,action:intent,techniqueId,
    gateSourceHash:sha,initialState:pre,afterState:after,
    qiSpent,actualOriginalIndependentContact:contact,
    originalPhysicalWoundSteps:originalSteps,genuinelyPreventedSteps:stopped,
@@ -89,10 +90,10 @@ function row(index,intent,pre,after,{contact=false,originalSteps=0,stopped=0,qiS
    noMaterialForceFromAuthoredWoundDamage:true,
    concentrationEndsIfActualWoundedOrUnable:true};
  return {source:{index,intent,
-  witness:{details:{elapsed:prior}},
+  witness:{details:{elapsed:prior,verifiedTechniqueId:techniqueId}},
   result:{maintainedMeridian:proof,playerCost:intent==='reinforce_release'?0:1,
    position:{elapsed:end},
-   learnedTechnique:{techniqueId:Rule.ID,actualResource:'qi',resourceSpent:qiSpent},
+   learnedTechnique:{techniqueId,actualResource:'qi',resourceSpent:qiSpent},
    beastAction:{check:contact?{success:true}:null},
    after:{player:actor,beast:actor}}}};
 }
@@ -205,4 +206,12 @@ test('separate full-Gate form pays six Qi and prevents at most two genuine wound
  const r=owner.resolve(f.s,{position:a.position,intent:'reinforce_hold',d:f.d,index:2,extent:1000n,separation:1200n,gap:200n,physical:f.physical,p:f.p,b:f.b,ba:f.ba,decision:{plan:'strike',nonlethal:true}});
  A.equal(r.maintainedMeridian.genuinelyPreventedSteps,2);A.equal(f.p.wounds[0],1);
  A.equal(r.maintainedMeridian.afterState,null);A.equal(f.s.player.qi,3);
+ const first=row(1,'reinforce_activate',null,a.maintainedMeridian.afterState,{qiSpent:6});
+ const second=row(2,'reinforce_hold',a.maintainedMeridian.afterState,null,{contact:true,originalSteps:3,stopped:2});
+ const previous=Rule.archivedStep(null,first);
+ A.equal(Rule.archivedStep(previous,second),null);
+ const forged=structuredClone(second);forged.source.result.maintainedMeridian.genuinelyPreventedSteps=3;
+ A.throws(()=>Rule.archivedStep(previous,forged),/Unverified original/);
+ const switched=structuredClone(second);switched.source.witness.details.verifiedTechniqueId=Rule.ID;
+ A.throws(()=>Rule.archivedStep(previous,switched),/Unverified original/);
 });

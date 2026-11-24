@@ -437,8 +437,8 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  ...(r.maintainedMeridian?{observedMeridianSustainedDefense:{
   action:r.maintainedMeridian.action,
-  actualLearned36GateForm:r.maintainedMeridian.techniqueId==='lower_gate_sustained_reinforcement',
-   actualLearned108GateForm:r.maintainedMeridian.techniqueId==='full_gate_sustained_reinforcement',
+  ...(r.maintainedMeridian.techniqueId==='full_gate_sustained_reinforcement'?
+    {actualLearned108GateForm:true}:{actualLearned36GateForm:true}),
   originalQiSpent:r.maintainedMeridian.qiSpent,
   actuallyPreventedWoundSteps:r.maintainedMeridian.genuinelyPreventedSteps,
   stillConcentrating:!!r.maintainedMeridian.afterState,
@@ -592,7 +592,7 @@ function clockCarry(s){
      !eq(q.elapsed,q.battle.rows.at(-1).source.result.position.elapsed))))
    throw Error('Unverified tactical encounter clock history');
   if(q.origin==='candidate-tactical-arena-completion-v2')require('./tactical-arena').verifyArchived(s,q);
-  else verifyArchivedActionChain(q);
+  else verifyArchivedActionChain(q,s);
   const split=clockSplit(carry,q.elapsed);
   if(q.finished!==q.started+split.minutes||!eq(q.carryAfter,split.remainder))throw Error('Unverified tactical time conservation');
   carry=split.remainder;end=q.finished;seen.add(q.openingSeal);
@@ -603,7 +603,7 @@ function clockCarry(s){
  if(s.mechanicsVersion===2)require('./tactical-material-continuity').all(s);
  return carry;
 }
-function verifyArchivedActionChain(q){
+function verifyArchivedActionChain(q,s){
  const f=q.battle,j=f.tacticalActions,used=new Set();
  const space=f.originalSpace,first=space?.sourceEvent;
  if(!space||space.origin!=='original-engine-wildlife-encounter-distance'||
@@ -667,8 +667,16 @@ function verifyArchivedActionChain(q){
     throw Error('Historical Qi cannot be spent beyond its original finite reserve');
    remainingQi-=qiSpent;
   }
-  meridianMaintained=require('./tactical-meridian-reinforcement').archivedStep(
-   meridianMaintained,x);
+  const Reinforce=require('./tactical-meridian-reinforcement'),
+   full=r.result?.maintainedMeridian;
+  if(full?.techniqueId===Reinforce.FULL_ID){
+   const learned=require('./meridian-sustained-reinforcement').full.learned(s);
+   if(!learned||learned.gateSourceHash!==full.gateSourceHash||
+    learned.learnedAtMinute>q.started||full.afterState&&
+    full.afterState.learnedAtMinute!==learned.learnedAtMinute)
+    throw Error('Archived full-Gate defense requires the original independently earned personal lesson before the encounter');
+  }
+  meridianMaintained=Reinforce.archivedStep(meridianMaintained,x);
   if(j.initial.tacticalMaterialsStart!==undefined){
    const observed=r.witness?.details?.physicalCoverInterception,
     block=r.result?.coverMaterialInterception,

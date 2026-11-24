@@ -187,7 +187,9 @@ function fullFixture(roll=6){
  }
  const p=Gates.profile(3,f.s.player.meridian.gates);
  f.s.player.meridian.flow=p.flow;f.s.player.meridian.stableQiLimit=p.qi;
- Object.assign(f.event.details,{origin:S.WITNESS,techniqueId:S.ID,originalGateEnd:108});
+ f.event.text='The individual practitioner demonstrates all one hundred and eight original Gates in an observed reversible woodland setting.';
+ Object.assign(f.event.details,{origin:S.WITNESS,techniqueId:S.ID,originalGateEnd:108,
+  observedIndividualRoute:'The practitioner demonstrates the connected Lower, Middle and High Gate circulation across all one hundred and eight individually opened original Gates.'});
  return {...f,S};
 }
 test('108 Gates support but do not teach independently learned six-Qi magnitude-two circulation',()=>{

@@ -17,7 +17,7 @@ const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
 // The earned tier-one lesson is permanently bound to the actual first
 // THIRTY-SIX Gate history. Opening Gate 37 or 108 cannot rewrite the
 // previously learned circulation or turn it into tier two for free.
-function firstTierSignature(gates,records,transitions){
+function tierSignature(gates,records,transitions){
  const first=transitions?.find(x=>x.gate===END);
  if(!first||gates.length<END||records.length<END)
   throw Error('The original attained lower-band transition record is required');
@@ -45,8 +45,8 @@ function foundation(s){
  if(cost<PRICE||magnitude<MAGNITUDE||profile.flow<4||
   s.player.meridian.flow!==profile.flow||
   s.player.meridian.stableQiLimit!==profile.qi)
-  throw Error('Only actual original 36-Gate sustained reinforcement physiology qualifies');
- return {earned,profile,sourceHash:firstTierSignature(earned,
+  throw Error('Only actual original Gate-specific sustained reinforcement physiology qualifies');
+ return {earned,profile,sourceHash:tierSignature(earned,
   s.table.powerPhysiology.meridian.gateRecords,
   s.table.powerPhysiology.meridian.transitions)};
 }
@@ -63,13 +63,13 @@ function activeSource(s){
   phys.gateRecords?.length!==gates.length||!phys.transitions?.some(x=>
    x.gate===END&&x.quality===gates[END-1].quality&&
    x.day===phys.gateRecords[END-1].day))
-  throw Error('Original individual 36-Gate physiology must still be authentic');
+  throw Error('Original individual Gate physiology must still be authentic');
  const profile=Gates.profile(3,gates);
  if(profile.reinforcement?.magnitude<MAGNITUDE||
   profile.reinforcement?.cost<PRICE||profile.flow<4||
   p.stability<35||p.flow!==profile.flow||p.stableQiLimit!==profile.qi)
   throw Error('Meridian circulation is not currently structurally supported');
- return {profile,sourceHash:firstTierSignature(gates,
+ return {profile,sourceHash:tierSignature(gates,
   phys.gateRecords,phys.transitions)};
 }
 function witness(s,index){
@@ -161,7 +161,7 @@ function practice(s,{witnessIndex,minutes=120}={}){
   const p=foundation(t),c=t.table?.combatants?.player,
    w=witness(t,witnessIndex),old=sourceRows(t);
   if(old.learned||learned(t))
-   throw Error('Original sustained lower-Gate reinforcement is already personally learned');
+   throw Error('Original sustained reinforcement is already personally learned');
   const stamina=Math.ceil(minutes/120);
   if(!c||c.status!=='ok'||c.wounds.some(x=>x>0)||
    t.player.stamina!==c.stamina||c.stamina<stamina||
@@ -181,7 +181,8 @@ function practice(s,{witnessIndex,minutes=120}={}){
   const context=require('./situational-difficulty').forActor(w.details,'operation'),
    check=C.check(t,{modifier,dc,
     difficultyContext:context,
-    label:`Individual ${END}-Gate sustained Qi circulation demonstration`});
+    label:END===36?'Individual 36-Lower-Gate sustained Qi circulation demonstration':
+     'Individual 108-Gate sustained Qi circulation demonstration'});
   const rollEvent=structuredClone(t.log.at(-1));
   // Genuine hands-on cultivation practice also uses the existing earned
   // skill-practice owner, not an invented new advancement counter.
@@ -214,7 +215,8 @@ function practice(s,{witnessIndex,minutes=120}={}){
    !check.success&&learned(t)!==null)
    throw Error('Individual original sustained reinforcement acquisition failed source replay');
   C.event(t,'progress',check.success?
-   'The actual trained individual Gate circulation can now be sustained deliberately when its real combat resources support it.':
+   (END===36?'The actual trained Lower-Gate circulation can now be sustained deliberately when its real combat resources support it.':
+    'The actual trained full-Gate circulation can now be sustained deliberately when its real combat resources support it.'):
    'The pressured circulation practice expends real Qi and effort without independently mastering the sustained form.',{
     origin:ORIGIN,learned:check.success,minutes,qiSpent:PRICE,
     staminaSpent:stamina,stabilityLoss,
