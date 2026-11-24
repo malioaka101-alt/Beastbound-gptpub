@@ -139,11 +139,14 @@ function circuitFixture(){
   alternate=[{routeId:'route_c',enterGate:1,exitGate:3},{routeId:'route_d',enterGate:3,exitGate:1}],
   D={forActor:()=>undefined,derive:dc=>({dc})},
   health={sync:x=>{x.player.stamina=x.table.combatants.player.stamina;}},
+  Delivery=owner('../rules/meridian-physique-delivery',{'node:crypto':Crypto,'./meridian-web-capability':f.Web}),
+  qiOwner={attackProfile:x=>{if(!x.table.meridianTechniques?.qi_strike)throw Error('Actual learned contact carrier required');return {techniqueId:'qi_strike',qiCost:3,damage:8,offM:0,nonlethal:true,modifier:0,source:'Controlled actual learned First-Gate contact carrier fixture'};}},
   learning=owner('../rules/meridian-sustained-reinforcement',{'node:crypto':Crypto,'./core':C,
    '../engine.js':{day:E.day,clock:E.clock,advance:(x,n)=>{x.world.minutes+=n;}},
    './world':{finalizeTime:()=>{}},'./typed-quantity':Q,'./meridian-early-capability':f.early,
    './meridian-shared-original-gates':Gates,'./meridian-shared-original-web':Law,
-   './meridian-web-capability':f.Web,'./situational-difficulty':D,
+   './meridian-web-capability':f.Web,'./situational-difficulty':D,'./meridian-physique-delivery':Delivery,
+   './meridian-qi-strike':qiOwner,'./meridian-shared-original-sea':SeaLaw,'./meridian-shared-original-advanced':require('../rules/meridian-shared-original-advanced'),
    './earned-practice':{award:()=>({noExtraRoll:true})},'./unified':health});
  function study(form,legs,wanted=20){
   const web=f.early.permanent(s).earnedWeb;
@@ -156,7 +159,7 @@ function circuitFixture(){
   s.rngState=seed(wanted);
   return form.practice(s,{witnessIndex:i,minutes:15});
  }
- return {...f,learning,primary,alternate,study,D,health};
+ return {...f,learning,primary,alternate,study,D,health,Delivery,qiOwner};
 }
 test('separate directed Web and alternate circuit learning: actual one-check cost, route-disjoint history, no free technique or duplicate mastery',()=>{
  const f=circuitFixture(),s=f.state,{web,webAlternate}=f.learning;
@@ -406,7 +409,7 @@ function physiqueFixture(){
   './meridian-living-anatomy':f.original,'./meridian-living-intent':f.intent,'./meridian-early-capability':f.early,
   './meridian-physique-capability':f.Phys,'./meridian-web-capability':f.Web,
   './meridian-shared-original-advanced':law,'./capability-response':{profile:()=>({score:5000})},
-  './earned-practice':{award:()=>({noExtraRoll:true})},'./world':{finalizeTime:()=>{}}});
+  './earned-practice':{award:()=>({noExtraRoll:true})},'./world':{finalizeTime:()=>{}},'./meridian-sustained-reinforcement':f.learning});
  const obs=f.observation,defaultId='tissue_arm';
  function register(anatomySource={kind:'ordinary',tissueKey:'muscle:left-arm'},id=defaultId,routeId='route_a'){
   const tissueInterface={tissue:'Existing examined tissue',existingAnatomy:obs,organResponse:obs,adaptationMethod:obs,
@@ -472,4 +475,144 @@ test('Stage VII paid tissue corrections use Constitution, actual RNG, welfare an
  const forged=structuredClone(s),rec=forged.table.powerPhysiology.meridian.advancedNetwork.tissueTests.at(-1);
  rec.source.candidate.qiAfter++;rec.seal=hash(rec.source);
  A.throws(()=>f.early.permanent(forged),/resource or pressure/);
+});
+
+function deliveryFixture(anatomy={kind:'ordinary',tissueKey:'muscle:left-arm'}){
+ const f=physiqueFixture(),s=f.state;
+ f.register(anatomy);f.attemptTissue('work');f.attemptTissue('work');f.attemptTissue('finish');
+ s.player.qi=100;s.player.stamina=50;s.table.combatants.player.stamina=50;
+ // Earlier carrier and Sea formation are controlled foundations; the
+ // actual prior Sea burst learning is resolved by the original owner.
+ s.table.meridianTechniques={qi_strike:{techniqueId:'qi_strike',route:'independent',learnedAtMinute:500}};
+ s.table.meridianSeaFormation.candidateAttempts=[{seal:f.sea.sourceSeal,source:{formedSea:{rings:1},finished:f.sea.completedMinute}}];
+ s.table.powerPhysiology.meridian.foundationQuality='Sound';
+ const obs=f.observation;
+ function deliveryLine(root){
+  return {tissueDeliveryRootHash:hash(root),tissueInterfaceSeal:root.interfaceSeal,
+   actualDeliveredTissueKey:root.tissueKey,actualLocalDeliveryAndReturnFlowObservation:obs,
+   actualLocalPressureAndToleranceObservation:obs,noAutomaticWholeBodyProtectionOrNewTrait:true,
+   actualContactCarrierRegion:root.region,actualIntegratedContactCarrierObservation:obs,
+   actualContactRegionObservation:obs,observedIncomingContactRegion:root.region};
+ }
+ function study(form,wanted=20,legs=f.primary){
+  const active=form.activeSource(s,legs),root=active.webRoot??active.burstRoot,d=root.tissueDelivery;
+  const w=f.witness(form.WITNESS,{techniqueId:form.ID,originalGateStart:1,originalGateEnd:108,
+   actualUnassistedOrConsentedInstruction:true,noGuaranteedSuccessOrInstantCirculation:true,
+   observedIndividualRoute:obs,actualBodyPressureTolerance:obs,actualSafetyAndReversibleFailurePlan:obs,
+   ...(active.webRoot?{webFormationSeal:root.webFormationSeal,webCircuit:legs,actualDirectedReturnFlowObservation:obs,
+    actualVoluntaryStopObservation:obs,noAutomaticReroutingInjuryRepairOrSecondTechnique:true}:
+    {seaFormationSeal:root.seaFormationSeal,carrierLessonHash:root.carrierLessonHash,actualContainedReleaseObservation:obs,
+     noProjectionOrSecondTechnique:true}),...(d?deliveryLine(d):{})});
+  s.rngState=seed(wanted);return form.practice(s,{witnessIndex:w,minutes:15});
+ }
+ return {...f,studyDelivery:study,deliveryLine};
+}
+test('independent Stage VII tissue reinforcement and burst require real integrated local anatomy and separate paid mastery',()=>{
+ const f=deliveryFixture(),s=f.state,{physique,physiqueBurst,burst}=f.learning;
+ A.equal(physique.learned(s),null);A.equal(physiqueBurst.learned(s),null);
+ A.throws(()=>physique.combatProfile(s),/independently earned/);
+ A.throws(()=>physiqueBurst.activeSource(s),/separately learned prior/);
+ A.throws(()=>f.studyDelivery(physique,20,f.alternate),/original learned delivery circuit/);
+ s.player.attributes.wis=10;s.player.skills.cultivation.rank=0;
+ let qi=s.player.qi,sta=s.player.stamina;
+ const bad=f.studyDelivery(physique,1);A.equal(bad.learned,false);A.equal(bad.stabilityLoss,2);
+ A.equal(s.player.qi,qi-15);A.equal(s.player.stamina,sta-1);
+ s.player.attributes.wis=30;s.player.skills.cultivation.rank=5;
+ qi=s.player.qi;let now=s.world.minutes;
+ A.equal(f.studyDelivery(physique).learned,true);A.equal(s.player.qi,qi-15);
+ A.throws(()=>physique.verifyAt(s,now),/must precede/);
+ A.equal(physique.combatProfile(s).magnitude,4);A.equal(physique.combatProfile(s).qiCost,15);
+ A.equal(f.studyDelivery(burst).learned,true);
+ qi=s.player.qi;now=s.world.minutes;
+ const expected={rngState:seed(20)};C.die(expected);
+ A.equal(f.studyDelivery(physiqueBurst).learned,true);A.equal(s.rngState,expected.rngState);
+ A.equal(s.player.qi,qi-30);A.equal(physiqueBurst.verifyAt(s,s.world.minutes).root.tissueDelivery.region,'left-arm');
+ A.throws(()=>physiqueBurst.verifyAt(s,now),/must precede/);
+ s.player.qi=50;
+ A.equal(physiqueBurst.combatProfile(s).magnitude,5);A.equal(physiqueBurst.combatProfile(s).qiCost,30);
+ A.equal(burst.combatProfile(s).magnitude,3);A.equal(f.learning.web.combatProfile(s).magnitude,3);
+ A.deepEqual(f.ownerPhys.status(s).learnedTissueTechniques,[physique.ID,physiqueBurst.ID]);
+ const forged=structuredClone(s),rec=forged.table.meridianPhysiqueBurstPractice.attempts[0];
+ rec.source.burstStudy.staminaAfter++;rec.seal=hash(rec.source);
+ A.throws(()=>physiqueBurst.learned(forged),/study source differs/);
+ const organ=deliveryFixture({kind:'ordinary',tissueKey:'organ:heart'});
+ A.throws(()=>organ.learning.physique.activeSource(organ.state,organ.primary),/contact-supporting/);
+});
+test('Stage VII maintained local defence protects only actual matched independent contact; activation and unmatched contact remain exposed',()=>{
+ const f=deliveryFixture(),s=f.state,form=f.learning.physique;
+ f.studyDelivery(form);
+ const Combat=require('../rules/combat');
+ s.battle={mode:'tactical-v2',enemyId:'beast:demo'};s.player.qi=40;s.player.mana=8;
+ const p=Combat.makeCombatant({name:'Practitioner',toughness:10,defense:12,stamina:8}),
+  b=Combat.makeCombatant({name:'Opponent',toughness:10,defense:12,stamina:8,sapience:3});
+ b.attackModifier=20;s.table.combatants={player:p,'beast:demo':b};s.player.stamina=p.stamina;
+ const Tactical=owner('../rules/tactical-meridian-reinforcement',{'./typed-quantity':Q,'./core':C,
+  './combat':Combat,'./unified':f.health,'./meridian-sustained-reinforcement':f.learning,
+  './meridian-physique-delivery':f.Delivery,'./tactical-native-visibility':{preflight:()=>({chosen:false})},
+  './situational-difficulty':f.D,'./tactical-cover':{bonus:()=>0}});
+ function action(x,pos,intent,region,plan){
+  const proof=form.verifyAt(x,x.world.minutes),
+   d={verifiedTechniqueId:form.ID,currentLearnedTechniqueLineObservation:f.observation,
+   actualLocalTargetAndResistanceObservation:f.observation,currentPressureAndBodyToleranceObservation:f.observation,
+   actualCurrentDirectedWebFlowObservation:f.observation,noInventedLongRangeOrDamageConversion:true,
+   noAutomaticReroutingInjuryRepairOrSecondTechnique:true,webCircuitSourceHash:proof.sourceHash,elapsed:pos.elapsed,
+   ...f.deliveryLine(proof.root.tissueDelivery),observedIncomingContactRegion:region};
+  x.rngState=seed(18);
+  const result=Tactical.resolve(x,{position:pos,intent,d,index:(pos.steps||0)+1,extent:1000n,separation:1000n,gap:0n,
+   physical:{modelledBaseline:{speed:q('speed',500),acceleration:q('acceleration',250)}},
+   p:x.table.combatants.player,b:x.table.combatants['beast:demo'],
+   ba:{reach:500n,steps:4,work:q('impact-work',30),transmitted:q('impact-work',30)},decision:{plan,nonlethal:true}});
+  return {source:{intent,witness:{details:d},result}};
+ }
+ const first=action(s,{elapsed:q('elapsed',0)},'reinforce_activate',null,'hold'),pos=first.source.result.position;
+ A.equal(first.source.result.maintainedMeridian.genuinelyPreventedSteps,0);A.equal(s.player.qi,25);
+ const unmatched=structuredClone(s);
+ let archive=Tactical.archivedStep(null,first);
+ const matched=action(s,pos,'reinforce_hold','left-arm','attack'),m=matched.source.result.maintainedMeridian;
+ A.equal(m.genuinelyPreventedSteps,4);A.deepEqual(p.wounds,[0,0,0]);A.equal(s.player.qi,25);
+ archive=Tactical.archivedStep(archive,matched);A.ok(archive);
+ const miss=action(unmatched,pos,'reinforce_hold','trunk','attack'),mm=miss.source.result.maintainedMeridian;
+ A.equal(mm.tissueDelivery.matched,false);A.equal(mm.genuinelyPreventedSteps,0);A.equal(mm.afterState,null);
+ A.ok(unmatched.table.combatants.player.wounds.some(v=>v>0));
+ const release=action(s,matched.source.result.position,'reinforce_release',null,'hold');
+ A.equal(Tactical.archivedStep(archive,release),null);A.equal(s.player.qi,25);
+});
+test('actual Stage VII one-contact burst pays 30 Qi through original Combat.attack and verifies historical integrated tissue',()=>{
+ const f=deliveryFixture(),s=f.state,form=f.learning.physiqueBurst;
+ f.studyDelivery(f.learning.burst);f.studyDelivery(form);
+ const Combat=owner('../rules/combat',{'./core':C,'./world':{},
+  './personal-aspect':{defensiveEffect:()=>({defense:0,toughness:0})},'./independent-original-pair-methods':{defensiveEffect:()=>({defense:0,toughness:0})}});
+ const calls=[],combat={...Combat,attack:(x,args)=>{calls.push(args);return Combat.attack(x,args);}};
+ const B=owner('../rules/meridian-sea-burst',{'./meridian-sustained-reinforcement':f.learning,'./typed-quantity':Q,
+  'node:crypto':Crypto,'./meridian-qi-strike':f.qiOwner,'./meridian-early-capability':f.early,'./meridian-physique-delivery':f.Delivery});
+ const Super=owner('../rules/tactical-supernatural',{'./typed-quantity':Q,'./core':C,'./combat':combat,'./unified':f.health,
+  './meridian-sea-burst':B,'./tactical-native-visibility':{preflight:()=>({chosen:false})},
+  './situational-difficulty':f.D,'./tactical-cover':{bonus:()=>0,interceptContact:()=>null}});
+ s.battle={mode:'tactical-v2',enemyId:'beast:demo'};s.player.qi=45;s.player.mana=8;
+ const p=Combat.makeCombatant({name:'Practitioner',toughness:10,defense:12,stamina:8}),
+  b=Combat.makeCombatant({name:'Opponent',toughness:10,defense:12,stamina:8,durM:5,sapience:3});
+ s.table.combatants={player:p,'beast:demo':b};s.player.stamina=p.stamina;
+ const proof=form.verifyAt(s,s.world.minutes),obs=f.observation,elapsed=q('elapsed',0),
+  d={verifiedTechniqueId:form.ID,currentLearnedTechniqueLineObservation:obs,actualLocalTargetAndResistanceObservation:obs,
+  currentSeaPressureAndReleaseObservation:obs,clearSupportedLocalTechniqueLine:true,noInventedLongRangeOrDamageConversion:true,
+  noProjectionOrSecondTechnique:true,seaFormationSeal:proof.root.seaFormationSeal,carrierLessonHash:proof.root.carrierLessonHash,
+  elapsed,separation:q('distance',1200),playerForwardExtent:q('distance',500),beastForwardExtent:q('distance',500),
+  ...f.deliveryLine(proof.root.tissueDelivery)};
+ const args={position:{elapsed},intent:'physique_burst',d,index:1,extent:1000n,separation:1200n,gap:200n,
+  physical:{modelledBaseline:{speed:q('speed',500),acceleration:q('acceleration',250)}},p,b,
+  ba:{reach:500n,steps:1,work:q('impact-work',15),transmitted:q('impact-work',10)},decision:{plan:'hold',nonlethal:true}};
+ const profile=B.physique.attackProfile(s);
+ A.throws(()=>B.physique.pulse(s,{ability:profile,elapsed,witness:{...d,actualContactCarrierRegion:'right-arm'},gap:200n}),/carrier source/);
+ A.throws(()=>B.physique.pulse(s,{ability:profile,elapsed,witness:d,gap:501n}),/supported release/);
+ s.rngState=seed(14);const expected={rngState:s.rngState};C.die(expected);
+ const result=Super.resolve(s,args);
+ A.equal(calls.length,1);A.equal(calls[0].damage,8);A.equal(calls[0].offM,5);
+ A.equal(s.rngState,expected.rngState);A.equal(s.player.qi,15);A.equal(s.player.mana,8);
+ A.equal(result.learnedTechnique.resourceSpent,30);A.equal(result.learnedTechnique.originalOffensiveMagnitude,5);
+ A.equal(result.learnedTechnique.hit,true);A.equal(result.meridianActiveCirculation,undefined);
+ const row={source:{intent:'physique_burst',witness:{details:d},result}};
+ A.equal(B.physique.verifyArchived(s,row,45,s.world.minutes),true);
+ const forged=structuredClone(row);forged.source.result.seaBurstPulse.source.root.tissueDelivery.region='right-arm';
+ forged.source.result.seaBurstPulse.seal=hash(forged.source.result.seaBurstPulse.source);
+ A.throws(()=>B.physique.verifyArchived(s,forged,45,s.world.minutes),/personally earned/);
 });
