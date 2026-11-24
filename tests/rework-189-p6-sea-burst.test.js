@@ -123,3 +123,26 @@ test('one tactical intent catalogue covers the new Sea burst and previously disc
  for(const intent of ['sea_burst','reinforce_activate','reinforce_hold','reinforce_release','cast_spark_surface','qi_strike_surface'])A.equal(AOwner.supportsIntent(intent),true);
  A.equal(AOwner.supportsIntent('approach'),false);
 });
+
+test('the original wound owner applies magnitude-three only to the genuine hit and retains durability, bracing and Ward counterplay',()=>{
+ const Combat=owner('../rules/combat',{'./core':C,'./world':{},
+  './personal-aspect':{defensiveEffect:()=>({defense:0,toughness:0})},
+  './independent-original-pair-methods':{defensiveEffect:()=>({defense:0,toughness:0})}});
+ let seed=1;while(C.die({rngState:seed})!==14)seed++;
+ function run(offM,other={}){
+  const p=Combat.makeCombatant({name:'Practitioner',toughness:10,defense:12,stamina:6}),
+   b=Combat.makeCombatant({name:'Target',toughness:10,defense:12,stamina:6,...other});
+  const s={mechanicsVersion:2,world:{minutes:1440},log:[],rngState:seed,table:{combatants:{player:p,'beast:demo':b}}};
+  const expected={rngState:seed};C.die(expected);
+  const result=Combat.attack(s,{attackerId:'player',targetId:'beast:demo',modifier:0,damage:8,offM,nonlethal:true});
+  A.equal(s.rngState,expected.rngState);A.equal(result.roll,14);A.equal(result.hit,true);
+  return {result,b};
+ }
+ const basic=run(0),burst=run(3),durable=run(3,{durM:3}),warded=run(3,{ward:{steps:3,magnitude:0}});
+ A.equal(basic.result.damageTotal,burst.result.damageTotal);
+ A.equal(basic.result.wound.result,'Strain');
+ A.equal(burst.result.braced,true);A.equal(burst.result.wound.result,'Serious wound');
+ A.equal(durable.result.wound.result,'Strain');
+ A.equal(warded.result.ward.absorbed,true);A.equal(warded.b.ward.steps,0);
+ A.deepEqual(warded.b.wounds,[0,0,0]);
+});
