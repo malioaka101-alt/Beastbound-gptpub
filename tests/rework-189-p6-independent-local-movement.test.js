@@ -21,9 +21,9 @@ function fixture(stage=false){
   s={mechanicsVersion:2,world:{minutes:minute,location:'crossing'},player:{stamina:9,qi:99},rngState:777,table:{realm:w,combatants:{npc_person_1:c}},log:[]};
  const get=x=>x.table.realm.emergentPeople.people[id],E=require('../engine'),
   structures=require('../rules/independent-bounded-force').structuresAt;
- const relative=require('../rules/meridian-early-capability').relative;
- const phys={...P,readNpc:x=>{const person=get(x),h=structures(person,x.world.minutes),meridian=h.meridian;
-  return {contributions:meridian?{meridian}: {},supportedIntrinsicRelative:meridian?relative('Firm'):P.envelope([])};}};
+ const Projection=require('../rules/independent-physical-projection');
+ const phys={...P,readNpc:x=>{const contributions=Projection.at(get(x),x.world.minutes);
+  return {contributions,supportedIntrinsicRelative:Object.keys(contributions).length>1?null:P.envelope(Object.values(contributions).map(c=>c.relativePermille))};}};
  const playerBase=Base.reference({str:10,dex:10,con:10,int:10,wis:10,cha:10});
  Object.assign(s.player,{maxStamina:9,rift:{},livedYears:{age:25,nextBirthdayInDays:300},capabilityProfile:{grouped:{source:{actorId:'test-player'}},physicalBaseline:{seal:'player-baseline',matureReference:playerBase}}});
  s.table.combatants.player=require('../rules/combat').makeCombatant({name:'Player',toughness:10,defense:12,stamina:9});
@@ -37,7 +37,7 @@ function fixture(stage=false){
   './world':{finalizeTime:()=>{}},'./unified':{sync:()=>{}},'./independent-local-physical-application':{read:(...args)=>N.read(...args)}});
  const N=load('../rules/independent-local-physical-application',{'./typed-quantity':Q,'./physical-capability':phys,'./individual-physical-baseline':Base,
   './player-local-physical-application':L,'./shared-world-clock':Clock,'./core':Core,'../engine':E,'node:crypto':Crypto,
-  './independent-bounded-force':{structuresAt:structures},'./meridian-early-capability':{relative},
+  './independent-bounded-force':{structuresAt:structures},'./independent-physical-projection':Projection,
   '../world/simulation':{peek:x=>x.table.realm},'../world/person-presence':{resolve:realm=>({presence:realm.emergentPeople.people[id].shift})},
   '../world/independent-person-lives':{verifyEntry:()=>true},'./independent-original-discipline-preparation':{chance:()=>59},
   './world':{finalizeTime:()=>{}}});
@@ -151,4 +151,55 @@ test('independent exertion shares the actual player object history, load mass an
  const forged=structuredClone(s),row=forged.table.independentLocalPhysicalApplications.find(x=>x.source.witness.details.applicationId==='npc_lift');
  row.source.result.usefulMechanicalWork=q('impact-work',1);row.seal=hash(row.source);
  A.throws(()=>N.read(forged,actorId),/Inconsistent independent/);
+});
+
+function rite(seal,startMinute,target,outcome,degree='exceptional',extra={}){
+ return {seal,source:{startMinute,actualMinutes:10,target,outcome,check:{degree},...extra}};
+}
+function discipline(person,k){
+ if(k==='arcane')person.originalEarlyDisciplinePreparation={arcane:{sessions:[
+  rite('core',400,'core','ignited'),rite('circle',500,'circle1','circle-formed','strong')]}};
+ if(k==='soul')person.originalEarlyDisciplinePreparation={soul:{sessions:[rite('soul',500,'phase1','breakthrough')]}};
+ if(k==='body'){
+  person.originalEarlyDisciplinePreparation={body:{sessions:[rite('muscle',400,'cycle1','breakthrough','strong',{effect:{completedCycle:'Muscle-Tendon Cycle'}})]}};
+  person.originalBodyCycleTwo={completed:true,originalCycleTwoSourceHash:'bone',sessions:[rite('bone',500,'cycle2','breakthrough','success')]};
+ }
+ if(k==='rift'){
+  person.originalEarlyDisciplinePreparation={rift:{sessions:[rite('sense',400,'sense','breakthrough','strong')]}};
+  person.originalRiftExteriorAnchor={completed:true,anchor:{integrity:80},attempts:[rite('anchor',500,'anchor','breakthrough')]};
+ }
+}
+test('historical independent single-discipline physiology preserves each original structure and quality law',()=>{
+ const Project=require('../rules/independent-physical-projection'),w={minYears:25,maxYears:40,actualAgeEvidenceObservation:obs};
+ for(const [k,force,early] of [['arcane',2850,2000],['soul',1500,1000],['body',12650,3550],['rift',1812,1212]]){
+  const f=fixture(),p=f.get(f.s);discipline(p,k);
+  const prior=Project.at(p,450),now=Project.at(p,600);
+  A.equal(prior[k]?.relativePermille.force??1000,early);A.equal(now[k].relativePermille.force,force);
+  const ref=f.N.ageModel(p,w,600,null,['force','endurance']);
+  A.equal(ref.model.force.value,String(Math.floor(400*force/1000)));
+  A.equal(Object.keys(ref.structures).join(','),k);A.equal(ref.exactAge,null);
+  for(let seed=1;seed<10000;seed++){const random={rngState:seed};if(Core.die(random,100)<=59){p.rngState=seed;break;}}
+  const idx=f.add('move_'+k,'gate','yard',2000),z=f.N.apply(f.s,{actorId:f.actorId,witnessIndex:idx});
+  A.equal(z.completed,true);A.equal(f.N.read(f.s,f.actorId).latest.to,'yard');
+  A.equal(f.s.player.qi,99);A.equal(f.s.rngState,777);
+ }
+ const mixed=fixture(true);discipline(mixed.get(mixed.s),'soul');
+ A.throws(()=>mixed.N.ageModel(mixed.get(mixed.s),w,600),/mixed discipline/);
+});
+test('independent ordered Gate quality extends the same calibration, without lending later Gates to earlier actions',()=>{
+ const Project=require('../rules/independent-physical-projection'),Cal=require('../rules/meridian-structural-calibration'),
+  Gate=require('../rules/meridian-shared-original-gates'),f=fixture(true),p=f.get(f.s),
+  w={minYears:25,maxYears:40,actualAgeEvidenceObservation:obs};
+ p.originalMeridianLadder={awakening:{sessions:[rite('awake',560,'awakening','breakthrough','strong')]}};
+ const gates=Array.from({length:108},(_,i)=>({number:i+1,band:Gate.gateSpec(i+1).band,quality:i%2===0?'Perfect':'Sound',sourceHash:'gate_'+(i+1)}));
+ p.originalMeridianGates={gates,sessions:gates.map((g,i)=>rite(g.sourceHash,580+10*i,'gate','opened'))};
+ const first=Project.meridianAt(p,590),second=Project.meridianAt(p,600),full=Project.meridianAt(p,2000);
+ A.equal(first.earnedGates.length,1);A.equal(second.earnedGates.length,2);A.equal(full.earnedGates.length,108);
+ A.equal(first.relativePermille.force,require('../rules/meridian-early-capability').relative('Firm','strong','Perfect').force);
+ A.equal(second.relativePermille.force,Cal.project({foundation:'Firm',awakening:'strong',gates:gates.slice(0,2)}).relativePermille.force);
+ A.equal(full.relativePermille.force,Cal.project({foundation:'Firm',awakening:'strong',gates}).relativePermille.force);
+ A.equal(f.N.ageModel(p,w,600,null,['force']).structures.meridian.sourceSeal,'gate_2');
+ A.equal(f.N.ageModel(p,w,590,null,['force']).structures.meridian.sourceSeal,'gate_1');
+ const broken=structuredClone(p);broken.originalMeridianGates.gates[1].number=3;
+ A.throws(()=>Project.meridianAt(broken,600),/individually recorded order/);
 });
