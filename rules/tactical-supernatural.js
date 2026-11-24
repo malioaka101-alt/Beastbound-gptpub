@@ -10,16 +10,18 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   d.contactSchedule!==undefined||d.obstruction!==undefined||d.containmentCalibration!==undefined||
   position.containment||p.status!=='ok'||b.status!=='ok')
   throw Error('An actual supported local supernatural technique line is required');
- const burst=intent==='sea_burst',Burst=burst?require('./meridian-sea-burst'):null,
+ const physique=intent==='physique_burst',burst=intent==='sea_burst'||physique,
+  Burst=burst?(physique?require('./meridian-sea-burst').physique:require('./meridian-sea-burst')):null,
+  price=physique?30:12,magnitude=physique?5:3,
   id=burst?Burst.ID:intent==='cast_spark'?'arcane_spark':intent==='qi_strike'?'qi_strike':null;
  if(!id||d.verifiedTechniqueId!==id||d.playerAction!==undefined||p.stamina<1||
   burst&&(d.physicalCoverInterception!==undefined||d.partnerInterpositionWitness!==undefined||d.materialTechniqueTarget!==undefined))
   throw Error('One source-authenticated learned basic technique required');
  const ability=burst?Burst.attackProfile(s):id==='arcane_spark'?require('./arcane-spark').attackProfile(s,id):
   require('./meridian-qi-strike').attackProfile(s,id);
- if(ability.techniqueId!==id||ability.nonlethal!==true||ability.offM!==(burst?3:0)||!prose(ability.source)||
+ if(ability.techniqueId!==id||ability.nonlethal!==true||ability.offM!==(burst?magnitude:0)||!prose(ability.source)||
   (id==='arcane_spark'?(ability.manaCost!==2||ability.castingDC!==12||ability.damage!==6):
-   (ability.qiCost!==(burst?12:3)||ability.damage!==8)))
+   (ability.qiCost!==(burst?price:3)||ability.damage!==8)))
   throw Error('Original learned source, resource and wound budget changed');
  const seaPulse=burst?Burst.pulse(s,{ability,elapsed:position.elapsed,witness:d,gap}):null;
  const qiPulse=id==='qi_strike'?require('./meridian-qi-strike').tacticalPulse(s,{
@@ -60,8 +62,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   moraleContext:D.forActor(d,'playerMorale')});
  const hitBeast=spell.hit?(spell.wound??{result:'no effect',status:b.status}):Combat.harm(s,b,0);
  const spent=id==='arcane_spark'?beforeMana-s.player.mana:beforeQi-s.player.qi;
- if(!Number.isInteger(spent)||spent<0||spent>(id==='arcane_spark'?2:burst?12:3)||
-  (seaPulse&&(spent!==12||s.player.qi!==seaPulse.source.qiAfter||beforeMana!==s.player.mana))||
+ if(!Number.isInteger(spent)||spent<0||spent>(id==='arcane_spark'?2:burst?price:3)||
+  (seaPulse&&(spent!==price||s.player.qi!==seaPulse.source.qiAfter||beforeMana!==s.player.mana))||
   (qiPulse&&(spent!==qiPulse.source.qiCost||
    s.player.qi!==qiPulse.source.qiAfter)))
   throw Error('Actual active power expense and real first-Gate circulation did not conserve');
@@ -78,7 +80,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   ...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
   learnedTechnique:{techniqueId:id,source:ability.source,originalAuthoredDamage:ability.damage,
    originalWoundLaw:true,noPhysicalForceOrImpactEnergyInferred:true,
-   ...(burst?{originalOffensiveMagnitude:3,oneContactBurst:true}:{}),
+   ...(burst?{originalOffensiveMagnitude:magnitude,oneContactBurst:true}:{}),
    actualResource:id==='arcane_spark'?'mana':'qi',resourceSpent:spent,hit:spell.hit===true,fizzle:spell.fizzle??null},
   playerAction:{attempted:true,reachable:true,check:{roll:spell.roll,hit:spell.hit===true,
    ...(spell.fizzle?{fizzle:spell.fizzle}:{})},originalAttack:spell},

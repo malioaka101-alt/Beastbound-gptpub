@@ -13,8 +13,9 @@ const ID='lower_gate_sustained_reinforcement',
  T=4000000n,actions=['reinforce_activate','reinforce_hold','reinforce_release'];
 const FULL_ID='full_gate_sustained_reinforcement';
 const WEB_ID='web_sustained_reinforcement',WEB_ALT_ID='web_alternate_sustained_reinforcement';
-const isWeb=id=>id===WEB_ID||id===WEB_ALT_ID;
-function spec(id){return id===ID?{magnitude:1,cost:3}:id===FULL_ID?{magnitude:2,cost:6}:isWeb(id)?{magnitude:3,cost:10}:null;}
+const PHYS_ID='physique_sustained_reinforcement',isPhysique=id=>id===PHYS_ID;
+const isWeb=id=>id===WEB_ID||id===WEB_ALT_ID,isDirected=id=>isWeb(id)||isPhysique(id);
+function spec(id){return id===ID?{magnitude:1,cost:3}:id===FULL_ID?{magnitude:2,cost:6}:isWeb(id)?{magnitude:3,cost:10}:isPhysique(id)?{magnitude:4,cost:15}:null;}
 const matches=x=>!!spec(x?.techniqueId)&&x.magnitude===spec(x.techniqueId).magnitude&&x.qiSpent===spec(x.techniqueId).cost;
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const snapshot=p=>p?.candidateMeridianReinforcement?
@@ -73,14 +74,14 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   hold&&p.stamina<1)
   throw Error('Actual original ongoing Qi circulation cost or physical effort is unavailable');
  if(current&&!activate&&
-  (current.techniqueId!==id||!current.gateSourceHash||current.maintainedActions>=32&&(!isWeb(id)||!release)))
+  (current.techniqueId!==id||!current.gateSourceHash||current.maintainedActions>=32&&(!isDirected(id)||!release)))
   throw Error('Previously maintained real Meridian source or current tactical interval is exhausted');
- const web=isWeb(id),webProof=web?owner.verifyAt(s,s.world.minutes):null;
+ const tissue=isPhysique(id),web=isDirected(id),webProof=web?owner.verifyAt(s,s.world.minutes):null;
  if(web&&(d.webCircuitSourceHash!==webProof.sourceHash||!prose(d.actualCurrentDirectedWebFlowObservation)||
   d.noAutomaticReroutingInjuryRepairOrSecondTechnique!==true||current&&current.gateSourceHash!==webProof.sourceHash||
   !release&&s.player.meridian.stability<60))
   throw Error('Current learned directed Web circuit and actual pressure tolerance required');
- if(d.intentGuardResponse!==undefined&&(!activate||!web||![6,7].includes(s.player.meridian.stage)))throw Error('Living Intent response only supports one actual Web activation');
+ if(d.intentGuardResponse!==undefined&&(!activate||!isWeb(id)||![6,7].includes(s.player.meridian.stage)))throw Error('Living Intent response only supports one actual Web activation');
  const responseProof=d.intentGuardResponse!==undefined?require('./meridian-intent-response').verifyAt(s,id,s.world.minutes):null;
  const Native=require('./tactical-native-visibility'),
   native=Native.preflight(s,decision,d),
@@ -96,6 +97,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   Q.validate(physical.modelledBaseline.acceleration)<250n)
   throw Error('Original independent beast position or present physical body does not support this maintained Qi action');
  const intentResponse=responseProof?require('./meridian-intent-response').evaluate(d.intentGuardResponse,responseProof,{plan,reached,native:!!native.chosen}):null;
+ const tissueDelivery=tissue?require('./meridian-physique-delivery').defence(d,webProof.root.tissueDelivery,{reached,native:!!native.chosen}):null;
+ if(!tissue&&d.tissueDeliveryRootHash!==undefined)throw Error('Tissue delivery requires its independently learned Stage VII form');
  const D=require('./situational-difficulty'),
   beastDC=D.derive(Math.min(100,p.defense+
    require('./tactical-cover').bonus(s)),D.forActor(d,'opponent')).dc;
@@ -113,7 +116,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  // establish that same paid defence earlier within the original interval.
  const actuallyReached=enemy?.success===true,
   originalSteps=actuallyReached?ba.steps:0,
-  prevented=(hold||intentResponse?.early===true)&&actuallyReached?Math.min(selected.magnitude,originalSteps):0,
+  prevented=(hold||intentResponse?.early===true)&&actuallyReached&&(!tissue||tissueDelivery.matched)?Math.min(selected.magnitude,originalSteps):0,
   playerResult=Combat.harm(s,p,Math.max(0,originalSteps-prevented),{
    nonlethal:decision.nonlethal,
    criticalContext:D.forActor(d,'playerCritical'),
@@ -157,6 +160,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    initialState:current?structuredClone(current):null,
    ...(web?{webCircuitSourceHash:webProof.sourceHash,webLearnedMinute:webProof.learnedAtMinute}:{}),
    ...(intentResponse?{intentResponse}:{}),
+   ...(tissueDelivery?{tissueDelivery}:{}),
    afterState,qiSpent:activate?selected.cost:0,
    actualOriginalIndependentContact:actuallyReached,
    originalPhysicalWoundSteps:originalSteps,
@@ -198,13 +202,14 @@ function archivedStep(previous,row){
   return null;
  }
  if(!m||m.origin!==ORIGIN||m.action!==intent||!selected||
-  (m.techniqueId===FULL_ID||isWeb(m.techniqueId))&&r.witness?.details?.verifiedTechniqueId!==m.techniqueId||
-  isWeb(m.techniqueId)&&(m.webCircuitSourceHash!==m.gateSourceHash||r.witness?.details?.webCircuitSourceHash!==m.gateSourceHash||
+  (m.techniqueId===FULL_ID||isDirected(m.techniqueId))&&r.witness?.details?.verifiedTechniqueId!==m.techniqueId||
+  isDirected(m.techniqueId)&&(m.webCircuitSourceHash!==m.gateSourceHash||r.witness?.details?.webCircuitSourceHash!==m.gateSourceHash||
     !Number.isInteger(m.webLearnedMinute)||!prose(r.witness?.details?.actualCurrentDirectedWebFlowObservation)||
     r.witness?.details?.noAutomaticReroutingInjuryRepairOrSecondTechnique!==true||m.afterState&&m.afterState.learnedAtMinute!==m.webLearnedMinute)||
   (m.intentResponse!==undefined||r.witness?.details?.intentGuardResponse!==undefined)&&
    (intent!=='reinforce_activate'||!isWeb(m.techniqueId)||!m.intentResponse||!r.witness?.details?.intentGuardResponse||
     m.intentResponse.noAdditionalActionOrEnergy!==true||m.intentResponse.techniqueId!==m.techniqueId||typeof m.intentResponse.early!=='boolean')||
+  (isPhysique(m.techniqueId)?(!m.tissueDelivery||typeof m.tissueDelivery.matched!=='boolean'||m.tissueDelivery.noWholeBodyOrForceConversion!==true):m.tissueDelivery!==undefined)||
   m.noWardStepsOrExtraHit!==true||
   m.noMaterialForceFromAuthoredWoundDamage!==true||
   m.concentrationEndsIfActualWoundedOrUnable!==true||
@@ -221,7 +226,7 @@ function archivedStep(previous,row){
   m.actualOriginalIndependentContact!==
    (r.result.beastAction?.check?.success===true)||
   m.genuinelyPreventedSteps!==
-   ((intent==='reinforce_hold'||m.intentResponse?.early===true)&&m.actualOriginalIndependentContact?
+   ((intent==='reinforce_hold'||m.intentResponse?.early===true)&&m.actualOriginalIndependentContact&&(!isPhysique(m.techniqueId)||m.tissueDelivery.matched)?
     Math.min(selected.magnitude,m.originalPhysicalWoundSteps):0)||
   m.afterState!==null&&
    (m.afterState?.origin!==ORIGIN||m.afterState.techniqueId!==m.techniqueId||!matches(m.afterState)||
@@ -257,9 +262,9 @@ function archivedStep(previous,row){
  }
  if(m.afterState!==null&&
   (r.result.after.player.status!=='ok'||
-   r.result.after.player.wounds.some(x=>x>0)||isWeb(m.techniqueId)&&r.result.after.player.stamina<=0))
+   r.result.after.player.wounds.some(x=>x>0)||isDirected(m.techniqueId)&&r.result.after.player.stamina<=0))
   throw Error('Original pressure focus cannot remain on a body already injured or out of action');
  return m.afterState?structuredClone(m.afterState):null;
 }
 
-module.exports=Object.freeze({ID,FULL_ID,WEB_ID,WEB_ALT_ID,isWeb,ORIGIN,actions,snapshot,restore,validHeld,resolve,archivedStep});
+module.exports=Object.freeze({ID,FULL_ID,WEB_ID,WEB_ALT_ID,PHYS_ID,isWeb,isPhysique,isDirected,ORIGIN,actions,snapshot,restore,validHeld,resolve,archivedStep});
