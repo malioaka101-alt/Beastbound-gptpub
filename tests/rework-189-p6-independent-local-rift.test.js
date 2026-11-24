@@ -5,6 +5,7 @@ const test=require('node:test'),A=require('node:assert/strict'),Fs=require('node
  E=require('../engine'),Core=require('../rules/core'),Law=require('../rules/rift-shared-original-local-spatial-law'),
  Exterior=require('../rules/rift-shared-original-exterior-sense'),Skills=require('../rules/independent-candidate-skills'),
  Fold=require('../rules/rift-fold-step'),Weave=require('../rules/rift-boundary-weaving'),Pocket=require('../rules/rift-pocket-architecture'),Adapt=require('../rules/rift-adaptation'),DomainPC=require('../rules/rift-boundary-domain'),Build=require('../rules/build'),Projection=require('../rules/rift-early-capability');
+const Mastery=require('../rules/scoped-capability-mastery');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),row=source=>({source,seal:hash(source)});
 const actorId='emergent:person_1',id='person_1',left='Measured exterior stone on the left side',right='Measured exterior stone on the right side',end='Measured exterior stone beside the low marker';
 function fixture(version=2,advanced=false){
@@ -27,7 +28,7 @@ function fixture(version=2,advanced=false){
  const deps={'../engine':clock,'./core':Core,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({combatantId:'npc_person_1'})},'./world':{finalizeTime:()=>{}},
  './independent-original-rift-exterior-anchor-two':{verify:()=>true},'./rift-fold-step':Fold,'./rift-boundary-weaving':Weave,'./rift-shared-original-exterior-sense':Exterior,'./rift-shared-original-local-spatial-law':Law,
  './independent-original-discipline-preparation':{chance:()=>59,candidateUsedDay:p=>Math.max(-1,...[...(p.originalRiftLocalSpatial?.sessions||[]),...(p.originalRiftLocalSpatial?.transfers||[]),...(p.originalRiftRealmJourney?.rows||[]),...(p.originalRiftBoundaryDomains?.rows||[])].map(x=>x.source.day))},'../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:(_w,_a,_s,d,_m)=>({presence:advanced?shiftFor(d):{hash:'shift'}}),historicalEmergentShift:(_p,sh)=>ctrl.history&&(advanced?sh.actorId===actorId:sh.hash==='shift')},
- '../world/cosmology-ledger':{peek:()=>({boundaries:{riftglass_wardline:{siteId:'riftglass_vault',visibility:'public',noProvenPassage:true}}}),validate:()=>true},'./rift-pocket-architecture':Pocket,'./rift-adaptation':Adapt,'./independent-material-custody':custody,'./independent-original-rift-realm-walking':{awayDuring:(...a)=>walker.awayDuring(...a)},
+ '../world/cosmology-ledger':{peek:()=>({boundaries:{riftglass_wardline:{siteId:'riftglass_vault',visibility:'public',noProvenPassage:true}}}),validate:()=>true},'./scoped-capability-mastery':Mastery,'./rift-pocket-architecture':Pocket,'./rift-adaptation':Adapt,'./independent-material-custody':custody,'./independent-original-rift-realm-walking':{awayDuring:(...a)=>walker.awayDuring(...a)},
  './independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)&&(!walker||walker.verify(s,p))&&(!domain||domain.verify(s,p))}};
  const m={exports:{}},src=Fs.readFileSync(require.resolve('../rules/independent-original-rift-local-spatial'),'utf8');
  Vm.runInThisContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected '+k);return deps[k];},m,m.exports,structuredClone);
@@ -142,4 +143,23 @@ test('Pocket V, Adaptation VI, Realm Walking VII and all three connected interme
  choose('success');A.equal(owner.fold(s,witness('fold',right,left)).success,true);A.equal(rows().at(-1).source.mitigation,0);
  const tamper=structuredClone(get());tamper.originalArcaneMatrix.sessions.at(-1).source.manaAfter++;A.equal(domain.verify(s,tamper),false);
  A.equal(s.player.stamina,99);A.equal(s.rngState,777);
+});
+
+test('Scoped Fold mastery is earned under varied pressure, affects only supported route and never borrows future work',()=>{
+ const {s,get,phys,owner,choose,witness,rows}=fixture(2,true);
+ const fold=(from,to,extra={})=>{choose('success');return owner.fold(s,witness('fold',from,to,extra));};
+ fold(left,right);A.equal(owner.privateStatus(s,get()).scopedMastery[0].degree,2);
+ fold(right,left);A.equal(owner.privateStatus(s,get()).scopedMastery[0].degree,3);
+ const first=rows().at(-1);A.equal(Mastery.foldScopes(rows(),first.source.minute+4)[0].degree,2);
+ s.table.realm.mythic.riftglass_vault.phase='unstable';
+ fold(left,right);fold(right,left);
+ const earned=rows().at(-1),v=owner.privateStatus(s,get()).scopedMastery[0];
+ A.equal(v.degree,5);A.equal(v.name,'Stabilised practice');A.equal(v.sourceSeals.length,4);A.equal(earned.source.masteryControl,undefined);A.equal(v.currentlyApplicable,true);
+ const sta=phys().stamina;
+ fold(left,right);const supported=rows().at(-1);A.equal(supported.source.masteryControl.controlDC,1);A.equal(supported.source.check.dc,22);A.equal(phys().stamina,sta-2);A.equal(supported.source.actualMinutes,5);
+ fold(right,end);A.equal(rows().at(-1).source.masteryControl,undefined);A.equal(owner.privateStatus(s,get()).scopedMastery.length,2);
+ fold(end,right);choose('injury');A.equal(owner.fold(s,witness('fold',right,left)).success,false);
+ A.equal(owner.privateStatus(s,get()).scopedMastery[0].degree,5);A.equal(owner.privateStatus(s,get()).scopedMastery[0].currentlyApplicable,false);
+ const bad=structuredClone(get());const q=bad.originalRiftLocalSpatial.sessions.find(x=>x.source.masteryControl);q.source.masteryControl.sourceSeals=[earned.seal];q.seal=hash(q.source);A.equal(owner.verify(s,bad),false);
+ A.equal(owner.verify(s,get()),true);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
 });
