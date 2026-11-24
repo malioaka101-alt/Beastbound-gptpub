@@ -113,9 +113,15 @@ function sourceRows(s){
    !/^[0-9a-f]{64}$/.test(x.gateSourceHash||''))
    throw Error('Original source-owned sustained-circulation attempts were altered');
   checked(x.check);
-  if(x.check.dc!==16||x.success!==x.check.success||
+  if(x.check.dc!==require('./meridian-shared-original-gates').gateSpec(36).actualDC||
+   x.success!==x.check.success||
    x.stabilityLoss!==(x.check.degree==='severe failure'?2:0)||
-   x.witnessEvent.details.actorId!==x.actorId)
+   x.witnessEvent.details.actorId!==x.actorId||
+   x.stabilityLoss>0&&
+    !s.table?.powerPhysiology?.meridian?.deviationHistory?.some(y=>
+      y.origin===ORIGIN&&y.startedMinute===x.startedMinute&&
+      y.pressureLoss===x.stabilityLoss&&y.checkHash===hash(x.check)&&
+      y.needsOriginalRecovery===true))
    throw Error('Learned sustained circulation check or pressure outcome contradicts the original witness');
   if(learned)throw Error('A technique cannot be learned again as a second unearned first success');
   last=x.finishedMinute;
