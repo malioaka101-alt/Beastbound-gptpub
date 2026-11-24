@@ -121,13 +121,29 @@ function profile(s,d,actor,physical,weapon=null){
   !prose(a.individualActionCalibration)||!prose(a.contactSurfaceObservation)||
   (weapon?(!eq(a.originalEquippedWeapon,weapon)||a.noActivePower!==true||(weapon.canNonlethal?a.witnessedBluntNonlethalContact!==true:a.witnessedLethalWeaponContact!==true)||!prose(a.originalMaterialAndReachObservation)):a.noWeaponOrActivePower!==true)||a.supportedNoBodyDisplacement!==true)
   throw Error('Current individual mundane contact calibration required');
- if(actor==='player')require('./tactical-physical-force').validate(s,physical,a.force,a.extendedForceSupport);
- else if(a.extendedForceSupport!==undefined)throw Error('Independent beast force needs its own original capability owner');
+ let permanentForceSource=null;
+ if(actor==='player'){
+  const sourceSystems=Object.keys(physical?.contributions||{}),
+   earlyAnatomy=force>100n&&sourceSystems.length===1&&
+    ['meridian','body'].includes(sourceSystems[0]);
+  if(earlyAnatomy){
+   permanentForceSource=require('./tactical-physical-force').physicalSource(
+    s,physical,a.force,a.extendedForceSupport).source;
+  }else{
+   // All other historical calibrated player force paths still use their
+   // original validator; the candidate early Meridian/Body provenance
+   // overlay does NOT grant new strength to unrelated systems.
+   require('./tactical-physical-force').validate(
+    s,physical,a.force,a.extendedForceSupport);
+  }
+ }else if(a.extendedForceSupport!==undefined)
+  throw Error('Independent beast force needs its own original capability owner');
  const work=force*stroke*BigInt(a.transferPermille);
  if(work%1000n)throw Error('Fractional transmitted action work unresolved');
  const energy=work/1000n,steps=Impact.tissue(a.targetTissue,energy,{field:true});
  require('./tactical-mortal-time').calibration(a.targetTissue,steps);
- return {reach,work:Q.make('impact-work',force*stroke),transmitted:Q.make('impact-work',energy),steps};
+ return {reach,work:Q.make('impact-work',force*stroke),transmitted:Q.make('impact-work',energy),steps,
+  ...(permanentForceSource?{originalPermanentForceSource:permanentForceSource}:{})};
 }
 function execute(s,position,intent,event,index,previousTiming=null,companion=null){
  if(intent==='aftermath_observe')return require('./tactical-mortal-time').resolve(s,position,event,index,bodies(s),previousTiming);
@@ -376,7 +392,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(weapon?{originalEquippedWeapon:weapon}:{}),contactAt:events?events.firstContact:Q.make('elapsed','1000000'),
   ...(events?{eventSequence:events.eventSequence,interrupted:events.interrupted}:{}),
   playerAction:prepared.player,beastAction:prepared.beast,
-  supportedWork:{player:pa.work,beast:ba.work},
+  supportedWork:{player:pa.work,beast:ba.work,
+   ...(pa.originalPermanentForceSource?
+    {playerPermanentForceSource:pa.originalPermanentForceSource}:{})},
   transmitted:{player:prepared.beast.check?.success?
     (interposition?(interposition.transmitted?.player??Q.make('impact-work','0')):ba.transmitted):
     Q.make('impact-work','0'),
@@ -409,6 +427,12 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.supportedWork?.playerPermanentForceSource?
+  {observedEarnedAnatomicalForce:{
+   system:r.supportedWork.playerPermanentForceSource.system,
+   actuallySourceVerifiedDuringThisAction:true,
+   noNewActiveReinforcement:true,
+   noMaximumFromPresentContact:true}}:{}),
  ...(r.materialTechniqueContact?{observedTechniqueMaterialContact:{
   originalTechnique:r.materialTechniqueContact.techniqueId,
   individualNonlivingFeatureActuallyTargeted:true,
@@ -738,6 +762,14 @@ function verifyArchivedActionChain(q){
      throw Error('Archived original material fatigue and fracture receipt do not conserve');
     materialLedger[expected.featureId]=Material.record(expected);
    }
+  }
+  const originalPlayerForce=r.result?.supportedWork?.playerPermanentForceSource;
+  if(originalPlayerForce!==undefined){
+   const a=r.witness?.details?.playerAction;
+   if(!a||a.force?.kind!=='force'||
+    !require('./tactical-physical-force').verifyArchivedSource(
+     a.force,a.extendedForceSupport,originalPlayerForce))
+    throw Error('Archived originally earned Meridian/Body combat force must have its actual source-verified body and witnessed loaded observation');
   }
   if(!require('./tactical-partner-support').verifyArchivedResponse(r.result.partnerResponse,r.witness,f.tacticalOpening,r.index,j.initial,r.intent,partnerRemaining))
    throw Error('Unverified archived independent partner opportunity and response');
