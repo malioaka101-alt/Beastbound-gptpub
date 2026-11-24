@@ -51,7 +51,7 @@ function verify(s,web){
  const stage=s.player.meridian.stage,net=s.table?.powerPhysiology?.meridian?.advancedNetwork,
  forms=net?.intentForms,tests=net?.intentTests;
  if(!forms&&!tests){need(stage<6,'embodiment proof missing');return null;}
- need(web?.formed&&stage>=5&&stage<=8&&forms&&typeof forms==='object'&&!Array.isArray(forms)&&
+ need(web?.formed&&stage>=5&&stage<=9&&forms&&typeof forms==='object'&&!Array.isArray(forms)&&
   Object.keys(forms).length<=100&&Array.isArray(tests)&&tests.length<=4096,'actual Stage V origin and intent history required');
  const score=R.profile(s,'fineGate').score,used=new Set(),intervals=[];
  let formed=null;

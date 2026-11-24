@@ -146,7 +146,7 @@ function permanent(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Meridian physiology required');
  require('./character').candidatePhenotype(s);
  const phys=s.table?.powerPhysiology?.meridian,stage=s.player.meridian.stage,rows=phys?.candidateRites||[];
- if(!Array.isArray(rows)||rows.length>2||!Number.isInteger(stage)||stage<0||stage>8||
+ if(!Array.isArray(rows)||rows.length>2||!Number.isInteger(stage)||stage<0||stage>9||
    rows.length!==Math.min(stage,2))throw Error('Original earned early Meridian rites required');
  const expected=['foundation','awakening'];
  for(let i=0;i<rows.length;i++){
@@ -230,6 +230,7 @@ function permanent(s){
   intent=require('./meridian-intent-capability').verify(s,web),
   physique=require('./meridian-physique-capability').verify(s,web,intent),
   domain=require('./meridian-domain-capability').verify(s,web,physique),
+  constitution=require('./meridian-constitution-capability').verify(s,web,domain),
   seaReference=sea?require('./meridian-sea-capability').structuralReference(quality,q2,gates,sea):null,
   webReference=web?.formed?require('./meridian-web-capability').structuralReference(seaReference,web):seaReference,
   intentReference=intent?.formed?require('./meridian-intent-capability').structuralReference(webReference,intent):webReference,
@@ -243,6 +244,7 @@ function permanent(s){
   ...(intent?{earnedIntent:intent}:{}),
   ...(physique?{earnedPhysique:physique}:{}),
   ...(domain?{earnedDomain:domain}:{}),
+  ...(constitution?{earnedConstitution:constitution}:{}),
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true};
 }
 module.exports=Object.freeze({preparation,recordPractice,rite,permanent,gateEvidence,gateReceipt,relative});

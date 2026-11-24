@@ -74,7 +74,7 @@ function verify(s,web,phys){
  const stage=s.player.meridian.stage,net=s.table?.powerPhysiology?.meridian?.advancedNetwork,
   maps=net?.domainPlans,tests=net?.domainTests,pulses=net?.domainPulses;
  if(!maps&&!tests&&!pulses){need(stage<8,'actual bounded domain receipt missing');return null;}
- need(phys?.formed&&stage>=7&&stage<=8&&maps&&typeof maps==='object'&&!Array.isArray(maps)&&
+ need(phys?.formed&&stage>=7&&stage<=9&&maps&&typeof maps==='object'&&!Array.isArray(maps)&&
   Object.keys(maps).length<=100&&Array.isArray(tests)&&tests.length<=4096&&Array.isArray(pulses)&&pulses.length<=4096,
   'actual Stage VII formation and domain archive required');
  const score=R.profile(s,'fineGate').score,used=new Set(),intervals=[];let formed=null;
@@ -136,10 +136,10 @@ function verify(s,web,phys){
   for(const z of s.table[key]?.attempts||[])intervals.push([z.source.startedMinute,z.source.finishedMinute??z.source.startedMinute+z.source.minutes]);
  intervals.sort((a,b)=>a[0]-b[0]);let end=-1;
  for(const [start,finish] of intervals){need(start>=end&&finish>start,'overlapping actual anatomy, domain or technique work');end=finish;}
- need((stage===8)===!!formed,'current stage lacks actual domain formation');
+ need((stage>=8)===!!formed,'current stage lacks actual domain formation');
  if(formed){
   const m=s.player.meridian,p=formed.profile;
-  need(m.domainIntegration===1&&m.stableQiLimit===p.qi&&m.flow===p.flow&&m.recoveryRate===p.recovery&&s.player.maxQi>=p.qi,'current domain physiology differs');
+  need(m.domainIntegration===1&&(stage!==8||m.stableQiLimit===p.qi&&m.flow===p.flow&&m.recoveryRate===p.recovery&&s.player.maxQi>=p.qi),'current domain physiology differs');
   for(const f of Object.values(maps))need(f.source.minute<=formed.completedMinute&&f.attempts.every(z=>z.source.minute+z.source.minutes<=formed.completedMinute),'preformation practice cannot be fabricated after formation');
  }
  const last=pulses.at(-1)?.source;

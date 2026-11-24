@@ -77,7 +77,7 @@ function verify(s,web,intent){
  const stage=s.player.meridian.stage,net=s.table?.powerPhysiology?.meridian?.advancedNetwork,
   maps=net?.tissueInterfaces,tests=net?.tissueTests;
  if(!maps&&!tests){need(stage<7,'actual integrated tissue receipt missing');return null;}
- need(intent?.formed&&stage>=6&&stage<=8&&maps&&typeof maps==='object'&&!Array.isArray(maps)&&
+ need(intent?.formed&&stage>=6&&stage<=9&&maps&&typeof maps==='object'&&!Array.isArray(maps)&&
   Object.keys(maps).length<=100&&Array.isArray(tests)&&tests.length<=4096,'actual Stage VI origin and tissue archive required');
  const score=R.profile(s,'tissue').score,used=new Set(),tissues=new Set(),intervals=[];let formed=null;
  for(const [id,f] of Object.entries(maps)){

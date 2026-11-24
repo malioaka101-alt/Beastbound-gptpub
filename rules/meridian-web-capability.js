@@ -71,9 +71,9 @@ function blueprint(list){return list.map(r=>({id:r.id,sourceHash:r.sourceHash,in
 function verify(s,sea){
  const stage=s.player.meridian.stage,net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  if(!net){requireTrue(stage<5,'completed connected network missing');return null;}
- requireTrue(sea&&stage>=4&&stage<=8&&net.origin===ORIGIN&&net.routes&&!Array.isArray(net.routes)&&
+ requireTrue(sea&&stage>=4&&stage<=9&&net.origin===ORIGIN&&net.routes&&!Array.isArray(net.routes)&&
   Array.isArray(net.history)&&net.history.length===0&&Array.isArray(net.integrationAttempts)&&net.integrationAttempts.length<=4096&&Array.isArray(net.transitions)&&
-  Object.keys(net).every(k=>['origin','routes','history','integrationAttempts','transitions','intentForms','intentTests','tissueInterfaces','tissueTests','domainPlans','domainTests','domainPulses'].includes(k)),'network structure or prior Sea differs');
+  Object.keys(net).every(k=>['origin','routes','history','integrationAttempts','transitions','intentForms','intentTests','tissueInterfaces','tissueTests','domainPlans','domainTests','domainPulses','constitutions','constitutionTests','constitutionCare'].includes(k)),'network structure or prior Sea differs');
  const routes=Object.values(net.routes),score=R.profile(s,'fineGate').score,used=new Set(),segments=new Set(),intervals=[];
  requireTrue(routes.length<=100,'route scope exceeded');
  for(const [id,r] of Object.entries(net.routes)){
