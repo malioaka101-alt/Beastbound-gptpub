@@ -437,7 +437,8 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  ...(r.maintainedMeridian?{observedMeridianSustainedDefense:{
   action:r.maintainedMeridian.action,
-  actualLearned36GateForm:true,
+  actualLearned36GateForm:r.maintainedMeridian.techniqueId==='lower_gate_sustained_reinforcement',
+   actualLearned108GateForm:r.maintainedMeridian.techniqueId==='full_gate_sustained_reinforcement',
   originalQiSpent:r.maintainedMeridian.qiSpent,
   actuallyPreventedWoundSteps:r.maintainedMeridian.genuinelyPreventedSteps,
   stillConcentrating:!!r.maintainedMeridian.afterState,

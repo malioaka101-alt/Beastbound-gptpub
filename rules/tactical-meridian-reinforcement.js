@@ -11,6 +11,9 @@ const Q=require('./typed-quantity'),C=require('./core'),
 const ID='lower_gate_sustained_reinforcement',
  ORIGIN='source-learned-meridian-lower-gate-maintained-defense-v2',
  T=4000000n,actions=['reinforce_activate','reinforce_hold','reinforce_release'];
+const FULL_ID='full_gate_sustained_reinforcement';
+function spec(id){return id===ID?{magnitude:1,cost:3}:id===FULL_ID?{magnitude:2,cost:6}:null;}
+const matches=x=>!!spec(x?.techniqueId)&&x.magnitude===spec(x.techniqueId).magnitude&&x.qiSpent===spec(x.techniqueId).cost;
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const snapshot=p=>p?.candidateMeridianReinforcement?
  structuredClone(p.candidateMeridianReinforcement):null;
@@ -18,8 +21,7 @@ const body=c=>({stamina:c.stamina,wounds:[...c.wounds],status:c.status,
  dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
 function restore(p,source){
  if(source!==null&&(!source||source.origin!==ORIGIN||
-  source.techniqueId!==ID||source.magnitude!==1||
-  source.qiSpent!==3||source.startedAt?.kind!=='elapsed'||
+  !matches(source)||source.startedAt?.kind!=='elapsed'||
   source.keptUntil?.kind!=='elapsed'||
   Q.validate(source.keptUntil)<Q.validate(source.startedAt)||
   !Number.isInteger(source.maintainedActions)||
@@ -30,8 +32,7 @@ function restore(p,source){
 }
 function validHeld(p,elapsed){
  const x=p?.candidateMeridianReinforcement;
- if(!x||x.origin!==ORIGIN||x.techniqueId!==ID||
-  x.magnitude!==1||x.qiSpent!==3||
+ if(!x||x.origin!==ORIGIN||!matches(x)||
   x.keptUntil?.kind!=='elapsed'||
   Q.validate(x.keptUntil)!==Q.validate(elapsed)||
   p.status!=='ok'||p.wounds.some(v=>v>0)||
@@ -46,7 +47,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   p.stamina<0||!prose(d.currentLearnedTechniqueLineObservation)||
   !prose(d.actualLocalTargetAndResistanceObservation)||
   !prose(d.currentPressureAndBodyToleranceObservation)||
-  d.verifiedTechniqueId!==ID||
+  !spec(d.verifiedTechniqueId)||
   d.noInventedLongRangeOrDamageConversion!==true||
   d.contactSchedule!==undefined||d.obstruction!==undefined||
   d.containmentCalibration!==undefined||d.playerAction!==undefined||
@@ -59,16 +60,18 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   release=intent==='reinforce_release',
   current=activate?null:validHeld(p,position.elapsed);
  if(activate&&snapshot(p))throw Error('Already active Meridian reinforcement may not be stacked or reset for free');
- const owner=require('./meridian-sustained-reinforcement'),
+ const id=d.verifiedTechniqueId,selected=spec(id),
+  original=require('./meridian-sustained-reinforcement'),
+  owner=id===ID?original:original.full,
   profile=activate?owner.combatProfile(s):null,
   start=Q.validate(position.elapsed),end=start+T,
   mana=s.player.mana,qi=s.player.qi,oldRng=s.rngState;
- if(activate&&(profile.magnitude!==1||profile.qiCost!==3||
+ if(activate&&(profile.magnitude!==selected.magnitude||profile.qiCost!==selected.cost||
   p.stamina<1||s.player.qi<profile.qiCost)||
   hold&&p.stamina<1)
   throw Error('Actual original ongoing Qi circulation cost or physical effort is unavailable');
  if(current&&!activate&&
-  (!current.gateSourceHash||current.maintainedActions>=32))
+  (current.techniqueId!==id||!current.gateSourceHash||current.maintainedActions>=32))
   throw Error('Previously maintained real Meridian source or current tactical interval is exhausted');
  const Native=require('./tactical-native-visibility'),
   native=Native.preflight(s,decision,d),
@@ -98,17 +101,17 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  // seconds. A hold requires already continuously supported circulation.
  const actuallyReached=enemy?.success===true,
   originalSteps=actuallyReached?ba.steps:0,
-  prevented=hold&&actuallyReached?Math.min(1,originalSteps):0,
+  prevented=hold&&actuallyReached?Math.min(selected.magnitude,originalSteps):0,
   playerResult=Combat.harm(s,p,Math.max(0,originalSteps-prevented),{
    nonlethal:decision.nonlethal,
    criticalContext:D.forActor(d,'playerCritical'),
    moraleContext:D.forActor(d,'playerMorale')});
  if(activate){
   p.stamina--;
-  s.player.qi-=3;
+  s.player.qi-=selected.cost;
   if(p.status==='ok'&&!p.wounds.some(v=>v>0))
-   p.candidateMeridianReinforcement={origin:ORIGIN,techniqueId:ID,
-    magnitude:1,qiSpent:3,gateSourceHash:profile.sourceHash,
+   p.candidateMeridianReinforcement={origin:ORIGIN,techniqueId:id,
+    magnitude:selected.magnitude,qiSpent:selected.cost,gateSourceHash:profile.sourceHash,
     learnedAtMinute:profile.learnedAtMinute,
     startedAt:Q.make('elapsed',end),keptUntil:Q.make('elapsed',end),
     maintainedActions:0,
@@ -124,7 +127,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  // An interrupted activation/hold is not a free retry. The already
  // committed Qi, Stamina and independent contact remain authoritative.
  const afterState=snapshot(p);
- if(mana!==s.player.mana||qi-s.player.qi!==(activate?3:0))
+ if(mana!==s.player.mana||qi-s.player.qi!==(activate?selected.cost:0))
   throw Error('Sustained Lower-Gate reinforcement must conserve exact original Qi and untouched Mana');
  Health.sync(s);
  const stopped=p.status!=='ok'||b.status!=='ok',
@@ -137,18 +140,18 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   ...(nativeResult?{nativeAbility:nativeResult.internal,
    observedNativeAbility:nativeResult.public}:{}),
   maintainedMeridian:{
-   origin:ORIGIN,action:intent,techniqueId:ID,
+   origin:ORIGIN,action:intent,techniqueId:id,
    gateSourceHash:activate?profile.sourceHash:current.gateSourceHash,
    initialState:current?structuredClone(current):null,
-   afterState,qiSpent:activate?3:0,
+   afterState,qiSpent:activate?selected.cost:0,
    actualOriginalIndependentContact:actuallyReached,
    originalPhysicalWoundSteps:originalSteps,
    genuinelyPreventedSteps:prevented,
    noWardStepsOrExtraHit:true,
    noMaterialForceFromAuthoredWoundDamage:true,
    concentrationEndsIfActualWoundedOrUnable:true},
-  learnedTechnique:{techniqueId:ID,actualResource:'qi',
-   resourceSpent:activate?3:0,
+  learnedTechnique:{techniqueId:id,actualResource:'qi',
+   resourceSpent:activate?selected.cost:0,
    noPhysicalForceOrImpactEnergyInferred:true,
    noActiveQiStrikeDamage:true},
   playerAction:{attempted:true,reachable:true,check:null},
@@ -174,34 +177,33 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
 // commitment after the proper tactical real-body simulation has resolved.
 function archivedStep(previous,row){
  const r=row?.source,m=r?.result?.maintainedMeridian,
-  intent=r?.intent,actual=actions.includes(intent);
+  intent=r?.intent,actual=actions.includes(intent),selected=spec(m?.techniqueId);
  if(!actual){
   if(m!==undefined||previous!==null)
    throw Error('A maintained living Meridian defense cannot persist through an unrelated free action');
   return null;
  }
- if(!m||m.origin!==ORIGIN||m.action!==intent||m.techniqueId!==ID||
+ if(!m||m.origin!==ORIGIN||m.action!==intent||!selected||
   m.noWardStepsOrExtraHit!==true||
   m.noMaterialForceFromAuthoredWoundDamage!==true||
   m.concentrationEndsIfActualWoundedOrUnable!==true||
   !/^[a-f0-9]{64}$/.test(m.gateSourceHash||'')||
-  m.qiSpent!==(intent==='reinforce_activate'?3:0)||
-  r.result.learnedTechnique?.techniqueId!==ID||
+  m.qiSpent!==(intent==='reinforce_activate'?selected.cost:0)||
+  r.result.learnedTechnique?.techniqueId!==m.techniqueId||
   r.result.learnedTechnique?.actualResource!=='qi'||
   r.result.learnedTechnique.resourceSpent!==m.qiSpent||
   r.result.playerCost!==(intent==='reinforce_release'?0:1)||
   !Number.isInteger(m.originalPhysicalWoundSteps)||
   m.originalPhysicalWoundSteps<0||
   !Number.isInteger(m.genuinelyPreventedSteps)||
-  m.genuinelyPreventedSteps<0||m.genuinelyPreventedSteps>1||
+  m.genuinelyPreventedSteps<0||m.genuinelyPreventedSteps>selected.magnitude||
   m.actualOriginalIndependentContact!==
    (r.result.beastAction?.check?.success===true)||
   m.genuinelyPreventedSteps!==
    (intent==='reinforce_hold'&&m.actualOriginalIndependentContact?
-    Math.min(1,m.originalPhysicalWoundSteps):0)||
+    Math.min(selected.magnitude,m.originalPhysicalWoundSteps):0)||
   m.afterState!==null&&
-   (m.afterState?.origin!==ORIGIN||m.afterState.techniqueId!==ID||
-    m.afterState.magnitude!==1||m.afterState.qiSpent!==3||
+   (m.afterState?.origin!==ORIGIN||m.afterState.techniqueId!==m.techniqueId||!matches(m.afterState)||
     m.afterState.gateSourceHash!==m.gateSourceHash||
     m.afterState.noWardOrExtraAttack!==true||
     m.afterState.noAutomaticJoulesOrImmunity!==true))
@@ -218,7 +220,7 @@ function archivedStep(previous,row){
    throw Error('Archived original sustained Qi activation cannot stack or start before its real action');
  }else{
   if(!previous||JSON.stringify(previous)!==JSON.stringify(m.initialState)||
-   previous.gateSourceHash!==m.gateSourceHash||
+   previous.techniqueId!==m.techniqueId||previous.gateSourceHash!==m.gateSourceHash||
    Q.validate(previous.keptUntil)!==
     Q.validate(r.witness?.details?.elapsed))
    throw Error('A real preceding continuously maintained original Gate-36 state is required');
@@ -239,4 +241,4 @@ function archivedStep(previous,row){
  return m.afterState?structuredClone(m.afterState):null;
 }
 
-module.exports=Object.freeze({ID,ORIGIN,actions,snapshot,restore,validHeld,resolve,archivedStep});
+module.exports=Object.freeze({ID,FULL_ID,ORIGIN,actions,snapshot,restore,validHeld,resolve,archivedStep});

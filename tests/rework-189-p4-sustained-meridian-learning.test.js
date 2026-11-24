@@ -177,3 +177,33 @@ test('already learned first-tier defense remains a three-Qi magnitude-one techni
   'Tier-II physical capacity must never be confused with Tier-II learned mastery');
  A.equal(S.combatProfile(f.s).qiCost,3);
 });
+
+function fullFixture(roll=6){
+ const f=fixture(roll),S=load(roll).full,phys=f.s.table.powerPhysiology.meridian;
+ for(let number=37;number<=108;number++){
+  const g={number,band:number<=72?'Middle':'High',quality:'Sound'};
+  f.s.player.meridian.gates.push(g);phys.gateRecords.push({...g,day:1});
+  if(number===72||number===108)phys.transitions.push({gate:number,quality:'Sound',day:1});
+ }
+ const p=Gates.profile(3,f.s.player.meridian.gates);
+ f.s.player.meridian.flow=p.flow;f.s.player.meridian.stableQiLimit=p.qi;
+ Object.assign(f.event.details,{origin:S.WITNESS,techniqueId:S.ID,originalGateEnd:108});
+ return {...f,S};
+}
+test('108 Gates support but do not teach independently learned six-Qi magnitude-two circulation',()=>{
+ const {s,S}=fullFixture();A.equal(S.learned(s),null);
+ A.throws(()=>S.combatProfile(s),/independently earned/);
+ const r=S.practice(s,{witnessIndex:0,minutes:15});
+ A.equal(r.learned,true);A.equal(r.qiSpent,6);A.equal(s.player.qi,6);
+ A.equal(s.rngState,1108);A.equal(S.combatProfile(s).magnitude,2);
+ A.equal(S.combatProfile(s).qiCost,6);A.equal(load().learned(s),null);
+ const altered=structuredClone(s);altered.table.meridianFullSustainedPractice.attempts[0].source.qiAfter=12;
+ A.throws(()=>S.learned(altered),/attempts were altered/);
+});
+test('full form rejects incomplete anatomy and real failed practice pays six Qi without a technique',()=>{
+ const f=fullFixture(1),bad=structuredClone(f.s);bad.player.meridian.gates.pop();
+ A.throws(()=>f.S.practice(bad,{witnessIndex:0,minutes:15}),/Gate|anatomy/);
+ A.equal(bad.player.qi,12);A.equal(bad.rngState,1107);
+ const r=f.S.practice(f.s,{witnessIndex:0,minutes:15});
+ A.equal(r.learned,false);A.equal(r.qiSpent,6);A.equal(f.s.player.qi,6);A.equal(f.S.learned(f.s),null);
+});

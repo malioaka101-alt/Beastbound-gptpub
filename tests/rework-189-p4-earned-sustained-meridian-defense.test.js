@@ -39,7 +39,8 @@ function source(){
    './situational-difficulty':{derive:dc=>({dc}),forActor:()=>undefined},
    './meridian-sustained-reinforcement':{
     combatProfile:()=>({magnitude:1,qiCost:3,
-     sourceHash:sha,learnedAtMinute:1000})
+     sourceHash:sha,learnedAtMinute:1000}),
+    full:{combatProfile:()=>({magnitude:2,qiCost:6,sourceHash:sha,learnedAtMinute:1000})}
    }
   };
  Vm.runInNewContext('(function(require,module,exports,structuredClone){'+code+'\n})',
@@ -192,4 +193,16 @@ test('no initial unearned force, no concurrent Ward, no free hold, no fake time 
   intent:'reinforce_activate',d:f2.d,index:1,extent:1000n,separation:1200n,
   gap:200n,physical:f2.physical,p:f2.p,b:f2.b,ba:f2.ba,
   decision:{plan:'hold'}}),/ongoing Qi circulation cost/);
+});
+
+test('separate full-Gate form pays six Qi and prevents at most two genuine wound steps after activation',()=>{
+ const f=setup(9);f.d.verifiedTechniqueId=Rule.FULL_ID;f.ba.steps=3;
+ const owner=source(),a=owner.resolve(f.s,{position:{elapsed:q('elapsed',0)},intent:'reinforce_activate',d:f.d,index:1,extent:1000n,separation:1200n,gap:200n,physical:f.physical,p:f.p,b:f.b,ba:f.ba,decision:{plan:'hold',nonlethal:true}});
+ A.equal(f.s.player.qi,3);A.equal(a.maintainedMeridian.afterState.magnitude,2);
+ A.equal(a.maintainedMeridian.genuinelyPreventedSteps,0);
+ const bad={...f.d,verifiedTechniqueId:Rule.ID};
+ A.throws(()=>owner.resolve(f.s,{position:a.position,intent:'reinforce_hold',d:bad,index:2,extent:1000n,separation:1200n,gap:200n,physical:f.physical,p:f.p,b:f.b,ba:f.ba,decision:{plan:'hold',nonlethal:true}}),/Previously maintained/);
+ const r=owner.resolve(f.s,{position:a.position,intent:'reinforce_hold',d:f.d,index:2,extent:1000n,separation:1200n,gap:200n,physical:f.physical,p:f.p,b:f.b,ba:f.ba,decision:{plan:'strike',nonlethal:true}});
+ A.equal(r.maintainedMeridian.genuinelyPreventedSteps,2);A.equal(f.p.wounds[0],1);
+ A.equal(r.maintainedMeridian.afterState,null);A.equal(f.s.player.qi,3);
 });
