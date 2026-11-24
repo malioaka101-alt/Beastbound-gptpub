@@ -19,7 +19,7 @@ function owner(id){if(!Object.hasOwn(prices,id))throw Error('Original learned in
 function law(d,intent,root,reference){
  const w=d?.localQiAmplification,region=root?.region,
   channel=['strike','weapon_strike','local_exertion'].includes(intent)?'force':intent==='guard'?'impactTolerance':
-   ['advance','withdraw'].includes(intent)?'movement':null;
+   ['advance','withdraw','local_jump'].includes(intent)?'movement':null;
  if(!w||!channel||w.channel!==channel||!Object.hasOwn(prices,w.techniqueId)||
   Object.keys(w).sort().join('|')!==(channel==='impactTolerance'?'actualLocalApplicationObservation|channel|contactRegion|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId':channel==='movement'?'actualLocalApplicationObservation|channel|delivery|locomotorSupportObservation|noSecondTechniqueOrPersistentBonus|region|techniqueId':'actualLocalApplicationObservation|channel|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId')||
   w.noSecondTechniqueOrPersistentBonus!==true||w.region!==region||
@@ -28,7 +28,7 @@ function law(d,intent,root,reference){
   throw Error('Actual individually supported local application of the learned integrated circulation required');
  if(channel==='movement'){
   if(!['left-leg','right-leg'].includes(region)||!['muscle','tendon'].includes(root.tissueKey?.split(':')[0])||
-   !prose(w.locomotorSupportObservation)||!d.localMovement||d.playerAction!==undefined)
+   !prose(w.locomotorSupportObservation)||(intent==='local_jump'?!d.localBallistic:!d.localMovement)||d.playerAction!==undefined)
    throw Error('Actual integrated propulsive leg tissue, supported whole gait and clear movement required');
   const unamplified=reference.model,amplified=Object.fromEntries(channels(channel).map(k=>[k,P.scale(k,unamplified[k],movementRatios[k])]));
   return {channel,unamplified,amplified,ratioPermille:movementRatios,region};

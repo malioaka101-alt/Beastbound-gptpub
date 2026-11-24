@@ -7,6 +7,7 @@
 // actions require the shared clock extension, not a fictional extra delay.
 const Q=require('./typed-quantity'),P=require('./physical-capability'),M=require('./tactical-intrinsic-motion'),
  A=require('./tactical-local-qi-amplification'),E=require('../engine'),Crypto=require('node:crypto');
+const Vertical=()=>require('./local-vertical-physics');
 const ORIGIN='candidate-original-local-physical-application-v2',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
@@ -25,11 +26,21 @@ function witness(s,w,actorId,minute,site){
  if(w?.type!=='story'||!prose(w.text)||w.day!==E.day(clock)||w.time!==E.clock(clock)||
   d?.origin!==ORIGIN||d.actorId!==actorId||d.location!==site||!Object.hasOwn(E.LOCATIONS,site)||
   !id(d.applicationId)||!id(d.localSceneId)||!label(d.from)||!label(d.to)||d.from===d.to||
-  !['movement','force'].includes(d.kind)||!Number.isSafeInteger(d.episodeMinutes)||d.episodeMinutes<1||
+  !['movement','force','jump','fall','lift'].includes(d.kind)||!Number.isSafeInteger(d.episodeMinutes)||d.episodeMinutes<1||
   d.episodeMinutes>480||!prose(d.actualEpisodeAndTimeObservation)||!prose(d.actualBodyAndSupportObservation)||
   !prose(d.actualSafeCompletionObservation)||d.unopposedCertainSupportedOperation!==true||
   d.noNewSkillPowerRewardOrSecondEffect!==true||d.elapsed?.kind!=='elapsed'||n(d.elapsed,'elapsed')!==0n)
   throw Error('Actual current local noncombat opportunity with complete observed world-time episode required');
+ if(['jump','fall'].includes(d.kind)){
+  if(d.localExertion!==undefined||d.localMovement!==undefined||d.playerAction!==undefined||
+   !d.localBallistic||d.kind==='fall'&&(d.localQiAmplification!==undefined||n(d.localBallistic.launchElapsed,'elapsed')!==0n)||
+   d.kind==='jump'&&n(d.localBallistic.launchElapsed,'elapsed')===0n)
+   throw Error('Original single ballistic operation required');
+  const z=Vertical().trajectory(d.localBallistic);
+  if(n(z.elapsed,'elapsed')>BigInt(d.episodeMinutes)*60000000n)throw Error('Actual airborne episode time insufficient');
+  return {keys:['speed','acceleration','impactTolerance'],required:z.required,interval:z.elapsed,intent:'local_jump',
+   ballistic:d.localBallistic,trajectory:z,result:{from:d.from,to:d.to,...z}};
+ }
  if(d.kind==='movement'){
   const t=d.localMovement;
   if(!t||d.localExertion!==undefined||d.playerAction!==undefined||!prose(t.clearPathObservation)||
@@ -41,7 +52,9 @@ function witness(s,w,actorId,minute,site){
    throw Error('Sustained movement or episode timing requires its own supported law');
   return {keys:['speed','acceleration'],required,interval:t.elapsed,intent:'advance',result:{distance:t.distance,from:d.from,to:d.to}};
  }
- const t=d.localExertion;
+ const t=d.localExertion,vertical=d.kind==='lift'?Vertical().lift(t?.verticalLoad):null;
+ if(d.kind==='force'&&t?.verticalLoad!==undefined||vertical&&(!eq(t.force,vertical.force)||!eq(t.distance,vertical.distance)||!eq(t.elapsed,vertical.elapsed)))
+  throw Error('Vertical load force must follow actual mass, gravity and acceleration');
  if(!t||d.localMovement!==undefined||!id(t.objectId)||!label(t.objectName)||
   !prose(t.loadAndContactObservation)||!prose(t.destinationAndSupportObservation)||
   t.actualPermissionAndNoOtherBodyAffected!==true||t.singleControlledLoadedStroke!==true||
@@ -51,17 +64,37 @@ function witness(s,w,actorId,minute,site){
   throw Error('Actual single safe supported nonliving load displacement required; sustained or hazardous work needs its owner');
  return {keys:['force'],required:{force:t.force},interval:t.elapsed,intent:'local_exertion',
   result:{objectId:t.objectId,objectName:t.objectName,from:d.from,to:d.to,distance:t.distance,
-   usefulMechanicalWork:Q.make('impact-work',n(t.force,'force')*n(t.distance,'distance'))}};
+   usefulMechanicalWork:vertical?vertical.usefulMechanicalWork:Q.make('impact-work',n(t.force,'force')*n(t.distance,'distance')),...(vertical?{verticalLoad:vertical}:{})}};
 }
 function historicalBaseline(s,ref,minute,keys){
  const life=s.player.livedYears,day=Math.floor(minute/1440),age=life.age+(day>=life.nextBirthdayInDays?1+Math.floor((day-life.nextBirthdayInDays)/365):0),
   base=age>=3&&age<=120?require('./individual-physical-baseline').atAge(s.player.capabilityProfile.physicalBaseline.matureReference,age):null;
  return ref.age===age&&!!base&&keys.every(k=>eq(ref.baseline[k],base[k]));
 }
+function activeReference(ref,t){
+ if(!t.ballistic)return ref;
+ const {baseline,relative,model}=ref,keys=['speed','acceleration'],pick=x=>Object.fromEntries(keys.map(k=>[k,x[k]]));
+ return {...ref,baseline:pick(baseline),relative:pick(relative),model:pick(model)};
+}
 function solve(t,ref,active){
  const model=active?(active.channel==='movement'?active.amplified:{force:active.amplified}):ref.model;
- if(t.keys.some(k=>Q.compare(t.required[k],model[k])>0))throw Error('Current supported local physical reference insufficient');
- return {...t.result,operationElapsed:t.interval};
+ if(Object.keys(t.required).some(k=>Q.compare(t.required[k],model[k])>0))throw Error('Current supported local physical reference insufficient');
+ return {...t.result,...(t.ballistic?Vertical().landing(t.ballistic,t.trajectory,ref):{}),operationElapsed:t.interval};
+}
+function landingConsequence(s,c,result){
+ if(result.landingSteps===undefined)return null;
+ const before={stamina:c.stamina,wounds:[...c.wounds],status:c.status,boxes:[...c.boxes]},
+  rngBefore=s.rngState,outcome=require('./combat').harm(s,c,result.landingSteps);
+ if(s.rngState!==rngBefore)throw Error('Unresolved higher landing consequences require their original owner');
+ return {before,outcome,after:{stamina:c.stamina,wounds:[...c.wounds],status:c.status}};
+}
+function verifyLanding(s,x){
+ if(x.result.landingSteps===undefined)return x.landing===undefined;
+ const z=x.landing,b=z?.before;
+ if(!b||b.status!=='ok'||b.stamina!==x.staminaAfter||!Array.isArray(b.wounds)||b.wounds.length!==3||b.wounds.some(n=>n!==0)||
+  !Array.isArray(b.boxes)||b.boxes.length!==3||b.boxes.some(n=>!Number.isInteger(n)||n<1))return false;
+ const c={...structuredClone(b),sapience:null,ward:null},scratch={mechanicsVersion:2,rngState:1};
+ return eq(z,landingConsequence(scratch,c,x.result));
 }
 function read(s){
  if(s.mechanicsVersion!==2)throw Error('Isolated candidate physical application required');
@@ -82,8 +115,8 @@ function read(s){
    !Number.isSafeInteger(x.staminaBefore)||x.staminaBefore<1||x.staminaAfter!==x.staminaBefore-1||
    !Number.isSafeInteger(x.qiBefore)||x.qiBefore<0||
    x.qiAfter!==x.qiBefore-(active?.qiSpent??0)||x.qiAfter<0||
-   x.noCheckOrProgression!==true||
-   (d.localQiAmplification?!active||!eq(active.reference,x.reference)||!A.verifyLocalSource(s,active,d,t.intent,actorId,x.started,x.qiBefore):active!==null)||
+   x.noCheckOrProgression!==true||!verifyLanding(s,x)||
+   (d.localQiAmplification?!active||!eq(active.reference,activeReference(x.reference,t))||!A.verifyLocalSource(s,active,d,t.intent,actorId,x.started,x.qiBefore):active!==null)||
    (objectKey&&objects[objectKey]&&objects[objectKey].to!==d.from))
    throw Error('Inconsistent original local work, position or resource history');
   if(objectKey)objects[objectKey]={objectId:t.result.objectId,objectName:t.result.objectName,to:d.to,sourceSeal:row.seal};
@@ -107,14 +140,14 @@ function apply(s,{witnessIndex,...extra}={}){
  const reference=P.intrinsicChannels(view,t.keys),
   amplification=d.localQiAmplification?A.prepare(trial,view,d,t.intent,c,d.elapsed):null,
   result=solve(t,reference,amplification),qiBefore=p.qi,staminaBefore=c.stamina;
- A.spend(trial,amplification);c.stamina--;p.stamina=c.stamina;
+ A.spend(trial,amplification);c.stamina--;const paidStaminaAfter=c.stamina,landing=landingConsequence(trial,c,result);p.stamina=c.stamina;
  const source={origin:ORIGIN,actorId:view.actorId,location,started,finished:started+d.episodeMinutes,
   previous:prior.previous,signature:signature(trial,started),witness:event,witnessHash:hash(event),
-  reference,required:t.required,amplification,result,qiBefore,qiAfter:p.qi,staminaBefore,staminaAfter:c.stamina,noCheckOrProgression:true};
+  reference,required:t.required,amplification,result,qiBefore,qiAfter:p.qi,staminaBefore,staminaAfter:paidStaminaAfter,...(landing?{landing}:{}),noCheckOrProgression:true};
  (trial.table.localPhysicalApplications||=[]).push({source,seal:hash(source)});
  E.advance(trial,d.episodeMinutes);require('./world').finalizeTime(trial,started);require('./unified').sync(trial,{source:'legacy'});
  read(trial);Object.assign(s,trial);
  return {completed:true,kind:d.kind,...result,elapsedMinutes:d.episodeMinutes,qiSpent:amplification?.qiSpent??0,
-  staminaSpent:1,check:null,noNewSkillOrPower:true,localSiteUnchanged:true};
+  staminaSpent:1+(landing?paidStaminaAfter-landing.after.stamina:0),...(landing?{landingEffect:landing.outcome.result}:{}),check:null,noNewSkillOrPower:true,localSiteUnchanged:true};
 }
 module.exports=Object.freeze({ORIGIN,signature,witness,solve,read,apply});
