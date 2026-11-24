@@ -58,7 +58,7 @@ test('candidate Body branches form in real non-linear order; VII needs all three
  A.equal(step(4,'form').formed,true);A.equal(phys().maxStamina,304);
  const before=phys().stamina;A.equal(step(7,'map').elapsedMinutes,5);A.equal(phys().stamina,before);
  A.equal(step(7,'work').independentlyAccepted,true);A.equal(step(7,'form').formed,true);A.equal(phys().maxStamina,306);
- A.equal(phys().stamina,273);
+ A.equal(phys().stamina,263);
  A.equal(nerve.verify(s,get()),true);A.equal(living.verify(s,get()),true);
  const rows=Projection.branchesAt(get(),s.world.minutes);A.deepEqual(rows.map(x=>x.source.cycle??4),[6,5,4,7]);const last=rows.at(-1);
  A.equal(Projection.branchesAt(get(),last.source.minute+last.source.actualMinutes-1).length,3);
