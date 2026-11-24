@@ -7,19 +7,30 @@ const Q=require('./typed-quantity'),P=require('./physical-capability'),
  Delivery=require('./meridian-physique-delivery'),Crypto=require('node:crypto');
 const ORIGIN='candidate-original-learned-local-physical-amplification-v2',
  ratios=Object.freeze({force:1800,impactTolerance:1500}),
+ // Independently calibrated locomotion channels; not inferred from force.
+ movementRatios=Object.freeze({speed:1200,acceleration:1500}),
+ channels=k=>k==='movement'?['speed','acceleration']:[k],
  prices=Object.freeze({physique_sustained_reinforcement:15,domain_sustained_reinforcement:22});
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function owner(id){if(!Object.hasOwn(prices,id))throw Error('Original learned integrated local circulation required');return require('./meridian-sustained-reinforcement').forTechnique(id);}
 function law(d,intent,root,reference){
  const w=d?.localQiAmplification,region=root?.region,
-  channel=intent==='strike'||intent==='weapon_strike'?'force':intent==='guard'?'impactTolerance':null;
+  channel=intent==='strike'||intent==='weapon_strike'?'force':intent==='guard'?'impactTolerance':
+   ['advance','withdraw'].includes(intent)?'movement':null;
  if(!w||!channel||w.channel!==channel||!Object.hasOwn(prices,w.techniqueId)||
-  Object.keys(w).sort().join('|')!==(channel==='impactTolerance'?'actualLocalApplicationObservation|channel|contactRegion|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId':'actualLocalApplicationObservation|channel|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId')||
+  Object.keys(w).sort().join('|')!==(channel==='impactTolerance'?'actualLocalApplicationObservation|channel|contactRegion|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId':channel==='movement'?'actualLocalApplicationObservation|channel|delivery|locomotorSupportObservation|noSecondTechniqueOrPersistentBonus|region|techniqueId':'actualLocalApplicationObservation|channel|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId')||
   w.noSecondTechniqueOrPersistentBonus!==true||w.region!==region||
   !prose(w.actualLocalApplicationObservation)||!Delivery.line(w.delivery,root)||
   (channel==='force'&&!['left-arm','right-arm'].includes(region)))
   throw Error('Actual individually supported local application of the learned integrated circulation required');
+ if(channel==='movement'){
+  if(!['left-leg','right-leg'].includes(region)||!['muscle','tendon'].includes(root.tissueKey?.split(':')[0])||
+   !prose(w.locomotorSupportObservation)||!d.localMovement||d.playerAction!==undefined)
+   throw Error('Actual integrated propulsive leg tissue, supported whole gait and clear movement required');
+  const unamplified=reference.model,amplified=Object.fromEntries(channels(channel).map(k=>[k,P.scale(k,unamplified[k],movementRatios[k])]));
+  return {channel,unamplified,amplified,ratioPermille:movementRatios,region};
+ }
  const unamplified=reference.model[channel],amplified=P.scale(channel,unamplified,ratios[channel]);
  if(channel==='force'){
   const a=d.playerAction;
@@ -46,7 +57,7 @@ function prepare(s,physical,d,intent,p,elapsed){
   !Number.isInteger(ability.originalQiFlow)||ability.originalQiFlow<14||
   !Number.isInteger(s.player.qi)||s.player.qi<price)
   throw Error('Actual stable original learned circulation, supported flow and finite reserve required');
- const reference=P.intrinsicChannels(physical,[w.channel]),effect=law(d,intent,root,reference);
+ const reference=P.intrinsicChannels(physical,channels(w.channel)),effect=law(d,intent,root,reference);
  return {origin:ORIGIN,techniqueId:w.techniqueId,sourceHash:proof.sourceHash,
   learnedAtMinute:proof.learnedAtMinute,root:structuredClone(root),reference,witnessHash:hash(w),
   ...effect,elapsed:structuredClone(elapsed),qiBefore:s.player.qi,qiSpent:price,qiAfter:s.player.qi-price,
@@ -69,7 +80,7 @@ function verifyArchived(s,row,remainingQi,started,actorId){
  if(w===undefined)return x===undefined;
  if(!x||x.origin!==ORIGIN||x.techniqueId!==w.techniqueId||
   !Object.hasOwn(prices,x.techniqueId)||x.witnessHash!==hash(w)||
-  !P.verifyIntrinsicChannels(x.reference,actorId,[x.channel])||
+  !P.verifyIntrinsicChannels(x.reference,actorId,channels(x.channel))||
   !eq(x.elapsed,d.elapsed)||x.qiBefore!==remainingQi||
   !Number.isInteger(remainingQi)||x.qiSpent!==prices[x.techniqueId]||
   x.qiAfter!==remainingQi-x.qiSpent||x.qiAfter<0||
@@ -78,13 +89,18 @@ function verifyArchived(s,row,remainingQi,started,actorId){
   x.noAdditionalRollOrPersistentMultiplier!==true||
   r.result.learnedTechnique?.techniqueId!==x.techniqueId||
   r.result.learnedTechnique?.actualResource!=='qi'||r.result.learnedTechnique.resourceSpent!==x.qiSpent||
-  r.result.playerCost!==1||!eq(r.result.position.elapsed,Q.add(d.elapsed,Q.make('elapsed','4000000'))))return false;
+  r.result.playerCost!==1||!eq(r.result.position.elapsed,Q.add(d.elapsed,x.channel==='movement'?d.localMovement.elapsed:Q.make('elapsed','4000000'))))return false;
  const proof=owner(x.techniqueId).verifyAt(s,started);
  if(proof.sourceHash!==x.sourceHash||proof.learnedAtMinute!==x.learnedAtMinute||!eq(proof.root.tissueDelivery,x.root))return false;
  const effect=law(d,r.intent,x.root,x.reference);
  if(Object.keys(effect).some(k=>!eq(effect[k],x[k])))return false;
  const a=d.playerAction,b=d.beastAction;
- if(x.channel==='force'){
+ if(x.channel==='movement'){
+  const motion=r.result.intrinsicMovement;
+  if(!motion||motion.origin!==require('./tactical-intrinsic-motion').ACTIVE_ORIGIN||motion.amplificationHash!==hash(x)||
+   !eq(motion.reference,x.reference)||!require('./tactical-intrinsic-motion').verifyArchived(row,actorId)||
+   !eq(r.result.supportedWork?.player,Q.make('impact-work','0')))return false;
+ }else if(x.channel==='force'){
   const work=Q.validate(a.force)*Q.validate(a.loadedStroke),transmitted=work*BigInt(a.transferPermille);
   if(transmitted%1000n||!eq(r.result.supportedWork?.player,Q.make('impact-work',work))||
    !eq(r.result.transmitted?.beast,Q.make('impact-work',r.result.playerAction?.check?.success?transmitted/1000n:0n)))return false;

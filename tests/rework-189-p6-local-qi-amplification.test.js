@@ -12,11 +12,12 @@ const fixture=(id='physique_sustained_reinforcement',region='left-arm')=>{
    verifyAt:(s,m)=>{if(m<10)throw Error('lesson not yet earned');return proof}};
  const module={exports:{}},source=fs.readFileSync(path.resolve(__dirname,'../rules/tactical-local-qi-amplification.js'),'utf8');
  const deps={'./typed-quantity':Q,'./physical-capability':P,'./meridian-physique-delivery':Delivery,'node:crypto':Crypto,
-  './meridian-sustained-reinforcement':{forTechnique:x=>{A.equal(x,id);return form}}};
+  './meridian-sustained-reinforcement':{forTechnique:x=>{A.equal(x,id);return form}},
+  './tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion')};
  vm.runInNewContext('(function(require,module,exports,structuredClone){'+source+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k]},module,module.exports,structuredClone);
  const physical={actorId:'test-person',condition:{age:20,status:'ok'},contributions:{meridian:{earned:true}},
-  modelledBaseline:{force:q('force',100),impactTolerance:q('impact-work',1000)},supportedIntrinsicRelative:{force:12000,impactTolerance:20000},
-  modelledIntrinsic:{force:q('force',1200),impactTolerance:q('impact-work',20000)},modelledNotMeasured:true,unresolvedCompatibility:[]};
+  modelledBaseline:{force:q('force',100),impactTolerance:q('impact-work',1000),speed:q('speed',8000),acceleration:q('acceleration',4000)},supportedIntrinsicRelative:{force:12000,impactTolerance:20000,speed:6250,acceleration:10000},
+  modelledIntrinsic:{force:q('force',1200),impactTolerance:q('impact-work',20000),speed:q('speed',50000),acceleration:q('acceleration',40000)},modelledNotMeasured:true,unresolvedCompatibility:[]};
  const delivery={tissueDeliveryRootHash:hash(root),tissueInterfaceSeal:root.interfaceSeal,actualDeliveredTissueKey:root.tissueKey,
   actualLocalDeliveryAndReturnFlowObservation:obs,actualLocalPressureAndToleranceObservation:obs,noAutomaticWholeBodyProtectionOrNewTrait:true,
   ...(root.advanced?{advancedFormationSeal:'domain',priorIntegratedLessonSeal:'prior',actualAdvancedDeliveryAndLimitingObservation:obs,noExternalFieldOrAutomaticTransformation:true}:{})};
@@ -65,7 +66,7 @@ test('paid application resolves the original strike or guard in one action with 
  const text='The observed local supported body alignment and actual clear contact interface.';
  function seed(w){let n=1;while(Core.die({rngState:n})!==w)n++;return n}
  function run(intent){
-  const f=fixture(),s=f.s,d=f.d,p=Combat.makeCombatant({name:'P',toughness:10,defense:12,stamina:8}),
+  const f=fixture('physique_sustained_reinforcement',intent==='withdraw'?'left-leg':'left-arm'),s=f.s,d=f.d,p=Combat.makeCombatant({name:'P',toughness:10,defense:12,stamina:8}),
    b=Combat.makeCombatant({name:'B',toughness:10,defense:12,stamina:8,sapience:3});b.attackModifier=20;
   s.world.location='forest';s.rngState=seed(14);s.log=[];
   s.player={...s.player,age:20,stamina:8,mana:8,attributes:{str:20},skills:{combat:{rank:5}}};
@@ -86,7 +87,8 @@ test('paid application resolves the original strike or guard in one action with 
     './tactical-mortal-time':require('../rules/tactical-mortal-time'),
     './tactical-standard':require('../rules/tactical-standard'),
     './tactical-physical-force':require('../rules/tactical-physical-force'),
-    './tactical-intrinsic-contact':require('../rules/tactical-intrinsic-contact')
+    './tactical-intrinsic-contact':require('../rules/tactical-intrinsic-contact'),
+    './tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion')
    };
   vm.runInNewContext('(function(require,module,exports,structuredClone){'+source+'\nmodule.exports={...module.exports,execute};\n})')(
    k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k]},module,module.exports,structuredClone);
@@ -105,11 +107,15 @@ test('paid application resolves the original strike or guard in one action with 
    d.playerAction.force=q('force',100);d.playerAction.noWeaponOrActivePower=true;
    d.beastAction.targetTissue.intrinsicLocalTolerance=true;f.w.channel='impactTolerance';f.w.contactRegion=text;
   }
+  if(intent==='withdraw'){
+   delete d.playerAction;f.w.channel='movement';f.w.locomotorSupportObservation=text;
+   d.localMovement={distance:q('distance',12000),elapsed:q('elapsed',1000000),clearPathObservation:text,footingAndBrakingObservation:text,unassistedRestToRest:true};
+  }
   const event={type:'story',text,day:Engine.day(s),time:Engine.clock(s),details:d},expected={rngState:s.rngState};
-  Core.die(expected);
+  if(intent!=='withdraw')Core.die(expected);
   const result=Action.execute(s,pos,intent,event,1);
   A.equal(s.player.qi,45);A.equal(s.player.mana,8);A.equal(s.rngState,expected.rngState);
-  A.equal(result.position.elapsed.value,'4000000');A.equal(result.playerCost,1);
+  A.equal(result.position.elapsed.value,intent==='withdraw'?'1000000':'4000000');A.equal(result.playerCost,1);
   A.equal(f.amp.verifyArchived(s,{source:{intent,witness:event,result}},60,100,'test-person'),true);
   return {s,result};
  }
@@ -117,4 +123,23 @@ test('paid application resolves the original strike or guard in one action with 
  A.equal(strike.result.supportedWork.player.value,'18000');A.equal(strike.result.transmitted.beast.value,'18000');A.equal(strike.s.player.stamina,7);
  const guard=run('guard');A.equal(guard.result.outcomes.player.result,'Strain');
  A.equal(guard.result.supportedWork.amplifiedLocalThreshold.value,'1200');A.equal(guard.s.player.stamina,6);
+ const motion=run('withdraw');A.equal(motion.result.position.separation.value,'13200');A.equal(motion.s.player.stamina,7);
+ A.equal(motion.result.intrinsicMovement.required.acceleration.value,'48000');A.equal(motion.result.outcomes.player.result,'no effect');
+});
+
+test('leg circulation supplies independently bounded motion, no extra attack or active benefit after expiry',()=>{
+ const M=require('../rules/tactical-intrinsic-motion'),f=fixture('domain_sustained_reinforcement','left-leg');
+ delete f.d.playerAction;f.w.channel='movement';f.w.locomotorSupportObservation=obs;
+ f.d.localMovement={distance:q('distance',12000),elapsed:q('elapsed',1000000),clearPathObservation:obs,footingAndBrakingObservation:obs,unassistedRestToRest:true};
+ f.d.separation=q('distance',20000);f.d.playerForwardExtent=q('distance',500);f.d.beastForwardExtent=q('distance',500);
+ const x=f.prepare('withdraw');
+ A.equal(x.qiSpent,22);A.equal(x.amplified.speed.value,'60000');A.equal(x.amplified.acceleration.value,'60000');
+ A.throws(()=>M.resolve(f.physical,f.d,'withdraw','hold',20000n,1000n),/intrinsic model/);
+ const z=M.resolve(f.physical,f.d,'withdraw','hold',20000n,1000n,x);
+ A.equal(z.end,32000n);A.equal(z.required.acceleration.value,'48000');A.equal(z.source.origin,M.ACTIVE_ORIGIN);
+ A.throws(()=>M.resolve(f.physical,f.d,'withdraw','approach',20000n,1000n,x),/different-duration/);
+ f.d.localMovement.distance=q('distance',16000);
+ A.throws(()=>M.resolve(f.physical,f.d,'withdraw','hold',20000n,1000n,x),/amplified model/);
+ f.d.localMovement.distance=q('distance',12000);f.s.player.qi=21;A.throws(()=>f.prepare('withdraw'),/finite reserve/);
+ f.s.player.qi=60;f.w.region='right-leg';A.throws(()=>f.prepare('withdraw'),/local application/);
 });

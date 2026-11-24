@@ -194,8 +194,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   (!['take_cover','leave_cover'].includes(intent)&&
     d.originalActiveWardDuringMotion!==undefined))
   throw Error('Current witnessed tactical action geometry and body support required');
- if(localAmplification&&(!['strike','weapon_strike','guard'].includes(intent)||p.ward||f.playerCover||companion||
-  ['localMovement','partnerOpportunity','partnerInterpositionWitness','physicalCoverInterception','contactSchedule','obstruction','containmentCalibration','verifiedTechniqueId','materialTechniqueTarget','tissueDeliveryRootHash'].some(k=>d[k]!==undefined)||
+ if(localAmplification&&(!['strike','weapon_strike','guard','advance','withdraw'].includes(intent)||p.ward||f.playerCover||companion||
+  (['advance','withdraw'].includes(intent)?d.localMovement===undefined:d.localMovement!==undefined)||
+  ['partnerOpportunity','partnerInterpositionWitness','physicalCoverInterception','contactSchedule','obstruction','containmentCalibration','verifiedTechniqueId','materialTechniqueTarget','tissueDeliveryRootHash'].some(k=>d[k]!==undefined)||
   d.noArmourWardWeaponOrActivePower!==undefined||d.noArmourWardOrActivePower!==undefined||d.standardScope!==undefined))
   throw Error('One paid integrated physical application requires its actual ordinary action, not another simultaneous technique');
  if(intent==='three_body_contact'){
@@ -307,7 +308,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  // Both plans committed before any check. A distant attack plan closes
  // by the same witnessed gentle gait; it cannot hit from an arbitrary range.
  const Amp=require('./tactical-local-qi-amplification'),amplification=localAmplification?Amp.prepare(s,physical,d,intent,p,position.elapsed):null,
-  pa=supernatural?null:profile(s,d,'player',physical,weapon,amplification),ba=profile(s,d,'beast',physical,null,amplification),
+  pa=supernatural?null:amplification?.channel==='movement'?{reach:0n,steps:0,work:Q.make('impact-work','0'),transmitted:Q.make('impact-work','0')}:profile(s,d,'player',physical,weapon,amplification),ba=profile(s,d,'beast',physical,null,amplification),
   decision=Agency.choose(s,intent==='signal_nonhostility'?
    {observedNonHostility:d.nonhostilityCue}:{});
  if(['take_cover','leave_cover'].includes(intent))
@@ -328,7 +329,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  if(d.containmentCalibration!==undefined)throw Error('Containment witness requires the original containment event owner');
  const enemyAction=decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
- const intrinsicMotion=d.localMovement!==undefined?require('./tactical-intrinsic-motion').resolve(physical,d,intent,enemyAction,separation,extent):null;
+ const intrinsicMotion=d.localMovement!==undefined?require('./tactical-intrinsic-motion').resolve(physical,d,intent,enemyAction,separation,extent,amplification):null;
  const pm=intrinsicMotion?intrinsicMotion.pm:intent==='withdraw'?1000n:intent==='advance'?-1000n:intent==='obstructed_advance'?-500n:0n,
   em=intrinsicMotion?intrinsicMotion.em:enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
  const pc=1,bc=['strike','approach','retreat'].includes(enemyAction)?1:0;
@@ -472,7 +473,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  ...(r.localQiAmplification?{observedLocalQiAmplification:{techniqueId:r.localQiAmplification.techniqueId,channel:r.localQiAmplification.channel,qiSpent:r.localQiAmplification.qiSpent,oneActionOnly:true}}:{}),
- ...(r.intrinsicMovement?{observedIntrinsicMovement:{direction:r.intrinsicMovement.direction,distance:r.intrinsicMovement.distance,elapsed:r.intrinsicMovement.elapsed,noActivePower:true}}:{}),
+ ...(r.intrinsicMovement?{observedIntrinsicMovement:{direction:r.intrinsicMovement.direction,distance:r.intrinsicMovement.distance,elapsed:r.intrinsicMovement.elapsed,noActivePower:r.localQiAmplification?.channel!=='movement'}}:{}),
  ...(r.intrinsicResponse?{observedIntrinsicResponse:{contactAt:r.intrinsicResponse.contactAt,perceivedCue:true,noExtraAction:true}}:{}),
  ...(r.supportedWork?.playerIntrinsicTolerance&&r.beastAction?.check?.success?{observedIntrinsicResistance:{actualContact:true,playerEffect:r.outcomes.player.result,noActivePower:r.localQiAmplification?.channel!=='impactTolerance'}}:{}),
  ...(r.maintainedMeridian?{observedMeridianSustainedDefense:{
