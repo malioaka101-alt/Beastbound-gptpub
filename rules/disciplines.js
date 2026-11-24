@@ -1948,7 +1948,7 @@ function npcMeridianPrivateStatus(s,actorId){
    ladder?.stage===2?2:rec?.earnedStage===1?1:null;
  return {actorId,originalOwner:'rules/disciplines.js',
   originalMeridianStageEarned:stage,
-  ...(s.mechanicsVersion===2?{intermediateStages:require('./independent-meridian-intermediates').at(p,s.world.minutes),scopedMastery:require('./independent-meridian-circulation').profiles(p,s.world.minutes)}:{}),
+  ...(s.mechanicsVersion===2?{intermediateStages:require('./independent-meridian-intermediates').at(p,s.world.minutes),scopedMastery:require('./independent-meridian-circulation').profiles(p,s.world.minutes),candidateLearnedTechniques:require('./independent-original-qi-strike').privateStatus(s,p)}:{}),
   originalStageTwoPrimaryMeridians:
    stage>=2?ladder.primaryMapped:null,
   originalStageThreeOpenedGates:stage>=3?gateWork.gates.length:null,
