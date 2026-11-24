@@ -181,14 +181,14 @@ function tacticalPulse(s,{ability,elapsed,witness}={}){
   s.table.combatants.player.stamina<1||
   s.table.combatants.player.status!=='ok')
   throw Error('Original earned First-Gate one-contact Qi Strike, real circulation and current bodily ability required');
- const original=Early.permanent(s),gate=gate(s);
+ const original=Early.permanent(s),gateInfo=gate(s);
  if(original.system!=='meridian'||original.earnedGates?.length!==1||
   JSON.stringify(original.earnedGates[0])!==JSON.stringify(m.gates[0])||
-  gate.record.quality!==m.gates[0].quality||
-  gate.qi!==ability.qiCost)
+  gateInfo.record.quality!==m.gates[0].quality||
+  gateInfo.qi!==ability.qiCost)
   throw Error('The currently usable Lower Gate and 12 mapped Primaries must match the earned original Meridian physiology');
  const start=Q.validate(elapsed);
- const gateProof=structuredClone(gate.record),
+ const gateProof=structuredClone(gateInfo.record),
   bodyProof=structuredClone(original),
   lessonSourceHash=digest(lesson),
   source={origin:ACTIVE,techniqueId:ID,
@@ -202,7 +202,7 @@ function tacticalPulse(s,{ability,elapsed,witness}={}){
    witnessedCurrentTargetLineHash:digest(witness.actualLocalTargetAndResistanceObservation),
    sourceEventElapsed:structuredClone(elapsed),
    expiresAfterAction:Q.make('elapsed',start+FOUR_SECONDS),
-   qiBefore:s.player.qi,qiCost:gate.qi,qiAfter:s.player.qi-gate.qi,
+   qiBefore:s.player.qi,qiCost:gateInfo.qi,qiAfter:s.player.qi-gateInfo.qi,
    oneOriginalContactOnly:true,noSustainedReinforcementOrSecondTechnique:true,
    noAutomaticForceJoulesWardOrWoundPrevention:true,
    noExtraRollOrQiRegeneration:true};
@@ -225,6 +225,9 @@ function verifyTacticalPulse(p,witness,elapsed,actualCost){
   x.originalPermanentPhysiologyHash!==digest(x.originalPermanentPhysiology)||
   !/^[0-9a-f]{64}$/.test(x.learnedTechniqueSourceHash||'')||
   witness?.verifiedTechniqueId!==ID||
+  typeof witness.currentLearnedTechniqueLineObservation!=='string'||
+  typeof witness.actualLocalTargetAndResistanceObservation!=='string'||
+  elapsed?.kind!=='elapsed'||
   x.witnessedCurrentTechniqueLineHash!==
    digest(witness.currentLearnedTechniqueLineObservation)||
   x.witnessedCurrentTargetLineHash!==
