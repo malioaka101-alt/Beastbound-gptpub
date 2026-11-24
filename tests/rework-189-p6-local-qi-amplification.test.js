@@ -9,11 +9,12 @@ const fixture=(id='physique_sustained_reinforcement',region='left-arm')=>{
   webRoot={tissueDelivery:root},sourceHash=hash(webRoot),price=id==='domain_sustained_reinforcement'?22:15;
  const proof={root:webRoot,sourceHash,learnedAtMinute:10},
   form={combatProfile:s=>({techniqueId:id,qiCost:price,sourceHash,learnedAtMinute:10,webRoot,originalQiFlow:s.player.flow}),
-   verifyAt:(s,m)=>{if(m<10)throw Error('lesson not yet earned');return proof}};
+   verifyAt:(s,m,opts)=>{if(m<10)throw Error('lesson not yet earned');return {...proof,...(opts?.deliveryFlow?{originalQiFlow:s.player.flow}:{})}}};
  const module={exports:{}},source=fs.readFileSync(path.resolve(__dirname,'../rules/tactical-local-qi-amplification.js'),'utf8');
  const deps={'./typed-quantity':Q,'./physical-capability':P,'./meridian-physique-delivery':Delivery,'node:crypto':Crypto,
   './meridian-sustained-reinforcement':{forTechnique:x=>{A.equal(x,id);return form}},
-  './tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion')};
+  './tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion'),
+  './meridian-local-delivery-budget':require('../rules/meridian-local-delivery-budget')};
  vm.runInNewContext('(function(require,module,exports,structuredClone){'+source+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k]},module,module.exports,structuredClone);
  const physical={actorId:'test-person',condition:{age:20,status:'ok'},contributions:{meridian:{earned:true}},
   modelledBaseline:{force:q('force',100),impactTolerance:q('impact-work',1000),speed:q('speed',8000),acceleration:q('acceleration',4000)},supportedIntrinsicRelative:{force:12000,impactTolerance:20000,speed:6250,acceleration:10000},
@@ -23,7 +24,7 @@ const fixture=(id='physique_sustained_reinforcement',region='left-arm')=>{
   ...(root.advanced?{advancedFormationSeal:'domain',priorIntegratedLessonSeal:'prior',actualAdvancedDeliveryAndLimitingObservation:obs,noExternalFieldOrAutomaticTransformation:true}:{})};
  const w={techniqueId:id,region,delivery,actualLocalApplicationObservation:obs,noSecondTechniqueOrPersistentBonus:true,channel:'force'};
  const d={elapsed:q('elapsed',0),localQiAmplification:w,playerAction:{force:q('force',1800),loadedStroke:q('distance',10),transferPermille:1000}};
- const p={status:'ok',wounds:[0,0,0],stamina:8},s={mechanicsVersion:2,world:{minutes:100},player:{qi:60,flow:20,conditions:[]}};
+ const p={status:'ok',wounds:[0,0,0],stamina:8},s={mechanicsVersion:2,world:{minutes:100},player:{qi:60,flow:id==='domain_sustained_reinforcement'?25:20,conditions:[]}};
  const amp=module.exports,prepare=(intent='strike')=>amp.prepare(s,physical,d,intent,p,d.elapsed);
  const row=(x,intent='strike')=>({source:{intent,witness:{details:d},result:{localQiAmplification:x,learnedTechnique:{techniqueId:id,actualResource:'qi',resourceSpent:price},
   playerCost:1,position:{elapsed:q('elapsed',4000000)},playerAction:{check:{success:true}},supportedWork:{player:q('impact-work',18000)},transmitted:{beast:q('impact-work',18000)}}}});
@@ -41,7 +42,7 @@ test('one existing paid local force application, no passive bonus or wound conve
 test('original advanced Domain cost, exact matched tissue, finite flow and reserve',()=>{
  const f=fixture('domain_sustained_reinforcement');A.equal(f.prepare().qiSpent,22);
  f.s.player.qi=21;A.throws(()=>f.prepare(),/finite reserve/);f.s.player.qi=60;
- f.s.player.flow=13;A.throws(()=>f.prepare(),/supported flow/);f.s.player.flow=20;
+ f.s.player.flow=13;A.throws(()=>f.prepare(),/supported flow/);f.s.player.flow=25;
  f.w.region='right-arm';A.throws(()=>f.prepare(),/local application/);f.w.region='left-arm';
  f.p.ward={steps:1};A.throws(()=>f.prepare(),/finite reserve/);delete f.p.ward;
  f.p.wounds[0]=1;A.throws(()=>f.prepare(),/finite reserve/);f.p.wounds[0]=0;
@@ -142,4 +143,24 @@ test('leg circulation supplies independently bounded motion, no extra attack or 
  A.throws(()=>M.resolve(f.physical,f.d,'withdraw','hold',20000n,1000n,x),/amplified model/);
  f.d.localMovement.distance=q('distance',12000);f.s.player.qi=21;A.throws(()=>f.prepare('withdraw'),/finite reserve/);
  f.s.player.qi=60;f.w.region='right-leg';A.throws(()=>f.prepare('withdraw'),/local application/);
+});
+
+test('delivery interval is independent of reserve and original flow is source-specific, exact and historical',()=>{
+ const B=require('../rules/meridian-local-delivery-budget'),f=fixture('physique_sustained_reinforcement','left-leg');
+ delete f.d.playerAction;f.w.channel='movement';f.w.locomotorSupportObservation=obs;
+ f.d.localMovement={distance:q('distance',1000),elapsed:q('elapsed',800000),clearPathObservation:obs,footingAndBrakingObservation:obs,unassistedRestToRest:true};
+ f.s.player.qi=1000;
+ A.throws(()=>f.prepare('withdraw'),/calibrated delivery/);A.equal(f.s.player.qi,1000);
+ f.s.player.flow=25;const x=f.prepare('withdraw');
+ A.equal(x.deliveryBudget.minimumWindow.value,'800000');A.equal(x.deliveryBudget.packetUnits,15);
+ A.equal(x.qiSpent,15);A.equal(x.deliveryBudget.availablePacketUnitsFloor,'15');
+ A.throws(()=>B.budget(f.w.techniqueId,25,q('elapsed',799999)),/calibrated delivery/);
+ A.equal(B.budget('domain_sustained_reinforcement',30,q('elapsed',833334)).minimumWindow.value,'833334');
+ A.throws(()=>B.budget('domain_sustained_reinforcement',30,q('elapsed',833333)),/calibrated delivery/);
+ const strike=fixture(),z=strike.prepare(),row=strike.row(z);
+ A.equal(z.deliveryBudget.deliveryWindow.value,'1000000');A.equal(strike.amp.verifyArchived(strike.s,row,60,100,'test-person'),true);
+ row.source.result.localQiAmplification.deliveryBudget.rateNumerator='999';
+ A.equal(strike.amp.verifyArchived(strike.s,row,60,100,'test-person'),false);
+ const old=strike.row(strike.prepare());old.source.result.localQiAmplification.origin=strike.amp.ORIGIN;delete old.source.result.localQiAmplification.deliveryBudget;
+ A.equal(strike.amp.verifyArchived(strike.s,old,60,100,'test-person'),true);
 });

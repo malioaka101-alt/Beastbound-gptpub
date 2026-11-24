@@ -6,6 +6,8 @@
 const Q=require('./typed-quantity'),P=require('./physical-capability'),
  Delivery=require('./meridian-physique-delivery'),Crypto=require('node:crypto');
 const ORIGIN='candidate-original-learned-local-physical-amplification-v2',
+ TIMED_ORIGIN='candidate-original-learned-local-physical-amplification-timed-v2',
+ DeliveryBudget=require('./meridian-local-delivery-budget'),
  ratios=Object.freeze({force:1800,impactTolerance:1500}),
  // Independently calibrated locomotion channels; not inferred from force.
  movementRatios=Object.freeze({speed:1200,acceleration:1500}),
@@ -47,18 +49,19 @@ function law(d,intent,root,reference){
 }
 function prepare(s,physical,d,intent,p,elapsed){
  const w=d?.localQiAmplification;if(w===undefined)return null;
- const form=owner(w.techniqueId),ability=form.combatProfile(s),proof=form.verifyAt(s,s.world.minutes),
+ const form=owner(w.techniqueId),ability=form.combatProfile(s),proof=form.verifyAt(s,s.world.minutes,{deliveryFlow:true}),
   root=proof.root.tissueDelivery,price=prices[w.techniqueId];
  if(s.mechanicsVersion!==2||p.status!=='ok'||p.ward||p.candidateMeridianReinforcement||
   p.stamina<1||p.wounds.some(x=>x>0)||s.player.conditions?.length||
   ability.techniqueId!==w.techniqueId||ability.sourceHash!==proof.sourceHash||
   !eq(ability.webRoot,proof.root)||ability.qiCost!==price||
   ability.learnedAtMinute!==proof.learnedAtMinute||
-  !Number.isInteger(ability.originalQiFlow)||ability.originalQiFlow<14||
+  !Number.isInteger(ability.originalQiFlow)||ability.originalQiFlow<14||ability.originalQiFlow!==proof.originalQiFlow||
   !Number.isInteger(s.player.qi)||s.player.qi<price)
   throw Error('Actual stable original learned circulation, supported flow and finite reserve required');
  const reference=P.intrinsicChannels(physical,channels(w.channel)),effect=law(d,intent,root,reference);
- return {origin:ORIGIN,techniqueId:w.techniqueId,sourceHash:proof.sourceHash,
+ const deliveryBudget=DeliveryBudget.budget(w.techniqueId,ability.originalQiFlow,DeliveryBudget.window(d,w.channel));
+ return {origin:TIMED_ORIGIN,deliveryBudget,techniqueId:w.techniqueId,sourceHash:proof.sourceHash,
   learnedAtMinute:proof.learnedAtMinute,root:structuredClone(root),reference,witnessHash:hash(w),
   ...effect,elapsed:structuredClone(elapsed),qiBefore:s.player.qi,qiSpent:price,qiAfter:s.player.qi-price,
   originalQiFlow:ability.originalQiFlow,noQiPerSecondOrDamageConversion:true,
@@ -78,7 +81,8 @@ function tolerance(t,x){
 function verifyArchived(s,row,remainingQi,started,actorId){
  const r=row?.source,d=r?.witness?.details,w=d?.localQiAmplification,x=r?.result?.localQiAmplification;
  if(w===undefined)return x===undefined;
- if(!x||x.origin!==ORIGIN||x.techniqueId!==w.techniqueId||
+ const timed=x?.origin===TIMED_ORIGIN;
+ if(!x||(!timed&&x.origin!==ORIGIN)||(!timed&&x.deliveryBudget!==undefined)||x.techniqueId!==w.techniqueId||
   !Object.hasOwn(prices,x.techniqueId)||x.witnessHash!==hash(w)||
   !P.verifyIntrinsicChannels(x.reference,actorId,channels(x.channel))||
   !eq(x.elapsed,d.elapsed)||x.qiBefore!==remainingQi||
@@ -90,7 +94,8 @@ function verifyArchived(s,row,remainingQi,started,actorId){
   r.result.learnedTechnique?.techniqueId!==x.techniqueId||
   r.result.learnedTechnique?.actualResource!=='qi'||r.result.learnedTechnique.resourceSpent!==x.qiSpent||
   r.result.playerCost!==1||!eq(r.result.position.elapsed,Q.add(d.elapsed,x.channel==='movement'?d.localMovement.elapsed:Q.make('elapsed','4000000'))))return false;
- const proof=owner(x.techniqueId).verifyAt(s,started);
+ const proof=owner(x.techniqueId).verifyAt(s,started,timed?{deliveryFlow:true}:undefined);
+ if(timed&&(proof.originalQiFlow!==x.originalQiFlow||!DeliveryBudget.verify(x.deliveryBudget,x.techniqueId,x.originalQiFlow,d,x.channel)))return false;
  if(proof.sourceHash!==x.sourceHash||proof.learnedAtMinute!==x.learnedAtMinute||!eq(proof.root.tissueDelivery,x.root))return false;
  const effect=law(d,r.intent,x.root,x.reference);
  if(Object.keys(effect).some(k=>!eq(effect[k],x[k])))return false;
@@ -111,4 +116,4 @@ function verifyArchived(s,row,remainingQi,started,actorId){
  }
  return true;
 }
-module.exports=Object.freeze({ORIGIN,prepare,spend,tolerance,verifyArchived});
+module.exports=Object.freeze({ORIGIN,TIMED_ORIGIN,prepare,spend,tolerance,verifyArchived});

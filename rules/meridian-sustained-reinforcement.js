@@ -356,14 +356,25 @@ function combatProfile(s){
   noAutomaticPowerBeforeActivation:true,
   noForceFromWoundNumbers:true};
 }
-function verifyAt(s,minute){
+function verifyAt(s,minute,{deliveryFlow=false}={}){
  if(!WEB&&!(PHYS&&BURST))throw Error('Only separately learned directed or integrated tissue circulation has a historical root');
  const row=sourceRows(s).learned,item=learned(s);
  if(!row||!item||item.learnedAtMinute>minute)throw Error('Original Web lesson must precede the actual action');
  const original=require('./meridian-early-capability').permanent(s),root=WEB?webRoot(s,original,webLegs(row.source.webStudy.root),minute):row.source.burstStudy.root;
  if(PHYS&&BURST&&!eq(root.tissueDelivery,deliveryRoot(s,original,minute,burst.learned(s))))throw Error('Original integrated contact route is not supported at this action');
  if(hash(root)!==item.gateSourceHash)throw Error('Original learned Web circuit is not supported at this actual action');
- return {root,sourceHash:item.gateSourceHash,learnedAtMinute:item.learnedAtMinute};
+ // Use the actual formed physiology that existed at the requested
+ // historical minute, not today's higher reserve/flow. Only this original
+ // integrated learner supplies the optional new delivery law.
+ let flow;
+ if(deliveryFlow){
+  if(!WEB||!PHYS)throw Error('Local delivery timing needs its original integrated learner');
+  const formed=[original.earnedConstitution?.formed,original.earnedDomain?.formed,original.earnedPhysique?.formed].find(x=>x&&x.completedMinute<=minute);
+  if(!formed||!Number.isSafeInteger(formed.profile?.flow)||formed.profile.flow<(ADVANCED===8?25:20))
+   throw Error('Actual formed historical integrated delivery profile required');
+  flow=formed.profile.flow;
+ }
+ return {root,sourceHash:item.gateSourceHash,learnedAtMinute:item.learnedAtMinute,...(deliveryFlow?{originalQiFlow:flow}:{})};
 }
 return Object.freeze({ID,ORIGIN,WITNESS,PRICE,MAGNITUDE,END,foundation,activeSource,witness,sourceRows,learned,practice,combatProfile,...(WEB||PHYS?{verifyAt}:{})});
 }
