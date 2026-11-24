@@ -542,7 +542,7 @@ function status(s){
  const m=s.player?.meridian;
  if(!m||m.stage<4)return {stage:m?.stage||0,
   available:false,note:'A genuinely formed Stage IV Dantian Sea is needed'};
- if(s.mechanicsVersion===2)prior(s);
+ const candidate=s.mechanicsVersion===2?require('./meridian-early-capability').permanent(s).earnedWeb:null;
  const evidence=coverage(s);
  const net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  return {stage:m.stage,available:true,
@@ -551,6 +551,8 @@ function status(s){
    integrity:r.integrity,required:r.required,
    pressureLoad:r.source.load,unrecoveredDeviations:pending(r).length})),
   coverage:evidence,realIndividualAnatomy:true,
+  ...(candidate?.formed?{connectedCoverage:candidate.connectedCoverage,connectedRouteIds:candidate.connectedRouteIds,
+   healthyGateConnections:candidate.healthyGateConnections,noSafeBypassInferred:true}:{}),
   note:'Mapped channels and earned physical integration are distinct; a route name does not produce an ability, Dantian Sea ring, Stage or Qi. Later Stage VI–IX anatomy needs separate original evidence and mechanical adapters'};
 }
 module.exports={ORIGIN,MAP,TREAT,TRANSITION,prior,verify,mapRoute,work,treat,completeWeb,spanning,coverage,status};

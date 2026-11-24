@@ -1022,7 +1022,7 @@ const SEA_METHODS=require('./meridian-shared-original-sea').METHODS;
 function seaStatus(s){
  const m=s.player.meridian,sea=m.dantianSea;
  if(m.stage>=4){
-  if(s.mechanicsVersion===2&&m.stage===4)require('./meridian-early-capability').permanent(s);
+  if(s.mechanicsVersion===2)require('./meridian-early-capability').permanent(s);
   return {stage:m.stage,formed:!!sea,
   sea:sea?{rings:sea.rings,density:sea.density,purity:sea.purity,
     stability:sea.stability,source:sea.source}:null,

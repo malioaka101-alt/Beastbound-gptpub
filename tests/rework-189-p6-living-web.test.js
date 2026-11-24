@@ -96,6 +96,13 @@ test('real disconnected or incomplete routes do not form a Web; healthy connecte
  f.map('route_c',[seg('extraordinary',2)],[2]);f.work('route_c');
  A.deepEqual(f.Web.verify(f.state,f.sea).formed,formed);A.equal(f.state.player.maxQi,old+5);
  A.equal(f.Web.verify(f.state,f.sea).coverage.extraordinary,2);
+ const beforeDisconnected=f.Web.verify(f.state,f.sea);
+ f.map('route_d',[seg('extraordinary',3)],[108]);f.work('route_d');
+ const afterDisconnected=f.Web.verify(f.state,f.sea);
+ A.equal(afterDisconnected.coverage.extraordinary,3);A.equal(afterDisconnected.connectedCoverage.extraordinary,2);
+ A.deepEqual(afterDisconnected.connectedCoverage,beforeDisconnected.connectedCoverage);
+ A.deepEqual(afterDisconnected.connectedRouteIds,['route_a','route_b','route_c']);
+ A.equal(afterDisconnected.healthyGateConnections.some(x=>x.a==='route_d'||x.b==='route_d'),false);
  const dry=structuredClone(f.state);dry.player.qi=0;A.deepEqual(f.Web.verify(dry,f.sea),f.Web.verify(f.state,f.sea));
  const forged=structuredClone(f.state),r=forged.table.powerPhysiology.meridian.advancedNetwork.routes.route_a.attempts[0];
  r.source.candidate.qiAfter++;r.seal=hash(r.source);

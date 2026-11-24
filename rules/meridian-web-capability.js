@@ -47,7 +47,7 @@ function check(s,a,law,mod,qi,sta,loss,restore=0){
   (qi?a.qiSpent===qi:a.qiSpent===undefined)&&a.staminaSpent===sta,'check chronology, resource or pressure proof differs');
  const rng={rngState:b.rngBefore},die=C.die(rng),expected={dice:[die],...C.resolvedCheck(die,mod,law.dc)};
  requireTrue(eq(a.check,expected)&&a.roll===die&&b.rngAfter===rng.rngState&&
-  a.checkEvent?.type==='roll'&&eq(a.checkEvent.details,expected)&&
+  a.checkEvent?.type==='roll'&&a.checkEvent.day===E.day({world:{minutes:minute}})&&a.checkEvent.time===E.clock({world:{minutes:minute}})&&eq(a.checkEvent.details,expected)&&
   (a.checkEventHash??a.originalCheckHash)===hash(a.checkEvent),'actual check or RNG receipt differs');
  return expected;
 }
@@ -72,7 +72,7 @@ function verify(s,sea){
  const stage=s.player.meridian.stage,net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  if(!net){requireTrue(stage<5,'completed connected network missing');return null;}
  requireTrue(sea&&stage>=4&&stage<=5&&net.origin===ORIGIN&&net.routes&&!Array.isArray(net.routes)&&
-  Array.isArray(net.history)&&net.history.length===0&&Array.isArray(net.integrationAttempts)&&Array.isArray(net.transitions)&&
+  Array.isArray(net.history)&&net.history.length===0&&Array.isArray(net.integrationAttempts)&&net.integrationAttempts.length<=4096&&Array.isArray(net.transitions)&&
   Object.keys(net).every(k=>['origin','routes','history','integrationAttempts','transitions'].includes(k)),'network structure or prior Sea differs');
  const routes=Object.values(net.routes),score=R.profile(s,'fineGate').score,used=new Set(),segments=new Set(),intervals=[];
  requireTrue(routes.length<=100,'route scope exceeded');
@@ -161,13 +161,33 @@ function verify(s,sea){
  const covered={extraordinary:0,major:0,minor:0};
  const healthy=routes.map(r=>at(r,s.world.minutes)).filter(r=>r.integrity===r.required&&!r.injuries.some(x=>!x.healed));
  for(const r of healthy)for(const x of r.segments)covered[x.kind]++;
- return {formed,coverage:covered,healthyRouteIds:healthy.map(x=>x.id).sort(),noAutomaticReroutingOrTechnique:true};
+ const connected=topology(healthy,formed?.initialRouteIds||[]);
+ return {formed,coverage:covered,healthyRouteIds:healthy.map(x=>x.id).sort(),connectedCoverage:connected.coverage,
+  connectedRouteIds:connected.ids,healthyGateConnections:connected.edges,
+  noAutomaticReroutingOrTechnique:true};
+}
+// Only actual healthy routes connected to the original demonstrated
+// web contribute to its modelled structural increment. Shared gates
+// describe topology, NOT proof of directional transfer or safe bypass.
+function topology(healthy,anchors){
+ const ids=new Set(anchors.filter(id=>healthy.some(r=>r.id===id))),edges=[];
+ for(let i=0;i<healthy.length;i++)for(let j=i+1;j<healthy.length;j++){
+  const a=healthy[i],b=healthy[j],gates=a.gates.filter(n=>b.gates.includes(n)).sort((x,y)=>x-y);
+  if(gates.length)edges.push({a:a.id,b:b.id,gates});
+ }
+ let changed=true;
+ while(changed){changed=false;for(const e of edges){
+  if(ids.has(e.a)!==ids.has(e.b)){ids.add(e.a);ids.add(e.b);changed=true;}
+ }}
+ const coverage={extraordinary:0,major:0,minor:0};
+ for(const r of healthy)if(ids.has(r.id))for(const x of r.segments)coverage[x.kind]++;
+ return {ids:[...ids].sort(),coverage,edges:edges.filter(e=>ids.has(e.a)&&ids.has(e.b))};
 }
 function structuralReference(seaReference,web){
  const lo=[1000000,43750,175000,90,5000000,50000,12000,6000,9000,300],hi=[6000000,187500,1000000,35,50000000,100000,25000,12000,20000,200];
  const fraction=Math.min(web.formed.integrationStability*10,
-  Math.floor(1000*(web.coverage.extraordinary/8+web.coverage.major/36+web.coverage.minor/72)/3));
+  Math.floor(1000*(web.connectedCoverage.extraordinary/8+web.connectedCoverage.major/36+web.connectedCoverage.minor/72)/3));
  return {...seaReference,source:'D14 candidate relative Web structural calibration',webQualityPermille:fraction,
   relativePermille:Object.fromEntries(Object.entries(seaReference.relativePermille).map(([k,v],j)=>[k,v+Math.trunc((hi[j]-lo[j])*fraction/1000)]))};
 }
-module.exports=Object.freeze({response,snapshot,finish,witness,mapProof,verify,profile,structuralReference});
+module.exports=Object.freeze({response,snapshot,finish,witness,mapProof,verify,profile,structuralReference,topology});
