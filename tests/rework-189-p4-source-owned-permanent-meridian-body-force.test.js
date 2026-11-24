@@ -292,7 +292,7 @@ test('permanently refined Body and Meridian force also enters original ordinary 
   A.equal(result.originalPermanentForceSource.system,system);
   A.equal(result.transmitted.value,system==='body'?'320':'280');
   A.equal(result.steps,1);
-  A.equal(result.reach.value,'100');
+  A.equal(result.reach,100n);
   A.equal(f.s.player.qi,0);
   A.equal(JSON.stringify(f.s),before.replace('"qi":8','"qi":0'),
    'Passive original anatomical capability cannot spend energy or simulate an attack roll by preflight alone');
