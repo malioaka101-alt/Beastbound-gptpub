@@ -113,7 +113,11 @@ function sourceRows(s){
    !/^[0-9a-f]{64}$/.test(x.gateSourceHash||''))
    throw Error('Original source-owned sustained-circulation attempts were altered');
   checked(x.check);
-  if(x.check.dc!==require('./meridian-shared-original-gates').gateSpec(36).actualDC||
+  const D=require('./situational-difficulty'),
+   originDC=require('./meridian-shared-original-gates').gateSpec(36).actualDC,
+   contextual=D.forActor(x.witnessEvent.details,'operation'),
+   actualDC=D.derive(originDC,contextual).dc;
+  if(x.check.dc!==actualDC||
    x.success!==x.check.success||
    x.stabilityLoss!==(x.check.degree==='severe failure'?2:0)||
    x.witnessEvent.details.actorId!==x.actorId||
@@ -166,7 +170,10 @@ function practice(s,{witnessIndex,minutes=120}={}){
   t.player.qi-=PRICE;
   t.player.stamina-=stamina;c.stamina-=stamina;
   // Original one d20, never success on clock time alone.
-  const check=C.check(t,{modifier,dc,label:'Individual 36-Lower-Gate sustained Qi circulation demonstration'});
+  const context=require('./situational-difficulty').forActor(w.details,'operation'),
+   check=C.check(t,{modifier,dc,
+    difficultyContext:context,
+    label:'Individual 36-Lower-Gate sustained Qi circulation demonstration'});
   const rollEvent=structuredClone(t.log.at(-1));
   let stabilityLoss=0;
   if(check.degree==='severe failure'){
