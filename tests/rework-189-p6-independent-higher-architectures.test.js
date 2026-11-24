@@ -1,0 +1,69 @@
+'use strict';
+// Controlled Third structures, witnesses, life/site/night/cosmology evidence.
+// Real original higher owner, check/strain laws, skill, response, handoff and projection.
+const test=require('node:test'),A=require('node:assert/strict'),Fs=require('node:fs'),Vm=require('node:vm'),Crypto=require('node:crypto'),
+ E=require('../engine'),Core=require('../rules/core'),Build=require('../rules/build'),Law=require('../rules/higher-architecture-shared-original-law'),
+ Skills=require('../rules/independent-candidate-skills'),Projection=require('../rules/independent-later-physical-projection'),
+ Dynamic=require('../rules/arcane-dynamic-architecture'),Arcane=require('../rules/arcane-higher-circles'),Soul=require('../rules/soul-higher-architecture');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),row=source=>({source,seal:hash(source)});
+function load(path,deps){const m={exports:{}},src=Fs.readFileSync(require.resolve(path),'utf8');Vm.runInThisContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected '+k);return deps[k];},m,m.exports,structuredClone);return m.exports;}
+function fixture(system){
+ const arc=system==='arcane',id='person_1',actorId='emergent:'+id,key=arc?'originalArcaneHigherArchitecture':'originalSoulHigherArchitecture',priorKey=arc?'originalArcaneMatrix':'originalSoulLatticeThree';
+ const p={id,actorId,originHash:'origin',name:'Fixture',personality:'steady',fatigue:0,rngState:1,status:'active',ageBand:'adult, exact birthday not established',mechanicalFoundation:{seal:'foundation',baselineAttributes:{int:20,wis:20}}};
+ const base={actorId,individualOriginHash:p.originHash,accepted:true,actualMinutes:60,skillBefore:{},check:{success:true,degree:'exceptional'}};
+ p.originalEarlyDisciplinePreparation={[system]:{sessions:Array.from({length:5},(_,day)=>row({...base,day,startMinute:day*1440+600}))}};
+ const origin=arc?'source-earned-independent-original-arcane-matrix-three-v1':'source-earned-independent-original-soul-lattice-three-v1',formation=row({origin,actorId,individualOriginHash:p.originHash,day:5,startMinute:5*1440+600,actualMinutes:60,accepted:true,stageAfter:3});
+ p[priorKey]=arc?{completed:true,candidateHandoff:{actual:true},sessions:[formation],manaRemaining:35,coreStability:100}:{formed:true,candidateHandoff:{actual:true},sessions:[formation],originalFormationSourceHash:formation.seal,reserveRemaining:28,maxReserve:28,soulStability:100};
+ const body={status:'ok',stamina:300,maxStamina:300,wounds:[0,0,0],npcOrigin:{actorId,seal:'body'}};
+ const s={mechanicsVersion:2,world:{location:'crossing',minutes:7*1440+600},rngState:777,player:{mana:99,soulReserve:99},table:{realm:{emergentPeople:{people:{[id]:p}},independentPersonLives:{people:{[id]:{interests:[system]}}}},combatants:{npc_person_1:body}},log:[]};
+ const get=()=>s.table.realm.emergentPeople.people[id],phys=()=>s.table.combatants.npc_person_1;
+ const Night=load('../rules/independent-later-reserve-handoff',{'node:crypto':Crypto,'./build':Build,'../world/independent-meridian-night-qi':{verifiedNight:(_s,_p,q)=>q.originalNightSource?.endMinute===q.completedMinute}});
+ const R=load('../rules/capability-response',{'./potential-mechanics':{readForActor:()=>({available:true,score:9})}});
+ const Web=load('../rules/meridian-web-capability',{'node:crypto':Crypto,'./core':Core,'../engine':E,'./capability-response':R,'./meridian-shared-original-web':require('../rules/meridian-shared-original-web')});
+ const actualLaw={seal:'law-proof',statement:'An established local law',planeId:'test_plane',domain:'test_law',kind:'law'},ref={planeId:'test_plane',domain:'test_law'};
+ let owner;const ctrl={history:true};
+ const deps={'node:crypto':Crypto,'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./build':Build,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
+ './independent-original-discipline-preparation':{chance:()=>59,candidateUsedDay:p=>Math.max(5,p[key]?.sessions?.findLast(x=>x.source.origin===owner.ORIGIN)?.source.day??-1)},
+ './independent-original-arcane-matrix-three':{ORIGIN:origin,verify:()=>true},'./independent-original-soul-lattice-three':{verify:()=>true},
+ './arcane-dynamic-architecture':Dynamic,'./arcane-higher-circles':{...Arcane,originalLaw:(_s,r)=>JSON.stringify(r)===JSON.stringify(ref)?actualLaw:null},'./soul-higher-architecture':Soul,'./higher-architecture-shared-original-law':Law,
+ '../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>ctrl.history},'../world/lived-places':{location:()=>({biome:'settlement'})},
+ './independent-later-reserve-handoff':Night,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p,system)},'../world/independent-original-power-days':{},'./independent-original-basic-techniques':{ORIGIN:'study',rows:()=>[]},'./independent-arcane-external-mana':{ORIGIN:'external'}};
+ owner=load('../rules/independent-original-higher-architectures',deps);
+ function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
+ function witness(stage,kind,extra={}){
+  const o=arc?(stage===4?Dynamic:Arcane):Soul,sp=o.SPEC?.[stage],prose='Actual controlled evidence of a bounded independent architecture and physical countertest.';
+  const details={origin:o[{map:'MAP',practice:'PRACTICE',repair:'REPAIR',form:stage===4&&arc?'BREAKTHROUGH':'TEST'}[kind]],actorId,location:'crossing',[arc?'circle':'phase']:stage};
+  for(const k of ['design','channelInteraction','interference','safety','observedChannelResponse','knownCountertest','channelTest','failureLimit','actualDamage','method','changedDuringCasting','interferenceCounter','channelModel','countertest','measuredResponse','resistance','examinedFailure','restorativeGeometry','independentCountertest','limitObserved','identityBoundary','ethicalLimit','repairMethod','observedResponse','independentBoundary','diagnosis','recoveryMethod','actualFunction','identityPreservation','selfMaintenance',...(sp?.sourceFields||sp?.sources||[])])details[k]=prose;
+  Object.assign(details,{kind:sp?.kind,existingChannels:Build.arcaneProfile(stage-1).channels,nonSentient:true,measuredRangeMetres:5,...(arc&&stage===8&&kind==='map'?{lawRef:ref,lawSeal:actualLaw.seal}:{}),...extra});
+  s.log.push({type:'story',text:prose,day:E.day(s),time:E.clock(s),details});return {actorId,witnessIndex:s.log.length-1};
+ }
+ function status(){return owner.privateStatus(s,get(),system);}
+ function act(stage,kind,choice='success',extra={}){choose(choice);return owner.work(s,witness(stage,kind,extra),system);}
+ function tomorrow(){const day=Math.floor(s.world.minutes/1440)+1;s.world.minutes=day*1440;const night=row({actorId,completedDay:day,endMinute:s.world.minutes});const before=status()?.currentEnergy;
+  const result=owner.afterCandidateNight(s,get(),night,system,'offscreen');if(result)A.equal(status().currentEnergy,before+result.actualOriginalEnergyRestored);
+  s.world.minutes+=600;}
+ const rows=()=>get()[key].sessions;
+ return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key};
+}
+for(const system of ['arcane','soul'])test('candidate '+system+' higher formations conserve energy and historical capability',()=>{
+ const f=fixture(system),{s,get,phys,owner,act,tomorrow,status,rows,witness,choose,formation,priorKey,key,ctrl}=f,arc=system==='arcane',prior=JSON.stringify(get()[priorKey]);
+ choose('success');const bad=witness(5,'map');let snapshot=JSON.stringify(s);A.throws(()=>owner.work(s,bad,system),/predecessor/);A.equal(JSON.stringify(s),snapshot);
+ A.equal(act(4,'map','refuse').independentlyAccepted,false);A.equal(status().earnedStage,3);A.equal(phys().stamina,300);A.equal(status().currentEnergy,arc?35:28);
+ tomorrow();const m=act(4,'map');A.equal(m.elapsedMinutes,5);A.equal(rows().at(-1).source.skillBefore,undefined);
+ let before=JSON.stringify(s),w=witness(4,'practice');before=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/unused safe/);A.equal(JSON.stringify(s),before);
+ tomorrow();choose('success');w=witness(4,'practice');before=JSON.stringify(s);ctrl.history=false;A.throws(()=>owner.work(s,w,system),/failed replay|source/);A.equal(JSON.stringify(s),before);ctrl.history=true;
+ for(let stage=4;stage<=(arc?9:7);stage++){
+  if(stage>4){tomorrow();if(arc&&stage===8){const w=witness(8,'map',{lawSeal:'false'});const snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/predecessor/);A.equal(JSON.stringify(s),snap);}
+   A.equal(act(stage,'map').independentlyAccepted,true);}
+  for(let i=0;i<2;i++){tomorrow();if(!arc)tomorrow();const prev=status().currentEnergy;const v=act(stage,'practice'),q=rows().at(-1).source;A.equal(v.independentlyAccepted,true);A.equal(q.candidateResponse.next/1000,q.after.points);A.equal(status().currentEnergy,prev-q.energySpent);}
+  tomorrow();if(!arc){tomorrow();tomorrow();}const result=act(stage,'form'),last=rows().at(-1);
+  A.equal(result.formed,true);A.equal(status().earnedStage,stage);A.equal(Projection.higher(get(),system,last.source.minute+last.source.actualMinutes-1).length,stage-4);
+  const completed=Projection.higher(get(),system,s.world.minutes);A.equal(completed.length,stage-3);A.equal(completed.at(-1).seal,last.seal);A.equal(owner.verify(s,get(),system),true);
+  const projection=Projection.extendHigher({sourceSeal:formation.seal,earnedEarlyStructures:['third'],relativePermille:{force:arc?8000:10000,speed:arc?2500:3125,latency:arc?375:250,impactTolerance:arc?12000:20000}},completed,system);
+  A.equal(projection.sourceSeal,last.seal);A.ok(projection.relativePermille.latency>=1);A.ok(projection.relativePermille.force>(arc?8000:10000));
+ }
+ A.equal(JSON.stringify(get()[priorKey]),prior);A.equal(s.rngState,777);A.equal(s.player.mana,99);A.equal(s.player.soulReserve,99);
+ A.equal(status().capacity,arc?250:110);A.equal(status().earnedStage,arc?9:7);
+ const badP=structuredClone(get());badP[key].candidateHandoff.energy++;A.equal(owner.verify(s,badP,system),false);
+ const forged=structuredClone(get()),q=forged[key].sessions.find(x=>x.source.kind==='practice');q.source.candidateResponse.next++;q.seal=hash(q.source);A.equal(owner.verify(s,forged,system),false);
+});
