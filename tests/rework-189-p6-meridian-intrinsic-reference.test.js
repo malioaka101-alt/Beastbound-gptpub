@@ -21,10 +21,43 @@ test('exact Stage IX candidate channels preserve earlier defects and fractional 
  A.equal(p.relativePermille.force,100000000000);A.equal(p.latencyPpm,150);
  const a=P.scaleIntrinsic(b,p);
  A.equal(a.force.value,'40000000000');A.equal(a.speed.value,'400000000');A.equal(a.acceleration.value,'8000000000');
- A.equal(a.latency.value,'30');A.equal(a.impactTolerance.value,'1000000000000000000000');
+ A.equal(a.latency.value,'30');A.equal(a.impactTolerance.value,'1000000000000000000');
  A.equal(a.endurance.value,'3000000000000');
  const flawed=M.project({...inputs,gates:gates(108,'Flawed')});
  A.ok(flawed.relativePermille.force<p.relativePermille.force);A.ok(flawed.latencyPpm>p.latencyPpm);
  A.throws(()=>M.project({...inputs,domain:null}),/chronology/);
  A.equal(M.project({...inputs,constitution:null}).latencyPpm,750);
+});
+
+// Controlled already-verified anatomy; actual original force owner and exact typed scale.
+test('advanced single-source witnessed bounded force may exceed early reference but not existing contact domain',()=>{
+ const F=require('../rules/tactical-physical-force'),Crypto=require('node:crypto'),
+  ref=M.project({foundation:'Perfect',awakening:'exceptional',gates:gates(108)}),
+  baseline={force:Q.make('force','80')},
+  owned={system:'meridian',earnedEarlyStructures:['foundation','awakening'],relativePermille:{force:4000},
+   earnedGates:gates(108),candidateIntrinsicReference:ref},
+  s={world:{minutes:100},player:{qi:0}},physical={actorId:'test-person',
+   condition:{age:10,status:'ok',wounds:[0,0,0],originalWoundPenalty:0,conditions:[],canonicalCombatConditions:[]},
+   contributions:{meridian:owned},advancedReference:ref,modelledBaseline:baseline,
+   modelledEarlyIntrinsic:{force:Q.make('force','320')},modelledAdvancedIntrinsic:P.scaleIntrinsic(baseline,ref),
+   modelledIntrinsic:P.scaleIntrinsic(baseline,ref),modelledNotMeasured:true,unresolvedCompatibility:[],
+   supportedIntrinsicRelative:ref.relativePermille},
+  amount=Q.make('force','1200'),obs='Actual observed and calibrated local loaded contact with independent support.';
+ function proof(p=physical,a=amount){
+  const f=F.forceReference(s,p,{advancedMeridianProjection:true});
+  return {actorId:p.actorId,actualLocalLoadObservation:obs,advancedMeridianProjection:true,
+   forceApplicationObservation:obs,modelledForceReference:f.reference,noActiveReinforcement:true,
+   noMaximumInferred:true,observedBoundedForce:a,structureSignature:f.signature};
+ }
+ const p=proof(),v=F.physicalSource(s,physical,amount,p);
+ A.equal(v.force,1200n);A.equal(s.player.qi,0);A.equal(v.source.originalEarnedRelativeForcePermille,200000);
+ A.ok(F.verifyArchivedSource(amount,p,v.source));
+ A.throws(()=>F.physicalSource(s,{...physical,condition:{...physical.condition,wounds:[1,0,0]}},amount,p),/injury-safe/);
+ const high=Q.make('force','2001');
+ A.throws(()=>F.physicalSource(s,physical,high,proof(physical,high)),/Unsupported/);
+ A.throws(()=>proof({...physical,contributions:{...physical.contributions,arcane:{}}}),/sole-source/);
+ A.equal(F.verifyArchivedSource(amount,p,{...v.source,originalReferenceAge:11}),false);
+ const forged=structuredClone(v.source);forged.originalEarnedRelativeSource.candidateIntrinsicReference.relativePermille.force++;
+ forged.originalEarnedAnatomyHash=Crypto.createHash('sha256').update(JSON.stringify(forged.originalEarnedRelativeSource)).digest('hex');
+ A.equal(F.verifyArchivedSource(amount,p,forged),false);
 });
