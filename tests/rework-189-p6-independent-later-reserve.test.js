@@ -52,10 +52,10 @@ test('candidate Second Circle and Thread use original checks and exactly one ver
   A.throws(()=>f.recovery.afterNight(s,p,rejected),/chronology/);A.equal(JSON.stringify(r),beforeRecovery);
   const night={seal:'original-night-2880',source:{endMinute:2880,completedDay:2}};
   const restored=f.recovery.afterNight(s,p,night),maximum=arc?Build.arcaneProfile(2).mana:r.maxReserve,after=Math.min(maximum,2+(arc?12:3));
-  A.equal(arc?restored.actualOriginalManaRestored:restored.actualOriginalSoulReserveRestored,after-2);
+  A.equal(arc?restored.actualOriginalManaRestored:restored.originalSoulReserveRestored,after-2);
   A.equal(arc?r.manaRemaining:r.reserveRemaining,after);A.equal(f.earlierSnapshot(),before);A.equal(f.recovery.afterNight(s,p,night),null);
   s.world.minutes=4380;const next={sourceHash:'original-night-4380',result:{endedMinute:4380}};
-  f.recovery.afterWitnessedNight(s,p,next);A.equal(arc?r.manaRemaining:r.reserveRemaining,Math.min(maximum,after+(arc?12:3)));
+  const witnessed=f.recovery.afterWitnessedNight(s,p,next);A.equal(arc?witnessed.actualOriginalManaRestored:witnessed.originalSoulReserveRestored,Math.min(maximum,after+(arc?12:3))-after);A.equal(arc?r.manaRemaining:r.reserveRemaining,Math.min(maximum,after+(arc?12:3)));
   A.equal(owner.verify(s,p),true);A.equal(f.earlierSnapshot(),before);
   const tampered=structuredClone(p),bad=arc?tampered.originalArcaneCircleTwo:tampered.originalSoulThreadTwo;
   bad.candidateHandoff.balance++;A.equal(owner.verify(s,tampered),false);

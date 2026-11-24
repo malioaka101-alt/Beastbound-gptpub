@@ -305,7 +305,7 @@ function afterDaily(s,ctx){
 function afterCandidateNight(s,p,night,sourceKind){
  const r=p.originalSoulThreadTwo;if(s.mechanicsVersion!==2||!r||p.originalSoulLatticeThree!==undefined||p.originalSoulLattice!==undefined)return null;
  const result=H.recover(s,p,night,sourceKind,{system:'soul',record:r,balanceKey:'reserveRemaining',capacity:r.maxReserve,rate:ORIGINAL_EIGHT_HOUR_SOUL_RECOVERY,verify});
- return result?{actualOriginalSoulReserveRestored:result.actualRestored,noAdditionalTime:true,noSecondReserve:true}:null;
+ return result?{originalSoulReserveRestored:result.actualRestored,noAdditionalTime:true,noSecondReserve:true}:null;
 }
 function afterNight(s,p,nightRow){
  if(s.mechanicsVersion===2)return afterCandidateNight(s,p,nightRow,'offscreen');
