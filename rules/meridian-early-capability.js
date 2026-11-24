@@ -54,8 +54,8 @@ function rite(s,record,{target,check,quality,started}){
 // never reduces progress under the original law (only Mild is possible).
 function gateEvidence(s,receipts,foundationQuality,gateNumber=1){
  const score=R.profile(s,'fineGate').score;
- if(!Number.isInteger(gateNumber)||gateNumber<1||gateNumber>36)
-  throw Error('Original supported Lower Meridian Gate index required');
+ if(!Number.isInteger(gateNumber)||gateNumber<1||gateNumber>108)
+  throw Error('Original supported Meridian Gate index 1–108 required');
  if(!Array.isArray(receipts)||receipts.length>4096)
   throw Error('Invalid first Gate evidence');
  let next=0,last=-1,opened=null;
@@ -69,22 +69,62 @@ function gateEvidence(s,receipts,foundationQuality,gateNumber=1){
   if(source.check.dc!==
    require('./meridian-shared-original-gates').gateSpec(gateNumber).actualDC)
    throw Error('Incorrect original individual Lower Gate check difficulty or transition threshold');
-  const response=R.firstGate(next,source.check,score);
+  const Gates=require('./meridian-shared-original-gates'),
+   spec=Gates.gateSpec(gateNumber),
+   response=gateNumber<=36?R.firstGate(next,source.check,score):
+    R.bandGate(next,source.check,score,spec.points);
   if(JSON.stringify(source.response)!==JSON.stringify(response))
-   throw Error('Inconsistent first Gate correction receipt');
-  const expected=response.complete?{number:gateNumber,band:'Lower',
-   quality:require('./meridian-shared-original-gates').gateQuality(source.check.degree,foundationQuality,false)}:null;
+   throw Error('Inconsistent original individual Gate correction receipt');
+  const expected=response.complete?{number:gateNumber,band:spec.band,
+   quality:Gates.gateQuality(source.check.degree,foundationQuality,false)}:null;
   if(JSON.stringify(source.opened)!==JSON.stringify(expected))
-   throw Error('Inconsistent first Gate structural outcome');
-  opened=expected;next=response.next;last=source.started+source.minutes;
+   throw Error('Inconsistent original Gate structural outcome');
+  if(gateNumber>36){
+   const pressure=source.pressure;
+   if(!pressure||typeof pressure!=='object'||Array.isArray(pressure)||
+    Object.keys(pressure).sort().join('|')!==
+      'conAtTime|mitigation|postPreparation|severity')
+    throw Error('Every Middle/High original pressure attempt requires its own signed clinical/pressure outcome');
+   let severity=null;
+   if(source.check.degree==='severe failure'){
+    checked(pressure.mitigation);
+    if(!Number.isInteger(pressure.conAtTime)||pressure.conAtTime<1||
+     pressure.conAtTime>30||pressure.mitigation.dc!==15||
+     pressure.mitigation.modifier!==
+      Math.floor((pressure.conAtTime-10)/2))
+     throw Error('Original Qi-pressure resistance must be an actual, individually resolved Constitution check');
+    const base=spec.band==='Middle'?1:2,
+     score=Math.max(0,base-(pressure.mitigation.success?1:0));
+    severity=['Mild','Moderate','Severe'][score];
+    if(!s.table?.powerPhysiology?.meridian?.deviationHistory?.some(x=>
+     x.gate===gateNumber&&
+     x.day===1+Math.floor(source.started/1440)&&
+     x.severity===severity))
+     throw Error('Actual recorded Meridian deviation must survive subsequent Gate source replay');
+   }else if(pressure.mitigation!==null||pressure.conAtTime!==null)
+    throw Error('A Meridian band cannot invent a second Qi-pressure check without severe original failure');
+   if(pressure.severity!==severity||
+    pressure.postPreparation!==
+      (severity==='Severe'?Math.floor(response.next*75/100):response.next))
+    throw Error('Original Middle/High pressure mitigation or lost preparation was altered');
+   next=pressure.postPreparation;
+  }else{
+   if(source.pressure!==undefined)
+    throw Error('Earlier original Lower-Gate receipts do not require a forged higher-band pressure reaction');
+   next=response.next;
+  }
+  opened=expected;last=source.started+source.minutes;
  }
  return {next,opened,last};
 }
-function gateReceipt({gate=1,started,minutes,check,response,opened}){
+function gateReceipt({gate=1,started,minutes,check,response,opened,pressure}){
  checked(check);
- if(!Number.isInteger(gate)||gate<1||gate>36)
-  throw Error('Actual individual Lower Meridian Gate receipt required');
- const source={gate,started,minutes,check,response,opened};
+ if(!Number.isInteger(gate)||gate<1||gate>108)
+  throw Error('Actual individual original Meridian Gate 1–108 receipt required');
+ if((gate<=36&&pressure!==undefined)||(gate>36&&pressure===undefined))
+  throw Error('The original band-specific Qi pressure receipt must match the actual Gate');
+ const source={gate,started,minutes,check,response,opened,
+  ...(gate>36?{pressure:structuredClone(pressure)}:{})};
  return {source,seal:hash(source)};
 }
 // Single immutable D14 calibration for both PC and NPC earned receipts.
@@ -135,21 +175,25 @@ function permanent(s){
   g=gateEvidence(s,gateRows,phys?.foundationQuality),
   gates=s.player.meridian.gates||[],
   records=phys?.gateRecords||[],
-  subsequent=phys?.candidateLowerGates||{};
+  subsequent=phys?.candidateLowerGates||{},
+  bandWork=phys?.candidateBandGates||{},
+  getRows=number=>number<=36?subsequent[number]:bandWork[number];
  if(stage===3){
-  if(gates.length<1||gates.length>36||records.length!==gates.length||!g.opened||
+  if(gates.length<1||gates.length>108||records.length!==gates.length||!g.opened||
    JSON.stringify(gates[0])!==JSON.stringify(g.opened)||
    JSON.stringify({number:records[0].number,band:records[0].band,quality:records[0].quality})!==JSON.stringify(g.opened))
    throw Error('Original earned first Gate anatomy required');
  }else if(g.opened||gates.length||records.length)
   throw Error('First Gate anatomy conflicts with Meridian stage');
- if(!subsequent||typeof subsequent!=='object'||Array.isArray(subsequent)||
-  Object.keys(subsequent).some(k=>!/^([2-9]|[12][0-9]|3[0-6])$/.test(k)||
-    Number(k)>gates.length))
-  throw Error('Candidate subsequent Lower Gate evidence cannot add phantom anatomy');
+ const acceptable=(map,min,max)=>map&&typeof map==='object'&&!Array.isArray(map)&&
+  Object.keys(map).every(k=>/^[1-9][0-9]*$/.test(k)&&
+   Number(k)>=min&&Number(k)<=max&&Number(k)<=gates.length+1&&
+   Array.isArray(map[k]));
+ if(!acceptable(subsequent,2,36)||!acceptable(bandWork,37,108))
+  throw Error('Candidate Lower/Middle/High Gate evidence cannot add phantom or future anatomy');
  let priorEnd=g.last;
  for(let number=2;number<=gates.length;number++){
-  const rowsForGate=subsequent[number],
+  const rowsForGate=getRows(number),
    recorded=gateEvidence(s,rowsForGate,phys.foundationQuality,number);
   if(!recorded.opened||
    !Number.isInteger(records[number-1]?.day)||
@@ -160,21 +204,25 @@ function permanent(s){
     band:records[number-1].band,quality:records[number-1].quality})!==
     JSON.stringify(recorded.opened)||
    rowsForGate[0].source.started<priorEnd)
-   throw Error('Unverified original subsequent ordered Lower Gate anatomical completion');
+   throw Error('Unverified original subsequent ordered Meridian Gate anatomical completion');
   priorEnd=recorded.last;
  }
  const next=gates.length+1;
- if(subsequent[next]!==undefined){
-  const unfinished=gateEvidence(s,subsequent[next],phys.foundationQuality,next);
-  if(unfinished.opened)throw Error('Unapplied earned Lower Gate would contradict original anatomy');
+ if(next<=108&&getRows(next)!==undefined){
+  const rowsForGate=getRows(next),
+   unfinished=gateEvidence(s,rowsForGate,phys.foundationQuality,next);
+  if(unfinished.opened||rowsForGate[0].source.started<priorEnd)
+   throw Error('Unapplied original Gate outcome or out-of-order in-progress source');
   if(s.table.meridianGateTraining?.gate!==next||
    s.table.meridianGateTraining?.candidatePreparation!==unfinished.next)
-   throw Error('Current unfinished Lower Gate preparation differs from signed original work');
+   throw Error('Current unfinished Meridian Gate preparation differs from signed original work');
  }
- if(stage!==3&&Object.keys(subsequent).length)
-  throw Error('Candidate Lower Gate evidence requires the actually awakened stage');
- // D14's earlier first-Gate response is a physiological envelope only;
- // no extra N/J or peak strength is manufactured from 2–36 Gate count.
+ if(stage!==3&&(Object.keys(subsequent).length||Object.keys(bandWork).length))
+  throw Error('Candidate later Gate evidence requires actually awakened Meridian anatomy');
+ // D14's genuine first-Gate bodily reference remains the existing
+ // source-backed early physiology envelope; later quality and opened
+ // Middle/High Gates affect Qi flow/capacity through their own ORIGINAL
+ // rules, never an unearned universal Newton multiplier.
  const relativePermille=relative(quality,q2,stage===3?g.opened.quality:null);
  return {version:2,system:'meridian',earnedEarlyStructures:rows.map(r=>r.source.target),
   relativePermille,absoluteMeasurements:null,earnedGates:stage===3?structuredClone(gates):[],
