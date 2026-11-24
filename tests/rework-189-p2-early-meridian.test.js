@@ -275,6 +275,44 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
  A.equal(candidate.player.qi,initialQi,'Actual Gate construction conserves present energy pool');
  A.throws(()=>D.gatePractice(candidate,{minutes:15}),/Lower Gate 1–36/,
   'Candidate Middle Gates await different individually verified band pressure and chronological law');
+ // Gate 36 is a real physiological PRECONDITION, not the separately
+ // taught and source-proven sustained defensive circulation.
+ const Sustain=require('../rules/meridian-sustained-reinforcement'),
+  C=require('../rules/core');
+ A.equal(Sustain.foundation(candidate).profile.reinforcement.magnitude,1);
+ A.equal(Sustain.learned(candidate),null);
+ const beforeLearn=JSON.stringify(candidate);
+ A.throws(()=>Sustain.combatProfile(candidate),/independently earned/);
+ A.equal(JSON.stringify(candidate),beforeLearn);
+ C.event(candidate,'story',
+  'The original thirty-six Lower Gates are deliberately circulated through the individual body as a witnessed first sustained defensive form, with real failure tolerance and no guaranteed mastery.',{
+   origin:Sustain.WITNESS,
+   actorId:candidate.player.capabilityProfile.grouped.source.actorId,
+   location:candidate.world.location,techniqueId:Sustain.ID,
+   originalGateStart:1,originalGateEnd:36,
+   observedIndividualRoute:'All 12 mapped Primaries and the actual originally opened thirty-six Lower Gate branches carry one controlled, local, independently observed pressure circuit.',
+   actualBodyPressureTolerance:'The individual actually demonstrates stable physical breathing and tendon tolerance against the current low-intensity circulating pressure.',
+   actualSafetyAndReversibleFailurePlan:'A real clear safety perimeter and immediate voluntary release allow the practitioner to end a failed circulation without assuming an impossible injury-free guarantee.',
+   actualUnassistedOrConsentedInstruction:true,
+   noGuaranteedSuccessOrInstantCirculation:true});
+ const noteIndex=candidate.log.length-1,
+  initialQiForLearn=candidate.player.qi,
+  initialMinuteForLearn=candidate.world.minutes,
+  studied=Sustain.practice(candidate,{witnessIndex:noteIndex,minutes:15});
+ A.equal(studied.learned,true);
+ A.equal(studied.qiSpent,3);
+ A.equal(candidate.world.minutes,initialMinuteForLearn+15);
+ A.equal(candidate.player.qi,initialQiForLearn-3);
+ A.equal(Sustain.learned(candidate).id,Sustain.ID);
+ A.equal(Sustain.combatProfile(candidate).magnitude,1);
+ A.equal(Sustain.combatProfile(candidate).qiCost,3);
+ const falseLearn=structuredClone(candidate);
+ falseLearn.table.meridianSustainedPractice.attempts[0].source.qiAfter++;
+ A.throws(()=>Sustain.learned(falseLearn),
+  /source-owned sustained-circulation attempts were altered/);
+ const rankOnly=structuredClone(candidate);
+ rankOnly.player.meridian.gates.splice(1);
+ A.throws(()=>Sustain.combatProfile(rankOnly),/Lower Gate|subsequent|Meridian/);
  console.log('P2 original individual Lower Gates 2–36 reached through real Gate rolls: '+JSON.stringify({
   gates:earned.earnedGates.length,checks:actualChecks,attempts:attempted,
   profile:profile.reinforcement,transitionGate:36,originalFirstGateUnchanged:true
