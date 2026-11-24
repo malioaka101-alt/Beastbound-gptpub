@@ -183,11 +183,11 @@ function afterDaily(s,ctx){
   body.status!=='ok'||body.wounds.some(x=>x!==0)||
   body.stamina<Law.staminaCost(120))
   return null;
- const r=ensureLedger(s,p);
- if(r.sessions.length>=480||r.lastAttemptDay>=ctx.workDay||
+ if((p.originalBodyOrganCycleThree?.sessions.length??0)>=480||(p.originalBodyOrganCycleThree?.lastAttemptDay??-1)>=ctx.workDay||
   Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay)||
   p.meridianTraining?.lastAttemptDay>=ctx.workDay||candidate&&Early.candidateUsedDay(p)>=ctx.workDay)return null;
+ const r=ensureLedger(s,p);
  const initialRng=p.rngState,choiceChance=Early.chance(p),
   choice=Core.die(p,100),accepted=choice<=choiceChance,
   focus=focusFor(p,r.organs,r.integrated),

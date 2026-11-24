@@ -103,7 +103,7 @@ A.equal(milestone.maxStaminaAfter,milestone.maxStaminaBefore+2);
 A.equal(milestone.staminaAfter,milestone.staminaBefore);
 A.equal(milestone.offMAfter,milestone.offMBefore);
 A.equal(combatant.offM,baseline.offM);
-A.equal(combatant.maxStamina,baseline.maxStamina+2+(p.meridianTraining?.earnedStage===1?Build.meridianProfile(1).bonuses.stamina:0));
+A.equal(combatant.maxStamina,baseline.maxStamina+2+(p.originalBodyOrganCycleThree?.completed?2:0)+(p.meridianTraining?.earnedStage===1?Build.meridianProfile(1).bonuses.stamina:0));
 A.deepEqual(p.mechanicalFoundation.baselineAttributes,birth);
 A.ok(!p.originalBodyCycleTwo?.completed||p.originalBodyCycleTwo.originalCycleTwoSourceHash);
 const work=record.sessions.slice(record.sessions.findLastIndex(x=>x.source.outcome==='backlash')+1).filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted);
@@ -111,7 +111,7 @@ A.deepEqual(work.at(-1).source.candidateResponse.facets,{muscle:75000,tendon:750
 const snapshot=JSON.stringify(s),view=require('../rules/physical-capability').readNpc(s,p.actorId);
 A.equal(JSON.stringify(s),snapshot);
 A.equal(view.contributions.body.earnedEarlyStructures[0],'Muscle-Tendon Cycle');
-A.equal(view.contributions.body.sourceSeal,p.originalBodyCycleTwo?.originalCycleTwoSourceHash||rite.seal);
+A.equal(view.contributions.body.sourceSeal,p.originalBodyOrganCycleThree?.originalCycleThreeSourceHash||p.originalBodyCycleTwo?.originalCycleTwoSourceHash||rite.seal);
 A.equal(view.contributions.body.actualConditionStillApplies,true);
 A.equal(view.operationalCapabilities,null);
 const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id];
@@ -142,8 +142,8 @@ A.deepEqual(firstWorkTwo.skillBefore,require('../rules/independent-candidate-ski
 A.equal(combatant.toughness,baseline.toughness);A.deepEqual(combatant.boxes,baseline.boxes);
 A.equal(combatant.offM,baseline.offM);A.deepEqual(p.mechanicalFoundation.baselineAttributes,birth);
 const result=require('../rules/physical-capability').readNpc(s,p.actorId);
-A.deepEqual(result.contributions.body.earnedEarlyStructures,['Muscle-Tendon Cycle','Bone-Marrow Cycle']);
-A.equal(result.contributions.body.sourceSeal,riteTwo.seal);
+A.deepEqual(result.contributions.body.earnedEarlyStructures,['Muscle-Tendon Cycle','Bone-Marrow Cycle',...(p.originalBodyOrganCycleThree?.completed?['Organ Cycle']:[])]);
+A.equal(result.contributions.body.sourceSeal,p.originalBodyOrganCycleThree?.originalCycleThreeSourceHash||riteTwo.seal);
 const bad=structuredClone(s),badP=Realm.peek(bad).emergentPeople.people[p.id];
 badP.originalBodyCycleTwo.candidateSkill.xp++;A.equal(Two.verify(bad,badP),false);
 console.log('P2 autonomous candidate Body Cycle II PASS: '+JSON.stringify({nextDays,day:riteTwo.source.day,degree:riteTwo.source.check.degree,skill:second.candidateSkill,relative:result.contributions.body.relativePermille,noLegacyToughnessStack:true}));
