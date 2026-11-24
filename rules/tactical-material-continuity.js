@@ -73,6 +73,9 @@ function all(s){
    else if(technique){
     const x=d?.materialTechniqueTarget?.qiContact;
     if(r.intent!=='qi_strike_surface'||x?.force?.kind!=='force'||
+     !require('./tactical-physical-force').verifyArchivedSource(
+      x.force,x.structuralForceProof,
+      r.result?.materialTechniqueContact?.originalPermanentForceSource)||
      x.loadedStroke?.kind!=='distance'||
      !Number.isInteger(x.transferPermille)||x.transferPermille<1||
      x.transferPermille>1000)
