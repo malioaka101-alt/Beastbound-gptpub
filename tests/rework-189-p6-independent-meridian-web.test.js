@@ -132,4 +132,18 @@ test('Actual scoped circulation pays current Qi, earns local control and cannot 
  A.equal(act('gate',3).qiSpent,4);A.equal(energy(),initial-13);A.equal(phys().stamina,sta-5);
  const bad=structuredClone(get()),q=bad.originalMeridianWeb.rests.find(x=>x.source.control);q.source.control.sourceSeals=['invented'];q.seal=hash(q.source);A.equal(owner.verify(s,bad),false);
  A.equal(owner.verify(s,get()),true);A.equal(get().originalMeridianWeb.stage,5);A.equal(s.player.qi,99);A.equal(s.rngState,777);
+ A.equal(act('route',2).qiSpent,3);A.equal(Circulation.profiles(get(),s.world.minutes)[1].degree,5);
+ const day=Math.floor(s.world.minutes/1440)+1;s.world.minutes=day*1440;
+ const night=row({actorId:p.actorId,completedDay:day,endMinute:s.world.minutes,noAdditionalPlayerTimeOrFreePower:true});
+ (get().originalOffscreenCombatNights||=[]).push(night);A.equal(f.Night.afterNight(s,get(),night).restoredQi,10);
+ const gateProof=JSON.stringify(get().originalMeridianGates);
+ A.equal(act('route',2).qiSpent,2);A.equal(act('gate',1,'injury').success,false);
+ A.equal(phys().wounds[0],1);const m2=Circulation.profiles(get(),s.world.minutes);
+ A.equal(m2[0].degree,5);A.equal(m2[0].currentlyApplicable,false);A.equal(m2[1].currentlyApplicable,true);
+ choose('success');w=witness('gate',1);snap=JSON.stringify(s);A.throws(()=>Circulation.work(s,w),/uninjured/);A.equal(JSON.stringify(s),snap);
+ // Controlled external physical recovery, not free healing by this owner.
+ phys().wounds[0]=0;A.equal(act('gate',1).qiSpent,2);A.equal(act('gate',2).qiSpent,3);
+ A.equal(Circulation.profiles(get(),s.world.minutes)[0].currentlyApplicable,true);
+ A.equal(act('gate',1).qiSpent,1);A.equal(energy(),0);A.equal(JSON.stringify(get().originalMeridianGates),gateProof);
+ A.equal(owner.verify(s,get()),true);A.equal(get().originalMeridianWeb.stage,5);A.equal(s.player.qi,99);A.equal(s.rngState,777);
 });
