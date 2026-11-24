@@ -10,7 +10,7 @@
 const Crypto=require('node:crypto'),C=require('./core'),
  E=require('../engine.js'),W=require('./world'),Q=require('./typed-quantity');
 const MAX=64;
-function createTier({ID,ORIGIN,WITNESS,PRICE,MAGNITUDE,END,practiceKey,learnedKey,BURST=false}){
+function createTier({ID,ORIGIN,WITNESS,PRICE,MAGNITUDE,END,practiceKey,learnedKey,BURST=false,WEB=false,ALT=false}){
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
@@ -35,12 +35,29 @@ function burstRoot(s,original){
   carrierLessonHash:hash(carrier),carrierLearnedMinute:carrier.learnedAtMinute};
 }
 function burstDC(s,stability){const Sea=require('./meridian-shared-original-sea');return Sea.working({...Sea.qualities(s.player.meridian.gates),foundationQuality:s.table.powerPhysiology.meridian.foundationQuality,stability,minutes:15}).actualDC;}
-function foundation(s){
+function webRoot(s,original,legs,minute=s.world.minutes){
+ const root=require('./meridian-web-capability').circuitProof(s,original.earnedWeb,legs,minute);
+ if(!ALT)return root;
+ const prior=web.learned(s),row=web.sourceRows(s).learned;
+ if(!prior||prior.learnedAtMinute>minute||!row||
+  row.source.webStudy.root.startGate!==root.startGate||
+  root.legs.some(x=>row.source.webStudy.root.legs.some(y=>y.routeId===x.routeId)))
+  throw Error('Alternate Web circulation requires a separately learned primary circuit and a route-disjoint healthy return circuit at its same starting Gate');
+ return {...root,primaryLessonSeal:prior.attemptSeal};
+}
+function webDC(stability,legs){return require('./meridian-shared-original-web').integration({routes:legs.length,extraordinary:1,stability,minutes:30}).dc;}
+function webLegs(root){return root.legs.map(({routeId,enterGate,exitGate})=>({routeId,enterGate,exitGate}));}
+function webLine(d,root){
+ return d.webFormationSeal===root.webFormationSeal&&eq(d.webCircuit,webLegs(root))&&
+  prose(d.actualDirectedReturnFlowObservation)&&prose(d.actualVoluntaryStopObservation)&&
+  d.noAutomaticReroutingInjuryRepairOrSecondTechnique===true;
+}
+function foundation(s,legs){
  if(s?.mechanicsVersion!==2||s.battle||s.encounter||
   ![3,4,5].includes(s.player?.meridian?.stage)||
   s.player.meridian.stability<35)
   throw Error('A safe original physically stable candidate Lower Gate body is required');
- if(BURST){const active=activeSource(s);return {...active,earned:s.player.meridian.gates};}
+ if(BURST||WEB){const active=activeSource(s,legs);return {...active,earned:s.player.meridian.gates};}
  const P=require('./meridian-early-capability').permanent(s),
   Gates=require('./meridian-shared-original-gates'),
   earned=P.earnedGates;
@@ -61,7 +78,7 @@ function foundation(s){
   s.table.powerPhysiology.meridian.gateRecords,
   s.table.powerPhysiology.meridian.transitions)};
 }
-function activeSource(s){
+function activeSource(s,legs){
  if(s?.mechanicsVersion!==2||![3,4,5].includes(s.player?.meridian?.stage))
   throw Error('Current original Meridian body required');
  // The state at combat time may contain an active encounter, while the
@@ -76,6 +93,18 @@ function activeSource(s){
    x.day===phys.gateRecords[END-1].day))
   throw Error('Original individual Gate physiology must still be authentic');
  const profile=p.stage===5?original.earnedWeb.formed.profile:p.stage===4?original.earnedSea.profile:Gates.profile(3,gates);
+ if(WEB){
+  if(p.stage!==5||profile.reinforcement?.magnitude!==MAGNITUDE||profile.reinforcement?.cost!==PRICE||
+   profile.flow!==14||p.stability<60||p.flow!==profile.flow||p.stableQiLimit!==profile.qi)
+   throw Error('Actual stable formed Meridian Web and supported magnitude-three reinforcement capacity required');
+  if(legs===undefined){
+   const lesson=sourceRows(s).learned;
+   if(!lesson)throw Error('An independently earned Web circulation lesson is required');
+   legs=webLegs(lesson.source.webStudy.root);
+  }
+  const root=webRoot(s,original,legs);
+  return {profile,sourceHash:hash(root),webRoot:root};
+ }
  if(BURST){
   if(p.stage<4||profile.burst?.magnitude!==MAGNITUDE||profile.burst?.cost!==PRICE||
    p.stability<60||profile.flow<6||p.flow!==profile.flow||p.stableQiLimit!==profile.qi)
@@ -103,6 +132,8 @@ function witness(s,index){
   !prose(d.observedIndividualRoute)||!prose(d.actualBodyPressureTolerance)||
   !prose(d.actualSafetyAndReversibleFailurePlan)||!prose(ev.text))
   throw Error('A real same-scene GM witness of the chosen individual Gate circulation and physical risks required');
+ if(WEB){const root=activeSource(s,d.webCircuit).webRoot;
+  if(!webLine(d,root))throw Error('Actual directed return flow and controllable stop of the chosen Web circuit required');}
  if(BURST){const root=activeSource(s).burstRoot;
   if(d.seaFormationSeal!==root.seaFormationSeal||d.carrierLessonHash!==root.carrierLessonHash||
    !prose(d.actualContainedReleaseObservation)||d.noProjectionOrSecondTechnique!==true)
@@ -144,9 +175,27 @@ function sourceRows(s){
    throw Error('Original source-owned sustained-circulation attempts were altered');
   checked(x.check);
   const D=require('./situational-difficulty'),
-   originDC=BURST?burstDC(s,x.burstStudy?.stabilityBefore):require('./meridian-shared-original-gates').gateSpec(END).actualDC,
+   originDC=WEB?webDC(x.webStudy?.stabilityBefore,x.webStudy?.root?.legs):BURST?burstDC(s,x.burstStudy?.stabilityBefore):require('./meridian-shared-original-gates').gateSpec(END).actualDC,
    contextual=D.forActor(x.witnessEvent.details,'operation'),
    actualDC=D.derive(originDC,contextual).dc;
+  if(WEB){
+   const b=x.webStudy,root=b?.root,d=x.witnessEvent.details,
+    original=require('./meridian-early-capability').permanent(s);
+   if(!b||!root||!eq(root,webRoot(s,original,webLegs(root),x.startedMinute))||
+    x.gateSourceHash!==hash(root)||!webLine(d,root)||
+    d.actorId!==s.player.capabilityProfile.grouped.source.actorId||
+    x.witnessEvent.day!==E.day({world:{minutes:x.startedMinute}})||x.witnessEvent.time!==E.clock({world:{minutes:x.startedMinute}})||
+    x.checkEvent.day!==x.witnessEvent.day||x.checkEvent.time!==x.witnessEvent.time||
+    !Number.isInteger(b.wisdom)||b.wisdom<1||b.wisdom>30||!Number.isInteger(b.rank)||b.rank<0||b.rank>5||
+    !Number.isInteger(b.stabilityBefore)||b.stabilityBefore<60||b.stabilityBefore>100||
+    b.stabilityAfter!==b.stabilityBefore-x.stabilityLoss||
+    !Number.isInteger(b.staminaBefore)||b.staminaBefore<x.staminaSpent||b.staminaAfter!==b.staminaBefore-x.staminaSpent||
+    !Number.isInteger(b.rngBefore)||b.rngBefore<1||b.rngBefore>0xffffffff||
+    x.check.modifier!==Math.floor((b.wisdom-10)/2)+2*b.rank)
+    throw Error('Original learned Web circulation root, historical body or check source differs');
+   const scratch={rngState:b.rngBefore},roll=C.die(scratch);
+   if(roll!==x.check.roll||scratch.rngState!==b.rngAfter||!eq(x.check.dice,[roll]))throw Error('Original Web circulation study RNG differs');
+  }
   if(BURST){const b=x.burstStudy,root=b?.root,carrier=s.table?.meridianTechniques?.qi_strike,
    formed=s.table?.meridianSeaFormation?.candidateAttempts?.find(y=>y.seal===root?.seaFormationSeal&&y.source.formedSea);
    if(!b||!root||!formed||!carrier||hash(carrier)!==root.carrierLessonHash||
@@ -194,15 +243,15 @@ function learned(s){
 }
 function practice(s,{witnessIndex,minutes=120,...extra}={}){
  return C.atomic(s,t=>{
-  if((BURST&&Object.keys(extra).length)||!Number.isInteger(minutes)||minutes<15||minutes>480||
+  if(((BURST||WEB)&&Object.keys(extra).length)||!Number.isInteger(minutes)||minutes<15||minutes>480||
    !Number.isInteger(witnessIndex))
    throw Error('Real practice duration and original GM scene witness required');
-  const p=foundation(t),c=t.table?.combatants?.player,
+  const p=foundation(t,WEB?t.log?.[witnessIndex]?.details?.webCircuit:undefined),c=t.table?.combatants?.player,
    w=witness(t,witnessIndex),old=sourceRows(t);
   if(old.learned||learned(t))
    throw Error(BURST?'Original Dantian Sea burst is already personally learned':'Original sustained reinforcement is already personally learned');
   const stamina=Math.ceil(minutes/120);
-  if(!c||c.status!=='ok'||(BURST&&(c.ward||c.candidateMeridianReinforcement))||c.wounds.some(x=>x>0)||
+  if(!c||c.status!=='ok'||((BURST||WEB)&&(c.ward||c.candidateMeridianReinforcement))||c.wounds.some(x=>x>0)||
    t.player.stamina!==c.stamina||c.stamina<stamina||
    t.player.qi<PRICE||t.player.conditions?.length)
    throw Error('Actual healthy circulation tolerance, Stamina and available Qi required');
@@ -211,19 +260,20 @@ function practice(s,{witnessIndex,minutes=120,...extra}={}){
   const wisdom=C.int(t.player.attributes.wis,'earned Wisdom',1,30),
    rank=C.int(t.player.skills?.cultivation?.rank,'earned Cultivation rank',0,5),
    modifier=Math.floor((wisdom-10)/2)+2*rank,
-   dc=BURST?burstDC(t,t.player.meridian.stability):require('./meridian-shared-original-gates').gateSpec(END).actualDC,
+   dc=WEB?webDC(t.player.meridian.stability,p.webRoot.legs):BURST?burstDC(t,t.player.meridian.stability):require('./meridian-shared-original-gates').gateSpec(END).actualDC,
    start=t.world.minutes,
-   beforeQi=t.player.qi,burstStudy=BURST?{root:p.burstRoot,wisdom,rank,stabilityBefore:t.player.meridian.stability,rngBefore:t.rngState}:null;
+   beforeQi=t.player.qi,webStudy=WEB?{root:p.webRoot,wisdom,rank,stabilityBefore:t.player.meridian.stability,staminaBefore:t.player.stamina,rngBefore:t.rngState}:null,burstStudy=BURST?{root:p.burstRoot,wisdom,rank,stabilityBefore:t.player.meridian.stability,rngBefore:t.rngState}:null;
   t.player.qi-=PRICE;
   t.player.stamina-=stamina;c.stamina-=stamina;
   // Original one d20, never success on clock time alone.
   const context=require('./situational-difficulty').forActor(w.details,'operation'),
    check=C.check(t,{modifier,dc,
     difficultyContext:context,
-    label:BURST?'Individual Dantian Sea controlled contact-burst demonstration':END===36?'Individual 36-Lower-Gate sustained Qi circulation demonstration':
+    label:WEB?'Individual directed Web sustained circulation demonstration':BURST?'Individual Dantian Sea controlled contact-burst demonstration':END===36?'Individual 36-Lower-Gate sustained Qi circulation demonstration':
      'Individual 108-Gate sustained Qi circulation demonstration'});
   const rollEvent=structuredClone(t.log.at(-1));
   if(BURST)burstStudy.rngAfter=t.rngState;
+  if(WEB){webStudy.rngAfter=t.rngState;webStudy.staminaAfter=t.player.stamina;}
   // Genuine hands-on cultivation practice also uses the existing earned
   // skill-practice owner, not an invented new advancement counter.
   const earnedPractice=require('./earned-practice').award(t,{
@@ -243,7 +293,7 @@ function practice(s,{witnessIndex,minutes=120,...extra}={}){
    qiBefore:beforeQi,qiSpent:PRICE,qiAfter:t.player.qi,
    staminaSpent:stamina,witnessEvent:w,witnessHash:hash(w),
    check:structuredClone(check),checkEvent:rollEvent,checkEventHash:hash(rollEvent),
-   success:check.success,stabilityLoss,...(BURST?{burstStudy:{...burstStudy,stabilityAfter:t.player.meridian.stability}}:{})};
+   success:check.success,stabilityLoss,...(WEB?{webStudy:{...webStudy,stabilityAfter:t.player.meridian.stability}}:{}),...(BURST?{burstStudy:{...burstStudy,stabilityAfter:t.player.meridian.stability}}:{})};
   const receipt={source,seal:hash(source)};
   (t.table[practiceKey]||={attempts:[]}).attempts.push(receipt);
   if(check.success)t.table[learnedKey]={
@@ -255,7 +305,7 @@ function practice(s,{witnessIndex,minutes=120,...extra}={}){
    !check.success&&learned(t)!==null)
    throw Error('Individual original sustained reinforcement acquisition failed source replay');
   C.event(t,'progress',check.success?
-   (BURST?'The separately mastered Sea contact burst can now be deliberately released through the learned contact carrier.':END===36?'The actual trained Lower-Gate circulation can now be sustained deliberately when its real combat resources support it.':
+   (WEB?'The personally learned directed Web reinforcement circuit can now be maintained through its real connected anatomy.':BURST?'The separately mastered Sea contact burst can now be deliberately released through the learned contact carrier.':END===36?'The actual trained Lower-Gate circulation can now be sustained deliberately when its real combat resources support it.':
     'The actual trained full-Gate circulation can now be sustained deliberately when its real combat resources support it.'):
    'The pressured circulation practice expends real Qi and effort without independently mastering the sustained form.',{
     origin:ORIGIN,learned:check.success,minutes,qiSpent:PRICE,
@@ -280,14 +330,24 @@ function combatProfile(s){
   // independent actual mastery; existing tier-one teaching is always 1.
   magnitude:MAGNITUDE,
   sourceHash:active.sourceHash,learnedAtMinute:item.learnedAtMinute,
-  originalQiFlow:active.profile.flow,...(BURST?{burstRoot:active.burstRoot}:{}),
+  originalQiFlow:active.profile.flow,...(WEB?{webRoot:active.webRoot}:{}),...(BURST?{burstRoot:active.burstRoot}:{}),
   noAutomaticPowerBeforeActivation:true,
   noForceFromWoundNumbers:true};
 }
-return Object.freeze({ID,ORIGIN,WITNESS,PRICE,MAGNITUDE,END,foundation,activeSource,witness,sourceRows,learned,practice,combatProfile});
+function verifyAt(s,minute){
+ if(!WEB)throw Error('Only separately learned Web circulation has a directed circuit root');
+ const row=sourceRows(s).learned,item=learned(s);
+ if(!row||!item||item.learnedAtMinute>minute)throw Error('Original Web lesson must precede the actual action');
+ const original=require('./meridian-early-capability').permanent(s),root=webRoot(s,original,webLegs(row.source.webStudy.root),minute);
+ if(hash(root)!==item.gateSourceHash)throw Error('Original learned Web circuit is not supported at this actual action');
+ return {root,sourceHash:item.gateSourceHash,learnedAtMinute:item.learnedAtMinute};
+}
+return Object.freeze({ID,ORIGIN,WITNESS,PRICE,MAGNITUDE,END,foundation,activeSource,witness,sourceRows,learned,practice,combatProfile,...(WEB?{verifyAt}:{})});
 }
 const lower=createTier({ID:'lower_gate_sustained_reinforcement',ORIGIN:'original-learned-thirty-six-lower-gate-sustained-reinforcement-v2',WITNESS:'gm-witnessed-individual-thirty-six-gate-sustained-circulation-v2',PRICE:3,MAGNITUDE:1,END:36,practiceKey:'meridianSustainedPractice',learnedKey:'meridianSustainedReinforcement'});
 const full=createTier({ID:'full_gate_sustained_reinforcement',ORIGIN:'original-learned-one-hundred-eight-gate-sustained-reinforcement-v2',WITNESS:'gm-witnessed-individual-one-hundred-eight-gate-sustained-circulation-v2',PRICE:6,MAGNITUDE:2,END:108,practiceKey:'meridianFullSustainedPractice',learnedKey:'meridianFullSustainedReinforcement'});
 const burst=createTier({ID:'dantian_sea_contact_burst',ORIGIN:'original-learned-dantian-sea-contact-burst-v2',WITNESS:'gm-witnessed-individual-dantian-sea-contact-burst-v2',PRICE:12,MAGNITUDE:3,END:108,practiceKey:'meridianSeaBurstPractice',learnedKey:'meridianSeaBurst',BURST:true});
-function forTechnique(id){if(id===lower.ID)return lower;if(id===full.ID)return full;if(id===burst.ID)return burst;throw Error('Unknown independently learned sustained Meridian technique');}
-module.exports=Object.freeze({...lower,full,burst,forTechnique});
+const web=createTier({ID:'web_sustained_reinforcement',ORIGIN:'original-learned-directed-web-sustained-reinforcement-v2',WITNESS:'gm-witnessed-directed-web-sustained-circulation-v2',PRICE:10,MAGNITUDE:3,END:108,practiceKey:'meridianWebSustainedPractice',learnedKey:'meridianWebSustainedReinforcement',WEB:true});
+const webAlternate=createTier({ID:'web_alternate_sustained_reinforcement',ORIGIN:'original-learned-alternate-web-sustained-reinforcement-v2',WITNESS:'gm-witnessed-alternate-web-sustained-circulation-v2',PRICE:10,MAGNITUDE:3,END:108,practiceKey:'meridianWebAlternatePractice',learnedKey:'meridianWebAlternateReinforcement',WEB:true,ALT:true});
+function forTechnique(id){if(id===web.ID)return web;if(id===webAlternate.ID)return webAlternate;if(id===lower.ID)return lower;if(id===full.ID)return full;if(id===burst.ID)return burst;throw Error('Unknown independently learned sustained Meridian technique');}
+module.exports=Object.freeze({...lower,full,burst,web,webAlternate,forTechnique});

@@ -183,6 +183,32 @@ function topology(healthy,anchors){
  for(const r of healthy)if(ids.has(r.id))for(const x of r.segments)coverage[x.kind]++;
  return {ids:[...ids].sort(),coverage,edges:edges.filter(e=>ids.has(e.a)&&ids.has(e.b))};
 }
+// Requires the caller's already fully replayed original Web. A circuit
+// is a *directed* closed sequence through distinct actual integrated
+// routes and Gates; mere adjacency is not a circulation demonstration.
+// Return the historical root without consulting current reserve.
+function circuitProof(s,web,legs,minute=s.world.minutes){
+ const formed=web?.formed;
+ requireTrue(formed&&int(minute,formed.completedMinute,s.world.minutes)&&Array.isArray(legs)&&legs.length>=2&&legs.length<=8,'actual formed Web and bounded directed closed circuit required');
+ const net=s.table.powerPhysiology.meridian.advancedNetwork,
+  healthy=Object.values(net.routes).map(r=>at(r,minute)).filter(r=>r&&r.integrity===r.required&&!r.injuries.some(x=>!x.healed)),
+  connected=topology(healthy,formed.initialRouteIds),ids=new Set(),gates=new Set(),sources=[];
+ for(let j=0;j<legs.length;j++){
+  const x=legs[j],next=legs[(j+1)%legs.length],r=net.routes[x?.routeId];
+  requireTrue(x&&Object.keys(x).sort().join('|')==='enterGate|exitGate|routeId'&&
+   r&&connected.ids.includes(x.routeId)&&!ids.has(x.routeId)&&int(x.enterGate,1,108)&&int(x.exitGate,1,108)&&
+   x.enterGate!==x.exitGate&&!gates.has(x.enterGate)&&x.exitGate===next?.enterGate&&
+   r.source.gates.includes(x.enterGate)&&r.source.gates.includes(x.exitGate),'directed circuit must traverse real healthy connected unique routes and return to its actual starting Gate');
+  ids.add(x.routeId);gates.add(x.enterGate);
+  const complete=r.attempts.find(z=>z.source.newIntegrity===r.required&&z.source.startedMinute+z.source.minutes<=minute);
+  requireTrue(complete,'circuit lacks actual completed route source');
+  sources.push({routeId:r.id,mapSeal:r.seal,completionSeal:complete.seal,
+   completedMinute:complete.source.startedMinute+complete.source.minutes,
+   enterGate:x.enterGate,exitGate:x.exitGate});
+ }
+ return {webFormationSeal:formed.sourceSeal,webCompletedMinute:formed.completedMinute,
+  startGate:legs[0].enterGate,legs:sources,noSafeBypassOrThroughputInferred:true};
+}
 function structuralReference(seaReference,web){
  const lo=[1000000,43750,175000,90,5000000,50000,12000,6000,9000,300],hi=[6000000,187500,1000000,35,50000000,100000,25000,12000,20000,200];
  const fraction=Math.min(web.formed.integrationStability*10,
@@ -190,4 +216,4 @@ function structuralReference(seaReference,web){
  return {...seaReference,source:'D14 candidate relative Web structural calibration',webQualityPermille:fraction,
   relativePermille:Object.fromEntries(Object.entries(seaReference.relativePermille).map(([k,v],j)=>[k,v+Math.trunc((hi[j]-lo[j])*fraction/1000)]))};
 }
-module.exports=Object.freeze({response,snapshot,finish,witness,mapProof,verify,profile,structuralReference,topology});
+module.exports=Object.freeze({response,snapshot,finish,witness,mapProof,verify,profile,structuralReference,topology,circuitProof});

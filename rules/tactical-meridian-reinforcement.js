@@ -12,7 +12,9 @@ const ID='lower_gate_sustained_reinforcement',
  ORIGIN='source-learned-meridian-lower-gate-maintained-defense-v2',
  T=4000000n,actions=['reinforce_activate','reinforce_hold','reinforce_release'];
 const FULL_ID='full_gate_sustained_reinforcement';
-function spec(id){return id===ID?{magnitude:1,cost:3}:id===FULL_ID?{magnitude:2,cost:6}:null;}
+const WEB_ID='web_sustained_reinforcement',WEB_ALT_ID='web_alternate_sustained_reinforcement';
+const isWeb=id=>id===WEB_ID||id===WEB_ALT_ID;
+function spec(id){return id===ID?{magnitude:1,cost:3}:id===FULL_ID?{magnitude:2,cost:6}:isWeb(id)?{magnitude:3,cost:10}:null;}
 const matches=x=>!!spec(x?.techniqueId)&&x.magnitude===spec(x.techniqueId).magnitude&&x.qiSpent===spec(x.techniqueId).cost;
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const snapshot=p=>p?.candidateMeridianReinforcement?
@@ -62,7 +64,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  if(activate&&snapshot(p))throw Error('Already active Meridian reinforcement may not be stacked or reset for free');
  const id=d.verifiedTechniqueId,selected=spec(id),
   original=require('./meridian-sustained-reinforcement'),
-  owner=id===ID?original:original.full,
+  owner=original.forTechnique(id),
   profile=activate?owner.combatProfile(s):null,
   start=Q.validate(position.elapsed),end=start+T,
   mana=s.player.mana,qi=s.player.qi,oldRng=s.rngState;
@@ -73,6 +75,11 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  if(current&&!activate&&
   (current.techniqueId!==id||!current.gateSourceHash||current.maintainedActions>=32))
   throw Error('Previously maintained real Meridian source or current tactical interval is exhausted');
+ const web=isWeb(id),webProof=web?owner.verifyAt(s,s.world.minutes):null;
+ if(web&&(d.webCircuitSourceHash!==webProof.sourceHash||!prose(d.actualCurrentDirectedWebFlowObservation)||
+  d.noAutomaticReroutingInjuryRepairOrSecondTechnique!==true||current&&current.gateSourceHash!==webProof.sourceHash||
+  !release&&s.player.meridian.stability<60))
+  throw Error('Current learned directed Web circuit and actual pressure tolerance required');
  const Native=require('./tactical-native-visibility'),
   native=Native.preflight(s,decision,d),
   plan=native.chosen?native.action:
@@ -96,6 +103,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   risky:false,privateDisplay:true}):null;
  const nativeResult=native.chosen?Native.commit(s,native):null;
  const beforeCondition=body(p);
+ // Pay Web effort before contact so a Strain cannot drive Stamina below zero.
+ if(web&&(activate||hold))p.stamina--;
  // The original simultaneous independent contact is not retroactively
  // cancelled by activating; reinforcement begins only AFTER its four
  // seconds. A hold requires already continuously supported circulation.
@@ -107,9 +116,9 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    criticalContext:D.forActor(d,'playerCritical'),
    moraleContext:D.forActor(d,'playerMorale')});
  if(activate){
-  p.stamina--;
+  if(!web)p.stamina--;
   s.player.qi-=selected.cost;
-  if(p.status==='ok'&&!p.wounds.some(v=>v>0))
+  if(p.status==='ok'&&!p.wounds.some(v=>v>0)&&(!web||p.stamina>0))
    p.candidateMeridianReinforcement={origin:ORIGIN,techniqueId:id,
     magnitude:selected.magnitude,qiSpent:selected.cost,gateSourceHash:profile.sourceHash,
     learnedAtMinute:profile.learnedAtMinute,
@@ -117,8 +126,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
     maintainedActions:0,
     noWardOrExtraAttack:true,noAutomaticJoulesOrImmunity:true};
  }else if(hold){
-  p.stamina--;
-  if(p.status==='ok'&&!p.wounds.some(v=>v>0)){
+  if(!web)p.stamina--;
+  if(p.status==='ok'&&!p.wounds.some(v=>v>0)&&(!web||p.stamina>0)){
    p.candidateMeridianReinforcement={
     ...current,keptUntil:Q.make('elapsed',end),
     maintainedActions:current.maintainedActions+1};
@@ -143,6 +152,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    origin:ORIGIN,action:intent,techniqueId:id,
    gateSourceHash:activate?profile.sourceHash:current.gateSourceHash,
    initialState:current?structuredClone(current):null,
+   ...(web?{webCircuitSourceHash:webProof.sourceHash,webLearnedMinute:webProof.learnedAtMinute}:{}),
    afterState,qiSpent:activate?selected.cost:0,
    actualOriginalIndependentContact:actuallyReached,
    originalPhysicalWoundSteps:originalSteps,
@@ -184,7 +194,10 @@ function archivedStep(previous,row){
   return null;
  }
  if(!m||m.origin!==ORIGIN||m.action!==intent||!selected||
-  m.techniqueId===FULL_ID&&r.witness?.details?.verifiedTechniqueId!==FULL_ID||
+  (m.techniqueId===FULL_ID||isWeb(m.techniqueId))&&r.witness?.details?.verifiedTechniqueId!==m.techniqueId||
+  isWeb(m.techniqueId)&&(m.webCircuitSourceHash!==m.gateSourceHash||r.witness?.details?.webCircuitSourceHash!==m.gateSourceHash||
+    !Number.isInteger(m.webLearnedMinute)||!prose(r.witness?.details?.actualCurrentDirectedWebFlowObservation)||
+    r.witness?.details?.noAutomaticReroutingInjuryRepairOrSecondTechnique!==true||m.afterState&&m.afterState.learnedAtMinute!==m.webLearnedMinute)||
   m.noWardStepsOrExtraHit!==true||
   m.noMaterialForceFromAuthoredWoundDamage!==true||
   m.concentrationEndsIfActualWoundedOrUnable!==true||
@@ -237,9 +250,9 @@ function archivedStep(previous,row){
  }
  if(m.afterState!==null&&
   (r.result.after.player.status!=='ok'||
-   r.result.after.player.wounds.some(x=>x>0)))
+   r.result.after.player.wounds.some(x=>x>0)||isWeb(m.techniqueId)&&r.result.after.player.stamina<=0))
   throw Error('Original pressure focus cannot remain on a body already injured or out of action');
  return m.afterState?structuredClone(m.afterState):null;
 }
 
-module.exports=Object.freeze({ID,FULL_ID,ORIGIN,actions,snapshot,restore,validHeld,resolve,archivedStep});
+module.exports=Object.freeze({ID,FULL_ID,WEB_ID,WEB_ALT_ID,isWeb,ORIGIN,actions,snapshot,restore,validHeld,resolve,archivedStep});

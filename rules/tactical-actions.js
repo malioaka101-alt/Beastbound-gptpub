@@ -440,7 +440,8 @@ function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  ...(r.maintainedMeridian?{observedMeridianSustainedDefense:{
   action:r.maintainedMeridian.action,
   ...(r.maintainedMeridian.techniqueId==='full_gate_sustained_reinforcement'?
-    {actualLearned108GateForm:true}:{actualLearned36GateForm:true}),
+    {actualLearned108GateForm:true}:require('./tactical-meridian-reinforcement').isWeb(r.maintainedMeridian.techniqueId)?
+    {actualLearnedWebForm:true,alternateCircuit:r.maintainedMeridian.techniqueId==='web_alternate_sustained_reinforcement'}:{actualLearned36GateForm:true}),
   originalQiSpent:r.maintainedMeridian.qiSpent,
   actuallyPreventedWoundSteps:r.maintainedMeridian.genuinelyPreventedSteps,
   stillConcentrating:!!r.maintainedMeridian.afterState,
@@ -680,6 +681,11 @@ function verifyArchivedActionChain(q,s){
     learned.learnedAtMinute>q.started||full.afterState&&
     full.afterState.learnedAtMinute!==learned.learnedAtMinute)
     throw Error('Archived full-Gate defense requires the original independently earned personal lesson before the encounter');
+  }
+  if(Reinforce.isWeb(full?.techniqueId)){
+   const proof=require('./meridian-sustained-reinforcement').forTechnique(full.techniqueId).verifyAt(s,q.started);
+   if(proof.sourceHash!==full.gateSourceHash||proof.learnedAtMinute!==full.webLearnedMinute)
+    throw Error('Archived Web defense must use its own original personally learned healthy directed circuit before the encounter');
   }
   meridianMaintained=Reinforce.archivedStep(meridianMaintained,x);
   if(j.initial.tacticalMaterialsStart!==undefined){
