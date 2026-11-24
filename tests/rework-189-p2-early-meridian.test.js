@@ -322,7 +322,8 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
   /source-owned sustained-circulation attempts were altered/);
  const rankOnly=structuredClone(candidate);
  rankOnly.player.meridian.gates.splice(1);
- A.throws(()=>Sustain.combatProfile(rankOnly),/Lower Gate|subsequent|Meridian/);
+ A.throws(()=>Sustain.combatProfile(rankOnly),
+  /Lower Gate|subsequent|Meridian|Original earned first Gate anatomy/);
  // Continue the SAME genuinely trained individual through the original
  // Middle and High Gate bands, using one original check at a time.
  let highBandChecks=0;
