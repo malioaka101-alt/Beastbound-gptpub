@@ -81,7 +81,7 @@ test('source gates, failure and late rollback; legacy retains original rank law'
  const failed=owner.fold(s,witness());A.equal(failed.success,false);A.equal(failed.observableInjury,true);A.equal(failed.observedLocalPosition,left);
  A.equal(phys().stamina,18);A.deepEqual(phys().wounds,[1,0,0]);A.equal(owner.privateStatus(s,get()).foldStrain,6);A.equal(owner.privateStatus(s,get()).earnedStep,2);
  A.equal(Skills.at(get(),'rift',s.world.minutes).xp,1);A.equal(owner.verify(s,get()),true);
- before=JSON.stringify(s);A.throws(()=>owner.pocket(s,{}),/further reconciliation/);A.equal(JSON.stringify(s),before);
+ before=JSON.stringify(s);A.throws(()=>owner.pocket(s,{}),/measured local geometry/);A.equal(JSON.stringify(s),before);
  const old=fixture(1);old.choose('success');const result=old.owner.fold(old.s,old.witness());A.equal(result.success,true);
  A.equal(old.rows().at(-1).source.check.modifier,5);A.equal(old.rows().at(-1).source.candidateSkillRank,undefined);A.equal(old.owner.verify(old.s,old.get()),true);
 });

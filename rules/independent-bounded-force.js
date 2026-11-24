@@ -46,8 +46,8 @@ function structuresAt(p,minute){
  if(rift){
   const anchor=p.originalRiftExteriorAnchor?.completed&&p.originalRiftExteriorAnchor.attempts.at(-1);
   const formed=completed(anchor);
-  const {fold,weave}=require('./rift-early-capability').localAt(p,minute);
-  found.rift={sourceSeal:weave?.seal??fold?.seal??(formed?anchor.seal:rift.seal),earnedEarlyStructures:[rift.source.target,...(formed?['anchor']:[]),...(fold?['fold']:[]),...(weave?['weave']:[])]};
+  const {fold,weave,pocket,adaptation,walk}=require('./rift-early-capability').localAt(p,minute);
+  found.rift={sourceSeal:walk?.seal??adaptation?.seal??pocket?.seal??weave?.seal??fold?.seal??(formed?anchor.seal:rift.seal),earnedEarlyStructures:[rift.source.target,...(formed?['anchor']:[]),...(fold?['fold']:[]),...(weave?['weave']:[]),...(pocket?['pocket']:[]),...(adaptation?['adaptation']:[]),...(walk?['realm-walking']:[])]};
  }
  return found;
 }
