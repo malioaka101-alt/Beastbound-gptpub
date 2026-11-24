@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','cast_spark_surface','qi_strike_surface','cast_ward','ward_hold','ward_release','three_body_contact','signal_nonhostility','parley','take_cover','leave_cover'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','cast_spark_surface','qi_strike_surface','cast_ward','ward_hold','ward_release','reinforce_activate','reinforce_hold','reinforce_release','three_body_contact','signal_nonhostility','parley','take_cover','leave_cover'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -69,6 +69,8 @@ function project(s){
   for(const [c,k] of [[p,'player'],[b,'beast']])Object.assign(c,structuredClone(z[k]));
  }
  if(j.initial.wardStart!==undefined)restoreWard(p,j.initial.wardStart);
+ if(j.initial.reinforcementStart!==undefined)
+  require('./tactical-meridian-reinforcement').restore(p,j.initial.reinforcementStart);
  if(j.initial.partnerSources!==undefined&&
   !require('./tactical-partner-support').sameSourcesExceptEnergy(j.initial.partnerSources,require('./tactical-partner-support').sources(s)))
   throw Error('Companion source changed during the committed tactical interval');
@@ -154,7 +156,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   return result;
  }
  const supernatural=['cast_spark','qi_strike','cast_spark_surface','qi_strike_surface',
-  'cast_ward','ward_hold','ward_release'].includes(intent);
+  'cast_ward','ward_hold','ward_release','reinforce_activate','reinforce_hold','reinforce_release'].includes(intent);
  const f=s.battle,o=f.tacticalOpening.source,d=event?.details,prior=bodies(s),
   p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s),weapon=weaponSource(s);
  const movingUnderWard=['take_cover','leave_cover'].includes(intent)&&
@@ -209,6 +211,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   return require('./tactical-three-body-collision').resolve(s,{
    position,event,index,p,b,weapon,physical,prior});
  }
+ const reinforcementIntent=['reinforce_activate','reinforce_hold','reinforce_release'].includes(intent);
+ if(p.candidateMeridianReinforcement&&!reinforcementIntent)
+  throw Error('Maintained Meridian focus requires genuine next action upkeep or release; unrelated attack cannot free-stack with active Qi');
  const materialTechniqueIntent=['cast_spark_surface','qi_strike_surface'].includes(intent);
  if(materialTechniqueIntent&&d?.materialTechniqueTarget===undefined||
   !materialTechniqueIntent&&d?.materialTechniqueTarget!==undefined)
@@ -278,6 +283,9 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   return require('./tactical-cover').resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
  if(['cast_ward','ward_hold','ward_release'].includes(intent))
   return require('./tactical-ward').resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
+ if(reinforcementIntent)
+  return require('./tactical-meridian-reinforcement').resolve(s,{
+   position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
  if(p.ward)throw Error('Active Ward cannot be silently combined with unrelated attack mechanics');
  if(materialTechniqueIntent)return require('./tactical-supernatural').resolveMaterial(s,{
   position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
@@ -427,6 +435,14 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.maintainedMeridian?{observedMeridianSustainedDefense:{
+  action:r.maintainedMeridian.action,
+  actualLearned36GateForm:true,
+  originalQiSpent:r.maintainedMeridian.qiSpent,
+  actuallyPreventedWoundSteps:r.maintainedMeridian.genuinelyPreventedSteps,
+  stillConcentrating:!!r.maintainedMeridian.afterState,
+  noUnmeasuredForceOrInvulnerability:true,
+  separateFromOriginalArcaneWard:true}}:{}),
  ...(r.meridianActiveCirculation?{observedMeridianCirculation:{
   sourceOwnedQiSpent:r.meridianActiveCirculation.source.qiCost,
   singleOriginalLowerGateStrike:true,
@@ -534,6 +550,9 @@ function read(s,base,motion){
  }
  if(!eq(bodies(scratch),bodies(s))||
   (j.initial.wardStart!==undefined&&!eq(wardState(scratch),wardState(s)))||
+  (j.initial.reinforcementStart!==undefined&&
+   !eq(require('./tactical-meridian-reinforcement').snapshot(scratch.table.combatants.player),
+    require('./tactical-meridian-reinforcement').snapshot(s.table.combatants.player)))||
   (j.initial.nativeEnergy!==undefined&&scratch.beasts[s.battle.beastId].energy!==s.beasts[s.battle.beastId].energy)||
   scratch.rngState!==s.rngState||s.player.stamina!==bodies(s).player.stamina||
   (j.initial.reserves&&(scratch.player.mana!==s.player.mana||scratch.player.qi!==s.player.qi))||
@@ -963,6 +982,7 @@ function finish(s,view){
  if((s.table.tacticalEncounterHistory||[]).length>=4096)throw Error('Tactical encounter archive limit');
  (s.table.tacticalEncounterHistory||=[]).push({source,seal:hash(source)});
  s.table.tacticalClockCarry=split.remainder;s.battle=null;
+ delete s.table.combatants.player.candidateMeridianReinforcement;
  const old=s.world.minutes;E.advance(s,split.minutes);require('./world').finalizeTime(s,old);H.sync(s,{source:'legacy'});
  C.event(s,'combat',objective==='terminal-player'?'The actual fatal physiological endpoint closes the player encounter without assuming that other dangers have cleared.':'The player reaches the witnessed local separation boundary without pursuit during the resolved interval; the encounter closes.',{
   origin:END,beastId:f.beastId,elapsed:view.elapsed,worldMinutes:split.minutes,remainingSubMinute:split.remainder,noFuturePursuitGuarantee:true});
@@ -980,7 +1000,9 @@ function step(s,{intent,witnessIndex,...extra}={}){
  // Once the ledger starts, unrelated original movement cannot append to
  // the historical opening path. One event owner handles further actions.
  const trial=structuredClone(s),f=trial.battle;
- if(['cast_spark','qi_strike','cast_spark_surface','qi_strike_surface','cast_ward'].includes(intent)&&f.tacticalActions&&!f.tacticalActions.initial.reserves)throw Error('Older tactical action foundation has no original active power reserves');
+ if(['cast_spark','qi_strike','cast_spark_surface','qi_strike_surface','cast_ward',
+  'reinforce_activate','reinforce_hold','reinforce_release'].includes(intent)&&
+  f.tacticalActions&&!f.tacticalActions.initial.reserves)throw Error('Older tactical action foundation has no original active power reserves');
  let standardBasis,witness;
  if(witnessIndex===undefined){
   if(!f.tacticalActions?.rows?.length||s.log.at(-1)?.type!=='combat'||!eq(s.log.at(-1)?.details,publicResult(f.tacticalActions.rows.at(-1).source.result)))
@@ -995,6 +1017,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
  if(!f.tacticalActions){
   const initial={openingSeal:f.tacticalOpening.seal,bodies:bodies(trial),rng:trial.rngState,
    reserves:{mana:trial.player.mana,qi:trial.player.qi},
+   reinforcementStart:require('./tactical-meridian-reinforcement').snapshot(trial.table.combatants.player),
    activeQiProvenance:require('./meridian-qi-strike').ACTIVE,
    reactions:reactions(trial),
    wardStart:wardState(trial),coverStart:structuredClone(f.playerCover??null),
