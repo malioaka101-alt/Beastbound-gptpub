@@ -182,7 +182,8 @@ function recover(s,p,night,sourceKind){
   originalRecoveryOwner:'rules/unified.js:sleep',
   noSecondWorldTickOrUnlearnedPower:true};
  rows.push({source:q,seal:hash(q)});
- state.rests=rows;state.energy=after;
+ // The live account must never alias a sealed historical energy snapshot.
+ state.rests=rows;state.energy=structuredClone(after);
  try{if(!verify(s,p))throw Error('Evidenced Meridian night Qi failed exact source replay');}
  catch(e){if(s.mechanicsVersion===2){rows.pop();state.energy=energy;if(!rows.length)delete state.rests;}throw e;}
  return {restoredQi:restored,originalNightSeal:stamp.originalNightSeal,

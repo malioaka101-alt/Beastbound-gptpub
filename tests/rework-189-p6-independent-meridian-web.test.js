@@ -42,7 +42,8 @@ test('original candidate Web formation uses exact Sea balance and original conne
  for(let i=0;i<3;i++)A.equal(daily().originalActionType,'work');
  A.deepEqual(r.routes.map(x=>x.integrity),[3,2,2]);A.equal(r.energy.currentQi,7);A.equal(body.stamina,13);
  A.equal(W.spanning(r.routes,r.stability).ready,true);A.equal(rest().restoredQi,10);A.equal(r.energy.currentQi,17);
- const result=daily(),last=r.sessions.at(-1);A.equal(result.formed,true);A.equal(r.stage,5);
+ const frozenNight=JSON.stringify(r.rests.at(-1));
+ const result=daily(),last=r.sessions.at(-1);A.equal(JSON.stringify(r.rests.at(-1)),frozenNight);A.equal(result.formed,true);A.equal(r.stage,5);
  A.equal(r.energy.currentQi,8);A.equal(r.energy.maxQi,371);A.equal(r.energy.flow,14);A.equal(r.energy.recovery,30);A.equal(body.stamina,9);
  A.deepEqual(last.source.formationCoverage,{extraordinary:1,major:1,minor:1});
  A.equal(last.source.originalSkillRankBonus,2);A.equal(r.completedAtMinute,last.source.startMinute+120);
