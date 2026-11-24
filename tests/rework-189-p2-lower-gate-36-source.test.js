@@ -52,14 +52,18 @@ test('Gate 36 requires the actual 16-DC original transition and independently ch
  A.throws(()=>Early.gateEvidence(s,[receipt,receipt],'Perfect',36),
   /Unverified original first Gate receipt/);
 });
-test('early general Gate source never creates a 37th or arbitrary Middle-Gate receipt',()=>{
+test('original Gate 37 must have separate Middle-band pressure and Gate 109 can never be invented',()=>{
  const Early=owner(),
   check=Core.resolvedCheck(20,20,16),
   response=Response.firstGate(0,check,5000);
  A.throws(()=>Early.gateReceipt({
   gate:37,started:0,minutes:15,check,response,
   opened:{number:37,band:'Middle',quality:'Perfect'}}),
- /Actual individual Lower Meridian Gate receipt/);
- A.throws(()=>Early.gateEvidence({world:{minutes:15}},[],'Perfect',37),
- /supported Lower Meridian Gate index/);
+ /band-specific Qi pressure receipt/);
+ A.throws(()=>Early.gateReceipt({
+  gate:109,started:0,minutes:15,check,response,
+  opened:{number:109,band:'High',quality:'Perfect'}}),
+ /original Meridian Gate 1–108 receipt/);
+ A.throws(()=>Early.gateEvidence({world:{minutes:15}},[],'Perfect',109),
+ /supported Meridian Gate index 1–108/);
 });
