@@ -30,3 +30,34 @@ test('intrinsic reaction latency is distinct from contact execution and preserve
  A.equal(I.verifyArchived(row,'test-person'),true);
  const changed=structuredClone(row);changed.source.result.eventSequence.reverse();A.equal(I.verifyArchived(changed,'test-person'),false);
 });
+
+// Actual original Core and canonical wound owner, not an invented attack law.
+test('earlier intrinsic response interrupts only a genuinely disabling landed contact',()=>{
+ const Events=require('../rules/tactical-contact-events'),Combat=require('../rules/combat'),C=require('../rules/core');
+ function seed(wanted){let n=1;while(C.die({rngState:n})!==wanted)n++;return n}
+ function run(steps){
+  const s={mechanicsVersion:2,world:{minutes:100},rngState:seed(14),log:[]},
+   p=Combat.makeCombatant({name:'Practitioner',toughness:10,defense:12,stamina:8}),
+   b=Combat.makeCombatant({name:'Opponent',toughness:10,defense:12,stamina:8,sapience:3});
+  b.attackModifier=20;
+  const t={contactRegion:'left arm',lightWoundReference:q('impact-work',100),localCalibration:obs},
+   z={playerContactAt:q('elapsed',500150),beastContactAt:q('elapsed',1000000),committedTimingObservation:obs,
+    bothCommittedBeforeEitherContact:true,stationarySupportedContactInterfaces:true,noLaterMovementOrUnresolvedImpulse:true,
+    playerResponse:{cueAt:q('elapsed',0),responseLatency:q('elapsed',150),executionInterval:q('elapsed',500000),
+     actualCuePerceived:true,cueObservation:obs,executionObservation:obs},
+    laterActionSupport:{actor:'beast',requiredContactRegion:'left arm',observedLocalLoadAndFunctionalInterruption:obs,
+     lightInjuryAtThisRegionInterruptsCurrentAction:true,minimumInterruptingWork:q('impact-work',100)}},
+   prepared={player:{check:null},beast:{check:null}},pa={steps,transmitted:q('impact-work',steps===2?100:50)},
+   ba={steps:2,transmitted:q('impact-work',100)},expected={rngState:s.rngState};
+  C.die(expected);if(steps===1)C.die(expected);
+  const out=Events.resolve(s,{d:{contactSchedule:z,playerAction:{targetTissue:t},beastAction:{targetTissue:t}},pa,ba,prepared,p,b,
+   modifier:20,playerDC:12,beastDC:12,pHarm:{nonlethal:true},bHarm:{nonlethal:true},physical});
+  A.equal(out.eventSequence[0].actor,'player');A.equal(out.eventSequence[0].at.value,'500150');
+  A.equal(s.rngState,expected.rngState);
+  return {out,prepared,p,b};
+ }
+ const early=run(2);A.equal(early.out.outcomes.beast.result,'Light wound');A.equal(early.out.interrupted.actor,'beast');
+ A.equal(early.prepared.beast.check,null);A.equal(early.p.wounds[0],0);A.equal(early.b.wounds[0],1);
+ const harmless=run(1);A.equal(harmless.out.outcomes.beast.result,'Strain');A.equal(harmless.out.interrupted,null);
+ A.equal(harmless.prepared.beast.check.success,true);A.equal(harmless.p.wounds[0],1);
+});

@@ -41,6 +41,7 @@ test('condition-bound ordinary scope permits established advanced force and moti
   pos={separation:q('distance',10000),elapsed:q('elapsed',40000000)};
  A.ok(S.scope(d));A.equal(S.derive(s,pos,'advance',11,[row],current).basisSeal,'original');
  A.throws(()=>S.derive(s,pos,'strike',11,[row],current),/scope changed/);
+ A.equal(S.derive(s,pos,'advance',11,[row],{player:{...current.player,stamina:1},beast:{...current.beast,stamina:0}}).basisSeal,'original');
  A.throws(()=>S.derive(s,{...pos,separation:q('distance',46000)},'advance',11,[row],current),/scope changed/);
  A.throws(()=>S.derive(s,pos,'advance',11,[row],{...current,player:{...current.player,wounds:[1,0,0]}}),/scope changed/);
  const legacy={...d};delete legacy.localMovement;delete legacy.playerAction;legacy.standardScope={...d.standardScope,maxAdditionalActions:6};delete legacy.standardScope.untilContextChanges;
