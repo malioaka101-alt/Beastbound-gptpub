@@ -244,3 +244,62 @@ test('archived permanent tissue proof and finite measured material must survive 
   /cannot regenerate|without an actual source-resolved contact/,
   'A signed but unsupported later encounter cannot restore consumed timber');
 });
+
+
+test('permanently refined Body and Meridian force also enters original ordinary unarmed combat without spending Qi or requiring Qi Strike',()=>{
+ const Fs=require('node:fs'),Vm=require('node:vm');
+ // Test the exact tactical-actions.js private original profile function
+ // without opening a second public power dispatcher or exposing a new API.
+ const source=Fs.readFileSync(require.resolve('../rules/tactical-actions'),'utf8'),
+  original='module.exports=Object.freeze({WITNESS,project,read,step,clockSplit,clockCarry,witnessCondition,weaponSource});';
+ A.equal(source.includes(original),true,'Original tactical owner export must not have changed');
+ const testSource=source.replace(original,'module.exports=Object.freeze({profile});');
+ const owner={exports:{}};
+ const dependencies={
+  'node:crypto':Crypto,'../engine':{},'./core':{},'./typed-quantity':Q,
+  './combat':{},'./combat-agency':{},'./unified':{},
+  './tactical-impact':require('../rules/tactical-impact'),
+  './tactical-physical-force':Force,
+  './tactical-mortal-time':{calibration:()=>null}
+ };
+ const get=p=>{
+  if(!Object.hasOwn(dependencies,p))
+   throw Error('Original tactical private profile has an unexpected added source dependency: '+p);
+  return dependencies[p];
+ };
+ Vm.runInNewContext('(function(require,module,exports,structuredClone){'+
+  testSource+'\n})',{}, {filename:'tactical-actions.js'})(
+   get,owner,owner.exports,structuredClone);
+ const face={
+  lightWoundReference:work(1000),
+  localCalibration:'The living target has a real witnessed conservative tissue response reference for this bounded physical contact.',
+  contactRegion:'The actual contact surface is a distinct body region, not an assumed weak point or invented anatomy.'
+ };
+ const action=f=>({playerAction:{
+  force:f.force,loadedStroke:n('distance',2),
+  reachBeyondSurface:n('distance',100),transferPermille:1000,
+  extendedForceSupport:f.proof,
+  targetTissue:face,
+  individualActionCalibration:'The actual first-metre force interface is observed, along with a single bounded natural attack and the present player body.',
+  contactSurfaceObservation:'The contact is local and witnessed at the real opponent surface; its injury outcome still awaits the independently resolved strike check.',
+  noWeaponOrActivePower:true,supportedNoBodyDisplacement:true
+ }});
+ for(const system of ['body','meridian']){
+  const f=fixture(system,system==='body'?160:140),
+   before=JSON.stringify(f.s);
+  f.s.player.qi=0; // Body Refinement does not require Qi reserves
+  const result=owner.exports.profile(f.s,action(f),'player',f.physical);
+  A.equal(result.originalPermanentForceSource.system,system);
+  A.equal(result.transmitted.value,system==='body'?'320':'280');
+  A.equal(result.steps,1);
+  A.equal(result.reach.value,'100');
+  A.equal(f.s.player.qi,0);
+  A.equal(JSON.stringify(f.s),before.replace('"qi":8','"qi":0'),
+   'Passive original anatomical capability cannot spend energy or simulate an attack roll by preflight alone');
+ }
+ const absent=fixture();
+ const d=action(absent);delete d.playerAction.extendedForceSupport;
+ A.throws(()=>owner.exports.profile(absent.s,d,'player',absent.physical),
+  /original local force evidence|Actual bounded load witness/,
+  'A Body Cycle label alone is never an unproven physical attack power');
+});
