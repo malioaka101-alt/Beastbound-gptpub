@@ -78,4 +78,42 @@ function physicalSource(s,physical,quantity,proof){
  }};
 }
 
-module.exports=Object.freeze({validate,physicalSource,PASSIVE});
+
+// The closed battlefield still has the original signed witness and the
+// immutable source-owned physical effect, but may no longer contain the
+// actor's entire old developmental state. This checks the exact local
+// provenance correspondence in that sealed history. At action time
+// physicalSource() separately replays the real current underlying
+// structural and age-dependent original owners; archived source-proof
+// matching alone NEVER grants present capability.
+function verifyArchivedSource(force,proof,source){
+ const n=Q.validate(force);
+ if(n<=100n)return proof===undefined&&source===undefined;
+ if(!proof||!source||source.origin!==PASSIVE||
+  !['meridian','body'].includes(source.system)||
+  Object.keys(source).sort().join('|')!==
+   'actorId|actualBoundedForce|currentIndependentLoadObservationHash|noFreeTechniqueOrEnergyOrWoundBonus|noMaximumForceInferred|noNewActiveQiAmplification|origin|originalCurrentStructureSignature|originalEarnedAnatomyHash|originalEarnedRelativeForcePermille|originalIndividualModelReference|passiveOnly|system'||
+  typeof source.actorId!=='string'||!source.actorId||
+  !Number.isSafeInteger(source.originalEarnedRelativeForcePermille)||
+  source.originalEarnedRelativeForcePermille<=1000||
+  source.passiveOnly!==true||source.noNewActiveQiAmplification!==true||
+  source.noFreeTechniqueOrEnergyOrWoundBonus!==true||
+  source.noMaximumForceInferred!==true||
+  source.actualBoundedForce?.kind!=='force'||
+  !eq(source.actualBoundedForce,force)||
+  proof.actorId!==source.actorId||
+  proof.structureSignature!==source.originalCurrentStructureSignature||
+  !eq(proof.observedBoundedForce,force)||
+  !eq(proof.modelledForceReference,source.originalIndividualModelReference)||
+  proof.noActiveReinforcement!==true||proof.noMaximumInferred!==true||
+  !prose(proof.actualLocalLoadObservation)||
+  !prose(proof.forceApplicationObservation)||
+  !/^[0-9a-f]{64}$/.test(source.originalEarnedAnatomyHash||''))
+  return false;
+ if(n>Q.validate(source.originalIndividualModelReference))return false;
+ const Crypto=require('node:crypto');
+ return source.currentIndependentLoadObservationHash===
+  Crypto.createHash('sha256').update(JSON.stringify(proof)).digest('hex');
+}
+
+module.exports=Object.freeze({validate,physicalSource,verifyArchivedSource,PASSIVE});
