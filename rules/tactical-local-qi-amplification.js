@@ -18,7 +18,7 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
 function owner(id){if(!Object.hasOwn(prices,id))throw Error('Original learned integrated local circulation required');return require('./meridian-sustained-reinforcement').forTechnique(id);}
 function law(d,intent,root,reference){
  const w=d?.localQiAmplification,region=root?.region,
-  channel=intent==='strike'||intent==='weapon_strike'?'force':intent==='guard'?'impactTolerance':
+  channel=['strike','weapon_strike','local_exertion'].includes(intent)?'force':intent==='guard'?'impactTolerance':
    ['advance','withdraw'].includes(intent)?'movement':null;
  if(!w||!channel||w.channel!==channel||!Object.hasOwn(prices,w.techniqueId)||
   Object.keys(w).sort().join('|')!==(channel==='impactTolerance'?'actualLocalApplicationObservation|channel|contactRegion|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId':channel==='movement'?'actualLocalApplicationObservation|channel|delivery|locomotorSupportObservation|noSecondTechniqueOrPersistentBonus|region|techniqueId':'actualLocalApplicationObservation|channel|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId')||
@@ -37,7 +37,7 @@ function law(d,intent,root,reference){
  if(channel==='force'){
   const a=d.playerAction;
   if(a?.force?.kind!=='force'||a.extendedForceSupport!==undefined||Q.validate(a.force)<=0n||
-   Q.compare(a.force,amplified)>0||Q.validate(a.force)>2000n)
+   Q.compare(a.force,amplified)>0||(intent!=='local_exertion'&&Q.validate(a.force)>2000n))
    throw Error('Requested loaded contact exceeds current supported local force or existing contact adapter');
  }else{
   const t=d.beastAction?.targetTissue;
@@ -66,6 +66,24 @@ function prepare(s,physical,d,intent,p,elapsed){
   ...effect,elapsed:structuredClone(elapsed),qiBefore:s.player.qi,qiSpent:price,qiAfter:s.player.qi-price,
   originalQiFlow:ability.originalQiFlow,noQiPerSecondOrDamageConversion:true,
   oneActionOnly:true,noAdditionalRollOrPersistentMultiplier:true};
+}
+// Shared historical source check for the actual noncombat owner. It
+// verifies an existing paid application, never creates a second action.
+function verifyLocalSource(s,x,d,intent,actorId,minute,remainingQi){
+ const w=d?.localQiAmplification;
+ if(!w||!x||x.origin!==TIMED_ORIGIN||x.techniqueId!==w.techniqueId||
+  !Object.hasOwn(prices,x.techniqueId)||x.witnessHash!==hash(w)||
+  !P.verifyIntrinsicChannels(x.reference,actorId,channels(x.channel))||
+  !eq(x.elapsed,d.elapsed)||!Number.isInteger(remainingQi)||x.qiBefore!==remainingQi||
+  x.qiSpent!==prices[x.techniqueId]||x.qiAfter!==remainingQi-x.qiSpent||x.qiAfter<0||
+  x.noQiPerSecondOrDamageConversion!==true||x.oneActionOnly!==true||
+  x.noAdditionalRollOrPersistentMultiplier!==true)return false;
+ const proof=owner(x.techniqueId).verifyAt(s,minute,{deliveryFlow:true});
+ if(proof.originalQiFlow!==x.originalQiFlow||proof.sourceHash!==x.sourceHash||
+  proof.learnedAtMinute!==x.learnedAtMinute||!eq(proof.root.tissueDelivery,x.root)||
+  !DeliveryBudget.verify(x.deliveryBudget,x.techniqueId,x.originalQiFlow,d,x.channel))return false;
+ const e=law(d,intent,x.root,x.reference);
+ return Object.keys(e).every(k=>eq(e[k],x[k]));
 }
 function spend(s,x){
  if(!x)return;
@@ -116,4 +134,4 @@ function verifyArchived(s,row,remainingQi,started,actorId){
  }
  return true;
 }
-module.exports=Object.freeze({ORIGIN,TIMED_ORIGIN,prepare,spend,tolerance,verifyArchived});
+module.exports=Object.freeze({ORIGIN,TIMED_ORIGIN,prepare,spend,tolerance,verifyArchived,verifyLocalSource});

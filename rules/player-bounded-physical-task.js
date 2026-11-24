@@ -136,4 +136,4 @@ function attempt(s,{witnessIndex,gmContext,...extra}={}){
  read(s);
  return {check,completed:source.completed,minutes:MINUTES,staminaSpent:STA,noNewSkillOrPower:true};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,read,attempt,signatureAt});
+module.exports=Object.freeze({ORIGIN,WITNESS,read,attempt,signatureAt,apply:(s,p)=>require('./player-local-physical-application').apply(s,p),readApplications:s=>require('./player-local-physical-application').read(s)});

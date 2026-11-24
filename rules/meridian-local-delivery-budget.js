@@ -32,7 +32,7 @@ function window(d,channel){
  // Existing stationary contact occurs at one second, not at the end of
  // the four-second action. Movement support is continuous over its actual
  // chosen rest-to-rest interval. No invented earlier charging window.
- return channel==='movement'?d.localMovement?.elapsed:Q.make('elapsed',U);
+ return channel==='movement'?d.localMovement?.elapsed:d.localExertion?.elapsed??Q.make('elapsed',U);
 }
 function verify(x,id,flow,d,channel){
  return eq(x,budget(id,flow,window(d,channel)));
