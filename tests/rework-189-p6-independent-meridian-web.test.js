@@ -15,11 +15,11 @@ function fixture(advanced=false){
  const rite=(day,target)=>row({...base,day,startMinute:day*1440+600,target,outcome:'breakthrough',check:{degree:'exceptional'}});
  p.meridianTraining={foundationQuality:'Perfect',sessions:[rite(0,'foundation')]};
  p.originalMeridianLadder={awakening:{sessions:[rite(1,'awakening')]}};
- const sessions=Array.from({length:108},(_,i)=>row({...base,day:i+2,startMinute:(i+2)*1440+600}));
+ const sessions=Array.from({length:108},(_,i)=>row({...base,day:i+2,startMinute:(i+2)*1440+600,gateOpened:true,gateNumber:i+1,openedQuality:'Perfect'}));
  const gates=sessions.map((x,i)=>({number:i+1,band:G.gateSpec(i+1).band,quality:'Perfect',sourceHash:x.seal}));
  p.originalMeridianGates={gates,sessions};
  const energy={currentQi:22,maxQi:366,flow:10,recovery:18},sea={rings:1,purity:6,density:7,stability:95,formedAtMinute:110*1440+720};
- const form=row({...base,day:110,startMinute:110*1440+600,formed:true,stageAfter:4,originalStageThreeGateHash:gates.at(-1).sourceHash,seaAfter:sea,energyAfter:{...energy,currentQi:12}});
+ const form=row({...base,day:110,startMinute:110*1440+600,formed:true,stageAfter:4,originalStageThreeGateHash:gates.at(-1).sourceHash,seaAfter:sea,qiSpent:8,stabilityAfter:95,check:{success:true,degree:'exceptional'},energyBefore:{...energy,flow:8},energyAfter:{...energy,currentQi:12}});
  p.originalMeridianSea={stage:4,attempts:[form],energy,sea,stability:95,completedAtMinute:sea.formedAtMinute,lastAttemptDay:110};
  const Offscreen={opportunityEvidence:()=>({privatePhysicalSite:'crossing'}),verifyEvidence:()=>true,verifyNights:()=>true};
  const R=load('../rules/capability-response',{'./potential-mechanics':{readForActor:()=>({available:true,score:9})}});
@@ -40,20 +40,23 @@ test('original candidate Web formation uses exact Sea balance and original conne
  A.equal(daily('refuse').accepted,false);const r=p.originalMeridianWeb;
  A.equal(r.energy.currentQi,22);A.equal(body.stamina,20);A.equal(r.candidateHandoff.energy.currentQi,22);
  for(let i=0;i<3;i++)A.equal(daily().originalActionType,'map');
- A.deepEqual(r.routes.map(x=>x.kind),['extraordinary','major','minor']);A.equal(r.routes.every(x=>x.gates[0]===1),true);
+ A.deepEqual(r.routes.map(x=>x.kind),['extraordinary','major','minor']);A.deepEqual(r.routes.map(x=>x.segments.length),[2,3,6]);A.equal(new Set(r.routes.flatMap(x=>x.gates)).size,3);
  for(let i=0;i<3;i++)A.equal(daily().originalActionType,'work');
  A.deepEqual(r.routes.map(x=>x.integrity),[3,2,2]);A.equal(r.energy.currentQi,7);A.equal(body.stamina,13);
  A.equal(W.spanning(r.routes,r.stability).ready,true);A.equal(rest().restoredQi,10);A.equal(r.energy.currentQi,17);
  const frozenNight=JSON.stringify(r.rests.at(-1));
  const result=daily(),last=r.sessions.at(-1);A.equal(JSON.stringify(r.rests.at(-1)),frozenNight);A.equal(result.formed,true);A.equal(r.stage,5);
- A.equal(r.energy.currentQi,8);A.equal(r.energy.maxQi,371);A.equal(r.energy.flow,14);A.equal(r.energy.recovery,30);A.equal(body.stamina,9);
- A.deepEqual(last.source.formationCoverage,{extraordinary:1,major:1,minor:1});
+ A.equal(r.energy.currentQi,7);A.equal(r.energy.maxQi,376);A.equal(r.energy.flow,14);A.equal(r.energy.recovery,30);A.equal(body.stamina,9);
+ A.deepEqual(last.source.formationCoverage,{extraordinary:2,major:3,minor:6});
  A.equal(last.source.originalSkillRankBonus,2);A.equal(r.completedAtMinute,last.source.startMinute+120);
  A.equal(Projection.webAt(p,r.completedAtMinute-1),undefined);
  A.equal(Projection.meridianAt(p,r.completedAtMinute-1).relativePermille.force,960000);
- const physical=Projection.meridianAt(p,r.completedAtMinute);A.equal(physical.relativePermille.force,1235000);A.equal(physical.sourceSeal,last.seal);
- A.equal(physical.earnedEarlyStructures.at(-1),'meridian-web');A.equal(JSON.stringify(p.originalMeridianSea),sea);
- A.equal(Night.active(p,true)[0],'web');A.equal(rest().restoredQi,10);A.equal(r.energy.currentQi,18);
+ const physical=Projection.meridianAt(p,r.completedAtMinute);A.equal(physical.relativePermille.force,1650000);A.equal(physical.sourceSeal,last.seal);
+ A.equal(physical.earnedEarlyStructures.at(-1),'meridian-web');
+ A.deepEqual(physical.intermediateStages.map(x=>x.name),['Gate-Weave Consolidation','Living Circulation Synthesis']);A.equal(physical.intermediateStages[0].sourceSeals.length,109);A.equal(Projection.meridianAt(p,r.completedAtMinute-1).intermediateStages.length,1);
+ const legs=last.source.candidateCircuit.legs;A.equal(legs.every((x,i)=>x.exitGate===legs[(i+1)%3].enterGate),true);A.equal(new Set(legs.map(x=>x.enterGate)).size,3);
+ const fake=structuredClone(p);fake.originalMeridianWeb.sessions.at(-1).source.candidateCircuit.legs[0].exitGate=1;fake.originalMeridianWeb.sessions.at(-1).seal=hash(fake.originalMeridianWeb.sessions.at(-1).source);A.equal(owner.verify(s,fake),false);A.equal(JSON.stringify(p.originalMeridianSea),sea);
+ A.equal(Night.active(p,true)[0],'web');A.equal(rest().restoredQi,10);A.equal(r.energy.currentQi,17);
  A.equal(owner.verify(s,p),true);A.equal(daily(),null);A.equal(s.player.qi,99);A.equal(s.rngState,777);A.equal(s.log.length,0);
  const bad=structuredClone(p);bad.originalMeridianWeb.candidateHandoff.energy.currentQi++;A.equal(owner.verify(s,bad),false);
  const wrong=structuredClone(p),q=wrong.originalMeridianWeb.sessions.at(-1);q.source.formationCoverage.extraordinary++;q.seal=hash(q.source);A.equal(owner.verify(s,wrong),false);
@@ -73,8 +76,8 @@ test('candidate original Stage VI–IX chain retains single reserve and distinct
  const f=fixture(true),{s,p,body,ctx,daily,rest,Advanced,Night}=f;
  for(let i=0;i<6;i++)daily();rest();A.equal(daily().formed,true);
  rest();const web=JSON.stringify(p.originalMeridianWeb),prior=Projection.meridianAt(p,s.world.minutes);
- const before=body.stamina;daily('refuse');A.equal(p.originalMeridianAdvanced.energy.currentQi,18);A.equal(body.stamina,before);
- A.equal(p.originalMeridianAdvanced.candidateHandoff.energy.currentQi,18);
+ const before=body.stamina;daily('refuse');A.equal(p.originalMeridianAdvanced.energy.currentQi,17);A.equal(body.stamina,before);
+ A.equal(p.originalMeridianAdvanced.candidateHandoff.energy.currentQi,17);
  A.equal(p.originalMeridianAdvanced.sessions[0].source.skillAfter,undefined);
  const formed=[],costs=[];let attempts=0;
  while(p.originalMeridianAdvanced.stage<9&&attempts++<24){
@@ -93,9 +96,10 @@ test('candidate original Stage VI–IX chain retains single reserve and distinct
  }
  const r=p.originalMeridianAdvanced;
  A.deepEqual(formed,[6,7,8,9]);A.deepEqual(costs,[10,12,7,10]);
- A.equal(r.energy.maxQi,691);A.equal(r.energy.flow,30);A.equal(r.energy.recovery,80);A.equal(r.originalConstitutionBurden,0);
+ A.equal(r.energy.maxQi,696);A.equal(r.energy.flow,30);A.equal(r.energy.recovery,80);A.equal(r.originalConstitutionBurden,0);
  A.equal(r.achieved[8].radiusMetres,3);A.equal(r.achieved[8].environmentalBiome,'settlement');
  A.equal(r.achieved[7].originalTissue,'ordinary living fascia');
+ const resonance=r.achieved[7].resonance,rr=r.sessions.find(x=>x.seal===resonance.sourceSeal);A.equal(rr.source.action,'resonance');A.equal(resonance.physiqueSeal,r.achieved[7].originalSourceHash);A.equal(resonance.flow,20);A.equal(resonance.qiSpent,5);A.equal(resonance.staminaSpent,3);A.equal(Projection.meridianAt(p,resonance.completedMinute-1).intermediateStages.length,2);A.equal(Projection.meridianAt(p,resonance.completedMinute).intermediateStages.at(-1).name,'Constitutional Resonance');A.equal(Projection.meridianAt(p,resonance.completedMinute).sourceSeal,resonance.physiqueSeal);
  A.equal(r.achieved[9].originalTissue,'individual bounded metabolic adaptation');
  A.equal(JSON.stringify(p.originalMeridianWeb),web);A.equal(Night.active(p,true)[0],'advanced');
  A.equal(Projection.meridianAt(p,s.world.minutes).relativePermille.force>prior.relativePermille.force,true);
