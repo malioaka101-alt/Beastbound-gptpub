@@ -142,7 +142,7 @@ function actualSurface(s,d,id,gap,physical){
    z.noMechanicalImpactWorkOrGuaranteedScorch!==true||
    q.qiContact!==undefined)
    throw Error('Original Spark can be observed reaching the material surface, not treated as physical joules');
-  return {id,a,prior,sourceHash:hash,work:null};
+  return {id:a.materialSourceId,a,prior,sourceHash:hash,work:null};
  }
  const x=q.qiContact;
  if(!x||Object.keys(x).sort().join('|')!==
@@ -169,7 +169,7 @@ function actualSurface(s,d,id,gap,physical){
  const input=Q.make('impact-work',total/1000n),
   result=M.resolve(a,input,{
    location:s.world.location,now:s.world.minutes,previous:prior});
- return {id,a,prior,sourceHash:hash,work:input,result};
+ return {id:a.materialSourceId,a,prior,sourceHash:hash,work:input,result};
 }
 function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision}){
  const spark=intent==='cast_spark_surface',
