@@ -372,6 +372,18 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
    gatesP:finalCounts.Perfect,gatesS:finalCounts.Sound,gatesF:finalCounts.Flawed});
  A.equal(complete.earnedGates.length,108);
  A.deepEqual(finalProfile.reinforcement,{magnitude:2,cost:6});
+ A.equal(D.seaStatus(candidate).ready,true,
+  'The original Stage-IV Sea must unlock only after every genuine Gate 1–108');
+ const fakeSea=structuredClone(candidate);
+ const highSource=fakeSea.table.powerPhysiology.meridian.candidateBandGates[108][0];
+ highSource.source.check.roll=1;
+ A.equal(D.seaStatus(fakeSea).ready,false,
+  'A forged High-Gate check must not cross the original Stage-IV threshold');
+ const unchangedSea=JSON.stringify(fakeSea);
+ A.throws(()=>D.seaWork(fakeSea,{method:'compression',minutes:15}),
+  /Unverified original first Gate receipt|Inconsistent original Meridian check receipt/);
+ A.equal(JSON.stringify(fakeSea),unchangedSea,
+  'Unverified Stage-IV entry cannot spend an original 8 Qi or world time');
  A.equal(Sustain.combatProfile(candidate).magnitude,1,
   'Gate 108 does not automatically master a new six-Qi sustained art');
  A.equal(Sustain.combatProfile(candidate).qiCost,3);
