@@ -64,7 +64,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  if(activate&&snapshot(p))throw Error('Already active Meridian reinforcement may not be stacked or reset for free');
  const id=d.verifiedTechniqueId,selected=spec(id),
   original=require('./meridian-sustained-reinforcement'),
-  owner=original.forTechnique(id),
+  owner=id===ID?original:id===FULL_ID?original.full:original.forTechnique(id),
   profile=activate?owner.combatProfile(s):null,
   start=Q.validate(position.elapsed),end=start+T,
   mana=s.player.mana,qi=s.player.qi,oldRng=s.rngState;

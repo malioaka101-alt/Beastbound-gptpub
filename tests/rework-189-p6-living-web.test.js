@@ -28,7 +28,7 @@ function fixture(score=5000){
      transitions:[36,72,108].map(gate=>({gate,day:1,quality:'Sound',source:'Actual controlled original Gate band transition'})),deviationHistory:[]}}}};
  const Web=owner('../rules/meridian-web-capability',{'./core':C,'../engine':E,'./capability-response':{...R,profile:()=>({score})},
   './meridian-shared-original-web':Law,'node:crypto':Crypto,'./meridian-shared-original-sea':SeaLaw,'./build':Build});
- const early={permanent:s=>({earnedSea:sea,earnedWeb:Web.verify(s,sea)})},
+ const early={permanent:s=>({earnedGates:structuredClone(s.player.meridian.gates),earnedSea:sea,earnedWeb:Web.verify(s,sea)})},
   original=owner('../rules/meridian-living-anatomy',{'node:crypto':Crypto,'../engine.js':{day:E.day,clock:E.clock,advance:(s,n)=>{s.world.minutes+=n;}},
    './core':C,'./build':Build,'./meridian-shared-original-web':Law,'./meridian-early-capability':early,
    './meridian-web-capability':Web,'./capability-response':{profile:()=>({score})},'./earned-practice':{award:()=>({})},
@@ -53,7 +53,7 @@ function fixture(score=5000){
   const ids=Object.keys(net().routes).sort(),index=witness(original.TRANSITION,{routeIds:ids,seaFormationSeal:sea.sourceSeal,returnFlow:observation,stressResponse:observation,physicalBasis:observation});
   state.rngState=seed(wanted);return original.completeWeb(state,{witnessIndex:index,minutes:30});
  }
- return {state,Web,original,sea,map,work,care,integrate,net};
+ return {state,Web,original,sea,map,work,care,integrate,net,early,witness,observation};
 }
 const seg=(kind,number)=>({kind,number});
 test('actual original check corrections distinguish potential and preserve failure without calendar reward',()=>{
@@ -115,4 +115,109 @@ test('failed original integration retains the stage, cost and no reserve growth;
  A.equal(out.formed,false);A.equal(f.state.player.meridian.stage,4);A.equal(f.state.player.qi,qi-9);A.equal(f.state.player.maxQi,max);
  const forged=structuredClone(f.state);forged.player.meridian.stage=5;
  A.throws(()=>f.Web.verify(forged,f.sea),/completed network transition/);
+});
+
+const Q=require('../rules/typed-quantity'),Gates=require('../rules/meridian-shared-original-gates'),
+ q=(k,n)=>Q.make(k,String(n));
+function circuitFixture(){
+ const f=fixture(),s=f.state;
+ f.map('route_a',[seg('extraordinary',1),seg('major',1)],[1,2]);
+ f.map('route_b',[seg('minor',1)],[1,2]);
+ f.work('route_a');f.work('route_b');f.integrate();
+ f.map('route_c',[seg('extraordinary',2)],[1,3]);
+ f.map('route_d',[seg('major',2)],[1,3]);
+ f.work('route_c');f.work('route_d');
+ const primary=[{routeId:'route_a',enterGate:1,exitGate:2},{routeId:'route_b',enterGate:2,exitGate:1}],
+  alternate=[{routeId:'route_c',enterGate:1,exitGate:3},{routeId:'route_d',enterGate:3,exitGate:1}],
+  D={forActor:()=>undefined,derive:dc=>({dc})},
+  health={sync:x=>{x.player.stamina=x.table.combatants.player.stamina;}},
+  learning=owner('../rules/meridian-sustained-reinforcement',{'node:crypto':Crypto,'./core':C,
+   '../engine.js':{day:E.day,clock:E.clock,advance:(x,n)=>{x.world.minutes+=n;}},
+   './world':{finalizeTime:()=>{}},'./typed-quantity':Q,'./meridian-early-capability':f.early,
+   './meridian-shared-original-gates':Gates,'./meridian-shared-original-web':Law,
+   './meridian-web-capability':f.Web,'./situational-difficulty':D,
+   './earned-practice':{award:()=>({noExtraRoll:true})},'./unified':health});
+ function study(form,legs,wanted=20){
+  const web=f.early.permanent(s).earnedWeb;
+  const i=f.witness(form.WITNESS,{techniqueId:form.ID,originalGateStart:1,originalGateEnd:108,
+   actualUnassistedOrConsentedInstruction:true,noGuaranteedSuccessOrInstantCirculation:true,
+   observedIndividualRoute:f.observation,actualBodyPressureTolerance:f.observation,actualSafetyAndReversibleFailurePlan:f.observation,
+   webFormationSeal:web.formed.sourceSeal,webCircuit:legs,
+   actualDirectedReturnFlowObservation:f.observation,actualVoluntaryStopObservation:f.observation,
+   noAutomaticReroutingInjuryRepairOrSecondTechnique:true});
+  s.rngState=seed(wanted);
+  return form.practice(s,{witnessIndex:i,minutes:15});
+ }
+ return {...f,learning,primary,alternate,study,D,health};
+}
+test('separate directed Web and alternate circuit learning: actual one-check cost, route-disjoint history, no free technique or duplicate mastery',()=>{
+ const f=circuitFixture(),s=f.state,{web,webAlternate}=f.learning;
+ A.equal(web.learned(s),null);A.throws(()=>web.combatProfile(s),/independently earned/);
+ A.throws(()=>f.study(webAlternate,f.alternate),/separately learned primary/);
+ const wrong=structuredClone(f.primary);wrong[1].exitGate=4;
+ A.throws(()=>f.study(web,wrong),/directed circuit/);
+ s.player.attributes.wis=10;s.player.skills.cultivation.rank=0;
+ const before=s.player.qi,fail=f.study(web,f.primary,1);
+ A.equal(fail.learned,false);A.equal(s.player.qi,before-10);A.equal(s.player.meridian.stability,93);
+ A.equal(web.learned(s),null);
+ s.player.attributes.wis=30;s.player.skills.cultivation.rank=5;
+ const old=s.player.qi,stamina=s.player.stamina,start=s.world.minutes;
+ A.equal(f.study(web,f.primary).learned,true);A.equal(s.player.qi,old-10);A.equal(s.player.stamina,stamina-1);
+ A.equal(web.verifyAt(s,start+15).root.legs.length,2);
+ A.throws(()=>web.verifyAt(s,start),/precede/);
+ A.equal(web.combatProfile(s).magnitude,3);A.equal(web.combatProfile(s).qiCost,10);
+ A.throws(()=>f.study(webAlternate,f.primary),/route-disjoint/);
+ A.equal(f.study(webAlternate,f.alternate).learned,true);
+ A.ok(web.combatProfile(s).sourceHash!==webAlternate.combatProfile(s).sourceHash);
+ A.equal(webAlternate.verifyAt(s,s.world.minutes).root.primaryLessonSeal,web.learned(s).attemptSeal);
+ A.equal(f.learning.full.learned(s),null);
+ const forged=structuredClone(s),r=forged.table.meridianWebSustainedPractice.attempts[0];
+ r.source.webStudy.staminaAfter++;r.seal=hash(r.source);
+ A.throws(()=>web.learned(forged),/historical body/);
+});
+test('actual tactical Web activation, independent opponent hit, focused magnitude-three hold, release and separately paid alternate activation',()=>{
+ const f=circuitFixture(),s=f.state,{web,webAlternate}=f.learning;
+ f.study(web,f.primary);f.study(webAlternate,f.alternate);
+ const Combat=require('../rules/combat');
+ s.battle={mode:'tactical-v2',enemyId:'beast:demo'};
+ s.player.mana=8;s.player.qi=24;
+ const p=Combat.makeCombatant({name:'Practitioner',toughness:10,defense:12,stamina:8}),
+  b=Combat.makeCombatant({name:'Opponent',toughness:10,defense:12,stamina:8,sapience:3});
+ b.attackModifier=20;s.table.combatants={player:p,'beast:demo':b};s.player.stamina=p.stamina;
+ const Tactical=owner('../rules/tactical-meridian-reinforcement',{'./typed-quantity':Q,'./core':C,
+  './combat':Combat,'./unified':f.health,'./meridian-sustained-reinforcement':f.learning,
+  './tactical-native-visibility':{preflight:()=>({chosen:false})},
+  './situational-difficulty':f.D,'./tactical-cover':{bonus:()=>0}});
+ let pos={elapsed:q('elapsed',0)},index=0,archive=null;
+ function attempt(form,intent,plan='hold',steps=3){
+  const proof=form.verifyAt(s,s.world.minutes),d={verifiedTechniqueId:form.ID,
+   currentLearnedTechniqueLineObservation:f.observation,actualLocalTargetAndResistanceObservation:f.observation,
+   currentPressureAndBodyToleranceObservation:f.observation,actualCurrentDirectedWebFlowObservation:f.observation,
+   noInventedLongRangeOrDamageConversion:true,noAutomaticReroutingInjuryRepairOrSecondTechnique:true,
+   webCircuitSourceHash:proof.sourceHash,elapsed:pos.elapsed};
+  const result=Tactical.resolve(s,{position:pos,intent,d,index:index+1,extent:1000n,separation:1000n,gap:0n,
+   physical:{modelledBaseline:{speed:q('speed',500),acceleration:q('acceleration',250)}},p,b,
+   ba:{reach:500n,steps,work:q('impact-work',30),transmitted:q('impact-work',30)},decision:{plan,nonlethal:true}});
+  archive=Tactical.archivedStep(archive,{source:{intent,witness:{details:d},result}});
+  pos=result.position;index++;return result;
+ }
+ const activated=attempt(web,'reinforce_activate');
+ A.equal(s.player.qi,14);A.equal(p.stamina,7);A.equal(activated.maintainedMeridian.genuinelyPreventedSteps,0);
+ A.ok(p.candidateMeridianReinforcement);
+ A.throws(()=>attempt(webAlternate,'reinforce_hold'),/Previously maintained/);
+ s.rngState=seed(18);
+ const held=attempt(web,'reinforce_hold','attack');
+ A.equal(held.maintainedMeridian.genuinelyPreventedSteps,3);A.deepEqual(p.wounds,[0,0,0]);
+ A.equal(s.player.qi,14);A.equal(p.stamina,6);
+ const released=attempt(web,'reinforce_release');A.equal(released.maintainedMeridian.afterState,null);
+ A.equal(p.candidateMeridianReinforcement,undefined);A.equal(s.player.qi,14);
+ const alt=attempt(webAlternate,'reinforce_activate');
+ A.equal(s.player.qi,4);A.equal(alt.maintainedMeridian.techniqueId,webAlternate.ID);
+ A.equal(s.player.mana,8);
+ // A last effort still pays Stamina even when independent contact occurs;
+ // cannot sustain concentration on a zero-Stamina body or go negative.
+ p.stamina=1;s.player.stamina=1;s.rngState=seed(18);
+ const exhausted=attempt(webAlternate,'reinforce_hold','attack');
+ A.equal(p.stamina,0);A.equal(exhausted.maintainedMeridian.afterState,null);
+ A.equal(archive,null);
 });

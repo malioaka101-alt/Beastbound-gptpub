@@ -182,6 +182,8 @@ function sourceRows(s){
    const b=x.webStudy,root=b?.root,d=x.witnessEvent.details,
     original=require('./meridian-early-capability').permanent(s);
    if(!b||!root||!eq(root,webRoot(s,original,webLegs(root),x.startedMinute))||
+    Object.values(s.table.powerPhysiology.meridian.advancedNetwork.routes).some(route=>[...route.attempts,...route.care].some(rec=>rec.source.startedMinute<x.finishedMinute&&rec.source.startedMinute+rec.source.minutes>x.startedMinute))||
+    ALT&&web.sourceRows(s).rows.some(rec=>rec.source.startedMinute<x.finishedMinute&&rec.source.finishedMinute>x.startedMinute)||
     x.gateSourceHash!==hash(root)||!webLine(d,root)||
     d.actorId!==s.player.capabilityProfile.grouped.source.actorId||
     x.witnessEvent.day!==E.day({world:{minutes:x.startedMinute}})||x.witnessEvent.time!==E.clock({world:{minutes:x.startedMinute}})||
