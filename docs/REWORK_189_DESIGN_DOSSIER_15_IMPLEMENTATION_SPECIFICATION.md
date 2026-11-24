@@ -148,3 +148,8 @@ The original common Glasswing Skimmer (`glasswing`) has an innate wing-light `Pr
 ### P4 transient native visibility versus normal fast combat scope
 
 The default normal combat assessment can be reused within its real ordinary scope, not to copy a previous individual supernatural manifestation. `rules/tactical-standard.js` rejects an ordinary reusable witness containing a past `nativeMistWitness`, `nativePrismWitness` or `verifiedTechniqueId`, while genuine unchanged ordinary terrain remains reusable. Both source-observed independent manifestations have explicit anti-reuse tests. This neither extends an effect's duration nor invents a new ambient sight penalty.
+
+
+## P8 extension — temporary Personal Manifestations (24 November 2026)
+
+See `docs/REWORK_189_DESIGN_DOSSIER_16_PERSONAL_MANIFESTATIONS.md`. Player prefers temporary, extraordinary personal releases with substantial toll, genuine maturing expressions, better control/efficiency and reduced toll at matched output; rare permanent consequences only where causally warranted. Candidate normal entry foundations are distinct by discipline (Meridian IV, Arcane III, Soul III, Body Organ Cycle, Origin Expression, Rift Boundary Weaving, Sync VI), actual capability not automatic rank gate, inherited/individual exceptions and independent beast paths. Extend original creation/aspect sources after P6–P8 prerequisites, before P9 acceptance. This is a future scope/acceptance requirement, not a diversion of present implementation or a new universal power track.
