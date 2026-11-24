@@ -145,4 +145,104 @@ function attackProfile(s,id){
  return {techniqueId:ID,qiCost:qi,damage:DAMAGE,offM:0,nonlethal:true,
   modifier:Math.floor((wisdom-10)/2)+2*rank,source:SOURCE};
 }
-module.exports={learn,status,attackProfile,gate,FORM};
+
+// Candidate v2: this is the ACTUAL first-Gate reinforcement strike, a
+// one-contact technique, not a separately acquired sustained Qi shield
+// or a Newton multiplier. The Master Prompt's sustained reinforcement
+// belongs to later genuine Lower Gate development (the original Build
+// calculator first allows it at 36 gates). A stage label or one gate
+// never grants the unlearned enduring art.
+const ACTIVE='source-earned-first-lower-gate-one-contact-qi-reinforcement-v2',
+ FOUR_SECONDS=4000000n;
+function tacticalPulse(s,{ability,elapsed,witness}={}){
+ const Q=require('./typed-quantity'),Early=require('./meridian-early-capability'),
+  m=s?.player?.meridian,phys=s?.table?.powerPhysiology?.meridian,
+  lesson=s.table?.meridianTechniques?.[ID],
+  accepted=['independent','established'].includes(lesson?.route)||lesson?.route===undefined;
+ if(s?.mechanicsVersion!==2||s?.battle?.mode!=='tactical-v2'||
+  !ability||ability.techniqueId!==ID||ability.qiCost!==3||
+  ability.damage!==DAMAGE||ability.offM!==0||
+  !accepted||!lesson||
+  elapsed?.kind!=='elapsed'||!witness||
+  witness.verifiedTechniqueId!==ID||
+  typeof witness.currentLearnedTechniqueLineObservation!=='string'||
+  witness.currentLearnedTechniqueLineObservation.trim().length<25||
+  witness.currentLearnedTechniqueLineObservation.length>900||
+  typeof witness.actualLocalTargetAndResistanceObservation!=='string'||
+  witness.actualLocalTargetAndResistanceObservation.trim().length<25||
+  witness.actualLocalTargetAndResistanceObservation.length>900||
+  !m||m.stage!==3||
+  !Array.isArray(m.gates)||m.gates.length!==1||
+  m.gates[0]?.number!==1||m.gates[0]?.band!=='Lower'||
+  phys?.primaryMapped!==12||
+  phys?.gateRecords?.length!==1||
+  !Number.isInteger(s.player.qi)||s.player.qi<3||
+  !Number.isInteger(s.table?.combatants?.player?.stamina)||
+  s.table.combatants.player.stamina<1||
+  s.table.combatants.player.status!=='ok')
+  throw Error('Original earned First-Gate one-contact Qi Strike, real circulation and current bodily ability required');
+ const original=Early.permanent(s),gate=gate(s);
+ if(original.system!=='meridian'||original.earnedGates?.length!==1||
+  JSON.stringify(original.earnedGates[0])!==JSON.stringify(m.gates[0])||
+  gate.record.quality!==m.gates[0].quality||
+  gate.qi!==ability.qiCost)
+  throw Error('The currently usable Lower Gate and 12 mapped Primaries must match the earned original Meridian physiology');
+ const start=Q.validate(elapsed);
+ const gateProof=structuredClone(gate.record),
+  bodyProof=structuredClone(original),
+  lessonSourceHash=digest(lesson),
+  source={origin:ACTIVE,techniqueId:ID,
+   route:'12-mapped-primary-meridians-through-original-lower-gate-one-to-one-contact',
+   initialGate:structuredClone(m.gates[0]),originalGateRecord:gateProof,
+   originalGateRecordHash:digest(gateProof),
+   originalPermanentPhysiology:bodyProof,
+   originalPermanentPhysiologyHash:digest(bodyProof),
+   learnedTechniqueSourceHash:lessonSourceHash,
+   witnessedCurrentTechniqueLineHash:digest(witness.currentLearnedTechniqueLineObservation),
+   witnessedCurrentTargetLineHash:digest(witness.actualLocalTargetAndResistanceObservation),
+   sourceEventElapsed:structuredClone(elapsed),
+   expiresAfterAction:Q.make('elapsed',start+FOUR_SECONDS),
+   qiBefore:s.player.qi,qiCost:gate.qi,qiAfter:s.player.qi-gate.qi,
+   oneOriginalContactOnly:true,noSustainedReinforcementOrSecondTechnique:true,
+   noAutomaticForceJoulesWardOrWoundPrevention:true,
+   noExtraRollOrQiRegeneration:true};
+ return {source,seal:digest(source)};
+}
+function verifyTacticalPulse(p,witness,elapsed,actualCost){
+ const Q=require('./typed-quantity'),x=p?.source;
+ if(!x||p.seal!==digest(x)||x.origin!==ACTIVE||x.techniqueId!==ID||
+  x.route!=='12-mapped-primary-meridians-through-original-lower-gate-one-to-one-contact'||
+  x.initialGate?.number!==1||x.initialGate?.band!=='Lower'||
+  !['Sound','Perfect','Flawed'].includes(x.initialGate?.quality)||
+  x.originalGateRecord?.number!==1||x.originalGateRecord.band!=='Lower'||
+  x.originalGateRecord.quality!==x.initialGate.quality||
+  x.originalGateRecordHash!==digest(x.originalGateRecord)||
+  x.originalPermanentPhysiology?.system!=='meridian'||
+  !Array.isArray(x.originalPermanentPhysiology.earnedGates)||
+  x.originalPermanentPhysiology.earnedGates.length!==1||
+  JSON.stringify(x.originalPermanentPhysiology.earnedGates[0])!==
+    JSON.stringify(x.initialGate)||
+  x.originalPermanentPhysiologyHash!==digest(x.originalPermanentPhysiology)||
+  !/^[0-9a-f]{64}$/.test(x.learnedTechniqueSourceHash||'')||
+  witness?.verifiedTechniqueId!==ID||
+  x.witnessedCurrentTechniqueLineHash!==
+   digest(witness.currentLearnedTechniqueLineObservation)||
+  x.witnessedCurrentTargetLineHash!==
+   digest(witness.actualLocalTargetAndResistanceObservation)||
+  !Number.isInteger(x.qiBefore)||x.qiBefore<3||
+  x.qiCost!==3||actualCost!==3||x.qiAfter!==x.qiBefore-3||
+  x.sourceEventElapsed?.kind!=='elapsed'||
+  Q.validate(x.expiresAfterAction)!==
+   Q.validate(x.sourceEventElapsed)+FOUR_SECONDS||
+  JSON.stringify(x.sourceEventElapsed)!==JSON.stringify(elapsed)||
+  x.oneOriginalContactOnly!==true||
+  x.noSustainedReinforcementOrSecondTechnique!==true||
+  x.noAutomaticForceJoulesWardOrWoundPrevention!==true||
+  x.noExtraRollOrQiRegeneration!==true)return false;
+ // A current source-backed action proves the actual lesson and anatomy.
+ // The historical receipt is not itself permission to acquire a later
+ // stage, a new Qi technique or a different circulation route.
+ return true;
+}
+
+module.exports={learn,status,attackProfile,gate,FORM,ACTIVE,tacticalPulse,verifyTacticalPulse};
