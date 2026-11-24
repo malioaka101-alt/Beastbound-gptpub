@@ -10,12 +10,15 @@ function meridianAt(p,minute){
  const awakening=p.originalMeridianLadder?.awakening?.sessions?.find(x=>completed(x,minute)&&x.source.outcome==='breakthrough'),
   gates=(p.originalMeridianGates?.gates||[]).filter(g=>p.originalMeridianGates.sessions.some(x=>x.seal===g.sourceHash&&completed(x,minute)));
  if(gates.length&&!awakening)throw Error('Original historical Awakening required before Gates');
+ const seaRow=p.originalMeridianSea?.attempts.find(x=>completed(x,minute)&&x.source.formed===true&&x.source.stageAfter===4),
+  sea=seaRow?{...seaRow.source.seaAfter,formationStability:seaRow.source.seaAfter.stability,profile:{flow:seaRow.source.energyAfter.flow}}:null;
+ if(sea&&(gates.length!==108||seaRow.source.originalStageThreeGateHash!==gates.at(-1).sourceHash||sea.formedAtMinute!==seaRow.source.startMinute+seaRow.source.actualMinutes))throw Error('Actual historical Dantian Sea and complete Gate predecessor required');
  const q=rec.foundationQuality,degree=awakening?.source.check.degree??null,
-  relativePermille=gates.length>1?require('./meridian-structural-calibration').project({foundation:q,awakening:degree,gates}).relativePermille:
+  relativePermille=gates.length>1?require('./meridian-structural-calibration').project({foundation:q,awakening:degree,gates,sea}).relativePermille:
    require('./meridian-early-capability').relative(q,degree,gates[0]?.quality??null);
- return {version:2,system:'meridian',earnedEarlyStructures:['foundation',...(awakening?['awakening']:[]),...gates.map(g=>'gate-'+g.number)],
+ return {version:2,system:'meridian',earnedEarlyStructures:['foundation',...(awakening?['awakening']:[]),...gates.map(g=>'gate-'+g.number),...(sea?['dantian-sea']:[])],
   relativePermille,earnedGates:gates.map(({number,band,quality})=>({number,band,quality})),
-  sourceSeal:gates.at(-1)?.sourceHash??awakening?.seal??foundation.seal,
+  sourceSeal:seaRow?.seal??gates.at(-1)?.sourceHash??awakening?.seal??foundation.seal,
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true};
 }
 function at(p,minute){

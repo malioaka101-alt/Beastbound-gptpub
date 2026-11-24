@@ -41,6 +41,10 @@ function modifier(p){
   aptitude,foundation:Gate.foundationBonus(quality),
   originalRankBonus:0};
 }
+function gateResponse(spec,progress,check,score){
+ const R=require('../rules/capability-response'),previous=Math.round(progress*1000);
+ return spec.points===3?R.firstGate(previous,check,score):R.bandGate(previous,check,score,spec.points);
+}
 function privateCheck(s,p,mod,dc){
  const old=s.log.slice();
  try{return Core.check(s,{modifier:mod,dc,
@@ -76,11 +80,11 @@ function verify(s,p){
   !state||state.origin!==ORIGIN||
   state.originalAwakeningSourceHash!==previous.originalStageTwoSourceHash||
   ![2,3].includes(state.stage)||
-  !Array.isArray(state.gates)||state.gates.length>(candidate?1:108)||
+  !Array.isArray(state.gates)||state.gates.length>108||
   !Array.isArray(state.sessions)||state.sessions.length<1||
   state.sessions.length>3000||
   !state.gateWork||!integer(state.gateWork.number)||
-  !(candidate?Number.isFinite(state.gateWork.progress)&&state.gateWork.progress>=0&&state.gateWork.progress<=2.7&&state.gateWork.progress===Math.round(state.gateWork.progress*1000)/1000:integer(state.gateWork.progress))||
+  !(candidate?Number.isFinite(state.gateWork.progress)&&state.gateWork.progress>=0&&state.gateWork.progress<=(state.gateWork.number<=36?2.7:state.gateWork.number<=72?4.5:state.gateWork.number<=108?7.2:0)&&state.gateWork.progress===Math.round(state.gateWork.progress*1000)/1000:integer(state.gateWork.progress))||
   typeof state.gateWork.forced!=='boolean'||
   !state.energy)return false;
  try{Gate.verifiedGates(state.gates);}catch{return false;}
@@ -137,7 +141,7 @@ function verify(s,p){
    q.staminaSpent!==0||
    JSON.stringify(q.energyBefore)!==JSON.stringify(current))
    return false;
-  if(work.number<1||work.number>(candidate?1:108))return false;
+  if(work.number<1||work.number>108)return false;
   const spec=Gate.gateSpec(work.number),random={rngState:q.rngBefore};
   if(q.gateBand!==spec.band||
    q.transition!==spec.transition||
@@ -175,7 +179,7 @@ function verify(s,p){
     degree=Core.degree(margin),
     bonus=margin>=0?Math.max(0,orig.aptitude):0;
    const resolved=Core.resolvedCheck(q.check.roll,m,spec.actualDC);
-   const response=candidate?require('../rules/capability-response').firstGate(Math.round(progress*1000),resolved,score):null;
+   const response=candidate?gateResponse(spec,progress,resolved,score):null;
    if(candidate&&JSON.stringify(q.candidateResponse)!==JSON.stringify(response))return false;
    earned=candidate?response.correction/1000:Core.progress(degree)+bonus+(chosenForce?(margin>=0?2:1):0);
    progress=candidate?response.next/1000:progress+earned;
@@ -263,7 +267,6 @@ function afterDaily(s,ctx){
  if(!verify(s,p))
   throw Error('Original Stage II/Gate receipts have been altered');
  const state=p.originalMeridianGates||openState(p);
- if(candidate&&state.gates.length>=1)return null;
  if(state.gates.length===108)
   return require('./independent-meridian-sea').afterDaily(s,ctx);
  if(state.sessions.length>=3000)return null;
@@ -284,7 +287,7 @@ function afterDaily(s,ctx){
   opened=null,minutes=accepted?180:5,progress=state.gateWork.progress;
  if(accepted){
   const roll=privateCheck(s,p,m,spec.actualDC);
-  if(candidate){const R=require('../rules/capability-response');candidateResponse=R.firstGate(Math.round(progress*1000),roll,R.profile(s,'fineGate',p.actorId).score);}
+  if(candidate){const R=require('../rules/capability-response');candidateResponse=gateResponse(spec,progress,roll,R.profile(s,'fineGate',p.actorId).score);}
   earn=candidate?candidateResponse.correction/1000:roll.progress+(roll.success?Math.max(0,baseMod.aptitude):0)+(force?(roll.success?2:1):0);
   progress=candidate?candidateResponse.next/1000:progress+earn;
   if(force)state.gateWork.forced=true;

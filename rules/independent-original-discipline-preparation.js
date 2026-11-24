@@ -58,7 +58,7 @@ function candidateFields(system){return {candidateSkill:{rank:0,xp:0},successful
 function candidateMeridianDay(p){
  return Math.max(p.meridianTraining?.lastAttemptDay??-1,p.meridianTraining?.sessions?.at(-1)?.source?.day??-1,
   p.originalMeridianLadder?.awakening?.lastAttemptDay??-1,
-  p.originalMeridianGates?.sessions?.at(-1)?.source?.day??-1);
+  p.originalMeridianGates?.sessions?.at(-1)?.source?.day??-1,p.originalMeridianSea?.lastAttemptDay??-1);
 }
 function candidateUsedDay(p){
  return Math.max(candidateMeridianDay(p),...Object.values(p.originalEarlyDisciplinePreparation||{}).map(r=>r.lastAttemptDay??-1),p.originalArcaneCircleTwo?.lastAttemptDay??-1,p.originalArcaneMatrix?.lastAttemptDay??-1,p.originalSoulThreadTwo?.lastAttemptDay??-1,p.originalSoulLatticeThree?.lastAttemptDay??-1,p.originalBodyCycleTwo?.lastAttemptDay??-1,p.originalRiftMeasuredSense?.lastPracticeDay??-1,p.originalRiftExteriorAnchor?.lastPracticeDay??-1,p.candidateBoundedForceTasks?.at(-1)?.source?.day??-1);

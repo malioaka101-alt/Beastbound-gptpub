@@ -193,7 +193,7 @@ function readNpc(s,actorId){
   throw Error('Original independent biological foundation required');
  const condition=require('./unified').currentNpcWoundCondition(s,actorId);
  if(!condition||!require('./independent-candidate-skills').verifySources(s,p))throw Error('Original independent physical condition and cultivation proof required');
- if(p.originalMeridianSea||p.originalMeridianWeb||p.originalMeridianAdvanced||Object.keys(p.originalEarlyDisciplinePreparation||{}).some(k=>!['arcane','soul','body','rift'].includes(k))||p.originalArcaneHigherArchitecture||
+ if(p.originalMeridianWeb||p.originalMeridianAdvanced||Object.keys(p.originalEarlyDisciplinePreparation||{}).some(k=>!['arcane','soul','body','rift'].includes(k))||p.originalArcaneHigherArchitecture||
   Object.keys(p.originalFirstPowerMilestones||{}).some(k=>!['soul','body','rift'].includes(k))||p.originalRiftRealmJourney||p.originalRiftFoldStep||p.originalBodyOrganCycleThree||p.originalBodyNerveSenseFour||p.originalBodyLivingPhysiques||p.originalSoulHigherArchitecture||p.originalHumanEvolution||p.practicedDisciplines?.length||p.knownTechniques?.length)
   throw Error('Independent later or additional structures need candidate physiological reconciliation');
  const contribution=require('./independent-physical-projection').meridianAt(p,s.world.minutes);
