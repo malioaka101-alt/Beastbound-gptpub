@@ -493,3 +493,5 @@ Original neural map/extend and whole-body countertest, independent Blood and Ada
 Focused higher Body regression: first run incomplete: Error: assert 32: 263 != 273
 
 Fixture Stamina expectation corrected to 263 after all tissue, branch and neural checks (37 spent, no capacity refill). Retry incomplete: Error: assert 37: 42515000 != 50000000
+
+Branch projection fixture now checks actual formation fractions rather than assuming ideal exceptional results (Adaptive strong, 850 permille). 2 groups / 69 assertions passed on exact source; controlled earlier Organ, life/presence, custody, clinical recovery, selected seeds, clock and mock digest. Native and natural acceptance pending.

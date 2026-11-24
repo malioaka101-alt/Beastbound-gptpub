@@ -64,8 +64,11 @@ test('candidate Body branches form in real non-linear order; VII needs all three
  A.equal(Projection.branchesAt(get(),last.source.minute+last.source.actualMinutes-1).length,3);
  const model=()=>({relativePermille:{force:100000,speed:9375,latency:250,impactTolerance:500000},earnedEarlyStructures:['Organ Cycle']});
  const a=Projection.projectBranches(model(),rows.slice(0,3),organ.seal),b=Projection.projectBranches(model(),rows,organ.seal);
- A.equal(a.relativePermille.force,50000000);A.equal(a.relativePermille.speed,1500000);A.equal(a.relativePermille.impactTolerance,3000000000);
- A.equal(b.relativePermille.force,1000000000000);A.equal(b.relativePermille.impactTolerance,Number.MAX_SAFE_INTEGER);A.ok(b.relativePermille.latency>=1);
+ const fractions=rows.map(x=>({exceptional:1000,strong:850,success:650})[x.source.check.degree]);
+ A.equal(fractions[0],850);A.equal(a.relativePermille.force,42515000);
+ const expected=(base,targets)=>Math.max(...targets.map((t,i)=>base+Math.trunc((t-base)*fractions[i]/1000)));
+ A.equal(a.relativePermille.speed,expected(9375,[1125000,625000,1500000]));A.equal(a.relativePermille.impactTolerance,expected(500000,[3000000000,300000000,100000000]));
+ A.equal(b.relativePermille.force,a.relativePermille.force+999950000*fractions[3]);A.equal(b.relativePermille.impactTolerance,Number.MAX_SAFE_INTEGER);A.ok(b.relativePermille.latency>=1);
  A.throws(()=>Projection.projectBranches(model(),[rows[0],last],organ.seal),/three branches/);
  const frozen=JSON.stringify(get().originalBodyOrganCycleThree);
  A.equal(step(7,'sustain').confirmedMaintenance,true);A.equal(s.rations,0);A.equal(s.foodDebits.length,1);
