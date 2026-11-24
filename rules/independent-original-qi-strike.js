@@ -37,7 +37,7 @@ function gate(p){
   ['Sound','Perfect','Flawed'].includes(g.quality)?g:null;
 }
 function available(s,p){
- const g=gate(p),selected=Night.active(p);
+ const g=gate(p),selected=Night.active(p,s.mechanicsVersion===2);
  if(!g||!selected)return null;
  const [owner,r]=selected;
  if(!require('../world/independent-meridian-'+owner).verify(s,p))
@@ -139,11 +139,13 @@ function candidateStatus(s,p){
   combatReady:false,noAutomaticStageOrCombatGrant:true};
 }
 function privateStatus(s,p){
+ if(s.mechanicsVersion===2){const learned=candidateStatus(s,p);return learned?[learned]:[];}
  if(!available(s,p))return [];
  return rows(p).filter(x=>x.source.learned).map(x=>({techniqueId:ID,
   originalSourceHash:x.seal,learnedAtMinute:x.source.completedMinute,privateToGM:true}));
 }
 function profile(s,p){
+ if(s.mechanicsVersion===2)throw Error('Candidate independent Qi Strike combat is not yet connected to the original tactical owner');
  const learned=privateStatus(s,p)[0],v=available(s,p),
   form=require('./meridian-qi-strike').FORM,qiCost=Build.qiTechniqueCost(form);
  if(!learned||!v||v.r.energy.currentQi<qiCost)throw Error('No verified learned independent Qi Strike and sufficient Qi');
