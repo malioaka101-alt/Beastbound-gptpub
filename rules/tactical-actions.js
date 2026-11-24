@@ -115,16 +115,19 @@ function weaponSource(s){
  const action=require('./player-combat-action').profile(s,entry[0]);
  return {item,actionId:entry[0],assetRoot:asset.originalRoot,modifier:action.modifier,canNonlethal:action.canNonlethal};
 }
-function profile(s,d,actor,physical,weapon=null){
+function profile(s,d,actor,physical,weapon=null,amplification=null){
  const a=d?.[actor+'Action'];
  const force=n(a?.force,'force'),stroke=n(a?.loadedStroke,'distance'),reach=n(a?.reachBeyondSurface,'distance');
- if(!force||(actor==='beast'?force>100n:force>100n&&!a.extendedForceSupport)||!stroke||stroke>20n||!reach||reach>(weapon?2000n:500n)||
+ const activeForce=actor==='player'&&amplification?.channel==='force';
+ if(!force||(actor==='beast'?force>100n:force>100n&&!a.extendedForceSupport&&!activeForce)||!stroke||stroke>20n||!reach||reach>(weapon?2000n:500n)||
   !Number.isInteger(a.transferPermille)||a.transferPermille<0||a.transferPermille>1000||
   !prose(a.individualActionCalibration)||!prose(a.contactSurfaceObservation)||
-  (weapon?(!eq(a.originalEquippedWeapon,weapon)||a.noActivePower!==true||(weapon.canNonlethal?a.witnessedBluntNonlethalContact!==true:a.witnessedLethalWeaponContact!==true)||!prose(a.originalMaterialAndReachObservation)):a.noWeaponOrActivePower!==true)||a.supportedNoBodyDisplacement!==true)
+  (weapon?(!eq(a.originalEquippedWeapon,weapon)||(!activeForce&&a.noActivePower!==true)||(weapon.canNonlethal?a.witnessedBluntNonlethalContact!==true:a.witnessedLethalWeaponContact!==true)||!prose(a.originalMaterialAndReachObservation)):(!activeForce&&a.noWeaponOrActivePower!==true))||a.supportedNoBodyDisplacement!==true)
   throw Error('Current individual mundane contact calibration required');
  let permanentForceSource=null;
- if(actor==='player'){
+ if(activeForce){
+  if(a.extendedForceSupport!==undefined||a.noWeaponOrActivePower===true||a.noActivePower===true)throw Error('Paid physical amplification is not passive force');
+ }else if(actor==='player'){
   const sourceSystems=Object.keys(physical?.contributions||{}),
    earlyAnatomy=force>100n&&sourceSystems.length===1&&
     ['meridian','body'].includes(sourceSystems[0]);
@@ -143,7 +146,9 @@ function profile(s,d,actor,physical,weapon=null){
  const work=force*stroke*BigInt(a.transferPermille);
  if(work%1000n)throw Error('Fractional transmitted action work unresolved');
  const energy=work/1000n,localTolerance=a.targetTissue?.intrinsicLocalTolerance===true?require('./tactical-intrinsic-contact').tolerance(physical,a.targetTissue):null,
-  targetTissue=localTolerance?localTolerance.tissue:a.targetTissue,steps=Impact.tissue(targetTissue,energy,{field:true});
+  passiveTissue=localTolerance?localTolerance.tissue:a.targetTissue,
+  targetTissue=actor==='beast'?require('./tactical-local-qi-amplification').tolerance(passiveTissue,amplification):passiveTissue,
+  steps=Impact.tissue(targetTissue,energy,{field:true});
  require('./tactical-mortal-time').calibration(targetTissue,steps);
  return {reach,work:Q.make('impact-work',force*stroke),transmitted:Q.make('impact-work',energy),steps,
   ...(permanentForceSource?{originalPermanentForceSource:permanentForceSource}:{}),
@@ -161,9 +166,10 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   'cast_ward','ward_hold','ward_release','reinforce_activate','reinforce_hold','reinforce_release'].includes(intent);
  const f=s.battle,o=f.tacticalOpening.source,d=event?.details,prior=bodies(s),
   p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s),weapon=weaponSource(s);
+ const localAmplification=d?.localQiAmplification!==undefined;
  const movingUnderWard=['take_cover','leave_cover'].includes(intent)&&
   p.ward?.steps>0&&p.wardSource==='arcane_ward',
-  validDeclaredPower=supernatural?
+  validDeclaredPower=supernatural||localAmplification?
    d?.noUnverifiedActivePowerOrArmour===true:
    movingUnderWard?
     d?.noUnverifiedActivePowerOrArmour===true&&
@@ -188,6 +194,10 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   (!['take_cover','leave_cover'].includes(intent)&&
     d.originalActiveWardDuringMotion!==undefined))
   throw Error('Current witnessed tactical action geometry and body support required');
+ if(localAmplification&&(!['strike','weapon_strike','guard'].includes(intent)||p.ward||f.playerCover||companion||
+  ['localMovement','partnerOpportunity','partnerInterpositionWitness','physicalCoverInterception','contactSchedule','obstruction','containmentCalibration','verifiedTechniqueId','materialTechniqueTarget','tissueDeliveryRootHash'].some(k=>d[k]!==undefined)||
+  d.noArmourWardWeaponOrActivePower!==undefined||d.noArmourWardOrActivePower!==undefined||d.standardScope!==undefined))
+  throw Error('One paid integrated physical application requires its actual ordinary action, not another simultaneous technique');
  if(intent==='three_body_contact'){
   if(f.playerCover)
    throw Error('A physical cover barrier must be vacated before a simultaneous three-body collision');
@@ -296,7 +306,8 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   throw Error('Unverified body extent or local disengagement boundary');
  // Both plans committed before any check. A distant attack plan closes
  // by the same witnessed gentle gait; it cannot hit from an arbitrary range.
- const pa=supernatural?null:profile(s,d,'player',physical,weapon),ba=profile(s,d,'beast',physical),
+ const Amp=require('./tactical-local-qi-amplification'),amplification=localAmplification?Amp.prepare(s,physical,d,intent,p,position.elapsed):null,
+  pa=supernatural?null:profile(s,d,'player',physical,weapon,amplification),ba=profile(s,d,'beast',physical,null,amplification),
   decision=Agency.choose(s,intent==='signal_nonhostility'?
    {observedNonHostility:d.nonhostilityCue}:{});
  if(['take_cover','leave_cover'].includes(intent))
@@ -356,7 +367,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  // Actual old canonical boxes and Critical/morale saves decide injury;
  // no separate injury pool. Substantial harm is resolved solely in this
  // ordinary field owner, not assumed from a successful hit.
- const rngBefore=s.rngState;p.stamina-=pc;b.stamina-=bc;
+ const rngBefore=s.rngState;Amp.spend(s,amplification);p.stamina-=pc;b.stamina-=bc;
  // An established shared channel permits one original social check.
  // It never retroactively cancels the animal's committed strike.
  let parley=null;
@@ -413,6 +424,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  // pursuit. No automatic safety, death, bond, consent or global retreat.
  const ended=!halted&&intent==='withdraw'&&end>=exit&&['hold','retreat'].includes(enemyAction);
  return {intent,decision,enemyAction,
+  ...(amplification?{localQiAmplification:amplification,learnedTechnique:{techniqueId:amplification.techniqueId,actualResource:'qi',resourceSpent:amplification.qiSpent,oneLocalPhysicalApplication:true,noWoundMagnitudeConversion:true}}:{}),
   ...(parley?{parley}:{}),
   ...(intent==='signal_nonhostility'?{observedNonhostileSignal:{
    sightlineObserved:true,independentAnimalReaction:decision.plan,
@@ -425,7 +437,8 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   supportedWork:{player:pa.work,beast:ba.work,
    ...(pa.originalPermanentForceSource?
     {playerPermanentForceSource:pa.originalPermanentForceSource}:{}),
-   ...(ba.intrinsicToleranceSource?{playerIntrinsicTolerance:ba.intrinsicToleranceSource}:{})},
+   ...(ba.intrinsicToleranceSource?{playerIntrinsicTolerance:ba.intrinsicToleranceSource}:{}),
+   ...(amplification?.channel==='impactTolerance'?{amplifiedLocalThreshold:ba.targetTissue.lightWoundReference}:{})},
   transmitted:{player:prepared.beast.check?.success?
     (interposition?(interposition.transmitted?.player??Q.make('impact-work','0')):ba.transmitted):
     Q.make('impact-work','0'),
@@ -458,9 +471,10 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.localQiAmplification?{observedLocalQiAmplification:{techniqueId:r.localQiAmplification.techniqueId,channel:r.localQiAmplification.channel,qiSpent:r.localQiAmplification.qiSpent,oneActionOnly:true}}:{}),
  ...(r.intrinsicMovement?{observedIntrinsicMovement:{direction:r.intrinsicMovement.direction,distance:r.intrinsicMovement.distance,elapsed:r.intrinsicMovement.elapsed,noActivePower:true}}:{}),
  ...(r.intrinsicResponse?{observedIntrinsicResponse:{contactAt:r.intrinsicResponse.contactAt,perceivedCue:true,noExtraAction:true}}:{}),
- ...(r.supportedWork?.playerIntrinsicTolerance&&r.beastAction?.check?.success?{observedIntrinsicResistance:{actualContact:true,playerEffect:r.outcomes.player.result,noActivePower:true}}:{}),
+ ...(r.supportedWork?.playerIntrinsicTolerance&&r.beastAction?.check?.success?{observedIntrinsicResistance:{actualContact:true,playerEffect:r.outcomes.player.result,noActivePower:r.localQiAmplification?.channel!=='impactTolerance'}}:{}),
  ...(r.maintainedMeridian?{observedMeridianSustainedDefense:{
   action:r.maintainedMeridian.action,
   ...(r.maintainedMeridian.techniqueId==='full_gate_sustained_reinforcement'?
@@ -694,6 +708,7 @@ function verifyArchivedActionChain(q,s){
   if(['sea_burst','physique_burst','constitution_burst'].includes(r.intent)||r.result?.seaBurstPulse!==undefined){
    const B=require('./meridian-sea-burst');(r.intent==='constitution_burst'?B.constitution:r.intent==='physique_burst'?B.physique:B).verifyArchived(s,x,remainingQi,q.started);
   }
+  if(!require('./tactical-local-qi-amplification').verifyArchived(s,x,remainingQi,q.started,f.tacticalOpening.source.actorId))throw Error('Unverified original paid local physical amplification');
   if(qiSpent){
    if(!Number.isInteger(qiSpent)||qiSpent<0||
     !Number.isInteger(remainingQi)||remainingQi<qiSpent)
@@ -1055,8 +1070,8 @@ function step(s,{intent,witnessIndex,...extra}={}){
  // Once the ledger starts, unrelated original movement cannot append to
  // the historical opening path. One event owner handles further actions.
  const trial=structuredClone(s),f=trial.battle;
- if(['cast_spark','qi_strike','sea_burst','physique_burst','constitution_burst','cast_spark_surface','qi_strike_surface','cast_ward',
-  'reinforce_activate','reinforce_hold','reinforce_release'].includes(intent)&&
+ if((['cast_spark','qi_strike','sea_burst','physique_burst','constitution_burst','cast_spark_surface','qi_strike_surface','cast_ward',
+  'reinforce_activate','reinforce_hold','reinforce_release'].includes(intent)||s.log?.[witnessIndex]?.details?.localQiAmplification!==undefined)&&
   f.tacticalActions&&!f.tacticalActions.initial.reserves)throw Error('Older tactical action foundation has no original active power reserves');
  let standardBasis,witness;
  if(witnessIndex===undefined){
