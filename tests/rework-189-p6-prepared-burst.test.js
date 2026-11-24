@@ -106,7 +106,7 @@ test('retained packet is actually debited once, held, released or dissipated thr
   R=owner('../rules/meridian-retained-burst',{'./typed-quantity':Q,'node:crypto':Crypto,'./meridian-prepared-burst':P,'./meridian-sea-burst':B,'./meridian-early-capability':{permanent:()=>original}});
  for(const outcome of ['release','cancel','interrupt','exhaust']){
   const fighter=()=>({status:'ok',stamina:outcome==='exhaust'?1:6,wounds:[0,0,0],defense:12,attackModifier:100,dyingRounds:null,moraleChecked:false}),
-   p=fighter(),b=fighter(),s={mechanicsVersion:2,world:{minutes:20},battle:{mode:'tactical-v2',enemyId:'beast:demo'},rngState:123,
+   p=fighter(),b=fighter(),s={mechanicsVersion:2,world:{minutes:20},battle:{mode:'tactical-v2',enemyId:'beast:demo'},rngState:123,log:[],
    player:{qi:12,mana:9,conditions:[]},table:{combatants:{player:p,'beast:demo':b}}},calls=[],
    d={verifiedTechniqueId:id,clearSupportedLocalTechniqueLine:true,noInventedLongRangeOrDamageConversion:true,noProjectionOrSecondTechnique:true,
    currentLearnedTechniqueLineObservation:obs,actualLocalTargetAndResistanceObservation:obs,currentSeaPressureAndReleaseObservation:obs,
