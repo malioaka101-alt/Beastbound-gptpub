@@ -273,8 +273,9 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
  A.deepEqual(profile.reinforcement,{magnitude:1,cost:3});
  A.equal(profile.flow,4);
  A.equal(candidate.player.qi,initialQi,'Actual Gate construction conserves present energy pool');
- A.throws(()=>D.gatePractice(candidate,{minutes:15}),/Lower Gate 1–36/,
-  'Candidate Middle Gates await different individually verified band pressure and chronological law');
+ // Actual earned Lower-Gate physiology qualifies for study, but the
+ // Middle Gate is now independently reachable through another actual
+ // original source-owned check rather than a fake rank or timer.
  // Gate 36 is a real physiological PRECONDITION, not the separately
  // taught and source-proven sustained defensive circulation.
  const Sustain=require('../rules/meridian-sustained-reinforcement'),
@@ -284,6 +285,15 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
  const beforeLearn=JSON.stringify(candidate);
  A.throws(()=>Sustain.combatProfile(candidate),/independently earned/);
  A.equal(JSON.stringify(candidate),beforeLearn);
+ // The source-owned night restores genuinely spent Qi. Neither Gate
+ // 36 nor an advanced profile may instantly refill the current reserve.
+ if(candidate.player.qi<6){
+  const minuteBeforeRest=candidate.world.minutes,low=candidate.player.qi;
+  const rest=U.sleep(candidate,{hours:8});
+  A.equal(rest.restInterrupted,false);
+  A.equal(candidate.world.minutes,minuteBeforeRest+480);
+  A.ok(candidate.player.qi>low);
+ }
  C.event(candidate,'story',
   'The original thirty-six Lower Gates are deliberately circulated through the individual body as a witnessed first sustained defensive form, with real failure tolerance and no guaranteed mastery.',{
    origin:Sustain.WITNESS,
@@ -313,6 +323,65 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
  const rankOnly=structuredClone(candidate);
  rankOnly.player.meridian.gates.splice(1);
  A.throws(()=>Sustain.combatProfile(rankOnly),/Lower Gate|subsequent|Meridian/);
+ // Continue the SAME genuinely trained individual through the original
+ // Middle and High Gate bands, using one original check at a time.
+ let highBandChecks=0;
+ for(let required=37;required<=108;required++){
+  let achieved=null;
+  for(let attempt=0;attempt<90;attempt++){
+   const minute=candidate.world.minutes,qi=candidate.player.qi,
+    result=D.gatePractice(candidate,{minutes:15}),
+    spec=require('../rules/meridian-shared-original-gates').gateSpec(required);
+   highBandChecks++;
+   A.equal(candidate.world.minutes,minute+15);
+   A.equal(candidate.player.qi,qi,
+    'Opening even Gate 108 changes capacity, not presently owned Qi');
+   A.equal(result.actualDC,spec.actualDC);
+   A.equal(result.required,spec.points);
+   A.equal(result.band,spec.band);
+   if(result.opened){achieved=result;break;}
+  }
+  A.ok(achieved,'A genuine band Gate can be reached without a wall-clock progression award');
+  A.equal(achieved.opened.number,required);
+  A.equal(achieved.opened.band,required<=72?'Middle':'High');
+  const actual=P.permanent(candidate);
+  A.equal(actual.earnedGates.length,required);
+  A.deepEqual(actual.relativePermille,third.relativePermille,
+   'High-Gate Qi capability does not invent absolute body force');
+  A.equal(Sustain.learned(candidate).id,Sustain.ID,
+   'Previously studied lower-band form remains personally learned');
+  A.equal(Sustain.activeSource(candidate).sourceHash,
+   Sustain.learned(candidate).gateSourceHash,
+   'The original 36-Gate lesson must not be rewritten by later openings');
+  if([37,72,73,108].includes(required)){
+   A.equal(achieved.actualDC,required===72?19:required===108?22:
+    required===73?19:16);
+   if(required===72||required===108)
+    A.equal(candidate.table.powerPhysiology.meridian.transitions.at(-1).gate,required);
+   const forged=structuredClone(candidate);
+   const first=forged.table.powerPhysiology.meridian.candidateBandGates[required][0];
+   first.source.check.roll=1;
+   A.throws(()=>P.permanent(forged),
+    /Unverified original first Gate receipt|Inconsistent original Meridian check receipt/);
+  }
+ }
+ const complete=P.permanent(candidate),finalCounts=
+  require('../rules/meridian-shared-original-gates').verifiedGates(complete.earnedGates),
+  finalProfile=Build.meridianProfile(3,{
+   gatesP:finalCounts.Perfect,gatesS:finalCounts.Sound,gatesF:finalCounts.Flawed});
+ A.equal(complete.earnedGates.length,108);
+ A.deepEqual(finalProfile.reinforcement,{magnitude:2,cost:6});
+ A.equal(Sustain.combatProfile(candidate).magnitude,1,
+  'Gate 108 does not automatically master a new six-Qi sustained art');
+ A.equal(Sustain.combatProfile(candidate).qiCost,3);
+ A.throws(()=>D.gatePractice(candidate,{minutes:15}),/All 108 Gates/,
+  'The original 108-Gate structure has an actual finite final boundary');
+ console.log('P2 authentic Middle and High Gates through all 108: '+JSON.stringify({
+  realBandChecks:highBandChecks,
+  highestIndividuallyVerifiedGate:complete.earnedGates.at(-1).number,
+  original108GateReinforcement:finalProfile.reinforcement,
+  stillLearnedFirstTier:Sustain.combatProfile(candidate).magnitude
+ }));
  console.log('P2 original individual Lower Gates 2–36 reached through real Gate rolls: '+JSON.stringify({
   gates:earned.earnedGates.length,checks:actualChecks,attempts:attempted,
   profile:profile.reinforcement,transitionGate:36,originalFirstGateUnchanged:true
