@@ -73,7 +73,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   hold&&p.stamina<1)
   throw Error('Actual original ongoing Qi circulation cost or physical effort is unavailable');
  if(current&&!activate&&
-  (current.techniqueId!==id||!current.gateSourceHash||current.maintainedActions>=32))
+  (current.techniqueId!==id||!current.gateSourceHash||current.maintainedActions>=32&&(!isWeb(id)||!release)))
   throw Error('Previously maintained real Meridian source or current tactical interval is exhausted');
  const web=isWeb(id),webProof=web?owner.verifyAt(s,s.world.minutes):null;
  if(web&&(d.webCircuitSourceHash!==webProof.sourceHash||!prose(d.actualCurrentDirectedWebFlowObservation)||
@@ -108,9 +108,9 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  const beforeCondition=body(p);
  // Pay Web effort before contact so a Strain cannot drive Stamina below zero.
  if(web&&(activate||hold))p.stamina--;
- // The original simultaneous independent contact is not retroactively
- // cancelled by activating; reinforcement begins only AFTER its four
- // seconds. A hold requires already continuously supported circulation.
+ // Ordinary activation does not retroactively cancel a committed hit.
+ // Only an independently mastered, timely witnessed Stage VI cue can
+ // establish that same paid defence earlier within the original interval.
  const actuallyReached=enemy?.success===true,
   originalSteps=actuallyReached?ba.steps:0,
   prevented=(hold||intentResponse?.early===true)&&actuallyReached?Math.min(selected.magnitude,originalSteps):0,

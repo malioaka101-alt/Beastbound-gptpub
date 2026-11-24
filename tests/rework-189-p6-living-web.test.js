@@ -295,3 +295,98 @@ test('failed embodiment pays actual cost, does not advance, and previously learn
  const forged=structuredClone(s),net=forged.table.powerPhysiology.meridian.advancedNetwork;
  net.intentTests.pop();A.throws(()=>f.early.permanent(forged),/lacks actual embodiment/);
 });
+
+function guardResponseFixture(){
+ const f=intentFixture(),s=f.state;
+ f.study(f.learning.web,f.primary);f.study(f.learning.webAlternate,f.alternate);
+ f.mapIntent();f.attempt('practice');f.attempt('practice');f.attempt('embody');
+ const Response=owner('../rules/meridian-intent-response',{'node:crypto':Crypto,'./core':C,
+  '../engine':{day:E.day,clock:E.clock,advance:(x,n)=>{x.world.minutes+=n;}},
+  './meridian-web-capability':f.Web,'./meridian-shared-original-advanced':require('../rules/meridian-shared-original-advanced'),
+  './typed-quantity':Q,'./meridian-early-capability':f.early,'./meridian-sustained-reinforcement':f.learning,
+  './earned-practice':{award:()=>({noExtraRoll:true})},'./world':{finalizeTime:()=>{}}});
+ const web=f.learning.web,obs=f.observation;
+ function studyResponse(wanted=20){
+  const x=Response.root(s,web.ID,s.world.minutes),w=f.witness(Response.WITNESS,{intentResponseRootHash:hash(x),
+   techniqueId:web.ID,intentId:x.intentId,actualObservedSignal:obs,actualControlledActivation:obs,
+   actualInterruptionAndStop:obs,actualPressureFeedback:obs,actualUnassistedOrConsentedInstruction:true,noExtraActionOrFreeEnergy:true});
+  s.rngState=seed(wanted);return Response.practice(s,{techniqueId:web.ID,witnessIndex:w,minutes:15});
+ }
+ function cue(overrides={}){
+  const p=Response.verifyAt(s,web.ID,s.world.minutes);
+  return {origin:Response.CUE,lessonSeal:p.lessonSeal,rootHash:p.rootHash,intentId:p.root.intentId,techniqueId:web.ID,
+   signal:p.root.signal,authorisedOneActivationAndFallback:true,noHiddenIntentOrExtraAction:true,visibleMatchingCue:true,
+   interrupted:false,currentCueAndInterferenceObservation:obs,lead:q('elapsed',1000000),...overrides};
+ }
+ return {...f,Response,web,studyResponse,cue};
+}
+test('actual separately learned embodied guard expression binds one real route and learned technique, with cost, failure and chronology',()=>{
+ const f=guardResponseFixture(),s=f.state,R=f.Response;
+ A.throws(()=>R.verifyAt(s,f.web.ID,s.world.minutes),/independent learned response/);
+ A.throws(()=>R.root(s,f.learning.webAlternate.ID,s.world.minutes),/embodied route/);
+ s.player.attributes.wis=10;s.player.skills.cultivation.rank=0;
+ let qi=s.player.qi,sta=s.player.stamina;
+ const bad=f.studyResponse(1);A.equal(bad.learned,false);A.equal(bad.stabilityLost,2);
+ A.equal(s.player.qi,qi-10);A.equal(s.player.stamina,sta-2);
+ A.deepEqual(R.rows(s),{});
+ s.player.attributes.wis=30;s.player.skills.cultivation.rank=5;
+ qi=s.player.qi;const before=s.world.minutes,expected={rngState:seed(20)};C.die(expected);
+ A.equal(f.studyResponse().learned,true);A.equal(s.player.qi,qi-10);A.equal(s.rngState,expected.rngState);
+ A.throws(()=>R.verifyAt(s,f.web.ID,before),/independent learned response/);
+ const proof=R.verifyAt(s,f.web.ID,s.world.minutes);A.equal(proof.learnedMinute,before+15);
+ A.equal(proof.root.routeId,'route_a');
+ const forged=structuredClone(s),rec=forged.table.meridianIntentGuardPractice.attempts[0];
+ rec.source.candidate.qiAfter++;rec.seal=hash(rec.source);
+ A.throws(()=>R.rows(forged),/resource or pressure/);
+});
+test('embodied cue timing gives no early protection for hidden, interrupted, late, distant or unsupported native contact',()=>{
+ const f=guardResponseFixture();f.studyResponse();const R=f.Response,p=R.verifyAt(f.state,f.web.ID,f.state.world.minutes);
+ const plan={plan:'strike',reached:true},w=f.cue();
+ A.equal(R.evaluate(w,p,plan).early,true);
+ A.equal(R.evaluate(f.cue({lead:q('elapsed',999999)}),p,plan).early,false);
+ A.equal(R.evaluate(f.cue({visibleMatchingCue:false,lead:q('elapsed',0)}),p,plan).early,false);
+ A.equal(R.evaluate(f.cue({interrupted:true}),p,plan).early,false);
+ A.equal(R.evaluate(w,p,{plan:'approach',reached:false}).early,false);
+ A.equal(R.evaluate(w,p,{...plan,native:true}).early,false);
+ A.throws(()=>R.evaluate(f.cue({lead:q('elapsed',4000001)}),p,plan),/outside/);
+ A.throws(()=>R.evaluate(f.cue({signal:'made-up cue'}),p,plan),/preauthorised/);
+});
+test('actual tactical embodied guard uses original contact and ten Qi, not an extra action, and archives exact timing',()=>{
+ const f=guardResponseFixture(),s=f.state,R=f.Response,web=f.web;
+ f.studyResponse();
+ const Combat=require('../rules/combat');
+ s.battle={mode:'tactical-v2',enemyId:'beast:demo'};s.player.qi=20;s.player.mana=8;
+ const p=Combat.makeCombatant({name:'Practitioner',toughness:10,defense:12,stamina:8}),
+  b=Combat.makeCombatant({name:'Opponent',toughness:10,defense:12,stamina:8,sapience:3});
+ b.attackModifier=20;s.table.combatants={player:p,'beast:demo':b};s.player.stamina=p.stamina;
+ const Tactical=owner('../rules/tactical-meridian-reinforcement',{'./typed-quantity':Q,'./core':C,
+  './combat':Combat,'./unified':f.health,'./meridian-sustained-reinforcement':f.learning,
+  './meridian-intent-response':R,'./tactical-native-visibility':{preflight:()=>({chosen:false})},
+  './situational-difficulty':f.D,'./tactical-cover':{bonus:()=>0}});
+ function action(x,overrides={}){
+  const pp=x.table.combatants.player,bb=x.table.combatants['beast:demo'],elapsed=q('elapsed',0),
+   d={verifiedTechniqueId:web.ID,currentLearnedTechniqueLineObservation:f.observation,
+   actualLocalTargetAndResistanceObservation:f.observation,currentPressureAndBodyToleranceObservation:f.observation,
+   actualCurrentDirectedWebFlowObservation:f.observation,noInventedLongRangeOrDamageConversion:true,
+   noAutomaticReroutingInjuryRepairOrSecondTechnique:true,webCircuitSourceHash:web.verifyAt(x,x.world.minutes).sourceHash,
+   elapsed,intentGuardResponse:f.cue(overrides)};
+  x.rngState=seed(18);
+  const result=Tactical.resolve(x,{position:{elapsed},intent:'reinforce_activate',d,index:1,extent:1000n,separation:1000n,gap:0n,
+   physical:{modelledBaseline:{speed:q('speed',500),acceleration:q('acceleration',250)}},p:pp,b:bb,
+   ba:{reach:500n,steps:3,work:q('impact-work',30),transmitted:q('impact-work',30)},decision:{plan:'attack',nonlethal:true}});
+  return {source:{intent:'reinforce_activate',witness:{details:d},result}};
+ }
+ const late=structuredClone(s),before=s.world.minutes,expected={rngState:seed(18)};C.die(expected);
+ const row=action(s),m=row.source.result.maintainedMeridian;
+ A.equal(m.intentResponse.early,true);A.equal(m.genuinelyPreventedSteps,3);
+ A.equal(s.player.qi,10);A.equal(s.player.mana,8);A.equal(p.stamina,7);A.deepEqual(p.wounds,[0,0,0]);
+ A.equal(s.rngState,expected.rngState);A.equal(Q.validate(row.source.result.position.elapsed),4000000n);
+ A.deepEqual(R.verifyArchived(s,row,before),m.intentResponse);
+ A.ok(Tactical.archivedStep(null,row));
+ const forged=structuredClone(row);forged.source.result.maintainedMeridian.intentResponse.early=false;
+ A.throws(()=>R.verifyArchived(s,forged,before),/archived cue timing/);
+ const missed=action(late,{interrupted:true}),mm=missed.source.result.maintainedMeridian;
+ A.equal(mm.intentResponse.early,false);A.equal(mm.genuinelyPreventedSteps,0);
+ A.equal(late.player.qi,10);A.equal(mm.afterState,null);
+ A.ok(late.table.combatants.player.wounds.some(x=>x>0));
+});

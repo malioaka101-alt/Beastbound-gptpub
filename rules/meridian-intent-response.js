@@ -35,7 +35,7 @@ function studyWitness(s,x,w,minute,location){
   'requires actual same-scene practice of learned signal, activation and voluntary interruption');
 }
 function rows(s){
- const all=s.table?.meridianIntentGuardPractice?.attempts||[],items=s.table?.meridianIntentGuardResponses||{};
+ const all=s.table?.meridianIntentGuardPractice?.attempts??[],items=s.table?.meridianIntentGuardResponses??{};
  need(Array.isArray(all)&&all.length<=128&&items&&typeof items==='object'&&!Array.isArray(items),'study history invalid');
  const learned={},used=new Set();let end=-1;
  for(const rec of all){
