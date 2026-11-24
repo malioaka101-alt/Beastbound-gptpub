@@ -164,3 +164,54 @@ test('delivery interval is independent of reserve and original flow is source-sp
  const old=strike.row(strike.prepare());old.source.result.localQiAmplification.origin=strike.amp.ORIGIN;delete old.source.result.localQiAmplification.deliveryBudget;
  A.equal(strike.amp.verifyArchived(strike.s,old,60,100,'test-person'),true);
 });
+
+test('actual noncombat owner moves a supported load beyond combat calibration and conserves state on rejection',()=>{
+ const f=fixture(),E=require('../engine'),C=require('../rules/combat'),Base=require('../rules/individual-physical-baseline'),
+  s=f.s,p=s.player,c=C.makeCombatant({name:'P',toughness:10,defense:12,stamina:8});
+ s.world.location='crossing';s.rngState=123456;
+ p.stamina=c.stamina;p.maxStamina=c.maxStamina;p.rift={};p.livedYears={age:20,nextBirthdayInDays:300};
+ p.capabilityProfile={grouped:{source:{actorId:'test-person'}},physicalBaseline:{seal:'controlled-baseline',matureReference:Base.reference({str:10,dex:10,con:10,int:10,wis:10,cha:10})}};
+ const b=Base.atAge(p.capabilityProfile.physicalBaseline.matureReference,20);
+ f.physical.modelledBaseline={...b};f.physical.supportedIntrinsicRelative={...f.physical.supportedIntrinsicRelative,force:12000};
+ f.physical.modelledIntrinsic={...f.physical.modelledIntrinsic,force:P.scale('force',b.force,12000),speed:P.scale('speed',b.speed,6250),acceleration:P.scale('acceleration',b.acceleration,10000)};
+ s.table={combatants:{player:c}};s.log=[];
+ const text='The actual local support, permission, controlled operation and complete witnessed episode are established.';
+ const deps={'node:crypto':Crypto,'./typed-quantity':Q,'./physical-capability':{...P,readPlayer:()=>f.physical},
+  './tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion'),'./tactical-local-qi-amplification':f.amp,
+  '../engine':E,'./player-bounded-physical-task':require('../rules/player-bounded-physical-task'),
+  './individual-physical-baseline':Base,'./world':require('../rules/world'),'./unified':{sync:()=>{}}};
+ const module={exports:{}},source=fs.readFileSync(path.resolve(__dirname,'../rules/player-local-physical-application.js'),'utf8');
+ vm.runInNewContext('(function(require,module,exports,structuredClone){'+source+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k]},module,module.exports,structuredClone);
+ const L=module.exports;
+ const add=(id,force,from,to,paid=false)=>{
+  const t={objectId:'stone_block',objectName:'Stone block',force:q('force',force),distance:q('distance',500),elapsed:q('elapsed',1000000),
+   loadAndContactObservation:text,destinationAndSupportObservation:text,actualPermissionAndNoOtherBodyAffected:true,singleControlledLoadedStroke:true,
+   noFractureProjectileOrUnresolvedHazard:true,actualConstantAlignedResistance:true};
+  const details={origin:L.ORIGIN,actorId:'test-person',location:'crossing',applicationId:id,localSceneId:'yard_01',kind:'force',from,to,
+   episodeMinutes:1,elapsed:q('elapsed',0),actualEpisodeAndTimeObservation:text,actualBodyAndSupportObservation:text,actualSafeCompletionObservation:text,
+   unopposedCertainSupportedOperation:true,noNewSkillPowerRewardOrSecondEffect:true,localExertion:t,
+   ...(paid?{localQiAmplification:structuredClone(f.w),playerAction:{force:t.force}}:{})};
+  s.log.push({type:'story',text,day:E.day(s),time:E.clock(s),details});return s.log.length-1;
+ };
+ const ordinary=add('stroke_01',4000,'north support','middle support'),rng=s.rngState;
+ const first=L.apply(s,{witnessIndex:ordinary});
+ A.equal(first.usefulMechanicalWork.value,'2000000');A.equal(first.qiSpent,0);A.equal(first.check,null);
+ A.equal(s.world.minutes,101);A.equal(s.player.stamina,7);A.equal(s.player.qi,60);A.equal(s.rngState,rng);
+ const paid=add('stroke_02',6000,'middle support','south support',true),before=JSON.stringify(s);
+ const second=L.apply(s,{witnessIndex:paid});A.equal(second.usefulMechanicalWork.value,'3000000');A.equal(second.qiSpent,15);
+ A.equal(s.world.minutes,102);A.equal(s.player.qi,45);A.equal(s.player.stamina,6);A.equal(s.rngState,rng);
+ A.equal(L.read(s).objects['crossing|yard_01|stone_block'].to,'south support');
+ const duplicate=add('stroke_02',4000,'south support','east support');let snapshot=JSON.stringify(s);
+ A.throws(()=>L.apply(s,{witnessIndex:duplicate}),/Already committed/);A.equal(JSON.stringify(s),snapshot);
+ const wrong=add('stroke_03',4000,'north support','east support');snapshot=JSON.stringify(s);
+ A.throws(()=>L.apply(s,{witnessIndex:wrong}),/changed original object position/);A.equal(JSON.stringify(s),snapshot);
+ const excess=add('stroke_04',999999,'south support','east support');snapshot=JSON.stringify(s);
+ A.throws(()=>L.apply(s,{witnessIndex:excess}),/reference insufficient/);A.equal(JSON.stringify(s),snapshot);
+ const move=structuredClone(s.log[0]);Object.assign(move,{day:E.day(s),time:E.clock(s)});
+ Object.assign(move.details,{applicationId:'move_01',kind:'movement',from:'gate',to:'workbench',localMovement:{distance:q('distance',10000),elapsed:q('elapsed',2000000),clearPathObservation:text,footingAndBrakingObservation:text,unassistedRestToRest:true}});
+ delete move.details.localExertion;s.log.push(move);
+ const walked=L.apply(s,{witnessIndex:s.log.length-1});A.equal(walked.distance.value,'10000');A.equal(walked.operationElapsed.value,'2000000');A.equal(s.world.minutes,103);A.equal(s.player.stamina,5);
+ A.equal(L.read(s).locations['crossing|yard_01'].historicalOnly,true);
+ const tampered=structuredClone(s),row=tampered.table.localPhysicalApplications[0];row.source.result.usefulMechanicalWork=q('impact-work',2000001);row.seal=hash(row.source);
+ A.throws(()=>L.read(tampered),/Inconsistent original local/);
+});

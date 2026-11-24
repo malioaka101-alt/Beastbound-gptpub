@@ -37,7 +37,7 @@ function witness(s,w,actorId,minute,site){
    Object.keys(t).sort().join('|')!=='clearPathObservation|distance|elapsed|footingAndBrakingObservation|unassistedRestToRest')
    throw Error('Actual clear rest-to-rest movement required');
   const required=M.demand(t.distance,t.elapsed);
-  if(n(t.elapsed,'elapsed')>BigInt(d.episodeMinutes)*60000000n||d.localQiAmplification&&n(t.elapsed,'elapsed')>4000000n)
+  if(n(t.elapsed,'elapsed')>BigInt(d.episodeMinutes)*60000000n||n(t.elapsed,'elapsed')>4000000n)
    throw Error('Sustained movement or episode timing requires its own supported law');
   return {keys:['speed','acceleration'],required,interval:t.elapsed,intent:'advance',result:{distance:t.distance,from:d.from,to:d.to}};
  }
@@ -45,13 +45,18 @@ function witness(s,w,actorId,minute,site){
  if(!t||d.localMovement!==undefined||!id(t.objectId)||!label(t.objectName)||
   !prose(t.loadAndContactObservation)||!prose(t.destinationAndSupportObservation)||
   t.actualPermissionAndNoOtherBodyAffected!==true||t.singleControlledLoadedStroke!==true||
-  t.noFractureProjectileOrUnresolvedHazard!==true||n(t.force,'force')<=0n||n(t.distance,'distance')<=0n||
+  t.noFractureProjectileOrUnresolvedHazard!==true||t.actualConstantAlignedResistance!==true||n(t.force,'force')<=0n||n(t.distance,'distance')<=0n||
   n(t.elapsed,'elapsed')<=0n||n(t.elapsed,'elapsed')>4000000n||
   (d.localQiAmplification?!eq(d.playerAction,{force:t.force}):d.playerAction!==undefined))
   throw Error('Actual single safe supported nonliving load displacement required; sustained or hazardous work needs its owner');
  return {keys:['force'],required:{force:t.force},interval:t.elapsed,intent:'local_exertion',
   result:{objectId:t.objectId,objectName:t.objectName,from:d.from,to:d.to,distance:t.distance,
    usefulMechanicalWork:Q.make('impact-work',n(t.force,'force')*n(t.distance,'distance'))}};
+}
+function historicalBaseline(s,ref,minute,keys){
+ const life=s.player.livedYears,day=Math.floor(minute/1440),age=life.age+(day>=life.nextBirthdayInDays?1+Math.floor((day-life.nextBirthdayInDays)/365):0),
+  base=age>=3&&age<=120?require('./individual-physical-baseline').atAge(s.player.capabilityProfile.physicalBaseline.matureReference,age):null;
+ return ref.age===age&&!!base&&keys.every(k=>eq(ref.baseline[k],base[k]));
 }
 function solve(t,ref,active){
  const model=active?(active.channel==='movement'?active.amplified:{force:active.amplified}):ref.model;
@@ -72,7 +77,7 @@ function read(s){
   const t=witness(s,x.witness,actorId,x.started,x.location),d=x.witness.details,active=x.amplification,
    objectKey=t.result.objectId?x.location+'|'+d.localSceneId+'|'+t.result.objectId:null;
   if(used.has(d.applicationId)||x.finished!==x.started+d.episodeMinutes||
-   !P.verifyIntrinsicChannels(x.reference,actorId,t.keys)||
+   !P.verifyIntrinsicChannels(x.reference,actorId,t.keys)||!historicalBaseline(s,x.reference,x.started,t.keys)||
    !eq(x.required,t.required)||!eq(x.result,solve(t,x.reference,active))||
    !Number.isSafeInteger(x.staminaBefore)||x.staminaBefore<1||x.staminaAfter!==x.staminaBefore-1||
    !Number.isSafeInteger(x.qiBefore)||x.qiBefore<0||
@@ -82,7 +87,7 @@ function read(s){
    (objectKey&&objects[objectKey]&&objects[objectKey].to!==d.from))
    throw Error('Inconsistent original local work, position or resource history');
   if(objectKey)objects[objectKey]={objectId:t.result.objectId,objectName:t.result.objectName,to:d.to,sourceSeal:row.seal};
-  else locations[x.location+'|'+d.localSceneId]={to:d.to,sourceSeal:row.seal};
+  else locations[x.location+'|'+d.localSceneId]={to:d.to,sourceSeal:row.seal,historicalOnly:true};
   previous=row.seal;last=x.finished;used.add(d.applicationId);
  }
  return {rows,used,objects,locations,previous};
