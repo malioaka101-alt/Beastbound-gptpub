@@ -495,3 +495,8 @@ Focused higher Body regression: first run incomplete: Error: assert 32: 263 != 2
 Fixture Stamina expectation corrected to 263 after all tissue, branch and neural checks (37 spent, no capacity refill). Retry incomplete: Error: assert 37: 42515000 != 50000000
 
 Branch projection fixture now checks actual formation fractions rather than assuming ideal exceptional results (Adaptive strong, 850 permille). 2 groups / 69 assertions passed on exact source; controlled earlier Organ, life/presence, custody, clinical recovery, selected seeds, clock and mock digest. Native and natural acceptance pending.
+
+
+## Progression-depth clarification
+
+Owner requires approved added intermediate stages and within-stage mastery to be counted as part of each actual progression, not detached. D15 and fast development protocol updated with the 55-entry five-discipline inventory, all 36 cross-path entries and nine mastery degrees, source-backed functional and non-linear dependencies, and P6 depth/parity requirement. Documentation only; no engine implementation, test, save or main changes. Prior major-stage checkpoint cab05b0b preserved.

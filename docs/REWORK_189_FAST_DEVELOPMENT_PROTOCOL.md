@@ -58,3 +58,8 @@ turn it into a universal GM storyteller or a replacement for original
 specialised actions, NPC independence, source-authenticated abilities
 or private world simulation. Check together at the final consolidated
 test gate with the existing campaign-safe v1 paths.
+
+
+## Full progression reporting and implementation
+
+Follow the integrated stages and mastery directive in D15 (24 November 2026). Count named intermediate stages within the parent discipline's coverage, show actual dependency/branch placement, and keep stage-scoped mastery and active functions attached to those owners. The 55-entry five-discipline inventory replaces the 40-major-stage-only headline; distinguish implemented, tested and unverified entries. Retain all 36 intermediate stages across the twelve source paths and the nine mastery degrees. Carry this through each remaining batch and the depth/parity review before P6 acceptance.
