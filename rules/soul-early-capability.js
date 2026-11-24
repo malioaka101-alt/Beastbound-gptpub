@@ -103,6 +103,6 @@ function historicalNpc(p,minute){
  if(!row)return null;
  const q=({exceptional:1000,strong:850,success:650})[row.source.check.degree];
  const base={...relative([row],q),sourceSeal:row.seal,privateToGM:true},Later=require('./independent-later-physical-projection');
- return Later.extendHigher(Later.extendThird(Later.extend(base,Later.soul(p,minute),'soul',row.seal),Later.lattice(p,minute),'soul'),Later.higher(p,'soul',minute),'soul');
+ return {...Later.extendHigher(Later.extendThird(Later.extend(base,Later.soul(p,minute),'soul',row.seal),Later.lattice(p,minute),'soul'),Later.higher(p,'soul',minute),'soul'),intermediateStages:require('./soul-identity-depth').intermediates(p,minute)};
 }
 module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,empty});

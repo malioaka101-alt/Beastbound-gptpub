@@ -45,11 +45,13 @@ function seed(s,p,system,base,minute){const r=system==='arcane'?p.originalArcane
  if(!r?.candidateHandoff||!int(minute,0,s.world.minutes)||base.history.some(x=>!int(endOf(x.source),0,minute)))return null;
  return {origin:'candidate-independent-frozen-third-architecture-v1',actorId:p.actorId,system,minute,formationSeal:base.seal,predecessorSeal:hash(r),energy:base.energy,capacity:base.capacity,stability:base.stability,noSecondReserve:true};}
 function correction(s,p,system,stage,points,check,record=null,witness=null){
+ if(system==='soul'&&record?.identity){const R=require('./capability-response'),score=R.profile(s,'soulThread',p.actorId).score;
+  return Identity.response(stage,record.identity,witness,check,score,R.correction);}
  if(system==='arcane'&&record?.architecture){const score=require('./capability-response').profile(s,Depth.aptitude(stage,witness.architectureComponent),p.actorId).score;
   return Depth.correction(stage,record.architecture,witness,check,score,require('./meridian-web-capability').response);}const kind=system==='soul'?'soulThread':stage===6?'tissue':'concurrentMana';
  const score=require('./capability-response').profile(s,kind,p.actorId).score;
  return require('./meridian-web-capability').response(Math.round(points*1000),6,check,score);}
-const Depth=require('./arcane-architecture-depth');
+const Depth=require('./arcane-architecture-depth'),Identity=require('./soul-identity-depth');
 const skillName=system=>system==='arcane'?'arcana':'cultivation';
 function owner(system,stage){return system==='soul'?Soul:stage===4?Dynamic:Arcane;}
 function operation(system,stage,origin){
@@ -111,21 +113,21 @@ function eligible(system,state,stage,kind){
  if(state.stability<limit&&(kind!=='repair'||system==='arcane'&&stage===4))return false;
  if(kind==='map')return !r;
  if(!r)return false;
- if(kind==='practice')return r.points<6&&r.strain<5;
+ if(kind==='practice')return (r.identity?!Identity.ready(stage,r.identity):r.points<6)&&r.strain<5;
  if(kind==='repair')return r.strain>0;
- return kind==='form'&&r.points===6&&r.strain<=2;
+ return kind==='form'&&(r.identity?Identity.ready(stage,r.identity):r.points===6)&&r.strain<=2;
 }
 function snapshot(state,stage){const r=state.stages[stage];return {
  stage:state.stage,energy:state.energy,capacity:state.capacity,stability:state.stability,
- points:r?.points??null,strain:r?.strain??null,...(r?.architecture?{architecture:structuredClone(r.architecture)}:{})};}
+ points:r?.points??null,strain:r?.strain??null,...(r?.architecture?{architecture:structuredClone(r.architecture)}:{}),...(r?.identity?{identity:structuredClone(r.identity)}:{})};}
 function advanceState(p,system,state,q,check,seal){
  if(!q.accepted)return false;
- if(q.kind==='map'){state.stages[q.stage]={points:0,strain:0,mapSeal:seal,formationSeal:null,...(system==='arcane'&&q.candidateSkillRank!==undefined?{architecture:Depth.initial(q.stage,q.witness.details,Build.arcaneProfile(q.stage-1).channels)}:{})};return false;}
+ if(q.kind==='map'){state.stages[q.stage]={points:0,strain:0,mapSeal:seal,formationSeal:null,...(system==='arcane'&&q.candidateSkillRank!==undefined?{architecture:Depth.initial(q.stage,q.witness.details,Build.arcaneProfile(q.stage-1).channels)}:{}),...(system==='soul'&&q.candidateSkillRank!==undefined?{identity:Identity.initial(q.stage,q.witness.details,p)}:{})};return false;}
  const r=state.stages[q.stage],sp=mode(p,system,q.stage,q.kind,q.plannedMinutes,state.stability,q.candidateSkillRank??0);
  state.energy-=sp.energy;
  const changed=system==='arcane'?Law.arcaneState(q.stage,q.kind,r.points,r.strain,state.stability,check):
   Law.soulState(q.kind,r.points,r.strain,state.stability,check);
- r.points=q.candidateResponse?(r.architecture?Depth.apply(r.architecture,q.candidateResponse):q.candidateResponse.next/1000):changed.points;r.strain=changed.strain;state.stability=changed.stability;
+ r.points=q.candidateResponse?(r.architecture?Depth.apply(r.architecture,q.candidateResponse):r.identity?Identity.apply(q.stage,r.identity,q.candidateResponse):q.candidateResponse.next/1000):changed.points;r.strain=changed.strain;state.stability=changed.stability;
  if(q.kind==='form'&&check.success){
   state.stage=q.stage;r.formationSeal=seal;state.predecessor=seal;
   const cap=system==='arcane'?Build.arcaneProfile(q.stage).mana:
@@ -250,6 +252,7 @@ function replay(s,p,system,base){
    q.predecessor!==state.predecessor||q.mapSeal!==(state.stages[q.stage]?.mapSeal??null)||
    !eligible(system,state,q.stage,q.kind)||!eq(q.before,snapshot(state,q.stage))||
    (candidate&&system==='arcane'&&!Depth.valid(q.stage,q.kind,q.witness?.details,state.stages[q.stage]?.architecture,Build.arcaneProfile(q.stage-1).channels))||
+   (candidate&&system==='soul'&&!Identity.valid(q.stage,q.kind,q.witness?.details,state.stages[q.stage]?.identity,p))||
    !Presence.historicalEmergentShift(p,sh,q.site,q.minute)||
    !witnessValid(s,p,q)||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
    !int(q.rngBefore,1,4294967295)||q.personality!==p.personality||!int(q.fatigue,0,100)||
@@ -333,6 +336,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},system){
   noAutomaticArtOrExternalPower:true};
  if(!eligible(system,state,stage,kind)||!witnessValid(s,p,q)||
   (candidate&&system==='arcane'&&!Depth.valid(stage,kind,witness.details,state.stages[stage]?.architecture,Build.arcaneProfile(stage-1).channels))||
+  (candidate&&system==='soul'&&!Identity.valid(stage,kind,witness.details,state.stages[stage]?.identity,p))||
   (candidate?Early.candidateUsedDay(p)>=day:usedDay(p,day))||state.lastEnd>start||r.sessions.length>=960||
   r.sessions.some(x=>x.source.witnessHash===witnessHash)||
   (kind==='map'?minutes!==undefined&&minutes!==0:!int(planned,kind==='form'?30:15,480))||
@@ -443,8 +447,8 @@ function privateStatus(s,p,system){
  const state=replay(s,p,system,prior(s,p,system));
  if(!state)throw Error('Original higher architecture source altered');
  return {privateToGM:true,system,earnedStage:state.stage,currentEnergy:state.energy,capacity:state.capacity,
-  stability:state.stability,...(system==='arcane'&&s.mechanicsVersion===2?{intermediateStages:Depth.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
+  stability:state.stability,...(s.mechanicsVersion===2?{intermediateStages:system==='arcane'?Depth.intermediates(p,s.world.minutes):Identity.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
    stage:Number(stage),name:system==='arcane'?Number(stage)===4?'Dynamic Architecture':Arcane.SPEC[stage].name:Soul.SPEC[stage].name,
-   points:r.points,strain:r.strain,...(r.architecture?{architecture:structuredClone(r.architecture)}:{}),formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
+   points:r.points,strain:r.strain,...(r.architecture?{architecture:structuredClone(r.architecture)}:{}),...(r.identity?{identity:structuredClone(r.identity)}:{}),formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
 }
 module.exports={ORIGIN,NIGHT,APPLICATION,verify,work:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k),afterNight,afterCandidateNight,privateStatus,usedDay,application};

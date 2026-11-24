@@ -5,7 +5,7 @@ const test=require('node:test'),A=require('node:assert/strict'),Fs=require('node
  E=require('../engine'),Core=require('../rules/core'),Build=require('../rules/build'),Law=require('../rules/higher-architecture-shared-original-law'),
  Skills=require('../rules/independent-candidate-skills'),Projection=require('../rules/independent-later-physical-projection'),
  Dynamic=require('../rules/arcane-dynamic-architecture'),Arcane=require('../rules/arcane-higher-circles'),Soul=require('../rules/soul-higher-architecture');
-const Depth=require('../rules/arcane-architecture-depth');
+const Depth=require('../rules/arcane-architecture-depth'),Identity=require('../rules/soul-identity-depth');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),row=source=>({source,seal:hash(source)});
 function load(path,deps){const m={exports:{}},src=Fs.readFileSync(require.resolve(path),'utf8');Vm.runInThisContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected '+k);return deps[k];},m,m.exports,structuredClone);return m.exports;}
 function fixture(system){
@@ -28,7 +28,7 @@ function fixture(system){
  './independent-original-arcane-matrix-three':{ORIGIN:origin,verify:()=>true},'./independent-original-soul-lattice-three':{verify:()=>true},
  './arcane-dynamic-architecture':Dynamic,'./arcane-higher-circles':{...Arcane,originalLaw:(_s,r)=>JSON.stringify(r)===JSON.stringify(ref)?actualLaw:null},'./soul-higher-architecture':Soul,'./higher-architecture-shared-original-law':Law,
  '../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>ctrl.history},'../world/lived-places':{location:()=>({biome:'settlement'})},
- './arcane-architecture-depth':Depth,'./independent-later-reserve-handoff':Night,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p,system)},'../world/independent-original-power-days':{},'./independent-original-basic-techniques':{ORIGIN:'study',rows:()=>[]},'./independent-arcane-external-mana':{ORIGIN:'external'}};
+ './arcane-architecture-depth':Depth,'./soul-identity-depth':Identity,'./independent-later-reserve-handoff':Night,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p,system)},'../world/independent-original-power-days':{},'./independent-original-basic-techniques':{ORIGIN:'study',rows:()=>[]},'./independent-arcane-external-mana':{ORIGIN:'external'}};
  owner=load('../rules/independent-original-higher-architectures',deps);
  function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
  function witness(stage,kind,extra={}){
@@ -36,6 +36,7 @@ function fixture(system){
   const details={origin:o[{map:'MAP',practice:'PRACTICE',repair:'REPAIR',form:stage===4&&arc?'BREAKTHROUGH':'TEST'}[kind]],actorId,location:'crossing',[arc?'circle':'phase']:stage};
   for(const k of ['design','channelInteraction','interference','safety','observedChannelResponse','knownCountertest','channelTest','failureLimit','actualDamage','method','changedDuringCasting','interferenceCounter','channelModel','countertest','measuredResponse','resistance','examinedFailure','restorativeGeometry','independentCountertest','limitObserved','identityBoundary','ethicalLimit','repairMethod','observedResponse','independentBoundary','diagnosis','recoveryMethod','actualFunction','identityPreservation','selfMaintenance',...(sp?.sourceFields||sp?.sources||[])])details[k]=prose;
   if(arc){const spec=Depth.SPEC[stage],scope={channels:Build.arcaneProfile(stage-1).channels,[spec.scope]:spec.scope==='radiusMetres'?4:'fixture_'+stage};details.architectureScope=scope;details.architectureComponent=Object.keys(spec.components).find(k=>(status()?.stages.find(x=>x.stage===stage)?.architecture?.components[k]??0)<spec.components[k]);details.componentCountertest=prose;details.confirmedComponents=Object.keys(spec.components);details.integrationCountertest=prose;}
+  if(!arc){const spec=Identity.SPEC[stage],record=status()?.stages.find(x=>x.stage===stage)?.identity;details.identityScope={selfOrigin:p.originHash,[spec.scope]:'fixture_'+stage,...(stage===6?{rangeMetres:5}:{})};details.noOtherIdentityAccess=true;details.identityOperation=spec.steps[record?.completed.length??0];details.identityCountertest=prose;details.confirmedOperations=spec.steps;details.returnToSelfEvidence=prose;}
   Object.assign(details,{kind:sp?.kind,existingChannels:Build.arcaneProfile(stage-1).channels,nonSentient:true,measuredRangeMetres:5,...(arc&&stage===8&&kind==='map'?{lawRef:ref,lawSeal:actualLaw.seal}:{}),...extra});
   s.log.push({type:'story',text:prose,day:E.day(s),time:E.clock(s),details});return {actorId,witnessIndex:s.log.length-1};
  }
@@ -57,7 +58,7 @@ for(const system of ['arcane','soul'])test('candidate '+system+' higher formatio
  for(let stage=4;stage<=(arc?9:7);stage++){
   if(stage>4){tomorrow();if(arc&&stage===8){const w=witness(8,'map',{lawSeal:'false'});const snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/predecessor/);A.equal(JSON.stringify(s),snap);}
    A.equal(act(stage,'map').independentlyAccepted,true);}
-  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();if(!arc)tomorrow();const prev=status().currentEnergy;const v=act(stage,'practice'),q=rows().at(-1).source;A.equal(v.independentlyAccepted,true);A.equal((arc?q.candidateResponse.totalNext:q.candidateResponse.next)/1000,q.after.points);if(arc){A.equal(q.after.architecture.components[q.candidateResponse.component],q.candidateResponse.next/1000);}A.equal(status().currentEnergy,prev-q.energySpent);}
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();if(!arc)tomorrow();const prev=status().currentEnergy;const v=act(stage,'practice'),q=rows().at(-1).source;A.equal(v.independentlyAccepted,true);if(arc)A.equal(q.candidateResponse.totalNext/1000,q.after.points);else A.equal(q.after.points,q.after.identity.completed.length*2);if(arc){A.equal(q.after.architecture.components[q.candidateResponse.component],q.candidateResponse.next/1000);}A.equal(status().currentEnergy,prev-q.energySpent);}
   tomorrow();if(!arc){tomorrow();tomorrow();}const result=act(stage,'form'),last=rows().at(-1);
   A.equal(result.formed,true);A.equal(status().earnedStage,stage);A.equal(Projection.higher(get(),system,last.source.minute+last.source.actualMinutes-1).length,stage-4);
   const completed=Projection.higher(get(),system,s.world.minutes);A.equal(completed.length,stage-3);A.equal(completed.at(-1).seal,last.seal);A.equal(owner.verify(s,get(),system),true);
@@ -66,6 +67,7 @@ for(const system of ['arcane','soul'])test('candidate '+system+' higher formatio
  }
  A.equal(JSON.stringify(get()[priorKey]),prior);A.equal(s.rngState,777);A.equal(s.player.mana,99);A.equal(s.player.soulReserve,99);
  if(arc){A.deepEqual(status().intermediateStages.map(x=>x.name),['Circle-Lattice Stabilisation','Field-Matrix Coherence','Astral Circuit Synthesis']);const stages=status().intermediateStages;for(const x of stages)A.equal(Depth.intermediates(get(),x.completedMinute-1).some(v=>v.name===x.name),false);}
+ if(!arc){A.deepEqual(status().intermediateStages.map(x=>x.name),['Inner Pattern Consolidation','Sanctuary Resonance Integration']);for(const x of status().intermediateStages)A.equal(Identity.intermediates(get(),x.completedMinute-1).some(y=>y.name===x.name),false);}
  A.equal(status().capacity,arc?210:110);A.equal(status().earnedStage,arc?9:7);
  const badP=structuredClone(get());badP[key].candidateHandoff.energy++;A.equal(owner.verify(s,badP,system),false);
  const forged=structuredClone(get()),q=forged[key].sessions.find(x=>x.source.kind==='practice');q.source.candidateResponse.next++;q.seal=hash(q.source);A.equal(owner.verify(s,forged,system),false);
@@ -95,4 +97,29 @@ test('Arcane scoped feedback cannot be replaced with repeated or out-of-scope wo
  A.equal(act(4,'form').formed,true);A.equal(status().earnedStage,4);
  const forged=structuredClone(get()),q=forged.originalArcaneHigherArchitecture.sessions.find(x=>x.source.candidateResponse?.complete);
  q.source.candidateResponse.scope.channels=2;q.seal=hash(q.source);A.equal(owner.verify(s,forged,'arcane'),false);
+});
+
+test('Soul ordered self-pattern work cannot substitute foreign identity, skip withdrawal or duplicate a completed operation',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,witness,choose}=fixture('soul');
+ choose('success');let w=witness(4,'map',{identityScope:{selfOrigin:'other',vesselId:'fixture_4'}}),snap=JSON.stringify(s);
+ A.throws(()=>owner.work(s,w,'soul'),/predecessor/);A.equal(JSON.stringify(s),snap);
+ A.equal(act(4,'map').independentlyAccepted,true);tomorrow();
+ choose('success');w=witness(4,'practice',{identityOperation:'withdrawAndRestore'});snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,'soul'),/predecessor/);A.equal(JSON.stringify(s),snap);
+ A.equal(act(4,'practice','refuse').independentlyAccepted,false);A.equal(status().stages[0].identity.remainingMismatch,1000);A.equal(rows().at(-1).source.skillAfter,undefined);
+ tomorrow();const before=status().currentEnergy,sta=phys().stamina;A.equal(act(4,'practice','injury').independentlyAccepted,true);A.equal(status().currentEnergy,before-3);A.equal(phys().stamina,sta-2);A.equal(phys().wounds[0],1);A.equal(status().stages[0].strain,3);A.equal(status().stages[0].identity.completed.length,0);
+ tomorrow();choose('success');w=witness(4,'repair');snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,'soul'),/uninjured/);A.equal(JSON.stringify(s),snap);
+ phys().wounds[0]=0;A.equal(act(4,'repair').independentlyAccepted,true);A.equal(status().stages[0].strain,1);
+ tomorrow();A.equal(act(4,'practice').independentlyAccepted,true);A.deepEqual(status().stages[0].identity.completed,['selfPattern']);
+ tomorrow();choose('success');w=witness(4,'practice',{identityOperation:'selfPattern'});snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,'soul'),/predecessor/);A.equal(JSON.stringify(s),snap);
+ A.equal(act(4,'practice').independentlyAccepted,true);tomorrow();choose('success');w=witness(4,'form');snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,'soul'),/predecessor/);A.equal(JSON.stringify(s),snap);
+ A.equal(act(4,'practice').independentlyAccepted,true);tomorrow();tomorrow();A.equal(act(4,'form').formed,true);A.equal(status().intermediateStages[0].name,'Inner Pattern Consolidation');
+ const bad=structuredClone(get()),q=bad.originalSoulHigherArchitecture.sessions.find(x=>x.source.candidateResponse?.complete);q.source.candidateResponse.scope.selfOrigin='other';q.seal=hash(q.source);A.equal(owner.verify(s,bad,'soul'),false);
+});
+test('Spirit-Thread Tempering reads the historical actual integrated links and safe stop receipt, not mere Phase II title',()=>{
+ const thread=row({startMinute:10,actualMinutes:120,accepted:true,completedAfter:true,integratedAfter:true,linksAfter:{mind:2,body:2,resonance:2}});
+ const counter=row({startMinute:150,actualMinutes:120,kind:'countertest',accepted:true,check:{success:true},originalThreadSourceHash:thread.seal,formationCountertest:{identityBoundaryStopVerified:true}});
+ const p={originalSoulThreadTwo:{sessions:[thread]},originalSoulLatticeThree:{sessions:[counter]}};
+ A.equal(Identity.intermediates(p,269).length,0);A.equal(Identity.intermediates(p,270)[0].name,'Spirit-Thread Tempering');A.deepEqual(Identity.intermediates(p,270)[0].sourceSeals,[thread.seal,counter.seal]);
+ const bad=structuredClone(p);bad.originalSoulLatticeThree.sessions[0].source.originalThreadSourceHash='bad';A.equal(Identity.intermediates(bad,270).length,0);
+ const broken=structuredClone(p);broken.originalSoulThreadTwo.sessions[0].source.linksAfter.body=1;A.equal(Identity.intermediates(broken,270).length,0);
 });

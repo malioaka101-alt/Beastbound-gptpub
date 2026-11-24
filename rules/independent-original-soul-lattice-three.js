@@ -341,6 +341,7 @@ function privateStatus(s,p){
  return {privateToGM:true,
   originalOwner:'rules/soul-resonance-lattice.js',
   verifiedSoulPhase:r?.formed?3:2,
+  ...(s.mechanicsVersion===2?{intermediateStages:require('./soul-identity-depth').intermediates(p,s.world.minutes)}:{}),
   actuallyMappedPersonalLattice:r?.mapped||false,
   latticeProgress:r?.points||0,requiredStructuralProgress:Law.GOAL,
   sourceObservedInterference:r?.strain||0,
