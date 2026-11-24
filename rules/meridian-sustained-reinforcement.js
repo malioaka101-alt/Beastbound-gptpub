@@ -175,6 +175,10 @@ function practice(s,{witnessIndex,minutes=120}={}){
     difficultyContext:context,
     label:'Individual 36-Lower-Gate sustained Qi circulation demonstration'});
   const rollEvent=structuredClone(t.log.at(-1));
+  // Genuine hands-on cultivation practice also uses the existing earned
+  // skill-practice owner, not an invented new advancement counter.
+  const earnedPractice=require('./earned-practice').award(t,{
+   skill:'cultivation',check,risky:true});
   let stabilityLoss=0;
   if(check.degree==='severe failure'){
    stabilityLoss=2;
@@ -209,6 +213,7 @@ function practice(s,{witnessIndex,minutes=120}={}){
     actualOriginalOneCheck:true,noAutomaticActivation:true});
   return {learned:check.success,check,minutes,
    qiSpent:PRICE,staminaSpent:stamina,stabilityLoss,
+   earnedPractice,
    oneOriginalSourceCheck:true,noInstantStrengthOrWoundProtection:true};
  });
 }
