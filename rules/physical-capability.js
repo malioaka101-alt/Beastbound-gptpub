@@ -241,4 +241,5 @@ function readNpc(s,actorId){
 }
 module.exports=Object.freeze({CHANNELS,KINDS,envelope,scale,scaleIntrinsic,intrinsicChannels,verifyIntrinsicChannels,currentTaskBlockers,readPlayer,readNpc,
  independentLocalMovement:(s,args)=>require('./independent-local-physical-application').apply(s,args),
- independentLocalMovementHistory:(s,actorId)=>require('./independent-local-physical-application').read(s,actorId)});
+ independentLocalMovementHistory:(s,actorId)=>require('./independent-local-physical-application').read(s,actorId),
+ independentLocalPhysicalApplication:(s,args)=>require('./independent-local-physical-application').apply(s,args)});

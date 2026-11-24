@@ -22,7 +22,7 @@ function relativeAt(p,minute){
  if(gates.length>1)throw Error('Independent later Gate projection needs original owner reconciliation');
  return {structures:hist,relative:require('./meridian-early-capability').relative(foundation,awakening?.source.check.degree??null,gates[0]?.quality??null)};
 }
-function ageModel(p,w,minute,previous=null){
+function ageModel(p,w,minute,previous=null,keys=['speed','acceleration']){
  // Range is an actual GM-private observation, not a generated birth date.
  // Compare previous observations after allowing integer-year ageing at
  // unknown birthday; never silently replace a known disjoint age range.
@@ -37,7 +37,8 @@ function ageModel(p,w,minute,previous=null){
   if(days<0||w.maxYears<lo||w.minYears>hi)throw Error('Independent age evidence conflicts with earlier known interval');
   minYears=Math.max(minYears,lo);maxYears=Math.min(maxYears,hi);
  }
- const mature=p.mechanicalFoundation.physicalBaseline.matureReference,keys=['speed','acceleration'],
+ if(!Array.isArray(keys)||!keys.length||new Set(keys).size!==keys.length||keys.some(k=>!['speed','acceleration','force','endurance'].includes(k)))throw Error('Unsupported independent physical reference channels');
+ const mature=p.mechanicalFoundation.physicalBaseline.matureReference,
   ranges=Object.fromEntries(keys.map(k=>[k,{min:null,max:null}]));
  for(let y=minYears;y<=maxYears;y++){
   const b=Base.atAge(mature,y);
@@ -54,13 +55,12 @@ function ageModel(p,w,minute,previous=null){
 }
 function opportunity(s,p,w,minute,site,presence,previousAge){
  const d=w?.details;
- if(d?.kind!=='movement'||d.localQiAmplification!==undefined||d.localJourney!==undefined||
-  d.localSustained!==undefined||d.episodeElapsed===undefined||d.independentPresenceHash!==presence.hash||
+ if(!['movement','force','lift'].includes(d?.kind)||d.localQiAmplification!==undefined||d.episodeElapsed===undefined||d.independentPresenceHash!==presence.hash||
   !prose(d.independentVoluntaryOpportunityObservation)||d.noAssumedConsent!==true)
-  throw Error('Actual independent unassisted local movement opportunity required');
- const t=L.witness(s,w,p.actorId,minute,site),ref=ageModel(p,d.independentAgeRange,minute,previousAge);
- if(t.journey||t.ballistic||t.sustained||!eq(t.interval,d.episodeElapsed))
-  throw Error('Initial independent movement requires its actual short local trajectory');
+  throw Error('Actual independent unassisted local physical opportunity required');
+ const t=L.witness(s,w,p.actorId,minute,site),ref=ageModel(p,d.independentAgeRange,minute,previousAge,t.keys);
+ if(t.ballistic||!eq(t.interval,d.episodeElapsed))
+  throw Error('Independent physical work requires its actual operation interval');
  return {d,t,ref,result:L.solve(t,ref,null)};
 }
 function sourceActor(s,actorId){
@@ -74,7 +74,7 @@ function sourceActor(s,actorId){
 function read(s,actorId){
  const {p,body}=sourceActor(s,actorId),rows=s.table.independentLocalPhysicalApplications||[];
  if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid independent local application history');
- Clock.read(s);
+ Clock.read(s);const objects=L.objectHistory(s);
  let last=-1,previousAge=null,previous=null,latest=null;const used=new Set();
  for(const row of rows.filter(x=>x?.source?.actorId===actorId)){
   const x=row.source,d=x.witness?.details,sh=x.presence;
@@ -91,17 +91,19 @@ function read(s,actorId){
   const t=opportunity(s,p,x.witness,x.started,x.location,sh,previousAge),
    random={rngState:x.rngBefore},choice=Core.die(random,100),
    chance=require('./independent-original-discipline-preparation').chance({personality:x.personality,fatigue:x.fatigue}),
-   accepted=choice<=chance;
-  if(!eq(x.reference,t.ref)||x.choice!==choice||x.chance!==chance||x.rngAfter!==random.rngState||
-   x.accepted!==accepted||x.staminaAfter!==x.staminaBefore-(accepted?1:0)||
+   accepted=choice<=chance,
+   sustained=t.t.sustained?L.sustainedPlan(t.d,t.t,t.ref,null,x.sustained?.maxStamina):null,
+   cost=sustained?.staminaSpent??1;
+  if((sustained?!eq(x.sustained,sustained)||x.staminaBefore>sustained.maxStamina:x.sustained!==undefined)||x.staminaBefore<cost||!eq(x.reference,t.ref)||x.choice!==choice||x.chance!==chance||x.rngAfter!==random.rngState||
+   x.accepted!==accepted||x.staminaAfter!==x.staminaBefore-(accepted?cost:0)||
    !eq(x.result,accepted?t.result:null)||
    (accepted?!eq(x.elapsed,d.episodeElapsed)||x.clockOrdinal===undefined:
     x.clockOrdinal!==undefined||x.elapsed!==undefined||x.carryBefore!==undefined||x.carryAfter!==undefined||x.finished!==x.started))
    throw Error('Inconsistent independent movement choice, capability or resource receipt');
   previousAge=t.ref.ageRange;previous=row.seal;last=x.finished;used.add(d.applicationId);
-  if(accepted)latest={to:d.to,location:x.location,sourceSeal:row.seal,historicalOnly:true};
+  if(accepted&&d.kind==='movement')latest={to:d.to,location:x.location,sourceSeal:row.seal,historicalOnly:true};
  }
- return {previousAge,previous,latest,used,privateToGM:true};
+ return {previousAge,previous,latest,used,objects,privateToGM:true};
 }
 function apply(s,{actorId,witnessIndex,...extra}={}){
  if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
@@ -117,22 +119,27 @@ function apply(s,{actorId,witnessIndex,...extra}={}){
   body.candidateBurstCharge||(trial.table.independentLocalPhysicalApplications||[]).length>=4096)
   throw Error('Actual fit present independent individual required');
  const event=structuredClone(trial.log[witnessIndex]),t=opportunity(trial,p,event,started,location,presence,prior.previousAge),d=t.d;
+ const objectKey=t.result.objectId?location+'|'+d.localSceneId+'|'+t.result.objectId:null;
+ if(objectKey){L.verifyObjectOwners(trial,actorId);if(!L.matchesObject(prior.objects[objectKey],t.t,d))throw Error('Changed original object position, identity or known mass');}
  if(prior.used.has(d.applicationId))throw Error('Already resolved independent opportunity');
  if(!eq(t.ref.relative,view.supportedIntrinsicRelative))throw Error('Historical independent anatomy disagrees with current verified owner');
+ const sustained=L.sustainedPlan(d,t.t,t.ref,null,body.maxStamina),cost=sustained?.staminaSpent??1;
+ if(body.stamina<cost)throw Error('Actual independent endurance insufficient');
  const rngBefore=p.rngState,chance=require('./independent-original-discipline-preparation').chance(p),
   choice=Core.die(p,100),accepted=choice<=chance,staminaBefore=body.stamina,
   timing=accepted?Clock.plan(trial,d.episodeElapsed):null;
  if(!eq(Clock.read(trial).carry,d.worldSubMinute))throw Error('Stale independent local opportunity');
- if(accepted)body.stamina--;
+ if(accepted)body.stamina-=cost;
  const source={origin:ORIGIN,actorId,individualOriginHash:p.originHash,foundationSeal:p.mechanicalFoundation.seal,combatEntrySeal:body.npcOrigin.seal,
   previous:prior.previous,started,finished:started+(timing?.minutes??0),location,presence:structuredClone(presence),
   witness:event,witnessHash:hash(event),reference:t.ref,personality:p.personality,fatigue:p.fatigue,rngBefore,rngAfter:p.rngState,
   choice,chance,accepted,staminaBefore,staminaAfter:body.stamina,result:accepted?t.result:null,noNewSkillOrPower:true,
+  ...(sustained?{sustained}:{}),
   ...(timing?{clockOrdinal:timing.clockOrdinal,elapsed:timing.elapsed,carryBefore:timing.carryBefore,carryAfter:timing.carryAfter}:{})};
  (trial.table.independentLocalPhysicalApplications||=[]).push({source,seal:hash(source)});
  if(timing){trial.table.tacticalClockCarry=timing.carryAfter;E.advance(trial,timing.minutes);require('./world').finalizeTime(trial,started);}
  read(trial,actorId);Object.assign(s,trial);
  // No hidden stats, exact age, source math, or private roll in observed result.
- return {accepted,completed:accepted,...(accepted?{from:d.from,to:d.to,distance:t.result.distance,elapsed:t.interval}:{}),noNewSkillOrPower:true};
+ return {accepted,completed:accepted,...(accepted?{from:d.from,to:d.to,distance:t.result.distance,elapsed:t.interval,...(t.result.objectId?{objectId:t.result.objectId,objectName:t.result.objectName}:{}),...(t.result.usefulMechanicalWork?{usefulMechanicalWork:t.result.usefulMechanicalWork}:{})}:{}),noNewSkillOrPower:true};
 }
 module.exports=Object.freeze({ORIGIN,relativeAt,ageModel,read,apply});

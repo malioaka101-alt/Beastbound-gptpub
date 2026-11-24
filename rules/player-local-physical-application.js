@@ -116,12 +116,44 @@ function verifyLanding(s,x){
 }
 function knownMass(t){return t.result.travel?.carry?.mass??t.result.verticalLoad?.mass??null;}
 function matchesObject(prior,t,d){return !prior||(prior.to===d.from&&prior.objectName===t.result.objectName&&(!prior.mass||!knownMass(t)||eq(prior.mass,knownMass(t))));}
+// Shared same-site object projection. Each actor's original owner still
+// verifies its own receipts. No global object creation or relocation law.
+function objectHistory(s){
+ const rows=[...(s.table.localPhysicalApplications||[]),...(s.table.independentLocalPhysicalApplications||[]).filter(r=>r.source?.accepted===true)]
+  .filter(r=>r.source?.result?.objectId);
+ if(rows.some(r=>r.source.clockOrdinal!==undefined))Clock().read(s);
+ rows.sort((a,b)=>a.source.started-b.source.started||
+  (a.source.clockOrdinal??Number.MAX_SAFE_INTEGER)-(b.source.clockOrdinal??Number.MAX_SAFE_INTEGER)||
+  a.source.finished-b.source.finished);
+ const objects={},ends={};
+ for(const row of rows){
+  const x=row.source,d=x.witness?.details,t={result:x.result},key=x.location+'|'+d?.localSceneId+'|'+x.result.objectId,
+   prior=objects[key],load=d?.localJourney?.carry??d?.localExertion;
+  if(row.seal!==hash(x)||!id(d?.localSceneId)||!id(x.result.objectId)||!label(x.result.objectName)||
+   x.result.objectId!==load?.objectId||x.result.objectName!==load?.objectName||x.result.from!==d.from||x.result.to!==d.to||
+   !Number.isSafeInteger(x.started)||!Number.isSafeInteger(x.finished)||x.finished<x.started||x.finished>s.world.minutes||
+   (ends[key]??-1)>x.started||!matchesObject(prior,t,d))
+   throw Error('Inconsistent original local work, position or resource history: shared object identity, position or known mass');
+  const mass=knownMass(t)??prior?.mass;
+  objects[key]={objectId:t.result.objectId,objectName:t.result.objectName,to:d.to,sourceSeal:row.seal,...(mass?{mass}:{})};
+  ends[key]=x.finished;
+ }
+ return objects;
+}
+// On transactions that affect objects, recheck the other original owners
+// before trusting their contributions; read-only projections don't recurse.
+function verifyObjectOwners(s,exclude){
+ const ids=new Set((s.table.independentLocalPhysicalApplications||[]).filter(r=>r.source?.accepted&&r.source.result?.objectId).map(r=>r.source.actorId));
+ for(const id of ids)if(id!==exclude)require('./independent-local-physical-application').read(s,id);
+ if(exclude!==null&&(s.table.localPhysicalApplications||[]).some(r=>r.source?.result?.objectId))read(s);
+}
+function sustainedPlan(d,t,ref,active,maxStamina){return t.sustained?(t.journey?Travel():Sustain()).plan(d,ref,active,maxStamina):null;}
 function read(s){
  if(s.mechanicsVersion!==2)throw Error('Isolated candidate physical application required');
  const actorId=s.player.capabilityProfile.grouped.source.actorId,rows=s.table.localPhysicalApplications||[];
  if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid local physical application history');
  if(rows.some(x=>x.source?.clockOrdinal!==undefined))Clock().read(s);
- let previous=null,last=-1;const used=new Set(),objects={},locations={};
+ let previous=null,last=-1;const used=new Set(),locations={};
  for(const row of rows){
   const x=row?.source;
   if(!x||row.seal!==hash(x)||x.origin!==ORIGIN||x.actorId!==actorId||x.previous!==previous||
@@ -139,14 +171,12 @@ function read(s){
    !Number.isSafeInteger(x.qiBefore)||x.qiBefore<0||
    x.qiAfter!==x.qiBefore-(sustained?.totalQi??active?.qiSpent??0)||x.qiAfter<0||
    x.noCheckOrProgression!==true||!verifyLanding(s,x)||
-   (d.localQiAmplification?!active||!eq(active.reference,activeReference(x.reference,t))||!A.verifyLocalSource(s,active,d,t.intent,actorId,x.started,x.qiBefore):active!==null)||
-   (objectKey&&!matchesObject(objects[objectKey],t,d)))
+   (d.localQiAmplification?!active||!eq(active.reference,activeReference(x.reference,t))||!A.verifyLocalSource(s,active,d,t.intent,actorId,x.started,x.qiBefore):active!==null))
    throw Error('Inconsistent original local work, position or resource history');
-  if(objectKey){const mass=knownMass(t)??objects[objectKey]?.mass;objects[objectKey]={objectId:t.result.objectId,objectName:t.result.objectName,to:d.to,sourceSeal:row.seal,...(mass?{mass}:{})};}
   if(!objectKey||t.journey)locations[x.location+'|'+d.localSceneId]={to:d.to,sourceSeal:row.seal,historicalOnly:true};
   previous=row.seal;last=x.finished;used.add(d.applicationId);
  }
- return {rows,used,objects,locations,previous};
+ return {rows,used,objects:objectHistory(s),locations,previous};
 }
 function apply(s,{witnessIndex,...extra}={}){
  if(s.mechanicsVersion!==2||Object.keys(extra).length||!Number.isInteger(witnessIndex)||witnessIndex<0)
@@ -158,6 +188,7 @@ function apply(s,{witnessIndex,...extra}={}){
   throw Error('Current supported individual body and unopposed local situation required');
  const event=structuredClone(trial.log[witnessIndex]),t=witness(trial,event,view.actorId,started,location),d=event.details,
   objectKey=t.result.objectId?location+'|'+d.localSceneId+'|'+t.result.objectId:null;
+ if(objectKey)verifyObjectOwners(trial,null);
  if(prior.used.has(d.applicationId)||objectKey&&!matchesObject(prior.objects[objectKey],t,d))
   throw Error('Already committed opportunity or changed original object position, identity or known mass');
  const reference=P.intrinsicChannels(view,t.keys),
@@ -179,4 +210,4 @@ function apply(s,{witnessIndex,...extra}={}){
  return {completed:true,kind:d.kind,...result,elapsedMinutes:minutes,...(timing?{elapsed:timing.elapsed,remainingSubMinute:timing.carryAfter}:{}),qiSpent:qiCost,...(sustained?{sustained}:{}),
   staminaSpent:staminaCost+(landing?paidStaminaAfter-landing.after.stamina:0),...(landing?{landingEffect:landing.outcome.result}:{}),check:null,noNewSkillOrPower:true,localSiteUnchanged:true};
 }
-module.exports=Object.freeze({ORIGIN,signature,witness,solve,read,apply});
+module.exports=Object.freeze({ORIGIN,signature,witness,solve,sustainedPlan,objectHistory,matchesObject,verifyObjectOwners,read,apply});
