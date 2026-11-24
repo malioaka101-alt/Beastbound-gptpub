@@ -245,7 +245,11 @@ test('actual noncombat owner moves a supported load beyond combat calibration an
  const exact2=structuredClone(exact);exact2.details.applicationId='move_exact2';exact2.details.worldSubMinute=q('elapsed',2000000);s.log.push(exact2);
  const again=L.apply(s,{witnessIndex:s.log.length-1});A.equal(again.remainingSubMinute.value,'4000000');A.equal(s.world.minutes,106);
  A.equal(require('../rules/shared-world-clock').read(s).nextOrdinal,3);
- const altered=structuredClone(s),last=altered.table.localPhysicalApplications.at(-1);
+ const stale=structuredClone(exact);stale.details.applicationId='move_stale';s.log.push(stale);let unchanged=JSON.stringify(s);
+ A.throws(()=>L.apply(s,{witnessIndex:s.log.length-1}),/Current exact world moment/);A.equal(JSON.stringify(s),unchanged);
+ const cross=structuredClone(exact);Object.assign(cross.details,{applicationId:'move_cross',episodeElapsed:q('elapsed',57000000),worldSubMinute:q('elapsed',4000000)});s.log.push(cross);
+ const crossed=L.apply(s,{witnessIndex:s.log.length-1});A.equal(crossed.elapsedMinutes,1);A.equal(crossed.remainingSubMinute.value,'1000000');A.equal(s.world.minutes,107);
+ const altered=structuredClone(s),last=altered.table.localPhysicalApplications.find(x=>x.source.witness.details.applicationId==='fall_01');
  last.source.landing.outcome.result='no effect';last.seal=hash(last.source);
  A.throws(()=>L.read(altered),/Inconsistent original local/);
 
