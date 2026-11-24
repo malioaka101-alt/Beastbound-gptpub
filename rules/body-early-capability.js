@@ -114,4 +114,6 @@ function permanentNpc(s,p){
  if(second)rows.push({source:{...second.source,cycle:'Bone-Marrow Cycle'}});
  return {...relative(rows),sourceSeal:second?.seal||row.seal,privateToGM:true};
 }
-module.exports=Object.freeze({SPEC,response,preparation,recordPractice,rite,permanent,permanentNpc});
+// Read-only relative Body-cycle law for auditing source-owned force;
+// this pure ratio grants neither a completed rite nor any ability.
+module.exports=Object.freeze({SPEC,response,preparation,recordPractice,rite,relative,permanent,permanentNpc});
