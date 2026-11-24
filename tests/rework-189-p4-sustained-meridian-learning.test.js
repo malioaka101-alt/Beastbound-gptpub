@@ -71,6 +71,7 @@ function load(roll=6){
    },
    './meridian-shared-original-gates':Gates,
    './situational-difficulty':{forActor:()=>undefined,derive:dc=>({dc})},
+   './earned-practice':{award:()=>({awardedFromOriginalOneCheck:true})},
    './unified':{sync:()=>{}}
   };
  Vm.runInNewContext('(function(require,module,exports,structuredClone){'+src+'\n})',
