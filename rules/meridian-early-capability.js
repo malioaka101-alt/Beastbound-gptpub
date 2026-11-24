@@ -66,7 +66,9 @@ function gateEvidence(s,receipts,foundationQuality,gateNumber=1){
    !Number.isInteger(source.minutes)||source.minutes<15||source.minutes>480)
    throw Error('Unverified original first Gate receipt');
   checked(source.check);
-  if(source.check.dc!==13)throw Error('Incorrect original first Gate check difficulty');
+  if(source.check.dc!==
+   require('./meridian-shared-original-gates').gateSpec(gateNumber).actualDC)
+   throw Error('Incorrect original individual Lower Gate check difficulty or transition threshold');
   const response=R.firstGate(next,source.check,score);
   if(JSON.stringify(source.response)!==JSON.stringify(response))
    throw Error('Inconsistent first Gate correction receipt');
