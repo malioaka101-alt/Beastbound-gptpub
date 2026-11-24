@@ -24,4 +24,58 @@ function validate(s,physical,quantity,proof){
  if(value>Q.validate(reference))throw Error('Bounded action exceeds the original earned structural force reference');
  return value;
 }
-module.exports=Object.freeze({validate});
+
+// An actual early Meridian or Body structural improvement is PASSIVE
+// anatomy, not a new Qi/Body reinforcement cast. The same signed owner
+// verified by Physical.readPlayer and the original per-actor structure
+// signature must support the present force, and a fresh local loaded
+// interface observation must independently witness that particular force.
+// The provisional 2000 N preflight is a test-domain ceiling, NOT a
+// universal cultivation/Body Refinement maximum or a rank-based bonus.
+const PASSIVE='original-verified-meridian-or-body-permanent-tactical-force-v2';
+function physicalSource(s,physical,quantity,proof){
+ const v=Q.validate(quantity),observed=validate(s,physical,quantity,proof);
+ if(v<=100n){
+  if(proof!==undefined)
+   throw Error('Conservative ordinary force needs no forged or unrelated structural proof');
+  return {force:observed,source:null};
+ }
+ const systems=Object.keys(physical?.contributions||{}),
+  system=systems.length===1?systems[0]:null,
+  owned=system?physical.contributions[system]:null,
+  condition=physical?.condition,
+  ref=physical?.modelledIntrinsic?.force,
+  relative=physical?.supportedIntrinsicRelative?.force;
+ if(!['meridian','body'].includes(system)||
+  !owned||owned.system!==system||
+  !Array.isArray(owned.earnedEarlyStructures)||
+  !owned.earnedEarlyStructures.length||
+  !Number.isSafeInteger(owned.relativePermille?.force)||
+  owned.relativePermille.force<=1000||
+  relative!==owned.relativePermille.force||
+  !ref||v>Q.validate(ref)||
+  physical.modelledNotMeasured!==true||
+  condition?.status!=='ok'||!Array.isArray(condition.wounds)||
+  condition.wounds.some(n=>!Number.isInteger(n)||n>0)||
+  condition.originalWoundPenalty!==0||
+  condition.conditions?.length||
+  condition.canonicalCombatConditions?.length||
+  !proof||proof.noActiveReinforcement!==true)
+  throw Error('Actual earned single-source Meridian or Body structure, injury-safe loaded contact and original local force evidence required');
+ const Crypto=require('node:crypto'),
+  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ return {force:observed,source:{
+  origin:PASSIVE,system,actorId:physical.actorId,
+  actualBoundedForce:structuredClone(quantity),
+  originalIndividualModelReference:structuredClone(ref),
+  originalEarnedRelativeForcePermille:owned.relativePermille.force,
+  originalEarnedAnatomyHash:hash(owned),
+  originalCurrentStructureSignature:proof.structureSignature,
+  currentIndependentLoadObservationHash:hash(proof),
+  passiveOnly:true,noNewActiveQiAmplification:true,
+  noFreeTechniqueOrEnergyOrWoundBonus:true,
+  noMaximumForceInferred:true
+ }};
+}
+
+module.exports=Object.freeze({validate,physicalSource,PASSIVE});
