@@ -4,10 +4,10 @@
 const test=require('node:test'),A=require('node:assert/strict'),Fs=require('node:fs'),Vm=require('node:vm'),Crypto=require('node:crypto'),
  E=require('../engine'),Core=require('../rules/core'),Law=require('../rules/rift-shared-original-local-spatial-law'),
  Exterior=require('../rules/rift-shared-original-exterior-sense'),Skills=require('../rules/independent-candidate-skills'),
- Fold=require('../rules/rift-fold-step'),Weave=require('../rules/rift-boundary-weaving'),Projection=require('../rules/rift-early-capability');
+ Fold=require('../rules/rift-fold-step'),Weave=require('../rules/rift-boundary-weaving'),Pocket=require('../rules/rift-pocket-architecture'),Adapt=require('../rules/rift-adaptation'),Projection=require('../rules/rift-early-capability');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),row=source=>({source,seal:hash(source)});
 const actorId='emergent:person_1',id='person_1',left='Measured exterior stone on the left side',right='Measured exterior stone on the right side',end='Measured exterior stone beside the low marker';
-function fixture(version=2){
+function fixture(version=2,advanced=false){
  const p={id,actorId,originHash:'origin',name:'Test subject',status:'active',ageBand:'adult, exact birthday not established',personality:'steady',fatigue:0,rngState:1,shift:{hash:'shift'},mechanicalFoundation:{seal:'foundation',baselineAttributes:{int:20,con:20}}};
  const base={actorId,individualOriginHash:p.originHash,accepted:true,actualMinutes:120,skillBefore:{},check:{success:true,degree:'exceptional'}};
  const earlier=Array.from({length:4},(_,day)=>row({...base,day,startMinute:day*1440+600,target:'sense',outcome:day===3?'breakthrough':'practice'}));
@@ -16,20 +16,24 @@ function fixture(version=2){
  p.originalEarlyDisciplinePreparation={rift:{sessions:earlier}};
  p.originalRiftExteriorAnchor={completed:true,attempts:[anchor],anchor:{location:'ruins',integrity:80}};
  const w={worldSeed:15,mythic:{riftglass_vault:{phase:'quiet',charge:50,seal:80}},ecosystems:{riftglass:{pressure:30}},emergentPeople:{people:{[id]:p}},independentPersonLives:{people:{[id]:{actual:true}}}};
- const body={status:'ok',stamina:20,maxStamina:20,wounds:[0,0,0],npcOrigin:{actorId,seal:'body'}};
- const s={mechanicsVersion:version,world:{location:'ruins',minutes:7800},rngState:777,player:{stamina:99},table:{realm:w,combatants:{npc_person_1:body}},log:[]};
+ const body={status:'ok',stamina:advanced?100:20,maxStamina:advanced?100:20,wounds:[0,0,0],npcOrigin:{actorId,seal:'body',location:'ruins'}};
+ const s={mechanicsVersion:version,world:{location:'ruins',minutes:7800},rngState:777,player:{stamina:99},table:{realm:w,combatants:{npc_person_1:body}},log:[],chatRuntime:{scene:p.name},bag:{moss_crystal:3,ironbloom:3},pocketStock:{},debits:[]};
  const ctrl={history:true};
  const get=()=>s.table.realm.emergentPeople.people[id],phys=()=>s.table.combatants.npc_person_1;
  const clock={...E,advance:(state,min)=>state.world.minutes+=min};
- let owner;
+ let owner,walker;const route={routeId:'measured_route',planeId:'other_plane',entryCoordinate:'entry',arrivalCoordinate:'arrival',returnCoordinate:'return',openMinute:0,closesMinute:20000,witnessHash:'route-hash',witness:{type:'story',text:'Actual selected measured route'}};
+ const shiftFor=day=>{const q={actorId,originHash:p.originHash,location:'ruins',fromDay:day,throughDay:day+5,scheduledAtDay:day};return {...q,hash:hash(q)};};
+ const custody={POCKET_TRANSFER:'witnessed-independent-original-pocket-material-transfer-v1',canConsume:(s,p,g)=>Object.entries(g).every(([k,v])=>(s.bag[k]||0)>=v),consume:(s,p,g,k,w)=>{for(const [item,n] of Object.entries(g))s.bag[item]-=n;const q={actorId,goods:g,kind:k,witnessHash:hash(w),minute:s.world.minutes},seal=hash(q);s.debits.push({...q,seal});return seal;},debitProof:(s,p,seal,g,k,w,m)=>s.debits.some(x=>x.seal===seal&&x.kind===k&&x.witnessHash===w&&x.minute===m&&JSON.stringify(x.goods)===JSON.stringify(g)),pocketContents:(s,p,id)=>s.pocketStock[id]||{},canMovePocket:(s,p,space,d)=>d.direction==='store'?(s.bag[d.item]||0)>=d.units&&Object.values(s.pocketStock[space.pocketId]||{}).reduce((n,v)=>n+v,0)+d.units<=space.capacity:(s.pocketStock[space.pocketId]?.[d.item]||0)>=d.units,movePocket:(s,p,space,w)=>{const d=w.details,k=d.item,n=d.units,stock=(s.pocketStock[space.pocketId]||={}),sign=d.direction==='store'?1:-1;stock[k]=(stock[k]||0)+sign*n;s.bag[k]=(s.bag[k]||0)-sign*n;const q={pocketSeal:space.sourceSeal,witnessHash:hash(w),minute:s.world.minutes},seal=hash(q);s.debits.push({...q,seal});return seal;},pocketTransferProof:(s,p,seal,ps,w,m)=>s.debits.some(x=>x.seal===seal&&x.pocketSeal===ps&&x.witnessHash===w&&x.minute===m)};
  const deps={'../engine':clock,'./core':Core,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({combatantId:'npc_person_1'})},'./world':{finalizeTime:()=>{}},
  './independent-original-rift-exterior-anchor-two':{verify:()=>true},'./rift-fold-step':Fold,'./rift-boundary-weaving':Weave,'./rift-shared-original-exterior-sense':Exterior,'./rift-shared-original-local-spatial-law':Law,
- './independent-original-discipline-preparation':{chance:()=>59},'../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:(_w,_a,_s,_d,_m)=>({presence:{hash:'shift'}}),historicalEmergentShift:(_p,sh)=>ctrl.history&&sh.hash==='shift'},
- '../world/cosmology-ledger':{peek:()=>({boundaries:{riftglass_wardline:{siteId:'riftglass_vault',visibility:'public',noProvenPassage:true}}}),validate:()=>true},'./rift-pocket-architecture':{},'./rift-adaptation':{},'./independent-material-custody':{},
- './independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)}};
+ './independent-original-discipline-preparation':{chance:()=>59},'../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:(_w,_a,_s,d,_m)=>({presence:advanced?shiftFor(d):{hash:'shift'}}),historicalEmergentShift:(_p,sh)=>ctrl.history&&(advanced?sh.actorId===actorId:sh.hash==='shift')},
+ '../world/cosmology-ledger':{peek:()=>({boundaries:{riftglass_wardline:{siteId:'riftglass_vault',visibility:'public',noProvenPassage:true}}}),validate:()=>true},'./rift-pocket-architecture':Pocket,'./rift-adaptation':Adapt,'./independent-material-custody':custody,'./independent-original-rift-realm-walking':{awayDuring:(...a)=>walker.awayDuring(...a)},
+ './independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)&&(!walker||walker.verify(s,p))}};
  const m={exports:{}},src=Fs.readFileSync(require.resolve('../rules/independent-original-rift-local-spatial'),'utf8');
  Vm.runInThisContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected '+k);return deps[k];},m,m.exports,structuredClone);
  owner=m.exports;
+ const wm={exports:{}},ws=Fs.readFileSync(require.resolve('../rules/independent-original-rift-realm-walking'),'utf8'),wd={...deps,'./rift-realm-walking':{ROUTE:'route',route:()=>({q:route,rec:{seal:'route-seal'}})},'./independent-original-rift-local-spatial':owner};
+ Vm.runInThisContext('(function(require,module,exports,structuredClone){'+ws+'\n})')(k=>{if(!Object.hasOwn(wd,k))throw Error('Unexpected '+k);return wd[k];},wm,wm.exports,structuredClone);walker=wm.exports;
  function choose(kind){for(let seed=1;seed<100000;seed++){const z={rngState:seed},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=seed;return;}}throw Error('fixture seed');}
  function witness(kind='fold',from=left,to=right,overrides={}){
   const prose='A real controlled measurement of this local exterior spatial geometry.';
@@ -39,7 +43,8 @@ function fixture(version=2){
   return {actorId,witnessIndex:s.log.length-1};
  }
  const rows=()=>get().originalRiftLocalSpatial.sessions;
- return {s,get,phys,owner,choose,witness,rows,ctrl,anchor};
+ function event(origin,details){const prose='Test subject actually witnessed a controlled individual operation and its measured physical limits.';s.log.push({type:'story',text:prose,day:E.day(s),time:E.clock(s),details:{origin,actorId,location:'ruins',...details}});return {actorId,witnessIndex:s.log.length-1};}
+ return {s,get,phys,owner,choose,witness,rows,ctrl,anchor,walker,route,event,custody};
 }
 test('actual witnessed candidate Fold and Weave share historical Arcana, actual time, support and permanent progression',()=>{
  const f=fixture(),{s,get,phys,owner,choose,witness,rows}=f,initial=s.world.minutes;
@@ -84,4 +89,34 @@ test('source gates, failure and late rollback; legacy retains original rank law'
  before=JSON.stringify(s);A.throws(()=>owner.pocket(s,{}),/measured local geometry/);A.equal(JSON.stringify(s),before);
  const old=fixture(1);old.choose('success');const result=old.owner.fold(old.s,old.witness());A.equal(result.success,true);
  A.equal(old.rows().at(-1).source.check.modifier,5);A.equal(old.rows().at(-1).source.candidateSkillRank,undefined);A.equal(old.owner.verify(old.s,old.get()),true);
+});
+
+test('Pocket V, Adaptation VI, Realm Walking VII and all three connected intermediate proofs',()=>{
+ const {s,get,phys,owner,choose,witness,walker,route,event,custody,rows}=fixture(2,true);
+ const prose='An independently measured local physical structure with known response, supply and safety limits.';
+ const doFold=(from,to)=>{choose('success');return owner.fold(s,witness('fold',from,to));};
+ doFold(left,right);A.equal(owner.intermediates(s,get()).length,0);
+ doFold(right,left);A.equal(owner.intermediates(s,get())[0].name,'Anchored Fold Stabilisation');
+ choose('success');A.equal(owner.weave(s,{...witness('weave',left,right,{supportMinutes:360}),minutes:60}).success,true);
+ const pocket=(extra={})=>event(Pocket.WITNESS,{boundaryId:'riftglass_wardline',segmentId:'test_segment',pocketId:'actual_pocket',capacityUnits:4,lifetimeHours:24,originalSpatialVolume:prose,originalStableAnchoring:prose,independentCollapseCountertest:prose,measuredEnergyAndMetabolicDemand:prose,ownershipAndMaterialProvenance:prose,accessAndRetrievalLimit:prose,noLivingStorage:true,noPortalTransit:true,noRealmEntry:true,materials:{moss_crystal:1,ironbloom:1},...extra});
+ choose('success');let bad=pocket({capacityUnits:9}),before=JSON.stringify(s);A.throws(()=>owner.pocket(s,bad),/geometry/);A.equal(JSON.stringify(s),before);
+ choose('success');A.equal(owner.pocket(s,pocket()).success,true);const win=rows().at(-1);
+ A.equal(s.bag.moss_crystal,2);A.equal(s.bag.ironbloom,2);A.equal(owner.privateStatus(s,get()).earnedStep,5);
+ A.equal(Projection.localAt(get(),win.source.minute+179).pocket,undefined);A.equal(Projection.localAt(get(),s.world.minutes).pocket.seal,win.seal);
+ const move=(direction,units=1)=>event(custody.POCKET_TRANSFER,{pocketId:'actual_pocket',direction,item:'moss_crystal',units});
+ choose('success');A.equal(owner.transfer(s,move('store')).transferred,true);A.equal(s.bag.moss_crystal,1);A.equal(s.pocketStock.actual_pocket.moss_crystal,1);
+ A.equal(owner.intermediates(s,get()).length,1);choose('success');A.equal(owner.transfer(s,move('retrieve')).transferred,true);
+ A.equal(s.bag.moss_crystal,2);A.equal(s.pocketStock.actual_pocket.moss_crystal,0);A.equal(owner.intermediates(s,get())[1].name,'Boundary-Space Integration');
+ const exposure=()=>event(Adapt.WITNESS,{boundaryId:'riftglass_wardline',environment:'spatial-pressure',measuredIndividualHumanResponse:prose,observedEnergyRegulation:prose,actualMetabolicSupply:prose,independentUnaidedBaseline:prose,independentShearCountertest:prose,recoveryObservation:prose,noSpeciesConversion:true,noPortalAccess:true,cannotNegateExtremePressure:true});
+ choose('success');A.equal(owner.adaptation(s,exposure()).success,true);A.equal(owner.privateStatus(s,get()).earnedStep,5);A.equal(owner.privateStatus(s,get()).originalLocalPressureTolerance,0);
+ choose('success');A.equal(owner.adaptation(s,exposure()).success,true);A.equal(owner.privateStatus(s,get()).earnedStep,6);A.equal(owner.privateStatus(s,get()).originalLocalPressureTolerance,1);A.equal(owner.intermediates(s,get()).length,3);
+ A.equal(owner.intermediates(s,get()).at(-1).name,'Realm-Pressure Harmonisation');A.equal(owner.privateStatus(s,get()).otherRealmImmunity,false);
+ const walkWitness=kind=>({...event(walker.WITNESS,{routeId:route.routeId,kind,planeId:route.planeId,fromPlaneId:kind==='return'?route.planeId:'mortal',entryCoordinate:route.entryCoordinate,arrivalCoordinate:route.arrivalCoordinate,returnCoordinate:route.returnCoordinate,actualIndividualLegalPermission:prose,observedIndividualProtections:prose,measuredIndividualPosition:prose,privateToGM:true,noUniversalPortal:true,noProtectedVaultEntry:true,independentlyObservedForeignReturnApproach:prose}),routeId:route.routeId});
+ choose('success');bad=walkWitness('enter');before=JSON.stringify(s);A.throws(()=>walker.enter(s,bad),/preparation/);A.equal(JSON.stringify(s),before);
+ choose('success');A.equal(walker.prepare(s,walkWitness('prepare')).success,true);A.equal(walker.privateStatus(s,get()).earnedStep,6);
+ choose('success');A.equal(walker.enter(s,walkWitness('enter')).success,true);const entry=walker.privateStatus(s,get());A.equal(entry.earnedStep,7);A.equal(entry.planeId,'other_plane');A.equal(walker.awayAt(get(),s.world.minutes),true);A.equal(s.world.location,'ruins');
+ const current=Projection.historicalNpc(get(),s.world.minutes);A.equal(current.sourceSeal,entry.originalFirstEntrySeal);A.deepEqual(current.earnedEarlyStructures,['sense','anchor','fold','weave','pocket','adaptation','realm-walking']);A.ok(current.relativePermille.force>1000000);
+ choose('success');A.equal(walker.returnToAnchor(s,walkWitness('return')).success,true);A.equal(walker.awayAt(get(),s.world.minutes),false);A.equal(walker.privateStatus(s,get()).earnedStep,7);
+ A.equal(owner.verify(s,get()),true);A.equal(walker.verify(s,get()),true);A.equal(s.rngState,777);A.equal(s.player.stamina,99);A.equal(s.table.realm.mythic.riftglass_vault.seal,80);
+ A.equal(phys().stamina,63);const forged=structuredClone(get()),last=forged.originalRiftRealmJourney.rows.at(-1);last.source.skillAfter.xp++;last.seal=hash(last.source);A.equal(walker.verify(s,forged),false);
 });
