@@ -20,7 +20,7 @@ function fixture(stage=false){
   c={npcOrigin:{seal:'body',location:'crossing'},status:'ok',stamina:8,maxStamina:8,wounds:[0,0,0],boxes:[3,3,3]},
   s={mechanicsVersion:2,world:{minutes:minute,location:'crossing'},player:{stamina:9,qi:99},rngState:777,table:{realm:w,combatants:{npc_person_1:c}},log:[]};
  const get=x=>x.table.realm.emergentPeople.people[id],E=require('../engine'),
-  structures=(p,m)=>p.meridianTraining&&m>=550?{meridian:{sourceSeal:'rite',earnedEarlyStructures:['foundation']}}:{};
+  structures=require('../rules/independent-bounded-force').structuresAt;
  const relative=require('../rules/meridian-early-capability').relative;
  const phys={...P,readNpc:x=>{const person=get(x),h=structures(person,x.world.minutes),meridian=h.meridian;
   return {contributions:meridian?{meridian}: {},supportedIntrinsicRelative:meridian?relative('Firm'):P.envelope([])};}};
@@ -47,7 +47,7 @@ test('age interval uses individual baseline and historical original anatomy, not
  const f=fixture(true),p=f.get(f.s),w={minYears:25,maxYears:65,actualAgeEvidenceObservation:obs};
  const early=f.N.ageModel(p,w,540),late=f.N.ageModel(p,w,600);
  A.equal(early.exactAge,null);A.equal(early.model.speed.value,'7920');A.equal(early.upper.speed.value,'8800');
- A.equal(late.model.speed.value,'9591');A.equal(late.structures.meridian.sourceSeal,'rite');
+ A.equal(late.model.speed.value,'9599');A.equal(late.structures.meridian.sourceSeal,'rite');
  const narrowed=f.N.ageModel(p,{...w,minYears:20,maxYears:30},600,late.ageRange);
  A.equal(narrowed.ageRange.minYears,25);A.equal(narrowed.ageRange.maxYears,30);
  A.throws(()=>f.N.ageModel(p,{...w,minYears:70,maxYears:80},600,late.ageRange),/conflicts/);
