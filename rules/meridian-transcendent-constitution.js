@@ -199,7 +199,7 @@ function mapOriginal(s,p={}){
  if(candidate)require('./meridian-early-capability').permanent(s);
  return {mapped:true,id:p.id,transformed:false,noLongevityOrEvolutionAward:true};
 }
-function proof(s,record,witness,origin){
+function candidateProof(s,record,witness,origin){
  const Web=require('./meridian-web-capability'),cap=require('./meridian-constitution-capability'),original=require('./meridian-early-capability').permanent(s),
   root=cap.root(original.earnedDomain,record.source.domainId,record.source.tissueId),
   b={...Web.snapshot(s,'cultivation'),constitution:s.player.attributes.con};
@@ -230,7 +230,7 @@ function practiceOriginal(s,p={}){
   qiSpent=law.qiSpent,staminaSpent=law.staminaSpent;
  if(!I(s.player.qi,qiSpent,100000)||!I(s.player.stamina,staminaSpent,100000))
   throw Error('Actual human Qi and Stamina are insufficient for constitutional adaptation');
- const before=s.world.minutes,candidate=s.mechanicsVersion===2,pr=candidate?proof(s,record,witness,PRACTICE):null;
+ const before=s.world.minutes,candidate=s.mechanicsVersion===2,pr=candidate?candidateProof(s,record,witness,PRACTICE):null;
  s.player.qi-=qiSpent;s.player.stamina-=staminaSpent;
  if(candidate)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:Math.floor((s.player.attributes.con-10)/2)+
@@ -279,7 +279,7 @@ function formOriginal(s,p={}){
   qiSpent=law.qiSpent,staminaSpent=law.staminaSpent;
  if(!I(s.player.qi,qiSpent,100000)||!I(s.player.stamina,staminaSpent,100000))
   throw Error('Real original bodily Qi and energy are insufficient for constitutional conversion');
- const before=s.world.minutes,oldQi=s.player.qi,oldMax=s.player.maxQi,candidate=s.mechanicsVersion===2,pr=candidate?proof(s,record,witness,FORM):null;
+ const before=s.world.minutes,oldQi=s.player.qi,oldMax=s.player.maxQi,candidate=s.mechanicsVersion===2,pr=candidate?candidateProof(s,record,witness,FORM):null;
  s.player.qi-=qiSpent;s.player.stamina-=staminaSpent;
  if(candidate)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:Math.floor((s.player.attributes.con-10)/2)+
@@ -333,7 +333,7 @@ function careOriginal(s,p={}){
   qiSpent=sourceLaw.qiSpent,staminaSpent=sourceLaw.staminaSpent;
  if(!I(s.player.qi,qiSpent,100000)||!I(s.player.stamina,staminaSpent,100000))
   throw Error('The changed body has real continuing metabolic Qi and Stamina costs');
- const before=s.world.minutes,burdenBefore=m.constitutionBurden,candidate=s.mechanicsVersion===2,pr=candidate?proof(s,record,witness,CARE):null;
+ const before=s.world.minutes,burdenBefore=m.constitutionBurden,candidate=s.mechanicsVersion===2,pr=candidate?candidateProof(s,record,witness,CARE):null;
  s.player.qi-=qiSpent;s.player.stamina-=staminaSpent;
  if(candidate)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:Math.floor((s.player.attributes.con-10)/2)+
