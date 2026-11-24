@@ -231,7 +231,7 @@ function afterDaily(s,ctx){
   throw Error('A private Dantian Sea record cannot be replayed');
  let r=p.originalMeridianSea||start(s,p,ready,ctx.workDay*1440+600);
  if(r.stage===4)
-  return candidate?null:require('./independent-meridian-web').afterDaily(s,ctx);
+  return require('./independent-meridian-web').afterDaily(s,ctx);
  if(r.attempts.length>=500||r.energy.currentQi<8)return null;
  const chance=Meridian.chance(p),rngBefore=p.rngState,
   chosen=C.die(p,100),accepted=chosen<=chance,

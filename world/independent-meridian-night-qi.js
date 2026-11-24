@@ -39,7 +39,7 @@ function replayUntil(s,p,rows,index,limit,energy,priorEnd=0,owner=null){
   if(q.completedMinute>=limit)break;
   // Candidate early owners allow only actual nights, not unadapted
   // v1 technique, profession, or cross-system energy changes.
-  if(s.mechanicsVersion===2&&['awakening','gates','sea'].includes(owner)&&
+  if(s.mechanicsVersion===2&&['awakening','gates','sea','web'].includes(owner)&&
    (q.origin!==ORIGIN||q.completedMinute-480<end))return null;
   if(q.origin==='source-owned-independent-professional-energy-v1'){
    if(!require('../rules/independent-original-civic-practice').validEnergy(s,p,row,'qi',owner,now.currentQi,now.maxQi,end))return null;

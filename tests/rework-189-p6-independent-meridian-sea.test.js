@@ -33,7 +33,7 @@ test('candidate original Gate owner actually opens all 108 ordered Gates before 
   './independent-meridian-sea':{afterDaily:(...a)=>Sea.afterDaily(...a)}});
  Sea=load('../world/independent-meridian-sea',{'node:crypto':Crypto,'../rules/core':C,'../rules/combat':combat,'./independent-meridian-gates':Gates,
   '../rules/meridian-shared-original-sea':Shared,'../rules/meridian-shared-original-gates':Law,'./independent-meridian-night-qi':Night,'./independent-offscreen-meridian':Meridian,
-  './independent-original-power-days':Offscreen,'../rules/meridian-sea-capability':SeaLaw,'../rules/capability-response':R,'../rules/independent-original-discipline-preparation':early});
+  './independent-original-power-days':Offscreen,'../rules/meridian-sea-capability':SeaLaw,'../rules/capability-response':R,'../rules/independent-original-discipline-preparation':early,'./independent-meridian-web':{afterDaily:()=>null}});
  function seed(method=false,accept=true){for(let x=1;x<100000;x++){const v={rngState:x},choice=C.die(v,100);if(method)C.die(v,Shared.METHODS.length);const roll=C.die(v,20);
   if(accept?choice<=59&&roll===20:choice>59)return x;}throw Error('No controlled seed');}
  const gateSeed=seed(),seaSeed=seed(true),ctx={actor:p,body,workDay:2,originalShiftHash:'shift'};
