@@ -60,7 +60,7 @@ function state(qi=6){
 const ability={techniqueId:'qi_strike',qiCost:3,damage:8,offM:0};
 test('original first-Gate strike witnesses one four-second circulation and exact three Qi cost without any extra RNG, wound or force',()=>{
  const QI=owner(),s=state(),before=JSON.stringify(s),
-  event=witness(),start=Q.make('elapsed',0),
+  event=witness(),start=Q.make('elapsed',0n),
   p=QI.tacticalPulse(s,{ability,elapsed:start,witness:event});
  A.equal(p.source.origin,QI.ACTIVE);
  A.equal(p.source.route,
@@ -70,23 +70,23 @@ test('original first-Gate strike witnesses one four-second circulation and exact
  A.equal(p.source.qiBefore,6);
  A.equal(p.source.qiCost,3);
  A.equal(p.source.qiAfter,3);
- A.deepEqual(p.source.expiresAfterAction,Q.make('elapsed',4000000));
+ A.deepEqual(p.source.expiresAfterAction,Q.make('elapsed',4000000n));
  A.equal(p.source.noSustainedReinforcementOrSecondTechnique,true);
  A.equal(p.source.noAutomaticForceJoulesWardOrWoundPrevention,true);
  A.equal(p.source.noExtraRollOrQiRegeneration,true);
  A.equal(QI.verifyTacticalPulse(p,event,start,3),true);
  A.equal(JSON.stringify(s),before,'Source examination cannot spend Qi or generate RNG on its own');
  s.player.qi-=p.source.qiCost; // original combat owner spends exactly once
- const second=QI.tacticalPulse(s,{ability,elapsed:Q.make('elapsed',4000000),witness:event});
+ const second=QI.tacticalPulse(s,{ability,elapsed:Q.make('elapsed',4000000n),witness:event});
  A.equal(second.source.qiBefore,3);
  A.equal(second.source.qiAfter,0);
  s.player.qi-=second.source.qiCost;
- A.throws(()=>QI.tacticalPulse(s,{ability,elapsed:Q.make('elapsed',8000000),witness:event}),
+ A.throws(()=>QI.tacticalPulse(s,{ability,elapsed:Q.make('elapsed',8000000n),witness:event}),
   /real circulation and current bodily ability/,
   'One original reserve cannot power a third simultaneous 3 Qi technique');
 });
 test('historical original Qi pulse cannot be re-labelled as lasting, restored, stronger or source-independent',()=>{
- const QI=owner(),s=state(),d=witness(),elapsed=Q.make('elapsed',0),
+ const QI=owner(),s=state(),d=witness(),elapsed=Q.make('elapsed',0n),
   p=QI.tacticalPulse(s,{ability,elapsed,witness:d});
  function modified(change){
   const q=structuredClone(p);change(q.source);
@@ -94,13 +94,13 @@ test('historical original Qi pulse cannot be re-labelled as lasting, restored, s
  }
  A.equal(QI.verifyTacticalPulse(modified(x=>{x.qiAfter=6}),d,elapsed,3),false);
  A.equal(QI.verifyTacticalPulse(modified(x=>{
-  x.expiresAfterAction=Q.make('elapsed',60000000)}),d,elapsed,3),false);
+  x.expiresAfterAction=Q.make('elapsed',60000000n)}),d,elapsed,3),false);
  A.equal(QI.verifyTacticalPulse(modified(x=>{
   x.noSustainedReinforcementOrSecondTechnique=false}),d,elapsed,3),false);
  A.equal(QI.verifyTacticalPulse(p,{...d,
   currentLearnedTechniqueLineObservation:'Invented high-output circulation instead of the actually witnessed one.'},elapsed,3),false);
  A.equal(QI.verifyTacticalPulse(p,d,elapsed,1),false);
- A.equal(QI.verifyTacticalPulse(p,d,Q.make('elapsed',4000000),3),false);
+ A.equal(QI.verifyTacticalPulse(p,d,Q.make('elapsed',4000000n),3),false);
  A.equal(QI.verifyTacticalPulse({...p,seal:'a'.repeat(64)},d,elapsed,3),false);
  A.throws(()=>QI.tacticalPulse({...s,mechanicsVersion:1},{ability,elapsed,witness:d}),
   /Original earned First-Gate/);
@@ -113,7 +113,7 @@ test('canonical sustained Meridian reinforcement is separate from an earned one-
  A.equal(Build.meridianProfile(3,{gatesP:35}).reinforcement,null);
  A.deepEqual(Build.meridianProfile(3,{gatesP:36}).reinforcement,
   {magnitude:1,cost:3});
- const one=QI.tacticalPulse(s,{ability,elapsed:Q.make('elapsed',0),witness:d});
+ const one=QI.tacticalPulse(s,{ability,elapsed:Q.make('elapsed',0n),witness:d});
  A.equal(one.source.oneOriginalContactOnly,true);
  A.equal(one.source.noSustainedReinforcementOrSecondTechnique,true);
  A.equal('sustainedReinforcement' in one.source,false);
