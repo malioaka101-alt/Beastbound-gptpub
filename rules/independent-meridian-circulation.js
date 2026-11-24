@@ -10,9 +10,15 @@ const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='stri
 const rows=p=>Object.values(keys).flatMap(k=>(p[k]?.rests||[]).filter(x=>x.source.origin===ORIGIN)).sort((a,b)=>a.source.completedMinute-b.source.completedMinute);
 const end=q=>q.startMinute+q.actualMinutes;
 function anatomy(p,d,minute,owner){
- if(!d||!['gate','route'].includes(d.application)||!int(d.pressure,1,3))return null;
+ if(!d||!['gate','route','qi-strike'].includes(d.application)||!int(d.pressure,1,3))return null;
  const gates=p.originalMeridianGates?.gates||[],sessions=p.originalMeridianGates?.sessions||[];
  const proof=n=>{const g=gates[n-1],row=sessions.find(x=>x.seal===g?.sourceHash);return g&&row&&row.source.gateOpened&&row.source.gateNumber===n&&row.source.openedQuality===g.quality&&end(row.source)<=minute?g:null;};
+ if(d.application==='qi-strike'){
+  if(d.gate!==1||d.routeId!==undefined||d.pressure!==1||p.originalMeridianLadder?.primaryMapped!==12)return null;
+  const g=proof(1);if(!g)return null;
+  const spec=require('./independent-original-qi-strike').candidateSpecification();
+  return {application:'qi-strike',gate:1,quality:g.quality,sourceSeals:[g.sourceHash],techniqueId:spec.techniqueId,baseDC:spec.baseDC+(g.quality==='Flawed'?2:0)};
+ }
  if(d.application==='gate'){
   if(!int(d.gate,1,108)||d.routeId!==undefined)return null;const g=proof(d.gate);if(!g)return null;
   return {application:'gate',gate:d.gate,quality:g.quality,sourceSeals:[g.sourceHash],baseDC:G.gateSpec(d.gate).actualDC+(g.quality==='Flawed'?2:0)};
@@ -42,10 +48,15 @@ function mastery(history,scope,minute){
  }
  return {scope:structuredClone(scope),degree,sourceSeals:seals,currentSourceSeals:current,verifiedPressure:pressure,currentlyApplicable:degree>=5&&current.length===2,noStageOrTechnique:true};
 }
-function profiles(p,minute){const history=rows(p),scopes=[];for(const {source:q} of history)if(q.accepted&&q.completedMinute<=minute&&!scopes.some(x=>eq(x,q.scope)))scopes.push(q.scope);return scopes.map(x=>mastery(history,x,minute));}
+function profiles(p,minute){const history=rows(p),scopes=[];for(const {source:q} of history)if(q.accepted&&q.scope.application!=='qi-strike'&&q.completedMinute<=minute&&!scopes.some(x=>eq(x,q.scope)))scopes.push(q.scope);return scopes.map(x=>mastery(history,x,minute));}
 function plan(p,q,energy,history){
  const d=q.witness?.details,scope=anatomy(p,d,q.startMinute,q.owner);
  if(!scope||!eq(scope,q.scope)||energy.flow<d.pressure)return null;
+ if(scope.application==='qi-strike'){
+  if(history.some(x=>x.source.scope?.application==='qi-strike'&&x.source.accepted&&x.source.check?.success))return null;
+  const spec=require('./independent-original-qi-strike').candidateSpecification(),D=require('./situational-difficulty');
+  return {dc:D.derive(scope.baseDC,D.forActor(d,'operation')).dc,qiSpent:spec.qiCost,staminaSpent:1,control:null};
+ }
  const v=mastery(history,scope,q.startMinute),baseQi=d.pressure+1,control=v.currentlyApplicable&&d.pressure<=v.verifiedPressure?{sourceSeals:v.currentSourceSeals,overheadSaved:1}:null;
  // Only one unit of local exercise overhead; actual circulated pressure
  // remains paid. No effect on other techniques, reserves or gate quality.
@@ -55,7 +66,10 @@ function witnessValid(q,p){
  const w=q.witness,d=w?.details,E=require('../engine');
  return w?.type==='story'&&d?.origin===WITNESS&&d.actorId===p.actorId&&d.location===q.site&&
  w.day===E.day({world:{minutes:q.startMinute}})&&w.time===E.clock({world:{minutes:q.startMinute}})&&prose(w.text)&&
- prose(d.actualCirculationObservation)&&prose(d.actualPressureLimit)&&prose(d.controlledReturnObservation)&&d.controlledReturn===true&&d.noExternalEffect===true;
+ prose(d.actualCirculationObservation)&&prose(d.actualPressureLimit)&&prose(d.controlledReturnObservation)&&d.controlledReturn===true&&d.noExternalEffect===true&&
+ (d.application!=='qi-strike'||d.techniqueId==='qi_strike'&&d.noLivingTargetOrDamage===true&&
+  prose(d.actualControlledContactObservation)&&prose(d.actualReinforcementObservation)&&
+  d.noSustainedReinforcementOrSecondTechnique===true);
 }
 function replay(s,p,row,owner,energy,previousEnd){
  const q=row?.source,b=s.table?.combatants?.['npc_'+p.id];if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.owner!==owner||!keys[owner]||
@@ -97,6 +111,7 @@ function work(s,{actorId,witnessIndex,...extra}={}){
  (r.rests||=[]).push({source:q,seal:hash(q)});r.energy=structuredClone(q.energyAfter);
  E.advance(s,q.actualMinutes);World.finalizeTime(s,minute);
  if(!verify(s,p))throw Error('Original scoped circulation failed source replay');
- return {actorId,independentlyAccepted:q.accepted,success:!!q.check?.success,elapsedMinutes:q.actualMinutes,qiSpent:q.qiSpent,observableInjury:!eq(q.woundsBefore,q.woundsAfter),noStageOrTechnique:true};
+ return {actorId,independentlyAccepted:q.accepted,success:!!q.check?.success,elapsedMinutes:q.actualMinutes,qiSpent:q.qiSpent,observableInjury:!eq(q.woundsBefore,q.woundsAfter),
+  ...(scope.application==='qi-strike'?{techniqueId:'qi_strike',learned:!!q.check?.success,noAutomaticStageOrCombatGrant:true}: {noStageOrTechnique:true})};
 }
 module.exports=Object.freeze({ORIGIN,WITNESS,rows,anatomy,mastery,profiles,plan,replay,work:(s,p)=>C.atomic(s,t=>work(t,p))});
