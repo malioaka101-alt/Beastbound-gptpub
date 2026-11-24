@@ -6,7 +6,7 @@
 // world minutes. No fictitious setup/settling time is required.
 const Q=require('./typed-quantity'),P=require('./physical-capability'),M=require('./tactical-intrinsic-motion'),
  A=require('./tactical-local-qi-amplification'),E=require('../engine'),Crypto=require('node:crypto');
-const Vertical=()=>require('./local-vertical-physics'),Clock=()=>require('./shared-world-clock'),Sustain=()=>require('./meridian-sustained-local-work');
+const Vertical=()=>require('./local-vertical-physics'),Clock=()=>require('./shared-world-clock'),Sustain=()=>require('./meridian-sustained-local-work'),Travel=()=>require('./local-sustained-travel');
 const ORIGIN='candidate-original-local-physical-application-v2',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
@@ -40,7 +40,8 @@ function witness(s,w,actorId,minute,site){
   !prose(d.actualSafeCompletionObservation)||d.unopposedCertainSupportedOperation!==true||
   d.noNewSkillPowerRewardOrSecondEffect!==true||d.elapsed?.kind!=='elapsed'||n(d.elapsed,'elapsed')!==0n)
   throw Error('Actual current local noncombat opportunity with complete observed world-time episode required');
- const duration=episode(d),sustained=d.localSustained!==undefined;
+ const duration=episode(d),sustained=d.localSustained!==undefined,journey=d.localJourney!==undefined;
+ if(journey&&d.kind!=='movement')throw Error('Sustained travel belongs to its actual movement operation');
  if(sustained)Sustain().interval(d);
  if(['jump','fall'].includes(d.kind)){
   if(d.localExertion!==undefined||d.localMovement!==undefined||d.playerAction!==undefined||
@@ -59,6 +60,11 @@ function witness(s,w,actorId,minute,site){
    !prose(t.footingAndBrakingObservation)||t.unassistedRestToRest!==true||
    Object.keys(t).sort().join('|')!=='clearPathObservation|distance|elapsed|footingAndBrakingObservation|unassistedRestToRest')
    throw Error('Actual clear rest-to-rest movement required');
+  if(journey){
+   const g=Travel().geometry(d),carry=g.carry;
+   return {keys:['speed','acceleration','force','endurance'],journey:true,sustained:true,required:g.required,interval:t.elapsed,intent:'local_travel',
+    result:{distance:t.distance,from:d.from,to:d.to,travel:g,...(carry?{objectId:carry.objectId,objectName:carry.objectName}:{})}};
+  }
   const required=M.demand(t.distance,t.elapsed);
   if(n(t.elapsed,'elapsed')>duration||n(t.elapsed,'elapsed')>4000000n)
    throw Error('Sustained movement or episode timing requires its own supported law');
@@ -85,7 +91,7 @@ function historicalBaseline(s,ref,minute,keys){
 }
 function activeReference(ref,t){
  if(!t.ballistic&&!t.sustained)return ref;
- const {baseline,relative,model}=ref,keys=t.sustained?['force']:['speed','acceleration'],pick=x=>Object.fromEntries(keys.map(k=>[k,x[k]]));
+ const {baseline,relative,model}=ref,keys=t.sustained&&!t.journey?['force']:['speed','acceleration'],pick=x=>Object.fromEntries(keys.map(k=>[k,x[k]]));
  return {...ref,baseline:pick(baseline),relative:pick(relative),model:pick(model)};
 }
 function solve(t,ref,active){
@@ -122,7 +128,7 @@ function read(s){
    throw Error('Unverified local physical application receipt');
   const t=witness(s,x.witness,actorId,x.started,x.location),d=x.witness.details,active=x.amplification,
    objectKey=t.result.objectId?x.location+'|'+d.localSceneId+'|'+t.result.objectId:null,
-   sustained=t.sustained?Sustain().plan(d,x.reference,active,x.sustained?.maxStamina):null;
+   sustained=t.sustained?(t.journey?Travel():Sustain()).plan(d,x.reference,active,x.sustained?.maxStamina):null;
   if((sustained?!eq(sustained,x.sustained):x.sustained!==undefined)||used.has(d.applicationId)||(d.episodeElapsed!==undefined?x.clockOrdinal===undefined||!eq(x.elapsed,d.episodeElapsed):x.clockOrdinal!==undefined||x.finished!==x.started+d.episodeMinutes)||
    !P.verifyIntrinsicChannels(x.reference,actorId,t.keys)||!historicalBaseline(s,x.reference,x.started,t.keys)||
    !eq(x.required,t.required)||!eq(x.result,solve(t,x.reference,active))||
@@ -135,7 +141,7 @@ function read(s){
    (objectKey&&objects[objectKey]&&objects[objectKey].to!==d.from))
    throw Error('Inconsistent original local work, position or resource history');
   if(objectKey)objects[objectKey]={objectId:t.result.objectId,objectName:t.result.objectName,to:d.to,sourceSeal:row.seal};
-  else locations[x.location+'|'+d.localSceneId]={to:d.to,sourceSeal:row.seal,historicalOnly:true};
+  if(!objectKey||t.journey)locations[x.location+'|'+d.localSceneId]={to:d.to,sourceSeal:row.seal,historicalOnly:true};
   previous=row.seal;last=x.finished;used.add(d.applicationId);
  }
  return {rows,used,objects,locations,previous};
@@ -146,7 +152,7 @@ function apply(s,{witnessIndex,...extra}={}){
  const trial=structuredClone(s),p=trial.player,c=trial.table.combatants?.player,started=trial.world.minutes,location=trial.world.location,
   prior=read(trial),view=P.readPlayer(trial);
  if(prior.rows.length>=4096||!c||c.stamina!==p.stamina||P.currentTaskBlockers(trial,c,p.conditions||[],1).length||
-  view.unresolvedCompatibility.length||c.ward||c.candidateMeridianReinforcement)
+  view.unresolvedCompatibility.length||c.ward||c.candidateMeridianReinforcement||c.candidateBurstCharge)
   throw Error('Current supported individual body and unopposed local situation required');
  const event=structuredClone(trial.log[witnessIndex]),t=witness(trial,event,view.actorId,started,location),d=event.details,
   objectKey=t.result.objectId?location+'|'+d.localSceneId+'|'+t.result.objectId:null;
@@ -156,7 +162,7 @@ function apply(s,{witnessIndex,...extra}={}){
   amplification=d.localQiAmplification?A.prepare(trial,view,d,t.intent,c,d.elapsed):null,
   result=solve(t,reference,amplification),qiBefore=p.qi,staminaBefore=c.stamina,
   timing=d.episodeElapsed!==undefined?Clock().plan(trial,d.episodeElapsed):null,minutes=timing?.minutes??d.episodeMinutes,
-  sustained=t.sustained?Sustain().plan(d,reference,amplification,c.maxStamina):null,
+  sustained=t.sustained?(t.journey?Travel():Sustain()).plan(d,reference,amplification,c.maxStamina):null,
   staminaCost=sustained?.staminaSpent??1,qiCost=sustained?.totalQi??amplification?.qiSpent??0;
  if(staminaBefore<staminaCost||qiBefore<qiCost)throw Error('Actual sustained reserve or current endurance insufficient');
  if(timing&&!eq(timing.carryBefore,d.worldSubMinute))throw Error('Current exact world moment differs from witnessed opportunity');

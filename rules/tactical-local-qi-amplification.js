@@ -19,9 +19,9 @@ function owner(id){if(!Object.hasOwn(prices,id))throw Error('Original learned in
 function law(d,intent,root,reference){
  const w=d?.localQiAmplification,region=root?.region,
   channel=['strike','weapon_strike','local_exertion'].includes(intent)?'force':intent==='guard'?'impactTolerance':
-   ['advance','withdraw','local_jump'].includes(intent)?'movement':null;
+   ['advance','withdraw','local_jump','local_travel'].includes(intent)?'movement':null;
  if(!w||!channel||w.channel!==channel||!Object.hasOwn(prices,w.techniqueId)||
-  (intent!=='local_jump'&&d.localBallistic!==undefined)||(intent!=='local_exertion'&&(d.localExertion!==undefined||d.localSustained!==undefined))||
+  (intent!=='local_travel'&&d.localJourney!==undefined)||(intent==='local_travel'&&d.localJourney===undefined)||(intent!=='local_jump'&&d.localBallistic!==undefined)||(intent!=='local_exertion'&&(d.localExertion!==undefined||d.localSustained!==undefined))||
   Object.keys(w).sort().join('|')!==(channel==='impactTolerance'?'actualLocalApplicationObservation|channel|contactRegion|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId':channel==='movement'?'actualLocalApplicationObservation|channel|delivery|locomotorSupportObservation|noSecondTechniqueOrPersistentBonus|region|techniqueId':'actualLocalApplicationObservation|channel|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId')||
   w.noSecondTechniqueOrPersistentBonus!==true||w.region!==region||
   !prose(w.actualLocalApplicationObservation)||!Delivery.line(w.delivery,root)||
@@ -52,7 +52,7 @@ function prepare(s,physical,d,intent,p,elapsed){
  const w=d?.localQiAmplification;if(w===undefined)return null;
  const form=owner(w.techniqueId),ability=form.combatProfile(s),proof=form.verifyAt(s,s.world.minutes,{deliveryFlow:true}),
   root=proof.root.tissueDelivery,price=prices[w.techniqueId];
- if(s.mechanicsVersion!==2||p.status!=='ok'||p.ward||p.candidateMeridianReinforcement||
+ if(s.mechanicsVersion!==2||p.status!=='ok'||p.ward||p.candidateMeridianReinforcement||p.candidateBurstCharge||
   p.stamina<1||p.wounds.some(x=>x>0)||s.player.conditions?.length||
   ability.techniqueId!==w.techniqueId||ability.sourceHash!==proof.sourceHash||
   !eq(ability.webRoot,proof.root)||ability.qiCost!==price||

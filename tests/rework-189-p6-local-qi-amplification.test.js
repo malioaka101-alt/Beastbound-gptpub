@@ -182,7 +182,8 @@ test('actual noncombat owner moves a supported load beyond combat calibration an
   './individual-physical-baseline':Base,'./world':require('../rules/world'),'./unified':{sync:()=>{}},
   './local-vertical-physics':require('../rules/local-vertical-physics'),'./combat':C,
   './shared-world-clock':require('../rules/shared-world-clock'),
-  './meridian-sustained-local-work':require('../rules/meridian-sustained-local-work')};
+  './meridian-sustained-local-work':require('../rules/meridian-sustained-local-work'),
+  './local-sustained-travel':require('../rules/local-sustained-travel')};
  const module={exports:{}},source=fs.readFileSync(path.resolve(__dirname,'../rules/player-local-physical-application.js'),'utf8');
  vm.runInNewContext('(function(require,module,exports,structuredClone){'+source+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k]},module,module.exports,structuredClone);
  const L=module.exports;
@@ -271,6 +272,25 @@ test('actual noncombat owner moves a supported load beyond combat calibration an
  s.log.push(next);let unchanged2=JSON.stringify(s);A.throws(()=>L.apply(s,{witnessIndex:s.log.length-1}),/sustained reserve/);A.equal(JSON.stringify(s),unchanged2);
  const alteredUpkeep=structuredClone(s),last2=alteredUpkeep.table.localPhysicalApplications.at(-1);
  last2.source.sustained.upkeepQi=0;last2.seal=hash(last2.source);A.throws(()=>L.read(alteredUpkeep),/Inconsistent original local/);
+ // Carry the same load from its actual previous recorded position.
+ const carry=structuredClone(move);Object.assign(carry,{day:E.day(s),time:E.clock(s)});
+ Object.assign(carry.details,{applicationId:'carry_01',from:'far support',to:'shed',episodeElapsed:q('elapsed',120000000),worldSubMinute:q('elapsed',14000000)});
+ delete carry.details.episodeMinutes;
+ Object.assign(carry.details.localMovement,{distance:q('distance',118000),elapsed:q('elapsed',120000000)});
+ carry.details.localJourney={activationElapsed:q('elapsed',0),rampElapsed:q('elapsed',2000000),
+  actualContinuousGaitAndSurfaceObservation:text,actualContinuousTissueAndHeatObservation:text,
+  actualStartCruiseBrakeAndEndObservation:text,noExternalMotionOrPersistentEffect:true,
+  carry:{objectId:'stone_block',objectName:'Stone block',mass:q('mass',100000),actualMassGripAndSupportedLoadObservation:text,
+   actualMortalGravityAndLevelPathObservation:text,actualPermissionAndPlacementObservation:text,nonlivingLoadSupportedThroughout:true}};
+ s.log.push(carry);const carried=L.apply(s,{witnessIndex:s.log.length-1});
+ A.equal(carried.travel.required.speed.value,'1000');A.equal(carried.travel.required.acceleration.value,'500');
+ A.equal(carried.travel.carry.supportedLoadForce.value,'1030');A.equal(carried.staminaSpent,1);A.equal(carried.qiSpent,0);
+ A.equal(carried.elapsedMinutes,2);A.equal(carried.remainingSubMinute.value,'14000000');
+ A.equal(L.read(s).objects['crossing|yard_01|stone_block'].to,'shed');
+ A.equal(L.read(s).locations['crossing|yard_01'].to,'shed');
+ const wrongLoad=structuredClone(carry);Object.assign(wrongLoad,{day:E.day(s),time:E.clock(s)});
+ Object.assign(wrongLoad.details,{applicationId:'carry_02',from:'shed',to:'barn'});wrongLoad.details.localJourney.carry.mass=q('mass',1000000);s.log.push(wrongLoad);
+ const snapshot2=JSON.stringify(s);A.throws(()=>L.apply(s,{witnessIndex:s.log.length-1}),/intrinsic support/);A.equal(JSON.stringify(s),snapshot2);
 });
 
 test('vertical geometry separates launch, falling and landing, and derives load from actual mass',()=>{
@@ -326,4 +346,23 @@ test('continuous workload and upkeep are independently conserved, not a new skil
  A.equal(S.plan(d,ref,null,8).staminaSpent,4);A.equal(S.plan(d,ref,null,8).totalQi,0);
  d.localExertion.elapsed=q('elapsed',600000001);d.episodeElapsed=q('elapsed',600000001);
  A.throws(()=>S.plan(d,ref,null,8),/workload/);
+});
+
+test('sustained gait separates acceleration, cruising, actual leg delivery and intrinsic carry support',()=>{
+ const J=require('../rules/local-sustained-travel'),f=fixture('physique_sustained_reinforcement','left-leg');
+ delete f.d.playerAction;Object.assign(f.d,{kind:'movement',episodeElapsed:q('elapsed',13000000),
+  localMovement:{distance:q('distance',550000),elapsed:q('elapsed',12000000),clearPathObservation:obs,footingAndBrakingObservation:obs,unassistedRestToRest:true},
+  localJourney:{activationElapsed:q('elapsed',1000000),rampElapsed:q('elapsed',2000000),
+   actualContinuousGaitAndSurfaceObservation:obs,actualContinuousTissueAndHeatObservation:obs,
+   actualStartCruiseBrakeAndEndObservation:obs,noExternalMotionOrPersistentEffect:true}});
+ f.w.channel='movement';f.w.locomotorSupportObservation=obs;
+ const z=J.geometry(f.d);A.equal(z.required.speed.value,'55000');A.equal(z.required.acceleration.value,'27500');A.equal(z.cruiseElapsed.value,'8000000');
+ f.physical.modelledBaseline.endurance=q('elapsed',600000000);f.physical.supportedIntrinsicRelative.endurance=1000;f.physical.modelledIntrinsic.endurance=q('elapsed',600000000);
+ const ref=P.intrinsicChannels(f.physical,['speed','acceleration','force','endurance']),active=f.prepare('local_travel'),p=J.plan(f.d,ref,active,8);
+ A.equal(active.deliveryBudget.deliveryWindow.value,'1000000');A.equal(active.amplified.speed.value,'60000');
+ A.equal(p.totalQi,45);A.equal(p.staminaSpent,1);A.equal(f.amp.verifyLocalSource(f.s,active,f.d,'local_travel','test-person',100,60),true);
+ A.throws(()=>f.prepare('advance'),/local application/);
+ f.d.localJourney.carry={objectId:'heavy_load',objectName:'Load',mass:q('mass',100000),actualMassGripAndSupportedLoadObservation:obs,
+  actualMortalGravityAndLevelPathObservation:obs,actualPermissionAndPlacementObservation:obs,nonlivingLoadSupportedThroughout:true};
+ A.throws(()=>J.plan(f.d,ref,active,8),/intrinsic support/);
 });
