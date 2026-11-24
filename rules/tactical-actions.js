@@ -155,6 +155,16 @@ function profile(s,d,actor,physical,weapon=null,amplification=null){
   ...(localTolerance?{intrinsicToleranceSource:localTolerance.source,targetTissue}:{})};
 }
 function execute(s,position,intent,event,index,previousTiming=null,companion=null){
+ const p=s.table.combatants.player,prior=p.candidateBurstCharge;
+ // No charge survives a different action. Paid Qi is not refunded.
+ if(prior&&event?.details?.chargeOperation===undefined){
+  delete p.candidateBurstCharge;
+  const result=executeCore(s,position,intent,event,index,previousTiming,companion);
+  return {...result,dissipatedBurst:{techniqueId:prior.techniqueId,packetQi:prior.packetQi,reason:'different-action'}};
+ }
+ return executeCore(s,position,intent,event,index,previousTiming,companion);
+}
+function executeCore(s,position,intent,event,index,previousTiming=null,companion=null){
  if(intent==='aftermath_observe')return require('./tactical-mortal-time').resolve(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_aid')return require('./tactical-mortal-time').aid(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_withdraw'){
@@ -234,7 +244,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   throw Error('Maintained Meridian focus requires genuine next action upkeep or release; unrelated attack cannot free-stack with active Qi');
  if(['sea_burst','physique_burst','constitution_burst'].includes(intent)&&(weapon||f.playerCover||d.partnerInterpositionWitness!==undefined||d.partnerOpportunity!==undefined||d.physicalCoverInterception!==undefined))
   throw Error('The initial Sea burst adapter supports only the independently learned unarmed local contact without simultaneous cover or partner technique');
- if(d.preparedBurst!==undefined&&(!['sea_burst','physique_burst','constitution_burst'].includes(intent)||companion))
+ if((d.preparedBurst!==undefined||d.chargeOperation!==undefined)&&(!['sea_burst','physique_burst','constitution_burst'].includes(intent)||companion))
   throw Error('Prepared burst belongs only to its actual single original contact action');
  const tissueReinforcement=require('./tactical-meridian-reinforcement').isTissue(d.verifiedTechniqueId),
   tissueBurst=['physique_burst','constitution_burst'].includes(intent);
@@ -474,6 +484,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.retainedBurst?{observedRetainedBurst:{techniqueId:r.retainedBurst.techniqueId,operation:r.retainedBurst.mode,qiSpent:r.retainedBurst.qiSpent,retainedQi:r.retainedBurst.next?.packetQi??0,releasedQi:r.retainedBurst.released,dissipatedQi:r.retainedBurst.dissipated,interrupted:r.retainedBurst.interrupted}}:{}),...(r.dissipatedBurst?{observedDissipatedBurst:r.dissipatedBurst}:{}),
  ...(r.localQiAmplification?{observedLocalQiAmplification:{techniqueId:r.localQiAmplification.techniqueId,channel:r.localQiAmplification.channel,qiSpent:r.localQiAmplification.qiSpent,oneActionOnly:true}}:{}),
  ...(r.intrinsicMovement?{observedIntrinsicMovement:{direction:r.intrinsicMovement.direction,distance:r.intrinsicMovement.distance,elapsed:r.intrinsicMovement.elapsed,noActivePower:r.localQiAmplification?.channel!=='movement'}}:{}),
  ...(r.intrinsicResponse?{observedIntrinsicResponse:{contactAt:r.intrinsicResponse.contactAt,perceivedCue:true,noExtraAction:true}}:{}),
@@ -595,7 +606,7 @@ function read(s,base,motion){
   previousTiming=result.mortalTiming??null;
   pos={...result.position,last:publicResult(result)};scratch.battle.round++;used.add(q.witnessHash);
  }
- if(!eq(bodies(scratch),bodies(s))||
+ if(!eq(bodies(scratch),bodies(s))||!eq(scratch.table.combatants.player.candidateBurstCharge??null,s.table.combatants.player.candidateBurstCharge??null)||
   (j.initial.wardStart!==undefined&&!eq(wardState(scratch),wardState(s)))||
   (j.initial.reinforcementStart!==undefined&&
    !eq(require('./tactical-meridian-reinforcement').snapshot(scratch.table.combatants.player),
@@ -671,7 +682,7 @@ function verifyArchivedActionChain(q,s){
  // tactical receipts; never compare to a changing future wildlife pool.
  let nativeEnergy=j.initial.nativeEnergy,
   remainingQi=j.initial.reserves?.qi,
-  meridianMaintained=j.initial.reinforcementStart??null;
+  meridianMaintained=j.initial.reinforcementStart??null,retained=null;
  if(meridianMaintained!==null)
   throw Error('A new actual battlefield cannot begin with a previously unverified active maintained Meridian state');
  const partnerRemaining=new Map((j.initial.partnerSources?.rows||[])
@@ -708,9 +719,10 @@ function verifyArchivedActionChain(q,s){
   if(qiAction&&j.initial.activeQiProvenance!==undefined&&
    j.initial.activeQiProvenance!==require('./meridian-qi-strike').ACTIVE)
    throw Error('Unknown original active Qi source version');
-  if(['sea_burst','physique_burst','constitution_burst'].includes(r.intent)||r.result?.seaBurstPulse!==undefined){
+  if((['sea_burst','physique_burst','constitution_burst'].includes(r.intent)&&r.witness.details.chargeOperation===undefined)||r.result?.seaBurstPulse!==undefined){
    const B=require('./meridian-sea-burst');(r.intent==='constitution_burst'?B.constitution:r.intent==='physique_burst'?B.physique:B).verifyArchived(s,x,remainingQi,q.started);
   }
+  retained=require('./meridian-retained-burst').verifyStep(s,retained,x,remainingQi,q.started);
   if(!require('./tactical-local-qi-amplification').verifyArchived(s,x,remainingQi,q.started,f.tacticalOpening.source.actorId))throw Error('Unverified original paid local physical amplification');
   if(qiSpent){
    if(!Number.isInteger(qiSpent)||qiSpent<0||
@@ -1039,6 +1051,7 @@ function verifyArchivedActionChain(q,s){
  if(j.initial.tacticalMaterialsStart!==undefined&&
   !eq(f.tacticalMaterials??{},materialLedger))
   throw Error('Archived barrier cannot regenerate between source-owned impacts');
+ if(retained!==null)throw Error('Closed encounter cannot retain a committed burst');
  if(!last?.position.ended||!eq(last.after,q.finalCondition)||last.objective!==q.outcome)
   throw Error('Unverified archived final original action condition');
 }
@@ -1056,6 +1069,7 @@ function finish(s,view){
  (s.table.tacticalEncounterHistory||=[]).push({source,seal:hash(source)});
  s.table.tacticalClockCarry=split.remainder;s.battle=null;
  delete s.table.combatants.player.candidateMeridianReinforcement;
+ delete s.table.combatants.player.candidateBurstCharge;
  const old=s.world.minutes;E.advance(s,split.minutes);require('./world').finalizeTime(s,old);H.sync(s,{source:'legacy'});
  C.event(s,'combat',objective==='terminal-player'?'The actual fatal physiological endpoint closes the player encounter without assuming that other dangers have cleared.':'The player reaches the witnessed local separation boundary without pursuit during the resolved interval; the encounter closes.',{
   origin:END,beastId:f.beastId,elapsed:view.elapsed,worldMinutes:split.minutes,remainingSubMinute:split.remainder,noFuturePursuitGuarantee:true});
@@ -1088,6 +1102,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
  if(witness?.details?.threeBodyCollision)
   require('./tactical-three-body-collision').prepare(trial,witness,intent);
  if(!f.tacticalActions){
+  if(trial.table.combatants.player.candidateBurstCharge)throw Error('Unverified retained charge cannot enter a new tactical action chain');
   const initial={openingSeal:f.tacticalOpening.seal,bodies:bodies(trial),rng:trial.rngState,
    reserves:{mana:trial.player.mana,qi:trial.player.qi},
    reinforcementStart:require('./tactical-meridian-reinforcement').snapshot(trial.table.combatants.player),

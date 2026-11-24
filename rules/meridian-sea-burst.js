@@ -21,6 +21,16 @@ function line(d){
   d.noProjectionOrSecondTechnique===true&&prose(d.currentLearnedTechniqueLineObservation)&&
   prose(d.actualLocalTargetAndResistanceObservation)&&prose(d.currentSeaPressureAndReleaseObservation);
 }
+function sourceLine(d,ability){
+ return line(d)&&d.seaFormationSeal===ability.burstRoot?.seaFormationSeal&&
+ d.carrierLessonHash===ability.burstRoot?.carrierLessonHash&&(!physical||require('./meridian-physique-delivery').burstLine(d,ability.burstRoot.tissueDelivery));
+}
+function verifyChargeRoot(s,x,d,minute){
+ const lesson=Learn.learned(s),original=require('./meridian-early-capability').permanent(s);
+ return !!lesson&&lesson.gateSourceHash===x.sourceHash&&lesson.learnedAtMinute===x.learnedAtMinute&&x.learnedAtMinute<=minute&&
+ original.earnedSea?.sourceSeal===x.root?.seaFormationSeal&&hash(x.root)===x.sourceHash&&sourceLine(d,{burstRoot:x.root})&&
+ (!physical||eq(Learn.verifyAt(s,minute).root,x.root));
+}
 function pulse(s,{ability,elapsed,witness,gap}={}){
  const p=s.table?.combatants?.player;
  if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||!line(witness)||
@@ -74,7 +84,7 @@ function verifyArchived(s,row,remainingQi,started){
   throw Error('Archived Sea burst requires its personally earned Sea and carrier lesson before the encounter');
  return true;
 }
-return Object.freeze({ID,ORIGIN,attackProfile,pulse,verifyArchived});
+return Object.freeze({ID,ORIGIN,attackProfile,pulse,verifyArchived,sourceLine,verifyChargeRoot});
 }
 module.exports=Object.freeze({...create(Learning.burst),physique:create(Learning.physiqueBurst,true),
  ...(Learning.constitutionBurst?{constitution:create(Learning.constitutionBurst,true,true)}:{})});
