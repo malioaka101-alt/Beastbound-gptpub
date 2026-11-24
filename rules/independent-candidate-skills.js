@@ -38,6 +38,7 @@ function timeline(p){
  add(p.originalMeridianGates?.sessions,'cultivation','gate');
  add(p.originalMeridianSea?.attempts,'cultivation','sea');
  add(p.originalMeridianWeb?.sessions,'cultivation','web');
+ add(p.originalMeridianAdvanced?.sessions,'cultivation','advanced-meridian');
  add(p.originalArcaneCircleTwo?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'arcana','circle2');
  add(p.originalSoulThreadTwo?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'cultivation','thread2');
  add(p.originalArcaneMatrix?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'arcana','matrix3');
@@ -90,6 +91,7 @@ function verifySources(s,p){
   if(p.originalMeridianGates&&!p.originalMeridianLadder)return false;
   if(p.originalMeridianSea&&!p.originalMeridianGates)return false;
   if(p.originalMeridianWeb&&!p.originalMeridianSea)return false;
+  if(p.originalMeridianAdvanced&&!p.originalMeridianWeb)return false;
   if(!require('./disciplines').verifyNpcMeridian(s,p)||
    !require('./independent-original-discipline-preparation').verify(s,p)||
    !require('./independent-original-arcane-circle-two').verify(s,p)||

@@ -26,7 +26,8 @@ function structuresAt(p,minute){
   const gates=awakening?(p.originalMeridianGates?.gates||[]).filter(g=>p.originalMeridianGates.sessions.some(x=>x.seal===g.sourceHash&&completed(x))):[];
   const sea=p.originalMeridianSea?.attempts.find(x=>completed(x)&&x.source.formed===true&&x.source.stageAfter===4);
   const web=require('./independent-physical-projection').webAt(p,minute);
-  found.meridian={sourceSeal:web?.seal??sea?.seal??gates.at(-1)?.sourceHash??awakening?.seal??foundation.seal,earnedEarlyStructures:['foundation',...(awakening?['awakening']:[]),...gates.map(g=>'gate-'+g.number),...(sea?['dantian-sea']:[]),...(web?['meridian-web']:[])]};
+  const advanced=require('./independent-physical-projection').advancedAt(p,minute);
+  found.meridian={sourceSeal:advanced.at(-1)?.seal??web?.seal??sea?.seal??gates.at(-1)?.sourceHash??awakening?.seal??foundation.seal,earnedEarlyStructures:['foundation',...(awakening?['awakening']:[]),...gates.map(g=>'gate-'+g.number),...(sea?['dantian-sea']:[]),...(web?['meridian-web']:[]),...advanced.map(x=>'meridian-'+['intent','physique','domain','constitution'][x.source.target-6])]};
  }
  const arc=early('arcane',['ignited','circle-formed']);
  const Later=require('./independent-later-physical-projection'),circle=Later.arcane(p,minute),thread=Later.soul(p,minute),matrix=Later.matrix(p,minute),lattice=Later.lattice(p,minute);

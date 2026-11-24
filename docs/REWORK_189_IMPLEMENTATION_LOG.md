@@ -466,3 +466,8 @@ Extend original autonomous Web owner after verified Sea: exact predecessor diges
 Focused Web fixture: not completed: Error: Independent original Stage V living web failed physiological source replay Native Node and autonomous full source chain remain pending.
 
 Root-cause correction: Night Qi recovery assigned its mutable live energy object directly to the sealed receipt's energyAfter; subsequent pressure work edited the historical receipt and invalidated replay. Detach live account via structuredClone for every original Qi owner, preserve genuine immutable night source. Added specific receipt immutability assertion. 2 groups / 63 assertions passed on patched exact source; native Node and natural acceptance pending.
+
+
+## Candidate independent Meridian VI–IX
+
+Extend original advanced owner with frozen completed Web handoff, historical Cultivation skill and PP for original accepted map/practice/form/care, original fineGate response for Intent/Domain and tissue response for Physique/Constitution using player Web correction, actual distinct checks/expenses, existing stability and finite metabolic burden. Shared daily decision and Qi night-only owner restrictions, no second reserve, actual completed formation history and D14 per-formation quality/stability, historical signatures and private capability reads. Original offscreen mapping and local Domain radius capped at three metres retained (not a learned active Domain pulse); no active technique, free human evolution, mind control or immortality. Candidate failed late source verification restores personal RNG/body/ledger. Full focused verification pending; no main/live changes.

@@ -288,7 +288,7 @@ function afterDaily(s,ctx){
  if(candidate&&!p.originalMeridianWeb&&!seed)return null;
  let r=p.originalMeridianWeb||newState(p,seed);
  if(r.stage===5)
-  return candidate?null:require('./independent-meridian-advanced').afterDaily(s,ctx);
+  return require('./independent-meridian-advanced').afterDaily(s,ctx);
  const next=nextAction(r);
  if(!next||r.sessions.length>=500||candidate&&next.type==='work'&&r.stability<35)return null;
  // An ordinary source-evidenced independent settlement practice day is

@@ -18,9 +18,15 @@ const ORIGIN='original-independent-source-owned-meridian-advanced-v1',
  SESSION='original-independent-meridian-advanced-physical-session-v1',
  H=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const number=(x,min=0,max=1e9)=>Number.isInteger(x)&&x>=min&&x<=max;
-function initial(p){
+const end=q=>q.startMinute+q.actualMinutes,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function handoff(s,p,minute){const w=p.originalMeridianWeb,row=w?.sessions?.at(-1);
+ if(!row||row.source.formed!==true||row.source.stageAfter!==5||row.seal!==w.originalStageFiveSourceHash||w.completedAtMinute!==end(row.source)||!number(minute,Math.max(end(row.source),w.rests?.at(-1)?.source.completedMinute??0),s.world.minutes))return null;
+ return {origin:'candidate-independent-web-to-advanced-v1',actorId:p.actorId,minute,webFormationSeal:row.seal,predecessorSeal:H(w),energy:structuredClone(w.energy),historicalPredecessorOnly:true,noSecondReserve:true};}
+function response(s,p,target,points,check){const score=require('../rules/capability-response').profile(s,[7,9].includes(target)?'tissue':'fineGate',p.actorId).score;
+ return require('../rules/meridian-web-capability').response(Math.round(points*1000),Law.POINTS[target],check,score);}
+function initial(p,seed=null){
  const w=p.originalMeridianWeb;
- return {origin:ORIGIN,originalWebSourceHash:w.originalStageFiveSourceHash,
+ return {origin:ORIGIN,...(seed?{candidateHandoff:seed}:{}),originalWebSourceHash:w.originalStageFiveSourceHash,
   stage:5,energy:structuredClone(w.energy),stability:w.stability,
   track:{target:6,mapped:false,points:0,mapSourceHash:null,site:null},
   achieved:{},sessions:[],
@@ -98,9 +104,10 @@ function source(ctx,r,details){
   noFreeHumanEvolutionBloodlineOrBeastAbility:true,
   noAutomaticTechniqueOrMindControl:true,...details};
 }
-function compute(s,p,web,state,q,sourceHash){
+function compute(s,p,web,state,q,sourceHash,shared=null){
+ const candidate=s.mechanicsVersion===2;
  const next=action(state);
- if(!next||!number(q.target,6,9)||q.target!==state.track.target||
+ if(!next||candidate&&next!=='care'&&state.stability<55||!number(q.target,6,9)||q.target!==state.track.target||
   q.action!==next||q.stageBefore!==state.stage||
   q.pointsBefore!==state.track.points||
   q.originalStagePriorHash!==(next==='care'?
@@ -118,7 +125,11 @@ function compute(s,p,web,state,q,sourceHash){
   x.noInheritedBiologicalTrait!==q.noInheritedBiologicalTrait||
   x.noPeopleOrTerritoryControlled!==q.noPeopleOrTerritoryControlled)
   return null;
- const policy=plan(p,state,x,next),
+ const skill=candidate?shared.before('cultivation',q.startMinute):null,rankBonus=candidate?2*skill.rank:0;
+ const policy=plan(p,state,x,next);
+ policy.modifier+=rankBonus;
+ if(candidate&&(q.originalSkillRankBonus!==rankBonus||q.personalityAtAttempt!==p.personality||!q.accepted&&(q.skillBefore!==undefined||q.skillAfter!==undefined)||(!q.accepted||next!=='practice')&&q.candidateResponse!==undefined))return null;
+ const
   roller={rngState:q.rngBefore},
   chosen=C.die(roller,100),
   accepted=chosen<=q.choiceChance,
@@ -148,6 +159,7 @@ function compute(s,p,web,state,q,sourceHash){
   if(q.check.modifier!==policy.modifier||q.check.dc!==policy.dc||
    q.check.degree!==degree||q.check.success!==success)
    return null;
+  if(candidate){const before=structuredClone(skill);require('../engine').applySkillPractice(skill,success?2:1,Math.floor(q.day/6));if(!eq(q.skillBefore,before)||!eq(q.skillAfter,skill))return null;}
   after.energy.currentQi-=policy.qiSpent;
   if(next==='map'&&success){
    after.track.mapped=true;
@@ -159,9 +171,8 @@ function compute(s,p,web,state,q,sourceHash){
    }
    mapped=true;
   }else if(next==='practice'){
-   earned=success?C.progress(degree):0;
-   after.track.points=Math.min(Law.POINTS[q.target],
-    after.track.points+earned);
+   if(candidate){const d=response(s,p,q.target,after.track.points,C.resolvedCheck(q.check.roll,policy.modifier,policy.dc));if(!eq(q.candidateResponse,d))return null;earned=d.correction/1000;after.track.points=d.next/1000;}
+   else{earned=success?C.progress(degree):0;after.track.points=Math.min(Law.POINTS[q.target],after.track.points+earned);}
    if(degree==='severe failure'){
     stabilityLost=policy.law.severePracticeStabilityLoss;
     after.stability=Math.max(1,after.stability-stabilityLost);
@@ -185,6 +196,7 @@ function compute(s,p,web,state,q,sourceHash){
    after.energy.recovery=profile.recovery;
    after.achieved[q.target]={
     originalSourceHash:sourceHash,
+    ...(candidate?{completedMinute:end(q),quality:degree,formationStability:state.stability}:{}),
     originalMapSourceHash:after.track.mapSourceHash,
     originalPreviousStageHash:x.originalProof,
     originalRouteHash:x.originalRouteSourceHash,
@@ -232,13 +244,17 @@ function verify(s,p){
   r.sessions.length>500||
   r.noInheritedImmortalityOrUnlearnedTechnique!==true)
   return false;
- const current=initial(p);
- let t=current,last=-1,lastEnd=0,restIndex=0;
+ const candidate=s.mechanicsVersion===2,seed=candidate?handoff(s,p,r.candidateHandoff?.minute):null;
+ if(candidate?(!seed||!eq(seed,r.candidateHandoff)||r.sessions[0]?.source.startMinute!==seed.minute):r.candidateHandoff!==undefined)return false;
+ let shared=null;try{if(candidate)shared=require('../rules/independent-candidate-skills').timeline(p);}catch{return false;}
+ const current=initial(p,seed);
+ let t=current,last=-1,lastEnd=seed?.minute??0,restIndex=0;
  for(const row of r.sessions){
   const prior=Night.replayUntil(s,p,r.rests||[],restIndex,
    row?.source?.startMinute??0,t.energy,lastEnd,'advanced');
   if(!prior)return false;
   t.energy=prior.energy;restIndex=prior.index;lastEnd=prior.end;
+  if(candidate&&last===-1&&restIndex!==0)return false;
   const q=row?.source,seal=row?.seal;
   if(!q||seal!==H(q)||q.origin!==SESSION||
    q.system!=='meridian'||q.actorId!==p.actorId||
@@ -262,7 +278,7 @@ function verify(s,p){
    q.noFreeHumanEvolutionBloodlineOrBeastAbility!==true||
    q.noAutomaticTechniqueOrMindControl!==true)
    return false;
-  t=compute(s,p,web,t,q,seal);
+  t=compute(s,p,web,t,q,seal,shared);
   if(!t)return false;
   last=q.day;lastEnd=q.startMinute+q.actualMinutes;
  }
@@ -281,12 +297,15 @@ function verify(s,p){
  });
 }
 function afterDaily(s,ctx){
- const p=ctx.actor,body=ctx.body,web=p.originalMeridianWeb;
+ const p=ctx.actor,body=ctx.body,web=p.originalMeridianWeb,candidate=s.mechanicsVersion===2;
+ if(candidate&&require('../rules/independent-original-discipline-preparation').candidateUsedDay(p)>=ctx.workDay)return null;
  if(!web||web.stage!==5||body.status!=='ok'||
   body.wounds.some(x=>x>0)||body.stamina<1||
   ctx.workDay<=web.sessions.at(-1)?.source.day)return null;
- if(!verify(s,p))throw Error('Original advanced independent Meridian source no longer verifies');
- let r=p.originalMeridianAdvanced||initial(p);
+ if(!(p.originalMeridianAdvanced?verify(s,p):Web.verify(s,p)))throw Error('Original advanced independent Meridian source no longer verifies');
+ const seed=candidate&&!p.originalMeridianAdvanced?handoff(s,p,ctx.workDay*1440+600):null;
+ if(candidate&&!p.originalMeridianAdvanced&&!seed)return null;
+ let r=p.originalMeridianAdvanced||initial(p,seed);
  // The ORIGINAL advanced Intent/Physique/Domain/Constitution modules each
  // refuse a new high-pressure Stage while circulation stability <55.
  // Clinical maintenance after already earning Stage IX remains separately
@@ -297,7 +316,9 @@ function afterDaily(s,ctx){
  const target=r.track.target,
   x=params(p,web,r,ctx.site,s);
  if(!x)return null;
- const policy=plan(p,r,x,next);
+ const policy=plan(p,r,x,next),shared=candidate?require('../rules/independent-candidate-skills').timeline(p):null,skill=candidate?shared.before('cultivation',ctx.workDay*1440+600):null;
+ const rankBonus=candidate?2*skill.rank:0;policy.modifier+=rankBonus;
+ let skillProof=null,actualCheck=null;
  // No unrecorded decision/die when this human lacks the energy/body
  // necessary to undertake an accepted session.
  if(r.energy.currentQi<policy.qiSpent||
@@ -308,7 +329,8 @@ function afterDaily(s,ctx){
   beforeStamina=accepted?body.stamina:null;
  let receiptCheck=null;
  if(accepted){
-  const actual=check(s,p,policy.modifier,policy.dc,target,next);
+  const actual=check(s,p,policy.modifier,policy.dc,target,next);actualCheck=actual;
+  if(candidate){const before=structuredClone(skill);require('../engine').applySkillPractice(skill,actual.success?2:1,Math.floor(ctx.workDay/6));skillProof={skillBefore:before,skillAfter:structuredClone(skill)};}
   receiptCheck={roll:actual.roll,modifier:actual.modifier,
    dc:actual.dc,degree:actual.degree,success:actual.success};
  }
@@ -330,6 +352,7 @@ function afterDaily(s,ctx){
   choiceD100,choiceChance:chance,accepted,
   actualMinutes:accepted?policy.minutes:5,
   check:receiptCheck,
+  ...(candidate?{originalSkillRankBonus:rankBonus,...(skillProof||{})}:{}),
   qiSpent:accepted?policy.qiSpent:0,
   staminaSpent:accepted?policy.staminaSpent:0,
   staminaBefore:beforeStamina,
@@ -354,8 +377,8 @@ function afterDaily(s,ctx){
   if(next==='map'&&success){
    mapped=true;temp.track.mapped=true;
   }else if(next==='practice'){
-   earned=success?C.progress(result):0;
-   temp.track.points=Math.min(Law.POINTS[target],temp.track.points+earned);
+   if(candidate){q.candidateResponse=response(s,p,target,temp.track.points,actualCheck);earned=q.candidateResponse.correction/1000;temp.track.points=q.candidateResponse.next/1000;}
+   else{earned=success?C.progress(result):0;temp.track.points=Math.min(Law.POINTS[target],temp.track.points+earned);}
    if(result==='severe failure'){
     stabilityLoss=policy.law.severePracticeStabilityLoss;
     temp.stability=Math.max(1,temp.stability-stabilityLoss);
@@ -390,13 +413,13 @@ function afterDaily(s,ctx){
  q.burdenAfter=temp.originalConstitutionBurden;
  q.earnedPoints=earned;
  q.stabilityLoss=stabilityLoss;q.mapped=mapped;q.formed=formed;
- const seal=H(q),applied=compute(s,p,web,r,q,seal);
- if(!applied)throw Error('The actual original advanced Meridian check disagreed with its source owner');
+ const seal=H(q),applied=compute(s,p,web,r,q,seal,shared);
+ if(!applied){if(candidate)p.rngState=rngBefore;throw Error('The actual original advanced Meridian check disagreed with its source owner');}
  if(accepted)body.stamina-=policy.staminaSpent;
  p.originalMeridianAdvanced=applied;
  p.originalMeridianAdvanced.sessions.push({source:q,seal});
- if(!verify(s,p))
-  throw Error('The original Stage VI–IX individual physical record did not replay');
+ try{if(!verify(s,p))throw Error('The original Stage VI–IX individual physical record did not replay');}
+ catch(e){if(candidate){if(accepted)body.stamina=beforeStamina;p.rngState=rngBefore;if(r.sessions.length)p.originalMeridianAdvanced=r;else delete p.originalMeridianAdvanced;}throw e;}
  return {kind:'original-independent-meridian-stage-'+target,
   actualOriginalCheck:accepted,originalAction:next,
   formed,sourceHash:seal,noPlayerKnowledge:true};
