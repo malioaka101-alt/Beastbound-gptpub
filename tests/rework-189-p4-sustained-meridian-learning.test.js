@@ -96,7 +96,7 @@ test('36 real Gates only qualify for study; actual successful independent study 
  A.equal(f.s.world.minutes,1455);
  A.equal(f.s.player.qi,9);
  A.equal(f.s.player.stamina,5);
- A.equal(f.c.stamina,5);
+ A.equal(f.s.table.combatants.player.stamina,5);
  A.equal(f.s.rngState,1108);
  A.equal(S.learned(f.s).id,S.ID);
  A.equal(S.combatProfile(f.s).qiCost,3);
@@ -117,7 +117,7 @@ test('failure, including a serious pressure setback, does not learn the sustaine
  A.equal(f.s.player.stamina,5);
  A.equal(f.s.world.minutes,1455);
  A.equal(S.learned(f.s),null);
- A.equal(f.phys.deviationHistory.at(-1).pressureLoss,2);
+ A.equal(f.s.table.powerPhysiology.meridian.deviationHistory.at(-1).pressureLoss,2);
  A.throws(()=>S.combatProfile(f.s),/independently earned/);
 });
 test('source editing, a missing original Gate, imagined prior instruction and unspent Qi cannot forge learning',()=>{
