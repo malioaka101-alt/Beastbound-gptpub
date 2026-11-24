@@ -199,8 +199,8 @@ for(const route of ['independent','capability']){
  A.equal(out.tactical.elapsed.value,'4000000');
  if(route==='capability'){
   A.equal(Qi.candidateLearned(z).route,'capability');
-  const archived=z.battle.tacticalActions.rows.at(-1).source.result.meridianActiveCirculation;
-  A.equal(Qi.verifyTacticalPulse(archived,z.log[args.witnessIndex]?.details??z.battle.tacticalActions.rows.at(-1).source.witness.details,z.battle.tacticalActions.rows.at(-1).source.witness.details.elapsed,3),true);
+  const archived=z.battle.tacticalActions.rows.at(-1).source;
+  A.equal(Qi.verifyTacticalPulse(archived.result.meridianActiveCirculation,archived.witness.details,archived.witness.details.elapsed,3),true);
   const tampered=structuredClone(originalWild);
   tampered.table.meridianQiStrikeStudy.candidateAttempts[0].source.qiAfter++;
   const a=witness(tampered),snapshot=JSON.stringify(tampered);
