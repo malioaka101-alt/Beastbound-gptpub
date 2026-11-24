@@ -300,6 +300,6 @@ test('permanently refined Body and Meridian force also enters original ordinary 
  const absent=fixture();
  const d=action(absent);delete d.playerAction.extendedForceSupport;
  A.throws(()=>owner.exports.profile(absent.s,d,'player',absent.physical),
-  /original local force evidence|Actual bounded load witness/,
+  /Current individual mundane contact calibration|original local force evidence|Actual bounded load witness/,
   'A Body Cycle label alone is never an unproven physical attack power');
 });
