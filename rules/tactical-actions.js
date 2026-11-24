@@ -698,7 +698,8 @@ function verifyArchivedActionChain(q){
       throw Error('Archived Arcane material contact must use one authentic original casting result and spend real Mana without converting wound damage to joules');
     }else{
      const x=witnessTechnique?.qiContact,
-      material=r.result.materialTechniqueContact.materialResponse;
+      material=r.result.materialTechniqueContact.materialResponse,
+      permanent=t.originalPermanentForceSource;
      if(!x||!material||x.force?.kind!=='force'||
       x.loadedStroke?.kind!=='distance'||
       !Number.isInteger(x.transferPermille)||x.transferPermille<1||
@@ -706,8 +707,10 @@ function verifyArchivedActionChain(q){
       t.exactContactWithoutSecondD20!==true||
       t.noQiWoundDamageToPhysicalWork!==true||
       t.actuallyFormedArcaneContact!==undefined||
-      spend!==3)
-      throw Error('Archived physically contacted Qi surface must not be assigned Arcane effect or invented force');
+      spend!==3||
+      !require('./tactical-physical-force').verifyArchivedSource(
+       x.force,x.structuralForceProof,permanent))
+      throw Error('Archived physically contacted Qi surface must retain the authentic permanent anatomy proof without inventing active force');
      const total=Q.validate(x.force)*Q.validate(x.loadedStroke)*
       BigInt(x.transferPermille);
      if(total<1000n||total%1000n!==0n)
