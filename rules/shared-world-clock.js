@@ -1,0 +1,61 @@
+'use strict';
+// One exact fractional carry for isolated v2 completed local actions and
+// encounters. Existing integer-minute owners keep the carry unchanged.
+// Historical tacticalClockCarry remains the serialized compatibility key;
+// no second clock, no rewritten original receipts, no added tick.
+const Q=require('./typed-quantity'),Crypto=require('node:crypto');
+const MINUTE=60000000n,MAX=480n*MINUTE,ZERO=Q.make('elapsed','0'),
+ hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function value(q){if(q?.kind!=='elapsed')throw Error('Exact elapsed time required');return Q.validate(q);}
+function split(carry,elapsed){
+ const c=value(carry),e=value(elapsed);
+ if(c>=MINUTE||e>MAX)throw Error('Invalid local world clock interval');
+ const total=c+e;return {minutes:Number(total/MINUTE),remainder:Q.make('elapsed',total%MINUTE)};
+}
+function read(s){
+ if(s.mechanicsVersion!==2)throw Error('Isolated candidate shared world clock required');
+ const fights=s.table.tacticalEncounterHistory||[],locals=s.table.localPhysicalApplications||[];
+ if(!Array.isArray(fights)||!Array.isArray(locals)||fights.length>4096||locals.length>4096)
+  throw Error('Invalid shared clock source histories');
+ let carry=ZERO,end=-1,ordinal=0;
+ const later=[],seen=new Set();
+ function accept(row,kind){
+  const x=row?.source;
+  if(!x||row.seal!==hash(x)||seen.has(row.seal)||!Number.isSafeInteger(x.started)||x.started<end||
+   !Number.isSafeInteger(x.finished)||x.finished>s.world.minutes||!eq(x.carryBefore,carry))
+   throw Error('Unverified shared world clock chronology');
+  if(kind==='local'&&(x.elapsed?.kind!=='elapsed'||value(x.elapsed)<=0n||
+   !eq(x.elapsed,x.witness?.details?.episodeElapsed)||!eq(x.carryBefore,x.witness?.details?.worldSubMinute)))
+   throw Error('Exact local world episode differs from source');
+  const z=split(carry,x.elapsed);
+  if(kind==='tactical'&&value(x.elapsed)>200000000n||x.finished!==x.started+z.minutes||!eq(x.carryAfter,z.remainder))
+   throw Error('Unverified shared world time conservation');
+  carry=z.remainder;end=x.finished;seen.add(row.seal);
+ }
+ let numbered=false;
+ for(const row of fights){
+  const x=row?.source;
+  if(x?.clockOrdinal===undefined){
+   if(numbered)throw Error('Legacy encounter cannot follow shared-clock encounters');
+   accept(row,'tactical');
+  }else{numbered=true;later.push({row,kind:'tactical'});}
+ }
+ for(const row of locals){
+  const x=row?.source;
+  if(x?.clockOrdinal!==undefined)later.push({row,kind:'local'});
+  else if(x?.witness?.details?.episodeElapsed!==undefined||x?.carryBefore!==undefined||x?.carryAfter!==undefined)
+   throw Error('Fractional local receipt requires shared ordering');
+ }
+ later.sort((a,b)=>a.row.source.clockOrdinal-b.row.source.clockOrdinal);
+ for(const {row,kind} of later){
+  if(row.source.clockOrdinal!==++ordinal)throw Error('Missing or duplicate shared world clock ordinal');
+  accept(row,kind);
+ }
+ if(!eq(s.table.tacticalClockCarry??ZERO,carry))throw Error('Unverified shared world clock remainder');
+ return {carry,nextOrdinal:ordinal+1};
+}
+function plan(s,elapsed){
+ const x=read(s),z=split(x.carry,elapsed);
+ return {clockOrdinal:x.nextOrdinal,elapsed,carryBefore:x.carry,carryAfter:z.remainder,minutes:z.minutes};
+}
+module.exports=Object.freeze({MINUTE,split,read,plan});

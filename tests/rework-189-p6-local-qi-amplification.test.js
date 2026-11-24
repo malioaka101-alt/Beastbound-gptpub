@@ -180,7 +180,8 @@ test('actual noncombat owner moves a supported load beyond combat calibration an
   './tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion'),'./tactical-local-qi-amplification':f.amp,
   '../engine':E,'./player-bounded-physical-task':require('../rules/player-bounded-physical-task'),
   './individual-physical-baseline':Base,'./world':require('../rules/world'),'./unified':{sync:()=>{}},
-  './local-vertical-physics':require('../rules/local-vertical-physics'),'./combat':C};
+  './local-vertical-physics':require('../rules/local-vertical-physics'),'./combat':C,
+  './shared-world-clock':require('../rules/shared-world-clock')};
  const module={exports:{}},source=fs.readFileSync(path.resolve(__dirname,'../rules/player-local-physical-application.js'),'utf8');
  vm.runInNewContext('(function(require,module,exports,structuredClone){'+source+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k]},module,module.exports,structuredClone);
  const L=module.exports;
@@ -237,6 +238,13 @@ test('actual noncombat owner moves a supported load beyond combat calibration an
  s.log.push(fall);const dropped=L.apply(s,{witnessIndex:s.log.length-1});
  A.equal(dropped.landingEffect,'Strain');A.equal(dropped.landingKineticWork.value,'3361400');A.equal(s.player.stamina,0);
  A.equal(s.world.minutes,106);A.equal(s.rngState,rng);A.equal(s.player.qi,45);
+ const exact=structuredClone(move);Object.assign(exact,{day:E.day(s),time:E.clock(s)});Object.assign(exact.details,{applicationId:'move_exact',episodeElapsed:q('elapsed',2000000),worldSubMinute:q('elapsed',0)});delete exact.details.episodeMinutes;
+ // Separate controlled body restored for clock-only continuation.
+ s.player.stamina=3;s.table.combatants.player.stamina=3;s.log.push(exact);
+ const timed=L.apply(s,{witnessIndex:s.log.length-1});A.equal(timed.elapsedMinutes,0);A.equal(timed.remainingSubMinute.value,'2000000');A.equal(s.world.minutes,106);
+ const exact2=structuredClone(exact);exact2.details.applicationId='move_exact2';exact2.details.worldSubMinute=q('elapsed',2000000);s.log.push(exact2);
+ const again=L.apply(s,{witnessIndex:s.log.length-1});A.equal(again.remainingSubMinute.value,'4000000');A.equal(s.world.minutes,106);
+ A.equal(require('../rules/shared-world-clock').read(s).nextOrdinal,3);
  const altered=structuredClone(s),last=altered.table.localPhysicalApplications.at(-1);
  last.source.landing.outcome.result='no effect';last.seal=hash(last.source);
  A.throws(()=>L.read(altered),/Inconsistent original local/);
@@ -263,4 +271,23 @@ test('vertical geometry separates launch, falling and landing, and derives load 
  A.throws(()=>V.trajectory({...drop,departureHeight:q('distance',5000)}),/free-fall trajectory/);
  const ref=P.intrinsicChannels(f.physical,['impactTolerance']);A.equal(V.landing(b,z,ref).landingSteps,1);
  A.throws(()=>V.landing({...b,landingTissue:{...b.landingTissue,lightWoundReference:q('impact-work',1)}},z,ref),/Higher contact injury/);
+});
+
+test('shared clock orders fractional local and tactical sources across minute boundaries',()=>{
+ const Clock=require('../rules/shared-world-clock'),s={mechanicsVersion:2,world:{minutes:1439},table:{}};
+ function commit(kind,elapsed,legacy=false){
+  const z=Clock.plan(s,q('elapsed',elapsed)),source={started:s.world.minutes,finished:s.world.minutes+z.minutes,
+   elapsed:z.elapsed,carryBefore:z.carryBefore,carryAfter:z.carryAfter,...(legacy?{}:{clockOrdinal:z.clockOrdinal}),
+   ...(kind==='local'?{witness:{details:{episodeElapsed:z.elapsed,worldSubMinute:z.carryBefore}}}:{})};
+  const k=kind==='local'?'localPhysicalApplications':'tacticalEncounterHistory';
+  (s.table[k]||=[]).push({source,seal:hash(source)});s.table.tacticalClockCarry=z.carryAfter;s.world.minutes+=z.minutes;
+  return z;
+ }
+ commit('tactical',38000000,true);A.equal(Clock.read(s).carry.value,'38000000');
+ commit('local',20000000);A.equal(s.world.minutes,1439);A.equal(Clock.read(s).carry.value,'58000000');
+ commit('tactical',4000000);A.equal(s.world.minutes,1440);A.equal(Clock.read(s).carry.value,'2000000');
+ s.world.minutes+=15;commit('local',1000000);A.equal(Clock.read(s).carry.value,'3000000');
+ const bad=structuredClone(s),row=bad.table.localPhysicalApplications[1];row.source.clockOrdinal=2;row.seal=hash(row.source);
+ A.throws(()=>Clock.read(bad),/duplicate shared world clock ordinal/);
+ const forged=structuredClone(s);forged.table.tacticalClockCarry=q('elapsed',0);A.throws(()=>Clock.read(forged),/remainder/);
 });

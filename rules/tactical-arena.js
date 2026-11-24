@@ -362,7 +362,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
  if(after.outcome){
   const carry=Clock.clockCarry(trial),split=Clock.clockSplit(carry,after.pos.elapsed),
    source={origin:END,openingSeal:f.entrySeal,started:f.startedMinute,finished:f.startedMinute+split.minutes,
-    elapsed:after.pos.elapsed,carryBefore:carry,carryAfter:split.remainder,battle:structuredClone(f),outcome:after.outcome,noOfficialRankOrPrize:true};
+    clockOrdinal:require('./shared-world-clock').read(trial).nextOrdinal,elapsed:after.pos.elapsed,carryBefore:carry,carryAfter:split.remainder,battle:structuredClone(f),outcome:after.outcome,noOfficialRankOrPrize:true};
   if(result.droppedWeapon)require('./tactical-disarm').drop(trial,source,result.droppedWeapon);
   (trial.table.tacticalEncounterHistory||=[]).push({source,seal:hash(source)});
   trial.table.tacticalClockCarry=split.remainder;trial.battle=null;

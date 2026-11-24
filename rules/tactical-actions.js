@@ -619,12 +619,12 @@ function clockSplit(carry,elapsed){
  return {minutes:Number(total/MINUTE),remainder:Q.make('elapsed',total%MINUTE)};
 }
 function clockCarry(s){
- const rows=s.table.tacticalEncounterHistory||[];let carry=Q.make('elapsed','0'),end=-1;
+ const rows=s.table.tacticalEncounterHistory||[],shared=require('./shared-world-clock').read(s);let end=-1;
  const seen=new Set();
  if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid tactical encounter history');
  for(const row of rows){
   const q=row?.source;
-  if(!q||row.seal!==hash(q)||![END,'candidate-tactical-arena-completion-v2'].includes(q.origin)||seen.has(q.openingSeal)||!eq(q.carryBefore,carry)||
+  if(!q||row.seal!==hash(q)||![END,'candidate-tactical-arena-completion-v2'].includes(q.origin)||seen.has(q.openingSeal)||
    !Number.isSafeInteger(q.started)||q.started<end||!Number.isInteger(q.finished)||q.finished>s.world.minutes||
    (q.origin===END?(q.battle?.tacticalOpening?.seal!==q.openingSeal||
     !['local-disengagement','terminal-player'].includes(q.outcome)||
@@ -637,15 +637,15 @@ function clockCarry(s){
    throw Error('Unverified tactical encounter clock history');
   if(q.origin==='candidate-tactical-arena-completion-v2')require('./tactical-arena').verifyArchived(s,q);
   else verifyArchivedActionChain(q,s);
-  const split=clockSplit(carry,q.elapsed);
+  const split=clockSplit(q.carryBefore,q.elapsed);
   if(q.finished!==q.started+split.minutes||!eq(q.carryAfter,split.remainder))throw Error('Unverified tactical time conservation');
-  carry=split.remainder;end=q.finished;seen.add(q.openingSeal);
+  end=q.finished;seen.add(q.openingSeal);
  }
- if(!eq(s.table.tacticalClockCarry??Q.make('elapsed','0'),carry))throw Error('Unverified tactical clock remainder');
+ if((s.table.localPhysicalApplications||[]).some(x=>x.source?.clockOrdinal!==undefined))require('./player-local-physical-application').read(s);
  // The same original damage source survives completed combats and
  // chronological world ticks; another local fight may not reset it.
  if(s.mechanicsVersion===2)require('./tactical-material-continuity').all(s);
- return carry;
+ return shared.carry;
 }
 function verifyArchivedActionChain(q,s){
  const f=q.battle,j=f.tacticalActions,used=new Set();
@@ -1044,7 +1044,7 @@ function finish(s,view){
  const f=s.battle,o=f.tacticalOpening.source,carry=clockCarry(s),split=clockSplit(carry,view.elapsed),
   objective=view.last.objective,
   source={origin:END,openingSeal:f.tacticalOpening.seal,started:o.started,finished:o.started+split.minutes,
-   elapsed:view.elapsed,carryBefore:carry,carryAfter:split.remainder,battle:structuredClone(f),finalCondition:bodies(s),
+   clockOrdinal:require('./shared-world-clock').read(s).nextOrdinal,elapsed:view.elapsed,carryBefore:carry,carryAfter:split.remainder,battle:structuredClone(f),finalCondition:bodies(s),
    outcome:objective,...(f.tacticalActions?.initial?.nativeEnergy!==undefined?{nativeEnergyAfter:s.beasts[f.beastId].energy}:{}),...(f.tacticalActions?.initial?.partnerSources?{partnerEnergyAfter:require('./tactical-partner-support').energies(s)}:{}),
    ...(f.tacticalActions?.initial?.partnerBodies?{partnerConditionsAfter:
     Object.keys(f.tacticalActions.initial.partnerBodies).map(id=>({beastId:id,
