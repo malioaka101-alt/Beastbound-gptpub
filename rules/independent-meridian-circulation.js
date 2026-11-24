@@ -1,0 +1,102 @@
+'use strict';
+// Candidate bounded self-circulation: uses existing Qi account, actual
+// original anatomical evidence, individual choice, historical proficiency.
+// No learned combat art, Gate quality upgrade, or structural promotion.
+const Crypto=require('node:crypto'),C=require('./core'),G=require('./meridian-shared-original-gates'),W=require('./meridian-shared-original-web');
+const ORIGIN='candidate-independent-meridian-scoped-circulation-v1',WITNESS='witnessed-independent-meridian-scoped-circulation-v1';
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const keys={gates:'originalMeridianGates',sea:'originalMeridianSea',web:'originalMeridianWeb',advanced:'originalMeridianAdvanced'};
+const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+const rows=p=>Object.values(keys).flatMap(k=>(p[k]?.rests||[]).filter(x=>x.source.origin===ORIGIN)).sort((a,b)=>a.source.completedMinute-b.source.completedMinute);
+const end=q=>q.startMinute+q.actualMinutes;
+function anatomy(p,d,minute,owner){
+ if(!d||!['gate','route'].includes(d.application)||!int(d.pressure,1,3))return null;
+ const gates=p.originalMeridianGates?.gates||[],sessions=p.originalMeridianGates?.sessions||[];
+ const proof=n=>{const g=gates[n-1],row=sessions.find(x=>x.seal===g?.sourceHash);return g&&row&&row.source.gateOpened&&row.source.gateNumber===n&&row.source.openedQuality===g.quality&&end(row.source)<=minute?g:null;};
+ if(d.application==='gate'){
+  if(!int(d.gate,1,108)||d.routeId!==undefined)return null;const g=proof(d.gate);if(!g)return null;
+  return {application:'gate',gate:d.gate,quality:g.quality,sourceSeals:[g.sourceHash],baseDC:G.gateSpec(d.gate).actualDC+(g.quality==='Flawed'?2:0)};
+ }
+ if(!['web','advanced'].includes(owner)||d.gate!==undefined)return null;
+ const w=p.originalMeridianWeb,route=w?.routes?.find(x=>x.id===d.routeId),form=w?.sessions?.find(x=>x.seal===w.originalStageFiveSourceHash);
+ if(!form?.source.formed||end(form.source)>minute||!route||route.integrity<route.required||route.injuries.some(x=>!x.healed)||!route.integrationSourceHash||!route.gates.every(n=>proof(n)))return null;
+ const leg=form.source.candidateCircuit?.legs.find(x=>x.routeId===route.id&&x.workSeal===route.integrationSourceHash);
+ if(!leg)return null;
+ const law=W.pressure({load:route.load,segments:route.segments.length,flawed:route.gates.filter(n=>gates[n-1].quality==='Flawed').length,seaPurity:p.originalMeridianSea.sea.purity,minutes:15});
+ return {application:'route',routeId:route.id,gates:route.gates,segments:route.segments,sourceSeals:[form.seal,leg.mapSeal,leg.workSeal,...leg.gateSources],baseDC:law.dc};
+}
+function mastery(history,scope,minute){
+ let degree=0,seals=[],stable=[],adverse=-1,current=[],pressure=0;
+ const raise=(n,r)=>{if(n>degree){degree=n;seals=[...new Set([...seals,...r.map(x=>x.seal)])];}};
+ for(const row of history){const q=row.source;if(q.completedMinute>minute||!q.accepted||!eq(q.scope,scope))continue;
+  raise(1,[row]);if(!q.check?.success){adverse=q.completedMinute;current=[];pressure=0;continue;}
+  raise(2,[row]);const prior=stable.find(x=>x.source.witness.details.pressure===q.witness.details.pressure),varied=stable.find(x=>x.source.witness.details.pressure!==q.witness.details.pressure);
+  if(prior||varied)raise(3,[prior||varied,row]);if(varied)raise(4,[varied,row]);
+  const clean=['strong','exceptional'].includes(q.check.degree)&&q.witness.details.controlledReturn===true;
+  if(clean){const other=stable.find(x=>x.source.witness.details.pressure!==q.witness.details.pressure&&['strong','exceptional'].includes(x.source.check.degree));
+   if(other)raise(5,[other,row]);
+   const fresh=stable.find(x=>x.source.startMinute>=adverse&&x.source.witness.details.pressure!==q.witness.details.pressure&&['strong','exceptional'].includes(x.source.check.degree));
+   if(fresh&&q.startMinute>=adverse){const tested=Math.max(q.witness.details.pressure,fresh.source.witness.details.pressure);if(tested>=pressure){pressure=tested;current=[fresh.seal,row.seal];}}
+  }
+  stable.push(row);
+ }
+ return {scope:structuredClone(scope),degree,sourceSeals:seals,currentSourceSeals:current,verifiedPressure:pressure,currentlyApplicable:degree>=5&&current.length===2,noStageOrTechnique:true};
+}
+function profiles(p,minute){const history=rows(p),scopes=[];for(const {source:q} of history)if(q.accepted&&q.completedMinute<=minute&&!scopes.some(x=>eq(x,q.scope)))scopes.push(q.scope);return scopes.map(x=>mastery(history,x,minute));}
+function plan(p,q,energy,history){
+ const d=q.witness?.details,scope=anatomy(p,d,q.startMinute,q.owner);
+ if(!scope||!eq(scope,q.scope)||energy.flow<d.pressure)return null;
+ const v=mastery(history,scope,q.startMinute),baseQi=d.pressure+1,control=v.currentlyApplicable&&d.pressure<=v.verifiedPressure?{sourceSeals:v.currentSourceSeals,overheadSaved:1}:null;
+ // Only one unit of local exercise overhead; actual circulated pressure
+ // remains paid. No effect on other techniques, reserves or gate quality.
+ return {dc:scope.baseDC+d.pressure,qiSpent:baseQi-(control?.overheadSaved??0),staminaSpent:1,control};
+}
+function witnessValid(q,p){
+ const w=q.witness,d=w?.details,E=require('../engine');
+ return w?.type==='story'&&d?.origin===WITNESS&&d.actorId===p.actorId&&d.location===q.site&&
+ w.day===E.day({world:{minutes:q.startMinute}})&&w.time===E.clock({world:{minutes:q.startMinute}})&&prose(w.text)&&
+ prose(d.actualCirculationObservation)&&prose(d.actualPressureLimit)&&prose(d.controlledReturnObservation)&&d.controlledReturn===true&&d.noExternalEffect===true;
+}
+function replay(s,p,row,owner,energy,previousEnd){
+ const q=row?.source,b=s.table?.combatants?.['npc_'+p.id];if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.owner!==owner||!keys[owner]||
+ q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||q.originalCombatEntrySeal!==b?.npcOrigin?.seal||
+ !int(q.startMinute,previousEnd,s.world.minutes)||q.day!==Math.floor(q.startMinute/1440)||q.completedDay!==Math.floor(q.completedMinute/1440)||
+ q.completedMinute!==end(q)||q.completedMinute>s.world.minutes||q.witnessHash!==hash(q.witness)||!witnessValid(q,p)||
+ !require('../world/person-presence').historicalEmergentShift(p,q.shift,q.site,q.startMinute)||
+ !int(q.rngBefore,1,0xffffffff)||q.personality!==p.personality||!int(q.fatigue,0,100)||q.chance!==require('../world/independent-offscreen-meridian').chance({personality:q.personality,fatigue:q.fatigue})||
+ !eq(q.energyBefore,energy)||!int(q.staminaBefore,1,q.maxStamina)||!eq(q.woundsBefore,[0,0,0]))return null;
+ const history=rows(p).filter(x=>x.source.completedMinute<=q.startMinute);
+ if(rows(p).filter(x=>x.source.witnessHash===q.witnessHash).length>1)return null;
+ const sp=plan(p,q,energy,history);if(!sp||energy.currentQi<sp.qiSpent||!eq(q.control,sp.control))return null;
+ const skill=require('./independent-candidate-skills').timeline(p).before('cultivation',q.startMinute),rng={rngState:q.rngBefore},choice=C.die(rng,100),accepted=choice<=q.chance;
+ if(q.choice!==choice||q.accepted!==accepted||q.actualMinutes!==(accepted?15:5)||q.candidateSkillRank!==skill.rank)return null;
+ const check=accepted?C.resolvedCheck(C.die(rng,20),Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2)+2*skill.rank,sp.dc):null;
+ const cost=accepted?sp.qiSpent:0,sta=accepted?sp.staminaSpent:0,after={...energy,currentQi:energy.currentQi-cost};
+ if(accepted){if(!eq(q.skillBefore,skill))return null;require('../engine').applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillAfter,skill))return null;}
+ else if(q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
+ return eq(q.check,check)&&q.rngAfter===rng.rngState&&q.qiSpent===cost&&eq(q.energyAfter,after)&&q.staminaAfter===q.staminaBefore-sta&&eq(q.woundsAfter,check?.degree==='severe failure'?[1,0,0]:[0,0,0])?after:null;
+}
+function work(s,{actorId,witnessIndex,...extra}={}){
+ if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||!int(witnessIndex,0,s.log.length-1)||s.battle||s.encounter)throw Error('Actual candidate safe witnessed self-circulation required');
+ const E=require('../engine'),World=require('./world'),Realm=require('../world/simulation'),Presence=require('../world/person-presence'),w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],b=s.table?.combatants?.['npc_'+p?.id],life=w?.independentPersonLives?.people?.[p?.id],minute=s.world.minutes,day=Math.floor(minute/1440),site=s.world.location;
+ const present=p&&Presence.resolve(w,actorId,site,day,minute%1440);
+ if(!p||!require('../world/emergent-people').verify(w,p)||!life||!require('../world/independent-person-lives').verifyEntry(w,life)||p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||!present?.presence||b?.npcOrigin?.actorId!==actorId||b.status!=='ok'||!eq(b.wounds,[0,0,0])||!require('./unified').currentNpcWoundCondition(s,actorId))throw Error('Actual present uninjured independent practitioner required');
+ const selected=require('../world/independent-meridian-night-qi').active(p,true);
+ if(!selected||!keys[selected[0]])throw Error('Actually earned opened Meridian anatomy required');
+ const [owner,r]=selected,verify=require('../world/independent-meridian-'+owner).verify,Skills=require('./independent-candidate-skills');
+ if(!verify(s,p)||!Skills.verifySources(s,p)||!Skills.timeline(p).available(minute,minute+15))throw Error('Verified unoccupied original Meridian practice interval required');
+ const witness=structuredClone(s.log[witnessIndex]),scope=anatomy(p,witness.details,minute,owner),history=rows(p),previous=Math.max((r.sessions||r.attempts||[]).at(-1)?.source?.startMinute===undefined?0:end((r.sessions||r.attempts).at(-1).source),r.rests?.at(-1)?.source.completedMinute??0);
+ const q={origin:ORIGIN,owner,actorId,individualOriginHash:p.originHash,originalCombatEntrySeal:b.npcOrigin.seal,site,shift:structuredClone(present.presence),day,startMinute:minute,witness,witnessHash:hash(witness),scope,energyBefore:structuredClone(r.energy),personality:p.personality,fatigue:p.fatigue,chance:require('../world/independent-offscreen-meridian').chance(p),rngBefore:p.rngState,staminaBefore:b.stamina,maxStamina:b.maxStamina,woundsBefore:[...b.wounds]};
+ const skill=Skills.at(p,'meridian',minute);q.candidateSkillRank=skill.rank;
+ const sp=plan(p,q,r.energy,history);
+ if(!sp||!witnessValid(q,p)||minute<previous||history.some(x=>x.source.witnessHash===q.witnessHash)||(r.rests||[]).length>=480||b.stamina<1||r.energy.currentQi<sp.qiSpent)throw Error('Bounded measured circulation, opened anatomy, actual flow and sufficient Qi required');
+ q.choice=C.die(p,100);q.accepted=q.choice<=q.chance;q.actualMinutes=q.accepted?15:5;q.completedMinute=minute+q.actualMinutes;q.completedDay=Math.floor(q.completedMinute/1440);q.control=sp.control;
+ q.check=null;q.qiSpent=0;
+ if(q.accepted){const result=C.check(s,{modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2)+2*skill.rank,dc:sp.dc,independentRngOwner:p,privateDisplay:true,label:'Original individual bounded Meridian circulation'});q.check=C.resolvedCheck(result.roll,result.modifier,result.dc);q.qiSpent=sp.qiSpent;b.stamina--;q.skillBefore=structuredClone(skill);E.applySkillPractice(skill,q.check.success?2:1,Math.floor(day/6));q.skillAfter=structuredClone(skill);if(q.check.degree==='severe failure')require('./combat').harm(s,b,2);}
+ q.rngAfter=p.rngState;q.staminaAfter=b.stamina;q.woundsAfter=[...b.wounds];q.energyAfter={...r.energy,currentQi:r.energy.currentQi-q.qiSpent};
+ (r.rests||=[]).push({source:q,seal:hash(q)});r.energy=structuredClone(q.energyAfter);
+ E.advance(s,q.actualMinutes);World.finalizeTime(s,minute);
+ if(!verify(s,p))throw Error('Original scoped circulation failed source replay');
+ return {actorId,independentlyAccepted:q.accepted,success:!!q.check?.success,elapsedMinutes:q.actualMinutes,qiSpent:q.qiSpent,observableInjury:!eq(q.woundsBefore,q.woundsAfter),noStageOrTechnique:true};
+}
+module.exports=Object.freeze({ORIGIN,WITNESS,rows,anatomy,mastery,profiles,plan,replay,work:(s,p)=>C.atomic(s,t=>work(t,p))});

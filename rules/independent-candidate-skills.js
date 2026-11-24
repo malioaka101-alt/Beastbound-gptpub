@@ -39,6 +39,7 @@ function timeline(p){
  add(p.originalMeridianSea?.attempts,'cultivation','sea');
  add(p.originalMeridianWeb?.sessions,'cultivation','web');
  add(p.originalMeridianAdvanced?.sessions,'cultivation','advanced-meridian');
+ for(const key of ['originalMeridianGates','originalMeridianSea','originalMeridianWeb','originalMeridianAdvanced'])add(p[key]?.rests?.filter(x=>x.source.origin==='candidate-independent-meridian-scoped-circulation-v1'),'cultivation','meridian-circulation');
  add(p.originalArcaneCircleTwo?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'&&!(x.source?.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&x.source.purpose==='rift-boundary-domain')),'arcana','circle2');
  add(p.originalSoulThreadTwo?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'&&!(x.source?.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&x.source.purpose==='rift-boundary-domain')),'cultivation','thread2');
  add(p.originalArcaneMatrix?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'&&!(x.source?.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&x.source.purpose==='rift-boundary-domain')),'arcana','matrix3');
@@ -63,10 +64,10 @@ function timeline(p){
  const occupied=new Set(),disciplineDays=new Set();let lastDecisionEnd=-1;
  for(const d of decisions){
   if(occupied.has(d.seal)||d.start<lastDecisionEnd||
-   !['field','local-rift','rift-pocket-transfer','realm-walk'].includes(d.kind)&&disciplineDays.has(d.day))
+   !['field','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation'].includes(d.kind)&&disciplineDays.has(d.day))
    throw Error('Duplicate or overlapping independent discipline decision');
   occupied.add(d.seal);lastDecisionEnd=d.end;
-  if(!['field','local-rift','rift-pocket-transfer','realm-walk'].includes(d.kind))disciplineDays.add(d.day);
+  if(!['field','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation'].includes(d.kind))disciplineDays.add(d.day);
  }
  rows.sort((a,b)=>a.start-b.start);
  const streams=Object.fromEntries(names.map(k=>[k,[]])),state=Object.fromEntries(names.map(k=>[k,zero()]));
