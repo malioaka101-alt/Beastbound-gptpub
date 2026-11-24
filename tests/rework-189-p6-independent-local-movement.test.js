@@ -24,8 +24,17 @@ function fixture(stage=false){
  const relative=require('../rules/meridian-early-capability').relative;
  const phys={...P,readNpc:x=>{const person=get(x),h=structures(person,x.world.minutes),meridian=h.meridian;
   return {contributions:meridian?{meridian}: {},supportedIntrinsicRelative:meridian?relative('Firm'):P.envelope([])};}};
- const L=load('../rules/player-local-physical-application',{'./typed-quantity':Q,'./physical-capability':P,
-  './tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion'),'./tactical-local-qi-amplification':{},'../engine':E,'node:crypto':Crypto});
+ const playerBase=Base.reference({str:10,dex:10,con:10,int:10,wis:10,cha:10});
+ Object.assign(s.player,{maxStamina:9,rift:{},livedYears:{age:25,nextBirthdayInDays:300},capabilityProfile:{grouped:{source:{actorId:'test-player'}},physicalBaseline:{seal:'player-baseline',matureReference:playerBase}}});
+ s.table.combatants.player=require('../rules/combat').makeCombatant({name:'Player',toughness:10,defense:12,stamina:9});
+ const playerView={actorId:'test-player',contributions:{},condition:{status:'ok',age:25},unresolvedCompatibility:[],modelledNotMeasured:true,
+  modelledBaseline:playerBase,modelledIntrinsic:playerBase,supportedIntrinsicRelative:P.envelope([])};
+ const L=load('../rules/player-local-physical-application',{'./typed-quantity':Q,'./physical-capability':{...P,readPlayer:()=>playerView},
+  './tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion'),'./tactical-local-qi-amplification':{spend:()=>{}},'../engine':E,'node:crypto':Crypto,
+  './shared-world-clock':Clock,'./local-vertical-physics':require('../rules/local-vertical-physics'),
+  './local-sustained-travel':require('../rules/local-sustained-travel'),'./meridian-sustained-local-work':require('../rules/meridian-sustained-local-work'),
+  './player-bounded-physical-task':require('../rules/player-bounded-physical-task'),'./individual-physical-baseline':Base,
+  './world':{finalizeTime:()=>{}},'./unified':{sync:()=>{}},'./independent-local-physical-application':{read:(...args)=>N.read(...args)}});
  const N=load('../rules/independent-local-physical-application',{'./typed-quantity':Q,'./physical-capability':phys,'./individual-physical-baseline':Base,
   './player-local-physical-application':L,'./shared-world-clock':Clock,'./core':Core,'../engine':E,'node:crypto':Crypto,
   './independent-bounded-force':{structuresAt:structures},'./meridian-early-capability':{relative},
@@ -41,7 +50,7 @@ function fixture(stage=false){
    independentPresenceHash:sh.hash,independentVoluntaryOpportunityObservation:obs,noAssumedConsent:true,independentAgeRange:age}});
   return s.log.length-1;
  }
- return {s,N,actorId,get,add};
+ return {s,N,L,actorId,get,add};
 }
 test('age interval uses individual baseline and historical original anatomy, not an invented exact age',()=>{
  const f=fixture(true),p=f.get(f.s),w={minYears:25,maxYears:65,actualAgeEvidenceObservation:obs};
@@ -90,4 +99,56 @@ test('earned independent Meridian foundation supports an actual faster movement 
  A.equal(N.read(s,actorId).latest.to,'yard');
  const wrong=advanced.add('run_npc3','yard','shop',2000,{minYears:65,maxYears:70,actualAgeEvidenceObservation:obs}),snap=JSON.stringify(s);
  A.throws(()=>N.apply(s,{actorId,witnessIndex:wrong}),/conflicts/);A.equal(JSON.stringify(s),snap);
+});
+
+test('independent exertion shares the actual player object history, load mass and exact clock',()=>{
+ const f=fixture(true),{s,L,N,actorId}=f,key='crossing|yard_01|stone_block';
+ function choose(accept=true){for(let seed=1;seed<10000;seed++){const z={rngState:seed};if((Core.die(z,100)<=59)===accept){f.get(s).rngState=seed;return;}}throw Error('fixture seed');}
+ function stroke(id,from,to,force,seconds=1,player=false){
+  const i=f.add(id,from,to),d=s.log[i].details;delete d.localMovement;
+  Object.assign(d,{kind:'force',episodeElapsed:q('elapsed',seconds*1000000),localExertion:{
+   objectId:'stone_block',objectName:'Stone block',force:q('force',force),distance:q('distance',500),elapsed:q('elapsed',seconds*1000000),
+   loadAndContactObservation:obs,destinationAndSupportObservation:obs,actualPermissionAndNoOtherBodyAffected:true,singleControlledLoadedStroke:true,
+   noFractureProjectileOrUnresolvedHazard:true,actualConstantAlignedResistance:true}});
+  if(player){d.actorId='test-player';delete d.independentPresenceHash;delete d.independentAgeRange;delete d.independentVoluntaryOpportunityObservation;delete d.noAssumedConsent;}
+  return i;
+ }
+ const first=L.apply(s,{witnessIndex:stroke('player_stroke','north','middle',300,1,true)});
+ A.equal(first.usefulMechanicalWork.value,'150000');A.equal(s.player.stamina,8);
+ choose();const second=N.apply(s,{actorId,witnessIndex:stroke('npc_stroke','middle','south',600)});
+ A.equal(second.usefulMechanicalWork.value,'300000');A.equal(N.read(s,actorId).objects[key].to,'south');
+ A.equal(L.read(s).objects[key].to,'south');A.equal(s.player.stamina,8);A.equal(s.table.combatants.npc_person_1.stamina,7);
+ const stale=stroke('stale_player','middle','west',300,1,true),before=JSON.stringify(s);
+ A.throws(()=>L.apply(s,{witnessIndex:stale}),/changed original object position/);A.equal(JSON.stringify(s),before);
+ choose(false);const denied=N.apply(s,{actorId,witnessIndex:stroke('npc_declines','south','west',600)});
+ A.equal(denied.accepted,false);A.equal(L.read(s).objects[key].to,'south');A.equal(s.table.combatants.npc_person_1.stamina,7);
+ choose();const idx=stroke('npc_lift','south','raised',515,2),d=s.log[idx].details;
+ d.kind='lift';d.localExertion.verticalLoad={mass:q('mass',50000),rise:q('distance',500),elapsed:q('elapsed',2000000),
+  actualMassAndVerticalLoadSupportObservation:obs,actualMortalGravityAndNegligibleDragObservation:obs,restToRestVerticalLoad:true};
+ const lift=N.apply(s,{actorId,witnessIndex:idx});A.equal(lift.usefulMechanicalWork.value,'245000');
+ A.equal(L.read(s).objects[key].mass.value,'50000');A.equal(N.read(s,actorId).latest,null);
+ choose();const w=stroke('npc_long','raised','loading area',600,120);
+ s.log[w].details.localSustained={activationElapsed:q('elapsed',0),actualContinuousLoadAndTissueSupportObservation:obs,
+  actualContinuousFlowAndHeatSupportObservation:obs,actualControlledCessationObservation:obs,noPersistentEffectOrSecondTechnique:true};
+ const sustained=N.apply(s,{actorId,witnessIndex:w});A.equal(sustained.usefulMechanicalWork.value,'300000');
+ A.equal(s.table.combatants.npc_person_1.stamina,5);A.equal(L.read(s).objects[key].mass.value,'50000');
+ function carry(id,mass){
+  const i=f.add(id,'loading area','shed',118000),d=s.log[i].details;
+  d.episodeElapsed=q('elapsed',120000000);d.localMovement.elapsed=d.episodeElapsed;
+  d.localJourney={activationElapsed:q('elapsed',0),rampElapsed:q('elapsed',2000000),
+   actualContinuousGaitAndSurfaceObservation:obs,actualContinuousTissueAndHeatObservation:obs,actualStartCruiseBrakeAndEndObservation:obs,
+   noExternalMotionOrPersistentEffect:true,carry:{objectId:'stone_block',objectName:'Stone block',mass:q('mass',mass),actualMassGripAndSupportedLoadObservation:obs,
+    actualMortalGravityAndLevelPathObservation:obs,actualPermissionAndPlacementObservation:obs,nonlivingLoadSupportedThroughout:true}};
+  return i;
+ }
+ choose();const wrong=carry('npc_wrong_mass',40000),snap=JSON.stringify(s);A.throws(()=>N.apply(s,{actorId,witnessIndex:wrong}),/known mass/);A.equal(JSON.stringify(s),snap);
+ const done=N.apply(s,{actorId,witnessIndex:carry('npc_carry',50000)});A.equal(done.distance.value,'118000');
+ A.equal(L.read(s).objects[key].to,'shed');A.equal(N.read(s,actorId).latest.to,'shed');
+ A.equal(s.table.combatants.npc_person_1.stamina,4);A.equal(s.world.minutes,604);A.equal(Clock.read(s).carry.value,'4000000');
+ const last=L.apply(s,{witnessIndex:stroke('player_last','shed','store',300,1,true)});
+ A.equal(last.completed,true);A.equal(N.read(s,actorId).objects[key].to,'store');A.equal(N.read(s,actorId).latest.to,'shed');
+ A.equal(s.player.stamina,7);A.equal(s.player.qi,99);A.equal(s.rngState,777);
+ const forged=structuredClone(s),row=forged.table.independentLocalPhysicalApplications.find(x=>x.source.witness.details.applicationId==='npc_lift');
+ row.source.result.usefulMechanicalWork=q('impact-work',1);row.seal=hash(row.source);
+ A.throws(()=>N.read(forged,actorId),/Inconsistent independent/);
 });
