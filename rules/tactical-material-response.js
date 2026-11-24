@@ -46,7 +46,9 @@ function resolve(a,transmitted,{location,now,previous=null}={}){
   throw Error('Secondary support fails beyond its actual remaining work; new trajectory/fragments require resolution');
  const remainingFirst=availableFirst-spentFirst,
   remainingSecond=availableSecond-spentSecond,
-  fractured=previousFace==='fractured'||received>availableFirst;
+  fractured=previousFace==='fractured'||remainingFirst===0n;
+ // Exact exhaustion fractures the remaining primary face too; otherwise
+ // a zero-capacity 'intact' structure could survive into the next battle.
  return {source:ORIGIN,sourceHash:hash(a),featureId:a.materialSourceId,
   primaryFace:fractured?'fractured':'intact',
   secondaryStructure:spentSecond>0n?'stopped-transmitted-work':'unloaded',
