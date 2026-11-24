@@ -34,18 +34,7 @@ function geometry(d,intent,enemyAction,separation,extent){
   throw Error('Movement leaves the currently established clear-lane scope');
  return {pm,em,time,travel,end,required:demand(w.distance,w.elapsed)};
 }
-function reference(physical){
- if(!physical||physical.unresolvedCompatibility?.length||!physical.modelledBaseline||!physical.modelledIntrinsic||
-  !physical.supportedIntrinsicRelative||physical.condition?.status!=='ok'||physical.condition.age<3||
-  !Number.isInteger(physical.condition.age)||physical.condition.age>120||physical.modelledNotMeasured!==true)
-  throw Error('Actual current individual physical movement reference required');
- const keys=['speed','acceleration'],baseline=Object.fromEntries(keys.map(k=>[k,physical.modelledBaseline[k]])),
-  relative=Object.fromEntries(keys.map(k=>[k,physical.supportedIntrinsicRelative[k]])),
-  model=Object.fromEntries(keys.map(k=>[k,require('./physical-capability').scale(k,baseline[k],relative[k])]));
- if(keys.some(k=>!eq(model[k],physical.modelledIntrinsic[k])))throw Error('Exact original intrinsic movement reference required');
- return {actorId:physical.actorId,age:physical.condition.age,baseline,relative,model,
-  anatomyHash:hash(physical.contributions),modelledNotMeasured:true};
-}
+function reference(physical){return require('./physical-capability').intrinsicChannels(physical,['speed','acceleration']);}
 function supported(g,ref){return ['speed','acceleration'].every(k=>Q.compare(g.required[k],ref.model[k])<=0);}
 function resolve(physical,d,intent,enemyAction,separation,extent){
  const g=geometry(d,intent,enemyAction,separation,extent),ref=reference(physical);
@@ -58,13 +47,11 @@ function resolve(physical,d,intent,enemyAction,separation,extent){
 function verifyArchived(row,actorId){
  const r=row?.source,result=r?.result,d=r?.witness?.details,w=d?.localMovement,x=result?.intrinsicMovement;
  if(!w)return x===undefined;
- if(!x||x.origin!==ORIGIN||x.reference?.actorId!==actorId||x.reference?.modelledNotMeasured!==true||
-  !Number.isInteger(x.reference.age)||x.reference.age<3||x.reference.age>120||!/^([a-f0-9]{64})$/.test(x.reference.anatomyHash)||
+ if(!x||x.origin!==ORIGIN||!require('./physical-capability').verifyIntrinsicChannels(x.reference,actorId,['speed','acceleration'])||
   x.witnessHash!==hash(w)||x.noActivePowerOrAdditionalRng!==true||x.noMaximumOrImpactInference!==true)return false;
  const sep=n(d.separation,'distance'),extent=n(d.playerForwardExtent,'distance')+n(d.beastForwardExtent,'distance'),
   g=geometry(d,r.intent,result.enemyAction,sep,extent),ref=x.reference;
- return ['speed','acceleration'].every(k=>eq(ref.model[k],require('./physical-capability').scale(k,ref.baseline[k],ref.relative[k])))&&
-  supported(g,ref)&&eq(x.required,g.required)&&eq(x.distance,w.distance)&&eq(x.elapsed,w.elapsed)&&
+ return supported(g,ref)&&eq(x.required,g.required)&&eq(x.distance,w.distance)&&eq(x.elapsed,w.elapsed)&&
   x.direction===(r.intent==='advance'?'toward':'away')&&
   eq(result.position.separation,Q.make('distance',g.end))&&eq(result.position.elapsed,Q.add(d.elapsed,w.elapsed))&&
   result.playerCost===1&&result.beastCost===(g.em===0n?0:1)&&result.rngBefore===result.rngAfter&&

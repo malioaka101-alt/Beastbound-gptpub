@@ -7,16 +7,17 @@ const Q=require('./typed-quantity'),C=require('./core'),Combat=require('./combat
 const n=(q,k)=>{if(q?.kind!==k)throw Error('Typed committed contact timing required');return Q.validate(q);};
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-function resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm}){
+function resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm,physical}){
  const z=d.contactSchedule,times={player:n(z.playerContactAt,'elapsed'),beast:n(z.beastContactAt,'elapsed')};
- if(![1000000n,2000000n].includes(times.player)||![1000000n,2000000n].includes(times.beast)||
+ const intrinsicResponse=z.playerResponse!==undefined?require('./tactical-intrinsic-contact').response(physical,z):null;
+ if((!intrinsicResponse&&![1000000n,2000000n].includes(times.player))||![1000000n,2000000n].includes(times.beast)||
   !prose(z.committedTimingObservation)||z.bothCommittedBeforeEitherContact!==true||z.stationarySupportedContactInterfaces!==true||
   z.noLaterMovementOrUnresolvedImpulse!==true)
   throw Error('Actual supported committed contact timing required');
  let interruption=null;
  if(times.player!==times.beast){
   const first=times.player<times.beast?'player':'beast',later=first==='player'?'beast':'player',
-   local=d[first+'Action'].targetTissue,rule=z.laterActionSupport;
+   local=(first==='player'?pa:ba).targetTissue??d[first+'Action'].targetTissue,rule=z.laterActionSupport;
   if(!rule||rule.actor!==later||rule.requiredContactRegion!==local.contactRegion||
    !prose(rule.observedLocalLoadAndFunctionalInterruption)||
    rule.lightInjuryAtThisRegionInterruptsCurrentAction!==true)
@@ -54,6 +55,6 @@ function resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decisi
    sequence.push({at:Q.make('elapsed',times[later]),actor:later,result:'interrupted before contact'});
   }else{prepared[later].check=roll(later);harm(later);}
  }
- return {outcomes,firstContact:Q.make('elapsed',times.player<times.beast?times.player:times.beast),eventSequence:sequence,interrupted};
+ return {outcomes,firstContact:Q.make('elapsed',times.player<times.beast?times.player:times.beast),eventSequence:sequence,interrupted,...(intrinsicResponse?{intrinsicResponse}:{})};
 }
 module.exports=Object.freeze({resolve});

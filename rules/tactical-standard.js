@@ -17,7 +17,7 @@ function scope(d){
   !prose(q.observation)||q.ordinaryContextRemainsApplicable!==true||
   ['contactSchedule','obstruction','containmentCalibration','nativeMistWitness','nativePrismWitness','verifiedTechniqueId','humanWarningOpportunity','nonhostilityCue','parleyEvidence'].some(k=>d[k]!==undefined)||
   (d.playerAction?.extendedForceSupport!==undefined&&!(conditionBound&&d.playerAction.extendedForceSupport.advancedMeridianProjection===true))||d.beastAction?.extendedForceSupport!==undefined||
-  (d.localMovement!==undefined&&!conditionBound)||
+  (d.localMovement!==undefined&&!conditionBound)||(d.beastAction?.targetTissue?.intrinsicLocalTolerance!==undefined&&!conditionBound)||
   d.playerAction?.targetTissue?.fieldInjuryCalibration!==undefined||d.beastAction?.targetTissue?.fieldInjuryCalibration!==undefined||
   d.restToRestClearLongitudinalLanes!==true)
   throw Error('Bounded reusable ordinary combat assessment required');
@@ -45,7 +45,7 @@ function derive(s,pos,intent,index,rows,current){
   (d.localMovement!==undefined&&intent!==src.intent)||
   pos.separation?.kind!=='distance'||Q.validate(pos.separation)<Q.validate(q.minSeparation)||Q.validate(pos.separation)>Q.validate(q.maxSeparation)||
   !eq(current.player.wounds,src.result.after.player.wounds)||!eq(current.beast.wounds,src.result.after.beast.wounds)||
-  current.player.status!=='ok'||current.beast.status!=='ok'||current.player.stamina<2||current.beast.stamina<2||
+  current.player.status!=='ok'||current.beast.status!=='ok'||current.player.stamina<(q.untilContextChanges?1:2)||(!q.untilContextChanges&&current.beast.stamina<2)||
   current.player.stamina>src.result.after.player.stamina||current.beast.stamina>src.result.after.beast.stamina||
   !supportsCondition(d,current)||
   d.location!==s.world.location||d.openingSeal!==s.battle.tacticalOpening.seal)

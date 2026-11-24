@@ -142,10 +142,12 @@ function profile(s,d,actor,physical,weapon=null){
   throw Error('Independent beast force needs its own original capability owner');
  const work=force*stroke*BigInt(a.transferPermille);
  if(work%1000n)throw Error('Fractional transmitted action work unresolved');
- const energy=work/1000n,steps=Impact.tissue(a.targetTissue,energy,{field:true});
- require('./tactical-mortal-time').calibration(a.targetTissue,steps);
+ const energy=work/1000n,localTolerance=a.targetTissue?.intrinsicLocalTolerance===true?require('./tactical-intrinsic-contact').tolerance(physical,a.targetTissue):null,
+  targetTissue=localTolerance?localTolerance.tissue:a.targetTissue,steps=Impact.tissue(targetTissue,energy,{field:true});
+ require('./tactical-mortal-time').calibration(targetTissue,steps);
  return {reach,work:Q.make('impact-work',force*stroke),transmitted:Q.make('impact-work',energy),steps,
-  ...(permanentForceSource?{originalPermanentForceSource:permanentForceSource}:{})};
+  ...(permanentForceSource?{originalPermanentForceSource:permanentForceSource}:{}),
+  ...(localTolerance?{intrinsicToleranceSource:localTolerance.source,targetTissue}:{})};
 }
 function execute(s,position,intent,event,index,previousTiming=null,companion=null){
  if(intent==='aftermath_observe')return require('./tactical-mortal-time').resolve(s,position,event,index,bodies(s),previousTiming);
@@ -212,7 +214,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
    position,event,index,p,b,weapon,physical,prior});
  }
  const reinforcementIntent=['reinforce_activate','reinforce_hold','reinforce_release'].includes(intent);
- if(d.localMovement!==undefined&&(!['advance','withdraw'].includes(intent)||weapon||f.playerCover||companion||
+ if(d.localMovement!==undefined&&(!['advance','withdraw'].includes(intent)||f.playerCover||companion||
   ['partnerOpportunity','partnerInterpositionWitness','physicalCoverInterception','contactSchedule','obstruction','containmentCalibration','verifiedTechniqueId'].some(k=>d[k]!==undefined)))
   throw Error('Intrinsic clear-lane movement must use its actual original independent movement context');
  if(d.intentGuardResponse!==undefined&&(intent!=='reinforce_activate'||weapon||f.playerCover||companion||d.partnerOpportunity!==undefined||d.partnerInterpositionWitness!==undefined||d.physicalCoverInterception!==undefined))
@@ -224,6 +226,14 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  const tissueReinforcement=require('./tactical-meridian-reinforcement').isTissue(d.verifiedTechniqueId),
   tissueBurst=['physique_burst','constitution_burst'].includes(intent);
  if(d.tissueDeliveryRootHash!==undefined&&!(tissueBurst||reinforcementIntent&&tissueReinforcement)||tissueReinforcement&&(weapon||f.playerCover||companion||d.partnerOpportunity!==undefined)||intent==='constitution_burst'&&companion)throw Error('Integrated tissue delivery requires one supported unarmed local technique without a second source');
+ if(d.playerAction?.targetTissue?.intrinsicLocalTolerance!==undefined||
+  d.beastAction?.targetTissue?.intrinsicLocalTolerance!==undefined&&
+   (d.beastAction.targetTissue.intrinsicLocalTolerance!==true||!['strike','weapon_strike','guard','advance','withdraw'].includes(intent)||
+    companion||d.partnerOpportunity!==undefined||d.partnerInterpositionWitness!==undefined||d.physicalCoverInterception!==undefined||
+    d.beastAction.targetTissue.mortalTimingCalibration!==undefined))
+  throw Error('Intrinsic resistance needs direct player-body contact; other interactions remain unresolved');
+ if(d.contactSchedule?.playerResponse!==undefined&&(!['strike','weapon_strike'].includes(intent)||companion||d.partnerOpportunity!==undefined||d.partnerInterpositionWitness!==undefined))
+  throw Error('Perceived-cue response requires original independently committed direct contact');
  const materialTechniqueIntent=['cast_spark_surface','qi_strike_surface'].includes(intent);
  if(materialTechniqueIntent&&d?.materialTechniqueTarget===undefined||
   !materialTechniqueIntent&&d?.materialTechniqueTarget!==undefined)
@@ -365,7 +375,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  let events=null,outcomes,materialBlock=null;
  if(d.contactSchedule!==undefined){
   if(!playerReachable||!beastReachable||pm!==0n||em!==0n)throw Error('A timed double contact requires two actually reachable stationary committed attacks');
-  events=require('./tactical-contact-events').resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm});outcomes=events.outcomes;
+  events=require('./tactical-contact-events').resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm,physical});outcomes=events.outcomes;
  }else{
  if(playerReachable)prepared.player.check=C.check(s,{modifier,dc:playerDC,label:weapon?'Bounded equipped contact':'Bounded unarmed contact',risky:false});
  if(beastReachable)prepared.beast.check=C.check(s,{modifier:b.attackModifier-Combat.penalty(b),dc:beastDC,label:'Independent bounded contact',risky:false,privateDisplay:true});
@@ -410,11 +420,12 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
    noSpeechOrConsentInferred:true,noFreeMaterialOrSafetyGranted:true,
    sameOriginalOpponent:true}}:{}),
   ...(weapon?{originalEquippedWeapon:weapon}:{}),...(intrinsicMotion?{intrinsicMovement:intrinsicMotion.source}:{contactAt:events?events.firstContact:Q.make('elapsed','1000000')}),
-  ...(events?{eventSequence:events.eventSequence,interrupted:events.interrupted}:{}),
+  ...(events?{eventSequence:events.eventSequence,interrupted:events.interrupted,...(events.intrinsicResponse?{intrinsicResponse:events.intrinsicResponse}:{})}:{}),
   playerAction:prepared.player,beastAction:prepared.beast,
   supportedWork:{player:pa.work,beast:ba.work,
    ...(pa.originalPermanentForceSource?
-    {playerPermanentForceSource:pa.originalPermanentForceSource}:{})},
+    {playerPermanentForceSource:pa.originalPermanentForceSource}:{}),
+   ...(ba.intrinsicToleranceSource?{playerIntrinsicTolerance:ba.intrinsicToleranceSource}:{})},
   transmitted:{player:prepared.beast.check?.success?
     (interposition?(interposition.transmitted?.player??Q.make('impact-work','0')):ba.transmitted):
     Q.make('impact-work','0'),
@@ -448,6 +459,8 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  ...(r.intrinsicMovement?{observedIntrinsicMovement:{direction:r.intrinsicMovement.direction,distance:r.intrinsicMovement.distance,elapsed:r.intrinsicMovement.elapsed,noActivePower:true}}:{}),
+ ...(r.intrinsicResponse?{observedIntrinsicResponse:{contactAt:r.intrinsicResponse.contactAt,perceivedCue:true,noExtraAction:true}}:{}),
+ ...(r.supportedWork?.playerIntrinsicTolerance&&r.beastAction?.check?.success?{observedIntrinsicResistance:{actualContact:true,playerEffect:r.outcomes.player.result,noActivePower:true}}:{}),
  ...(r.maintainedMeridian?{observedMeridianSustainedDefense:{
   action:r.maintainedMeridian.action,
   ...(r.maintainedMeridian.techniqueId==='full_gate_sustained_reinforcement'?
@@ -659,7 +672,7 @@ function verifyArchivedActionChain(q,s){
    r.result?.position?.steps!==i+1||(last&&!eq(r.witness.details.elapsed,last.position.elapsed)))
    throw Error('Unverified archived original action commitment chain');
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
-  if(!require('./tactical-intrinsic-motion').verifyArchived(x,f.tacticalOpening.source.actorId))throw Error('Unverified archived intrinsic local movement');
+  if(!require('./tactical-intrinsic-motion').verifyArchived(x,f.tacticalOpening.source.actorId)||!require('./tactical-intrinsic-contact').verifyArchived(x,f.tacticalOpening.source.actorId))throw Error('Unverified archived intrinsic local motion or contact');
   const qiAction=['qi_strike','qi_strike_surface'].includes(r.intent),
    qiPulse=r.result?.meridianActiveCirculation,
    qiSpent=r.result?.learnedTechnique?.actualResource==='qi'?

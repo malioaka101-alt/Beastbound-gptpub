@@ -44,6 +44,33 @@ function scaleIntrinsic(baseline,reference){
  return Object.fromEntries(Object.entries(baseline).map(([k,v])=>[k,k==='latency'?
   Q.make('elapsed',(Q.validate(v)*BigInt(reference.latencyPpm)+999999n)/1000000n):scale(k,v,reference.relativePermille[k])]));
 }
+// One shared compact source reference for the original action owners.
+function intrinsicChannels(physical,keys){
+ if(!physical||physical.unresolvedCompatibility?.length||!physical.modelledBaseline||!physical.modelledIntrinsic||
+  !physical.supportedIntrinsicRelative||physical.condition?.status!=='ok'||physical.modelledNotMeasured!==true||
+  typeof physical.actorId!=='string'||!physical.actorId||!Array.isArray(keys)||!keys.length||new Set(keys).size!==keys.length||
+  keys.some(k=>!Object.hasOwn(KINDS,k)))throw Error('Actual current individual intrinsic physical reference required');
+ const hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex'),
+  baseline=Object.fromEntries(keys.map(k=>[k,physical.modelledBaseline[k]])),
+  relative=Object.fromEntries(keys.map(k=>[k,physical.supportedIntrinsicRelative[k]])),
+  model=Object.fromEntries(keys.map(k=>[k,physical.modelledIntrinsic[k]])),
+  exact=keys.includes('latency')?physical.advancedReference?.latencyPpm??relative.latency*1000:null,
+  ref={actorId:physical.actorId,age:physical.condition.age,baseline,relative,model,
+   ...(exact!==null?{latencyPpm:exact}:{}),anatomyHash:hash(physical.contributions),modelledNotMeasured:true};
+ if(!verifyIntrinsicChannels(ref,physical.actorId,keys))throw Error('Exact original intrinsic physical reference required');
+ return ref;
+}
+function verifyIntrinsicChannels(ref,actorId,keys){
+ if(!ref||ref.actorId!==actorId||ref.modelledNotMeasured!==true||!Number.isInteger(ref.age)||ref.age<3||ref.age>120||
+  !/^[a-f0-9]{64}$/.test(ref.anatomyHash||'')||!ref.baseline||!ref.relative||!ref.model||
+  [ref.baseline,ref.relative,ref.model].some(x=>Object.keys(x).sort().join('|')!==[...keys].sort().join('|'))||
+  (keys.includes('latency')?(!Number.isSafeInteger(ref.latencyPpm)||ref.latencyPpm<1||ref.latencyPpm>1000000||
+    ref.relative.latency!==Math.ceil(ref.latencyPpm/1000)):ref.latencyPpm!==undefined))return false;
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ return keys.every(k=>k==='latency'?ref.baseline[k]?.kind==='elapsed'&&eq(ref.model[k],
+  Q.make('elapsed',(Q.validate(ref.baseline[k])*BigInt(ref.latencyPpm)+999999n)/1000000n)):
+  eq(ref.model[k],scale(k,ref.baseline[k],ref.relative[k])));
+}
 function currentTaskBlockers(s,c,conditions=[],minimumStamina=2){
  const blockers=[];
  if(c.status!=='ok')blockers.push('not-currently-able-to-act');
@@ -212,4 +239,4 @@ function readNpc(s,actorId){
    originalWoundPenalty:require('./combat').penalty(body)},
   noResourceOrWoundMutation:true};
 }
-module.exports=Object.freeze({CHANNELS,KINDS,envelope,scale,scaleIntrinsic,currentTaskBlockers,readPlayer,readNpc});
+module.exports=Object.freeze({CHANNELS,KINDS,envelope,scale,scaleIntrinsic,intrinsicChannels,verifyIntrinsicChannels,currentTaskBlockers,readPlayer,readNpc});

@@ -12,6 +12,7 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function quantity(x,kind){if(x?.kind!==kind)throw Error('Typed local contact calibration required');return Q.validate(x);}
 function tissue(profile,energy,{field=false}={}){
+ if(profile?.intrinsicLocalTolerance!==undefined)throw Error('Intrinsic resistance requires its original individual local contact owner');
  const threshold=quantity(profile?.lightWoundReference,'impact-work');
  if(!threshold||!prose(profile?.localCalibration)||!prose(profile?.contactRegion))
   throw Error('Independently assessed local contact response required');
