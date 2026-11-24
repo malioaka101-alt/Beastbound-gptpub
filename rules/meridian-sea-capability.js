@@ -75,7 +75,7 @@ function verify(s,{gates,gateFinishedMinute=-1}={}){
  if(s.mechanicsVersion!==2)throw Error('Isolated candidate Sea source required');
  const m=s.player.meridian,record=s.table?.meridianSeaFormation,
   rows=record?.candidateAttempts||[];
- if(!Array.isArray(rows)||rows.length>500||(!record&&m.stage===4)||
+ if(!Array.isArray(rows)||rows.length>500||(!record&&m.stage>=4)||
   (record&&(!Array.isArray(record.attempts)||rows.length!==record.attempts.length)))
   throw Error('Original candidate Dantian attempt history required');
  if(!record)return null;
@@ -133,7 +133,7 @@ function verify(s,{gates,gateFinishedMinute=-1}={}){
  }
  if(record.points!==previous/1000||
   record.formedAtMinute!==(formed?formed.source.started:null)||
-  (m.stage===4)!==!!formed)
+  (m.stage>=4)!==!!formed)
   throw Error('Current original Dantian Sea ledger differs from recorded preparation');
  if(!formed){
   if(m.dantianSea)throw Error('No completed original Sea formation exists');
@@ -141,7 +141,7 @@ function verify(s,{gates,gateFinishedMinute=-1}={}){
  }
  const x=formed.source,p=x.formedProfile;
  if(!eq(m.dantianSea,x.formedSea)||m.dantianDensity!==x.formedSea.density||
-  m.stableQiLimit!==p.qi||m.flow!==p.flow||m.recoveryRate!==p.recovery||
+  (m.stage===4&&(m.stableQiLimit!==p.qi||m.flow!==p.flow||m.recoveryRate!==p.recovery))||
   s.player.maxQi<p.qi)
   throw Error('Current Dantian Sea anatomy or energetic capacity differs from verified original formation');
  return {sourceSeal:formed.seal,gateRoot,completedMinute:x.finished,

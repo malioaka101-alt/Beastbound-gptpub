@@ -26,6 +26,7 @@ function sourceWitness(s,i,origin,formId,routeId){
  return structuredClone(e);
 }
 function prerequisite(s,{atStage=5}={}){
+ if(s.mechanicsVersion===2)throw Error('Candidate Stage VI requires its separate original Living Intent integration');
  const m=s.player?.meridian,net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  if(!m||m.stage!==atStage||!net||
   !Net.verify(s)||!net.integrationAttempts?.some(x=>x.source?.formed))

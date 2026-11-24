@@ -37,7 +37,7 @@ function burstRoot(s,original){
 function burstDC(s,stability){const Sea=require('./meridian-shared-original-sea');return Sea.working({...Sea.qualities(s.player.meridian.gates),foundationQuality:s.table.powerPhysiology.meridian.foundationQuality,stability,minutes:15}).actualDC;}
 function foundation(s){
  if(s?.mechanicsVersion!==2||s.battle||s.encounter||
-  ![3,4].includes(s.player?.meridian?.stage)||
+  ![3,4,5].includes(s.player?.meridian?.stage)||
   s.player.meridian.stability<35)
   throw Error('A safe original physically stable candidate Lower Gate body is required');
  if(BURST){const active=activeSource(s);return {...active,earned:s.player.meridian.gates};}
@@ -51,7 +51,7 @@ function foundation(s){
    x.gate===END&&x.quality===earned[END-1].quality&&
    x.day===s.table.powerPhysiology.meridian.gateRecords[END-1].day))
   throw Error('Genuinely source-opened, verified original Gates for the chosen technique required');
- const profile=s.player.meridian.stage===4?P.earnedSea.profile:Gates.profile(3,earned),
+ const profile=s.player.meridian.stage===5?P.earnedWeb.formed.profile:s.player.meridian.stage===4?P.earnedSea.profile:Gates.profile(3,earned),
   cost=profile.reinforcement?.cost,magnitude=profile.reinforcement?.magnitude;
  if(cost<PRICE||magnitude<MAGNITUDE||profile.flow<4||
   s.player.meridian.flow!==profile.flow||
@@ -62,7 +62,7 @@ function foundation(s){
   s.table.powerPhysiology.meridian.transitions)};
 }
 function activeSource(s){
- if(s?.mechanicsVersion!==2||![3,4].includes(s.player?.meridian?.stage))
+ if(s?.mechanicsVersion!==2||![3,4,5].includes(s.player?.meridian?.stage))
   throw Error('Current original Meridian body required');
  // The state at combat time may contain an active encounter, while the
  // ORIGINAL learning posture must have had a separate safe practice scene.
@@ -75,9 +75,9 @@ function activeSource(s){
    x.gate===END&&x.quality===gates[END-1].quality&&
    x.day===phys.gateRecords[END-1].day))
   throw Error('Original individual Gate physiology must still be authentic');
- const profile=p.stage===4?original.earnedSea.profile:Gates.profile(3,gates);
+ const profile=p.stage===5?original.earnedWeb.formed.profile:p.stage===4?original.earnedSea.profile:Gates.profile(3,gates);
  if(BURST){
-  if(p.stage!==4||profile.burst?.magnitude!==MAGNITUDE||profile.burst?.cost!==PRICE||
+  if(p.stage<4||profile.burst?.magnitude!==MAGNITUDE||profile.burst?.cost!==PRICE||
    p.stability<60||profile.flow<6||p.flow!==profile.flow||p.stableQiLimit!==profile.qi)
    throw Error('Actual stable source-verified Dantian Sea with supported burst flow required');
   const root=burstRoot(s,original);
