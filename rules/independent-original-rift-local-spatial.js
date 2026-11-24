@@ -47,12 +47,13 @@ function activeWeave(state,segment,minute){
  return state.weaves.filter(x=>x.segmentId===segment&&x.activeFrom<=minute&&minute<x.activeUntil).at(-1)||null;
 }
 function mode(p,state,q){
+ const rank=q.candidateSkillRank??0;
  const d=q.witness.details,risk=Law.pressureAdjust(q.pressure),
   attribute=p.mechanicalFoundation.baselineAttributes.int;
  if(q.kind==='fold'){
   const patch=activeWeave(state,d.segmentId,q.minute);
   const mitigation=patch?.mode==='reinforce'?1:0;
-  return {...Law.foldSpec(d.measuredDistanceMetres,state.foldStrain,risk,attribute,0,mitigation,0),
+  return {...Law.foldSpec(d.measuredDistanceMetres,state.foldStrain,risk,attribute,rank,mitigation,0),
    supportSeal:mitigation?patch.sourceSeal:null,mitigation};
  }
  if(q.kind==='pocket'){
@@ -60,7 +61,7 @@ function mode(p,state,q){
   return {...Law.pocketSpec(d.capacityUnits,q.plannedMinutes,state.pocketStrain,risk,attribute,0),supportSeal:patch?.sourceSeal??null,mitigation:0};
  }
  if(q.kind==='adaptation')return {...Law.adaptationSpec(state.adaptationProgress,q.plannedMinutes,state.adaptationStrain,risk,p.mechanicalFoundation.baselineAttributes.con,0),supportSeal:null,mitigation:0};
- return {...Law.weaveSpec(d.areaSquareMetres,q.plannedMinutes,state.weaveStrain,risk,attribute,0),
+ return {...Law.weaveSpec(d.areaSquareMetres,q.plannedMinutes,state.weaveStrain,risk,attribute,rank),
   supportSeal:null,mitigation:0};
 }
 function eligible(state,q){
@@ -124,6 +125,9 @@ function replay(s,p,base){
  if(l===undefined)return state;
  if(l?.origin!==ORIGIN||l.anchorSeal!==base.seal||l.anchorHash!==base.anchorHash||
   !Array.isArray(l.sessions)||!l.sessions.length||l.sessions.length>480)return null;
+ const candidate=s.mechanicsVersion===2;
+ let timeline=null;try{if(candidate)timeline=require('./independent-candidate-skills').timeline(p);}catch{return null;}
+ if(candidate&&l.transfers?.length)return null;
  const used=new Set();
  for(const row of l.sessions){
   const q=row?.source,sh=q?.shift;
@@ -143,12 +147,18 @@ function replay(s,p,base){
    q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||
    !int(q.staminaBefore,1)||!int(q.maxBefore,q.staminaBefore)||!eq(q.woundsBefore,[0,0,0])||
    q.noRealmTransitGlobalSealOrPortal!==true)return null;
+  if(candidate){if(!['fold','weave'].includes(q.kind))return null;
+   const skill=timeline.before('arcana',q.minute);
+   if(q.candidateSkillRank!==skill.rank||(!q.accepted&&(q.skillBefore!==undefined||q.skillAfter!==undefined)))return null;
+   if(q.accepted&&!eq(q.skillBefore,skill))return null;
+  }else if(q.candidateSkillRank!==undefined||q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
   const rng={rngState:q.rngBefore},sp=mode(p,state,q);
   if(q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance)||
    q.riskAdjustment!==Law.pressureAdjust(q.pressure)||q.supportSeal!==sp.supportSeal||
    q.mitigation!==sp.mitigation||q.staminaBefore<sp.stamina)return null;
   const check=q.accepted?checkRecord(Core.die(rng,20),sp):null,
    spent=q.accepted?sp.stamina:0,injury=apply(state,q,check,row.seal);
+  if(candidate&&q.accepted){const skill=timeline.before('arcana',q.minute);E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillAfter,skill))return null;}
   if(q.kind==='pocket'&&(q.accepted?!Custody.debitProof(s,p,q.materialDebitSeal,q.witness.details.materials,'rift-pocket-build',q.witnessHash,q.minute):q.materialDebitSeal!==null))return null;
   if(advancedKind(q.kind)&&!eq(q.advancedAfter,advancedSnapshot(state)))return null;
   if(!eq(q.check,check)||q.rngAfter!==rng.rngState||q.staminaSpent!==spent||
@@ -203,6 +213,7 @@ function verifyTransfers(s,p,l,state,body){
  return true;
 }
 function transfer(s,{actorId,witnessIndex,...extra}={}){
+ if(s.mechanicsVersion===2)throw Error('Candidate Pocket custody integration not yet supported');
  if(Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
   !int(witnessIndex,0,s.log.length-1))throw Error('Only an actual actor and fresh original pocket material movement witness required');
  const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],
@@ -245,6 +256,8 @@ function verify(s,p){
  try{return replay(s,p,proof(s,p))!==null;}catch{return false;}
 }
 function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
+ const candidate=s.mechanicsVersion===2;
+ if(candidate&&!['fold','weave'].includes(kind))throw Error('Candidate higher local Rift structures require further reconciliation');
  if(Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
   !int(witnessIndex,0,s.log.length-1)||!['fold','weave','pocket','adaptation'].includes(kind)||
   (kind==='fold'?minutes!==undefined:!validDuration(kind,minutes??(kind==='pocket'?180:60))))
@@ -262,6 +275,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   throw Error('Actual present uninjured independent exterior Rift practitioner required');
  const base=proof(s,p),state=base&&replay(s,p,base);
  if(!state)throw Error('Genuinely earned and source-verified original personal exterior Anchor II required');
+ if(candidate&&(!require('./independent-candidate-skills').verifySources(s,p)||p.originalRiftRealmJourney||p.originalRiftBoundaryDomains))throw Error('Original candidate individual Rift and other skill sources required');
  const l=p.originalRiftLocalSpatial||{origin:ORIGIN,anchorSeal:base.seal,anchorHash:base.anchorHash,sessions:[]},
   pressure=Exterior.snapshot(w,day),plannedMinutes=kind==='fold'?5:minutes??(kind==='pocket'?180:60),
   q={origin:ORIGIN,kind,actorId,identityOriginHash:p.originHash,foundationSeal:p.mechanicalFoundation.seal,
@@ -274,6 +288,11 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
  if(!witnessValid(s,p,q)||!eligible(state,q)||l.sessions.length>=480||
   l.sessions.some(x=>x.source.witnessHash===q.witnessHash)||minute<state.end)
   throw Error('Fresh bounded local geometry, exact previous personal position and valid original spatial prerequisite required');
+ let skill=null;
+ if(candidate){const timeline=require('./independent-candidate-skills').timeline(p);
+  if(!timeline.available(minute,minute+plannedMinutes))throw Error('Actual unoccupied witnessed Rift operation interval required');
+  skill=timeline.before('arcana',minute);q.candidateSkillRank=skill.rank;
+ }
  const sp=mode(p,state,q);
  if(body.stamina<sp.stamina)throw Error('Real original Combat Stamina required for spatial action');
  if(kind==='pocket'&&!Custody.canConsume(s,p,witness.details.materials))throw Error('Actually held compatible physical pocket construction materials required');
@@ -285,6 +304,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   const roll=Core.check(s,{modifier:sp.modifier,dc:sp.dc,independentRngOwner:p,privateDisplay:true,
    label:p.name+' original local Rift '+kind});
   check=checkRecord(roll.roll,sp);spent=sp.stamina;body.stamina-=spent;
+  if(candidate){q.skillBefore=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(day/6));q.skillAfter=structuredClone(skill);}
   if(apply(state,{...q,accepted},check,null))Combat.harm(s,body,2);
  }
  Object.assign(q,{rngBefore,rngAfter:p.rngState,personality:p.personality,fatigue:p.fatigue,chance,choice,
@@ -296,7 +316,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
  E.advance(s,q.actualMinutes);World.finalizeTime(s,minute);
  if(!verify(s,p))throw Error('Original independent local spatial action failed source replay');
  return {actorId,independentlyAccepted:accepted,success:!!check?.success,
-  elapsedMinutes:q.actualMinutes,noRealmTransitGlobalSealOrPortal:true};
+  elapsedMinutes:q.actualMinutes,...(candidate?{observedLocalPosition:state.position,observedBoundaryChange:kind==='weave'&&!!check?.success,observableInjury:!eq(q.woundsBefore,q.woundsAfter)}:{}),noRealmTransitGlobalSealOrPortal:true};
 }
 function privateStatus(s,p){
  if(!p?.originalRiftLocalSpatial)return null;
@@ -309,5 +329,7 @@ function privateStatus(s,p){
   ...(state.step>=5?{originalAdaptationSource:state.firstAdaptation,observedSpatialPressureExposures:state.adaptationProgress,originalLocalPressureTolerance:state.adaptationProgress===2?1:0,otherRealmImmunity:false}:{}),
   noRealmTransitGlobalSealOrPortal:true};
 }
-module.exports={ORIGIN,verify,privateStatus,transfer,fold:(s,p)=>work(s,p,'fold'),weave:(s,p)=>work(s,p,'weave'),
+// Candidate rejection or failed late replay must not leave spent stamina, RNG, or time.
+const run=(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k);
+module.exports={ORIGIN,verify,privateStatus,transfer,fold:(s,p)=>run(s,p,'fold'),weave:(s,p)=>run(s,p,'weave'),
  pocket:(s,p)=>work(s,p,'pocket'),adaptation:(s,p)=>work(s,p,'adaptation')};

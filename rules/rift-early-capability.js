@@ -115,7 +115,7 @@ function permanentNpc(s,p){
  if(!p.originalEarlyDisciplinePreparation?.rift?.sessions.some(x=>x.source.outcome==='breakthrough'))return null;
  if(!require('./independent-original-rift-sense-observation').verify(s,p))throw Error('Unverified independent exterior measurement');
  const owner=require('./independent-original-rift-exterior-anchor-two');
- if(!owner.verify(s,p))throw Error('Unverified independent Anchor proof');
+ if(!owner.verify(s,p)||!require('./independent-original-rift-local-spatial').verify(s,p))throw Error('Unverified independent local Rift proof');
  return historicalNpc(p,s.world.minutes);
 }
 function historicalNpc(p,minute){
@@ -124,6 +124,16 @@ function historicalNpc(p,minute){
  if(!row)return null;
  const q=({exceptional:1000,strong:850,success:650})[row.source.check.degree];
  const a=p.originalRiftExteriorAnchor,formed=a?.completed&&completed(a.attempts.at(-1))?a.anchor:null;
- return {...relative([row],q,formed),sourceSeal:formed?a.attempts.at(-1).seal:row.seal,privateToGM:true};
+ const base=relative([row],q,formed),{fold,weave}=localAt(p,minute);
+ if(fold){if(!formed||fold.source.anchorSeal!==a.attempts.at(-1).seal||fold.source.minute<a.attempts.at(-1).source.startMinute+a.attempts.at(-1).source.actualMinutes)throw Error('Actual original Fold predecessor required');
+  extendLocal(base,fold,'fold',[3000,875,-225,7000]);}
+ if(weave){if(!fold||weave.source.anchorSeal!==fold.source.anchorSeal||weave.source.minute<fold.source.minute+fold.source.actualMinutes)throw Error('Actual original Fold before Weaving required');
+  extendLocal(base,weave,'weave',[15000,2750,-200,70000]);}
+ return {...base,sourceSeal:weave?.seal??fold?.seal??(formed?a.attempts.at(-1).seal:row.seal),privateToGM:true};
 }
-module.exports=Object.freeze({environment,response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,npcSnapshot,verifyNpcSnapshot});
+// Pure projection; current caller must replay the actual local spatial owner.
+function localAt(p,minute){const rows=p.originalRiftLocalSpatial?.sessions||[],first=(kind,from,to)=>rows.find(x=>{const q=x.source;return q.origin==='source-earned-independent-original-local-spatial-action-v1'&&q.kind===kind&&q.accepted===true&&q.check?.success===true&&q.before?.step===from&&q.after?.step===to&&Number.isSafeInteger(q.minute)&&Number.isSafeInteger(q.actualMinutes)&&q.actualMinutes>0&&q.minute+q.actualMinutes<=minute;});return {fold:first('fold',2,3),weave:first('weave',3,4)};}
+function extendLocal(base,row,label,deltas){const quality=({exceptional:1000,strong:850,success:650})[row.source.check.degree];if(!quality)throw Error('Original successful spatial structure quality required');
+ for(const [i,k] of ['force','speed','latency','impactTolerance'].entries())base.relativePermille[k]+=Math.trunc(deltas[i]*quality/1000);
+ base.earnedEarlyStructures.push(label);base.laterCalibration='candidate-D14-signed-increment-v1';}
+module.exports=Object.freeze({localAt,environment,response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,npcSnapshot,verifyNpcSnapshot});

@@ -14,17 +14,19 @@ function timeline(p){
    // Declined rites, non-PP readings and Gate work still consume a
    // discipline decision. An actor cannot hide a second same-day choice
    // merely by removing its skill fields.
-   const end=q.startMinute+(kind==='field'?q.scoutMinutes:q.actualMinutes);
-   if(row.seal!==hash(q)||q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||
-    !Number.isSafeInteger(q.day)||!Number.isSafeInteger(q.startMinute)||q.startMinute<0||
-    q.day!==Math.floor(q.startMinute/1440)||!Number.isSafeInteger(end)||end<=q.startMinute||
+   const witnessed=kind==='local-rift',start=witnessed?q.minute:q.startMinute;
+   const end=start+(kind==='field'?q.scoutMinutes:q.actualMinutes);
+   if(row.seal!==hash(q)||q.actorId!==p.actorId||(witnessed?q.identityOriginHash:q.individualOriginHash)!==p.originHash||
+    !Number.isSafeInteger(q.day)||!Number.isSafeInteger(start)||start<0||
+    q.day!==Math.floor(start/1440)||!Number.isSafeInteger(end)||end<=start||
+    witnessed&&(!['fold','weave'].includes(q.kind)||!Number.isInteger(q.candidateSkillRank))||
     kind!=='field'&&typeof q.accepted!=='boolean')
     throw Error('Invalid candidate discipline decision receipt');
-   decisions.push({kind,start:q.startMinute,end,day:q.day,seal:row.seal});
+   decisions.push({kind,start,end,day:q.day,seal:row.seal});
    if(!proof)continue;
    if(typeof q.check?.success!=='boolean'||kind!=='field'&&q.accepted!==true||
      ['gate','sense'].includes(kind))throw Error('Invalid candidate practice receipt');
-   rows.push({skill,start:q.startMinute,end,day:q.day,pp:q.check.success?2:1,seal:row.seal});
+   rows.push({skill,start,end,day:q.day,pp:q.check.success?2:1,seal:row.seal});
   }
  }
  for(const [system,r] of Object.entries(p.originalEarlyDisciplinePreparation||{})){
@@ -43,6 +45,7 @@ function timeline(p){
  add(p.originalBodyOrganCycleThree?.sessions,'survival','cycle3');
  add(p.originalRiftMeasuredSense?.attempts,'arcana','sense');
  add(p.originalRiftExteriorAnchor?.attempts,'arcana','anchor');
+ add(p.originalRiftLocalSpatial?.sessions,'arcana','local-rift');
  add(p.originalRiftglassFieldRest?.attempts,'survival','field');
  add(p.candidateBoundedForceTasks,'survival','bounded-force');
  // One original discipline decision per actor per day, even if declined
@@ -52,10 +55,10 @@ function timeline(p){
  const occupied=new Set(),disciplineDays=new Set();let lastDecisionEnd=-1;
  for(const d of decisions){
   if(occupied.has(d.seal)||d.start<lastDecisionEnd||
-   d.kind!=='field'&&disciplineDays.has(d.day))
+   !['field','local-rift'].includes(d.kind)&&disciplineDays.has(d.day))
    throw Error('Duplicate or overlapping independent discipline decision');
   occupied.add(d.seal);lastDecisionEnd=d.end;
-  if(d.kind!=='field')disciplineDays.add(d.day);
+  if(!['field','local-rift'].includes(d.kind))disciplineDays.add(d.day);
  }
  rows.sort((a,b)=>a.start-b.start);
  const streams=Object.fromEntries(names.map(k=>[k,[]])),state=Object.fromEntries(names.map(k=>[k,zero()]));
@@ -71,7 +74,7 @@ function timeline(p){
   const stream=streams[skill];let lo=0,hi=stream.length;
   while(lo<hi){const m=(lo+hi)>>1;if(stream[m].end<=minute)lo=m+1;else hi=m;}
   return structuredClone(lo?stream[lo-1].value:zero());
- },read:()=>structuredClone(state)};
+ },available(start,end){return Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&end>start&&!decisions.some(d=>d.start<end&&d.end>start);},read:()=>structuredClone(state)};
 }
 function at(p,system,minute){return timeline(p).before(groups[system]||system,minute);}
 // The chronological collector is arithmetic, not proof of a successful
@@ -94,7 +97,8 @@ function verifySources(s,p){
    !require('./independent-original-body-cycle-two').verify(s,p)||
    !require('./independent-original-body-organ-cycle-three').verify(s,p)||
    !(p.originalRiftExteriorAnchor?require('./independent-original-rift-exterior-anchor-two').verify(s,p):require('./independent-original-rift-sense-observation').verify(s,p))||
-   !require('./independent-riftglass-field-refuge').verify(s,p))return false;
+   !require('./independent-riftglass-field-refuge').verify(s,p)||
+   !require('./independent-original-rift-local-spatial').verify(s,p))return false;
   return true;
  }catch{return false;}
 }

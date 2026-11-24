@@ -42,7 +42,8 @@ function structuresAt(p,minute){
  if(rift){
   const anchor=p.originalRiftExteriorAnchor?.completed&&p.originalRiftExteriorAnchor.attempts.at(-1);
   const formed=completed(anchor);
-  found.rift={sourceSeal:formed?anchor.seal:rift.seal,earnedEarlyStructures:[rift.source.target,...(formed?['anchor']:[])]};
+  const {fold,weave}=require('./rift-early-capability').localAt(p,minute);
+  found.rift={sourceSeal:weave?.seal??fold?.seal??(formed?anchor.seal:rift.seal),earnedEarlyStructures:[rift.source.target,...(formed?['anchor']:[]),...(fold?['fold']:[]),...(weave?['weave']:[])]};
  }
  return found;
 }
