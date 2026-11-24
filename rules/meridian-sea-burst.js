@@ -33,7 +33,9 @@ function pulse(s,{ability,elapsed,witness,gap}={}){
  if(!eq(ability,expected)||witness.seaFormationSeal!==expected.burstRoot.seaFormationSeal||
   witness.carrierLessonHash!==expected.burstRoot.carrierLessonHash||physical&&!require('./meridian-physique-delivery').burstLine(witness,expected.burstRoot.tissueDelivery))
   throw Error('Current individual Dantian burst and original carrier source required');
+ const prepared=witness.preparedBurst===undefined?null:require('./meridian-prepared-burst').plan(ID,Learn.combatProfile(s).originalQiFlow,witness.preparedBurst);
  const source={origin:ORIGIN,techniqueId:ID,sourceHash:ability.burstSourceHash,
+  ...(prepared?{prepared}:{}),
   root:ability.burstRoot,learnedAtMinute:ability.learnedAtMinute,
   witnessHash:hash(witness),elapsed:structuredClone(elapsed),
   expiresAfterAction:Q.make('elapsed',Q.validate(elapsed)+T),
@@ -60,6 +62,11 @@ function verifyArchived(s,row,remainingQi,started){
   m.meridianActiveCirculation!==undefined||m.maintainedMeridian!==undefined||m.materialTechniqueContact!==undefined)
   throw Error('Unverified original archived Sea contact burst, duration or finite reserve');
  const lesson=Learn.learned(s),original=require('./meridian-early-capability').permanent(s);
+ if(d.preparedBurst!==undefined){
+  const P=require('./meridian-prepared-burst');
+  if(m.enemyAction!=='hold'||m.nativeAbility!==undefined||!P.verify(ID,P.historicalFlow(original,started),d.preparedBurst,x.prepared))
+   throw Error('Unverified original prepared burst timing or independent contact');
+ }else if(x.prepared!==undefined)throw Error('Prepared burst requires its actual original witness');
  if(!lesson||lesson.gateSourceHash!==x.sourceHash||lesson.learnedAtMinute!==x.learnedAtMinute||
   x.learnedAtMinute>started||original.earnedSea?.sourceSeal!==x.root?.seaFormationSeal||
   x.root?.seaFormationSeal!==d.seaFormationSeal||x.root?.carrierLessonHash!==d.carrierLessonHash||

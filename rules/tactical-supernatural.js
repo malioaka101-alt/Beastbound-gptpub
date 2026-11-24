@@ -23,12 +23,15 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   (id==='arcane_spark'?(ability.manaCost!==2||ability.castingDC!==12||ability.damage!==6):
    (ability.qiCost!==(burst?price:3)||ability.damage!==8)))
   throw Error('Original learned source, resource and wound budget changed');
+ if(!burst&&d.preparedBurst!==undefined)throw Error('Prepared burst requires its original learned contact carrier');
  const seaPulse=burst?Burst.pulse(s,{ability,elapsed:position.elapsed,witness:d,gap}):null;
  const qiPulse=id==='qi_strike'?require('./meridian-qi-strike').tacticalPulse(s,{
   ability,elapsed:position.elapsed,witness:d}):null;
  const Native=require('./tactical-native-visibility'),native=Native.preflight(s,decision,d);
  const enemyAction=native.chosen?native.action:decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
    decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
+ if(seaPulse?.source.prepared&&(enemyAction!=='hold'||native.chosen))
+  throw Error('Prepared contact timing with an independently moving or attacking opponent needs the original interruption owner');
  const em=enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n,
   bc=['strike','approach','retreat'].includes(enemyAction)?1:0,
   enemyReached=enemyAction==='strike'&&gap<=ba.reach;

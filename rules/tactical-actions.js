@@ -234,6 +234,8 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   throw Error('Maintained Meridian focus requires genuine next action upkeep or release; unrelated attack cannot free-stack with active Qi');
  if(['sea_burst','physique_burst','constitution_burst'].includes(intent)&&(weapon||f.playerCover||d.partnerInterpositionWitness!==undefined||d.partnerOpportunity!==undefined||d.physicalCoverInterception!==undefined))
   throw Error('The initial Sea burst adapter supports only the independently learned unarmed local contact without simultaneous cover or partner technique');
+ if(d.preparedBurst!==undefined&&(!['sea_burst','physique_burst','constitution_burst'].includes(intent)||companion))
+  throw Error('Prepared burst belongs only to its actual single original contact action');
  const tissueReinforcement=require('./tactical-meridian-reinforcement').isTissue(d.verifiedTechniqueId),
   tissueBurst=['physique_burst','constitution_burst'].includes(intent);
  if(d.tissueDeliveryRootHash!==undefined&&!(tissueBurst||reinforcementIntent&&tissueReinforcement)||tissueReinforcement&&(weapon||f.playerCover||companion||d.partnerOpportunity!==undefined)||intent==='constitution_burst'&&companion)throw Error('Integrated tissue delivery requires one supported unarmed local technique without a second source');
