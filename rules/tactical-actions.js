@@ -427,6 +427,12 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.meridianActiveCirculation?{observedMeridianCirculation:{
+  sourceOwnedQiSpent:r.meridianActiveCirculation.source.qiCost,
+  singleOriginalLowerGateStrike:true,
+  noSustainedPowerOrFreeForce:true,
+  oneActuallyElapsedAction:true,
+  noPrivateAnatomyDisclosed:true}}:{}),
  ...(r.supportedWork?.playerPermanentForceSource?
   {observedEarnedAnatomicalForce:{
    system:r.supportedWork.playerPermanentForceSource.system,
@@ -597,7 +603,8 @@ function verifyArchivedActionChain(q){
  // A closed battle may outlive short encounter logs or later ordinary
  // animal rest. Preserve the native spend from its signed ORIGINAL
  // tactical receipts; never compare to a changing future wildlife pool.
- let nativeEnergy=j.initial.nativeEnergy;
+ let nativeEnergy=j.initial.nativeEnergy,
+  remainingQi=j.initial.reserves?.qi;
  const partnerRemaining=new Map((j.initial.partnerSources?.rows||[])
   .map(x=>[x.id,x.beast?.energy??null]));
  const partnerBodyRemaining=new Map(Object.entries(j.initial.partnerBodies||{})
@@ -613,6 +620,30 @@ function verifyArchivedActionChain(q){
    r.result?.position?.steps!==i+1||(last&&!eq(r.witness.details.elapsed,last.position.elapsed)))
    throw Error('Unverified archived original action commitment chain');
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
+  const qiAction=['qi_strike','qi_strike_surface'].includes(r.intent),
+   qiPulse=r.result?.meridianActiveCirculation,
+   qiSpent=r.result?.learnedTechnique?.actualResource==='qi'?
+     r.result.learnedTechnique.resourceSpent:0;
+  if(qiPulse!==undefined||qiAction&&j.initial.activeQiProvenance!==undefined){
+   const Qi=require('./meridian-qi-strike');
+   if(!qiAction||!Qi.verifyTacticalPulse(
+     qiPulse,r.witness.details,r.witness.details.elapsed,qiSpent)||
+     r.result.learnedTechnique?.techniqueId!=='qi_strike'||
+     r.result.learnedTechnique?.actualResource!=='qi'||
+     !Number.isInteger(remainingQi)||
+     qiPulse.source.qiBefore!==remainingQi||
+     qiPulse.source.qiAfter!==remainingQi-qiSpent)
+    throw Error('Unverified one-contact First-Gate Qi circulation, seal or original reserve expenditure');
+  }
+  if(qiAction&&j.initial.activeQiProvenance!==undefined&&
+   j.initial.activeQiProvenance!==require('./meridian-qi-strike').ACTIVE)
+   throw Error('Unknown original active Qi source version');
+  if(qiSpent){
+   if(!Number.isInteger(qiSpent)||qiSpent<0||
+    !Number.isInteger(remainingQi)||remainingQi<qiSpent)
+    throw Error('Historical Qi cannot be spent beyond its original finite reserve');
+   remainingQi-=qiSpent;
+  }
   if(j.initial.tacticalMaterialsStart!==undefined){
    const observed=r.witness?.details?.physicalCoverInterception,
     block=r.result?.coverMaterialInterception,
@@ -963,7 +994,9 @@ function step(s,{intent,witnessIndex,...extra}={}){
   require('./tactical-three-body-collision').prepare(trial,witness,intent);
  if(!f.tacticalActions){
   const initial={openingSeal:f.tacticalOpening.seal,bodies:bodies(trial),rng:trial.rngState,
-   reserves:{mana:trial.player.mana,qi:trial.player.qi},reactions:reactions(trial),
+   reserves:{mana:trial.player.mana,qi:trial.player.qi},
+   activeQiProvenance:require('./meridian-qi-strike').ACTIVE,
+   reactions:reactions(trial),
    wardStart:wardState(trial),coverStart:structuredClone(f.playerCover??null),
    nativeEnergy:trial.beasts[f.beastId].energy,
    partnerSources:require('./tactical-partner-support').sources(trial),partnerRound:f.round,
