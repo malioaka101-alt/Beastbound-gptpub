@@ -231,7 +231,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={}){
 function privateStatus(s,p){
  if(!verify(s,p)||!previous(p))throw Error('Original private Nerve-Sense evidence was altered');
  const r=p.originalBodyNerveSenseFour;
- return {privateToGM:true,originalSourceOwner:'rules/body-nerve-sense.js',
+ return {privateToGM:true,...(s.mechanicsVersion===2?{intermediateStages:require('./body-functional-depth').intermediates(p,s.world.minutes).filter(x=>x.after<=4)}:{}),originalSourceOwner:'rules/body-nerve-sense.js',
   personallyMappedNeuralRegions:r?.plan?structuredClone(r.plan.systems):[],
   regionProgress:r?{...r.progress}:null,integrated:r?.integrated||false,
   strain:r?.strain||0,earnedNerveSenseCycle:r?.completed||false,

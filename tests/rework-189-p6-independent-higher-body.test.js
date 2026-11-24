@@ -4,6 +4,7 @@
 const test=require('node:test'),A=require('node:assert/strict'),Fs=require('node:fs'),Vm=require('node:vm'),Crypto=require('node:crypto'),
  E=require('../engine'),Core=require('../rules/core'),Skills=require('../rules/independent-candidate-skills'),
  NpcNervePC=require('../rules/body-nerve-sense'),PhysPC=require('../rules/body-living-physiques'),PhysLaw=require('../rules/body-shared-original-living-physique'),Projection=require('../rules/body-early-capability');
+const Depth=require('../rules/body-functional-depth');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),row=source=>({source,seal:hash(source)});
 function load(path,deps){const m={exports:{}},src=Fs.readFileSync(require.resolve(path),'utf8');Vm.runInThisContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected '+k);return deps[k];},m,m.exports,structuredClone);return m.exports;}
 function fixture(score=9){
@@ -11,7 +12,7 @@ function fixture(score=9){
  const p={id,actorId,originHash:'origin',name:'Fixture',personality:'steady',fatigue:0,rngState:1,status:'active',ageBand:'adult, exact birthday not established',mechanicalFoundation:{seal:'foundation',baselineAttributes:{con:20}}};
  const base={actorId,individualOriginHash:p.originHash,accepted:true,actualMinutes:120,skillBefore:{},check:{success:true,degree:'exceptional'}};
  p.originalEarlyDisciplinePreparation={body:{sessions:Array.from({length:5},(_,day)=>row({...base,day,startMinute:day*1440+600}))}};
- const organ=row({...base,origin:'source-earned-independent-original-body-organ-cycle-three-v1',day:5,startMinute:5*1440+600,completedAfter:true});
+ const organ=row({...base,integratedAfter:true,organsAfter:{heart:2,lungs:2,liver:2,kidneys:2},origin:'source-earned-independent-original-body-organ-cycle-three-v1',day:5,startMinute:5*1440+600,completedAfter:true});
  p.originalBodyOrganCycleThree={completed:true,originalCycleThreeSourceHash:organ.seal,lastAttemptDay:5,sessions:[organ]};
  const body={status:'ok',stamina:300,maxStamina:300,wounds:[0,0,0],npcOrigin:{actorId,seal:'body'}};
  const s={mechanicsVersion:2,world:{location:'crossing',minutes:7*1440+600},rngState:777,player:{stamina:99},table:{realm:{emergentPeople:{people:{[id]:p}},independentPersonLives:{people:{[id]:{interests:['body']}}}},combatants:{npc_person_1:body}},log:[],rations:1,foodDebits:[]};
@@ -24,7 +25,7 @@ function fixture(score=9){
  './independent-original-discipline-preparation':{verify:()=>true,chance:()=>59,candidateUsedDay:p=>Math.max(5,p.originalBodyNerveSenseFour?.lastAttemptDay??-1,p.originalBodyLivingPhysiques?.lastAttemptDay??-1)},
  './independent-original-body-organ-cycle-three':{verify:()=>true},'./body-nerve-sense':NpcNervePC,'./body-living-physiques':PhysPC,'./body-shared-original-nerve-sense':NL,'./body-shared-original-living-physique':PhysLaw,
  '../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>ctrl.history},'../world/lived-places':{location:()=>({biome:'settlement'})},
- './capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>nerve.verify(s,p)&&living.verify(s,p)},
+ './body-functional-depth':Depth,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>nerve.verify(s,p)&&living.verify(s,p)},
  './independent-material-custody':{canConsume:s=>s.rations>0,consume:(s,p,g,k,w)=>{s.rations--;const q={actor:p.actorId,goods:g,kind:k,witnessHash:hash(w),minute:s.world.minutes};const seal=hash(q);s.foodDebits.push({...q,seal});return seal;},debitProof:(s,p,seal,g,k,w,m)=>s.foodDebits.some(x=>x.seal===seal&&x.actor===p.actorId&&JSON.stringify(x.goods)===JSON.stringify(g)&&x.kind===k&&x.witnessHash===w&&x.minute===m)}};
  nerve=load('../rules/independent-original-body-nerve-sense-four',deps);
  living=load('../rules/independent-original-body-living-physiques',{...deps,'./independent-original-body-nerve-sense-four':nerve});
@@ -34,6 +35,7 @@ function fixture(score=9){
   const pc=cycle===4?NpcNervePC:PhysPC,origin=pc[({map:'MAP',extend:'MAP',practice:'PRACTICE',repair:'REPAIR',work:'WORK',care:'CARE',form:'FORM',repeat:'REPEAT','tissue-map':'TISSUE','tissue-work':'TISSUE_WORK','tissue-care':'TISSUE_CARE',sustain:'SUSTAIN',assume:'ASSUME'})[kind]];
   const details={origin,actorId,location:'crossing',cycle,designId:'individual_'+cycle,name:'Living neural pattern',focus:'integrated',systems:[{id:'neural_alpha',tissue:prose,actualFunction:prose},{id:'neural_beta',tissue:prose,actualFunction:prose}],tissueId:'local_fascia',supportedMinutes:120};
   for(const k of ['clinicalObservation','independentCountertest','metabolicLimit','injuryLimit','recovery','measuredResponse','fatigueLimit','observedDamage','restorativeMethod','fullBodyResponse','independentFailureLimit','method','actualTissues','metabolicSupport','failureLimit','reversion','observedBodyResponse','physicalLimit','integratedFunction','failureCounter','metabolicTradeoff','observedWholeBodyResponse','metabolicDemand','targetedTissues','tissue','realFunction','observedTissue','observedResponse','actualMetabolicDemand','observedFoodCompatibility',...(PhysLaw.SPEC[cycle]?.sources||[])])details[k]=prose;
+  if(cycle>=5){const sp=Depth.SPEC[cycle],record=get().originalBodyLivingPhysiques?.cycles?.[cycle]?.physiology;Object.assign(details,{physiologyScope:{[sp.scope]:'scope_'+cycle,tissueId:'local_fascia'},noUnownedEnergyOrSpeciesChange:true,biologicalTrial:record?.load?sp.recovery:sp.load,actualLoadResponse:prose,recoveryLimit:prose,observedLoadMinutes:30,combinedLoadRecoveryCountertest:prose});}
   Object.assign(details,extra);s.log.push({type:'story',text:prose,day:E.day(s),time:E.clock(s),details});return {actorId,witnessIndex:s.log.length-1};
  }
  function act(cycle,kind,choice='success',extra={}){choose(choice);return (cycle===4?nerve:living).work(s,witness(cycle,kind,extra));}
@@ -47,19 +49,20 @@ test('candidate Body branches form in real non-linear order; VII needs all three
  A.equal(act(6,'map','refuse').independentlyAccepted,false);A.equal(phys().stamina,300);A.equal(phys().maxStamina,300);
  A.equal(step(6,'map').elapsedMinutes,5);
  choose('success');w=witness(4,'map');snap=JSON.stringify(s);A.throws(()=>nerve.work(s,w),/occupies/);A.equal(JSON.stringify(s),snap);
- A.equal(step(6,'work').independentlyAccepted,true);A.equal(get().originalBodyLivingPhysiques.cycles[6].points,6);
+ A.equal(step(6,'work').independentlyAccepted,true);A.equal(get().originalBodyLivingPhysiques.cycles[6].points,3);A.equal(step(6,'work').independentlyAccepted,true);A.equal(get().originalBodyLivingPhysiques.cycles[6].points,6);
  A.equal(step(6,'form').formed,true);A.equal(phys().maxStamina,301);
  A.equal(get().originalBodyNerveSenseFour,undefined);
- A.equal(step(5,'map').elapsedMinutes,5);A.equal(step(5,'work').independentlyAccepted,true);A.equal(step(5,'form').formed,true);A.equal(phys().maxStamina,303);
+ A.equal(step(5,'map').elapsedMinutes,5);A.equal(step(5,'work').independentlyAccepted,true);A.equal(step(5,'work').independentlyAccepted,true);A.equal(step(5,'form').formed,true);A.equal(phys().maxStamina,303);
  A.equal(step(5,'tissue-map').elapsedMinutes,5);A.equal(step(5,'tissue-work').independentlyAccepted,true);
  A.equal(get().originalBodyLivingPhysiques.cycles[5].tissues[0].points,3);
  A.equal(step(4,'map').elapsedMinutes,5);A.equal(step(4,'extend','success',{systems:[{id:'neural_gamma',tissue:'Actual independently examined human sensory tissue.',actualFunction:'Verified local individually measured neural function.'}]}).elapsedMinutes,5);
  A.equal(step(4,'practice').formed,false);A.equal(get().originalBodyNerveSenseFour.integrated,true);
  A.equal(step(4,'form').formed,true);A.equal(phys().maxStamina,304);
  const before=phys().stamina;A.equal(step(7,'map').elapsedMinutes,5);A.equal(phys().stamina,before);
- A.equal(step(7,'work').independentlyAccepted,true);A.equal(step(7,'form').formed,true);A.equal(phys().maxStamina,306);
- A.equal(phys().stamina,263);
+ A.equal(step(7,'work').independentlyAccepted,true);A.equal(step(7,'work').independentlyAccepted,true);A.equal(step(7,'form').formed,true);A.equal(phys().maxStamina,306);
+ A.equal(phys().stamina,252);
  A.equal(nerve.verify(s,get()),true);A.equal(living.verify(s,get()),true);
+ A.deepEqual(Depth.intermediates(get(),s.world.minutes).map(x=>x.name),['Sense-Organ Integration','Blood-Essence Consolidation']);for(const x of Depth.intermediates(get(),s.world.minutes))A.equal(Depth.intermediates(get(),x.completedMinute-1).some(y=>y.name===x.name),false);
  const rows=Projection.branchesAt(get(),s.world.minutes);A.deepEqual(rows.map(x=>x.source.cycle??4),[6,5,4,7]);const last=rows.at(-1);
  A.equal(Projection.branchesAt(get(),last.source.minute+last.source.actualMinutes-1).length,3);
  const model=()=>({relativePermille:{force:100000,speed:9375,latency:250,impactTolerance:500000},earnedEarlyStructures:['Organ Cycle']});
@@ -76,7 +79,7 @@ test('candidate Body branches form in real non-linear order; VII needs all three
  const proof=get().originalBodyLivingPhysiques.sessions.at(-1).source;A.equal(proof.maintainedUntil,proof.minute+proof.actualMinutes+120);
  choose('success');w=witness(7,'sustain');snap=JSON.stringify(s);A.throws(()=>living.work(s,w),/occupies/);A.equal(JSON.stringify(s),snap);
  A.equal(JSON.stringify(get().originalBodyOrganCycleThree),frozen);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
- const bad=structuredClone(get());bad.originalBodyLivingPhysiques.sessions.find(x=>x.source.kind==='work').source.candidateResponse.next++;
+ const bad=structuredClone(get());bad.originalBodyLivingPhysiques.sessions.find(x=>x.source.kind==='work').source.candidateResponse.adaptationPermille++;
  A.equal(living.verify(s,bad),false);
  A.throws(()=>living.assume(s,{}),/separate functional/);
 });
@@ -92,4 +95,23 @@ test('neural response remains local; failure causes injury and repair is separat
  phys().wounds[0]=0;A.equal(act(4,'repair').formed,false);A.equal(get().originalBodyNerveSenseFour.strain,1);
  next();choose('success');w=witness(4,'practice');snap=JSON.stringify(s);ctrl.history=false;A.throws(()=>nerve.work(s,w),/anatomical witness|sources|replay/);A.equal(JSON.stringify(s),snap);ctrl.history=true;
  A.equal(nerve.verify(s,get()),true);
+});
+
+test('Body physiological trials cannot substitute environment or recovery; failure consumes real stamina',()=>{
+ const {s,get,phys,living,act,step,next,witness,choose}=fixture();
+ A.equal(act(5,'map').independentlyAccepted,true);next();choose('success');
+ let w=witness(5,'work',{biologicalTrial:'metabolicRecovery'}),snap=JSON.stringify(s);A.throws(()=>living.work(s,w),/prerequisites/);A.equal(JSON.stringify(s),snap);
+ const before=phys().stamina;A.equal(act(5,'work','injury').independentlyAccepted,true);A.equal(phys().stamina,before-3);A.equal(phys().wounds[0],1);A.equal(get().originalBodyLivingPhysiques.cycles[5].physiology.load,null);
+ next();phys().wounds[0]=0;A.equal(act(5,'care').independentlyAccepted,true);
+ A.equal(step(5,'work').independentlyAccepted,true);next();choose('success');w=witness(5,'form');snap=JSON.stringify(s);A.throws(()=>living.work(s,w),/prerequisites/);A.equal(JSON.stringify(s),snap);
+ choose('success');w=witness(5,'work',{physiologyScope:{circulationId:'different',tissueId:'local_fascia'}});snap=JSON.stringify(s);A.throws(()=>living.work(s,w),/prerequisites/);A.equal(JSON.stringify(s),snap);
+ choose('success');w=witness(5,'work',{observedLoadMinutes:31});snap=JSON.stringify(s);A.throws(()=>living.work(s,w),/prerequisites/);A.equal(JSON.stringify(s),snap);
+ A.equal(act(5,'work','refuse').independentlyAccepted,false);A.equal(get().originalBodyLivingPhysiques.cycles[5].physiology.recovery,null);
+ A.equal(step(5,'work').independentlyAccepted,true);A.equal(step(5,'form').formed,true);A.equal(Depth.intermediates(get(),s.world.minutes).at(-1).name,'Blood-Essence Consolidation');
+});
+test('Marrow-Tissue Harmonisation needs both actual methods and integrated organ response',()=>{
+ const bone=row({startMinute:0,actualMinutes:60,accepted:true,method:'bone',check:{success:true}}),marrow=row({startMinute:60,actualMinutes:60,accepted:true,method:'marrow',check:{success:true}}),form=row({startMinute:120,actualMinutes:60,completedAfter:true,check:{success:true}});
+ const organ=row({startMinute:180,actualMinutes:120,accepted:true,integratedAfter:true,originalCycleTwoSourceHash:form.seal,organsAfter:{heart:2,lungs:2,liver:2,kidneys:2},check:{success:true}});
+ const p={originalBodyCycleTwo:{sessions:[bone,marrow,form],originalCycleTwoSourceHash:form.seal},originalBodyOrganCycleThree:{sessions:[organ]}};
+ A.equal(Depth.intermediates(p,299).length,0);A.equal(Depth.intermediates(p,300)[0].name,'Marrow-Tissue Harmonisation');p.originalBodyCycleTwo.sessions.splice(1,1);A.equal(Depth.intermediates(p,300).length,0);
 });

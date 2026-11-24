@@ -125,7 +125,7 @@ function historicalNpc(p,minute){
   const delta={force:82000,speed:5875,latency:-250,impactTolerance:460000};for(const [k,v] of Object.entries(delta))base.relativePermille[k]+=Math.trunc(v*quality/1000);
   base.earnedEarlyStructures.push('Organ Cycle');base.organFormationQuality=quality;base.laterCalibration='candidate-D14-signed-increment-v1';}
  const later=branchesAt(p,minute);if(later.length){if(!third)throw Error('Actual Organ Cycle required before higher Body branches');projectBranches(base,later,third.seal);}
- return {...base,sourceSeal:later.at(-1)?.seal||third?.seal||second?.seal||row.seal,privateToGM:true};
+ return {...base,intermediateStages:require('./body-functional-depth').intermediates(p,minute),sourceSeal:later.at(-1)?.seal||third?.seal||second?.seal||row.seal,privateToGM:true};
 }
 // Read-only relative Body-cycle law for auditing source-owned force;
 // this pure ratio grants neither a completed rite nor any ability.
