@@ -27,9 +27,10 @@ function structuresAt(p,minute){
   found.meridian={sourceSeal:gates.at(-1)?.sourceHash??awakening?.seal??foundation.seal,earnedEarlyStructures:['foundation',...(awakening?['awakening']:[]),...gates.map(g=>'gate-'+g.number)]};
  }
  const arc=early('arcane',['ignited','circle-formed']);
- if(arc.length)found.arcane={sourceSeal:arc.at(-1).seal,earnedEarlyStructures:arc.map(x=>x.source.target)};
+ const Later=require('./independent-later-physical-projection'),circle=Later.arcane(p,minute),thread=Later.soul(p,minute);
+ if(arc.length)found.arcane={sourceSeal:circle?.seal??arc.at(-1).seal,earnedEarlyStructures:[...arc.map(x=>x.source.target),...(circle?['circle2']:[])]};
  const soul=early('soul',['breakthrough'])[0];
- if(soul)found.soul={sourceSeal:soul.seal,earnedEarlyStructures:[soul.source.target]};
+ if(soul)found.soul={sourceSeal:thread?.seal??soul.seal,earnedEarlyStructures:[soul.source.target,...(thread?['phase2-threading']:[])]};
  const body=early('body',['breakthrough'])[0];
  if(body){
   const second=p.originalBodyCycleTwo?.sessions?.find(x=>x.seal===p.originalBodyCycleTwo.originalCycleTwoSourceHash&&completed(x));

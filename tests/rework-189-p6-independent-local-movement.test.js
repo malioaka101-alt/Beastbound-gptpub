@@ -203,3 +203,33 @@ test('independent ordered Gate quality extends the same calibration, without len
  const broken=structuredClone(p);broken.originalMeridianGates.gates[1].number=3;
  A.throws(()=>Project.meridianAt(broken,600),/individually recorded order/);
 });
+
+test('independent later Circle and Thread completion adds only source-supported increments to historical physiology',()=>{
+ const Project=require('../rules/independent-physical-projection'),w={minYears:25,maxYears:40,actualAgeEvidenceObservation:obs};
+ for(const k of ['arcane','soul']){
+  const f=fixture(),p=f.get(f.s);discipline(p,k);
+  const arc=k==='arcane',target=arc?'circle2':'phase2-threading',
+   partial=arc?{origin:'source-earned-independent-original-arcane-circle-two-v1',accepted:true,stageBefore:1,stageAfter:1,integrityAfter:2,coreStabilityAfter:91,originalFirstCircleSourceHash:'circle'}:
+    {origin:'source-earned-independent-original-soul-threading-phase-two-v1',accepted:true,completedAfter:false,threadIntegrityAfter:null,originalSoulPerceptionSourceHash:'soul'},
+   formed=arc?{...partial,stageAfter:2,integrityAfter:4,coreStabilityAfter:92}:
+    {...partial,completedAfter:true,threadIntegrityAfter:80,linksAfter:{mind:2,body:2,resonance:2},integratedAfter:true},
+   key=arc?'originalArcaneCircleTwo':'originalSoulThreadTwo';
+  p[key]={completed:true,sessions:[rite('partial',530,target,'work','strong',partial),rite('formed',560,target,'work','strong',formed)]};
+  const prior=Project.at(p,550)[k],current=Project.at(p,600)[k];
+  A.equal(prior.sourceSeal,arc?'circle':'soul');A.equal(current.sourceSeal,'formed');
+  A.equal(current.relativePermille.force,arc?3770:2700);
+  A.equal(current.relativePermille.speed-prior.relativePermille.speed,arc?345:400);
+  A.equal(current.relativePermille.latency-prior.relativePermille.latency,arc?-138:-220);
+  A.equal(current.relativePermille.endurance,prior.relativePermille.endurance);
+  A.equal(current.laterFormationQuality,arc?92:80);
+  A.equal(f.N.ageModel(p,w,550,null,['force']).structures[k].sourceSeal,prior.sourceSeal);
+  A.equal(f.N.ageModel(p,w,600,null,['force']).model.force.value,arc?'1508':'1080');
+  for(let seed=1;seed<10000;seed++){const random={rngState:seed};if(Core.die(random,100)<=59){p.rngState=seed;break;}}
+  const z=f.N.apply(f.s,{actorId:f.actorId,witnessIndex:f.add('later_'+k,'gate','yard',2000)});
+  A.equal(z.completed,true);A.equal(f.N.read(f.s,f.actorId).latest.to,'yard');
+  const bad=structuredClone(p);bad[key].sessions[1].source[arc?'originalFirstCircleSourceHash':'originalSoulPerceptionSourceHash']='other-person';
+  A.throws(()=>Project.at(bad,600),/earlier completed source/);
+  const invalid=structuredClone(p);if(arc)invalid[key].sessions[1].source.integrityAfter=3;else invalid[key].sessions[1].source.integratedAfter=false;
+  A.throws(()=>Project.at(invalid,600),/formation integrity/);
+ }
+});
