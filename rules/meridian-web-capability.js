@@ -71,9 +71,9 @@ function blueprint(list){return list.map(r=>({id:r.id,sourceHash:r.sourceHash,in
 function verify(s,sea){
  const stage=s.player.meridian.stage,net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  if(!net){requireTrue(stage<5,'completed connected network missing');return null;}
- requireTrue(sea&&stage>=4&&stage<=5&&net.origin===ORIGIN&&net.routes&&!Array.isArray(net.routes)&&
+ requireTrue(sea&&stage>=4&&stage<=6&&net.origin===ORIGIN&&net.routes&&!Array.isArray(net.routes)&&
   Array.isArray(net.history)&&net.history.length===0&&Array.isArray(net.integrationAttempts)&&net.integrationAttempts.length<=4096&&Array.isArray(net.transitions)&&
-  Object.keys(net).every(k=>['origin','routes','history','integrationAttempts','transitions'].includes(k)),'network structure or prior Sea differs');
+  Object.keys(net).every(k=>['origin','routes','history','integrationAttempts','transitions','intentForms','intentTests'].includes(k)),'network structure or prior Sea differs');
  const routes=Object.values(net.routes),score=R.profile(s,'fineGate').score,used=new Set(),segments=new Set(),intervals=[];
  requireTrue(routes.length<=100,'route scope exceeded');
  for(const [id,r] of Object.entries(net.routes)){
@@ -152,9 +152,9 @@ function verify(s,sea){
  }
  intervals.sort((a,b)=>a[0]-b[0]);let end=sea.completedMinute;
  for(const [start,finish] of intervals){requireTrue(start>=end,'overlapping original training, treatment or integration intervals');end=finish;}
- requireTrue((stage===5)===!!formed&&net.transitions.length===(formed?1:0)&&
+ requireTrue((stage>=5)===!!formed&&net.transitions.length===(formed?1:0)&&
   (!formed||eq(net.transitions[0],net.integrationAttempts.at(-1))),'completed network transition differs');
- if(formed){const m=s.player.meridian,p=formed.profile;
+ if(formed&&stage===5){const m=s.player.meridian,p=formed.profile;
   requireTrue(m.stableQiLimit===p.qi&&m.flow===p.flow&&m.recoveryRate===p.recovery&&s.player.maxQi>=p.qi,'actual current network capacity differs');}
  // Actual healthy completed segments, not assumed all 116, and connected
  // alternate circuits are evidence for later separately learned operation.
@@ -187,6 +187,18 @@ function topology(healthy,anchors){
 // is a *directed* closed sequence through distinct actual integrated
 // routes and Gates; mere adjacency is not a circulation demonstration.
 // Return the historical root without consulting current reserve.
+function routeProof(s,web,routeId,minute=s.world.minutes){
+ const formed=web?.formed;
+ requireTrue(formed&&int(minute,formed.completedMinute,s.world.minutes),'formed Web must predate individual route operation');
+ const net=s.table.powerPhysiology.meridian.advancedNetwork,
+  healthy=Object.values(net.routes).map(r=>at(r,minute)).filter(r=>r&&r.integrity===r.required&&!r.injuries.some(x=>!x.healed)),
+  connected=topology(healthy,formed.initialRouteIds),r=net.routes[routeId];
+ requireTrue(r&&connected.ids.includes(routeId),'actual healthy connected route required');
+ const complete=r.attempts.find(z=>z.source.newIntegrity===r.required&&z.source.startedMinute+z.source.minutes<=minute);
+ requireTrue(complete,'actual completed individual route source required');
+ return {webFormationSeal:formed.sourceSeal,routeId,mapSeal:r.seal,completionSeal:complete.seal,
+  completedMinute:complete.source.startedMinute+complete.source.minutes};
+}
 function circuitProof(s,web,legs,minute=s.world.minutes){
  const formed=web?.formed;
  requireTrue(formed&&int(minute,formed.completedMinute,s.world.minutes)&&Array.isArray(legs)&&legs.length>=2&&legs.length<=8,'actual formed Web and bounded directed closed circuit required');
@@ -216,4 +228,4 @@ function structuralReference(seaReference,web){
  return {...seaReference,source:'D14 candidate relative Web structural calibration',webQualityPermille:fraction,
   relativePermille:Object.fromEntries(Object.entries(seaReference.relativePermille).map(([k,v],j)=>[k,v+Math.trunc((hi[j]-lo[j])*fraction/1000)]))};
 }
-module.exports=Object.freeze({response,snapshot,finish,witness,mapProof,verify,profile,structuralReference,topology,circuitProof});
+module.exports=Object.freeze({response,snapshot,finish,witness,mapProof,verify,profile,structuralReference,topology,circuitProof,routeProof,check});

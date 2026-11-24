@@ -26,6 +26,7 @@ function scene(s,index,origin,id,routeId){
  return structuredClone(e);
 }
 function premise(s){
+ if(s.mechanicsVersion===2)throw Error('Candidate Stage VII requires its separate original tissue integration');
  const net=s.table?.powerPhysiology?.meridian?.advancedNetwork,m=s.player?.meridian;
  if(m?.stage!==6||!net||!Net.verify(s)||!Intent.verify(s)||
   !net.intentTests?.some(x=>x.source?.formed))
