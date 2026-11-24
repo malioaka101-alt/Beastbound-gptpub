@@ -31,6 +31,46 @@ function profile(gates){
  return {...p,flow:Math.max(2,p.flow)};
 }
 function seal(source){return {source,seal:hash(source)};}
+function verifyPressure(x,loss){
+ if(!loss){if(x.pressure!==null)throw Error('No original Dantian pressure injury without severe failure');return;}
+ const p=x.pressure,b=p?.bodyBefore;
+ if(!b||b.status!=='ok'||b.ward||!Array.isArray(b.wounds)||b.wounds.length!==3||
+  !Array.isArray(b.boxes)||b.boxes.length!==3||b.wounds.some((n,i)=>!integer(n,0,b.boxes[i]))||
+  b.boxes.some(n=>!integer(n,1,1000))||b.stamina!==x.staminaAfter||
+  p.rngBefore!==x.rngAfterCheck)
+  throw Error('Original Dantian pressure injury requires the actual canonical body and original check sequence');
+ // Scratch replay of the same original wound owner; never draws on the
+ // actor's current RNG, repairs the current body or rolls a second action.
+ const copy=structuredClone(b),scratch={mechanicsVersion:2,world:{minutes:x.started},
+  rngState:p.rngBefore,log:[]},harm=require('./combat').harm(scratch,copy,2);
+ if(!eq(harm,p.harm)||!eq(copy,p.bodyAfter)||scratch.rngState!==p.rngAfter)
+  throw Error('Original Dantian pressure injury differs from canonical harm replay');
+}
+// D14 candidate structural envelope, separate from the currently supported
+// first-Gate operational profile. Never infer measured load, movement or
+// combat impact from it. Earlier actual quality deficits are retained.
+function structuralReference(foundation,awakening,gates,sea){
+ const prior=require('./meridian-early-capability').relative(foundation,awakening,null),
+  keys=Object.keys(prior),rows=[
+   [4000,1875,2500,650,5000,3000,1800,1300,1500,850],
+   [12000,3125,5000,500,20000,5000,2500,1600,2000,750],
+   [50000,6250,13750,325,100000,10000,4000,2200,3000,600],
+   [200000,13750,37500,175,600000,20000,7000,3500,5000,450],
+   [1000000,43750,175000,90,5000000,50000,12000,6000,9000,300]];
+ Law.qualities(gates);
+ const quality={Perfect:1000,Sound:850,Flawed:400},bands=[];
+ for(let i=0;i<3;i++)bands.push(Math.floor(gates.slice(i*36,i*36+36).reduce((n,g)=>n+quality[g.quality],0)/36));
+ // Conservative proposed Sea-quality interpolation. Max original purity
+ // is six, density seven, and unflawed throughflow ten. Formation
+ // stability is the saved formation value, not current reserve or fatigue.
+ const seaQuality=Math.min(1000,Math.floor(sea.purity*1000/6),Math.floor(sea.density*1000/7),
+  Math.floor(sea.profile.flow*1000/10),sea.formationStability*10);
+ const fractions=[...bands,seaQuality],relativePermille=Object.fromEntries(keys.map((k,i)=>[
+  k,prior[k]+fractions.reduce((n,q,j)=>n+Math.trunc((rows[j+1][i]-rows[j][i])*q/1000),0)]));
+ return {source:'D14 candidate relative structural calibration',relativePermille,
+  bandQualityPermille:bands,seaQualityPermille:seaQuality,
+  modelledOnly:true,noMeasuredAbsoluteOrOperationalOutput:true};
+}
 function verify(s,{gates,gateFinishedMinute=-1}={}){
  if(s.mechanicsVersion!==2)throw Error('Isolated candidate Sea source required');
  const m=s.player.meridian,record=s.table?.meridianSeaFormation,
@@ -79,6 +119,7 @@ function verify(s,{gates,gateFinishedMinute=-1}={}){
    result.degree!==check.degree||result.earned!==delta.correction/1000||
    result.progress!==delta.next/1000||result.formed!==delta.complete)
    throw Error('Original Dantian Sea check, correction or pressure consequence differs');
+  verifyPressure(x,loss);
   if(delta.complete){
    const f=Law.formation({...quality,stability});
    if(!eq(x.formedSea,{rings:1,density:f.density,purity:f.purity,stability,
@@ -108,4 +149,4 @@ function verify(s,{gates,gateFinishedMinute=-1}={}){
   formationStability:x.formedSea.stability,profile:p,
   noFreeTechniqueOrEvolution:true,independentOfCurrentQi:true};
 }
-module.exports=Object.freeze({ORIGIN,root,response,profile,seal,verify});
+module.exports=Object.freeze({ORIGIN,root,response,profile,seal,verify,verifyPressure,structuralReference});

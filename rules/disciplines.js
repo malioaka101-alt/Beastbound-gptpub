@@ -1054,6 +1054,9 @@ function seaWorkOriginal(s,params={}){
   throw Error('An optional Dantian approach must describe an actual attempt, not a claimed result');
  const quality=seaPrerequisites(s);
  const self=independentSite(s,'meridian',{shortSession:true});
+ if(s.mechanicsVersion===2){const c=s.table?.combatants?.player;
+  if(!c||c.status!=='ok'||c.ward||c.stamina!==s.player.stamina)
+   throw Error('Actual original unwarded Dantian circulation body required');}
  const theory=witnessedTheory(s,'meridian',guidanceId);
  const seaLaw=require('./meridian-shared-original-sea'),
   plan=seaLaw.working({perfect:quality.perfect,flawed:quality.flawed,
@@ -1095,12 +1098,15 @@ function seaWorkOriginal(s,params={}){
   rngAfterCheck:s.rngState,qiAfter:s.player.qi,staminaAfter:s.player.stamina});
   require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});}
  record.points=candidate?candidateResponse.next/1000:Math.min(5,record.points+earned);
- let backlash=null;
+ let backlash=null,pressure=null;
  if(check.degree==='severe failure'){
   backlash='Qi pressure injury';
   s.player.meridian.stability=Math.max(1,s.player.meridian.stability-4);
   U.ensurePlayer(s);
-  Combat.harm(s,Combat.get(s,'player'),2);
+  const body=Combat.get(s,'player'),before=candidate?structuredClone(body):null,
+   rngBefore=s.rngState,harm=Combat.harm(s,body,2);
+  if(candidate)pressure={bodyBefore:before,bodyAfter:structuredClone(body),
+   rngBefore,rngAfter:s.rngState,harm:structuredClone(harm)};
   U.sync(s,{source:'wounds'});
  }
  let formed=false,profile=null;
@@ -1127,7 +1133,7 @@ function seaWorkOriginal(s,params={}){
   progress:record.points,formed};
  record.attempts.push(result);
  if(candidate){Object.assign(proof,{stabilityAfter:s.player.meridian.stability,
-  pressureInjurySteps:backlash?2:0,result:structuredClone(result),
+  pressureInjurySteps:backlash?2:0,pressure,result:structuredClone(result),
   formedSea:formed?structuredClone(s.player.meridian.dantianSea):null,
   formedProfile:formed?structuredClone(profile):null});
   (record.candidateAttempts||=[]).push(Sea.seal(proof));}

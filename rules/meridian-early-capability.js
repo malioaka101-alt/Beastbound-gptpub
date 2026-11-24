@@ -228,7 +228,9 @@ function permanent(s){
    require('./meridian-sea-capability').verify(s,{gates,gateFinishedMinute:priorEnd}):null;
  return {version:2,system:'meridian',earnedEarlyStructures:rows.map(r=>r.source.target),
   relativePermille,absoluteMeasurements:null,earnedGates:stage>=3?structuredClone(gates):[],
-  ...(sea?{earnedSea:sea,advancedPhysicalCalibrationPending:true}:{}),
+  ...(sea?{earnedSea:sea,modelledAdvancedStructuralReference:
+   require('./meridian-sea-capability').structuralReference(quality,q2,gates,sea),
+   advancedPhysicalCalibrationPending:true}:{}),
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true};
 }
 module.exports=Object.freeze({preparation,recordPractice,rite,permanent,gateEvidence,gateReceipt,relative});
