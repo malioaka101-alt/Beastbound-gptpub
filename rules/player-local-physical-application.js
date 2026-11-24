@@ -114,6 +114,8 @@ function verifyLanding(s,x){
  const c={...structuredClone(b),sapience:null,ward:null},scratch={mechanicsVersion:2,rngState:1};
  return eq(z,landingConsequence(scratch,c,x.result));
 }
+function knownMass(t){return t.result.travel?.carry?.mass??t.result.verticalLoad?.mass??null;}
+function matchesObject(prior,t,d){return !prior||(prior.to===d.from&&prior.objectName===t.result.objectName&&(!prior.mass||!knownMass(t)||eq(prior.mass,knownMass(t))));}
 function read(s){
  if(s.mechanicsVersion!==2)throw Error('Isolated candidate physical application required');
  const actorId=s.player.capabilityProfile.grouped.source.actorId,rows=s.table.localPhysicalApplications||[];
@@ -138,9 +140,9 @@ function read(s){
    x.qiAfter!==x.qiBefore-(sustained?.totalQi??active?.qiSpent??0)||x.qiAfter<0||
    x.noCheckOrProgression!==true||!verifyLanding(s,x)||
    (d.localQiAmplification?!active||!eq(active.reference,activeReference(x.reference,t))||!A.verifyLocalSource(s,active,d,t.intent,actorId,x.started,x.qiBefore):active!==null)||
-   (objectKey&&objects[objectKey]&&objects[objectKey].to!==d.from))
+   (objectKey&&!matchesObject(objects[objectKey],t,d)))
    throw Error('Inconsistent original local work, position or resource history');
-  if(objectKey)objects[objectKey]={objectId:t.result.objectId,objectName:t.result.objectName,to:d.to,sourceSeal:row.seal};
+  if(objectKey){const mass=knownMass(t)??objects[objectKey]?.mass;objects[objectKey]={objectId:t.result.objectId,objectName:t.result.objectName,to:d.to,sourceSeal:row.seal,...(mass?{mass}:{})};}
   if(!objectKey||t.journey)locations[x.location+'|'+d.localSceneId]={to:d.to,sourceSeal:row.seal,historicalOnly:true};
   previous=row.seal;last=x.finished;used.add(d.applicationId);
  }
@@ -156,8 +158,8 @@ function apply(s,{witnessIndex,...extra}={}){
   throw Error('Current supported individual body and unopposed local situation required');
  const event=structuredClone(trial.log[witnessIndex]),t=witness(trial,event,view.actorId,started,location),d=event.details,
   objectKey=t.result.objectId?location+'|'+d.localSceneId+'|'+t.result.objectId:null;
- if(prior.used.has(d.applicationId)||objectKey&&prior.objects[objectKey]&&prior.objects[objectKey].to!==d.from)
-  throw Error('Already committed opportunity or changed original object position');
+ if(prior.used.has(d.applicationId)||objectKey&&!matchesObject(prior.objects[objectKey],t,d))
+  throw Error('Already committed opportunity or changed original object position, identity or known mass');
  const reference=P.intrinsicChannels(view,t.keys),
   amplification=d.localQiAmplification?A.prepare(trial,view,d,t.intent,c,d.elapsed):null,
   result=solve(t,reference,amplification),qiBefore=p.qi,staminaBefore=c.stamina,

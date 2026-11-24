@@ -280,17 +280,18 @@ test('actual noncombat owner moves a supported load beyond combat calibration an
  carry.details.localJourney={activationElapsed:q('elapsed',0),rampElapsed:q('elapsed',2000000),
   actualContinuousGaitAndSurfaceObservation:text,actualContinuousTissueAndHeatObservation:text,
   actualStartCruiseBrakeAndEndObservation:text,noExternalMotionOrPersistentEffect:true,
-  carry:{objectId:'stone_block',objectName:'Stone block',mass:q('mass',100000),actualMassGripAndSupportedLoadObservation:text,
+  carry:{objectId:'stone_block',objectName:'Stone block',mass:q('mass',300000),actualMassGripAndSupportedLoadObservation:text,
    actualMortalGravityAndLevelPathObservation:text,actualPermissionAndPlacementObservation:text,nonlivingLoadSupportedThroughout:true}};
  s.log.push(carry);const carried=L.apply(s,{witnessIndex:s.log.length-1});
  A.equal(carried.travel.required.speed.value,'1000');A.equal(carried.travel.required.acceleration.value,'500');
- A.equal(carried.travel.carry.supportedLoadForce.value,'1030');A.equal(carried.staminaSpent,1);A.equal(carried.qiSpent,0);
+ A.equal(carried.travel.carry.supportedLoadForce.value,'3090');A.equal(carried.staminaSpent,2);A.equal(carried.qiSpent,0);
  A.equal(carried.elapsedMinutes,2);A.equal(carried.remainingSubMinute.value,'14000000');
  A.equal(L.read(s).objects['crossing|yard_01|stone_block'].to,'shed');
  A.equal(L.read(s).locations['crossing|yard_01'].to,'shed');
  const wrongLoad=structuredClone(carry);Object.assign(wrongLoad,{day:E.day(s),time:E.clock(s)});
  Object.assign(wrongLoad.details,{applicationId:'carry_02',from:'shed',to:'barn'});wrongLoad.details.localJourney.carry.mass=q('mass',1000000);s.log.push(wrongLoad);
- const snapshot2=JSON.stringify(s);A.throws(()=>L.apply(s,{witnessIndex:s.log.length-1}),/intrinsic support/);A.equal(JSON.stringify(s),snapshot2);
+ const snapshot2=JSON.stringify(s);A.throws(()=>L.apply(s,{witnessIndex:s.log.length-1}),/known mass/);A.equal(JSON.stringify(s),snapshot2);
+ A.equal(L.read(s).objects['crossing|yard_01|stone_block'].mass.value,'300000');
 });
 
 test('vertical geometry separates launch, falling and landing, and derives load from actual mass',()=>{
@@ -365,4 +366,38 @@ test('sustained gait separates acceleration, cruising, actual leg delivery and i
  f.d.localJourney.carry={objectId:'heavy_load',objectName:'Load',mass:q('mass',100000),actualMassGripAndSupportedLoadObservation:obs,
   actualMortalGravityAndLevelPathObservation:obs,actualPermissionAndPlacementObservation:obs,nonlivingLoadSupportedThroughout:true};
  A.throws(()=>J.plan(f.d,ref,active,8),/intrinsic support/);
+});
+
+test('actual sustained reinforced movement commits the shared local clock, energy and historical receipt',()=>{
+ const f=fixture('physique_sustained_reinforcement','left-leg'),E=require('../engine'),C=require('../rules/combat'),Base=require('../rules/individual-physical-baseline'),
+ s=f.s,p=s.player,c=C.makeCombatant({name:'P',toughness:10,defense:12,stamina:8});
+ s.world.location='crossing';s.rngState=123456;p.stamina=c.stamina;p.maxStamina=c.maxStamina;p.rift={};p.livedYears={age:20,nextBirthdayInDays:300};
+ p.capabilityProfile={grouped:{source:{actorId:'test-person'}},physicalBaseline:{seal:'controlled-baseline',matureReference:Base.reference({str:10,dex:10,con:10,int:10,wis:10,cha:10})}};
+ const b=Base.atAge(p.capabilityProfile.physicalBaseline.matureReference,20);
+ f.physical.modelledBaseline={...b};f.physical.supportedIntrinsicRelative={...f.physical.supportedIntrinsicRelative,endurance:1000};
+ f.physical.modelledIntrinsic=Object.fromEntries(Object.entries(f.physical.supportedIntrinsicRelative).map(([k,v])=>[k,P.scale(k,b[k],v)]));
+ s.table={combatants:{player:c}};s.log=[];
+ const deps={'node:crypto':Crypto,'./typed-quantity':Q,'./physical-capability':{...P,readPlayer:()=>f.physical},
+  './tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion'),'./tactical-local-qi-amplification':f.amp,
+  '../engine':E,'./player-bounded-physical-task':require('../rules/player-bounded-physical-task'),
+  './individual-physical-baseline':Base,'./world':require('../rules/world'),'./unified':{sync:()=>{}},
+  './local-vertical-physics':require('../rules/local-vertical-physics'),'./combat':C,'./shared-world-clock':require('../rules/shared-world-clock'),
+  './meridian-sustained-local-work':require('../rules/meridian-sustained-local-work'),'./local-sustained-travel':require('../rules/local-sustained-travel')};
+ const module={exports:{}},source=fs.readFileSync(path.resolve(__dirname,'../rules/player-local-physical-application.js'),'utf8');
+ vm.runInNewContext('(function(require,module,exports,structuredClone){'+source+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k]},module,module.exports,structuredClone);
+ const L=module.exports;f.w.channel='movement';f.w.locomotorSupportObservation=obs;
+ const d={origin:L.ORIGIN,actorId:'test-person',location:'crossing',applicationId:'travel_01',localSceneId:'long_lane',kind:'movement',from:'gate',to:'far gate',
+  episodeElapsed:q('elapsed',13000000),worldSubMinute:q('elapsed',0),elapsed:q('elapsed',0),
+  actualEpisodeAndTimeObservation:obs,actualBodyAndSupportObservation:obs,actualSafeCompletionObservation:obs,
+  unopposedCertainSupportedOperation:true,noNewSkillPowerRewardOrSecondEffect:true,
+  localMovement:{distance:q('distance',550000),elapsed:q('elapsed',12000000),clearPathObservation:obs,footingAndBrakingObservation:obs,unassistedRestToRest:true},
+  localJourney:{activationElapsed:q('elapsed',1000000),rampElapsed:q('elapsed',2000000),actualContinuousGaitAndSurfaceObservation:obs,
+   actualContinuousTissueAndHeatObservation:obs,actualStartCruiseBrakeAndEndObservation:obs,noExternalMotionOrPersistentEffect:true}};
+ s.log.push({type:'story',text:obs,day:E.day(s),time:E.clock(s),details:{...d,episodeElapsed:q('elapsed',12000000),localJourney:{...d.localJourney,activationElapsed:q('elapsed',0)}}});
+ const before=JSON.stringify(s);A.throws(()=>L.apply(s,{witnessIndex:0}),/reference insufficient/);A.equal(JSON.stringify(s),before);
+ s.log.push({type:'story',text:obs,day:E.day(s),time:E.clock(s),details:{...d,localQiAmplification:f.w}});
+ const z=L.apply(s,{witnessIndex:1});A.equal(z.distance.value,'550000');A.equal(z.travel.required.speed.value,'55000');
+ A.equal(z.qiSpent,45);A.equal(s.player.qi,15);A.equal(z.staminaSpent,1);A.equal(s.player.stamina,7);
+ A.equal(z.remainingSubMinute.value,'13000000');A.equal(s.world.minutes,100);A.equal(s.rngState,123456);
+ A.equal(L.read(s).locations['crossing|long_lane'].to,'far gate');
 });

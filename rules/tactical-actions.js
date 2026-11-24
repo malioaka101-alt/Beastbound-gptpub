@@ -156,6 +156,7 @@ function profile(s,d,actor,physical,weapon=null,amplification=null){
   ...(localTolerance?{intrinsicToleranceSource:localTolerance.source,targetTissue}:{})};
 }
 function execute(s,position,intent,event,index,previousTiming=null,companion=null){
+ if(event?.details?.localJourney!==undefined)throw Error('Sustained travel requires its original noncombat owner');
  const p=s.table.combatants.player,prior=p.candidateBurstCharge;
  // No charge survives a different action. Paid Qi is not refunded.
  if(prior&&event?.details?.chargeOperation===undefined){
