@@ -55,3 +55,42 @@ test('prepared Sea contact uses original attack once, exact reserve and historic
   A.throws(()=>B.verifyArchived(s,bad,24,20),/prepared burst/);
  }
 });
+
+test('prepared integrated burst retains actual tissue delivery and old immediate receipts',()=>{
+ const Delivery=require('../rules/meridian-physique-delivery');
+ for(const [id,intent,price,mag,flow] of [['physique_contact_burst','physique_burst',30,5,20],['constitution_contact_burst','constitution_burst',60,6,30]]){
+  const tissue={origin:Delivery.ORIGIN,interfaceSeal:'interface',tissueKey:'muscle:left-arm',region:'left-arm',
+   ...(mag===6?{advanced:{constitutionFormationSeal:'formed',priorLessonSeal:'prior'}}:{})},
+   root={seaFormationSeal:'sea',carrierLessonHash:'carrier',tissueDelivery:tissue},sourceHash=hash(root),
+   profile={techniqueId:id,qiCost:price,magnitude:mag,sourceHash,burstRoot:root,learnedAtMinute:10,originalQiFlow:flow},
+   Learn={ID:id,combatProfile:()=>profile,learned:()=>({gateSourceHash:sourceHash,learnedAtMinute:10}),verifyAt:()=>({root})},
+   original={earnedSea:{sourceSeal:'sea',completedMinute:5,profile:{flow:10}},
+    earnedPhysique:{formed:{completedMinute:8,profile:{flow:20}}},...(mag===6?{earnedConstitution:{formed:{completedMinute:9,profile:{flow:30}}}}:{})},
+   carrier={techniqueId:'qi_strike',qiCost:3,damage:8,offM:0,nonlethal:true,modifier:2,source:obs},
+   B=owner('../rules/meridian-sea-burst',{'./meridian-sustained-reinforcement':{burst:{ID:'dantian_sea_contact_burst'},
+    physiqueBurst:mag===5?Learn:{ID:'physique_contact_burst'},constitutionBurst:mag===6?Learn:{ID:'constitution_contact_burst'}},
+    './typed-quantity':Q,'node:crypto':Crypto,'./meridian-qi-strike':{attackProfile:()=>carrier},'./meridian-early-capability':{permanent:()=>original},
+    './meridian-prepared-burst':P,'./meridian-physique-delivery':Delivery}),
+   b=mag===5?B.physique:B.constitution,
+   s={mechanicsVersion:2,world:{minutes:20},battle:{mode:'tactical-v2'},player:{qi:price,mana:9,conditions:[]},
+    table:{combatants:{player:{status:'ok',stamina:6,wounds:[0,0,0]}}}},
+   d={verifiedTechniqueId:id,clearSupportedLocalTechniqueLine:true,noInventedLongRangeOrDamageConversion:true,noProjectionOrSecondTechnique:true,
+    currentLearnedTechniqueLineObservation:obs,actualLocalTargetAndResistanceObservation:obs,currentSeaPressureAndReleaseObservation:obs,
+    seaFormationSeal:'sea',carrierLessonHash:'carrier',tissueDeliveryRootHash:hash(tissue),tissueInterfaceSeal:'interface',
+    actualDeliveredTissueKey:tissue.tissueKey,actualLocalDeliveryAndReturnFlowObservation:obs,actualLocalPressureAndToleranceObservation:obs,
+    noAutomaticWholeBodyProtectionOrNewTrait:true,actualContactCarrierRegion:'left-arm',actualIntegratedContactCarrierObservation:obs,
+    ...(mag===6?{advancedFormationSeal:'formed',priorIntegratedLessonSeal:'prior',actualAdvancedDeliveryAndLimitingObservation:obs,noExternalFieldOrAutomaticTransformation:true}:{}),
+    elapsed:q('elapsed',0),separation:q('distance',1200),playerForwardExtent:q('distance',500),beastForwardExtent:q('distance',500)},
+   ability=b.attackProfile(s),args={ability,elapsed:d.elapsed,gap:200n};
+  for(const prepared of [false,true]){
+   const w={...d,...(prepared?{preparedBurst:witness()}:{})},pulse=b.pulse(s,{...args,witness:w});
+   A.equal(pulse.source.qiCost,price);A.equal(pulse.source.originalMagnitude,mag);
+   A.equal(pulse.source.prepared?.packetQi,prepared?price:undefined);
+   const row={source:{intent,witness:{details:w},result:{enemyAction:'hold',seaBurstPulse:pulse,
+    position:{elapsed:q('elapsed',4000000)},learnedTechnique:{techniqueId:id,actualResource:'qi',resourceSpent:price,originalAuthoredDamage:8,
+    originalOffensiveMagnitude:mag,hit:false},playerCost:1,playerAction:{originalAttack:{hit:false}}}}};
+   A.equal(b.verifyArchived(s,row,price,20),true);
+   A.throws(()=>b.pulse(s,{...args,witness:{...w,actualContactCarrierRegion:'right-arm'}}),/original carrier source/);
+  }
+ }
+});
