@@ -142,7 +142,8 @@ function readPlayer(s){
  const mundaneExperience=require('./mundane-physical-experience').read(s);
  const congenital=require('./congenital-capability').readPlayer(s);
  return {version:2,actorId:p.capabilityProfile.grouped.source.actorId,source:'original-early-structural-owners',
-  contributions,overlapEnvelopePermille:ceiling,
+  contributions,overlapEnvelopePermille:advancedReference?.relativePermille??ceiling,
+  ...(advancedReference?{earlyOverlapEnvelopePermille:ceiling}:{}),
   supportedIntrinsicRelative:!blockers.length?(advancedReference?.relativePermille??ceiling):null,
   unresolvedCompatibility:blockers,condition,
   modelledBaseline:baseline,modelledIntrinsic,modelledEarlyIntrinsic,modelledAdvancedIntrinsic,advancedReference,modelledNotMeasured:true,

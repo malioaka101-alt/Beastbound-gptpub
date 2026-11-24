@@ -9,11 +9,13 @@ function forceReference(s,physical,proof){
  if(proof?.advancedMeridianProjection===true){
   const owned=physical?.contributions?.meridian,ref=physical?.advancedReference;
   if(!owned||!ref||!eq(ref,owned.candidateIntrinsicReference)||!physical.modelledAdvancedIntrinsic?.force||
-   Object.keys(physical.contributions).length!==1)
+   Object.keys(physical.contributions).length!==1||!Number.isInteger(physical.condition?.age)||
+   physical.condition.age<3||physical.condition.age>120||!eq(physical.modelledAdvancedIntrinsic.force,
+    require('./physical-capability').scale('force',physical.modelledBaseline.force,ref.relativePermille.force)))
    throw Error('Actual sole-source advanced Meridian intrinsic reference required');
   const hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
   return {reference:physical.modelledAdvancedIntrinsic.force,signature:hash({origin:'advanced-meridian-bounded-contact-v2',
-   anatomy:owned,baseline:physical.modelledBaseline.force,age:physical.condition.age}),advanced:true,relative:ref.relativePermille.force};
+   actorId:physical.actorId,anatomy:owned,baseline:physical.modelledBaseline.force,age:physical.condition.age}),advanced:true,relative:ref.relativePermille.force};
  }
  return {reference:physical.modelledEarlyIntrinsic?.force??physical.modelledIntrinsic?.force,signature:Task.signatureAt(s,s.world.minutes).signature,advanced:false};
 }
@@ -102,6 +104,7 @@ function physicalSource(s,physical,quantity,proof){
 // matching alone NEVER grants present capability.
 function verifyArchivedSource(force,proof,source){
  const n=Q.validate(force);
+ if(n<=0n||n>2000n)return false;
  if(n<=100n)return proof===undefined&&source===undefined;
  const advanced=source?.advancedMeridianProjection===true;
  if(!proof||!source||source.origin!==PASSIVE||
@@ -142,7 +145,7 @@ function verifyArchivedSource(force,proof,source){
   return false;
  const Crypto=require('node:crypto'),
   h=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
- if(advanced&&source.originalCurrentStructureSignature!==h({origin:'advanced-meridian-bounded-contact-v2',anatomy:source.originalEarnedRelativeSource,baseline:source.originalIndividualBaselineForce,age:source.originalReferenceAge}))return false;
+ if(advanced&&source.originalCurrentStructureSignature!==h({origin:'advanced-meridian-bounded-contact-v2',actorId:source.actorId,anatomy:source.originalEarnedRelativeSource,baseline:source.originalIndividualBaselineForce,age:source.originalReferenceAge}))return false;
  return h(source.originalEarnedRelativeSource)===source.originalEarnedAnatomyHash&&
   source.currentIndependentLoadObservationHash===h(proof);
 }

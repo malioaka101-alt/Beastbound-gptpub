@@ -57,6 +57,9 @@ test('advanced single-source witnessed bounded force may exceed early reference 
  A.throws(()=>F.physicalSource(s,physical,high,proof(physical,high)),/Unsupported/);
  A.throws(()=>proof({...physical,contributions:{...physical.contributions,arcane:{}}}),/sole-source/);
  A.equal(F.verifyArchivedSource(amount,p,{...v.source,originalReferenceAge:11}),false);
+ A.equal(F.verifyArchivedSource(amount,{...p,actorId:'other-person'},{...v.source,actorId:'other-person'}),false);
+ A.throws(()=>proof({...physical,modelledAdvancedIntrinsic:{force:Q.make('force','16001')}}),/sole-source/);
+ A.equal(F.verifyArchivedSource(high,{...p,observedBoundedForce:high},{...v.source,actualBoundedForce:high}),false);
  const forged=structuredClone(v.source);forged.originalEarnedRelativeSource.candidateIntrinsicReference.relativePermille.force++;
  forged.originalEarnedAnatomyHash=Crypto.createHash('sha256').update(JSON.stringify(forged.originalEarnedRelativeSource)).digest('hex');
  A.equal(F.verifyArchivedSource(amount,p,forged),false);
