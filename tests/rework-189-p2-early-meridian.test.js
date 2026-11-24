@@ -390,7 +390,9 @@ for(const route of ['independent','capability']){
     A.equal(candidate.table.powerPhysiology.meridian.transitions.at(-1).gate,required);
    const forged=structuredClone(candidate);
    const first=forged.table.powerPhysiology.meridian.candidateBandGates[required][0];
-   first.source.check.roll=1;
+   // The archived actual roll may already be 1. Ensure the tamper test
+   // always changes the original source without changing its seal.
+   first.source.check.roll=first.source.check.roll===1?2:1;
    A.throws(()=>P.permanent(forged),
     /Unverified original first Gate receipt|Inconsistent original Meridian check receipt/);
   }
