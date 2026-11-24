@@ -108,6 +108,7 @@ function permanentNpc(s,p){
  if(!p.originalEarlyDisciplinePreparation?.body?.sessions.some(x=>x.source.outcome==='breakthrough'))return null;
  const owner=require('./independent-original-body-cycle-two');
  if(!owner.verify(s,p)||!require('./independent-original-body-organ-cycle-three').verify(s,p))throw Error('Unverified independent Body refinement proof');
+ if(!require('./independent-original-body-nerve-sense-four').verify(s,p)||!require('./independent-original-body-living-physiques').verify(s,p))throw Error('Unverified independent higher Body proof');
  return historicalNpc(p,s.world.minutes);
 }
 function historicalNpc(p,minute){
@@ -123,9 +124,20 @@ function historicalNpc(p,minute){
   // D14 II→III signed increments on the existing quality-scaled baseline; other channels await source calibration.
   const delta={force:82000,speed:5875,latency:-250,impactTolerance:460000};for(const [k,v] of Object.entries(delta))base.relativePermille[k]+=Math.trunc(v*quality/1000);
   base.earnedEarlyStructures.push('Organ Cycle');base.organFormationQuality=quality;base.laterCalibration='candidate-D14-signed-increment-v1';}
- return {...base,sourceSeal:third?.seal||second?.seal||row.seal,privateToGM:true};
+ const later=branchesAt(p,minute);if(later.length){if(!third)throw Error('Actual Organ Cycle required before higher Body branches');projectBranches(base,later,third.seal);}
+ return {...base,sourceSeal:later.at(-1)?.seal||third?.seal||second?.seal||row.seal,privateToGM:true};
 }
 // Read-only relative Body-cycle law for auditing source-owned force;
 // this pure ratio grants neither a completed rite nor any ability.
 function organAt(p,minute){return p.originalBodyOrganCycleThree?.sessions?.find(x=>x.seal===p.originalBodyOrganCycleThree.originalCycleThreeSourceHash&&x.source.origin==='source-earned-independent-original-body-organ-cycle-three-v1'&&x.source.completedAfter===true&&require('./independent-physical-projection').completed(x,minute));}
-module.exports=Object.freeze({organAt,SPEC,response,preparation,recordPractice,rite,relative,permanent,permanentNpc,historicalNpc});
+const branchNames={4:'Nerve-Sense Cycle',5:'Blood-Essence Cycle',6:'Adaptive Physique Cycle',7:'Evolved Physique Cycle'};
+function branchesAt(p,minute){return [...(p.originalBodyNerveSenseFour?.sessions||[]),...(p.originalBodyLivingPhysiques?.sessions||[])].filter(x=>{const q=x.source;return q.kind==='form'&&q.accepted&&q.check?.success&&q.after.completed&&!q.before.completed&&Number.isSafeInteger(q.minute)&&Number.isSafeInteger(q.actualMinutes)&&q.minute+q.actualMinutes<=minute;}).sort((a,b)=>a.source.minute-b.source.minute);}
+function projectBranches(base,rows,organSeal){const original={...base.relativePermille},seen={},refs={4:[8000,12000,.8,100000],5:[30000,5000,3,300000],6:[50000,9000,1.5,3000000],7:[1000000000,1000000,.01,100000000000000]},root=[100,75,50,500];
+ for(const row of rows){const q=row.source,cycle=q.cycle??4,quality=({exceptional:1000,strong:850,success:650})[q.check.degree];if(!refs[cycle]||!quality||seen[cycle]||q.organSourceHash!==organSeal)throw Error('Actual individual higher Body formation required');
+  const v=base.relativePermille,ref=refs[cycle];if(cycle===7&&(!seen[4]||!seen[5]||!seen[6]||q.supportingProof?.nerve!==seen[4]||q.supportingProof?.blood!==seen[5]||q.supportingProof?.adaptive!==seen[6]))throw Error('Evolved Physique requires actual three branches');
+  const from=cycle===7?[50000,12000,.8,3000000]:root;
+  for(const [k,j,scale] of [['force',0,1000],['speed',1,125],['impactTolerance',3,1000]]){const gain=Math.trunc((ref[j]-from[j])*scale*quality/1000),value=(cycle===7?v[k]:original[k])+gain;v[k]=Math.max(v[k],Math.min(Number.MAX_SAFE_INTEGER,value));}
+  const latency=(cycle===7?v.latency:original.latency)*(1-(1-ref[2]/from[2])*quality/1000);v.latency=Math.min(v.latency,Math.max(1,Math.ceil(latency)));
+  seen[cycle]=row.seal;base.earnedEarlyStructures.push(branchNames[cycle]);}
+ base.laterCalibration='candidate-D14-body-compatible-branch-envelope-v1';base.branchFormationSources=seen;return base;}
+module.exports=Object.freeze({branchesAt,branchNames,projectBranches,organAt,SPEC,response,preparation,recordPractice,rite,relative,permanent,permanentNpc,historicalNpc});

@@ -484,3 +484,8 @@ Focused higher architecture regression: first run incomplete: TypeError: H.stamp
 Exported existing H.stamp for higher-owner use; fixture Arcane IX capacity corrected to original Build 210. Retry incomplete: Error: Original predecessor, fresh witnessed architecture and unused safe personal discipline day required
 
 Corrected fixed-two-practice fixture to stop when actual preparation is ready; exceptional score-9 checks may resolve six points in one operation, no artificial second attempt. 2 groups / 213 assertions passed in focused V8 execution, all six higher Circles and four higher Soul phases, controlled previous proofs and witness/night/cosmology stubs. Native and natural acceptance pending.
+
+
+## Candidate witnessed Body IV, V, VI and VII
+
+Original neural map/extend and whole-body countertest, independent Blood and Adaptive branches after Organ III, Evolved VII requiring actual IV/V/VI, individual tissue work and original ration-backed VII maintenance preserved. Historical Survival rank/PP and tissue aptitude correction for neural regions and six-point whole-body work; uncapped individual tissue practice keeps original PP law, not an extra rank. Five-minute accepted map interval, actual cost/wound/capacity without refill, shared daily decision, source verification and atomic candidate work. Temporary Adaptive assume/release is deliberately blocked in candidate until functional reconciliation. D14 branches combine per-channel maxima rather than stacking ranks, Evolved uses actual supporting proof; four channels only, provisional proportional positive latency and safe-integer cap (VII impact ideal exceeds safe numeric precision; exact typed quantity calibration deferred). Full tests pending. No main/live changes.

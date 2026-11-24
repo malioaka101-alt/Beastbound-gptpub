@@ -39,7 +39,8 @@ function structuresAt(p,minute){
  if(body){
   const second=p.originalBodyCycleTwo?.sessions?.find(x=>x.seal===p.originalBodyCycleTwo.originalCycleTwoSourceHash&&completed(x));
   const third=require('./body-early-capability').organAt(p,minute);
-  found.body={sourceSeal:(third||second||body).seal,earnedEarlyStructures:[body.source.effect.completedCycle,...(second?['Bone-Marrow Cycle']:[]),...(third?['Organ Cycle']:[])]};
+  const B=require('./body-early-capability'),later=B.branchesAt(p,minute);
+  found.body={sourceSeal:(later.at(-1)||third||second||body).seal,earnedEarlyStructures:[body.source.effect.completedCycle,...(second?['Bone-Marrow Cycle']:[]),...(third?['Organ Cycle']:[]),...later.map(x=>B.branchNames[x.source.cycle??4])]};
  }
  const rift=early('rift',['breakthrough'])[0];
  if(rift){

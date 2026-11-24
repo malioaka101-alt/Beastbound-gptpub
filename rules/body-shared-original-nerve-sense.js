@@ -20,8 +20,17 @@ function grow(progress,integrated,focus,check){
  }
  return {progress:after,integrated,earned,strainAdded};
 }
+// Same original per-region and whole-body readiness; aptitude corrects only
+// the actually addressed remaining tissue discrepancy, never the integration flag.
+function candidateGrow(progress,integrated,focus,check,score){
+ const g=grow(progress,integrated,focus,check),R=require('./capability-response');
+ if(check.success)for(const id of Object.keys(progress))if(id===focus||focus==='integrated'){
+  const left=2000-Math.round(progress[id]*1000),normal=Math.round((g.progress[id]-progress[id])*1000),q=[0,600,850,1000][Core.progress(check.degree)];
+  g.progress[id]=(2000-left+Math.min(left,normal+R.correction(left,score,q,1000,1000)))/1000;}
+ return g;
+}
 const repaired=(strain,check)=>check.success?Math.max(0,strain-2):strain;
 const ready=(progress,integrated,strain)=>integrated&&
  Object.keys(progress).length>=2&&Object.values(progress).every(x=>x===REQUIRED_PER_REGION)&&strain<=2;
 module.exports=Object.freeze({PRACTICE_DC,REPAIR_DC,FORMATION_DC,REQUIRED_PER_REGION,
- STAMINA_GAIN,practiceStamina,repairStamina,formationStamina,grow,repaired,ready});
+ STAMINA_GAIN,practiceStamina,repairStamina,formationStamina,grow,candidateGrow,repaired,ready});
