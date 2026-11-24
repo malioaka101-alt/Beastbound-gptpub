@@ -845,9 +845,13 @@ function gatePractice(s,params={}){
   gradeBonus=originalLaw.foundationBonus(phys.foundationQuality);
  const theory=witnessedTheory(s,'meridian',guidanceId);
  const candidate=s.mechanicsVersion===2;
- // First Gate only; reject unsupported structures before creating records.
- if(candidate&&(next!==1||force))
-  throw Error('Candidate Gate correction currently supports only unforced first-Gate work');
+ // The first 36 genuine Lower Gates all retain the ORIGINAL Gate practice
+ // check, stage, band, anatomy, Qi capacity, world time and GM source.
+ // The candidate physiological correction is replayed separately for EACH
+ // opened Gate. Unverified Middle/High work and forced-pressure deviations
+ // remain blocked until their different source owners are implemented.
+ if(candidate&&(next>36||force))
+  throw Error('Candidate supported original Lower Gate 1–36 practice requires genuine unforced individual Gate evidence');
  const Response=candidate?require('./capability-response'):null,
   Early=candidate?require('./meridian-early-capability'):null,
   response=candidate?Response.profile(s,'fineGate'):null;
@@ -855,7 +859,9 @@ function gatePractice(s,params={}){
  // controlled prerequisite fixtures still exercise the opening owner but
  // cannot project permanent anatomy without the earned rite evidence.
  if(candidate&&phys.candidateRites)Early.permanent(s);
- const gateEvidence=candidate?Early.gateEvidence(s,phys.candidateFirstGate||[],phys.foundationQuality):null;
+ const gateEvidence=candidate?Early.gateEvidence(s,
+  next===1?phys.candidateFirstGate||[]:
+   phys.candidateLowerGates?.[next]||[],phys.foundationQuality,next):null;
  const stage=s.table.meridianGateTraining||{gate:next,progress:0,forced:false};
  if(stage.gate!==next||!Number.isInteger(stage.progress)||stage.progress<0||
    typeof stage.forced!=='boolean')
@@ -912,7 +918,12 @@ function gatePractice(s,params={}){
   if(candidate)delete stage.candidatePreparation;
  }
  const startMinute=s.world.minutes;
- if(candidate)(phys.candidateFirstGate||=[]).push(Early.gateReceipt({started:startMinute,minutes,check:roll,response:capability,opened}));
+ if(candidate){
+  const receipt=Early.gateReceipt({
+   gate:next,started:startMinute,minutes,check:roll,response:capability,opened});
+  if(next===1)(phys.candidateFirstGate||=[]).push(receipt);
+  else ((phys.candidateLowerGates||={})[next]||=[]).push(receipt);
+ }
  E.advance(s,minutes);W.finalizeTime(s,startMinute);
  U.sync(s,{source:'legacy'});
  C.event(s,'progress',opened?
