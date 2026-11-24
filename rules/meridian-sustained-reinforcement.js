@@ -10,7 +10,7 @@
 const Crypto=require('node:crypto'),C=require('./core'),
  E=require('../engine.js'),W=require('./world'),Q=require('./typed-quantity');
 const MAX=64;
-function createTier({ID,ORIGIN,WITNESS,PRICE,MAGNITUDE,END,practiceKey,learnedKey}){
+function createTier({ID,ORIGIN,WITNESS,PRICE,MAGNITUDE,END,practiceKey,learnedKey,BURST=false}){
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
@@ -25,11 +25,22 @@ function tierSignature(gates,records,transitions){
   gateRecords:records.slice(0,END),transition:first,
   ...(END===108?{bandTransitions:transitions.filter(x=>[36,72,108].includes(x.gate))}:{})});
 }
+function burstRoot(s,original){
+ const sea=original.earnedSea,carrier=s.table?.meridianTechniques?.qi_strike;
+ if(!sea||!carrier||sea.completedMinute>s.world.minutes||!Number.isInteger(carrier.learnedAtMinute)||carrier.learnedAtMinute>s.world.minutes)
+  throw Error('Actual completed Dantian Sea and separately learned Qi Strike carrier required');
+ const base=require('./meridian-qi-strike').attackProfile(s,'qi_strike');
+ if(base.damage!==8||base.offM!==0||base.qiCost!==3)throw Error('Original learned contact carrier changed');
+ return {seaFormationSeal:sea.sourceSeal,seaCompletedMinute:sea.completedMinute,
+  carrierLessonHash:hash(carrier),carrierLearnedMinute:carrier.learnedAtMinute};
+}
+function burstDC(s,stability){const Sea=require('./meridian-shared-original-sea');return Sea.working({...Sea.qualities(s.player.meridian.gates),foundationQuality:s.table.powerPhysiology.meridian.foundationQuality,stability,minutes:15}).actualDC;}
 function foundation(s){
  if(s?.mechanicsVersion!==2||s.battle||s.encounter||
   ![3,4].includes(s.player?.meridian?.stage)||
   s.player.meridian.stability<35)
   throw Error('A safe original physically stable candidate Lower Gate body is required');
+ if(BURST){const active=activeSource(s);return {...active,earned:s.player.meridian.gates};}
  const P=require('./meridian-early-capability').permanent(s),
   Gates=require('./meridian-shared-original-gates'),
   earned=P.earnedGates;
@@ -65,6 +76,13 @@ function activeSource(s){
    x.day===phys.gateRecords[END-1].day))
   throw Error('Original individual Gate physiology must still be authentic');
  const profile=p.stage===4?original.earnedSea.profile:Gates.profile(3,gates);
+ if(BURST){
+  if(p.stage!==4||profile.burst?.magnitude!==MAGNITUDE||profile.burst?.cost!==PRICE||
+   p.stability<60||profile.flow<6||p.flow!==profile.flow||p.stableQiLimit!==profile.qi)
+   throw Error('Actual stable source-verified Dantian Sea with supported burst flow required');
+  const root=burstRoot(s,original);
+  return {profile,sourceHash:hash(root),burstRoot:root};
+ }
  if(profile.reinforcement?.magnitude<MAGNITUDE||
   profile.reinforcement?.cost<PRICE||profile.flow<4||
   p.stability<35||p.flow!==profile.flow||p.stableQiLimit!==profile.qi)
@@ -85,6 +103,10 @@ function witness(s,index){
   !prose(d.observedIndividualRoute)||!prose(d.actualBodyPressureTolerance)||
   !prose(d.actualSafetyAndReversibleFailurePlan)||!prose(ev.text))
   throw Error('A real same-scene GM witness of the chosen individual Gate circulation and physical risks required');
+ if(BURST){const root=activeSource(s).burstRoot;
+  if(d.seaFormationSeal!==root.seaFormationSeal||d.carrierLessonHash!==root.carrierLessonHash||
+   !prose(d.actualContainedReleaseObservation)||d.noProjectionOrSecondTechnique!==true)
+   throw Error('Current witnessed individual Sea compression and controlled one-contact release required');}
  return structuredClone(ev);
 }
 function checked(x){
@@ -122,9 +144,26 @@ function sourceRows(s){
    throw Error('Original source-owned sustained-circulation attempts were altered');
   checked(x.check);
   const D=require('./situational-difficulty'),
-   originDC=require('./meridian-shared-original-gates').gateSpec(END).actualDC,
+   originDC=BURST?burstDC(s,x.burstStudy?.stabilityBefore):require('./meridian-shared-original-gates').gateSpec(END).actualDC,
    contextual=D.forActor(x.witnessEvent.details,'operation'),
    actualDC=D.derive(originDC,contextual).dc;
+  if(BURST){const b=x.burstStudy,root=b?.root,carrier=s.table?.meridianTechniques?.qi_strike,
+   formed=s.table?.meridianSeaFormation?.candidateAttempts?.find(y=>y.seal===root?.seaFormationSeal&&y.source.formedSea);
+   if(!b||!root||!formed||!carrier||hash(carrier)!==root.carrierLessonHash||
+    root.carrierLearnedMinute!==carrier.learnedAtMinute||root.seaCompletedMinute!==formed.source.finished||
+    root.carrierLearnedMinute>x.startedMinute||root.seaCompletedMinute>x.startedMinute||
+    x.gateSourceHash!==hash(root)||x.witnessEvent.details.seaFormationSeal!==root.seaFormationSeal||
+    x.witnessEvent.details.carrierLessonHash!==root.carrierLessonHash||
+    x.witnessEvent.details.noProjectionOrSecondTechnique!==true||!prose(x.witnessEvent.details.actualContainedReleaseObservation)||
+    !Number.isInteger(b.wisdom)||b.wisdom<1||b.wisdom>30||!Number.isInteger(b.rank)||b.rank<0||b.rank>5||
+    !Number.isInteger(b.rngBefore)||b.rngBefore<1||b.rngBefore>0xffffffff||
+    !Number.isInteger(b.stabilityBefore)||b.stabilityBefore<60||b.stabilityBefore>100||
+    b.stabilityAfter!==b.stabilityBefore-x.stabilityLoss||
+    x.check.modifier!==Math.floor((b.wisdom-10)/2)+2*b.rank||x.witnessEvent.details.actorId!==s.player.capabilityProfile.grouped.source.actorId)
+    throw Error('Original independently earned Sea burst study source differs');
+   const scratch={rngState:b.rngBefore},roll=C.die(scratch);
+   if(roll!==x.check.roll||scratch.rngState!==b.rngAfter||!eq(x.check.dice,[roll]))throw Error('Original Sea burst study RNG differs');
+  }
   if(x.check.dc!==actualDC||
    x.success!==x.check.success||
    x.stabilityLoss!==(x.check.degree==='severe failure'?2:0)||
@@ -153,9 +192,9 @@ function learned(s){
   throw Error('A learned sustained technique must follow a real original successful practice');
  return item;
 }
-function practice(s,{witnessIndex,minutes=120}={}){
+function practice(s,{witnessIndex,minutes=120,...extra}={}){
  return C.atomic(s,t=>{
-  if(!Number.isInteger(minutes)||minutes<15||minutes>480||
+  if((BURST&&Object.keys(extra).length)||!Number.isInteger(minutes)||minutes<15||minutes>480||
    !Number.isInteger(witnessIndex))
    throw Error('Real practice duration and original GM scene witness required');
   const p=foundation(t),c=t.table?.combatants?.player,
@@ -172,18 +211,19 @@ function practice(s,{witnessIndex,minutes=120}={}){
   const wisdom=C.int(t.player.attributes.wis,'earned Wisdom',1,30),
    rank=C.int(t.player.skills?.cultivation?.rank,'earned Cultivation rank',0,5),
    modifier=Math.floor((wisdom-10)/2)+2*rank,
-   dc=require('./meridian-shared-original-gates').gateSpec(END).actualDC,
+   dc=BURST?burstDC(t,t.player.meridian.stability):require('./meridian-shared-original-gates').gateSpec(END).actualDC,
    start=t.world.minutes,
-   beforeQi=t.player.qi;
+   beforeQi=t.player.qi,burstStudy=BURST?{root:p.burstRoot,wisdom,rank,stabilityBefore:t.player.meridian.stability,rngBefore:t.rngState}:null;
   t.player.qi-=PRICE;
   t.player.stamina-=stamina;c.stamina-=stamina;
   // Original one d20, never success on clock time alone.
   const context=require('./situational-difficulty').forActor(w.details,'operation'),
    check=C.check(t,{modifier,dc,
     difficultyContext:context,
-    label:END===36?'Individual 36-Lower-Gate sustained Qi circulation demonstration':
+    label:BURST?'Individual Dantian Sea controlled contact-burst demonstration':END===36?'Individual 36-Lower-Gate sustained Qi circulation demonstration':
      'Individual 108-Gate sustained Qi circulation demonstration'});
   const rollEvent=structuredClone(t.log.at(-1));
+  if(BURST)burstStudy.rngAfter=t.rngState;
   // Genuine hands-on cultivation practice also uses the existing earned
   // skill-practice owner, not an invented new advancement counter.
   const earnedPractice=require('./earned-practice').award(t,{
@@ -203,7 +243,7 @@ function practice(s,{witnessIndex,minutes=120}={}){
    qiBefore:beforeQi,qiSpent:PRICE,qiAfter:t.player.qi,
    staminaSpent:stamina,witnessEvent:w,witnessHash:hash(w),
    check:structuredClone(check),checkEvent:rollEvent,checkEventHash:hash(rollEvent),
-   success:check.success,stabilityLoss};
+   success:check.success,stabilityLoss,...(BURST?{burstStudy:{...burstStudy,stabilityAfter:t.player.meridian.stability}}:{})};
   const receipt={source,seal:hash(source)};
   (t.table[practiceKey]||={attempts:[]}).attempts.push(receipt);
   if(check.success)t.table[learnedKey]={
@@ -215,7 +255,7 @@ function practice(s,{witnessIndex,minutes=120}={}){
    !check.success&&learned(t)!==null)
    throw Error('Individual original sustained reinforcement acquisition failed source replay');
   C.event(t,'progress',check.success?
-   (END===36?'The actual trained Lower-Gate circulation can now be sustained deliberately when its real combat resources support it.':
+   (BURST?'The separately mastered Sea contact burst can now be deliberately released through the learned contact carrier.':END===36?'The actual trained Lower-Gate circulation can now be sustained deliberately when its real combat resources support it.':
     'The actual trained full-Gate circulation can now be sustained deliberately when its real combat resources support it.'):
    'The pressured circulation practice expends real Qi and effort without independently mastering the sustained form.',{
     origin:ORIGIN,learned:check.success,minutes,qiSpent:PRICE,
@@ -240,7 +280,7 @@ function combatProfile(s){
   // independent actual mastery; existing tier-one teaching is always 1.
   magnitude:MAGNITUDE,
   sourceHash:active.sourceHash,learnedAtMinute:item.learnedAtMinute,
-  originalQiFlow:active.profile.flow,
+  originalQiFlow:active.profile.flow,...(BURST?{burstRoot:active.burstRoot}:{}),
   noAutomaticPowerBeforeActivation:true,
   noForceFromWoundNumbers:true};
 }
@@ -248,5 +288,6 @@ return Object.freeze({ID,ORIGIN,WITNESS,PRICE,MAGNITUDE,END,foundation,activeSou
 }
 const lower=createTier({ID:'lower_gate_sustained_reinforcement',ORIGIN:'original-learned-thirty-six-lower-gate-sustained-reinforcement-v2',WITNESS:'gm-witnessed-individual-thirty-six-gate-sustained-circulation-v2',PRICE:3,MAGNITUDE:1,END:36,practiceKey:'meridianSustainedPractice',learnedKey:'meridianSustainedReinforcement'});
 const full=createTier({ID:'full_gate_sustained_reinforcement',ORIGIN:'original-learned-one-hundred-eight-gate-sustained-reinforcement-v2',WITNESS:'gm-witnessed-individual-one-hundred-eight-gate-sustained-circulation-v2',PRICE:6,MAGNITUDE:2,END:108,practiceKey:'meridianFullSustainedPractice',learnedKey:'meridianFullSustainedReinforcement'});
-function forTechnique(id){if(id===lower.ID)return lower;if(id===full.ID)return full;throw Error('Unknown independently learned sustained Meridian technique');}
-module.exports=Object.freeze({...lower,full,forTechnique});
+const burst=createTier({ID:'dantian_sea_contact_burst',ORIGIN:'original-learned-dantian-sea-contact-burst-v2',WITNESS:'gm-witnessed-individual-dantian-sea-contact-burst-v2',PRICE:12,MAGNITUDE:3,END:108,practiceKey:'meridianSeaBurstPractice',learnedKey:'meridianSeaBurst',BURST:true});
+function forTechnique(id){if(id===lower.ID)return lower;if(id===full.ID)return full;if(id===burst.ID)return burst;throw Error('Unknown independently learned sustained Meridian technique');}
+module.exports=Object.freeze({...lower,full,burst,forTechnique});

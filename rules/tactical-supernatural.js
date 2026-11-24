@@ -10,15 +10,17 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   d.contactSchedule!==undefined||d.obstruction!==undefined||d.containmentCalibration!==undefined||
   position.containment||p.status!=='ok'||b.status!=='ok')
   throw Error('An actual supported local supernatural technique line is required');
- const id=intent==='cast_spark'?'arcane_spark':intent==='qi_strike'?'qi_strike':null;
+ const burst=intent==='sea_burst',Burst=burst?require('./meridian-sea-burst'):null,
+  id=burst?Burst.ID:intent==='cast_spark'?'arcane_spark':intent==='qi_strike'?'qi_strike':null;
  if(!id||d.verifiedTechniqueId!==id||d.playerAction!==undefined||p.stamina<1)
   throw Error('One source-authenticated learned basic technique required');
- const ability=id==='arcane_spark'?require('./arcane-spark').attackProfile(s,id):
+ const ability=burst?Burst.attackProfile(s):id==='arcane_spark'?require('./arcane-spark').attackProfile(s,id):
   require('./meridian-qi-strike').attackProfile(s,id);
- if(ability.techniqueId!==id||ability.nonlethal!==true||ability.offM!==0||!prose(ability.source)||
+ if(ability.techniqueId!==id||ability.nonlethal!==true||ability.offM!==(burst?3:0)||!prose(ability.source)||
   (id==='arcane_spark'?(ability.manaCost!==2||ability.castingDC!==12||ability.damage!==6):
-   (ability.qiCost!==3||ability.damage!==8)))
+   (ability.qiCost!==(burst?12:3)||ability.damage!==8)))
   throw Error('Original learned source, resource and wound budget changed');
+ const seaPulse=burst?Burst.pulse(s,{ability,elapsed:position.elapsed,witness:d,gap}):null;
  const qiPulse=id==='qi_strike'?require('./meridian-qi-strike').tacticalPulse(s,{
   ability,elapsed:position.elapsed,witness:d}):null;
  const Native=require('./tactical-native-visibility'),native=Native.preflight(s,decision,d);
@@ -29,7 +31,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   enemyReached=enemyAction==='strike'&&gap<=ba.reach;
  // This witnessed fixture has a bounded one-metre actual surface interface.
  // "Close" elsewhere requires its own genuinely verified range.
- if(gap<0n||gap+em/8n>1000n||gap+em<0n||separation+em>45000n||
+ if(gap<0n||gap+em/8n>(burst?500n:1000n)||gap+em<0n||separation+em>45000n||
   b.stamina<bc||Q.validate(physical.modelledBaseline.speed)<500n||
   Q.validate(physical.modelledBaseline.acceleration)<250n)
   throw Error('Actually reachable local technique and physical action required');
@@ -47,7 +49,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   d,opponentCheck:beastCheck,uncoveredDC:D.derive(
    Math.min(100,p.defense),bContext).dc,transmitted:ba.transmitted});
  const nativeResult=native.chosen?Native.commit(s,native):null;
- if(id==='qi_strike')s.player.qi-=ability.qiCost;
+ if(id==='qi_strike'||burst)s.player.qi-=ability.qiCost;
  const spell=Combat.attack(s,{targetId:s.battle.enemyId,attackerId:'player',
   modifier:ability.modifier,damage:ability.damage,offM:ability.offM,nonlethal:true,
   ...(id==='arcane_spark'?{castingDC:ability.castingDC,manaCost:ability.manaCost}:{}),
@@ -57,7 +59,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   moraleContext:D.forActor(d,'playerMorale')});
  const hitBeast=spell.hit?(spell.wound??{result:'no effect',status:b.status}):Combat.harm(s,b,0);
  const spent=id==='arcane_spark'?beforeMana-s.player.mana:beforeQi-s.player.qi;
- if(!Number.isInteger(spent)||spent<0||spent>(id==='arcane_spark'?2:3)||
+ if(!Number.isInteger(spent)||spent<0||spent>(id==='arcane_spark'?2:burst?12:3)||
+  (seaPulse&&(spent!==12||s.player.qi!==seaPulse.source.qiAfter||beforeMana!==s.player.mana))||
   (qiPulse&&(spent!==qiPulse.source.qiCost||
    s.player.qi!==qiPulse.source.qiAfter)))
   throw Error('Actual active power expense and real first-Gate circulation did not conserve');
@@ -69,10 +72,12 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  const condition=c=>({stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
  return {intent,decision,enemyAction,
   ...(qiPulse?{meridianActiveCirculation:qiPulse}:{}),
+  ...(seaPulse?{seaBurstPulse:seaPulse}:{}),
   ...(coverBlock?{coverMaterialInterception:coverBlock}:{}),
   ...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
   learnedTechnique:{techniqueId:id,source:ability.source,originalAuthoredDamage:ability.damage,
    originalWoundLaw:true,noPhysicalForceOrImpactEnergyInferred:true,
+   ...(burst?{originalOffensiveMagnitude:3,oneContactBurst:true}:{}),
    actualResource:id==='arcane_spark'?'mana':'qi',resourceSpent:spent,hit:spell.hit===true,fizzle:spell.fizzle??null},
   playerAction:{attempted:true,reachable:true,check:{roll:spell.roll,hit:spell.hit===true,
    ...(spell.fizzle?{fizzle:spell.fizzle}:{})},originalAttack:spell},

@@ -23,7 +23,9 @@ function revision(s){
   companionStates:(s.player.partnerIds||[]).map(id=>({id,individual:s.beasts?.[id]??null,bond:s.table?.bondRecords?.[id]??null})),
   lastSceneEvent:s.log?.at(-1)??null,
   clockCarry:s.table?.tacticalClockCarry??null,lastClosure:s.table?.tacticalEncounterHistory?.at(-1)?.seal??null,
-  lastRecovery:s.table?.tacticalWeaponRecoveries?.at(-1)?.seal??null});
+  lastRecovery:s.table?.tacticalWeaponRecoveries?.at(-1)?.seal??null,
+  ...(s.table?.meridianSeaBurst?{seaBurstLesson:s.table.meridianSeaBurst}:{}),
+  ...(s.table?.meridianSeaFormation?.candidateAttempts?.length?{seaFormationReceipt:s.table.meridianSeaFormation.candidateAttempts.at(-1).seal}:{})});
 }
 function ownerRows(s){
  const out=[];

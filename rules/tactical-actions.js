@@ -9,7 +9,7 @@ const WITNESS='gm-witnessed-tactical-mundane-action-v2',ORIGIN='candidate-tactic
  END='candidate-tactical-physical-disengagement-v2',T=4000000n,MINUTE=60000000n,MAX=32;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','cast_spark_surface','qi_strike_surface','cast_ward','ward_hold','ward_release','reinforce_activate','reinforce_hold','reinforce_release','three_body_contact','signal_nonhostility','parley','take_cover','leave_cover'];
+ intents=['strike','weapon_strike','guard','withdraw','advance','obstructed_advance','capture','maintain_containment','release_containment','aftermath_withdraw','aftermath_observe','aftermath_aid','cast_spark','qi_strike','sea_burst','cast_spark_surface','qi_strike_surface','cast_ward','ward_hold','ward_release','reinforce_activate','reinforce_hold','reinforce_release','three_body_contact','signal_nonhostility','parley','take_cover','leave_cover'];
 function n(q,k){if(q?.kind!==k)throw Error('Exact typed action geometry and calibration required');return Q.validate(q);}
 function condition(c){return {stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked};}
 function bodies(s){return {player:condition(Combat.get(s,'player')),beast:condition(Combat.get(s,s.battle.enemyId))};}
@@ -155,7 +155,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   if(s.battle.playerCover)s.battle.playerCover=null;
   return result;
  }
- const supernatural=['cast_spark','qi_strike','cast_spark_surface','qi_strike_surface',
+ const supernatural=['cast_spark','qi_strike','sea_burst','cast_spark_surface','qi_strike_surface',
   'cast_ward','ward_hold','ward_release','reinforce_activate','reinforce_hold','reinforce_release'].includes(intent);
  const f=s.battle,o=f.tacticalOpening.source,d=event?.details,prior=bodies(s),
   p=Combat.get(s,'player'),b=Combat.get(s,f.enemyId),physical=require('./physical-capability').readPlayer(s),weapon=weaponSource(s);
@@ -214,6 +214,8 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  const reinforcementIntent=['reinforce_activate','reinforce_hold','reinforce_release'].includes(intent);
  if(p.candidateMeridianReinforcement&&!reinforcementIntent)
   throw Error('Maintained Meridian focus requires genuine next action upkeep or release; unrelated attack cannot free-stack with active Qi');
+ if(intent==='sea_burst'&&(weapon||f.playerCover||d.partnerInterpositionWitness!==undefined||d.partnerOpportunity!==undefined||d.physicalCoverInterception!==undefined))
+  throw Error('The initial Sea burst adapter supports only the independently learned unarmed local contact without simultaneous cover or partner technique');
  const materialTechniqueIntent=['cast_spark_surface','qi_strike_surface'].includes(intent);
  if(materialTechniqueIntent&&d?.materialTechniqueTarget===undefined||
   !materialTechniqueIntent&&d?.materialTechniqueTarget!==undefined)
@@ -444,6 +446,7 @@ function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
   stillConcentrating:!!r.maintainedMeridian.afterState,
   noUnmeasuredForceOrInvulnerability:true,
   separateFromOriginalArcaneWard:true}}:{}),
+ ...(r.seaBurstPulse?{observedSeaBurst:{sourceOwnedQiSpent:12,oneOriginalContact:true,noSustainedPowerOrFreeForce:true}}:{}),
  ...(r.meridianActiveCirculation?{observedMeridianCirculation:{
   sourceOwnedQiSpent:r.meridianActiveCirculation.source.qiCost,
   singleOriginalLowerGateStrike:true,
@@ -661,6 +664,8 @@ function verifyArchivedActionChain(q,s){
   if(qiAction&&j.initial.activeQiProvenance!==undefined&&
    j.initial.activeQiProvenance!==require('./meridian-qi-strike').ACTIVE)
    throw Error('Unknown original active Qi source version');
+  if(r.intent==='sea_burst'||r.result?.seaBurstPulse!==undefined)
+   require('./meridian-sea-burst').verifyArchived(s,x,remainingQi,q.started);
   if(qiSpent){
    if(!Number.isInteger(qiSpent)||qiSpent<0||
     !Number.isInteger(remainingQi)||remainingQi<qiSpent)
@@ -1014,7 +1019,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
  // Once the ledger starts, unrelated original movement cannot append to
  // the historical opening path. One event owner handles further actions.
  const trial=structuredClone(s),f=trial.battle;
- if(['cast_spark','qi_strike','cast_spark_surface','qi_strike_surface','cast_ward',
+ if(['cast_spark','qi_strike','sea_burst','cast_spark_surface','qi_strike_surface','cast_ward',
   'reinforce_activate','reinforce_hold','reinforce_release'].includes(intent)&&
   f.tacticalActions&&!f.tacticalActions.initial.reserves)throw Error('Older tactical action foundation has no original active power reserves');
  let standardBasis,witness;
@@ -1067,4 +1072,4 @@ function step(s,{intent,witnessIndex,...extra}={}){
  return {...publicResult(result),resolved:true,resolution:standardBasis?'standard':'assessed',tactical:after,...(close||{})};
 }
 function witnessCondition(s){return hash(bodies(s));}
-module.exports=Object.freeze({WITNESS,project,read,step,clockSplit,clockCarry,witnessCondition,weaponSource});
+module.exports=Object.freeze({WITNESS,project,read,step,clockSplit,clockCarry,witnessCondition,weaponSource,supportsIntent:intent=>intents.includes(intent)});
