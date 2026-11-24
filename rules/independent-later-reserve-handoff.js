@@ -25,6 +25,23 @@ function seed(s,p,system,minute){
   historicalPredecessorOnly:true,noSecondReserve:true};
 }
 function validSeed(s,p,system,x){return !!x&&eq(x,seed(s,p,system,x.minute));}
+// Phase III inherits exactly the remaining Phase II account, after
+// its final operation or recovery, with no additional energy or time.
+function thirdSeed(s,p,system,minute){
+ if(s.mechanicsVersion!==2||!good(minute)||minute>s.world.minutes||!['arcane','soul'].includes(system))return null;
+ const arc=system==='arcane',r=arc?p.originalArcaneCircleTwo:p.originalSoulThreadTwo;
+ if(!r?.completed||!r.candidateHandoff||!Array.isArray(r.sessions)||!r.sessions.length)return null;
+ const formation=r.sessions.find(x=>arc?x.source?.origin==='source-earned-independent-original-arcane-circle-two-v1'&&x.source.stageAfter===2:
+  x.source?.origin==='source-earned-independent-original-soul-threading-phase-two-v1'&&x.source.completedAfter===true);
+ const end=q=>q.completedMinute??q.endMinute??(q.startMinute+q.actualMinutes),
+  balance=arc?r.manaRemaining:r.reserveRemaining,capacity=arc?Build.arcaneProfile(2).mana:r.maxReserve,
+  stability=arc?r.coreStability:r.soulStability;
+ if(!formation||r.sessions.some(x=>!good(end(x.source))||end(x.source)>minute)||
+  !good(balance)||!good(capacity)||balance>capacity||!good(stability)||stability<1||stability>100)return null;
+ return {origin:'candidate-independent-frozen-phase-two-handoff-v1',actorId:p.actorId,system,minute,
+  formationSeal:formation.seal,predecessorSeal:hash(r),balance,capacity,stability,historicalPredecessorOnly:true,noSecondReserve:true};
+}
+function validThirdSeed(s,p,system,x){return !!x&&eq(x,thirdSeed(s,p,system,x.minute));}
 function stamp(s,p,system,night,sourceKind){
  const body=s.table?.combatants?.['npc_'+p.id],off=sourceKind==='offscreen';
  if(!body?.npcOrigin?.seal||!['offscreen','witnessed'].includes(sourceKind)||!night)return null;
@@ -61,4 +78,4 @@ function recover(s,p,night,sourceKind,{system,record,balanceKey,capacity,rate,ve
  catch(e){record.sessions.pop();record[balanceKey]=before;throw e;}
  return {actualRestored:after-before,noAdditionalTime:true,noSecondReserve:true};
 }
-module.exports=Object.freeze({ORIGIN,NIGHT,seed,validSeed,validNight,recover});
+module.exports=Object.freeze({ORIGIN,NIGHT,seed,validSeed,thirdSeed,validThirdSeed,validNight,recover});

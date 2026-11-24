@@ -33,6 +33,7 @@ function replay(s,p,r){
 function recover(s,p,night,sourceKind){
  const a=p.originalFirstPowerMilestones?.soul;
  if(s.mechanicsVersion!==2||!a)return null;
+ if(p.originalSoulLatticeThree)return require('../rules/independent-original-soul-lattice-three').afterCandidateNight(s,p,night,sourceKind);
  if(p.originalSoulThreadTwo)return require('../rules/independent-original-soul-thread-two').afterCandidateNight(s,p,night,sourceKind);
  const Early=require('../rules/independent-original-discipline-preparation');
  if(!Early.verify(s,p))throw Error('Original candidate Soul proof required before recovery');

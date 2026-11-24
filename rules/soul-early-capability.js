@@ -94,6 +94,7 @@ function permanentNpc(s,p){
  if(s.mechanicsVersion!==2||!require('./independent-original-discipline-preparation').verify(s,p))
   throw Error('Original independently earned Soul proof required');
  if(p.originalSoulThreadTwo!==undefined&&!require('./independent-original-soul-thread-two').verify(s,p))throw Error('Unverified independent Soul Thread proof');
+ if(p.originalSoulLatticeThree!==undefined&&!require('./independent-original-soul-lattice-three').verify(s,p))throw Error('Unverified independent Lattice proof');
  return historicalNpc(p,s.world.minutes);
 }
 function historicalNpc(p,minute){
@@ -101,6 +102,6 @@ function historicalNpc(p,minute){
  if(!row)return null;
  const q=({exceptional:1000,strong:850,success:650})[row.source.check.degree];
  const base={...relative([row],q),sourceSeal:row.seal,privateToGM:true},Later=require('./independent-later-physical-projection');
- return Later.extend(base,Later.soul(p,minute),'soul',row.seal);
+ return Later.extendThird(Later.extend(base,Later.soul(p,minute),'soul',row.seal),Later.lattice(p,minute),'soul');
 }
 module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,empty});

@@ -104,12 +104,13 @@ function permanentNpc(s,p){
  if(s.mechanicsVersion!==2||!require('./independent-original-discipline-preparation').verify(s,p))
   throw Error('Original independently earned Arcane proof required');
  if(p.originalArcaneCircleTwo!==undefined&&!require('./independent-original-arcane-circle-two').verify(s,p))throw Error('Unverified independent Second Circle proof');
+ if(p.originalArcaneMatrix!==undefined&&!require('./independent-original-arcane-matrix-three').verify(s,p))throw Error('Unverified independent Matrix proof');
  return historicalNpc(p,s.world.minutes);
 }
 function historicalNpc(p,minute){
  const rows=(p.originalEarlyDisciplinePreparation?.arcane?.sessions||[]).filter(x=>['ignited','circle-formed'].includes(x.source.outcome)&&require('./independent-physical-projection').completed(x,minute));
  if(!rows.length)return null;
  const base={...relativeFromRites(rows),sourceSeal:rows.at(-1).seal,privateToGM:true},Later=require('./independent-later-physical-projection');
- return Later.extend(base,Later.arcane(p,minute),'arcane',rows.at(-1).seal);
+ return Later.extendThird(Later.extend(base,Later.arcane(p,minute),'arcane',rows.at(-1).seal),Later.matrix(p,minute),'arcane');
 }
 module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,relativeFromRites});

@@ -7,6 +7,7 @@ const Crypto=require('node:crypto'),Core=require('./core'),
  Early=require('./independent-original-discipline-preparation'),
  Second=require('./independent-original-arcane-circle-two'),
  Law=require('./arcane-shared-original-matrix');
+const H=require('./independent-later-reserve-handoff');
 const ORIGIN='source-earned-independent-original-arcane-matrix-three-v1';
 const RECOVERY='source-earned-independent-original-matrix-rested-mana-v1';
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -35,7 +36,10 @@ function verify(s,p){
  // a later paid/verified Mana restoration. Never spend a night twice.
  const lastSecond=p.originalArcaneCircleTwo.sessions.at(-1)?.source;
  if(!lastSecond)return false;
- const inheritedEnd=lastSecond.endMinute??(lastSecond.startMinute+lastSecond.actualMinutes);
+ const candidate=s.mechanicsVersion===2;
+ if(candidate?!H.validThirdSeed(s,p,'arcane',r.candidateHandoff):r.candidateHandoff!==undefined)return false;
+ const inheritedEnd=candidate?r.candidateHandoff.minute:(lastSecond.endMinute??(lastSecond.startMinute+lastSecond.actualMinutes));
+ if(candidate&&(r.sessions[0].source?.origin!==ORIGIN||r.sessions[0].source.startMinute!==inheritedEnd))return false;
  if(!Number.isInteger(inheritedEnd))return false;
  let mana=p.originalArcaneCircleTwo.manaRemaining,
   stability=p.originalArcaneCircleTwo.coreStability,
@@ -44,9 +48,14 @@ function verify(s,p){
  const nights=new Set(p.originalArcaneCircleTwo.sessions.filter(x=>
   x.source.origin===Second.RECOVERY).map(x=>x.source.originalNightSourceHash)),
   Offscreen=require('../world/independent-original-power-days'),
-  Study=require('./independent-original-basic-techniques'),studies=Study.rows(p,'second');
+  Study=require('./independent-original-basic-techniques'),studies=candidate?[]:Study.rows(p,'second');
  for(const row of r.sessions){
   const q=row?.source;
+  if(candidate&&q?.origin===H.NIGHT){
+   if(row.seal!==hash(q)||!H.validNight(s,p,'arcane',q,previousEnd,nights,mana,Build.arcaneProfile(completed?3:2).mana,RESTORED_MANA_PER_ORIGINAL_NIGHT))return false;
+   mana=q.after;previousEnd=q.completedMinute;continue;
+  }
+  if(candidate&&q?.origin!==ORIGIN)return false;
   const External=require('./independent-arcane-external-mana');
   if(q?.origin===Study.ORIGIN){
    const stage=completed?3:2,capacity=Build.arcaneProfile(stage).mana;
@@ -161,20 +170,23 @@ function afterDaily(s,ctx){
   !Second.verify(s,p)||!verify(s,p)||
   body.status!=='ok'||body.wounds.some(x=>x!==0))
   return null;
- const prior=p.originalArcaneMatrix;
+ const prior=p.originalArcaneMatrix,start=ctx.workDay*1440+600;
+ if(s.mechanicsVersion===2&&Early.candidateUsedDay(p)>=ctx.workDay)return null;
+ const seed=s.mechanicsVersion===2&&!prior?H.thirdSeed(s,p,'arcane',start):null;
+ if(s.mechanicsVersion===2&&!prior&&!seed)throw Error('Actual completed Second Circle reserve handoff required');
  if(second.lastAttemptDay>=ctx.workDay||prior?.lastAttemptDay>=ctx.workDay||
   Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay)||
   p.meridianTraining?.lastAttemptDay>=ctx.workDay)return null;
  const secondProof=finalSecondReceipt(p);
  if(!secondProof)throw Error('Original Second Circle success source missing');
- const r=prior||{origin:ORIGIN,originalSecondCircleSourceHash:secondProof.seal,
+ const r=prior||{origin:ORIGIN,...(seed?{candidateHandoff:seed}:{}),originalSecondCircleSourceHash:secondProof.seal,
   sessions:[],progress:0,manaRemaining:second.manaRemaining,
   coreStability:second.coreStability,matrixIntegrity:null,
   completed:false,lastAttemptDay:-1};
  if(r.sessions.length>=480||r.manaRemaining<Law.MANA_COST||
   r.coreStability<45||body.stamina<Law.staminaCost(180))return null;
- const start=ctx.workDay*1440+600,oldLog=s.log.slice(),
+ const oldLog=s.log.slice(),
   before=p.rngState,choiceChance=Early.chance(p),
   choiceD100=Core.die(p,100),accepted=choiceD100<=choiceChance,
   woundsBefore=accepted?[...body.wounds]:null,
@@ -242,7 +254,13 @@ function afterDaily(s,ctx){
   realBodyStaminaSpent:accepted?Law.staminaCost(180):0,
   realBacklash:injury,noNewSpell:true,noPlayerKnowledge:true};
 }
+function afterCandidateNight(s,p,night,sourceKind){
+ const r=p.originalArcaneMatrix;if(s.mechanicsVersion!==2||!r||p.originalArcaneHigherArchitecture!==undefined)return null;
+ const result=H.recover(s,p,night,sourceKind,{system:'arcane',record:r,balanceKey:'manaRemaining',capacity:Build.arcaneProfile(r.completed?3:2).mana,rate:RESTORED_MANA_PER_ORIGINAL_NIGHT,verify});
+ return result?{actualOriginalManaRestored:result.actualRestored,noAdditionalTime:true,noSecondReserve:true}:null;
+}
 function afterNight(s,p,nightRow){
+ if(s.mechanicsVersion===2)return afterCandidateNight(s,p,nightRow,'offscreen');
  const r=p?.originalArcaneMatrix;
  if(!r)return null;
  if(!verify(s,p))throw Error('Original Arcane matrix recovery source was altered');
@@ -263,4 +281,4 @@ function afterNight(s,p,nightRow){
  if(!verify(s,p))throw Error('Original Arcane matrix Mana recovery replay failed');
  return {actualOriginalManaRestored:after-before,noFreeReplenishment:true};
 }
-module.exports={ORIGIN,RECOVERY,verify,privateStatus,afterDaily,afterNight};
+module.exports={ORIGIN,RECOVERY,verify,privateStatus,afterDaily,afterNight,afterCandidateNight};
