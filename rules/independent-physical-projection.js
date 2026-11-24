@@ -23,7 +23,7 @@ function meridianAt(p,minute){
   relativePermille=gates.length>1?require('./meridian-structural-calibration').project({foundation:q,awakening:degree,gates,sea,web,...forms}).relativePermille:
    require('./meridian-early-capability').relative(q,degree,gates[0]?.quality??null);
  return {version:2,system:'meridian',earnedEarlyStructures:['foundation',...(awakening?['awakening']:[]),...gates.map(g=>'gate-'+g.number),...(sea?['dantian-sea']:[]),...(web?['meridian-web']:[]),...Object.keys(forms).map(k=>'meridian-'+k)],
-  relativePermille,earnedGates:gates.map(({number,band,quality})=>({number,band,quality})),
+  relativePermille,intermediateStages:require('./independent-meridian-intermediates').at(p,minute),earnedGates:gates.map(({number,band,quality})=>({number,band,quality})),
   sourceSeal:advanced.at(-1)?.seal??webRow?.seal??seaRow?.seal??gates.at(-1)?.sourceHash??awakening?.seal??foundation.seal,
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true};
 }

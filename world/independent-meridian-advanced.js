@@ -33,14 +33,16 @@ function initial(p,seed=null){
   originalConstitutionBurden:null,
   noInheritedImmortalityOrUnlearnedTechnique:true};
 }
-function action(state){
+function action(state,candidate=false){
+ if(candidate&&state.stage===7&&!state.achieved[7]?.resonance)return 'resonance';
  if(state.stage===9)return 'care';
  if(state.track.target!==state.stage+1)return null;
  return !state.track.mapped?'map':
   state.track.points<Law.POINTS[state.track.target]?'practice':'form';
 }
-function params(p,web,state,site,s){
- const target=state.track.target,route=web.routes.find(x=>
+function params(p,web,state,site,s,kind){
+ const target=kind==='resonance'?7:state.track.target,candidate=s.mechanicsVersion===2;
+ const route=candidate&&target>=7?web.routes.find(x=>x.originalMapSourceHash===state.achieved[6]?.originalRouteHash):web.routes.find(x=>
   x.integrity>=x.required&&!x.injuries.some(v=>!v.healed));
  if(!route)return null;
  const loc=Places.location(s,site),
@@ -52,7 +54,7 @@ function params(p,web,state,site,s){
   state.track.mapped&&(!number(radius,1,100)||
    radius>Math.max(2,Math.floor(state.energy.flow*state.stability/20)))))
   return null;
- const originalProof=state.stage===9?
+ const originalProof=kind==='resonance'?state.achieved[7]?.originalSourceHash:state.stage===9?
   state.achieved[9]?.originalSourceHash:
   target===6?web.originalStageFiveSourceHash:
   state.achieved[target-1]?.originalSourceHash;
@@ -106,17 +108,17 @@ function source(ctx,r,details){
 }
 function compute(s,p,web,state,q,sourceHash,shared=null){
  const candidate=s.mechanicsVersion===2;
- const next=action(state);
- if(!next||candidate&&next!=='care'&&state.stability<55||!number(q.target,6,9)||q.target!==state.track.target||
+ const next=action(state,candidate);
+ if(!next||candidate&&next!=='care'&&state.stability<55||!number(q.target,6,9)||q.target!==(next==='resonance'?7:state.track.target)||
   q.action!==next||q.stageBefore!==state.stage||
   q.pointsBefore!==state.track.points||
-  q.originalStagePriorHash!==(next==='care'?
+  q.originalStagePriorHash!==(next==='resonance'?state.achieved[7]?.originalSourceHash:next==='care'?
    state.achieved[9]?.originalSourceHash:
    state.track.mapSourceHash||
    state.achieved[q.target-1]?.originalSourceHash||
    web.originalStageFiveSourceHash))
   return null;
- const x=params(p,web,state,q.offscreenOpportunity.privatePhysicalSite,s);
+ const x=params(p,web,state,q.offscreenOpportunity.privatePhysicalSite,s,next);
  if(!x||x.originalProof!==q.originalEarlierStageHash||
   x.originalRouteSourceHash!==q.originalRouteHash||
   x.existingHumanTissue!==q.existingHumanTissue||
@@ -177,6 +179,9 @@ function compute(s,p,web,state,q,sourceHash,shared=null){
     stabilityLost=policy.law.severePracticeStabilityLoss;
     after.stability=Math.max(1,after.stability-stabilityLost);
    }
+  }else if(next==='resonance'){
+   if(success){after.achieved[7].resonance={sourceSeal:sourceHash,completedMinute:end(q),physiqueSeal:state.achieved[7].originalSourceHash,routeSeal:x.originalRouteSourceHash,tissue:x.existingHumanTissue,flow:state.energy.flow,stability:state.stability,qiSpent:policy.qiSpent,staminaSpent:policy.staminaSpent,quality:degree,noWholeBodyOrImmortalityClaim:true};}
+   if(degree==='severe failure'){stabilityLost=policy.law.severePracticeStabilityLoss;after.stability=Math.max(1,state.stability-stabilityLost);}
   }else if(next==='care'){
    after.originalConstitutionBurden=success?
     Math.max(0,state.originalConstitutionBurden-1):
@@ -311,10 +316,10 @@ function afterDaily(s,ctx){
  // Clinical maintenance after already earning Stage IX remains separately
  // permitted, but no free source-unsupported stabilization is granted.
  if(r.stage<9&&r.stability<55)return null;
- const next=action(r);
+ const next=action(r,candidate);
  if(!next||r.sessions.length>=500)return null;
- const target=r.track.target,
-  x=params(p,web,r,ctx.site,s);
+ const target=next==='resonance'?7:r.track.target,
+  x=params(p,web,r,ctx.site,s,next);
  if(!x)return null;
  const policy=plan(p,r,x,next),shared=candidate?require('../rules/independent-candidate-skills').timeline(p):null,skill=candidate?shared.before('cultivation',ctx.workDay*1440+600):null;
  const rankBonus=candidate?2*skill.rank:0;policy.modifier+=rankBonus;
@@ -337,7 +342,7 @@ function afterDaily(s,ctx){
  const q=source(ctx,r,{
   target,action:next,stageBefore:r.stage,
   stageAfter:null,pointsBefore:r.track.points,pointsAfter:null,
-  originalStagePriorHash:next==='care'?
+  originalStagePriorHash:next==='resonance'?r.achieved[7]?.originalSourceHash:next==='care'?
    r.achieved[9]?.originalSourceHash:
    r.track.mapSourceHash||
    r.achieved[target-1]?.originalSourceHash||
@@ -383,6 +388,8 @@ function afterDaily(s,ctx){
     stabilityLoss=policy.law.severePracticeStabilityLoss;
     temp.stability=Math.max(1,temp.stability-stabilityLoss);
    }
+  }else if(next==='resonance'){
+   if(result==='severe failure'){stabilityLoss=policy.law.severePracticeStabilityLoss;temp.stability=Math.max(1,temp.stability-stabilityLoss);}
   }else if(next==='care'){
    temp.originalConstitutionBurden=success?
     Math.max(0,r.originalConstitutionBurden-1):

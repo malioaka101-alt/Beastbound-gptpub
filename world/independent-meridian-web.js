@@ -27,6 +27,22 @@ const end=q=>q.startMinute+q.actualMinutes;
 function handoff(s,p,minute){const sea=p.originalMeridianSea,last=sea?.attempts?.at(-1);
  if(!last||last.source.formed!==true||last.source.stageAfter!==4||sea.completedAtMinute!==end(last.source)||!n(minute,Math.max(end(last.source),sea.rests?.at(-1)?.source.completedMinute??0),s.world.minutes))return null;
  return {origin:'candidate-independent-sea-to-web-v1',actorId:p.actorId,minute,seaFormationSeal:last.seal,predecessorSeal:H(sea),energy:structuredClone(sea.energy),historicalPredecessorOnly:true,noSecondReserve:true};}
+// Candidate map checks resolve a bounded three-band circuit, not a
+// single common Gate. The complete 116-segment network remains distinct.
+function routeGeometry(p,kind,candidate){
+ if(!candidate)return {segments:[{kind,number:mapNumber(p,kind)}],gates:[1]};
+ const i=KINDS.indexOf(kind),counts=[2,3,6],total=Web.SEGMENTS[kind];
+ const anchors=Array.from({length:3},(_,band)=>1+36*band+parseInt(H({person:p.originHash,band,origin:'candidate-web-anchor-v2'}).slice(0,8),16)%36);
+ return {segments:Array.from({length:counts[i]},(_,j)=>({kind,number:1+(mapNumber(p,kind)-1+j)%total})),gates:[anchors[i],anchors[(i+1)%3]]};
+}
+function circuit(p,routes){
+ if(routes.length!==3||!Web.spanning(routes,100).ready)return null;
+ const legs=KINDS.map(kind=>{const route=routes.find(x=>x.kind===kind),g=routeGeometry(p,kind,true);
+  if(!route||JSON.stringify(route.gates)!==JSON.stringify(g.gates)||JSON.stringify(route.segments)!==JSON.stringify(g.segments)||!route.integrationSourceHash)return null;
+  return {routeId:route.id,mapSeal:route.originalMapSourceHash,workSeal:route.integrationSourceHash,enterGate:g.gates[0],exitGate:g.gates[1],gateSources:g.gates.map(n=>p.originalMeridianGates.gates[n-1].sourceHash)};});
+ if(legs.some(x=>!x)||new Set(legs.map(x=>x.enterGate)).size!==3||legs.some((x,i)=>x.exitGate!==legs[(i+1)%3].enterGate))return null;
+ return {kind:'original-three-band-directed-return-circuit-v2',legs,coverage:coverage(routes),noFreeTechniqueOrExtraFlow:true};
+}
 function coverage(routes){return require('../rules/meridian-web-capability').topology(routes,routes.map(x=>x.id)).coverage;}
 function newState(p,seed=null){
  const sea=p.originalMeridianSea;
@@ -210,14 +226,15 @@ function verify(s,p){
     }
    }else if(expected.type==='map'&&success){
     const kind=expected.kind,number=mapNumber(p,kind);
-    route={id:'route_'+kind,load,kind,segments:[{kind,number}],
-     gates:[1],required:Web.required(1,load),integrity:0,
+    const geometry=routeGeometry(p,kind,candidate);
+    route={id:'route_'+kind,load,kind,...geometry,required:Web.required(geometry.segments.length,load),integrity:0,
      injuries:[],originalMapSourceHash:row.seal};
     state.routes.push(route);mapped=true;
    }else if(expected.type==='work'){
     if(candidate){if(state.stability<35)return false;const response=require('../rules/meridian-web-capability').response(Math.round(route.integrity*1000),route.required,C.resolvedCheck(q.check.roll,mod,dc),score);
      if(JSON.stringify(q.candidateResponse)!==JSON.stringify(response))return false;earned=response.correction/1000;route.integrity=response.next/1000;
     }else{earned=success?C.progress(degree):0;route.integrity=Math.min(route.required,route.integrity+earned);}
+    if(candidate&&route.integrity===route.required)route.integrationSourceHash=row.seal;
     if(degree==='severe failure'){
      const loss=1+Math.ceil(route.load/3);
      state.stability=Math.max(1,state.stability-loss);
@@ -239,7 +256,7 @@ function verify(s,p){
   }else if(q.check!==null||q.qiSpent!==0||q.staminaSpent!==0||
    q.staminaBefore!==null||q.staminaAfter!==null||
    q.maxStaminaAtAttempt!==null)return false;
-  if(candidate&&(completed?JSON.stringify(q.formationCoverage)!==JSON.stringify(coverage(state.routes)):q.formationCoverage!==undefined))return false;
+  if(candidate&&(completed?JSON.stringify(q.formationCoverage)!==JSON.stringify(coverage(state.routes))||!circuit(p,state.routes)||JSON.stringify(q.candidateCircuit)!==JSON.stringify(circuit(p,state.routes)):q.formationCoverage!==undefined||q.candidateCircuit!==undefined))return false;
   if(q.routeId!==(['work','care'].includes(expected.type)?expected.routeId:
    expected.type==='map'?'route_'+expected.kind:null)||
    q.routeKind!==(expected.type==='map'?expected.kind:
@@ -369,8 +386,8 @@ function afterDaily(s,ctx){
    }
   }else if(next.type==='map'&&result.success){
    const kind=next.kind,number=mapNumber(p,kind),load=loadFor(kind);
-   route={id:'route_'+kind,load,kind,segments:[{kind,number}],
-    gates:[1],required:Web.required(1,load),integrity:0,
+   const geometry=routeGeometry(p,kind,candidate);
+   route={id:'route_'+kind,load,kind,...geometry,required:Web.required(geometry.segments.length,load),integrity:0,
     injuries:[],originalMapSourceHash:null};
    r.routes.push(route);mapped=true;
   }else if(next.type==='work'){
@@ -405,7 +422,7 @@ function afterDaily(s,ctx){
   staminaBefore,staminaAfter:accepted?body.stamina:null,
   maxStaminaAtAttempt:accepted?body.maxStamina:null,
   qiSpent,staminaSpent,check:checkRecord,
-  ...(candidate?{originalSkillRankBonus:rankBonus,...(skillProof||{}),...(candidateResponse?{candidateResponse}:{}),...(formed?{formationCoverage:coverage(r.routes)}:{})}:{}),
+  ...(candidate?{originalSkillRankBonus:rankBonus,...(skillProof||{}),...(candidateResponse?{candidateResponse}:{}),...(formed?{formationCoverage:coverage(r.routes),candidateCircuit:circuit(p,r.routes)}:{})}:{}),
   pointsEarned:earned,pressureInjury:injury,
   mapped,formed,stageAfter:r.stage,
   stabilityBefore,stabilityAfter:r.stability,
@@ -413,6 +430,7 @@ function afterDaily(s,ctx){
   energyBefore:qiBefore,energyAfter:structuredClone(r.energy)});
  const seal=H(q);
  if(mapped)r.routes.at(-1).originalMapSourceHash=seal;
+ if(candidate&&next.type==='work'&&accepted&&route.integrity===route.required)route.integrationSourceHash=seal;
  if(injury)route.injuries.at(-1).sourceHash=seal;
  if(formed)r.originalStageFiveSourceHash=seal;
  r.sessions.push({source:q,seal});
@@ -424,4 +442,4 @@ function afterDaily(s,ctx){
   ...(next.type==='care'?{originalSelfCareSucceeded:healed}:{}),
   privateOriginalEvidenceHash:seal,playerKnowledgeNotGranted:true};
 }
-module.exports={ORIGIN,ATTEMPT,afterDaily,verify};
+module.exports={ORIGIN,ATTEMPT,afterDaily,verify,routeGeometry,circuit};
