@@ -9,18 +9,14 @@ const Q=require('./typed-quantity'),P=require('./physical-capability'),Base=requ
  E=require('../engine'),Crypto=require('node:crypto');
 const ORIGIN='candidate-independent-local-movement-v2',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
- prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
- completed=(r,m)=>r&&Number.isSafeInteger(r.source.startMinute)&&Number.isSafeInteger(r.source.actualMinutes)&&r.source.startMinute+r.source.actualMinutes<=m;
+ prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function relativeAt(p,minute){
- const hist=require('./independent-bounded-force').structuresAt(p,minute),keys=Object.keys(hist);
- if(keys.some(k=>k!=='meridian'))throw Error('Independent mixed or other discipline movement requires original physiological reconciliation');
- const h=hist.meridian;
- if(!h)return {structures:hist,relative:P.envelope([])};
- const foundation=p.meridianTraining?.foundationQuality,
-  awakening=p.originalMeridianLadder?.awakening?.sessions?.find(x=>completed(x,minute)&&x.source.outcome==='breakthrough'),
-  gates=(p.originalMeridianGates?.gates||[]).filter(g=>p.originalMeridianGates.sessions.some(x=>x.seal===g.sourceHash&&completed(x,minute)));
- if(gates.length>1)throw Error('Independent later Gate projection needs original owner reconciliation');
- return {structures:hist,relative:require('./meridian-early-capability').relative(foundation,awakening?.source.check.degree??null,gates[0]?.quality??null)};
+ const hist=require('./independent-bounded-force').structuresAt(p,minute),contributions=require('./independent-physical-projection').at(p,minute),
+  keys=Object.keys(hist);
+ if(keys.length>1)throw Error('Independent mixed discipline movement requires original physiological reconciliation');
+ const projected=Object.fromEntries(Object.entries(contributions).map(([k,x])=>[k,{sourceSeal:x.sourceSeal,earnedEarlyStructures:x.earnedEarlyStructures}]));
+ if(!eq(projected,hist))throw Error('Independent historical physical source disagrees with original structure history');
+ return {structures:hist,relative:P.envelope(Object.values(contributions).map(x=>x.relativePermille))};
 }
 function ageModel(p,w,minute,previous=null,keys=['speed','acceleration']){
  // Range is an actual GM-private observation, not a generated birth date.
@@ -66,7 +62,7 @@ function opportunity(s,p,w,minute,site,presence,previousAge){
 function sourceActor(s,actorId){
  const view=P.readNpc(s,actorId),world=require('../world/simulation').peek(s),
   p=world.emergentPeople.people[actorId.slice(9)],body=s.table.combatants['npc_'+p.id];
- if(!view.supportedIntrinsicRelative||Object.keys(view.contributions).some(k=>k!=='meridian')||
+ if(!view.supportedIntrinsicRelative||
   !p.mechanicalFoundation.physicalBaseline||p.ageBand!=='adult, exact birthday not established')
   throw Error('Actual independent single-source adult physiology required');
  return {world,p,body,view};

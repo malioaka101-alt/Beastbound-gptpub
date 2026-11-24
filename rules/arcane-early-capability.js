@@ -103,8 +103,11 @@ function relativeFromRites(rows){
 function permanentNpc(s,p){
  if(s.mechanicsVersion!==2||!require('./independent-original-discipline-preparation').verify(s,p))
   throw Error('Original independently earned Arcane proof required');
- const rows=(p.originalEarlyDisciplinePreparation?.arcane?.sessions||[]).filter(x=>['ignited','circle-formed'].includes(x.source.outcome));
+ return historicalNpc(p,s.world.minutes);
+}
+function historicalNpc(p,minute){
+ const rows=(p.originalEarlyDisciplinePreparation?.arcane?.sessions||[]).filter(x=>['ignited','circle-formed'].includes(x.source.outcome)&&require('./independent-physical-projection').completed(x,minute));
  if(!rows.length)return null;
  return {...relativeFromRites(rows),sourceSeal:rows.at(-1).seal,privateToGM:true};
 }
-module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,relativeFromRites});
+module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,relativeFromRites});

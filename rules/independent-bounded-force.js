@@ -23,8 +23,8 @@ function structuresAt(p,minute){
  const foundation=p.meridianTraining?.sessions?.find(x=>x.source.outcome==='breakthrough'&&completed(x));
  if(foundation){
   const awakening=p.originalMeridianLadder?.awakening?.sessions?.find(x=>x.source.outcome==='breakthrough'&&completed(x));
-  const gate=awakening&&p.originalMeridianGates?.gates?.[0],gateRow=gate&&p.originalMeridianGates.sessions.find(x=>x.seal===gate.sourceHash&&completed(x));
-  found.meridian={sourceSeal:(gateRow||awakening||foundation).seal,earnedEarlyStructures:gateRow?['foundation','awakening','gate-1']:awakening?['foundation','awakening']:['foundation']};
+  const gates=awakening?(p.originalMeridianGates?.gates||[]).filter(g=>p.originalMeridianGates.sessions.some(x=>x.seal===g.sourceHash&&completed(x))):[];
+  found.meridian={sourceSeal:gates.at(-1)?.sourceHash??awakening?.seal??foundation.seal,earnedEarlyStructures:['foundation',...(awakening?['awakening']:[]),...gates.map(g=>'gate-'+g.number)]};
  }
  const arc=early('arcane',['ignited','circle-formed']);
  if(arc.length)found.arcane={sourceSeal:arc.at(-1).seal,earnedEarlyStructures:arc.map(x=>x.source.target)};

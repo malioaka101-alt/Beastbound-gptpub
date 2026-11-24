@@ -105,15 +105,20 @@ function relative(rows){
 function permanentNpc(s,p){
  if(s.mechanicsVersion!==2||!require('./independent-original-discipline-preparation').verify(s,p))
   throw Error('Original independently earned Body proof required');
- const row=p.originalEarlyDisciplinePreparation?.body?.sessions.find(x=>x.source.outcome==='breakthrough');
- if(!row)return null;
+ if(!p.originalEarlyDisciplinePreparation?.body?.sessions.some(x=>x.source.outcome==='breakthrough'))return null;
  const owner=require('./independent-original-body-cycle-two');
  if(!owner.verify(s,p))throw Error('Unverified independent Bone-Marrow proof');
- const second=p.originalBodyCycleTwo?.completed?p.originalBodyCycleTwo.sessions.find(x=>x.seal===p.originalBodyCycleTwo.originalCycleTwoSourceHash):null;
+ return historicalNpc(p,s.world.minutes);
+}
+function historicalNpc(p,minute){
+ const completed=x=>require('./independent-physical-projection').completed(x,minute);
+ const row=p.originalEarlyDisciplinePreparation?.body?.sessions.find(x=>x.source.outcome==='breakthrough'&&completed(x));
+ if(!row)return null;
+ const second=p.originalBodyCycleTwo?.completed?p.originalBodyCycleTwo.sessions.find(x=>x.seal===p.originalBodyCycleTwo.originalCycleTwoSourceHash&&completed(x)):null;
  const rows=[{source:{...row.source,cycle:row.source.effect.completedCycle}}];
  if(second)rows.push({source:{...second.source,cycle:'Bone-Marrow Cycle'}});
  return {...relative(rows),sourceSeal:second?.seal||row.seal,privateToGM:true};
 }
 // Read-only relative Body-cycle law for auditing source-owned force;
 // this pure ratio grants neither a completed rite nor any ability.
-module.exports=Object.freeze({SPEC,response,preparation,recordPractice,rite,relative,permanent,permanentNpc});
+module.exports=Object.freeze({SPEC,response,preparation,recordPractice,rite,relative,permanent,permanentNpc,historicalNpc});

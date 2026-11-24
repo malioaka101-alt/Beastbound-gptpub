@@ -112,13 +112,18 @@ function verifyNpcSnapshot(s,p,q){
 function permanentNpc(s,p){
  if(s.mechanicsVersion!==2||!require('./independent-original-discipline-preparation').verify(s,p))
   throw Error('Original independently earned Rift proof required');
- const row=p.originalEarlyDisciplinePreparation?.rift?.sessions.find(x=>x.source.outcome==='breakthrough');
- if(!row)return null;
+ if(!p.originalEarlyDisciplinePreparation?.rift?.sessions.some(x=>x.source.outcome==='breakthrough'))return null;
  if(!require('./independent-original-rift-sense-observation').verify(s,p))throw Error('Unverified independent exterior measurement');
- const q=({exceptional:1000,strong:850,success:650})[row.source.check.degree];
  const owner=require('./independent-original-rift-exterior-anchor-two');
  if(!owner.verify(s,p))throw Error('Unverified independent Anchor proof');
- const a=p.originalRiftExteriorAnchor,formed=a?.completed?a.anchor:null;
+ return historicalNpc(p,s.world.minutes);
+}
+function historicalNpc(p,minute){
+ const completed=x=>require('./independent-physical-projection').completed(x,minute);
+ const row=p.originalEarlyDisciplinePreparation?.rift?.sessions.find(x=>x.source.outcome==='breakthrough'&&completed(x));
+ if(!row)return null;
+ const q=({exceptional:1000,strong:850,success:650})[row.source.check.degree];
+ const a=p.originalRiftExteriorAnchor,formed=a?.completed&&completed(a.attempts.at(-1))?a.anchor:null;
  return {...relative([row],q,formed),sourceSeal:formed?a.attempts.at(-1).seal:row.seal,privateToGM:true};
 }
-module.exports=Object.freeze({environment,response,preparation,recordPractice,rite,permanent,permanentNpc,npcSnapshot,verifyNpcSnapshot});
+module.exports=Object.freeze({environment,response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,npcSnapshot,verifyNpcSnapshot});

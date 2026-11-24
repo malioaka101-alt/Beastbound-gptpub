@@ -192,18 +192,11 @@ function readNpc(s,actorId){
   !require('../world/person-mechanical-foundations').verify(w,p)||p.mechanicalFoundation.version!==2)
   throw Error('Original independent biological foundation required');
  const condition=require('./unified').currentNpcWoundCondition(s,actorId);
- const rec=p.meridianTraining;
  if(!condition||!require('./independent-candidate-skills').verifySources(s,p))throw Error('Original independent physical condition and cultivation proof required');
- if((p.originalMeridianGates?.gates?.length||0)>1||p.originalMeridianSea||p.originalMeridianWeb||p.originalMeridianAdvanced||Object.keys(p.originalEarlyDisciplinePreparation||{}).some(k=>!['arcane','soul','body','rift'].includes(k))||p.originalArcaneCircleTwo||p.originalArcaneMatrix||p.originalArcaneHigherArchitecture||
+ if(p.originalMeridianSea||p.originalMeridianWeb||p.originalMeridianAdvanced||Object.keys(p.originalEarlyDisciplinePreparation||{}).some(k=>!['arcane','soul','body','rift'].includes(k))||p.originalArcaneCircleTwo||p.originalArcaneMatrix||p.originalArcaneHigherArchitecture||
   Object.keys(p.originalFirstPowerMilestones||{}).some(k=>!['soul','body','rift'].includes(k))||p.originalRiftRealmJourney||p.originalRiftFoldStep||p.originalBodyOrganCycleThree||p.originalBodyNerveSenseFour||p.originalBodyLivingPhysiques||p.originalSoulThreadTwo||p.originalSoulLatticeThree||p.originalSoulHigherArchitecture||p.originalHumanEvolution||p.practicedDisciplines?.length||p.knownTechniques?.length)
   throw Error('Independent later or additional structures need candidate physiological reconciliation');
- const earned=rec?.earnedStage===1,ladder=p.originalMeridianLadder,awakened=ladder?.stage===2;
- const rite=awakened?ladder.awakening.sessions.at(-1):null,gate=p.originalMeridianGates?.gates?.[0]||null;
- const contribution=earned?{version:2,system:'meridian',earnedEarlyStructures:gate?['foundation','awakening','gate-1']:awakened?['foundation','awakening']:['foundation'],
-  relativePermille:require('./meridian-early-capability').relative(rec.foundationQuality,rite?.source.check.degree??null,gate?.quality??null),
-  earnedGates:gate?[{number:gate.number,band:gate.band,quality:gate.quality}]:[],
-  sourceSeal:gate?gate.sourceHash:awakened?rite.seal:rec.sessions.findLast(x=>x.source.outcome==='breakthrough').seal,
-  independentOfCurrentQi:true,notASecondWoundOrResourcePool:true}:null;
+ const contribution=require('./independent-physical-projection').meridianAt(p,s.world.minutes);
  const arcane=require('./arcane-early-capability').permanentNpc(s,p);
  const soul=require('./soul-early-capability').permanentNpc(s,p);
  const bodyContribution=require('./body-early-capability').permanentNpc(s,p);
