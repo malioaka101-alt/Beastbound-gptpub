@@ -191,10 +191,11 @@ test('Higher Fold mastery uses actual alternate reference execution, own active 
  choose('success');A.equal(owner.weave(s,{...witness('weave',left,right,{supportMinutes:30}),minutes:60}).success,true);const weave=rows().at(-1);
  round(split);A.equal(degree(),7);A.equal(rows().at(-1).source.referenceResolution.ownWeaveSeal,weave.seal);A.equal(rows().at(-1).source.referenceResolution.coordinationDC,0);A.equal(rows().at(-1).source.masteryControl,undefined);
  s.world.minutes=weave.source.minute+90;s.table.realm.mythic.riftglass_vault.phase='quiet';round(distributed);A.equal(degree(),8);A.equal(rows().at(-1).source.referenceResolution.coordinationDC,2);
- s.table.realm.mythic.riftglass_vault.phase='unstable';round(distributed);A.equal(degree(),9);
+ s.table.realm.mythic.riftglass_vault.phase='unstable';round(distributed);A.equal(degree(),8);A.equal(rows().at(-1).source.referenceResolution.coordinationDC,2);
+ round(distributed);A.equal(degree(),9);A.equal(rows().at(-1).source.referenceResolution.coordinationDC,0);
  const peak=owner.privateStatus(s,get()).scopedMastery[0],last=rows().at(-1);A.equal(peak.name,'Peak mastery');A.equal(peak.peakProof.length,4);
  A.equal(Mastery.foldScopes(rows(),last.source.minute+4)[0].degree,8);A.equal(owner.privateStatus(s,get()).earnedStep,4);
- A.equal(phys().stamina,72);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
+ A.equal(phys().stamina,68);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
  const forged=structuredClone(get()),q=forged.originalRiftLocalSpatial.sessions.find(x=>x.source.referenceResolution?.ownWeaveSeal);q.source.referenceResolution.ownWeaveSeal='forged';q.seal=hash(q.source);A.equal(owner.verify(s,forged),false);
  A.equal(owner.verify(s,get()),true);
 });

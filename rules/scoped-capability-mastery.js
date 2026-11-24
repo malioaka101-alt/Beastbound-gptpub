@@ -43,16 +43,16 @@ function fold(rows,scope,minute){
    if(clean&&currentPrior&&(lastAdverse===null||pair[0].source.minute>=lastAdverse)){const testedRisk=Math.max(risk,currentPrior.risk);if(stableRisk===null||testedRisk>=stableRisk){stableRisk=testedRisk;controlProof=[...currentPrior.pair,...pair].map(x=>x.seal);}establishedAt=end(q);}
    const pattern=reference(q);
    if(level>=5&&pattern?.method==='split'&&clean&&rounds.some(x=>!reference(x.pair[1].source)&&x.risk!==risk)){
-    raise(6,pair);if(!adapted.some(x=>eq(x.pattern,pattern)&&x.risk===risk))adapted.push({pattern,sourceSeals:pair.map(x=>x.seal),risk,completedMinute:end(q)});
+    raise(6,pair);if(!adapted.some(x=>eq(x.pattern,pattern)&&x.risk===risk&&(lastAdverse===null||x.completedMinute>lastAdverse)))adapted.push({pattern,sourceSeals:pair.map(x=>x.seal),risk,completedMinute:end(q)});
    }
    const support=q.referenceResolution?.ownWeaveSeal;
    const adaptedProof=adapted.find(x=>eq(x.pattern,pattern)&&x.risk>=risk&&x.completedMinute<=pair[0].source.minute);
    if(level>=6&&adaptedProof&&support&&pair.every(x=>x.source.referenceResolution?.ownWeaveSeal===support&&x.source.check?.success&&x.source.before.foldStrain===0&&x.source.after.foldStrain===0)){
-    raise(7,pair);if(!integrated.some(x=>eq(x.pattern,pattern)))integrated.push({pattern,sourceSeals:[support,...pair.map(x=>x.seal)],completedMinute:end(q)});
+    if(level<7){raise(7,pair);proof=[...new Set([...proof,support])];}if(!integrated.some(x=>eq(x.pattern,pattern)))integrated.push({pattern,sourceSeals:[support,...pair.map(x=>x.seal)],completedMinute:end(q)});
    }
    const tested=innovations.find(x=>eq(x.pattern,pattern)&&x.completedMinute<=pair[0].source.minute&&x.risk!==risk);
    if(level>=7&&pattern?.method==='distributed'&&clean&&pair.every(x=>x.source.referenceResolution?.method==='distributed')){
-    raise(8,pair);if(!innovations.some(x=>eq(x.pattern,pattern)&&x.risk===risk))innovations.push({pattern,sourceSeals:pair.map(x=>x.seal),risk,completedMinute:end(q)});
+    raise(8,pair);if(!innovations.some(x=>eq(x.pattern,pattern)&&x.risk===risk&&(lastAdverse===null||x.completedMinute>lastAdverse)))innovations.push({pattern,sourceSeals:pair.map(x=>x.seal),risk,completedMinute:end(q)});
    }
    if(level>=8&&tested&&risk===6&&clean&&pair.every(x=>x.source.check.degree==='exceptional')&&(lastAdverse===null||tested.completedMinute>lastAdverse&&pair[0].source.minute>=lastAdverse)&&stableRisk!==null){
     raise(9,pair);peakProof=[...tested.sourceSeals,...pair.map(x=>x.seal)];
@@ -60,7 +60,7 @@ function fold(rows,scope,minute){
    rounds.push({pair,risk,clean});outward=null;
   }else outward=row;
  }
- return {scope:structuredClone(scope),degree:level,name:DEGREES[level],sourceSeals:proof,completedMinute,stableRisk,controlSourceSeals:controlProof,adapted,integrated,innovations,peakProof,currentlyApplicable:level>=5&&stableRisk!==null&&establishedAt!==null&&(lastAdverse===null||lastAdverse<establishedAt),noNewTechniqueOrStage:true};
+ return {scope:structuredClone(scope),degree:level,name:DEGREES[level],sourceSeals:proof,completedMinute,stableRisk,controlSourceSeals:controlProof,lastAdverse,adapted,integrated,innovations,peakProof,currentlyApplicable:level>=5&&stableRisk!==null&&establishedAt!==null&&(lastAdverse===null||lastAdverse<establishedAt),noNewTechniqueOrStage:true};
 }
 function foldControl(rows,q){
  const scope=foldScope(q);if(!scope)return null;
@@ -75,7 +75,7 @@ function referenceLaw(rows,q,ownWeaveSeal){
  const scope=foldScope(q);if(!scope)return false;
  const v=fold(rows,scope,q.minute);
  if(v.degree<(pattern.method==='split'?5:7)||q.before.foldStrain!==0||!v.currentlyApplicable)return false;
- const learned=(pattern.method==='split'?v.adapted:v.innovations).find(x=>eq(x.pattern,pattern)&&x.risk>=q.riskAdjustment);
+ const learned=(pattern.method==='split'?v.adapted:v.innovations).find(x=>eq(x.pattern,pattern)&&x.risk>=q.riskAdjustment&&(v.lastAdverse===null||x.completedMinute>v.lastAdverse));
  return {method:pattern.method,pattern,priorSourceSeals:learned?.sourceSeals??[],ownWeaveSeal:ownWeaveSeal??null,coordinationDC:learned?0:pattern.method==='split'?1:2};
 }
 function foldScopes(rows,minute){const scopes=[];for(const row of rows){const q=row.source,x=foldScope(q);if(x&&q.accepted&&end(q)<=minute&&!scopes.some(y=>eq(x,y)))scopes.push(x);}return scopes.map(x=>fold(rows,x,minute));}
