@@ -94,7 +94,7 @@ function candidateLearned(s){
    throw Error('Candidate Qi Strike original check, skill or bodily consequence failed replay');
   seen.add(x.witnessHash);last=x.finishedMinute;if(check.success)learned=row;
  }
- if(!learned){if(item)throw Error('Candidate Qi Strike is not yet earned');return null;}
+ if(!learned){if(item?.route==='capability')throw Error('Candidate Qi Strike is not yet earned');return null;}
  if(!eq(item,candidateItem(learned)))throw Error('Candidate Qi Strike learned record differs from actual successful demonstration');
  return item;
 }
@@ -224,8 +224,9 @@ function attackProfile(s,id){
   require('./character').candidatePhenotype(s),'ordinary-external-qi').allowed)
   throw Error('Original congenital physiology lacks the ordinary external Qi conduit');
  if(id!==ID)throw Error('Only a genuinely taught First-Gate Qi Strike is an approved playable Meridian combat technique');
- if(s.mechanicsVersion===2&&(s.table?.meridianTechniques?.[ID]?.route==='capability'||s.table?.meridianQiStrikeStudy?.candidateAttempts?.length)){
-  const learned=candidateLearned(s);
+ const candidate=s.mechanicsVersion===2&&(s.table?.meridianTechniques?.[ID]?.route==='capability'||s.table?.meridianQiStrikeStudy?.candidateAttempts?.length)?candidateLearned(s):null;
+ if(s.mechanicsVersion===2&&s.table?.meridianTechniques?.[ID]?.route==='capability'){
+  const learned=candidate;
   if(!learned)throw Error('No verified learned candidate Qi Strike');
   if(s.player.qi<3||!Number.isInteger(s.player.qi))throw Error('Insufficient real Qi for the source-budgeted learned strike');
   const rank=C.int(s.player.skills?.cultivation?.rank,'earned Cultivation rank',0,5),wisdom=C.int(s.player.attributes?.wis,'recorded Wisdom',1,30);
