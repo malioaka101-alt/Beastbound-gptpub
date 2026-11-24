@@ -58,7 +58,7 @@ test('source-owned Middle Gates 37 and 72 use five points, correct 16/19 DC and 
   A.ok(x.rows.length>1,'a single successful high-Gate check does not conjure five full original preparation points');
   A.equal(x.rows.at(-1).source.response.next,5000);
   const forged=structuredClone(x.rows);
-  forged.at(-1).source.check.dc=13;
+  forged.at(-1).source.check=Core.resolvedCheck(20,20,13);
   forged.at(-1).seal=hash(forged.at(-1).source);
   A.throws(()=>x.owner.gateEvidence(x.s,forged,'Perfect',num),
    /check difficulty/);
