@@ -12,7 +12,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   throw Error('An actual supported local supernatural technique line is required');
  const burst=intent==='sea_burst',Burst=burst?require('./meridian-sea-burst'):null,
   id=burst?Burst.ID:intent==='cast_spark'?'arcane_spark':intent==='qi_strike'?'qi_strike':null;
- if(!id||d.verifiedTechniqueId!==id||d.playerAction!==undefined||p.stamina<1)
+ if(!id||d.verifiedTechniqueId!==id||d.playerAction!==undefined||p.stamina<1||
+  burst&&(d.physicalCoverInterception!==undefined||d.partnerInterpositionWitness!==undefined||d.materialTechniqueTarget!==undefined))
   throw Error('One source-authenticated learned basic technique required');
  const ability=burst?Burst.attackProfile(s):id==='arcane_spark'?require('./arcane-spark').attackProfile(s,id):
   require('./meridian-qi-strike').attackProfile(s,id);

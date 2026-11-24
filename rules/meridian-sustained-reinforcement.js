@@ -200,9 +200,9 @@ function practice(s,{witnessIndex,minutes=120,...extra}={}){
   const p=foundation(t),c=t.table?.combatants?.player,
    w=witness(t,witnessIndex),old=sourceRows(t);
   if(old.learned||learned(t))
-   throw Error('Original sustained reinforcement is already personally learned');
+   throw Error(BURST?'Original Dantian Sea burst is already personally learned':'Original sustained reinforcement is already personally learned');
   const stamina=Math.ceil(minutes/120);
-  if(!c||c.status!=='ok'||c.wounds.some(x=>x>0)||
+  if(!c||c.status!=='ok'||(BURST&&(c.ward||c.candidateMeridianReinforcement))||c.wounds.some(x=>x>0)||
    t.player.stamina!==c.stamina||c.stamina<stamina||
    t.player.qi<PRICE||t.player.conditions?.length)
    throw Error('Actual healthy circulation tolerance, Stamina and available Qi required');
@@ -273,7 +273,7 @@ function combatProfile(s){
   item.learnedAtMinute>s.world.minutes)
   throw Error('An independently earned, source-matched sustained technique is required');
  if(s.player.qi<PRICE)
-  throw Error('Insufficient existing real Qi for active sustained reinforcement');
+  throw Error(BURST?'Insufficient existing real Qi for active Dantian Sea burst':'Insufficient existing real Qi for active sustained reinforcement');
  return {techniqueId:ID,qiCost:PRICE,
   // A genuine higher-stage body remains capable of its older form.
   // The original Gate-108 magnitude-two form costs six Qi and requires
