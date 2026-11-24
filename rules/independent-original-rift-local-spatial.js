@@ -55,8 +55,11 @@ function mode(p,state,q,prior=[]){
  if(q.kind==='fold'){
   const patch=activeWeave(state,d.segmentId,q.minute);
   const weave=patch?.mode==='reinforce'?1:0,domain=q.candidateSkillRank!==undefined?domainSupport(p,d.segmentId,q.minute):null,mitigation=domain?2:weave;
-  const sp=Law.foldSpec(d.measuredDistanceMetres,state.foldStrain,risk,attribute,rank,weave,domain?2:0),mastery=q.candidateSkillRank!==undefined&&mitigation===0?Mastery.foldControl(prior,q):null;
-  return {...sp,dc:sp.dc-(mastery?.controlDC??0),supportSeal:domain?.seal??(weave?patch.sourceSeal:null),mitigation,...(mastery?{masteryControl:mastery}:{})};
+  const supportSeal=domain?.seal??(weave?patch.sourceSeal:null),candidate=q.candidateSkillRank!==undefined;
+  const ref=candidate?Mastery.referenceLaw(prior,q,!domain&&weave&&patch.activeUntil>=q.minute+5?patch.sourceSeal:null):d.referencePattern===undefined?null:false;
+  if(ref===false||ref&&(domain||weave&&patch.activeUntil<q.minute+5))return null;
+  const sp=Law.foldSpec(d.measuredDistanceMetres,state.foldStrain,risk,attribute,rank,weave,domain?2:0),mastery=candidate&&mitigation===0?Mastery.foldControl(prior,q):null;
+  return {...sp,dc:sp.dc-(mastery?.controlDC??0)+(ref?.coordinationDC??0),supportSeal,mitigation,...(mastery?{masteryControl:mastery}:{}),...(ref?{referenceResolution:ref}:{})};
  }
  if(q.kind==='pocket'){
   const patch=activeWeave(state,d.segmentId,q.minute);
@@ -155,9 +158,9 @@ function replay(s,p,base){
    if(q.accepted&&!eq(q.skillBefore,skill))return null;
   }else if(q.candidateSkillRank!==undefined||q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
   const rng={rngState:q.rngBefore},sp=mode(p,state,q,prior);
-  if(q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance)||
+  if(!sp||q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance)||
    q.riskAdjustment!==Law.pressureAdjust(q.pressure)||q.supportSeal!==sp.supportSeal||
-   q.mitigation!==sp.mitigation||!eq(q.masteryControl,sp.masteryControl)||q.staminaBefore<sp.stamina)return null;
+   q.mitigation!==sp.mitigation||!eq(q.masteryControl,sp.masteryControl)||!eq(q.referenceResolution,sp.referenceResolution)||q.staminaBefore<sp.stamina)return null;
   const check=q.accepted?checkRecord(Core.die(rng,20),sp):null,
    spent=q.accepted?sp.stamina:0,injury=apply(state,q,check,row.seal);
   if(candidate&&q.accepted){const skill=timeline.before('arcana',q.minute);E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillAfter,skill))return null;}
@@ -298,6 +301,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   skill=timeline.before('arcana',minute);q.candidateSkillRank=skill.rank;
  }
  const sp=mode(p,state,q,l.sessions);
+ if(!sp)throw Error('Actual established route control and bounded measured reference pattern required');
  if(body.stamina<sp.stamina)throw Error('Real original Combat Stamina required for spatial action');
  if(kind==='pocket'&&!Custody.canConsume(s,p,witness.details.materials))throw Error('Actually held compatible physical pocket construction materials required');
  const rngBefore=p.rngState,chance=Early.chance(p),choice=Core.die(p,100),accepted=choice<=chance,
@@ -312,7 +316,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   if(apply(state,{...q,accepted},check,null))Combat.harm(s,body,2);
  }
  Object.assign(q,{rngBefore,rngAfter:p.rngState,personality:p.personality,fatigue:p.fatigue,chance,choice,
-  accepted,check,actualMinutes:accepted?plannedMinutes:5,supportSeal:sp.supportSeal,mitigation:sp.mitigation,...(sp.masteryControl?{masteryControl:sp.masteryControl}:{}),
+  accepted,check,actualMinutes:accepted?plannedMinutes:5,supportSeal:sp.supportSeal,mitigation:sp.mitigation,...(sp.masteryControl?{masteryControl:sp.masteryControl}:{}),...(sp.referenceResolution?{referenceResolution:sp.referenceResolution}:{}),
   staminaBefore,staminaSpent:spent,staminaAfter:body.stamina,maxBefore,maxAfter:body.maxStamina,
   woundsBefore,woundsAfter:[...body.wounds],after:snapshot(state),
   ...(kind==='pocket'?{materialDebitSeal}:{}),...(advancedKind(kind)?{advancedAfter:advancedSnapshot(state)}:{})});
