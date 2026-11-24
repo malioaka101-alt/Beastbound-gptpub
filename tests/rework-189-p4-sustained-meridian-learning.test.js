@@ -45,7 +45,7 @@ function load(roll=6){
  const src=Fs.readFileSync(require.resolve('../rules/meridian-sustained-reinforcement'),'utf8'),
   m={exports:{}},
   CoreStub={
-   atomic:Core.atomic,int:Core.int,
+   atomic:Core.atomic,int:Core.int,resolvedCheck:Core.resolvedCheck,
    check(s,{modifier,dc}){
     const record={dice:[roll],...Core.resolvedCheck(roll,modifier,dc)};
     s.log.push({type:'roll',day:2,time:'Day 2, 00:00',
