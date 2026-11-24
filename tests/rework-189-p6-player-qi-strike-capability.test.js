@@ -59,3 +59,62 @@ test('invalid witness, insufficient reserve and v1 route cannot mutate the origi
  const next=witness();s.player.qi=2;const empty=JSON.stringify(s);A.throws(()=>Qi.learn(s,next),/Qi and Stamina/);A.equal(JSON.stringify(s),empty);
  s.mechanicsVersion=1;const legacy=JSON.stringify(s);A.throws(()=>Qi.learn(s,next),/Isolated candidate/);A.equal(JSON.stringify(s),legacy);
 });
+
+function tacticalOwner(Qi){
+ // No active aspect, pair, cover or native technique in this isolated
+ // encounter fixture. Execute the genuine attack/wound and tactical owners.
+ const load=(name,deps)=>{
+  const m={exports:{}},src=Fs.readFileSync(require.resolve('../rules/'+name),'utf8');
+  Vm.runInThisContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected tactical dependency '+k);return deps[k]},m,m.exports,structuredClone);
+  return m.exports;
+ };
+ const noAspect={defensiveEffect:()=>({defense:0,toughness:0})},
+  H={sync:t=>{t.player.stamina=t.table.combatants.player.stamina;}};
+ const combat=load('combat',{'./core':C,'./world':{},'./personal-aspect':noAspect,'./independent-original-pair-methods':noAspect,'./situational-difficulty':D});
+ const cover=load('tactical-cover',{'./typed-quantity':Q,'./core':C,'./combat':combat,'./unified':H,'./situational-difficulty':D});
+ const native=load('tactical-native-visibility',{'./tactical-native-mist':{},'./tactical-native-prism':{}});
+ const T=load('tactical-supernatural',{'./typed-quantity':Q,'./core':C,'./combat':combat,'./unified':H,'./meridian-qi-strike':Qi,'./situational-difficulty':D,'./tactical-native-visibility':native,'./tactical-cover':cover});
+ return {T,combat};
+}
+test('actual tactical contact owner spends learned candidate Qi once on hit and miss using one original attack and wound law',()=>{
+ const {s,Qi,witness,choose}=fixture(),{T,combat}=tacticalOwner(Qi);
+ A.equal(Qi.learn(s,witness()).learned,true);
+ const before=structuredClone(s);
+ const setup=()=>{
+  const x=structuredClone(before);
+  x.battle={mode:'tactical-v2',enemyId:'beast:demo',beastId:'demo',round:1};
+  const p=combat.makeCombatant({name:'Practitioner',toughness:5,defense:12,stamina:x.player.stamina});
+  x.table.combatants.player=p;
+  x.table.combatants['beast:demo']=combat.makeCombatant({name:'Observed wild animal',toughness:5,defense:12,stamina:6,sapience:1});
+  x.beasts={demo:{species:'unmanifested_fixture'}};
+  return x;
+ };
+ const w={verifiedTechniqueId:'qi_strike',currentLearnedTechniqueLineObservation:'The known contact reinforcement is aligned with the supported local physical lane.',
+  actualLocalTargetAndResistanceObservation:'The independent target is observed within a short, supported local contact interface.',
+  clearSupportedLocalTechniqueLine:true,noInventedLongRangeOrDamageConversion:true};
+ const elapsed=Q.make('elapsed','0');
+ function run(x,d=w){
+  return T.resolve(x,{position:{elapsed},intent:'qi_strike',d,index:1,extent:1250n,separation:2000n,gap:750n,
+   physical:{modelledBaseline:{speed:Q.make('speed','1500'),acceleration:Q.make('acceleration','500')}},
+   p:x.table.combatants.player,b:x.table.combatants['beast:demo'],
+   ba:{reach:500n,steps:1,work:Q.make('impact-work','1000'),transmitted:Q.make('impact-work','1000')},
+   decision:{plan:'hold',nonlethal:true}});
+ }
+ choose(10);const hit=setup(),miss=setup();hit.rngState=s.rngState;choose(1);miss.rngState=s.rngState;
+ const hitRng={rngState:hit.rngState},missRng={rngState:miss.rngState};C.die(hitRng);C.die(missRng);
+ const a=run(hit),b=run(miss);
+ A.equal(a.playerAction.check.roll,10);A.equal(b.playerAction.check.roll,1);
+ A.equal(a.learnedTechnique.hit,true);A.equal(b.learnedTechnique.hit,false);
+ A.deepEqual(hit.table.combatants['beast:demo'].wounds,[1,0,0]);A.deepEqual(miss.table.combatants['beast:demo'].wounds,[0,0,0]);
+ for(const [x,o,rng] of [[hit,a,hitRng],[miss,b,missRng]]){
+  A.equal(x.rngState,rng.rngState);A.equal(x.player.qi,6);A.equal(x.player.mana,9);A.equal(x.player.stamina,4);
+  A.equal(o.learnedTechnique.resourceSpent,3);A.equal(o.learnedTechnique.originalWoundLaw,true);
+  A.equal(o.learnedTechnique.noPhysicalForceOrImpactEnergyInferred,true);A.equal(o.position.elapsed.value,'4000000');
+  A.equal(Qi.verifyTacticalPulse(o.meridianActiveCirculation,w,elapsed,3),true);
+  A.equal(x.world.minutes,before.world.minutes);A.equal(x.table.combatants['beast:demo'].stamina,6);
+ }
+ const invalid=setup();delete invalid.table.meridianQiStrikeStudy;const snapshot=JSON.stringify(invalid);
+ A.throws(()=>run(invalid),/no original successful demonstration/);A.equal(JSON.stringify(invalid),snapshot);
+ const far=setup(),wrong={...w,noInventedLongRangeOrDamageConversion:false},old=JSON.stringify(far);
+ A.throws(()=>run(far,wrong),/supported local supernatural technique line/);A.equal(JSON.stringify(far),old);
+});
