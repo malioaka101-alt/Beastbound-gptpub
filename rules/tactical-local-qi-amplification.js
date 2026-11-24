@@ -15,7 +15,7 @@ function law(d,intent,root,reference){
  const w=d?.localQiAmplification,region=root?.region,
   channel=intent==='strike'||intent==='weapon_strike'?'force':intent==='guard'?'impactTolerance':null;
  if(!w||!channel||w.channel!==channel||!Object.hasOwn(prices,w.techniqueId)||
-  Object.keys(w).sort().join('|')!=='actualLocalApplicationObservation|channel|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId'||
+  Object.keys(w).sort().join('|')!==(channel==='impactTolerance'?'actualLocalApplicationObservation|channel|contactRegion|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId':'actualLocalApplicationObservation|channel|delivery|noSecondTechniqueOrPersistentBonus|region|techniqueId')||
   w.noSecondTechniqueOrPersistentBonus!==true||w.region!==region||
   !prose(w.actualLocalApplicationObservation)||!Delivery.line(w.delivery,root)||
   (channel==='force'&&!['left-arm','right-arm'].includes(region)))
@@ -29,10 +29,10 @@ function law(d,intent,root,reference){
  }else{
   const t=d.beastAction?.targetTissue;
   if(t?.intrinsicLocalTolerance!==true||t.mortalTimingCalibration!==undefined||
-   t.contactRegion!==region)
+   !prose(w.contactRegion)||t.contactRegion!==w.contactRegion)
    throw Error('Paid local resistance requires the actual matched incoming integrated region');
  }
- return {channel,unamplified,amplified,ratioPermille:ratios[channel],region};
+ return {channel,unamplified,amplified,ratioPermille:ratios[channel],region,...(channel==='impactTolerance'?{contactRegion:w.contactRegion}:{})};
 }
 function prepare(s,physical,d,intent,p,elapsed){
  const w=d?.localQiAmplification;if(w===undefined)return null;
@@ -90,7 +90,7 @@ function verifyArchived(s,row,remainingQi,started,actorId){
    !eq(r.result.transmitted?.beast,Q.make('impact-work',r.result.playerAction?.check?.success?transmitted/1000n:0n)))return false;
  }else{
   const local=r.result.supportedWork?.playerIntrinsicTolerance;
-  if(!local||local.region!==x.region||!eq(local.reference.relative.impactTolerance,x.reference.relative.impactTolerance)||
+  if(!local||local.region!==x.contactRegion||!eq(local.reference,x.reference)||
    !eq(r.result.supportedWork?.amplifiedLocalThreshold,P.scale('impactTolerance',local.actualLocalThreshold,x.ratioPermille)))return false;
  }
  return true;
