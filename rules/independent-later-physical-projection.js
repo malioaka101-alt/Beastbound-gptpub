@@ -54,4 +54,15 @@ function extendThird(base,row,system){
  return {...base,relativePermille,earnedEarlyStructures:[...base.earnedEarlyStructures,label],sourceSeal:row.seal,
   laterFormationQuality:quality,laterCalibration:'candidate-D14-signed-increment-v1'};
 }
-module.exports=Object.freeze({arcane,soul,extend,matrix,lattice,extendThird});
+// D14 later four-channel reference; preserve earlier quality and legacy early latency offset.
+const refs={arcane:[[8,20,105,12],[25,35,75,50],[100,80,45,300],[500,250,20,2000],[5000,1500,6,50000],[100000,15000,1,10000000],[10000000,100000,.1,10000000000]],soul:[[10,25,50,20],[80,80,18,300],[1000,450,5,10000],[30000,4000,.8,1000000],[3000000,45000,.04,1000000000]]};
+function higher(p,system,minute){return (p[system==='arcane'?'originalArcaneHigherArchitecture':'originalSoulHigherArchitecture']?.sessions||[]).filter(x=>{const q=x.source;return q.origin==='source-earned-independent-original-higher-architecture-v1'&&q.kind==='form'&&q.accepted&&q.check?.success&&q.after.stage===q.stage&&q.before.stage===q.stage-1&&q.minute+q.actualMinutes<=minute;});}
+const label=(system,stage)=>system==='arcane'?'circle'+stage:'phase'+stage+'-higher';
+function extendHigher(base,rows,system){let result=base;for(const [i,row] of rows.entries()){const q=row.source,lo=refs[system][i],hi=refs[system][i+1];if(!hi||q.stage!==i+4||q.predecessor!==result.sourceSeal)throw Error('Original higher architecture predecessor required');
+ const quality=Math.min(({exceptional:1000,strong:850,success:650})[q.check.degree]||0,q.before.stability*10);if(!quality)throw Error('Actual higher formation quality required');
+ const v={...result.relativePermille};for(const [k,j,scale] of [['force',0,1000],['speed',1,125],['impactTolerance',3,1000]])v[k]+=Math.trunc((hi[j]-lo[j])*scale*quality/1000);
+ // Earlier Arcane calibration has a different latency origin. Preserve it, never subtract below zero.
+ v.latency=Math.max(1,Math.ceil(v.latency*(1-(1-hi[2]/lo[2])*quality/1000)));
+ result={...result,relativePermille:v,sourceSeal:row.seal,earnedEarlyStructures:[...result.earnedEarlyStructures,label(system,q.stage)],laterFormationQuality:quality,laterCalibration:'candidate-D14-higher-four-channel-v1'};}
+ return result;}
+module.exports=Object.freeze({arcane,soul,extend,matrix,lattice,extendThird,higher,extendHigher,label});

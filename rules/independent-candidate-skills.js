@@ -14,12 +14,12 @@ function timeline(p){
    // Declined rites, non-PP readings and Gate work still consume a
    // discipline decision. An actor cannot hide a second same-day choice
    // merely by removing its skill fields.
-   const witnessed=kind==='local-rift',start=witnessed?q.minute:q.startMinute;
+   const witnessed=['local-rift','higher-architecture'].includes(kind),start=witnessed?q.minute:q.startMinute;
    const end=start+(kind==='field'?q.scoutMinutes:q.actualMinutes);
    if(row.seal!==hash(q)||q.actorId!==p.actorId||(witnessed?q.identityOriginHash:q.individualOriginHash)!==p.originHash||
     !Number.isSafeInteger(q.day)||!Number.isSafeInteger(start)||start<0||
     q.day!==Math.floor(start/1440)||!Number.isSafeInteger(end)||end<=start||
-    witnessed&&(!['fold','weave'].includes(q.kind)||!Number.isInteger(q.candidateSkillRank))||
+    witnessed&&(!Number.isInteger(q.candidateSkillRank)||(kind==='local-rift'?!['fold','weave'].includes(q.kind):!['map','practice','repair','form'].includes(q.kind)))||
     kind!=='field'&&typeof q.accepted!=='boolean')
     throw Error('Invalid candidate discipline decision receipt');
    decisions.push({kind,start,end,day:q.day,seal:row.seal});
@@ -43,6 +43,7 @@ function timeline(p){
  add(p.originalSoulThreadTwo?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'cultivation','thread2');
  add(p.originalArcaneMatrix?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'arcana','matrix3');
  add(p.originalSoulLatticeThree?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'cultivation','lattice3');
+ for(const [system,key] of [['arcane','originalArcaneHigherArchitecture'],['soul','originalSoulHigherArchitecture']])add(p[key]?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),groups[system],'higher-architecture');
  add(p.originalBodyCycleTwo?.sessions,'survival','cycle2');
  add(p.originalBodyOrganCycleThree?.sessions,'survival','cycle3');
  add(p.originalRiftMeasuredSense?.attempts,'arcana','sense');
@@ -98,6 +99,8 @@ function verifySources(s,p){
    !require('./independent-original-soul-thread-two').verify(s,p)||
    !require('./independent-original-arcane-matrix-three').verify(s,p)||
    !require('./independent-original-soul-lattice-three').verify(s,p)||
+   !require('./independent-original-higher-architectures').verify(s,p,'arcane')||
+   !require('./independent-original-higher-architectures').verify(s,p,'soul')||
    !require('./independent-original-body-cycle-two').verify(s,p)||
    !require('./independent-original-body-organ-cycle-three').verify(s,p)||
    !(p.originalRiftExteriorAnchor?require('./independent-original-rift-exterior-anchor-two').verify(s,p):require('./independent-original-rift-sense-observation').verify(s,p))||

@@ -35,6 +35,7 @@ function replay(s,p,r){
 }
 function recover(s,p,night,sourceKind){
  if(s.mechanicsVersion!==2||!p.originalArcaneCore)return null;
+ if(p.originalArcaneHigherArchitecture)return require('../rules/independent-original-higher-architectures').afterCandidateNight(s,p,night,'arcane',sourceKind);
  if(p.originalArcaneMatrix)return require('../rules/independent-original-arcane-matrix-three').afterCandidateNight(s,p,night,sourceKind);
  if(p.originalArcaneCircleTwo)return require('../rules/independent-original-arcane-circle-two').afterCandidateNight(s,p,night,sourceKind);
  const Early=require('../rules/independent-original-discipline-preparation');

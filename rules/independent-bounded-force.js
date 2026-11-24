@@ -31,9 +31,10 @@ function structuresAt(p,minute){
  }
  const arc=early('arcane',['ignited','circle-formed']);
  const Later=require('./independent-later-physical-projection'),circle=Later.arcane(p,minute),thread=Later.soul(p,minute),matrix=Later.matrix(p,minute),lattice=Later.lattice(p,minute);
- if(arc.length)found.arcane={sourceSeal:matrix?.seal??circle?.seal??arc.at(-1).seal,earnedEarlyStructures:[...arc.map(x=>x.source.target),...(circle?['circle2']:[]),...(matrix?['circle3']:[])]};
+ const higherArc=Later.higher(p,'arcane',minute),higherSoul=Later.higher(p,'soul',minute);
+ if(arc.length)found.arcane={sourceSeal:higherArc.at(-1)?.seal??matrix?.seal??circle?.seal??arc.at(-1).seal,earnedEarlyStructures:[...arc.map(x=>x.source.target),...(circle?['circle2']:[]),...(matrix?['circle3']:[]),...higherArc.map(x=>Later.label('arcane',x.source.stage))]};
  const soul=early('soul',['breakthrough'])[0];
- if(soul)found.soul={sourceSeal:lattice?.seal??thread?.seal??soul.seal,earnedEarlyStructures:[soul.source.target,...(thread?['phase2-threading']:[]),...(lattice?['phase3-lattice']:[])]};
+ if(soul)found.soul={sourceSeal:higherSoul.at(-1)?.seal??lattice?.seal??thread?.seal??soul.seal,earnedEarlyStructures:[soul.source.target,...(thread?['phase2-threading']:[]),...(lattice?['phase3-lattice']:[]),...higherSoul.map(x=>Later.label('soul',x.source.stage))]};
  const body=early('body',['breakthrough'])[0];
  if(body){
   const second=p.originalBodyCycleTwo?.sessions?.find(x=>x.seal===p.originalBodyCycleTwo.originalCycleTwoSourceHash&&completed(x));

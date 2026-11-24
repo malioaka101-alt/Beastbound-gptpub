@@ -193,8 +193,8 @@ function readNpc(s,actorId){
   throw Error('Original independent biological foundation required');
  const condition=require('./unified').currentNpcWoundCondition(s,actorId);
  if(!condition||!require('./independent-candidate-skills').verifySources(s,p))throw Error('Original independent physical condition and cultivation proof required');
- if(Object.keys(p.originalEarlyDisciplinePreparation||{}).some(k=>!['arcane','soul','body','rift'].includes(k))||p.originalArcaneHigherArchitecture||
-  Object.keys(p.originalFirstPowerMilestones||{}).some(k=>!['soul','body','rift'].includes(k))||p.originalRiftRealmJourney||p.originalRiftBoundaryDomains||p.originalRiftFoldStep||p.originalBodyNerveSenseFour||p.originalBodyLivingPhysiques||p.originalSoulHigherArchitecture||p.originalHumanEvolution||p.practicedDisciplines?.length||p.knownTechniques?.length)
+ if(Object.keys(p.originalEarlyDisciplinePreparation||{}).some(k=>!['arcane','soul','body','rift'].includes(k))||
+  Object.keys(p.originalFirstPowerMilestones||{}).some(k=>!['soul','body','rift'].includes(k))||p.originalRiftRealmJourney||p.originalRiftBoundaryDomains||p.originalRiftFoldStep||p.originalBodyNerveSenseFour||p.originalBodyLivingPhysiques||p.originalHumanEvolution||p.practicedDisciplines?.length||p.knownTechniques?.length)
   throw Error('Independent later or additional structures need candidate physiological reconciliation');
  const contribution=require('./independent-physical-projection').meridianAt(p,s.world.minutes);
  const arcane=require('./arcane-early-capability').permanentNpc(s,p);
