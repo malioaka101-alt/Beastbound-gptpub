@@ -24,16 +24,17 @@ function fixture(advanced=false){
  const Offscreen={opportunityEvidence:()=>({privatePhysicalSite:'crossing'}),verifyEvidence:()=>true,verifyNights:()=>true};
  const R=load('../rules/capability-response',{'./potential-mechanics':{readForActor:()=>({available:true,score:9})}});
  const WebLaw=load('../rules/meridian-web-capability',{'node:crypto':Crypto,'./core':C,'../engine':require('../engine'),'./capability-response':R,'./meridian-shared-original-web':W});
- let owner,Advanced;
+ let owner,Advanced,Circulation;
  const dayGuard={candidateUsedDay:p=>Math.max(110,p.originalMeridianWeb?.sessions?.at(-1)?.source.day??-1,p.originalMeridianAdvanced?.sessions?.at(-1)?.source.day??-1)};
- const Night=load('../world/independent-meridian-night-qi',{'node:crypto':Crypto,'./independent-original-power-days':Offscreen,'./independent-meridian-web':{verify:(...a)=>owner.verify(...a)},'./independent-meridian-advanced':{verify:(...a)=>Advanced.verify(...a)}});
+ const Night=load('../world/independent-meridian-night-qi',{'node:crypto':Crypto,'./independent-original-power-days':Offscreen,'../rules/independent-meridian-circulation':{replay:(...a)=>Circulation.replay(...a)},'./independent-meridian-web':{verify:(...a)=>owner.verify(...a)},'./independent-meridian-advanced':{verify:(...a)=>Advanced.verify(...a)}});
  owner=load('../world/independent-meridian-web',{'node:crypto':Crypto,'../rules/core':C,'../rules/combat':{},'../rules/build':B,'../rules/meridian-shared-original-web':W,'../rules/meridian-shared-original-gates':G,'./independent-meridian-sea':{verify:()=>true},'./independent-meridian-night-qi':Night,'./independent-offscreen-meridian':{chance:()=>59},'./independent-original-power-days':Offscreen,'../rules/independent-candidate-skills':Skills,'../rules/capability-response':R,'../rules/meridian-web-capability':WebLaw,'../engine':require('../engine'),'../rules/independent-original-discipline-preparation':dayGuard,'./lived-places':{location:()=>({biome:'settlement'})},'./independent-meridian-advanced':{afterDaily:(...a)=>advanced?Advanced.afterDaily(...a):null}});
  Advanced=load('../world/independent-meridian-advanced',{'node:crypto':Crypto,'../rules/core':C,'./independent-meridian-web':owner,'./independent-meridian-night-qi':Night,'./independent-offscreen-meridian':{chance:()=>59},'./independent-original-power-days':Offscreen,'../rules/meridian-shared-original-gates':G,'../rules/meridian-shared-original-advanced':require('../rules/meridian-shared-original-advanced'),'./lived-places':{location:()=>({biome:'settlement'})},'../rules/independent-candidate-skills':Skills,'../rules/capability-response':R,'../rules/meridian-web-capability':WebLaw,'../engine':require('../engine'),'../rules/independent-original-discipline-preparation':dayGuard});
+ Circulation=load('../rules/independent-meridian-circulation',{'node:crypto':Crypto,'./core':C,'./meridian-shared-original-gates':G,'./meridian-shared-original-web':W,'../engine':{...require('../engine'),advance:(s,n)=>s.world.minutes+=n},'./world':{finalizeTime:()=>{}},'../world/simulation':{peek:s=>s.table.realm},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>true},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'./unified':{currentNpcWoundCondition:()=>true},'../world/independent-meridian-night-qi':Night,'../world/independent-meridian-web':owner,'../world/independent-meridian-advanced':Advanced,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)},'../world/independent-offscreen-meridian':{chance:()=>59},'./combat':{harm:(_s,b)=>b.wounds[0]++}});
  const ctx={actor:p,body,workDay:112,originalShiftHash:'shift',site:'crossing',loc:{biome:'settlement'}};
  function choose(kind){for(let seed=1;seed<100000;seed++){const z={rngState:seed},d=C.die(z,100),c=C.die(z,20);if(kind==='refuse'?d>59:d<=59&&c===(kind==='injury'?1:20)){p.rngState=seed;return;}}throw Error('fixture seed');}
  function daily(kind='success'){choose(kind);s.world.minutes=(ctx.workDay+1)*1440;const result=owner.afterDaily(s,ctx);ctx.workDay++;return result;}
  function rest(){const q=row({actorId:p.actorId,completedDay:ctx.workDay,endMinute:ctx.workDay*1440,noAdditionalPlayerTimeOrFreePower:true});(p.originalOffscreenCombatNights||=[]).push(q);return Night.afterNight(s,p,q);}
- return {s,p,body,ctx,owner,choose,daily,rest,Night,Advanced};
+ return {s,p,body,ctx,owner,choose,daily,rest,Night,Advanced,Circulation};
 }
 test('original candidate Web formation uses exact Sea balance and original connected coverage',()=>{
  const f=fixture(),{s,p,body,owner,daily,rest,Night}=f,sea=JSON.stringify(p.originalMeridianSea);
@@ -111,4 +112,24 @@ test('candidate original Stage VI–IX chain retains single reserve and distinct
  const bad=structuredClone(p);bad.originalMeridianAdvanced.candidateHandoff.energy.currentQi++;A.equal(Advanced.verify(s,bad),false);
  const altered=structuredClone(p),q=altered.originalMeridianAdvanced.sessions.find(x=>x.source.action==='practice');q.source.candidateResponse.next++;q.seal=hash(q.source);A.equal(Advanced.verify(s,altered),false);
  const forged=structuredClone(p);forged.originalMeridianAdvanced.achieved[9].completedMinute--;A.equal(Advanced.verify(s,forged),false);
+});
+
+test('Actual scoped circulation pays current Qi, earns local control and cannot transfer it across anatomy',()=>{
+ const f=fixture(true),{s,p,body,owner,daily,rest,Circulation}=f;
+ for(let i=0;i<6;i++)daily();rest();A.equal(daily().formed,true);rest();
+ p.status='active';p.ageBand='adult, exact birthday not established';body.npcOrigin.actorId=p.actorId;s.world.location='crossing';s.table.realm={emergentPeople:{people:{person_1:p}},independentPersonLives:{people:{person_1:{actual:true}}}};
+ const get=()=>s.table.realm.emergentPeople.people.person_1,phys=()=>s.table.combatants.npc_person_1,energy=()=>get().originalMeridianWeb.energy.currentQi;
+ const witness=(application,pressure,extra={})=>{const prose='A measured personal bounded circulation exercise with observed return and pressure limits.';s.log.push({type:'story',text:prose,day:require('../engine').day(s),time:require('../engine').clock(s),details:{origin:Circulation.WITNESS,actorId:p.actorId,location:'crossing',application,pressure,...(application==='gate'?{gate:1}:{routeId:'route_minor'}),actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,...extra}});return {actorId:p.actorId,witnessIndex:s.log.length-1};};
+ const choose=k=>{for(let seed=1;seed<100000;seed++){const z={rngState:seed},d=C.die(z,100),c=C.die(z,20);if(k==='refuse'?d>59:d<=59&&c===(k==='injury'?1:20)){get().rngState=seed;return;}}throw Error('fixture seed');};
+ const act=(kind,pressure,choice='success',extra={})=>{choose(choice);return Circulation.work(s,witness(kind,pressure,extra));};
+ const initial=energy(),sta=phys().stamina;
+ choose('success');let w=witness('gate',4),snap=JSON.stringify(s);A.throws(()=>Circulation.work(s,w),/Bounded/);A.equal(JSON.stringify(s),snap);
+ A.equal(act('gate',1,'refuse').independentlyAccepted,false);A.equal(energy(),initial);
+ A.equal(act('gate',1).qiSpent,2);A.equal(Circulation.profiles(get(),s.world.minutes)[0].degree,2);
+ A.equal(act('gate',2).qiSpent,3);const m=Circulation.profiles(get(),s.world.minutes)[0];A.equal(m.degree,5);A.equal(m.verifiedPressure,2);
+ A.equal(act('gate',2).qiSpent,2);const benefit=Circulation.rows(get()).at(-1);A.equal(benefit.source.control.overheadSaved,1);A.equal(Circulation.profiles(get(),benefit.source.startMinute)[0].degree,5);
+ A.equal(act('route',1).qiSpent,2);A.equal(Circulation.profiles(get(),s.world.minutes).length,2);
+ A.equal(act('gate',3).qiSpent,4);A.equal(energy(),initial-13);A.equal(phys().stamina,sta-5);
+ const bad=structuredClone(get()),q=bad.originalMeridianWeb.rests.find(x=>x.source.control);q.source.control.sourceSeals=['invented'];q.seal=hash(q.source);A.equal(owner.verify(s,bad),false);
+ A.equal(owner.verify(s,get()),true);A.equal(get().originalMeridianWeb.stage,5);A.equal(s.player.qi,99);A.equal(s.rngState,777);
 });
