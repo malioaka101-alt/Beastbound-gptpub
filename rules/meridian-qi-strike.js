@@ -171,7 +171,7 @@ function tacticalPulse(s,{ability,elapsed,witness}={}){
   typeof witness.actualLocalTargetAndResistanceObservation!=='string'||
   witness.actualLocalTargetAndResistanceObservation.trim().length<25||
   witness.actualLocalTargetAndResistanceObservation.length>900||
-  !m||m.stage!==3||
+  !m||![3,4].includes(m.stage)||
   !Array.isArray(m.gates)||m.gates.length<1||m.gates.length>108||
   m.gates[0]?.number!==1||m.gates[0]?.band!=='Lower'||
   phys?.primaryMapped!==12||

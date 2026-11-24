@@ -27,7 +27,7 @@ function tierSignature(gates,records,transitions){
 }
 function foundation(s){
  if(s?.mechanicsVersion!==2||s.battle||s.encounter||
-  s.player?.meridian?.stage!==3||
+  ![3,4].includes(s.player?.meridian?.stage)||
   s.player.meridian.stability<35)
   throw Error('A safe original physically stable candidate Lower Gate body is required');
  const P=require('./meridian-early-capability').permanent(s),
@@ -40,7 +40,7 @@ function foundation(s){
    x.gate===END&&x.quality===earned[END-1].quality&&
    x.day===s.table.powerPhysiology.meridian.gateRecords[END-1].day))
   throw Error('Genuinely source-opened, verified original Gates for the chosen technique required');
- const profile=Gates.profile(3,earned),
+ const profile=s.player.meridian.stage===4?P.earnedSea.profile:Gates.profile(3,earned),
   cost=profile.reinforcement?.cost,magnitude=profile.reinforcement?.magnitude;
  if(cost<PRICE||magnitude<MAGNITUDE||profile.flow<4||
   s.player.meridian.flow!==profile.flow||
@@ -51,7 +51,7 @@ function foundation(s){
   s.table.powerPhysiology.meridian.transitions)};
 }
 function activeSource(s){
- if(s?.mechanicsVersion!==2||s.player?.meridian?.stage!==3)
+ if(s?.mechanicsVersion!==2||![3,4].includes(s.player?.meridian?.stage))
   throw Error('Current original Meridian body required');
  // The state at combat time may contain an active encounter, while the
  // ORIGINAL learning posture must have had a separate safe practice scene.
@@ -64,7 +64,7 @@ function activeSource(s){
    x.gate===END&&x.quality===gates[END-1].quality&&
    x.day===phys.gateRecords[END-1].day))
   throw Error('Original individual Gate physiology must still be authentic');
- const profile=Gates.profile(3,gates);
+ const profile=p.stage===4?original.earnedSea.profile:Gates.profile(3,gates);
  if(profile.reinforcement?.magnitude<MAGNITUDE||
   profile.reinforcement?.cost<PRICE||profile.flow<4||
   p.stability<35||p.flow!==profile.flow||p.stableQiLimit!==profile.qi)

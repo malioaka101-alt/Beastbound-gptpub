@@ -14,7 +14,8 @@ function structures(s){
  const m=require('./meridian-early-capability').permanent(s),a=require('./arcane-early-capability').permanent(s);
  const phys=s.table.powerPhysiology||{},mr=phys.meridian?.candidateRites||[],ar=phys.arcane?.candidateRites||[],
  gates=(phys.meridian?.candidateFirstGate||[]).filter(x=>x.source.opened);
- return {m,a,signature:hash({meridian:mr.map(x=>x.seal),gates:gates.map(x=>x.seal),arcane:ar.map(x=>x.seal)})};
+ const sea=m.earnedSea?[m.earnedSea.sourceSeal]:[];
+ return {m,a,signature:hash({meridian:[...mr.map(x=>x.seal),...sea],gates:gates.map(x=>x.seal),arcane:ar.map(x=>x.seal)})};
 }
 // Called ONLY after the original current Meridian and Arcane owners
 // have replayed their real receipts. Earlier task support is reconstructed
@@ -26,7 +27,7 @@ function structuresAt(s,minute){
   gates=(phys.meridian?.candidateFirstGate||[]).filter(x=>x.source.opened&&x.source.started+x.source.minutes<=minute);
  return {m:{earnedEarlyStructures:mr.map(x=>x.source.target),relativePermille:require('./meridian-early-capability').relative(mr[0]?.source.quality??null,mr[1]?.source.quality??null,gates.at(-1)?.source.opened.quality??null)},
   a:require('./arcane-early-capability').relativeFromRites(ar),
-  signature:hash({meridian:mr.map(x=>x.seal),gates:gates.map(x=>x.seal),arcane:ar.map(x=>x.seal)})};
+  signature:hash({meridian:[...mr.map(x=>x.seal),...(s.table?.meridianSeaFormation?.candidateAttempts||[]).filter(x=>x.source.formedSea&&x.source.finished<=minute).map(x=>x.seal)],gates:gates.map(x=>x.seal),arcane:ar.map(x=>x.seal)})};
 }
 function spec(channel,wis,int,cul,arc){
  if(!CHANNELS.includes(channel)||![wis,int].every(x=>Number.isInteger(x)&&x>=1&&x<=30)||

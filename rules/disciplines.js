@@ -649,7 +649,9 @@ function meridianQi(s){
  const m=s.player.meridian,phys=s.table?.powerPhysiology?.meridian;
  const grades=phys?.gateRecords||[],P=grades.filter(g=>g.quality==='Perfect').length,
   S=grades.filter(g=>g.quality==='Sound').length,F=grades.filter(g=>g.quality==='Flawed').length;
- const profile=Build.meridianProfile(m.stage,{meridians:12,gatesP:P,gatesS:S,gatesF:F,seaRings:m.dantianSea?.rings||0});
+ const profile=s.mechanicsVersion===2&&m.stage===4?
+  require('./meridian-sea-capability').profile(m.gates):
+  Build.meridianProfile(m.stage,{meridians:12,gatesP:P,gatesS:S,gatesF:F,seaRings:m.dantianSea?.rings||0});
  m.stableQiLimit=profile.qi;m.flow=profile.flow;m.recoveryRate=profile.recovery;
  if(profile.qi>s.player.maxQi){const diff=profile.qi-s.player.maxQi;s.player.maxQi=profile.qi;if(s.mechanicsVersion!==2)s.player.qi+=diff;}
  return profile;
@@ -1019,10 +1021,12 @@ function seaPrerequisites(s){
 const SEA_METHODS=require('./meridian-shared-original-sea').METHODS;
 function seaStatus(s){
  const m=s.player.meridian,sea=m.dantianSea;
- if(m.stage>=4)return {stage:m.stage,formed:!!sea,
+ if(m.stage>=4){
+  if(s.mechanicsVersion===2&&m.stage===4)require('./meridian-early-capability').permanent(s);
+  return {stage:m.stage,formed:!!sea,
   sea:sea?{rings:sea.rings,density:sea.density,purity:sea.purity,
     stability:sea.stability,source:sea.source}:null,
-  note:'Structural Dantian capacity is not a free learned technique, human evolution or another discipline'};
+  note:'Structural Dantian capacity is not a free learned technique, human evolution or another discipline'};}
  let readiness=false,reason=null,quality=null;
  try{quality=seaPrerequisites(s);readiness=true;}catch(e){reason=e.message;}
  const work=s.table?.meridianSeaFormation;
@@ -1035,6 +1039,10 @@ function seaStatus(s){
   note:'One attempted Stage IV formation is earned through a genuine independent check, with paid Qi/Stamina/time and setbacks. No free technique'};
 }
 function seaWork(s,params={}){
+ if(s.mechanicsVersion===2)return C.atomic(s,t=>seaWorkOriginal(t,params));
+ return seaWorkOriginal(s,params);
+}
+function seaWorkOriginal(s,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
     Object.keys(params).some(k=>!['method','minutes','guidanceId','approach'].includes(k)))
   throw Error('Dantian formation accepts only an actual method, duration, optional witnessed theory and descriptive approach; no chosen stage, dice, bonus or result');
@@ -1059,10 +1067,17 @@ function seaWork(s,params={}){
  };
  if(record.formedAtMinute!==null||s.player.meridian.dantianSea)
   throw Error('Dantian Sea already exists; the same formation cannot be awarded twice');
- if(!Number.isInteger(record.points)||record.points<0||record.points>5||
+ if(!(s.mechanicsVersion===2?Number.isSafeInteger(Math.round(record.points*1000))&&Number.isFinite(record.points):Number.isInteger(record.points))||record.points<0||record.points>5||
     !Array.isArray(record.attempts)||record.attempts.length>500)
   throw Error('Invalid Stage IV work ledger; no roll may be made');
- const now=s.world.minutes,oldCurrentQi=s.player.qi,
+ const candidate=s.mechanicsVersion===2,Sea=candidate?require('./meridian-sea-capability'):null,
+  now=s.world.minutes,oldCurrentQi=s.player.qi,
+  proof=candidate?{origin:Sea.ORIGIN,gateRoot:Sea.root(s),actorId:s.player.capabilityProfile.grouped.source.actorId,
+   method,started:now,finished:now+minutes,minutes,location:s.world.location,
+   wis:s.player.attributes.wis,rank:s.player.skills.cultivation.rank,
+   score:require('./capability-response').profile(s,'fineGate').score,
+   stabilityBefore:s.player.meridian.stability,rngBefore:s.rngState,
+   qiBefore:s.player.qi,staminaBefore:s.player.stamina,theory:theory||null,plan}:null,
   baseMod=modifier(s,'meridian'),
   foundationBonus=plan.foundationBonus,
   gateBonus=plan.gateBonus,dc=plan.actualDC;
@@ -1074,8 +1089,12 @@ function seaWork(s,params={}){
   s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:baseMod+foundationBonus+gateBonus+
    (theory?.bonus||0),dc,label:'Stage IV Dantian Sea '+method});
- const earned=seaLaw.progress(check.degree,check.progress);
- record.points=Math.min(5,record.points+earned);
+ const candidateResponse=candidate?Sea.response(Math.round(record.points*1000),check,proof.score):null,
+  earned=candidate?candidateResponse.correction/1000:seaLaw.progress(check.degree,check.progress);
+ if(candidate){Object.assign(proof,{check:structuredClone(check),response:candidateResponse,
+  rngAfterCheck:s.rngState,qiAfter:s.player.qi,staminaAfter:s.player.stamina});
+  require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});}
+ record.points=candidate?candidateResponse.next/1000:Math.min(5,record.points+earned);
  let backlash=null;
  if(check.degree==='severe failure'){
   backlash='Qi pressure injury';
@@ -1107,7 +1126,13 @@ function seaWork(s,params={}){
   ...(approach?{approach:approach.trim().slice(0,240)}:{}),
   progress:record.points,formed};
  record.attempts.push(result);
+ if(candidate){Object.assign(proof,{stabilityAfter:s.player.meridian.stability,
+  pressureInjurySteps:backlash?2:0,result:structuredClone(result),
+  formedSea:formed?structuredClone(s.player.meridian.dantianSea):null,
+  formedProfile:formed?structuredClone(profile):null});
+  (record.candidateAttempts||=[]).push(Sea.seal(proof));}
  E.advance(s,minutes);W.finalizeTime(s,now);
+ if(candidate)require('./meridian-early-capability').permanent(s);
  U.sync(s,{source:'legacy'});
  C.event(s,'progress',formed?
   'Stage IV Dantian Sea formed; a single structural sea ring now exists.':
@@ -1125,6 +1150,7 @@ function seaWork(s,params={}){
   progress:record.points,required:5,formed,
   qiSpent:energySpent,staminaSpent,minutes,
   route:'independent',feeTalons:0,backlash,
+  ...(candidate?{candidateResponse}:{}),
   ...(profile?{profile:{qiCapacity:s.player.maxQi,flow:profile.flow,
     recovery:profile.recovery,seaRings:1,learnedTechnique:false}}:{})
  };

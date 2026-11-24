@@ -146,7 +146,7 @@ function permanent(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Meridian physiology required');
  require('./character').candidatePhenotype(s);
  const phys=s.table?.powerPhysiology?.meridian,stage=s.player.meridian.stage,rows=phys?.candidateRites||[];
- if(!Array.isArray(rows)||rows.length>2||!Number.isInteger(stage)||stage<0||stage>3||
+ if(!Array.isArray(rows)||rows.length>2||!Number.isInteger(stage)||stage<0||stage>4||
    rows.length!==Math.min(stage,2))throw Error('Original earned early Meridian rites required');
  const expected=['foundation','awakening'];
  for(let i=0;i<rows.length;i++){
@@ -178,7 +178,7 @@ function permanent(s){
   subsequent=phys?.candidateLowerGates||{},
   bandWork=phys?.candidateBandGates||{},
   getRows=number=>number<=36?subsequent[number]:bandWork[number];
- if(stage===3){
+ if(stage>=3){
   if(gates.length<1||gates.length>108||records.length!==gates.length||!g.opened||
    JSON.stringify(gates[0])!==JSON.stringify(g.opened)||
    JSON.stringify({number:records[0].number,band:records[0].band,quality:records[0].quality})!==JSON.stringify(g.opened))
@@ -217,15 +217,18 @@ function permanent(s){
    s.table.meridianGateTraining?.candidatePreparation!==unfinished.next)
    throw Error('Current unfinished Meridian Gate preparation differs from signed original work');
  }
- if(stage!==3&&(Object.keys(subsequent).length||Object.keys(bandWork).length))
+ if(stage<3&&(Object.keys(subsequent).length||Object.keys(bandWork).length))
   throw Error('Candidate later Gate evidence requires actually awakened Meridian anatomy');
  // D14's genuine first-Gate bodily reference remains the existing
  // source-backed early physiology envelope; later quality and opened
  // Middle/High Gates affect Qi flow/capacity through their own ORIGINAL
  // rules, never an unearned universal Newton multiplier.
- const relativePermille=relative(quality,q2,stage===3?g.opened.quality:null);
+ const relativePermille=relative(quality,q2,stage>=3?g.opened.quality:null),
+  sea=(stage===4||s.table?.meridianSeaFormation)?
+   require('./meridian-sea-capability').verify(s,{gates,gateFinishedMinute:priorEnd}):null;
  return {version:2,system:'meridian',earnedEarlyStructures:rows.map(r=>r.source.target),
-  relativePermille,absoluteMeasurements:null,earnedGates:stage===3?structuredClone(gates):[],
+  relativePermille,absoluteMeasurements:null,earnedGates:stage>=3?structuredClone(gates):[],
+  ...(sea?{earnedSea:sea,advancedPhysicalCalibrationPending:true}:{}),
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true};
 }
 module.exports=Object.freeze({preparation,recordPractice,rite,permanent,gateEvidence,gateReceipt,relative});

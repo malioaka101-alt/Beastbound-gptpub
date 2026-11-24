@@ -45,6 +45,7 @@ function prior(s){
   if(!t||t.day!==records[n-1].day||t.quality!==records[n-1].quality||
    !prose(t.source,16,700))throw Error('Original Gate band transition proof missing');
  }
+ if(s.mechanicsVersion===2&&m.stage===4)require('./meridian-early-capability').permanent(s);
  return {m,phys,sea};
 }
 function sourceEvent(s,index,origin){
@@ -448,6 +449,7 @@ function meridianProfile(s,stage,extraordinary){
   extraordinary,webComplete:stage>=5});
 }
 function completeWeb(s,p={}){
+ if(s.mechanicsVersion===2)throw Error('Candidate Stage V completion requires its advanced source-owned integration');
  if(!keep(p,['witnessIndex','minutes'])||!integer(p.minutes??90,30,480))
   throw Error('Stage V functional integration requires a real prior witnessed web test and physical practice time');
  if(s.player?.meridian?.stage!==4)

@@ -389,6 +389,33 @@ A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
  A.equal(Sustain.combatProfile(candidate).qiCost,3);
  A.throws(()=>D.gatePractice(candidate,{minutes:15}),/All 108 Gates/,
   'The original 108-Gate structure has an actual finite final boundary');
+ // Continue the same original full-Gate actor into an actual Stage IV Sea.
+ const Sea=require('../rules/meridian-sea-capability');
+ let seaResult=null;
+ for(let i=0;i<20;i++){
+  if(candidate.player.qi<12||candidate.player.stamina<2)U.sleep(candidate,{hours:8});
+  const qi=candidate.player.qi,minute=candidate.world.minutes;
+  seaResult=D.seaWork(candidate,{method:'integrated',minutes:15});
+  A.equal(seaResult.qiSpent,8);A.equal(candidate.world.minutes,minute+15);
+  A.equal(candidate.player.qi,qi-8,'Sea formation never refills current Qi');
+  if(seaResult.formed)break;
+ }
+ A.ok(seaResult?.formed,'Actual original Sea formation completes');
+ A.equal(candidate.player.meridian.stage,4);
+ const earnedSea=P.permanent(candidate).earnedSea;
+ A.equal(earnedSea.rings,1);A.equal(earnedSea.profile.qi,candidate.player.meridian.stableQiLimit);
+ A.deepEqual(earnedSea.profile.burst,{magnitude:3,cost:12});
+ A.equal(Sustain.learned(candidate).id,Sustain.ID);
+ if(candidate.player.qi<3)U.sleep(candidate,{hours:8});
+ A.equal(Sustain.combatProfile(candidate).qiCost,3);
+ A.equal(Sustain.full.learned(candidate),null);
+ const forgedSea=structuredClone(candidate);forgedSea.player.meridian.dantianSea.density++;
+ A.throws(()=>P.permanent(forgedSea),/Dantian Sea anatomy/);
+ const forgedAttempt=structuredClone(candidate);forgedAttempt.table.meridianSeaFormation.candidateAttempts[0].source.qiAfter++;
+ A.throws(()=>P.permanent(forgedAttempt),/Dantian Sea attempt/);
+ const dry=structuredClone(candidate);dry.player.qi=0;
+ A.deepEqual(P.permanent(dry),P.permanent(candidate),'Permanent Sea structure survives empty Qi reserve');
+ console.log('Actual Stage IV original Sea: '+JSON.stringify(earnedSea));
  console.log('P2 authentic Middle and High Gates through all 108: '+JSON.stringify({
   realBandChecks:highBandChecks,
   highestIndividuallyVerifiedGate:complete.earnedGates.at(-1).number,
