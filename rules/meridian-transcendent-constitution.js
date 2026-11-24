@@ -27,6 +27,7 @@ function scene(s,index,origin,id){
  return structuredClone(e);
 }
 function premise(s,stage=8){
+ if(s.mechanicsVersion===2)throw Error('Candidate Stage IX requires separate original transcendent constitution integration');
  const net=s.table?.powerPhysiology?.meridian?.advancedNetwork,m=s.player?.meridian;
  if(m?.stage!==stage||!net||!Net.verify(s)||!Domain.verify(s)||
   !net.domainTests?.some(x=>x.source?.formed))

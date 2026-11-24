@@ -146,7 +146,7 @@ function permanent(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Meridian physiology required');
  require('./character').candidatePhenotype(s);
  const phys=s.table?.powerPhysiology?.meridian,stage=s.player.meridian.stage,rows=phys?.candidateRites||[];
- if(!Array.isArray(rows)||rows.length>2||!Number.isInteger(stage)||stage<0||stage>7||
+ if(!Array.isArray(rows)||rows.length>2||!Number.isInteger(stage)||stage<0||stage>8||
    rows.length!==Math.min(stage,2))throw Error('Original earned early Meridian rites required');
  const expected=['foundation','awakening'];
  for(let i=0;i<rows.length;i++){
@@ -229,17 +229,20 @@ function permanent(s){
   web=require('./meridian-web-capability').verify(s,sea),
   intent=require('./meridian-intent-capability').verify(s,web),
   physique=require('./meridian-physique-capability').verify(s,web,intent),
+  domain=require('./meridian-domain-capability').verify(s,web,physique),
   seaReference=sea?require('./meridian-sea-capability').structuralReference(quality,q2,gates,sea):null,
   webReference=web?.formed?require('./meridian-web-capability').structuralReference(seaReference,web):seaReference,
-  intentReference=intent?.formed?require('./meridian-intent-capability').structuralReference(webReference,intent):webReference;
+  intentReference=intent?.formed?require('./meridian-intent-capability').structuralReference(webReference,intent):webReference,
+  physiqueReference=physique?.formed?require('./meridian-physique-capability').structuralReference(intentReference,physique):intentReference;
  return {version:2,system:'meridian',earnedEarlyStructures:rows.map(r=>r.source.target),
   relativePermille,absoluteMeasurements:null,earnedGates:stage>=3?structuredClone(gates):[],
-  ...(sea?{earnedSea:sea,modelledAdvancedStructuralReference:physique?.formed?
-   require('./meridian-physique-capability').structuralReference(intentReference,physique):intentReference,
+  ...(sea?{earnedSea:sea,modelledAdvancedStructuralReference:domain?.formed?
+   require('./meridian-domain-capability').structuralReference(physiqueReference,domain):physiqueReference,
    advancedPhysicalCalibrationPending:true}:{}),
   ...(web?{earnedWeb:web}:{}),
   ...(intent?{earnedIntent:intent}:{}),
   ...(physique?{earnedPhysique:physique}:{}),
+  ...(domain?{earnedDomain:domain}:{}),
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true};
 }
 module.exports=Object.freeze({preparation,recordPractice,rite,permanent,gateEvidence,gateReceipt,relative});

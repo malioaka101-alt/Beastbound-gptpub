@@ -77,7 +77,7 @@ function verify(s,web,intent){
  const stage=s.player.meridian.stage,net=s.table?.powerPhysiology?.meridian?.advancedNetwork,
   maps=net?.tissueInterfaces,tests=net?.tissueTests;
  if(!maps&&!tests){need(stage<7,'actual integrated tissue receipt missing');return null;}
- need(intent?.formed&&stage>=6&&stage<=7&&maps&&typeof maps==='object'&&!Array.isArray(maps)&&
+ need(intent?.formed&&stage>=6&&stage<=8&&maps&&typeof maps==='object'&&!Array.isArray(maps)&&
   Object.keys(maps).length<=100&&Array.isArray(tests)&&tests.length<=4096,'actual Stage VI origin and tissue archive required');
  const score=R.profile(s,'tissue').score,used=new Set(),tissues=new Set(),intervals=[];let formed=null;
  for(const [id,f] of Object.entries(maps)){
@@ -129,10 +129,10 @@ function verify(s,web,intent){
   intervals.push([z.source.startedMinute,z.source.finishedMinute??z.source.startedMinute+z.source.minutes]);
  intervals.sort((a,b)=>a[0]-b[0]);let end=-1;
  for(const [start,finish] of intervals){need(start>=end&&finish>start,'overlapping actual anatomy, technique or tissue work');end=finish;}
- need((stage===7)===!!formed,'current stage lacks actual tissue integration');
+ need((stage>=7)===!!formed,'current stage lacks actual tissue integration');
  if(formed){
   const m=s.player.meridian,p=formed.profile;
-  need(m.physiqueIntegration===1&&m.intentDepth===1&&m.stableQiLimit===p.qi&&m.flow===p.flow&&m.recoveryRate===p.recovery&&s.player.maxQi>=p.qi,'current integrated physiology differs');
+  need(m.physiqueIntegration===1&&m.intentDepth===1&&(stage!==7||m.stableQiLimit===p.qi&&m.flow===p.flow&&m.recoveryRate===p.recovery&&s.player.maxQi>=p.qi),'current integrated physiology differs');
   for(const f of Object.values(maps))need(f.source.minute<=formed.completedMinute&&
    f.attempts.every(z=>z.source.minute+z.source.minutes<=formed.completedMinute),'Stage VI tissue practice cannot be retroactively added after formation');
  }

@@ -15,7 +15,7 @@ const ORIGIN='original-learned-intent-web-guard-response-v2',
  need=(x,m)=>{if(!x)throw Error('Original Living Intent response '+m);};
 function root(s,id,minute){
  const original=require('./meridian-early-capability').permanent(s),intent=original.earnedIntent?.formed;
- need(intent&&intent.completedMinute<=minute&&s.mechanicsVersion===2&&[6,7].includes(s.player.meridian.stage),'requires actual Stage VI embodiment before operation');
+ need(intent&&intent.completedMinute<=minute&&s.mechanicsVersion===2&&[6,7,8].includes(s.player.meridian.stage),'requires actual Stage VI embodiment before operation');
  const Learn=require('./meridian-sustained-reinforcement');
  need([Learn.web.ID,Learn.webAlternate.ID].includes(id),'requires an independently learned Web defensive form');
  const lesson=Learn.forTechnique(id).verifyAt(s,minute),

@@ -81,7 +81,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   d.noAutomaticReroutingInjuryRepairOrSecondTechnique!==true||current&&current.gateSourceHash!==webProof.sourceHash||
   !release&&s.player.meridian.stability<60))
   throw Error('Current learned directed Web circuit and actual pressure tolerance required');
- if(d.intentGuardResponse!==undefined&&(!activate||!isWeb(id)||![6,7].includes(s.player.meridian.stage)))throw Error('Living Intent response only supports one actual Web activation');
+ if(d.intentGuardResponse!==undefined&&(!activate||!isWeb(id)||![6,7,8].includes(s.player.meridian.stage)))throw Error('Living Intent response only supports one actual Web activation');
  const responseProof=d.intentGuardResponse!==undefined?require('./meridian-intent-response').verifyAt(s,id,s.world.minutes):null;
  const Native=require('./tactical-native-visibility'),
   native=Native.preflight(s,decision,d),

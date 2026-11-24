@@ -36,10 +36,10 @@ function mapProof(s,d,sea){
   int(d.createdMinute,sea.completedMinute,s.world.minutes)&&d.dantian==='lower','mapped anatomy requires the exact witnessed lower-Dantian route and actual Sea');
  return true;
 }
-function check(s,a,law,mod,qi,sta,loss,restore=0){
+function check(s,a,law,mod,qi,sta,loss,restore=0,minMinutes=15){
  const b=a.candidate,minute=a.startedMinute;
  requireTrue(b&&b.actorId===actor(s)&&typeof b.location==='string'&&
-  int(minute,0,s.world.minutes)&&int(a.minutes,15,480)&&minute+a.minutes<=s.world.minutes&&
+  int(minute,0,s.world.minutes)&&int(a.minutes,minMinutes,480)&&minute+a.minutes<=s.world.minutes&&
   int(b.wisdom,1,30)&&int(b.rank,0,5)&&int(b.stabilityBefore,1,100)&&
   int(b.rngBefore,1,0xffffffff)&&int(b.qiBefore,qi,100000)&&int(b.staminaBefore,sta,100000)&&
   b.qiAfter===b.qiBefore-qi&&b.staminaAfter===b.staminaBefore-sta&&
@@ -71,9 +71,9 @@ function blueprint(list){return list.map(r=>({id:r.id,sourceHash:r.sourceHash,in
 function verify(s,sea){
  const stage=s.player.meridian.stage,net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  if(!net){requireTrue(stage<5,'completed connected network missing');return null;}
- requireTrue(sea&&stage>=4&&stage<=7&&net.origin===ORIGIN&&net.routes&&!Array.isArray(net.routes)&&
+ requireTrue(sea&&stage>=4&&stage<=8&&net.origin===ORIGIN&&net.routes&&!Array.isArray(net.routes)&&
   Array.isArray(net.history)&&net.history.length===0&&Array.isArray(net.integrationAttempts)&&net.integrationAttempts.length<=4096&&Array.isArray(net.transitions)&&
-  Object.keys(net).every(k=>['origin','routes','history','integrationAttempts','transitions','intentForms','intentTests','tissueInterfaces','tissueTests'].includes(k)),'network structure or prior Sea differs');
+  Object.keys(net).every(k=>['origin','routes','history','integrationAttempts','transitions','intentForms','intentTests','tissueInterfaces','tissueTests','domainPlans','domainTests','domainPulses'].includes(k)),'network structure or prior Sea differs');
  const routes=Object.values(net.routes),score=R.profile(s,'fineGate').score,used=new Set(),segments=new Set(),intervals=[];
  requireTrue(routes.length<=100,'route scope exceeded');
  for(const [id,r] of Object.entries(net.routes)){
