@@ -51,7 +51,7 @@ function verify(s,web){
  const stage=s.player.meridian.stage,net=s.table?.powerPhysiology?.meridian?.advancedNetwork,
  forms=net?.intentForms,tests=net?.intentTests;
  if(!forms&&!tests){need(stage<6,'embodiment proof missing');return null;}
- need(web?.formed&&stage>=5&&stage<=6&&forms&&typeof forms==='object'&&!Array.isArray(forms)&&
+ need(web?.formed&&stage>=5&&stage<=7&&forms&&typeof forms==='object'&&!Array.isArray(forms)&&
   Object.keys(forms).length<=100&&Array.isArray(tests)&&tests.length<=4096,'actual Stage V origin and intent history required');
  const score=R.profile(s,'fineGate').score,used=new Set(),intervals=[];
  let formed=null;
@@ -103,10 +103,10 @@ function verify(s,web){
  for(const key of ['meridianWebSustainedPractice','meridianWebAlternatePractice'])for(const z of s.table[key]?.attempts||[])intervals.push([z.source.startedMinute,z.source.finishedMinute]);
  intervals.sort((a,b)=>a[0]-b[0]);let end=-1;
  for(const [start,finish] of intervals){need(start>=end,'overlapping anatomical work and intent practice');end=finish;}
- need((stage===6)===!!formed,'current stage lacks actual embodiment');
+ need((stage>=6)===!!formed,'current stage lacks actual embodiment');
  if(formed){
   const p=formed.profile,m=s.player.meridian;
-  need(m.intentDepth===1&&m.stableQiLimit===p.qi&&m.flow===p.flow&&m.recoveryRate===p.recovery&&s.player.maxQi>=p.qi,'current embodied intent capacity differs');
+  need(m.intentDepth===1&&(stage!==6||m.stableQiLimit===p.qi&&m.flow===p.flow&&m.recoveryRate===p.recovery&&s.player.maxQi>=p.qi),'current embodied intent capacity differs');
   for(const f of Object.values(forms))need(f.source.createdMinute<=formed.completedMinute&&
    f.practices.every(z=>z.source.minute+z.source.minutes<=formed.completedMinute),'original Stage V intent practice cannot be fabricated after embodiment');
  }

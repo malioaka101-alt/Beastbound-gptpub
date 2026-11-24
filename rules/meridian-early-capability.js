@@ -146,7 +146,7 @@ function permanent(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Meridian physiology required');
  require('./character').candidatePhenotype(s);
  const phys=s.table?.powerPhysiology?.meridian,stage=s.player.meridian.stage,rows=phys?.candidateRites||[];
- if(!Array.isArray(rows)||rows.length>2||!Number.isInteger(stage)||stage<0||stage>6||
+ if(!Array.isArray(rows)||rows.length>2||!Number.isInteger(stage)||stage<0||stage>7||
    rows.length!==Math.min(stage,2))throw Error('Original earned early Meridian rites required');
  const expected=['foundation','awakening'];
  for(let i=0;i<rows.length;i++){
@@ -228,15 +228,18 @@ function permanent(s){
    require('./meridian-sea-capability').verify(s,{gates,gateFinishedMinute:priorEnd}):null,
   web=require('./meridian-web-capability').verify(s,sea),
   intent=require('./meridian-intent-capability').verify(s,web),
+  physique=require('./meridian-physique-capability').verify(s,web,intent),
   seaReference=sea?require('./meridian-sea-capability').structuralReference(quality,q2,gates,sea):null,
-  webReference=web?.formed?require('./meridian-web-capability').structuralReference(seaReference,web):seaReference;
+  webReference=web?.formed?require('./meridian-web-capability').structuralReference(seaReference,web):seaReference,
+  intentReference=intent?.formed?require('./meridian-intent-capability').structuralReference(webReference,intent):webReference;
  return {version:2,system:'meridian',earnedEarlyStructures:rows.map(r=>r.source.target),
   relativePermille,absoluteMeasurements:null,earnedGates:stage>=3?structuredClone(gates):[],
-  ...(sea?{earnedSea:sea,modelledAdvancedStructuralReference:intent?.formed?
-   require('./meridian-intent-capability').structuralReference(webReference,intent):webReference,
+  ...(sea?{earnedSea:sea,modelledAdvancedStructuralReference:physique?.formed?
+   require('./meridian-physique-capability').structuralReference(intentReference,physique):intentReference,
    advancedPhysicalCalibrationPending:true}:{}),
   ...(web?{earnedWeb:web}:{}),
   ...(intent?{earnedIntent:intent}:{}),
+  ...(physique?{earnedPhysique:physique}:{}),
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true};
 }
 module.exports=Object.freeze({preparation,recordPractice,rite,permanent,gateEvidence,gateReceipt,relative});

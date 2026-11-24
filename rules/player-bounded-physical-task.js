@@ -18,6 +18,7 @@ function signatureAt(s,minute){
    rows.push(...(s.table?.meridianSeaFormation?.candidateAttempts||[]).filter(x=>x.source.formedSea&&x.source.finished<=minute).map(x=>x.seal));
    rows.push(...(phys.meridian?.advancedNetwork?.transitions||[]).filter(x=>x.source.startedMinute+x.source.minutes<=minute).map(x=>x.seal));
    rows.push(...(phys.meridian?.advancedNetwork?.intentTests||[]).filter(x=>x.source.formed&&x.source.minute+x.source.minutes<=minute).map(x=>x.seal));
+   rows.push(...(phys.meridian?.advancedNetwork?.tissueTests||[]).filter(x=>x.source.formed&&x.source.minute+x.source.minutes<=minute).map(x=>x.seal));
   }
   if(k==='rift'&&s.player.rift.anchorProof?.completedMinute<=minute)rows.push(hash(s.player.rift.anchorProof));
   if(rows.length)structures[k]=rows;

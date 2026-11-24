@@ -31,6 +31,7 @@ function scene(s,index,origin,id,routeId){
  return structuredClone(e);
 }
 function prerequisite(s,stage=7){
+ if(s.mechanicsVersion===2)throw Error('Candidate Stage VIII requires separate original living-domain integration');
  const m=s.player?.meridian,net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  if(m?.stage!==stage||!net||!Net.verify(s)||!Phys.verify(s)||
   !net.tissueTests?.some(x=>x.source?.formed))
