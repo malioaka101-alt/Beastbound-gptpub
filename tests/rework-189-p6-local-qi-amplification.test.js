@@ -56,3 +56,65 @@ test('matched active resistance uses the original local tissue law without stack
  row.source.result.supportedWork.amplifiedLocalThreshold=q('impact-work',3001);A.equal(f.amp.verifyArchived(f.s,row,60,100,'test-person'),false);
  f.w.contactRegion='Different actual contact region on trunk';A.throws(()=>f.prepare('guard'),/matched incoming/);
 });
+
+// Controlled original tactical execute with actual Core, Combat, typed
+// quantities, local tissue and amplification. External scene/actor
+// source owners are controlled; this is not whole dispatcher acceptance.
+test('paid application resolves the original strike or guard in one action with canonical harm',()=>{
+ const Core=require('../rules/core'),Combat=require('../rules/combat'),Engine=require('../engine');
+ const text='The observed local supported body alignment and actual clear contact interface.';
+ function seed(w){let n=1;while(Core.die({rngState:n})!==w)n++;return n}
+ function run(intent){
+  const f=fixture(),s=f.s,d=f.d,p=Combat.makeCombatant({name:'P',toughness:10,defense:12,stamina:8}),
+   b=Combat.makeCombatant({name:'B',toughness:10,defense:12,stamina:8,sapience:3});b.attackModifier=20;
+  s.world.location='forest';s.rngState=seed(14);s.log=[];
+  s.player={...s.player,age:20,stamina:8,mana:8,attributes:{str:20},skills:{combat:{rank:5}}};
+  s.table={combatants:{player:p,beast:b}};s.battle={mode:'tactical-v2',enemyId:'beast',
+   tacticalOpening:{seal:'opening',source:{actorId:'test-person',beastId:'beast',location:'forest'}}};
+  f.physical.modelledBaseline.speed=q('speed',8000);f.physical.modelledBaseline.acceleration=q('acceleration',4000);
+  const source=fs.readFileSync(path.resolve(__dirname,'../rules/tactical-actions.js'),'utf8'),
+   module={exports:{}},deps={
+    'node:crypto':Crypto,'../engine':Engine,'./core':Core,'./typed-quantity':Q,'./combat':Combat,
+    './combat-agency':{choose:()=>({plan:intent==='guard'?'attack':'hold',nonlethal:true})},
+    './unified':{sync:s=>s.player.stamina=s.table.combatants.player.stamina},
+    './tactical-impact':Impact,'./physical-capability':{...P,readPlayer:()=>f.physical},
+    './tactical-local-qi-amplification':f.amp,
+    './tactical-meridian-reinforcement':{isTissue:()=>false},
+    './situational-difficulty':{forActor:()=>undefined,derive:dc=>({dc})},
+    './tactical-cover':{bonus:()=>0,interceptContact:()=>null},
+    './tactical-partner-interposition':{contact:()=>null},
+    './tactical-mortal-time':require('../rules/tactical-mortal-time'),
+    './tactical-standard':require('../rules/tactical-standard'),
+    './tactical-physical-force':require('../rules/tactical-physical-force'),
+    './tactical-intrinsic-contact':require('../rules/tactical-intrinsic-contact')
+   };
+  vm.runInNewContext('(function(require,module,exports,structuredClone){'+source+'\nmodule.exports={...module.exports,execute};\n})')(
+   k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k]},module,module.exports,structuredClone);
+  const Action=module.exports,pos={steps:0,ended:false,separation:q('distance',1200),elapsed:q('elapsed',0),extent:q('distance',1000)};
+  Object.assign(d,{origin:Action.WITNESS,actorId:'test-person',beastId:'beast',location:'forest',openingSeal:'opening',
+   index:1,separation:pos.separation,conditionSeal:Action.witnessCondition(s),currentBodyAndLaneObservation:text,
+   exitBoundaryObservation:text,restToRestClearLongitudinalLanes:true,supportForBoundedLocalContactWithoutCentreImpulse:true,
+   noUnverifiedActivePowerOrArmour:true,playerForwardExtent:q('distance',500),beastForwardExtent:q('distance',500),
+   disengagementSeparation:q('distance',40000)});
+  const profile={loadedStroke:q('distance',10),reachBeyondSurface:q('distance',500),transferPermille:1000,
+   individualActionCalibration:text,contactSurfaceObservation:text,supportedNoBodyDisplacement:true};
+  d.playerAction={...d.playerAction,...profile,targetTissue:{lightWoundReference:q('impact-work',18000),localCalibration:text,contactRegion:text}};
+  d.beastAction={...profile,force:q('force',100),noWeaponOrActivePower:true,
+   targetTissue:{lightWoundReference:q('impact-work',intent==='guard'?40:1000),localCalibration:text,contactRegion:text}};
+  if(intent==='guard'){
+   d.playerAction.force=q('force',100);d.playerAction.noWeaponOrActivePower=true;
+   d.beastAction.targetTissue.intrinsicLocalTolerance=true;f.w.channel='impactTolerance';f.w.contactRegion=text;
+  }
+  const event={type:'story',text,day:Engine.day(s),time:Engine.clock(s),details:d},expected={rngState:s.rngState};
+  Core.die(expected);
+  const result=Action.execute(s,pos,intent,event,1);
+  A.equal(s.player.qi,45);A.equal(s.player.mana,8);A.equal(s.rngState,expected.rngState);
+  A.equal(result.position.elapsed.value,'4000000');A.equal(result.playerCost,1);
+  A.equal(f.amp.verifyArchived(s,{source:{intent,witness:event,result}},60,100,'test-person'),true);
+  return {s,result};
+ }
+ const strike=run('strike');A.equal(strike.result.outcomes.beast.result,'Light wound');
+ A.equal(strike.result.supportedWork.player.value,'18000');A.equal(strike.result.transmitted.beast.value,'18000');A.equal(strike.s.player.stamina,7);
+ const guard=run('guard');A.equal(guard.result.outcomes.player.result,'Strain');
+ A.equal(guard.result.supportedWork.amplifiedLocalThreshold.value,'1200');A.equal(guard.s.player.stamina,6);
+});
