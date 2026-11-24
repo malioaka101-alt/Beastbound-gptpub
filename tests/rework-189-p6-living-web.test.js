@@ -616,3 +616,92 @@ test('actual Stage VII one-contact burst pays 30 Qi through original Combat.atta
  forged.source.result.seaBurstPulse.seal=hash(forged.source.result.seaBurstPulse.source);
  A.throws(()=>B.physique.verifyArchived(s,forged,45,s.world.minutes),/personally earned/);
 });
+
+function domainFixture(){
+ const f=deliveryFixture(),s=f.state,obs=f.observation,law=require('../rules/meridian-shared-original-advanced'),
+  places={location:(x,id=x.world.location)=>({forest:{id:'forest',biome:'forest',regionId:'woodlands'},ridge:{id:'ridge',biome:'mountain',regionId:'highlands'}}[id]??null)},
+  character={candidatePhenotype:x=>({seal:'c'.repeat(64),loci:[],restricted:x.player.fixtureRestricted===true})},
+  congenital={externalConduit:p=>({allowed:!p.restricted})},
+  cap=owner('../rules/meridian-domain-capability',{'node:crypto':Crypto,'./meridian-web-capability':f.Web,
+   './capability-response':{...R,profile:()=>({score:5000})},'./meridian-shared-original-advanced':law,
+   '../world/lived-places':places,'./character':character,'./congenital-phenotype':congenital,
+   './meridian-shared-original-sea':SeaLaw,'./build':Build});
+ const prior=f.early.permanent;
+ f.early.permanent=x=>{const a=prior(x);return {...a,earnedDomain:cap.verify(x,a.earnedWeb,a.earnedPhysique)};};
+ const D=owner('../rules/meridian-living-domain',{'node:crypto':Crypto,'../engine.js':{day:E.day,clock:E.clock,advance:(x,n)=>{x.world.minutes+=n;}},
+  './core':C,'./build':Build,'./meridian-living-anatomy':f.original,'./meridian-physique-integration':f.ownerPhys,
+  '../world/lived-places':places,'./meridian-early-capability':f.early,'./meridian-domain-capability':cap,
+  './meridian-shared-original-advanced':law,'./meridian-web-capability':f.Web,'./capability-response':{profile:()=>({score:5000})},
+  './earned-practice':{award:()=>({noExtraRoll:true})},'./world':{finalizeTime:()=>{}}});
+ const id='returning_field',routeId='route_a',tissueId=f.defaultId;
+ function root(){const a=f.early.permanent(s);return cap.root(s,a.earnedWeb,a.earnedPhysique,routeId,tissueId,s.world.minutes);}
+ function witness(origin,details){
+  C.event(s,'story',obs,{origin,actorId:'actor_web_test',location:s.world.location,domainId:id,routeId,tissueId,
+   biome:places.location(s)?.biome,domainRootHash:hash(root()),noControlOfOtherBeingsOrAutomaticDamage:true,...details});return s.log.length-1;
+ }
+ function map(radius=10,override={}){
+  const domainPlan={name:'Returning field',principle:obs,environment:obs,counter:obs,collapse:obs,limit:obs,radius};
+  const w=witness(D.MAP,{radiusMetres:radius,physicalMeasurement:obs,environmentSupport:obs,domainPlan,...override});
+  return D.map(s,{id,routeId,tissueId,...domainPlan,witnessIndex:w});
+ }
+ function action(kind,wanted=20,override={},minutes=kind==='practice'?15:kind==='form'?30:5){
+  const plan=f.net().domainPlans[id],origin=kind==='practice'?D.PRACTICE:kind==='form'?D.FORM:D.PULSE;
+  const w=witness(origin,{radiusMetres:plan.source.radius,planSeal:plan.seal,counterPressure:obs,observedCollapse:obs,
+   environmentCounter:obs,measuredBoundary:obs,independentBoundary:obs,ambientSupport:obs,...override});
+  s.rngState=seed(wanted);return D[kind](s,{id,witnessIndex:w,minutes});
+ }
+ return {...f,domain:D,cap,mapDomain:map,domainAction:action,domainId:id};
+}
+test('Stage VIII mapping requires real integrated tissue, local range and compatible external conduit',()=>{
+ const f=domainFixture(),s=f.state;
+ A.throws(()=>f.mapDomain(96),/physically measured/);
+ A.throws(()=>f.mapDomain(10,{biome:'ocean'}),/physically measured/);
+ A.throws(()=>f.mapDomain(10,{noControlOfOtherBeingsOrAutomaticDamage:false}),/exact witnessed/);
+ s.player.fixtureRestricted=true;A.throws(()=>f.mapDomain(),/external Qi field/);delete s.player.fixtureRestricted;
+ const qi=s.player.qi;A.equal(f.mapDomain().mapped,true);A.equal(s.player.qi,qi);
+ A.equal(f.net().domainPlans[f.domainId].points,0);A.equal(f.domain.status(s).active,false);
+ A.throws(()=>f.domainAction('form'),/genuinely earned/);
+ s.world.location='ridge';A.throws(()=>f.domainAction('practice'),/tied to a real local environment/);
+});
+test('Stage VIII genuine preparation and separate formation preserve prior technique and exact resources',()=>{
+ const f=domainFixture(),s=f.state;
+ f.studyDelivery(f.learning.physique);f.studyDelivery(f.learning.burst);f.studyDelivery(f.learning.physiqueBurst);
+ s.player.qi=100;f.mapDomain();
+ s.player.attributes.wis=10;s.player.skills.cultivation.rank=0;
+ let qi=s.player.qi,sta=s.player.stamina;
+ const bad=f.domainAction('practice',1);A.equal(bad.backlash,2);A.equal(bad.points,0);
+ A.equal(s.player.qi,qi-5);A.equal(s.player.stamina,sta-3);A.equal(s.player.meridian.stability,93);
+ s.player.attributes.wis=30;s.player.skills.cultivation.rank=5;
+ A.ok(f.domainAction('practice').points>3);A.equal(f.domainAction('practice').points,6);
+ s.world.location='ridge';A.throws(()=>f.domainAction('form'),/current healthy local/);s.world.location='forest';
+ s.player.attributes.wis=10;s.player.skills.cultivation.rank=0;
+ const old=s.player.maxQi;qi=s.player.qi;
+ A.equal(f.domainAction('form',1).formed,false);A.equal(s.player.qi,qi-10);A.equal(s.player.maxQi,old);
+ s.player.attributes.wis=30;s.player.skills.cultivation.rank=5;qi=s.player.qi;sta=s.player.stamina;
+ const at=s.world.minutes,expected={rngState:seed(20)};C.die(expected);
+ A.equal(f.domainAction('form').formed,true);A.equal(s.rngState,expected.rngState);A.equal(s.player.meridian.stage,8);
+ A.equal(s.player.maxQi,old+100);A.equal(s.player.qi,qi-10);A.equal(s.player.stamina,sta-4);
+ A.equal(s.player.stamina,s.table.combatants.player.stamina);A.equal(s.player.meridian.flow,25);A.equal(s.player.meridian.recoveryRate,60);
+ const proof=f.early.permanent(s).earnedDomain.formed;A.equal(proof.completedMinute,at+30);A.equal(proof.radiusMetres,10);
+ A.equal(f.domain.status(s).active,false);A.equal(f.domain.status(s).formed,true);
+ A.equal(f.learning.physique.combatProfile(s).magnitude,4);A.equal(f.learning.physiqueBurst.combatProfile(s).magnitude,5);
+ A.equal(f.learning.physique.combatProfile(s).originalQiFlow,25);A.equal(f.Response.verifyAt(s,f.web.ID,s.world.minutes).root.routeId,'route_a');
+ const forged=structuredClone(s),r=forged.table.powerPhysiology.meridian.advancedNetwork.domainTests.at(-1);r.source.candidate.qiAfter++;r.seal=hash(r.source);
+ A.throws(()=>f.early.permanent(forged),/resource or pressure/);
+});
+test('Stage VIII paid finite pulses collapse or expire, require current support at changed site, and do not control another actor',()=>{
+ const f=domainFixture(),s=f.state;f.mapDomain();f.domainAction('practice');f.domainAction('practice');f.domainAction('form');
+ let qi=s.player.qi,sta=s.player.stamina,at=s.world.minutes;
+ const success=f.domainAction('pulse');A.equal(success.sustained,true);A.equal(success.active,false);A.equal(success.endedMinute,at+5);
+ A.equal(s.player.qi,qi-5);A.equal(s.player.stamina,sta-2);A.equal(f.domain.status(s).lastPulse.active,false);
+ s.player.attributes.wis=10;s.player.skills.cultivation.rank=0;qi=s.player.qi;
+ A.equal(f.domainAction('pulse',1).collapsed,true);A.equal(s.player.qi,qi-5);
+ A.equal(f.domain.status(s).lastPulse.sustained,false);
+ s.player.attributes.wis=30;s.player.skills.cultivation.rank=5;s.world.location='ridge';
+ A.throws(()=>f.domainAction('pulse',20,{ambientSupport:''}),/new locally witnessed/);
+ A.throws(()=>f.domainAction('pulse',20,{radiusMetres:11}),/new locally witnessed/);
+ A.equal(f.domainAction('pulse',20,{},10).sustained,true);A.equal(f.domain.status(s).lastPulse.location,'ridge');
+ const saved=structuredClone(s),a=saved.table.powerPhysiology.meridian.advancedNetwork.domainPulses.at(-1);
+ a.source.sustainedUntil+=10;a.seal=hash(a.source);A.throws(()=>f.early.permanent(saved),/pulse outcome or expiry/);
+ s.player.meridian.stability=54;A.throws(()=>f.domainAction('pulse'),/current healthy local/);
+});
