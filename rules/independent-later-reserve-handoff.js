@@ -78,4 +78,4 @@ function recover(s,p,night,sourceKind,{system,record,balanceKey,capacity,rate,ve
  catch(e){record.sessions.pop();record[balanceKey]=before;throw e;}
  return {actualRestored:after-before,noAdditionalTime:true,noSecondReserve:true};
 }
-module.exports=Object.freeze({ORIGIN,NIGHT,seed,validSeed,thirdSeed,validThirdSeed,validNight,recover});
+module.exports=Object.freeze({ORIGIN,NIGHT,seed,validSeed,thirdSeed,validThirdSeed,stamp,validNight,recover});

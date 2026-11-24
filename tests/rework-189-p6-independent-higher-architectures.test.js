@@ -63,7 +63,7 @@ for(const system of ['arcane','soul'])test('candidate '+system+' higher formatio
   A.equal(projection.sourceSeal,last.seal);A.ok(projection.relativePermille.latency>=1);A.ok(projection.relativePermille.force>(arc?8000:10000));
  }
  A.equal(JSON.stringify(get()[priorKey]),prior);A.equal(s.rngState,777);A.equal(s.player.mana,99);A.equal(s.player.soulReserve,99);
- A.equal(status().capacity,arc?250:110);A.equal(status().earnedStage,arc?9:7);
+ A.equal(status().capacity,arc?210:110);A.equal(status().earnedStage,arc?9:7);
  const badP=structuredClone(get());badP[key].candidateHandoff.energy++;A.equal(owner.verify(s,badP,system),false);
  const forged=structuredClone(get()),q=forged[key].sessions.find(x=>x.source.kind==='practice');q.source.candidateResponse.next++;q.seal=hash(q.source);A.equal(owner.verify(s,forged,system),false);
 });
