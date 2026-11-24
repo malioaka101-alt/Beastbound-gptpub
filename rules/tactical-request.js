@@ -24,6 +24,8 @@ function revision(s){
   lastSceneEvent:s.log?.at(-1)??null,
   clockCarry:s.table?.tacticalClockCarry??null,lastClosure:s.table?.tacticalEncounterHistory?.at(-1)?.seal??null,
   lastRecovery:s.table?.tacticalWeaponRecoveries?.at(-1)?.seal??null,
+  ...(s.table?.meridianIntentGuardResponses?{intentGuardResponses:s.table.meridianIntentGuardResponses}:{}),
+  ...(s.table?.meridianIntentGuardPractice?.attempts?.length?{lastIntentGuardStudy:s.table.meridianIntentGuardPractice.attempts.at(-1).seal}:{}),
   ...(s.table?.meridianSeaBurst?{seaBurstLesson:s.table.meridianSeaBurst}:{}),
   ...(s.table?.meridianSeaFormation?.candidateAttempts?.length?{seaFormationReceipt:s.table.meridianSeaFormation.candidateAttempts.at(-1).seal}:{})});
 }

@@ -80,6 +80,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   d.noAutomaticReroutingInjuryRepairOrSecondTechnique!==true||current&&current.gateSourceHash!==webProof.sourceHash||
   !release&&s.player.meridian.stability<60))
   throw Error('Current learned directed Web circuit and actual pressure tolerance required');
+ if(d.intentGuardResponse!==undefined&&(!activate||!web||s.player.meridian.stage!==6))throw Error('Living Intent response only supports one actual Web activation');
+ const responseProof=d.intentGuardResponse!==undefined?require('./meridian-intent-response').verifyAt(s,id,s.world.minutes):null;
  const Native=require('./tactical-native-visibility'),
   native=Native.preflight(s,decision,d),
   plan=native.chosen?native.action:
@@ -93,6 +95,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   Q.validate(physical.modelledBaseline.speed)<500n||
   Q.validate(physical.modelledBaseline.acceleration)<250n)
   throw Error('Original independent beast position or present physical body does not support this maintained Qi action');
+ const intentResponse=responseProof?require('./meridian-intent-response').evaluate(d.intentGuardResponse,responseProof,{plan,reached,native:!!native.chosen}):null;
  const D=require('./situational-difficulty'),
   beastDC=D.derive(Math.min(100,p.defense+
    require('./tactical-cover').bonus(s)),D.forActor(d,'opponent')).dc;
@@ -110,7 +113,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  // seconds. A hold requires already continuously supported circulation.
  const actuallyReached=enemy?.success===true,
   originalSteps=actuallyReached?ba.steps:0,
-  prevented=hold&&actuallyReached?Math.min(selected.magnitude,originalSteps):0,
+  prevented=(hold||intentResponse?.early===true)&&actuallyReached?Math.min(selected.magnitude,originalSteps):0,
   playerResult=Combat.harm(s,p,Math.max(0,originalSteps-prevented),{
    nonlethal:decision.nonlethal,
    criticalContext:D.forActor(d,'playerCritical'),
@@ -153,6 +156,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    gateSourceHash:activate?profile.sourceHash:current.gateSourceHash,
    initialState:current?structuredClone(current):null,
    ...(web?{webCircuitSourceHash:webProof.sourceHash,webLearnedMinute:webProof.learnedAtMinute}:{}),
+   ...(intentResponse?{intentResponse}:{}),
    afterState,qiSpent:activate?selected.cost:0,
    actualOriginalIndependentContact:actuallyReached,
    originalPhysicalWoundSteps:originalSteps,
@@ -198,6 +202,9 @@ function archivedStep(previous,row){
   isWeb(m.techniqueId)&&(m.webCircuitSourceHash!==m.gateSourceHash||r.witness?.details?.webCircuitSourceHash!==m.gateSourceHash||
     !Number.isInteger(m.webLearnedMinute)||!prose(r.witness?.details?.actualCurrentDirectedWebFlowObservation)||
     r.witness?.details?.noAutomaticReroutingInjuryRepairOrSecondTechnique!==true||m.afterState&&m.afterState.learnedAtMinute!==m.webLearnedMinute)||
+  (m.intentResponse!==undefined||r.witness?.details?.intentGuardResponse!==undefined)&&
+   (intent!=='reinforce_activate'||!isWeb(m.techniqueId)||!m.intentResponse||!r.witness?.details?.intentGuardResponse||
+    m.intentResponse.noAdditionalActionOrEnergy!==true||m.intentResponse.techniqueId!==m.techniqueId||typeof m.intentResponse.early!=='boolean')||
   m.noWardStepsOrExtraHit!==true||
   m.noMaterialForceFromAuthoredWoundDamage!==true||
   m.concentrationEndsIfActualWoundedOrUnable!==true||
@@ -214,7 +221,7 @@ function archivedStep(previous,row){
   m.actualOriginalIndependentContact!==
    (r.result.beastAction?.check?.success===true)||
   m.genuinelyPreventedSteps!==
-   (intent==='reinforce_hold'&&m.actualOriginalIndependentContact?
+   ((intent==='reinforce_hold'||m.intentResponse?.early===true)&&m.actualOriginalIndependentContact?
     Math.min(selected.magnitude,m.originalPhysicalWoundSteps):0)||
   m.afterState!==null&&
    (m.afterState?.origin!==ORIGIN||m.afterState.techniqueId!==m.techniqueId||!matches(m.afterState)||

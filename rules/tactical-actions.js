@@ -212,6 +212,8 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
    position,event,index,p,b,weapon,physical,prior});
  }
  const reinforcementIntent=['reinforce_activate','reinforce_hold','reinforce_release'].includes(intent);
+ if(d.intentGuardResponse!==undefined&&(intent!=='reinforce_activate'||weapon||f.playerCover||companion||d.partnerOpportunity!==undefined||d.partnerInterpositionWitness!==undefined||d.physicalCoverInterception!==undefined))
+  throw Error('Embodied guard cue requires its own unarmed local activation without other technique or partner');
  if(p.candidateMeridianReinforcement&&!reinforcementIntent)
   throw Error('Maintained Meridian focus requires genuine next action upkeep or release; unrelated attack cannot free-stack with active Qi');
  if(intent==='sea_burst'&&(weapon||f.playerCover||d.partnerInterpositionWitness!==undefined||d.partnerOpportunity!==undefined||d.physicalCoverInterception!==undefined))
@@ -447,6 +449,7 @@ function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
   stillConcentrating:!!r.maintainedMeridian.afterState,
   noUnmeasuredForceOrInvulnerability:true,
   separateFromOriginalArcaneWard:true}}:{}),
+ ...(r.maintainedMeridian?.intentResponse?{observedIntentResponse:{activatedBeforeContact:r.maintainedMeridian.intentResponse.early,reason:r.maintainedMeridian.intentResponse.reason,noExtraAction:true}}:{}),
  ...(r.seaBurstPulse?{observedSeaBurst:{sourceOwnedQiSpent:12,oneOriginalContact:true,noSustainedPowerOrFreeForce:true}}:{}),
  ...(r.meridianActiveCirculation?{observedMeridianCirculation:{
   sourceOwnedQiSpent:r.meridianActiveCirculation.source.qiCost,
@@ -687,6 +690,8 @@ function verifyArchivedActionChain(q,s){
    if(proof.sourceHash!==full.gateSourceHash||proof.learnedAtMinute!==full.webLearnedMinute)
     throw Error('Archived Web defense must use its own original personally learned healthy directed circuit before the encounter');
   }
+  if(full?.intentResponse!==undefined||r.witness?.details?.intentGuardResponse!==undefined)
+   require('./meridian-intent-response').verifyArchived(s,x,q.started);
   meridianMaintained=Reinforce.archivedStep(meridianMaintained,x);
   if(j.initial.tacticalMaterialsStart!==undefined){
    const observed=r.witness?.details?.physicalCoverInterception,

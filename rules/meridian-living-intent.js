@@ -316,6 +316,7 @@ function status(s){
    practicePoints:f.points,needed:pointsNeeded,
    limit:f.source.limit})),
   embodied:stage>=6,
+  ...(s.mechanicsVersion===2&&stage===6?{learnedGuardResponses:Object.values(require('./meridian-intent-response').rows(s)).map(x=>({techniqueId:x.techniqueId,learned:true}))}:{}),
   noAutomaticTechniqueOrMindDamage:true};
 }
 module.exports={SOURCE,OBSERVE,PRACTICE,EMBODY,
