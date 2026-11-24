@@ -61,7 +61,7 @@ function candidateMeridianDay(p){
   p.originalMeridianGates?.sessions?.at(-1)?.source?.day??-1);
 }
 function candidateUsedDay(p){
- return Math.max(candidateMeridianDay(p),...Object.values(p.originalEarlyDisciplinePreparation||{}).map(r=>r.lastAttemptDay??-1),p.originalBodyCycleTwo?.lastAttemptDay??-1,p.originalRiftMeasuredSense?.lastPracticeDay??-1,p.originalRiftExteriorAnchor?.lastPracticeDay??-1,p.candidateBoundedForceTasks?.at(-1)?.source?.day??-1);
+ return Math.max(candidateMeridianDay(p),...Object.values(p.originalEarlyDisciplinePreparation||{}).map(r=>r.lastAttemptDay??-1),p.originalArcaneCircleTwo?.lastAttemptDay??-1,p.originalSoulThreadTwo?.lastAttemptDay??-1,p.originalBodyCycleTwo?.lastAttemptDay??-1,p.originalRiftMeasuredSense?.lastPracticeDay??-1,p.originalRiftExteriorAnchor?.lastPracticeDay??-1,p.candidateBoundedForceTasks?.at(-1)?.source?.day??-1);
 }
 function verify(s,p){
  if(!p?.originalEarlyDisciplinePreparation)return p?.originalArcaneCore===undefined&&
@@ -314,6 +314,7 @@ function privateStatus(s,actorId){
    verifiedArcaneFirstCircle:p.originalArcaneCore?.circles===1,
   originalSourceEarnedFirstMilestones:structuredClone(
    p.originalFirstPowerMilestones||{}),
+  ...(s.mechanicsVersion===2?{historicalPredecessorReserveOnly:{arcane:!!p.originalArcaneCircleTwo,soul:!!p.originalSoulThreadTwo}}:{}),
   noArcaneCircleOrUnearnedOtherStageOrTechnique:p.originalArcaneCore?.circles!==1,
    noFreeSpellOrTechniqueByCircle:true};
 }

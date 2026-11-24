@@ -15,14 +15,15 @@ const ORIGIN='source-earned-independent-original-soul-threading-phase-two-v1',
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const freshLinks=()=>({mind:0,body:0,resonance:0});
 const originalFirst=p=>p?.originalFirstPowerMilestones?.soul;
-function foundation(p){
+const H=require('./independent-later-reserve-handoff');
+function foundation(p,candidate=false){
  const one=originalFirst(p);
  if(one?.kind!=='soul-phase-one'||one.phase!==1||
   !/^[a-f0-9]{64}$/.test(one.originalSourceHash||'')||
   !p?.mechanicalFoundation?.seal)return null;
  const will=Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2),
   expected=Build.soulProfile(1,{will});
- if(one.soulReserve!==expected.soulReserve||
+ if((candidate?!Number.isSafeInteger(one.soulReserve)||one.soulReserve<0||one.soulReserve>expected.soulReserve:one.soulReserve!==expected.soulReserve)||
   one.maxSoulReserve!==expected.soulReserve||
   one.perceptionRangeMetres!==expected.perceptionRangeMetres)return null;
  return {hash:one.originalSourceHash,will,initialReserve:expected.soulReserve};
@@ -55,7 +56,7 @@ function focusFor(p,links,integrated){
 function verify(s,p){
  const r=p?.originalSoulThreadTwo;
  if(r===undefined)return true;
- const base=foundation(p);
+ const base=foundation(p,s.mechanicsVersion===2);
  if(!base||!Early.verify(s,p)||!r||r.origin!==ORIGIN||
   r.originalSoulPerceptionSourceHash!==base.hash||
   !Array.isArray(r.sessions)||r.sessions.length>480||
@@ -64,13 +65,21 @@ function verify(s,p){
  const combat=s.table?.combatants?.['npc_'+p.id];
  if(!combat?.npcOrigin?.seal)return false;
  const Offscreen=require('../world/independent-original-power-days');
- let reserve=base.initialReserve,maximum=base.initialReserve,
+ const candidate=s.mechanicsVersion===2;
+ if(candidate?!H.validSeed(s,p,'soul',r.candidateHandoff):r.candidateHandoff!==undefined)return false;
+ let reserve=candidate?r.candidateHandoff.balance:base.initialReserve,maximum=base.initialReserve,
   stability=ORIGINAL_HUMAN_SOUL_STABILITY,links=freshLinks(),
   integrated=false,completed=false,integrity=null,
-  lastDay=-1,lastEnd=0;
+  lastDay=-1,lastEnd=candidate?r.candidateHandoff.minute:0;
+ if(candidate&&r.sessions.length&&(r.sessions[0].source?.origin!==ORIGIN||r.sessions[0].source.startMinute!==lastEnd))return false;
  const nights=new Set();
  for(const row of r.sessions){
   const q=row?.source;
+  if(candidate&&q?.origin===H.NIGHT){
+   if(row.seal!==hash(q)||!H.validNight(s,p,'soul',q,lastEnd,nights,reserve,maximum,ORIGINAL_EIGHT_HOUR_SOUL_RECOVERY))return false;
+   reserve=q.after;lastEnd=q.completedMinute;continue;
+  }
+  if(candidate&&q?.origin!==ORIGIN)return false;
   if(q?.origin==='source-owned-independent-professional-energy-v1'){
    if(!require('./independent-original-civic-practice').validEnergy(s,p,row,'soul','thread',reserve,maximum,lastEnd))return false;
    reserve=q.after;lastEnd=q.completedMinute;continue;
@@ -173,17 +182,19 @@ function verify(s,p){
   r.integrated===integrated&&r.completed===completed&&
   r.threadIntegrity===integrity&&r.lastAttemptDay===lastDay;
 }
-function ensureLedger(s,p){
- const base=foundation(p);
+function ensureLedger(s,p,minute=null){
+ const base=foundation(p,s.mechanicsVersion===2);
  if(!base||!Early.verify(s,p))
   throw Error('Only a truly source-earned Soul Phase I can begin Threading');
  if(p.originalSoulThreadTwo!==undefined){
   if(!verify(s,p))throw Error('Existing Soul Threading source failed replay');
   return p.originalSoulThreadTwo;
  }
- const record={origin:ORIGIN,
+ const seed=s.mechanicsVersion===2?H.seed(s,p,'soul',minute):null;
+ if(s.mechanicsVersion===2&&!seed)throw Error('Actual earlier Soul reserve handoff required');
+ const record={origin:ORIGIN,...(seed?{candidateHandoff:seed}:{}),
   originalSoulPerceptionSourceHash:base.hash,
-  sessions:[],reserveRemaining:base.initialReserve,
+  sessions:[],reserveRemaining:seed?.balance??base.initialReserve,
   maxReserve:base.initialReserve,
   soulStability:ORIGINAL_HUMAN_SOUL_STABILITY,
   links:freshLinks(),integrated:false,
@@ -213,17 +224,19 @@ function safeCheck(s,params){
 }
 function afterDaily(s,ctx){
  const p=ctx.actor,body=ctx.body;
- if(!foundation(p)||!Early.verify(s,p)||!verify(s,p)||
+ if(!foundation(p,s.mechanicsVersion===2)||!Early.verify(s,p)||!verify(s,p)||
   p.originalSoulThreadTwo?.completed||
   body.status!=='ok'||body.wounds.some(x=>x!==0)||
   body.stamina<Law.staminaCost(120))return null;
- const r=ensureLedger(s,p);
+ const start=ctx.workDay*1440+600;
+ if(s.mechanicsVersion===2&&(Early.candidateUsedDay(p)>=ctx.workDay||(!p.originalSoulThreadTwo&&originalFirst(p).soulReserve<Law.RESERVE_COST)))return null;
+ const r=ensureLedger(s,p,start);
  if(r.sessions.length>=480||r.lastAttemptDay>=ctx.workDay||
   r.reserveRemaining<Law.RESERVE_COST||
   Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay)||
   p.meridianTraining?.lastAttemptDay>=ctx.workDay)return null;
- const start=ctx.workDay*1440+600,before=p.rngState,
+ const before=p.rngState,
   chanceValue=chance(p),choiceD100=Core.die(p,100),
   accepted=choiceD100<=chanceValue,
   focus=focusFor(p,r.links,r.integrated),
@@ -289,8 +302,14 @@ function afterDaily(s,ctx){
   sourceHash:hash(source),privateToGM:true,
   noAutomaticArtOrMindreading:true};
 }
+function afterCandidateNight(s,p,night,sourceKind){
+ const r=p.originalSoulThreadTwo;if(s.mechanicsVersion!==2||!r||p.originalSoulLatticeThree!==undefined||p.originalSoulLattice!==undefined)return null;
+ const result=H.recover(s,p,night,sourceKind,{system:'soul',record:r,balanceKey:'reserveRemaining',capacity:r.maxReserve,rate:ORIGINAL_EIGHT_HOUR_SOUL_RECOVERY,verify});
+ return result?{actualOriginalSoulReserveRestored:result.actualRestored,noAdditionalTime:true,noSecondReserve:true}:null;
+}
 function afterNight(s,p,nightRow){
- if(!foundation(p)||p.originalSoulThreadTwo?.completed&&
+ if(s.mechanicsVersion===2)return afterCandidateNight(s,p,nightRow,'offscreen');
+ if(!foundation(p,s.mechanicsVersion===2)||p.originalSoulThreadTwo?.completed&&
   (p.originalSoulLattice!==undefined||
    p.originalSoulLatticeThree!==undefined))return null;
  const r=ensureLedger(s,p);
@@ -315,4 +334,4 @@ function afterNight(s,p,nightRow){
  return {originalSoulReserveRestored:after-before,
   independentOriginalSoulNight:true};
 }
-module.exports={ORIGIN,NIGHT,ORIGINAL_EIGHT_HOUR_SOUL_RECOVERY,verify,focusFor,ensureLedger,privateStatus,afterDaily,afterNight};
+module.exports={ORIGIN,NIGHT,ORIGINAL_EIGHT_HOUR_SOUL_RECOVERY,verify,focusFor,ensureLedger,privateStatus,afterDaily,afterNight,afterCandidateNight};

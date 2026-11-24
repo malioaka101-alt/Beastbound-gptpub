@@ -34,6 +34,8 @@ function timeline(p){
  add(p.meridianTraining?.sessions,'cultivation','foundation');
  add(p.originalMeridianLadder?.awakening?.sessions,'cultivation','awakening');
  add(p.originalMeridianGates?.sessions,'cultivation','gate');
+ add(p.originalArcaneCircleTwo?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'arcana','circle2');
+ add(p.originalSoulThreadTwo?.sessions?.filter(x=>x.source?.origin!=='candidate-independent-later-verified-night-v1'),'cultivation','thread2');
  add(p.originalBodyCycleTwo?.sessions,'survival','cycle2');
  add(p.originalRiftMeasuredSense?.attempts,'arcana','sense');
  add(p.originalRiftExteriorAnchor?.attempts,'arcana','anchor');
@@ -80,6 +82,8 @@ function verifySources(s,p){
   if(p.originalMeridianGates&&!p.originalMeridianLadder)return false;
   if(!require('./disciplines').verifyNpcMeridian(s,p)||
    !require('./independent-original-discipline-preparation').verify(s,p)||
+   !require('./independent-original-arcane-circle-two').verify(s,p)||
+   !require('./independent-original-soul-thread-two').verify(s,p)||
    !require('./independent-original-body-cycle-two').verify(s,p)||
    !(p.originalRiftExteriorAnchor?require('./independent-original-rift-exterior-anchor-two').verify(s,p):require('./independent-original-rift-sense-observation').verify(s,p))||
    !require('./independent-riftglass-field-refuge').verify(s,p))return false;

@@ -16,6 +16,7 @@ const pattern=p=>'Dual channel revision of '+p.originalArcaneCore.geometry+
 // Structured capacity is NOT a paid, currently filled Mana pool. With no
 // proven previous Arcane recharge, spendable energy conservatively starts 0.
 const initialMana=()=>0;
+const H=require('./independent-later-reserve-handoff');
 const initialStability=90; // Original starting player Mana Core stability.
 function verify(s,p){
  const r=p?.originalArcaneCircleTwo;
@@ -31,9 +32,12 @@ function verify(s,p){
   x.seal===r.originalFirstCircleSourceHash);
  if(!first||first.source?.outcome!=='circle-formed'||
   first.source.target!=='circle1')return false;
- let mana=initialMana(),stability=initialStability,progress=0,
+ const candidate=s.mechanicsVersion===2;
+ if(candidate?!H.validSeed(s,p,'arcane',r.candidateHandoff):r.candidateHandoff!==undefined)return false;
+ let mana=candidate?r.candidateHandoff.balance:initialMana(),stability=initialStability,progress=0,
   completed=false,prevDay=first.source.day,
-  previousEnd=first.source.startMinute+first.source.actualMinutes;
+  previousEnd=candidate?r.candidateHandoff.minute:first.source.startMinute+first.source.actualMinutes;
+ if(candidate&&r.sessions.length&&(r.sessions[0].source?.origin!==ORIGIN||r.sessions[0].source.startMinute!==previousEnd))return false;
  const priorNights=new Set();
  const body=s.table?.combatants?.['npc_'+p.id];
  if(!body?.npcOrigin?.seal)return false;
@@ -41,6 +45,11 @@ function verify(s,p){
   Study=require('./independent-original-basic-techniques'),studies=[];
  for(const row of r.sessions){
   const q=row?.source;
+  if(candidate&&q?.origin===H.NIGHT){
+   if(row.seal!==hash(q)||!H.validNight(s,p,'arcane',q,previousEnd,priorNights,mana,Build.arcaneProfile(completed?2:1).mana,ORIGINAL_EIGHT_HOUR_MANA_RECOVERY))return false;
+   mana=q.after;previousEnd=q.completedMinute;continue;
+  }
+  if(candidate&&q?.origin!==ORIGIN)return false;
   const External=require('./independent-arcane-external-mana');
   if(q?.origin===Study.ORIGIN){
    const stage=completed?2:1,capacity=Build.arcaneProfile(stage).mana;
@@ -136,7 +145,7 @@ function verify(s,p){
   r.lastAttemptDay===(prevDay===first.source.day?-1:prevDay)&&
   r.originalFirstCircleSourceHash===p.originalArcaneCore.originalCircleOneSourceHash;
 }
-function ensureLedger(s,p){
+function ensureLedger(s,p,minute=null){
  if(p?.originalArcaneCore?.circles!==1)return null;
  if(!Early.verify(s,p))
   throw Error('An actual source-earned First Circle is mandatory before Arcane Mana accounting');
@@ -144,9 +153,11 @@ function ensureLedger(s,p){
   if(!verify(s,p))throw Error('Existing Second Circle resource evidence was altered');
   return p.originalArcaneCircleTwo;
  }
- const r={origin:ORIGIN,
+ const seed=s.mechanicsVersion===2?H.seed(s,p,'arcane',minute):null;
+ if(s.mechanicsVersion===2&&!seed)throw Error('Actual earlier Arcane reserve handoff required');
+ const r={origin:ORIGIN,...(seed?{candidateHandoff:seed}:{}),
   originalFirstCircleSourceHash:p.originalArcaneCore.originalCircleOneSourceHash,
-  sessions:[],integrity:0,manaRemaining:initialMana(),
+  sessions:[],integrity:0,manaRemaining:seed?.balance??initialMana(),
   coreStability:initialStability,completed:false,lastAttemptDay:-1};
  p.originalArcaneCircleTwo=r;
  if(!verify(s,p))throw Error('Original First Circle cannot initialise an unsupported Mana reserve');
@@ -172,7 +183,9 @@ function afterDaily(s,ctx){
   !Early.verify(s,p)||!verify(s,p)||
   body.status!=='ok'||body.wounds.some(x=>x!==0))
   return null;
- const prior=ensureLedger(s,p);
+ const start=ctx.workDay*1440+600;
+ if(s.mechanicsVersion===2&&(Early.candidateUsedDay(p)>=ctx.workDay||(!p.originalArcaneCircleTwo&&p.originalArcaneCore.currentMana<Law.MANA_COST)))return null;
+ const prior=ensureLedger(s,p,start);
  if(prior?.lastAttemptDay>=ctx.workDay||
   Object.values(p.originalEarlyDisciplinePreparation||{})
    .some(x=>x.lastAttemptDay>=ctx.workDay)||
@@ -183,7 +196,7 @@ function afterDaily(s,ctx){
  const r=prior;
  if(r.sessions.length>=480||r.manaRemaining<Law.MANA_COST||
   r.coreStability<40)return null;
- const start=ctx.workDay*1440+600,oldLog=s.log.slice(),
+ const oldLog=s.log.slice(),
   before=p.rngState,choiceChance=Early.chance(p),
   choiceD100=Core.die(p,100),accepted=choiceD100<=choiceChance,
   woundsBefore=accepted?[...body.wounds]:null,
@@ -243,7 +256,13 @@ function afterDaily(s,ctx){
 // Only a real existing independent eight-hour safe sleep restores the
 // ORIGINAL 12 Mana. No companion sleep, narrative rest, clock increment or
 // claimed location may replenish the recorded energy budget.
+function afterCandidateNight(s,p,night,sourceKind){
+ const r=p.originalArcaneCircleTwo;if(s.mechanicsVersion!==2||!r||p.originalArcaneMatrix!==undefined)return null;
+ const result=H.recover(s,p,night,sourceKind,{system:'arcane',record:r,balanceKey:'manaRemaining',capacity:Build.arcaneProfile(r.completed?2:1).mana,rate:ORIGINAL_EIGHT_HOUR_MANA_RECOVERY,verify});
+ return result?{actualOriginalManaRestored:result.actualRestored,noAdditionalTime:true,noSecondReserve:true}:null;
+}
 function afterNight(s,p,nightRow){
+ if(s.mechanicsVersion===2)return afterCandidateNight(s,p,nightRow,'offscreen');
  const r=p?.originalArcaneMatrix!==undefined?null:ensureLedger(s,p);
  // Once the matrix owner starts, the SAME stored Mana moves forward to
  // that distinct source ledger. Never restore both records on one night.
@@ -269,4 +288,4 @@ function afterNight(s,p,nightRow){
  if(!verify(s,p))throw Error('Original Arcane rested Mana source replay failed');
  return {actualOriginalManaRestored:after-before,noFreeReplenishment:true};
 }
-module.exports={ORIGIN,RECOVERY,ORIGINAL_EIGHT_HOUR_MANA_RECOVERY,verify,privateStatus,ensureLedger,afterDaily,afterNight};
+module.exports={ORIGIN,RECOVERY,ORIGINAL_EIGHT_HOUR_MANA_RECOVERY,verify,privateStatus,ensureLedger,afterDaily,afterNight,afterCandidateNight};

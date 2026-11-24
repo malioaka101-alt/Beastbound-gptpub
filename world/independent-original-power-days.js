@@ -591,14 +591,15 @@ function afterDaily(s,w,life,activity,day){
    require('../rules/meridian-npc-physical').synchronize(s,ctx.actor);
   return result;
  }
- // Candidate Core and First Circle use the actual original independent rite
- // and preparation owners. Higher circles and energy use remain closed.
+ // Candidate early structures use their actual preparation owners; Phase II
+ // uses the original later owner with a single verified reserve handoff.
+ // Phase III and active technique spending remain closed.
  if(s.mechanicsVersion===2&&system==='arcane'){
-  if(ctx.actor.originalArcaneCore?.circles===1)return null;
+  if(ctx.actor.originalArcaneCore?.circles===1)return ctx.actor.originalArcaneCircleTwo?.completed?null:require('../rules/independent-original-arcane-circle-two').afterDaily(s,ctx);
   return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.arcane)?milestone(s,ctx,'arcane'):dailyPractice(s,ctx,'arcane');
  }
  if(s.mechanicsVersion===2&&system==='soul'){
-  if(ctx.actor.originalFirstPowerMilestones?.soul)return null;
+  if(ctx.actor.originalFirstPowerMilestones?.soul)return ctx.actor.originalSoulThreadTwo?.completed?null:require('../rules/independent-original-soul-thread-two').afterDaily(s,ctx);
   return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.soul)?milestone(s,ctx,'soul'):dailyPractice(s,ctx,'soul');
  }
  if(s.mechanicsVersion===2&&system==='body'){
