@@ -40,7 +40,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   enemyReached=enemyAction==='strike'&&gap<=ba.reach;
  // This witnessed fixture has a bounded one-metre actual surface interface.
  // "Close" elsewhere requires its own genuinely verified range.
- if(gap<0n||(!charging&&gap+em/8n>(burst?500n:1000n))||gap+em<0n||separation+em>45000n||
+ if(gap<0n||(charge?.mode==='release'&&gap>500n)||(!charging&&gap+em/8n>(burst?500n:1000n))||gap+em<0n||separation+em>45000n||
   b.stamina<bc||Q.validate(physical.modelledBaseline.speed)<500n||
   Q.validate(physical.modelledBaseline.acceleration)<250n)
   throw Error('Actually reachable local technique and physical action required');
@@ -87,9 +87,9 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   ...(seaPulse?{seaBurstPulse:seaPulse}:{}),...(retainedBurst?{retainedBurst}:{}),
   ...(coverBlock?{coverMaterialInterception:coverBlock}:{}),
   ...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
-  learnedTechnique:{techniqueId:id,source:ability.source,originalAuthoredDamage:ability.damage,
-   originalWoundLaw:true,noPhysicalForceOrImpactEnergyInferred:true,
-   ...(burst?{originalOffensiveMagnitude:magnitude,oneContactBurst:true}:{}),
+  learnedTechnique:{techniqueId:id,source:ability.source,...(charging?{retainedChargeOperation:charge.mode,noAttack:true}:{originalAuthoredDamage:ability.damage,originalWoundLaw:true}),
+   noPhysicalForceOrImpactEnergyInferred:true,
+   ...(burst&&!charging?{originalOffensiveMagnitude:magnitude,oneContactBurst:true}:{}),
    actualResource:id==='arcane_spark'?'mana':'qi',resourceSpent:spent,hit:spell.hit===true,fizzle:spell.fizzle??null},
   playerAction:charging?{attempted:true,reachable:true,check:null}:{attempted:true,reachable:true,check:{roll:spell.roll,hit:spell.hit===true,
    ...(spell.fizzle?{fizzle:spell.fizzle}:{})},originalAttack:spell},

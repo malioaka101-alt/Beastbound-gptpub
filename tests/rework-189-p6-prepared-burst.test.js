@@ -94,3 +94,49 @@ test('prepared integrated burst retains actual tissue delivery and old immediate
   }
  }
 });
+
+test('retained packet is actually debited once, held, released or dissipated through the original action owner',()=>{
+ const id='dantian_sea_contact_burst',root={seaFormationSeal:'sea',carrierLessonHash:'carrier'},sourceHash=hash(root),
+  profile={techniqueId:id,qiCost:12,magnitude:3,sourceHash,burstRoot:root,learnedAtMinute:10,originalQiFlow:10},
+  learned={ID:id,combatProfile:s=>{if(s.player.qi<12)throw Error('actual original reserve required');return profile;},learned:()=>({gateSourceHash:sourceHash,learnedAtMinute:10})},
+  original={earnedSea:{sourceSeal:'sea',completedMinute:5,profile:{flow:10}}},
+  carrier={techniqueId:'qi_strike',qiCost:3,damage:8,offM:0,nonlethal:true,modifier:2,source:obs},
+  B=owner('../rules/meridian-sea-burst',{'./meridian-sustained-reinforcement':{burst:learned,physiqueBurst:{ID:'physique_contact_burst'},constitutionBurst:{ID:'constitution_contact_burst'}},
+  './typed-quantity':Q,'node:crypto':Crypto,'./meridian-qi-strike':{attackProfile:()=>carrier},'./meridian-early-capability':{permanent:()=>original},'./meridian-prepared-burst':P}),
+  R=owner('../rules/meridian-retained-burst',{'./typed-quantity':Q,'node:crypto':Crypto,'./meridian-prepared-burst':P,'./meridian-sea-burst':B,'./meridian-early-capability':{permanent:()=>original}});
+ for(const outcome of ['release','cancel','interrupt','exhaust']){
+  const fighter=()=>({status:'ok',stamina:outcome==='exhaust'?1:6,wounds:[0,0,0],defense:12,attackModifier:100,dyingRounds:null,moraleChecked:false}),
+   p=fighter(),b=fighter(),s={mechanicsVersion:2,world:{minutes:20},battle:{mode:'tactical-v2',enemyId:'beast:demo'},rngState:123,
+   player:{qi:12,mana:9,conditions:[]},table:{combatants:{player:p,'beast:demo':b}}},calls=[],
+   d={verifiedTechniqueId:id,clearSupportedLocalTechniqueLine:true,noInventedLongRangeOrDamageConversion:true,noProjectionOrSecondTechnique:true,
+   currentLearnedTechniqueLineObservation:obs,actualLocalTargetAndResistanceObservation:obs,currentSeaPressureAndReleaseObservation:obs,
+   seaFormationSeal:'sea',carrierLessonHash:'carrier',elapsed:q('elapsed',0),separation:q('distance',1200),playerForwardExtent:q('distance',500),beastForwardExtent:q('distance',500)},
+   combat={attack(x,args){calls.push(args);C.die(x);return {roll:18,hit:true,wound:{result:'controlled original contact',status:'ok'}};},
+    harm(x,c,steps){if(steps>0){c.stamina=Math.max(0,c.stamina-1);return {result:'Strain',status:c.status};}return {result:'no effect',status:c.status};},
+    penalty:()=>0,observedCombatant:()=>({condition:'observed'})},
+   Super=owner('../rules/tactical-supernatural',{'./typed-quantity':Q,'./core':C,'./combat':combat,'./unified':{sync:()=>{}},'./meridian-sea-burst':B,
+    './meridian-retained-burst':R,'./tactical-native-visibility':{preflight:()=>({chosen:false})},'./situational-difficulty':{forActor:()=>undefined,derive:dc=>({dc})},'./tactical-cover':{bonus:()=>0,interceptContact:()=>null}});
+  let time=q('elapsed',0),prior=null,remaining=12,index=0;
+  function act(mode,decision='hold'){
+   const details={...d,elapsed:time,chargeOperation:{mode,actualContainmentAndPressureObservation:obs,actualCurrentOperationObservation:obs,noExtraMagnitudeOrSecondTechnique:true}};
+   const out=Super.resolve(s,{position:{elapsed:time},intent:'sea_burst',d:details,index:++index,extent:1000n,separation:1200n,gap:200n,
+    physical:{modelledBaseline:{speed:q('speed',500),acceleration:q('acceleration',250)}},p,b,
+    ba:{reach:500n,steps:1,work:q('impact-work',15),transmitted:q('impact-work',10)},decision:{plan:decision,nonlethal:true}});
+   const row={source:{intent:'sea_burst',witness:{details},result:out}};
+   prior=R.verifyStep(s,prior,row,remaining,20);remaining=s.player.qi;time=out.position.elapsed;
+   A.equal(JSON.stringify(R.snapshot(p)),JSON.stringify(prior));return {out,row};
+  }
+  const first=act('prepare',outcome==='interrupt'?'attack':'hold');
+  A.equal(s.player.qi,0);A.equal(first.out.learnedTechnique.resourceSpent,12);A.equal(calls.length,0);A.equal(s.player.mana,9);
+  if(outcome==='interrupt'||outcome==='exhaust'){A.equal(prior,null);A.equal(first.out.retainedBurst.dissipated,12);A.equal(first.out.retainedBurst.interrupted,outcome==='interrupt');continue;}
+  A.equal(prior.packetQi,12);A.equal(prior.keptUntil.value,'4000000');
+  const held=act('hold');A.equal(held.out.learnedTechnique.resourceSpent,0);A.equal(calls.length,0);A.equal(prior.keptUntil.value,'8000000');
+  const bad=structuredClone(held.row);bad.source.result.retainedBurst.next.packetQi=24;
+  A.throws(()=>R.verifyStep(s,held.out.retainedBurst.prior,bad,0,20),/transition/);
+  const last=act(outcome);A.equal(prior,null);A.equal(s.player.qi,0);A.equal(last.out.learnedTechnique.resourceSpent,0);
+  A.equal(calls.length,outcome==='release'?1:0);A.equal(last.out.retainedBurst.released,outcome==='release'?12:0);
+  A.equal(last.out.retainedBurst.dissipated,outcome==='cancel'?12:0);
+  A.equal(time.value,'12000000');A.equal(p.stamina,3);
+  A.throws(()=>R.preflight(s,p,{...d,chargeOperation:{mode:'release',actualContainmentAndPressureObservation:obs,actualCurrentOperationObservation:obs,noExtraMagnitudeOrSecondTechnique:true}},'sea_burst',time),/consecutive/);
+ }
+});

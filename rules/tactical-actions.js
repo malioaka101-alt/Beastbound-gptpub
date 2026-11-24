@@ -68,6 +68,7 @@ function project(s){
    throw Error('Unverified original defensive reaction snapshot');
   for(const [c,k] of [[p,'player'],[b,'beast']])Object.assign(c,structuredClone(z[k]));
  }
+ delete p.candidateBurstCharge; // No pre-existing charge at opening; rebuild from committed actions.
  if(j.initial.wardStart!==undefined)restoreWard(p,j.initial.wardStart);
  if(j.initial.reinforcementStart!==undefined)
   require('./tactical-meridian-reinforcement').restore(p,j.initial.reinforcementStart);
