@@ -430,6 +430,8 @@ function verifyArchivedChain(q){
    }else{
     const x=witnessedSurface.qiContact;
     if(!x||x.force?.kind!=='force'||
+     !require('./tactical-physical-force').verifyArchivedSource(
+      x.force,x.structuralForceProof,surface.originalPermanentForceSource)||
      x.loadedStroke?.kind!=='distance'||
      !Number.isInteger(x.transferPermille)||x.transferPermille<1||
      x.transferPermille>1000||
