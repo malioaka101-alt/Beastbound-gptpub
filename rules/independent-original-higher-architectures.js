@@ -309,13 +309,13 @@ function verify(s,p,system){
  try{return replay(s,p,system,prior(s,p,system))!==null;}catch{return false;}
 }
 function usedDay(p,day){
- return [p.meridianTraining,p.originalMeridianLadder?.awakening,p.originalMeridianGates,
+ return (p.originalEarlyDisciplinePreparation?.arcane?.manaRests||[]).some(x=>x.source.origin==='candidate-independent-arcane-structural-control-v1'&&x.source.day>=day)||[p.meridianTraining,p.originalMeridianLadder?.awakening,p.originalMeridianGates,
   p.originalMeridianSea,p.originalMeridianWeb,p.originalMeridianAdvanced,
   p.originalArcaneCircleTwo,p.originalArcaneMatrix,p.originalSoulThreadTwo,p.originalSoulLatticeThree,
   p.originalBodyCycleTwo,p.originalBodyOrganCycleThree,p.originalBodyNerveSenseFour,p.originalBodyLivingPhysiques,
   p.originalRiftMeasuredSense,p.originalRiftExteriorAnchor,p.originalOriginPatternResearch,p.originalOriginIntegrations,...Object.values(p.originalEarlyDisciplinePreparation||{})]
   .some(r=>r?.lastAttemptDay>=day)||
-  Object.values(keys).some(k=>p[k]?.sessions?.some(x=>[ORIGIN,APPLICATION].includes(x.source.origin)&&x.source.day>=day))||
+  Object.values(keys).some(k=>p[k]?.sessions?.some(x=>[ORIGIN,APPLICATION,'candidate-independent-arcane-structural-control-v1'].includes(x.source.origin)&&x.source.day>=day))||
   require('./independent-original-basic-techniques').rows(p).some(x=>x.source.day>=day)||
   require('./independent-original-qi-strike').rows(p).some(x=>x.source.day>=day)||
   require('./independent-original-cross-coherence').usedDay(p,day)||
