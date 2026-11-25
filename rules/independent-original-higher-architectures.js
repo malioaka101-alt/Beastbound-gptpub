@@ -240,7 +240,7 @@ function eighthResearch(s,p,state,q,history){
 // World Circuit is a bounded interface to an existing local network.
 // Connected Law control, not isolated rehearsal, establishes repeatability.
 function ninthResearch(s,p,state,q,history){
- if(state.stage!==8||!p.originalArcaneNetworkOpportunities?.length)return null;
+ if(state.stage!==8||!p.originalArcaneNetworkOpportunities?.length&&!s.table?.realm?.arcaneNetworkResearchReferences?.length)return null;
  const access=require('./independent-arcane-network-opportunities').at(s,p,q);
  if(!access)return null;
  const formation=history.find(x=>x.seal===state.stages[8]?.formationSeal),
