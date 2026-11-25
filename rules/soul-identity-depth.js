@@ -15,11 +15,21 @@ function scope(stage,d,p){const sp=SPEC[stage],x=d?.identityScope;if(!sp||!x||Ob
  return {selfOrigin:x.selfOrigin,[sp.scope]:x[sp.scope],...(stage===6?{rangeMetres:x.rangeMetres}:{})};}
 function initial(stage,d,p){return {scope:scope(stage,d,p),completed:[],remainingMismatch:1000};}
 function ready(stage,r){return r?.completed.length===SPEC[stage].steps.length&&r.remainingMismatch===0;}
+// Distinct individual routes through the same required self-operation.
+// The original check, owned identity and safe withdrawal remain decisive.
+// A method is evidence of how the operation was conducted, not a bonus.
+function approach(d){
+ const a=d?.identityApproach;if(a===undefined)return null;
+ if(!a||Object.keys(a).sort().join('|')!=='method|observedResponse|returnLimit'||
+  !['embodied-rehearsal','intuitive-attunement','reflective-analysis'].includes(a.method)||
+  !text(a.observedResponse)||!text(a.returnLimit))return false;
+ return a;
+}
 function valid(stage,kind,d,r,p){
  const x=scope(stage,d,p),sp=SPEC[stage];if(!x||d.noOtherIdentityAccess!==true)return false;
  if(kind==='map')return stage!==6||x.rangeMetres===d.measuredRangeMetres;
  if(!r||!eq(x,r.scope))return false;
- if(kind==='practice')return !ready(stage,r)&&d.identityOperation===sp.steps[r.completed.length]&&text(d.identityCountertest);
+ if(kind==='practice')return !ready(stage,r)&&d.identityOperation===sp.steps[r.completed.length]&&text(d.identityCountertest)&&approach(d)!==false;
  if(kind==='repair')return text(d.returnToSelfEvidence);
  return kind==='form'&&ready(stage,r)&&eq(d.confirmedOperations,sp.steps)&&text(d.returnToSelfEvidence);
 }
@@ -27,7 +37,7 @@ function response(stage,r,d,check,score,correct){
  const operation=SPEC[stage].steps[r.completed.length],previous=r.remainingMismatch,quality=[0,600,850,1000][check.progress];
  const base=[0,350,700,1000][check.progress];
  const correction=check.success?Math.min(previous,base+correct(previous,score,quality,1000,1000)):0;
- return {operation,scope:structuredClone(r.scope),previous,correction,next:previous-correction,complete:previous===correction,qualityPermille:quality};
+ return {operation,scope:structuredClone(r.scope),previous,correction,next:previous-correction,complete:previous===correction,qualityPermille:quality,...(approach(d)?{individualApproach:structuredClone(approach(d))}:{})};
 }
 function apply(stage,r,d){if(d.complete){r.completed.push(d.operation);r.remainingMismatch=readyCount(stage,r)?0:1000;}else r.remainingMismatch=d.next;
  // Compatibility display only; formation requires ordered operations.

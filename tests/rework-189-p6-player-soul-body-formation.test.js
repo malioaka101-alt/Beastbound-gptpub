@@ -27,10 +27,14 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
   High.map(s,{phase,design:phrase,identityBoundary:phrase,ethicalLimit:phrase,interference:phrase,repairMethod:phrase,witnessIndex:ix});A.deepEqual(Soul.permanent(s),projected);
   rest(s,6,sp.cost);ix=witness(s,High.PRACTICE,{...base,identityOperation:law.steps[1],identityCountertest:phrase,observedResponse:phrase,independentBoundary:phrase});let old=JSON.stringify(s);
   A.throws(()=>High.practice(s,{phase,witnessIndex:ix,minutes:15}),/next self-identity/);A.equal(JSON.stringify(s),old);
-  for(const operation of law.steps){rest(s,6,sp.cost);choose(s);ix=witness(s,High.PRACTICE,{...base,identityOperation:operation,identityCountertest:phrase,observedResponse:phrase,independentBoundary:phrase});
-   const now=s.world.minutes,reserve=s.player.soul.reserve,out=High.practice(s,{phase,witnessIndex:ix,minutes:15});A.equal(out.capabilityResponse.complete,true);A.equal(s.player.soul.reserve,reserve-sp.cost);A.equal(s.world.minutes,now+15);A.equal(High.verify(s),true);}
+  const methods=['embodied-rehearsal','intuitive-attunement','reflective-analysis'];
+  for(const operation of law.steps){rest(s,6,sp.cost);choose(s);const method=methods[law.steps.indexOf(operation)],identityApproach={method,observedResponse:phrase,returnLimit:phrase};
+   const statusBefore=High.status(s).stages.find(x=>x.phase===phase).formationReadiness;A.equal(statusBefore.nextOperation,operation);A.equal(statusBefore.requiresFreshWitness,true);
+   ix=witness(s,High.PRACTICE,{...base,identityOperation:operation,identityCountertest:phrase,observedResponse:phrase,independentBoundary:phrase,identityApproach});
+   const now=s.world.minutes,reserve=s.player.soul.reserve,out=High.practice(s,{phase,witnessIndex:ix,minutes:15});A.equal(out.capabilityResponse.complete,true);A.equal(out.capabilityResponse.individualApproach.method,method);A.equal(s.player.soul.reserve,reserve-sp.cost);A.equal(s.world.minutes,now+15);A.equal(High.verify(s),true);}
   rest(s,8,sp.cost+3);choose(s);ix=witness(s,High.TEST,{...base,confirmedOperations:law.steps,returnToSelfEvidence:phrase,actualFunction:phrase,failureLimit:phrase,identityPreservation:phrase});
   A.equal(High.complete(s,{phase,witnessIndex:ix,minutes:90}).formed,true);A.equal(s.player.soul.phase,phase);A.equal(High.verify(s),true);
+  A.deepEqual(High.status(s).stages.find(x=>x.phase===phase).individualApproaches.map(x=>x.method),methods);
   const next=Soul.permanent(s);A.ok(next.relativePermille.force>projected.relativePermille.force);A.equal(next.sourceSeal,s.table.soulArchitecture.higher.records[phase].transition.seal);projected=next;
  }
  A.deepEqual(High.intermediates(s).map(x=>x.name),['Spirit-Thread Tempering','Inner Pattern Consolidation','Sanctuary Resonance Integration']);
@@ -39,6 +43,7 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
  const empty=structuredClone(s);empty.player.soul.reserve=0;empty.player.soul.stability=40;A.deepEqual(Soul.permanent(empty),view);
  const combined=Physical.readPlayer(s);A.deepEqual(combined.contributions.soul.relativePermille,view.relativePermille);
  const rank=require('../rules/rank-depth').status(s).systems.soul,over=require('../rules/power-overview').read(s).soul;A.equal(rank.additionalMiddleStages.filter(x=>x.attained).length,3);A.deepEqual(rank.additionalMiddleStages.map(x=>x.evidence),over.intermediateStages);A.equal(rank.withinStageMasteryDegree,null);
+ A.equal(over.functionalScopes.threading.earned,true);A.equal(over.functionalScopes.personalStructures.length,4);
  const altered=structuredClone(s),rec=altered.table.soulArchitecture.higher.records[7],receipt=rec.tests.at(-1);receipt.source.formationCondition.stability=1;receipt.seal=hash(receipt.source);rec.transition=structuredClone(receipt);A.equal(High.verify(altered),false);A.throws(()=>Soul.permanent(altered),/higher Soul formation proof/);
  const Sense=require('../rules/first-stage-senses');rest(s,5,2);choose(s);
  const senseMinute=s.world.minutes,reserve=s.player.soul.reserve,read=Sense.perceive(s);
@@ -78,8 +83,13 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
   Phys.map(s,{cycle,id:'native_body_cycle_'+cycle,method:phrase,actualTissues:phrase,metabolicSupport:phrase,failureLimit:phrase,reversion:phrase,witnessIndex:ix});
   rest(s,sp.energy+2);ix=witness(s,Phys.WORK,{cycle,...base,biologicalTrial:law.recovery,observedLoadMinutes:15,actualLoadResponse:phrase,recoveryLimit:phrase,observedBodyResponse:phrase,physicalLimit:phrase});let old=JSON.stringify(s);
   A.throws(()=>Phys.work(s,{cycle,witnessIndex:ix,minutes:15}),/next local load/);A.equal(JSON.stringify(s),old);
-  for(const biologicalTrial of [law.load,law.recovery]){rest(s,sp.energy+2);choose(s);ix=witness(s,Phys.WORK,{cycle,...base,biologicalTrial,observedLoadMinutes:15,actualLoadResponse:phrase,recoveryLimit:phrase,observedBodyResponse:phrase,physicalLimit:phrase});
-   const now=s.world.minutes,out=Phys.work(s,{cycle,witnessIndex:ix,minutes:15});A.equal(out.capabilityResponse.complete,true);A.equal(s.world.minutes,now+15);A.equal(Phys.verify(s),true);}
+  for(const biologicalTrial of [law.load,law.recovery]){
+   rest(s,sp.energy+2);choose(s);const extended=cycle===6&&biologicalTrial===law.recovery,minutes=extended?30:15;
+   const ready=Phys.status(s).specialisations.find(x=>x.cycle===cycle).formationReadiness;A.equal(ready.nextTrial,biologicalTrial);
+   ix=witness(s,Phys.WORK,{cycle,...base,biologicalTrial,observedLoadMinutes:minutes,actualLoadResponse:phrase,recoveryLimit:phrase,observedBodyResponse:phrase,physicalLimit:phrase,...(extended?{extendedRecoveryObservation:phrase,actualRestorationCountertest:phrase}:{})});
+   const now=s.world.minutes,out=Phys.work(s,{cycle,witnessIndex:ix,minutes});A.equal(out.capabilityResponse.complete,true);A.equal(s.world.minutes,now+minutes);A.equal(Phys.verify(s),true);
+   if(extended){A.equal(out.capabilityResponse.extendedRecovery.loadMinutes,15);A.equal(out.capabilityResponse.extendedRecovery.recoveryMinutes,30);}
+  }
   rest(s,sp.energy+2);choose(s);ix=witness(s,Phys.FORM,{cycle,...base,combinedLoadRecoveryCountertest:phrase,integratedFunction:phrase,failureCounter:phrase,metabolicTradeoff:phrase});
   A.equal(Phys.complete(s,{cycle,witnessIndex:ix,minutes:90}).formed,true);A.equal(Phys.verify(s),true);
   const next=Body.permanent(s);A.ok(next.relativePermille.force>=prior.relativePermille.force);A.equal(next.branchFormationSources[cycle],s.table.bodyRefinement.living.cycles[cycle].transition.seal);prior=next;
@@ -88,6 +98,7 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
  const frozen=JSON.stringify(s);const view=Body.permanent(s);A.equal(JSON.stringify(s),frozen);A.deepEqual(view.earnedEarlyStructures,s.player.body.cycles);A.ok(view.relativePermille.force>1000000000);const empty=structuredClone(s);empty.player.stamina=0;empty.table.combatants.player.stamina=0;A.deepEqual(Body.permanent(empty),view);
  const bad=structuredClone(s),r=bad.table.bodyRefinement.living.cycles[5].attempts[0];r.source.candidateResponse.adaptationPermille--;r.seal=hash(r.source);A.equal(Phys.verify(bad),false);
  const rank=require('../rules/rank-depth').status(s).systems.body,over=require('../rules/power-overview').read(s).body;A.equal(rank.additionalMiddleStages.filter(x=>x.attained).length,3);A.deepEqual(rank.additionalMiddleStages.map(x=>x.evidence),over.intermediateStages);A.equal(rank.withinStageMasteryDegree,null);
+ A.equal(over.functionalScopes.organIntegration.earned,true);
  rest(s,5);s.player.inventory.clean_rations=2;choose(s);
  const ix=witness(s,Phys.SUSTAIN,{cycle:7,actualMetabolicDemand:phrase,independentFailureLimit:phrase,observedFoodCompatibility:phrase,supportedMinutes:120});
  const now=s.world.minutes,stock=s.player.stamina,max=s.player.maxStamina,out=Phys.sustain(s,{witnessIndex:ix,minutes:15});

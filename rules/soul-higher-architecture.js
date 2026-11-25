@@ -376,6 +376,22 @@ function intermediates(s,minute=s.world.minutes){
  }
  return out;
 }
+// Read-only current formation view. The preview uses the original
+// source owner's shortest bounded session and does not authorize work.
+function formationReadiness(s,r){
+ const phase=r.source.phase,formed=!!r.transition,identity=r.identity;
+ if(!identity)return null;
+ if(formed)return {formed:true,scope:structuredClone(identity.scope),completedOperations:[...identity.completed],nextOperation:null};
+ const action=r.strain>=5||s.player.soul.stability<40?'repair':Identity.ready(phase,identity)?'form':'practice',
+  minutes=action==='form'?30:15;
+ let safeNow=false;
+ try{prerequisite(s,phase,{care:action==='repair'});safeNow=true;}catch{}
+ const mode=Law.soulHigher(SPEC[phase],action,minutes,s.player.attributes.wis??10,s.player.skills?.cultivation?.rank||0,s.player.soul.stability);
+ return {formed:false,scope:structuredClone(identity.scope),completedOperations:[...identity.completed],
+  remainingMismatch:identity.remainingMismatch,nextOperation:Identity.SPEC[phase].steps[identity.completed.length]??null,
+  action,previewMinutes:minutes,safeNow,reserveRequired:mode.energy,staminaRequired:mode.stamina,
+  affordable:s.player.soul.reserve>=mode.energy&&s.player.stamina>=mode.stamina,requiresFreshWitness:true,noSuccessGuaranteed:true};
+}
 function status(s){
  const phase=s.player?.soul?.phase||0;
  if(phase<3)return {phase,available:false,
@@ -386,7 +402,7 @@ function status(s){
   stages:Object.values(s.table?.soulArchitecture?.higher?.records||{})
    .map(x=>({phase:x.source.phase,name:SPEC[x.source.phase].name,
     points:x.points,required:6,strain:x.strain,formed:!!x.transition,
-    identityBoundary:x.source.identityBoundary,...(x.identity?{identity:structuredClone(x.identity)}:{})})),
+    identityBoundary:x.source.identityBoundary,...(x.identity?{identity:structuredClone(x.identity),...(s.mechanicsVersion===2?{formationReadiness:formationReadiness(s,x),individualApproaches:x.attempts.filter(a=>a.source.candidateResponse?.complete&&a.source.candidateResponse.individualApproach).map(a=>({operation:a.source.candidateResponse.operation,method:a.source.candidateResponse.individualApproach.method,completedMinute:a.source.minute+a.source.minutes}))}:{})}:{})})),
   noAutomaticMindreadingForcedSoulBindingOrResurrection:true};
 }
 module.exports={ORIGIN,MAP,PRACTICE,TEST,REPAIR,SPEC,

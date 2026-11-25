@@ -989,6 +989,18 @@ function intermediates(s,minute=s.world.minutes){
  if(Proof.eq(work.map(x=>x.source.candidateResponse.phase),['load','recovery']))out.push({name:'Blood-Essence Consolidation',after:5,completedMinute:form.source.minute+form.source.minutes,sourceSeals:[...work.map(x=>x.seal),form.seal],scope:structuredClone(r.physiology),noNewEnergy:true});
  return out;
 }
+function formationReadiness(s,r){
+ const cycle=r.source.cycle,physiology=r.physiology;
+ if(!physiology)return null;
+ if(r.transition)return {formed:true,scope:structuredClone(physiology.scope),load:physiology.load,recovery:physiology.recovery,nextTrial:null};
+ const kind=r.strain>=5?'care':Depth.ready(physiology)?'form':'work',
+  nextTrial=kind==='work'?(physiology.load?Depth.SPEC[cycle].recovery:Depth.SPEC[cycle].load):null;
+ let safeNow=false;try{prerequisite(s,cycle,{allowFormed:kind==='care'});safeNow=true;}catch{}
+ const mode=Law.checkSpec(cycle,kind,s.player.attributes.con??10,s.player.skills?.survival?.rank||0,r.strain);
+ return {formed:false,scope:structuredClone(physiology.scope),nextTrial,action:kind,previewMinutes:kind==='form'?30:15,
+  safeNow,staminaRequired:mode.cost,affordable:s.player.stamina>=mode.cost,requiresFreshWitness:true,noSuccessGuaranteed:true,
+  observedLoadMinutes:physiology.load?.observedLoadMinutes??null};
+}
 function status(s){
  if(!s.player?.body?.cycles?.includes('Organ Cycle'))
   return {available:false,note:'Actual original organ anatomy is necessary'};
@@ -998,7 +1010,7 @@ function status(s){
   specialisations:Object.values(r?.cycles||{}).map(x=>({
    cycle:x.source.cycle,name:SPEC[x.source.cycle].name,
    method:x.source.method,progress:x.points,needed:6,
-   strain:x.strain,formed:!!x.transition,...(x.physiology?{physiology:structuredClone(x.physiology)}:{}),
+   strain:x.strain,formed:!!x.transition,...(x.physiology?{physiology:structuredClone(x.physiology),...(s.mechanicsVersion===2?{formationReadiness:formationReadiness(s,x)}:{})}:{}),
    repeatedWholeBodyAttempts:(x.repetitions||[]).length,
    verifiedRepeatedPasses:(x.repetitions||[]).filter(t=>t.source.repeated).length,
    individuallyObservedTissues:(x.tissues||[]).map(t=>({

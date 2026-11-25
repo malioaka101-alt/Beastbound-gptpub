@@ -22,14 +22,16 @@ function valid(c,k,d,r,minutes){
  const trial=r.load?sp.recovery:sp.load;
  return !ready(r)&&d.biologicalTrial===trial&&text(d.actualLoadResponse)&&text(d.recoveryLimit)&&
  Number.isSafeInteger(d.observedLoadMinutes)&&d.observedLoadMinutes>=1&&d.observedLoadMinutes<=minutes&&
- (!r.load||d.observedLoadMinutes<=r.load.observedLoadMinutes);
+ (!r.load?d.extendedRecoveryObservation===undefined:
+  d.observedLoadMinutes<=r.load.observedLoadMinutes?d.extendedRecoveryObservation===undefined:
+  text(d.extendedRecoveryObservation)&&text(d.actualRestorationCountertest));
 }
 function response(c,r,d,check,score,correct){
  const phase=r.load?'recovery':'load',previous=1000,quality=({success:600,strong:850,exceptional:1000})[check.degree]||0;
  // Aptitude increases measured adaptation quality, not the length of the
  // elapsed observation. A failure cannot establish either trial.
  const adaptation=check.success?Math.min(1000,quality+correct(previous-quality,score,quality,1000,1000)):0;
- return {phase,operation:SPEC[c][phase],scope:structuredClone(r.scope),observedLoadMinutes:d.observedLoadMinutes,adaptationPermille:adaptation,complete:check.success===true,noNewEnergy:true};
+ return {phase,operation:SPEC[c][phase],scope:structuredClone(r.scope),observedLoadMinutes:d.observedLoadMinutes,adaptationPermille:adaptation,complete:check.success===true,noNewEnergy:true,...(phase==='recovery'&&d.extendedRecoveryObservation!==undefined?{extendedRecovery:{loadMinutes:r.load.observedLoadMinutes,recoveryMinutes:d.observedLoadMinutes,observedRecovery:d.extendedRecoveryObservation,restorationCountertest:d.actualRestorationCountertest}}:{})};
 }
 function apply(r,d){if(d.complete)r[d.phase]=structuredClone(d);return (r.load?3:0)+(r.recovery?3:0);}
 const end=q=>(q.startMinute??q.minute)+q.actualMinutes;

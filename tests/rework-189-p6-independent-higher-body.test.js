@@ -50,7 +50,11 @@ test('candidate Body branches form in real non-linear order; VII needs all three
  A.equal(act(6,'map','refuse').independentlyAccepted,false);A.equal(phys().stamina,300);A.equal(phys().maxStamina,300);
  A.equal(step(6,'map').elapsedMinutes,5);
  choose('success');w=witness(4,'map');snap=JSON.stringify(s);A.throws(()=>nerve.work(s,w),/occupies/);A.equal(JSON.stringify(s),snap);
- A.equal(step(6,'work').independentlyAccepted,true);A.equal(get().originalBodyLivingPhysiques.cycles[6].points,3);A.equal(step(6,'work').independentlyAccepted,true);A.equal(get().originalBodyLivingPhysiques.cycles[6].points,6);
+ A.equal(step(6,'work','success',{observedLoadMinutes:15}).independentlyAccepted,true);A.equal(get().originalBodyLivingPhysiques.cycles[6].points,3);
+ const recovery='Actual measured longer recovery, same individual tissue and independent restoration limit.';
+ next();choose('success');const insufficient=witness(6,'work',{observedLoadMinutes:30}),frozenRecovery=JSON.stringify(s);A.throws(()=>living.work(s,insufficient),/prerequisites/);A.equal(JSON.stringify(s),frozenRecovery);
+ A.equal(act(6,'work','success',{observedLoadMinutes:30,extendedRecoveryObservation:recovery,actualRestorationCountertest:recovery}).independentlyAccepted,true);A.equal(get().originalBodyLivingPhysiques.cycles[6].points,6);
+ A.equal(get().originalBodyLivingPhysiques.cycles[6].physiology.recovery.extendedRecovery.loadMinutes,15);A.equal(get().originalBodyLivingPhysiques.cycles[6].physiology.recovery.extendedRecovery.recoveryMinutes,30);
  A.equal(step(6,'form').formed,true);A.equal(phys().maxStamina,301);
  A.equal(get().originalBodyNerveSenseFour,undefined);
  A.equal(step(5,'map').elapsedMinutes,5);A.equal(step(5,'work').independentlyAccepted,true);A.equal(step(5,'work').independentlyAccepted,true);A.equal(step(5,'form').formed,true);A.equal(phys().maxStamina,303);
