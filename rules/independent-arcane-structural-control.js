@@ -1,5 +1,5 @@
 'use strict';
-// Bounded independent IV/V/VII control in the original higher Mana journal.
+// Bounded independent Core–IX control in the active original Mana journal.
 // No independent resource pool, player skill, forced choice or new spell.
 const Shared=require('./arcane-structural-control'),C=require('./core'),E=require('../engine'),
  Law=require('./higher-architecture-shared-original-law');
@@ -127,9 +127,17 @@ function earlierAccount(s,p){
  return {r:early,history,state:{stage:a.circles,energy:balance.currentMana,stability:balance.stability??90,stages:{},controlOwner:'early',lastDay:Math.max(early.lastAttemptDay,history.filter(x=>x.source.origin===ORIGIN).at(-1)?.source.day??-1),lastEnd:Math.max(end(early.sessions.at(-1).source),history.length?end(history.at(-1).source):0)},commit(q){early.manaRests=history;a.currentMana=q.energyAfter;}};
 }
 function allProfiles(p,history=[],minute){return profiles([...earlierRows(p,'higher'),...history],minute);}
+// Private view only. No player-known information is granted by reading it.
+function privateStatus(s,p){
+ if(s.mechanicsVersion!==2||!p||!require('./independent-candidate-skills').verifySources(s,p))throw Error('Verified independent Arcane sources required');
+ if(p.originalArcaneHigherArchitecture)return require('./independent-original-higher-architectures').privateStatus(s,p,'arcane');
+ const account=earlierAccount(s,p);if(!account)return null;
+ const x=account.state;
+ return {privateToGM:true,system:'arcane',earnedStage:x.stage,currentEnergy:x.energy,capacity:require('./build').arcaneProfile(x.stage).mana,stability:x.stability,scopedMastery:allProfiles(p,[],s.world.minutes),noAutomaticArtOrExternalPower:true};
+}
 function profiles(history,minute){
  const rows=controlRows(history),scopes=[];for(const r of rows)if(r.source.completedMinute<=minute&&!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
 function interstitialMastery(s,p,history,minute){return bridgeScopes(s,p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
-module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles};
+module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus};
