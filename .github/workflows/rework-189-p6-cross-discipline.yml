@@ -1,0 +1,35 @@
+name: Beastbound Candidate P6 Cross-discipline Functions
+# Broad focused package; full integrated acceptance remains P9.
+on:
+  push:
+    branches:
+      - implementation/189-capability-rework
+    paths:
+      - .github/workflows/rework-189-p6-cross-discipline.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cross-discipline:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate revision and functional regressions
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --check rules/independent-original-higher-architectures.js
+          node --check rules/independent-original-body-living-physiques.js
+          node --check rules/independent-candidate-skills.js
+          node --check rules/independent-original-discipline-preparation.js
+          node --test --test-name-pattern='Soul|Spirit-Thread' tests/rework-189-p6-independent-higher-architectures.test.js
+          node --test tests/rework-189-p6-independent-higher-body.test.js tests/rework-189-p6-independent-local-rift.test.js
