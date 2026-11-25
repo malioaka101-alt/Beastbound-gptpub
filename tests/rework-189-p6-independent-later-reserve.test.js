@@ -673,7 +673,26 @@ test('First Circle technique study pays the original early Mana reserve and surv
    const forgedField=structuredClone(state),bad=forgedField.battle.rows[0].source.result.contacts[0];
    bad.source.amount=0;bad.seal=hash(bad.source);forgedField.battle.rows[0].seal=hash(forgedField.battle.rows[0].source);
    A.throws(()=>Field.status(forgedField),/Unverified/);
-   console.log('Actual paid original early Arcane forms use native independent human field, one personal cast, refusal and shared replay PASS');
+   // No integer-minute transition in this five-second scene. Exercise
+   // the real shared clock closure and historical reserve owner, not a
+   // manually fabricated archive. The pre-existing controlled NPC
+   // formation/presence boundary remains the only fixture substitution.
+   state.table.healthModel=require('../rules/unified').MODEL;
+   const closed=Field.step(state,witness(true));A.equal(closed.ended,true);
+   A.equal(state.battle,null);A.equal(state.world.minutes,beforeField);
+   A.equal(closed.elapsed.value,'5000000');A.equal(closed.remainingSubMinute.value,'5000000');
+   const archive=state.table.tacticalEncounterHistory.at(-1);
+   A.equal(archive.source.outcome,'observed-cessation');
+   const reload=JSON.parse(JSON.stringify(state));
+   A.equal(require('../rules/tactical-actions').clockCarry(reload).value,'5000000');
+   for(const [i,p] of people.entries()){
+    const current=reload.table.realm.emergentPeople.people[p.id],reserve=Night.replay(reload,current,current.originalEarlyDisciplinePreparation.arcane);
+    A.ok(reserve);A.equal(reserve.currentMana,energyBefore[p.actorId]-(i===0?1:0));
+   }
+   const badArchive=structuredClone(reload),badRow=badArchive.table.tacticalEncounterHistory.at(-1);
+   badRow.source.finalCondition.npc_person_1.stamina++;badRow.seal=hash(badRow.source);
+   A.throws(()=>require('../rules/tactical-actions').clockCarry(badArchive),/Unverified/);
+   console.log('Actual paid original early Arcane forms use native independent human field, one personal cast, refusal, shared closure and archived replay PASS');
   }finally{require.cache[path].exports=real;}
  }
 
