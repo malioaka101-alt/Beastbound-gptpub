@@ -170,14 +170,78 @@ function earn(target,methods,length,geometry,state=s){
  }
  A.fail('Actual original Arcane rite never succeeded');
 }
+
+// Assess actual early-stage availability in independent disposable branches,
+// not merely on an already completed IX architecture. Named sampling roles
+// describe regulation observations, not additional channels.
+function scopedArcaneFixture(state,application){
+ const z=structuredClone(state),Control=require('../rules/arcane-structural-control'),Response=require('../rules/capability-response'),
+  root=P.permanent(z),formation=Control.formation(z,root,application),sp=Control.DEFINITIONS[application],
+  roles=sp.roles,base={core:1,first:1,dual:2,matrix:4,living:6}[application],sta=application==='living'?2:1,
+  prose='The named actual regulation points are independently sampled, compared under bounded interference and restored to the resting baseline.';
+ A.ok(formation);A.equal(Control.status(z).profiles.length,0);
+ const make=(target,mode,load,order,interference='baseline',extra={})=>{
+  C.event(target,'story',prose,{origin:Control.WITNESS,actorId:target.player.capabilityProfile.grouped.source.actorId,
+   location:target.world.location,application,formationSeal:formation.sourceSeal,architectureScope:formation.scope,
+   mode,load,controlOrder:order,interference,actualRoleResponses:prose,actualRestorationToBaseline:prose,
+   actualCountertest:prose,actualLoadBoundary:prose,actualAdaptation:prose,actualConcurrentControl:prose,
+   actualSafeIsolation:prose,actualIndependentDesign:prose,unassisted:true,noNewStructureSpellOrExternalEffect:true,
+   ...Object.fromEntries(sp.observations.map(k=>[k,prose])),
+   ...(application==='living'?{anatomySource:{kind:'ordinary',tissueKey:formation.anatomy.tissueKey},noNewTraitOrganOrHealing:true}:{}),...extra});
+  return {witnessIndex:target.log.length-1};
+ };
+ const fund=(target,load,die=20)=>{
+  for(let i=0;(target.player.mana<base+load||target.player.stamina<sta)&&i<20;i++)U.sleep(target,{hours:8});
+  A.ok(target.player.mana>=base+load&&target.player.stamina>=sta);
+  for(let seed=1;seed<100000;seed++)if(C.die({rngState:seed},20)===die){target.rngState=seed;return;}
+  A.fail('No deterministic named control seed');
+ };
+ const basic=[roles[0],roles[1],roles[0]],integrated=[...roles,roles[0]],independent=[roles[0],...roles.slice(1).reverse(),roles[0]];
+ fund(z,1);
+ const wrong=make(z,'basic',1,[roles[0],'invented-role',roles[0]]),frozen=JSON.stringify(z);
+ A.throws(()=>Control.work(z,wrong),/Earned Arcane scope/);A.equal(JSON.stringify(z),frozen);
+ if(application==='living'){
+  const other=make(z,'basic',1,basic,'baseline',{anatomySource:{kind:'ordinary',tissueKey:'muscle:trunk'}}),before=JSON.stringify(z);
+  A.throws(()=>Control.work(z,other),/Earned Arcane scope/);A.equal(JSON.stringify(z),before);
+ }
+ const originalManaMax=z.player.maxMana,originalCircle=z.player.arcane.circles,originalTechniques=JSON.stringify(z.table.arcaneTechniques);
+ const practice=(mode,load,order,interference,degree)=>{
+  fund(z,load);const mana=z.player.mana,stamina=z.player.stamina,minute=z.world.minutes,rng={rngState:z.rngState};C.die(rng,20);
+  const result=Control.work(z,make(z,mode,load,order,interference));
+  A.equal(result.mastery.degree,degree);A.equal(result.check.success,true);A.equal(z.player.mana,mana-result.manaSpent);
+  A.equal(z.player.stamina,stamina-sta);A.equal(z.world.minutes,minute+15);A.equal(z.rngState,rng.rngState);
+  const last=z.table.arcaneArchitecture.candidateStructuralControl.at(-1).source;
+  A.equal(result.manaSpent,Response.cost(base,load,last.plan.score,last.plan.command));A.equal(last.plan.essentialMana,base);
+ };
+ practice('basic',1,basic,'baseline',2);practice('basic',1,basic,'baseline',3);
+ practice('basic',3,basic,'baseline',5);
+ practice('adapted',2,integrated,'ambient-shift',6);
+ practice('integrated',3,integrated,'baseline',7);
+ practice('independent',3,independent,'ambient-shift',8);
+ practice('independent',3,independent,'interruption',9);
+ const profile=Control.status(z).profiles[0];A.equal(profile.degree,9);
+ A.equal(require('../rules/rank-depth').status(z).systems.arcane.scopedMastery[0].degree,9);
+ A.equal(z.player.arcane.circles,originalCircle);A.equal(z.player.maxMana,originalManaMax);A.equal(JSON.stringify(z.table.arcaneTechniques),originalTechniques);
+ A.deepEqual(P.permanent(z),root);
+ const adverse=structuredClone(z);adverse.player.attributes.int=1;adverse.player.skills.arcana.rank=0;
+ fund(adverse,3,1);const failure=Control.work(adverse,make(adverse,'basic',3,basic));
+ A.equal(failure.check.success,false);A.equal(failure.mastery.degree,9);A.equal(failure.mastery.currentlyApplicable,false);
+ const altered=structuredClone(z),row=altered.table.arcaneArchitecture.candidateStructuralControl.at(-1);
+ row.source.manaAfter++;row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+ A.throws(()=>P.permanent(altered),/Arcane structural control source, check or resource proof/);
+ console.log('P6 source-born Circle '+originalCircle+' '+application+' named structural control degree IX PASS: distinct roles, actual cost, no new architecture, adverse applicability and replay');
+}
+
 const ordinary=structuredClone(s),originalOrdinaryCombat=structuredClone(s);
 const c=earn('core',['mana-attunement','formulae'],40);
 A.equal(s.player.arcane.coreIgnited,true);A.equal(s.player.arcane.circles,0);
 const core=P.permanent(s);A.deepEqual(core.earnedEarlyStructures,['core']);A.ok(core.relativePermille.force>1000);
+scopedArcaneFixture(s,'core');
 const geometry='A single closed triangular return with a balanced central Mana channel';
 const first=earn('circle1',['core-geometry','mana-attunement','formulae'],100,geometry);
 A.equal(s.player.arcane.circles,1);A.equal(s.player.arcane.geometry,geometry);A.equal(s.player.arcane.channels,1);
 const result=P.permanent(s);A.deepEqual(result.earnedEarlyStructures,['core','circle1']);
+scopedArcaneFixture(s,'first');
 A.ok(result.relativePermille.processing>core.relativePermille.processing);
 A.ok(result.relativePermille.force>core.relativePermille.force);
 const empty=structuredClone(s);empty.player.mana=0;A.deepEqual(P.permanent(empty),result);
@@ -218,6 +282,7 @@ const originalCircleCombat=structuredClone(s);
    A.equal(formed,true);A.equal(x.player.arcane.circles,stage);
    const root=P.permanent(x),proof=stage===2?root.earnedSecond:root.earnedMatrix;
    A.ok(proof.sourceSeal);A.equal(proof.formation.number,stage);
+   scopedArcaneFixture(x,stage===2?'dual':'matrix');
    A.equal(x.player.maxMana,Build.arcaneProfile(stage).mana);
    A.ok(root.relativePermille.force>result.relativePermille.force);
    const depleted=structuredClone(x);depleted.player.mana=0;A.deepEqual(P.permanent(depleted),root);
@@ -474,6 +539,7 @@ const originalCircleCombat=structuredClone(s);
     receipt6.source.candidate.manaAfter++;receipt6.seal=hash(receipt6.source);
     A.throws(()=>P.permanent(invalid6),/Sixth Circle tissue, check or resource proof/);
     console.log('P6 source-born Sixth Circle Living Lattice PASS: actual tissue identity, nerve routing, overload and recovery, original one-check formation and retained field architecture');
+    scopedArcaneFixture(z,'living');
 
     // Disposable local spirit-layer interaction fixture. No actual plane
     // transit, soul advancement or new ability is authored by this test.
