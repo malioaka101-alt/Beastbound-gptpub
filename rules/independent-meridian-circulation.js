@@ -334,6 +334,7 @@ function constitutionalControl(s,p,q){
   require('./congenital-phenotype').glassrootControl(p.mechanicalFoundation.congenitalPhenotype,q.scope,details(q).pressure):0;
 }
 function techniqueModifier(s,p,q){
+ if(q.techniqueAptitude===undefined&&q.manuscriptGuidance===undefined)return 0;
  const T=require('./technique-architecture'),basic=q.scope?.application==='qi-strike';
  let bonus=0;
  if(q.manuscriptGuidance!==undefined){
