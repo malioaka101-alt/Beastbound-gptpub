@@ -86,7 +86,7 @@ const controlRows=history=>history.filter(x=>x.source.origin===ORIGIN&&x.source.
 // bounded load variations, intentional internal interruption/restart and
 // integrated role exercises; only the original resolved check demonstrates
 // performance. No environmental shift, outside witness or invented design.
-const INTERNAL_PROTOCOL='internal-variation-v2',HIGHER_PROTOCOL='earned-internal-architecture-v3',SOURCE_PROTOCOL='earned-local-and-tissue-v4',ISOLATED_PROTOCOL='earned-isolated-rehearsal-v5';
+const INTERNAL_PROTOCOL='internal-variation-v2',HIGHER_PROTOCOL='earned-internal-architecture-v3',SOURCE_PROTOCOL='earned-local-and-tissue-v4',ISOLATED_PROTOCOL='earned-isolated-rehearsal-v5',CONNECTED_PROTOCOL='authorised-connected-basic-v6';
 // The already replayed higher prefix supplies formation identity. Only
 // genuinely internal geometry is eligible. Field, tissue, astral, law and
 // network scopes cannot substitute a private drill for their source tests.
@@ -173,6 +173,33 @@ function isolatedScopes(s,p,state,history,q){
  }
  return out;
 }
+// A fresh source-owned survey and access window authorise one paid
+// baseline test of the same earned interface. This is not isolated rehearsal,
+// an environmental energy debit, or evidence of an unobserved adaptation.
+function connectedScopes(s,p,state,history,q){
+ const Arcane=require('./arcane-higher-circles'),out=[];
+ for(const [stage,application,key,protocol,field] of [
+  [7,'astral','originalArcaneAstralOpportunities','source-earned-local-seventh-research-v1','layer'],
+  [8,'law','originalArcaneLawOpportunities','source-earned-local-eighth-research-v1','law'],
+  [9,'network','originalArcaneNetworkOpportunities','source-earned-local-ninth-research-v1','network']]){
+  const r=state.stages[stage],row=r?.formationSeal&&history.find(x=>x.seal===r.formationSeal);
+  if(state.stage<stage||!row?.source.accepted||!row.source.check?.success||end(row.source)>q.minute||
+   row.source.site!==q.site||!r.architecture?.scope||!p[key]?.length)continue;
+  const access=(stage===7?require('./independent-arcane-astral-opportunities'):
+   stage===8?require('./independent-arcane-law-opportunities'):require('./independent-arcane-network-opportunities')).at(s,p,q);
+  if(!access)continue;
+  const d=row.source.witness?.details,proof=row.source.architectureExercise?.protocol===protocol?row.source.architectureExercise.access[field]:
+   stage===7?formedLayer(s,p,row):stage===8?Arcane.lawProof(s,d,row.source.minute,q.site,d.lawRef):Arcane.networkProof(s,d,row.source.minute,q.site);
+  if(!eq(proof,access[field]))continue;
+  const scope={application,stage,formationSeal:row.seal,architectureScope:structuredClone(r.architecture.scope),site:q.site,
+   [field]:proof,aptitude:Shared.DEFINITIONS[application].aptitude},
+   sourceBasis={kind:'fresh-authorised-connected-baseline',formationSeal:row.seal,access,noNewSpellTransitRewriteOwnershipOrExternalDraw:true};
+  out.push({scope,sourceBasis});
+  if(stage===7)for(const a of bridgeScopes(s,p,history,q.minute).filter(x=>x.application==='astralCircuit'&&x.site===q.site&&eq(x.layer,proof)))
+   out.push({scope:a,sourceBasis:{...sourceBasis,bridgeSourceSeals:[...a.bridge.sourceSeals]}});
+ }
+ return out;
+}
 function internalExercise(previous,a,minute,ceiling=7){
  if(a.isolatedRehearsal){
   if(Shared.mastery(previous,a,minute).degree>=3)return null;
@@ -205,14 +232,15 @@ function plan(s,p,state,q,history,skill){
  const price=(a,e)=>Shared.plan(s,a,e,previous,q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
  if(q.offscreenOpportunity!==undefined){
   if(q.witness!==undefined||q.minute!==q.day*1440+600)return null;
-  const higher=[HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL].includes(q.controlProtocol);
+  const higher=[HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL].includes(q.controlProtocol);
   if(higher?state.controlOwner!==undefined||state.stage<3:state.controlOwner!=='matrix'||state.stage!==3||
    q.controlProtocol!==undefined&&q.controlProtocol!==INTERNAL_PROTOCOL)return null;
-  const scopes=q.controlProtocol===ISOLATED_PROTOCOL?isolatedScopes(s,p,state,history,q):q.controlProtocol===SOURCE_PROTOCOL?sourceScopes(s,p,state,history,q):
+  const connected=q.controlProtocol===CONNECTED_PROTOCOL;
+  const scopes=connected?connectedScopes(s,p,state,history,q):q.controlProtocol===ISOLATED_PROTOCOL?isolatedScopes(s,p,state,history,q):q.controlProtocol===SOURCE_PROTOCOL?sourceScopes(s,p,state,history,q):
    (higher?higherInternalScopes(s,p,state,history,q.minute):earlyScopes(p,state.stage,q.minute)).map(scope=>({scope}));
   const choices=scopes.flatMap(({scope:a,sourceBasis})=>{
    const degree=Shared.mastery(previous,a,q.minute).degree,roles=Shared.DEFINITIONS[a.application].roles,
-    ceiling=['field','fieldMatrix'].includes(a.application)?5:7,
+    ceiling=connected?3:['field','fieldMatrix'].includes(a.application)?5:7,
     e=higher||q.controlProtocol===INTERNAL_PROTOCOL?internalExercise(previous,a,q.minute,ceiling):
      degree<3?{mode:'basic',load:1,interference:'baseline',order:[roles[0],roles[1],roles[0]]}:null;
    return e?[{scope:a,exercise:e,plan:price(a,e),degree,...(sourceBasis?{sourceBasis}:{})}]:[];
@@ -290,7 +318,11 @@ function afterDaily(s,ctx){
   originalShiftHash:ctx.originalShiftHash,originalSceneHash:h,offscreenOpportunity:x,witnessHash:h,
   energyBefore:state.energy,stabilityBefore:state.stability,woundsBefore:[...b.wounds]};
  if(!offscreenEvidence(s,p,q)||history.some(r=>r.source.witnessHash===h))return null;
- const skill=Skills.at(p,'arcane',minute),work=plan(s,p,state,q,history,skill);
+ const skill=Skills.at(p,'arcane',minute);
+ // Prefer a rare authorised local interface over a routine internal drill.
+ // No eligible/affordable connected exercise means the earlier protocol.
+ let work=null;if(higher){q.controlProtocol=CONNECTED_PROTOCOL;work=plan(s,p,state,q,history,skill);if(!work)q.controlProtocol=ISOLATED_PROTOCOL;}
+ if(!work)work=plan(s,p,state,q,history,skill);
  if(!work||b.stamina<work.plan.staminaSpent)return null;
  Object.assign(q,work,{candidateSkillRank:skill.rank,rngBefore:p.rngState,personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),staminaBefore:b.stamina});
  const rng={rngState:p.rngState};q.choice=C.die(rng,100);q.accepted=q.choice<=q.chance;q.check=null;
@@ -325,4 +357,4 @@ function profiles(history,minute){
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
 function interstitialMastery(s,p,history,minute){return bridgeScopes(s,p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
-module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL};
+module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL};
