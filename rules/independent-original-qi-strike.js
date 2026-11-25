@@ -178,6 +178,29 @@ function candidateContactWindow(s,actorId,witnessIndex){
  const pos=require('./encounter').sceneStatus(s).tactical?.actionPosition;
  return contactWindowAt(s,actorId,s.log?.[witnessIndex],pos,(s.battle?.tacticalActions?.rows?.length??0)+1);
 }
+// An actual bounded rest-to-rest approach occupies the first three seconds
+// of the existing four-second interval. The last second is the single
+// learned contact. Use the conservative whole adult age range rather than
+// inventing an exact age or another capability multiplier.
+function approachProof(p,q,minute){
+ if(q.approach===undefined)return null;
+ const m=q.approach,Q=require('./typed-quantity'),Motion=require('./tactical-intrinsic-motion'),
+  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+ if(!m||Object.keys(m).sort().join('|')!=='clearPathObservation|distance|footingAndBrakingObservation|unassistedRestToRest'||
+  m.distance?.kind!=='distance'||!prose(m.clearPathObservation)||!prose(m.footingAndBrakingObservation)||
+  m.unassistedRestToRest!==true||p.ageBand!=='adult, exact birthday not established')
+  throw Error('Actual supported independent approach required');
+ const travel=Q.validate(m.distance);
+ if(travel<1n||travel>1000n)throw Error('Bounded independent approach exceeds the current local lane budget');
+ const elapsed=Q.make('elapsed','3000000'),required=Motion.demand(m.distance,elapsed),
+  reference=require('./independent-local-physical-application').ageModel(p,{
+   minYears:18,maxYears:120,actualAgeEvidenceObservation:'The original living adult identity supports only the conservative whole adult interval.'
+  },minute);
+ if(['speed','acceleration'].some(k=>Q.compare(required[k],reference.model[k])>0))
+  throw Error('Independent approach exceeds the supported individual movement reference');
+ return {distance:m.distance,elapsed,required,reference,contactAt:Q.make('elapsed','4000000'),
+  noExtraWorldTime:true,noActivePowerOrImpactInference:true};
+}
 function contactWindowAt(s,actorId,e,pos,index){
  const a=candidateContactProfile(s,actorId),f=s.battle,
   d=e?.details,q=d?.independentQiContactOpportunity,
@@ -203,16 +226,19 @@ function contactWindowAt(s,actorId,e,pos,index){
  if(pe<=0n||be<=0n||extent<=0n||extent>1500n||sep<pe+be||
   (pos.extent&&n(pos.extent,'distance')!==pe+be)||centre>45000n||centre<sep+be+extent)
   throw Error('Independent participant intersects the established encounter body or lies outside the supported lane');
- const gap=centre-extent-sep-be;
- if(gap>1000n)throw Error('Independent Qi Strike is outside the original one-metre local contact budget');
+ const p=require('../world/simulation').peek(s).emergentPeople.people[actorId.slice(9)],
+  approach=approachProof(p,q,a.minute),travel=approach?n(approach.distance,'distance'):0n,
+  gap=centre-extent-sep-be,finalGap=gap-travel;
+ if(finalGap<0n)throw Error('Independent approach would intersect the stationary target');
+ if(finalGap>1000n)throw Error('Independent Qi Strike is outside the original one-metre local contact budget');
  if(q.difficultyContext!==undefined)require('./situational-difficulty').validate(q.difficultyContext);
  const end=Q.add(pos.elapsed,Q.make('elapsed','4000000')),
   interval=Clock.window(opening.source.started,Clock.read(s).carry,pos.elapsed,end);
  return {actorId,combatantId:a.combatantId,targetId:q.targetId,openingSeal:opening.seal,
   witnessHash:hash(e),index:d.index,actorCentre:q.actorCentre,actorBodyExtent:q.actorBodyExtent,
   targetCentre:pos.separation,targetBodyExtent:d.beastForwardExtent,
-  clearance:Q.make('distance',gap),interval,profile:a,privateToGM:true,
-  stationaryOpportunityOnly:true,requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
+  clearance:Q.make('distance',finalGap),interval,profile:a,privateToGM:true,
+  ...(approach?{approach,contactCentre:Q.make('distance',centre-travel),initialClearance:Q.make('distance',gap)}:{stationaryOpportunityOnly:true}),requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
 }
 const CANDIDATE_CHOICE='source-owned-independent-tactical-qi-choice-v2';
 // A private decision transition, not a command. The same original person,
@@ -275,6 +301,7 @@ function resolveCandidateContact(s,event,pos,index){
   Clock=require('./shared-world-clock');
  if(snapshot.individualOriginHash!==p.originHash||snapshot.owner!==a.owner||
   !target||target.status!=='ok'||body.conditions?.length||
+  (window.approach&&(body.wounds.some(n=>n>0)||body.stamina<2))||
   (body.wounds.some(n=>n>0)&&!(typeof q.currentFunctionalObservation==='string'&&q.currentFunctionalObservation.trim().length>=25&&q.currentFunctionalObservation.length<=900&&q.noRestoredFunctionAssumed===true))||
   (r.rests||[]).length>=480||r.energy.currentQi<a.qiCost||
   !require('./independent-candidate-skills').timeline(p).available(window.interval.start.minute,window.interval.end.minute+1))
@@ -285,7 +312,7 @@ function resolveCandidateContact(s,event,pos,index){
    lastEnd(r)>window.interval.start.minute)
   throw Error('Overlapping original independent Qi commitment');
  const previous=f.tacticalActions.rows[index-2]?.source?.result?.independentQiContact?.source;
- if(previous&&(!eq(previous.decision.source.window.actorCentre,window.actorCentre)||
+ if(previous&&(!eq(previous.actorCentreAfter??previous.decision.source.window.actorCentre,window.actorCentre)||
   !eq(previous.decision.source.window.actorBodyExtent,window.actorBodyExtent)))
   throw Error('Stationary independent participant cannot change its established position');
  const source={origin:CANDIDATE_CONTACT,owner:a.owner,actorId,individualOriginHash:p.originHash,
@@ -293,9 +320,10 @@ function resolveCandidateContact(s,event,pos,index){
   decision,behavior:structuredClone(f.enemyBehavior),energyBefore:structuredClone(r.energy),
   actorBefore:structuredClone(body),targetBefore:structuredClone(target),worldRngBefore:s.rngState,
   difficultyContext:q.difficultyContext??null,qiSpent:decision.source.accepted?a.qiCost:0,
-  staminaSpent:decision.source.accepted?1:0};
+  staminaSpent:decision.source.accepted?1+(window.approach?1:0):0,
+  ...(window.approach?{actorCentreAfter:decision.source.accepted?window.contactCentre:window.actorCentre}: {})};
  p.rngState=decision.source.rngAfter;
- if(source.qiSpent){r.energy.currentQi-=source.qiSpent;body.stamina--;}
+ if(source.qiSpent){r.energy.currentQi-=source.qiSpent;body.stamina-=source.staminaSpent;}
  source.attack=source.qiSpent?Combat.candidateQiContact(s,{actorId,targetId:window.targetId,modifier:a.modifier,
   ...(q.difficultyContext===undefined?{}:{difficultyContext:q.difficultyContext})}):null;
  source.rngAfter=p.rngState;source.worldRngAfter=s.rngState;
@@ -339,19 +367,24 @@ function replayCandidateContact(s,p,row,owner,energy,priorEnd){
   a.modifier!==Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2)+2*rank||
   !require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-qi').allowed)return null;
  const d=link.z.witness.details,opp=d.independentQiContactOpportunity;
- const gap=Q.validate(w.actorCentre)-Q.validate(w.actorBodyExtent)-Q.validate(w.targetCentre)-Q.validate(w.targetBodyExtent);
+ const approach=approachProof(p,opp,a.minute),travel=approach?Q.validate(approach.distance):0n,
+  gap=Q.validate(w.actorCentre)-Q.validate(w.actorBodyExtent)-Q.validate(w.targetCentre)-Q.validate(w.targetBodyExtent),finalGap=gap-travel;
+ if(approach?(!eq(w.approach,approach)||!eq(w.contactCentre,Q.make('distance',Q.validate(w.actorCentre)-travel))||
+  !eq(w.initialClearance,Q.make('distance',gap))||w.stationaryOpportunityOnly!==undefined||
+  !eq(q.actorCentreAfter,q.decision.source.accepted?w.contactCentre:w.actorCentre)||q.actorBefore.wounds.some(n=>n>0)):
+  (w.approach!==undefined||w.stationaryOpportunityOnly!==true||q.actorCentreAfter!==undefined))return null;
  if(opp.actorId!==a.actorId||opp.targetId!==w.targetId||opp.originalPresenceHash!==a.shiftHash||
   opp.originalCombatEntrySeal!==a.originalEntrySeal||opp.learnedTechniqueSource!==a.source||
   !eq(opp.actorCentre,w.actorCentre)||!eq(opp.actorBodyExtent,w.actorBodyExtent)||
   !eq(d.separation,w.targetCentre)||!eq(d.beastForwardExtent,w.targetBodyExtent)||
-  gap<0n||gap>1000n||!eq(w.clearance,Q.make('distance',gap)))return null;
+  finalGap<0n||finalGap>1000n||!eq(w.clearance,Q.make('distance',finalGap)))return null;
  const expectedInterval=Clock.window(a.minute,link.f.tacticalActions.initial.independentQiCarry,
   link.z.witness.details.elapsed,link.z.result.position.elapsed);
  if(!eq(expectedInterval,w.interval))return null;
- const spend=q.decision.source.accepted?spec.qiCost:0,sta=spend?1:0,after={...energy,currentQi:energy.currentQi-spend};
+ const spend=q.decision.source.accepted?spec.qiCost:0,sta=spend?1+(approach?1:0):0,after={...energy,currentQi:energy.currentQi-spend};
  if(energy.currentQi<spec.qiCost||q.qiSpent!==spend||q.staminaSpent!==sta||!eq(q.energyAfter,after)||
   q.actorBefore.npcOrigin?.seal!==a.originalEntrySeal||q.actorBefore.status!=='ok'||
-  !int(q.actorBefore.stamina,1,q.actorBefore.maxStamina)||q.actorAfterStamina!==q.actorBefore.stamina-sta||
+  !int(q.actorBefore.stamina,approach?2:1,q.actorBefore.maxStamina)||q.actorAfterStamina!==q.actorBefore.stamina-sta||
   !int(q.worldRngBefore,1,0xffffffff))return null;
  const copy={actorId:p.actorId,rngState:q.decision.source.rngAfter},
   scratch={mechanicsVersion:2,world:{minutes:a.minute,location:a.site},log:[],rngState:q.worldRngBefore,
@@ -395,12 +428,13 @@ function verifyArchivedContact(s,battle,row,prior){
   before=prior??{energy:snap.energy,rng:snap.rng,stamina:snap.body.stamina,
    end:{minute:battle.tacticalOpening.source.started,subMinute:battle.tacticalActions.initial.independentQiCarry}};
  if(!p||!eq(q.source.energyBefore,before.energy)||q.source.decision.source.rngBefore!==before.rng||
+  (before.centre!==undefined&&!eq(q.source.decision.source.window.actorCentre,before.centre))||
   q.source.actorBefore.stamina!==before.stamina||!eq(q.source.actorBefore.npcOrigin,snap.body.npcOrigin)||
   !(p[KEYS[snap.owner]]?.rests||[]).some(x=>eq(x,q))||
   !replayCandidateContact(s,p,q,snap.owner,before.energy,before.end))
   throw Error('Unverified archived independent contact and expenditure');
  return {energy:q.source.energyAfter,rng:q.source.rngAfter,stamina:q.source.actorAfterStamina,
-  end:q.source.decision.source.window.interval.end};
+  end:q.source.decision.source.window.interval.end,centre:q.source.actorCentreAfter??q.source.decision.source.window.actorCentre};
 }
 function privateStatus(s,p){
  if(s.mechanicsVersion===2){const learned=candidateStatus(s,p);return learned?[learned]:[];}
