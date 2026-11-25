@@ -8,6 +8,10 @@ const hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(
  int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 // Only replayed acquisition receipts are eligible. The original higher
 // owner has already verified this prefix; never borrow future components.
+function formedLayer(s,p,row){
+ return row.source.architectureExercise?.protocol==='source-earned-local-seventh-research-v1'?row.source.architectureExercise.access.layer:
+  require('./arcane-higher-circles').astralProof(s,row.source.witness.details,row.source.minute,p.actorId);
+}
 function bridgeScopes(s,p,history,minute){
  const prefix={originalArcaneMatrix:p.originalArcaneMatrix,originalArcaneHigherArchitecture:{sessions:history}},
   milestones=require('./arcane-architecture-depth').intermediates(prefix,minute);
@@ -16,7 +20,7 @@ function bridgeScopes(s,p,history,minute){
   if(!application)return [];
   const seal=m.sourceSeals.at(-1),formation=history.find(x=>x.seal===seal);
   if(!formation)return [];
-  const layer=application==='astralCircuit'?require('./arcane-higher-circles').astralProof(s,formation.source.witness.details,formation.source.minute,p.actorId):null;
+  const layer=application==='astralCircuit'?formedLayer(s,p,formation):null;
   return [{application,stage:m.after,formationSeal:seal,architectureScope:structuredClone(m.scope),
    ...(['fieldMatrix','astralCircuit'].includes(application)?{site:formation.source.site}:{}),...(layer?{layer}:{}),aptitude:Shared.DEFINITIONS[application].aptitude,
    bridge:{name:m.name,completedMinute:m.completedMinute,sourceSeals:[...m.sourceSeals]}}];
@@ -63,7 +67,7 @@ function scope(s,p,state,d,minute,site,history){
  const form=history.find(x=>x.seal===record.formationSeal);
  if(!form||form.source.minute+form.source.actualMinutes>minute||!form.source.check?.success)return null;
  if(stage===5&&(d.measuredRadiusMetres!==record.architecture.scope.radiusMetres||!prose(d.actualFieldWithdrawal)))return null;
- const layer=stage===7?require('./arcane-higher-circles').astralProof(s,form.source.witness.details,form.source.minute,p.actorId):null;
+ const layer=stage===7?formedLayer(s,p,form):null;
  if(layer&&!eq(require('./arcane-higher-circles').astralProof(s,d,minute,p.actorId),layer))return null;
  const Arcane=require('./arcane-higher-circles'),fd=form.source.witness?.details,
   anatomy=stage===6?(form.source.architectureExercise?.protocol==='source-earned-personal-sixth-research-v1'?form.source.architectureExercise.access.anatomy:require('./independent-arcane-tissue-source').proof(s,p,fd,form.source.minute)):null,
@@ -148,9 +152,9 @@ function isolatedScopes(s,p,state,history,q){
   const r=state.stages[stage],row=r?.formationSeal&&history.find(x=>x.seal===r.formationSeal);
   if(state.stage<stage||!row?.source.accepted||!row.source.check?.success||end(row.source)>q.minute||
    row.source.site!==q.site||!r.architecture?.scope)continue;
-  const d=row.source.witness?.details;
+  const d=row.source.witness?.details??(stage===7?p.originalArcaneAstralOpportunities?.find(x=>x.seal===row.source.architectureExercise?.access?.opportunitySeal)?.source.witness.details:undefined);
   try{
-   const proof=stage===7?Arcane.astralProof(s,d,row.source.minute,p.actorId):
+   const proof=stage===7?formedLayer(s,p,row):
     stage===8?Arcane.lawProof(s,d,row.source.minute,q.site,d.lawRef):Arcane.networkProof(s,d,row.source.minute,q.site);
    // Astral and Law registry origins still have to exist at the exercise
    // minute. Historical network topology is NOT current network status.
