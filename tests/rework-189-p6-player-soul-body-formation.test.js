@@ -69,6 +69,16 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
  A.throws(()=>D.organWork(badEarly,{focus:'integrated',minutes:15,approach:phrase}),/Invalid original Body rite/);A.equal(JSON.stringify(badEarly),stopped);
  for(let i=0;i<12&&!s.player.body.cycles.includes('Organ Cycle');i++){rest(s,5);choose(s);D.organWork(s,{focus:'integrated',minutes:15,approach:phrase});}
  A.ok(s.player.body.cycles.includes('Organ Cycle'));A.equal(D.organEarned(s).cycle,3);A.equal(D.organIntermediates(s)[0].name,'Marrow-Tissue Harmonisation');A.equal(D.organIntermediates(s,s.world.minutes-1).length,0);A.deepEqual(s.player.body.organAdaptation.candidateEarlySeals,s.table.powerPhysiology.body.candidateRites.map(x=>x.seal));
+ {
+  const Design=require('../rules/creation-design'),Aspect=require('../rules/personal-aspect');
+  for(const properties of [{defense:1,toughness:0,durationMinutes:1},{defense:0,toughness:1,durationMinutes:2}]){
+   const z=structuredClone(s);rest(z,6);const d=Design.draft(z,{title:'Personally shaped organ expression',purpose:'Coordinate the established organs for a bounded protective bearing and return.',medium:'aspect-form',system:'body',function:'ward',magnitude:0,range:'self',area:'single',duration:properties.durationMinutes===1?'1min':'10min',novelty:'novel',bodyProperties:properties}),r=z.table.creationDesigns.records[d.id],actor=z.player.capabilityProfile.grouped.source.actorId;
+   rest(z,6);choose(z);const ix=witness(z,Design.VARIANT_WITNESS,{actorId:actor,designId:d.id,designSourceHash:r.sourceHash,learnedSeal:hash(z.player.body.organAdaptation),mode:'composed',bodyProperties:properties,actualPracticeMinutes:6,noLivingTargetOrDamage:true,controlledReturn:true,noSecondTechnique:true,actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase});
+   const practice=Design.developPersonal(z,{id:d.id,witnessIndex:ix,minutes:6,approach:phrase});A.equal(practice.developed,true);A.equal(practice.energySpent,0);A.equal(practice.staminaSpent,1);
+   const form=Design.earnedPersonal(z,d.id);A.deepEqual(form.properties,properties);rest(z,4);choose(z);const out=Design.usePersonal(z,{id:d.id});A.equal(out.activated,true);A.equal(out.durationMinutes,properties.durationMinutes);A.deepEqual(Aspect.defensiveEffect(z,'player'),{defense:properties.defense,toughness:properties.toughness});
+   const saved=JSON.parse(JSON.stringify(z));A.equal(Aspect.status(saved).active,true);saved.table.personalAspect.endsMinute++;A.equal(Aspect.status(saved).usable,false);
+  }
+ }
  const Body=require('../rules/body-early-capability');let prior=Body.permanent(s);A.equal(prior.earnedEarlyStructures.length,3);A.ok(prior.relativePermille.force>18000);
  for(const cycle of [6,5,7]){
   if(cycle===7){

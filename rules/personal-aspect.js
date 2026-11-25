@@ -62,7 +62,7 @@ function validRecord(s,a){
   const {e,proofHash}=template(s,a.designId);
   if(proofHash!==a.proofHash||e.aspectMode!==a.mode||
      e.characterBasis.sourceHash!==a.sourceHash||
-     e.name!==a.name)
+     e.name!==a.name||e.candidateVariation&&(a.success&&a.endsMinute-a.beganMinute!==e.properties.durationMinutes||a.compositionSeal!==e.candidateVariation.sourceSeal||JSON.stringify(a.composition)!==JSON.stringify(e.properties))||!e.candidateVariation&&(a.compositionSeal!==undefined||a.composition!==undefined))
     return null;
   return {e,proofHash};
  }catch{return null;}
@@ -123,7 +123,7 @@ function preflight(s,id,{combat=false}={}){
  if(!Number.isInteger(s.player.stamina)||s.player.stamina<ACTIVATION_STAMINA||
     here&&here.stamina<ACTIVATION_STAMINA)
   throw Error('The release requires two actual remaining Stamina');
- const duration=({round:1,'1min':1,'10min':3})[
+ const duration=e.candidateVariation?e.properties.durationMinutes:({round:1,'1min':1,'10min':3})[
   s.table.creationDesigns.records[id].proposal.duration];
  if(!duration)throw Error('The original aspect proposal needs a genuinely supported duration');
  return {e,proofHash,duration,now:s.world.minutes};
@@ -153,7 +153,7 @@ function activate(s,id,{combat=false}={}){
  const begins=now+(combat?0:1);
  const state={
   origin:ORIGIN,designId:id,name:e.name,mode:e.aspectMode,
-  proofHash,sourceHash:e.characterBasis.sourceHash,
+  proofHash,sourceHash:e.characterBasis.sourceHash,...(e.candidateVariation?{compositionSeal:e.candidateVariation.sourceSeal,composition:e.properties}:{}),
   beganMinute:begins,endsMinute:begins+(check.success?duration:1),
   cooldownUntil:begins+(check.success?duration:1)+COOLDOWN_MINUTES,
   activationStamina:ACTIVATION_STAMINA,activationRoll:check.roll,

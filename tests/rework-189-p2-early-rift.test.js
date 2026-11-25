@@ -61,6 +61,17 @@ A.equal(JSON.stringify(s),before);
 let reading;
 for(let i=0;i<5;i++){reading=Sens.senseRift(s);if(reading.success)break;}
 A.ok(reading.success);A.equal(reading.noVaultEntry,true);
+{
+ const z=structuredClone(s),Design=require('../rules/creation-design'),props={scope:'boundary',precision:true},phrase='The actual local boundary reading is refined by a carefully stabilised attention pattern and observed return at the same measured exterior.';
+ for(let i=0;i<10&&z.player.stamina<6;i++)U.sleep(z,{hours:8});
+ const d=Design.draft(z,{title:'Measured boundary attention',purpose:'Refine local measured spatial perception through individually demonstrated attention.',medium:'technique',system:'rift',function:'sense',magnitude:0,range:'self',area:'single',duration:'instant',novelty:'novel',senseProperties:props}),r=z.table.creationDesigns.records[d.id];
+ const pick=()=>{for(let i=1;i<1024;i++){const seed=Math.imul(i,2654435761)>>>0;if(C.die({rngState:seed},20)===20){z.rngState=seed;return;}}};
+ pick();C.event(z,'story',phrase,{origin:Design.VARIANT_WITNESS,location:z.world.location,actorId:z.player.capabilityProfile.grouped.source.actorId,designId:d.id,designSourceHash:r.sourceHash,learnedSeal:z.table.powerPhysiology.rift.candidateRites[0].seal,mode:'composed',senseProperties:props,actualPracticeMinutes:7,noLivingTargetOrDamage:true,controlledReturn:true,noSecondTechnique:true,actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase});
+ A.equal(Design.developPersonal(z,{id:d.id,witnessIndex:z.log.length-1,minutes:7,approach:phrase}).developed,true);
+ for(let i=0;i<10&&z.player.stamina<5;i++)U.sleep(z,{hours:8});
+ pick();const stamina=z.player.stamina,read=Design.usePersonal(z,{id:d.id});A.equal(read.personalExpressionBonus,1);A.equal(read.staminaSpent,Sens.RIFT_STAMINA+1);A.equal(z.player.stamina,stamina-read.staminaSpent);A.equal(read.noTeleportation,true);
+ const saved=JSON.parse(JSON.stringify(z)),receipt=saved.table.perceptionPractice.riftAttempts.at(-1);A.equal(Sens.verifyRiftReading(saved,receipt),true);receipt.personalComposition.precision=false;A.equal(Sens.verifyRiftReading(saved,receipt),false);
+}
 const Cap=require('../rules/rift-anchor-capability'),Response=require('../rules/capability-response');
 const score=Response.profile(s,'spatialBearing').score;
 // Deterministic law calibration, not rolls or additional character attempts.

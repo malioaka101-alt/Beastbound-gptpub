@@ -148,6 +148,7 @@ function soulStatus(s,p={}){
 function perceive(s,p={},personalId){
  noParams(p);
  const personal=personalId===undefined?null:Creation.personalForUse(s,personalId);
+ if(personal&&personal.usableAdapter!=='soul-perception-personal-precision')throw Error('Actual learned Soul sensory expression required');
  const soul=stageProof(s,'soul',SOUL);scene(s);
  const candidate=s.mechanicsVersion===2,structure=candidate?require('./soul-early-capability').permanent(s):null;
  const range=Core.int(soul.perceptionRange,'earned range in metres',10,5000),
@@ -312,17 +313,22 @@ function riftStatus(s,p={}){
 function verifyRiftReading(s,x,prior){
  try{
   const e=x?.evidence;
+  let extra=0;
+  if(x?.personalDesignId!==undefined){const form=Creation.personalForUse(s,x.personalDesignId),v=form.candidateVariation;
+   if(form.usableAdapter!=='rift-sense-personal-precision'||!v||v.learnedAtMinute>e.start||x.personalCompositionSeal!==v.sourceSeal||digest(x.personalComposition)!==digest(v.law.properties)||e.witness?.details?.personalDesignId!==x.personalDesignId||e.witness.details.personalCompositionSeal!==v.sourceSeal||digest(e.witness.details.personalComposition)!==digest(x.personalComposition))return false;
+   extra=v.law.extraStamina;
+  }else if(x?.personalComposition!==undefined||x?.personalCompositionSeal!==undefined||e?.witness?.details?.personalDesignId!==undefined)return false;
   if(x?.readingProtocol!==1||!e||x.origin!=='earned-rift-sense-exterior'||x.location!=='ruins'||x.siteId!==RiftLaw.SITE_ID||
    !Number.isSafeInteger(e.start)||x.worldMinute!==e.start+RIFT_MINUTES||x.worldMinute>s.world.minutes||
    e.snapshot.worldSeed!==Realm.peek(s).worldSeed||e.snapshot.day!==Math.floor(e.start/1440)||
-   RiftLaw.digest(e.snapshot)!==x.sourceSnapshotHash||x.staminaSpent!==RIFT_STAMINA||x.minutes!==RIFT_MINUTES||
+   RiftLaw.digest(e.snapshot)!==x.sourceSnapshotHash||x.staminaSpent!==RIFT_STAMINA+extra||x.minutes!==RIFT_MINUTES||
    !Number.isInteger(e.attribute)||e.attribute<1||e.attribute>30||!Number.isInteger(e.rank)||e.rank<0||e.rank>5||
    e.witness?.type!=='world'||digest(e.witness)!==x.witnessHash||e.witness.details?.boundarySampleHash!==x.sourceSnapshotHash||
    e.witness.details?.actualDC!==RiftLaw.dc(e.snapshot)||e.rollEvent?.type!=='roll'||digest(e.rollEvent)!==x.rollHash||
    digest(e.rollEvent.details)!==digest(e.check)||!Number.isInteger(e.check?.roll)||e.check.roll<1||e.check.roll>20||
    digest(e.check.dice)!==digest([e.check.roll])||![0,2].includes(x.orientationBonus))return false;
   if(x.orientationBonus===2?!RiftAnchors.orientationEvidence(s,e.orientation,e.start,x.sourceSnapshotHash):e.orientation!==null)return false;
-  const expected=Core.resolvedCheck(e.check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+x.orientationBonus+
+  const expected=Core.resolvedCheck(e.check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+x.orientationBonus+extra+
    require('./congenital-phenotype').boundaryControl(require('./congenital-phenotype').playerProfile(s),'sense',e.snapshot),RiftLaw.dc(e.snapshot),false);
   if(!Object.keys(expected).every(k=>e.check[k]===expected[k])||x.success!==expected.success||x.degree!==expected.degree||x.publicObservation!==RiftLaw.observation(e.snapshot,expected.success))return false;
   if(e.comparisonRequest===undefined)return e.comparison===undefined&&x.comparisonObservation===undefined;
@@ -344,7 +350,10 @@ function riftMastery(s){
  require('./rift-early-capability').permanent(s);
  return RiftLaw.readingMastery(riftReadingRows(s),s.world.minutes);
 }
-function senseRift(s,p={}){
+function senseRift(s,p={},personalId){
+ const personal=personalId===undefined?null:Creation.personalForUse(s,personalId);
+ if(personal&&personal.usableAdapter!=='rift-sense-personal-precision')throw Error('Actual learned Rift sensory expression required');
+ const v=personal?.candidateVariation,extra=v?.law.extraStamina??0,cost=RIFT_STAMINA+extra,source=personal?{personalDesignId:personal.id,personalCompositionSeal:v.sourceSeal,personalComposition:v.law.properties}:{};
  if(s.mechanicsVersion!==2||p?.comparison===undefined)noParams(p);
  else if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>k!=='comparison'))throw Error('Only an individual local comparative reading is supported');
  const rift=stageProof(s,'rift',RIFT);scene(s);
@@ -358,14 +367,14 @@ function senseRift(s,p={}){
  if(s.encounter)throw Error('Resolve the actual nearby beast encounter before studying the rift boundary');
  const stamina=Core.int(s.player.stamina,'actual stamina',0,100000);
  const c=s.table?.combatants?.player;
- if(stamina<RIFT_STAMINA||(c&&c.stamina<RIFT_STAMINA))
+ if(stamina<cost||(c&&c.stamina<cost))
   throw Error('Insufficient Stamina for a careful boundary-sense session');
  const pre=RiftLaw.snapshot(Realm.peek(s),Math.floor(s.world.minutes/1440));
  const sampleHash=RiftLaw.digest(pre);
  const dc=RiftLaw.dc(pre);
  const int=Core.int(s.player.attributes.int,'recorded Intelligence',1,30),
   rank=Core.int(s.player.skills?.arcana?.rank,'earned Arcana rank',0,5),
-  modifier=Math.floor((int-10)/2)+2*rank+
+  modifier=Math.floor((int-10)/2)+2*rank+extra+
    RiftAnchors.orientationBonus(s,sampleHash)+
    require('./congenital-phenotype').boundaryControl(require('./congenital-phenotype').playerProfile(s),'sense',pre);
  const orientationBonus=RiftAnchors.orientationBonus(s,sampleHash);
@@ -375,15 +384,15 @@ function senseRift(s,p={}){
  Core.event(s,'world','The practitioner studies known exterior boundary pressure at Riftglass Outpost without attempting to enter the sealed vault.',{
   origin:'earned-rift-sense-exterior',siteId:pre.siteId,location,
   boundarySampleHash:sampleHash,minutes:RIFT_MINUTES,
-  staminaCost:RIFT_STAMINA,actualDC:dc,
+  staminaCost:cost,actualDC:dc,...source,
   noSecretPassages:true,noInstantTravel:true
  });
  const witness=structuredClone(s.log.at(-1)),witnessHash=digest(witness);
  const check=Core.check(s,{modifier,dc,label:'Earned Rift Sense: exterior boundary coherence',risky:false});
  if(orientationBonus)RiftAnchors.consumeOrientation(s,sampleHash);
  const rollEvent=structuredClone(s.log.at(-1)),rollHash=digest(rollEvent);
- s.player.stamina-=RIFT_STAMINA;
- if(c){c.stamina-=RIFT_STAMINA;U.sync(s,{source:'wounds'});}
+ s.player.stamina-=cost;
+ if(c){c.stamina-=cost;U.sync(s,{source:'wounds'});}
  const old=s.world.minutes;
  E.advance(s,RIFT_MINUTES);W.finalizeTime(s,old);U.sync(s,{source:'legacy'});
  const publicObservation=RiftLaw.observation(pre,check.success);
@@ -391,7 +400,7 @@ function senseRift(s,p={}){
  s.table.perceptionPractice.riftAttempts.push({
   origin:'earned-rift-sense-exterior',day:E.day(s),worldMinute:s.world.minutes,
   location,siteId:pre.siteId,sourceSnapshotHash:sampleHash,
-  success:check.success,degree:check.degree,staminaSpent:RIFT_STAMINA,
+  success:check.success,degree:check.degree,staminaSpent:cost,...source,
   minutes:RIFT_MINUTES,witnessHash,rollHash,publicObservation,
   orientationBonus,...(comparison?{comparisonObservation:RiftLaw.comparisonObservation(comparison,check)}:{}),...(s.mechanicsVersion===2?{readingProtocol:1,evidence:{start:started,snapshot:pre,attribute:int,rank,witness,rollEvent,check,orientation,...(comparison?{comparisonRequest:structuredClone(p.comparison),comparison}:{})}}:{})});
  // Candidate original owner history must retain the earned reading evidence;
@@ -403,10 +412,10 @@ function senseRift(s,p={}){
   sourceWitnessHash:witnessHash,checkEventHash:rollHash});
  return {performed:true,discipline:'rift',step:rift.step,
   success:check.success,check,minutes:RIFT_MINUTES,
-  staminaSpent:RIFT_STAMINA,publicObservation,
+  staminaSpent:cost,...(personal?{personalExpressionBonus:extra}:{}),publicObservation,
   orientationBonus,...(comparison?{comparisonObservation:RiftLaw.comparisonObservation(comparison,check)}:{}),
   noVaultEntry:true,noTeleportation:true,noHiddenRouteRevealed:true};
 }
 module.exports={SOUL_COST,RIFT_STAMINA,SOUL_MINUTES,RIFT_MINUTES,verifyRiftReading,
  ownSoulPerceptionSpec,verifySoulReading,
- soulStatus,perceive:(s,p,id)=>s.mechanicsVersion===2?Core.atomic(s,t=>perceive(t,p,id)):perceive(s,p,id),focusBonus,useFocus,riftStatus,riftMastery,riftReadingRows,senseRift:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>senseRift(t,p)):senseRift(s,p)};
+ soulStatus,perceive:(s,p,id)=>s.mechanicsVersion===2?Core.atomic(s,t=>perceive(t,p,id)):perceive(s,p,id),focusBonus,useFocus,riftStatus,riftMastery,riftReadingRows,senseRift:(s,p,id)=>s.mechanicsVersion===2?Core.atomic(s,t=>senseRift(t,p,id)):senseRift(s,p,id)};
