@@ -24,7 +24,15 @@ const RULES_THREE=Object.freeze({...RULES,
 const RULES_FOUR=Object.freeze({...RULES_THREE,
  'sovereign-soul-weave':Object.freeze({penetrance:650,structure:'layered-self-boundary-with-isolated-regulation',supportedChannel:'earned-self-stabilisation-and-restricted-close-resonance'})
 });
-const rulesFor=version=>version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
+const RULES_FIVE=Object.freeze({...RULES_FOUR,
+ 'fold-shell-skin':Object.freeze({penetrance:650,structure:'short-shear-tolerant-outer-tissue',supportedChannel:'bounded-local-fold-shear'})
+});
+const rulesFor=version=>version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
+// Short, locally measured exposure only. Severe failure still wounds.
+function foldStrain(p,check,distance,risk){
+ if(check.degree!=='severe failure')return 0;
+ return expressed(p,'fold-shell-skin')&&Number.isInteger(distance)&&distance>=1&&distance<=4&&[0,3].includes(risk)?3:6;
+}
 function selfStability(p,before,check){
  if(!expressed(p,'sovereign-soul-weave'))return null;
  // The original self-owned therapy repairs a functioning layered
@@ -130,14 +138,14 @@ function boundaryControl(p,kind,sample){
 // phenotype or player-selected bonus. NPC callers already verify their
 // foundation; PC retrieval validates its stable origin and full profile.
 function playerProfile(s){
- return s?.mechanicsVersion===2&&[2,3,4].includes(s.campaign?.constitutionCatalogueVersion)?
+ return s?.mechanicsVersion===2&&[2,3,4,5].includes(s.campaign?.constitutionCatalogueVersion)?
   require('./character').candidatePhenotype(s):null;
 }
 function actorProfile(s,actorId){
  if(actorId==='player'||actorId===s?.player?.capabilityProfile?.grouped?.source?.actorId)return playerProfile(s);
  if(s?.mechanicsVersion!==2||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))return null;
  const w=s.table?.realm,p=w?.emergentPeople?.people?.[actorId.slice(9)];
- if(![2,3,4].includes(p?.birthSource?.constitutionCatalogueVersion))return null;
+ if(![2,3,4,5].includes(p?.birthSource?.constitutionCatalogueVersion))return null;
  if(!require('../world/person-mechanical-foundations').verify(w,p))throw Error('Original congenital actor foundation required');
  return p.mechanicalFoundation.congenitalPhenotype;
 }
@@ -186,4 +194,4 @@ function metabolicForce(p,{baseline,nutrition=1000,tissue=1000,thermalHeadroom=1
  return {force:Q.make('force',n+bonus),extra:Q.make('force',bonus),
   sustainedWorkStillRequiresActualMetabolicBudget:true};
 }
-module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,playerProfile,actorProfile});
+module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,foldStrain,playerProfile,actorProfile});

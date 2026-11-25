@@ -95,7 +95,7 @@ function verify(s,b,r){
       !Potential.matches(s,v.potentialAptitude,'synchronisation'))return false;
    if(v.constitutionalInputs!==undefined){
     const q=v.constitutionalInputs,phenotype=require('./congenital-phenotype').playerProfile(s);
-    if(s.campaign?.constitutionCatalogueVersion!==4||!phenotype||v.decision!=='accepted'||
+    if(![4,5].includes(s.campaign?.constitutionCatalogueVersion)||!phenotype||v.decision!=='accepted'||
      !integer(v.target,1,10)||!integer(q.dex,1,30)||!integer(q.rank,0,5)||!integer(q.coordination,0,100)||
      !v.potentialAptitude||!v.checkEvent?.details)return false;
     const sp=practiceSpec(v.target,q.dex,q.rank,q.coordination,v.potentialAptitude.modifier,phenotype);
@@ -276,7 +276,7 @@ function train(s,p={}){
   throw Error('Both individuals must have sufficient real exertion and energy for pairwork');
  if(target>=3&&!r.contract&&!validMedium(s,b))
   throw Error('Energy synchronisation requires a real mutual contract or documented compatible medium');
- const phenotype=s.campaign?.constitutionCatalogueVersion===4?require('./congenital-phenotype').playerProfile(s):null;
+ const phenotype=[4,5].includes(s.campaign?.constitutionCatalogueVersion)?require('./congenital-phenotype').playerProfile(s):null;
  const decision=choice(s,b,r,proof.digest),started=s.world.minutes;
  s.player.stamina-=humanCost;
  // An individual who refuses physical practice cannot be forced to spend

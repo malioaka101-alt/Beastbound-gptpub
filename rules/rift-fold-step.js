@@ -142,7 +142,7 @@ function verify(s){
    !integer(a.strainBefore,0,100)||
    a.strainBefore!==strain||
    !integer(a.strainAdded,0,6)||
-   a.strainAdded!==(a.check?.degree==='severe failure'?6:0)||
+   a.strainAdded!==require('./congenital-phenotype').foldStrain(require('./congenital-phenotype').playerProfile(s),a.check,a.distance,a.riskAdjustment)||
    a.strainAfter!==Math.min(100,strain+a.strainAdded)||
    a.wounded!==(a.strainAdded>0)||
    !integer(a.dc,15,35)||
@@ -296,7 +296,7 @@ function fold(s,p={}){
  const check=C.check(s,{modifier,dc,
   label:'Original measured short Rift Fold Step'});
  const rollEvent=structuredClone(s.log.at(-1)),
-  added=Local.strainAdded(check);
+  added=require('./congenital-phenotype').foldStrain(require('./congenital-phenotype').playerProfile(s),check,d.measuredDistanceMetres,risk.dcRisk);
  if(added){Combat.harm(s,Combat.get(s,'player'),2);U.sync(s,{source:'wounds'});}
  s.player.stamina-=cost;s.table.combatants.player.stamina=s.player.stamina;
  const prev=s.player.rift.step;

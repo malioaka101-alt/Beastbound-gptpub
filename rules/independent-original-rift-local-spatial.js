@@ -104,9 +104,9 @@ const validDuration=(k,m)=>k==='fold'?m===5:k==='weave'?int(m,45,240):k==='pocke
 function advancedSnapshot(state){return {pocketStrain:state.pocketStrain,adaptationStrain:state.adaptationStrain,
  adaptationProgress:state.adaptationProgress,attemptedPockets:[...state.attemptedPockets],
  pockets:state.pockets.map(({sourceSeal,...p})=>p)};}
-function apply(state,q,check,seal,plan=null){
+function apply(state,q,check,seal,plan=null,phenotype=null){
  if(!q.accepted)return false;
- const d=q.witness.details,added=q.kind==='pocket'?Law.pocketStrainAdded(check):Law.strainAdded(check);
+ const d=q.witness.details,added=q.kind==='pocket'?Law.pocketStrainAdded(check):q.kind==='fold'?require('./congenital-phenotype').foldStrain(phenotype,check,d.measuredDistanceMetres,q.riskAdjustment):Law.strainAdded(check);
  if(q.kind==='fold'){
   state.position=check.success?d.toObservedPosition:d.fromObservedPosition;
   state.foldStrain=Math.min(100,state.foldStrain+added);
@@ -181,7 +181,7 @@ function replay(s,p,base){
   const check=q.accepted?checkRecord(Core.die(rng,20),sp):null;
   const formation=sp.adaptationPlan&&q.accepted?Capability.response(sp.adaptationPlan,check,state.adaptationProgress).formation:sp.adaptationPlan?null:undefined;
   if(!eq(q.adaptationFormation,formation)||q.adaptationExercise!==undefined&&(!candidate||q.kind!=='adaptation'))return null;
-  const spent=q.accepted?sp.stamina:0,injury=apply(state,q,check,row.seal,sp.adaptationPlan);
+  const spent=q.accepted?sp.stamina:0,injury=apply(state,q,check,row.seal,sp.adaptationPlan,p.birthSource?.constitutionCatalogueVersion===5?p.mechanicalFoundation.congenitalPhenotype:null);
   if(candidate&&q.accepted){const skill=timeline.before('arcana',q.minute);E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillAfter,skill))return null;}
   if(q.kind==='pocket'&&(q.accepted?!Custody.debitProof(s,p,q.materialDebitSeal,q.witness.details.materials,'rift-pocket-build',q.witnessHash,q.minute):q.materialDebitSeal!==null))return null;
   if(advancedKind(q.kind)&&!eq(q.advancedAfter,advancedSnapshot(state)))return null;
@@ -340,7 +340,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   check=checkRecord(roll.roll,sp);spent=sp.stamina;body.stamina-=spent;
   if(candidate){q.skillBefore=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(day/6));q.skillAfter=structuredClone(skill);}
   if(sp.adaptationPlan)q.adaptationFormation=Capability.response(sp.adaptationPlan,check,state.adaptationProgress).formation;
-  if(apply(state,{...q,accepted},check,null,sp.adaptationPlan))Combat.harm(s,body,2);
+  if(apply(state,{...q,accepted,riskAdjustment:Law.pressureAdjust(q.pressure)},check,null,sp.adaptationPlan,p.birthSource?.constitutionCatalogueVersion===5?p.mechanicalFoundation.congenitalPhenotype:null))Combat.harm(s,body,2);
  }
  if(sp.adaptationPlan&&!accepted)q.adaptationFormation=null;
  Object.assign(q,{rngBefore,rngAfter:p.rngState,personality:p.personality,fatigue:p.fatigue,chance,choice,

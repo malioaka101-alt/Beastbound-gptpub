@@ -330,7 +330,7 @@ function witnessValid(q,p){
 function constitutionalControl(s,p,q){
  // Already verified original actor; older fixtures and catalogue 1
  // have no expanded constitutional anatomy.
- return s.mechanicsVersion===2&&[2,3,4].includes(p.birthSource?.constitutionCatalogueVersion)?
+ return s.mechanicsVersion===2&&[2,3,4,5].includes(p.birthSource?.constitutionCatalogueVersion)?
   require('./congenital-phenotype').circulationControl(p.mechanicalFoundation.congenitalPhenotype,q.scope,details(q)):0;
 }
 function techniqueModifier(s,p,q){

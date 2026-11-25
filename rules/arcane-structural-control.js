@@ -155,7 +155,7 @@ function plan(s,a,e,rows,minute,attribute,rank,stability,actorId='player'){
  // coordination overhead is at most three Mana in this bounded exercise.
  const overhead=e.compoundLoads?e.compoundLoads.reduce((sum,n)=>sum+n,0):e.load,paid=R.cost(original.energy,overhead,profile.score,command);
  let constitutional=0;
- if([2,3,4].includes(s.table?.realm?.constitutionCatalogueVersion)){
+ if([2,3,4,5].includes(s.table?.realm?.constitutionCatalogueVersion)){
   const P=require('./congenital-phenotype'),phenotype=P.actorProfile(s,actorId);
   constitutional=P.prismaticControl(phenotype,a,e)+P.echoControl(phenotype,a,e,rows,minute);
  }

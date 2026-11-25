@@ -58,7 +58,7 @@ function privatePrecisionPlan(q,prior,learned){
  return reference?{mode:'develop',sourceSeal:reference.seal,properties}:null;
 }
 function distinctEarlyOpportunity(q,precision,rows){
- return [2,3,4].includes(q.privateProtocol)&&!!precision&&!rows.some(x=>x.source.precisionComposition?.mode===precision.mode&&
+ return [2,3,4,5].includes(q.privateProtocol)&&!!precision&&!rows.some(x=>x.source.precisionComposition?.mode===precision.mode&&
   x.source.pressure.phase===q.pressure.phase&&Law.risk(x.source.pressure)===Law.risk(q.pressure));
 }
 function precisionPlan(q,prior,learned){
@@ -89,7 +89,7 @@ function spec(p,q,token,precision=null,learning=0){
  const ref=q.kind==='sense'&&q.privateProtocol===undefined?support(token,q):null,law=precision?Law.precisionComposition(precision.properties):null,
   dc=q.kind==='orient'?Law.orientationDC(q.pressure):Law.dc(q.pressure);
  return {ref,modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*q.candidateSkillRank+(ref?Law.ORIENTATION_BONUS:0)+
-  ([2,3,4].includes(p.birthSource?.constitutionCatalogueVersion)?require('./congenital-phenotype').boundaryControl(p.mechanicalFoundation.congenitalPhenotype,q.kind,q.pressure):0)+
+  ([2,3,4,5].includes(p.birthSource?.constitutionCatalogueVersion)?require('./congenital-phenotype').boundaryControl(p.mechanicalFoundation.congenitalPhenotype,q.kind,q.pressure):0)+
   (precision?.mode==='use'?law.modifierDelta:0)+learning,dc:precision?.mode==='develop'?Math.max(dc,law.baseDC):dc,staminaCost:cost(q.kind)+(law?.extraStamina??0)};
 }
 function replay(s,p,through=null){

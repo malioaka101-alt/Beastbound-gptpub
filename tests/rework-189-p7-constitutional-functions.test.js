@@ -135,3 +135,17 @@ console.log('P7 actual source-born Glassroot, Prismatic, Seam and Far-Anchor sco
  A.equal(P.rulesFor(3)['sovereign-soul-weave'],undefined);
  A.equal(P.rulesFor(2)['storm-vein-alternation'],undefined);
 }
+
+// Fixed independently derived original founding source (catalogue 5).
+{
+ const fold=N.createIsolatedCandidate({...opts,slug:'p7_v5_29642',constitutionCatalogueVersion:5}).state,f=P.playerProfile(fold);
+ A.equal(f.loci.find(x=>x.templateId==='fold-shell-skin').expression,'expressed');
+ const severe={degree:'severe failure',success:false};
+ for(const risk of [0,3,6])for(const distance of [1,4,5,12]){
+  A.equal(P.foldStrain(f,severe,distance,risk),distance<=4&&risk<6?3:6);
+  A.equal(P.foldStrain(P.playerProfile(prism),severe,distance,risk),6);
+  A.equal(P.foldStrain(f,{degree:'failure',success:false},distance,risk),0);
+ }
+ A.deepEqual(P.playerProfile(JSON.parse(JSON.stringify(fold))),f);
+ A.equal(P.rulesFor(4)['fold-shell-skin'],undefined);
+}
