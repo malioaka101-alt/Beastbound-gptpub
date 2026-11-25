@@ -22,7 +22,7 @@ function witnessValid(p,q){
 // an earlier live pressure sample or create a private story witness.
 function privateEvidence(s,p,q){
  const x=q.offscreenOpportunity;
- return [1,2].includes(q.privateProtocol)&&q.system==='rift'&&q.kind==='sense'&&q.witness===undefined&&q.minute===q.day*1440+600&&
+ return [1,2,3].includes(q.privateProtocol)&&q.system==='rift'&&q.kind==='sense'&&q.witness===undefined&&q.minute===q.day*1440+600&&
   q.sampledMinute===(q.day+1)*1440&&q.sampledMinute<=s.world.minutes&&x?.sourceRegionId==='riftglass'&&x.privatePhysicalSite==='ruins'&&
   eq(x.originalShiftProof,q.shift)&&q.originalSceneHash===hash(x)&&q.witnessHash===q.originalSceneHash&&
   require('../world/independent-original-power-days').verifyEvidence(s,p,q)===true;
@@ -58,10 +58,15 @@ function privatePrecisionPlan(q,prior,learned){
  return reference?{mode:'develop',sourceSeal:reference.seal,properties}:null;
 }
 function distinctEarlyOpportunity(q,precision,rows){
- return q.privateProtocol===2&&!!precision&&!rows.some(x=>x.source.precisionComposition?.mode===precision.mode&&
+ return [2,3].includes(q.privateProtocol)&&!!precision&&!rows.some(x=>x.source.precisionComposition?.mode===precision.mode&&
   x.source.pressure.phase===q.pressure.phase&&Law.risk(x.source.pressure)===Law.risk(q.pressure));
 }
 function precisionPlan(q,prior,learned){
+ if(q.privateProtocol===3){
+  if(learned||!q.manuscriptGuidance||q.staminaBefore<Law.STAMINA_COST+1)return false;
+  const reference=prior.findLast(x=>x.check?.success&&x.at<=q.minute);
+  return reference?{mode:'develop',sourceSeal:reference.seal,properties:{scope:'boundary',precision:true}}:false;
+ }
  if(q.privateProtocol===2)return privatePrecisionPlan(q,prior,learned);
  const request=q.witness?.details?.precisionComposition;
  if(request===undefined)return null;
@@ -77,7 +82,7 @@ function precisionPlan(q,prior,learned){
 }
 function markTechnique(s,p,q,precision){
  if(precision?.mode==='develop'&&p.mechanicalFoundation?.unassessedPotential?.comprehension!==undefined){
-  const a=require('./technique-architecture').learningEvidence(s,p,'rift','invention');if(a)q.techniqueAptitude=a;
+  const a=require('./technique-architecture').learningEvidence(s,p,'rift',q.manuscriptGuidance?'acquisition':'invention');if(a)q.techniqueAptitude=a;
  }
 }
 function spec(p,q,token,precision=null,learning=0){
@@ -87,11 +92,17 @@ function spec(p,q,token,precision=null,learning=0){
   (p.birthSource?.constitutionCatalogueVersion===2?require('./congenital-phenotype').boundaryControl(p.mechanicalFoundation.congenitalPhenotype,q.kind,q.pressure):0)+
   (precision?.mode==='use'?law.modifierDelta:0)+learning,dc:precision?.mode==='develop'?Math.max(dc,law.baseDC):dc,staminaCost:cost(q.kind)+(law?.extraStamina??0)};
 }
-function replay(s,p){
- const earlyRows=p?.originalRiftMeasuredSense?.applications,laterRows=p?.originalRiftExteriorAnchor?.applications;
+function replay(s,p,through=null){
+ let earlyRows=p?.originalRiftMeasuredSense?.applications,laterRows=p?.originalRiftExteriorAnchor?.applications;
+ if(through!==null){
+  const earlyIndex=earlyRows?.findIndex(x=>x.seal===through)??-1,laterIndex=laterRows?.findIndex(x=>x.seal===through)??-1;
+  if(earlyIndex>=0){earlyRows=earlyRows.slice(0,earlyIndex+1);laterRows=undefined;}
+  else if(laterIndex>=0)laterRows=laterRows.slice(0,laterIndex+1);
+  else return null;
+ }
  if(earlyRows===undefined&&laterRows===undefined)return {token:null,last:0,readings:[],learned:null};
  if([earlyRows,laterRows].some(x=>x!==undefined&&(!Array.isArray(x)||!x.length)))return null;
- const rows=allRows(p),prior=initialReadings(s,p),early=earlyRows&&earlyBase(s,p,prior),anchor=laterRows||p.originalRiftExteriorAnchor?.completed?base(s,p):null,
+ const rows=[...(earlyRows||[]),...(laterRows||[])],prior=initialReadings(s,p),early=earlyRows&&earlyBase(s,p,prior),anchor=laterRows||through===null&&p.originalRiftExteriorAnchor?.completed?base(s,p):null,
   body=s.table?.combatants?.['npc_'+p.id],w=Realm.peek(s),anchorWin=p.originalRiftExteriorAnchor?.attempts?.find(x=>x.source.completedAfter);
  if(s.mechanicsVersion!==2||earlyRows&&!early||laterRows&&!anchor||!body?.npcOrigin?.seal||rows.length>480)return null;
  const timeline=Skills.timeline(p),seen=new Set(),privateDays=new Set(),readings=[],orientations=[];let token=null,last=(early||anchor).end,learned=null;
@@ -113,8 +124,12 @@ function replay(s,p){
   const precision=precisionPlan(q,prior,learned);
   if(precision===false||(precision?!eq(q.precisionComposition,precision):q.precisionComposition!==undefined)||
    isEarly&&offscreen&&!distinctEarlyOpportunity(q,precision,rows.slice(0,i)))return null;
-  let learning=0;
-  if(q.techniqueAptitude!==undefined)try{learning=require('./technique-architecture').learningModifier(s,p,'rift',precision?.mode==='develop'?'invention':null,q.techniqueAptitude);}catch{return null;}
+  let learning=0;const guided=q.privateProtocol===3;
+  if(guided){
+   const proof=require('./technique-architecture').sensoryGuidance(s,p,'rift_sense',q.minute,precision.properties,q.manuscriptGuidance);
+   if(!proof)return null;learning=proof.bonus;
+  }else if(q.manuscriptGuidance!==undefined)return null;
+  if(q.techniqueAptitude!==undefined)try{learning+=require('./technique-architecture').learningModifier(s,p,'rift',precision?.mode==='develop'?(guided?'acquisition':'invention'):null,q.techniqueAptitude);}catch{return null;}
   const rng={rngState:q.rngBefore},sp=spec(p,q,token,precision,learning),choice=Core.die(rng,100),accepted=choice<=q.chance,
    check=accepted?Core.resolvedCheck(Core.die(rng,20),sp.modifier,sp.dc,q.kind==='orient'):null;
   const request=q.witness?.details?.comparison,plan=request===undefined?null:q.kind==='sense'&&!offscreen?Law.comparisonPlan(prior,q.minute,q.pressure,request,sp.ref):false;
@@ -136,7 +151,7 @@ function replay(s,p){
 }
 function verify(s,p){try{return replay(s,p)!==null;}catch{return false;}}
 function historicalLearned(s,p,minute,seal){
- const learned=replay(s,p)?.learned;
+ const learned=replay(s,p,seal)?.learned;
  return learned&&learned.originalSourceHash===seal&&int(minute,learned.learnedAtMinute,s.world.minutes)?structuredClone(learned):null;
 }
 function work(s,{actorId,witnessIndex,...extra}={},kind){
@@ -199,14 +214,19 @@ function afterDaily(s,ctx){
   sampledMinute:s.world.minutes,pressure,sampleHash:hash(pressure),candidateSkillRank:timeline.before('arcana',minute).rank,
   personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),rngBefore:p.rngState,staminaBefore:body.stamina,maxBefore:body.maxStamina,woundsBefore:[...body.wounds]};
  if(all.some(v=>v.source.witnessHash===h)||!privateEvidence(s,p,q))return null;
- const precision=precisionPlan(q,[...prior,...all.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],state.learned);
+ const readings=[...prior,...all.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)];
+ if(!state.learned&&q.staminaBefore>=Law.STAMINA_COST+1&&readings.some(x=>x.check?.success&&x.at<=q.minute)){
+  const proof=require('./technique-architecture').sensoryGuidance(s,p,'rift_sense',q.minute,{scope:'boundary',precision:true});
+  if(proof){q.privateProtocol=3;q.manuscriptGuidance=proof;}
+ }
+ const precision=precisionPlan(q,readings,state.learned);
  // Before Anchor formation, only a distinct precision opportunity diverts
  // a practice day. Repeated attempts in the same disturbance return to
  // ordinary structural practice instead of starving Anchor development.
- if(b.early&&!distinctEarlyOpportunity(q,precision,rows))return null;
+ if(precision===false||b.early&&!distinctEarlyOpportunity(q,precision,rows))return null;
  if(precision)q.precisionComposition=precision;
  markTechnique(s,p,q,precision);
- const sp=spec(p,q,state.token,precision,q.techniqueAptitude?.modifier??0),choice=Core.die(rng,100),accepted=choice<=q.chance,
+ const sp=spec(p,q,state.token,precision,(q.techniqueAptitude?.modifier??0)+(q.manuscriptGuidance?.bonus??0)),choice=Core.die(rng,100),accepted=choice<=q.chance,
   check=accepted?Core.resolvedCheck(Core.die(rng,20),sp.modifier,sp.dc,false):null,spent=accepted?sp.staminaCost:0,
   oldRows=r.applications,bodyBefore=structuredClone(body),logBefore=structuredClone(s.log);
  try{

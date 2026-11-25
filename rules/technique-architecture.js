@@ -97,4 +97,18 @@ function learningModifier(s,p,system,kind,claim){
  if(!actual||JSON.stringify(actual)!==JSON.stringify(claim))throw Error('Altered individual technique aptitude evidence');
  return actual.modifier;
 }
-module.exports=Object.freeze({localFormLaw,arcaneRoot,assertArcaneCapacity,carrier,describe,aptitude,aptitudeFromFields,aptitudeWeights,learningEvidence,learningModifier});
+// Native sensory reconstruction uses the same already-owned exact physical
+// page as Arcane learning. The native owner still resolves the attempt.
+// Replay supplies the claimed page; never replace a historical claim with
+// a different available manuscript or treat ownership as learned power.
+function sensoryGuidance(s,p,id,minute,properties,claimed){
+ const custody=require('./independent-material-custody');
+ if(claimed!==undefined){
+  const proof=custody.independentStudyGuidance(s,p,id,'composed',minute,claimed);
+  return proof&&eq(proof,claimed)&&eq(proof.composition,properties)?proof:null;
+ }
+ for(const proof of custody.independentStudyOptions(s,p,id,'composed',minute))
+  if(eq(proof.composition,properties))return proof;
+ return null;
+}
+module.exports=Object.freeze({sensoryGuidance,localFormLaw,arcaneRoot,assertArcaneCapacity,carrier,describe,aptitude,aptitudeFromFields,aptitudeWeights,learningEvidence,learningModifier});

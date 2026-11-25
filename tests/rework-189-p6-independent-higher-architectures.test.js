@@ -28,7 +28,9 @@ function fixture(system,{intelligence=20}={}){
  const Web=load('../rules/meridian-web-capability',{'node:crypto':Crypto,'./core':Core,'../engine':E,'./capability-response':R,'./meridian-shared-original-web':require('../rules/meridian-shared-original-web')});
  const ref={planeId:'mortal',domain:'origin-pattern'},actualLaw=Arcane.originalLaw(s,ref),topology={nodes:['anchor-a','anchor-b','anchor-c'],edges:[['anchor-a','anchor-b'],['anchor-a','anchor-c'],['anchor-b','anchor-c']],interfaceNode:'anchor-a'};
  let owner,EarlyNight;const ctrl={history:true};
- const deps={'node:crypto':Crypto,'./technique-architecture':require('../rules/technique-architecture'), './situational-difficulty':require('../rules/situational-difficulty'),'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./build':Build,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
+ const pages=new Map(),custody={independentStudyOptions:function*(_s,actor,id,mode,minute){const x=pages.get(actor.actorId);if(x&&x.available<=minute&&x.proof.techniqueId===id&&x.proof.variationMode===mode)yield x.proof;},independentStudyGuidance(_s,actor,id,mode,minute,claim){const x=[...this.independentStudyOptions(_s,actor,id,mode,minute)][0];return x&&JSON.stringify(x)===JSON.stringify(claim)?x:null;}};
+ const Tech=load('../rules/technique-architecture',{'./build':Build,'./potential-mechanics':{...require('../rules/potential-mechanics'),readForActor:(state,k,id)=>({available:true,score:state.table.realm.emergentPeople.people[id.slice(9)].mechanicalFoundation.unassessedPotential[k]})},'./independent-material-custody':custody});
+ const deps={'node:crypto':Crypto,'./technique-architecture':Tech, './situational-difficulty':require('../rules/situational-difficulty'),'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./build':Build,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
  './independent-original-discipline-preparation':{chance:()=>59,candidateUsedDay:p=>Math.max(5,p[key]?.sessions?.findLast(x=>[owner.ORIGIN,'candidate-independent-arcane-structural-control-v1'].includes(x.source.origin))?.source.day??-1)},
  './first-stage-senses':require('../rules/first-stage-senses'),'./independent-original-arcane-matrix-three':{ORIGIN:origin,verify:()=>true},'./independent-original-soul-lattice-three':{verify:()=>true},
  './independent-arcane-tissue-source':Tissue,'./arcane-dynamic-architecture':Dynamic,'./arcane-higher-circles':Arcane,'./soul-higher-architecture':Soul,'./soul-ethical-applications':require('../rules/soul-ethical-applications'),'./higher-architecture-shared-original-law':Law,
@@ -95,7 +97,7 @@ function fixture(system,{intelligence=20}={}){
   const result=owner.afterCandidateNight(s,get(),night,system,'offscreen');if(result)A.equal(status().currentEnergy,before+result.actualOriginalEnergyRestored);
   s.world.minutes+=600;}
  const rows=()=>get()[key].sessions;
- return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,EarlyNight,dailyProofs,Field,Clinical,Tissue,Astral,LocalLaw,Network,Station,PersonalClinical,AstralReference,LawReference,NetworkReference};
+ return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,EarlyNight,dailyProofs,pages,Tech,Field,Clinical,Tissue,Astral,LocalLaw,Network,Station,PersonalClinical,AstralReference,LawReference,NetworkReference};
 }
 for(const system of ['arcane','soul'])test('candidate '+system+' higher formations conserve energy and historical capability',()=>{
  const f=fixture(system),{s,get,phys,owner,act,tomorrow,status,rows,witness,choose,formation,priorKey,key,ctrl}=f,arc=system==='arcane',prior=JSON.stringify(get()[priorKey]);
@@ -1242,7 +1244,7 @@ test('Soul retained private own perception uses one authoritative reserve, inclu
 });
 
 test('Personal Soul precision uses genuine own-pattern experience, independent choice and the original reserve and body',()=>{
- const {s,get,phys,owner,choose,status,rows,formation}=fixture('soul');
+ const {s,get,phys,owner,choose,status,rows,formation,Tech}=fixture('soul');
  const properties={scope:'self',precision:true},phrase='The practitioner tests a deliberately more precise own-pattern observation against the previously measured identity boundary.';
  function witness(mode,sourceSeal,prop=properties){
   Core.event(s,'story',phrase,{origin:owner.PERCEPTION,actorId:get().actorId,location:s.world.location,formationSeal:formation.seal,selfOnly:true,noOtherIdentityAccess:true,
@@ -1255,7 +1257,7 @@ test('Personal Soul precision uses genuine own-pattern experience, independent c
  reject(witness('develop','foreign'));reject(witness('develop',original.seal,{scope:'present',precision:true}));
  choose('refuse');A.equal(owner.perceive(s,witness('develop',original.seal)).developed,false);A.equal(status().currentEnergy,26);A.equal(phys().stamina,stock);
  choose('success');const developed=owner.perceive(s,witness('develop',original.seal)),earned=rows().at(-1);
- A.equal(developed.developed,true);A.equal(developed.actualReserveSpent,3);A.equal(developed.actualStaminaSpent,1);A.equal(earned.source.check.modifier,base);
+ A.equal(developed.developed,true);A.equal(developed.actualReserveSpent,3);A.equal(developed.actualStaminaSpent,1);A.equal(earned.source.check.modifier,base+Tech.aptitude(s,'soul','invention',get().actorId).modifier);
  A.equal(status().currentEnergy,23);A.equal(phys().stamina,stock-1);
  const learned=status().learnedPerception;A.deepEqual(learned,{originalSourceHash:earned.seal,learnedAtMinute:s.world.minutes,composition:properties});
  A.equal(owner.historicalSoulPerception(s,get(),learned.learnedAtMinute-1,earned.seal),null);
@@ -1377,4 +1379,28 @@ for(const system of ['arcane','soul'])test('Independent '+system+' structural pr
  A.equal(easy.choice,hard.choice);A.equal(easy.check.roll,hard.check.roll);A.equal(easy.energySpent,hard.energySpent);A.equal(easy.staminaSpent,hard.staminaSpent);
  A.equal(owner.verify(s,get(),system),true);
  const bad=structuredClone(get()),key=system==='arcane'?'originalArcaneHigherArchitecture':'originalSoulHigherArchitecture',r=bad[key].sessions.at(-1);r.source.situationalProtocol=2;r.seal=hash(r.source);A.equal(owner.verify(s,bad,system),false);
+});
+
+test('Independent Soul reconstructs an owned compatible technique through an actual paid personal check',()=>{
+ const {s,get,phys,owner,choose,status,rows,tomorrow,dailyProofs,pages,Tech}=fixture('soul');
+ function daily(){
+  tomorrow();choose('success');const day=Math.floor(s.world.minutes/1440),shift={hash:'shift'};
+  dailyProofs.set(day,{day,privatePhysicalSite:'crossing',originalShiftProof:shift});s.world.minutes=(day+1)*1440;
+  return owner.afterSoulDaily(s,{actor:get(),body:phys(),workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',dailyActivity:{action:'practice',focus:'soul'},condition:{}});
+ }
+ A.equal(daily().completed,true);A.equal(status().learnedPerception,undefined);
+ // Controlled exact custody proof (the actual physical transfer owner is
+ // separately exercised); practical check and reserve replay are real.
+ const proof={authorId:'emergent:person_2',authorOriginHash:'fixture-author',manuscriptId:'fixture-page',creationSeal:'page',transferSeal:'transfer',learnedSourceHash:'teacher-source',techniqueId:'soul_perception',variationMode:'composed',composition:{scope:'self',precision:true},bonus:1};
+ pages.set(get().actorId,{available:s.world.minutes,proof});
+ const result=daily(),earned=rows().at(-1);
+ A.equal(result.developed,true);A.equal(result.actualReserveSpent,3);A.equal(result.actualStaminaSpent,1);
+ A.equal(earned.source.perceptionProtocol,4);A.deepEqual(earned.source.manuscriptGuidance,proof);
+ A.equal(earned.source.techniqueAptitude.kind,'acquisition');
+ A.equal(status().learnedPerception.learnedAtMinute,s.world.minutes);
+ A.equal(owner.historicalSoulPerception(s,get(),s.world.minutes-1,earned.seal),null);
+ A.ok(owner.historicalSoulPerception(s,get(),s.world.minutes,earned.seal));
+ const forged=structuredClone(get()),last=forged.originalSoulHigherArchitecture.sessions.at(-1);
+ last.source.manuscriptGuidance.transferSeal='foreign';last.seal=hash(last.source);A.equal(owner.verify(s,forged,'soul'),false);
+ A.equal(owner.verify(s,get(),'soul'),true);A.equal(s.rngState,777);
 });
