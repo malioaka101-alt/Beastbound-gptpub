@@ -334,12 +334,20 @@ function constitutionalControl(s,p,q){
   require('./congenital-phenotype').glassrootControl(p.mechanicalFoundation.congenitalPhenotype,q.scope,details(q).pressure):0;
 }
 function techniqueModifier(s,p,q){
- if(q.techniqueAptitude===undefined)return 0;
- return require('./technique-architecture').learningModifier(s,p,'meridian',q.scope?.application==='qi-strike'?'acquisition':null,q.techniqueAptitude);
+ const T=require('./technique-architecture'),basic=q.scope?.application==='qi-strike';
+ let bonus=0;
+ if(q.manuscriptGuidance!==undefined){
+  const proof=basic&&T.techniqueGuidance(s,p,'qi_strike',null,q.startMinute,undefined,q.manuscriptGuidance);
+  if(!proof)throw Error('Altered original Qi Strike manuscript guidance');bonus=proof.bonus;
+ }
+ return bonus+(q.techniqueAptitude===undefined?0:T.learningModifier(s,p,'meridian',basic?'acquisition':null,q.techniqueAptitude));
 }
 function markTechnique(s,p,q){
- if(q.scope?.application==='qi-strike'&&p.mechanicalFoundation?.unassessedPotential?.comprehension!==undefined){
-  const proof=require('./technique-architecture').learningEvidence(s,p,'meridian','acquisition');
+ if(q.scope?.application!=='qi-strike')return;
+ const T=require('./technique-architecture'),guidance=T.techniqueGuidance(s,p,'qi_strike',null,q.startMinute,undefined);
+ if(guidance)q.manuscriptGuidance=guidance;
+ if(p.mechanicalFoundation?.unassessedPotential?.comprehension!==undefined){
+  const proof=T.learningEvidence(s,p,'meridian','acquisition');
   if(proof)q.techniqueAptitude=proof;
  }
 }

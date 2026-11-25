@@ -104,10 +104,7 @@ function learnedManuscript(s,p,id,mode,minute,seal,historical=false){
  const Study=require('./independent-original-basic-techniques');
  if(id==='arcane_spark'||id==='arcane_ward')
   return Study.historicalLearned(s,p,id,mode,minute,seal);
- // Qi has no reciprocal NPC manuscript study yet; retain the genuine
- // original Qi owner for both current and historical property checks.
- const known=id==='qi_strike'&&mode===null?require('./independent-original-qi-strike').candidateStatus(s,p):null;
- return known&&known.originalSourceHash===seal&&int(known.learnedAtMinute,0,minute)?known:null;
+ return id==='qi_strike'&&mode===null?require('./independent-original-qi-strike').historicalLearned(s,p,minute,seal):null;
 }
 function manuscriptWrite(s,p,q,historical=false){
  const d=q.witness.details,body=s.table?.combatants?.[p.playerAuthor?'player':'npc_'+p.id];

@@ -213,5 +213,13 @@ function afterNight(s,p,night){return recover(s,p,night,'offscreen');}
 function afterWitnessedNight(s,p,night){
  return recover(s,p,night,'witnessed');
 }
-module.exports={ORIGIN,RECOVER,active,replayUntil,verifiedNight,afterNight,
+// Historical teaching validates the exact successful circulation prefix,
+// not the author's unrelated later actions (which may involve the learner).
+function circulationPrefix(record,seal){
+ const rows=record?.rests;
+ if(!Array.isArray(rows)||typeof seal!=='string')return null;
+ const i=rows.findIndex(x=>x.seal===seal),q=rows[i]?.source;
+ return i>=0&&q?.origin==='candidate-independent-meridian-scoped-circulation-v1'&&q.scope?.application==='qi-strike'&&q.accepted===true&&q.check?.success===true?rows.slice(0,i+1):null;
+}
+module.exports={circulationPrefix,ORIGIN,RECOVER,active,replayUntil,verifiedNight,afterNight,
  afterWitnessedNight};

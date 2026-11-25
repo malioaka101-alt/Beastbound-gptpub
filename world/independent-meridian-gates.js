@@ -69,9 +69,9 @@ function source(ctx,state,detail){
   originalSkillRankBonus:0,noInventedTechniqueOrOtherStage:true,
   ...detail};
 }
-function verify(s,p){
+function verify(s,p,through=null){
  const state=p?.originalMeridianGates;
- if(state===undefined)return true;
+ if(state===undefined)return through===null;
  const candidate=s.mechanicsVersion===2,previous=p.originalMeridianLadder;
  const score=candidate?require('../rules/capability-response').profile(s,'fineGate',p.actorId).score:null;
  let shared=null;try{shared=candidate?require('../rules/independent-candidate-skills').timeline(p):null;}catch{return false;}
@@ -103,13 +103,16 @@ function verify(s,p){
   expectedStage=2;
  const Night=require('./independent-meridian-night-qi');
  const orig=modifier(p);
+ const rests=through===null?(state.rests||[]):s.mechanicsVersion===2?Night.circulationPrefix(state,through):null;
+ if(!rests)return false;
  for(const entry of state.sessions){
   const q=entry?.source,ref=entry?.seal;
   const skillBonus=candidate?2*shared.before('cultivation',q?.startMinute).rank:0,m=orig.attribute+(candidate?skillBonus:orig.aptitude)+orig.foundation;
-  const prior=Night.replayUntil(s,p,state.rests||[],restIndex,q?.startMinute??0,current,lastEnd,'gates');
+  const prior=Night.replayUntil(s,p,rests,restIndex,q?.startMinute??0,current,lastEnd,'gates');
   if(!prior)return false;
   current=prior.energy;restIndex=prior.index;lastEnd=prior.end;
   if(candidate&&restIndex!==0&&lastDay===-1)return false; // no Gate-owned night before its first actual attempt
+  if(through!==null&&restIndex===rests.length)return true;
   if(!q||ref!==H(q)||q.origin!==PRACTICE||
    q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||
    q.originalFoundationSeal!==p.mechanicalFoundation.seal||
@@ -242,8 +245,9 @@ function verify(s,p){
   current=after;
   lastDay=q.day;lastEnd=q.startMinute+q.actualMinutes;
  }
- const later=Night.replayUntil(s,p,state.rests||[],restIndex,Infinity,current,lastEnd,'gates');
- if(!later||later.index!==(state.rests||[]).length)return false;
+ const later=Night.replayUntil(s,p,rests,restIndex,Infinity,current,lastEnd,'gates');
+ if(!later||later.index!==rests.length)return false;
+ if(through!==null)return true;
  current=later.energy;
  return state.stage===expectedStage&&
   state.gates.length===gates.length&&

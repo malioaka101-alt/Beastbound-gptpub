@@ -236,9 +236,9 @@ function targetTissue(stage){
  return stage===7?'ordinary living fascia':
   stage===9?'individual bounded metabolic adaptation':null;
 }
-function verify(s,p){
+function verify(s,p,through=null){
  const r=p?.originalMeridianAdvanced;
- if(r===undefined)return true;
+ if(r===undefined)return through===null;
  const web=p.originalMeridianWeb;
  if(!web||web.stage!==5||!Web.verify(s,p)||
   !r||r.origin!==ORIGIN||
@@ -254,12 +254,15 @@ function verify(s,p){
  let shared=null;try{if(candidate)shared=require('../rules/independent-candidate-skills').timeline(p);}catch{return false;}
  const current=initial(p,seed);
  let t=current,last=-1,lastEnd=seed?.minute??0,restIndex=0;
+ const rests=through===null?(r.rests||[]):s.mechanicsVersion===2?Night.circulationPrefix(r,through):null;
+ if(!rests)return false;
  for(const row of r.sessions){
-  const prior=Night.replayUntil(s,p,r.rests||[],restIndex,
+  const prior=Night.replayUntil(s,p,rests,restIndex,
    row?.source?.startMinute??0,t.energy,lastEnd,'advanced');
   if(!prior)return false;
   t.energy=prior.energy;restIndex=prior.index;lastEnd=prior.end;
   if(candidate&&last===-1&&restIndex!==0)return false;
+  if(through!==null&&restIndex===rests.length)return true;
   const q=row?.source,seal=row?.seal;
   if(!q||seal!==H(q)||q.origin!==SESSION||
    q.system!=='meridian'||q.actorId!==p.actorId||
@@ -287,9 +290,10 @@ function verify(s,p){
   if(!t)return false;
   last=q.day;lastEnd=q.startMinute+q.actualMinutes;
  }
- const later=Night.replayUntil(s,p,r.rests||[],restIndex,
+ const later=Night.replayUntil(s,p,rests,restIndex,
   Number.POSITIVE_INFINITY,t.energy,lastEnd,'advanced');
- if(!later||later.index!==(r.rests||[]).length)return false;
+ if(!later||later.index!==rests.length)return false;
+ if(through!==null)return true;
  t.energy=later.energy;
  return JSON.stringify({
   stage:t.stage,track:t.track,achieved:t.achieved,energy:t.energy,

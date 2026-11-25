@@ -95,9 +95,9 @@ function receipt(ctx,r,values){
 // Recompute the original individual roll and exact physical transitions.
 // Receipts alone, or resealing an invented anatomical route, do not grant
 // integrity, stage, capacity, technique or a spontaneous human evolution.
-function verify(s,p){
+function verify(s,p,through=null){
  const r=p?.originalMeridianWeb;
- if(r===undefined)return true;
+ if(r===undefined)return through===null;
  const sea=p.originalMeridianSea;
  if(!sea||sea.stage!==4||!Sea.verify(s,p)||
   !r||r.origin!==ORIGIN||
@@ -116,12 +116,15 @@ function verify(s,p){
   gates=p.originalMeridianGates.gates,
   seaPurity=sea.sea.purity;
  let lastDay=-1,lastMinute=seed?.minute??0,restIndex=0;
+ const rests=through===null?(r.rests||[]):s.mechanicsVersion===2?Night.circulationPrefix(r,through):null;
+ if(!rests)return false;
  for(const row of r.sessions){
-  const prior=Night.replayUntil(s,p,r.rests||[],restIndex,
+  const prior=Night.replayUntil(s,p,rests,restIndex,
    row?.source?.startMinute??0,state.energy,lastMinute,'web');
   if(!prior)return false;
   state.energy=prior.energy;restIndex=prior.index;lastMinute=prior.end;
   if(candidate&&lastDay===-1&&restIndex!==0)return false;
+  if(through!==null&&restIndex===rests.length)return true;
   const q=row?.source;
   if(!q||row.seal!==H(q)||state.stage===5||
    q.origin!==ATTEMPT||q.system!=='meridian'||
@@ -278,9 +281,10 @@ function verify(s,p){
    return false;
   lastDay=q.day;lastMinute=q.startMinute+q.actualMinutes;
  }
- const later=Night.replayUntil(s,p,r.rests||[],restIndex,
+ const later=Night.replayUntil(s,p,rests,restIndex,
   Number.POSITIVE_INFINITY,state.energy,lastMinute,'web');
- if(!later||later.index!==(r.rests||[]).length)return false;
+ if(!later||later.index!==rests.length)return false;
+ if(through!==null)return true;
  state.energy=later.energy;
  return r.stage===state.stage&&r.stability===state.stability&&
   JSON.stringify(r.energy)===JSON.stringify(state.energy)&&

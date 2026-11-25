@@ -127,6 +127,13 @@ function candidateSpecification(){
   throw Error('Original First-Gate Qi Strike form differs from the established source');
  return {techniqueId:ID,qiCost,baseDC:T.dc,damage:form.damage,range:'close',nonlethal:true};
 }
+function historicalLearned(s,p,minute,seal){
+ if(s?.mechanicsVersion!==2||!p||!int(minute,0,s.world.minutes)||typeof seal!=='string')return null;
+ const learned=require('./independent-meridian-circulation').rows(p).find(x=>x.seal===seal&&x.source.scope?.application==='qi-strike'&&x.source.accepted&&x.source.check?.success);
+ const q=learned?.source;
+ if(!q||!Object.hasOwn(KEYS,q.owner)||q.completedMinute>minute||!require('../world/independent-meridian-'+q.owner).verify(s,p,seal))return null;
+ return {...candidateSpecification(),originalSourceHash:seal,learnedAtMinute:q.completedMinute,privateToGM:true,combatReady:false,noAutomaticStageOrCombatGrant:true};
+}
 function candidateStatus(s,p){
  if(s?.mechanicsVersion!==2||!p)return null;
  const Circulation=require('./independent-meridian-circulation'),learned=Circulation.rows(p).find(x=>
@@ -592,4 +599,4 @@ function recordStrike(s,ctx,roll){
  (r.rests||=[]).push(row);r.energy=energyAfter;
 }
 module.exports={ORIGIN,STRIKE,rows,nextDay,practical,replayStudy,replayStrike,afterDaily,privateStatus,
- profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus,candidateContactProfile,candidateContactWindow,candidateChoice,verifyCandidateChoice,CANDIDATE_CONTACT,personalSnapshot,prepareGroupContact,verifyGroupOpeningProfile,commitPersonalCost,groupCheck,finishGroupContact,replayGroupContact,prepareCandidateContact,finishCandidateContact,resolveCandidateContact,replayCandidateContact,restoreParticipant,sameParticipant,verifyArchivedContact};
+ profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,historicalLearned,candidateStatus,candidateContactProfile,candidateContactWindow,candidateChoice,verifyCandidateChoice,CANDIDATE_CONTACT,personalSnapshot,prepareGroupContact,verifyGroupOpeningProfile,commitPersonalCost,groupCheck,finishGroupContact,replayGroupContact,prepareCandidateContact,finishCandidateContact,resolveCandidateContact,replayCandidateContact,restoreParticipant,sameParticipant,verifyArchivedContact};

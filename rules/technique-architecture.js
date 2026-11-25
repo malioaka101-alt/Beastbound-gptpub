@@ -101,14 +101,15 @@ function learningModifier(s,p,system,kind,claim){
 // page as Arcane learning. The native owner still resolves the attempt.
 // Replay supplies the claimed page; never replace a historical claim with
 // a different available manuscript or treat ownership as learned power.
-function sensoryGuidance(s,p,id,minute,properties,claimed){
+function techniqueGuidance(s,p,id,mode,minute,properties,claimed){
  const custody=require('./independent-material-custody');
  if(claimed!==undefined){
-  const proof=custody.independentStudyGuidance(s,p,id,'composed',minute,claimed);
+  const proof=custody.independentStudyGuidance(s,p,id,mode,minute,claimed);
   return proof&&eq(proof,claimed)&&eq(proof.composition,properties)?proof:null;
  }
- for(const proof of custody.independentStudyOptions(s,p,id,'composed',minute))
+ for(const proof of custody.independentStudyOptions(s,p,id,mode,minute))
   if(eq(proof.composition,properties))return proof;
  return null;
 }
-module.exports=Object.freeze({sensoryGuidance,localFormLaw,arcaneRoot,assertArcaneCapacity,carrier,describe,aptitude,aptitudeFromFields,aptitudeWeights,learningEvidence,learningModifier});
+function sensoryGuidance(s,p,id,minute,properties,claimed){return techniqueGuidance(s,p,id,'composed',minute,properties,claimed);}
+module.exports=Object.freeze({techniqueGuidance,sensoryGuidance,localFormLaw,arcaneRoot,assertArcaneCapacity,carrier,describe,aptitude,aptitudeFromFields,aptitudeWeights,learningEvidence,learningModifier});

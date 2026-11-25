@@ -395,7 +395,11 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
  A.equal(learned.source.check.modifier,5+2*learned.source.candidateSkillRank+2);
  const fakeAptitude=structuredClone(get()),fakeRow=fakeAptitude.originalMeridianWeb.rests.at(-1);
  fakeRow.source.techniqueAptitude.modifier=99;fakeRow.seal=hash(fakeRow.source);A.equal(owner.verify(s,fakeAptitude),false);
- const known=QiOwner.privateStatus(s,get());A.equal(known.length,1);A.equal(known[0].originalSourceHash,learned.seal);A.equal(known[0].learnedAtMinute,s.world.minutes);A.equal(known[0].privateToGM,true);A.equal(known[0].combatReady,false);A.throws(()=>QiOwner.profile(s,get()),/not yet connected/);
+ const known=QiOwner.privateStatus(s,get());A.equal(known.length,1);
+ A.deepEqual(QiOwner.historicalLearned(s,get(),s.world.minutes,learned.seal),known[0]);
+ A.equal(QiOwner.historicalLearned(s,get(),s.world.minutes-1,learned.seal),null);
+ A.equal(QiOwner.historicalLearned(s,fakeAptitude,s.world.minutes,fakeRow.seal),null);
+ A.equal(known[0].originalSourceHash,learned.seal);A.equal(known[0].learnedAtMinute,s.world.minutes);A.equal(known[0].privateToGM,true);A.equal(known[0].combatReady,false);A.throws(()=>QiOwner.profile(s,get()),/not yet connected/);
  // Preflight is a private read, not an actual attack or additional learning.
  get().mechanicalFoundation.congenitalPhenotype={loci:[]};
  const unchanged=JSON.stringify(s),contact=QiOwner.candidateContactProfile(s,p.actorId);
@@ -746,4 +750,27 @@ test('Advanced private Meridian control rotates earned Intent, Physique, Resonan
  const fake=structuredClone(p),row=fake.originalMeridianAdvanced.rests.find(x=>x.source.scope?.application==='domain');
  row.source.privateExercise.radiusMetres++;row.seal=hash(row.source);A.equal(Advanced.verify(s,fake),false);
  A.equal(JSON.stringify(r.achieved),frozen);A.equal(JSON.stringify(p.originalMeridianWeb),prior);A.equal(r.stage,9);A.equal(r.originalConstitutionBurden,0);A.equal(s.rngState,777);A.equal(s.player.qi,99);
+});
+
+test('A genuinely held basic Qi Strike page informs the original paid learning check, not combat or rank',()=>{
+ const {s,p,body,owner,daily,rest,Circulation,QiOwner,pages}=fixture(true);
+ for(let i=0;i<6;i++)daily();rest();A.equal(daily().formed,true);rest();
+ p.status='active';p.ageBand='adult, exact birthday not established';body.npcOrigin.actorId=p.actorId;s.world.location='crossing';
+ s.table.realm={emergentPeople:{people:{person_1:p}},independentPersonLives:{people:{person_1:{actual:true}}}};
+ const get=()=>s.table.realm.emergentPeople.people.person_1,phys=()=>s.table.combatants.npc_person_1;
+ const page={authorId:'emergent:person_2',authorOriginHash:'author',manuscriptId:'page',creationSeal:'create',transferSeal:'transfer',learnedSourceHash:'learned',techniqueId:'qi_strike',variationMode:null,bonus:1};
+ pages.set(p.actorId,{available:s.world.minutes,proof:page});
+ const prose='Observed controlled contact with a harmless practice surface and bounded Qi return.';
+ const attempt=()=>{C.event(s,'story',prose,{origin:Circulation.WITNESS,actorId:p.actorId,location:'crossing',application:'qi-strike',pressure:1,gate:1,techniqueId:'qi_strike',actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,noLivingTargetOrDamage:true,actualControlledContactObservation:prose,actualReinforcementObservation:prose,noSustainedReinforcementOrSecondTechnique:true});return Circulation.work(s,{actorId:p.actorId,witnessIndex:s.log.length-1});};
+ for(let seed=1;seed<100000;seed++){const z={rngState:seed},d=C.die(z,100),roll=C.die(z,20);if(d<=59&&roll===20){get().rngState=seed;break;}}
+ const energy=get().originalMeridianWeb.energy.currentQi,stock=phys().stamina,stage=get().originalMeridianWeb.stage;
+ A.deepEqual(QiOwner.privateStatus(s,get()),[]);
+ const result=attempt(),learned=Circulation.rows(get()).at(-1);
+ A.equal(result.learned,true);A.equal(result.qiSpent,3);A.equal(phys().stamina,stock-1);A.equal(get().originalMeridianWeb.energy.currentQi,energy-3);
+ A.equal(get().originalMeridianWeb.stage,stage);A.deepEqual(learned.source.manuscriptGuidance,page);
+ A.equal(learned.source.check.modifier,5+2*learned.source.candidateSkillRank+1);
+ A.equal(QiOwner.historicalLearned(s,get(),s.world.minutes,learned.seal).originalSourceHash,learned.seal);
+ const forged=structuredClone(get()),bad=forged.originalMeridianWeb.rests.at(-1);bad.source.manuscriptGuidance.transferSeal='foreign';bad.seal=hash(bad.source);
+ A.equal(owner.verify(s,forged),false);A.equal(QiOwner.historicalLearned(s,forged,s.world.minutes,bad.seal),null);
+ A.equal(owner.verify(s,get()),true);A.equal(s.rngState,777);A.equal(s.player.qi,99);
 });

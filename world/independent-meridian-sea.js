@@ -68,9 +68,9 @@ function proof(ctx,r,details){
   noInventedTechniqueOrStage:true,
   noAdditionalWorldTime:true,...details};
 }
-function verifyReady(s,p,ready){
+function verifyReady(s,p,ready,through=null){
  const r=p?.originalMeridianSea;
- if(r===undefined)return true;
+ if(r===undefined)return through===null;
  if(!ready||!r||r.origin!==ORIGIN||
   r.gateFinalSourceHash!==ready.gateFinal||
   r.originalStageThreeSourceHash!==
@@ -91,12 +91,15 @@ function verifyReady(s,p,ready){
   stage=3,lastDay=-1,lastEnd=seed?.minute??0,completedAtMinute=null;
  const personFoundation=p.mechanicalFoundation;
  let restIndex=0;
+ const rests=through===null?(r.rests||[]):s.mechanicsVersion===2?Night.circulationPrefix(r,through):null;
+ if(!rests)return false;
  for(const row of r.attempts){
-  const prior=Night.replayUntil(s,p,r.rests||[],restIndex,
+  const prior=Night.replayUntil(s,p,rests,restIndex,
    row?.source?.startMinute??0,energy,lastEnd,'sea');
   if(!prior)return false;
   energy=prior.energy;restIndex=prior.index;lastEnd=prior.end;
   if(candidate&&lastDay===-1&&restIndex!==0)return false;
+  if(through!==null&&restIndex===rests.length)return true;
   const q=row?.source;
   if(!q||row.seal!==hash(q)||stage!==3||
    q.origin!==ATTEMPT||q.system!=='meridian'||
@@ -203,9 +206,10 @@ function verifyReady(s,p,ready){
   if(formedSea){sea=formedSea;completedAtMinute=formedSea.formedAtMinute;}
   lastDay=q.day;lastEnd=q.startMinute+q.actualMinutes;
  }
- const later=Night.replayUntil(s,p,r.rests||[],restIndex,
+ const later=Night.replayUntil(s,p,rests,restIndex,
   Number.POSITIVE_INFINITY,energy,lastEnd,'sea');
- if(!later||later.index!==(r.rests||[]).length)return false;
+ if(!later||later.index!==rests.length)return false;
+ if(through!==null)return true;
  energy=later.energy;
  return r.stage===stage&&r.points===points&&
   r.stability===stability&&r.lastAttemptDay===lastDay&&
@@ -213,9 +217,9 @@ function verifyReady(s,p,ready){
   JSON.stringify(r.sea)===JSON.stringify(sea)&&
   r.completedAtMinute===completedAtMinute;
 }
-function verify(s,p){
- return p?.originalMeridianSea===undefined?true:
-  verifyReady(s,p,stageThree(s,p));
+function verify(s,p,through=null){
+ return p?.originalMeridianSea===undefined?through===null:
+  verifyReady(s,p,stageThree(s,p),through);
 }
 function afterDaily(s,ctx){
  const p=ctx.actor,body=ctx.body,candidate=s.mechanicsVersion===2,ready=stageThree(s,p);
