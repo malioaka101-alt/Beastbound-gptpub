@@ -265,7 +265,7 @@ function status(s){
   returnRouteId:a?.routeId||null,
   lastMortalAnchor:a?.mortalAnchor||null,
   requiresRealReturn:true,noUniversalPortal:true,
-  ...(s.mechanicsVersion===2&&t?{routeScope:Local.walkScope(route(s,t.routeId).q,t.attempts,s.world.minutes,t.preparation?.success,a)}:{}),
+  ...(s.mechanicsVersion===2&&t?{routeScope:Local.walkScope(route(s,t.routeId).q,t.attempts,s.world.minutes,t.preparation?.success,a),scopedMastery:Local.walkMastery(route(s,t.routeId).q,t.attempts,s.world.minutes)}:{}),
   note:'Only an individually witnessed specific open route allows real foreign-plane presence; no other location or portal is inferred'};
 }
 const run=(s,p,fn)=>s.mechanicsVersion===2?C.atomic(s,t=>fn(t,p)):fn(s,p);

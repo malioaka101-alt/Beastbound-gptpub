@@ -199,7 +199,7 @@ function privateStatus(s,p){
  const state=replay(s,p);if(!state)throw Error('Original independent realm journey altered');
  return {privateToGM:true,earnedStep:state.first?7:6,originalFirstEntrySeal:state.first,
   prepared:!!state.prepared,active:state.active,planeId:state.active?.planeId??'mortal',
-  ...(s.mechanicsVersion===2?{routeScope:Law.walkScope(state.route,p.originalRiftRealmJourney.rows,s.world.minutes,state.prepared,state.active)}:{}),
+  ...(s.mechanicsVersion===2?{routeScope:Law.walkScope(state.route,p.originalRiftRealmJourney.rows,s.world.minutes,state.prepared,state.active),scopedMastery:Law.walkMastery(state.route,p.originalRiftRealmJourney.rows,s.world.minutes)}:{}),
   returnNotGuaranteed:true,noUniversalPortal:true};
 }
 const run=(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k);

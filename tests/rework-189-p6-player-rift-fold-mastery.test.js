@@ -235,7 +235,7 @@ A.throws(()=>Pocket.build(alias,{witnessIndex:alias.log.length-1,minutes:180}),/
 A.throws(()=>Pocket.transfer(alias,{pocketId:Pocket.status(alias).pockets[0].id,direction:'retrieve',item:'moss_crystal',units:1}),/physically present/);
 A.equal(JSON.stringify(alias),aliasBefore);A.equal(JSON.stringify(s),snapshotInside);
 chooseStrong();A.equal(Walk.returnToAnchor(s,{routeId}).returned,true);A.equal(s.player.rift.step,7);
-const walkView=Walk.status(s).routeScope;A.equal(walkView.completedExcursions.length,1);A.equal(walkView.entryWindowAvailable,true);A.equal(walkView.returnWindowAvailable,false);
+const walkView=Walk.status(s).routeScope;A.equal(walkView.completedExcursions.length,1);A.equal(Walk.status(s).scopedMastery[0].degree,3);A.equal(Walk.status(s).scopedMastery[0].completedExcursions[0].returnSeal,walkView.completedExcursions[0].returnSeal);A.equal(walkView.entryWindowAvailable,true);A.equal(walkView.returnWindowAvailable,false);
 const walkRows=s.table.realm.riftWalk.attempts;A.equal(walkRows.length,3);A.ok(walkRows.every(x=>x.source.walkProtocol===1));
 for(const patch of [a=>{a.minutes=5;},a=>{a.riskSourceHash='foreign';},a=>{a.routeSourceSeal='foreign';},a=>{a.pressureSnapshot.day++;}]){
  const bad=structuredClone(s),r=bad.table.realm.riftWalk.attempts.at(-1);patch(r.source);r.seal=hash(r.source);A.equal(Walk.verify(bad),false);

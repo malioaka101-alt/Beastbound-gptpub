@@ -57,6 +57,71 @@ function walkScope(q,rows,minute,prepared,active){
   returnWindowAvailable:!!active&&walkWindow(q,'return',minute,10),
   testedDirections:directions,completedExcursions:completed,noUniversalPortal:true};
 }
+// Candidate Realm Walking mastery is scoped to the same actually measured
+// passage. Only read an already owner-verified history. A completed return
+// is not a new action, proof of other routes, or a bonus to original checks.
+// Adverse work withdraws current confidence without erasing past achievement.
+function walkMastery(route,rows,minute){
+ if(!route||typeof route.routeId!=='string'||typeof route.planeId!=='string'||!Number.isSafeInteger(minute))return [];
+ const events=rows.filter(row=>{
+  const a=row?.source,d=a?.actualMinutes??a?.minutes;
+  return typeof row?.seal==='string'&&a?.routeId===route.routeId&&a.accepted!==false&&a.check&&
+   [0,3,6].includes(a.riskAdjustment)&&Number.isSafeInteger(a.minute)&&Number.isSafeInteger(d)&&a.minute+d<=minute&&
+   walkWindow(route,a.kind,a.minute,d);
+ });
+ if(!events.length)return [];
+ let degree=0,currentDegree=0,completedMinute=null,lastAdverse=null,sourceSeals=[],currentSourceSeals=[],preparation=null,entry=null,clean=[],excursions=[],adaptations=[],last=-1;
+ const seen=new Set(),strong=a=>['strong','exceptional'].includes(a.check.degree),
+  riskEqual=(a,b)=>a.entryRisk===b.entryRisk&&a.returnRisk===b.returnRisk,
+  higher=(a,b)=>a.entryRisk>=b.entryRisk&&a.returnRisk>=b.returnRisk&&!riskEqual(a,b);
+ function raise(n,seals,at){
+  if(n>degree){degree=n;sourceSeals=[...new Set([...sourceSeals,...seals])];completedMinute=at;}
+  if(n>currentDegree){currentDegree=n;currentSourceSeals=[...new Set([...currentSourceSeals,...seals])];}
+ }
+ for(const row of events){
+  const a=row.source,end=a.minute+(a.actualMinutes??a.minutes);
+  if(seen.has(row.seal)||a.minute<last)continue;
+  seen.add(row.seal);last=end;
+  raise(1,[row.seal],end);
+  if(!a.check.success||a.wounded||a.woundsAfter?.some(n=>n!==0)){
+   lastAdverse=end;currentDegree=0;currentSourceSeals=[];clean=[];entry=null;continue;
+  }
+  if(a.kind==='prepare'){
+   preparation=row;raise(2,[row.seal],end);continue;
+  }
+  if(!preparation)continue;
+  if(a.kind==='enter'){
+   if(entry)continue;
+   entry=row;raise(2,[preparation.seal,row.seal],end);continue;
+  }
+  if(!entry)continue;
+  const excursion={entrySeal:entry.seal,returnSeal:row.seal,
+   entryRisk:entry.source.riskAdjustment,returnRisk:a.riskAdjustment,
+   arrivedMinute:entry.source.minute+(entry.source.actualMinutes??entry.source.minutes),returnedMinute:end,
+   strong:strong(entry.source)&&strong(a),sourceSeals:[preparation.seal,entry.seal,row.seal]};
+  const oldDegree=currentDegree;
+  raise(3,excursion.sourceSeals,end);
+  const varied=clean.find(x=>!riskEqual(x,excursion));
+  if(varied)raise(4,[...varied.sourceSeals,...excursion.sourceSeals],end);
+  const stable=excursion.strong&&clean.find(x=>x.strong&&!riskEqual(x,excursion));
+  if(stable)raise(5,[...stable.sourceSeals,...excursion.sourceSeals],end);
+  // A separate later strong traversal must cover a genuinely increased
+  // pressure envelope in at least one direction, with neither reduced.
+  const baseline=excursion.strong&&oldDegree>=5&&clean.find(x=>x.strong&&higher(excursion,x)&&
+   clean.every(y=>y.entryRisk<=excursion.entryRisk&&y.returnRisk<=excursion.returnRisk)&&
+   (excursion.entryRisk>Math.max(...clean.map(y=>y.entryRisk))||excursion.returnRisk>Math.max(...clean.map(y=>y.returnRisk))));
+  if(baseline){
+   const v={baselineEntrySeal:baseline.entrySeal,entrySeal:excursion.entrySeal,returnSeal:excursion.returnSeal,
+    entryRisk:excursion.entryRisk,returnRisk:excursion.returnRisk,
+    sourceSeals:[...new Set([...baseline.sourceSeals,...excursion.sourceSeals])],completedMinute:end};
+   adaptations.push(v);raise(6,v.sourceSeals,end);
+  }
+  excursions.push(excursion);clean.push(excursion);entry=null;
+ }
+ return [{scope:{stage:7,application:'selected-realm-traversal',routeId:route.routeId,planeId:route.planeId},
+  degree,name:DEGREES[degree],sourceSeals,currentDegree,currentSourceSeals,completedMinute,lastAdverse,
+  completedExcursions:excursions,adaptations,noAdditionalNumericalBenefit:true,noUniversalPortal:true}];
+}
 // The source owners validate construction, custody, consent and chronology.
  // This read-only common view never moves an item or grants a rank.
 function pocketWindow(space,minute){
@@ -196,4 +261,4 @@ function pocketMastery(rows,scopes,minute){
   return {scope:{stage:5,application:'pocket-construction-and-custody',boundaryId:'riftglass_wardline',segmentId},degree,name:DEGREES[degree],sourceSeals,completedMinute,currentDegree,currentSourceSeals,lastAdverse,completedWorkloads:workloads,adaptations,integrations,innovations,peaks,noAdditionalNumericalBenefit:true,noLivingStorage:true,noRealmTransit:true};
  });
 }
-module.exports=Object.freeze({pocketMastery,pocketDesign,pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,pocketWindow,pocketScope,adaptationSpec,walkSpec,walkWindow,walkScope,strainAdded,pocketStrainAdded});
+module.exports=Object.freeze({pocketMastery,pocketDesign,pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,pocketWindow,pocketScope,adaptationSpec,walkSpec,walkWindow,walkScope,walkMastery,strainAdded,pocketStrainAdded});

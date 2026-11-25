@@ -83,3 +83,4 @@ jobs:
           node tests/rework-189-p6-player-soul-body-formation.test.js
           node --test tests/rework-189-p6-rift-weave-capability.test.js
           node --test tests/rework-189-p6-rift-domain-capability.test.js
+          node --test tests/rework-189-p6-rift-walk-capability.test.js
