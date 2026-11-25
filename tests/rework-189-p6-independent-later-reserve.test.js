@@ -769,21 +769,30 @@ test('First Circle technique study pays the original early Mana reserve and surv
    Wild.battle.round=1;Wild.seed=1;
    const agency=require('../rules/combat-agency');
    while(agency.choose(Wild).plan!=='hold')Wild.seed++;
-   for(const outcome of ['hit','refusal','fizzle']){
+   for(const outcome of ['hit','refusal','fizzle','miss']){
     const st=structuredClone(Wild),p=st.table.realm.emergentPeople.people.person_1,profile=Arc.candidateContactProfile(st,p.actorId,'economy');
     const before=p.originalArcaneCore.currentMana,worldRng=st.rngState;
-    // A natural 1 can still pass casting DC with high INT; lower actual
-    // fixture intelligence only for the casting-failure test is not valid
-    // learned-source evidence, so use a miss/refusal/hit seed instead.
-    if(outcome==='fizzle')continue;
-    for(let seed=1;seed<100000;seed++){const rng={rngState:seed};Core.die(rng,100);
-     const accepted=rng.rngState/4294967296<.38,roll=Core.die(rng,20);
-     if(outcome==='hit'?accepted&&roll===20:!accepted){p.rngState=seed;break;}}
+    // Keep the source-learned caster unchanged. A harder controlled target
+    // distinguishes a correctly formed cast that misses from a fizzle.
+    if(outcome==='miss')st.table.combatants['beast:fixture'].defense=40;
+    let expectedRng=null,expectedSpend=null;
+    for(let seed=1;seed<100000;seed++){
+     const rng={rngState:seed};Core.die(rng,100);
+     const accepted=rng.rngState/4294967296<.38,decisionRng=rng.rngState,roll=Core.die(rng,20),
+      total=roll+profile.modifier-Combat.penalty(st.table.combatants.npc_person_1),
+      margin=total+Core.naturalAdjustment(roll)-profile.castingDC;
+     const matches=outcome==='refusal'?!accepted:accepted&&(outcome==='hit'?roll===20&&margin>=0:
+      outcome==='fizzle'?margin<0:roll>1&&roll<20&&margin>=0&&total<40);
+     if(matches){p.rngState=seed;expectedRng=accepted?rng.rngState:decisionRng;
+      expectedSpend=!accepted?0:margin<0&&Core.degree(margin)==='setback'?Math.floor(profile.manaCost/2):profile.manaCost;break;}
+    }
+    A.notEqual(expectedRng,null,'Real personal RNG branch for '+outcome);
     const snap=Arc.personalSnapshot(st,p.actorId,profile);
     st.battle.tacticalActions={initial:{independentArcaneParticipant:snap,independentArcaneCarry:elapsed(0)},rows:[]};
     const receipt=Arc.resolveWildContact(st,we0,wp0,1),q=receipt.source;
-    A.equal(q.decision.source.accepted,outcome==='hit');A.equal(q.attack?.hit??false,outcome==='hit');
-    A.equal(q.amount,outcome==='hit'?1:0);A.equal(p.originalArcaneCore.currentMana,before-q.amount);
+    A.equal(q.decision.source.accepted,outcome!=='refusal');A.equal(q.attack?.hit??false,outcome==='hit');
+    A.equal(!!q.attack?.fizzle,outcome==='fizzle');A.equal(q.amount,expectedSpend);
+    A.equal(p.rngState,expectedRng);A.equal(p.originalArcaneCore.currentMana,before-q.amount);
     A.equal(st.player.mana,99);A.equal(st.rngState,worldRng);
     const source={index:1,openingSeal:wo.seal,witness:we0,witnessHash:hash(we0),intent:'guard',result:{enemyAction:'hold',position:{elapsed:elapsed(4000000)},independentArcaneContact:receipt}};
     st.battle.tacticalActions.rows.push(row(source));
