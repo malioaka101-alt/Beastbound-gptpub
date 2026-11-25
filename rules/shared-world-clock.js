@@ -12,6 +12,28 @@ function split(carry,elapsed){
  if(c>=MINUTE||e>MAX)throw Error('Invalid local world clock interval');
  const total=c+e;return {minutes:Number(total/MINUTE),remainder:Q.make('elapsed',total%MINUTE)};
 }
+// Exact position within the ONE shared world clock, without advancing it.
+// Keep minute buckets for original long-duration owners, plus the carry
+// for successive committed contact events in the same integer minute.
+function point(started,carry,elapsed){
+ if(!Number.isSafeInteger(started)||started<0)throw Error('Original world minute required');
+ const z=split(carry,elapsed),minute=started+z.minutes;
+ if(!Number.isSafeInteger(minute))throw Error('World time exceeds supported range');
+ return {minute,subMinute:z.remainder};
+}
+function absolute(point){
+ if(!point||Object.keys(point).sort().join('|')!=='minute|subMinute'||!Number.isSafeInteger(point.minute)||point.minute<0)
+  throw Error('Exact shared clock point required');
+ const x=value(point.subMinute);
+ if(x>=MINUTE)throw Error('Invalid shared clock subminute');
+ return BigInt(point.minute)*MINUTE+x;
+}
+function comparePoints(a,b){const x=absolute(a),y=absolute(b);return x<y?-1:x>y?1:0;}
+function window(started,carry,from,to){
+ if(value(to)<=value(from))throw Error('Positive original committed interval required');
+ const start=point(started,carry,from),end=point(started,carry,to);
+ return {start,end,elapsed:Q.subtract(to,from)};
+}
 function read(s){
  if(s.mechanicsVersion!==2)throw Error('Isolated candidate shared world clock required');
  const fights=s.table.tacticalEncounterHistory||[],locals=s.table.localPhysicalApplications||[],independent=s.table.independentLocalPhysicalApplications||[];
@@ -64,4 +86,4 @@ function plan(s,elapsed){
  const x=read(s),z=split(x.carry,elapsed);
  return {clockOrdinal:x.nextOrdinal,elapsed,carryBefore:x.carry,carryAfter:z.remainder,minutes:z.minutes};
 }
-module.exports=Object.freeze({MINUTE,split,read,plan});
+module.exports=Object.freeze({MINUTE,split,point,comparePoints,window,read,plan});
