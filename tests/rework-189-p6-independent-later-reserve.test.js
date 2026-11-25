@@ -337,3 +337,57 @@ test('Retained early Soul perception conserves original Phase I, Thread and unfo
  A.equal(third.verify(s,p),true);A.equal(JSON.stringify(early),frozen);A.equal(JSON.stringify(r),frozenThread);
  const bad=structuredClone(p),row=bad.originalSoulLatticeThree.sessions.at(-1);row.source.formationSeal='foreign';row.seal=hash(row.source);A.equal(third.verify(s,bad),false);
 });
+
+
+test('First Circle technique study pays the original early Mana reserve and survives the actual successor handoff',()=>{
+ // Controlled formation, completed night and daily-life evidence only.
+ // Real technique law, personal check replay, skill timeline, early Mana
+ // replay and frozen successor handoff. Not autonomous population acceptance.
+ const E=require('../engine'),Self=require('../rules/self-taught-basic-techniques'),
+  External=require('../rules/independent-arcane-external-mana'),
+  Circle=require('../rules/independent-original-arcane-circle-two'),
+  p={id:'person_1',actorId:'emergent:person_1',originHash:'test-individual',mechanicalFoundation:{baselineAttributes:{int:20,wis:10}}},
+  s={mechanicsVersion:2,world:{minutes:4*1440},table:{combatants:{npc_person_1:{npcOrigin:{seal:'body'}}}}};
+ const rite=(day,outcome,target)=>row({actorId:p.actorId,individualOriginHash:p.originHash,day,startMinute:day*1440+600,actualMinutes:60,accepted:true,outcome,target}),
+  core=rite(0,'ignited','core'),first=rite(1,'circle-formed','circle1'),cap=Build.arcaneProfile(1).mana,
+  stock=Math.min(cap,Circle.ORIGINAL_EIGHT_HOUR_MANA_RECOVERY);
+ const r={sessions:[core,first],manaRests:[]};p.originalEarlyDisciplinePreparation={arcane:r};
+ p.originalArcaneCore={coreIgnited:true,circles:1,originalSourceHash:core.seal,originalCircleOneSourceHash:first.seal,currentMana:stock,structuredMana:cap};
+ const day=2,start=day*1440+600,end=start+120,daily={origin:'independent-person-daily-life-v1',actorId:p.actorId,identityHash:p.originHash,day:day+1,action:'study',focus:'arcane',rngBefore:17},
+  lifeRng={rngState:daily.rngBefore};
+ for(let i=0;i<3;i++)Core.die(lifeRng,100);daily.rngAfter=lifeRng.rngState;
+ const opportunity={independentDailySourceHash:hash(daily),privatePhysicalSite:'crossing'},
+  Study=load('../rules/independent-original-basic-techniques',{'node:crypto':Crypto,'./core':Core,'./build':Build,'./self-taught-basic-techniques':Self,'./combat':require('../rules/combat'),
+   '../world/lived-places':{location:()=>({biome:'settlement'})},
+   '../world/independent-original-power-days':{verifyStudyEvidence:(_s,_p,q)=>JSON.stringify(q.offscreenOpportunity)===JSON.stringify(opportunity)},
+   './arcane-spark':require('../rules/arcane-spark'),'./arcane-ward':require('../rules/arcane-ward'),'./independent-candidate-skills':Skills,'../engine':E});
+ const Night=load('../world/independent-arcane-night-mana',{'node:crypto':Crypto,'../rules/build':Build,'./independent-meridian-night-qi':{verifiedNight:()=>true},
+  '../rules/independent-original-arcane-circle-two':Circle,'../rules/independent-original-basic-techniques':Study,'../rules/independent-arcane-external-mana':External});
+ const night=(completedDay,before,restored)=>row({origin:Night.ORIGIN,actorId:p.actorId,individualOriginHash:p.originHash,originalCombatEntrySeal:'body',
+  completedDay,completedMinute:completedDay*1440,structureSeal:first.seal,manaBefore:before,capacity:cap,restoredMana:restored,manaAfter:before+restored});
+ r.manaRests.push(night(day,0,stock));A.equal(Night.replay(s,p,r).currentMana,stock);
+ const id=Study.plan([],day,daily.rngAfter,true).techniqueId,skillBefore=Skills.at(p,'arcane',start),cost=Study.formula(id).t.energyCost;
+ let rngBefore=1,check,rngAfter;
+ for(;rngBefore<100000;rngBefore++){const rng={rngState:rngBefore};check=Study.practical(p,id,Core.die(rng,20),0,skillBefore.rank);if(check.success){rngAfter=rng.rngState;break;}}
+ A.ok(rngAfter);const skillAfter=structuredClone(skillBefore);E.applySkillPractice(skillAfter,2,Math.floor(day/6));
+ const source={origin:Study.ORIGIN,owner:'early',stage:1,system:'arcane',actorId:p.actorId,individualOriginHash:p.originHash,
+  originalFirstCircleSourceHash:first.seal,originalCombatEntrySeal:'body',capabilityProtocol:1,skillBefore,skillAfter,
+  day,startMinute:start,endMinute:end,completedMinute:end,actualMinutes:120,dailyActivity:daily,offscreenOpportunity:opportunity,
+  techniqueId:id,studyDay:1,rngBefore,rngAfter,staminaBefore:8,maxStaminaAtAttempt:8,staminaAfter:7,woundPenalty:0,woundsBefore:[0,0,0],
+  manaBefore:stock,capacity:cap,manaSpent:cost,manaAfter:stock-cost,check,learned:true,noAutomaticStageOrSkillRank:true};
+ const learned=row(source);A.equal(Study.verifyRow(s,p,learned,'early',1,stock,cap,day*1440,[]),true);
+ r.manaRests.push(learned);p.originalArcaneCore.currentMana=source.manaAfter;
+ A.equal(Night.replay(s,p,r).currentMana,stock-cost);
+ A.deepEqual(Skills.at(p,'arcane',end),skillAfter);A.equal(Study.rows(p,'early')[0].seal,learned.seal);
+ const altered=structuredClone(r);altered.manaRests[1]=row({...source,manaAfter:stock});A.equal(Night.replay(s,p,altered),null);
+ const noCircle={...r,sessions:[core]};A.equal(Night.replay(s,p,noCircle),null);
+ const overlap={...r,manaRests:[r.manaRests[0],row({...source,startMinute:start-1})]};A.equal(Night.replay(s,p,overlap),null);
+ const restored=Math.min(Circle.ORIGINAL_EIGHT_HOUR_MANA_RECOVERY,cap-source.manaAfter);
+ r.manaRests.push(night(day+1,source.manaAfter,restored));p.originalArcaneCore.currentMana+=restored;
+ A.equal(Night.replay(s,p,r).currentMana,p.originalArcaneCore.currentMana);
+ const H=require('../rules/independent-later-reserve-handoff'),handoff=H.seed(s,p,'arcane',s.world.minutes);
+ A.ok(handoff);A.equal(handoff.balance,p.originalArcaneCore.currentMana);A.equal(H.validSeed(s,p,'arcane',handoff),true);
+ const other=id==='arcane_spark'?'arcane_ward':'arcane_spark';
+ A.equal(Study.plan(Study.rows(p,'early'),day+2,3,true).techniqueId,other);
+ const frozen=JSON.stringify(p);A.equal(H.validSeed(s,p,'arcane',{...handoff,balance:handoff.balance+1}),false);A.equal(JSON.stringify(p),frozen);
+});
