@@ -625,6 +625,7 @@ function read(s,base,motion){
  const Practice=require('./native-technique-practice');
  if(j.initial.nativePracticeProtocol!==undefined&&j.initial.nativePracticeProtocol!==Practice.PROTOCOL)throw Error('Unverified native technique practice protocol');
  if(j.initial.nativePracticeProtocol===Practice.PROTOCOL&&Practice.relevant(j.initial)&&s.table.tacticalEncounterHistory?.length)clockCarry(s);
+ Practice.verifySources(s,j.initial,s.battle.beastId,s.battle.tacticalOpening.source.started);
  // Existing movement/impact replay already reconciled the initial
  // canonical body snapshot. Reexecute each deterministic check on a
  // private scratch copy; no second committed dice or wound.
@@ -722,6 +723,7 @@ function verifyArchivedActionChain(q,s,verifiedPrefix=[]){
  if(!j.initial||j.initialSeal!==hash(j.initial)||j.initial.openingSeal!==q.openingSeal||
   f.tacticalOpening.seal!==hash(f.tacticalOpening.source)||f.tacticalOpening.source.started!==q.started||
   !Array.isArray(j.rows)||!j.rows.length||j.rows.length>MAX)throw Error('Unverified archived original action foundation');
+ Practice.verifySources(s,j.initial,f.beastId,q.started);
  let previous=j.initialSeal,last=null;
  const materialLedger=structuredClone(j.initial.tacticalMaterialsStart??{});
  // A closed battle may outlive short encounter logs or later ordinary
@@ -1188,7 +1190,10 @@ function step(s,{intent,witnessIndex,...extra}={}){
    !eq(f.tacticalMaterials,initial.tacticalMaterialsStart))
    throw Error('Original physical site condition changed after the battlefield opened');
   f.tacticalMaterials=structuredClone(initial.tacticalMaterialsStart);
-  if(require('./native-technique-practice').relevant(initial)&&trial.table.tacticalEncounterHistory?.length)clockCarry(trial);
+  const Practice=require('./native-technique-practice');
+  if(Practice.relevant(initial)&&trial.table.tacticalEncounterHistory?.length)clockCarry(trial);
+  initial.nativeExperimentProtocol=1;
+  initial.nativeExperimentSources=Practice.sources(trial,initial,f.beastId,f.tacticalOpening.source.started);
   f.tacticalActions={initial,initialSeal:hash(initial),rows:[]};
  }
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);

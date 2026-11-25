@@ -38,6 +38,33 @@ for(const [species,{state,id,event}] of Object.entries(specimens)){
  b.energy=b.maxEnergy;for(let n=1;n<100000;n++){const r={rngState:n};if(C.resolvedCheck(C.die(r),ap.modifier,15,false).success){b.individualLife.rngState=n;break;}}
  const next=X.afterLife(state,b,later,.1);A.equal(next.energySpent,law.baseEnergy-1);A.ok(next.outcome.manifested);A.equal(X.history(state,b).degree,4);
  const copy=JSON.parse(JSON.stringify(state));A.equal(X.verify(copy,copy.beasts[id]),true);
+ // The same actual learned mechanism can inform existing defensive
+ // native execution. A controlled encounter baseline exercises the
+ // shared source and real owner; full natural encounter trajectory separate.
+ if(species==='fenfox'){
+  const P=require('../rules/native-technique-practice'),Partner=require('../rules/tactical-partner-veil'),z=structuredClone(state),animal=z.beasts[id],wanted=P.scope(animal),
+   minute=z.world.minutes,initial={nativePracticeProtocol:1,nativeExperimentProtocol:1,partnerSources:{rows:[{id,beast:structuredClone(animal)}]}};
+  A.equal(P.experimentalBasis(z,wanted,minute-1440),null);
+  initial.nativeExperimentSources=P.sources(z,initial,'different-enemy',minute);
+  A.equal(initial.nativeExperimentSources.length,1);
+  P.verifySources(z,initial,'different-enemy',minute);
+  const forged=structuredClone(initial);forged.nativeExperimentSources[0].sourceSeal='foreign';
+  A.throws(()=>P.verifySources(z,forged,'different-enemy',minute),/Altered original native experiment/);
+  A.throws(()=>P.verifySources(z,initial,'different-enemy',minute-1440),/Altered original native experiment/);
+  const prose='A brief actual restrained mist expression crosses the observed opposing sightline.',
+   context={version:2,observation:prose,factors:[{axis:'visibility',level:'minor-obstacle',reason:prose}]};
+  z.battle={round:1,tacticalOpening:{seal:'controlled-native-opening'},tacticalActions:{initial,rows:[]}};
+  animal.energy=animal.maxEnergy;
+  for(let n=0;n<100&&!Partner.chosen(z,animal,'alert','guard');n++)z.battle.round++;
+  A.equal(Partner.chosen(z,animal,'alert','guard'),true);
+  const before=animal.energy,selected=Partner.preflight(z,animal,'alert','guard',{difficultyContexts:{opponent:context},[Partner.WITNESS]:{effectBeforeOpposingContact:true,locallyObservedMistAndSightline:prose,noDamageOrExtraDurationAssumed:true,originalGlimmerVeilObserved:true}});
+  A.equal(selected.refinement.sourceKind,'independent-biological-experiment');A.equal(selected.energySpent,4);
+  A.equal(P.archived(initial,[],animal,context,selected.refinement),4);
+  Partner.commit(z,selected);A.equal(animal.energy,before-4);
+  A.equal(P.refinement([],wanted,{...context,factors:[{...context.factors[0],level:'major-obstacle'}]},initial.nativeExperimentSources),null);
+  A.throws(()=>P.archived({...initial,nativeExperimentSources:[]},[],animal,context,selected.refinement),/refinement source/);
+ }
+
  // Historical record survives a changed form; this controlled mutation is
  // not an authentic evolution and cannot establish current compatibility.
  copy.beasts[id].evolutionStage='different form';A.equal(X.history(copy,copy.beasts[id]).currentLaw,null);

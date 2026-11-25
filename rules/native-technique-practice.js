@@ -34,18 +34,56 @@ function evidence(history,wanted){
  }
  return out;
 }
-function refinement(history,wanted,context){
+// Native experimentation and combat share an actual operating mechanism,
+// not a technique-name grant. Only a paid successful restrained expression
+// in the exact form can supply the alternative historical evidence.
+// This projection is frozen on entry and rederived from the original life
+// prefix when the closed encounter is replayed.
+function experimentalBasis(s,wanted,minute){
+ if(!wanted||!Number.isSafeInteger(minute)||minute<0||minute>s.world.minutes)return null;
+ const b=s.beasts?.[wanted.beastId],rows=b?.individualLife?.nativeExperiments;
+ if(!Array.isArray(rows))return null;
+ const row=rows.findLast(r=>{
+  const q=r.source,l=q?.law;
+  return q?.day*1440<=minute&&q.check?.success===true&&q.expression==='restrained'&&
+   q.result?.manifested&&l?.species===wanted.species&&l.form===wanted.form&&
+   l.ability===wanted.abilityName&&l.effect===wanted.effect&&l.baseEnergy===wanted.baseEnergy;
+ });
+ if(!row)return null;
+ if(!require('../world/native-biological-experiments').verify(s,b,row.seal))throw Error('Unverified original biological expression prefix');
+ return {scope:wanted,sourceSeal:row.seal,lifeSeal:b.individualLife.sourceHash,day:row.source.day,priorExpression:'restrained'};
+}
+function sources(s,initial,beastId,minute){
+ const a=initial.collisionEnemyAssessment,
+  candidates=[...(a?.nativeTechnique?[{id:beastId,species:a.species,evolutionStage:a.evolutionStage,techniques:[a.nativeTechnique.abilityName]}]:[]),
+   ...(initial.partnerSources?.rows||[]).map(x=>x.beast).filter(Boolean)];
+ return candidates.map(scope).filter(Boolean).map(x=>experimentalBasis(s,x,minute)).filter(Boolean);
+}
+function verifySources(s,initial,beastId,minute){
+ if(initial.nativeExperimentProtocol===undefined){
+  if(initial.nativeExperimentSources!==undefined)throw Error('Unmarked native experiment source');
+  return;
+ }
+ if(initial.nativeExperimentProtocol!==1||!eq(initial.nativeExperimentSources,sources(s,initial,beastId,minute)))
+  throw Error('Altered original native experiment sources');
+}
+function refinement(history,wanted,context,experiments=[]){
  // A genuine stronger prior expression supports smaller output, not an
  // arbitrary rank threshold, same-output discount or mandatory session count.
  if(!wanted||level(context)!=='minor-obstacle')return null;
  const proof=evidence(history,wanted).findLast(x=>['substantial-obstacle','major-obstacle'].includes(x.effectLevel)&&x.energySpent===wanted.baseEnergy);
- if(!proof)return null;
+ if(!proof){
+  const native=experiments.find(x=>eq(x.scope,wanted));
+  return native?{version:PROTOCOL,scope:wanted,sourceSeal:native.sourceSeal,sourceLife:native.lifeSeal,
+   sourceKind:'independent-biological-experiment',effectLevel:'minor-obstacle',energyCost:wanted.baseEnergy-1,originalMechanismOnly:true}:null;
+ }
  return {version:PROTOCOL,scope:wanted,sourceSeal:proof.actionSeal,sourceOpening:proof.openingSeal,
   effectLevel:'minor-obstacle',energyCost:wanted.baseEnergy-1,originalMechanismOnly:true};
 }
 function live(s,b,context){
  if(s.battle?.tacticalActions?.initial?.nativePracticeProtocol!==PROTOCOL)return null;
- return refinement(s.table?.tacticalEncounterHistory||[],scope(b),context);
+ const initial=s.battle.tacticalActions.initial;
+ return refinement(s.table?.tacticalEncounterHistory||[],scope(b),context,initial.nativeExperimentProtocol===1?initial.nativeExperimentSources:[]);
 }
 function assertLive(s,b,context,claimed){
  const actual=live(s,b,context);
@@ -54,7 +92,7 @@ function assertLive(s,b,context,claimed){
 }
 function archived(initial,history,beast,context,claimed){
  if(initial.nativePracticeProtocol!==undefined&&initial.nativePracticeProtocol!==PROTOCOL)throw Error('Unverified native technique practice protocol');
- const actual=initial.nativePracticeProtocol===PROTOCOL?refinement(history,scope(beast),context):null;
+ const actual=initial.nativePracticeProtocol===PROTOCOL?refinement(history,scope(beast),context,initial.nativeExperimentProtocol===1?initial.nativeExperimentSources:[]):null;
  if(!eq(actual,claimed??null))throw Error('Unverified archived individual native refinement source');
  return actual?.energyCost??scope(beast)?.baseEnergy??5;
 }
@@ -83,4 +121,4 @@ function historical(s,{beastId}={}){
  }).filter(x=>x.degree>0);
  return {beastId,methods,privateToGM:true,noAutomaticAbilityOrMasteryTransfer:true};
 }
-module.exports=Object.freeze({PROTOCOL,scope,level,evidence,refinement,live,assertLive,archived,relevant,historical});
+module.exports=Object.freeze({PROTOCOL,scope,level,evidence,experimentalBasis,sources,verifySources,refinement,live,assertLive,archived,relevant,historical});
