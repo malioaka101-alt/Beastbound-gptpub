@@ -28,7 +28,7 @@ function fixture(score=9){
  './body-functional-depth':Depth,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>nerve.verify(s,p)&&living.verify(s,p)},
  './independent-material-custody':{canConsume:s=>s.rations>0,consume:(s,p,g,k,w)=>{s.rations--;const q={actor:p.actorId,goods:g,kind:k,witnessHash:hash(w),minute:s.world.minutes};const seal=hash(q);s.foodDebits.push({...q,seal});return seal;},debitProof:(s,p,seal,g,k,w,m)=>s.foodDebits.some(x=>x.seal===seal&&x.actor===p.actorId&&JSON.stringify(x.goods)===JSON.stringify(g)&&x.kind===k&&x.witnessHash===w&&x.minute===m)}};
  nerve=load('../rules/independent-original-body-nerve-sense-four',deps);
- living=load('../rules/independent-original-body-living-physiques',{...deps,'./independent-original-body-nerve-sense-four':nerve});
+ living=load('../rules/independent-original-body-living-physiques',{...deps,'./independent-original-body-nerve-sense-four':nerve,'./independent-soul-body-application-mastery':require('../rules/independent-soul-body-application-mastery')});
  function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
  const prose='Actual individual biological tissue and measured limited physical function with independent countertest.';
  function witness(cycle,kind,extra={}){
@@ -131,6 +131,15 @@ test('candidate Adaptive VI expression uses actual stamina and earned formation;
  w=witness(6,'release',{...details,voluntarySelfWithdrawal:true});const result=living.release(s,w);
  A.equal(result.released,true);A.equal(result.active,false);A.equal(get().rngState,rng);A.equal(phys().stamina,stock);
  A.equal(living.verify(s,get()),true);A.equal(get().originalBodyLivingPhysiques.expressions.at(-1).source.choice,null);
+ A.equal(living.privateStatus(s,get()).scopedMastery[0].degree,2,'Immediate reversion is not sustained practice');
+ for(const held of [10,20]){
+  next();choose('success');w=witness(6,'assume',details);A.equal(living.assume(s,{...w,minutes:60}).formed,true);
+  s.world.minutes+=held;w=witness(6,'release',{...details,voluntarySelfWithdrawal:true});A.equal(living.release(s,w).released,true);
+ }
+ A.equal(living.privateStatus(s,get()).scopedMastery[0].degree,5);
+ next();choose('success');w=witness(6,'assume',{...details,safeMinutes:20});A.equal(living.assume(s,{...w,minutes:20}).formed,true);
+ const control=get().originalBodyLivingPhysiques.expressions.at(-1).source;A.equal(control.masteryControl.controlDC,1);A.equal(control.check.dc,17);A.equal(control.staminaSpent,2);
+ const badControl=structuredClone(get()),changed=badControl.originalBodyLivingPhysiques.expressions.at(-1);changed.source.masteryControl.sourceSeals=['foreign'];changed.seal=hash(changed.source);A.equal(living.verify(s,badControl),false);
  const forged=structuredClone(get()),bad=forged.originalBodyLivingPhysiques.expressions[0];bad.source.earned.formationSeal='foreign';bad.seal=hash(bad.source);A.equal(living.verify(s,forged),false);
  A.equal(s.player.stamina,99);A.equal(s.rngState,777);
  console.log('P6 candidate bounded Adaptive VI expression and voluntary reversion PASS');

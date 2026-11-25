@@ -112,11 +112,11 @@ function verify(s){
   !Array.isArray(r.formedPositions)||
   r.anchorProofHash!==digest(s.player?.rift?.anchorProof))
   return false;
- let step=2,prior=null,strain=0;
+ let step=2,prior=null,strain=0,masteryEnd=0;
  const witnesses=new Set(),masteryRows=[];
  for(const receipt of r.attempts){
   const a=receipt?.source,e=a?.witness,d=e?.details;
-  if(!a||!d)return false;
+  if(!a||!d||s.mechanicsVersion===2&&(!integer(a.minute,masteryEnd,s.world.minutes)||a.minute+a.minutes>s.world.minutes))return false;
   if(a.masteryProtocol!==undefined&&(s.mechanicsVersion!==2||a.masteryProtocol!==1||!Array.isArray(a.woundsBefore)||!Array.isArray(a.woundsAfter)||a.woundsBefore.length!==3||a.woundsAfter.length!==3||!a.woundsBefore.every(x=>integer(x,0,100))||!a.woundsAfter.every(x=>integer(x,0,100))||!a.wounded&&digest(a.woundsBefore)!==digest(a.woundsAfter)))return false;
   const control=a.masteryProtocol===1?masteryFor(masteryRows,a,r.anchorProofHash):undefined;
   if(JSON.stringify(control)!==JSON.stringify(a.masteryControl))return false;
@@ -182,7 +182,7 @@ function verify(s){
    a.positionAfter!==(a.success?a.to:a.from))
    return false;
   witnesses.add(a.witnessHash);
-  if(s.mechanicsVersion===2)masteryRows.push(masteryRow(a,receipt.seal,r.anchorProofHash));
+  if(s.mechanicsVersion===2){masteryRows.push(masteryRow(a,receipt.seal,r.anchorProofHash));masteryEnd=a.minute+a.minutes;}
   if(a.success){prior=a.to;step=Math.max(3,a.stepBefore);}
   else if(prior===null)prior=a.from;
   strain=a.strainAfter;

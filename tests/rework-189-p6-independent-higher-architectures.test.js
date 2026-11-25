@@ -57,6 +57,7 @@ function fixture(system,{intelligence=20}={}){
  deps['../world/independent-original-power-days']=offscreen;
  const Control=load('../rules/independent-arcane-structural-control',{'./independent-arcane-field-opportunities':Field,'./independent-arcane-astral-opportunities':Astral,'./independent-arcane-law-opportunities':LocalLaw,'./independent-arcane-network-opportunities':Network,'../world/lived-places':require('../world/lived-places'),'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
  deps['./independent-arcane-structural-control']=Control;
+ deps['./independent-soul-body-application-mastery']=require('../rules/independent-soul-body-application-mastery');
  owner=load('../rules/independent-original-higher-architectures',deps);
  function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
  function witness(stage,kind,extra={}){
@@ -201,7 +202,17 @@ test('candidate Soul self-applications use exact earned formation, reserve, skil
  A.throws(()=>owner.application(s,{...args,radius:2},'pulse'));A.equal(JSON.stringify(s),frozen);
  args=witness(Ethics.FIELD,6,{radiusMetres:2,independentCounter:phrase,personalBoundary:phrase});
  const pulse=use('pulse',{...args,radius:2});A.equal(pulse.result.completed,true);A.ok(pulse.q.skillAfter);
+ A.equal(status().scopedMastery[0].degree,2);
  frozen=JSON.stringify(s);A.throws(()=>owner.application(s,{...args,radius:2},'pulse'));A.equal(JSON.stringify(s),frozen);
+ tomorrow();tomorrow();choose('success');
+ const variant=use('pulse',{...witness(Ethics.FIELD,6,{radiusMetres:2,independentCounter:phrase,personalBoundary:phrase}),radius:2,minutes:20});
+ A.equal(variant.result.completed,true);A.equal(status().scopedMastery[0].degree,5);A.equal(variant.q.masteryControl,null);
+ tomorrow();tomorrow();choose('success');
+ const controlled=use('pulse',{...witness(Ethics.FIELD,6,{radiusMetres:2,independentCounter:phrase,personalBoundary:phrase}),radius:2,minutes:10});
+ A.equal(controlled.q.masteryControl.controlDC,1);A.equal(controlled.q.check.dc,16);
+ A.equal(controlled.q.energyBefore-controlled.q.energyAfter,4);
+ const badControl=structuredClone(get()),changed=badControl.originalSoulHigherArchitecture.sessions.at(-1);
+ changed.source.masteryControl.sourceSeals=['foreign'];changed.seal=hash(changed.source);A.equal(owner.verify(s,badControl,'soul'),false);
  tomorrow();choose('success');Core.event(s,'story',phrase,{actorId:get().actorId});const memoryIndex=s.log.length-1;
  args=witness(Ethics.MEMORY,5,{memoryHash:hash(s.log[memoryIndex]),personallyWitnessed:true,selfConsent:phrase,privacyBoundary:phrase});
  const imprint=use('imprint',{...args,id:'personal_imprint',summary:phrase,memoryIndex});A.equal(imprint.result.completed,true);

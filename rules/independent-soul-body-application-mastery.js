@@ -28,7 +28,7 @@ function soulProfile(rows,scope,minute){
   if(successes.length)raise(3,[successes[0],row]);
   const varied=successes.find(x=>!eq(workload(x.source),workload(q)));
   if(varied)raise(4,[varied,row]);
-  if(strong(q)&&q.stabilityBefore===q.stabilityAfter){
+  if(strong(q)&&Number.isSafeInteger(q.stabilityBefore)&&q.stabilityBefore===q.stabilityAfter){
    const stable=clean.find(x=>!eq(workload(x.source),workload(q)));
    if(stable)raise(5,[stable,row]);clean.push(row);
   }
