@@ -32,17 +32,35 @@ function initialReadings(s,p){return p.originalRiftMeasuredSense?require('./inde
 const duration=k=>k==='orient'?Law.ORIENTATION_MINUTES:Law.READ_MINUTES,
  cost=k=>k==='orient'?Law.ORIENTATION_STAMINA:Law.STAMINA_COST;
 function support(token,q){return token&&token.completedMinute<=q.minute&&q.minute<=token.completedMinute+Law.ORIENTATION_LIFETIME&&token.sampleHash===q.sampleHash?token.seal:null;}
-function spec(p,q,token){
- const ref=q.kind==='sense'&&q.privateProtocol===undefined?support(token,q):null;
+// This is another actual exterior measurement with a deliberate changed
+// method. Learning uses the original reading roll, not a second check or
+// another progression journal; activation requires the earlier paid result.
+function precisionPlan(q,prior,learned){
+ const request=q.witness?.details?.precisionComposition;
+ if(request===undefined)return null;
+ if(q.kind!=='sense'||q.privateProtocol!==undefined||!request||Object.keys(request).sort().join('|')!=='mode|properties|sourceSeal'||
+  typeof request.sourceSeal!=='string'||!['develop','use'].includes(request.mode))return false;
+ let law;try{law=Law.precisionComposition(request.properties);}catch{return false;}
+ if(request.mode==='develop'){
+  const d=q.witness.details,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+  if(learned||!prior.some(x=>x.seal===request.sourceSeal&&x.check.success&&x.at<=q.minute)||
+   !prose(d.actualModification)||!prose(d.actualCountertest)||!prose(d.actualFailureLimit))return false;
+ }else if(!learned||learned.originalSourceHash!==request.sourceSeal||learned.learnedAtMinute>q.minute||!eq(learned.composition,law.properties))return false;
+ return {mode:request.mode,sourceSeal:request.sourceSeal,properties:law.properties};
+}
+function spec(p,q,token,precision=null){
+ const ref=q.kind==='sense'&&q.privateProtocol===undefined?support(token,q):null,law=precision?Law.precisionComposition(precision.properties):null,
+  dc=q.kind==='orient'?Law.orientationDC(q.pressure):Law.dc(q.pressure);
  return {ref,modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*q.candidateSkillRank+(ref?Law.ORIENTATION_BONUS:0)+
-  (p.birthSource?.constitutionCatalogueVersion===2?require('./congenital-phenotype').boundaryControl(p.mechanicalFoundation.congenitalPhenotype,q.kind,q.pressure):0),dc:q.kind==='orient'?Law.orientationDC(q.pressure):Law.dc(q.pressure)};
+  (p.birthSource?.constitutionCatalogueVersion===2?require('./congenital-phenotype').boundaryControl(p.mechanicalFoundation.congenitalPhenotype,q.kind,q.pressure):0)+
+  (precision?.mode==='use'?law.modifierDelta:0),dc:precision?.mode==='develop'?Math.max(dc,law.baseDC):dc,staminaCost:cost(q.kind)+(law?.extraStamina??0)};
 }
 function replay(s,p){
  const rows=p?.originalRiftExteriorAnchor?.applications;
- if(rows===undefined)return {token:null,last:0,readings:[]};
+ if(rows===undefined)return {token:null,last:0,readings:[],learned:null};
  const b=base(s,p),body=s.table?.combatants?.['npc_'+p.id],w=Realm.peek(s);
  if(s.mechanicsVersion!==2||!b||!body?.npcOrigin?.seal||!Array.isArray(rows)||!rows.length||rows.length>480)return null;
- const timeline=Skills.timeline(p),seen=new Set(),privateDays=new Set(),readings=[],prior=initialReadings(s,p),orientations=[];let token=null,last=b.end;
+ const timeline=Skills.timeline(p),seen=new Set(),privateDays=new Set(),readings=[],prior=initialReadings(s,p),orientations=[];let token=null,last=b.end,learned=null;
  for(const row of rows){
   const q=row?.source,offscreen=q?.offscreenOpportunity!==undefined;
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||
@@ -55,24 +73,32 @@ function replay(s,p){
    q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||!int(q.rngBefore,1,4294967295)||!int(q.staminaBefore,cost(q.kind))||
    !int(q.maxBefore,q.staminaBefore)||q.maxAfter!==q.maxBefore||!eq(q.woundsBefore,[0,0,0]))return null;
   if(p.originalRiftRealmJourney&&require('./independent-original-rift-realm-walking').awayDuring(p,q.minute,q.minute+q.actualMinutes))return null;
-  const rng={rngState:q.rngBefore},sp=spec(p,q,token),choice=Core.die(rng,100),accepted=choice<=q.chance,
+  const precision=precisionPlan(q,prior,learned);
+  if(precision===false||(precision?!eq(q.precisionComposition,precision):q.precisionComposition!==undefined))return null;
+  const rng={rngState:q.rngBefore},sp=spec(p,q,token,precision),choice=Core.die(rng,100),accepted=choice<=q.chance,
    check=accepted?Core.resolvedCheck(Core.die(rng,20),sp.modifier,sp.dc,q.kind==='orient'):null;
   const request=q.witness?.details?.comparison,plan=request===undefined?null:q.kind==='sense'&&!offscreen?Law.comparisonPlan(prior,q.minute,q.pressure,request,sp.ref):false;
   if(request!==undefined?(!plan||!eq(q.comparison,plan)||q.comparisonObservation!==(accepted?Law.comparisonObservation(plan,check):null)):q.comparison!==undefined||q.comparisonObservation!==undefined)return null;
   const bearingRequest=q.witness?.details?.bearingDesign,bearing=bearingRequest===undefined?null:q.kind==='orient'&&!offscreen?Law.bearingPlan(b,orientations,prior,q.minute,q.pressure,bearingRequest):false;
   if(bearingRequest===undefined?q.bearingDesign!==undefined:!bearing||!eq(bearing,q.bearingDesign))return null;
-  const spent=accepted?cost(q.kind):0,injury=check?.degree==='severe failure';
+  if(q.staminaBefore<sp.staminaCost)return null;
+  const spent=accepted?sp.staminaCost:0,injury=check?.degree==='severe failure';
   if(q.choice!==choice||q.accepted!==accepted||!eq(q.check,check)||q.rngAfter!==rng.rngState||
    q.supportSeal!==(accepted?sp.ref:null)||q.actualMinutes!==(accepted?duration(q.kind):5)||
    q.staminaSpent!==spent||q.staminaAfter!==q.staminaBefore-spent||!eq(q.woundsAfter,injury?[1,0,0]:[0,0,0])||
    q.observation!==(accepted&&q.kind==='sense'?Law.observation(q.pressure,check.success):null))return null;
   last=q.minute+q.actualMinutes;seen.add(q.witnessHash);if(offscreen)privateDays.add(q.day);
+  if(precision?.mode==='develop'&&check?.success)learned={originalSourceHash:row.seal,learnedAtMinute:last,composition:precision.properties};
   if(accepted&&q.kind==='orient'){token=check.success?{seal:row.seal,completedMinute:last,sampleHash:q.sampleHash}:null;orientations.push(normalized(row));}
   if(accepted&&q.kind==='sense'){if(sp.ref)token=null;prior.push(normalized(row));readings.push({completedMinute:last,...(offscreen?{sampledMinute:q.sampledMinute,privateDaily:true}:{}),success:check.success,observation:q.observation,sourceSeal:row.seal,...(plan?{comparisonObservation:q.comparisonObservation}:{})});}
  }
- return {token,last,readings};
+ return {token,last,readings,learned};
 }
 function verify(s,p){try{return replay(s,p)!==null;}catch{return false;}}
+function historicalLearned(s,p,minute,seal){
+ const learned=replay(s,p)?.learned;
+ return learned&&learned.originalSourceHash===seal&&int(minute,learned.learnedAtMinute,s.world.minutes)?structuredClone(learned):null;
+}
 function work(s,{actorId,witnessIndex,...extra}={},kind){
  if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||!int(witnessIndex,0,s.log.length-1))throw Error('Isolated candidate individual and fresh original local observation required');
  const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],body=s.table?.combatants?.['npc_'+p?.id],life=w?.independentPersonLives?.people?.[p?.id],
@@ -90,7 +116,12 @@ function work(s,{actorId,witnessIndex,...extra}={},kind){
  anchorSeal:b.seal,site:'ruins',minute,day,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),pressure,sampleHash:hash(pressure),
  candidateSkillRank:timeline.before('arcana',minute).rank,personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),rngBefore:p.rngState,staminaBefore:body.stamina,maxBefore:body.maxStamina,woundsBefore:[...body.wounds]};
  if(rows.length>=480||rows.some(x=>x.source.witnessHash===q.witnessHash)||!witnessValid(p,q))throw Error('Fresh witnessed independent personal spatial use required');
- const sp=spec(p,q,state.token),request=witness.details?.comparison,plan=request===undefined?null:kind==='sense'?Law.comparisonPlan([...initialReadings(s,p),...rows.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],minute,pressure,request,sp.ref):false;
+ const precision=precisionPlan(q,[...initialReadings(s,p),...rows.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],state.learned);
+ if(precision===false)throw Error('Actual personally earned Rift sensory composition source and bounded properties required');
+ const sp=spec(p,q,state.token,precision);
+ if(body.stamina<sp.staminaCost)throw Error('Actual Stamina for this sensory expression required');
+ if(precision)q.precisionComposition=precision;
+ const request=witness.details?.comparison,plan=request===undefined?null:kind==='sense'?Law.comparisonPlan([...initialReadings(s,p),...rows.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],minute,pressure,request,sp.ref):false;
  if(request!==undefined&&!plan)throw Error('Actual individual comparative reading and distinct local disturbance required');
  const bearingRequest=witness.details?.bearingDesign,bearing=bearingRequest===undefined?null:kind==='orient'?Law.bearingPlan(b,rows.filter(x=>x.source.kind==='orient'&&x.source.accepted).map(normalized),[...initialReadings(s,p),...rows.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],minute,pressure,bearingRequest):false;
  if(bearingRequest!==undefined&&!bearing)throw Error('Actual individual integrated bearing and distinct local disturbance required');
@@ -99,15 +130,15 @@ function work(s,{actorId,witnessIndex,...extra}={},kind){
  if(accepted){
   const resolved=Core.check(s,{modifier:sp.modifier,dc:sp.dc,risky:kind==='orient',privateDisplay:true,independentRngOwner:p,label:'Independent exterior Rift '+kind});
   check=Core.resolvedCheck(resolved.roll,sp.modifier,sp.dc,kind==='orient');
-  body.stamina-=cost(kind);if(check.degree==='severe failure')Combat.harm(s,body,2);
+  body.stamina-=sp.staminaCost;if(check.degree==='severe failure')Combat.harm(s,body,2);
  }
- Object.assign(q,{choice,accepted,check,rngAfter:p.rngState,supportSeal:accepted?sp.ref:null,actualMinutes:accepted?duration(kind):5,staminaSpent:accepted?cost(kind):0,staminaAfter:body.stamina,maxAfter:body.maxStamina,woundsAfter:[...body.wounds],observation:accepted&&kind==='sense'?Law.observation(pressure,check.success):null});
+ Object.assign(q,{choice,accepted,check,rngAfter:p.rngState,supportSeal:accepted?sp.ref:null,actualMinutes:accepted?duration(kind):5,staminaSpent:accepted?sp.staminaCost:0,staminaAfter:body.stamina,maxAfter:body.maxStamina,woundsAfter:[...body.wounds],observation:accepted&&kind==='sense'?Law.observation(pressure,check.success):null});
  if(plan)Object.assign(q,{comparison:plan,comparisonObservation:accepted?Law.comparisonObservation(plan,check):null});
  if(bearing)q.bearingDesign=bearing;
  rows.push({source:q,seal:hash(q)});p.originalRiftExteriorAnchor.applications=rows;
  E.advance(s,q.actualMinutes);World.finalizeTime(s,minute);
  if(!verify(s,p))throw Error('Original independent active Rift application failed replay');
- return {actorId,independentlyAccepted:accepted,success:!!check?.success,elapsedMinutes:q.actualMinutes,privateToGM:true,noVaultOrPortal:true};
+ return {actorId,independentlyAccepted:accepted,success:!!check?.success,elapsedMinutes:q.actualMinutes,privateToGM:true,noVaultOrPortal:true,...(precision?{precisionComposition:precision.properties,developed:precision.mode==='develop'&&!!check?.success,activated:precision.mode==='use'&&accepted,actualStaminaSpent:q.staminaSpent}:{})};
 }
 function afterDaily(s,ctx){
  const p=ctx.actor,body=ctx.body,day=ctx.workDay,minute=day*1440+600,w=Realm.peek(s);
@@ -147,6 +178,6 @@ function privateStatus(s,p){
  let ready=false;try{ready=!!support(token,{minute:now,sampleHash:hash(Law.snapshot(Realm.peek(s),Math.floor(now/1440)))})&&!(p.originalRiftRealmJourney&&require('./independent-original-rift-realm-walking').awayAt(p,now));}catch{}
  const all=p.originalRiftExteriorAnchor?.applications||[],rows=[...initialReadings(s,p),...all.filter(x=>x.source.kind==='sense'&&x.source.accepted&&x.source.check).map(normalized)],b=base(s,p);
  const orientations=all.filter(x=>x.source.kind==='orient'&&x.source.accepted&&x.source.check).map(normalized);
- return {privateToGM:true,orientationReady:ready,completedReadings:state.readings,scopedMastery:[...Law.readingMastery(rows,now),...Law.anchorMastery(b,orientations,rows,now)],noVaultOrPortal:true};
+ return {privateToGM:true,orientationReady:ready,completedReadings:state.readings,...(state.learned?{learnedPrecision:state.learned}:{}),scopedMastery:[...Law.readingMastery(rows,now),...Law.anchorMastery(b,orientations,rows,now)],noVaultOrPortal:true};
 }
-module.exports={ORIGIN,WITNESS,verify,afterDaily,privateStatus,orient:(s,p)=>Core.atomic(s,t=>work(t,p,'orient')),sense:(s,p)=>Core.atomic(s,t=>work(t,p,'sense'))};
+module.exports={ORIGIN,WITNESS,verify,afterDaily,privateStatus,historicalLearned,orient:(s,p)=>Core.atomic(s,t=>work(t,p,'orient')),sense:(s,p)=>Core.atomic(s,t=>work(t,p,'sense'))};

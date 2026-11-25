@@ -257,6 +257,32 @@ test('Independent active original Anchor orientation and Sense share real choice
  A.equal(applications.verify(s,get()),true);
 });
 
+test('Independent Rift sensory composition uses actual prior reading, own paid acquisition and exact later activation',()=>{
+ const {s,get,phys,choose,event,applications}=fixture(2,true);
+ const properties={scope:'boundary',precision:true},phrase='The practitioner deliberately compares controlled boundary sensing with the original reading and tests its actual limits.';
+ const use=(mode,sourceSeal,prop=properties)=>event(applications.WITNESS,{kind:'sense',privateToGM:true,noVaultOrPortal:true,
+  ...(mode?{precisionComposition:{mode,sourceSeal,properties:prop},actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase}:{})});
+ const rejected=args=>{const before=JSON.stringify(s);A.throws(()=>applications.sense(s,args),/sensory composition|Stamina/);A.equal(JSON.stringify(s),before);};
+ rejected(use('use','foreign'));choose('success');A.equal(applications.sense(s,use()).success,true);
+ const base=get().originalRiftExteriorAnchor.applications.at(-1),before=phys().stamina;
+ rejected(use('develop','foreign'));rejected(use('develop',base.seal,{scope:'remote',precision:true}));
+ choose('refuse');A.equal(applications.sense(s,use('develop',base.seal)).developed,false);A.equal(phys().stamina,before);A.equal(applications.privateStatus(s,get()).learnedPrecision,undefined);
+ choose('success');const developedAt=s.world.minutes,result=applications.sense(s,use('develop',base.seal));
+ A.equal(result.developed,true);A.equal(result.actualStaminaSpent,3);A.equal(s.world.minutes,developedAt+Exterior.READ_MINUTES);A.equal(phys().stamina,before-3);
+ const earned=get().originalRiftExteriorAnchor.applications.at(-1),known=applications.privateStatus(s,get()).learnedPrecision;
+ A.deepEqual(known,{originalSourceHash:earned.seal,learnedAtMinute:s.world.minutes,composition:properties});
+ A.equal(earned.source.check.modifier,base.source.check.modifier);A.equal(earned.source.check.dc,16);
+ A.equal(applications.historicalLearned(s,get(),known.learnedAtMinute-1,earned.seal),null);
+ A.deepEqual(applications.historicalLearned(s,get(),known.learnedAtMinute,earned.seal),known);
+ rejected(use('develop',base.seal));rejected(use('use',base.seal));
+ choose('success');const used=applications.sense(s,use('use',earned.seal));
+ A.equal(used.activated,true);A.equal(used.actualStaminaSpent,3);A.equal(phys().stamina,before-6);
+ const active=get().originalRiftExteriorAnchor.applications.at(-1);A.equal(active.source.check.modifier,base.source.check.modifier+1);A.equal(active.source.check.dc,base.source.check.dc);
+ A.equal(s.rngState,777);A.equal(s.player.stamina,99);A.equal(applications.verify(s,get()),true);
+ const reload=JSON.parse(JSON.stringify(s));A.deepEqual(applications.privateStatus(reload,reload.table.realm.emergentPeople.people[id]).learnedPrecision,known);
+ const forged=structuredClone(get()),r=forged.originalRiftExteriorAnchor.applications.at(-1);r.source.precisionComposition.sourceSeal=base.seal;r.seal=hash(r.source);A.equal(applications.verify(s,forged),false);
+});
+ 
 test('Independent retained Rift Sense reads actual private day boundary after Anchor and Fold without another tick or free mastery',()=>{
  const {s,get,phys,owner,choose,event,witness,applications,dailyProofs,shiftFor}=fixture(2,true);
  get().regionId='riftglass';choose('success');A.equal(owner.fold(s,witness()).success,true);

@@ -602,8 +602,9 @@ function variantLaw(root,mode,properties){
   return {resource:'stamina',skill:'survival',attribute:'con',energy:0,stamina:1,activationEnergy:2,baseDC:16,mode,extraEnergy:0,extraStamina:0,modifierDelta:0,damageDelta:0,properties:{defense:properties.defense,toughness:properties.toughness,durationMinutes:properties.durationMinutes},classification:{family:'defensive',delivery:'reversible-organ-expression',effectMagnitude:0,effectGrade:B.effectGrade(0),notAProgressionRank:true}};
  }
  if(mode==='composed'&&root.techniqueId==='rift_sense'){
-  if(root.system!=='rift'||!properties||Object.keys(properties).sort().join('|')!=='precision|scope'||properties.scope!=='boundary'||properties.precision!==true)throw Error('Actual bounded Rift sensory composition required');
-  return {resource:'stamina',skill:'arcana',attribute:'int',energy:0,stamina:1,activationEnergy:require('./rift-shared-original-exterior-sense').STAMINA_COST+1,baseDC:16,mode,extraEnergy:0,extraStamina:1,modifierDelta:1,damageDelta:0,properties:{scope:'boundary',precision:true},classification:{family:'sensory',delivery:'measured-local-boundary',effectMagnitude:0,effectGrade:B.effectGrade(0),notAProgressionRank:true}};
+  if(root.system!=='rift')throw Error('Actual bounded Rift sensory composition required');
+  const Sense=require('./rift-shared-original-exterior-sense'),v=Sense.precisionComposition(properties);
+  return {resource:'stamina',skill:'arcana',attribute:'int',energy:0,stamina:1,activationEnergy:Sense.STAMINA_COST+v.extraStamina,baseDC:v.baseDC,mode,extraEnergy:0,extraStamina:v.extraStamina,modifierDelta:v.modifierDelta,damageDelta:0,properties:v.properties,classification:{family:'sensory',delivery:'measured-local-boundary',effectMagnitude:0,effectGrade:B.effectGrade(0),notAProgressionRank:true}};
  }
  if(mode==='composed'&&root.techniqueId==='soul_perception'){
   if(root.system!=='soul'||!properties||Object.keys(properties).sort().join('|')!=='precision|scope'||typeof properties.precision!=='boolean'||!['self','present'].includes(properties.scope)||(!properties.precision&&properties.scope==='present'))throw Error('Actual bounded Soul sensory composition required');

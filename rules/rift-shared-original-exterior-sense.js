@@ -40,6 +40,13 @@ const dc=v=>({unstable:17,elevated:15,contained:13})[risk(v)];
 const observation=(v,success)=>success?OBSERVATIONS[risk(v)]:OBSERVATIONS.failure;
 const orientationDC=v=>({unstable:18,elevated:15,contained:12})[risk(v)];
 const ORIENTATION_MINUTES=10,ORIENTATION_STAMINA=1,ORIENTATION_LIFETIME=60,ORIENTATION_BONUS=2;
+// A bounded sensory expression of the existing local measurement, not a
+// new spatial ability. Both authors and native readers use these terms.
+function precisionComposition(p){
+ if(!p||Object.keys(p).sort().join('|')!=='precision|scope'||p.scope!=='boundary'||p.precision!==true)
+  throw Error('Actual bounded Rift sensory composition required');
+ return {properties:{scope:'boundary',precision:true},extraStamina:1,modifierDelta:1,baseDC:16};
+}
 // Read only normalized, source-owner-verified completed original readings.
 // Pressure is the actual local sample classification, never an invented
 // skill rank. Receipt identity and the single-use anchor source are distinct.
@@ -183,5 +190,5 @@ function bearingPlan(formation,orientations,readings,minute,snapshot,request){
  }
  return {...request,method:'cross-disturbance-bearing',noExtendedLifetime:true,noHiddenRoute:true};
 }
-module.exports=Object.freeze({readingMastery,comparisonPlan,comparisonObservation,anchorMastery,bearingPlan,SITE_ID,LOCATION,READ_MINUTES,STAMINA_COST,
+module.exports=Object.freeze({precisionComposition,readingMastery,comparisonPlan,comparisonObservation,anchorMastery,bearingPlan,SITE_ID,LOCATION,READ_MINUTES,STAMINA_COST,
  VALID_PHASES,OBSERVATIONS,digest,snapshot,risk,dc,observation,orientationDC,ORIENTATION_MINUTES,ORIENTATION_STAMINA,ORIENTATION_LIFETIME,ORIENTATION_BONUS});
