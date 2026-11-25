@@ -173,7 +173,7 @@ console.log('P2 autonomous candidate Arcane First Circle PASS: '+JSON.stringify(
 
  // Natural Fourth research: continue the same founder, never add a
  // witnessed practice, synthetic skill, reserve, geometry or chosen RNG.
- if(process.argv.includes('--autonomous-fourth-formation')){
+ if(process.argv.includes('--autonomous-fourth-formation')||process.argv.includes('--autonomous-fifth-formation')){
   const Control=require('../rules/independent-arcane-structural-control'),Skills=require('../rules/independent-candidate-skills'),
    Higher=require('../rules/independent-original-higher-architectures'),crypto=require('node:crypto'),
    seal=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -214,6 +214,52 @@ console.log('P2 autonomous candidate Arcane First Circle PASS: '+JSON.stringify(
   bad.source.architectureExercise.matrixFormationSeal='foreign';bad.seal=seal(bad.source);
   A.equal(Skills.verifySources(forged,fp),false);
   console.log('P6 genuine autonomous Fourth Circle formation PASS '+JSON.stringify({extraDays,firstMatrixDay,formationDay:f.source.day,degree:f.source.check.degree,capacity:view.capacity,energy:view.currentEnergy,researchRows:research.length,accepted:research.filter(r=>r.source.accepted).length}));
+  if(process.argv.includes('--autonomous-fifth-formation')){
+   // One already source-born practitioner, actual natural Fourth prefix.
+   // Establish only a calibrated local installation and dated permission;
+   // no GM-authored training, daily survey, choice, progress or roll.
+   const Station=require('../world/arcane-field-research-sites'),Core=require('../rules/core'),
+    actor=()=>Realm.peek(s).emergentPeople.people[p.id],body=()=>Combat.get(s,'npc_'+p.id),
+    phrase='The existing local calibrated research installation has a four-metre measured boundary, isolated reference, safe withdrawal and voluntary exclusive access for the named practitioner.';
+   let fifthDays=0,windows=0,lastEnd=-1,lastSite=null;
+   const fifthRows=()=>actor().originalArcaneHigherArchitecture.sessions.filter(r=>r.source.origin===Higher.ORIGIN&&r.source.stage===5);
+   const fifthForm=()=>fifthRows().find(r=>r.source.kind==='form'&&r.source.check?.success);
+   while(fifthDays<1080&&!fifthForm()){
+    const day=Math.floor(s.world.minutes/1440),a=actor(),site=People.shift(a,day,Realm.peek(s))?.location;
+    // Do not relocate the actor or alter their life to keep access.
+    // Renew only the established local permission at its actual expiry.
+    if(day>=lastEnd&&site===s.world.location&&a.status==='active'&&body()?.status==='ok'){
+     if(lastSite!==null)A.equal(site,lastSite);
+     const before={rng:a.rngState,worldRng:s.rngState,minute:s.world.minutes,stamina:body().stamina,
+      architecture:JSON.stringify(a.originalArcaneHigherArchitecture),player:JSON.stringify(s.player)};
+     Core.event(s,'story',phrase,{origin:Station.WITNESS,actorId:a.actorId,location:site,radiusMetres:4,firstDay:day+1,lastDay:day+90,
+      actualInstalledCalibratedReference:true,explicitStandingIndividualPermission:true,exclusiveMorningSlot:true,personalManaOnly:true,isolatedFromOthers:true,
+      actualPhysicalInstallation:phrase,actualMeasuredBoundary:phrase,actualCalibratedAmbientReference:phrase,actualContestableInterferenceReference:phrase,
+      actualAuthorityAndVoluntaryAccess:phrase,actualSafeWithdrawal:phrase});
+     const result=Station.record(s,{actorId:a.actorId,witnessIndex:s.log.length-1});A.ok(result.stationSeal);
+     A.equal(actor().rngState,before.rng);A.equal(s.rngState,before.worldRng);A.equal(s.world.minutes,before.minute);A.equal(body().stamina,before.stamina);
+     A.equal(JSON.stringify(actor().originalArcaneHigherArchitecture),before.architecture);A.equal(JSON.stringify(s.player),before.player);
+     windows++;lastEnd=result.lastDay;lastSite=site;
+    }
+    const start=s.world.minutes;E.advance(s,30*1440);World.finalizeTime(s,start);fifthDays+=30;
+    const current=actor();A.equal(Skills.verifySources(s,current),true);A.equal(Power.verifyNights(s,current),true);A.equal(Station.verify(s),true);
+    A.deepEqual(s.player.arcane,playerArcane);A.deepEqual(s.player.skills.arcana,skill);
+    A.equal(JSON.stringify(current.originalArcaneMatrix),frozenMatrix);A.equal(current.originalArcaneFieldOpportunities,undefined);
+    const v=Higher.privateStatus(s,current,'arcane');
+    if(fifthDays%90===0||fifthForm())console.log('P6 source-born standing Fifth sample '+JSON.stringify({fifthDays,windows,stage:v.earnedStage,energy:v.currentEnergy,stability:v.stability,
+     dynamicMastery:v.scopedMastery.find(m=>m.scope.application==='dynamic')?.degree,fifth:v.stages.find(x=>x.stage===5),researchRows:fifthRows().length,wounds:body().wounds,site}));
+   }
+   const fifth=fifthForm(),current=actor(),v=Higher.privateStatus(s,current,'arcane');
+   A.ok(fifth,'Actual source-born Fifth formation under established standing access required: '+JSON.stringify({fifthDays,windows,stage:v.earnedStage,rows:fifthRows().length,energy:v.currentEnergy,wounds:body().wounds}));
+   A.equal(v.earnedStage,5);A.ok(v.scopedMastery.some(m=>m.scope.application==='dynamic'&&m.degree>=3));
+   A.ok(fifthRows().every(r=>r.source.witness===undefined&&r.source.offscreenOpportunity?.dailyProof?.focus==='arcane'&&r.source.architectureExercise?.access?.stationReference&&r.source.energySpent===r.source.before.energy-r.source.after.energy));
+   for(const component of ['fieldBoundary','ambientCoupling','feedbackIsolation'])A.ok(fifthRows().some(r=>r.source.candidateResponse?.component===component&&r.source.candidateResponse.complete));
+   A.equal(v.intermediateStages.some(m=>m.name==='Field-Matrix Coherence'),true);
+   const altered=structuredClone(s),ap=Realm.peek(altered).emergentPeople.people[p.id],bad=ap.originalArcaneHigherArchitecture.sessions.find(r=>r.source.stage===5&&r.source.architectureExercise);
+   bad.source.architectureExercise.access.stationReference.stationSeal='foreign';bad.seal=seal(bad.source);
+   A.equal(Skills.verifySources(altered,ap),false);
+   console.log('P6 source-born standing Fifth formation PASS '+JSON.stringify({fifthDays,windows,formationDay:fifth.source.day,degree:fifth.source.check.degree,capacity:v.capacity,energy:v.currentEnergy,researchRows:fifthRows().length,accepted:fifthRows().filter(r=>r.source.accepted).length}));
+  }
   process.exit(0);
  }
 
