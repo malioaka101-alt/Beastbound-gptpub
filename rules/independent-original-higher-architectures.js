@@ -218,7 +218,7 @@ function replay(s,p,system,base){
     q.combatSeal!==body.npcOrigin.seal||!int(q.minute,state.lastEnd,s.world.minutes)||q.started!==q.minute||
     q.day!==Math.floor(q.minute/1440)||!int(q.day,state.lastDay+1)||q.minute%1440<480||q.minute%1440+15>1080||
     !Places.location(s,q.site)||!Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||
-    q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||!int(q.rngBefore,1,4294967295)||q.personality!==p.personality||!int(q.fatigue,0,100)||
+    q.witnessHash!==hash(q.witness??q.offscreenOpportunity)||used.has(q.witnessHash)||!int(q.rngBefore,1,4294967295)||q.personality!==p.personality||!int(q.fatigue,0,100)||
     !eq(q.woundsBefore,[0,0,0])||!eq(q.woundsAfter,q.woundsBefore)||
     !Control.replay(s,p,state,q,history,timeline.before('arcana',q.minute),Early.chance({personality:q.personality,fatigue:q.fatigue}))||
     q.completedMinute>s.world.minutes)return null;
@@ -506,6 +506,13 @@ function afterNight(s,p,night,system){
   ...(system==='arcane'?{actualOriginalManaRestored:restored}:{originalSoulReserveRestored:restored}),
   noFreeReplenishment:true};
 }
+// Return the one existing, replayed reserve owner to the autonomous control
+// route. Its sessions, not a writable second balance, are authoritative.
+function arcaneControlAccount(s,p){
+ if(s.mechanicsVersion!==2||!p?.[keys.arcane])return null;
+ const state=replay(s,p,'arcane',prior(s,p,'arcane'));
+ return state?{r:p[keys.arcane],history:p[keys.arcane].sessions,state}:null;
+}
 function privateStatus(s,p,system){
  if(!p?.[keys[system]])return null;
  const state=replay(s,p,system,prior(s,p,system));
@@ -516,4 +523,4 @@ function privateStatus(s,p,system){
    stage:Number(stage),name:system==='arcane'?Number(stage)===4?'Dynamic Architecture':Arcane.SPEC[stage].name:Soul.SPEC[stage].name,
    points:r.points,strain:r.strain,...(r.architecture?{architecture:structuredClone(r.architecture)}:{}),...(r.identity?{identity:structuredClone(r.identity)}:{}),formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
 }
-module.exports={ORIGIN,NIGHT,APPLICATION,verify,work:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k),afterNight,afterCandidateNight,privateStatus,usedDay,application,controlWork:(s,p)=>Core.atomic(s,t=>controlWork(t,p))};
+module.exports={ORIGIN,NIGHT,APPLICATION,verify,work:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k),afterNight,afterCandidateNight,privateStatus,arcaneControlAccount,usedDay,application,controlWork:(s,p)=>Core.atomic(s,t=>controlWork(t,p))};
