@@ -34,6 +34,7 @@ function scope(s,root,d,minute){
  // included an unused Sea reference for non-Sea operations, so restrict
  // new work at its entry point rather than invalidating recorded history.
  if(d.application==='gate')return gate(s,root,d.gate,minute);
+ if(d.application==='gate-weave')return Shared.gateWeave(d,root.earnedGates,n=>gate(s,root,n,minute));
  if(d.application==='sea'){
   const a=root.earnedSea;
   if(!a||a.completedMinute>minute||d.seaFormationSeal!==a.sourceSeal||!prose(d.actualReservoirDrawAndReturnObservation)||d.noNewQiOrReserveExpansion!==true)return null;
@@ -43,15 +44,16 @@ function scope(s,root,d,minute){
    sourceSeals:[a.sourceSeal,...gs.flatMap(x=>x.sourceSeals)],baseDC:law.actualDC};
  }
  if(d.application==='route')return route(s,root,d.routeId,minute);
- if(d.application==='circuit'){
+ if(['circuit','synthesis'].includes(d.application)){
   if(!prose(d.actualConnectedReturnObservation)||d.noParallelFlowOrNewPassage!==true)return null;
   const legs=Web.circuitProof(s,root.earnedWeb,d.circuitLegs,minute).legs,
    first=legs.reduce((a,b,i)=>b.routeId.localeCompare(legs[a].routeId)<0?i:a,0),
    canonical=[...legs.slice(first),...legs.slice(0,first)],
    scopes=canonical.map(x=>route(s,root,x.routeId,minute));
   if(scopes.some(x=>!x))return null;
-  return {application:'circuit',routeIds:canonical.map(x=>x.routeId),legs:canonical,
+  const a={application:'circuit',routeIds:canonical.map(x=>x.routeId),legs:canonical,
    sourceSeals:[...new Set(scopes.flatMap(x=>x.sourceSeals))],baseDC:Math.max(...scopes.map(x=>x.baseDC))+2};
+  return d.application==='synthesis'?Shared.synthesis(d,a,scopes):a;
  }
  // Player formation receipts differ from independent formation receipts.
  // Reuse their actual verified route/tissue/plan roots, not fabricated NPC
@@ -100,9 +102,9 @@ function witness(s,w,minute,site){
 }
 function exclusiveScope(d){
  if(!d)return false;
- const sourceKeys=['gate','routeId','seaFormationSeal','circuitLegs','advancedFormationSeal','resonanceSeal','tissue','radiusMetres','environment','constitutionPlanSeal'];
+ const sourceKeys=['gate','weaveGates','routeId','seaFormationSeal','circuitLegs','advancedFormationSeal','resonanceSeal','tissue','radiusMetres','environment','constitutionPlanSeal'];
  const allowed={
-  gate:['gate'],sea:['seaFormationSeal'],route:['routeId'],circuit:['circuitLegs'],
+  gate:['gate'],'gate-weave':['weaveGates'],synthesis:['circuitLegs'],sea:['seaFormationSeal'],route:['routeId'],circuit:['circuitLegs'],
   intent:['routeId','advancedFormationSeal'],physique:['routeId','advancedFormationSeal','tissue'],resonance:['routeId','advancedFormationSeal','tissue','resonanceSeal'],
   domain:['routeId','advancedFormationSeal','radiusMetres','environment'],
   constitution:['routeId','advancedFormationSeal','constitutionPlanSeal']
@@ -175,7 +177,7 @@ function status(s){
  const root=Early.permanent(s),history=rows(s),scopes=[];
  for(const r of history)if(!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
  const profiles=scopes.map(a=>Shared.mastery(history,a,s.world.minutes));
- return {profiles,availability:profiles.map(p=>scopeAvailability(s,root,history,p)),noStageOrTechnique:true};
+ return {profiles,availability:profiles.map(p=>scopeAvailability(s,root,history,p)),interstitials:Shared.interstitials(history,s.world.minutes),noStageOrTechnique:true};
 }
 function work(s,{witnessIndex,...extra}={}){
  return C.atomic(s,t=>{
