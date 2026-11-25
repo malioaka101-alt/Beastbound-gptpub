@@ -233,7 +233,7 @@ function expressionVerify(s,p,r,body){
   if(!earned||!eq(earned,q.earned)||q.kind==='assume'&&(old.active||old.cooldownRemaining)||
    q.kind==='release'&&(!old.active||q.activationSeal!==old.activationSeal))return false;
   const roll={rngState:q.rngBefore};
-  if(q.choice!==Core.die(roll,100)||q.accepted!==(q.choice<=q.chance))return false;
+  if(candidate&&q.kind==='release'?(q.choice!==null||q.accepted!==true||q.witness.details.voluntarySelfWithdrawal!==true):q.choice!==Core.die(roll,100)||q.accepted!==(q.choice<=q.chance))return false;
   let check=null,spent=0,injury=false,window=null;
   if(q.kind==='assume'){
    if(q.duration!==q.witness.details.safeMinutes||q.activationSeal!==null)return false;
@@ -271,7 +271,7 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   !expressionWitness(witness,p,kind,site,start)||
   (kind==='assume'?minutes!==witness.details.safeMinutes:minutes!==undefined))
   throw Error('Actual present uninjured adult with verified Adaptive VI and fresh measured original witness required');
- if(candidate&&(!require('./independent-candidate-skills').verifySources(s,p)||Early.candidateUsedDay(p)>=day||s.table?.activeTacticalPursuit||witness.details.formationSeal!==earned.formationSeal||witness.details.noNewSpeciesTraitOrAutomaticResistance!==true||witness.details.selfOnly!==true))throw Error('Exact earned Adaptive VI scope and unused independent discipline day required');
+ if(candidate&&(!require('./independent-candidate-skills').verifySources(s,p)||(kind==='assume'&&Early.candidateUsedDay(p)>=day)||s.table?.activeTacticalPursuit||witness.details.formationSeal!==earned.formationSeal||witness.details.noNewSpeciesTraitOrAutomaticResistance!==true||witness.details.selfOnly!==true||kind==='release'&&witness.details.voluntarySelfWithdrawal!==true))throw Error('Exact earned Adaptive VI scope and unused independent discipline day required');
  const skill=candidate?require('./independent-candidate-skills').at(p,'body',start):null;
  const rows=r.expressions||[],witnessHash=hash(witness),old=expressionState(rows,start);
  if(rows.length>=480||[...rows,...r.sessions].some(x=>x.source.witnessHash===witnessHash)||
@@ -280,7 +280,7 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   throw Error('Original adaptive expression is active, recovering, unavailable or witness already used');
  const mode=kind==='assume'?Law.adaptiveSpec(minutes,p.mechanicalFoundation.baselineAttributes.con,skill?.rank??0,earned.strain):null;
  if(mode&&body.stamina<mode.cost)throw Error('Actual available Combat Stamina required for measured adaptive duration');
- const rngBefore=p.rngState,chance=Early.chance(p),choice=Core.die(p,100),accepted=choice<=chance,
+ const rngBefore=p.rngState,chance=Early.chance(p),choice=candidate&&kind==='release'?null:Core.die(p,100),accepted=choice===null||choice<=chance,
   staminaBefore=body.stamina,maxBefore=body.maxStamina,woundsBefore=[...body.wounds];
  let check=null,spent=0,window=null;
  if(accepted&&mode){
