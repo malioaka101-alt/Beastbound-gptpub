@@ -125,3 +125,70 @@ test('actual candidate Phase III Matrix and Lattice progress from the same indep
   A.equal(third.verify(s,bad),false);Skills.timeline(p);
  }
 });
+
+
+test('all four independent early Arcane controls conserve the active reserve across original handoffs',()=>{
+ // Controlled prior Core/First rites, presence, recovery and potential.
+ // Actual post-formation action, checks, skill timeline, Mana replay,
+ // Second/Third formation and frozen handoffs are not replaced.
+ const E=require('../engine'),Law=require('../rules/higher-architecture-shared-original-law'),Depth=require('../rules/arcane-architecture-depth'),
+ Arcane=require('../rules/arcane-higher-circles'),actorId='emergent:person_1',id='person_1',originHash='origin',
+ p={id,actorId,originHash,name:'Test practitioner',personality:'steady',fatigue:0,status:'active',ageBand:'adult, exact birthday not established',rngState:1,mechanicalFoundation:{seal:'foundation',baselineAttributes:{int:20,wis:20}}},
+ body={status:'ok',stamina:30,maxStamina:30,wounds:[0,0,0],npcOrigin:{actorId,seal:'body'}},
+ s={mechanicsVersion:2,world:{location:'crossing',minutes:2040},rngState:777,player:{mana:99},log:[],table:{realm:{emergentPeople:{people:{[id]:p}},independentPersonLives:{people:{[id]:{interests:['arcane']}}}},combatants:{npc_person_1:body}}};
+ const get=()=>s.table.realm.emergentPeople.people[id],phys=()=>s.table.combatants.npc_person_1,earlyRecord=()=>get().originalEarlyDisciplinePreparation.arcane;
+ const rite=(target,day,geometry,outcome)=>row({actorId,individualOriginHash:originHash,day,startMinute:day*1440+600,actualMinutes:180,accepted:true,target,outcome,geometryAfter:geometry,check:{success:true,degree:'exceptional'}});
+ const core=rite('core',0,'seeded core','ignited');
+ p.originalEarlyDisciplinePreparation={arcane:{sessions:[core],lastAttemptDay:0,manaRests:[]}};
+ p.originalArcaneCore={coreIgnited:true,circles:0,geometry:'seeded core',originalSourceHash:core.seal,structuredMana:Build.arcaneProfile(0).mana,currentMana:0};
+ const early={chance:()=>59,candidateUsedDay:a=>Math.max(a.originalEarlyDisciplinePreparation.arcane.lastAttemptDay,a.originalEarlyDisciplinePreparation.arcane.manaRests.filter(x=>x.source.origin===Control.ORIGIN).at(-1)?.source.day??-1,a.originalArcaneCircleTwo?.lastAttemptDay??-1,a.originalArcaneMatrix?.lastAttemptDay??-1),verify:(state,a)=>Night.replay(state,a,a.originalEarlyDisciplinePreparation.arcane)?.currentMana===a.originalArcaneCore.currentMana};
+ const presence={resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>true},places={location:()=>({biome:'settlement'})},night={verifiedNight:(_s,_p,q)=>q.originalNightSource?.endMinute===q.completedMinute};
+ const R=load('../rules/capability-response',{'./potential-mechanics':{readForActor:()=>({available:true,score:9})}});
+ const Shared=load('../rules/arcane-structural-control',{'./core':Core,'../engine':E,'./capability-response':R,'./higher-architecture-shared-original-law':Law,'./build':Build,'./arcane-architecture-depth':Depth,'./scoped-capability-mastery':require('../rules/scoped-capability-mastery'),'node:crypto':Crypto,'./arcane-higher-circles':Arcane,'./arcane-shared-original-circle-two':require('../rules/arcane-shared-original-circle-two'),'./arcane-shared-original-matrix':require('../rules/arcane-shared-original-matrix')});
+ let Night,second,third,higher;
+ const controlDeps={'./arcane-structural-control':Shared,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto,'../world/lived-places':places,'../world/person-presence':presence,'./independent-candidate-skills':Skills,'./independent-original-discipline-preparation':early};
+ Object.defineProperty(controlDeps,'../world/independent-arcane-night-mana',{get:()=>Night});
+ const Control=load('../rules/independent-arcane-structural-control',controlDeps);
+ const handoffDeps={'node:crypto':Crypto,'./build':Build,'../world/independent-meridian-night-qi':night};Object.defineProperty(handoffDeps,'../world/independent-arcane-night-mana',{get:()=>Night});
+ const H=load('../rules/independent-later-reserve-handoff',handoffDeps);
+ const common={'node:crypto':Crypto,'./core':Core,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./build':Build,'./independent-original-discipline-preparation':early,'./independent-later-reserve-handoff':H,'../world/independent-original-power-days':{opportunityEvidence:()=>({actual:true}),verifyEvidence:()=>true},'./independent-original-basic-techniques':{ORIGIN:'study'},'./independent-arcane-external-mana':{ORIGIN:'external'},'./independent-arcane-structural-control':Control};
+ second=load('../rules/independent-original-arcane-circle-two',{...common,'./arcane-shared-original-circle-two':require('../rules/arcane-shared-original-circle-two')});
+ third=load('../rules/independent-original-arcane-matrix-three',{...common,'./independent-original-arcane-circle-two':second,'./arcane-shared-original-matrix':require('../rules/arcane-shared-original-matrix')});
+ Night=load('../world/independent-arcane-night-mana',{'node:crypto':Crypto,'../rules/build':Build,'./independent-meridian-night-qi':night,'../rules/independent-original-arcane-circle-two':second,'../rules/independent-original-arcane-matrix-three':third,'../rules/independent-original-discipline-preparation':early,'../rules/independent-arcane-structural-control':Control});
+ const verify=(state,a)=>early.verify(state,a)&&second.verify(state,a)&&third.verify(state,a);
+ higher=load('../rules/independent-original-higher-architectures',{...common,'../engine':{...E,advance:(state,n)=>state.world.minutes+=n},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},'./independent-original-arcane-matrix-three':third,'./independent-original-soul-lattice-three':{},'./arcane-dynamic-architecture':{},'./arcane-higher-circles':Arcane,'./soul-higher-architecture':{},'./higher-architecture-shared-original-law':Law,'../world/simulation':{peek:state=>state.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':presence,'../world/lived-places':places,'./arcane-architecture-depth':Depth,'./soul-identity-depth':{},'./independent-candidate-skills':{...Skills,verifySources:verify}});
+ function choose(kind){for(let n=1;n<100000;n++){const rng={rngState:n},c=Core.die(rng,100),d=Core.die(rng,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='fail'?1:20)){get().rngState=n;return;}}throw Error('seed');}
+ function nextDay(){const day=Math.floor(s.world.minutes/1440)+1;s.world.minutes=day*1440+600;phys().stamina=30;Night.afterNight(s,get(),{seal:'night-'+day,source:{endMinute:day*1440,completedDay:day}});}
+ const prose='Witnessed individual architectural response and independent safe countertest under the supported load.';
+ function offer(application,mode,load,order,interference,extra={}){
+  const a=Control.earlyScopes(get(),Control.earlierAccount(s,get()).state.stage,s.world.minutes).find(x=>x.application===application);
+  const d={origin:Control.WITNESS,actorId,location:'crossing',application,formationSeal:a.formationSeal,architectureScope:a.architectureScope,mode,load,controlOrder:order,interference,unassisted:true,noNewStructureSpellOrExternalEffect:true,
+   actualRoleResponses:prose,actualRestorationToBaseline:prose,actualCountertest:prose,actualLoadBoundary:prose,actualAdaptation:prose,actualConcurrentControl:prose,actualSafeIsolation:prose,actualIndependentDesign:prose,...Object.fromEntries(Shared.DEFINITIONS[application].observations.map(k=>[k,prose])),...extra};
+  Core.event(s,'story',prose,d);return {actorId,witnessIndex:s.log.length-1};
+ }
+ function train(application){
+  const roles=Shared.DEFINITIONS[application].roles,basic=[roles[0],roles[1],roles[0]],integrated=[...roles,roles[0]],independent=[roles[0],...roles.slice(1).reverse(),roles[0]];
+  nextDay();choose('success');const bad=offer(application,'basic',1,basic,'baseline',{formationSeal:'other'}),snapshot=JSON.stringify(s);
+  A.throws(()=>higher.controlWork(s,bad),/Actual earned independent Arcane scope/);A.equal(JSON.stringify(s),snapshot);
+  choose('refuse');let before=Control.earlierAccount(s,get()).state,sta=phys().stamina;
+  A.equal(higher.controlWork(s,offer(application,'basic',1,basic,'baseline')).independentlyAccepted,false);
+  A.equal(Control.earlierAccount(s,get()).state.energy,before.energy);A.equal(phys().stamina,sta);
+  for(const [mode,load,order,interference] of [['basic',1,basic,'baseline'],['basic',1,basic,'baseline'],['basic',3,basic,'baseline'],['adapted',2,integrated,'ambient-shift'],['integrated',3,integrated,'baseline'],['independent',3,independent,'ambient-shift'],['independent',3,independent,'interruption']]){
+   nextDay();choose('success');before=Control.earlierAccount(s,get()).state;sta=phys().stamina;const rng={rngState:get().rngState};Core.die(rng,100);Core.die(rng,20);
+   const result=higher.controlWork(s,offer(application,mode,load,order,interference)),account=Control.earlierAccount(s,get()),q=account.history.at(-1).source;
+   A.equal(result.completed,true);A.equal(account.state.energy,before.energy-q.plan.manaSpent);A.equal(phys().stamina,sta-1);A.equal(get().rngState,rng.rngState);A.equal(s.rngState,777);A.equal(s.player.mana,99);A.equal(verify(s,get()),true);
+  }
+  const m=Control.allProfiles(get(),[],s.world.minutes).find(x=>x.scope.application===application);A.ok(m.degree>=8);console.log('P6 independent early '+application+' scope verified through degree '+m.degree);
+ }
+ train('core');
+ nextDay();const day=Math.floor(s.world.minutes/1440),first=rite('circle1',day,'individual single channel geometry','circle-formed');earlyRecord().sessions.push(first);earlyRecord().lastAttemptDay=day;Object.assign(get().originalArcaneCore,{circles:1,geometry:first.source.geometryAfter,structuredMana:Build.arcaneProfile(1).mana,originalCircleOneSourceHash:first.seal});s.world.minutes+=180;
+ train('first');
+ nextDay();choose('success');const oldEarly=JSON.stringify({early:earlyRecord(),core:get().originalArcaneCore}),energy=get().originalArcaneCore.currentMana,ctx={actor:get(),body:phys(),workDay:Math.floor(s.world.minutes/1440),site:'crossing',originalShiftHash:'shift'};s.world.minutes+=180;
+ A.equal(second.afterDaily(s,ctx).completed,true);A.equal(get().originalArcaneCircleTwo.candidateHandoff.balance,energy);A.equal(JSON.stringify({early:earlyRecord(),core:get().originalArcaneCore}),oldEarly);
+ train('dual');nextDay();choose('success');const oldSecond=JSON.stringify(get().originalArcaneCircleTwo),balance=get().originalArcaneCircleTwo.manaRemaining;
+ Object.assign(ctx,{actor:get(),body:phys(),workDay:Math.floor(s.world.minutes/1440)});s.world.minutes+=180;A.equal(third.afterDaily(s,ctx).completed,true);A.equal(get().originalArcaneMatrix.candidateHandoff.balance,balance);
+ train('matrix');A.equal(JSON.stringify(get().originalArcaneCircleTwo),oldSecond);A.equal(JSON.stringify({early:earlyRecord(),core:get().originalArcaneCore}),oldEarly);
+ A.equal(Control.allProfiles(get(),[],s.world.minutes).length,4);A.equal(verify(s,get()),true);
+ const bad=structuredClone(get());const last=bad.originalArcaneMatrix.sessions.at(-1);last.source.energyAfter++;last.seal=hash(last.source);A.equal(third.verify(s,bad),false);
+ console.log('P6 independent early control original reserve handoffs and historical mastery PASS');
+});
