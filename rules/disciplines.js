@@ -176,7 +176,8 @@ function firstArcaneArchitecture(s){
   throw Error('Second Circle requires a genuinely earned, source-dated and internally consistent Mana Core and First Circle architecture');
  return {core,first,profile};
 }
-function arcaneCircleWork(s,params={}){
+function arcaneCircleWork(s,params={}){return s.mechanicsVersion===2?C.atomic(s,t=>arcaneCircleWorkOriginal(t,params)):arcaneCircleWorkOriginal(s,params);}
+function arcaneCircleWorkOriginal(s,params={}){
  const circleLaw=require('./arcane-shared-original-circle-two');
  if(!params||typeof params!=='object'||Array.isArray(params)||
   Object.keys(params).some(k=>!['design','minutes','route','guidanceId'].includes(k)))
@@ -201,9 +202,12 @@ function arcaneCircleWork(s,params={}){
  const startMinute=s.world.minutes,from=a.geometry;
  const work=old||{target:2,originalGeometry:from,progress:0,attempts:[]};
  const designNote=design.trim();
+ const candidate=s.mechanicsVersion===2?require('./arcane-early-capability'):null,
+  snapshot=candidate?candidate.laterSnapshot(s,2,minutes,theory):null;
  const result=C.check(s,{modifier:modifier(s,'arcane')+
   circleLaw.stabilityBonus(a.coreStability)+(theory?.bonus||0),
   dc:circleLaw.DC,label:'Second Arcane Circle — dual-channel integration'});
+ const rollEvent=candidate?structuredClone(s.log.at(-1)):null;
  const effort=circleLaw.earned(result);
  // Consume actual mana only after all material/anatomical prerequisites were
  // met. The check remains the sole source of success and complications.
@@ -213,7 +217,7 @@ function arcaneCircleWork(s,params={}){
  if(result.degree==='severe failure'){
   backlash=true;a.coreStability=circleLaw.stabilityAfter(a.coreStability,result);
   U.ensurePlayer(s);Combat.harm(s,Combat.get(s,'player'),2);
-  U.sync(s,{source:'wounds'});
+  if(!candidate)U.sync(s,{source:'wounds'});
  }else if(result.success)a.coreStability=circleLaw.stabilityAfter(a.coreStability,result);
  const priorIndex=s.log.length-1,
   check=result,
@@ -251,8 +255,11 @@ function arcaneCircleWork(s,params={}){
    witnessSource:witness.originalSource});
   work.progress=circleLaw.REQUIRED;work.completed=true;constructed=true;
  }
+ if(candidate)candidate.laterRecord(s,snapshot,attempt,result,rollEvent,constructed);
  E.advance(s,minutes);W.finalizeTime(s,startMinute);
+ if(candidate&&backlash)U.sync(s,{source:'wounds'});
  U.sync(s,{source:'legacy'});
+ if(candidate)candidate.permanent(s);
  C.event(s,'progress',constructed?
   'The Second Arcane Circle is structurally integrated into two working channels.':
   backlash?'The Circle revision suffers genuine Arcane backlash.':
@@ -1289,7 +1296,8 @@ function matrixStatus(s){
   ...(reason?{reason}:{}),
   note:'Earn a stable third resonance layer; no compound spell or formula is granted by rank alone'};
 }
-function matrixWork(s,params={}){
+function matrixWork(s,params={}){return s.mechanicsVersion===2?C.atomic(s,t=>matrixWorkOriginal(t,params)):matrixWorkOriginal(s,params);}
+function matrixWorkOriginal(s,params={}){
  const matrixLaw=require('./arcane-shared-original-matrix');
  if(!params||typeof params!=='object'||Array.isArray(params)||
     Object.keys(params).some(k=>!['design','focus','minutes','guidanceId','route'].includes(k)))
@@ -1320,8 +1328,11 @@ function matrixWork(s,params={}){
   attempts:[],completed:false};
  const start=s.world.minutes,designNote=design.trim();
  const coreMod=matrixLaw.stabilityBonus(a.coreStability);
+ const candidate=s.mechanicsVersion===2?require('./arcane-early-capability'):null,
+  snapshot=candidate?candidate.laterSnapshot(s,3,minutes,theory):null;
  const check=C.check(s,{modifier:modifier(s,'arcane')+coreMod+(theory?.bonus||0),
   dc:matrixLaw.DC,label:'Third Circle — resonant matrix '+focus});
+ const rollEvent=candidate?structuredClone(s.log.at(-1)):null;
  const earned=matrixLaw.earned(check);
  s.player.mana-=manaSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
@@ -1329,7 +1340,7 @@ function matrixWork(s,params={}){
  if(check.degree==='severe failure'){
   backlash=true;a.coreStability=matrixLaw.stabilityAfter(a.coreStability,check);
   U.ensurePlayer(s);Combat.harm(s,Combat.get(s,'player'),2);
-  U.sync(s,{source:'wounds'});
+  if(!candidate)U.sync(s,{source:'wounds'});
  }else if(check.success)a.coreStability=matrixLaw.stabilityAfter(a.coreStability,check);
  record.progress=Math.min(matrixLaw.REQUIRED,record.progress+earned);
  const entry={startedMinute:start,location:self.site,focus,design:designNote,
@@ -1358,7 +1369,10 @@ function matrixWork(s,params={}){
    witnessSource:MATRIX_SOURCE});
   record.progress=matrixLaw.REQUIRED;record.completed=true;formed=true;
  }
- E.advance(s,minutes);W.finalizeTime(s,start);U.sync(s,{source:'legacy'});
+ if(candidate)candidate.laterRecord(s,snapshot,entry,check,rollEvent,formed);
+ E.advance(s,minutes);W.finalizeTime(s,start);
+ if(candidate&&backlash)U.sync(s,{source:'wounds'});
+ U.sync(s,{source:'legacy'});if(candidate)candidate.permanent(s);
  C.event(s,'progress',formed?
   'The third Mana Circle settles into a verified stable resonance matrix.':
   backlash?'Unstable matrix feedback strains the Mana Core.':
