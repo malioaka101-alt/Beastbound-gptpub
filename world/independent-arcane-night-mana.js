@@ -11,10 +11,18 @@ function replay(s,p,r){
  if(!Array.isArray(rows)||rows.length>480)return null;
  const rites=r.sessions.filter(x=>['ignited','circle-formed'].includes(x.source?.outcome));
  if(!rites.length)return rows.length?null:{currentMana:0,maxMana:0};
- let currentMana=0,lastEnd=0,stage=0,maxMana=0;
+ let currentMana=0,lastEnd=0,stage=0,maxMana=0,stability=90,lastDay=-1;const history=[];
  const checkedHistory={offscreen:false,witnessed:false},days=new Set();
  for(const row of rows){
   const q=row?.source;
+  if(q?.origin==='candidate-independent-arcane-structural-control-v1'){
+   const Control=require('../rules/independent-arcane-structural-control');
+   while(stage<rites.length&&rites[stage].source.startMinute+rites[stage].source.actualMinutes<=q.minute){maxMana=Build.arcaneProfile(stage).mana;stage++;}
+   if(!stage||r.sessions.some(x=>x.source.startMinute<q.completedMinute&&x.source.startMinute+x.source.actualMinutes>q.minute))return null;
+   const state={stage:stage-1,energy:currentMana,stability,stages:{},controlOwner:'early',lastEnd,lastDay};
+   if(!Control.validEarlier(s,p,row,state,history))return null;
+   currentMana=state.energy;stability=state.stability;lastEnd=state.lastEnd;lastDay=state.lastDay;history.push(row);continue;
+  }
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||
    q.individualOriginHash!==p.originHash||q.originalCombatEntrySeal!==s.table?.combatants?.['npc_'+p.id]?.npcOrigin?.seal||
    !Number.isInteger(q.completedMinute)||q.completedMinute>s.world.minutes||
@@ -31,7 +39,7 @@ function replay(s,p,r){
   currentMana+=restored;lastEnd=q.completedMinute;days.add(q.completedDay);
  }
  maxMana=Build.arcaneProfile(rites.length-1).mana;
- return {currentMana,maxMana};
+ return {currentMana,maxMana,stability};
 }
 function recover(s,p,night,sourceKind){
  if(s.mechanicsVersion!==2||!p.originalArcaneCore)return null;
