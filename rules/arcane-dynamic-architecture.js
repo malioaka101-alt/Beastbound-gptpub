@@ -135,7 +135,7 @@ function candidateReplay(s,base){
  need(eq(l.architecture,arch)&&l.points===Depth.total(arch)&&l.strain===strain&&!!formed===(a.circles>=4));
  const result={...base,...(lattice?{circleLattice:lattice}:{}),dynamicArchitecture:{scope:arch.scope,components:arch.components,points:l.points,strain:l.strain,sourceSeal:l.sourceHash,formed:!!formed,noNewCircleOrSpell:!formed}};
  if(!formed)return result;
- need(a.dynamicGeometry===x.design&&a.circles===4);
+ need(a.dynamicGeometry===x.design&&a.circles>=4);
  const quality=Math.min(({exceptional:1000,strong:850,success:650})[formed.source.check.degree]||0,formed.source.candidate.stabilityBefore*10);
  need(quality>0);
  const v={...base.relativePermille};v.force+=Math.trunc(17000*quality/1000);v.speed+=Math.trunc(1875*quality/1000);v.impactTolerance+=Math.trunc(38000*quality/1000);
