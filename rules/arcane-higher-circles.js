@@ -151,6 +151,14 @@ function networkProof(s,d,minute,site){
   throw Error('Actual existing local Mana network, connected topology and bounded collapse evidence required');
  return {networkId,site,region,siteProof,topology,noAutomaticNetworkControlOrEnergyDraw:true};
 }
+// Reuse the original stage-specific evidence law for post-formation control.
+// The caller supplies only an already verified formation and current witness.
+function structuralScopeProof(s,stage,d,minute,formed){
+ if(stage===7)return eq(astralProof(s,d,minute),formed.layer);
+ if(stage===8)return eq(lawProof(s,d,minute,formed.law.site,formed.law.lawRef),formed.law);
+ if(stage===9)return eq(networkProof(s,d,minute,formed.network.site),formed.network);
+ return false;
+}
 function scopeMatches(s,stage,d,arch,x,minute){
  if(stage===5)return d.noAutomaticFieldEffect===true&&d.measuredRadiusMetres===arch.scope.radiusMetres;
  if(stage===6)return eq(tissueProof(s,d),x.candidateTissue);
@@ -600,4 +608,4 @@ function status(s){
   abilityBoundary:'Higher Circles extend real architecture only; each spell, spiritual influence and environmental effect requires a distinct learned source'};
 }
 module.exports={ORIGIN,MAP,PRACTICE,TEST,REPAIR,SPEC,
- map,work,repair,complete,status,verify,originalLaw,candidateReplay};
+ map,work,repair,complete,status,verify,originalLaw,candidateReplay,structuralScopeProof};
