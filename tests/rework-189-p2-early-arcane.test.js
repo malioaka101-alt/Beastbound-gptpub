@@ -327,6 +327,21 @@ function originalFormula(state,properties){
  A.equal(z.table.arcaneTechniques?.[id],undefined,'No grant of carrier spell');
  const e=Design.earnedPersonal(z,d.id);A.equal(e.techniqueArchitecture.identity.developmentBasis,'formed-architecture');A.equal(e.techniqueArchitecture.mastery,null);A.equal(e.techniqueArchitecture.grade,2);A.equal(e.techniqueArchitecture.complexity,e.candidateVariation.law.formula.complexity);
  A.deepEqual(Design.earnedPersonal(JSON.parse(JSON.stringify(z)),d.id),e);
+ // Actual authored method is independently transferable knowledge, not
+ // a copy of the carrier. Use the existing single physical custody owner.
+ {
+  const page=structuredClone(z),M=require('../rules/independent-material-custody'),actorId=page.player.capabilityProfile.grouped.source.actorId;
+  page.player.inventory.marsh_reed=1;
+  C.event(page,'story',page.player.name+' inscribes the personally demonstrated formula on the actual reed leaf.',{
+   origin:M.MANUSCRIPT_WRITE,actorId,location:page.world.location,decision:'accepted',techniqueId:id,variationMode:'composed',designId:d.id,learnedSourceHash:e.candidateVariation.sourceSeal,
+   actualWrittenPage:phrase,actualToolsAndReed:phrase,independentAuthorReply:phrase,ownMethodAndVoluntaryWriting:true,noActivePowerOrAutomaticLearning:true});
+  const beforeMana=page.player.mana,beforeStamina=page.player.stamina,beforeMinute=page.world.minutes,beforeRng=page.rngState;
+  const written=M.manuscriptAction(page,{actorId,witnessIndex:page.log.length-1});
+  A.equal(written.created,true);A.equal(page.player.inventory.marsh_reed??0,0);A.equal(page.player.mana,beforeMana);A.equal(page.player.stamina,beforeStamina-1);A.equal(page.world.minutes,beforeMinute+30);A.equal(page.rngState,beforeRng);
+  const held=M.ownedManuscript(page,actorId,actorId,written.manuscriptId);A.equal(held.learnedSourceHash,e.candidateVariation.sourceSeal);A.deepEqual(held.composition,properties);
+  A.equal(page.table.arcaneTechniques?.[id],undefined);
+ }
+
  const bad=structuredClone(z),row=bad.table.creationDesigns.records[d.id].personalDevelopment.attempts[0];row.source.root={...row.source.root,learnedSeal:'0'.repeat(64)};row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
  A.throws(()=>Design.earnedPersonal(bad,d.id),/evidence altered/);
  return {state:z,id:d.id,seal:e.candidateVariation.sourceSeal};

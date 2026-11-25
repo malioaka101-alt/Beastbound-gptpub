@@ -398,7 +398,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
   const history=Study.rows(actor),receipt=history[0],q=receipt.source;
   A.equal(q.compositionProtocol,3);A.equal(q.baseTechniqueSeal,null);A.equal(q.manaSpent,q.variationLaw.energy);A.equal(body.stamina,7);
   A.equal(Night.replay(state,actor,actor.originalEarlyDisciplinePreparation.arcane).currentMana,stock-q.manaSpent);
-  A.deepEqual(Study.privateStatus(state,actor),[]);A.equal(Study.historicalLearned(state,actor,id,'composed',end,receipt.seal).originalSourceHash,receipt.seal);
+  A.equal(Study.privateStatus(state,actor).length,0);A.equal(Study.historicalLearned(state,actor,id,'composed',end,receipt.seal).originalSourceHash,receipt.seal);
   A.equal(Study.architectureCompositionPlan(history,day+1,daily.rngAfter,1,page),null);
   const bad=structuredClone(receipt);bad.source.manuscriptGuidance.transferSeal='forged';bad.seal=hash(bad.source);A.equal(Study.verifyRow(state,actor,bad,'early',1,stock,cap,day*1440,[]),false);
   if(id==='arcane_spark'){
