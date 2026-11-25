@@ -308,6 +308,25 @@ A.throws(()=>P.permanent(removed),/Original earned early Arcane rites/);
 const tampered=structuredClone(s);tampered.table.powerPhysiology.arcane.candidateRites[1].source.check.roll=0;
 A.throws(()=>P.permanent(tampered),/Invalid original Arcane rite/);
 A.equal(Object.keys(s.table.arcaneTechniques||{}).length,0,'no learned spell by fiat');
+// Actual earned native First Circle; no mandatory twelve-day course for
+// demonstrated capability. Clone to keep other original fixtures intact.
+{
+ const Self=require('../rules/self-taught-basic-techniques'),Spark=require('../rules/arcane-spark'),Ward=require('../rules/arcane-ward'),x=structuredClone(s);
+ const phrase='Actual bounded first Circle formula reconstruction, observed harmless output and safe return to the existing core.';
+ const witness=(id)=>{C.event(x,'story',phrase,{origin:Self.WITNESS,actorId:x.player.capabilityProfile.grouped.source.actorId,location:x.world.location,techniqueId:id,noLivingTargetOrDamage:true,actualUnassistedOrConsentedInstruction:true,controlledReturn:true,actualFormulaObservation:phrase,actualBoundedEffect:phrase,actualFailureLimit:phrase});return {route:'capability',witnessIndex:x.log.length-1};};
+ for(const [id,owner,action,profile] of [['arcane_spark',Spark,'learn','attackProfile'],['arcane_ward',Ward,'study','profile']]){
+  U.ensurePlayer(x);x.player.stamina=x.player.maxStamina;x.table.combatants.player.stamina=x.player.stamina;x.player.mana=Math.max(x.player.mana,2);x.player.arcane.coreStability=100;
+  for(let seed=1;seed<100000;seed++){const rng={rngState:seed};if(C.die(rng)===20){x.rngState=seed;break;}}
+  const args=witness(id),now=x.world.minutes,mana=x.player.mana,sta=x.player.stamina,rng={rngState:x.rngState};C.die(rng);
+  const out=owner[action](x,args);A.equal(out.learned,true);A.equal(x.world.minutes,now+15);A.equal(x.player.mana,mana-2);A.equal(x.player.stamina,sta-1);A.equal(x.rngState,rng.rngState);
+  A.equal(owner.status(x).known,true);A.equal(Self.directLearned(x,id).route,'capability');A.equal(x.player.arcane.circles,1);
+  const frozen=JSON.stringify(x);A.throws(()=>owner[action](x,args),/already learned/);A.equal(JSON.stringify(x),frozen);
+  x.player.mana=Math.max(2,x.player.mana);A.equal(owner[profile](x,id).manaCost,2);
+  const fake=structuredClone(x),row=fake.table.selfTaughtBasic.candidateAttempts.at(-1);row.source.manaAfter++;row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+  A.throws(()=>owner[profile](fake,id),/history altered/);
+ }
+ console.log('Actual native First Circle direct Spark and Ward acquisition uses original costs and one check');
+}
 const Physical=require('../rules/physical-capability');
 const originalCircleCombat=structuredClone(s);
 

@@ -255,4 +255,99 @@ function profile(s,id){
  return {route:'independent',techniqueId:id,modifier,source:r.source,
   qiCost:3,damage:8,offM:0,nonlethal:true};
 }
-module.exports={learn,profile,sourceValid,sourceFor,DAYS,TYPES};
+// Candidate direct demonstration of the existing first-Circle formulas.
+// Reuse the original self-study and learned-technique records, not a new
+// rank, spell catalogue or resource. Original v1 course remains unchanged.
+const CAPABILITY='source-earned-basic-arcane-capability-v2',WITNESS='gm-witnessed-basic-arcane-capability-v2',
+ eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,
+ prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,MINUTES=15;
+function directRoot(s,id){
+ if(s.mechanicsVersion!==2||!['arcane_spark','arcane_ward'].includes(id))throw Error('Isolated candidate basic Arcane demonstration required');
+ const original=require('./arcane-early-capability').permanent(s),first=s.table?.powerPhysiology?.arcane?.candidateRites?.[1];
+ if(!original.earnedEarlyStructures.includes('circle1')||first?.source.target!=='circle1')throw Error('Actually earned First Circle required');
+ const a=anatomy(s,id);
+ return {formationSeal:first.seal,formedMinute:first.source.started+180,geometry:a.geometry,spellCost:a.spellCost};
+}
+function directWitness(w,id,actor,site,minute){
+ const d=w?.details,clock={world:{minutes:minute}};
+ return w?.type==='story'&&w.day===E.day(clock)&&w.time===E.clock(clock)&&prose(w.text)&&
+  d?.origin===WITNESS&&d.actorId===actor&&d.location===site&&d.techniqueId===id&&
+  d.noLivingTargetOrDamage===true&&d.actualUnassistedOrConsentedInstruction===true&&
+  d.controlledReturn===true&&prose(d.actualFormulaObservation)&&prose(d.actualBoundedEffect)&&prose(d.actualFailureLimit);
+}
+function directItem(id,row){
+ const x=row.source,a=x.root;
+ return {techniqueId:id,kind:TYPES[id].kind,route:'capability',source:sourceFor(id,x.location),
+  learnedAtMinute:x.finishedMinute,acquiredAtCircle:x.circle,geometry:a.geometry,spellCost:a.spellCost,
+  ...(id==='arcane_spark'?{damage:6,range:'close',nonlethal:true}:{wardSteps:3,wardMagnitude:0}),
+  attemptSeal:row.seal,witnessHash:x.witnessHash,rollHash:x.rollHash};
+}
+function directDC(id,w){
+ return require('./situational-difficulty').derive(TYPES[id].dc,require('./situational-difficulty').forActor(w.details,'operation')).dc;
+}
+function directLearned(s,id){
+ const rows=(s.table?.selfTaughtBasic?.candidateAttempts||[]).filter(x=>x.source?.techniqueId===id),item=learnedRow(s,id);
+ if(!rows.length){if(item?.route==='capability')throw Error('Missing original Arcane capability demonstration');return null;}
+ const root=directRoot(s,id),actor=s.player.capabilityProfile?.grouped?.source?.actorId;
+ let last=root.formedMinute,learned=null;const seen=new Set();
+ for(const row of rows){
+  const x=row.source;
+  if(learned||row.seal!==digest(x)||x.origin!==CAPABILITY||x.actorId!==actor||!eq(x.root,root)||
+   !int(x.circle,1,s.player.arcane.circles)||!int(x.startedMinute,last,s.world.minutes)||
+   x.finishedMinute!==x.startedMinute+MINUTES||x.finishedMinute>s.world.minutes||!E.LOCATIONS[x.location]||
+   !directWitness(x.witness,id,actor,x.location,x.startedMinute)||x.witnessHash!==digest(x.witness)||seen.has(x.witnessHash)||
+   !int(x.rngBefore,1,0xffffffff)||!int(x.intelligence,1,30)||!int(x.skillBefore?.rank,0,5)||!int(x.skillBefore?.xp,0,10000000)||
+   !int(x.manaBefore,2,100000)||x.manaSpent!==2||x.manaAfter!==x.manaBefore-2||
+   !int(x.staminaBefore,1,100000)||x.staminaSpent!==1||x.staminaAfter!==x.staminaBefore-1||
+   !eq(x.woundsBefore,[0,0,0])||x.rollEvent?.type!=='roll'||x.rollEvent.day!==x.witness.day||
+   x.rollEvent.time!==x.witness.time||x.rollHash!==digest(x.rollEvent)||!eq(x.rollEvent.details,x.check))
+   throw Error('Original Arcane capability demonstration history altered');
+  const rng={rngState:x.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((x.intelligence-10)/2)+2*x.skillBefore.rank,directDC(id,x.witness))};
+  const skill=structuredClone(x.skillBefore);E.applySkillPractice(skill,check.success?2:1,Math.floor(x.startedMinute/8640));
+  if(!eq(check,x.check)||x.rngAfter!==rng.rngState||!eq(skill,x.skillAfter)||x.success!==check.success||
+   !eq(x.woundsAfter,check.degree==='severe failure'?[1,0,0]:[0,0,0]))throw Error('Original Arcane capability check or consequence altered');
+  seen.add(x.witnessHash);last=x.finishedMinute;if(check.success)learned=row;
+ }
+ if(learned&&!eq(item,directItem(id,learned))||!learned&&item?.route==='capability')throw Error('Learned Arcane technique does not match actual successful demonstration');
+ return learned?item:null;
+}
+function demonstrate(s,id,{route,witnessIndex,...extra}={}){
+ return C.atomic(s,t=>{
+  if(route!=='capability'||Object.keys(extra).length||t.battle||t.encounter||t.table?.activeTacticalPursuit)throw Error('Safe actual Arcane demonstration required');
+  const root=directRoot(t,id),p=t.player,c=t.table?.combatants?.player,start=t.world.minutes,site=t.world.location,
+   actor=p.capabilityProfile?.grouped?.source?.actorId,rows=t.table?.selfTaughtBasic?.candidateAttempts||[],
+   w=Number.isInteger(witnessIndex)?structuredClone(t.log[witnessIndex]):null;
+  directLearned(t,id);if(learnedRow(t,id))throw Error('This original technique is already learned');
+  if(!Array.isArray(rows)||rows.length>=480||!actor||!E.LOCATIONS[site]||!directWitness(w,id,actor,site,start)||
+   rows.some(x=>x.source.witnessHash===digest(w))||start<Math.max(root.formedMinute,rows.at(-1)?.source.finishedMinute??0))
+   throw Error('Current bounded formula and safe return witness required');
+  if(!require('./congenital-phenotype').externalConduit(require('./character').candidatePhenotype(t),'ordinary-external-mana').allowed||
+   !c||c.status!=='ok'||!eq(c.wounds,[0,0,0])||c.ward||p.conditions?.length||p.stamina!==c.stamina||
+   !int(c.stamina,1,100000)||!int(p.mana,2,100000)||!int(p.arcane.coreStability,35,100))
+   throw Error('Actual stable uninjured Arcane anatomy, Mana and Stamina required');
+  const x={origin:CAPABILITY,techniqueId:id,actorId:actor,root,circle:p.arcane.circles,location:site,
+   startedMinute:start,finishedMinute:start+MINUTES,witness:w,witnessHash:digest(w),rngBefore:t.rngState,
+   intelligence:C.int(p.attributes.int,'Intelligence',1,30),skillBefore:structuredClone(p.skills.arcana),
+   manaBefore:p.mana,manaSpent:2,staminaBefore:c.stamina,staminaSpent:1,woundsBefore:[...c.wounds]};
+  p.mana-=2;c.stamina--;p.stamina=c.stamina;
+  x.check=C.check(t,{modifier:Math.floor((x.intelligence-10)/2)+2*x.skillBefore.rank,dc:directDC(id,w),label:'Original '+id+' capability demonstration'});
+  x.rollEvent=structuredClone(t.log.at(-1));x.rollHash=digest(x.rollEvent);x.rngAfter=t.rngState;
+  const pp=Practice.award(t,{skill:'arcana',check:x.check,risky:true});x.skillAfter=structuredClone(p.skills.arcana);
+  if(x.check.degree==='severe failure')Combat.harm(t,c,2);
+  x.success=x.check.success;x.manaAfter=p.mana;x.staminaAfter=c.stamina;x.woundsAfter=[...c.wounds];
+  const row={source:x,seal:digest(x)};(t.table.selfTaughtBasic||={attempts:[]}).candidateAttempts=rows.concat(row);
+  if(x.success)(t.table.arcaneTechniques||={})[id]=directItem(id,row);
+  E.advance(t,MINUTES);World.finalizeTime(t,start);H.sync(t,{source:'legacy'});
+  if(!!directLearned(t,id)!==x.success)throw Error('Arcane capability demonstration failed source replay');
+  return {...pp,techniqueId:id,route:'capability',learned:x.success,check:x.check,elapsedMinutes:MINUTES,manaSpent:2,staminaSpent:1,noExtraRoll:true};
+ });
+}
+function directProfile(s,id){
+ const r=directLearned(s,id);if(!r)throw Error('No genuinely demonstrated original Arcane technique');
+ if(!require('./congenital-phenotype').externalConduit(require('./character').candidatePhenotype(s),'ordinary-external-mana').allowed||
+  !int(s.player.mana,2,100000))throw Error('Actual external Mana conduit and sufficient Mana required');
+ const modifier=Math.floor((C.int(s.player.attributes.int,'Intelligence',1,30)-10)/2)+2*C.int(s.player.skills.arcana.rank,'Arcana',0,5);
+ return {techniqueId:id,route:'capability',source:r.source,modifier,castingDC:12,manaCost:2,
+  ...(id==='arcane_spark'?{damage:6,offM:0,nonlethal:true}:{wardSteps:3,wardMagnitude:0})};
+}
+module.exports={learn,profile,sourceValid,sourceFor,DAYS,TYPES,CAPABILITY,WITNESS,demonstrate,directLearned,directProfile};

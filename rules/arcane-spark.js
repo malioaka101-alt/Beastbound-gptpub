@@ -41,6 +41,7 @@ function curriculum(s){
 function status(s,p={}){
  only(p);
  const a=s.table?.arcaneTechniques?.[ID],spec=B.spellCost(FORM);
+ if(a?.route==='capability')SelfTech.directLearned(s,ID);
  const known=!!a;
  return {techniqueId:ID,known,
   school:'First-Circle Arcane strike',
@@ -50,9 +51,11 @@ function status(s,p={}){
   learnedAtMinute:known?a.learnedAtMinute:null,
   alternateRoute:'independent',independentStudyDays:12,independentFeeTalons:0,
   independentStudyDC:14,
+   ...(s.mechanicsVersion===2?{capabilityRoute:'capability',capabilityPracticeMinutes:15,capabilityPracticeMana:2,capabilityPracticeStamina:1}:{}),
   note:'A Circle alone does not grant this formula; academy tuition and individual experimentation are alternative paths'};
 }
 function learn(s,p={}){
+ if(p?.route==='capability')return SelfTech.demonstrate(s,ID,p);
  if(p&&p.route==='independent')return SelfTech.learn(s,ID,p);
  only(p);
  const spec=curriculum(s);
@@ -128,6 +131,7 @@ function attackProfile(s,techniqueId){
   require('./character').candidatePhenotype(s),'ordinary-external-mana').allowed)
   throw Error('Original congenital physiology lacks the ordinary external Mana conduit');
  if(techniqueId!==ID)throw Error('Only a genuinely studied Arcane Spark has a verified private wound-combat spell profile');
+ if(s.table?.arcaneTechniques?.[ID]?.route==='capability')return SelfTech.directProfile(s,ID);
  if(s.table?.arcaneTechniques?.[ID]?.route==='independent')return SelfTech.profile(s,ID);
  const spec=curriculum(s),a=s.table?.arcaneTechniques?.[ID];
  if(!a||a.techniqueId!==ID||a.kind!=='learned-first-circle-arcane-strike'||
