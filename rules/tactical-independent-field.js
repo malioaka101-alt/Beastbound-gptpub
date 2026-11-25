@@ -16,6 +16,8 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
  n=(x,k)=>{if(x?.kind!==k)throw Error('Exact typed participant geometry required');return Q.validate(x);},
  actor=(s,aid)=>s.table?.realm?.emergentPeople?.people?.[aid.slice(9)],
  qi=()=>require('./independent-original-qi-strike');
+const arcane=()=>require('./independent-arcane-field'),
+ adapter=x=>x?.profile?.techniqueId==='arcane_spark'?arcane():qi();
 const owners={gates:'originalMeridianGates',sea:'originalMeridianSea',web:'originalMeridianWeb',advanced:'originalMeridianAdvanced'};
 function bodies(s,f=s.battle){return Object.fromEntries(f.tacticalOpening.source.participants.map(x=>[x.combatantId,clone(Combat.get(s,x.combatantId))]));}
 function point(v){const x=n(v?.x,'distance'),y=n(v?.y,'distance');if(x>45000n||y>45000n)throw Error('Participant outside witnessed local field');return {x,y};}
@@ -77,7 +79,9 @@ function opening(s,f,historical=false){
    x.snapshot.body.npcOrigin?.seal!==body.npcOrigin?.seal||
    w.originalPresenceHash!==x.profile.shiftHash||w.originalCombatEntrySeal!==x.profile.originalEntrySeal||
    w.learnedTechniqueSource!==x.profile.source||
-   !qi().verifyGroupOpeningProfile(s,p,x.profile,x.snapshot,o.started,o.location))
+   (w.techniqueId!==undefined&&w.techniqueId!==x.profile.techniqueId)||
+   (w.preparedVariation!==undefined&&w.preparedVariation!==x.profile.preparedVariation)||
+   !adapter(x).verifyGroupOpeningProfile(s,p,x.profile,x.snapshot,o.started,o.location))
    throw Error('Unverified independent participant opening source');
  }
  return o;
@@ -100,7 +104,9 @@ function eventLaw(f,event,index,elapsed,bodyMap,intent){
  return d.opportunities;
 }
 function participantReceipt(s,x,receipt){
- const p=actor(s,x.actorId),owner=p?.[owners[receipt.source.owner]];
+ const p=actor(s,x.actorId);
+ if(x.profile.techniqueId==='arcane_spark')return arcane().hasReceipt(p,receipt);
+ const owner=p?.[owners[receipt.source.owner]];
  return !!owner&&(owner.rests||[]).some(r=>eq(r,receipt));
 }
 function verifyRows(s,f,historical=false){
@@ -127,7 +133,7 @@ function verifyRows(s,f,historical=false){
    if(!x||!target||!a||!sealed(rec)||q.actorId!==x.actorId||q.decision.source.rngBefore!==a.rng||
     q.owner!==x.snapshot.owner||!eq(w,window(f,z.witness,i+1,w.profile,op))||
     !eq(q.actorBefore,map[x.combatantId])||!eq(q.targetAtCommit,map[target.combatantId])||
-    !participantReceipt(s,x,rec)||!qi().replayGroupContact(s,actor(s,x.actorId),rec,x.snapshot.owner,a.energy,a.end))
+    !participantReceipt(s,x,rec)||!adapter(x).replayGroupContact(s,actor(s,x.actorId),rec,x.snapshot.owner,a.energy,a.end))
     throw Error('Unverified independent personal decision, cost or contact');
    commits.push({q,w,x,target,a,rec});
   }
@@ -153,9 +159,15 @@ function verifyRows(s,f,historical=false){
  }
  if(!historical){
   if(!eq(map,bodies(s,f))||s.rngState!==worldRng)throw Error('Current independent field bodies or RNG differ');
-  for(const x of o.participants){const p=actor(s,x.actorId),a=personal[x.actorId],r=p[owners[x.snapshot.owner]];
-   if(!r||p.rngState!==a.rng||!eq(r.energy,a.energy)||(r.rests||[]).length!==a.count||
-    (r.rests?.at(-1)?.seal??null)!==a.last)throw Error('Current independent personal reserve differs');}
+  for(const x of o.participants){const p=actor(s,x.actorId),a=personal[x.actorId];
+   if(x.profile.techniqueId==='arcane_spark'){
+    if(!arcane().sameParticipant(s,p,x,a))throw Error('Current independent personal Mana reserve differs');
+   }else{
+    const r=p[owners[x.snapshot.owner]];
+    if(!r||p.rngState!==a.rng||!eq(r.energy,a.energy)||(r.rests||[]).length!==a.count||
+     (r.rests?.at(-1)?.seal??null)!==a.last)throw Error('Current independent personal reserve differs');
+   }
+  }
  }
  return {elapsed,ended,bodies:map,worldRng};
 }
@@ -167,7 +179,11 @@ function begin(s,{witnessIndex,...extra}={}){
  if(d?.origin!==ENTRY||!Array.isArray(d.participants)||d.participants.length<2||d.participants.length>4||
   new Set(d.participants.map(x=>x.actorId)).size!==d.participants.length)throw Error('Actual independent encounter participants required');
  const participants=d.participants.map(w=>{
-  const profile=qi().candidateContactProfile(trial,w.actorId),snapshot=qi().personalSnapshot(trial,w.actorId);
+  if(w.techniqueId!==undefined&&!['arcane_spark','qi_strike'].includes(w.techniqueId)||
+   w.preparedVariation!==undefined&&w.techniqueId!=='arcane_spark')throw Error('Actual supported learned independent field technique required');
+  const owner=w.techniqueId==='arcane_spark'?arcane():qi(),
+   profile=owner.candidateContactProfile(trial,w.actorId,w.preparedVariation),
+   snapshot=owner.personalSnapshot(trial,w.actorId,profile);
   return {actorId:w.actorId,combatantId:profile.combatantId,centre:w.centre,extent:w.extent,profile,snapshot};
  });
  const o={origin:OPEN,started:trial.world.minutes,location:trial.world.location,witness:event,witnessHash:hash(event),
@@ -202,14 +218,16 @@ function step(s,{intent,witnessIndex,...extra}={}){
   rngBefore=trial.rngState,contacts=[];
  if(ops.length){
   const pending=ops.map(op=>{
-   const x=o.participants.find(v=>v.actorId===op.actorId),a=qi().candidateContactProfile(trial,op.actorId);
-   return qi().prepareGroupContact(trial,window(f,event,index,a,op),op,x?.snapshot);
+   const x=o.participants.find(v=>v.actorId===op.actorId),owner=adapter(x);
+   const a=x?.profile.techniqueId==='arcane_spark'?x.profile:owner.candidateContactProfile(trial,op.actorId);
+   if(!x||!a)throw Error('Actual independent contact required');
+   return owner.prepareGroupContact(trial,window(f,event,index,a,op),op,x.snapshot);
   }).sort((a,b)=>Number(n(a.window.contactAt,'elapsed')-n(b.window.contactAt,'elapsed'))||a.actorId.localeCompare(b.actorId));
-  for(const t of pending)qi().commitPersonalCost(t);
+  for(const t of pending)adapter({profile:t.window.profile}).commitPersonalCost(t);
   for(const at of ['1000000','2000000']){
    const batch=pending.filter(t=>t.window.contactAt.value===at);
-   for(const t of batch)qi().groupCheck(trial,t);
-   for(const t of batch)contacts.push(qi().finishGroupContact(trial,t));
+   for(const t of batch)adapter({profile:t.window.profile}).groupCheck(trial,t);
+   for(const t of batch)contacts.push(adapter({profile:t.window.profile}).finishGroupContact(trial,t));
   }
  }
  const ended=intent==='end_independent',elapsed=Q.add(prior.elapsed,ended?Q.make('elapsed','1000000'):STEP),
@@ -219,7 +237,8 @@ function step(s,{intent,witnessIndex,...extra}={}){
  f.rows.push(row(source));f.round++;
  const verified=verifyRows(trial,f),view={...publicView(trial,f,verified),observedContacts:contacts.map(x=>{
   const q=x.source;return {actorId:q.actorId,targetId:q.decision.source.window.targetId,at:q.decision.source.window.contactAt,
-   accepted:q.decision.source.accepted,hit:q.attack?.hit??false,interrupted:q.interruptedBeforeContact===true,effect:q.attack?.wound?.result??null};
+   accepted:q.decision.source.accepted,hit:q.attack?.hit??false,
+   ...(q.independentField===true?{techniqueId:'arcane_spark',...(q.attack?.fizzle?{fizzle:true}:{})}:{}),interrupted:q.interruptedBeforeContact===true,effect:q.attack?.wound?.result??null};
  })};
  C.event(trial,'combat','The independent participants resolve their own committed actions.',view);
  if(ended){

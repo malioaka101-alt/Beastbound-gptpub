@@ -22,6 +22,10 @@ on:
       - tests/personal-arcane-meridian-combat.test.js
       - rules/independent-original-basic-techniques.js
       - rules/independent-arcane-external-mana.js
+      - rules/independent-arcane-field.js
+      - rules/tactical-independent-field.js
+      - rules/combat.js
+      - tests/rework-189-p6-independent-meridian-web.test.js
       - rules/independent-original-arcane-circle-two.js
       - rules/independent-original-arcane-matrix-three.js
       - rules/arcane-spark.js
@@ -100,6 +104,8 @@ jobs:
           node --check world/independent-arcane-night-mana.js
           node --check rules/independent-original-basic-techniques.js
           node --check rules/independent-arcane-external-mana.js
+          node --check rules/independent-arcane-field.js
+          node --test tests/rework-189-p6-independent-meridian-web.test.js
           node tests/self-taught-basic-techniques.test.js
           node tests/contextual-theory-guidance.test.js
           node --check rules/creation-design.js

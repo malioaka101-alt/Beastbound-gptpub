@@ -43,6 +43,7 @@ function validRow(s,p,row,owner,stage,before,capacity,previousEnd,stability){
  const q=row?.source;
  if(q?.purpose===CIVIC)return validCivic(s,p,row,owner,stage,before,capacity,previousEnd);
  if(['qi-mana-coherence','qi-mana-ward-calibration'].includes(q?.purpose))return require('./independent-original-cross-coherence').validMana(s,p,row,owner,stage,before,capacity,previousEnd,stability);
+ if(q?.purpose===SPARK&&q.independentField===true)return require('./independent-arcane-field').validDebit(s,p,row,owner,stage,before,capacity,previousEnd);
  if([SPARK,WARD].includes(q?.purpose))return validCast(s,p,row,owner,stage,before,capacity,previousEnd);
  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.purpose!==PURPOSE||
   q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||q.owner!==owner||q.stage!==stage||

@@ -1,0 +1,172 @@
+'use strict';
+// A thin adapter in the existing independent field. The original Arcane
+// journal owns every Mana debit; the common field owns time and effects.
+const Crypto=require('node:crypto'),C=require('./core'),Combat=require('./combat'),
+ Study=require('./independent-original-basic-techniques'),Mana=require('./independent-arcane-external-mana'),
+ Clock=require('./shared-world-clock'),Presence=require('../world/person-presence');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
+ eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),clone=structuredClone,
+ int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b,
+ person=(s,id)=>s.table?.realm?.emergentPeople?.people?.[id.slice(9)],
+ history=(p,owner)=>owner==='early'?p.originalEarlyDisciplinePreparation?.arcane?.manaRests||[]:Mana.ledger(p,owner)?.sessions||[],
+ energy=(v)=>({currentMana:v.mana,capacity:v.capacity}),
+ choice=(p,w,behavior,before,fatigue=p.fatigue)=>({origin:'original-independent-field-spark-choice-v2',window:w,
+  individualOriginHash:p.originHash,personality:p.personality,fatigue,opponentBehaviorHash:hash(behavior),
+  ...require('./combat-agency').individualStrikeChoice({personality:p.personality,fatigue,predatoryThreat:false,rngBefore:before})});
+function terms(p,a,mana,stamina){
+ const prepared=a.preparedVariation===undefined?null:{mode:a.preparedVariation,stamina};
+ return Study.castTerms(Study.rows(p),'arcane_spark',a.source,a.minute,a.stage,mana,true,prepared);
+}
+function termsMatch(p,a,mana,stamina){
+ const t=terms(p,a,mana,stamina);
+ return !!t&&a.manaCost===t.manaCost&&a.damage===t.damage&&a.offM===t.offM&&a.castingDC===t.castingDC&&
+  a.nonlethal===true&&a.variationMode===t.variationMode&&a.preparedVariation===t.preparedVariation&&
+  (a.extraStamina||0)===(t.extraStamina||0)&&a.modifier===Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+
+   2*require('./independent-candidate-skills').at(p,'arcane',a.minute).rank+(t.modifierDelta||0);
+}
+function candidateContactProfile(s,actorId,mode){
+ if(s.mechanicsVersion!==2||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
+  throw Error('Actual candidate independent Arcane human required');
+ const p=person(s,actorId),combatantId='npc_'+actorId.slice(9),b=s.table.combatants[combatantId],
+  minute=s.world.minutes,site=s.world.location;
+ if(!p||p.actorId!==actorId||p.status!=='active'||!b||b.status!=='ok'||b.npcOrigin?.actorId!==actorId||
+  !int(b.stamina,1)||!require('./unified').currentNpcWoundCondition(s,actorId))
+  throw Error('Actual active independent Arcane body required');
+ const shift=Presence.resolve(s.table.realm,actorId,site,Math.floor(minute/1440),minute%1440)?.presence,
+  account=Mana.techniqueAccount(s,p),v=account?.v;
+ if(!shift||shift.actorId!==actorId||shift.originHash!==p.originHash||!v||
+  !require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed||
+  !require('./independent-candidate-skills').verifySources(s,p))throw Error('Original Arcane history, conduit and presence required');
+ const selected=Study.selectCastTerms(Study.rows(p),'arcane_spark',minute,v.stage,v.mana,true,
+  mode===undefined?null:{mode,stamina:b.stamina});
+ if(!selected)throw Error('Actual learned independent Spark and available Mana required');
+ const learned=Study.rows(p).find(x=>x.seal===selected.source);
+ return {actorId,combatantId,site,minute,shiftHash:shift.hash,originalShift:clone(shift),originalEntrySeal:b.npcOrigin.seal,
+  individualOriginHash:p.originHash,techniqueId:'arcane_spark',learnedAtMinute:learned.source.endMinute,
+  owner:v.owner,stage:v.stage,...selected,modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+
+   2*require('./independent-candidate-skills').at(p,'arcane',minute).rank+(selected.modifierDelta||0),
+  privateToGM:true,requiresActualTacticalCommit:true,combatReady:false};
+}
+function personalSnapshot(s,id,a){
+ const p=person(s,id),account=Mana.techniqueAccount(s,p);
+ return {actorId:id,individualOriginHash:p.originHash,owner:a.owner,rng:p.rngState,body:clone(s.table.combatants[a.combatantId]),
+  energy:energy(account.v),restCount:account.history.length,restSeal:account.history.at(-1)?.seal??null};
+}
+function verifyGroupOpeningProfile(s,p,a,snapshot,minute,site){
+ try{
+  const r=history(p,a.owner),learned=Study.rows(p).find(x=>x.seal===a.source);
+  return !!learned&&a.learnedAtMinute===learned.source.endMinute&&a.learnedAtMinute<=minute&&
+   a.actorId===p.actorId&&a.individualOriginHash===p.originHash&&a.combatantId==='npc_'+p.id&&
+   a.minute===minute&&a.site===site&&a.shiftHash===a.originalShift.hash&&
+   Presence.historicalEmergentShift(p,a.originalShift,site,minute)&&
+   a.originalEntrySeal===snapshot.body.npcOrigin?.seal&&snapshot.body.status==='ok'&&
+   snapshot.owner===a.owner&&int(snapshot.rng,1,0xffffffff)&&int(snapshot.restCount,1,r.length)&&
+   snapshot.restSeal===r[snapshot.restCount-1].seal&&
+   int(snapshot.energy.currentMana,a.manaCost,snapshot.energy.capacity)&&
+   snapshot.energy.capacity===require('./build').arcaneProfile(a.stage).mana&&
+   termsMatch(p,a,snapshot.energy.currentMana,snapshot.body.stamina)&&
+   require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed;
+ }catch{return false;}
+}
+function prepareGroupContact(s,w,op,snapshot){
+ const a=w.profile,p=person(s,a.actorId),body=s.table.combatants[a.combatantId],target=s.table.combatants[w.targetId],
+  account=Mana.techniqueAccount(s,p),v=account?.v,behavior={style:'human-conflict',targetId:w.targetId,nonlethal:true};
+ if(s.battle?.mode!=='tactical-independent-v2'||!snapshot||!v||v.owner!==a.owner||v.stage!==a.stage||
+  snapshot.actorId!==a.actorId||p.status!=='active'||body.status!=='ok'||target.status!=='ok'||
+  body.conditions?.length||!termsMatch(p,a,v.mana,body.stamina)||!int(body.stamina,1)||
+  (body.wounds.some(n=>n>0)&&!(typeof op.currentFunctionalObservation==='string'&&op.currentFunctionalObservation.trim().length>=25&&op.noRestoredFunctionAssumed===true))||
+  account.history.length>=(v.owner==='higher'?960:480)||account.lastEnd>a.minute||
+  !require('./independent-candidate-skills').timeline(p).available(w.interval.start.minute,w.interval.end.minute+1))
+  throw Error('Actual available independent Arcane contact required');
+ const previous=account.history.at(-1)?.source;
+ if(previous?.independentField===true&&Clock.comparePoints(previous.decision.source.window.interval.end,w.interval.start)>0)
+  throw Error('Overlapping original independent Mana commitment');
+ const decision=choice(p,w,behavior,p.rngState),sta=decision.accepted?(a.extraStamina||0):0;
+ const source={origin:Mana.ORIGIN,purpose:Mana.SPARK,independentField:true,owner:a.owner,stage:a.stage,actorId:a.actorId,
+  identityOriginHash:p.originHash,minute:a.minute,endMinute:a.minute,...(a.owner==='early'?{completedMinute:a.minute}:{}),
+  combatSeal:a.originalEntrySeal,learnedSource:a.source,decision:{source:decision,seal:hash(decision)},behavior,
+  manaBefore:v.mana,capacity:v.capacity,energyBefore:energy(v),actorBefore:clone(body),targetAtCommit:clone(target),
+  difficultyContext:op.difficultyContext??null,staminaSpent:sta,noSeparateReserve:true};
+ return {source,p,body,target,account,window:w,a,actorId:a.actorId};
+}
+function commitPersonalCost(t){
+ const {source,p,body}=t,d=source.decision.source;
+ if(p.rngState!==d.rngBefore||body.stamina!==source.actorBefore.stamina)
+  throw Error('Independent Arcane commitment changed');
+ p.rngState=d.rngAfter;body.stamina-=source.staminaSpent;
+}
+function groupCheck(s,t){
+ const {source,body,target,window,a}=t;
+ source.checkActorBefore=clone(body);source.checkTargetBefore=clone(target);
+ const accepted=source.decision.source.accepted,interrupted=accepted&&(body.status!=='ok'||target.status!=='ok');
+ if(interrupted)source.interruptedBeforeContact=true;
+ source.attackPrepared=accepted&&!interrupted?Combat.candidateSparkContact(s,{actorId:a.actorId,targetId:window.targetId,
+  profile:a,...(source.difficultyContext===null?{}:{difficultyContext:source.difficultyContext})}):null;
+ source.rngAfter=t.p.rngState;
+ source.amount=accepted?(interrupted?a.manaCost:source.attackPrepared.fizzle?source.attackPrepared.manaSpent:a.manaCost):0;
+ source.manaAfter=source.manaBefore-source.amount;source.energyAfter={currentMana:source.manaAfter,capacity:source.capacity};
+}
+function finishGroupContact(s,t){
+ const {source,p,account,target}=t;
+ source.targetBefore=clone(target);source.worldRngBefore=s.rngState;
+ source.attack=source.attackPrepared?Combat.applyCandidateSparkContact(s,source.attackPrepared):null;
+ source.worldRngAfter=s.rngState;source.actorAfterStamina=source.actorBefore.stamina-source.staminaSpent;
+ source.targetAfter=clone(target);
+ const receipt={source,seal:hash(source)};Mana.appendTechnique(p,account,receipt);return receipt;
+}
+function replayGroupContact(s,p,row,owner,balance,priorEnd){
+ try{
+  const q=row.source,w=q.decision.source.window,a=w.profile,Field=require('./tactical-independent-field'),link=Field.linkedContact(s,row),
+   body=s.table.combatants['npc_'+p.id],r=history(p,owner),index=r.findIndex(x=>x.seal===row.seal);
+  if(!link||index<0||row.seal!==hash(q)||q.origin!==Mana.ORIGIN||q.purpose!==Mana.SPARK||q.independentField!==true||
+   q.owner!==owner||q.stage!==a.stage||q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||
+   a.actorId!==p.actorId||a.individualOriginHash!==p.originHash||a.owner!==owner||q.combatSeal!==body.npcOrigin?.seal||
+   q.combatSeal!==a.originalEntrySeal||q.learnedSource!==a.source||q.minute!==a.minute||q.endMinute!==q.minute||
+   (owner==='early'?q.completedMinute!==q.minute:q.completedMinute!==undefined)||
+   !int(q.minute,0,s.world.minutes)||Clock.comparePoints(w.interval.start,priorEnd)<0||
+   !Presence.historicalEmergentShift(p,a.originalShift,a.site,a.minute)||a.shiftHash!==a.originalShift.hash||
+   q.noSeparateReserve!==true||!eq(q.energyBefore,balance)||q.manaBefore!==balance.currentMana||q.capacity!==balance.capacity||
+   !termsMatch(p,a,balance.currentMana,q.actorBefore.stamina)||
+   q.actorBefore.npcOrigin?.seal!==a.originalEntrySeal||q.actorBefore.status!=='ok'||!int(q.actorBefore.stamina,1,q.actorBefore.maxStamina)||
+   !eq(q.behavior,{style:'human-conflict',targetId:w.targetId,nonlethal:true})||
+   q.decision.seal!==hash(q.decision.source)||!eq(q.decision.source,choice(p,w,q.behavior,q.decision.source.rngBefore,q.decision.source.fatigue))||
+   !require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed)
+   return null;
+  const prev=r[index-1]?.source;
+  if(prev?.independentField===true&&Clock.comparePoints(prev.decision.source.window.interval.end,w.interval.start)>0)return null;
+  const op=link.event.details.opportunities.find(x=>x.actorId===p.actorId);
+  if(!op||!eq(Field.window(link.f,link.event,link.index,a,op),w)||!eq(q.difficultyContext,op.difficultyContext??null))return null;
+  const accepted=q.decision.source.accepted,sta=accepted?(a.extraStamina||0):0,
+   interrupted=accepted&&(q.checkActorBefore.status!=='ok'||q.checkTargetBefore.status!=='ok');
+  if(q.staminaSpent!==sta||q.actorAfterStamina!==q.actorBefore.stamina-sta||
+   (interrupted?q.interruptedBeforeContact!==true:q.interruptedBeforeContact!==undefined)||!int(q.worldRngBefore,1,0xffffffff))return null;
+  const copy={actorId:p.actorId,rngState:q.decision.source.rngAfter},
+   scratch={mechanicsVersion:2,world:{minutes:a.minute,location:a.site},log:[],rngState:q.worldRngBefore,player:{},
+    battle:{mode:'tactical-independent-v2',tacticalOpening:link.f.tacticalOpening},
+    table:{realm:{emergentPeople:{people:{[p.id]:copy}}},combatants:{[a.combatantId]:clone(q.checkActorBefore),[w.targetId]:clone(q.checkTargetBefore)}}};
+  const prepared=accepted&&!interrupted?Combat.candidateSparkContact(scratch,{actorId:p.actorId,targetId:w.targetId,profile:a,
+   ...(q.difficultyContext===null?{}:{difficultyContext:q.difficultyContext})}):null;
+  if(!eq(prepared,q.attackPrepared))return null;
+  const amount=accepted?(interrupted?a.manaCost:prepared.fizzle?prepared.manaSpent:a.manaCost):0,
+   after={currentMana:balance.currentMana-amount,capacity:balance.capacity};
+  if(q.amount!==amount||q.manaAfter!==after.currentMana||!eq(q.energyAfter,after))return null;
+  scratch.table.combatants[w.targetId]=clone(q.targetBefore);
+  const attack=prepared?Combat.applyCandidateSparkContact(scratch,prepared):null;
+  return eq(q.attack,attack)&&eq(q.targetAfter,scratch.table.combatants[w.targetId])&&q.rngAfter===copy.rngState&&
+   q.worldRngAfter===scratch.rngState?after:null;
+ }catch{return null;}
+}
+function validDebit(s,p,row,owner,stage,before,capacity,previousEnd){
+ const q=row.source;
+ if(s.mechanicsVersion!==2||q.stage!==stage||q.minute<previousEnd)return false;
+ const priorEnd={minute:previousEnd,subMinute:require('./typed-quantity').make('elapsed','0')};
+ return !!replayGroupContact(s,p,row,owner,{currentMana:before,capacity},priorEnd);
+}
+function hasReceipt(p,receipt){return history(p,receipt.source.owner).some(x=>eq(x,receipt));}
+function sameParticipant(s,p,x,a){
+ const account=Mana.techniqueAccount(s,p);
+ return !!account&&p.rngState===a.rng&&account.v.owner===x.snapshot.owner&&eq(energy(account.v),a.energy)&&
+  account.history.length===a.count&&(account.history.at(-1)?.seal??null)===a.last;
+}
+module.exports={candidateContactProfile,personalSnapshot,verifyGroupOpeningProfile,prepareGroupContact,
+ commitPersonalCost,groupCheck,finishGroupContact,replayGroupContact,validDebit,hasReceipt,sameParticipant};
