@@ -790,7 +790,7 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
   if(check.degree==='setback'){record.cooldownUntil=completed(s)+12;outcome='stalled; two sixdays of recovery';}
   else if(check.degree==='failure'){record.cooldownUntil=completed(s)+24;outcome='stalled; four sixdays of recovery';}
   else{
-   record.cooldownUntil=completed(s)+30;record.points=candidate?0:Math.floor(record.points*0.75);if(candidate){require('./cultivation-methods').retainDiscarded(s,system,record);record.candidateSessions=[];record.methods={};}outcome='backlash; specialised medical review and a further rite required';
+   record.cooldownUntil=completed(s)+30;if(candidate)require('./cultivation-methods').retainDiscarded(s,system,record);record.points=candidate?0:Math.floor(record.points*0.75);if(candidate){record.candidateSessions=[];record.methods={};}outcome='backlash; specialised medical review and a further rite required';
    U.ensurePlayer(s);Combat.harm(s,Combat.get(s,'player'),2);U.sync(s,{source:'wounds'});
    record.complications.push({day:E.day(s),kind:'breakthrough backlash',system,target});
   }
