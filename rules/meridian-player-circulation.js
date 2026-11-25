@@ -11,6 +11,7 @@ const ORIGIN='candidate-player-meridian-structural-circulation-v2',WITNESS='gm-w
  int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const actor=s=>s.player.capabilityProfile?.grouped?.source?.actorId;
 function gate(s,root,n,minute){
+ if(!int(n,1,108))return null;
  const p=s.table.powerPhysiology.meridian,g=root.earnedGates[n-1],
   rows=n===1?p.candidateFirstGate:n<=36?p.candidateLowerGates[n]:p.candidateBandGates[n],
   r=rows?.at(-1);
@@ -68,7 +69,7 @@ function scope(s,root,d,minute){
  }
  if(stage===8){
   if(d.radiusMetres!==a.radiusMetres||!eq(d.environment,a.environment)||!prose(d.actualBoundaryStabilityObservation)||
-   d.noPeopleTerritoryOrEnvironmentControlled!==true||d.location!==a.environment?.location)return null;
+   d.noPeopleTerritoryOrEnvironmentControlled!==true||d.location!==a.environment?.site)return null;
   Object.assign(extra,{radiusMetres:a.radiusMetres,environment:a.environment});
  }
  if(stage===9){
