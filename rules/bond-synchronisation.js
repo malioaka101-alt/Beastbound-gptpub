@@ -93,6 +93,14 @@ function verify(s,b,r){
   if(v.kind==='exercise'){
    if(v.potentialAptitude!==undefined&&
       !Potential.matches(s,v.potentialAptitude,'synchronisation'))return false;
+   if(v.constitutionalInputs!==undefined){
+    const q=v.constitutionalInputs,phenotype=require('./congenital-phenotype').playerProfile(s);
+    if(s.campaign?.constitutionCatalogueVersion!==4||!phenotype||v.decision!=='accepted'||
+     !integer(v.target,1,10)||!integer(q.dex,1,30)||!integer(q.rank,0,5)||!integer(q.coordination,0,100)||
+     !v.potentialAptitude||!v.checkEvent?.details)return false;
+    const sp=practiceSpec(v.target,q.dex,q.rank,q.coordination,v.potentialAptitude.modifier,phenotype);
+    if(v.checkEvent.details.modifier!==sp.modifier||v.checkEvent.details.dc!==sp.dc)return false;
+   }
    if(!integer(v.target,1,10)||!v.witness||
     hash(v.witness)!==v.witnessHash||
     v.witness.details?.origin!==SCENE||
@@ -234,11 +242,11 @@ function breakthrough(s,b,r,target){
 }
 // Original bounded pair training law; actor-specific aptitude, available
 // energy, current relationship and freely accepted exercise are separate.
-function practiceSpec(target,dex,rank,coordination,aptitudeModifier){
+function practiceSpec(target,dex,rank,coordination,aptitudeModifier,phenotype=null){
  C.int(target,'target synchronisation stage',1,10);C.int(dex,'Dexterity',1,30);C.int(rank,'Beastcraft',0,5);
  return {humanCost:2+target,fatigueCost:2+Math.ceil(target/2),energyCost:target>=3?Math.ceil(target/2):0,
   minutes:25+5*target,dc:11+2*target,modifier:Math.floor((dex-10)/2)+2*rank+
-  Math.floor((coordination||0)/35)+aptitudeModifier};
+  Math.floor((coordination||0)/35)+aptitudeModifier+require('./congenital-phenotype').resonanceControl(phenotype,target)};
 }
 function feedbackSpec(target,check,stamina,fatigue){
  if(target<3||!check||check.success)return null;
@@ -268,6 +276,7 @@ function train(s,p={}){
   throw Error('Both individuals must have sufficient real exertion and energy for pairwork');
  if(target>=3&&!r.contract&&!validMedium(s,b))
   throw Error('Energy synchronisation requires a real mutual contract or documented compatible medium');
+ const phenotype=s.campaign?.constitutionCatalogueVersion===4?require('./congenital-phenotype').playerProfile(s):null;
  const decision=choice(s,b,r,proof.digest),started=s.world.minutes;
  s.player.stamina-=humanCost;
  // An individual who refuses physical practice cannot be forced to spend
@@ -289,7 +298,7 @@ function train(s,p={}){
  const dex=C.int(s.player.attributes.dex,'Dexterity',1,30),
   rank=C.int(s.player.skills?.beastcraft?.rank??0,'Beastcraft',0,5);
  const aptitude=Potential.read(s,'synchronisation');
- const sp=practiceSpec(target,dex,rank,r.coordination,aptitude.modifier);
+ const coordination=r.coordination,sp=practiceSpec(target,dex,rank,coordination,aptitude.modifier,phenotype);
  const check=C.check(s,{modifier:sp.modifier,dc:sp.dc,
   label:'Independent pairwork '+NAMES[target-1]});
  const checkEvent=structuredClone(s.log.at(-1));
@@ -307,7 +316,8 @@ function train(s,p={}){
  append(s,b,r,'exercise',{target,witness:structuredClone(proof.event),
   witnessHash:proof.digest,decision:'accepted',choiceBasis:decision.basis,focus,
   humanCost,fatigueCost,energyCost,roll:check.roll,
-  potentialAptitude:aptitude,checkEvent,checkHash,feedback,points,minutes});
+  potentialAptitude:aptitude,checkEvent,checkHash,feedback,points,minutes,
+  ...(phenotype?{constitutionalInputs:{dex,rank,coordination}}:{})});
  const readiness=Bonds.syncReadiness(r,target);
  // Canonical Stage 9/10 have no numerical threshold: the original bond
  // deliberately requires a personally witnessed exceptional milestone.

@@ -113,3 +113,25 @@ console.log('P7 actual source-born Glassroot, Prismatic, Seam and Far-Anchor sco
  A.equal(person.birthSource.constitutionCatalogueVersion,3);A.equal(People.verify(w,person),true);
  A.deepEqual(P.actorProfile(echo,person.actorId),person.mechanicalFoundation.congenitalPhenotype);
 }
+
+// Fixed independently derived catalogue-4 source. No live reroll.
+{
+ const s=N.createIsolatedCandidate({...opts,slug:'p7_v4_351049',constitutionCatalogueVersion:4}).state,p=P.playerProfile(s);
+ A.equal(p.loci.find(x=>x.templateId==='sovereign-soul-weave').expression,'expressed');
+ const Soul=require('../rules/soul-ethical-applications'),Sync=require('../rules/bond-synchronisation');
+ for(const before of [40,65,98]){
+  A.equal(Soul.stabilized(before,{success:true},p),Math.min(100,before+(before>=65?3:2)));
+  A.equal(Soul.stabilized(before,{success:false,degree:'severe failure'},p),Math.max(1,before-(before<65?2:1)));
+  A.equal(Soul.stabilized(before,{success:false,degree:'failure'},p),before);
+  A.equal(Soul.stabilized(before,{success:true},P.playerProfile(prism)),Math.min(100,before+2));
+ }
+ for(let target=1;target<=10;target++){
+  const b=Sync.practiceSpec(target,12,2,35,1),q=Sync.practiceSpec(target,12,2,35,1,p);
+  A.deepEqual(q,{...b,modifier:b.modifier+(target>=3?-2:0)});
+ }
+ A.equal(s.player.soul.phase,0);
+ A.throws(()=>Soul.stabilize(s,{witnessIndex:0}),/earned safe original/);
+ A.deepEqual(P.playerProfile(JSON.parse(JSON.stringify(s))),p);
+ A.equal(P.rulesFor(3)['sovereign-soul-weave'],undefined);
+ A.equal(P.rulesFor(2)['storm-vein-alternation'],undefined);
+}

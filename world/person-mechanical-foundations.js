@@ -58,7 +58,7 @@ function expectedFoundation(w,actor){
   ...(grouped?{grouped,...(()=>{
    const id={seed:w.worldSeed,actorId:actor.actorId,originHash:actor.originHash};
    const catalogueVersion=actor.birthSource.constitutionCatalogueVersion??1;
-   if(![1,2,3].includes(catalogueVersion)||catalogueVersion>=2&&w.constitutionCatalogueVersion!==catalogueVersion)
+   if(![1,2,3,4].includes(catalogueVersion)||catalogueVersion>=2&&w.constitutionCatalogueVersion!==catalogueVersion)
     throw Error('Original individual constitutional catalogue source required');
    const congenitalOrigin=require('../rules/congenital-origins').founder(id,grouped,catalogueVersion);
    return {congenitalOrigin,congenitalPhenotype:require('../rules/congenital-phenotype').founder(id,grouped,congenitalOrigin,catalogueVersion),

@@ -21,7 +21,23 @@ const RULES_THREE=Object.freeze({...RULES,
  'storm-vein-alternation':Object.freeze({penetrance:650,structure:'paired-conductive-pressure-responsive-pathways',supportedChannel:'earned-linked-circulation-transitions'}),
  'echo-lattice-core':Object.freeze({penetrance:650,structure:'short-lived-mana-pattern-response-lattice',supportedChannel:'recent-executed-compatible-regulation-pattern'})
 });
-const rulesFor=version=>version===3?RULES_THREE:RULES;
+const RULES_FOUR=Object.freeze({...RULES_THREE,
+ 'sovereign-soul-weave':Object.freeze({penetrance:650,structure:'layered-self-boundary-with-isolated-regulation',supportedChannel:'earned-self-stabilisation-and-restricted-close-resonance'})
+});
+const rulesFor=version=>version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
+function selfStability(p,before,check){
+ if(!expressed(p,'sovereign-soul-weave'))return null;
+ // The original self-owned therapy repairs a functioning layered
+ // boundary more effectively; severe collapse under existing instability
+ // is more consequential. Never additional Reserve or other-soul access.
+ return check.success?Math.min(100,before+(before>=65?3:2)):
+  check.degree==='severe failure'?Math.max(1,before-(before<65?2:1)):before;
+}
+function resonanceControl(p,target){
+ // Ordinary coordination/recognition is unaffected. Actual shared energy
+ // synchronisation and deeper links must overcome the isolated boundary.
+ return expressed(p,'sovereign-soul-weave')&&target>=3?-2:0;
+}
 function expressDraw(id,template){
  for(let retry=0;retry<128;retry++){
   const v=Crypto.createHash('sha256').update(JSON.stringify([DOMAIN,String(id.seed),id.actorId,id.originHash,template,'penetrance',retry])).digest().readUInt32BE(0);
@@ -114,14 +130,14 @@ function boundaryControl(p,kind,sample){
 // phenotype or player-selected bonus. NPC callers already verify their
 // foundation; PC retrieval validates its stable origin and full profile.
 function playerProfile(s){
- return s?.mechanicsVersion===2&&[2,3].includes(s.campaign?.constitutionCatalogueVersion)?
+ return s?.mechanicsVersion===2&&[2,3,4].includes(s.campaign?.constitutionCatalogueVersion)?
   require('./character').candidatePhenotype(s):null;
 }
 function actorProfile(s,actorId){
  if(actorId==='player'||actorId===s?.player?.capabilityProfile?.grouped?.source?.actorId)return playerProfile(s);
  if(s?.mechanicsVersion!==2||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))return null;
  const w=s.table?.realm,p=w?.emergentPeople?.people?.[actorId.slice(9)];
- if(![2,3].includes(p?.birthSource?.constitutionCatalogueVersion))return null;
+ if(![2,3,4].includes(p?.birthSource?.constitutionCatalogueVersion))return null;
  if(!require('../world/person-mechanical-foundations').verify(w,p))throw Error('Original congenital actor foundation required');
  return p.mechanicalFoundation.congenitalPhenotype;
 }
@@ -170,4 +186,4 @@ function metabolicForce(p,{baseline,nutrition=1000,tissue=1000,thermalHeadroom=1
  return {force:Q.make('force',n+bonus),extra:Q.make('force',bonus),
   sustainedWorkStillRequiresActualMetabolicBudget:true};
 }
-module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,playerProfile,actorProfile});
+module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,playerProfile,actorProfile});

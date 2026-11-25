@@ -258,7 +258,7 @@ const EXTENDED=Object.freeze([
 const CATALOGUE_TWO=Object.freeze([...Object.entries(TEMPLATES).map(([incidence,t])=>Object.freeze({...t,incidence})),...EXTENDED]);
 function catalogue(version=1){
  if(version===1)return Object.values(TEMPLATES);
- if(version===2||version===3)return CATALOGUE_TWO;
+ if(version===2||version===3||version===4)return CATALOGUE_TWO;
  throw Error('Unsupported congenital catalogue version');
 }
 function ambientTemplate(x,incidence,version){

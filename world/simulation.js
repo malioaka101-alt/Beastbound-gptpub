@@ -594,7 +594,7 @@ function initial(s,startingDay=0){
  // Only a fresh non-playable candidate world opts into new actor origins.
  if(s.mechanicsVersion===2){
   w.mechanicsVersion=2;
-  if([2,3].includes(s.campaign?.constitutionCatalogueVersion))w.constitutionCatalogueVersion=s.campaign.constitutionCatalogueVersion;
+  if([2,3,4].includes(s.campaign?.constitutionCatalogueVersion))w.constitutionCatalogueVersion=s.campaign.constitutionCatalogueVersion;
  }
  for(const p of A.polities){w.countries[p.id]={...p.initial,regime:p.government,rulerTenure:0,stressMonths:0,cycle:0,warExhaustion:0};
   w.market[p.id]={grain:1,feed:1,materials:1,medicine:1,vael:1};}

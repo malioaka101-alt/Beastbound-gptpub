@@ -65,8 +65,7 @@ function sourceVerified(s){
    a.witness.details?.injuryBefore!==a.before||
    !integer(a.before,1,99)||!integer(a.after,1,100)||
    a.reserveSpent!==2||
-   a.after!==(a.check.success?Math.min(100,a.before+2):
-    a.check.degree==='severe failure'?Math.max(1,a.before-1):a.before)||
+   a.after!==stabilized(a.before,a.check,require('./congenital-phenotype').playerProfile(s))||
    !phrase(a.witness.details?.observedInjury,24,900)||
    !phrase(a.witness.details?.treatmentLimit,24,900))
    return false;
@@ -142,8 +141,8 @@ function applicationSpec(kind,minutes,radius,wis,rank){
  if(kind==='revoke')return {reserve:0,stamina:0,dc:null,modifier};
  throw Error('Unknown original Soul application');
 }
-const stabilized=(before,check)=>check.success?Math.min(100,before+2):
- check.degree==='severe failure'?Math.max(1,before-1):before;
+const stabilized=(before,check,phenotype=null)=>require('./congenital-phenotype').selfStability(phenotype,before,check)??
+ (check.success?Math.min(100,before+2):check.degree==='severe failure'?Math.max(1,before-1):before);
 function stabilize(s,p={}){
  if(!only(p,['witnessIndex','minutes'])||!integer(p.minutes??60,15,480))
   throw Error('Personal spiritual rehabilitation needs a real witnessed injury and treatment time');
@@ -170,7 +169,7 @@ function stabilize(s,p={}){
  const check=C.check(s,{modifier:sp.modifier,
   dc:sp.dc,label:'Clinically witnessed personal Soul resonance stabilisation'});
  const checkEvent=structuredClone(s.log.at(-1));
- soul.stability=stabilized(prior,check);
+ soul.stability=stabilized(prior,check,require('./congenital-phenotype').playerProfile(s));
  const source={origin:ORIGIN,kind:'healing',minute:before,minutes,
   reserveSpent,staminaSpent,witness,witnessHash:hash(witness),
   roll:check.roll,check:structuredClone(check),checkEvent,

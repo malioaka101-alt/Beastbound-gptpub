@@ -57,7 +57,7 @@ function mode(p,b,r,q){
  if(['drill','sync'].includes(q.approach)){
   const dex=p.mechanicalFoundation.baselineAttributes.dex,
    aptitude=Potential.bonus(p.mechanicalFoundation.unassessedPotential.synchronisation);
-  return {...Sync.practiceSpec(q.approach==='sync'?q.target:1,dex,0,r.coordination,aptitude),event:q.approach==='drill'?'training_week':null};
+  return {...Sync.practiceSpec(q.approach==='sync'?q.target:1,dex,0,r.coordination,aptitude,p.birthSource?.constitutionCatalogueVersion===4?p.mechanicalFoundation.congenitalPhenotype:null),event:q.approach==='drill'?'training_week':null};
  }
  return Original.interactionSpec(q.approach,p.mechanicalFoundation.baselineAttributes.cha,0,
   /wary|uneasy|agitated|fear|hostile|territorial/i.test(q.welfare.mood),r.willingness,b.sapience);

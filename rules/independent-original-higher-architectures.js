@@ -448,10 +448,10 @@ function applicationPlan(s,p,state,q,history){
  }
  return sp;
 }
-function applyApplication(state,q,sp,check){
+function applyApplication(state,q,sp,check,p){
  if(!q.accepted)return;
  state.energy-=sp.reserve;
- if(q.kind==='healing')state.stability=require('./soul-ethical-applications').stabilized(state.stability,check);
+ if(q.kind==='healing')state.stability=require('./soul-ethical-applications').stabilized(state.stability,check,p.birthSource?.constitutionCatalogueVersion===4?p.mechanicalFoundation.congenitalPhenotype:null);
 }
 function replay(s,p,system,base,through=null){
  const r=p?.[keys[system]],body=s.table?.combatants?.['npc_'+p?.id];
@@ -554,7 +554,7 @@ function replay(s,p,system,base,through=null){
     (candidate&&q.kind==='revoke'?(q.choice!==null||q.accepted!==true):(q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance))))return null;
    const check=q.accepted&&sp.dc!==null?checkRecord(Core.die(rng,20),sp):null;
    if(candidate&&check){const before=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillBefore,before)||!eq(q.skillAfter,skill))return null;}else if(q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
-   applyApplication(state,q,sp,check);
+   applyApplication(state,q,sp,check,p);
    if(!eq(q.check,check)||q.rngAfter!==rng.rngState||
     q.energyAfter!==state.energy||q.stabilityAfter!==state.stability||
     q.staminaAfter!==q.staminaBefore-(q.accepted?sp.stamina:0)||
@@ -826,7 +826,7 @@ function application(s,{actorId,witnessIndex,minutes,id,summary,memoryIndex,radi
  }
  Object.assign(q,{rngBefore,rngAfter:p.rngState,personality:p.personality,fatigue:p.fatigue,
   chance,choice,accepted,check,actualMinutes:accepted?plannedMinutes:5,staminaBefore,staminaAfter:body.stamina});
- applyApplication(state,q,sp,check);
+ applyApplication(state,q,sp,check,p);
  q.energyAfter=state.energy;q.stabilityAfter=state.stability;
  q.sustainedUntil=kind==='pulse'&&check?.success?start+q.actualMinutes:null;
  r.sessions.push({source:q,seal:hash(q)});
