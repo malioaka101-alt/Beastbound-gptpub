@@ -88,7 +88,7 @@ function verifyRow(s,p,row,owner,stage,mana,capacity,previousEnd,history){
  const variation=q.variationMode===undefined?null:variationLaw(q.variationMode);
  if(variation?!eq(q.variationLaw,variation):q.variationLaw!==undefined)return false;
  const guidance=q.manuscriptGuidance===undefined?null:candidate?require('./independent-material-custody').independentStudyGuidance(s,p,q.techniqueId,q.variationMode,q.startMinute,q.manuscriptGuidance):null;
- if(q.manuscriptGuidance!==undefined&&!guidance)return false;
+ if(q.manuscriptGuidance!==undefined&&(!guidance||!eq(q.manuscriptGuidance,guidance)))return false;
  const {t}=formula(q.techniqueId),final=candidate||q.studyDay===Self.DAYS,
   skill=candidate?require('./independent-candidate-skills').at(p,'arcane',q.startMinute):null,
   rng={rngState:q.rngBefore},check=final?practical(p,q.techniqueId,Core.die(rng,20),q.woundPenalty,skill?.rank||0,q.variationMode,guidance?.bonus||0):null;

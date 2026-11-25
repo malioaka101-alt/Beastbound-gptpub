@@ -238,7 +238,7 @@ function replay(s,p,asOf=s.world.minutes,historicalStudy=false){
  }
  // Validate all later events too; project only ownership back to the
  // requested learning minute. Historical ordinary material stock is not returned.
- if(asOf<s.world.minutes){
+ if(!historicalStudy&&asOf<s.world.minutes){
   for(const [id,asset] of Object.entries(manuscripts)){
    if(asset.createdMinute>asOf){delete manuscripts[id];continue;}
    const transfer=r.rows.filter(x=>x.source.kind==='manuscript-transfer'&&x.source.manuscriptId===id&&x.source.finishedMinute<=asOf).at(-1);
@@ -441,8 +441,9 @@ function ownedManuscript(s,authorId,ownerId,id,minute=s.world.minutes){
 // filter by a real earlier transfer to this learner, then replay its owner.
 function independentStudyGuidance(s,p,id,mode,minute,claimed){
  if(s.mechanicsVersion!==2||!int(minute,0,s.world.minutes)||!p?.actorId)return null;
+ if(claimed!==undefined&&(!claimed||typeof claimed.authorId!=='string'||!/^emergent:person_[0-9]+$/.test(claimed.authorId)))return null;
  const people=Realm.peek(s)?.emergentPeople?.people||{};
- const authors=claimed?[people[claimed.authorId?.slice(9)]]:Object.values(people);
+ const authors=claimed?[people[claimed.authorId.slice(9)]]:Object.values(people);
  for(const author of authors){
   if(!author||author.actorId===p.actorId||!author.originalMaterialCustody?.rows)continue;
   const rows=author.originalMaterialCustody.rows;
