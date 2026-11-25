@@ -11,12 +11,17 @@ function load(path,deps){const m={exports:{}},src=Fs.readFileSync(require.resolv
 function fixture(system){
  const arc=system==='arcane',id='person_1',actorId='emergent:'+id,key=arc?'originalArcaneHigherArchitecture':'originalSoulHigherArchitecture',priorKey=arc?'originalArcaneMatrix':'originalSoulLatticeThree';
  const p={id,actorId,originHash:'origin',name:'Fixture',personality:'steady',fatigue:0,rngState:1,status:'active',ageBand:'adult, exact birthday not established',mechanicalFoundation:{seal:'foundation',baselineAttributes:{int:20,wis:20}}};
+ p.birthSource={id,day:0,mechanicalFoundationVersion:2};p.originHash=hash(p.birthSource);
  const base={actorId,individualOriginHash:p.originHash,accepted:true,actualMinutes:60,skillBefore:{},check:{success:true,degree:'exceptional'}};
  p.originalEarlyDisciplinePreparation={[system]:{sessions:Array.from({length:5},(_,day)=>row({...base,day,startMinute:day*1440+600}))}};
  const origin=arc?'source-earned-independent-original-arcane-matrix-three-v1':'source-earned-independent-original-soul-lattice-three-v1',formation=row({origin,actorId,individualOriginHash:p.originHash,day:5,startMinute:5*1440+600,actualMinutes:60,accepted:true,stageAfter:3});
  p[priorKey]=arc?{completed:true,candidateHandoff:{actual:true},sessions:[formation],manaRemaining:35,coreStability:100}:{formed:true,candidateHandoff:{actual:true},sessions:[formation],originalFormationSourceHash:formation.seal,reserveRemaining:28,maxReserve:28,soulStability:100};
  const body={status:'ok',stamina:300,maxStamina:300,wounds:[0,0,0],npcOrigin:{actorId,seal:'body'}};
  const s={mechanicsVersion:2,world:{location:'crossing',minutes:7*1440+600},rngState:777,player:{mana:99,soulReserve:99},table:{realm:{emergentPeople:{people:{[id]:p}},independentPersonLives:{people:{[id]:{interests:[system]}}}},combatants:{npc_person_1:body}},log:[]};
+ const Foundation=require('../world/person-mechanical-foundations');s.table.realm.worldSeed=17;s.table.realm.mechanicsVersion=2;
+ const fixtureFoundation=actor=>{const f=Foundation.build(s.table.realm,actor);f.baselineAttributes.int=20;f.baselineAttributes.wis=20;return f;};
+ p.mechanicalFoundation=fixtureFoundation(p);
+ const Tissue=load('../rules/independent-arcane-tissue-source',{'../world/person-mechanical-foundations':{verify:(_w,actor)=>JSON.stringify(actor.mechanicalFoundation)===JSON.stringify(fixtureFoundation(actor))},'./meridian-physique-capability':require('../rules/meridian-physique-capability')});
  const get=()=>s.table.realm.emergentPeople.people[id],phys=()=>s.table.combatants.npc_person_1;
  const Night=load('../rules/independent-later-reserve-handoff',{'node:crypto':Crypto,'./build':Build,'../world/independent-meridian-night-qi':{verifiedNight:(_s,_p,q)=>q.originalNightSource?.endMinute===q.completedMinute}});
  const R=load('../rules/capability-response',{'./potential-mechanics':{readForActor:()=>({available:true,score:9})}});
@@ -26,11 +31,11 @@ function fixture(system){
  const deps={'node:crypto':Crypto,'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./build':Build,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
  './independent-original-discipline-preparation':{chance:()=>59,candidateUsedDay:p=>Math.max(5,p[key]?.sessions?.findLast(x=>[owner.ORIGIN,'candidate-independent-arcane-structural-control-v1'].includes(x.source.origin))?.source.day??-1)},
  './independent-original-arcane-matrix-three':{ORIGIN:origin,verify:()=>true},'./independent-original-soul-lattice-three':{verify:()=>true},
- './arcane-dynamic-architecture':Dynamic,'./arcane-higher-circles':Arcane,'./soul-higher-architecture':Soul,'./higher-architecture-shared-original-law':Law,
+ './independent-arcane-tissue-source':Tissue,'./arcane-dynamic-architecture':Dynamic,'./arcane-higher-circles':Arcane,'./soul-higher-architecture':Soul,'./higher-architecture-shared-original-law':Law,
  '../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>ctrl.history},'../world/lived-places':{location:()=>({biome:'settlement'})},
  './arcane-architecture-depth':Depth,'./soul-identity-depth':Identity,'./independent-later-reserve-handoff':Night,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p,system)},'../world/independent-original-power-days':{},'./independent-original-basic-techniques':{ORIGIN:'study',rows:()=>[]},'./independent-arcane-external-mana':{ORIGIN:'external'}};
  const Shared=load('../rules/arcane-structural-control',{'./core':Core,'../engine':E,'./capability-response':R,'./higher-architecture-shared-original-law':Law,'./build':Build,'./arcane-architecture-depth':Depth,'./scoped-capability-mastery':require('../rules/scoped-capability-mastery'),'node:crypto':Crypto,'./arcane-higher-circles':Arcane});
- const Control=load('../rules/independent-arcane-structural-control',{'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
+ const Control=load('../rules/independent-arcane-structural-control',{'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
  deps['./independent-arcane-structural-control']=Control;
  owner=load('../rules/independent-original-higher-architectures',deps);
  function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
@@ -39,6 +44,10 @@ function fixture(system){
   const details={origin:o[{map:'MAP',practice:'PRACTICE',repair:'REPAIR',form:stage===4&&arc?'BREAKTHROUGH':'TEST'}[kind]],actorId,location:'crossing',[arc?'circle':'phase']:stage};
   for(const k of ['design','channelInteraction','interference','safety','observedChannelResponse','knownCountertest','channelTest','failureLimit','actualDamage','method','changedDuringCasting','interferenceCounter','channelModel','countertest','measuredResponse','resistance','examinedFailure','restorativeGeometry','independentCountertest','limitObserved','identityBoundary','ethicalLimit','repairMethod','observedResponse','independentBoundary','diagnosis','recoveryMethod','actualFunction','identityPreservation','selfMaintenance',...(sp?.sourceFields||sp?.sources||[])])details[k]=prose;
   if(arc){const spec=Depth.SPEC[stage],scope={channels:Build.arcaneProfile(stage-1).channels,[spec.scope]:spec.scope==='radiusMetres'?4:'fixture_'+stage};details.architectureScope=scope;details.architectureComponent=Object.keys(spec.components).find(k=>(status()?.stages.find(x=>x.stage===stage)?.architecture?.components[k]??0)<spec.components[k]);details.componentCountertest=prose;details.confirmedComponents=Object.keys(spec.components);details.integrationCountertest=prose;}
+  if(arc&&stage===6){
+   details.architectureScope.tissueId='neural-peripheral';
+   Object.assign(details,{anatomySource:{kind:'ordinary',tissueKey:'neural:peripheral'},priorFormationSeal:status()?.stages.find(x=>x.stage===5)?.sourceHash,actualExistingTissueAndManaCompatibility:true,noNewTraitOrganOrExternalConduit:true,noBypassOfCongenitalRestrictions:true,actualNerveOrSensoryResponse:prose,biologicalOverloadLimit:prose});
+  }
   if(arc&&stage===7){
    const layer=require('../world/cosmology-ledger').seed().planes.spirit;
    details.architectureScope.layerId=layer.id;
@@ -74,7 +83,11 @@ for(const system of ['arcane','soul'])test('candidate '+system+' higher formatio
  let before=JSON.stringify(s),w=witness(4,'practice');before=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/unused safe/);A.equal(JSON.stringify(s),before);
  tomorrow();choose('success');w=witness(4,'practice');before=JSON.stringify(s);ctrl.history=false;A.throws(()=>owner.work(s,w,system),/failed replay|source/);A.equal(JSON.stringify(s),before);ctrl.history=true;
  for(let stage=4;stage<=(arc?9:7);stage++){
-  if(stage>4){tomorrow();if(arc&&stage===7){
+  if(stage>4){tomorrow();if(arc&&stage===6){
+   for(const extra of [{anatomySource:{kind:'ordinary',tissueKey:'imaginary:organ'}},{actualExistingTissueAndManaCompatibility:false},{noBypassOfCongenitalRestrictions:false},{biologicalOverloadLimit:''}]){
+    const w=witness(6,'map',extra),snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/predecessor/);A.equal(JSON.stringify(s),snap);
+   }
+  }if(arc&&stage===7){
    for(const extra of [{identityActorId:'player'},{astralLayerOriginHash:'forged'},{noTransitOrSoulControl:false},{priorFormationSeal:'foreign'},{actualSafeDisconnection:''}]){
     const w=witness(7,'map',extra),snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/predecessor/);A.equal(JSON.stringify(s),snap);
    }
@@ -162,8 +175,7 @@ test('independent IV and V scoped structural control uses actual choices, origin
   A.equal(act(stage,'map').independentlyAccepted,true);
   for(let i=0;i<12&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
   tomorrow();A.equal(act(stage,'form').formed,true);
-  if(stage===6)continue;
-  for(const application of stage===4?['dynamic','lattice']:stage===5?['field','fieldMatrix']:stage===7?['astral','astralCircuit']:stage===8?['law']:['network']){
+  for(const application of stage===4?['dynamic','lattice']:stage===5?['field','fieldMatrix']:stage===6?['living']:stage===7?['astral','astralCircuit']:stage===8?['law']:['network']){
   const formed=status().stages.find(x=>x.stage===stage),base=stage===4?3:stage,sp=Shared.DEFINITIONS[application],
    bridge=sp.bridge?status().intermediateStages.find(x=>x.name===(stage===4?'Circle-Lattice Stabilisation':stage===5?'Field-Matrix Coherence':'Astral Circuit Synthesis')):null,
    sourceSeal=bridge?bridge.sourceSeals.at(-1):formed.sourceHash,scope=bridge?bridge.scope:formed.architecture.scope;
@@ -177,6 +189,7 @@ test('independent IV and V scoped structural control uses actual choices, origin
     architectureScope:scope,mode,load,controlOrder:order,interference,unassisted:true,noNewStructureSpellOrExternalEffect:true,
     actualCountertest:prose,actualLoadBoundary:prose,actualAdaptation:prose,actualConcurrentControl:prose,actualSafeIsolation:prose,actualIndependentDesign:prose,
     actualFieldWithdrawal:prose,measuredRadiusMetres:scope.radiusMetres,
+    ...(stage===6?{anatomySource:{kind:'ordinary',tissueKey:'neural:peripheral'},actualExistingTissueAndManaCompatibility:true,noNewTraitOrganOrExternalConduit:true,noBypassOfCongenitalRestrictions:true,actualNerveOrSensoryResponse:prose,biologicalOverloadLimit:prose,noNewTraitOrganOrHealing:true,actualRoleResponses:prose,actualRestorationToBaseline:prose}:{}),
     ...(stage===7?{astralLayerOriginHash:require('../world/cosmology-ledger').seed().planes.spirit.originHash,identityActorId:get().actorId,noTransitOrSoulControl:true,noAutomaticAstralEffect:true,actualIdentityContinuityThroughout:prose,actualDisconnectedState:prose,actualRoleResponses:prose,actualRestorationToBaseline:prose,actualChangedStructuralCondition:prose,actualCombinedFailureCountertest:prose}:{}),
     ...(stage>=8?{actualRoleResponses:prose,actualRestorationToBaseline:prose,actualChangedStructuralCondition:prose,actualCombinedFailureCountertest:prose}:{}),
     ...(stage===8?{lawRef:{planeId:'mortal',domain:'origin-pattern'},lawSeal:Arcane.originalLaw(s,{planeId:'mortal',domain:'origin-pattern'}).seal,lawAreaRadiusMetres:4,noLawRewriteOrAutomaticSpell:true,actualBoundedModelComparison:prose,actualNoEffectBeyondLimit:prose}:{}),
@@ -188,6 +201,7 @@ test('independent IV and V scoped structural control uses actual choices, origin
   const basic=sp.roles?[sp.roles[0],sp.roles[1],sp.roles[0]]:[1,2,1],integrated=sp.roles?[...sp.roles,sp.roles[0]]:stage===4?[1,2,3,1]:[1,2,3,4,1],independent=sp.roles?[sp.roles[0],...sp.roles.slice(1).reverse(),sp.roles[0]]:stage===4?[1,3,2,1]:[1,4,3,2,1];
   tomorrow();choose('success');const wrong=witness('basic',1,basic,'baseline',{formationSeal:'invented'});
   const before=JSON.stringify(s);A.throws(()=>owner.controlWork(s,wrong),/Actual earned independent Arcane scope/);A.equal(JSON.stringify(s),before);
+  if(stage===6){const denied=witness('basic',1,basic,'baseline',{anatomySource:{kind:'ordinary',tissueKey:'organ:heart'}}),snap=JSON.stringify(s);A.throws(()=>owner.controlWork(s,denied),/Actual independent tissue/);A.equal(JSON.stringify(s),snap);}
   if(stage===7){const denied=witness('basic',1,basic,'baseline',{identityActorId:'player'}),snap=JSON.stringify(s);A.throws(()=>owner.controlWork(s,denied),/established spiritual or astral layer/);A.equal(JSON.stringify(s),snap);}
   if(stage===8||stage===9){const denied=witness('basic',1,basic,'baseline',stage===8?{lawAreaRadiusMetres:5}:{actualExistingNetwork:false}),snap=JSON.stringify(s);A.throws(()=>owner.controlWork(s,denied),/established local supernatural law|existing local Mana network/);A.equal(JSON.stringify(s),snap);}
   if(bridge){const denied=witness('basic',1,basic,'baseline',{bridgeSourceSeals:['wrong']});const snap=JSON.stringify(s);A.throws(()=>owner.controlWork(s,denied),/Actual earned independent Arcane scope/);A.equal(JSON.stringify(s),snap);}
@@ -220,5 +234,33 @@ test('independent IV and V scoped structural control uses actual choices, origin
   console.log('P6 independent '+application+' scoped control verified through degree '+peak.degree);
   }
  }
- A.equal(status().scopedMastery.length,8);A.equal(owner.verify(s,get(),'arcane'),true);
+ A.equal(status().scopedMastery.length,9);A.equal(owner.verify(s,get(),'arcane'),true);
+});
+
+
+test('actual independent founder tissue source accepts expressed, rejects dormant, foreign or unsupported anatomy',()=>{
+ const Foundation=require('../world/person-mechanical-foundations'),Tissue=require('../rules/independent-arcane-tissue-source'),Origins=require('../rules/congenital-origins');
+ const birthSource={id:'person_2',day:0,mechanicalFoundationVersion:2},p={actorId:'emergent:person_2',birthSource,originHash:hash(birthSource)};
+ const s={mechanicsVersion:2,world:{minutes:100},table:{realm:{mechanicsVersion:2,worldSeed:1}}},w=s.table.realm;
+ const build=seed=>{w.worldSeed=seed;p.mechanicalFoundation=Foundation.build(w,p);};
+ build(1);
+ const ordinary=Tissue.anatomy(s,p,{kind:'ordinary',tissueKey:'neural:peripheral'},100);
+ A.equal(ordinary.actorId,p.actorId);A.equal(ordinary.foundationSeal,p.mechanicalFoundation.seal);
+ A.throws(()=>Tissue.anatomy(s,p,{kind:'ordinary',tissueKey:'organ:invented'},100),/Actual independent tissue/);
+ const found={};
+ for(let seed=1;seed<=30000&&(!found.expressed||!found.dormant);seed++){
+  if(Origins.rarity({seed,actorId:p.actorId,originHash:p.originHash})==='none')continue;
+  build(seed);for(const l of p.mechanicalFoundation.congenitalPhenotype.loci)if(['expressed','dormant'].includes(l.expression)&&!found[l.expression])found[l.expression]={seed,templateId:l.templateId};
+ }
+ A.ok(found.expressed&&found.dormant);
+ build(found.expressed.seed);
+ const input={kind:'congenital',templateId:found.expressed.templateId},verified=Tissue.anatomy(s,p,input,100);
+ A.equal(verified.kind,'congenital');A.equal(verified.phenotypeSeal,p.mechanicalFoundation.congenitalPhenotype.seal);
+ const forged=structuredClone(p);forged.mechanicalFoundation.congenitalPhenotype.loci[0].structure='invented';
+ A.throws(()=>Tissue.anatomy(s,forged,input,100),/Actual independent tissue/);
+ build(found.dormant.seed);
+ A.throws(()=>Tissue.anatomy(s,p,{kind:'congenital',templateId:found.dormant.templateId},100),/Actual independent tissue/);
+ const other=structuredClone(p);other.birthSource.species='nonhuman';other.originHash=hash(other.birthSource);other.mechanicalFoundation=Foundation.build(w,other);
+ A.throws(()=>Tissue.anatomy(s,other,{kind:'ordinary',tissueKey:'neural:peripheral'},100),/Actual independent tissue/);
+ console.log('P6 actual independent founder ordinary and expressed congenital tissue source PASS; dormant, altered and unsupported species rejected');
 });
