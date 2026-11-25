@@ -64,6 +64,41 @@ function walkScope(q,rows,minute,prepared,active){
   returnWindowAvailable:!!active&&walkWindow(q,'return',minute,10),
   testedDirections:directions,completedExcursions:completed,noUniversalPortal:true};
 }
+// Personally developed directional passage plan. The two thresholds are
+// the actual exterior boundary pressure classes, not claims about the
+// foreign plane. The return is still a separate ordinary operation;
+// an unplanned safe return always remains legal and may earn no design proof.
+function walkPassageDesign(route,rows,minute,risk,p){
+ if(p===undefined)return null;
+ const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+ if(!p||typeof p!=='object'||Array.isArray(p)||
+  Object.keys(p).sort().join('|')!=='baseEntrySeal|countertest|designId|entryRisk|method|observation|purpose|returnByMinute|returnRisk'||
+  p.method!=='directional-pressure-plan'||!['innovation','countertest'].includes(p.purpose)||
+  typeof p.designId!=='string'||!/^[a-z][a-z0-9_-]{2,75}$/.test(p.designId)||
+  typeof p.baseEntrySeal!=='string'||!prose(p.observation)||!prose(p.countertest)||
+  ![0,3,6].includes(p.entryRisk)||![0,3,6].includes(p.returnRisk)||p.entryRisk!==risk||
+  !walkWindow(route,'enter',minute,10)||!Number.isSafeInteger(p.returnByMinute)||
+  p.returnByMinute<minute+20||p.returnByMinute>=route.closesMinute)return false;
+ const h=walkMastery(route,rows,minute)[0];
+ if(!h)return false;
+ const clean=x=>x.completedMinute>(h.lastAdverse??-1);
+ const base=h.completedExcursions.find(x=>x.entrySeal===p.baseEntrySeal);
+ if(!base||!base.strong)return false;
+ if(p.purpose==='innovation'){
+  const integration=h.integrations.find(x=>x.entrySeal===p.baseEntrySeal&&clean(x));
+  if(h.currentDegree<7||!integration||p.entryRisk===p.returnRisk||
+   p.entryRisk>base.entryRisk||p.returnRisk>base.returnRisk||
+   h.innovations.some(x=>x.designId===p.designId))return false;
+ }else{
+  const previous=h.innovations.find(x=>x.entrySeal===p.baseEntrySeal&&x.designId===p.designId&&clean(x));
+  const old=base.design;
+  if(h.currentDegree<8||!previous||old?.purpose!=='innovation'||old.observation!==p.observation||
+   old.countertest===p.countertest||p.entryRisk<base.entryRisk||p.returnRisk<base.returnRisk||
+   (p.entryRisk===base.entryRisk&&p.returnRisk===base.returnRisk)||
+   p.returnByMinute-minute>old.returnByMinute-old.entryMinute)return false;
+ }
+ return {...structuredClone(p),entryMinute:minute,noGuaranteedReturn:true,noForeignPressureImmunity:true};
+}
 // Candidate Realm Walking mastery is scoped to the same actually measured
 // passage. Only read an already owner-verified history. A completed return
 // is not a new action, proof of other routes, or a bonus to original checks.
@@ -77,7 +112,7 @@ function walkMastery(route,rows,minute){
    walkWindow(route,a.kind,a.minute,d);
  });
  if(!events.length)return [];
- let degree=0,currentDegree=0,completedMinute=null,lastAdverse=null,sourceSeals=[],currentSourceSeals=[],preparation=null,entry=null,clean=[],excursions=[],adaptations=[],integrations=[],last=-1;
+ let degree=0,currentDegree=0,completedMinute=null,lastAdverse=null,sourceSeals=[],currentSourceSeals=[],preparation=null,entry=null,clean=[],excursions=[],adaptations=[],integrations=[],innovations=[],peaks=[],last=-1;
  const seen=new Set(),strong=a=>['strong','exceptional'].includes(a.check.degree),
   riskEqual=(a,b)=>a.entryRisk===b.entryRisk&&a.returnRisk===b.returnRisk,
   higher=(a,b)=>a.entryRisk>=b.entryRisk&&a.returnRisk>=b.returnRisk&&!riskEqual(a,b);
@@ -106,7 +141,9 @@ function walkMastery(route,rows,minute){
    entryRisk:entry.source.riskAdjustment,returnRisk:a.riskAdjustment,
    arrivedMinute:entry.source.minute+(entry.source.actualMinutes??entry.source.minutes),returnedMinute:end,
    strong:strong(entry.source)&&strong(a),sourceSeals:[preparation.seal,entry.seal,row.seal]};
-  const support=entry.source.walkAdaptationSupportProtocol===1?entry.source.walkAdaptationSupport:null;
+  const support=entry.source.walkAdaptationSupportProtocol===1?entry.source.walkAdaptationSupport:null,
+   design=entry.source.walkPassageDesignProtocol===1?entry.source.walkPassageDesignResolution:null;
+  if(design)excursion.design=structuredClone(design);
   const oldDegree=currentDegree;
   raise(3,excursion.sourceSeals,end);
   const varied=clean.find(x=>!riskEqual(x,excursion));
@@ -125,7 +162,7 @@ function walkMastery(route,rows,minute){
    adaptations.push(v);raise(6,v.sourceSeals,end);
   }
   // Degree VII integrates the exact independently verified local
-  // adaptation debit into the adapted passage, then completes the real
+  // adaptation control into the adapted passage, then completes the real
   // return. Never count a foreign return as locally protected, or a
   // later unrelated crossing as proof of the earlier adapted excursion.
   const adapted=adaptations.findLast(x=>x.entrySeal===excursion.entrySeal&&x.returnSeal===excursion.returnSeal);
@@ -137,11 +174,35 @@ function walkMastery(route,rows,minute){
     sourceSeals:[...new Set([...adapted.sourceSeals,support.sourceSeal,support.formationSeal])],completedMinute:end};
    integrations.push(proof);raise(7,proof.sourceSeals,end);
   }
+  // A personally planned asymmetrical pressure crossing must really
+  // meet its selected entry and return classes and close its actual
+  // return on time. A changed, harder envelope must be completed at
+  // exceptional degree in both directions for the peak. No extra die.
+  const matched=design&&support?.controlDC===1&&excursion.strong&&
+   design.entryRisk===excursion.entryRisk&&design.returnRisk===excursion.returnRisk&&
+   design.entryMinute===entry.source.minute&&end<=design.returnByMinute;
+  if(matched&&design.purpose==='innovation'&&oldDegree>=7){
+   const prior=integrations.findLast(x=>x.entrySeal===design.baseEntrySeal&&x.completedMinute<=entry.source.minute&&x.completedMinute>(lastAdverse??-1));
+   if(prior){
+    const proof={entrySeal:excursion.entrySeal,returnSeal:excursion.returnSeal,designId:design.designId,
+     sourceSeals:[...new Set([...prior.sourceSeals,...excursion.sourceSeals,support.sourceSeal,support.formationSeal])],completedMinute:end};
+    innovations.push(proof);raise(8,proof.sourceSeals,end);
+   }
+  }else if(matched&&design.purpose==='countertest'&&oldDegree>=8&&
+   entry.source.check.degree==='exceptional'&&a.check.degree==='exceptional'){
+   const prior=innovations.findLast(x=>x.entrySeal===design.baseEntrySeal&&x.designId===design.designId&&x.completedMinute<=entry.source.minute&&x.completedMinute>(lastAdverse??-1));
+   const base=excursions.find(x=>x.entrySeal===design.baseEntrySeal);
+   if(prior&&base&&higher(excursion,base)){
+    const proof={entrySeal:excursion.entrySeal,returnSeal:excursion.returnSeal,designId:design.designId,
+     sourceSeals:[...new Set([...prior.sourceSeals,...excursion.sourceSeals,support.sourceSeal,support.formationSeal])],completedMinute:end};
+    peaks.push(proof);raise(9,proof.sourceSeals,end);
+   }
+  }
   excursions.push(excursion);clean.push(excursion);entry=null;
  }
  return [{scope:{stage:7,application:'selected-realm-traversal',routeId:route.routeId,planeId:route.planeId},
   degree,name:DEGREES[degree],sourceSeals,currentDegree,currentSourceSeals,completedMinute,lastAdverse,
-  completedExcursions:excursions,adaptations,integrations,noAdditionalNumericalBenefit:true,noUniversalPortal:true}];
+  completedExcursions:excursions,adaptations,integrations,innovations,peaks,noAdditionalNumericalBenefit:true,noUniversalPortal:true}];
 }
 // The source owners validate construction, custody, consent and chronology.
  // This read-only common view never moves an item or grants a rank.
@@ -282,4 +343,4 @@ function pocketMastery(rows,scopes,minute){
   return {scope:{stage:5,application:'pocket-construction-and-custody',boundaryId:'riftglass_wardline',segmentId},degree,name:DEGREES[degree],sourceSeals,completedMinute,currentDegree,currentSourceSeals,lastAdverse,completedWorkloads:workloads,adaptations,integrations,innovations,peaks,noAdditionalNumericalBenefit:true,noLivingStorage:true,noRealmTransit:true};
  });
 }
-module.exports=Object.freeze({pocketMastery,pocketDesign,pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,pocketWindow,pocketScope,adaptationSpec,walkSpec,walkEntrySupport,walkWindow,walkScope,walkMastery,strainAdded,pocketStrainAdded});
+module.exports=Object.freeze({pocketMastery,pocketDesign,pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,pocketWindow,pocketScope,adaptationSpec,walkSpec,walkEntrySupport,walkPassageDesign,walkWindow,walkScope,walkMastery,strainAdded,pocketStrainAdded});

@@ -223,6 +223,7 @@ const w=structuredClone(s.log.at(-1)),start=s.world.minutes;
 const route={origin:Walk.ROUTE,routeId,boundaryId:'riftglass_wardline',planeId:'liminal',entryLocation:'ruins',openMinute:start,closesMinute:start+480,entryCoordinate:phrase,arrivalCoordinate:phrase,returnCoordinate:phrase,originalPhysicalOpening:phrase,independentArrivalSurvey:phrase,independentReturnSurvey:phrase,legalProtectionAuthority:phrase,energyAndShearProtections:phrase,foreignRealmPressureLimits:phrase,witness:w,witnessHash:hash(w)};
 Realm.ensure(s).riftRouteSources||={};Realm.ensure(s).riftRouteSources[routeId]={origin:Walk.ROUTE,source:route,seal:hash(route)};
 chooseStrong();A.equal(Walk.prepare(s,{routeId,minutes:45}).prepared,true);
+{const before=JSON.stringify(s);A.throws(()=>Walk.enter(s,{routeId,passageDesign:{method:'directional-pressure-plan'}}),/personally measured passage plan/);A.equal(JSON.stringify(s),before);}
 chooseStrong();A.equal(Walk.enter(s,{routeId}).crossed,true);
 let snapshotInside=JSON.stringify(s);A.throws(()=>Adapt.expose(s,{witnessIndex:s.log.length-1,minutes:60}),/physically present/);A.equal(JSON.stringify(s),snapshotInside);
 // Actual foreign arrival, plus a deliberately aliased exterior location in a disposable negative fixture.

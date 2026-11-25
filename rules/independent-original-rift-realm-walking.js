@@ -86,7 +86,7 @@ function replay(s,p){
  if(r.routeSeal!==rec.seal)return null;
  const candidate=s.mechanicsVersion===2;let timeline=null;try{if(candidate)timeline=require('./independent-candidate-skills').timeline(p);}catch{return null;}
  let prepared=null,active=null,first=null,last=base.minute;
- const used=new Set();
+ const used=new Set(),prefix=[];
  for(const row of r.rows){
   const a=row?.source,sh=a?.shift;
   if(!a||row.seal!==hash(a)||a.origin!==ORIGIN||a.actorId!==p.actorId||
@@ -120,6 +120,12 @@ function replay(s,p){
    support=Law.walkEntrySupport(q,p.originalRiftLocalSpatial.sessions,a.kind,a.minute,a.riskAdjustment,a.plannedMinutes);
    if(!eq(a.walkAdaptationSupport,support))return null;
   }
+  const request=a.witness?.details?.passageDesign;
+  if(request!==undefined||a.walkPassageDesignProtocol!==undefined||a.walkPassageDesignResolution!==undefined){
+   if(!candidate||a.kind!=='enter'||a.walkPassageDesignProtocol!==1||request===undefined)return null;
+   const design=Law.walkPassageDesign(q,prefix,a.minute,a.riskAdjustment,request);
+   if(!design||!eq(design,a.walkPassageDesignResolution))return null;
+  }
   const rng={rngState:a.rngBefore},sp=Law.walkSpec(a.kind,a.plannedMinutes,a.riskAdjustment,p.mechanicalFoundation.baselineAttributes.int,rank,support?.controlDC??0);
   if(a.staminaBefore<sp.stamina||a.choice!==Core.die(rng,100)||a.accepted!==(a.choice<=a.chance))return null;
   const check=a.accepted?checkRecord(Core.die(rng,20),sp):null,
@@ -135,7 +141,7 @@ function replay(s,p){
    else active=null;
   }
   if(!eq(a.activeAfter,active))return null;
-  used.add(a.witnessHash);
+  used.add(a.witnessHash);prefix.push(row);
  }
  return {prepared:prepared?.seal??null,active,first,end:last,routeId:q.routeId,route:q};
 }
@@ -180,6 +186,12 @@ function work(s,{actorId,routeId,witnessIndex,minutes,...extra}={},kind){
  let skill=null;if(candidate){const Skills=require('./independent-candidate-skills');if(!Skills.verifySources(s,p)||!Skills.timeline(p).available(minute,minute+plannedMinutes))throw Error('Original verified unoccupied realm action required');skill=Skills.at(p,'rift',minute);a.candidateSkillRank=skill.rank;}
  const support=candidate&&kind==='enter'?Law.walkEntrySupport(q,p.originalRiftLocalSpatial.sessions,kind,minute,riskAdjustment,plannedMinutes):null;
  if(candidate&&kind==='enter')Object.assign(a,{walkAdaptationSupportProtocol:1,walkAdaptationSupport:support});
+ const request=witness.details?.passageDesign;
+ if(candidate&&request!==undefined){
+  const design=kind==='enter'?Law.walkPassageDesign(q,r.rows,minute,riskAdjustment,request):false;
+  if(!design)throw Error('Actual independently measured passage plan and prior integrated route evidence required');
+  Object.assign(a,{walkPassageDesignProtocol:1,walkPassageDesignResolution:design});
+ }else if(request!==undefined)throw Error('Candidate passage design is not an original v1 action');
  const sp=Law.walkSpec(kind,plannedMinutes,riskAdjustment,p.mechanicalFoundation.baselineAttributes.int,skill?.rank??0,support?.controlDC??0);
  if(body.stamina<sp.stamina)throw Error('Actual physical Stamina required for original individual realm action');
  const rngBefore=p.rngState,chance=Early.chance(p),choice=Core.die(p,100),accepted=choice<=chance,

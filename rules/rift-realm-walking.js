@@ -97,7 +97,7 @@ function verify(s){
   return false;
  let q;
  try{q=route(s,t.routeId).q}catch{return false}
- let prep=null,active=null,first=null,last=-1,adaptationVerified=false;
+ let prep=null,active=null,first=null,last=-1,adaptationVerified=false;const prefix=[];
  for(const receipt of t.attempts){
   const a=receipt?.source;
   if(receipt?.origin!==SOURCE||!a||receipt.seal!==hash(a)||
@@ -125,7 +125,13 @@ function verify(s){
    if(s.mechanicsVersion!==2||a.kind!=='enter'||a.walkProtocol!==1||a.walkAdaptationSupportProtocol!==1)return false;
    if(!adaptationVerified){if(!Adapt.verify(s))return false;adaptationVerified=true;}
    const support=Local.walkEntrySupport(q,s.table?.realm?.riftAdaptation?.attempts||[],a.kind,a.minute,a.riskAdjustment,a.minutes);
-   if(hash(a.walkAdaptationSupport)!==hash(support))return false;
+   if(!Object.hasOwn(a,'walkAdaptationSupport')||hash(a.walkAdaptationSupport)!==hash(support))return false;
+  }
+  if(a.walkPassageDesignProtocol!==undefined||a.walkPassageDesignRequest!==undefined||a.walkPassageDesignResolution!==undefined){
+   if(s.mechanicsVersion!==2||a.kind!=='enter'||a.walkPassageDesignProtocol!==1||
+    !a.walkPassageDesignRequest||!a.walkPassageDesignResolution)return false;
+   const design=Local.walkPassageDesign(q,prefix,a.minute,a.riskAdjustment,a.walkPassageDesignRequest);
+   if(!design||hash(design)!==hash(a.walkPassageDesignResolution))return false;
   }
   if(a.kind==='prepare'){
    if(active||prep?.success)return false;
@@ -143,7 +149,7 @@ function verify(s){
    if(!active||a.minute<active.enteredMinute)return false;
    if(a.success)active=null;
   }
-  last=a.minute+a.minutes;
+  last=a.minute+a.minutes;prefix.push(receipt);
  }
  if(hash(prep)!==hash(t.preparation)||hash(active)!==hash(t.active)||
   (!!first)!==!!s.player?.rift?.realmWalkingProof||
@@ -156,7 +162,7 @@ function verify(s){
   return false;
  return true;
 }
-function check(s,q,kind,minutes,baseDc,cost){
+function check(s,q,kind,minutes,baseDc,cost,passageDesign){
  if(!int(s.player.stamina,cost,100000)||
   !int(s.table?.combatants?.player?.stamina,cost,100000))
   throw Error('Real physical Stamina and living human capacity are required for this dangerous route');
@@ -167,6 +173,8 @@ function check(s,q,kind,minutes,baseDc,cost){
   r=candidate?{risk:Local.pressureAdjust(snapshot),seal:Local.pressureIdentity(snapshot)}:pressure(s),
   support=candidate&&kind==='enter'?Local.walkEntrySupport(q,s.table?.realm?.riftAdaptation?.attempts||[],kind,start,r.risk,minutes):null,
   dc=Local.walkSpec(kind,minutes,r.risk,attr,rank,support?.controlDC??0).dc;
+ const design=candidate&&kind==='enter'?Local.walkPassageDesign(q,ledger(s)?.attempts||[],start,r.risk,passageDesign):null;
+ if(design===false||passageDesign!==undefined&&!design)throw Error('Actual personally measured passage plan and prior integrated route evidence required');
  const outcome=C.check(s,{modifier,dc,label:'Real chosen realm passage — '+kind});
  const event=structuredClone(s.log.at(-1)),
   wounded=outcome.degree==='severe failure';
@@ -177,6 +185,7 @@ function check(s,q,kind,minutes,baseDc,cost){
   riskAdjustment:r.risk,riskSourceHash:r.seal,dc,
   ...(candidate?{walkProtocol:1,routeSourceSeal:s.table.realm.riftRouteSources[q.routeId].seal,pressureSnapshot:snapshot}:{}),
   ...(candidate&&kind==='enter'?{walkAdaptationSupportProtocol:1,walkAdaptationSupport:support}:{}),
+  ...(design?{walkPassageDesignProtocol:1,walkPassageDesignRequest:structuredClone(passageDesign),walkPassageDesignResolution:design}:{}),
   check:structuredClone(outcome),rollEvent:event,
   rollEventHash:hash(event),roll:outcome.roll,success:outcome.success,
   wounded,woundSeverity:wounded?2:0};
@@ -208,7 +217,7 @@ function prepare(s,p={}){
   noPassageYet:true,noPortalCreated:true};
 }
 function enter(s,p={}){
- if(!only(p,['routeId'])||!id(p.routeId))
+ if(!only(p,s.mechanicsVersion===2?['routeId','passageDesign']:['routeId'])||!id(p.routeId))
   throw Error('Only the already measured and personally prepared route may be entered');
  entryScene(s);
  if(!verify(s))throw Error('Original selected-route record is inconsistent');
@@ -218,7 +227,7 @@ function enter(s,p={}){
  const {q}=route(s,p.routeId);
  if(!Local.walkWindow(q,'enter',s.world.minutes,10))
   throw Error('Previously observed selected portal opening is now closed');
- const a=check(s,q,'enter',10,19,5),
+ const a=check(s,q,'enter',10,19,5,p.passageDesign),
   receipt={origin:SOURCE,source:a,seal:hash(a)};
  t.attempts.push(receipt);
  if(a.success){
