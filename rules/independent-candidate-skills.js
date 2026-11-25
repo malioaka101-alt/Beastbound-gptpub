@@ -25,7 +25,8 @@ function timeline(p){
     witnessed&&(kind==='soul-perception'||kind==='body-upkeep'?proof||!Number.isInteger(q.candidateSkillRank):kind==='rift-anchor-application'? !['orient','sense'].includes(q.kind)||proof||!Number.isInteger(q.candidateSkillRank):kind==='rift-pocket-transfer'?q.kind!=='pocket-transfer'||q.actualMinutes!==5||proof:!Number.isInteger(q.candidateSkillRank)||(kind==='rift-domain'?q.kind!=='domain':kind==='realm-walk'?!['prepare','enter','return'].includes(q.kind):kind==='local-rift'?!['fold','weave','pocket','adaptation'].includes(q.kind):!(kind==='soul-application'?['healing','imprint','revoke','pulse']:kind==='body-expression'?['assume','release']:kind==='living-physique'?['map','work','care','form','repeat','tissue-map','tissue-work','tissue-care','sustain']:['map','extend','practice','repair','form',...(kind==='higher-architecture'?['control']:[])]).includes(q.kind)))||
     kind!=='field'&&typeof q.accepted!=='boolean')
     throw Error('Invalid candidate discipline decision receipt');
-   decisions.push({kind:kind==='rift-anchor-application'&&q.offscreenOpportunity!==undefined?'rift-private-sense':kind==='body-expression'&&q.kind==='release'?'body-release':kind==='soul-application'&&q.kind==='revoke'?'soul-revoke':kind,start,end,day:q.day,seal:row.seal});
+   const privateDaily=q.offscreenOpportunity!==undefined&&['rift-anchor-application','soul-perception','meridian-circulation'].includes(kind);
+   decisions.push({kind:privateDaily?'private-retained-discipline':kind==='body-expression'&&q.kind==='release'?'body-release':kind==='soul-application'&&q.kind==='revoke'?'soul-revoke':kind,start,end,day:q.day,seal:row.seal});
    if(!proof)continue;
    if(typeof q.check?.success!=='boolean'||kind!=='field'&&q.accepted!==true||
      ['gate','sense'].includes(kind))throw Error('Invalid candidate practice receipt');
@@ -84,7 +85,7 @@ function timeline(p){
   E.applySkillPractice(state[q.skill],q.pp,Math.floor(q.day/6));
   streams[q.skill].push({end:q.end,value:structuredClone(state[q.skill])});
  }
- return {before(skill,minute){
+ return {usedDisciplineDay(day){return Number.isSafeInteger(day)&&disciplineDays.has(day);},before(skill,minute){
   if(!names.includes(skill))throw Error('Unknown candidate shared skill');
   const stream=streams[skill];let lo=0,hi=stream.length;
   while(lo<hi){const m=(lo+hi)>>1;if(stream[m].end<=minute)lo=m+1;else hi=m;}

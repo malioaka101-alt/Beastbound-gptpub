@@ -200,7 +200,7 @@ function intermediates(s,minute=s.world.minutes){
  const scope=scopes(s,minute).find(x=>x.completedReturns.length);
  if(!scope)return [];
  const back=scope.completedReturns[0];
- return [{name:'Boundary-Space Integration',after:5,sourceSeals:[scope.sourceSeal,back.storeSeal,back.retrieveSeal],completedMinute:back.completedMinute,scope:{pocketId:scope.pocketId,capacity:scope.capacity}}];
+ return [{name:'Boundary-Space Integration',after:5,sourceSeals:[scope.sourceSeal,back.storeSeal,...(back.retrievals?.map(x=>x.retrieveSeal)??[back.retrieveSeal])],completedMinute:back.completedMinute,scope:{pocketId:scope.pocketId,capacity:scope.capacity}}];
 }
 function status(s){
  if(!verify(s))throw Error('Real source-backed Rift Pocket Architecture evidence failed verification');

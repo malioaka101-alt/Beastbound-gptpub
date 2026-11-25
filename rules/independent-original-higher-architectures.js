@@ -555,7 +555,9 @@ function verify(s,p,system){
  try{return replay(s,p,system,prior(s,p,system))!==null;}catch{return false;}
 }
 function usedDay(p,day){
- return (p.originalEarlyDisciplinePreparation?.arcane?.manaRests||[]).some(x=>x.source.origin==='candidate-independent-arcane-structural-control-v1'&&x.source.day>=day)||[p.meridianTraining,p.originalMeridianLadder?.awakening,p.originalMeridianGates,
+ return !!p.originalRiftExteriorAnchor?.applications?.some(x=>x.source.offscreenOpportunity!==undefined&&x.source.day>=day)||
+  ['originalMeridianGates','originalMeridianSea','originalMeridianWeb','originalMeridianAdvanced'].some(k=>p[k]?.rests?.some(x=>x.source.origin==='candidate-independent-meridian-scoped-circulation-v1'&&x.source.offscreenOpportunity!==undefined&&x.source.day>=day))||
+  (p.originalEarlyDisciplinePreparation?.arcane?.manaRests||[]).some(x=>x.source.origin==='candidate-independent-arcane-structural-control-v1'&&x.source.day>=day)||[p.meridianTraining,p.originalMeridianLadder?.awakening,p.originalMeridianGates,
   p.originalMeridianSea,p.originalMeridianWeb,p.originalMeridianAdvanced,
   p.originalArcaneCircleTwo,p.originalArcaneMatrix,p.originalSoulThreadTwo,p.originalSoulLatticeThree,
   p.originalBodyCycleTwo,p.originalBodyOrganCycleThree,p.originalBodyNerveSenseFour,p.originalBodyLivingPhysiques,

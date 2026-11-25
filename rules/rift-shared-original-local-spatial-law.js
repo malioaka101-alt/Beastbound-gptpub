@@ -63,13 +63,38 @@ function pocketWindow(space,minute){
  return !!(space&&Number.isSafeInteger(minute)&&minute>=space.opened&&minute+5<=space.expiresAt);
 }
 function pocketScope(build,moves,minute){
- const history=moves.filter(x=>x.pocketSeal===build.sourceSeal&&x.minute+5<=minute);
- const pairs=[];
- for(const back of history.filter(x=>x.direction==='retrieve')){
-  const store=history.find(x=>x.direction==='store'&&x.minute+5<=back.minute&&x.item===back.item&&x.units===back.units&&!pairs.some(p=>p.storeSeal===x.sourceSeal));
-  if(store)pairs.push({storeSeal:store.sourceSeal,retrieveSeal:back.sourceSeal,completedMinute:back.minute+5});
+ // Allocate only quantities that actually return, once, in chronological
+ // custody order. A matching later quantity cannot re-use already
+ // withdrawn units. This is a read-only proof, not another stock owner.
+ const history=moves.filter(x=>x.pocketSeal===build.sourceSeal&&x.minute+5<=minute&&pocketWindow(build,x.minute))
+  .sort((a,b)=>a.minute-b.minute);
+ const lots=[],pairs=[],seen=new Set();let last=build.opened,held=0;
+ for(const move of history){
+  if(typeof move.sourceSeal!=='string'||seen.has(move.sourceSeal)||move.minute<last||
+   typeof move.item!=='string'||!Number.isSafeInteger(move.units)||move.units<=0||!['store','retrieve'].includes(move.direction))continue;
+  if(move.direction==='store'){
+   if(held+move.units>build.capacity)continue;
+   lots.push({storeSeal:move.sourceSeal,item:move.item,units:move.units,remaining:move.units,retrievals:[]});held+=move.units;
+  }else{
+   const available=lots.filter(x=>x.item===move.item&&x.remaining>0);
+   if(available.reduce((n,x)=>n+x.remaining,0)<move.units)continue;
+   let remaining=move.units;
+   for(const lot of available){
+    const units=Math.min(remaining,lot.remaining);if(!units)break;
+    lot.remaining-=units;remaining-=units;held-=units;
+    lot.retrievals.push({retrieveSeal:move.sourceSeal,units,completedMinute:move.minute+5});
+    if(lot.remaining===0){
+     const pair={storeSeal:lot.storeSeal,retrieveSeal:move.sourceSeal,completedMinute:move.minute+5};
+     // Keep the existing simple one-transfer proof shape. Split returns
+     // need every actual receipt, not only the last withdrawal.
+     if(lot.retrievals.length>1||units!==move.units)Object.assign(pair,{returnedUnits:lot.units,retrievals:structuredClone(lot.retrievals)});
+     pairs.push(pair);
+    }
+   }
+  }
+  seen.add(move.sourceSeal);last=move.minute+5;
  }
  return {pocketId:build.pocketId,sourceSeal:build.sourceSeal,capacity:build.capacity,
-  completedTransfers:history.length,completedReturns:pairs,accessWindowAvailable:pocketWindow(build,minute),noLivingStorage:true,noRealmTransit:true};
+  completedTransfers:seen.size,completedReturns:pairs,accessWindowAvailable:pocketWindow(build,minute),noLivingStorage:true,noRealmTransit:true};
 }
 module.exports=Object.freeze({pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,pocketWindow,pocketScope,adaptationSpec,walkSpec,walkWindow,walkScope,strainAdded,pocketStrainAdded});

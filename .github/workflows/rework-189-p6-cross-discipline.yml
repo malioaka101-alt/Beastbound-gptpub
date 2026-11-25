@@ -13,6 +13,7 @@ on:
       - rules/power-overview.js
       - rules/rank-depth.js
       - 'rules/rift-*.js'
+      - rules/independent-meridian-circulation.js
       - 'rules/soul-*.js'
       - 'rules/body-*.js'
       - 'rules/independent-original-rift-*.js'

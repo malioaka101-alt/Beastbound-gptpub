@@ -260,3 +260,34 @@ test('Independent retained Rift Sense reads actual private day boundary after An
  const bad=structuredClone(get()),r=bad.originalRiftExteriorAnchor.applications.at(-1);r.source.sampledMinute--;r.seal=hash(r.source);A.equal(applications.verify(s,bad),false);
  const foreign=structuredClone(get()),f=foreign.originalRiftExteriorAnchor.applications.at(-1);f.source.offscreenOpportunity.sourceRegionId='other';f.source.originalSceneHash=hash(f.source.offscreenOpportunity);f.source.witnessHash=f.source.originalSceneHash;f.seal=hash(f.source);A.equal(applications.verify(s,foreign),false);
 });
+
+test('Private retained discipline decisions share one daily slot across Meridian, Soul and Rift without blocking separate witnessed intervals',()=>{
+ const p={actorId,originHash:'origin'},day=8,start=day*1440+600,
+  make=(origin,kind,minute,identity,offscreen,extra={})=>row({origin,kind,actorId,[identity]:'origin',day,actualMinutes:5,accepted:false,...(identity==='identityOriginHash'?{minute,candidateSkillRank:0}:{startMinute:minute}),...(offscreen?{offscreenOpportunity:{actual:true}}:{}),...extra});
+ const sense=make('candidate-independent-earned-rift-anchor-application-v1','sense',start,'identityOriginHash',true),
+  soul=make('source-earned-independent-soul-ethical-application-v1','perception',start+20,'identityOriginHash',true),
+  qi=make('candidate-independent-meridian-scoped-circulation-v1','control',start+40,'individualOriginHash',true);
+ p.originalRiftExteriorAnchor={applications:[sense]};A.equal(Skills.timeline(p).usedDisciplineDay(day),true);
+ p.originalSoulHigherArchitecture={sessions:[soul]};A.throws(()=>Skills.timeline(p),/Duplicate or overlapping/);
+ delete p.originalRiftExteriorAnchor;p.originalMeridianWeb={rests:[qi]};A.throws(()=>Skills.timeline(p),/Duplicate or overlapping/);
+ delete p.originalSoulHigherArchitecture;p.originalRiftExteriorAnchor={applications:[sense]};A.throws(()=>Skills.timeline(p),/Duplicate or overlapping/);
+ const witnessSense=make('candidate-independent-earned-rift-anchor-application-v1','sense',start,'identityOriginHash',false),
+  witnessSoul=make('source-earned-independent-soul-ethical-application-v1','perception',start+20,'identityOriginHash',false);
+ p.originalRiftExteriorAnchor.applications=[witnessSense];p.originalSoulHigherArchitecture={sessions:[witnessSoul]};
+ A.equal(Skills.timeline(p).usedDisciplineDay(day),true);A.deepEqual(Skills.timeline(p).read(),{arcana:{rank:0,xp:0},cultivation:{rank:0,xp:0},survival:{rank:0,xp:0}});
+ delete p.originalMeridianWeb;A.equal(Skills.timeline(p).usedDisciplineDay(day),false);
+});
+test('Pocket integration allocates each returned unit only once, supports split returns and rejects expired or foreign evidence',()=>{
+ const build={pocketId:'actual',sourceSeal:'build',capacity:8,opened:100,expiresAt:200};
+ const m=(sourceSeal,minute,direction,units,item='moss_crystal',pocketSeal='build')=>({sourceSeal,minute,direction,units,item,pocketSeal});
+ const moves=[m('a',100,'store',3),m('b',105,'retrieve',1),m('c',110,'store',2),m('d',115,'retrieve',2)];
+ const before=Law.pocketScope(build,moves,119);A.equal(before.completedReturns.length,0);
+ const split=Law.pocketScope(build,moves,120);A.equal(split.completedReturns.length,1);
+ A.deepEqual(split.completedReturns[0],{storeSeal:'a',retrieveSeal:'d',completedMinute:120,returnedUnits:3,retrievals:[{retrieveSeal:'b',units:1,completedMinute:110},{retrieveSeal:'d',units:2,completedMinute:120}]});
+ const next=Law.pocketScope(build,[...moves,m('e',120,'retrieve',2)],125);
+ A.deepEqual(next.completedReturns.map(x=>x.storeSeal),['a','c']);A.equal(next.completedReturns[1].retrieveSeal,'e');
+ const crossed=Law.pocketScope(build,[m('f',100,'store',1),m('g',105,'store',2),m('h',110,'retrieve',3)],115);
+ A.equal(crossed.completedReturns.length,2);A.equal(crossed.completedReturns[0].retrievals[0].units,1);A.equal(crossed.completedReturns[1].retrievals[0].units,2);
+ const invalid=Law.pocketScope(build,[m('f',100,'store',1),m('wrong',105,'retrieve',1,'ironbloom'),m('foreign',110,'retrieve',1,'moss_crystal','other'),m('expired',198,'retrieve',1)],210);
+ A.equal(invalid.completedReturns.length,0);A.equal(invalid.completedTransfers,1);
+});
