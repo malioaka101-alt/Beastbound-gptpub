@@ -198,9 +198,9 @@ for(const edit of [x=>{x.pocketSourceSeal='foreign';},x=>{x.minute=moves[0].sour
 const badPressure=structuredClone(s),bp=badPressure.table.realm.riftPockets.attempts[0];bp.source.pressureSourceHash='foreign';bp.seal=phash(bp.source);A.equal(Pocket.verify(badPressure),false);
 A.equal(Pocket.intermediates(s,moves[1].source.minute+4).length,0);
 recoverForTrials(16);s.player.attributes.con=30;
-function work(focus,phase,minutes=60){
+function work(focus,phase,minutes=60,design){
  pressure(phase);if(phase==='surging'){const w=Realm.peek(s);w.mythic.riftglass_vault.seal=80;}
- chooseStrong();C.event(s,'story',phrase,{origin:Adapt.WITNESS,location:s.world.location,boundaryId:'riftglass_wardline',environment:'spatial-pressure',physiologicalExercise:{focus,sameIndividual:true,unassisted:true,verifiedRecoveryBoundary:true},measuredIndividualHumanResponse:phrase,observedEnergyRegulation:phrase,actualMetabolicSupply:phrase,independentUnaidedBaseline:phrase,independentShearCountertest:phrase,recoveryObservation:phrase,noSpeciesConversion:true,noPortalAccess:true,cannotNegateExtremePressure:true});
+ chooseStrong();C.event(s,'story',phrase,{origin:Adapt.WITNESS,location:s.world.location,boundaryId:'riftglass_wardline',environment:'spatial-pressure',physiologicalExercise:{focus,sameIndividual:true,unassisted:true,verifiedRecoveryBoundary:true},measuredIndividualHumanResponse:phrase,observedEnergyRegulation:phrase,actualMetabolicSupply:phrase,independentUnaidedBaseline:phrase,independentShearCountertest:phrase,recoveryObservation:phrase,noSpeciesConversion:true,noPortalAccess:true,cannotNegateExtremePressure:true,...(design?{regulationDesign:design}:{})});
  const now=s.world.minutes,stock=s.player.stamina,out=Adapt.expose(s,{witnessIndex:s.log.length-1,minutes});
  A.equal(out.success,true);A.equal(s.world.minutes,now+minutes);A.equal(s.player.stamina,Math.min(s.player.maxStamina,stock-(3+Math.ceil(minutes/90))+5*(Math.floor(s.world.minutes/1440)-Math.floor(now/1440))));A.equal(Adapt.verify(s),true);return out;
 }
@@ -426,3 +426,17 @@ console.log('P6 native original Pocket I–IX mixed load and changed capacity ac
 }
 
 {const bad=structuredClone(s),r=bad.table.realm.riftAdaptation.attempts.at(-1);r.source.pressureSnapshot.day++;r.seal=hash(r.source);A.equal(Adapt.verify(bad),false);}
+
+{
+// Native full physiological adaptation I–IX, using the earlier actual
+// completed Domain support, not a fabricated or duplicated integration.
+const view=()=>require('../rules/player-structural-depth').read(s,'rift').scopedMastery.find(x=>x.scope.application==='physiological-spatial-adaptation');
+A.equal(view().degree,7);const integrated=view().integrations[0];
+const personal={purpose:'innovation',method:'phased-regulation',designId:'native_phased_regulation',baseSeal:integrated.adaptationSeal,bodyMinutes:30,energyMinutes:30,integratedMinutes:30,observation:phrase,countertest:'Actual measured phased physiological and energetic regulation within the integrated exposure.'};
+recoverForTrials(8);work('integrated','surging',90,personal);const innovation=s.table.realm.riftAdaptation.attempts.at(-1);A.equal(view().degree,8);
+recoverForTrials(8);work('integrated','surging',120,{...personal,purpose:'countertest',baseSeal:innovation.seal,integratedMinutes:60,countertest:'Actual longer integrated phase within the same measured personal physiological allocation.'});
+const peak=s.table.realm.riftAdaptation.attempts.at(-1);A.equal(peak.source.check.degree,'exceptional');A.equal(view().degree,9);A.equal(view().peaks[0].sourceSeal,peak.seal);
+A.equal(Adapt.pressureTolerance(s),1);A.equal(s.player.rift.step,8);A.equal(Adapt.verify(s),true);A.equal(Domain.verify(s),true);
+const forged=structuredClone(s),row=forged.table.realm.riftAdaptation.attempts.at(-1);row.source.regulationDesignResolution.bodyMinutes++;row.seal=hash(row.source);A.equal(Adapt.verify(forged),false);
+console.log('P6 native original physiological adaptation I–IX paid integrated exposure and changed duration PASS');
+}

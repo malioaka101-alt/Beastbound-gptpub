@@ -353,8 +353,14 @@ test('Independent Domain I–IX conserves paid construction and actual successor
  choose('success');A.equal(owner.fold(s,witness()).success,true);
  choose('success');A.equal(owner.weave(s,{...witness('weave',left,right,{supportMinutes:360}),minutes:60}).success,true);
  choose('success');A.equal(owner.pocket(s,event(Pocket.WITNESS,{boundaryId:'riftglass_wardline',segmentId:'test_segment',pocketId:'actual_pocket',capacityUnits:4,lifetimeHours:24,originalSpatialVolume:prose,originalStableAnchoring:prose,independentCollapseCountertest:prose,measuredEnergyAndMetabolicDemand:prose,ownershipAndMaterialProvenance:prose,accessAndRetrievalLimit:prose,noLivingStorage:true,noPortalTransit:true,noRealmEntry:true,materials:{moss_crystal:1,ironbloom:1}})).success,true);
- s.table.realm.mythic.riftglass_vault.phase='surging';
- choose('success');A.equal(owner.adaptation(s,event(Adapt.WITNESS,{physiologicalExercise:{focus:'integrated',sameIndividual:true,unassisted:true,verifiedRecoveryBoundary:true},boundaryId:'riftglass_wardline',environment:'spatial-pressure',measuredIndividualHumanResponse:prose,observedEnergyRegulation:prose,actualMetabolicSupply:prose,independentUnaidedBaseline:prose,independentShearCountertest:prose,recoveryObservation:prose,noSpeciesConversion:true,noPortalAccess:true,cannotNegateExtremePressure:true})).success,true);
+ function expose(focus,phase,minutes,design){
+  s.table.realm.mythic.riftglass_vault.phase=phase;choose('success');
+  const w=event(Adapt.WITNESS,{physiologicalExercise:{focus,sameIndividual:true,unassisted:true,verifiedRecoveryBoundary:true},boundaryId:'riftglass_wardline',environment:'spatial-pressure',measuredIndividualHumanResponse:prose,observedEnergyRegulation:prose,actualMetabolicSupply:prose,independentUnaidedBaseline:prose,independentShearCountertest:prose,recoveryObservation:prose,noSpeciesConversion:true,noPortalAccess:true,cannotNegateExtremePressure:true,...(design?{regulationDesign:design}:{})});
+  const before=s.world.minutes,sta=phys().stamina;
+  A.equal(owner.adaptation(s,{...w,minutes}).success,true);A.equal(s.world.minutes,before+minutes);A.equal(phys().stamina,sta-(3+Math.ceil(minutes/90)));return rows().at(-1);
+ }
+ expose('body','quiet',60);expose('energy','quiet',60);
+ const integrated=expose('integrated','surging',120);A.equal(owner.privateStatus(s,get()).scopedMastery.find(x=>x.scope.stage===6).degree,6);
  A.equal(owner.privateStatus(s,get()).earnedStep,6);s.table.realm.mythic.riftglass_vault.phase='quiet';
  const travel=kind=>({...event(walker.WITNESS,{routeId:route.routeId,kind,planeId:route.planeId,fromPlaneId:kind==='return'?route.planeId:'mortal',entryCoordinate:route.entryCoordinate,arrivalCoordinate:route.arrivalCoordinate,returnCoordinate:route.returnCoordinate,actualIndividualLegalPermission:prose,observedIndividualProtections:prose,measuredIndividualPosition:prose,privateToGM:true,noUniversalPortal:true,noProtectedVaultEntry:true,independentlyObservedForeignReturnApproach:prose}),routeId:route.routeId});
  choose('success');A.equal(walker.prepare(s,travel('prepare')).success,true);
@@ -388,6 +394,12 @@ test('Independent Domain I–IX conserves paid construction and actual successor
  A.equal(peak.source.check.degree,'exceptional');A.equal(view().degree,9);A.deepEqual(view().peaks[0].sourceSeals,[adaptive.seal,support.seal,innovation.seal,peak.seal]);
  A.equal(spent,90);A.equal(Mana.current(s,get()).mana,35+restored-spent);A.deepEqual(s.bag,{moss_crystal:0,ironbloom:0});
  const r=domain.privateStatus(s,get());A.equal(r.earnedStep,8);A.equal(r.scopedMastery[0].degree,9);A.equal(r.scopedMastery[0].noGlobalSpatialControl,true);
+ A.equal(r.adaptationMastery[0].degree,7);
+ const personal={purpose:'innovation',method:'phased-regulation',designId:'independent_phased_regulation',baseSeal:integrated.seal,bodyMinutes:30,energyMinutes:30,integratedMinutes:30,observation:prose,countertest:'Actual measured phased physiological and energetic control within one integrated exposure.'};
+ const personalRow=expose('integrated','surging',90,personal);A.equal(domain.privateStatus(s,get()).adaptationMastery[0].degree,8);
+ const masteryPeak=expose('integrated','surging',120,{...personal,purpose:'countertest',baseSeal:personalRow.seal,integratedMinutes:60,countertest:'Actual longer integrated phase of the same measured physiological allocation.'});
+ const full=domain.privateStatus(s,get()).adaptationMastery[0];A.equal(masteryPeak.source.check.degree,'exceptional');A.equal(full.degree,9);A.equal(full.peaks[0].sourceSeal,masteryPeak.seal);
+ const alteredPerson=structuredClone(get()),alteredRow=alteredPerson.originalRiftLocalSpatial.sessions.at(-1);alteredRow.source.regulationDesignResolution.energyMinutes++;alteredRow.seal=hash(alteredRow.source);A.equal(owner.verify(s,alteredPerson),false);
  for(const field of ['manaDebitSeal','materialDebitSeal']){
   const bad=structuredClone(get()),history=bad.originalRiftBoundaryDomains.rows,last=history.at(-1);
   last.source[field]=history[0].source[field];last.seal=hash(last.source);A.equal(domain.verify(s,bad),false);
@@ -493,7 +505,17 @@ test('Adaptation scoped mastery requires actual integrated exposure, changed pre
  const support=Cap.support(rows,250,3,120),consumer={seal:'domain',source:{kind:'domain',minute:250,actualMinutes:120,risk:3,accepted:true,check:{success:true},adaptationSupport:support}};
  A.equal(Cap.mastery(rows,369,[consumer])[0].degree,6);A.equal(Cap.mastery(rows,370,[consumer])[0].degree,7);
  for(const patch of [{risk:6},{minute:200},{adaptationSupport:{...support,sourceSeal:'foreign'}},{actualMinutes:121},{check:{success:false}}])A.equal(Cap.mastery(rows,400,[{...consumer,source:{...consumer.source,...patch}}])[0].degree,6);
- exposure('failure',400,'integrated',3,60,false,false);
- const adverse=Cap.mastery(rows,460,[consumer])[0];A.equal(adverse.degree,7);A.equal(adverse.currentDegree,0);A.equal(Cap.support(rows,460,3,120),null);
+ const personal={purpose:'innovation',method:'phased-regulation',designId:'personal_regulation',baseSeal:'c',bodyMinutes:20,energyMinutes:20,integratedMinutes:20,observation:'Personally measured phased biological and energy regulation allocation.',countertest:'Actual measured integrated exposure with the personally designed allocation.'};
+ function designTrial(seal,minute,minutes,design){
+  exposure(seal,minute,'integrated',3,minutes);
+  const q=rows.at(-1).source;q.witness.details.regulationDesign=design;
+  const proof=Cap.regulationDesign(rows.slice(0,-1),q);A.ok(proof);q.regulationDesignProtocol=1;q.regulationDesignResolution=proof;
+ }
+ A.equal(Cap.regulationDesign(rows,{minute:400,plannedMinutes:60,riskAdjustment:3,witness:{details:{physiologicalExercise:rows[2].source.adaptationExercise,regulationDesign:{...personal,bodyMinutes:21}}}}),false);
+ designTrial('innovation',400,60,personal);A.equal(Cap.mastery(rows,460,[consumer])[0].degree,8);A.equal(Cap.mastery(rows,460,[])[0].degree,6);
+ designTrial('peak',470,90,{...personal,purpose:'countertest',baseSeal:'innovation',integratedMinutes:50,countertest:'Actual independently measured longer integrated regulation phase and pressure workload.'});
+ A.equal(Cap.mastery(rows,559,[consumer])[0].degree,8);A.equal(Cap.mastery(rows,560,[consumer])[0].degree,9);
+ exposure('failure',600,'integrated',3,60,false,false);
+ const adverse=Cap.mastery(rows,660,[consumer])[0];A.equal(adverse.degree,9);A.equal(adverse.currentDegree,0);A.equal(Cap.support(rows,660,3,120),null);
  A.equal(adverse.noAdditionalNumericalBenefit,true);
 });

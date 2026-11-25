@@ -18,9 +18,33 @@ function history(rows,minute){
    a.actualMinutes!==undefined&&a.actualMinutes!==a.plannedMinutes||
    a.woundsBefore!==undefined&&(!eq(a.woundsBefore,[0,0,0])||!eq(a.woundsAfter,[0,0,0])))continue;
   if(a.adaptationFormation)formations.push({...a.adaptationFormation,seal:row.seal,completedMinute:end});
-  tasks.push({seal:row.seal,focus:p.focus,risk:a.riskAdjustment,minutes:a.minutes??a.plannedMinutes,degree:a.check.degree,completedMinute:end});
+  tasks.push({seal:row.seal,focus:p.focus,risk:a.riskAdjustment,minutes:a.minutes??a.plannedMinutes,degree:a.check.degree,completedMinute:end,...(a.regulationDesignProtocol===1?{design:structuredClone(a.regulationDesignResolution)}:{})});
  }
  return {tasks,formations,lastAdverse};
+}
+// A personal allocation within one measured integrated exposure. It
+// does not add independent checks, healing, or separate phase benefits.
+function regulationDesign(rows,q){
+ const d=q.witness?.details,p=d?.regulationDesign;
+ if(p===undefined)return null;
+ const ex=request(q.witness),risk=q.riskAdjustment,minutes=q.minutes??q.plannedMinutes,
+  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900,
+  keys=['bodyMinutes','energyMinutes','integratedMinutes'];
+ if(!p||Object.keys(p).sort().join('|')!=='baseSeal|bodyMinutes|countertest|designId|energyMinutes|integratedMinutes|method|observation|purpose'||
+  p.method!=='phased-regulation'||!['innovation','countertest'].includes(p.purpose)||!/^([a-z][a-z0-9_-]{2,75})$/.test(p.designId)||typeof p.designId!=='string'||
+  ex?.focus!=='integrated'||!validRisk(risk)||!positive(minutes)||!prose(p.observation)||!prose(p.countertest)||
+  keys.some(k=>!Number.isSafeInteger(p[k])||p[k]<10)||keys.reduce((n,k)=>n+p[k],0)!==minutes)return false;
+ const h=history(rows,q.minute),base=h.tasks.find(x=>x.seal===p.baseSeal&&x.focus==='integrated'&&['strong','exceptional'].includes(x.degree)),
+  formation=h.formations.find(x=>base&&x.completedMinute<=base.completedMinute);
+ if(!base||!formation)return false;
+ if(p.purpose==='innovation'){
+  if(risk>base.risk||minutes>base.minutes||rows.some(x=>x.source?.check?.success&&x.source.regulationDesignResolution?.designId===p.designId))return false;
+ }else{
+  const old=base.design;
+  if(old?.purpose!=='innovation'||old.designId!==p.designId||old.observation!==p.observation||old.countertest===p.countertest||
+   keys.some(k=>p[k]<old[k])||risk<base.risk||minutes<base.minutes||!(risk>base.risk||minutes>base.minutes))return false;
+ }
+ return {...structuredClone(p),formationSeal:formation.seal,risk,minutes,noAdditionalNumericalBenefit:true};
 }
 function plan(rows,q,formed){
  const exercise=request(q.witness),risk=q.riskAdjustment,minutes=q.minutes??q.plannedMinutes;
@@ -73,7 +97,7 @@ function mastery(rows,minute,consumers=[]){
  }
  if(!events.some(x=>x.row))return [];
  events.sort((a,b)=>a.at-b.at||Number(!!a.consumer)-Number(!!b.consumer));
- let degree=0,currentDegree=0,sourceSeals=[],currentSourceSeals=[],completedMinute=null,lastAdverse=null,clean=[],adaptations=[],integrations=[];
+ let degree=0,currentDegree=0,sourceSeals=[],currentSourceSeals=[],completedMinute=null,lastAdverse=null,clean=[],adaptations=[],integrations=[],innovations=[],peaks=[];
  const strong=x=>['strong','exceptional'].includes(x.degree);
  function raise(n,seals,at){
   if(n>currentDegree){currentDegree=n;currentSourceSeals=[...new Set([...currentSourceSeals,...seals])];}
@@ -101,6 +125,13 @@ function mastery(rows,minute,consumers=[]){
     const v={formationSeal:formation.seal,sourceSeal:task.seal,fromRisk:baseline.risk,toRisk:task.risk,testedMinutes:task.minutes,sourceSeals:[...new Set([baseline.seal,...formation.sourceSeals,formation.seal,task.seal])],completedMinute:e.at};
     adaptations.push(v);raise(6,v.sourceSeals,e.at);
    }
+   if(task.design?.purpose==='innovation'&&currentDegree>=7&&strong(task)){
+    const prior=integrations.findLast(x=>x.adaptationSeal===task.design.baseSeal&&x.completedMinute<=q.minute&&x.completedMinute>(lastAdverse??-1));
+    if(prior){const v={sourceSeal:task.seal,designId:task.design.designId,sourceSeals:[...new Set([...prior.sourceSeals,task.seal])],completedMinute:e.at};innovations.push(v);raise(8,v.sourceSeals,e.at);}
+   }else if(task.design?.purpose==='countertest'&&currentDegree>=8&&task.degree==='exceptional'){
+    const prior=innovations.findLast(x=>x.sourceSeal===task.design.baseSeal&&x.designId===task.design.designId&&x.completedMinute<=q.minute&&x.completedMinute>(lastAdverse??-1));
+    if(prior){const v={sourceSeal:task.seal,designId:task.design.designId,sourceSeals:[...new Set([...prior.sourceSeals,task.seal])],completedMinute:e.at};peaks.push(v);raise(9,v.sourceSeals,e.at);}
+   }
    clean.push(task);
   }else{
    const q=e.consumer.source,s=q.adaptationSupport,risk=q.riskAdjustment??q.risk,duration=q.actualMinutes??q.minutes;
@@ -111,6 +142,6 @@ function mastery(rows,minute,consumers=[]){
    }
   }
  }
- return [{scope:{stage:6,application:'physiological-spatial-adaptation',boundaryId:'riftglass_wardline',environment:'spatial-pressure'},degree,name:DEGREES[degree],sourceSeals,completedMinute,currentDegree,currentSourceSeals,lastAdverse,adaptations,integrations,noAdditionalNumericalBenefit:true,noOtherRealmImmunity:true}];
+ return [{scope:{stage:6,application:'physiological-spatial-adaptation',boundaryId:'riftglass_wardline',environment:'spatial-pressure'},degree,name:DEGREES[degree],sourceSeals,completedMinute,currentDegree,currentSourceSeals,lastAdverse,adaptations,integrations,innovations,peaks,noAdditionalNumericalBenefit:true,noOtherRealmImmunity:true}];
 }
-module.exports={request,plan,response,status,support,intermediate,mastery};
+module.exports={request,plan,response,status,support,intermediate,mastery,regulationDesign};

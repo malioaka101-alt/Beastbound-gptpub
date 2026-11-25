@@ -96,6 +96,7 @@ function verify(s){
   if(!a)return false;
   const candidate=a.adaptationExercise!==undefined,plan=candidate?Capability.plan(history,a,progress===2):null;
   if(a.pressureProtocol!==undefined||a.pressureSnapshot!==undefined){try{if(!candidate||a.pressureProtocol!==1||a.pressureSnapshot?.worldSeed!==Realm.peek(s)?.worldSeed||a.pressureSnapshot?.day!==Math.floor(a.minute/1440)||Local.pressureIdentity(a.pressureSnapshot)!==a.riskSourceHash||Local.pressureAdjust(a.pressureSnapshot)!==a.riskAdjustment)return false;}catch{return false;}}
+  if(a.regulationDesignProtocol!==undefined){const d=Capability.regulationDesign(history,a);if(!candidate||s.mechanicsVersion!==2||a.regulationDesignProtocol!==1||!d||hash(d)!==hash(a.regulationDesignResolution))return false;}else if(a.regulationDesignResolution!==undefined)return false;
   if(candidate&&(s.mechanicsVersion!==2||!plan||JSON.stringify(a.adaptationExercise)!==JSON.stringify(plan.exercise)||
    JSON.stringify(a.woundsBefore)!=='[0,0,0]'||!Array.isArray(a.woundsAfter)||a.woundsAfter.length!==3||
    !a.woundsAfter.every(n=>int(n,0,100))||!a.wounded&&JSON.stringify(a.woundsAfter)!=='[0,0,0]'))return false;
@@ -209,6 +210,8 @@ function expose(s,p={}){
   candidate=s.mechanicsVersion===2,plan=candidate?Capability.plan(old?.attempts||[],{witness:w,minute:start,minutes,riskAdjustment:environment.severity},progress===2):null;
  if(candidate&&(!plan||s.table.combatants.player.wounds.some(x=>x!==0)))throw Error('Actual uninjured human and measured bodily, energetic or integrated pressure exercise required');
  const snapshot=candidate?Exterior.snapshot(Realm.peek(s),Math.floor(start/1440)):null;
+ const design=candidate?Capability.regulationDesign(old?.attempts||[],{witness:w,minute:start,minutes,riskAdjustment:environment.severity}):null;
+ if(design===false)throw Error('Actual bounded personal physiological regulation design and prior source required');
  const tolerance=candidate?plan.controlDC:progress===2?1:0,
   dc=Local.adaptationSpec(tolerance===1?2:0,minutes,strain,environment.severity,attributeScore,skillRank).dc;
  const beforeWounds=[...s.table.combatants.player.wounds];
@@ -233,7 +236,7 @@ function expose(s,p={}){
   strainBefore:strain,strainAdded:added,
   strainAfter:Math.min(100,strain+added),wounded:added>0,
   stepBefore:candidate?Math.min(6,beforeStep):beforeStep,stepAfter:candidate?Math.min(6,s.player.rift.step):s.player.rift.step,
-  witness:w,witnessHash:hashWitness,...(candidate?{adaptationExercise:plan.exercise,adaptationFormation:result.formation,woundsBefore:beforeWounds,woundsAfter:[...s.table.combatants.player.wounds],pressureProtocol:1,pressureSnapshot:snapshot}:{})};
+  witness:w,witnessHash:hashWitness,...(candidate?{adaptationExercise:plan.exercise,adaptationFormation:result.formation,woundsBefore:beforeWounds,woundsAfter:[...s.table.combatants.player.wounds],pressureProtocol:1,pressureSnapshot:snapshot,...(design?{regulationDesignProtocol:1,regulationDesignResolution:design}:{})}:{})};
  const receipt={origin:SOURCE,source:src,seal:hash(src)},
   r=old||{origin:SOURCE,pocketProofHash:hash(s.player.rift.pocketProof),
    progress:0,strain:0,attempts:[]};
