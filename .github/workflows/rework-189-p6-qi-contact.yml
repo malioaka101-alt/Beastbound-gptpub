@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Qi Contact Assessment
 # Explicit isolated checkpoint only. No campaigns, writes or migration.
-# Assess integrated simultaneous and ordered independent contacts, real interruption and archive replay.
+# Reassess concurrent contacts after retaining the original pre-opening sighting distance.
 on:
   push:
     branches:
