@@ -163,7 +163,7 @@ test('all four independent early Arcane controls conserve the active reserve acr
  third=load('../rules/independent-original-arcane-matrix-three',{...common,'./independent-original-arcane-circle-two':second,'./arcane-shared-original-matrix':require('../rules/arcane-shared-original-matrix')});
  Night=load('../world/independent-arcane-night-mana',{'node:crypto':Crypto,'../rules/build':Build,'./independent-meridian-night-qi':night,'../rules/independent-original-arcane-circle-two':second,'../rules/independent-original-arcane-matrix-three':third,'../rules/independent-original-discipline-preparation':early,'../rules/independent-arcane-structural-control':Control});
  const verify=(state,a)=>early.verify(state,a)&&second.verify(state,a)&&third.verify(state,a);
- higher=load('../rules/independent-original-higher-architectures',{...common,'../engine':{...E,advance:(state,n)=>state.world.minutes+=n},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},'./independent-original-arcane-matrix-three':third,'./independent-original-soul-lattice-three':{},'./arcane-dynamic-architecture':{},'./arcane-higher-circles':Arcane,'./soul-higher-architecture':{},'./higher-architecture-shared-original-law':Law,'../world/simulation':{peek:state=>state.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':presence,'../world/lived-places':places,'./arcane-architecture-depth':Depth,'./soul-identity-depth':{},'./independent-candidate-skills':{...Skills,verifySources:verify}});
+ higher=load('../rules/independent-original-higher-architectures',{...common,'../world/independent-original-power-days':offscreen,'./independent-original-basic-techniques':{ORIGIN:'study',rows:()=>[]},'./capability-response':R,'./meridian-web-capability':require('../rules/meridian-web-capability'),'../engine':{...E,advance:(state,n)=>state.world.minutes+=n},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},'./independent-original-arcane-matrix-three':third,'./independent-original-soul-lattice-three':{},'./arcane-dynamic-architecture':{},'./arcane-higher-circles':Arcane,'./soul-higher-architecture':{},'./higher-architecture-shared-original-law':Law,'../world/simulation':{peek:state=>state.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':presence,'../world/lived-places':places,'./arcane-architecture-depth':Depth,'./soul-identity-depth':{},'./independent-candidate-skills':{...Skills,verifySources:verify}});
  function choose(kind){for(let n=1;n<100000;n++){const rng={rngState:n},c=Core.die(rng,100),d=Core.die(rng,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='fail'?1:20)){get().rngState=n;return;}}throw Error('seed');}
  function nextDay(){const day=Math.floor(s.world.minutes/1440)+1;s.world.minutes=day*1440+600;phys().stamina=30;Night.afterNight(s,get(),{seal:'night-'+day,source:{endMinute:day*1440,completedDay:day}});}
  const prose='Witnessed individual architectural response and independent safe countertest under the supported load.';
@@ -252,4 +252,39 @@ test('all four independent early Arcane controls conserve the active reserve acr
  A.equal(Control.allProfiles(get(),[],s.world.minutes).length,4);A.equal(verify(s,get()),true);
  const bad=structuredClone(get());const last=bad.originalArcaneMatrix.sessions.at(-1);last.source.energyAfter++;last.seal=hash(last.source);A.equal(third.verify(s,bad),false);
  console.log('P6 independent early control original reserve handoffs and historical mastery PASS');
+ // Actual original Matrix, earned control receipts and frozen reserve.
+ // Only the external daily proof is controlled; the formation resolver,
+ // skill, aptitude, structural component and original resource law are real.
+ let previous=JSON.stringify(get().originalArcaneMatrix),formed=false;
+ const seen=new Set();
+ for(let i=0;i<24&&!formed;i++){
+  const day=Math.floor(s.world.minutes/1440)+1,a=get(),b=phys(),shift={hash:'shift'};
+  s.world.minutes=day*1440;b.stamina=30;
+  const night={seal:'night-'+day,source:{endMinute:day*1440,completedDay:day}};
+  if(a.originalArcaneHigherArchitecture)higher.afterCandidateNight(s,a,night,'arcane','offscreen');else{Night.afterNight(s,a,night);previous=JSON.stringify(a.originalArcaneMatrix);}
+  s.world.minutes=(day+1)*1440;choose(i===0?'refuse':i===2?'fail':'success');
+  dailyProofs.set(day,{origin:'controlled-fourth-day-fixture',privatePhysicalSite:'crossing',originalShiftProof:shift,day,actorId:a.actorId});
+  const ctx={actor:a,body:b,workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}},
+   balance=a.originalArcaneHigherArchitecture?higher.privateStatus(s,a,'arcane').currentEnergy:a.originalArcaneMatrix.manaRemaining,
+   stamina=b.stamina,log=JSON.stringify(s.log),clock=s.world.minutes,rng={rngState:a.rngState};
+  const result=higher.afterDaily(s,ctx);A.ok(result);
+  const q=a.originalArcaneHigherArchitecture.sessions.at(-1).source;
+  Core.die(rng,100);if(q.check)Core.die(rng,20);
+  A.equal(a.rngState,rng.rngState);A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);
+  A.equal(q.witness,undefined);A.equal(q.architectureExercise.noWitnessOrExternalEffect,true);
+  A.equal(higher.privateStatus(s,a,'arcane').currentEnergy,balance-q.energySpent);
+  A.equal(b.stamina,stamina-q.staminaSpent);A.equal(s.player.mana,99);A.equal(s.rngState,777);
+  A.equal(JSON.stringify(a.originalArcaneMatrix),previous);A.equal(higher.verify(s,a,'arcane'),true);
+  A.equal(higher.afterDaily(s,ctx),null);
+  const invalid=structuredClone(a),row=invalid.originalArcaneHigherArchitecture.sessions.at(-1);
+  row.source.architectureExercise.matrixFormationSeal='foreign';row.seal=hash(row.source);A.equal(higher.verify(s,invalid,'arcane'),false);
+  if(q.accepted)seen.add(q.kind);
+  if(q.candidateResponse?.complete)seen.add(q.candidateResponse.component);
+  if(i===0)A.equal(q.accepted,false);
+  formed=result.formed;
+ }
+ A.equal(formed,true);A.equal(higher.privateStatus(s,get(),'arcane').earnedStage,4);
+ A.ok(['map','practice','form','matrixFeedback','dynamicReconfiguration'].every(k=>seen.has(k)));
+ A.equal(higher.privateStatus(s,get(),'arcane').intermediateStages.some(x=>x.name==='Circle-Lattice Stabilisation'),true);
+ console.log('P6 controlled source-derived Fourth Circle research, genuine component checks and frozen Matrix reserve PASS');
 });
