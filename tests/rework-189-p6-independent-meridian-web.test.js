@@ -278,7 +278,7 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
   Encounter=require('../rules/encounter'),Actions=require('../rules/tactical-actions'),Request=require('../rules/tactical-request'),
   Provenance=require('../rules/combat-provenance'),Agency=require('../rules/combat-agency'),Combat=require('../rules/combat'),
   Physical=require('../rules/physical-capability');
- let z=null,retreatScene=null;
+ let z=null,retreatScene=null,attackScene=null,fragileScene=null;
  for(let seed=941101;seed<941221;seed++){
   const x=N.createIsolatedCandidate({seed,slug:'p6_independent_contact_'+seed,mode:'guided',age:25,path:'undecided',startLocation:'forest'}).state;
   // Advance the genuine world before installing the explicitly controlled
@@ -291,21 +291,25 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
    source:'The original wild animal has an individually witnessed durable body and cautious local response.',
    stats:{toughness:8,defense:12,stamina:20,vigor:2,will:2,offM:0,durM:0,sapience:1,attack:2,damage:4,boxes:[8,4,2]},
    behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,source:'An independently cautious animal may pause, watch or withdraw from the original contact.'},used:false};
-  Provenance.begin(x,{beastId:wild.id});
+  const unopened=structuredClone(x);Provenance.begin(x,{beastId:wild.id});
   const firstPlan=Agency.choose(x).plan;
-  if(!['hold','retreat'].includes(firstPlan))continue;
+  if(!['hold','retreat','attack'].includes(firstPlan))continue;
   x.battle.round++;const next=Agency.choose(x).plan;x.battle.round--;
   if(next==='attack')continue;
   if(firstPlan==='hold'&&!z)z=x;
   if(firstPlan==='retreat'&&!retreatScene)retreatScene=x;
-  if(z&&retreatScene)break;
+  if(firstPlan==='attack'&&x.encounter.distanceMetres===2&&!attackScene){
+   attackScene=x;const a=unopened.beasts[wild.id].combatAssessment.stats;a.toughness=0;a.vigor=-10;a.boxes=[1,1,1];
+   Provenance.begin(unopened,{beastId:wild.id});fragileScene=unopened;
+  }
+  if(z&&retreatScene&&attackScene)break;
  }
- A.ok(z&&retreatScene,'Generated wild encounters with actual hold or retreat then independent nonpursuit');
+ A.ok(z&&retreatScene&&attackScene&&fragileScene,'Generated wild encounters with actual hold or retreat then independent nonpursuit');
  const actor=structuredClone(get()),id=actor.id,aid=actor.actorId;
  actor.mechanicalFoundation.physicalBaseline={matureReference:require('../rules/individual-physical-baseline').reference({str:10,dex:10,con:20,int:10,wis:20,cha:10})};
  // The controlled original Web owner and actual learned source are retained
  // exactly. No claim that a natural prior anatomy or presence was generated.
- for(const scene of [z,retreatScene]){
+ for(const scene of [z,retreatScene,attackScene,fragileScene]){
  scene.table.realm.emergentPeople.people[id]=structuredClone(actor);
  scene.table.combatants['npc_'+id]={...Combat.makeCombatant({name:'Independent',toughness:10,defense:12,vigor:2,will:2,sapience:3,stamina:phys().maxStamina}),...structuredClone(phys())};
  }
@@ -314,16 +318,17 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
  require.cache[qiPath].exports=QiOwner;
  try{
   const original=structuredClone(z);
-  for(const scenario of ['hit','miss','refusal','approach-hit','approach-refusal','retreat-hit','retreat-refusal']){
+  for(const scenario of ['hit','miss','refusal','approach-hit','approach-refusal','retreat-hit','retreat-refusal','concurrent-hit','concurrent-refusal','early-hit','late-hit','interrupt-hit']){
   const moving=scenario.startsWith('approach-'),expectedHit=scenario.endsWith('hit'),refused=scenario.endsWith('refusal');
   const retreating=scenario.startsWith('retreat-');
-  z=structuredClone(retreating?retreatScene:original);
+  const concurrent=['concurrent','early','late','interrupt'].some(k=>scenario.startsWith(k+'-')),interrupt=scenario==='interrupt-hit',early=scenario==='early-hit'||interrupt,late=scenario==='late-hit';
+  z=structuredClone(interrupt?fragileScene:concurrent?attackScene:retreating?retreatScene:original);
   // Controlled personal seeds select test branches, not a substituted roll.
   const profile=QiOwner.candidateContactProfile(z,aid);
   let selected=false;
   for(let seed=1;seed<100000;seed++){
    const rng={rngState:seed};C.die(rng,100);const accepted=rng.rngState/4294967296<.38,roll=C.die(rng,20),margin=roll+profile.modifier-12;
-   const matches=refused?!accepted:accepted&&(expectedHit?roll>1&&roll<20&&margin>=5&&margin<=9:roll===1||roll!==20&&margin<0);
+   const matches=refused?!accepted:accepted&&(interrupt?roll===20:expectedHit?roll>1&&roll<20&&margin>=5&&margin<=9:roll===1||roll!==20&&margin<0);
    if(matches){live().rngState=seed;selected=true;break;}
   }
   A.equal(selected,true);
@@ -339,19 +344,20 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
     openingSeal:z.battle.tacticalOpening.seal,index:v.actionPosition.steps+1,elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(z),
     currentBodyAndLaneObservation:prose,exitBoundaryObservation:prose,restToRestClearLongitudinalLanes:true,
     supportForBoundedLocalContactWithoutCentreImpulse:true,noArmourWardWeaponOrActivePower:true,
-    playerForwardExtent:distance(500),beastForwardExtent:distance(750),disengagementSeparation:exit,playerAction:mundane,beastAction:mundane};
+    playerForwardExtent:distance(500),beastForwardExtent:distance(concurrent?1100:750),disengagementSeparation:exit,playerAction:mundane,beastAction:mundane};
    if(z.table.combatants[z.battle.enemyId].wounds.some(n=>n>0))d.currentInjuredFunction={
     playerFunctionalObservation:prose,beastFunctionalObservation:prose,
     currentLocalMotionAndContactSupported:true,noHealingOrRestoredFunctionAssumed:true};
    if(includeNPC)d.independentQiContactOpportunity={actorId:aid,originalPresenceHash:profile.shiftHash,
     originalCombatEntrySeal:profile.originalEntrySeal,learnedTechniqueSource:profile.source,targetId:z.battle.enemyId,
-    actorCentre:Q.add(v.separation,distance(retreating?2450:moving?2350:1550)),actorBodyExtent:distance(300),actualClearFarSideContactLine:true,
+    actorCentre:Q.add(v.separation,distance(concurrent?1900:retreating?2450:moving?2350:1550)),actorBodyExtent:distance(300),actualClearFarSideContactLine:true,
     noAssumedConsentOrFutureMovement:true,currentLocalContactObservation:prose,
     ...(moving?{approach:{distance:distance(800),clearPathObservation:prose,footingAndBrakingObservation:prose,unassistedRestToRest:true}}:{}),
-    ...(retreating?{movingTargetContact:{actualClearRetreatLaneObservation:prose,contactOnlyAtCompletedTrajectory:true,noEarlyContactOrImpulse:true}}:{})};
+    ...(retreating?{movingTargetContact:{actualClearRetreatLaneObservation:prose,contactOnlyAtCompletedTrajectory:true,noEarlyContactOrImpulse:true}}:{}),
+    ...(concurrent?{concurrentContact:{contactAt:elapsed(late?2000000:1000000),ordinaryContactAt:elapsed(early?2000000:1000000),bothCommittedBeforeContact:true,stationarySeparateInterfaces:true,currentTimingObservation:prose}}:{})};
    C.event(z,'story',prose,d);return {intent,witnessIndex:z.log.length-1};
   }
-  const args=action('guard',true);
+  const args=action(concurrent&&!early&&!late?'strike':'guard',true);
   C.event(z,'story','The independently visible local situation remains unchanged as the player guards.',{});
   const request={requestId:'p6-independent-contact-'+scenario,expectedRevision:Request.revision(z),operation:'exchange',args};
   // A changed personal RNG invalidates an as-yet uncommitted request.
@@ -383,9 +389,17 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
    A.equal(out.observedIndependentQiContact.contactAfterOpponentMovement,true);
   }
   A.equal(reserve(),initialQi-cost);A.equal(body().stamina,initialSta-sta);
-  A.equal(z.table.combatants[z.battle.enemyId].wounds[0],expectedHit?1:0);
-  A.equal(z.player.qi,playerQi);A.equal(z.rngState,worldRng);A.equal(z.world.minutes,started);
+  if(interrupt){A.equal(z.table.combatants[z.battle.enemyId].status,'knocked_out');A.equal(out.interrupted.actor,'beast');A.equal(out.opponentReached,true);A.equal(z.battle.tacticalActions.rows[0].source.result.beastAction.check,null);}
+  else A.equal(z.table.combatants[z.battle.enemyId].wounds[0],expectedHit?1:0);
+  if(concurrent){const row=z.battle.tacticalActions.rows[0].source.result,seq=row.independentContactSequence;
+   A.equal(seq.find(x=>x.actor==='independent').at.value,late?'2000000':'1000000');
+   A.equal(seq.find(x=>x.actor==='beast').at.value,early?'2000000':'1000000');
+   A.equal(row.simultaneousDefenseOrder,early||late?null:'independent-then-ordinary');
+   A.equal(owner.verify(z,live()),true);
+  }
+  A.equal(z.player.qi,playerQi);if(!concurrent)A.equal(z.rngState,worldRng);A.equal(z.world.minutes,started);
   A.equal(out.tactical.elapsed.value,'4000000');A.deepEqual(Request.run(z,request),out);A.equal(JSON.stringify(z),after);
+  if(interrupt){console.log('P6 generated concurrent earlier incapacity interruption PASS');continue;}
   const leave=action('withdraw',false),closed=Request.run(z,{requestId:'p6-independent-close-'+scenario,expectedRevision:Request.revision(z),operation:'exchange',args:leave});
   A.equal(closed.ended,true);A.equal(z.battle,null);A.equal(Actions.clockCarry(z).value,'8000000');
   A.equal(z.world.minutes,started);A.equal(reserve(),initialQi-cost);A.equal(owner.verify(z,live()),true);
