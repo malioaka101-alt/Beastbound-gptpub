@@ -11,7 +11,8 @@ const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='stri
 const rows=p=>Object.values(keys).flatMap(k=>(p[k]?.rests||[]).filter(x=>x.source.origin===ORIGIN)).sort((a,b)=>a.source.completedMinute-b.source.completedMinute);
 const end=q=>q.startMinute+q.actualMinutes;
 function anatomy(p,d,minute,owner){
- if(!d||!['gate','route','qi-strike'].includes(d.application)||!int(d.pressure,1,3))return null;
+ if(!d||!['gate','route','circuit','qi-strike'].includes(d.application)||!int(d.pressure,1,3))return null;
+ if(d.application!=='circuit'&&d.circuitRouteIds!==undefined)return null;
  const gates=p.originalMeridianGates?.gates||[],sessions=p.originalMeridianGates?.sessions||[];
  const proof=n=>{const g=gates[n-1],row=sessions.find(x=>x.seal===g?.sourceHash);return g&&row&&row.source.gateOpened&&row.source.gateNumber===n&&row.source.openedQuality===g.quality&&end(row.source)<=minute?g:null;};
  if(d.application==='qi-strike'){
@@ -25,7 +26,25 @@ function anatomy(p,d,minute,owner){
   return {application:'gate',gate:d.gate,quality:g.quality,sourceSeals:[g.sourceHash],baseDC:G.gateSpec(d.gate).actualDC+(g.quality==='Flawed'?2:0)};
  }
  if(!['web','advanced'].includes(owner)||d.gate!==undefined)return null;
- const w=p.originalMeridianWeb,route=w?.routes?.find(x=>x.id===d.routeId),form=w?.sessions?.find(x=>x.seal===w.originalStageFiveSourceHash);
+ const w=p.originalMeridianWeb,form=w?.sessions?.find(x=>x.seal===w.originalStageFiveSourceHash);
+ if(d.application==='circuit'){
+  const circuit=form?.source?.candidateCircuit,ids=d.circuitRouteIds;
+  if(d.routeId!==undefined||!form?.source.formed||end(form.source)>minute||
+   circuit?.kind!=='original-three-band-directed-return-circuit-v2'||circuit.legs?.length!==3||
+   !Array.isArray(ids)||ids.length!==3||new Set(ids).size!==3||
+   !prose(d.actualConnectedReturnObservation)||d.noParallelFlowOrNewPassage!==true)return null;
+  const legs=circuit.legs,canonical=legs.map(x=>x.routeId);
+  if(!canonical.some((_,i)=>eq(ids,[...canonical.slice(i),...canonical.slice(0,i)]))||
+   new Set(legs.map(x=>x.enterGate)).size!==3||
+   legs.some((x,i)=>x.exitGate!==legs[(i+1)%3].enterGate))return null;
+  const scopes=canonical.map(routeId=>anatomy(p,{application:'route',pressure:d.pressure,routeId},minute,owner));
+  if(scopes.some(x=>!x)||legs.some((x,i)=>!eq(scopes[i].gates,[x.enterGate,x.exitGate])||
+   !eq(x.gateSources,scopes[i].gates.map(n=>proof(n)?.sourceHash))))return null;
+  return {application:'circuit',routeIds:canonical,legs:structuredClone(legs),
+   sourceSeals:[...new Set([form.seal,...scopes.flatMap(x=>x.sourceSeals)])],
+   baseDC:Math.max(...scopes.map(x=>x.baseDC))+2};
+ }
+ const route=w?.routes?.find(x=>x.id===d.routeId);
  if(!form?.source.formed||end(form.source)>minute||!route||route.integrity<route.required||route.injuries.some(x=>!x.healed)||!route.integrationSourceHash||!route.gates.every(n=>proof(n)))return null;
  const leg=form.source.candidateCircuit?.legs.find(x=>x.routeId===route.id&&x.workSeal===route.integrationSourceHash);
  if(!leg)return null;
@@ -100,7 +119,8 @@ function plan(p,q,energy,history){
  }
  const form=pattern(d);if(form===false)return null;
  const v=mastery(history,scope,q.startMinute);if(form&&(!v.currentlyApplicable||v.degree<5))return null;
- const baseQi=form?form.load+1:d.pressure+1,control=v.currentlyApplicable&&d.pressure<=v.verifiedPressure?{sourceSeals:v.currentSourceSeals,overheadSaved:1}:null;
+ const traversals=scope.application==='circuit'?scope.legs.length:1,
+  baseQi=(form?form.load:d.pressure)*traversals+1,control=v.currentlyApplicable&&d.pressure<=v.verifiedPressure?{sourceSeals:v.currentSourceSeals,overheadSaved:1}:null;
  // Only one unit of local exercise overhead; actual circulated pressure
  // remains paid. No effect on other techniques, reserves or gate quality.
  const D=require('./situational-difficulty');
