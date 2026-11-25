@@ -157,6 +157,8 @@ function profile(s,d,actor,physical,weapon=null,amplification=null){
   ...(localTolerance?{intrinsicToleranceSource:localTolerance.source,targetTissue}:{})};
 }
 function execute(s,position,intent,event,index,previousTiming=null,companion=null){
+ if(event?.details?.independentArcaneContactOpportunity!==undefined)
+  throw Error('Independent Arcane wildlife contact is not yet connected to its original tactical commitment owner');
  if(event?.details?.independentQiContactOpportunity!==undefined&&!['guard','strike','weapon_strike'].includes(intent))
   throw Error('Independent Qi contact currently requires a stationary guard interval');
  if(event?.details?.localJourney!==undefined)throw Error('Sustained travel requires its original noncombat owner');

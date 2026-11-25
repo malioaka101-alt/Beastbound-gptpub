@@ -1,0 +1,32 @@
+'use strict';
+// Shared witnessed wildlife contact geometry. The discipline owner supplies
+// its independently verified profile; this module cannot learn a technique,
+// decide consent, spend resources, or commit an encounter action.
+const Crypto=require('node:crypto'),E=require('../engine'),Q=require('./typed-quantity');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
+ eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function geometry(s,actorId,e,pos,index,a,q){
+ const f=s.battle,d=e?.details,opening=f?.tacticalOpening;
+ if(!Number.isSafeInteger(index)||index<1||f?.mode!=='tactical-v2'||!opening||opening.seal!==hash(opening.source)||
+  e?.type!=='story'||e.day!==E.day(s)||e.time!==E.clock(s)||
+  d?.origin!=='gm-witnessed-tactical-mundane-action-v2'||d.openingSeal!==opening.seal||
+  d.beastId!==f.beastId||d.location!==a.site||opening.source.location!==a.site||
+  opening.source.started!==a.minute||d.index!==index||
+  !q||q.actorId!==actorId||q.originalPresenceHash!==a.shiftHash||
+  q.originalCombatEntrySeal!==a.originalEntrySeal||q.learnedTechniqueSource!==a.source||
+  q.targetId!==f.enemyId||q.targetId!=='beast:'+f.beastId||
+  q.actualClearFarSideContactLine!==true||q.noAssumedConsentOrFutureMovement!==true||
+  typeof q.currentLocalContactObservation!=='string'||q.currentLocalContactObservation.trim().length<25||
+  q.currentLocalContactObservation.length>900)
+  throw Error('Current source-bound independent stationary contact opportunity required');
+ if(!pos||pos.ended||pos.aftermath||pos.containment||!eq(d.elapsed,pos.elapsed)||!eq(d.separation,pos.separation))
+  throw Error('Current committed encounter position required');
+ const n=(v,k)=>{if(v?.kind!==k)throw Error('Exact typed independent contact geometry required');return Q.validate(v);};
+ const pe=n(d.playerForwardExtent,'distance'),be=n(d.beastForwardExtent,'distance'),
+  sep=n(pos.separation,'distance'),centre=n(q.actorCentre,'distance'),extent=n(q.actorBodyExtent,'distance');
+ if(pe<=0n||be<=0n||extent<=0n||extent>1500n||sep<pe+be||
+  (pos.extent&&n(pos.extent,'distance')!==pe+be)||centre>45000n||centre<sep+be+extent)
+  throw Error('Independent participant intersects the established encounter body or lies outside the supported lane');
+ return {d,opening,n,centre,extent,sep,be,gap:centre-extent-sep-be};
+}
+module.exports=Object.freeze({geometry});

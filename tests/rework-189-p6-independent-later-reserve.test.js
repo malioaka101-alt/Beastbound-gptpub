@@ -634,7 +634,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
      return v?{v:{owner:'early',stage:1,mana:v.currentMana,capacity:cap},r,history:r.manaRests,lastEnd:r.manaRests.at(-1)?.source.completedMinute??0}:null;}},
    './shared-world-clock':Clock,'../world/person-presence':fieldPresence,'./unified':physical,
    './congenital-phenotype':require('../rules/congenital-phenotype'),'./independent-candidate-skills':{...Skills,verifySources:(st,p)=>!!Night.replay(st,p,p.originalEarlyDisciplinePreparation.arcane)},
-   './combat-agency':require('../rules/combat-agency'),'./build':Build,'./tactical-independent-field':Field,'./typed-quantity':Q});
+   './combat-agency':require('../rules/combat-agency'),'./build':Build,'./tactical-independent-field':Field,'./typed-quantity':Q,'./tactical-independent-wild-contact':require('../rules/tactical-independent-wild-contact')});
   const path=require.resolve('../rules/independent-arcane-field');require(path);const real=require.cache[path].exports;
   require.cache[path].exports=Arc;
   try{
@@ -733,6 +733,33 @@ test('First Circle technique study pays the original early Mana reserve and surv
     A.equal(mixedReload.player.qi,99);A.equal(mixedReload.player.mana,99);A.equal(mixedReload.world.minutes,minute);
     console.log('P6 mixed original Qi and Arcane independent human field, same-time checks, distinct paid reserves and archived replay PASS');
    }finally{require.cache[qiPath].exports=realQi;}
+   // Earned personal Arcane profile uses the exact same witnessed
+   // wildlife geometry and fractional clock as the original Qi contact.
+   // The beast opening and position here are controlled preflight inputs;
+   // this test never asserts a committed wild cast or outcome.
+   const ws=structuredClone(state),wa=Arc.candidateContactProfile(ws,people[0].actorId,'economy'),
+    wo=row({started:ws.world.minutes,location:'crossing'});
+   ws.battle={mode:'tactical-v2',beastId:'fixture',enemyId:'beast:fixture',tacticalOpening:wo};
+   const wp={separation:distance(3000),extent:distance(700),elapsed:elapsed(56000000),ended:false},
+    opp={actorId:wa.actorId,originalPresenceHash:wa.shiftHash,originalCombatEntrySeal:wa.originalEntrySeal,
+     learnedTechniqueSource:wa.source,preparedVariation:'economy',targetId:'beast:fixture',actorCentre:distance(4400),actorBodyExtent:distance(300),
+     actualClearFarSideContactLine:true,noAssumedConsentOrFutureMovement:true,currentLocalContactObservation:phrase};
+   const we={type:'story',text:phrase,day:require('../engine').day(ws),time:require('../engine').clock(ws),details:{
+    origin:'gm-witnessed-tactical-mundane-action-v2',openingSeal:wo.seal,beastId:'fixture',location:'crossing',index:1,
+    elapsed:wp.elapsed,separation:wp.separation,playerForwardExtent:distance(300),beastForwardExtent:distance(400),independentArcaneContactOpportunity:opp}};
+   const frozenWild=JSON.stringify(ws),wildWindow=Arc.candidateWildContactWindow(ws,wa.actorId,we,wp,1);
+   A.equal(wildWindow.clearance.value,'700');A.equal(wildWindow.profile.manaCost,1);
+   A.equal(wildWindow.targetId,'beast:fixture');A.equal(wildWindow.interval.end.minute,ws.world.minutes+1);
+   A.equal(wildWindow.interval.end.subMinute.value,'0');A.equal(wildWindow.combatReady,false);
+   A.equal(JSON.stringify(ws),frozenWild);
+   const badWild=(key,value,pattern)=>{const e=structuredClone(we);e.details.independentArcaneContactOpportunity[key]=value;
+    A.throws(()=>Arc.candidateWildContactWindow(ws,wa.actorId,e,wp,1),pattern);A.equal(JSON.stringify(ws),frozenWild);};
+   badWild('actorCentre',distance(5000),/outside/);badWild('actorCentre',distance(3500),/intersects/);
+   badWild('targetId','player',/source-bound/);badWild('learnedTechniqueSource','invented',/source-bound/);
+   badWild('movingTargetContact',{},/stationary/);
+   const stale=structuredClone(we);stale.details.elapsed=elapsed(52000000);
+   A.throws(()=>Arc.candidateWildContactWindow(ws,wa.actorId,stale,wp,1),/committed encounter position/);
+   A.equal(JSON.stringify(ws),frozenWild);
    const args=witness(),result=Field.step(state,args);
    A.equal(result.observedContacts.length,2);A.equal(result.observedContacts[0].accepted,true);A.equal(result.observedContacts[0].hit,true);
    A.equal(result.observedContacts[1].accepted,false);

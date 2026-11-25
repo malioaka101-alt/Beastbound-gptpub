@@ -47,6 +47,27 @@ function candidateContactProfile(s,actorId,mode){
    2*require('./independent-candidate-skills').at(p,'arcane',minute).rank+(selected.modifierDelta||0),
   privateToGM:true,requiresActualTacticalCommit:true,combatReady:false};
 }
+// First wildlife boundary: one stationary, unobstructed far-side contact
+// opportunity in the existing four-second guard interval. This read-only
+// preflight is not an executable cast or a promise of independent consent.
+function candidateWildContactWindow(s,actorId,e,pos,index){
+ const d=e?.details,q=d?.independentArcaneContactOpportunity;
+ if(!q||d.independentQiContactOpportunity!==undefined||
+  ['approach','movingTargetContact','concurrentContact'].some(k=>q[k]!==undefined))
+  throw Error('Actual isolated stationary independent Arcane opportunity required');
+ const a=candidateContactProfile(s,actorId,q.preparedVariation),Q=require('./typed-quantity'),
+  {opening,gap}=require('./tactical-independent-wild-contact').geometry(s,actorId,e,pos,index,a,q);
+ // Until the original Arcane wildlife timing owner is integrated, use the
+ // same conservative local contact envelope as the existing human field.
+ // This is not a new maximum range for Spark or advanced spells.
+ if(gap>1000n)throw Error('Independent Spark is outside the supported one-metre local contact budget');
+ if(q.difficultyContext!==undefined)require('./situational-difficulty').validate(q.difficultyContext);
+ return {actorId,combatantId:a.combatantId,targetId:q.targetId,openingSeal:opening.seal,
+  witnessHash:hash(e),index:d.index,actorCentre:q.actorCentre,actorBodyExtent:q.actorBodyExtent,
+  targetCentre:pos.separation,targetBodyExtent:d.beastForwardExtent,clearance:Q.make('distance',gap),
+  interval:Clock.window(opening.source.started,Clock.read(s).carry,pos.elapsed,Q.add(pos.elapsed,Q.make('elapsed','4000000'))),
+  profile:a,privateToGM:true,stationaryOpportunityOnly:true,requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
+}
 function personalSnapshot(s,id,a){
  const p=person(s,id),account=Mana.techniqueAccount(s,p);
  return {actorId:id,individualOriginHash:p.originHash,owner:a.owner,rng:p.rngState,body:clone(s.table.combatants[a.combatantId]),
@@ -170,5 +191,5 @@ function sameParticipant(s,p,x,a){
  return !!account&&p.rngState===a.rng&&account.v.owner===x.snapshot.owner&&eq(energy(account.v),a.energy)&&
   account.history.length===a.count&&(account.history.at(-1)?.seal??null)===a.last;
 }
-module.exports={candidateContactProfile,personalSnapshot,verifyGroupOpeningProfile,prepareGroupContact,
+module.exports={candidateContactProfile,candidateWildContactWindow,personalSnapshot,verifyGroupOpeningProfile,prepareGroupContact,
  commitPersonalCost,groupCheck,finishGroupContact,replayGroupContact,validDebit,hasReceipt,sameParticipant};
