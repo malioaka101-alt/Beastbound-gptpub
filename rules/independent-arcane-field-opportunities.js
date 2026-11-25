@@ -40,6 +40,7 @@ function verify(s,p){
 function at(s,p,q){
  if(!verify(s,p)||q.minute!==q.day*1440+600)return null;
  const row=p.originalArcaneFieldOpportunities?.find(r=>r.source.day===q.day),x=row?.source;
+ if(!x&&s.table?.realm?.arcaneFieldResearchStations?.length)return require('../world/arcane-field-research-sites').at(s,p,q);
  if(!x||x.site!==q.site||x.region!==q.offscreenOpportunity?.sourceRegionId||
   x.observedMinute>=q.minute||x.permissionThroughMinute<q.minute+90)return null;
  return {opportunitySeal:row.seal,site:x.site,region:x.region,radiusMetres:x.radiusMetres,
