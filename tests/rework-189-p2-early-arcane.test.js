@@ -232,6 +232,42 @@ const originalCircleCombat=structuredClone(s);
   A.equal(D.verifyThirdCircle(x).number,3);
   A.deepEqual(Physical.readPlayer(x).contributions.arcane,P.permanent(x));
   console.log('P6 source-born player II and III: original architecture, one check, exact reserves and permanent historical body PASS');
+
+  const Rules=require('../rules'),matrixSeal=P.permanent(x).earnedMatrix.sourceSeal,
+   prose='The original three channels sustain a measured feedback transition, interruption, safe isolation and controlled return.';
+  const witness=(state,extra={})=>{
+   C.event(state,'story',prose,{origin:P.LATTICE_WITNESS,actorId:state.player.capabilityProfile.grouped.source.actorId,
+    location:state.world.location,matrixFormationSeal:matrixSeal,channels:3,actualThreeChannelFeedback:prose,
+    actualInterferenceCountertest:prose,actualSafeIsolationAndReturn:prose,noNewCircleOrSpell:true,...extra});
+   return {witnessIndex:state.log.length-1};
+  };
+  prepare(3,2);
+  const wrong=witness(x,{channels:2}),beforeWrong=JSON.stringify(x);
+  A.throws(()=>P.latticeWork(x,wrong),/three-channel matrix feedback/);A.equal(JSON.stringify(x),beforeWrong);
+  const initial=P.permanent(x),max=x.player.maxMana,geometryBefore=JSON.stringify(x.table.arcaneArchitecture),
+   oldRites=JSON.stringify(x.table.powerPhysiology.arcane.candidateLater);
+  let lattice;
+  for(let i=0;i<8&&!lattice?.earned;i++){
+   prepare(3,2);
+   const mana=x.player.mana,sta=x.player.stamina,m=x.world.minutes,rng={rngState:x.rngState};C.die(rng,20);
+   lattice=Rules.act(x,{system:'arcane',operation:'latticeWork',params:witness(x)});
+   A.equal(lattice.check.success,true);A.equal(x.player.mana,mana-3);A.equal(x.player.stamina,sta-2);
+   A.equal(x.rngState,rng.rngState);A.equal(x.world.minutes,m+15);
+  }
+  A.equal(lattice.earned.name,'Circle-Lattice Stabilisation');A.equal(lattice.earned.scope.matrixFormationSeal,matrixSeal);
+  A.equal(x.player.arcane.circles,3);A.equal(x.player.maxMana,max);
+  A.equal(JSON.stringify(x.table.arcaneArchitecture),geometryBefore);A.equal(JSON.stringify(x.table.powerPhysiology.arcane.candidateLater),oldRites);
+  A.deepEqual(P.permanent(x).relativePermille,initial.relativePermille);
+  A.equal(JSON.stringify(x.table.arcaneTechniques),techniques);
+  A.equal(Rules.act(x,{system:'rankings',operation:'detail'}).systems.arcane.additionalMiddleStages[0].attained,true);
+  const status=Rules.act(x,{system:'arcane',operation:'latticeStatus'});A.deepEqual(status.earned,lattice.earned);
+  const repeat=witness(x),beforeRepeat=JSON.stringify(x);
+  A.throws(()=>P.latticeWork(x,repeat),/new current three-channel/);A.equal(JSON.stringify(x),beforeRepeat);
+  const altered=structuredClone(x),receipt=altered.table.powerPhysiology.arcane.candidateLatticeFeedback.at(-1);
+  receipt.source.manaAfter++;receipt.seal=hash(receipt.source);
+  A.throws(()=>P.permanent(altered),/Circle-Lattice feedback proof/);
+  console.log('P6 player Circle-Lattice stabilisation: genuine three-channel feedback, paid correction and ranked source PASS');
+
  }
 
 const beforeRead=JSON.stringify(s),owned=Physical.readPlayer(s);
