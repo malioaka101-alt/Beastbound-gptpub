@@ -566,6 +566,115 @@ for(const route of ['independent','capability']){
   A.equal(JSON.stringify(z.player.meridian.gates),gates);A.equal(JSON.stringify(z.player.meridian.dantianSea),formation);
   A.equal(JSON.stringify(z.table.meridianTechniques),known);
   console.log('P6 actual player connected Web and circuit scoped mastery through IX: route, directed return, rotated identity, exact expenditure and atomic rejection PASS');
+
+  // Continue the original player into VI–IX via their actual formation
+  // owners. The high Constitution is a controlled test precondition,
+  // not an earned body enhancement or a natural progression claim.
+  z.player.attributes.con=30;
+  const Adv=require('../rules/meridian-shared-original-advanced'),
+   Intent=require('../rules/meridian-living-intent'),Phys=require('../rules/meridian-physique-integration'),
+   Domain=require('../rules/meridian-living-domain'),DCap=require('../rules/meridian-domain-capability'),
+   Constitution=require('../rules/meridian-transcendent-constitution'),CCap=require('../rules/meridian-constitution-capability');
+  const routeId=local.routeId,intentId='scoped_intent',tissueId='scoped_tissue',domainId='scoped_domain',constitutionId='scoped_constitution',
+   tissueKey='muscle:left-arm',radius=3,net=()=>z.table.powerPhysiology.meridian.advancedNetwork;
+  const paid=(stage,kind,fn)=>{
+   const minutes=kind==='form'?30:15,law=Adv.law(stage,{kind,load:1,radius,stability:z.player.meridian.stability,minutes});
+   fund(law.qiSpent,law.staminaSpent);seed20();
+   const qi=z.player.qi,stamina=z.player.stamina,minute=z.world.minutes,rng={rngState:z.rngState};Core.die(rng,20);
+   const out=fn(minutes);
+   A.equal(out.check.success,true);A.equal(z.player.qi,qi-law.qiSpent);A.equal(z.player.stamina,stamina-law.staminaSpent);
+   A.equal(z.table.combatants.player.stamina,z.player.stamina);A.equal(z.world.minutes,minute+minutes);A.equal(z.rngState,rng.rngState);
+   return out;
+  };
+  const earnFormation=(stage,record,owner,practiceMethod,formMethod,makeWitness,id)=>{
+   for(let j=0;j<8&&record().points<Adv.POINTS[stage];j++)
+    paid(stage,'practice',minutes=>owner[practiceMethod](z,{id,witnessIndex:makeWitness(false),minutes}));
+   A.equal(record().points,Adv.POINTS[stage]);
+   A.equal(paid(stage,'form',minutes=>owner[formMethod](z,{id,witnessIndex:makeWitness(true),minutes})).formed,true);
+   A.equal(z.player.meridian.stage,stage);
+  };
+  const intentForm={name:'Voluntary return',movement:prose,principle:prose,automaticSignal:prose,limit:prose,interference:prose};
+  A.equal(Intent.map(z,{id:intentId,routeId,...intentForm,witnessIndex:scene(Intent.OBSERVE,{intentId,routeId,webFormationSeal:webSeal,intentForm,
+   observedResponse:prose,trainingOrigin:prose,noAutomaticMindDamageOrTechnique:true})}).mapped,true);
+  earnFormation(6,()=>net().intentForms[intentId],Intent,'practice','embody',formed=>scene(formed?Intent.EMBODY:Intent.PRACTICE,{intentId,routeId,
+   formSeal:net().intentForms[intentId].seal,noAutomaticMindDamageOrTechnique:true,bodilyFeedback:prose,voluntaryAction:prose,
+   responseWithoutPrompt:prose,controllableStop:prose,pressureCountertest:prose,noUnboundedAutomaticAction:true}),intentId);
+  const intent=P.permanent(z).earnedIntent.formed;
+  const tissueInterface={tissue:'Existing left arm muscle',existingAnatomy:prose,organResponse:prose,adaptationMethod:prose,metabolicCost:prose,injuryRisk:prose,limit:prose};
+  A.equal(Phys.register(z,{id:tissueId,routeId,intentId,...tissueInterface,witnessIndex:scene(Phys.OBSERVE,{interfaceId:tissueId,routeId,intentId,
+   intentFormationSeal:intent.sourceSeal,tissueInterface,anatomySource:{kind:'ordinary',tissueKey},examination:prose,tissueResponse:prose,
+   actualExistingTissueAndRouteCompatibility:true,noNewTraitOrganOrExternalConduit:true})}).registered,true);
+  earnFormation(7,()=>net().tissueInterfaces[tissueId],Phys,'work','finish',formed=>scene(formed?Phys.EMBODY:Phys.PRACTICE,{interfaceId:tissueId,routeId,
+   interfaceSeal:net().tissueInterfaces[tissueId].seal,noNewTraitOrganOrExternalConduit:true,adaptation:prose,welfareCountertest:prose,
+   crossBodyResponse:prose,materialCost:prose,failureBoundary:prose,actualSustainedWholeBodyReturnFlow:true}),tissueId);
+  const physique=P.permanent(z).earnedPhysique.formed;
+  // A genuine restrictive phenotype must not be overridden for the test.
+  // Stage VIII/IX require an actual eligible external conduit.
+  const phenotype=require('../rules/character').candidatePhenotype(z);
+  const domainAllowed=require('../rules/congenital-phenotype').externalConduit(phenotype,'ordinary-external-qi').allowed;
+  let domain=null,constitution=null;
+  if(domainAllowed){
+   const domainPlan={name:'Bounded return field',principle:prose,environment:prose,counter:prose,collapse:prose,limit:prose,radius};
+   const domainRoot=()=>{const root=P.permanent(z);return DCap.root(z,root.earnedWeb,root.earnedPhysique,routeId,tissueId,z.world.minutes);};
+   const domainWitness=(origin,details)=>scene(origin,{domainId,routeId,tissueId,biome:DCap.environment(z,z.world.location).biome,
+    domainRootHash:digest(domainRoot()),radiusMetres:radius,noControlOfOtherBeingsOrAutomaticDamage:true,...details});
+   A.equal(Domain.map(z,{id:domainId,routeId,tissueId,...domainPlan,witnessIndex:domainWitness(Domain.MAP,{domainPlan,physicalMeasurement:prose,environmentSupport:prose})}).mapped,true);
+   earnFormation(8,()=>net().domainPlans[domainId],Domain,'practice','form',formed=>domainWitness(formed?Domain.FORM:Domain.PRACTICE,
+    {planSeal:net().domainPlans[domainId].seal,counterPressure:prose,observedCollapse:prose,environmentCounter:prose,measuredBoundary:prose}),domainId);
+   domain=P.permanent(z).earnedDomain.formed;
+   const constitutionPlan={name:'Individual return metabolism',physicalTransformation:prose,metabolicLimit:prose,maintenance:prose,
+    injuryBoundary:prose,individualConsequence:prose,lifespanLimit:prose};
+   const constitutionRoot=()=>CCap.root(P.permanent(z).earnedDomain,domainId,tissueId);
+   const constitutionWitness=(origin,details)=>scene(origin,{constitutionId,constitutionRootHash:digest(constitutionRoot()),...details});
+   A.equal(Constitution.map(z,{id:constitutionId,domainId,tissueId,...constitutionPlan,witnessIndex:constitutionWitness(Constitution.OBSERVE,
+    {constitutionPlan,examinedAlteration:prose,independentLimit:prose,metabolicBurden:prose})}).mapped,true);
+   earnFormation(9,()=>net().constitutions[constitutionId],Constitution,'practice','form',formed=>constitutionWitness(formed?Constitution.FORM:Constitution.PRACTICE,
+    {planSeal:net().constitutions[constitutionId].seal,noAutomaticImmortalityOrEvolution:true,tissueChange:prose,metabolicCost:prose,
+     sustainedPhysiology:prose,counterEvidence:prose,observedTradeoff:prose}),constitutionId);
+   constitution=P.permanent(z).earnedConstitution.formed;
+  }else{
+   console.log('P6 actual player phenotype forbids ordinary external Qi: VIII/IX positive acceptance remains outstanding for an eligible independent fixture');
+  }
+  const advancedScopes=[
+   ['intent',6,intent,{actualIntentContinuityObservation:prose,noSeparateIntentProjection:true}],
+   ['physique',7,physique,{tissue:tissueKey,actualLivingTissueResponseObservation:prose,noTissueGrowthOrHealing:true}],
+   ...(domain?[['domain',8,domain,{radiusMetres:radius,environment:domain.environment,actualBoundaryStabilityObservation:prose,noPeopleTerritoryOrEnvironmentControlled:true}]]:[]),
+   ...(constitution?[['constitution',9,constitution,{constitutionPlanSeal:constitution.planSeal,actualMetabolicRegulationObservation:prose,noHealingOrImmortalityClaim:true}]]:[])
+  ];
+  const originalNetwork=JSON.stringify(net()),originalCapacity=z.player.maxQi,originalFlow=z.player.meridian.flow,
+   originalEvolution=JSON.stringify(z.player.humanEvolution),originalStage=z.player.meridian.stage;
+  for(const [kind,stage,formation,details] of advancedScopes){
+   const scope={routeId,advancedFormationSeal:formation.sourceSeal,actualAdvancedControlObservation:prose,noNewStructureOrExternalEffect:true,...details};
+   const law=Adv.law(stage,{kind:'practice',load:1,radius,stability:formation.formationStability,minutes:15});
+   function advance(pressure,pattern={},saved=0){
+    const load=pattern.pressureSequence?.reduce((a,b)=>a+b,0)??pressure,cost=load+law.qiSpent-saved;
+    fund(cost,law.staminaSpent);seed20();
+    const args=witness(kind,pressure,{...scope,...pattern}),qi=z.player.qi,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};Core.die(rng,20);
+    const result=Rules.act(z,{system:'meridian',operation:'circulationWork',params:args});
+    A.equal(result.check.success,true);A.equal(result.qiSpent,cost);A.equal(result.staminaSpent,law.staminaSpent);
+    A.equal(z.player.qi,qi-cost);A.equal(z.player.stamina,sta-law.staminaSpent);A.equal(z.table.combatants.player.stamina,z.player.stamina);
+    A.equal(z.world.minutes,m+15);A.equal(z.rngState,rng.rngState);A.equal(result.noStageOrTechnique,true);
+    A.equal(result.mastery.scope.attribute,law.attribute);A.equal(result.mastery.scope.baseDC,law.dc);
+    return result.mastery.degree;
+   }
+   A.equal(advance(1),2);A.equal(advance(2),5);A.equal(advance(2,form([1,2,1]),1),6);
+   A.equal(advance(3,form([1,3,2,3,1])),7);
+   const design=form([1,2,1,3,2,1],true);
+   A.equal(advance(3,design,1),8);A.equal(advance(3,{...design,difficultyContexts:changed},1),9);
+   const wrong={...scope,advancedFormationSeal:'invented'};
+   const args=witness(kind,1,wrong),before=JSON.stringify(z);
+   A.throws(()=>PC.work(z,args),/Bounded/);A.equal(JSON.stringify(z),before);
+   console.log('P6 source-born advanced player structural '+kind+' degree IX: genuine formation, original paid exercise, one check and no free effect PASS');
+  }
+  A.equal(PC.status(z).profiles.length,4+advancedScopes.length);
+  A.ok(PC.status(z).profiles.every(x=>x.degree===9));
+  A.equal(JSON.stringify(net()),originalNetwork);A.equal(z.player.maxQi,originalCapacity);A.equal(z.player.meridian.flow,originalFlow);
+  A.equal(z.player.meridian.stage,originalStage);A.equal(JSON.stringify(z.player.humanEvolution),originalEvolution);
+  A.equal(JSON.stringify(z.table.meridianTechniques),known);
+  const wrongScope=structuredClone(z),receipt=wrongScope.table.meridianStructuralCirculation.at(-1);
+  receipt.source.scope.sourceSeals[0]='invented';receipt.seal=digest(receipt.source);
+  A.throws(()=>P.permanent(wrongScope),/anatomy or resource proof differs/);
+
  }
 
  }
