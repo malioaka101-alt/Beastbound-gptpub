@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Qi Contact Assessment
 # Explicit isolated checkpoint only. No campaigns, writes or migration.
-# Reassess shared contact extraction and independent learned contact preflight at this checkpoint.
+# Reassess independent contact geometry and exact shared subminute intervals.
 on:
   push:
     branches:
