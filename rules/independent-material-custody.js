@@ -101,6 +101,8 @@ function learnedManuscript(s,p,id,mode,minute,seal,historical=false){
   return require('./independent-original-higher-architectures').historicalSoulPerception(s,p,minute,seal);
  if(id==='rift_sense'&&mode==='composed')
   return require('./independent-original-rift-anchor-applications').historicalLearned(s,p,minute,seal);
+ if(id==='body_adaptive_control'&&mode==='composed')
+  return require('./independent-original-body-living-physiques').historicalAdaptiveTechnique(s,p,minute,seal);
  const Study=require('./independent-original-basic-techniques');
  if(id==='arcane_spark'||id==='arcane_ward')
   return Study.historicalLearned(s,p,id,mode,minute,seal);

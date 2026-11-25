@@ -26,6 +26,18 @@ function variationComplete(q,kind,release,activationSeal){
  const d=release?.witness?.details;
  return d?.completedVariationSeal===activationSeal&&eq(d.observedBoundedVariation,v)&&d.actualBoundedVariationCompleted===true&&prose(d.actualObservedControlReturn)?v.method:null;
 }
+// Transferable control is the method, not the source person's tissue,
+ // environmental immunity, mastery degree, or successful outcome.
+function completedBodyMethod(rows,releaseRow,minute){
+ const q=releaseRow?.source;
+ if(q?.kind!=='release'||!q.accepted||!inPrefix(q,minute))return null;
+ const i=rows.indexOf(releaseRow),activation=rows.slice(0,i).find(x=>x.seal===q.activationSeal),a=activation?.source;
+ if(!a||!a.accepted||!a.check?.success||a.kind!=='assume'||q.minute<=a.activeFrom||q.minute>=a.activeUntil||
+  q.earned?.formationSeal!==a.earned?.formationSeal||q.site!==a.site||
+  q.witness?.details?.voluntarySelfWithdrawal!==true||!unwounded(a)||!unwounded(q))return null;
+ const method=variationComplete(a,'body',q,activation.seal);
+ return method?{method}:null;
+}
 const differentMethods=(a,b)=>!!a&&!!b&&a!==b;
 function soulScope(q){
  const d=q?.witness?.details;
@@ -262,6 +274,6 @@ function profiles(rows,minute,scopeOf,profile,kind){
   return {...p,adaptations:variants,integrations};
  });
 }
-module.exports=Object.freeze({variation,soulScope,soulProfile,soulControl,bodyScope,bodyProfile,bodyControl,soulAdaptation,bodyAdaptation,protocol,resolveVariant,
+module.exports=Object.freeze({variation,completedBodyMethod,soulScope,soulProfile,soulControl,bodyScope,bodyProfile,bodyControl,soulAdaptation,bodyAdaptation,protocol,resolveVariant,
  soulProfiles:(rows,minute)=>profiles(rows,minute,soulScope,soulProfile,'soul'),
  bodyProfiles:(rows,minute)=>profiles(rows,minute,bodyScope,bodyProfile,'body')});

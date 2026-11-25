@@ -20,7 +20,12 @@ function fixture(score=9){
  const R=load('../rules/capability-response',{'./potential-mechanics':{readForActor:()=>({available:true,score})}});
  const NL=load('../rules/body-shared-original-nerve-sense',{'./core':Core,'./capability-response':R});
  const Web=load('../rules/meridian-web-capability',{'node:crypto':Crypto,'./core':Core,'../engine':E,'./capability-response':R,'./meridian-shared-original-web':require('../rules/meridian-shared-original-web')});
- let nerve,living;const ctrl={history:true},dailyProofs=new Map();
+ let nerve,living;const ctrl={history:true},dailyProofs=new Map(),pages=new Map();
+ const T=require('../rules/technique-architecture'),Tech={...T,techniqueGuidance:(_s,p,id,mode,minute,properties,claim)=>{
+  const x=pages.get(p.actorId);return x&&x.available<=minute&&x.proof.techniqueId===id&&x.proof.variationMode===mode&&JSON.stringify(x.proof.composition)===JSON.stringify(properties)&&(claim===undefined||JSON.stringify(claim)===JSON.stringify(x.proof))?structuredClone(x.proof):null;
+ },learningEvidence:(_s,p,system,kind)=>p.mechanicalFoundation.unassessedPotential?T.aptitudeFromFields(system,kind,p.mechanicalFoundation.unassessedPotential):null,
+ learningModifier:(_s,p,system,kind,claim)=>{if(claim===undefined)return 0;const actual=Tech.learningEvidence(_s,p,system,kind);if(!actual||JSON.stringify(actual)!==JSON.stringify(claim))throw Error('Altered aptitude');return actual.modifier;}};
+
  const deps={'node:crypto':Crypto, './situational-difficulty':require('../rules/situational-difficulty'),'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
  './independent-original-discipline-preparation':{verify:()=>true,chance:()=>59,candidateUsedDay:p=>Math.max(5,p.originalBodyNerveSenseFour?.lastAttemptDay??-1,p.originalBodyLivingPhysiques?.lastAttemptDay??-1,p.originalBodyLivingPhysiques?.expressions?.at(-1)?.source?.day??-1)},
  './independent-original-body-organ-cycle-three':{verify:()=>true},'./body-nerve-sense':NpcNervePC,'./body-living-physiques':PhysPC,'./body-shared-original-nerve-sense':NL,'./body-shared-original-living-physique':PhysLaw,
@@ -29,7 +34,7 @@ function fixture(score=9){
  './body-functional-depth':Depth,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>nerve.verify(s,p)&&living.verify(s,p)},
  './independent-material-custody':{canConsume:s=>s.rations>0,consume:(s,p,g,k,w)=>{s.rations--;const q={actor:p.actorId,goods:g,kind:k,witnessHash:hash(w),minute:s.world.minutes};const seal=hash(q);s.foodDebits.push({...q,seal});return seal;},debitProof:(s,p,seal,g,k,w,m)=>s.foodDebits.some(x=>x.seal===seal&&x.actor===p.actorId&&JSON.stringify(x.goods)===JSON.stringify(g)&&x.kind===k&&x.witnessHash===w&&x.minute===m)}};
  nerve=load('../rules/independent-original-body-nerve-sense-four',deps);
- living=load('../rules/independent-original-body-living-physiques',{...deps,'./independent-original-body-nerve-sense-four':nerve,'./independent-soul-body-application-mastery':require('../rules/independent-soul-body-application-mastery')});
+ living=load('../rules/independent-original-body-living-physiques',{...deps,'./technique-architecture':Tech,'./independent-original-body-nerve-sense-four':nerve,'./independent-soul-body-application-mastery':require('../rules/independent-soul-body-application-mastery')});
  function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
  const prose='Actual individual biological tissue and measured limited physical function with independent countertest.';
  function witness(cycle,kind,extra={}){
@@ -42,7 +47,7 @@ function fixture(score=9){
  function act(cycle,kind,choice='success',extra={}){choose(choice);return (cycle===4?nerve:living).work(s,witness(cycle,kind,extra));}
  function next(){s.world.minutes=(Math.floor(s.world.minutes/1440)+1)*1440+600;}
  function step(c,k,choice,extra){next();return act(c,k,choice,extra);}
- return {s,get,phys,nerve,living,act,next,step,witness,choose,ctrl,organ,NL,dailyProofs};
+ return {s,get,phys,nerve,living,act,next,step,witness,choose,ctrl,organ,NL,dailyProofs,pages,Tech};
 }
 test('candidate Body branches form in real non-linear order; VII needs all three proofs',()=>{
  const {s,get,phys,nerve,living,act,next,step,witness,choose,ctrl,organ}=fixture();
@@ -270,4 +275,33 @@ test('Independent Body work resolves external time conditions with the same paid
  A.equal(easy.situationalProtocol,1);A.equal(hard.check.dc-easy.check.dc,11);A.equal(easy.choice,hard.choice);A.equal(easy.check.roll,hard.check.roll);A.equal(easy.staminaSpent,hard.staminaSpent);
  A.equal(living.verify(s,get()),true);
  const forged=structuredClone(get()),r=forged.originalBodyLivingPhysiques.sessions.at(-1);r.source.situationalProtocol=2;r.seal=hash(r.source);A.equal(living.verify(s,forged),false);
+});
+
+test('Body adaptive control becomes teachable only after actual safe return; compatible owned knowledge informs own paid expression',()=>{
+ const {s,get,phys,living,act,step,next,witness,choose,pages,Tech}=fixture();
+ A.equal(act(6,'map').independentlyAccepted,true);A.equal(step(6,'work').independentlyAccepted,true);A.equal(step(6,'work').independentlyAccepted,true);A.equal(step(6,'form').formed,true);
+ const seal=get().originalBodyLivingPhysiques.cycles[6].formationSourceHash,phrase='Actual bounded adaptation environment with a measured safe reversion and failure limit.';
+ const details={formationSeal:seal,selfOnly:true,noNewSpeciesTraitOrAutomaticResistance:true,environmentObserved:phrase,safeReversionCounter:phrase,safeMinutes:20,observedReturn:phrase,independentFailureLimit:phrase};
+ const boundedVariation={method:'controlled-tension',observedDemand:phrase,safeLimit:phrase},composition={method:boundedVariation.method};
+ const proof={authorId:'emergent:person_2',authorOriginHash:'author',manuscriptId:'page',creationSeal:'create',transferSeal:'transfer',learnedSourceHash:'learned',techniqueId:'body_adaptive_control',variationMode:'composed',composition,bonus:1};
+ pages.set(get().actorId,{available:s.world.minutes,proof});
+ get().mechanicalFoundation.unassessedPotential={physicalAdaptation:9,comprehension:9,techniqueCreativity:9};
+ next();choose('success');const stock=phys().stamina,base=PhysLaw.adaptiveSpec(20,20,Skills.at(get(),'body',s.world.minutes).rank,0);
+ const w=witness(6,'assume',{...details,boundedVariation});A.equal(living.assume(s,{...w,minutes:20}).formed,true);
+ const rows=()=>get().originalBodyLivingPhysiques.expressions,activation=rows().at(-1);
+ A.equal(phys().stamina,stock-2);A.equal(activation.source.staminaSpent,2);
+ A.deepEqual(activation.source.manuscriptGuidance,proof);A.equal(activation.source.techniqueAptitude.kind,'acquisition');
+ A.equal(activation.source.check.modifier,base.modifier+1+Tech.learningEvidence(s,get(),'body','acquisition').modifier);
+ A.equal(living.historicalAdaptiveTechnique(s,get(),s.world.minutes,activation.seal),null);
+ s.world.minutes+=10;const rng=get().rngState,release=witness(6,'release',{...details,voluntarySelfWithdrawal:true,completedVariationSeal:activation.seal,observedBoundedVariation:boundedVariation,actualBoundedVariationCompleted:true,actualObservedControlReturn:phrase});
+ A.equal(living.release(s,release).released,true);A.equal(get().rngState,rng);
+ const earned=rows().at(-1),known={originalSourceHash:earned.seal,learnedAtMinute:s.world.minutes,composition};
+ A.deepEqual(living.historicalAdaptiveTechnique(s,get(),s.world.minutes,earned.seal),known);
+ A.equal(living.historicalAdaptiveTechnique(s,get(),s.world.minutes-1,earned.seal),null);
+ next();choose('success');const repeat=witness(6,'assume',{...details,boundedVariation});A.equal(living.assume(s,{...repeat,minutes:20}).formed,true);
+ A.equal(rows().at(-1).source.manuscriptGuidance,undefined);A.equal(rows().at(-1).source.techniqueAptitude,undefined);
+ A.deepEqual(living.historicalAdaptiveTechnique(s,get(),s.world.minutes,earned.seal),known);
+ const forged=structuredClone(get()),bad=forged.originalBodyLivingPhysiques.expressions[0];
+ bad.source.manuscriptGuidance.transferSeal='foreign';bad.seal=hash(bad.source);A.equal(living.verify(s,forged),false);
+ A.equal(living.verify(s,get()),true);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
 });

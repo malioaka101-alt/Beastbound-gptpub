@@ -154,8 +154,8 @@ function privateTissuePlan(p,cycles,history,day,site){
  candidates.sort((a,b)=>Number(b.repair)-Number(a.repair)||a.last-b.last);
  return candidates[0]?.exercise??null;
 }
-function verify(s,p){
- const r=p?.originalBodyLivingPhysiques;if(r===undefined)return true;
+function verify(s,p,through=null){
+ const r=p?.originalBodyLivingPhysiques;if(r===undefined)return through===null;
  const organ=prior(p),body=s.table?.combatants?.['npc_'+p.id],
   w=Realm.peek(s),life=w?.independentPersonLives?.people?.[p.id];
  if(!organ||!Three.verify(s,p)||!Four.verify(s,p)||!Early.verify(s,p)||
@@ -222,7 +222,7 @@ function verify(s,p){
     tissueView(individualTissue(sim[cycle],q.witness??q.privateExercise)))))return false;
   used.add(q.witnessHash);lastDay=q.day;lastEnd=q.minute+q.actualMinutes;history.push(row);
  }
- return eq(r.cycles,sim)&&r.lastAttemptDay===lastDay&&expressionVerify(s,p,r,body);
+ return eq(r.cycles,sim)&&r.lastAttemptDay===lastDay&&expressionVerify(s,p,r,body,through);
 }
 // Temporary expression is a distinct action, not another refinement day.
 // Formation and current strain are read from the original historical ledger.
@@ -257,9 +257,44 @@ function historicalAdaptive(r,minute){
  if(!win)return null;
  return {formationSeal:win.seal,strain:prior.at(-1).source.after.strain};
 }
-const ApplicationMastery=require('./independent-soul-body-application-mastery');
-function expressionVerify(s,p,r,body){
- const rows=r.expressions,candidate=s.mechanicsVersion===2;if(rows===undefined)return true;
+const ApplicationMastery=require('./independent-soul-body-application-mastery'),BODY_METHOD='body_adaptive_control';
+function historicalAdaptiveTechnique(s,p,minute,seal){
+ if(s.mechanicsVersion!==2||!int(minute,0,s.world.minutes)||typeof seal!=='string')return null;
+ const rows=p?.originalBodyLivingPhysiques?.expressions||[],row=rows.find(x=>x.seal===seal);
+ const composition=ApplicationMastery.completedBodyMethod(rows,row,minute);
+ if(!composition||!verify(s,p,seal))return null;
+ return {originalSourceHash:seal,learnedAtMinute:row.source.minute+row.source.actualMinutes,composition};
+}
+// Only first acquisition of a demonstrated method receives a learning
+// adjustment. Later ordinary execution relies on the native mastery law.
+function bodyLearning(s,p,history,q,live=false){
+ const v=ApplicationMastery.variation(q,'body');
+ const valid=s.mechanicsVersion===2&&q.kind==='assume'&&v&&v!==false&&
+  !history.some(row=>ApplicationMastery.completedBodyMethod(history,row,q.minute)?.method===v.method);
+ if(!valid){
+  if(q.manuscriptGuidance!==undefined||q.techniqueAptitude!==undefined)throw Error('Unexpected Body technique learning evidence');
+  return 0;
+ }
+ if(!live&&q.manuscriptGuidance===undefined&&q.techniqueAptitude===undefined)return 0;
+ const T=require('./technique-architecture'),composition={method:v.method};
+ if(live){
+  const guidance=T.techniqueGuidance(s,p,BODY_METHOD,'composed',q.minute,composition);
+  if(guidance)q.manuscriptGuidance=guidance;
+  const proof=T.learningEvidence(s,p,'body',guidance?'acquisition':'invention');
+  if(proof)q.techniqueAptitude=proof;
+ }
+ const proof=q.manuscriptGuidance===undefined?null:T.techniqueGuidance(s,p,BODY_METHOD,'composed',q.minute,composition,q.manuscriptGuidance);
+ if(q.manuscriptGuidance!==undefined&&!proof)throw Error('Altered original adaptive control manuscript');
+ return (proof?.bonus??0)+T.learningModifier(s,p,'body',proof?'acquisition':'invention',q.techniqueAptitude);
+}
+function expressionVerify(s,p,r,body,through=null){
+ let rows=r.expressions;const candidate=s.mechanicsVersion===2;if(rows===undefined)return through===null;
+ if(through!==null){
+  if(!candidate||!Array.isArray(rows))return false;
+  const i=rows.findIndex(x=>x.seal===through);
+  if(i<0||!ApplicationMastery.completedBodyMethod(rows,rows[i],s.world.minutes))return false;
+  rows=rows.slice(0,i+1);
+ }
  let timeline=null;try{if(candidate)timeline=require('./independent-candidate-skills').timeline(p);}catch{return false;}
  if(!Array.isArray(rows)||rows.length>480)return false;
  const used=new Set(r.sessions.map(x=>x.source.witnessHash)),history=[];
@@ -291,10 +326,11 @@ function expressionVerify(s,p,r,body){
   if(q.masteryProtocol>1&&!variant)return false;
   const control=q.masteryProtocol?(variant?null:ApplicationMastery.bodyControl(history,q)):undefined;
   if(!eq(q.masteryControl,control)||!eq(q.adaptationResolution,variant))return false;
+  let learning;try{learning=bodyLearning(s,p,history,q);}catch{return false;}
   if(q.kind==='assume'){
    if(q.duration!==q.witness.details.safeMinutes||q.activationSeal!==null)return false;
    const mode=Law.adaptiveSpec(q.duration,p.mechanicalFoundation.baselineAttributes.con,skill?.rank??0,earned.strain);
-   mode.dc=mode.dc-(control?.controlDC??0)+(variant?.coordinationDC??0);
+   mode.dc=mode.dc-(control?.controlDC??0)+(variant?.coordinationDC??0);mode.modifier+=learning;
    if(q.staminaBefore<mode.cost)return false;
    if(q.accepted){
     check=checkRecord(Core.die(roll,20),mode);spent=mode.cost;
@@ -342,7 +378,7 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
  const variant=protocol?ApplicationMastery.resolveVariant(rows,probe,'body'):undefined;
  if(protocol>1&&!variant)throw Error('Actual earlier stabilised adaptation and measured combined or changed bounded environment required');
  const mastery=protocol?(variant?null:ApplicationMastery.bodyControl(rows,probe)):undefined;
- if(mode)mode.dc=mode.dc-(mastery?.controlDC??0)+(variant?.coordinationDC??0);
+ if(mode){mode.dc=mode.dc-(mastery?.controlDC??0)+(variant?.coordinationDC??0);mode.modifier+=bodyLearning(s,p,rows,probe,true);}
  if(mode&&body.stamina<mode.cost)throw Error('Actual available Combat Stamina required for measured adaptive duration');
  const rngBefore=p.rngState,chance=Early.chance(p),choice=candidate&&kind==='release'?null:Core.die(p,100),accepted=choice===null||choice<=chance,
   staminaBefore=body.stamina,maxBefore=body.maxStamina,woundsBefore=[...body.wounds];
@@ -357,6 +393,7 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
  const source={origin:EXPRESSION,kind,actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
   minute:start,day,site,shift:structuredClone(present.presence),witness,witnessHash,earned,
   duration:kind==='assume'?minutes:null,activationSeal:kind==='release'?old.activationSeal:null,
+  ...(probe.manuscriptGuidance?{manuscriptGuidance:probe.manuscriptGuidance}:{}),...(probe.techniqueAptitude?{techniqueAptitude:probe.techniqueAptitude}:{}),
   rngBefore,rngAfter:p.rngState,personality:p.personality,fatigue:p.fatigue,chance,choice,accepted,check,
   staminaBefore,staminaSpent:spent,staminaAfter:body.stamina,maxBefore,maxAfter:body.maxStamina,
   woundsBefore,woundsAfter:[...body.wounds],activeFrom:window?.activeFrom??null,
@@ -559,5 +596,5 @@ function footingProof(s,p,cycle,id,minute){
  if(!p?.originalBodyLivingPhysiques||!verify(s,p))return null;
  return verifiedFootingProof(p,cycle,id,minute);
 }
-module.exports={ORIGIN,EXPRESSION,verify,afterDaily,afterTissueDaily:(s,ctx)=>afterDaily(s,ctx,true),work:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p)):work(s,p),privateStatus,footingProof,
+module.exports={ORIGIN,EXPRESSION,historicalAdaptiveTechnique,verify,afterDaily,afterTissueDaily:(s,ctx)=>afterDaily(s,ctx,true),work:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p)):work(s,p),privateStatus,footingProof,
  assume:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>expression(t,p,'assume')):expression(s,p,'assume'),release:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>expression(t,p,'release')):expression(s,p,'release')};
