@@ -215,7 +215,7 @@ function perceive(s,p={},personalId){
   rollIndex,rollHash,used:false,...(candidate?{perceptionProtocol:1,evidence:{start,attribute:attr,rank,check,witness,rollEvent,reserveBefore:available,reserveAfter:available-totalCost,rootSeal:s.table.powerPhysiology.soul.candidateRites[0].seal,threadSeal:verifiedThreads?SoulThreads.nativePrefix(s)?.seal:null,structureSeal:structure.sourceSeal??s.table.powerPhysiology.soul.candidateRites[0].seal}}:{})};
  s.table||={};s.table.perceptionPractice||={soulAttempts:[],riftAttempts:[]};
  s.table.perceptionPractice.soulAttempts.push(report);
- s.table.perceptionPractice.soulAttempts=s.table.perceptionPractice.soulAttempts.slice(-50);
+ if(s.mechanicsVersion!==2)s.table.perceptionPractice.soulAttempts=s.table.perceptionPractice.soulAttempts.slice(-50);
  if(success&&beast){
   s.table.perceptionPractice.soulFocus||={};
   s.table.perceptionPractice.soulFocus[beast.id]={

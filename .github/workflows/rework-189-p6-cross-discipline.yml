@@ -62,6 +62,9 @@ on:
       - 'rules/independent-original-rift-*.js'
       - rules/independent-original-higher-architectures.js
       - rules/technique-architecture.js
+      - rules/authored-technique-mastery.js
+      - rules/first-stage-senses.js
+      - rules/personal-aspect.js
       - rules/cultivation-methods.js
       - rules/native-technique-practice.js
       - world/native-biological-experiments.js

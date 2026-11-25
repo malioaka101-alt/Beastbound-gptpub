@@ -837,12 +837,14 @@ function personalStatus(s,p={}){
   throw Error('Personal creation status cannot provide a claimed stage, effect or check');
  const ledger=s.table?.creationDesigns?.records||{};
  const rows=p.id?[ledger[p.id]].filter(Boolean):Object.values(ledger)
-  .filter(x=>x?.personalDevelopment);
+  .filter(x=>x?.personalDevelopment),masteryCache=new Map();
  return {expressions:rows.slice(-35).map(d=>{
   const {p:design}=originalDesign(s,d.id),r=d.personalDevelopment;
   if(!r)return {id:d.id,started:false,completed:false};
   let earned=null,reason=null;
   if(r.completed)try{earned=earnedPersonal(s,d.id);}catch(e){reason=e.message;}
+  let mastery=null,masteryUnavailableReason=null;
+  if(earned?.techniqueArchitecture)try{mastery=require('./authored-technique-mastery').read(s,earned,masteryCache);}catch(e){masteryUnavailableReason=e.message;}
   return {id:d.id,name:design.title,system:design.system,
    medium:design.medium,...(r.origin===VARIANT?{practicalAttempts:r.attempts.length,noProgressTrack:true}:{progress:r.progress||0,required:PERSONAL_REQUIRED}),
    completed:!!earned,characterBasis:r.identity?.character,
@@ -854,7 +856,7 @@ function personalStatus(s,p={}){
    signatureMode:earned?.signatureMode||null,
    ...(earned?.candidateVariation?{candidateVariation:earned.candidateVariation,...(earned.usableAdapter==='native-functional-composition'?{nativeFunctionalExecutionAvailable:true}:earned.usableAdapter==='body-organ-personal-aspect'?{physiologicalExecutionAvailable:true}:['soul-perception-personal-precision','rift-sense-personal-precision'].includes(earned.usableAdapter)?{sensoryExecutionAvailable:true}:{tacticalExecutionAvailable:true})}:{}),
    ...(earned?.classification?{classification:earned.classification,properties:earned.properties}:{}),
-    ...(earned?.techniqueArchitecture?{techniqueArchitecture:earned.techniqueArchitecture}:{}),
+    ...(earned?.techniqueArchitecture?{techniqueArchitecture:{...earned.techniqueArchitecture,mastery},...(masteryUnavailableReason?{masteryUnavailableReason}:{})}:{}),
    aspectMode:earned?.aspectMode||null,
    ...(!earned&&r.completed?{reason}:{}),
    noFreeTransformation:true,noFreeNewSpell:true};

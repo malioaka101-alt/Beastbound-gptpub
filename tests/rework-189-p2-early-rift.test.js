@@ -70,6 +70,8 @@ A.ok(reading.success);A.equal(reading.noVaultEntry,true);
  A.equal(Design.developPersonal(z,{id:d.id,witnessIndex:z.log.length-1,minutes:7,approach:phrase}).developed,true);
  for(let i=0;i<10&&z.player.stamina<5;i++)U.sleep(z,{hours:8});
  pick();const stamina=z.player.stamina,read=Design.usePersonal(z,{id:d.id});A.equal(read.personalExpressionBonus,1);A.equal(read.staminaSpent,Sens.RIFT_STAMINA+1);A.equal(z.player.stamina,stamina-read.staminaSpent);A.equal(read.noTeleportation,true);
+ const m=Design.personalStatus(z,{id:d.id}).expressions[0].techniqueArchitecture.mastery;
+ A.equal(m.degree,2);A.equal(m.actualUses,1);A.equal(m.successfulUses,1);
  const saved=JSON.parse(JSON.stringify(z)),receipt=saved.table.perceptionPractice.riftAttempts.at(-1);A.equal(Sens.verifyRiftReading(saved,receipt),true);receipt.personalComposition.precision=false;A.equal(Sens.verifyRiftReading(saved,receipt),false);
 }
 const Cap=require('../rules/rift-anchor-capability'),Response=require('../rules/capability-response');

@@ -18,6 +18,9 @@ on:
       - world/independent-arcane-night-mana.js
       - rules/independent-original-higher-architectures.js
       - rules/technique-architecture.js
+      - rules/authored-technique-mastery.js
+      - rules/first-stage-senses.js
+      - rules/personal-aspect.js
       - rules/cultivation-methods.js
       - tests/rework-189-p6-cultivation-methods.test.js
       - tests/rework-189-p6-independent-higher-architectures.test.js

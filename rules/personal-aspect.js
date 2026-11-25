@@ -67,6 +67,18 @@ function validRecord(s,a){
   return {e,proofHash};
  }catch{return null;}
 }
+// Retained actual activation history, separate from the current active
+// condition. Replacing a method does not delete earlier demonstrated use.
+function verifiedActivations(s){
+ const history=s.table?.personalAspectHistory||[],current=s.table?.personalAspect;
+ if(!Array.isArray(history))throw Error('Invalid original aspect activation history');
+ let last=-1;const used=new Set(),out=[];
+ for(const a of [...history,...(current?[current]:[])]){
+  if(!validRecord(s,a)||a.beganMinute<last||a.beganMinute>s.world.minutes||used.has(a.originalRollHash))throw Error('Altered original aspect activation history');
+  used.add(a.originalRollHash);last=a.cooldownUntil;out.push(a);
+ }
+ return out;
+}
 function present(s){
  const a=s.table?.personalAspect;
  if(!a||a.success!==true)return null;
@@ -161,7 +173,12 @@ function activate(s,id,{combat=false}={}){
   sourceCon:con,sourceSurvival:rank,originalRollEvent,originalRollHash,
   upkeepSpent:0,backlash
  };
- s.table||={};s.table.personalAspect=state;
+ s.table||={};
+ if(s.mechanicsVersion===2&&s.table.personalAspect){
+  verifiedActivations(s);
+  (s.table.personalAspectHistory||=[]).push(structuredClone(s.table.personalAspect));
+ }
+ s.table.personalAspect=state;
  if(!combat){
   const before=s.world.minutes;
   E.advance(s,1);W.finalizeTime(s,before);
@@ -236,4 +253,4 @@ function defensiveEffect(s,targetId){
  return modeEffect(here.a.mode);
 }
 module.exports={ORIGIN,status,preflight,activate,revert,present,
- spendCombatUpkeep,defensiveEffect,modeEffect,ACTIVATION_STAMINA};
+ spendCombatUpkeep,defensiveEffect,modeEffect,verifiedActivations,ACTIVATION_STAMINA};

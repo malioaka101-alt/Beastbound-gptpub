@@ -1277,6 +1277,11 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
   A.equal(out.learnedTechnique.originalAuthoredDamage,5);A.equal(out.learnedTechnique.personalVariation.modifierDelta,1);A.equal(out.learnedTechnique.personalVariation.classification.effectGrade,2);
   A.equal(modified.player.mana,mana-out.learnedTechnique.resourceSpent);A.equal(modified.player.stamina,sta-2);
   A.equal(Design.verifyArchivedVariation(modified,modified.battle.tacticalActions.rows[0],modified.battle.tacticalOpening.source.started).sourceSeal,personal.seal);
+  const status=Design.personalStatus(modified,{id:personal.id}).expressions[0],mastery=status.techniqueArchitecture.mastery;
+  A.equal(mastery.degree,2);A.equal(mastery.actualUses,1);A.equal(mastery.evidence[0].sourceSeal,modified.battle.tacticalActions.rows[0].seal);
+  A.equal(JSON.stringify(modified),frozen);A.equal(status.techniqueArchitecture.rarity,null);
+  const damaged=structuredClone(modified);damaged.battle.tacticalActions.rows[0].source.result.learnedTechnique.resourceSpent++;
+  const unavailable=Design.personalStatus(damaged,{id:personal.id}).expressions[0];A.equal(unavailable.techniqueArchitecture.mastery,null);A.ok(unavailable.masteryUnavailableReason);
   if(personal===candidateOriginalStrike)A.equal(modified.table.arcaneTechniques?.arcane_spark,undefined);
   }
  }
