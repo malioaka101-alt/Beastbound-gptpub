@@ -51,7 +51,8 @@ function fixture(system,{intelligence=20}={}){
  const LawReference=load('../world/arcane-law-research-references',{'../engine':E,'../rules/core':Core,'./lived-places':require('../world/lived-places'),'./emergent-people':deps['../world/emergent-people'],'./person-presence':deps['../world/person-presence'],'./simulation':deps['../world/simulation'],'../rules/arcane-higher-circles':Arcane,'node:crypto':Crypto});
  const LocalLaw=load('../rules/independent-arcane-law-opportunities',{'../world/arcane-law-research-references':LawReference,'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./arcane-higher-circles':Arcane,'node:crypto':Crypto});
  deps['./independent-arcane-law-opportunities']=LocalLaw;
- const Network=load('../rules/independent-arcane-network-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./arcane-higher-circles':Arcane,'node:crypto':Crypto});
+ const NetworkReference=load('../world/arcane-network-research-references',{'../engine':E,'../rules/core':Core,'./lived-places':require('../world/lived-places'),'./emergent-people':deps['../world/emergent-people'],'./person-presence':deps['../world/person-presence'],'./simulation':deps['../world/simulation'],'../rules/arcane-higher-circles':Arcane,'node:crypto':Crypto});
+ const Network=load('../rules/independent-arcane-network-opportunities',{'../world/arcane-network-research-references':NetworkReference,'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./arcane-higher-circles':Arcane,'node:crypto':Crypto});
  deps['./independent-arcane-network-opportunities']=Network;
  deps['../world/independent-original-power-days']=offscreen;
  const Control=load('../rules/independent-arcane-structural-control',{'./independent-arcane-field-opportunities':Field,'./independent-arcane-astral-opportunities':Astral,'./independent-arcane-law-opportunities':LocalLaw,'./independent-arcane-network-opportunities':Network,'../world/lived-places':require('../world/lived-places'),'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
@@ -92,7 +93,7 @@ function fixture(system,{intelligence=20}={}){
   const result=owner.afterCandidateNight(s,get(),night,system,'offscreen');if(result)A.equal(status().currentEnergy,before+result.actualOriginalEnergyRestored);
   s.world.minutes+=600;}
  const rows=()=>get()[key].sessions;
- return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field,Clinical,Tissue,Astral,LocalLaw,Network,Station,PersonalClinical,AstralReference,LawReference};
+ return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field,Clinical,Tissue,Astral,LocalLaw,Network,Station,PersonalClinical,AstralReference,LawReference,NetworkReference};
 }
 for(const system of ['arcane','soul'])test('candidate '+system+' higher formations conserve energy and historical capability',()=>{
  const f=fixture(system),{s,get,phys,owner,act,tomorrow,status,rows,witness,choose,formation,priorKey,key,ctrl}=f,arc=system==='arcane',prior=JSON.stringify(get()[priorKey]);
@@ -787,8 +788,8 @@ for(const standing of [false,true])test(standing?'standing law reference enables
 });
 
 
-test('Ninth research requires connected Law mastery and fresh authorised original network topology',()=>{
- const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,Shared,dailyProofs,key,Network}=fixture('arcane');
+for(const standing of [false,true])test(standing?'standing network reference enables original Ninth research and connected baseline':'Ninth research requires connected Law mastery and fresh authorised original network topology',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,Shared,dailyProofs,key,Network,NetworkReference}=fixture('arcane');
  for(let stage=4;stage<=8;stage++){
   if(stage>4)tomorrow();
   A.equal(act(stage,'map').independentlyAccepted,true);
@@ -804,7 +805,7 @@ test('Ninth research requires connected Law mastery and fresh authorised origina
   phrase='Actual bounded local network coupling and collapse countertest with voluntary site permission, isolated operation and safe withdrawal.';
  function context(day,site='crossing'){
   const actor=get(),body=phys(),shift={hash:'shift'};
-  dailyProofs.set(day,{origin:'controlled-network-day-fixture',privatePhysicalSite:site,sourceRegionId:region,originalShiftProof:shift,day,actorId:actor.actorId});
+  dailyProofs.set(day,{origin:'controlled-network-day-fixture',privatePhysicalSite:site,sourceRegionId:region,originalShiftProof:shift,day,actorId:actor.actorId,originalShiftHash:'shift',independentDailySourceHash:hash({actorId:actor.actorId,day}),dailyProof:{action:'practice',focus:'arcane'}});
   return {actor,body,workDay:day,site,originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
  }
  function opportunity(day){
@@ -848,13 +849,21 @@ test('Ninth research requires connected Law mastery and fresh authorised origina
  A.ok(status().scopedMastery.some(m=>m.scope.application==='law'&&!m.scope.isolatedRehearsal&&m.degree>=3));
  tomorrow();day=Math.floor(s.world.minutes/1440);ctx=context(day);s.world.minutes=(day+1)*1440;frozen=JSON.stringify(s);
  A.equal(owner.afterDaily(s,ctx),null);A.equal(JSON.stringify(s),frozen);
- const seen=new Set();let formed=false;
+ const seen=new Set();let formed=false,referenceSeal;
+ if(standing){
+  tomorrow();day=Math.floor(s.world.minutes/1440);const actorId=get().actorId,d={origin:NetworkReference.WITNESS,actorId,location:'crossing',firstDay:day+1,lastDay:day+30,
+   actualInstalledBoundedNetworkReference:true,voluntaryPersonalObservation:true,voluntaryStandingObservationConsent:true,explicitLocalSitePermission:true,exclusiveMorningSlot:true,personalManaOnly:true,isolatedFromOthers:true,noAutomaticNetworkControlOrEnergyDraw:true,
+   actualPhysicalReference:phrase,actualCollapseBoundary:phrase,actualSafeWithdrawal:phrase,actualObservationLimits:phrase,actualAuthorityAndVoluntaryAccess:phrase,
+   architectureScope:{channels:Build.arcaneProfile(8).channels,networkId},networkTopology:topology,actualExistingNetwork:true,...Object.fromEntries(Shared.DEFINITIONS.network.observations.map(k=>[k,phrase]))};
+  for(const change of [{voluntaryStandingObservationConsent:false},{actualExistingNetwork:false},{networkTopology:{...topology,edges:[['anchor-a','anchor-b'],['anchor-b','anchor-c']]}},{noAutomaticNetworkControlOrEnergyDraw:false},{actualCollapseBoundary:''}]){Core.event(s,'story',phrase,{...d,...change});frozen=JSON.stringify(s);A.throws(()=>NetworkReference.record(s,{actorId,witnessIndex:s.log.length-1}));A.equal(JSON.stringify(s),frozen);}
+  Core.event(s,'story',phrase,d);referenceSeal=NetworkReference.record(s,{actorId,witnessIndex:s.log.length-1}).referenceSeal;A.ok(referenceSeal);A.equal(NetworkReference.verify(s),true);A.throws(()=>NetworkReference.record(s,{actorId,witnessIndex:s.log.length-1}));
+ }
  for(let i=0;i<24&&!formed;i++){
-  tomorrow();day=Math.floor(s.world.minutes/1440);const source=opportunity(day);
+  tomorrow();day=Math.floor(s.world.minutes/1440);const source=standing?null:opportunity(day);
   choose(i===0?'refuse':'success');ctx=context(day);s.world.minutes=(day+1)*1440;
   const energy=status().currentEnergy,stamina=phys().stamina,clock=s.world.minutes,log=JSON.stringify(s.log),result=owner.afterDaily(s,ctx);A.ok(result);
   const q=rows().at(-1).source;A.equal(q.stage,9);A.equal(q.witness,undefined);
-  A.equal(q.architectureExercise.access.opportunitySeal,source.seal);A.equal(q.architectureExercise.access.network.networkId,networkId);
+  if(standing){A.equal(q.architectureExercise.access.networkReference.referenceSeal,referenceSeal);A.equal(q.architectureExercise.access.noNewDailyNetworkSurvey,true);}else A.equal(q.architectureExercise.access.opportunitySeal,source.seal);A.equal(q.architectureExercise.access.network.networkId,networkId);
   A.deepEqual(q.architectureExercise.access.network.topology,topology);
   A.equal(status().currentEnergy,energy-q.energySpent);A.equal(phys().stamina,stamina-q.staminaSpent);
   A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);A.equal(s.player.mana,99);A.equal(s.rngState,777);
@@ -867,13 +876,25 @@ test('Ninth research requires connected Law mastery and fresh authorised origina
   formed=result.formed;
  }
  A.equal(formed,true);A.equal(status().earnedStage,9);A.deepEqual([...seen],['networkCoupling','feedbackIsolation','collapseContainment']);
+ if(standing){
+  const profile=()=>status().scopedMastery.find(m=>m.scope.application==='network'&&!m.scope.isolatedRehearsal);
+  for(let i=0;i<5&&profile()?.degree!==3;i++){
+   tomorrow();choose('success');day=Math.floor(s.world.minutes/1440);ctx=context(day);s.world.minutes=(day+1)*1440;
+   A.ok(Control.afterDaily(s,ctx));const q=rows().at(-1).source;A.equal(q.controlProtocol,Control.CONNECTED_PROTOCOL);A.equal(q.sourceBasis.access.networkReference.referenceSeal,referenceSeal);A.equal(q.exercise.load,1);
+  }
+  A.equal(profile()?.degree,3);
+  tomorrow();day=Math.floor(s.world.minutes/1440);const actorId=get().actorId;s.world.minutes=day*1440+540;
+  Core.event(s,'story',phrase,{origin:NetworkReference.CLOSE,actorId,location:'crossing',referenceSeal,actualConsentWithdrawalOrSiteClosure:true,actualWithdrawalBasis:phrase});
+  A.equal(NetworkReference.withdraw(s,{referenceSeal,witnessIndex:s.log.length-1}).withdrawn,true);A.equal(owner.verify(s,get(),'arcane'),true);
+  ctx=context(day);s.world.minutes=(day+1)*1440;A.equal(NetworkReference.at(s,get(),{day,minute:day*1440+600,site:'crossing',offscreenOpportunity:dailyProofs.get(day)}),null);
+ }
  for(let i=0;i<20&&!status().scopedMastery.some(m=>m.scope.application==='network'&&m.scope.isolatedRehearsal);i++){
   tomorrow();choose('success');day=Math.floor(s.world.minutes/1440);ctx=context(day);
   s.world.minutes=(day+1)*1440;A.ok(Control.afterDaily(s,ctx));
  }
  A.ok(status().scopedMastery.some(m=>m.scope.application==='network'&&m.scope.isolatedRehearsal));
- A.equal(status().scopedMastery.some(m=>m.scope.application==='network'&&!m.scope.isolatedRehearsal),false);
- console.log('P6 controlled authorised autonomous Ninth Circle and distinct World Circuit rehearsal PASS');
+ A.equal(status().scopedMastery.some(m=>m.scope.application==='network'&&!m.scope.isolatedRehearsal),standing);
+ console.log(standing?'P6 controlled standing Network Ninth formation, connected III and withdrawal replay PASS':'P6 controlled authorised autonomous Ninth Circle and distinct World Circuit rehearsal PASS');
 });
 
 
