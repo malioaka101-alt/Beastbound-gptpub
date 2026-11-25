@@ -59,6 +59,18 @@ function operation(system,stage,origin){
  return origin===o.MAP?'map':origin===o.PRACTICE?'practice':
   origin===o.REPAIR?'repair':origin===(o.BREAKTHROUGH||o.TEST)?'form':null;
 }
+// VII must use an actual established layer and the actor's own identity.
+// The accepted map's source is reused for every subsequent operation.
+function advancedArcaneSource(s,p,state,q,history){
+ if(q.stage!==7)return true;
+ try{
+  const d=q.witness.details,proof=Arcane.astralProof(s,d,q.minute,p.actorId);
+  if(d.priorFormationSeal!==state.predecessor)return false;
+  if(q.kind==='map')return true;
+  const map=history.find(x=>x.seal===state.stages[7]?.mapSeal);
+  return !!map&&map.source.site===q.site&&eq(proof,Arcane.astralProof(s,map.source.witness.details,map.source.minute,p.actorId));
+ }catch{return false;}
+}
 function witnessValid(s,p,q){
  const w=q.witness,d=w?.details,system=q.system,stage=q.stage,
   kind=q.kind,site=Places.location(s,q.site);
@@ -263,7 +275,7 @@ function replay(s,p,system,base){
    !int(q.day,state.lastDay+1)||q.day!==Math.floor(q.minute/1440)||
    q.predecessor!==state.predecessor||q.mapSeal!==(state.stages[q.stage]?.mapSeal??null)||
    !eligible(system,state,q.stage,q.kind)||!eq(q.before,snapshot(state,q.stage))||
-   (candidate&&system==='arcane'&&!Depth.valid(q.stage,q.kind,q.witness?.details,state.stages[q.stage]?.architecture,Build.arcaneProfile(q.stage-1).channels))||
+   (candidate&&system==='arcane'&&(!Depth.valid(q.stage,q.kind,q.witness?.details,state.stages[q.stage]?.architecture,Build.arcaneProfile(q.stage-1).channels)||!advancedArcaneSource(s,p,state,q,history)))||
    (candidate&&system==='soul'&&!Identity.valid(q.stage,q.kind,q.witness?.details,state.stages[q.stage]?.identity,p))||
    !Presence.historicalEmergentShift(p,sh,q.site,q.minute)||
    !witnessValid(s,p,q)||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
@@ -347,7 +359,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},system){
   witness,witnessHash,lawHash,plannedMinutes:planned,before:snapshot(state,stage),
   noAutomaticArtOrExternalPower:true};
  if(!eligible(system,state,stage,kind)||!witnessValid(s,p,q)||
-  (candidate&&system==='arcane'&&!Depth.valid(stage,kind,witness.details,state.stages[stage]?.architecture,Build.arcaneProfile(stage-1).channels))||
+  (candidate&&system==='arcane'&&(!Depth.valid(stage,kind,witness.details,state.stages[stage]?.architecture,Build.arcaneProfile(stage-1).channels)||!advancedArcaneSource(s,p,state,q,r.sessions)))||
   (candidate&&system==='soul'&&!Identity.valid(stage,kind,witness.details,state.stages[stage]?.identity,p))||
   (candidate?Early.candidateUsedDay(p)>=day:usedDay(p,day))||state.lastEnd>start||r.sessions.length>=960||
   r.sessions.some(x=>x.source.witnessHash===witnessHash)||
