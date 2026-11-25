@@ -42,7 +42,7 @@ function verify(s,p){
  const body=s.table?.combatants?.['npc_'+p.id];
  if(!body?.npcOrigin?.seal)return false;
  const Offscreen=require('../world/independent-original-power-days'),
-  Study=require('./independent-original-basic-techniques'),studies=[];
+  Study=require('./independent-original-basic-techniques'),studies=candidate?Study.rows(p,'early'):[];
  for(const row of r.sessions){
   const q=row?.source;
   if(candidate&&q?.origin===H.NIGHT){
