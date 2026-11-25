@@ -205,3 +205,40 @@ test('Body independent mapped anatomical operations form non-linear branches usi
  const badN=structuredClone(get()),n=badN.originalBodyNerveSenseFour.sessions.find(x=>x.source.privateExercise);n.source.privateExercise.systems.push('imaginary');n.seal=hash(n.source);A.equal(nerve.verify(s,badN),false);
  A.equal(JSON.stringify(get().originalBodyOrganCycleThree),frozenOrgan);A.equal(daily(),null);
 });
+
+test('Retained private mapped tissue work remains local, rotates functions, repairs actual strain and never grants a new cycle',()=>{
+ const {s,get,phys,living,act,step,next,choose,dailyProofs}=fixture();
+ A.equal(act(5,'map').independentlyAccepted,true);
+ A.equal(step(5,'work').independentlyAccepted,true);A.equal(step(5,'work').independentlyAccepted,true);A.equal(step(5,'form').formed,true);
+ A.equal(step(5,'tissue-map','success',{tissueId:'local_fascia'}).independentlyAccepted,true);
+ A.equal(step(5,'tissue-map','success',{tissueId:'local_tendon'}).independentlyAccepted,true);
+ // VI's map is an actual prior environmental scope, but private work
+ // cannot create the external load or final adaptation countertest.
+ A.equal(step(6,'map').independentlyAccepted,true);
+ A.equal(step(6,'tissue-map','success',{tissueId:'local_adaptive'}).independentlyAccepted,true);
+ const max=phys().maxStamina,organ=JSON.stringify(get().originalBodyOrganCycleThree),stage=get().originalBodyLivingPhysiques.cycles[5].formationSourceHash,
+  rec=()=>get().originalBodyLivingPhysiques.cycles[5],tissue=id=>rec().tissues.find(t=>t.id===id);
+ function daily(choice='success',site='crossing'){
+  next();choose(choice);const day=Math.floor(s.world.minutes/1440),shift={hash:'shift'},proof={day,privatePhysicalSite:site,originalShiftProof:shift};
+  dailyProofs.set(day,proof);s.world.minutes=(day+1)*1440;
+  const ctx={actor:get(),body:phys(),workDay:day,site,originalShift:shift,originalShiftHash:'shift',dailyActivity:{action:'practice',focus:'body'},condition:{}};
+  const time=s.world.minutes,stock=phys().stamina,log=JSON.stringify(s.log),out=living.afterTissueDaily(s,ctx);
+  A.equal(s.world.minutes,time);A.equal(JSON.stringify(s.log),log);A.equal(phys().maxStamina,max);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
+  if(out){A.equal(phys().stamina,stock-out.actualStaminaSpent);A.equal(living.afterTissueDaily(s,ctx),null);A.equal(living.verify(s,get()),true);}
+  return out;
+ }
+ A.equal(daily('success','foreign'),null);A.equal(daily('refuse').independentlyAccepted,false);A.equal(tissue('local_fascia').points,0);
+ A.equal(daily().tissueId,'local_tendon');A.equal(tissue('local_tendon').points>0,true);A.equal(tissue('local_fascia').points,0);
+ A.equal(daily().tissueId,'local_fascia');A.equal(tissue('local_fascia').points>0,true);
+ const proof=living.footingProof(s,get(),5,'local_fascia',s.world.minutes);A.ok(proof);A.equal(proof.mapSourceHash,tissue('local_fascia').mapSourceHash);
+ const bad=structuredClone(get()),r=bad.originalBodyLivingPhysiques.sessions.find(x=>x.source.privateExercise?.tissueId==='local_fascia');
+ r.source.privateExercise.mapSeal='different';r.seal=hash(r.source);A.equal(living.verify(s,bad),false);
+ // Existing original tissue-work injury; repair is the actual same
+ // individual tissue's local operation after external wound recovery.
+ A.equal(step(5,'tissue-work','injury',{tissueId:'local_fascia'}).independentlyAccepted,true);
+ const injured=tissue('local_fascia').strain;
+ A.ok(injured>0);
+ A.equal(daily(),null);phys().wounds=[0,0,0];const repair=daily();A.equal(repair.operation,'tissue-care');A.equal(repair.tissueId,'local_fascia');A.ok(tissue('local_fascia').strain<injured);
+ A.equal(rec().formationSourceHash,stage);A.equal(get().originalBodyLivingPhysiques.cycles[6].physiology.load,null);A.equal(get().originalBodyLivingPhysiques.cycles[6].tissues[0].points,0);
+ A.equal(JSON.stringify(get().originalBodyOrganCycleThree),organ);A.equal(s.rations,1);A.equal(s.foodDebits.length,0);
+});

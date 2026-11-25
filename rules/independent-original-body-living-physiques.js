@@ -54,7 +54,7 @@ function support(p,cycles,cycle,day){
 }
 const tissueKind=k=>['tissue-map','tissue-work','tissue-care'].includes(k);
 const mapKind=k=>k==='map'||k==='tissue-map';
-const individualTissue=(r,w)=>r?.tissues?.find(t=>t.id===w?.details?.tissueId);
+const individualTissue=(r,w)=>r?.tissues?.find(t=>t.id===(w?.details?.tissueId??w?.tissueId));
 function eligible(cycles,cycle,kind,w){
  const r=cycles[cycle];if(kind==='map')return !r;
  if(!r)return false;
@@ -130,6 +130,30 @@ function privatePlan(p,cycles,history,day,site){
  }
  return null;
 }
+// Separately versioned retained tissue exercises; keep every older
+// whole-body selection and replay rule unchanged. No new tissue mapping
+// or environmental exposure is implied by a private internal exercise.
+function privateTissuePlan(p,cycles,history,day,site){
+ const candidates=[];
+ for(const map of history.filter(x=>x.source.kind==='tissue-map'&&x.source.accepted&&x.source.site===site)){
+  const c=map.source.cycle,r=cycles[c],t=individualTissue(r,map.source.witness);
+  if(!r||!t||t.mapSourceHash!==map.seal||c===7&&!support(p,cycles,c,day))continue;
+  const kind=t.strain>0?'tissue-care':'tissue-work';
+  // Unformed cycles retain their actual whole-body development priority;
+  // an Adaptive VI load is an external biological exposure, not a drill.
+  if(kind==='tissue-work'&&(!r.completed||c===6))continue;
+  const d={protocol:'source-owned-private-individual-tissue-v1',cycle:c,kind,tissueId:t.id,
+   mapSeal:map.seal,cycleMapSeal:r.mapSourceHash,formationSeal:r.formationSourceHash,
+   tissue:t.tissue,realFunction:t.realFunction,metabolicTradeoff:t.metabolicTradeoff,failureLimit:t.failureLimit,
+   noNewAnatomyOrExternalExposure:true,noAdditionalCapacityOrTechnique:true};
+  if(!eligible(cycles,c,kind,d))continue;
+  const last=history.findLast(x=>x.source.cycle===c&&['tissue-work','tissue-care'].includes(x.source.kind)&&
+   (x.source.witness?.details?.tissueId??x.source.privateExercise?.tissueId)===t.id);
+  candidates.push({exercise:d,repair:kind==='tissue-care',last:last?last.source.minute+last.source.actualMinutes:-1});
+ }
+ candidates.sort((a,b)=>Number(b.repair)-Number(a.repair)||a.last-b.last);
+ return candidates[0]?.exercise??null;
+}
 function verify(s,p){
  const r=p?.originalBodyLivingPhysiques;if(r===undefined)return true;
  const organ=prior(p),body=s.table?.combatants?.['npc_'+p.id],
@@ -152,10 +176,10 @@ function verify(s,p){
    !int(q.minute,lastEnd,s.world.minutes)||Math.floor(q.minute/1440)!==q.day||
    !Presence.historicalEmergentShift(p,sh,q.site,q.minute)||
    used.has(q.witnessHash)||
-   (offscreen?(!Private.evidence(s,p,q,require('../world/independent-original-power-days'))||!eq(privatePlan(p,sim,history,q.day,q.site),q.privateExercise)||q.privateExercise?.kind!==q.kind||q.privateExercise?.cycle!==cycle||q.plannedMinutes!==(q.kind==='form'?90:60)):
+   (offscreen?(!Private.evidence(s,p,q,require('../world/independent-original-power-days'))||!eq(q.privateExercise?.protocol==='source-owned-private-individual-tissue-v1'?privateTissuePlan(p,sim,history,q.day,q.site):privatePlan(p,sim,history,q.day,q.site),q.privateExercise)||q.privateExercise?.kind!==q.kind||q.privateExercise?.cycle!==cycle||q.plannedMinutes!==(q.kind==='form'?90:60)):
     q.privateExercise!==undefined||q.witnessHash!==hash(q.witness)||!witnessValid(q.witness,p,cycle,q.kind,q.site,q.minute)||candidate&&!Depth.valid(cycle,q.kind,q.witness.details,sim[cycle]?.physiology,q.plannedMinutes))||
-   !eligible(sim,cycle,q.kind,q.witness)||!eq(q.before,publicState(sim[cycle]))||
-   (tissueKind(q.kind)&&!eq(q.tissueBefore,tissueView(individualTissue(sim[cycle],q.witness))))||
+   !eligible(sim,cycle,q.kind,q.witness??q.privateExercise)||!eq(q.before,publicState(sim[cycle]))||
+   (tissueKind(q.kind)&&!eq(q.tissueBefore,tissueView(individualTissue(sim[cycle],q.witness??q.privateExercise))))||
    !eq(q.supportingProof,support(p,sim,cycle,q.day))||
    (cycle===7&&!q.supportingProof)||
    q.mapSourceHash!==(sim[cycle]?.mapSourceHash??null)||
@@ -171,7 +195,7 @@ function verify(s,p){
    q.minute%1440<480||q.minute%1440+Math.max(5,q.plannedMinutes)>1080)return false;
   const skill=candidate?shared.before('survival',q.minute):null,rank=candidate?skill.rank:0;
   if(candidate?(q.candidateSkillRank!==rank||(!q.accepted||map)&&(q.skillBefore!==undefined||q.skillAfter!==undefined)||(!q.accepted||q.kind!=='work')&&q.candidateResponse!==undefined):q.candidateSkillRank!==undefined||q.candidateResponse!==undefined)return false;
-  const mode=decisionSpec(p,cycle,q.kind,(tissue?individualTissue(sim[cycle],q.witness)?.strain:sim[cycle]?.strain)||0,rank);
+  const mode=decisionSpec(p,cycle,q.kind,(tissue?individualTissue(sim[cycle],q.witness??q.privateExercise)?.strain:sim[cycle]?.strain)||0,rank);
   let check=null,spent=0,injury=false,gain=0;
   if(q.accepted){
    if(q.kind==='map'){sim[cycle]=blank();sim[cycle].mapSourceHash=row.seal;if(candidate)sim[cycle].physiology=Depth.initial(cycle,q.witness.details);}
@@ -180,7 +204,7 @@ function verify(s,p){
     spent=mode.cost;check=checkRecord(Core.die(rr,20),mode);
     let response=null;if(candidate&&!upkeep){const before=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillBefore,before)||!eq(q.skillAfter,skill))return false;
      if(q.kind==='work'){response=correction(s,p,cycle,sim[cycle],q.witness?.details??q.privateExercise,Core.resolvedCheck(check.roll,mode.modifier,mode.dc));if(!eq(q.candidateResponse,response))return false;}}
-    injury=tissue?updateTissue(individualTissue(sim[cycle],q.witness),q.kind,check):update(sim[cycle],q.kind,check,response).injury;
+    injury=tissue?updateTissue(individualTissue(sim[cycle],q.witness??q.privateExercise),q.kind,check):update(sim[cycle],q.kind,check,response).injury;
     if(q.kind==='form'&&check.success){gain=sp.bonus;sim[cycle].formationSourceHash=row.seal;}
    }
   }
@@ -194,7 +218,7 @@ function verify(s,p){
    !eq(q.after,publicState(sim[cycle]))||
    (tissue&&!eq(q.tissueAfter,q.kind==='tissue-map'&&q.accepted?
     {...tissueView(individualTissue(sim[cycle],q.witness)),mapSourceHash:null}:
-    tissueView(individualTissue(sim[cycle],q.witness)))))return false;
+    tissueView(individualTissue(sim[cycle],q.witness??q.privateExercise)))))return false;
   used.add(q.witnessHash);lastDay=q.day;lastEnd=q.minute+q.actualMinutes;history.push(row);
  }
  return eq(r.cycles,sim)&&r.lastAttemptDay===lastDay&&expressionVerify(s,p,r,body);
@@ -421,13 +445,13 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={}){
   ...(kind==='sustain'?{confirmedMaintenance:!!check?.success,actualRationConsumed:accepted,maintainedUntil:q.maintainedUntil}:{}),
   noNewSpeciesTraitOrAdaptiveExpressionOrTechnique:true};
 }
-function afterDaily(s,ctx){
+function afterDaily(s,ctx,tissueOnly=false){
  const p=ctx.actor,b=ctx.body,Skills=require('./independent-candidate-skills'),Offscreen=require('../world/independent-original-power-days'),r=p.originalBodyLivingPhysiques;
  if(!r||r.sessions.length>=480||!Private.available(s,ctx,Early,Skills)||!verify(s,p))return null;
- const q=Private.stamp(ctx,Offscreen),exercise=privatePlan(p,r.cycles,r.sessions,q.day,q.site);
+ const q=Private.stamp(ctx,Offscreen),exercise=(tissueOnly?privateTissuePlan:privatePlan)(p,r.cycles,r.sessions,q.day,q.site);
  if(!exercise||!Private.evidence(s,p,q,Offscreen)||r.sessions.some(x=>x.source.witnessHash===q.witnessHash))return null;
- const cycle=exercise.cycle,kind=exercise.kind,rec=r.cycles[cycle],planned=kind==='form'?90:60,
-  skill=Skills.at(p,'body',q.minute),rank=skill.rank,mode=decisionSpec(p,cycle,kind,rec.strain,rank);
+ const cycle=exercise.cycle,kind=exercise.kind,rec=r.cycles[cycle],tissue=tissueKind(kind),individual=tissue?individualTissue(rec,exercise):null,planned=kind==='form'?90:60,
+  skill=Skills.at(p,'body',q.minute),rank=skill.rank,mode=decisionSpec(p,cycle,kind,tissue?individual.strain:rec.strain,rank);
  if(b.stamina<mode.cost||!Skills.timeline(p).available(q.minute,q.minute+planned))return null;
  const rng={rngState:p.rngState},chance=Early.chance(p),choice=Core.die(rng,100),accepted=choice<=chance,
   check=accepted?checkRecord(Core.die(rng,20),mode):null,spent=accepted?mode.cost:0,
@@ -440,15 +464,15 @@ function afterDaily(s,ctx){
   plannedMinutes:planned,actualMinutes:accepted?planned:5,candidateSkillRank:rank,...skillProof,...(response?{candidateResponse:response}:{}),
   rngBefore:p.rngState,rngAfter:rng.rngState,personality:p.personality,fatigue:p.fatigue,chance,choice,accepted,check,before:publicState(rec),
   staminaBefore:b.stamina,staminaSpent:spent,staminaAfter:b.stamina-spent,maxBefore:b.maxStamina,woundsBefore:[...b.wounds],
-  noNewSpeciesTraitOrAdaptiveExpressionOrTechnique:true});
+  ...(tissue?{tissueBefore:tissueView(individual)}:{}),noNewSpeciesTraitOrAdaptiveExpressionOrTechnique:true});
  try{
   b.stamina=q.staminaAfter;
-  if(accepted){if(update(rec,kind,check,response).injury)Combat.harm(s,b,2,{privateDisplay:true});if(kind==='form'&&check.success)b.maxStamina+=Law.SPEC[cycle].bonus;}
-  Object.assign(q,{after:publicState(rec),maxAfter:b.maxStamina,woundsAfter:[...b.wounds]});
+  if(accepted){const injury=tissue?updateTissue(individual,kind,check):update(rec,kind,check,response).injury;if(injury)Combat.harm(s,b,2,{privateDisplay:true});if(kind==='form'&&check.success)b.maxStamina+=Law.SPEC[cycle].bonus;}
+  Object.assign(q,{after:publicState(rec),...(tissue?{tissueAfter:tissueView(individual)}:{}),maxAfter:b.maxStamina,woundsAfter:[...b.wounds]});
   const seal=hash(q);if(kind==='form'&&check?.success)rec.formationSourceHash=seal;r.sessions.push({source:q,seal});r.lastAttemptDay=q.day;p.rngState=q.rngAfter;
   if(!verify(s,p)||!Skills.verifySources(s,p))throw Error('Private body physiology operation failed replay');
  }catch(e){p.originalBodyLivingPhysiques=backup;p.rngState=q.rngBefore;Private.rollback(b,bodyBefore);s.log=logBefore;throw e;}
- return {kind:'body-private-physiology-operation',system:'body',cycle,independentlyAccepted:accepted,actualOriginalCheck:!!check,formed:rec.completed,actualStaminaSpent:spent,noAdditionalTime:true,noPlayerKnowledge:true};
+ return {kind:tissue?'body-private-individual-tissue-operation':'body-private-physiology-operation',system:'body',cycle,independentlyAccepted:accepted,actualOriginalCheck:!!check,formed:rec.completed,actualStaminaSpent:spent,...(tissue?{tissueId:individual.id,operation:kind}:{}),noAdditionalTime:true,noPlayerKnowledge:true};
 }
 function maintenance(s,r){
  const last=r.sessions.filter(x=>x.source.kind==='sustain'&&x.source.check?.success).at(-1)?.source;
@@ -470,11 +494,11 @@ function privateStatus(s,p){
 function footingProof(s,p,cycle,id,minute){
  if(!p?.originalBodyLivingPhysiques||!verify(s,p))return null;
  const rows=p.originalBodyLivingPhysiques.sessions.filter(x=>x.source.cycle===cycle&&
-  x.source.witness?.details?.tissueId===id&&x.source.accepted&&
+  (x.source.witness?.details?.tissueId??x.source.privateExercise?.tissueId)===id&&x.source.accepted&&
   x.source.minute+x.source.actualMinutes<=minute);
  const last=rows.at(-1),t=last?.source.tissueAfter;
  if(!last||!t||t.points<1||t.strain>=5||!t.mapSourceHash)return null;
  return {kind:'body',cycle,tissueId:id,sourceHash:last.seal,mapSourceHash:t.mapSourceHash};
 }
-module.exports={ORIGIN,EXPRESSION,verify,afterDaily,work:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p)):work(s,p),privateStatus,footingProof,
+module.exports={ORIGIN,EXPRESSION,verify,afterDaily,afterTissueDaily:(s,ctx)=>afterDaily(s,ctx,true),work:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p)):work(s,p),privateStatus,footingProof,
  assume:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>expression(t,p,'assume')):expression(s,p,'assume'),release:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>expression(t,p,'release')):expression(s,p,'release')};

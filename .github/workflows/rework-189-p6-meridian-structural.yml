@@ -10,6 +10,9 @@ on:
       - rules/player-structural-depth.js
       - tests/rework-189-p2-early-meridian.test.js
       - rules/independent-meridian-circulation.js
+      - rules/independent-candidate-skills.js
+      - rules/independent-original-discipline-preparation.js
+      - world/independent-original-power-days.js
       - tests/rework-189-p6-independent-meridian-web.test.js
       - tests/rework-189-p6-independent-meridian-sea.test.js
   workflow_dispatch:
