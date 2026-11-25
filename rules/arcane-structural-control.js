@@ -126,7 +126,7 @@ function mastery(rows,a,minute){
  return {scope:structuredClone(a),degree,name:DEGREES[degree],sourceSeals:proof,earnedMinute,lastAdverse,stableLoad,controlSeals,
   currentlyApplicable:degree>=5&&stableLoad>0,noNewStageOrTechnique:true};
 }
-function plan(s,a,e,rows,minute,attribute,rank,stability){
+function plan(s,a,e,rows,minute,attribute,rank,stability,actorId='player'){
  const mod=Math.floor((attribute-10)/2)+2*rank;
  // Post-formation control is not another construction rite. Early essential
  // amounts and safe bounded regulation difficulty are candidate calibrations.
@@ -135,7 +135,7 @@ function plan(s,a,e,rows,minute,attribute,rank,stability){
  a.stage===3?{dc:20,energy:4,stamina:1,modifier:mod+require('./arcane-shared-original-matrix').stabilityBonus(stability)}:
  a.stage===4?Law.arcaneFourth('practice',15,attribute,rank,stability):
  Law.arcaneHigher(require('./arcane-higher-circles').SPEC[a.stage],'practice',15,attribute,rank,stability);
- const prior=mastery(rows,a,minute),profile=R.profile(s,a.aptitude),command=prior.currentlyApplicable&&e.load<=prior.stableLoad?Math.min(1000,prior.degree*100+100):0;
+ const prior=mastery(rows,a,minute),profile=R.profile(s,a.aptitude,actorId),command=prior.currentlyApplicable&&e.load<=prior.stableLoad?Math.min(1000,prior.degree*100+100):0;
  // Essential original expenditure is untouched. Additional measured
  // coordination overhead is at most three Mana in this bounded exercise.
  const overhead=e.load,paid=R.cost(original.energy,overhead,profile.score,command);
