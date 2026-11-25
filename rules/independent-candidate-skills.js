@@ -98,6 +98,7 @@ function verifySources(s,p){
   timeline(p);
   if(p.originalArcaneFieldOpportunities&&!require('./independent-arcane-field-opportunities').verify(s,p))return false;
   if(p.originalArcaneTissueOpportunities&&!require('./independent-arcane-tissue-opportunities').verify(s,p))return false;
+  if(p.originalArcaneAstralOpportunities&&!require('./independent-arcane-astral-opportunities').verify(s,p))return false;
   if((p.originalMeridianLadder||p.originalMeridianGates)&&!p.meridianTraining)return false;
   if(p.originalMeridianGates&&!p.originalMeridianLadder)return false;
   if(p.originalMeridianSea&&!p.originalMeridianGates)return false;
