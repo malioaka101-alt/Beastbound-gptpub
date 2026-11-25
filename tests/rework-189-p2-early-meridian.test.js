@@ -460,7 +460,7 @@ for(const route of ['independent','capability']){
  function fund(cost,sta=1){for(let j=0;(z.player.qi<cost||z.player.stamina<sta)&&j<20;j++)U.sleep(z,{hours:8});A.ok(z.player.qi>=cost&&z.player.stamina>=sta);}
  function witness(application,pressure,extra={}){
   Core.event(z,'story',prose,{origin:PC.WITNESS,actorId:z.player.capabilityProfile.grouped.source.actorId,location:z.world.location,
-   application,pressure,...(application==='gate'?{gate:1}:{seaFormationSeal:earnedSea.sourceSeal,actualReservoirDrawAndReturnObservation:prose,noNewQiOrReserveExpansion:true}),
+   application,pressure,...(application==='gate'?{gate:1}:application==='sea'?{seaFormationSeal:earnedSea.sourceSeal,actualReservoirDrawAndReturnObservation:prose,noNewQiOrReserveExpansion:true}:{}),
    actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,
    difficultyContexts:support,...extra});return {witnessIndex:z.log.length-1};
  }
@@ -671,6 +671,30 @@ for(const route of ['independent','capability']){
   A.equal(JSON.stringify(net()),originalNetwork);A.equal(z.player.maxQi,originalCapacity);A.equal(z.player.meridian.flow,originalFlow);
   A.equal(z.player.meridian.stage,originalStage);A.equal(JSON.stringify(z.player.humanEvolution),originalEvolution);
   A.equal(JSON.stringify(z.table.meridianTechniques),known);
+  // Earned IX is historical; present body, site and reserves decide whether
+  // the next bounded exercise is available. Status must be read-only.
+  const liveBefore=JSON.stringify(z),live=PC.status(z);A.equal(JSON.stringify(z),liveBefore);
+  A.equal(live.availability.length,live.profiles.length);
+  const exhaustedNow=structuredClone(z);exhaustedNow.player.qi=0;
+  const exhaustedStatus=PC.status(exhaustedNow);
+  A.deepEqual(exhaustedStatus.profiles,live.profiles);
+  A.ok(exhaustedStatus.availability.every(x=>!x.canAttempt&&x.anatomyReady));
+  const injuredNow=structuredClone(z);injuredNow.table.combatants.player.wounds[0]=1;
+  const injuredStatus=PC.status(injuredNow);
+  A.deepEqual(injuredStatus.profiles,live.profiles);
+  A.ok(injuredStatus.availability.every(x=>!x.bodyReady&&!x.canAttempt));
+  if(domain){
+   const displaced=structuredClone(z);displaced.world.location=z.world.location==='forest'?'crossing':'forest';
+   const remote=PC.status(displaced);
+   A.deepEqual(remote.profiles,live.profiles);
+   A.equal(remote.availability.find(x=>x.application==='domain').anatomyReady,false);
+   A.equal(remote.availability.find(x=>x.application==='domain').canAttempt,false);
+   A.equal(remote.availability.find(x=>x.application==='intent').anatomyReady,true);
+  }
+  fund(3);
+  const ambiguous=witness('gate',1,{routeId}),ambiguityBefore=JSON.stringify(z);
+  A.throws(()=>PC.work(z,ambiguous),/One original structural circulation scope/);
+  A.equal(JSON.stringify(z),ambiguityBefore);
   const wrongScope=structuredClone(z),receipt=wrongScope.table.meridianStructuralCirculation.at(-1);
   receipt.source.scope.sourceSeals[0]='invented';receipt.seal=digest(receipt.source);
   A.throws(()=>P.permanent(wrongScope),/anatomy or resource proof differs/);
