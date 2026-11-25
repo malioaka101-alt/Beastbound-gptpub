@@ -116,13 +116,19 @@ function status(s,p={}){
    witnessedBreakthrough=Array.isArray(history)&&history.some(x=>
     x&&typeof x.change==='string'&&x.change.length>10);
   const long=Lifepath.details(s,key);
+  const scoped=s.mechanicsVersion===2&&key==='meridian'?require('./meridian-player-circulation').status(s):null;
+  const middle=scoped?Lifepath.BRIDGES.meridian.map(b=>{
+   const earned=scoped.interstitials.find(x=>x.name===b.name);
+   return {...b,attained:!!earned,...(earned?{evidence:earned}: {})};
+  }):long.additionalMiddleStages;
   systems[key]={measure:spec.label,earnedStage:index,stageName,
    availableWithinStageDegrees:WITHIN_TIER[key],
    deepMasteryDegrees:Lifepath.DEGREES.slice(1),
    expandedLadderWaypoints:spec.stages.length+Lifepath.BRIDGES[key].length,
-   additionalMiddleStages:long.additionalMiddleStages,
-   withinStageMasteryDegree:long.masteryDegree,
-   withinStageDepth:long.masteryDegree>0?long.masteryName:
+   additionalMiddleStages:middle,
+   ...(scoped?{scopedMastery:scoped.profiles,scopedReadiness:scoped.availability}:{}),
+   withinStageMasteryDegree:scoped?null:long.masteryDegree,
+   withinStageDepth:scoped?'Source-specific mastery; see individual anatomical scopes':long.masteryDegree>0?long.masteryName:
     'unassessed; system-specific mastery demonstration required',
    completedBreakthroughEvidence:witnessedBreakthrough,
    noAutomaticNewAbilities:true,notUniversalPower:true};
