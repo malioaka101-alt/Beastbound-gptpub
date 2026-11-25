@@ -88,8 +88,8 @@ function playerLearnedManuscript(s,id,mode,minute,seal,designId){
  if(typeof designId!=='string'||id!=='arcane_spark')return null;
  const known=require('./creation-design').earnedPersonal(s,designId),v=known.candidateVariation;
  return known.system==='arcane'&&known.earnedVariation===true&&known.signatureMode===mode&&
-  v?.sourceSeal===seal&&int(v.learnedAtMinute,0,minute)?
-  {originalSourceHash:seal,learnedAtMinute:v.learnedAtMinute}:null;
+  v?.sourceSeal===seal&&int(v.learnedAtMinute,0,minute)&&known.characterBasis.source.techniqueId===id?
+  {originalSourceHash:seal,learnedAtMinute:v.learnedAtMinute,...(v.law.properties?{composition:structuredClone(v.law.properties)}:{})}:null;
 }
 function learnedManuscript(s,p,id,mode,minute,seal,historical=false){
  const Study=require('./independent-original-basic-techniques');
@@ -104,7 +104,7 @@ function manuscriptWrite(s,p,q,historical=false){
  const d=q.witness.details,body=s.table?.combatants?.[p.playerAuthor?'player':'npc_'+p.id];
  if(s.mechanicsVersion!==2||d.origin!==MANUSCRIPT_WRITE||d.decision!=='accepted'||
   !['arcane_spark','arcane_ward','qi_strike'].includes(d.techniqueId)||
-  ![null,'precision','impact','economy'].includes(d.variationMode??null)||
+  ![null,'precision','impact','economy','composed'].includes(d.variationMode??null)||
   !prose(d.actualWrittenPage)||!prose(d.actualToolsAndReed)||!prose(d.independentAuthorReply)||
   d.ownMethodAndVoluntaryWriting!==true||d.noActivePowerOrAutomaticLearning!==true||
   !eq(q.items,{marsh_reed:1})||q.finishedMinute!==q.minute+MANUSCRIPT_MINUTES||
@@ -122,7 +122,7 @@ function manuscriptWrite(s,p,q,historical=false){
  if(q.manuscriptId!==id)return null;
  return {id,authorId:p.actorId,authorName:p.name,authorOriginHash:p.originHash,
   techniqueId:d.techniqueId,variationMode:d.variationMode??null,learnedSourceHash:known.originalSourceHash,
-  learnedAtMinute:known.learnedAtMinute,page:d.actualWrittenPage,createdMinute:q.finishedMinute,
+  learnedAtMinute:known.learnedAtMinute,...(known.composition?{composition:known.composition}:{}),page:d.actualWrittenPage,createdMinute:q.finishedMinute,
   ownerId:p.actorId,creationSeal:hash(q),lastTransferSeal:null};
 }
 // The author's journal remains the single origin of this unique object;
@@ -441,7 +441,7 @@ function manuscriptAction(s,{actorId,witnessIndex,...extra}={}){
   Core.event(t,'story',writing?p.name+' completes one physical written technique page.':'The present owners complete the agreed physical manuscript handoff.',
    {actorId,manuscriptId:asset.id,created:writing,transferred:!writing,playerNowOwns:owned,noAutomaticLearning:true});
   return {accepted:true,created:writing,transferred:!writing,manuscriptId:asset.id,playerNowOwns:owned,
-   ...(owned?{techniqueId:asset.techniqueId,variationMode:asset.variationMode,page:asset.page}:{}),
+   ...(owned?{techniqueId:asset.techniqueId,variationMode:asset.variationMode,...(asset.composition?{composition:asset.composition}:{}),page:asset.page}:{}),
    elapsedMinutes:elapsed,noAutomaticLearning:true,noNewTechniqueOrRank:true};
  });
 }
@@ -459,7 +459,7 @@ function manuscriptGuidance(s,id,mode,minute,reply){
   a.creationSeal!==d.originalCreationSeal)
   throw Error('The actual manuscript was not owned by this learner at the reading');
  return {teacherId:p.actorId,teacherOriginHash:p.originHash,techniqueId:id,variationMode:mode??null,
-  learnedSourceHash:a.learnedSourceHash,learnedAtMinute:a.learnedAtMinute,medium:'owned-manuscript',
+  learnedSourceHash:a.learnedSourceHash,learnedAtMinute:a.learnedAtMinute,...(a.composition?{composition:structuredClone(a.composition)}:{}),medium:'owned-manuscript',
   manuscriptId:a.id,creationSeal:a.creationSeal,transferSeal:a.lastTransferSeal,
   reply:structuredClone(reply),replyHash:hash(reply),bonus:1,noAutomaticLearning:true,noRankOrInheritanceByName:true};
 }
@@ -495,7 +495,7 @@ function independentStudyGuidance(s,p,id,mode,minute,claimed){
   for(const a of assets){
    const proof={authorId:author.actorId,authorOriginHash:author.originHash,manuscriptId:a.id,
     creationSeal:a.creationSeal,transferSeal:a.lastTransferSeal,learnedSourceHash:a.learnedSourceHash,
-    techniqueId:id,variationMode:mode??null,bonus:1};
+    techniqueId:id,variationMode:mode??null,...(a.composition?{composition:structuredClone(a.composition)}:{}),bonus:1};
    if(!claimed||eq(proof,claimed))return proof;
   }
  }

@@ -349,14 +349,14 @@ let candidateSparkVariant=null,candidateSparkEconomy=null,candidateSparkComposit
   A.throws(()=>Design.earnedPersonal(forged,d.id),/evidence altered/);
   if(mode==='composed')candidateSparkComposition={state:z,id:d.id,seal:learnedVariation.candidateVariation.sourceSeal};
   if(mode==='precision')candidateSparkVariant={state:z,id:d.id,seal:learnedVariation.candidateVariation.sourceSeal};
-  if(mode==='economy'){
-   candidateSparkEconomy={state:z,id:d.id,seal:learnedVariation.candidateVariation.sourceSeal};
+  if(mode==='economy'||mode==='composed'){
+   if(mode==='economy')candidateSparkEconomy={state:z,id:d.id,seal:learnedVariation.candidateVariation.sourceSeal};
    // Native player creation, actual earned design, finite existing reed
    // inventory, same single physical manuscript owner; no other roll.
    const pageState=structuredClone(z),M=require('../rules/independent-material-custody'),
     actorId=pageState.player.capabilityProfile.grouped.source.actorId;
    const write=(seal,designId=d.id)=>{C.event(pageState,'story',pageState.player.name+' inscribes the actual learned formula with a reed leaf and incision tool.',{
-    origin:M.MANUSCRIPT_WRITE,actorId,location:pageState.world.location,decision:'accepted',techniqueId:'arcane_spark',variationMode:'economy',
+    origin:M.MANUSCRIPT_WRITE,actorId,location:pageState.world.location,decision:'accepted',techniqueId:'arcane_spark',variationMode:mode,
     designId,learnedSourceHash:seal,actualWrittenPage:phrase,actualToolsAndReed:phrase,independentAuthorReply:phrase,
     ownMethodAndVoluntaryWriting:true,noActivePowerOrAutomaticLearning:true});return {actorId,witnessIndex:pageState.log.length-1};};
    pageState.player.inventory.marsh_reed=0;
@@ -371,7 +371,7 @@ let candidateSparkVariant=null,candidateSparkEconomy=null,candidateSparkComposit
    A.equal(pageState.world.minutes,start+30);A.equal(pageState.player.inventory.marsh_reed??0,0);
    A.equal(pageState.player.mana,energy);A.equal(pageState.player.stamina,stamina-1);A.equal(pageState.rngState,rng);
    const owned=M.manuscriptStatus(pageState,{authorId:actorId}).ownedManuscripts;
-   A.equal(owned.length,1);A.equal(owned[0].id,made.manuscriptId);A.equal(owned[0].variationMode,'economy');
+   A.equal(owned.length,1);A.equal(owned[0].id,made.manuscriptId);A.equal(owned[0].variationMode,mode);
    A.equal(M.ownedManuscript(pageState,actorId,actorId,made.manuscriptId).learnedSourceHash,learnedVariation.candidateVariation.sourceSeal);
    A.equal(M.manuscriptStatus(JSON.parse(JSON.stringify(pageState)),{authorId:actorId}).ownedManuscripts[0].creationSeal,owned[0].creationSeal);
    const forgedPage=structuredClone(pageState),bad=forgedPage.player.originalMaterialCustody.rows[0];
@@ -407,13 +407,14 @@ let candidateSparkVariant=null,candidateSparkEconomy=null,candidateSparkComposit
    const actual=pageState.table.realm.emergentPeople.people[recipient.id];
    A.equal(M.manuscriptStatus(pageState,{authorId:actorId}).ownedManuscripts.length,0);
    A.equal(M.ownedManuscript(pageState,actorId,recipient.actorId,made.manuscriptId).id,made.manuscriptId);
-   const guidance=M.independentStudyGuidance(pageState,actual,'arcane_spark','economy',readAt);
+   const guidance=M.independentStudyGuidance(pageState,actual,'arcane_spark',mode,readAt);
    A.equal(guidance.bonus,1);A.equal(guidance.learnedSourceHash,learnedVariation.candidateVariation.sourceSeal);
+   if(properties)A.deepEqual(guidance.composition,properties);
    A.equal(actual.originalEarlyDisciplinePreparation?.arcane,undefined);
-   A.equal(M.independentStudyGuidance(pageState,actual,'arcane_spark','economy',readAt-1),null);
+   A.equal(M.independentStudyGuidance(pageState,actual,'arcane_spark',mode,readAt-1),null);
    move=handoff(recipient.actorId,actorId);A.equal(M.manuscriptAction(pageState,move).playerNowOwns,true);
-   A.equal(M.independentStudyGuidance(pageState,actual,'arcane_spark','economy',pageState.world.minutes),null);
-   A.deepEqual(M.independentStudyGuidance(pageState,actual,'arcane_spark','economy',readAt,guidance),guidance);
+   A.equal(M.independentStudyGuidance(pageState,actual,'arcane_spark',mode,pageState.world.minutes),null);
+   A.deepEqual(M.independentStudyGuidance(pageState,actual,'arcane_spark',mode,readAt,guidance),guidance);
    A.equal(M.manuscriptStatus(pageState,{authorId:actorId}).ownedManuscripts[0].id,made.manuscriptId);
   }
   return learnedVariation.candidateVariation.law;};

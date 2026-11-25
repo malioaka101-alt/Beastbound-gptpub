@@ -414,16 +414,16 @@ test('First Circle technique study pays the original early Mana reserve and surv
   const prior=Study.rows(p,'early'),account=p.originalArcaneCore.currentMana;
   let life,next;for(let seed=1;seed<100000;seed++){
    const random={rngState:seed};for(let k=0;k<3;k++)Core.die(random,100);
-   next=Study.plan(prior,at,random.rngState,true);
+   next=preferred==='composed'?Study.compositionPlan(prior,at,random.rngState,1):Study.plan(prior,at,random.rngState,true);
    if(next&&(next.variationMode??next.techniqueId)===preferred){
     life={...daily,day:at+1,rngBefore:seed,rngAfter:random.rngState};break;
    }
   }
   A.ok(life);const evidence={independentDailySourceHash:hash(life),privatePhysicalSite:'crossing'};proofs.set(at,evidence);
-  const law=next.variationMode?require('../rules/creation-design').variantLaw({system:'arcane'},next.variationMode):null,cost=law?.energy??Study.formula(next.techniqueId).t.energyCost,
+  const law=next.variationMode?require('../rules/creation-design').variantLaw({system:'arcane'},next.variationMode,next.composition):null,cost=law?.energy??Study.formula(next.techniqueId).t.energyCost,
    before=Skills.at(p,'arcane',begin),after=structuredClone(before);
   let q,rng;for(let seed=1;seed<100000;seed++){
-   const random={rngState:seed};const check=Study.practical(p,next.techniqueId,Core.die(random,20),0,before.rank,next.variationMode);
+   const random={rngState:seed};const check=Study.practical(p,next.techniqueId,Core.die(random,20),0,before.rank,next.variationMode,0,next.composition);
    if(check.success===success){q=check;rng={rngBefore:seed,rngAfter:random.rngState};break;}
   }
   A.ok(q);E.applySkillPractice(after,q.success?2:1,Math.floor(at/6));
@@ -453,6 +453,15 @@ test('First Circle technique study pays the original early Mana reserve and surv
  const incorrect=structuredClone(r);incorrect.manaRests.at(-1).source.baseTechniqueSeal='foreign';incorrect.manaRests.at(-1).seal=hash(incorrect.manaRests.at(-1).source);
  A.equal(Night.replay(s,p,incorrect),null);
  const successor=H.seed(s,p,'arcane',s.world.minutes);A.equal(H.validSeed(s,p,'arcane',successor),true);
+ {
+  const oldRows=r.manaRests.slice(),oldMana=p.originalArcaneCore.currentMana,oldMinute=s.world.minutes;
+  restore(day+4);const original=dailyAttempt(day+4,'composed',true),law=original.source.variationLaw;
+  A.equal(original.source.manaSpent,law.energy);A.equal(Study.historicalLearned(s,p,'arcane_spark','composed',s.world.minutes,original.seal).originalSourceHash,original.seal);
+  const terms=Study.selectCastTerms(Study.rows(p),'arcane_spark',s.world.minutes,1,cap,true,{mode:'composed',stamina:8,source:original.seal});
+  A.equal(terms.manaCost,law.energy);A.equal(terms.damage,6+law.damageDelta);A.equal(terms.modifierDelta,law.modifierDelta);
+  const bad=structuredClone(r);bad.manaRests.at(-1).source.composition.damage=99;bad.manaRests.at(-1).seal=hash(bad.manaRests.at(-1).source);A.equal(Night.replay(s,p,bad),null);
+  r.manaRests.splice(0,r.manaRests.length,...oldRows);p.originalArcaneCore.currentMana=oldMana;s.world.minutes=oldMinute;proofs.delete(day+4);
+ }
  // Controlled person-presence boundary only; the teaching source is the
  // exact successful paid original NPC receipt above, verified by Night.
  const teacher=p,minute=s.world.minutes,learner='player-fixture',shift={source:'controlled-present-teacher',hash:'shift'};
