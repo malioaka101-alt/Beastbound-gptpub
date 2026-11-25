@@ -10,17 +10,18 @@ function timeline(p){
   for(const row of list||[]){let kind=ownerKind;
    const q=row?.source;
    if(q?.origin==='candidate-independent-arcane-structural-control-v1')kind='higher-architecture';
+   if(q?.origin==='source-earned-independent-soul-ethical-application-v1')kind='soul-application';
    if(!q)throw Error('Missing candidate skill source');
    const proof=kind==='field'?q.candidateSurvivalSkillBefore!==undefined:kind==='anchor'?q.candidate!==undefined:q.skillBefore!==undefined;
    // Declined rites, non-PP readings and Gate work still consume a
    // discipline decision. An actor cannot hide a second same-day choice
    // merely by removing its skill fields.
-   const witnessed=['local-rift','higher-architecture','nerve4','living-physique','rift-pocket-transfer','realm-walk','rift-domain'].includes(kind),start=witnessed?q.minute:q.startMinute;
+   const witnessed=['local-rift','higher-architecture','nerve4','living-physique','rift-pocket-transfer','realm-walk','rift-domain','soul-application','body-expression'].includes(kind),start=witnessed?q.minute:q.startMinute;
    const end=start+(kind==='field'?q.scoutMinutes:q.actualMinutes);
    if(row.seal!==hash(q)||q.actorId!==p.actorId||(witnessed?q.identityOriginHash:q.individualOriginHash)!==p.originHash||
     !Number.isSafeInteger(q.day)||!Number.isSafeInteger(start)||start<0||
     q.day!==Math.floor(start/1440)||!Number.isSafeInteger(end)||end<=start||
-    witnessed&&(kind==='rift-pocket-transfer'?q.kind!=='pocket-transfer'||q.actualMinutes!==5||proof:!Number.isInteger(q.candidateSkillRank)||(kind==='rift-domain'?q.kind!=='domain':kind==='realm-walk'?!['prepare','enter','return'].includes(q.kind):kind==='local-rift'?!['fold','weave','pocket','adaptation'].includes(q.kind):!(kind==='living-physique'?['map','work','care','form','repeat','tissue-map','tissue-work','tissue-care','sustain']:['map','extend','practice','repair','form',...(kind==='higher-architecture'?['control']:[])]).includes(q.kind)))||
+    witnessed&&(kind==='rift-pocket-transfer'?q.kind!=='pocket-transfer'||q.actualMinutes!==5||proof:!Number.isInteger(q.candidateSkillRank)||(kind==='rift-domain'?q.kind!=='domain':kind==='realm-walk'?!['prepare','enter','return'].includes(q.kind):kind==='local-rift'?!['fold','weave','pocket','adaptation'].includes(q.kind):!(kind==='soul-application'?['healing','imprint','revoke','pulse']:kind==='body-expression'?['assume','release']:kind==='living-physique'?['map','work','care','form','repeat','tissue-map','tissue-work','tissue-care','sustain']:['map','extend','practice','repair','form',...(kind==='higher-architecture'?['control']:[])]).includes(q.kind)))||
     kind!=='field'&&typeof q.accepted!=='boolean')
     throw Error('Invalid candidate discipline decision receipt');
    decisions.push({kind,start,end,day:q.day,seal:row.seal});
@@ -51,6 +52,7 @@ function timeline(p){
  add(p.originalBodyOrganCycleThree?.sessions,'survival','cycle3');
  add(p.originalBodyNerveSenseFour?.sessions,'survival','nerve4');
  add(p.originalBodyLivingPhysiques?.sessions,'survival','living-physique');
+ add(p.originalBodyLivingPhysiques?.expressions,'survival','body-expression');
  add(p.originalRiftMeasuredSense?.attempts,'arcana','sense');
  add(p.originalRiftExteriorAnchor?.attempts,'arcana','anchor');
  add(p.originalRiftLocalSpatial?.sessions,'arcana','local-rift');
