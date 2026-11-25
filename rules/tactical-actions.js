@@ -156,6 +156,10 @@ function profile(s,d,actor,physical,weapon=null,amplification=null){
   ...(localTolerance?{intrinsicToleranceSource:localTolerance.source,targetTissue}:{})};
 }
 function execute(s,position,intent,event,index,previousTiming=null,companion=null){
+ // Until the independent personal debit and shared event replay are wired,
+ // never silently consume an opportunity as an ordinary player-only action.
+ if(event?.details?.independentQiContactOpportunity!==undefined)
+  throw Error('Independent Qi contact requires the original committed personal tactical action owner');
  if(event?.details?.localJourney!==undefined)throw Error('Sustained travel requires its original noncombat owner');
  const p=s.table.combatants.player,prior=p.candidateBurstCharge;
  // No charge survives a different action. Paid Qi is not refunded.
