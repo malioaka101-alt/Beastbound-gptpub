@@ -859,7 +859,7 @@ function personalStatus(s,p={}){
    personallyEarnedHistory:r.identity?.personallyEarnedHistory||[],
    usableAdapter:earned?.usableAdapter||null,
    signatureMode:earned?.signatureMode||null,
-   ...(earned?.candidateVariation?{candidateVariation:earned.candidateVariation,...(earned.system==='soul'?{sensoryExecutionAvailable:true}:{tacticalExecutionAvailable:true})}:{}),
+   ...(earned?.candidateVariation?{candidateVariation:earned.candidateVariation,...(earned.usableAdapter==='native-functional-composition'?{nativeFunctionalExecutionAvailable:true}:earned.usableAdapter==='body-organ-personal-aspect'?{physiologicalExecutionAvailable:true}:['soul-perception-personal-precision','rift-sense-personal-precision'].includes(earned.usableAdapter)?{sensoryExecutionAvailable:true}:{tacticalExecutionAvailable:true})}:{}),
    ...(earned?.classification?{classification:earned.classification,properties:earned.properties}:{}),
    aspectMode:earned?.aspectMode||null,
    ...(!earned&&r.completed?{reason}:{}),

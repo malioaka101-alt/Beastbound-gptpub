@@ -94,7 +94,16 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
    const z=structuredClone(s);rest(z,6);const d=Design.draft(z,{title:'Personally shaped organ expression',purpose:'Coordinate the established organs for a bounded protective bearing and return.',medium:'aspect-form',system:'body',function:'ward',magnitude:0,range:'self',area:'single',duration:properties.durationMinutes===1?'1min':'10min',novelty:'novel',bodyProperties:properties}),r=z.table.creationDesigns.records[d.id],actor=z.player.capabilityProfile.grouped.source.actorId;
    rest(z,6);choose(z);const ix=witness(z,Design.VARIANT_WITNESS,{actorId:actor,designId:d.id,designSourceHash:r.sourceHash,learnedSeal:hash(z.player.body.organAdaptation),mode:'composed',bodyProperties:properties,actualPracticeMinutes:6,noLivingTargetOrDamage:true,controlledReturn:true,noSecondTechnique:true,actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase});
    const practice=Design.developPersonal(z,{id:d.id,witnessIndex:ix,minutes:6,approach:phrase});A.equal(practice.developed,true);A.equal(practice.energySpent,0);A.equal(practice.staminaSpent,1);
-   const form=Design.earnedPersonal(z,d.id);A.deepEqual(form.properties,properties);rest(z,4);choose(z);const out=Design.usePersonal(z,{id:d.id});A.equal(out.activated,true);A.equal(out.durationMinutes,properties.durationMinutes);A.deepEqual(Aspect.defensiveEffect(z,'player'),{defense:properties.defense,toughness:properties.toughness});
+   const form=Design.earnedPersonal(z,d.id);A.deepEqual(form.properties,properties);
+   // The same physical source-owned page works for an actual non-Arcane composition.
+   {const page=structuredClone(z),M=require('../rules/independent-material-custody');rest(page,3);page.player.inventory.marsh_reed=1;
+    const write=(seal,techniqueId='body_organ_aspect')=>{C.event(page,'story',page.player.name+' records the personally learned organ method on a physical reed leaf.',{origin:M.MANUSCRIPT_WRITE,location:page.world.location,actorId:actor,decision:'accepted',techniqueId,variationMode:'composed',designId:d.id,learnedSourceHash:seal,actualWrittenPage:phrase,actualToolsAndReed:phrase,independentAuthorReply:phrase,ownMethodAndVoluntaryWriting:true,noActivePowerOrAutomaticLearning:true});return {actorId,witnessIndex:page.log.length-1};};
+    const bad=write(form.candidateVariation.sourceSeal,'rift_sense'),frozen=JSON.stringify(page);A.throws(()=>M.manuscriptAction(page,bad),/learned source failed replay/);A.equal(JSON.stringify(page),frozen);
+    const args=write(form.candidateVariation.sourceSeal),made=M.manuscriptAction(page,args);A.equal(made.created,true);A.equal(page.player.inventory.marsh_reed||0,0);
+    const owned=M.ownedManuscript(page,actor,actor,made.manuscriptId);A.ok(owned);A.deepEqual(owned.composition,properties);A.equal(owned.techniqueId,'body_organ_aspect');A.equal(owned.learnedSourceHash,form.candidateVariation.sourceSeal);
+    A.deepEqual(M.ownedManuscript(JSON.parse(JSON.stringify(page)),actor,actor,made.manuscriptId),owned);
+   }
+   rest(z,4);choose(z);const out=Design.usePersonal(z,{id:d.id});A.equal(out.activated,true);A.equal(out.durationMinutes,properties.durationMinutes);A.deepEqual(Aspect.defensiveEffect(z,'player'),{defense:properties.defense,toughness:properties.toughness});
    const saved=JSON.parse(JSON.stringify(z));A.equal(Aspect.status(saved).active,true);saved.table.personalAspect.endsMinute++;A.equal(Aspect.status(saved).usable,false);
   }
  }

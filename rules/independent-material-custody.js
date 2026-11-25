@@ -85,7 +85,7 @@ function playerLearnedManuscript(s,id,mode,minute,seal,designId){
   return known?.attemptSeal===seal&&int(known.learnedAtMinute,0,minute)?
    {originalSourceHash:seal,learnedAtMinute:known.learnedAtMinute}:null;
  }
- if(typeof designId!=='string'||!['arcane_spark','arcane_ward','qi_strike'].includes(id))return null;
+ if(typeof designId!=='string'||mode!=='composed'&&!['arcane_spark','arcane_ward','qi_strike'].includes(id))return null;
  const known=require('./creation-design').earnedPersonal(s,designId),v=known.candidateVariation;
  return known.earnedVariation===true&&known.signatureMode===mode&&
   v?.sourceSeal===seal&&int(v.learnedAtMinute,0,minute)&&known.characterBasis.source.techniqueId===id?
@@ -103,7 +103,7 @@ function learnedManuscript(s,p,id,mode,minute,seal,historical=false){
 function manuscriptWrite(s,p,q,historical=false){
  const d=q.witness.details,body=s.table?.combatants?.[p.playerAuthor?'player':'npc_'+p.id];
  if(s.mechanicsVersion!==2||d.origin!==MANUSCRIPT_WRITE||d.decision!=='accepted'||
-  !['arcane_spark','arcane_ward','qi_strike'].includes(d.techniqueId)||
+  (typeof d.techniqueId!=='string'||!/^[a-z][a-z0-9_]{2,80}$/.test(d.techniqueId)||!['arcane_spark','arcane_ward','qi_strike'].includes(d.techniqueId)&&!(p.playerAuthor&&d.variationMode==='composed'&&typeof d.designId==='string'))||
   ![null,'precision','impact','economy','composed'].includes(d.variationMode??null)||
   !prose(d.actualWrittenPage)||!prose(d.actualToolsAndReed)||!prose(d.independentAuthorReply)||
   d.ownMethodAndVoluntaryWriting!==true||d.noActivePowerOrAutomaticLearning!==true||
