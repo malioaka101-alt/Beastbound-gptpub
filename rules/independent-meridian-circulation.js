@@ -51,9 +51,44 @@ function advancedScope(p,d,minute,owner){
   sourceSeals:[...new Set([form.seal,a.originalMapSourceHash,...local.sourceSeals,...(extra.resonanceSeal?[extra.resonanceSeal]:[])])],
   baseDC:law.dc,attribute:law.attribute,baseQi:law.qiSpent,baseStamina:law.staminaSpent};
 }
+// Consolidation is sequential control of real opened passages across all
+// three bands. It does not invent a direct anatomical route before Web.
+function gateWeave(d,gates,proof){
+ if(!Array.isArray(gates)||gates.length!==108||!Array.isArray(d.weaveGates)||d.weaveGates.length!==3||
+  !d.weaveGates.every((n,i)=>int(n,i*36+1,(i+1)*36))||
+  !prose(d.actualThreeBandTransitionObservation)||d.noInventedConnectingPassage!==true)return null;
+ const G=require('./meridian-shared-original-gates');
+ G.verifiedGates(gates);
+ const all=gates.map(g=>proof(g.number));
+ if(all.some(x=>!x))return null;
+ const selected=d.weaveGates.map(n=>all[n-1]);
+ return {application:'gate-weave',stage:3,gates:[...d.weaveGates],
+  qualities:selected.map(g=>g.quality),sourceSeals:all.flatMap(g=>g.sourceSeals),
+  baseDC:Math.max(...selected.map(g=>g.baseDC))+2};
+}
+// Synthesis uses an actual closed circuit covering the extraordinary,
+// major and minor networks. It is not another Web formation.
+function synthesis(d,circuit,scopes){
+ if(!circuit||!prose(d.actualNetworkSynthesisObservation)||d.noNewNetworkOrReserve!==true||
+  !['extraordinary','major','minor'].every(kind=>scopes.some(x=>x.segments.some(v=>v.kind===kind))))return null;
+ return {...circuit,application:'synthesis',stage:5};
+}
+function interstitials(history,minute){
+ const names={'gate-weave':'Gate-Weave Consolidation',synthesis:'Living Circulation Synthesis',resonance:'Constitutional Resonance'};
+ const out=[];
+ for(const row of history){
+  const q=row.source,a=q.scope?.application;
+  if(!Object.hasOwn(names,a)||!q.accepted||!q.check?.success||q.completedMinute>minute)continue;
+  if(out.some(x=>eq(x.scope,q.scope)))continue;
+  out.push({name:names[a],after:q.scope.stage,earnedMinute:q.completedMinute,sourceSeal:row.seal,
+   scope:structuredClone(q.scope),mastery:mastery(history,q.scope,minute).degree,noNewRankOrReserve:true});
+ }
+ return out;
+}
 function anatomy(p,d,minute,owner){
- if(!d||!['gate','sea','route','circuit','qi-strike',...Object.keys(ADVANCED)].includes(d.application)||!int(d.pressure,1,3))return null;
- if(d.application!=='circuit'&&d.circuitRouteIds!==undefined)return null;
+ if(!d||!['gate','gate-weave','sea','route','circuit','synthesis','qi-strike',...Object.keys(ADVANCED)].includes(d.application)||!int(d.pressure,1,3))return null;
+ if(!['circuit','synthesis'].includes(d.application)&&d.circuitRouteIds!==undefined)return null;
+ if(d.application!=='gate-weave'&&d.weaveGates!==undefined)return null;
  if(d.application!=='sea'&&d.seaFormationSeal!==undefined)return null;
  if(Object.hasOwn(ADVANCED,d.application))return advancedScope(p,d,minute,owner);
  if(d.advancedFormationSeal!==undefined||d.resonanceSeal!==undefined)return null;
@@ -64,6 +99,10 @@ function anatomy(p,d,minute,owner){
   const g=proof(1);if(!g)return null;
   const spec=require('./independent-original-qi-strike').candidateSpecification();
   return {application:'qi-strike',gate:1,quality:g.quality,sourceSeals:[g.sourceHash],techniqueId:spec.techniqueId,baseDC:spec.baseDC+(g.quality==='Flawed'?2:0)};
+ }
+ if(d.application==='gate-weave'){
+  if(d.gate!==undefined||d.routeId!==undefined)return null;
+  return gateWeave(d,gates,n=>{const g=proof(n);return g?{quality:g.quality,sourceSeals:[g.sourceHash],baseDC:G.gateSpec(n).actualDC+(g.quality==='Flawed'?2:0)}:null;});
  }
  if(d.application==='gate'){
   if(!int(d.gate,1,108)||d.routeId!==undefined)return null;const g=proof(d.gate);if(!g)return null;
@@ -89,7 +128,7 @@ function anatomy(p,d,minute,owner){
  }
  if(!['web','advanced'].includes(owner)||d.gate!==undefined)return null;
  const w=p.originalMeridianWeb,form=w?.sessions?.find(x=>x.seal===w.originalStageFiveSourceHash);
- if(d.application==='circuit'){
+ if(['circuit','synthesis'].includes(d.application)){
   const circuit=form?.source?.candidateCircuit,ids=d.circuitRouteIds;
   if(d.routeId!==undefined||!form?.source.formed||end(form.source)>minute||
    circuit?.kind!=='original-three-band-directed-return-circuit-v2'||circuit.legs?.length!==3||
@@ -102,9 +141,10 @@ function anatomy(p,d,minute,owner){
   const scopes=canonical.map(routeId=>anatomy(p,{application:'route',pressure:d.pressure,routeId},minute,owner));
   if(scopes.some(x=>!x)||legs.some((x,i)=>!eq(scopes[i].gates,[x.enterGate,x.exitGate])||
    !eq(x.gateSources,scopes[i].gates.map(n=>proof(n)?.sourceHash))))return null;
-  return {application:'circuit',routeIds:canonical,legs:structuredClone(legs),
+  const a={application:'circuit',routeIds:canonical,legs:structuredClone(legs),
    sourceSeals:[...new Set([form.seal,...scopes.flatMap(x=>x.sourceSeals)])],
    baseDC:Math.max(...scopes.map(x=>x.baseDC))+2};
+  return d.application==='synthesis'?synthesis(d,a,scopes):a;
  }
  const route=w?.routes?.find(x=>x.id===d.routeId);
  if(!form?.source.formed||end(form.source)>minute||!route||route.integrity<route.required||route.injuries.some(x=>!x.healed)||!route.integrationSourceHash||!route.gates.every(n=>proof(n)))return null;
@@ -185,7 +225,7 @@ function structuralPlan(scope,d,minute,energy,history){
  if(!scope||scope.application!==d?.application||scope.application==='qi-strike'||!int(d.pressure,1,3)||energy.flow<d.pressure)return null;
  const form=pattern(d);if(form===false)return null;
  const v=mastery(history,scope,minute);if(form&&(!v.currentlyApplicable||v.degree<5))return null;
- const traversals=scope.application==='circuit'?scope.legs.length:1,
+ const traversals=['circuit','synthesis'].includes(scope.application)?scope.legs.length:scope.application==='gate-weave'?scope.gates.length:1,
   baseQi=(form?form.load:d.pressure)*traversals+(scope.baseQi??1),control=v.currentlyApplicable&&d.pressure<=v.verifiedPressure?{sourceSeals:v.currentSourceSeals,overheadSaved:1}:null;
  // Only one unit of local exercise overhead; actual circulated pressure
  // remains paid. No effect on other techniques, reserves or gate quality.
@@ -244,4 +284,4 @@ function work(s,{actorId,witnessIndex,...extra}={}){
  return {actorId,independentlyAccepted:q.accepted,success:!!q.check?.success,elapsedMinutes:q.actualMinutes,qiSpent:q.qiSpent,observableInjury:!eq(q.woundsBefore,q.woundsAfter),
   ...(scope.application==='qi-strike'?{techniqueId:'qi_strike',learned:!!q.check?.success,noAutomaticStageOrCombatGrant:true}: {noStageOrTechnique:true})};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,rows,anatomy,pattern,mastery,profiles,structuralPlan,plan,replay,work:(s,p)=>C.atomic(s,t=>work(t,p))});
+module.exports=Object.freeze({ORIGIN,WITNESS,rows,anatomy,gateWeave,synthesis,interstitials,pattern,mastery,profiles,structuralPlan,plan,replay,work:(s,p)=>C.atomic(s,t=>work(t,p))});
