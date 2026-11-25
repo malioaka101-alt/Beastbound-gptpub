@@ -345,12 +345,14 @@ function demonstrate(s,id,{route,witnessIndex,guidanceId,...extra}={}){
   return {...pp,techniqueId:id,route:'capability',learned:x.success,check:x.check,elapsedMinutes:MINUTES,manaSpent:2,staminaSpent:1,...(theory?{theoreticalGuidance:theory}:{}),noExtraRoll:true};
  });
 }
-function directProfile(s,id){
+function directKnowledgeProfile(s,id){
  const r=directLearned(s,id);if(!r)throw Error('No genuinely demonstrated original Arcane technique');
- if(!require('./congenital-phenotype').externalConduit(require('./character').candidatePhenotype(s),'ordinary-external-mana').allowed||
-  !int(s.player.mana,2,100000))throw Error('Actual external Mana conduit and sufficient Mana required');
+ if(!require('./congenital-phenotype').externalConduit(require('./character').candidatePhenotype(s),'ordinary-external-mana').allowed)throw Error('Actual external Mana conduit required');
  const modifier=Math.floor((C.int(s.player.attributes.int,'Intelligence',1,30)-10)/2)+2*C.int(s.player.skills.arcana.rank,'Arcana',0,5);
  return {techniqueId:id,route:'capability',source:r.source,modifier,castingDC:12,manaCost:2,
   ...(id==='arcane_spark'?{damage:6,offM:0,nonlethal:true}:{wardSteps:3,wardMagnitude:0})};
 }
-module.exports={learn,profile,sourceValid,sourceFor,DAYS,TYPES,CAPABILITY,WITNESS,demonstrate,directLearned,directProfile};
+function directProfile(s,id){
+ const profile=directKnowledgeProfile(s,id);if(!int(s.player.mana,profile.manaCost,100000))throw Error('Actual external Mana conduit and sufficient Mana required');return profile;
+}
+module.exports={learn,profile,sourceValid,sourceFor,DAYS,TYPES,CAPABILITY,WITNESS,demonstrate,directLearned,directProfile,directKnowledgeProfile};
