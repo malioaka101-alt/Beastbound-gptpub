@@ -123,7 +123,7 @@ function status(s,p={}){
   const middle=scoped?Lifepath.BRIDGES.meridian.map(b=>{
    const earned=scoped.interstitials.find(x=>x.name===b.name);
    return {...b,attained:!!earned,...(earned?{evidence:earned}: {})};
-  }):s.mechanicsVersion===2&&key==='arcane'&&index<=6?Lifepath.BRIDGES.arcane.map(b=>{
+  }):s.mechanicsVersion===2&&key==='arcane'&&index<=7?Lifepath.BRIDGES.arcane.map(b=>{
    const root=require('./arcane-early-capability').permanent(s);
    const earned=[root.circleLattice?.earned,root.fieldMatrix].find(x=>x?.name===b.name);
    return {...b,attained:!!earned,...(earned?{evidence:earned}:{})};
