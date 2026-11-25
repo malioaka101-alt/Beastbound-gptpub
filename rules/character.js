@@ -29,8 +29,11 @@ function candidateIdentity(s){
   !Number.isSafeInteger(c.startSeed)||c.startSeed<1||c.startSeed>0xffffffff||
   c.startSeed!==s.seed)
   throw Error('A genuine fresh candidate player founding identity is required');
+ const catalogueVersion=c.constitutionCatalogueVersion??1;
+ if(![1,2].includes(catalogueVersion)||catalogueVersion!==(w.constitutionCatalogueVersion??1))
+  throw Error('Original congenital catalogue differs from candidate founding world');
  const originHash=crypto.createHash('sha256').update(JSON.stringify([
-  'beastbound:player-founding:v2',c.slug,String(c.startSeed)])).digest('hex');
+  'beastbound:player-founding:v2',c.slug,String(c.startSeed),...(catalogueVersion===2?['constitution-catalogue-2']:[])])).digest('hex');
  return {seed:w.worldSeed,actorId:'player:'+c.slug,originHash};
 }
 function make(s){
@@ -46,8 +49,9 @@ function make(s){
  const potential={};
  if(s.mechanicsVersion===2){
   const identity=candidateIdentity(s),grouped=require('./grouped-potential').founder(identity);
-  const congenitalOrigin=require('./congenital-origins').founder(identity,grouped);
-  const congenitalPhenotype=require('./congenital-phenotype').founder(identity,grouped,congenitalOrigin);
+  const catalogueVersion=s.campaign.constitutionCatalogueVersion??1,
+   congenitalOrigin=require('./congenital-origins').founder(identity,grouped,catalogueVersion);
+  const congenitalPhenotype=require('./congenital-phenotype').founder(identity,grouped,congenitalOrigin,catalogueVersion);
   for(const key of Object.keys(POTENTIAL))potential[key]={latent:grouped.potential[key],assessments:[]};
   const physicalBaseline=require('./individual-physical-baseline').record(identity,grouped,s.player.attributes,s.player.livedYears?.seal);
   return {version:2,source:'Grouped innate founder potential; not an ability unlock',domains,potential,assessmentsMade:0,grouped,congenitalOrigin,congenitalPhenotype,physicalBaseline};
@@ -61,10 +65,10 @@ function validate(x,s){
  if(!x||x.version!==version)throw Error('Unsupported character capability profile; no automatic migration');
  if(version===2&&!require('./grouped-potential').verifyFounder(x.grouped,candidateIdentity(s)))
   throw Error('Original grouped player potential source is not verified');
- if(version===2&&!require('./congenital-origins').verifyFounder(x.congenitalOrigin,candidateIdentity(s),x.grouped))
+ if(version===2&&!require('./congenital-origins').verifyFounder(x.congenitalOrigin,candidateIdentity(s),x.grouped,s.campaign.constitutionCatalogueVersion??1))
   throw Error('Original congenital player origin is not verified');
  if(version===2&&JSON.stringify(x.congenitalPhenotype)!==JSON.stringify(
-  require('./congenital-phenotype').founder(candidateIdentity(s),x.grouped,x.congenitalOrigin)))
+  require('./congenital-phenotype').founder(candidateIdentity(s),x.grouped,x.congenitalOrigin,s.campaign.constitutionCatalogueVersion??1)))
   throw Error('Original congenital player phenotype is not verified');
  if(version===2)require('./individual-physical-baseline').player(s,candidateIdentity(s),x.grouped,x.physicalBaseline);
  for(const [domain,fields] of Object.entries(FACETS))for(const name of Object.keys(fields)){

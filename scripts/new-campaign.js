@@ -144,6 +144,9 @@ function createIsolatedCandidate(options={}){return createInternal(options,2);}
 function createInternal(options,mechanicsVersion){
  if(!options||typeof options!=='object'||Array.isArray(options))
   throw Error('Campaign creation expects one options object');
+ if(options.constitutionCatalogueVersion!==undefined&&
+  (mechanicsVersion!==2||options.constitutionCatalogueVersion!==2))
+  throw Error('Expanded constitutional catalogue is an isolated development founding option only');
  if(mechanicsVersion===2&&options.gmOpening)
   throw Error('An isolated candidate has no playable opening');
  const {seed,slug}=options,n=Number(seed)>>>0;
@@ -254,7 +257,8 @@ function createInternal(options,mechanicsVersion){
   requiresGmOpening:mode==='gm',
   identity:'independently generated human character',
   identityGeneration:'seeded and user-adjustable across names, origins, professions and family histories',
-  oldCampaignImported:false};
+  oldCampaignImported:false,
+  ...(options.constitutionCatalogueVersion===2?{constitutionCatalogueVersion:2}:{})};
  const lived=Age.prepare(n,age,options);
  Age.install(state,lived);
  Unified.ensurePlayer(state);

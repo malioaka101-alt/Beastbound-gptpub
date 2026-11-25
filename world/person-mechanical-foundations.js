@@ -30,7 +30,7 @@ function expectedFoundation(w,actor){
  if(version===2&&(w.mechanicsVersion!==2||actor.originHash!==hash(actor.birthSource)||
   actor.actorId!=='emergent:'+actor.birthSource.id))
   throw Error('Original candidate independent-person founding source required');
- const key=JSON.stringify([w.worldSeed,actor.actorId,actor.originHash,version]);
+ const key=JSON.stringify([w.worldSeed,actor.actorId,actor.originHash,version,w.constitutionCatalogueVersion??1]);
  if(EXPECTED_CACHE.has(key))return EXPECTED_CACHE.get(key);
  const attributes={};
  for(const key of ATTRIBUTES){
@@ -57,8 +57,11 @@ function expectedFoundation(w,actor){
   originalOwnersRetainCurrentSkillsPowersWoundsAndConsent:true,
   ...(grouped?{grouped,...(()=>{
    const id={seed:w.worldSeed,actorId:actor.actorId,originHash:actor.originHash};
-   const congenitalOrigin=require('../rules/congenital-origins').founder(id,grouped);
-   return {congenitalOrigin,congenitalPhenotype:require('../rules/congenital-phenotype').founder(id,grouped,congenitalOrigin),
+   const catalogueVersion=actor.birthSource.constitutionCatalogueVersion??1;
+   if(![1,2].includes(catalogueVersion)||catalogueVersion===2&&w.constitutionCatalogueVersion!==2)
+    throw Error('Original individual constitutional catalogue source required');
+   const congenitalOrigin=require('../rules/congenital-origins').founder(id,grouped,catalogueVersion);
+   return {congenitalOrigin,congenitalPhenotype:require('../rules/congenital-phenotype').founder(id,grouped,congenitalOrigin,catalogueVersion),
     physicalBaseline:require('../rules/individual-physical-baseline').record(id,grouped,attributes)};
   })()}:{} )};
  const expected={...source,seal:hash(source)};

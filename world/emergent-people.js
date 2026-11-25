@@ -529,6 +529,8 @@ function verify(w,p){
   (p.birthSource?.mechanicalFoundationVersion!==undefined&&
    ![1,2].includes(p.birthSource.mechanicalFoundationVersion))||
   (p.birthSource?.mechanicalFoundationVersion===2&&w.mechanicsVersion!==2)||
+  (p.birthSource?.constitutionCatalogueVersion!==undefined&&
+   (p.birthSource.constitutionCatalogueVersion!==2||p.birthSource.mechanicalFoundationVersion!==2||w.constitutionCatalogueVersion!==2))||
   ([1,2].includes(p.birthSource?.mechanicalFoundationVersion)&&!Mechanics.verify(w,p))||
   !Atlas.R[p.birthSource.regionId]||!Atlas.P[p.birthSource.polity]||
   Atlas.R[p.birthSource.regionId].polity!==p.birthSource.polity||
@@ -563,7 +565,8 @@ function make(w,t,day,d){
   day,need:d.kind,demandEvidenceHash:hash(d),
   initialProfession:work.profession,localGoods:d.evidence.regionalGoods,
   language,nonAssumedKinship:true,noInheritedRanks:true,
-  mechanicalFoundationVersion:w.mechanicsVersion===2?2:1};
+  mechanicalFoundationVersion:w.mechanicsVersion===2?2:1,
+  ...(w.mechanicsVersion===2&&w.constitutionCatalogueVersion===2?{constitutionCatalogueVersion:2}:{})};
  const personalSeed=(Crypto.createHash('sha256').update(
   w.worldSeed+'|'+id+'|'+hash(origin)+'|life-v1').digest().readUInt32BE(0))||0x91e10da5;
  const p={id,actorId:'emergent:'+id,origin:ORIGIN,
@@ -687,7 +690,8 @@ function registerGM(s,p={}){
   personality:p.personality.trim(),background:p.background.trim(),
   witness:p.witness.trim(),language,need:'gm-witnessed-occupation',
   nonAssumedKinship:true,nonAssumedConsent:true,
-  noInventedFundsOrRanks:true,mechanicalFoundationVersion:w.mechanicsVersion===2?2:1};
+  noInventedFundsOrRanks:true,mechanicalFoundationVersion:w.mechanicsVersion===2?2:1,
+   ...(w.mechanicsVersion===2&&w.constitutionCatalogueVersion===2?{constitutionCatalogueVersion:2}:{})};
  const sourceHash=hash(b);
  const rngState=Crypto.createHash('sha256')
   .update(w.worldSeed+'|'+id+'|'+sourceHash+'|life-v1').digest().readUInt32BE(0)||0x91e10da5;

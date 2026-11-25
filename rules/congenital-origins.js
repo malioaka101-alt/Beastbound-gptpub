@@ -21,6 +21,251 @@ const TEMPLATES=Object.freeze({
   anatomy:'Restricted ordinary external Qi/Mana pathways and exceptional metabolic tissue',
   constraint:'Restricted pathways and finite nutrition, heat, injury and fatigue'})
 });
+// D08 expanded source catalogue. Existing catalogue 1 is immutable.
+const EXTENDED=Object.freeze([
+ {
+  "id": "thousand-current-meridian",
+  "name": "Thousand-Current Meridian",
+  "incidence": "rare",
+  "locus": "constitution-thousand-current-meridian",
+  "variant": "thousand-current-meridian",
+  "requiredCopies": 1,
+  "anatomy": "additional parallel, tissue-supported Qi flow channels; high distributed throughput and fine independent routing",
+  "constraint": "aggregate fuel, branch pressure and metabolic heat; developmental mapping of real extra anatomy, not 108 standard gates opened for free. hereditary variant or genuine evolved tissue",
+  "developmental": true
+ },
+ {
+  "id": "glassroot-circulation",
+  "name": "Glassroot Circulation",
+  "incidence": "uncommon",
+  "locus": "constitution-glassroot-circulation",
+  "variant": "glassroot-circulation",
+  "requiredCopies": 1,
+  "anatomy": "unusually thin precise Qi valves with minimal turbulent loss; extraordinarily delicate targeting, tiny micro-circulation corrections",
+  "constraint": "vulnerable to sudden high pressure and physical shock; low safe instantaneous throughput; inherited structure",
+  "developmental": true
+ },
+ {
+  "id": "storm-vein-alternation",
+  "name": "Storm-Vein Alternation",
+  "incidence": "rare",
+  "locus": "constitution-storm-vein-alternation",
+  "variant": "storm-vein-alternation",
+  "requiredCopies": 1,
+  "anatomy": "paired conductive paths can alternate rapidly, reducing local phase collision during burst",
+  "constraint": "phases must alternate, sustained simultaneous high output overloads; rare lineage organ; no free speed/damage",
+  "developmental": true
+ },
+ {
+  "id": "deep-basin-dantian",
+  "name": "Deep-Basin Dantian",
+  "incidence": "uncommon",
+  "locus": "constitution-deep-basin-dantian",
+  "variant": "deep-basin-dantian",
+  "requiredCopies": 1,
+  "anatomy": "larger congenital lower containment potential, low leakage; exceptional reserve when filled",
+  "constraint": "slower initial compression/intake and increased maintenance, limited actual outward flow; dormant family phenotype",
+  "developmental": true
+ },
+ {
+  "id": "prismatic-core",
+  "name": "Prismatic Core",
+  "incidence": "rare",
+  "locus": "constitution-prismatic-core",
+  "variant": "prismatic-core",
+  "requiredCopies": 1,
+  "anatomy": "actual core geometry supports independently isolated Mana modes, later compound elemental architecture",
+  "constraint": "occupies extra core volume, complex feedback at interfaces; actual affinities/source needed, doesn't learn spells; inherited core variant",
+  "developmental": true
+ },
+ {
+  "id": "echo-lattice-core",
+  "name": "Echo-Lattice Core",
+  "incidence": "rare",
+  "locus": "constitution-echo-lattice-core",
+  "variant": "echo-lattice-core",
+  "requiredCopies": 1,
+  "anatomy": "self-reinforcing geometric response stores recent successfully operated pattern fragments for quicker reconstruction",
+  "constraint": "only actual experienced compatible fragment, finite interference/decay, no missing formula, no perfect copy; congenital lattice variant",
+  "developmental": true
+ },
+ {
+  "id": "hollow-crown-core",
+  "name": "Hollow-Crown Core",
+  "incidence": "singular",
+  "locus": "constitution-hollow-crown-core",
+  "variant": "hollow-crown-core",
+  "requiredCopies": 1,
+  "anatomy": "empty center with external concentric structure draws directly from supported ambient network instead of ordinary large reserve",
+  "constraint": "limited detached stored Mana, weak in drained or isolated spaces, real coupling; rare alternative congenital anatomy",
+  "developmental": true
+ },
+ {
+  "id": "sovereign-soul-weave",
+  "name": "Sovereign Soul Weave",
+  "incidence": "rare",
+  "locus": "constitution-sovereign-soul-weave",
+  "variant": "sovereign-soul-weave",
+  "requiredCopies": 1,
+  "anatomy": "layered self-boundary with strong actual identity isolation and parallel self-regulation",
+  "constraint": "reduced ease of external resonance and close soul links, serious feedback if layers collapse; rare inherited soul pattern",
+  "developmental": true
+ },
+ {
+  "id": "quiet-horizon-soul",
+  "name": "Quiet Horizon Soul",
+  "incidence": "uncommon",
+  "locus": "constitution-quiet-horizon-soul",
+  "variant": "quiet-horizon-soul",
+  "requiredCopies": 1,
+  "anatomy": "exceptionally low detectable soul emission and sensitivity to faint impulses",
+  "constraint": "lower spontaneous output/poor broad communication, still actual signal and range, no invisibility; latent expression",
+  "developmental": true
+ },
+ {
+  "id": "mirror-thread-anatomy",
+  "name": "Mirror-Thread Anatomy",
+  "incidence": "uncommon",
+  "locus": "constitution-mirror-thread-anatomy",
+  "variant": "mirror-thread-anatomy",
+  "requiredCopies": 1,
+  "anatomy": "detects own thread changes during a real permitted contact and corrects own self-pattern efficiently",
+  "constraint": "needs actual contact/resonant source, cannot read other mind or overwrite it, vulnerable to unfamiliar interference; inherited subtle anomaly",
+  "developmental": true
+ },
+ {
+  "id": "twin-current-identity",
+  "name": "Twin-Current Identity",
+  "incidence": "singular",
+  "locus": "constitution-twin-current-identity",
+  "variant": "twin-current-identity",
+  "requiredCopies": 1,
+  "anatomy": "distinct cooperating conscious-control pathways in same living identity, allows maintained second supported mental task",
+  "constraint": "shared body/resources, coordination strain, no second autonomous person or extra turn, no mind-control resistance by title; rare constitutional structure",
+  "developmental": true
+ },
+ {
+  "id": "tidal-marrow",
+  "name": "Tidal Marrow",
+  "incidence": "uncommon",
+  "locus": "constitution-tidal-marrow",
+  "variant": "tidal-marrow",
+  "requiredCopies": 1,
+  "anatomy": "genuine slow storage and release of compatible metabolic/energetic compounds in marrow",
+  "constraint": "refill requires actual food/energy/time, overheating and brittle load if depleted; inherited tissue",
+  "developmental": true
+ },
+ {
+  "id": "lantern-blood",
+  "name": "Lantern-Blood",
+  "incidence": "uncommon",
+  "locus": "constitution-lantern-blood",
+  "variant": "lantern-blood",
+  "requiredCopies": 1,
+  "anatomy": "circulation of compatible luminous energetic compounds, sustained low-light bodily output and local sensing",
+  "constraint": "metabolically expensive, visible signature, finite substrate and heat; lineage organ",
+  "developmental": true
+ },
+ {
+  "id": "far-anchor-nerves",
+  "name": "Far-Anchor Nerves",
+  "incidence": "rare",
+  "locus": "constitution-far-anchor-nerves",
+  "variant": "far-anchor-nerves",
+  "requiredCopies": 1,
+  "anatomy": "exceptional genuine spatial bearing and orientation using available spatial references",
+  "constraint": "severe disorientation under contradictory anchors, needs real geometry, no free portal or travel through barrier; congenital neurospatial structure",
+  "developmental": true
+ },
+ {
+  "id": "fold-shell-skin",
+  "name": "Fold-Shell Skin",
+  "incidence": "rare",
+  "locus": "constitution-fold-shell-skin",
+  "variant": "fold-shell-skin",
+  "requiredCopies": 1,
+  "anatomy": "outer tissue naturally tolerates specific short spatial shear patterns",
+  "constraint": "not all pressure, limited exposure/recovery, cannot fold without actual route/skill; inherited or evolved",
+  "developmental": true
+ },
+ {
+  "id": "seam-listener",
+  "name": "Seam-Listener",
+  "incidence": "uncommon",
+  "locus": "constitution-seam-listener",
+  "variant": "seam-listener",
+  "requiredCopies": 1,
+  "anatomy": "detects subtle actual boundary tension/changes through a specific sensory organ",
+  "constraint": "only relevant observable field, masking/noise and finite sensitivity, no hidden realm detection unless signal present; rare sense variant",
+  "developmental": true
+ },
+ {
+  "id": "rootward-lineage",
+  "name": "Rootward Lineage",
+  "incidence": "uncommon",
+  "locus": "constitution-rootward-lineage",
+  "variant": "rootward-lineage",
+  "requiredCopies": 1,
+  "anatomy": "compatible rooted beast-origin pattern increases grounded load transfer and soil-chemistry sensing",
+  "constraint": "depends actual contact/terrain, poor unsupported movement benefit; inherited lineage",
+  "developmental": true
+ },
+ {
+  "id": "hollow-scale-membrane",
+  "name": "Hollow-Scale Membrane",
+  "incidence": "rare",
+  "locus": "constitution-hollow-scale-membrane",
+  "variant": "hollow-scale-membrane",
+  "requiredCopies": 1,
+  "anatomy": "reversible scale microstructure manages one defined heat/energy range",
+  "constraint": "finite material tolerance and reversion load; incompatible with certain flex/respiration tissues; inherited or deliberate Origin",
+  "developmental": true
+ },
+ {
+  "id": "resonant-kin-archive",
+  "name": "Resonant Kin Archive",
+  "incidence": "uncommon",
+  "locus": "constitution-resonant-kin-archive",
+  "variant": "resonant-kin-archive",
+  "requiredCopies": 1,
+  "anatomy": "family preserves a verified actual pattern-recognition predisposition and separately safeguarded teaching tradition",
+  "constraint": "no inherited learned memories or art; usable only when actual person gains source access/learns, archive rights distinct; actual inherited sense plus social inheritance",
+  "developmental": true
+ },
+ {
+  "id": "twin-organ-covenant",
+  "name": "Twin-Organ Covenant",
+  "incidence": "rare",
+  "locus": "constitution-twin-organ-covenant",
+  "variant": "twin-organ-covenant",
+  "requiredCopies": 1,
+  "anatomy": "compatible inherited organ pair produces complementary energy/sense outputs under shared demand",
+  "constraint": "both occupy actual space, mutual feedback and metabolic bottleneck; actual two loci co-expression, unrelated pairs not guaranteed",
+  "developmental": true
+ },
+ {
+  "id": "void-load-constitution",
+  "name": "Void-Load Constitution",
+  "incidence": "singular",
+  "locus": "constitution-void-load-constitution",
+  "variant": "void-load-constitution",
+  "requiredCopies": 1,
+  "anatomy": "congenital restriction on one energetic conduit prevents some interference with alternate spatial/physical route",
+  "constraint": "lost pathway is real, alternate ability still needs actual organ and energy; no free conversion of inaccessible reserve, rare specific restricted phenotype",
+  "developmental": true
+ }
+].map(Object.freeze));
+const CATALOGUE_TWO=Object.freeze([...Object.entries(TEMPLATES).map(([incidence,t])=>Object.freeze({...t,incidence})),...EXTENDED]);
+function catalogue(version=1){
+ if(version===1)return Object.values(TEMPLATES);
+ if(version===2)return CATALOGUE_TWO;
+ throw Error('Unsupported congenital catalogue version');
+}
+function ambientTemplate(x,incidence,version){
+ if(version===1)return TEMPLATES[incidence]||null;
+ const options=catalogue(version).filter(t=>t.incidence===incidence);
+ return options.length?options[fixedDraw(x,'catalogue-two:'+incidence,options.length)]:null;
+}
 const digest=x=>Crypto.createHash('sha256').update(x,'utf8').digest();
 const hash=x=>digest(JSON.stringify(x)).toString('hex');
 function category(n){
@@ -39,11 +284,12 @@ function rarity(identity){
  }
  throw Error('Congenital origin sampling exhausted');
 }
-function founder(identity,grouped){
+function founder(identity,grouped,catalogueVersion=1){
  if(!G.verifyFounder(grouped,identity))
   throw Error('Verified original human founding profile required for congenital origin');
- const incidence=rarity(identity),template=TEMPLATES[incidence]||null;
- const source={origin:DOMAIN,kind:'human-founder-pattern',catalogueVersion:1,
+ catalogue(catalogueVersion);
+ const incidence=rarity(identity),template=ambientTemplate(identity,incidence,catalogueVersion);
+ const source={origin:DOMAIN,kind:'human-founder-pattern',catalogueVersion,
   actorId:identity.actorId,individualOriginHash:identity.originHash,
   groupedSourceSeal:grouped.seal,worldSeedHash:grouped.source.worldSeedHash};
  // This records source-bound inherited-pattern material for later actual
@@ -54,8 +300,8 @@ function founder(identity,grouped){
   developmentalState:'phenotype-unestablished'}:null};
  return {...record,seal:hash(record)};
 }
-function verifyFounder(record,identity,grouped){
- try{return JSON.stringify(record)===JSON.stringify(founder(identity,grouped));}
+function verifyFounder(record,identity,grouped,catalogueVersion=1){
+ try{return JSON.stringify(record)===JSON.stringify(founder(identity,grouped,catalogueVersion));}
  catch{return false;}
 }
 
@@ -91,6 +337,7 @@ function deriveBirth(x,birth,grouped,gParents,cParents,ctx){
   throw Error('Cyclic or excessive constitutional ancestry');
  if(!Array.isArray(cParents)||cParents.length!==2)
   throw Error('Two constitutional parent records or explicit unavailable evidence required');
+ const catalogueVersion=birth.constitutionCatalogueVersion??1,templates=catalogue(catalogueVersion);
  ctx.active.add(x.actorId);
  try{
   const evidence=birth.parentIds.map((id,i)=>{
@@ -111,17 +358,18 @@ function deriveBirth(x,birth,grouped,gParents,cParents,ctx){
     if(!ce||!Array.isArray(ce.parents))throw Error('Original inherited constitutional evidence required');
     expected=deriveBirth(parent,entry.birth,gp,entry.parents,ce.parents,ctx);
    }else{
-    if(ce||!verifyFounder(cp,parent,gp))throw Error('Unverified constitutional founder');
-    expected=founder(parent,gp);
+    const parentVersion=cp?.source?.catalogueVersion??1;
+    if(ce||parentVersion>catalogueVersion||!verifyFounder(cp,parent,gp,parentVersion))throw Error('Unverified constitutional founder');
+    expected=founder(parent,gp,parentVersion);
    }
-   if(JSON.stringify(cp)!==JSON.stringify(expected))throw Error('Unverified constitutional parent');
+   if(expected?.source.catalogueVersion>catalogueVersion||JSON.stringify(cp)!==JSON.stringify(expected))throw Error('Unverified constitutional parent');
    const e={actorId:id,originHash:parent.originHash,seal:expected?.seal??null,record:expected};
    ctx.cache.set(id,{key:cacheKey,evidence:e});return e;
   });
   const loci={};
-  for(const template of Object.values(TEMPLATES)){
+  for(const template of templates){
    const copies=evidence.map((e,i)=>{
-    if(!e.record)return null;
+    if(!e.record||!catalogue(e.record.source.catalogueVersion).some(t=>t.locus===template.locus))return null;
     const alleles=e.record.source.kind==='human-founder-pattern'?
      e.record.latentVariant?.locus===template.locus?e.record.latentVariant.copies:['ordinary','ordinary']:
      e.record.loci[template.locus].copies;
@@ -133,7 +381,7 @@ function deriveBirth(x,birth,grouped,gParents,cParents,ctx){
   }
   // One new ambient draw, not a roll per locus. A new variant is only placed
   // into a verified ordinary pair; never overwrite inherited/unknown copies.
-  const incidence=rarity(x),template=TEMPLATES[incidence]||null;
+  const incidence=rarity(x),template=ambientTemplate(x,incidence,catalogueVersion);
   let ambientStatus=template?'ineligible-existing-or-unknown-locus':'none';
   if(template){
    const locus=loci[template.locus];
@@ -143,7 +391,7 @@ function deriveBirth(x,birth,grouped,gParents,cParents,ctx){
     ambientStatus='new-latent-variant';
    }
   }
-  const source={origin:DOMAIN,kind:'human-birth-pattern',catalogueVersion:1,
+  const source={origin:DOMAIN,kind:'human-birth-pattern',catalogueVersion,
    actorId:x.actorId,individualOriginHash:x.originHash,groupedSourceSeal:grouped.seal,
    worldSeedHash:grouped.source.worldSeedHash,
    parents:evidence.map(({actorId,originHash,seal})=>({actorId,originHash,seal}))};
@@ -155,4 +403,4 @@ function verifyBirth(record,identity,birth,grouped,gParents,cParents,ancestry,co
  try{return JSON.stringify(record)===JSON.stringify(fromBirth(identity,birth,grouped,gParents,cParents,ancestry,constitutionalAncestry));}
  catch{return false;}
 }
-module.exports=Object.freeze({RARITY,TEMPLATES,category,rarity,founder,verifyFounder,eligibility,fromBirth,verifyBirth});
+module.exports=Object.freeze({RARITY,TEMPLATES,catalogue,category,rarity,founder,verifyFounder,eligibility,fromBirth,verifyBirth});

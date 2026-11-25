@@ -19,23 +19,26 @@ function expressDraw(id,template){
  throw Error('Fixed phenotype expression sampling exhausted');
 }
 function derive(id,origin){
- const loci=Object.values(C.TEMPLATES).map(t=>{
+ const catalogueVersion=origin.source.catalogueVersion,
+  loci=C.catalogue(catalogueVersion).map(t=>{
   const copies=origin.source.kind==='human-founder-pattern'?
    origin.latentVariant?.locus===t.locus?origin.latentVariant.copies:['ordinary','ordinary']:
    origin.loci[t.locus].copies;
   const rule=RULES[t.id],eligible=C.eligibility(copies,t.variant,t.requiredCopies);
-  const expressed=eligible==='genetically-eligible'&&expressDraw(id,t.id)<rule.penetrance;
+  // Uncalibrated structures remain latent, not invented adult function.
+  const expressed=!!rule&&eligible==='genetically-eligible'&&expressDraw(id,t.id)<rule.penetrance;
   return {templateId:t.id,geneticEligibility:eligible,
    expression:eligible!=='genetically-eligible'?eligible:expressed?'expressed':'dormant',
-   structure:expressed?rule.structure:null};
+   structure:expressed?rule.structure:null,
+   ...(catalogueVersion===2?{functionalCalibration:rule?'original-functional-channel':'pending-specific-owner'}:{})};
  });
  const source={origin:DOMAIN,kind:origin.source.kind,actorId:id.actorId,
-  individualOriginHash:id.originHash,genotypeSeal:origin.seal,calibrationVersion:1};
+  individualOriginHash:id.originHash,genotypeSeal:origin.seal,calibrationVersion:catalogueVersion};
  const p={version:2,source,loci};
  return {...p,seal:hash(p)};
 }
-function founder(id,grouped,origin){
- if(!C.verifyFounder(origin,id,grouped))throw Error('Verified original congenital founder required');
+function founder(id,grouped,origin,catalogueVersion=1){
+ if(!C.verifyFounder(origin,id,grouped,catalogueVersion))throw Error('Verified original congenital founder required');
  return derive(id,origin);
 }
 function birth(id,birthSource,grouped,origin,gParents,cParents,ancestry,cAncestry){
