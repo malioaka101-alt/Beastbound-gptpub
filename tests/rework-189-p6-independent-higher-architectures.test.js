@@ -1235,7 +1235,7 @@ test('Soul independent private formation uses actual mapped Forge and self-deriv
  const {s,get,phys,owner,act,tomorrow,status,rows,choose,dailyProofs}=fixture('soul');
  const before=JSON.stringify(get().originalSoulLatticeThree);
  function daily(choice='success'){
-  tomorrow();choose(choice);const day=Math.floor(s.world.minutes/1440),shift={hash:'shift'},proof={privatePhysicalSite:'crossing',originalShiftProof:shift};
+  tomorrow();choose(choice);const day=Math.floor(s.world.minutes/1440),shift={hash:'shift'},proof={day,privatePhysicalSite:'crossing',originalShiftProof:shift};
   dailyProofs.set(day,proof);s.world.minutes=(day+1)*1440;
   const ctx={actor:get(),body:phys(),workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',dailyActivity:{action:'practice',focus:'soul'},condition:{}};
   const clock=s.world.minutes,log=JSON.stringify(s.log),energy=status()?.currentEnergy??28,stamina=phys().stamina;
@@ -1255,7 +1255,16 @@ test('Soul independent private formation uses actual mapped Forge and self-deriv
  const last=privateRows.at(-1),bad=structuredClone(get()),r=bad.originalSoulHigherArchitecture.sessions.find(x=>x.seal===last.seal);r.source.architectureExercise.identityScope.selfOrigin='foreign';r.seal=hash(r.source);A.equal(owner.verify(s,bad,'soul'),false);
  const blocked=daily();A.equal(blocked.kind,'original-own-soul-perception');A.equal(status().earnedStage,5);
  tomorrow();A.equal(act(6,'map').independentlyAccepted,true);A.equal(daily().kind,'soul-private-identity-progression');
+ for(let i=0;i<6&&!status().stages.find(x=>x.stage===6).identity.completed.includes('boundedPresence');i++)A.equal(daily().kind,'soul-private-identity-progression');
  A.equal(status().stages.find(x=>x.stage===6).identity.completed[0],'boundedPresence');
  A.equal(daily().kind,'original-own-soul-perception');A.equal(status().earnedStage,5);
+ for(let i=0;i<6&&!status().stages.find(x=>x.stage===6).identity.completed.includes('contestedResistance');i++){tomorrow();A.equal(act(6,'practice').independentlyAccepted,true);}
+ A.equal(status().stages.find(x=>x.stage===6).identity.completed[1],'contestedResistance');
+ for(let i=0;i<6&&!status().stages.find(x=>x.stage===6).identity.completed.includes('releaseField');i++)A.equal(daily().kind,'soul-private-identity-progression');
+ A.equal(status().stages.find(x=>x.stage===6).identity.completed[2],'releaseField');
+ A.equal(daily().kind,'original-own-soul-perception');A.equal(status().earnedStage,5);
+ tomorrow();tomorrow();A.equal(act(6,'form').formed,true);
+ for(let i=0;i<36&&status().earnedStage<7;i++)daily();
+ A.equal(status().earnedStage,7);A.ok(rows().some(x=>x.source.stage===7&&x.source.kind==='form'&&x.source.check?.success&&x.source.witness===undefined));
  A.equal(JSON.stringify(get().originalSoulLatticeThree),before);
 });
