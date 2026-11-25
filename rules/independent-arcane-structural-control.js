@@ -86,7 +86,7 @@ const controlRows=history=>history.filter(x=>x.source.origin===ORIGIN&&x.source.
 // bounded load variations, intentional internal interruption/restart and
 // integrated role exercises; only the original resolved check demonstrates
 // performance. No environmental shift, outside witness or invented design.
-const INTERNAL_PROTOCOL='internal-variation-v2',HIGHER_PROTOCOL='earned-internal-architecture-v3',SOURCE_PROTOCOL='earned-local-and-tissue-v4',ISOLATED_PROTOCOL='earned-isolated-rehearsal-v5',CONNECTED_PROTOCOL='authorised-connected-basic-v6',VARIED_PROTOCOL='authorised-connected-variation-v7';
+const INTERNAL_PROTOCOL='internal-variation-v2',HIGHER_PROTOCOL='earned-internal-architecture-v3',SOURCE_PROTOCOL='earned-local-and-tissue-v4',ISOLATED_PROTOCOL='earned-isolated-rehearsal-v5',CONNECTED_PROTOCOL='authorised-connected-basic-v6',VARIED_PROTOCOL='authorised-connected-variation-v7',INTEGRATED_PROTOCOL='authorised-connected-adaptation-integration-v8';
 // The already replayed higher prefix supplies formation identity. Only
 // genuinely internal geometry is eligible. Field, tissue, astral, law and
 // network scopes cannot substitute a private drill for their source tests.
@@ -214,6 +214,27 @@ function variedConnectedScopes(s,p,state,history,q){
     actualLoadVariationCountertest:d.actualLoadVariationCountertest,actualReturnAtBothLoads:d.actualReturnAtBothLoads}}}];
  });
 }
+// Actual prescribed interruption/restart and combined-role countertests
+// need an additional same-day authorisation beyond the load envelope.
+// Never infer an ambient shift, changed law or failing network from rank.
+function advancedConnectedScopes(s,p,state,history,q,previous){
+ return variedConnectedScopes(s,p,state,history,q).flatMap(x=>{
+  const a=x.scope,m=Shared.mastery(previous,a,q.minute),key={7:'originalArcaneAstralOpportunities',8:'originalArcaneLawOpportunities',9:'originalArcaneNetworkOpportunities'}[a.stage],
+   row=p[key]?.find(r=>r.seal===x.sourceBasis.access.opportunitySeal),d=row?.source.witness?.details;
+  if(m.degree<5||m.degree>=7||!m.currentlyApplicable||m.stableLoad<1)return [];
+  const mode=m.degree===5?'adapted':'integrated';
+  if(!d?.authorisedConnectedExercises?.includes(mode)||!Array.isArray(d.authorisedConnectedExercises)||
+   d.authorisedConnectedExercises.some(v=>!['adapted','integrated'].includes(v))||
+   d.actualCombinedRoleEnvelopeVerified!==true||!prose(d.actualCombinedRoleEnvelope)||
+   !prose(d.actualCombinedFailureCountertest)||!prose(d.actualSafeCombinedReturn))return [];
+  if(mode==='adapted'&&(d.authorisedPlannedInterruption!==true||!prose(d.actualInterruptionBoundary)||!prose(d.actualSafeRestartCountertest)))return [];
+  const sourceBasis={...x.sourceBasis,kind:'fresh-authorised-connected-advanced-control',
+   advancedAuthorisation:{opportunitySeal:row.seal,mode,actualCombinedRoleEnvelope:d.actualCombinedRoleEnvelope,
+    actualCombinedFailureCountertest:d.actualCombinedFailureCountertest,actualSafeCombinedReturn:d.actualSafeCombinedReturn,
+    ...(mode==='adapted'?{plannedInterruption:true,actualInterruptionBoundary:d.actualInterruptionBoundary,actualSafeRestartCountertest:d.actualSafeRestartCountertest}:{})}};
+  return [{scope:a,sourceBasis}];
+ });
+}
 function internalExercise(previous,a,minute,ceiling=7){
  if(a.isolatedRehearsal){
   if(Shared.mastery(previous,a,minute).degree>=3)return null;
@@ -246,18 +267,18 @@ function plan(s,p,state,q,history,skill){
  const price=(a,e)=>Shared.plan(s,a,e,previous,q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
  if(q.offscreenOpportunity!==undefined){
   if(q.witness!==undefined||q.minute!==q.day*1440+600)return null;
-  const higher=[HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL].includes(q.controlProtocol);
+  const higher=[HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL,INTEGRATED_PROTOCOL].includes(q.controlProtocol);
   if(higher?state.controlOwner!==undefined||state.stage<3:state.controlOwner!=='matrix'||state.stage!==3||
    q.controlProtocol!==undefined&&q.controlProtocol!==INTERNAL_PROTOCOL)return null;
-  const varied=q.controlProtocol===VARIED_PROTOCOL,connected=q.controlProtocol===CONNECTED_PROTOCOL;
-  const scopes=varied?variedConnectedScopes(s,p,state,history,q):connected?connectedScopes(s,p,state,history,q):q.controlProtocol===ISOLATED_PROTOCOL?isolatedScopes(s,p,state,history,q):q.controlProtocol===SOURCE_PROTOCOL?sourceScopes(s,p,state,history,q):
+  const advanced=q.controlProtocol===INTEGRATED_PROTOCOL,varied=q.controlProtocol===VARIED_PROTOCOL,connected=q.controlProtocol===CONNECTED_PROTOCOL;
+  const scopes=advanced?advancedConnectedScopes(s,p,state,history,q,previous):varied?variedConnectedScopes(s,p,state,history,q):connected?connectedScopes(s,p,state,history,q):q.controlProtocol===ISOLATED_PROTOCOL?isolatedScopes(s,p,state,history,q):q.controlProtocol===SOURCE_PROTOCOL?sourceScopes(s,p,state,history,q):
    (higher?higherInternalScopes(s,p,state,history,q.minute):earlyScopes(p,state.stage,q.minute)).map(scope=>({scope}));
   const choices=scopes.flatMap(({scope:a,sourceBasis})=>{
    const degree=Shared.mastery(previous,a,q.minute).degree,roles=Shared.DEFINITIONS[a.application].roles,
-    ceiling=varied?5:connected?3:['field','fieldMatrix'].includes(a.application)?5:7,
+    ceiling=advanced?7:varied?5:connected?3:['field','fieldMatrix'].includes(a.application)?5:7,
     e=higher||q.controlProtocol===INTERNAL_PROTOCOL?internalExercise(previous,a,q.minute,ceiling):
      degree<3?{mode:'basic',load:1,interference:'baseline',order:[roles[0],roles[1],roles[0]]}:null;
-   return e&&(!varied||degree>=3&&e.mode==='basic'&&e.load<=sourceBasis.loadAuthorisation.maximum)?[{scope:a,exercise:e,plan:price(a,e),degree,...(sourceBasis?{sourceBasis}:{})}]:[];
+   return e&&(!advanced||e.mode===sourceBasis.advancedAuthorisation.mode&&e.load<=sourceBasis.loadAuthorisation.maximum)&&(!varied||degree>=3&&e.mode==='basic'&&e.load<=sourceBasis.loadAuthorisation.maximum)?[{scope:a,exercise:e,plan:price(a,e),degree,...(sourceBasis?{sourceBasis}:{})}]:[];
   }).filter(x=>x.plan.manaSpent<=state.energy).sort((a,b)=>a.degree-b.degree||a.scope.stage-b.scope.stage);
   const choice=choices[0];if(!choice)return null;
   const {degree,...work}=choice;return work;
@@ -335,7 +356,7 @@ function afterDaily(s,ctx){
  const skill=Skills.at(p,'arcane',minute);
  // Prefer a rare authorised local interface over a routine internal drill.
  // No eligible/affordable connected exercise means the earlier protocol.
- let work=null;if(higher){q.controlProtocol=VARIED_PROTOCOL;work=plan(s,p,state,q,history,skill);if(!work){q.controlProtocol=CONNECTED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work)q.controlProtocol=ISOLATED_PROTOCOL;}
+ let work=null;if(higher){q.controlProtocol=INTEGRATED_PROTOCOL;work=plan(s,p,state,q,history,skill);if(!work){q.controlProtocol=VARIED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=CONNECTED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work)q.controlProtocol=ISOLATED_PROTOCOL;}
  if(!work)work=plan(s,p,state,q,history,skill);
  if(!work||b.stamina<work.plan.staminaSpent)return null;
  Object.assign(q,work,{candidateSkillRank:skill.rank,rngBefore:p.rngState,personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),staminaBefore:b.stamina});
@@ -371,4 +392,4 @@ function profiles(history,minute){
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
 function interstitialMastery(s,p,history,minute){return bridgeScopes(s,p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
-module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL};
+module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL,INTEGRATED_PROTOCOL};
