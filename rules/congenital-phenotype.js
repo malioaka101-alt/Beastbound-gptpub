@@ -30,9 +30,14 @@ const RULES_FIVE=Object.freeze({...RULES_FOUR,
 const RULES_SIX=Object.freeze({...RULES_FIVE,
  'rootward-lineage':Object.freeze({penetrance:650,structure:'ground-coupled-load-transfer-tissue',supportedChannel:'bounded-direct-soil-contact'})
 });
+// Unreleased catalogue VII calibration: no normal founding or birth can
+// reach it until the shared finite origin registry explicitly admits VII.
+const RULES_SEVEN=Object.freeze({...RULES_SIX,
+ 'deep-basin-dantian':Object.freeze({penetrance:650,structure:'enlarged-low-leakage-lower-containment-tissue',supportedChannel:'earned-lower-dantian-containment-and-return'})
+});
 const rulesFor=(version=1)=>{
  if(!C.supportsCatalogue(version))throw Error('Unsupported congenital catalogue version');
- return version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
+ return version===7?RULES_SEVEN:version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
 };
 // Grounded load is NOT muscle force. A real local contact must supply
 // both ordinary interface capacity and independent terrain capacity.

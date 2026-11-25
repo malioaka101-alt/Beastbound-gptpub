@@ -6,6 +6,8 @@ on:
       - implementation/189-capability-rework
     paths:
       - rules/meridian-shared-original-sea.js
+      - rules/congenital-phenotype.js
+      - tests/rework-189-p7-deep-basin-prospective-player.test.js
       - rules/meridian-shared-original-advanced.js
       - 'rules/meridian-*-capability.js'
       - world/independent-meridian-advanced.js
@@ -50,6 +52,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --test tests/rework-189-p6-meridian-intrinsic-reference.test.js
           node tests/rework-189-p2-early-meridian.test.js
+          node tests/rework-189-p7-deep-basin-prospective-player.test.js
 
   independent-meridian:
     if: github.ref == 'refs/heads/implementation/189-capability-rework'
