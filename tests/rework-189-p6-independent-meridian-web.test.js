@@ -160,7 +160,7 @@ test('Scoped Gate and route circulation earns all nine degrees from actual press
  const circuit=r().sessions.find(x=>x.seal===r().originalStageFiveSourceHash).source.candidateCircuit,routeIds=circuit.legs.map(x=>x.routeId);
  const witness=(application,pressure,extra={})=>{
   C.event(s,'story',prose,{origin:Circulation.WITNESS,actorId:p.actorId,location:'crossing',application,pressure,
-   ...(application==='gate'?{gate:1}:application==='route'?{routeId:'route_minor'}:application==='sea'?{seaFormationSeal:seaSeal,actualReservoirDrawAndReturnObservation:prose,noNewQiOrReserveExpansion:true}:{circuitRouteIds:routeIds,actualConnectedReturnObservation:prose,noParallelFlowOrNewPassage:true}),actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,...extra});
+   ...(application==='gate'?{gate:1}:application==='route'?{routeId:'route_minor'}:application==='sea'?{seaFormationSeal:seaSeal,actualReservoirDrawAndReturnObservation:prose,noNewQiOrReserveExpansion:true}:application==='gate-weave'?{weaveGates:[1,37,73],actualThreeBandTransitionObservation:prose,noInventedConnectingPassage:true}:{circuitRouteIds:routeIds,actualConnectedReturnObservation:prose,noParallelFlowOrNewPassage:true}),actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,...extra});
   return {actorId:p.actorId,witnessIndex:s.log.length-1};
  };
  const form=(sequence,independent=false)=>({pressureSequence:sequence,actualPressureTransitionObservation:prose,
@@ -175,7 +175,7 @@ test('Scoped Gate and route circulation earns all nine degrees from actual press
   (get().originalOffscreenCombatNights||=[]).push(night);A.equal(Night.afterNight(s,get(),night).restoredQi,10);
  }}
  const act=(kind,pressure,extra={},die=20)=>{
-  fund((extra.pressureSequence?.reduce((a,b)=>a+b,0)??pressure)*(kind==='circuit'?3:1)+1);choose(die);
+  fund((extra.pressureSequence?.reduce((a,b)=>a+b,0)??pressure)*(['circuit','synthesis','gate-weave'].includes(kind)?3:1)+1);choose(die);
   const before=energy(),sta=phys().stamina,minute=s.world.minutes,result=Circulation.work(s,witness(kind,pressure,extra)),
    rec=Circulation.rows(get()).at(-1);
   A.equal(result.independentlyAccepted,true);A.equal(energy(),before-rec.source.qiSpent);A.equal(phys().stamina,sta-1);
@@ -241,6 +241,27 @@ test('Scoped Gate and route circulation earns all nine degrees from actual press
  lastCircuit.source.witness.details.circuitRouteIds=[routeIds[0],routeIds[2],routeIds[1]];
  lastCircuit.source.witnessHash=hash(lastCircuit.source.witness);lastCircuit.seal=hash(lastCircuit.source);
  A.equal(owner.verify(s,alteredCircuit),false);
+ // Named interstitials are separate functional scope proofs. No peak
+ // prerequisite or calendar gate; a genuine success establishes the entry.
+ for(const [kind,details] of [['gate-weave',{}],['synthesis',{actualNetworkSynthesisObservation:prose,noNewNetworkOrReserve:true}]]){
+  A.equal(profile(kind),undefined);
+  const one=act(kind,1,{...details,difficultyContexts:support});
+  A.equal(one.source.qiSpent,4);A.equal(profile(kind).degree,2);
+  const two=act(kind,2,{...details,difficultyContexts:support});
+  A.equal(two.source.qiSpent,7);A.equal(profile(kind).degree,5);
+  A.equal(act(kind,2,{...details,...form([1,2,1]),difficultyContexts:support}).source.qiSpent,12);
+  A.equal(profile(kind).degree,6);
+  A.equal(act(kind,3,{...details,...form([1,3,2,3,1]),difficultyContexts:support}).source.qiSpent,31);
+  A.equal(profile(kind).degree,7);
+  A.equal(act(kind,3,{...details,...design}).source.qiSpent,30);A.equal(profile(kind).degree,8);
+  A.equal(act(kind,3,{...details,...design,difficultyContexts:changed}).source.qiSpent,30);A.equal(profile(kind).degree,9);
+ }
+ const milestones=Circulation.interstitials(Circulation.rows(get()),s.world.minutes);
+ A.deepEqual(milestones.map(x=>x.after),[3,5]);A.ok(milestones.every(x=>x.scopes[0].degree===9));
+ A.equal(milestones[0].scopes[0].scope.sourceSeals.length,108);
+ choose();const invalidWeave=witness('gate-weave',1,{weaveGates:[1,2,73]}),beforeWeave=JSON.stringify(s);
+ A.throws(()=>Circulation.work(s,invalidWeave),/Bounded/);A.equal(JSON.stringify(s),beforeWeave);
+
  // The formed Sea is still the same anatomical source after the Web
  // takes over the active reserve. Draw/return mastery is not storage growth.
  const seaBefore=JSON.stringify(get().originalMeridianSea),capacity=r().energy.maxQi,flow=r().energy.flow,recovery=r().energy.recovery;
