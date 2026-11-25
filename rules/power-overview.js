@@ -101,7 +101,7 @@ function read(s){
    training:verifiedTrain('body')},
   rift:{step:rift.step||0,stepName:phase(RIFT,rift.step||0),
    ...(rift.step>=1?{anchors:Anchors.status(s)}:{}),
-   ...(s.mechanicsVersion===2?{intermediateStages:require('./player-structural-depth').read(s,'rift').intermediateStages}:{}),
+   ...(s.mechanicsVersion===2?(()=>{const v=require('./player-structural-depth').read(s,'rift');return {intermediateStages:v.intermediateStages,functionalScopes:v.functionalScopes};})():{}),
    training:verifiedTrain('rift')},
   origin:{phase:origin.phase||0,load:origin.load??0,
    preliminaryResearch:OriginFoundations.status(s),

@@ -61,6 +61,10 @@ A.equal(JSON.stringify(s),before);
 let reading;
 for(let i=0;i<5;i++){reading=Sens.senseRift(s);if(reading.success)break;}
 A.ok(reading.success);A.equal(reading.noVaultEntry,true);
+const observed=s.table.perceptionPractice.riftAttempts.at(-1);A.equal(Sens.verifyRiftReading(s,observed),true);
+const badReading=structuredClone(s);badReading.table.perceptionPractice.riftAttempts.at(-1).evidence.snapshot.day++;
+A.equal(Sens.verifyRiftReading(badReading,badReading.table.perceptionPractice.riftAttempts.at(-1)),false);
+A.throws(()=>Anchor.mark(badReading,{focus:'integrated',minutes:15}),/genuinely successful personally measured/);
 const Cap=require('../rules/rift-anchor-capability'),Response=require('../rules/capability-response');
 const score=Response.profile(s,'spatialBearing').score;
 // Deterministic law calibration, not rolls or additional character attempts.
@@ -281,5 +285,12 @@ s.player.inventory.ironbloom=1;s.player.inventory.moss_crystal=1;
 C.event(s,'story',phrase,{origin:Pocket.WITNESS,boundaryId:'riftglass_wardline',segmentId:'second_native_span',pocketId:'second_native_pocket',location:s.world.location,capacityUnits:2,lifetimeHours:24,materials:{ironbloom:1,moss_crystal:1},originalSpatialVolume:phrase,originalStableAnchoring:phrase,independentCollapseCountertest:phrase,measuredEnergyAndMetabolicDemand:phrase,ownershipAndMaterialProvenance:phrase,accessAndRetrievalLimit:phrase,noLivingStorage:true,noPortalTransit:true,noRealmEntry:true});
 chooseStrong();A.equal(Pocket.build(s,{witnessIndex:s.log.length-1,minutes:180}).success,true);
 const secondPocket=s.table.realm.riftPockets.attempts.at(-1);A.equal(secondPocket.source.stepBefore,5);A.equal(secondPocket.source.stepAfter,5);A.equal(s.player.rift.step,8);
+recoverForTrials(8);pressure('quiet');chooseStrong();A.equal(Anchor.orient(s).success,true);
+const token=s.table.riftOrientation;A.equal(token.protocol,1);A.equal(Anchor.orientationBonus(s,token.boundarySampleHash),2);
+const forgedToken=structuredClone(s);forgedToken.table.riftOrientation.evidence.rollHash='foreign';A.equal(Anchor.orientationBonus(forgedToken,token.boundarySampleHash),0);
+const aliasAnchor=structuredClone(s);aliasAnchor.world.planeId='liminal';const oldAlias=JSON.stringify(aliasAnchor);A.throws(()=>Anchor.orient(aliasAnchor),/mortal-plane/);A.equal(JSON.stringify(aliasAnchor),oldAlias);
+chooseStrong();const oriented=Sens.senseRift(s);A.equal(oriented.orientationBonus,2);A.equal(s.table.riftOrientation.used,true);A.equal(Sens.verifyRiftReading(s,s.table.perceptionPractice.riftAttempts.at(-1)),true);
+A.equal(Anchor.orientationBonus(s,token.boundarySampleHash),0);A.equal(s.player.rift.step,8);
+const scopeView=require('../rules/player-structural-depth').read(s,'rift');A.equal(scopeView.functionalScopes.pockets.length,2);A.equal(scopeView.functionalScopes.realmWalking.completedExcursions.length,1);
 A.equal(Pocket.verify(s),true);A.equal(Fold.verify(s),true);A.equal(Domain.verify(s),true);
 console.log('P6 actual native VIII Fold Domain pressure support and original V repeat construction without demotion PASS');

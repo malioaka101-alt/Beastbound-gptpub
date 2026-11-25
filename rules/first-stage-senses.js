@@ -265,16 +265,33 @@ function riftStatus(s,p={}){
  const rift=s.player.rift,h=s.table?.disciplineTraining?.rift?.history||[];
  const earned=rift?.step>=1&&h.some(x=>
   x.target==='sense'&&x.change?.startsWith('Step I Rift Sense'));
- const scans=(s.table?.perceptionPractice?.riftAttempts||[]);
+ const scans=(s.table?.perceptionPractice?.riftAttempts||[]).filter(x=>s.mechanicsVersion!==2||x.readingProtocol===undefined||verifyRiftReading(s,x));
  return {earned:!!earned,step:rift?.step||0,
   knownReadings:scans.filter(x=>x.success).slice(-8).map(x=>({
    location:x.location,day:x.day,observation:x.publicObservation,
    source:'personally witnessed local boundary-pressure sense'})),
   note:'Rift Sense can interpret a locally measured boundary field. It grants no portal access, hidden vault map, travel step or protected-site permit.'};
 }
+function verifyRiftReading(s,x){
+ try{
+  const e=x?.evidence;
+  if(x?.readingProtocol!==1||!e||x.origin!=='earned-rift-sense-exterior'||x.location!=='ruins'||x.siteId!==RiftLaw.SITE_ID||
+   !Number.isSafeInteger(e.start)||x.worldMinute!==e.start+RIFT_MINUTES||x.worldMinute>s.world.minutes||
+   e.snapshot.worldSeed!==Realm.peek(s).worldSeed||e.snapshot.day!==Math.floor(e.start/1440)||
+   RiftLaw.digest(e.snapshot)!==x.sourceSnapshotHash||x.staminaSpent!==RIFT_STAMINA||x.minutes!==RIFT_MINUTES||
+   !Number.isInteger(e.attribute)||e.attribute<1||e.attribute>30||!Number.isInteger(e.rank)||e.rank<0||e.rank>5||
+   e.witness?.type!=='world'||digest(e.witness)!==x.witnessHash||e.witness.details?.boundarySampleHash!==x.sourceSnapshotHash||
+   e.witness.details?.actualDC!==RiftLaw.dc(e.snapshot)||e.rollEvent?.type!=='roll'||digest(e.rollEvent)!==x.rollHash||
+   digest(e.rollEvent.details)!==digest(e.check)||!Number.isInteger(e.check?.roll)||e.check.roll<1||e.check.roll>20||
+   digest(e.check.dice)!==digest([e.check.roll])||![0,2].includes(x.orientationBonus))return false;
+  if(x.orientationBonus===2?!RiftAnchors.orientationEvidence(s,e.orientation,e.start,x.sourceSnapshotHash):e.orientation!==null)return false;
+  const expected=Core.resolvedCheck(e.check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+x.orientationBonus,RiftLaw.dc(e.snapshot),false);
+  return Object.keys(expected).every(k=>e.check[k]===expected[k])&&x.success===expected.success&&x.degree===expected.degree&&x.publicObservation===RiftLaw.observation(e.snapshot,expected.success);
+ }catch{return false;}
+}
 function senseRift(s,p={}){
  noParams(p);const rift=stageProof(s,'rift',RIFT);scene(s);
- if(s.mechanicsVersion===2)require('./rift-early-capability').permanent(s);
+ if(s.mechanicsVersion===2){if(s.world.planeId&&s.world.planeId!=='mortal')throw Error('Actual mortal-plane Riftglass presence is required');require('./rift-early-capability').permanent(s);}
  if(rift.sense?.notTeleportation!==true||
   rift.sense?.requires!=='Nearby anomaly or measured weak boundary')
   throw Error('Rift Sense lacks its original non-teleporting earned structural restriction');
@@ -294,17 +311,17 @@ function senseRift(s,p={}){
   modifier=Math.floor((int-10)/2)+2*rank+
    RiftAnchors.orientationBonus(s,sampleHash);
  const orientationBonus=RiftAnchors.orientationBonus(s,sampleHash);
- const started=s.world.minutes;
+ const started=s.world.minutes,orientation=orientationBonus?structuredClone(s.table.riftOrientation):null;
  Core.event(s,'world','The practitioner studies known exterior boundary pressure at Riftglass Outpost without attempting to enter the sealed vault.',{
   origin:'earned-rift-sense-exterior',siteId:pre.siteId,location,
   boundarySampleHash:sampleHash,minutes:RIFT_MINUTES,
   staminaCost:RIFT_STAMINA,actualDC:dc,
   noSecretPassages:true,noInstantTravel:true
  });
- const witnessHash=digest(s.log.at(-1));
+ const witness=structuredClone(s.log.at(-1)),witnessHash=digest(witness);
  const check=Core.check(s,{modifier,dc,label:'Earned Rift Sense: exterior boundary coherence',risky:false});
  if(orientationBonus)RiftAnchors.consumeOrientation(s,sampleHash);
- const rollHash=digest(s.log.at(-1));
+ const rollEvent=structuredClone(s.log.at(-1)),rollHash=digest(rollEvent);
  s.player.stamina-=RIFT_STAMINA;
  if(c){c.stamina-=RIFT_STAMINA;U.sync(s,{source:'wounds'});}
  const old=s.world.minutes;
@@ -316,7 +333,7 @@ function senseRift(s,p={}){
   location,siteId:pre.siteId,sourceSnapshotHash:sampleHash,
   success:check.success,degree:check.degree,staminaSpent:RIFT_STAMINA,
   minutes:RIFT_MINUTES,witnessHash,rollHash,publicObservation,
-  orientationBonus});
+  orientationBonus,...(s.mechanicsVersion===2?{readingProtocol:1,evidence:{start:started,snapshot:pre,attribute:int,rank,witness,rollEvent,check,orientation}}:{})});
  s.table.perceptionPractice.riftAttempts=s.table.perceptionPractice.riftAttempts.slice(-50);
  Core.event(s,'progress',publicObservation,{
   origin:'earned-rift-sense-observation',siteId:pre.siteId,
@@ -328,6 +345,6 @@ function senseRift(s,p={}){
   orientationBonus,
   noVaultEntry:true,noTeleportation:true,noHiddenRouteRevealed:true};
 }
-module.exports={SOUL_COST,RIFT_STAMINA,SOUL_MINUTES,RIFT_MINUTES,
+module.exports={SOUL_COST,RIFT_STAMINA,SOUL_MINUTES,RIFT_MINUTES,verifyRiftReading,
  ownSoulPerceptionSpec,
  soulStatus,perceive,focusBonus,useFocus,riftStatus,senseRift};

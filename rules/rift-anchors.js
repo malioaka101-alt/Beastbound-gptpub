@@ -22,6 +22,7 @@ function validScene(s){
  const loc=s.world?.location,c=s.table?.combatants?.player;
  if(loc!=='ruins'||Atlas.LOCATION_REGION[loc]!=='riftglass')
   throw Error('No authentic measurable Riftglass exterior ward reference exists at this location');
+ if(s.mechanicsVersion===2&&s.world.planeId&&s.world.planeId!=='mortal')throw Error('Actual mortal-plane Riftglass presence is required');
  if(s.battle||s.encounter)throw Error('Rift anchor work requires a safe real scene without unresolved combat or beasts');
  if(c&&c.status!=='ok')throw Error('An incapacitated person cannot mark a spatial anchor');
 }
@@ -37,6 +38,7 @@ function firstProof(s){
  return witness;
 }
 function validReading(s,x){
+ if(s.mechanicsVersion===2&&x?.readingProtocol!==undefined&&!require('./first-stage-senses').verifyRiftReading(s,x))return false;
  return !!(x?.origin==='earned-rift-sense-exterior'&&x.success===true&&
   ['success','strong','exceptional'].includes(x.degree)&&
   x.location==='ruins'&&x.siteId==='riftglass_vault'&&
@@ -282,7 +284,7 @@ function orient(s,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||Object.keys(params).length)
   throw Error('Rift anchor orientation uses the earned present reference, not selected secret coordinates, bonus, safety or result');
  validScene(s);const a=earned(s),env=environment(s);
- if(s.player.rift.step!==2)
+ if(s.mechanicsVersion!==2&&s.player.rift.step!==2)
   throw Error('This verified orientation currently supports the earned Anchor Marking stage');
  const cost=1,minutes=10;
  if(!Number.isInteger(s.player.stamina)||s.player.stamina<cost||
@@ -290,8 +292,10 @@ function orient(s,params={}){
   throw Error('Real stamina is required for spatial reorientation');
  const start=s.world.minutes,dc=env.risk==='unstable'?18:
    env.risk==='elevated'?15:12;
+ const attr=s.player.attributes.int,rank=s.player.skills.arcana.rank;
  const check=C.check(s,{modifier:modifier(s),dc,
   label:'Rift II — anchor reorientation at exterior wardline'});
+ const rollEvent=structuredClone(s.log.at(-1));
  s.player.stamina-=cost;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  let backlash=null;
@@ -306,7 +310,8 @@ function orient(s,params={}){
   source:ORIGIN,anchorId:a.id,anchorHash:digest(s.player.rift.anchorProof),
   boundarySampleHash:updated.hash,
   location:'ruins',establishedMinute:s.world.minutes,
-  expiresMinute:s.world.minutes+60,used:false
+  expiresMinute:s.world.minutes+60,used:false,
+  ...(s.mechanicsVersion===2?{protocol:1,evidence:{start,attribute:attr,rank,pre:env.v,post:updated.v,check,rollEvent,rollHash:digest(rollEvent)}}:{})
  }:null;
  s.table.riftOrientation=token;
  C.event(s,'progress',check.success?
@@ -321,11 +326,31 @@ function orient(s,params={}){
   warning:'The reference is local, time-limited and does not permit Fold Step or access to sealed sites',
   backlash,noTeleportation:true,noVaultEntry:true};
 }
+// Historical source check, independent of the current use flag and world day.
+function orientationEvidence(s,o,minute,sampleHash){
+ try{
+  const e=o?.evidence,L=require('./rift-shared-original-exterior-sense'),a=s.player?.rift?.anchorProof;
+  if(o?.protocol!==1||o.source!==ORIGIN||o.anchorId!==SITE||o.anchorHash!==digest(a)||o.location!=='ruins'||
+   !Number.isSafeInteger(e?.start)||e.start<a.completedMinute||o.establishedMinute!==e.start+10||
+   o.expiresMinute!==o.establishedMinute+60||minute<o.establishedMinute||minute>o.expiresMinute||
+   e.pre.worldSeed!==Realm.peek(s).worldSeed||e.post.worldSeed!==e.pre.worldSeed||
+   e.pre.day!==Math.floor(e.start/1440)||e.post.day!==Math.floor(o.establishedMinute/1440)||
+   L.digest(e.post)!==o.boundarySampleHash||o.boundarySampleHash!==sampleHash||
+   !Number.isInteger(e.attribute)||e.attribute<1||e.attribute>30||!Number.isInteger(e.rank)||e.rank<0||e.rank>5||
+   e.rollEvent?.type!=='roll'||digest(e.rollEvent)!==e.rollHash||digest(e.rollEvent.details)!==digest(e.check)||
+   !Number.isInteger(e.check?.roll)||e.check.roll<1||e.check.roll>20||digest(e.check.dice)!==digest([e.check.roll]))return false;
+  L.risk(e.post);
+  const dc={unstable:18,elevated:15,contained:12}[L.risk(e.pre)],modifier=Math.floor((e.attribute-10)/2)+2*e.rank,
+   expected=C.resolvedCheck(e.check.roll,modifier,dc);
+  return expected.success&&Object.keys(expected).every(k=>e.check[k]===expected[k]);
+ }catch{return false;}
+}
 // Read-only. The actual Rift Sense action must consume a verified token
 // before rolling, and must check its exact world pressure snapshot itself.
 function orientationBonus(s,currentBoundaryHash){
  let a;try{a=earned(s);}catch{return 0;}
  const o=s.table?.riftOrientation;
+ if(s.mechanicsVersion===2&&(!orientationEvidence(s,o,s.world.minutes,currentBoundaryHash)||s.world.planeId&&s.world.planeId!=='mortal'))return 0;
  if(!o||o.used||o.source!==ORIGIN||o.anchorId!==a.id||
   o.anchorHash!==digest(s.player.rift.anchorProof)||
   o.boundarySampleHash!==currentBoundaryHash||
@@ -341,5 +366,5 @@ function consumeOrientation(s,currentBoundaryHash){
  if(bonus)s.table.riftOrientation.used=true;
  return bonus;
 }
-module.exports={ORIGIN,SITE,FOCI,AXES,status,mark,orient,earned,
+module.exports={ORIGIN,SITE,FOCI,AXES,status,mark,orient:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>orient(t,p)):orient(s,p),earned,orientationEvidence,
  orientationBonus,consumeOrientation};

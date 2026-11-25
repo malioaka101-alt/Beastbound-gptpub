@@ -8,6 +8,8 @@ on:
     paths:
       - .github/workflows/rework-189-p6-cross-discipline.yml
       - rules/player-structural-depth.js
+      - rules/first-stage-senses.js
+      - rules/power-overview.js
       - rules/rank-depth.js
       - 'rules/rift-*.js'
       - 'rules/soul-*.js'

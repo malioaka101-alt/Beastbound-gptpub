@@ -130,7 +130,7 @@ function status(s,p={}){
    deepMasteryDegrees:Lifepath.DEGREES.slice(1),
    expandedLadderWaypoints:spec.stages.length+Lifepath.BRIDGES[key].length,
    additionalMiddleStages:middle,
-   ...(sourceDepth?{scopedMastery:sourceDepth.scopedMastery,...(sourceDepth.scopedReadiness?{scopedReadiness:sourceDepth.scopedReadiness}:{}),...(sourceDepth.supportedMasteryApplications?{supportedMasteryApplications:sourceDepth.supportedMasteryApplications}:{})}:{}),
+   ...(sourceDepth?{scopedMastery:sourceDepth.scopedMastery,...(sourceDepth.scopedReadiness?{scopedReadiness:sourceDepth.scopedReadiness}:{}),...(sourceDepth.supportedMasteryApplications?{supportedMasteryApplications:sourceDepth.supportedMasteryApplications}:{}),...(sourceDepth.functionalScopes?{functionalScopes:sourceDepth.functionalScopes}:{})}:{}),
    withinStageMasteryDegree:sourceDepth?null:long.masteryDegree,
    withinStageDepth:sourceDepth?'Source-specific mastery; see individual demonstrated scopes':long.masteryDegree>0?long.masteryName:
     'unassessed; system-specific mastery demonstration required',
