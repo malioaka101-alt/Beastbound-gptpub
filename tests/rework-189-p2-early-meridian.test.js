@@ -528,7 +528,7 @@ for(const route of ['independent','capability']){
   const cap=z.player.maxQi,webFlow=z.player.meridian.flow,network=JSON.stringify(z.table.powerPhysiology.meridian.advancedNetwork);
   const local={routeId:'scoped_lower'},circuit={circuitLegs:legs,actualConnectedReturnObservation:prose,noParallelFlowOrNewPassage:true};
   function practice(kind,pressure,scope,pattern={},saved=0){
-   const traversals=kind==='circuit'?legs.length:1,cost=(pattern.pressureSequence?.reduce((a,b)=>a+b,0)??pressure)*traversals+1-saved;
+   const traversals=['circuit','synthesis','gate-weave'].includes(kind)?legs.length:1,cost=(pattern.pressureSequence?.reduce((a,b)=>a+b,0)??pressure)*traversals+1-saved;
    fund(cost);seed20();const args=witness(kind,pressure,{...scope,...pattern}),q=z.player.qi,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};Core.die(rng,20);
    const out=Rules.act(z,{system:'meridian',operation:'circulationWork',params:args});
    A.equal(out.check.success,true);A.equal(out.qiSpent,cost);A.equal(z.player.qi,q-cost);
@@ -544,8 +544,28 @@ for(const route of ['independent','capability']){
    A.equal(practice(kind,3,scope,design,1).degree,8);
    A.equal(practice(kind,3,scope,{...design,difficultyContexts:changed},1).degree,9);
   }
+  const weave={weaveGates:[1,37,73],actualThreeBandTransitionObservation:prose,noInventedConnectingPassage:true};
+  const synthesis={...circuit,actualNetworkSynthesisObservation:prose,noNewNetworkOrReserve:true};
+  for(const [kind,scope] of [['gate-weave',weave],['synthesis',synthesis]]){
+   const initial=PC.status(z);
+   A.equal(initial.profiles.some(x=>x.scope.application===kind),false);
+   A.equal(practice(kind,1,scope).degree,2);A.equal(practice(kind,2,scope).degree,5);
+   A.equal(practice(kind,2,scope,form([1,2,1]),1).degree,6);
+   A.equal(practice(kind,3,scope,form([1,3,2,3,1])).degree,7);
+   const design=form([1,2,1,3,2,1],true);
+   A.equal(practice(kind,3,scope,design,1).degree,8);
+   A.equal(practice(kind,3,scope,{...design,difficultyContexts:changed},1).degree,9);
+  }
+  const earnedMiddle=PC.status(z).interstitials;
+  A.deepEqual(earnedMiddle.map(x=>x.after),[3,5]);
+  A.equal(earnedMiddle[0].scopes[0].scope.sourceSeals.length,108);
+  A.ok(earnedMiddle.every(x=>x.scopes[0].degree===9));
+  const wrongWeave=witness('gate-weave',1,{...weave,weaveGates:[1,2,73]}),wrongWeaveBefore=JSON.stringify(z);
+  A.throws(()=>PC.work(z,wrongWeave),/Bounded/);A.equal(JSON.stringify(z),wrongWeaveBefore);
+  const wrongSynth=witness('synthesis',1,{...synthesis,noNewNetworkOrReserve:false}),wrongSynthBefore=JSON.stringify(z);
+  A.throws(()=>PC.work(z,wrongSynth),/Bounded/);A.equal(JSON.stringify(z),wrongSynthBefore);
   const statuses=PC.status(z).profiles;
-  A.equal(statuses.length,4);A.ok(statuses.every(x=>x.degree===9));
+  A.equal(statuses.length,6);A.ok(statuses.every(x=>x.degree===9));
   // Same directed circuit rotated to a different start is one scope,
   // not a way to create a second independent mastery record.
   const rotated={...circuit,circuitLegs:[...legs.slice(1),legs[0]]};
@@ -714,7 +734,10 @@ for(const route of ['independent','capability']){
    A.throws(()=>PC.work(z,args),/Bounded/);A.equal(JSON.stringify(z),before);
    console.log('P6 source-born advanced player structural '+kind+' degree IX: genuine formation, original paid exercise, one check and no free effect PASS');
   }
-  A.equal(PC.status(z).profiles.length,4+advancedScopes.length);
+  A.equal(PC.status(z).profiles.length,6+advancedScopes.length);
+  A.deepEqual(PC.status(z).interstitials.map(x=>x.after),[3,5,7]);
+  const ranked=Rules.act(z,{system:'rankings',operation:'detail'}).systems.meridian;
+  A.ok(ranked.additionalMiddleStages.every(x=>x.attained));A.equal(ranked.expandedLadderWaypoints,12);
   A.ok(PC.status(z).profiles.every(x=>x.degree===9));
   A.equal(JSON.stringify(net()),originalNetwork);A.equal(z.player.maxQi,originalCapacity);A.equal(z.player.meridian.flow,originalFlow);
   A.equal(z.player.meridian.stage,originalStage);A.equal(JSON.stringify(z.player.humanEvolution),originalEvolution);
