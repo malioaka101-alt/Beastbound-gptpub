@@ -48,6 +48,7 @@ function verify(s,p){
 function at(s,p,q){
  if(!verify(s,p)||q.minute!==q.day*1440+600||!founderSupportedAt(p,q.minute))return null;
  const row=p.originalArcaneTissueOpportunities?.find(r=>r.source.day===q.day),x=row?.source;
+ if(!x&&s.table?.realm?.arcanePersonalClinicalResearch?.length)return require('../world/arcane-personal-clinical-research').at(s,p,q);
  if(!x||x.site!==q.site||x.region!==q.offscreenOpportunity?.sourceRegionId||
   x.observedMinute>=q.minute||x.consentThroughMinute<q.minute+90)return null;
  try{
