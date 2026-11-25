@@ -279,7 +279,7 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
   Provenance=require('../rules/combat-provenance'),Agency=require('../rules/combat-agency'),Combat=require('../rules/combat'),
   Physical=require('../rules/physical-capability');
  let z=null,retreatScene=null,attackScene=null,fragileScene=null;
- for(let seed=941101;seed<941221;seed++){
+ for(let seed=941101;seed<941501;seed++){
   const x=N.createIsolatedCandidate({seed,slug:'p6_independent_contact_'+seed,mode:'guided',age:25,path:'undecided',startLocation:'forest'}).state;
   // Advance the genuine world before installing the explicitly controlled
   // earlier independent-person source, never overwrite a live campaign.
@@ -298,7 +298,7 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
   if(next==='attack')continue;
   if(firstPlan==='hold'&&!z)z=x;
   if(firstPlan==='retreat'&&!retreatScene)retreatScene=x;
-  if(firstPlan==='attack'&&x.encounter.distanceMetres===2&&!attackScene){
+  if(firstPlan==='attack'&&unopened.encounter.distanceMetres===2&&!attackScene){
    attackScene=x;const a=unopened.beasts[wild.id].combatAssessment.stats;a.toughness=0;a.vigor=-10;a.boxes=[1,1,1];
    Provenance.begin(unopened,{beastId:wild.id});fragileScene=unopened;
   }
