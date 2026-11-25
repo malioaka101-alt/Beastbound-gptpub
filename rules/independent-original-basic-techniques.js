@@ -5,7 +5,7 @@ const Crypto=require('node:crypto'),Core=require('./core'),Build=require('./buil
  Self=require('./self-taught-basic-techniques'),Combat=require('./combat'),
  Places=require('../world/lived-places');
 const ORIGIN='source-earned-independent-original-basic-arcane-study-v1',
- IDS=['arcane_spark','arcane_ward'],OWNERS=['second','matrix','higher'],
+ IDS=['arcane_spark','arcane_ward'],OWNERS=['early','second','matrix','higher'],
  KEYS={second:'originalArcaneCircleTwo',matrix:'originalArcaneMatrix',higher:'originalArcaneHigherArchitecture'},
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b,
@@ -13,7 +13,7 @@ const ORIGIN='source-earned-independent-original-basic-arcane-study-v1',
 function rows(p,through='higher'){
  const out=[];
  for(const owner of OWNERS){
-  out.push(...(p?.[KEYS[owner]]?.sessions||[]).filter(x=>x.source?.origin===ORIGIN));
+  out.push(...(owner==='early'?p?.originalEarlyDisciplinePreparation?.arcane?.manaRests||[]:p?.[KEYS[owner]]?.sessions||[]).filter(x=>x.source?.origin===ORIGIN));
   if(owner===through)break;
  }
  return out;
@@ -72,6 +72,7 @@ function verifyRow(s,p,row,owner,stage,mana,capacity,previousEnd,history){
   !int(q.woundPenalty,0,1)||!eq(q.woundsBefore,[0,0,0]))return false;
  const candidate=s.mechanicsVersion===2;
  if(candidate?q.capabilityProtocol!==1:q.capabilityProtocol!==undefined)return false;
+ if(owner==='early'&&(!candidate||stage!==1||q.completedMinute!==q.endMinute))return false;
  const expected=plan(history,q.day,q.dailyActivity.rngAfter,candidate);
  if(!expected||expected.techniqueId!==q.techniqueId||expected.studyDay!==q.studyDay)return false;
  const {t}=formula(q.techniqueId),final=candidate||q.studyDay===Self.DAYS,
@@ -88,14 +89,13 @@ function afterDaily(s,ctx){
  if(ctx.dailyActivity.action!=='study'||ctx.dailyActivity.focus!=='arcane'||
   !ctx.life.interests.includes('arcane')||ctx.loc.biome!=='settlement'||
   ctx.condition.workAndOrdinaryPracticeBlocked||p.originalArcaneCore?.circles!==1||
-  !p.originalArcaneCircleTwo||body.status!=='ok'||body.wounds.some(x=>x!==0)||
+  (!candidate&&!p.originalArcaneCircleTwo)||body.status!=='ok'||body.wounds.some(x=>x!==0)||
   require('./independent-original-higher-architectures').usedDay(p,ctx.workDay))return null;
- const v=require('./independent-arcane-external-mana').current(s,p);
+ const Mana=require('./independent-arcane-external-mana'),account=Mana.techniqueAccount(s,p),v=account?.v;
  if(!v||v.stage<1)return null;
- const r=p[KEYS[v.owner]],last=r.sessions.at(-1)?.source,start=ctx.workDay*1440+600,end=start+120,
-  previousEnd=last?(last.endMinute??((last.startMinute??last.minute)+last.actualMinutes)):0,
+ const start=ctx.workDay*1440+600,end=start+120,previousEnd=account.lastEnd,
   history=rows(p),next=plan(history,ctx.workDay,ctx.dailyActivity.rngAfter,candidate);
- if(!next||!int(previousEnd,0,start)||r.sessions.length>=(v.owner==='higher'?960:480)||candidate&&!r.sessions.length)return null;
+ if(!next||!int(previousEnd,0,start)||account.history.length>=(v.owner==='higher'?960:480)||candidate&&v.owner!=='early'&&!account.history.length)return null;
  const Skills=candidate?require('./independent-candidate-skills'):null,timeline=Skills?.timeline(p),skill=timeline?.before('arcana',start);
  if(candidate&&(!timeline.available(start,end)||timeline.usedDisciplineDay(ctx.workDay)))return null;
  const {t}=formula(next.techniqueId),final=candidate||next.studyDay===Self.DAYS,cost=final?t.energyCost:0;
@@ -119,28 +119,30 @@ function afterDaily(s,ctx){
   individualOriginHash:p.originHash,originalFirstCircleSourceHash:p.originalArcaneCore.originalCircleOneSourceHash,
   originalCombatEntrySeal:body.npcOrigin.seal,originalShiftHash:ctx.originalShiftHash,originalSceneHash:hash(e),offscreenOpportunity:e,
   dailyActivity:structuredClone(ctx.dailyActivity),day:ctx.workDay,startMinute:start,endMinute:end,actualMinutes:120,
+  ...(v.owner==='early'?{completedMinute:end}:{}),
   techniqueId:next.techniqueId,studyDay:next.studyDay,rngBefore,rngAfter:p.rngState,
   manaBefore:v.mana,capacity:v.capacity,manaSpent:cost,manaAfter:v.mana-cost,
   staminaBefore,maxStaminaAtAttempt:body.maxStamina,woundPenalty:penalty,woundsBefore,staminaAfter:body.stamina,
   check,learned:!!check?.success,noAutomaticStageOrSkillRank:true};
  const row={source,seal:hash(source)};
- if(!verifyRow(s,p,row,v.owner,v.stage,v.mana,v.capacity,previousEnd,history))
-  throw Error('Original independent Arcane course failed source replay');
- r.sessions.push(row);
- if(v.owner!=='higher')r.manaRemaining=source.manaAfter;
- require('./independent-arcane-external-mana').current(s,p);
+ let undo=null;
+ try{
+  if(!verifyRow(s,p,row,v.owner,v.stage,v.mana,v.capacity,previousEnd,history))throw Error('Original independent Arcane course failed source replay');
+  undo=Mana.appendTechnique(p,account,row);
+  if(!Mana.techniqueAccount(s,p))throw Error('Original technique reserve failed reconciliation');
+ }catch(e){if(undo)undo();p.rngState=rngBefore;body.stamina=staminaBefore;throw e;}
  return {kind:'original-basic-technique-study',system:'arcane',techniqueId:next.techniqueId,
   studyDay:next.studyDay,actualOriginalCheck:final,learned:source.learned,actualManaSpent:cost,originalSourceHash:row.seal,noPlayerKnowledge:true};
 }
 function privateStatus(s,p){
- const v=require('./independent-arcane-external-mana').current(s,p);
+ const v=require('./independent-arcane-external-mana').techniqueAccount(s,p)?.v;
  if(!v)return [];
  return rows(p).filter(x=>(x.source.studyDay===Self.DAYS||s.mechanicsVersion===2&&x.source.capabilityProtocol===1)&&x.source.learned).map(x=>({
   techniqueId:x.source.techniqueId,originalSourceHash:x.seal,learnedAtMinute:x.source.endMinute,
   acquiredAtCircle:x.source.stage,privateToGM:true}));
 }
 function profile(s,p,id){
- const learned=privateStatus(s,p).find(x=>x.techniqueId===id),v=require('./independent-arcane-external-mana').current(s,p);
+ const learned=privateStatus(s,p).find(x=>x.techniqueId===id),v=require('./independent-arcane-external-mana').techniqueAccount(s,p)?.v;
  if(!learned||!v)throw Error('No verified originally learned independent Arcane form');
  const {form,spec}=formula(id),capacity=Build.arcaneProfile(v.stage);
  if(capacity.maxComplexity<spec.complexity||capacity.loadTolerance<spec.load||v.mana<spec.mana)
