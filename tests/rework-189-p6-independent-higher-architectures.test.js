@@ -39,7 +39,7 @@ function fixture(system){
   verifyEvidence:(_s,_p,q)=>JSON.stringify(q.offscreenOpportunity)===JSON.stringify(dailyProofs.get(q.day))&&q.originalShiftHash==='shift'&&q.originalSceneHash===hash(q.offscreenOpportunity)
  };
  const Shared=load('../rules/arcane-structural-control',{'./core':Core,'../engine':E,'./capability-response':R,'./higher-architecture-shared-original-law':Law,'./build':Build,'./arcane-architecture-depth':Depth,'./scoped-capability-mastery':require('../rules/scoped-capability-mastery'),'node:crypto':Crypto,'./arcane-higher-circles':Arcane});
- const Control=load('../rules/independent-arcane-structural-control',{'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
+ const Control=load('../rules/independent-arcane-structural-control',{'../world/lived-places':require('../world/lived-places'),'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
  deps['./independent-arcane-structural-control']=Control;
  owner=load('../rules/independent-original-higher-architectures',deps);
  function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
@@ -285,7 +285,7 @@ test('earned higher internal regulation uses the existing reserve and authentic 
    balance=status().currentEnergy,stamina=body.stamina,clock=s.world.minutes,log=JSON.stringify(s.log),rng={rngState:actor.rngState};
   Core.die(rng,100);Core.die(rng,20);
   const result=Control.afterDaily(s,ctx),q=rows().at(-1).source;
-  A.ok(result);A.equal(q.controlProtocol,Control.HIGHER_PROTOCOL);
+  A.ok(result);A.equal(q.controlProtocol,Control.SOURCE_PROTOCOL);
   A.ok(['dynamic','lattice'].includes(q.scope.application));seen.add(q.scope.application);
   A.equal(q.witness,undefined);A.equal(q.check.success,true);
   A.equal(status().currentEnergy,balance-q.plan.manaSpent);A.equal(body.stamina,stamina-q.plan.staminaSpent);
@@ -297,5 +297,59 @@ test('earned higher internal regulation uses the existing reserve and authentic 
   bad.source.scope.formationSeal='foreign';bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);
  }
  A.equal(seen.size,2);
+ // At this point no new source-dependent scopes existed. The original V3
+ // protocol remains verifiable for the earlier internal-only receipts.
+ const first=rows().find(r=>r.source.controlProtocol===Control.SOURCE_PROTOCOL);
+ first.source.controlProtocol=Control.HIGHER_PROTOCOL;first.seal=hash(first.source);
+ A.equal(owner.verify(s,get(),'arcane'),true);
  console.log('P6 controlled autonomous Dynamic Architecture and Circle-Lattice regulation PASS');
+});
+
+
+test('earned local Field and Living Lattice exercises bind historical site and existing personal anatomy',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,key,priorKey}=fixture('arcane');
+ const Places=require('../world/lived-places'),region=Places.verifiedSiteRegion('crossing',null),seen=new Set();
+ for(let stage=4;stage<=6;stage++){
+  if(stage>4)tomorrow();
+  A.equal(act(stage,'map').independentlyAccepted,true);
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
+  tomorrow();A.equal(act(stage,'form').formed,true);
+ }
+ const frozen=JSON.stringify(get()[priorKey]),formed=JSON.stringify(status().stages);
+ function daily(site='crossing'){
+  tomorrow();choose('success');
+  const day=Math.floor(s.world.minutes/1440),actor=get(),body=phys(),shift={hash:'shift'};
+  const proof={origin:'controlled-higher-day-fixture',privatePhysicalSite:site,sourceRegionId:region,originalShiftProof:shift,day,actorId:actor.actorId};
+  dailyProofs.set(day,proof);s.world.minutes=(day+1)*1440;
+  const ctx={actor,body,workDay:day,site,originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
+  const balance=status().currentEnergy,stamina=body.stamina,clock=s.world.minutes,log=JSON.stringify(s.log);
+  const result=Control.afterDaily(s,ctx);if(!result)return null;
+  const q=rows().at(-1).source;A.equal(q.controlProtocol,Control.SOURCE_PROTOCOL);
+  A.equal(q.witness,undefined);A.equal(q.check.success,true);A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);
+  A.equal(status().currentEnergy,balance-q.plan.manaSpent);A.equal(body.stamina,stamina-q.plan.staminaSpent);
+  A.equal(JSON.stringify(actor[priorKey]),frozen);A.equal(JSON.stringify(status().stages),formed);
+  A.equal(s.rngState,777);A.equal(s.player.mana,99);A.equal(owner.verify(s,actor,'arcane'),true);
+  if(q.sourceBasis){
+   const forged=structuredClone(actor),bad=forged[key].sessions.at(-1);
+   bad.source.sourceBasis.formationSeal='foreign';bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);
+  }
+  return q;
+ }
+ for(let i=0;i<16&&seen.size<3;i++){
+  const q=daily();A.ok(q);
+  if(['field','fieldMatrix'].includes(q.scope.application)){
+   A.equal(q.sourceBasis.kind,'historically-measured-local-boundary');A.equal(q.sourceBasis.site,'crossing');A.equal(q.sourceBasis.radiusMetres,4);
+   A.equal(q.sourceBasis.noCurrentAmbientMeasurementOrExternalDraw,true);A.equal(q.exercise.mode,'basic');seen.add(q.scope.application);
+   const forged=structuredClone(get()),bad=forged[key].sessions.at(-1);
+   bad.source.site='foreign';bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);
+  }
+  if(q.scope.application==='living'){
+   A.equal(q.sourceBasis.kind,'revalidated-existing-personal-tissue');A.equal(q.sourceBasis.anatomy.actorId,get().actorId);
+   A.equal(q.sourceBasis.anatomy.tissueKey,'neural:peripheral');A.equal(q.sourceBasis.noNewOrganTraitHealingOrConduit,true);seen.add('living');
+   const forged=structuredClone(get()),bad=forged[key].sessions.at(-1);
+   bad.source.sourceBasis.anatomy.tissueKey='organ:invented';bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);
+  }
+ }
+ A.equal(seen.size,3,'All three new source-bound applications must be exercised');
+ console.log('P6 controlled local Field, Field-Matrix and personal Living Lattice autonomous regulation PASS');
 });
