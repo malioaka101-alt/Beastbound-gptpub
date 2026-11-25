@@ -92,6 +92,22 @@ function familyCompositionPlan(history,day,seed,stage,guide=null){
  }
  return (guide?choices.find(x=>x.techniqueId===guide.techniqueId&&eq(x.composition,guide.composition)):choices[seed%choices.length])??null;
 }
+// A known or unsuitable first page must not hide a later usable owned method.
+// This is a read-only choice from real source proofs, not a learning roll.
+function selectGuidedComposition(history,day,seed,stage,guides){
+ for(const guidance of guides){
+  const next=familyCompositionPlan(history,day,seed,stage,guidance);
+  if(next)return {guidance,next};
+ }
+ return null;
+}
+function* ownedCompositionGuidance(s,p,history,start){
+ const custody=require('./independent-material-custody');
+ for(const id of IDS){
+  if(history.some(x=>x.source.techniqueId===id&&x.source.learned))
+   yield* custody.independentStudyOptions(s,p,id,'composed',start);
+ }
+}
 function practical(p,id,roll,penalty,rank=0,mode,guidance=0,properties){
  const {t}=formula(id),dc=mode===undefined?t.dc:variationLaw(mode,properties,id).baseDC,
   modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*rank-penalty+guidance,
@@ -144,16 +160,15 @@ function afterDaily(s,ctx){
  if(!v||v.stage<1)return null;
  const start=ctx.workDay*1440+600,end=start+120,previousEnd=account.lastEnd,
   history=rows(p),seed=ctx.dailyActivity.rngAfter,
-  owned=candidate?IDS.filter(id=>history.some(x=>x.source.techniqueId===id&&x.source.learned)).map(id=>require('./independent-material-custody').independentStudyGuidance(s,p,id,'composed',start)).filter(Boolean).find(g=>familyCompositionPlan(history,ctx.workDay,seed,v.stage,g)):null,
-  guided=owned&&familyCompositionPlan(history,ctx.workDay,seed,v.stage,owned),
-  next=guided||plan(history,ctx.workDay,seed,candidate)||(candidate?familyCompositionPlan(history,ctx.workDay,seed,v.stage):null);
+  guided=candidate?selectGuidedComposition(history,ctx.workDay,seed,v.stage,ownedCompositionGuidance(s,p,history,start)):null,
+  next=guided?.next||plan(history,ctx.workDay,seed,candidate)||(candidate?familyCompositionPlan(history,ctx.workDay,seed,v.stage):null);
  if(!next||!int(previousEnd,0,start)||account.history.length>=(v.owner==='higher'?960:480)||candidate&&v.owner!=='early'&&!account.history.length)return null;
  const Skills=candidate?require('./independent-candidate-skills'):null,timeline=Skills?.timeline(p),skill=timeline?.before('arcana',start);
  if(candidate&&(!timeline.available(start,end)||timeline.usedDisciplineDay(ctx.workDay)))return null;
  const {t}=formula(next.techniqueId),variation=next.variationMode===undefined?null:variationLaw(next.variationMode,next.composition,next.techniqueId),
   final=candidate||next.studyDay===Self.DAYS,cost=final?(variation?.energy??t.energyCost):0;
  if(v.mana<cost||body.stamina<(candidate?2:1))return null;
- const guidance=guided?owned:next.variationMode==='composed'?null:candidate?require('./independent-material-custody').independentStudyGuidance(s,p,next.techniqueId,next.variationMode,start):null;
+ const guidance=guided?guided.guidance:next.variationMode==='composed'?null:candidate?require('./independent-material-custody').independentStudyGuidance(s,p,next.techniqueId,next.variationMode,start):null;
  const Offscreen=require('../world/independent-original-power-days'),e=Offscreen.opportunityEvidence(ctx,'arcane'),
   rngBefore=p.rngState,staminaBefore=body.stamina,penalty=Combat.penalty(body),woundsBefore=[...body.wounds];
  let check=null;
@@ -282,4 +297,4 @@ function profile(s,p,id){
   modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(s.mechanicsVersion===2?2*require('./independent-candidate-skills').at(p,'arcane',s.world.minutes).rank:0)+(terms.modifierDelta||0),
   noAutomaticCombatAction:true};
 }
-module.exports={ORIGIN,rows,plan,compositionPlan,familyCompositionPlan,formula,practical,verifyRow,afterDaily,privateStatus,privateVariations,historicalLearned,castTerms,selectCastTerms,profile};
+module.exports={ORIGIN,rows,plan,compositionPlan,familyCompositionPlan,selectGuidedComposition,formula,practical,verifyRow,afterDaily,privateStatus,privateVariations,historicalLearned,castTerms,selectCastTerms,profile};

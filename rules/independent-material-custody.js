@@ -474,10 +474,10 @@ function ownedManuscript(s,authorId,ownerId,id,minute=s.world.minutes){
 // Study only uses an exact page already physically acquired before the
 // chosen daily practice. No scan of unrelated power histories: first
 // filter by a real earlier transfer to this learner, then replay its owner.
-function independentStudyGuidance(s,p,id,mode,minute,claimed){
- if(s.mechanicsVersion!==2||!int(minute,0,s.world.minutes)||!p?.actorId)return null;
+function* independentStudyOptions(s,p,id,mode,minute,claimed){
+ if(s.mechanicsVersion!==2||!int(minute,0,s.world.minutes)||!p?.actorId)return;
  if(claimed!==undefined&&(!claimed||typeof claimed.authorId!=='string'||
-  (claimed.authorId!==playerId(s)&&!/^emergent:person_[0-9]+$/.test(claimed.authorId))))return null;
+  (claimed.authorId!==playerId(s)&&!/^emergent:person_[0-9]+$/.test(claimed.authorId))))return;
  const people=Realm.peek(s)?.emergentPeople?.people||{};
  const authors=claimed?[authorIdentity(s,claimed.authorId)]:[
   ...Object.values(people),...(s.player.originalMaterialCustody?[playerAuthor(s)]:[])];
@@ -496,10 +496,14 @@ function independentStudyGuidance(s,p,id,mode,minute,claimed){
    const proof={authorId:author.actorId,authorOriginHash:author.originHash,manuscriptId:a.id,
     creationSeal:a.creationSeal,transferSeal:a.lastTransferSeal,learnedSourceHash:a.learnedSourceHash,
     techniqueId:id,variationMode:mode??null,...(a.composition?{composition:structuredClone(a.composition)}:{}),bonus:1};
-   if(!claimed||eq(proof,claimed))return proof;
+   if(!claimed||eq(proof,claimed))yield proof;
   }
  }
- return null;
+ return;
+}
+// Legacy single-page callers and exact historical verification retain the first matching proof.
+function independentStudyGuidance(s,p,id,mode,minute,claimed){
+ return independentStudyOptions(s,p,id,mode,minute,claimed).next().value??null;
 }
 function manuscriptStatus(s,{authorId,...extra}={}){
  if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof authorId!=='string'||
@@ -514,5 +518,5 @@ function manuscriptStatus(s,{authorId,...extra}={}){
    page:x.page,creationSeal:x.creationSeal,...(x.composition?{composition:structuredClone(x.composition)}:{}),noAutomaticLearning:true}))};
 }
 module.exports={ORIGIN,OFFER,POCKET_TRANSFER,MANUSCRIPT_WRITE,MANUSCRIPT_TRANSFER,MANUSCRIPT_READ,
- manuscriptAction,manuscriptGuidance,manuscriptStatus,ownedManuscript,independentStudyGuidance,verify,held,offer,canConsume,consume,debitProof,
+ manuscriptAction,manuscriptGuidance,manuscriptStatus,ownedManuscript,independentStudyOptions,independentStudyGuidance,verify,held,offer,canConsume,consume,debitProof,
  pocketContents,canMovePocket,movePocket,pocketTransferProof};

@@ -367,7 +367,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
    '../world/lived-places':{location:()=>({biome:'settlement'})},
    '../world/independent-original-power-days':{verifyStudyEvidence:(_s,_p,q)=>JSON.stringify(q.offscreenOpportunity)===JSON.stringify(proofs.get(q.day)),opportunityEvidence:ctx=>proofs.get(ctx.workDay)},
    './independent-original-higher-architectures':{usedDay:()=>false},
-   './independent-material-custody':{independentStudyGuidance:(...args)=>CustodyForStudy?.independentStudyGuidance(...args)??null},
+   './independent-material-custody':{independentStudyGuidance:(...args)=>CustodyForStudy?.independentStudyGuidance(...args)??null,independentStudyOptions:(...args)=>CustodyForStudy?.independentStudyOptions(...args)??[]},
    './independent-original-discipline-preparation':{verify:(state,a,seal)=>{
     const r=a.originalEarlyDisciplinePreparation.arcane,at=r.manaRests.findIndex(x=>x.seal===seal);
     return at>=0&&!!Night.replay(state,a,{...r,manaRests:r.manaRests.slice(0,at+1)});
@@ -460,7 +460,14 @@ test('First Circle technique study pays the original early Mana reserve and surv
   const law=D.variantLaw({system:'arcane',techniqueId:option.techniqueId},option.variationMode,option.composition);A.equal(law.energy,3);A.equal(law.classification.family,'defensive');
   A.equal(Study.practical(p,option.techniqueId,20,0,0,'composed',0,option.composition).dc,law.baseDC);
   for(const stage of [1,2,3,4])for(const id of ['arcane_spark','arcane_ward'])for(const x of D.arcaneCompositionOptions(id,stage))A.equal(D.arcaneCompositionFits(stage,x.law),true);
-  A.equal(Study.familyCompositionPlan([...history,row({day:day+4,techniqueId:'arcane_ward',learned:true,variationMode:'composed',composition:guide.composition})],day+5,3,2,guide),null);
+   const learnedHistory=[...history,row({day:day+4,techniqueId:'arcane_ward',learned:true,variationMode:'composed',composition:guide.composition})];
+   A.equal(Study.familyCompositionPlan(learnedHistory,day+5,3,2,guide),null);
+   const secondGuide={techniqueId:'arcane_spark',composition:D.arcaneCompositionOptions('arcane_spark',2)[0].properties,manuscriptId:'second-owned-source'};
+   const frozen=JSON.stringify(learnedHistory);
+   const selection=Study.selectGuidedComposition(learnedHistory,day+5,3,2,[guide,secondGuide]);
+   A.equal(selection.guidance,secondGuide);A.deepEqual(selection.next.composition,secondGuide.composition);
+   A.equal(Study.selectGuidedComposition(learnedHistory,day+5,3,2,[guide]),null);
+   A.equal(JSON.stringify(learnedHistory),frozen);
  }
  {
   const oldRows=r.manaRests.slice(),oldMana=p.originalArcaneCore.currentMana,oldMinute=s.world.minutes;
@@ -576,6 +583,8 @@ test('First Circle technique study pays the original early Mana reserve and surv
  A.equal(Custody.ownedManuscript(t,author.actorId,learner,owned.id),null);
  const studyProof=Custody.independentStudyGuidance(t,recipient,'arcane_spark','economy',acquired);
  A.equal(studyProof.bonus,1);A.equal(studyProof.manuscriptId,owned.id);
+ A.deepEqual([...Custody.independentStudyOptions(t,recipient,'arcane_spark','economy',acquired)],[studyProof]);
+ A.deepEqual([...Custody.independentStudyOptions(t,recipient,'arcane_spark','economy',acquired-1)],[]);
  A.equal(Custody.independentStudyGuidance(t,recipient,'arcane_spark','economy',acquired-1),null);
  A.equal(Custody.independentStudyGuidance(t,recipient,'arcane_ward',null,acquired),null);
  A.equal(Custody.independentStudyGuidance(t,third,'arcane_spark','economy',acquired),null);
