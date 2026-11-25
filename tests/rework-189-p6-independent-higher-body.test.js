@@ -22,7 +22,7 @@ function fixture(score=9){
  const Web=load('../rules/meridian-web-capability',{'node:crypto':Crypto,'./core':Core,'../engine':E,'./capability-response':R,'./meridian-shared-original-web':require('../rules/meridian-shared-original-web')});
  let nerve,living;const ctrl={history:true};
  const deps={'node:crypto':Crypto,'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
- './independent-original-discipline-preparation':{verify:()=>true,chance:()=>59,candidateUsedDay:p=>Math.max(5,p.originalBodyNerveSenseFour?.lastAttemptDay??-1,p.originalBodyLivingPhysiques?.lastAttemptDay??-1)},
+ './independent-original-discipline-preparation':{verify:()=>true,chance:()=>59,candidateUsedDay:p=>Math.max(5,p.originalBodyNerveSenseFour?.lastAttemptDay??-1,p.originalBodyLivingPhysiques?.lastAttemptDay??-1,p.originalBodyLivingPhysiques?.expressions?.at(-1)?.source?.day??-1)},
  './independent-original-body-organ-cycle-three':{verify:()=>true},'./body-nerve-sense':NpcNervePC,'./body-living-physiques':PhysPC,'./body-shared-original-nerve-sense':NL,'./body-shared-original-living-physique':PhysLaw,
  '../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>ctrl.history},'../world/lived-places':{location:()=>({biome:'settlement'})},
  './body-functional-depth':Depth,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>nerve.verify(s,p)&&living.verify(s,p)},
@@ -32,7 +32,7 @@ function fixture(score=9){
  function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
  const prose='Actual individual biological tissue and measured limited physical function with independent countertest.';
  function witness(cycle,kind,extra={}){
-  const pc=cycle===4?NpcNervePC:PhysPC,origin=pc[({map:'MAP',extend:'MAP',practice:'PRACTICE',repair:'REPAIR',work:'WORK',care:'CARE',form:'FORM',repeat:'REPEAT','tissue-map':'TISSUE','tissue-work':'TISSUE_WORK','tissue-care':'TISSUE_CARE',sustain:'SUSTAIN',assume:'ASSUME'})[kind]];
+  const pc=cycle===4?NpcNervePC:PhysPC,origin=pc[({map:'MAP',extend:'MAP',practice:'PRACTICE',repair:'REPAIR',work:'WORK',care:'CARE',form:'FORM',repeat:'REPEAT','tissue-map':'TISSUE','tissue-work':'TISSUE_WORK','tissue-care':'TISSUE_CARE',sustain:'SUSTAIN',assume:'ASSUME',release:'RELEASE'})[kind]];
   const details={origin,actorId,location:'crossing',cycle,designId:'individual_'+cycle,name:'Living neural pattern',focus:'integrated',systems:[{id:'neural_alpha',tissue:prose,actualFunction:prose},{id:'neural_beta',tissue:prose,actualFunction:prose}],tissueId:'local_fascia',supportedMinutes:120};
   for(const k of ['clinicalObservation','independentCountertest','metabolicLimit','injuryLimit','recovery','measuredResponse','fatigueLimit','observedDamage','restorativeMethod','fullBodyResponse','independentFailureLimit','method','actualTissues','metabolicSupport','failureLimit','reversion','observedBodyResponse','physicalLimit','integratedFunction','failureCounter','metabolicTradeoff','observedWholeBodyResponse','metabolicDemand','targetedTissues','tissue','realFunction','observedTissue','observedResponse','actualMetabolicDemand','observedFoodCompatibility',...(PhysLaw.SPEC[cycle]?.sources||[])])details[k]=prose;
   if(cycle>=5){const sp=Depth.SPEC[cycle],record=get().originalBodyLivingPhysiques?.cycles?.[cycle]?.physiology;Object.assign(details,{physiologyScope:{[sp.scope]:'scope_'+cycle,tissueId:'local_fascia'},noUnownedEnergyOrSpeciesChange:true,biologicalTrial:record?.load?sp.recovery:sp.load,actualLoadResponse:prose,recoveryLimit:prose,observedLoadMinutes:30,combinedLoadRecoveryCountertest:prose});}
@@ -81,7 +81,7 @@ test('candidate Body branches form in real non-linear order; VII needs all three
  A.equal(JSON.stringify(get().originalBodyOrganCycleThree),frozen);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
  const bad=structuredClone(get());bad.originalBodyLivingPhysiques.sessions.find(x=>x.source.kind==='work').source.candidateResponse.adaptationPermille++;
  A.equal(living.verify(s,bad),false);
- A.throws(()=>living.assume(s,{}),/separate functional/);
+ A.throws(()=>living.assume(s,{}),/actorId/);
 });
 test('neural response remains local; failure causes injury and repair is separately earned',()=>{
  const {s,get,phys,nerve,act,step,NL,ctrl,witness,choose,next}=fixture(1);
@@ -114,4 +114,24 @@ test('Marrow-Tissue Harmonisation needs both actual methods and integrated organ
  const organ=row({startMinute:180,actualMinutes:120,accepted:true,integratedAfter:true,originalCycleTwoSourceHash:form.seal,organsAfter:{heart:2,lungs:2,liver:2,kidneys:2},check:{success:true}});
  const p={originalBodyCycleTwo:{sessions:[bone,marrow,form],originalCycleTwoSourceHash:form.seal},originalBodyOrganCycleThree:{sessions:[organ]}};
  A.equal(Depth.intermediates(p,299).length,0);A.equal(Depth.intermediates(p,300)[0].name,'Marrow-Tissue Harmonisation');const failed=row({startMinute:110,actualMinutes:10,target:'cycle2-rite',accepted:true,check:{success:false}});p.originalBodyCycleTwo.sessions.splice(2,0,failed);A.equal(Depth.intermediates(p,300).length,0);p.originalBodyCycleTwo.sessions.splice(2,1);A.equal(Depth.intermediates(p,300,3).length,1);p.originalBodyCycleTwo.sessions.splice(1,1);A.equal(Depth.intermediates(p,300).length,0);
+});
+
+test('candidate Adaptive VI expression uses actual stamina and earned formation; willing reversion is not another training roll',()=>{
+ const {s,get,phys,living,act,step,next,witness,choose}=fixture();
+ A.equal(act(6,'map').independentlyAccepted,true);A.equal(step(6,'work').independentlyAccepted,true);A.equal(step(6,'work').independentlyAccepted,true);A.equal(step(6,'form').formed,true);
+ const seal=get().originalBodyLivingPhysiques.cycles[6].formationSourceHash,phrase='Actual bounded adaptation environment with a measured safe reversion and failure limit.';
+ const details={formationSeal:seal,selfOnly:true,noNewSpeciesTraitOrAutomaticResistance:true,environmentObserved:phrase,safeReversionCounter:phrase,safeMinutes:60,observedReturn:phrase,independentFailureLimit:phrase};
+ next();choose('success');let w=witness(6,'assume',{...details,formationSeal:'foreign'}),snap=JSON.stringify(s);
+ A.throws(()=>living.assume(s,{...w,minutes:60}));A.equal(JSON.stringify(s),snap);
+ w=witness(6,'assume',details);const before=phys().stamina,clock=s.world.minutes;
+ const out=living.assume(s,{...w,minutes:60});A.equal(out.formed,true);A.equal(out.active,true);
+ const q=get().originalBodyLivingPhysiques.expressions.at(-1).source;
+ A.equal(phys().stamina,before-q.staminaSpent);A.equal(s.world.minutes,clock+1);A.ok(q.skillAfter);A.equal(living.verify(s,get()),true);
+ const rng=get().rngState,stock=phys().stamina;
+ w=witness(6,'release',{...details,voluntarySelfWithdrawal:true});const result=living.release(s,w);
+ A.equal(result.released,true);A.equal(result.active,false);A.equal(get().rngState,rng);A.equal(phys().stamina,stock);
+ A.equal(living.verify(s,get()),true);A.equal(get().originalBodyLivingPhysiques.expressions.at(-1).source.choice,null);
+ const forged=structuredClone(get()),bad=forged.originalBodyLivingPhysiques.expressions[0];bad.source.earned.formationSeal='foreign';bad.seal=hash(bad.source);A.equal(living.verify(s,forged),false);
+ A.equal(s.player.stamina,99);A.equal(s.rngState,777);
+ console.log('P6 candidate bounded Adaptive VI expression and voluntary reversion PASS');
 });
