@@ -59,16 +59,17 @@ function operation(system,stage,origin){
  return origin===o.MAP?'map':origin===o.PRACTICE?'practice':
   origin===o.REPAIR?'repair':origin===(o.BREAKTHROUGH||o.TEST)?'form':null;
 }
-// VII must use an actual established layer and the actor's own identity.
+// Advanced formations must use the same established sources as the player.
 // The accepted map's source is reused for every subsequent operation.
 function advancedArcaneSource(s,p,state,q,history){
- if(q.stage!==7)return true;
+ if(![7,8,9].includes(q.stage))return true;
  try{
-  const d=q.witness.details,proof=Arcane.astralProof(s,d,q.minute,p.actorId);
+  const source=x=>{const d=x.witness.details;return x.stage===7?Arcane.astralProof(s,d,x.minute,p.actorId):x.stage===8?Arcane.lawProof(s,d,x.minute,x.site,d.lawRef):Arcane.networkProof(s,d,x.minute,x.site);};
+  const d=q.witness.details,proof=source(q);
   if(d.priorFormationSeal!==state.predecessor)return false;
   if(q.kind==='map')return true;
-  const map=history.find(x=>x.seal===state.stages[7]?.mapSeal);
-  return !!map&&map.source.site===q.site&&eq(proof,Arcane.astralProof(s,map.source.witness.details,map.source.minute,p.actorId));
+  const map=history.find(x=>x.seal===state.stages[q.stage]?.mapSeal);
+  return !!map&&map.source.site===q.site&&eq(proof,source(map.source));
  }catch{return false;}
 }
 function witnessValid(s,p,q){
