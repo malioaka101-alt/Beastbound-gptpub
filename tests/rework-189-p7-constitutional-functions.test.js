@@ -194,4 +194,21 @@ console.log('P7 actual source-born Glassroot, Prismatic, Seam and Far-Anchor sco
  A.throws(()=>L.solve(u,reference,null),/grounded interface/);
  A.throws(()=>L.solve(t,{model:{force:force(44)}},null),/physical reference insufficient/);
  A.equal(JSON.stringify(s),before);
+ // Resolve the actual original local operation once on a fresh isolated
+ // founder. No speculative roll and no extra independent force ledger.
+ const Clock=require('../rules/shared-world-clock'),rngBefore=s.rngState,qiBefore=s.player.qi,
+  staminaBefore=s.player.stamina,minuteBefore=s.world.minutes;
+ event.details.worldSubMinute=Clock.read(s).carry;
+ s.log.push(event);
+ const result=L.apply(s,{witnessIndex:s.log.length-1});
+ A.equal(result.completed,true);A.equal(result.staminaSpent,1);A.equal(result.check,null);
+ A.equal(s.player.stamina,staminaBefore-1);A.equal(s.player.qi,qiBefore);
+ A.equal(s.rngState,rngBefore);A.equal(s.world.minutes,minuteBefore);
+ A.deepEqual(result.usefulMechanicalWork,Q.make('impact-work',4500n));
+ const reloaded=JSON.parse(JSON.stringify(s));
+ A.equal(L.read(reloaded).rows.length,1);
+ const snapshot=JSON.stringify(reloaded);
+ A.throws(()=>L.apply(reloaded,{witnessIndex:reloaded.log.length-1}));
+ A.equal(JSON.stringify(reloaded),snapshot);
 }
+

@@ -94,6 +94,10 @@ on:
       - tests/rework-189-p6-application-mastery.test.js
       - tests/rework-189-p6-independent-higher-architectures.test.js
       - tests/rework-189-p6-independent-later-reserve.test.js
+      - tests/rework-189-meridian-controlled-fixture.js
+      - rules/player-local-physical-application.js
+      - rules/independent-local-physical-application.js
+      - tests/rework-189-p6-independent-local-movement.test.js
       - tests/rift-fold-step.test.js
       - tests/rift-adaptation.test.js
       - tests/rift-boundary-domain.test.js
@@ -137,6 +141,7 @@ jobs:
           node tests/rework-189-p1-constitutional-inheritance.test.js
           node tests/rework-189-p7-constitution-catalogue.test.js
           node tests/rework-189-p7-constitutional-functions.test.js
+          node --test tests/rework-189-p6-independent-local-movement.test.js
           node tests/rework-189-p7-evolution-continuity.test.js
           node --test tests/rework-189-p6-independent-meridian-web.test.js
           node tests/self-taught-basic-techniques.test.js

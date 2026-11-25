@@ -58,7 +58,8 @@ function privatePrecisionPlan(q,prior,learned){
  return reference?{mode:'develop',sourceSeal:reference.seal,properties}:null;
 }
 function distinctEarlyOpportunity(q,precision,rows){
- return require('./congenital-origins').supportsCatalogue(q.privateProtocol,2)&&!!precision&&!rows.some(x=>x.source.precisionComposition?.mode===precision.mode&&
+ // Private Rift receipt protocols are independent of congenital catalogue versions.
+ return [2,3].includes(q.privateProtocol)&&!!precision&&!rows.some(x=>x.source.precisionComposition?.mode===precision.mode&&
   x.source.pressure.phase===q.pressure.phase&&Law.risk(x.source.pressure)===Law.risk(q.pressure));
 }
 function precisionPlan(q,prior,learned){
