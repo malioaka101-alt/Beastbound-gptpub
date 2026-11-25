@@ -11,8 +11,9 @@ const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='stri
 const rows=p=>Object.values(keys).flatMap(k=>(p[k]?.rests||[]).filter(x=>x.source.origin===ORIGIN)).sort((a,b)=>a.source.completedMinute-b.source.completedMinute);
 const end=q=>q.startMinute+q.actualMinutes;
 function anatomy(p,d,minute,owner){
- if(!d||!['gate','route','circuit','qi-strike'].includes(d.application)||!int(d.pressure,1,3))return null;
+ if(!d||!['gate','sea','route','circuit','qi-strike'].includes(d.application)||!int(d.pressure,1,3))return null;
  if(d.application!=='circuit'&&d.circuitRouteIds!==undefined)return null;
+ if(d.application!=='sea'&&d.seaFormationSeal!==undefined)return null;
  const gates=p.originalMeridianGates?.gates||[],sessions=p.originalMeridianGates?.sessions||[];
  const proof=n=>{const g=gates[n-1],row=sessions.find(x=>x.seal===g?.sourceHash);return g&&row&&row.source.gateOpened&&row.source.gateNumber===n&&row.source.openedQuality===g.quality&&end(row.source)<=minute?g:null;};
  if(d.application==='qi-strike'){
@@ -24,6 +25,24 @@ function anatomy(p,d,minute,owner){
  if(d.application==='gate'){
   if(!int(d.gate,1,108)||d.routeId!==undefined)return null;const g=proof(d.gate);if(!g)return null;
   return {application:'gate',gate:d.gate,quality:g.quality,sourceSeals:[g.sourceHash],baseDC:G.gateSpec(d.gate).actualDC+(g.quality==='Flawed'?2:0)};
+ }
+ // The lower Dantian reservoir is an independent structural scope:
+ // regulation of draw and controlled return, not opening more passages,
+ // creating Qi, or raising reserve/flow by practising. Keep the original
+ // formation source even when the active reserve has passed to Web/IX.
+ if(d.application==='sea'){
+  const r=p.originalMeridianSea,formation=r?.attempts?.find(x=>x.seal===d.seaFormationSeal),q=formation?.source,
+   sea=r?.sea;
+  if(!['sea','web','advanced'].includes(owner)||d.gate!==undefined||d.routeId!==undefined||
+   !formation||formation.seal!==hash(q)||!q.accepted||!q.formed||q.stageAfter!==4||
+   !eq(q.seaAfter,sea)||end(q)>minute||r.completedAtMinute!==end(q)||sea?.rings!==1||
+   sea.formedAtMinute!==end(q)||gates.length!==108||!gates.every((_,i)=>proof(i+1))||
+   q.originalStageThreeGateHash!==gates.at(-1)?.sourceHash||
+   !prose(d.actualReservoirDrawAndReturnObservation)||d.noNewQiOrReserveExpansion!==true)return null;
+  const Sea=require('./meridian-shared-original-sea'),quality=Sea.qualities(gates),
+   law=Sea.working({...quality,foundationQuality:p.meridianTraining.foundationQuality,stability:sea.stability,minutes:15});
+  return {application:'sea',dantian:'lower',rings:sea.rings,purity:sea.purity,density:sea.density,
+   sourceSeals:[formation.seal,...gates.map(x=>x.sourceHash)],baseDC:law.actualDC};
  }
  if(!['web','advanced'].includes(owner)||d.gate!==undefined)return null;
  const w=p.originalMeridianWeb,form=w?.sessions?.find(x=>x.seal===w.originalStageFiveSourceHash);
