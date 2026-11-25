@@ -44,7 +44,7 @@ function verify(s,p){
  let mana=p.originalArcaneCircleTwo.manaRemaining,
   stability=p.originalArcaneCircleTwo.coreStability,
   points=0,completed=false,matrixIntegrity=null,priorDay=-1,
-  previousEnd=inheritedEnd,attempts=0;
+  previousEnd=inheritedEnd,attempts=0;const controlHistory=[];
  const nights=new Set(p.originalArcaneCircleTwo.sessions.filter(x=>
   x.source.origin===Second.RECOVERY).map(x=>x.source.originalNightSourceHash)),
   Offscreen=require('../world/independent-original-power-days'),
@@ -54,6 +54,11 @@ function verify(s,p){
   if(candidate&&q?.origin===H.NIGHT){
    if(row.seal!==hash(q)||!H.validNight(s,p,'arcane',q,previousEnd,nights,mana,Build.arcaneProfile(completed?3:2).mana,RESTORED_MANA_PER_ORIGINAL_NIGHT))return false;
    mana=q.after;previousEnd=q.completedMinute;continue;
+  }
+  if(candidate&&q?.origin==='candidate-independent-arcane-structural-control-v1'){
+   const Control=require('./independent-arcane-structural-control'),state={stage:completed?3:2,energy:mana,stability,stages:{},controlOwner:'matrix',lastDay:priorDay,lastEnd:previousEnd};
+   if(!Control.validEarlier(s,p,row,state,controlHistory))return false;
+   mana=state.energy;stability=state.stability;priorDay=state.lastDay;previousEnd=state.lastEnd;controlHistory.push(row);continue;
   }
   const External=require('./independent-arcane-external-mana');
   if(candidate&&q?.origin!==ORIGIN&&!(q?.origin===External.ORIGIN&&q.purpose===External.PURPOSE))return false;
