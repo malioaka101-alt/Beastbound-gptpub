@@ -257,7 +257,9 @@ function matrixRoot(s){
 function permanent(s){
  const base=matrixRoot(s);
  const fourth=require('./arcane-dynamic-architecture').candidateReplay(s,base);
- return require('./arcane-higher-circles').candidateReplay(s,fourth);
+ const root=require('./arcane-higher-circles').candidateReplay(s,fourth);
+ if(s.table?.arcaneArchitecture?.candidateStructuralControl!==undefined)require('./arcane-structural-control').verify(s,root);
+ return root;
 }
 // Identical permanent structural response for PC and independently earned NPC rites.
 function relativeFromRites(rows){
