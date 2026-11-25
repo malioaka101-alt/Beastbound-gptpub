@@ -446,6 +446,53 @@ for(const route of ['independent','capability']){
  A.throws(()=>P.permanent(forgedAttempt),/Dantian Sea attempt/);
  const dry=structuredClone(candidate);dry.player.qi=0;
  A.deepEqual(P.permanent(dry),P.permanent(candidate),'Permanent Sea structure survives empty Qi reserve');
+ // Original player parity: use the actual complete 108-Gate and Sea
+ // chain, not a fabricated NPC anatomy or copied resource pool.
+ {
+ const PC=require('../rules/meridian-player-circulation'),Rules=require('../rules'),Core=require('../rules/core'),Crypto=require('node:crypto'),
+  z=structuredClone(candidate),prose='Actual bounded circulation is witnessed through the original opened passage, controlled pressure and voluntary return.';
+ const digest=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ const formation=JSON.stringify(z.player.meridian.dantianSea),gates=JSON.stringify(z.player.meridian.gates),
+  capacity=z.player.maxQi,flow=z.player.meridian.flow,known=JSON.stringify(z.table.meridianTechniques);
+ const support={operation:{version:2,observation:prose,factors:[{axis:'preparation',level:'major-advantage',reason:'A genuinely prepared and familiar private exercise setting supports the same bounded pressure return.'}]}};
+ const changed={operation:{...support.operation,factors:[...support.operation.factors,{axis:'precision',level:'minor-obstacle',reason:'A finer observed pressure-return tolerance challenges the original exercise.'},{axis:'timing',level:'minor-advantage',reason:'The observed uninterrupted period supports the same voluntary return.'}]}};
+ const form=(sequence,independent=false)=>({pressureSequence:sequence,actualPressureTransitionObservation:prose,unassistedPressureTransitions:true,noAdditionalAnatomyOrExternalOutput:true,...(independent?{independentlyDesignedPressureSequence:true,actualIndependentPressureDesignObservation:prose}:{})});
+ function fund(cost,sta=1){for(let j=0;(z.player.qi<cost||z.player.stamina<sta)&&j<20;j++)U.sleep(z,{hours:8});A.ok(z.player.qi>=cost&&z.player.stamina>=sta);}
+ function witness(application,pressure,extra={}){
+  Core.event(z,'story',prose,{origin:PC.WITNESS,actorId:z.player.capabilityProfile.grouped.source.actorId,location:z.world.location,
+   application,pressure,...(application==='gate'?{gate:1}:{seaFormationSeal:earnedSea.sourceSeal,actualReservoirDrawAndReturnObservation:prose,noNewQiOrReserveExpansion:true}),
+   actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,
+   difficultyContexts:support,...extra});return {witnessIndex:z.log.length-1};
+ }
+ function act(kind,pressure,extra={},saved=0){
+  const cost=(extra.pressureSequence?.reduce((a,b)=>a+b,0)??pressure)+1-saved;fund(cost);
+  // Select a deterministic test seed, then run the actual original check.
+  for(let seed=1;seed<100000;seed++){if(Core.die({rngState:seed},20)===20){z.rngState=seed;break;}}
+  const args=witness(kind,pressure,extra),q=z.player.qi,sta=z.player.stamina,minute=z.world.minutes,rng={rngState:z.rngState};Core.die(rng,20);
+  const out=Rules.act(z,{system:'meridian',operation:'circulationWork',params:args});
+  A.equal(out.check.success,true);A.equal(out.qiSpent,cost);A.equal(z.player.qi,q-cost);
+  A.equal(z.player.stamina,sta-1);A.equal(z.table.combatants.player.stamina,z.player.stamina);
+  A.equal(z.world.minutes,minute+15);A.equal(z.rngState,rng.rngState);
+  const now=Rules.act(z,{system:'meridian',operation:'circulationStatus'}).profiles.find(x=>x.scope.application===kind);
+  A.deepEqual(now,out.mastery);return out;
+ }
+ for(const kind of ['gate','sea']){
+  A.equal(act(kind,1).mastery.degree,2);A.equal(act(kind,2).mastery.degree,5);
+  A.equal(act(kind,2,form([1,2,1]),1).mastery.degree,6);
+  A.equal(act(kind,3,form([1,3,2,3,1])).mastery.degree,7);
+  const design=form([1,2,1,3,2,1],true);
+  A.equal(act(kind,3,design,1).mastery.degree,8);
+  A.equal(act(kind,3,{...design,difficultyContexts:changed},1).mastery.degree,9);
+ }
+ A.equal(JSON.stringify(z.player.meridian.gates),gates);A.equal(JSON.stringify(z.player.meridian.dantianSea),formation);
+ A.equal(z.player.maxQi,capacity);A.equal(z.player.meridian.flow,flow);A.equal(JSON.stringify(z.table.meridianTechniques),known);
+ fund(3);const bad=witness('sea',1,{seaFormationSeal:'invented'}),before=JSON.stringify(z);
+ A.throws(()=>PC.work(z,bad),/Bounded/);A.equal(JSON.stringify(z),before);
+ const altered=structuredClone(z),last=altered.table.meridianStructuralCirculation.at(-1);
+ last.source.qiAfter++;last.seal=digest(last.source);A.throws(()=>P.permanent(altered),/resource proof differs/);
+ A.equal(PC.status(z).profiles.length,2);
+ console.log('P6 actual full-Gate and Sea player scoped mastery through IX PASS');
+ }
  console.log('Actual Stage IV original Sea: '+JSON.stringify(earnedSea));
  console.log('P2 authentic Middle and High Gates through all 108: '+JSON.stringify({
   realBandChecks:highBandChecks,
