@@ -8,6 +8,7 @@ on:
       - rules/meridian-shared-original-sea.js
       - rules/meridian-thousand-current.js
       - tests/rework-189-p7-thousand-current.test.js
+      - tests/rework-189-p7-thousand-current-prospective-player.test.js
       - rules/meridian-player-circulation.js
       - rules/congenital-origins.js
       - rules/congenital-phenotype.js
@@ -96,3 +97,4 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node tests/rework-189-p7-deep-basin-prospective-player.test.js
           node tests/rework-189-p7-thousand-current.test.js
+          node tests/rework-189-p7-thousand-current-prospective-player.test.js
