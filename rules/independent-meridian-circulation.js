@@ -179,8 +179,12 @@ function plan(p,q,energy,history){
   const spec=require('./independent-original-qi-strike').candidateSpecification(),D=require('./situational-difficulty');
   return {dc:D.derive(scope.baseDC,D.forActor(d,'operation')).dc,qiSpent:spec.qiCost,staminaSpent:1,control:null};
  }
+ return structuralPlan(scope,d,q.startMinute,energy,history);
+}
+function structuralPlan(scope,d,minute,energy,history){
+ if(!scope||scope.application!==d?.application||scope.application==='qi-strike'||!int(d.pressure,1,3)||energy.flow<d.pressure)return null;
  const form=pattern(d);if(form===false)return null;
- const v=mastery(history,scope,q.startMinute);if(form&&(!v.currentlyApplicable||v.degree<5))return null;
+ const v=mastery(history,scope,minute);if(form&&(!v.currentlyApplicable||v.degree<5))return null;
  const traversals=scope.application==='circuit'?scope.legs.length:1,
   baseQi=(form?form.load:d.pressure)*traversals+(scope.baseQi??1),control=v.currentlyApplicable&&d.pressure<=v.verifiedPressure?{sourceSeals:v.currentSourceSeals,overheadSaved:1}:null;
  // Only one unit of local exercise overhead; actual circulated pressure
@@ -240,4 +244,4 @@ function work(s,{actorId,witnessIndex,...extra}={}){
  return {actorId,independentlyAccepted:q.accepted,success:!!q.check?.success,elapsedMinutes:q.actualMinutes,qiSpent:q.qiSpent,observableInjury:!eq(q.woundsBefore,q.woundsAfter),
   ...(scope.application==='qi-strike'?{techniqueId:'qi_strike',learned:!!q.check?.success,noAutomaticStageOrCombatGrant:true}: {noStageOrTechnique:true})};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,rows,anatomy,pattern,mastery,profiles,plan,replay,work:(s,p)=>C.atomic(s,t=>work(t,p))});
+module.exports=Object.freeze({ORIGIN,WITNESS,rows,anatomy,pattern,mastery,profiles,structuralPlan,plan,replay,work:(s,p)=>C.atomic(s,t=>work(t,p))});
