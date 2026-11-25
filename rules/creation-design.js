@@ -600,11 +600,12 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,...extra}){
  return C.atomic(s,t=>{
   const {d,p}=originalDesign(t,id),root=variantRoot(t,p),actor=t.player.capabilityProfile?.grouped?.source?.actorId,start=t.world.minutes,
    w=Number.isInteger(witnessIndex)?structuredClone(t.log[witnessIndex]):null,body=t.table?.combatants?.player,pc=t.player,
-   rec=d.personalDevelopment,law=variantLaw(root,w?.details?.mode);
+   rec=d.personalDevelopment;
   if(Object.keys(extra).length||minutes!==15||typeof approach!=='string'||approach.trim().length<12||approach.length>500||
    t.battle||t.encounter||t.table?.activeTacticalPursuit||!actor||!variantWitness(t,w,d,root,start,actor)||w.details.location!==t.world.location||
    (rec&&(replayVariant(t,d,p)||rec.attempts.length>=480||rec.attempts.some(x=>x.source.witnessHash===hash(w))||rec.attempts.at(-1).source.finishedMinute>start))||
    start<Math.max(d.source.finishedAtMinute,root.learnedMinute))throw Error('Current safe personal modification and fresh source witness required');
+  const law=variantLaw(root,w.details.mode);
   const native=root.system==='arcane'?require('./arcane-spark').attackProfile(t,root.techniqueId):require('./meridian-qi-strike').attackProfile(t,root.techniqueId);
   if(!body||body.status!=='ok'||!eq(body.wounds,[0,0,0])||body.ward||pc.conditions?.length||body.stamina!==pc.stamina||
    !safeInt(pc.stamina,1,1000000000)||!safeInt(pc[law.resource],law.energy,1000000000)||native.techniqueId!==root.techniqueId)
