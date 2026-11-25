@@ -7,6 +7,12 @@ on:
       - implementation/189-capability-rework
     paths:
       - .github/workflows/rework-189-p6-arcane-internal-control.yml
+      - tests/rework-189-p2-early-arcane.test.js
+      - rules/power-overview.js
+      - rules/arcane-early-capability.js
+      - rules/arcane-dynamic-architecture.js
+      - rules/arcane-higher-circles.js
+      - rules/independent-later-physical-projection.js
   workflow_dispatch:
 permissions:
   contents: read
