@@ -96,13 +96,38 @@ function fieldInitial(s,base,x){
   throw Error('Actual measured Fifth Circle field scope and original Fourth Circle source required');
  return Depth.initial(5,d,Build.arcaneProfile(4).channels);
 }
+function tissueProof(s,d){
+ const anatomy=require('./meridian-physique-capability').anatomy(s,d?.anatomySource);
+ if(d.architectureScope?.tissueId!==anatomy.tissueKey.replace(/:/g,'-')||
+  d.actualExistingTissueAndManaCompatibility!==true||d.noNewTraitOrganOrExternalConduit!==true||
+  !prose(d.actualNerveOrSensoryResponse,24,900)||!prose(d.biologicalOverloadLimit,24,900))
+  throw Error('Actual existing Arcane tissue and biological overload source required');
+ return anatomy;
+}
+function scopeMatches(s,stage,d,arch,x){
+ if(stage===5)return d.noAutomaticFieldEffect===true&&d.measuredRadiusMetres===arch.scope.radiusMetres;
+ if(stage===6)return eq(tissueProof(s,d),x.candidateTissue);
+ return false;
+}
+function stageInitial(s,base,x){
+ if(x.stage===5)return fieldInitial(s,base,x);
+ const d=x.witness?.details,prior=base.earnedFifth;
+ if(x.stage!==6||x.kind!=='tissue'||!prior||x.predecessor!==prior.sourceSeal||
+  !int(x.minute,prior.completedMinute,s.world.minutes)||!witnessed(s,x.witness,MAP,x.minute,x.location)||
+  d.circle!==6||d.kind!=='tissue'||d.priorFormationSeal!==prior.sourceSeal||d.existingChannels!==Build.arcaneProfile(5).channels||
+  !Depth.valid(6,'map',d,null,Build.arcaneProfile(5).channels)||
+  !SPEC[6].sourceFields.every(k=>prose(d[k],24,900))||!prose(d.countertest,24,900)||
+  !eq(tissueProof(s,d),x.candidateTissue))
+  throw Error('Actual existing Sixth Circle tissue scope and original Fifth Circle source required');
+ return Depth.initial(6,d,Build.arcaneProfile(5).channels);
+}
 function snapshot(s,r,e,kind){
- const p=s.player,a=p.arcane,b=s.table?.combatants?.player,d=e.details;
+ const p=s.player,a=p.arcane,b=s.table?.combatants?.player,d=e.details,stage=r.source.stage;
  if(!b||b.status!=='ok'||b.stamina!==p.stamina||b.ward||b.candidateMeridianReinforcement||b.wounds.some(n=>n>0)||p.conditions?.length||
   s.table?.activeTacticalPursuit||!witnessed(s,e,kind==='practice'?PRACTICE:kind==='repair'?REPAIR:TEST,s.world.minutes,s.world.location)||
-  d.circle!==5||d.designSeal!==r.seal||d.measuredRadiusMetres!==r.architecture.scope.radiusMetres||d.noAutomaticFieldEffect!==true||
-  !Depth.valid(5,kind,d,r.architecture,Build.arcaneProfile(4).channels))
-  throw Error('Current actual field component, radius and safe canonical body required');
+  d.circle!==stage||d.designSeal!==r.seal||!scopeMatches(s,stage,d,r.architecture,r.source)||
+  !Depth.valid(stage,kind,d,r.architecture,Build.arcaneProfile(stage-1).channels))
+  throw Error('Current actual Arcane component, original scope and safe canonical body required');
  return {actorId:actor(s),location:s.world.location,designSeal:r.seal,
   intelligence:p.attributes.int,rank:p.skills.arcana.rank,stabilityBefore:a.coreStability,
   rngBefore:s.rngState,manaBefore:p.mana,staminaBefore:p.stamina,maxManaBefore:p.maxMana,skillBefore:structuredClone(p.skills.arcana)};
@@ -115,62 +140,75 @@ function finish(s,b,check){
 function candidateReplay(s,base){
  const a=s.player.arcane,l=s.table?.arcaneArchitecture?.higherCircles;
  if(!l){if(a.circles>=5)throw Error('Original candidate Fifth Circle formation missing');return base;}
- const need=v=>{if(!v)throw Error('Original candidate Fifth Circle field, check or resource proof differs');};
- need(l.origin===ORIGIN&&l.circles&&Object.keys(l.circles).length===1&&Object.hasOwn(l.circles,'5'));
- const r=l.circles[5],x=r?.source;
+ if(l.origin!==ORIGIN||!l.circles||Array.isArray(l.circles)||!Object.hasOwn(l.circles,'5')||Object.keys(l.circles).some(k=>!['5','6'].includes(k)))
+  throw Error('Original candidate Fifth Circle field, check or resource proof differs');
+ let result=base;
+ for(const stage of [5,6]){
+  const r=l.circles[stage];
+  if(!r){if(a.circles>=stage)throw Error('Original candidate higher Circle formation missing');continue;}
+  if(stage===6&&!result.earnedFifth)throw Error('Original candidate Fifth Circle must precede Living Lattice');
+  result=replayStage(s,result,r,stage);
+ }
+ return result;
+}
+function replayStage(s,base,r,stage){
+ const a=s.player.arcane,need=v=>{if(!v)throw Error(stage===5?'Original candidate Fifth Circle field, check or resource proof differs':'Original candidate Sixth Circle tissue, check or resource proof differs');};
+ const x=r?.source;
  need(r?.origin===ORIGIN&&x?.origin===ORIGIN&&r.seal===hash(x)&&x.witnessHash===hash(x.witness)&&
   prose(x.design,30,900)&&prose(x.channelModel,25,900)&&prose(x.interference,25,900)&&prose(x.safety,25,900)&&
   x.grantsNoSpell===true&&x.lawRef===null&&x.lawHash===null&&Array.isArray(r.attempts)&&Array.isArray(r.repairs)&&Array.isArray(r.tests));
- const arch=fieldInitial(s,base,x),used=new Set([x.witnessHash]);let last=x.minute,strain=0,formed=null;
+ const arch=stageInitial(s,base,x),used=new Set([x.witnessHash]);let last=x.minute,strain=0,formed=null;
  const events=[...r.attempts.map(row=>({row,kind:'practice'})),...r.repairs.map(row=>({row,kind:'repair'})),...r.tests.map(row=>({row,kind:'form'}))].sort((u,v)=>u.row.source.minute-v.row.source.minute);
  need(events.length<=1024);
  for(const {row,kind} of events){
   const t=row.source,b=t.candidate,d=t.witness?.details;
-  need(!formed&&row.origin===ORIGIN&&t.origin===ORIGIN&&row.seal===hash(t)&&t.stage===5&&t.kind===(kind==='form'?'test':kind)&&
+  need(!formed&&row.origin===ORIGIN&&t.origin===ORIGIN&&row.seal===hash(t)&&t.stage===stage&&t.kind===(kind==='form'?'test':kind)&&
    int(t.minute,last,s.world.minutes)&&int(t.minutes,kind==='form'?30:15,480)&&t.minute+t.minutes<=s.world.minutes&&
-   b?.actorId===actor(s)&&b.designSeal===r.seal&&d?.designSeal===r.seal&&d.circle===5&&
+   b?.actorId===actor(s)&&b.designSeal===r.seal&&d?.designSeal===r.seal&&d.circle===stage&&
    witnessed(s,t.witness,kind==='practice'?PRACTICE:kind==='repair'?REPAIR:TEST,t.minute,b.location)&&
-   t.witnessHash===hash(t.witness)&&!used.has(t.witnessHash)&&d.noAutomaticFieldEffect===true&&
-   d.measuredRadiusMetres===arch.scope.radiusMetres&&Depth.valid(5,kind,d,arch,Build.arcaneProfile(4).channels)&&
+   t.witnessHash===hash(t.witness)&&!used.has(t.witnessHash)&&scopeMatches(s,stage,d,arch,x)&&Depth.valid(stage,kind,d,arch,Build.arcaneProfile(stage-1).channels)&&
    int(b.intelligence,1,30)&&int(b.rank,0,5)&&b.rank===b.skillBefore?.rank&&int(b.stabilityBefore,kind==='repair'?1:35,100)&&int(b.rngBefore,1,0xffffffff));
-  const law=Law.arcaneHigher(SPEC[5],kind,t.minutes,b.intelligence,b.rank,b.stabilityBefore),rng={rngState:b.rngBefore},
+  const law=Law.arcaneHigher(SPEC[stage],kind,t.minutes,b.intelligence,b.rank,b.stabilityBefore),rng={rngState:b.rngBefore},
    roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,law.modifier,law.dc)},skill=structuredClone(b.skillBefore);
   E.applySkillPractice(skill,check.success?2:1,Math.floor(t.minute/8640));
-  const before=Depth.total(arch),after=Law.arcaneState(5,kind,0,strain,b.stabilityBefore,check);
+  const before=Depth.total(arch),after=Law.arcaneState(stage,kind,0,strain,b.stabilityBefore,check);
   need(eq(check,t.check)&&t.roll===roll&&b.rngAfter===rng.rngState&&eq(skill,b.skillAfter)&&
    t.checkEvent?.type==='roll'&&t.checkEventHash===hash(t.checkEvent)&&eq(t.checkEvent.details,check)&&t.checkEvent.day===t.witness.day&&t.checkEvent.time===t.witness.time&&
    t.manaSpent===law.energy&&t.staminaSpent===law.stamina&&int(b.manaBefore,law.energy,100000)&&int(b.staminaBefore,law.stamina,100000)&&
    int(b.maxManaBefore,b.manaBefore,100000)&&b.manaAfter===b.manaBefore-law.energy&&b.staminaAfter===b.staminaBefore-law.stamina&&b.stabilityAfter===after.stability&&
-   b.maxManaAfter===(kind==='form'&&check.success?Math.max(b.maxManaBefore,Build.arcaneProfile(5).mana):b.maxManaBefore));
+   b.maxManaAfter===(kind==='form'&&check.success?Math.max(b.maxManaBefore,Build.arcaneProfile(stage).mana):b.maxManaBefore));
   if(kind==='practice'){
    need(strain<5&&prose(d.measuredResponse,24,900)&&prose(d.resistance,24,900));
-   const score=Response.profile(s,Depth.aptitude(5,d.architectureComponent)).score,
-    change=Depth.correction(5,arch,d,check,score,require('./meridian-web-capability').response);
+   const score=Response.profile(s,Depth.aptitude(stage,d.architectureComponent)).score,
+    change=Depth.correction(stage,arch,d,check,score,require('./meridian-web-capability').response);
    need(eq(t.candidateResponse,change)&&t.earned===change.correction/1000&&t.strainAdded===after.strain-strain&&t.points===Depth.apply(arch,change));
   }else if(kind==='repair'){
    need(strain>0&&prose(d.examinedFailure,24,900)&&prose(d.restorativeGeometry,24,900)&&t.strainBefore===strain&&t.strainAfter===after.strain);
   }else{
    need(before===6&&strain<=2&&t.pointsAtAttempt===6&&t.strainAtAttempt===strain&&t.formed===check.success&&prose(d.independentCountertest,24,900)&&prose(d.limitObserved,24,900));
    if(check.success){
-    const p=Build.arcaneProfile(5);
+    const p=Build.arcaneProfile(stage);
     need(eq(t.capacity,{oldMana:b.manaBefore,newMana:b.manaAfter,oldMax:b.maxManaBefore,newMax:b.maxManaAfter,channels:p.channels,intake:p.intake,prepared:p.prepared,complexity:p.maxComplexity}));
     formed=row;
    }else need(t.capacity===null);
   }
   strain=after.strain;last=t.minute+t.minutes;used.add(t.witnessHash);
  }
- need(eq(r.architecture,arch)&&r.points===Depth.total(arch)&&r.strain===strain&&eq(r.transition,formed)&&!!formed===(a.circles===5));
- const result={...base,fieldArchitecture:{scope:arch.scope,components:arch.components,points:r.points,strain:r.strain,sourceSeal:r.seal,formed:!!formed,noAutomaticFieldEffect:true}};
+ need(eq(r.architecture,arch)&&r.points===Depth.total(arch)&&r.strain===strain&&eq(r.transition,formed)&&!!formed===(a.circles>=stage));
+ const key=stage===5?'fieldArchitecture':'livingLattice',earnedKey=stage===5?'earnedFifth':'earnedSixth',
+  result={...base,[key]:{scope:arch.scope,components:arch.components,points:r.points,strain:r.strain,sourceSeal:r.seal,formed:!!formed,
+   ...(stage===5?{noAutomaticFieldEffect:true}:{anatomy:structuredClone(x.candidateTissue),noNewTraitOrganOrExternalConduit:true})}};
  if(!formed)return result;
- need(a.higherGeometry===x.design);
+ if(a.circles===stage)need(a.higherGeometry===x.design);
  const quality=Math.min(({exceptional:1000,strong:850,success:650})[formed.source.check.degree]||0,formed.source.candidate.stabilityBefore*10);
  need(quality>0);
- const v={...base.relativePermille};v.force+=Math.trunc(75000*quality/1000);v.speed+=Math.trunc(5625*quality/1000);v.impactTolerance+=Math.trunc(250000*quality/1000);
- v.latency=Math.max(1,Math.ceil(v.latency*(1-(1-45/75)*quality/1000)));
- const scope=structuredClone(arch.scope),completedMinute=formed.source.minute+formed.source.minutes,
-  fieldMatrix={name:'Field-Matrix Coherence',after:5,completedMinute,sourceSeals:[...r.attempts.filter(t=>t.source.check.success&&t.source.candidateResponse.complete).map(t=>t.seal),formed.seal],scope,noAutomaticFieldEffect:true};
- return {...result,relativePermille:v,earnedEarlyStructures:[...base.earnedEarlyStructures,'circle5'],fieldMatrix,
-  earnedFifth:{sourceSeal:formed.seal,completedMinute,quality,scope,designSeal:r.seal},laterFormationQuality:quality,laterCalibration:'candidate-D14-higher-four-channel-v1'};
+ const v={...base.relativePermille},delta=stage===5?[75000,5625,250000,45/75]:[400000,21250,1700000,20/45];
+ v.force+=Math.trunc(delta[0]*quality/1000);v.speed+=Math.trunc(delta[1]*quality/1000);v.impactTolerance+=Math.trunc(delta[2]*quality/1000);
+ v.latency=Math.max(1,Math.ceil(v.latency*(1-(1-delta[3])*quality/1000)));
+ const scope=structuredClone(arch.scope),completedMinute=formed.source.minute+formed.source.minutes;
+ const milestone=stage===5?{fieldMatrix:{name:'Field-Matrix Coherence',after:5,completedMinute,sourceSeals:[...r.attempts.filter(t=>t.source.check.success&&t.source.candidateResponse.complete).map(t=>t.seal),formed.seal],scope,noAutomaticFieldEffect:true}}:{};
+ return {...result,relativePermille:v,earnedEarlyStructures:[...base.earnedEarlyStructures,'circle'+stage],...milestone,
+  [earnedKey]:{sourceSeal:formed.seal,completedMinute,quality,scope,designSeal:r.seal,...(stage===6?{anatomy:structuredClone(x.candidateTissue)}:{})},laterFormationQuality:quality,laterCalibration:'candidate-D14-higher-four-channel-v1'};
 }
 
 function verify(s){
@@ -285,7 +323,7 @@ function verify(s){
  return true;
 }
 function prerequisite(s,stage,{care=false}={}){
- if(candidate(s)&&stage!==5)throw Error('Later candidate Circle requires its own verified structural integration');
+ if(candidate(s)&&![5,6].includes(stage))throw Error('Later candidate Circle requires its own verified structural integration');
  const spec=required(stage),prior=previous(s,stage);
  const a=s.player.arcane;
  if(a.coreStability<35&&!care)throw Error('Actual unstable Mana Core needs individual repair before advanced work');
@@ -327,7 +365,8 @@ function mapOriginal(s,p={}){
   witness:e,witnessHash:hash(e),lawRef,lawHash,
   ...(p.stage===9?{placeId:loc.id,siteName:loc.name}:{}),
   grantsNoSpell:true};
- const initial=candidate(s)?fieldInitial(s,fourthRoot(s),source):null;
+ if(candidate(s)&&p.stage===6)source.candidateTissue=tissueProof(s,d);
+ const initial=candidate(s)?stageInitial(s,candidateReplay(s,fourthRoot(s)),source):null;
  s.table.arcaneArchitecture.higherCircles||={origin:ORIGIN,circles:{}};
  s.table.arcaneArchitecture.higherCircles.circles[p.stage]={
   origin:ORIGIN,source,seal:hash(source),points:0,
@@ -358,7 +397,7 @@ function workOriginal(s,p={}){
  const start=s.world.minutes,b=candidate(s)?snapshot(s,r,e,'practice'):null;s.player.mana-=mana;s.player.stamina-=stamina;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:mode.modifier,dc:mode.dc,label:'Earned Arcane '+spec.name+' physical calibration'});
- const delta=b?Depth.correction(5,r.architecture,e.details,check,Response.profile(s,Depth.aptitude(5,e.details.architectureComponent)).score,require('./meridian-web-capability').response):null;
+ const delta=b?Depth.correction(p.stage,r.architecture,e.details,check,Response.profile(s,Depth.aptitude(p.stage,e.details.architectureComponent)).score,require('./meridian-web-capability').response):null;
  const ev=structuredClone(s.log.at(-1)),earned=delta?delta.correction/1000:check.success?check.progress:0,
   strainAdded=check.degree==='severe failure'?3:0;
  if(strainAdded)a.coreStability=Math.max(1,a.coreStability-3);
