@@ -453,7 +453,9 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
   A.equal(out.observedContacts.every(x=>x.accepted),true);A.equal(out.observedContacts.filter(x=>x.hit).length,interrupt?1:people.length);
   if(interrupt){A.equal(out.observedContacts[1].interrupted,true);A.equal(z.table.combatants.npc_person_2.status,'knocked_out');}
   for(const t of people){const id=t.p.id,p=z.table.realm.emergentPeople.people[id];A.equal(p.originalMeridianWeb.energy.currentQi,spent[id].qi-3);
-   A.equal(owner.verify(z,p),true);A.equal(z.table.combatants['npc_'+id].stamina,spent[id].sta-1);}
+   A.equal(owner.verify(z,p),true);const incoming=z.battle.rows[0].source.result.contacts.find(x=>x.source.decision.source.window.targetId==='npc_'+id)?.source.attack;
+   const brace=interrupt&&id==='person_2'?3:0;A.equal(incoming?.braced??false,brace>0);
+   A.equal(z.table.combatants['npc_'+id].stamina,spent[id].sta-1-brace);}
   A.equal(JSON.stringify(z.table.combatants.player),originalPlayer);A.equal(z.player.qi,playerQi);
   if(!interrupt)A.equal(z.rngState,initialWorldRng);
   A.equal(z.world.minutes,initialMinute);A.equal(out.elapsed.value,'4000000');
