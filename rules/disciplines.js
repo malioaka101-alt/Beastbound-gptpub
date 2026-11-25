@@ -86,8 +86,9 @@ function relevantPublicTheory(npc,system){
  return !!(rule.topic.test(npc.topic)&&
   (declared||rule.profession.test(npc.profession)));
 }
-function witnessedTheory(s,system,guideId){
+function witnessedTheory(s,system,guideId,atMinute=s.world.minutes){
  if(guideId===undefined)return null;
+ if(!Number.isSafeInteger(atMinute)||atMinute<0||atMinute>s.world.minutes)throw Error('Actual historical lesson time required');
  const npc=typeof guideId==='string'?E.NPCS[guideId]:null;
  if(!npc||!relevantPublicTheory(npc,system))
   throw Error('No source-backed relevant theoretical knowledge from that person is established');
@@ -100,7 +101,7 @@ function witnessedTheory(s,system,guideId){
  // teaching, nor may it erase the saved original sourced lesson.
  const row=ledger?.records?.slice().reverse().find(x=>
   x.npcId===guideId&&x.origin==='witnessed-npc-professional-topic'&&
-  x.heard===npc.topic);
+  x.heard===npc.topic&&Number.isInteger(x.worldMinute)&&x.worldMinute<=atMinute);
  const source='Direct in-person professional conversation with '+npc.name+
   ' at '+loc.name;
  if(!row||row.heard!==npc.topic||row.name!==npc.name||
@@ -2281,4 +2282,4 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
   privateDiceAndPotentialNotDisclosed:true,
   noFreeQiOrTechnique:true};
 }
-module.exports={originalActorTrainingProfile,originalActorSessionContext,disciplineSceneWitness,NPC_DISCIPLINE_WITNESS,npcMeridianStageOneRite,npcMeridianPractice,npcMeridianPrivateStatus,verifyNpcMeridian,difficultyPreview,KEYS,currentTarget,status,practice,breakthrough,gatePractice,arcaneCircleWork,seaStatus,seaWork,matrixStatus,matrixWork,verifyThirdCircle,organStatus,organWork,organEarned,organIntermediates};
+module.exports={witnessedTheory,originalActorTrainingProfile,originalActorSessionContext,disciplineSceneWitness,NPC_DISCIPLINE_WITNESS,npcMeridianStageOneRite,npcMeridianPractice,npcMeridianPrivateStatus,verifyNpcMeridian,difficultyPreview,KEYS,currentTarget,status,practice,breakthrough,gatePractice,arcaneCircleWork,seaStatus,seaWork,matrixStatus,matrixWork,verifyThirdCircle,organStatus,organWork,organEarned,organIntermediates};
