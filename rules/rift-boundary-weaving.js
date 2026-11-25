@@ -87,7 +87,7 @@ function verify(s){
  const occupied=new Map(),history=[];
  for(const item of r.attempts){
   const a=item?.source,d=a?.witness?.details;
-  if(!a)return false;
+  if(!a||!require('./functional-technique-composition').verify(s,'rift_weave',a,a.startMinute))return false;
   const scoped=a.weaveEnvelopeProtocol===1,control=scoped?Capability.control(history,a):null;
   if(a.constructionDesignProtocol!==undefined){const design=Capability.design(history,a);if(!scoped||s.mechanicsVersion!==2||a.constructionDesignProtocol!==1||!design||JSON.stringify(design)!==JSON.stringify(a.constructionDesignResolution))return false;}
   else if(a.constructionDesignResolution!==undefined)return false;
@@ -225,6 +225,7 @@ function weave(s,p={}){
   dc=Local.weaveSpec(d.areaSquareMetres,time,strain,risk.danger,attributeScore,skillRank).dc-(control?.controlDC??0);
  const design=candidate?Capability.design(existing?.attempts||[],{startMinute:now,witness,riskAdjustment:risk.danger}):null;
  if(design===false)throw Error('Actual bounded personal construction design and prior measured source required');
+ const functional=require('./functional-technique-composition').match(s,'rift_weave',{witness,mode:d.mode,area:d.areaSquareMetres,duration:d.supportMinutes},now);
  const c=C.check(s,{modifier,dc,label:'Genuinely witnessed local Rift Boundary Weaving IV'});
  const rollEvent=structuredClone(s.log.at(-1)),
   strainAdded=Local.strainAdded(c);
@@ -246,7 +247,7 @@ function weave(s,p={}){
   wounded:strainAdded>0,
   activeFrom:c.success?now+time:null,
   activeUntil:c.success?now+time+d.supportMinutes:null,
-  witness,witnessHash:hashWitness};
+  witness,witnessHash:hashWitness,...(functional?{personalFunctionalComposition:functional}:{})};
  const receipt={origin:SOURCE,source:src,seal:hash(src)};
  const ledger=existing||{origin:SOURCE,
   anchorHash:hash(s.player.rift.anchorProof),
@@ -262,6 +263,6 @@ function weave(s,p={}){
   segmentId:d.segmentId,activeUntil:src.activeUntil,
   strength:c.success?'source-verified local spatial microstructure':null,
   staminaSpent:cost,minutes:time,wounded:strainAdded>0,
-  currentStep:s.player.rift.step,noPortalOpened:true,noGlobalWorldSealChanged:true};
+  currentStep:s.player.rift.step,...(functional?{personalFunctionalComposition:functional}:{}),noPortalOpened:true,noGlobalWorldSealChanged:true};
 }
 module.exports={SOURCE,WITNESS,status,weave:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>weave(t,p)):weave(s,p),verify,support,scopedSupport,supportProof,earnedAt,observed};

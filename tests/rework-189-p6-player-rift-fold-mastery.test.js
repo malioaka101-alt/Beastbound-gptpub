@@ -176,6 +176,28 @@ console.log('P6 player Fold alternate measured reference execution, own Weave IV
 
 // Continue the SAME native candidate with genuinely earned I–IV, real
 // protected construction V, then integrated VI. No version switch.
+{
+ const Design=require('../rules/creation-design'),F=require('../rules/functional-technique-composition'),z=structuredClone(s);
+ const mk=(properties,fn,range,area,duration)=>{
+  const d=Design.draft(z,{title:'Individually measured '+fn,purpose:'Develop an individually controlled local spatial method using established anatomy and measured conditions.',medium:'technique',system:'rift',function:fn,magnitude:0,range,area,duration,novelty:'novel',functionalProperties:properties}),rec=z.table.creationDesigns.records[d.id],root=F.root(z,rec.proposal);
+  C.event(z,'story',phrase,{origin:Design.VARIANT_WITNESS,location:z.world.location,actorId:z.player.capabilityProfile.grouped.source.actorId,designId:d.id,designSourceHash:rec.sourceHash,learnedSeal:root.learnedSeal,mode:'composed',functionalProperties:properties,actualPracticeMinutes:5,noLivingTargetOrDamage:true,controlledReturn:true,noSecondTechnique:true,actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase});
+  for(let i=1;i<1024;i++){const seed=Math.imul(i,2654435761)>>>0;if(C.die({rngState:seed},20)===20){z.rngState=seed;break;}}
+  A.equal(Design.developPersonal(z,{id:d.id,witnessIndex:z.log.length-1,minutes:5,approach:phrase}).developed,true);
+  return {id:d.id,sourceSeal:Design.earnedPersonal(z,d.id).candidateVariation.sourceSeal};
+ };
+ const w=mk({effect:'rift_weave',limits:{mode:'reinforce',maxAreaSquareMetres:4,maxSupportMinutes:60}},'ward','close','3m','1hour'),
+  f=mk({effect:'rift_fold',limits:{maxDistanceMetres:4,support:'weave-assisted'}},'move','close','single','instant');
+ C.event(z,'story',phrase,{origin:Weave.WITNESS,boundaryId:'riftglass_wardline',segmentId:'composed_span',mode:'reinforce',location:z.world.location,areaSquareMetres:4,supportMinutes:60,originalSpatialFabric:phrase,observedLocalChange:phrase,independentPressureCountertest:phrase,actualEnergyLimit:phrase,crossesBoundary:false,opensPortal:false,globalSealChanged:false,personalFunctionalDesign:w});
+ let ix=z.log.length-1;
+ const built=Design.usePersonal(z,{id:w.id,witnessIndex:ix,minutes:45});A.equal(built.success,true);A.equal(built.personalFunctionalComposition.sourceSeal,w.sourceSeal);
+ ix=observe(z,z.table.riftFoldSteps.currentPosition,destination===z.table.riftFoldSteps.currentPosition?origin:destination,4,undefined,'composed_span');
+ z.log[ix].details.personalFunctionalDesign=f;
+ const wrong=structuredClone(z);wrong.log[ix].details.measuredDistanceMetres=5;wrong.log[ix].details.safeRangeMetres=6;const frozen=JSON.stringify(wrong);
+ A.throws(()=>Design.usePersonal(wrong,{id:f.id,witnessIndex:ix}),/composition envelope/);A.equal(JSON.stringify(wrong),frozen);
+ const moved=Design.usePersonal(z,{id:f.id,witnessIndex:ix});A.equal(moved.success,true);A.equal(moved.localBoundarySupport,1);A.equal(moved.personalFunctionalComposition.sourceSeal,f.sourceSeal);
+ A.equal(Fold.verify(JSON.parse(JSON.stringify(z))),true);A.equal(Weave.verify(z),true);
+ const bad=structuredClone(z),row=bad.table.riftFoldSteps.attempts.at(-1);row.source.personalFunctionalComposition.properties.limits.maxDistanceMetres=12;row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');A.equal(Fold.verify(bad),false);
+}
 const Pocket=require('../rules/rift-pocket-architecture'),Adapt=require('../rules/rift-adaptation');
 recoverForTrials(22);pressure('quiet');
 C.event(s,'story',phrase,{origin:Weave.WITNESS,boundaryId:'riftglass_wardline',segmentId:'mastery_exterior_span',mode:'reinforce',location:s.world.location,areaSquareMetres:4,supportMinutes:360,originalSpatialFabric:phrase,observedLocalChange:phrase,independentPressureCountertest:phrase,actualEnergyLimit:phrase,crossesBoundary:false,opensPortal:false,globalSealChanged:false});

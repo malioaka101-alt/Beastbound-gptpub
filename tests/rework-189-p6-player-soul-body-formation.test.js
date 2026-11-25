@@ -61,6 +61,25 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
   A.equal(pulseView().degree,degree);A.equal(Ethics.verify(s),true);
  }
  A.equal(pulseView().currentlyApplicable,true);A.equal(s.player.soul.phase,7);
+ {
+  const Design=require('../rules/creation-design'),F=require('../rules/functional-technique-composition');
+  const z=structuredClone(s);
+  for(const [properties,fn,range,area,duration] of [[{effect:'soul_stabilize',limits:{maxMinutes:30,minInstability:2}},'mend','self','single','10min'],[{effect:'soul_pulse',limits:{maxMinutes:10,maxRadiusMetres:2}},'ward','self','3m','10min']]){
+   rest(z,8,8);const d=Design.draft(z,{title:'Personal '+fn+' expression',purpose:'Refine the actual established spiritual function within a measured limit and return.',medium:'technique',system:'soul',function:fn,magnitude:0,range,area,duration,novelty:'novel',functionalProperties:properties}),r=z.table.creationDesigns.records[d.id],root=F.root(z,r.proposal);
+   choose(z);let ix=witness(z,Design.VARIANT_WITNESS,{actorId:z.player.capabilityProfile.grouped.source.actorId,designId:d.id,designSourceHash:r.sourceHash,learnedSeal:root.learnedSeal,mode:'composed',functionalProperties:properties,actualPracticeMinutes:7,noLivingTargetOrDamage:true,controlledReturn:true,noSecondTechnique:true,actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase});
+   A.equal(Design.developPersonal(z,{id:d.id,witnessIndex:ix,minutes:7,approach:phrase}).developed,true);
+   const mark={id:d.id,sourceSeal:Design.earnedPersonal(z,d.id).candidateVariation.sourceSeal};rest(z,8,8);choose(z);
+   if(fn==='mend'){
+    // Controlled existing injury only; actual treatment and costs remain native.
+    z.player.soul.stability=95;ix=witness(z,Ethics.HEAL,{injuryBefore:95,observedInjury:phrase,treatmentLimit:phrase,personalFunctionalDesign:mark});
+    const out=Design.usePersonal(z,{id:d.id,witnessIndex:ix,minutes:15});A.equal(out.stabilityAfter,97);A.equal(out.reserveSpent,2);A.equal(out.personalFunctionalComposition.sourceSeal,mark.sourceSeal);
+   }else{
+    ix=witness(z,Ethics.FIELD,{radiusMetres:2,independentCounter:counter,personalBoundary:phrase,personalFunctionalDesign:mark});
+    const out=Design.usePersonal(z,{id:d.id,witnessIndex:ix,radius:2,minutes:10});A.equal(out.sustained,true);A.equal(out.personalFunctionalComposition.sourceSeal,mark.sourceSeal);
+   }
+   A.equal(Ethics.verify(JSON.parse(JSON.stringify(z))),true);
+  }
+ }
  console.log('P6 native isolated Soul I–VII, all three bridges, alternate application control and intrinsic physical projection PASS '+JSON.stringify(view.relativePermille));
 }
 {

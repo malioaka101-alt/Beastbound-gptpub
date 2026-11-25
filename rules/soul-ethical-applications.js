@@ -60,7 +60,7 @@ function sourceVerified(s){
  }
  for(const row of t.healing){
   const a=row?.source;
-  if(!checkRoll(row,'healing')||
+  if(!checkRoll(row,'healing')||!require('./functional-technique-composition').verify(s,'soul_stabilize',a,a.minute)||
    a.witness.details?.origin!==HEAL||
    a.witness.details?.injuryBefore!==a.before||
    !integer(a.before,1,99)||!integer(a.after,1,100)||
@@ -101,7 +101,7 @@ function sourceVerified(s){
  const history=[];let lastEnd=0;
  for(const row of t.pulses){
   const a=row?.source,rec=s.table?.soulArchitecture?.higher?.records?.[6],d=rec?.source;
-  if(!checkRoll(row,'pulse')||
+  if(!checkRoll(row,'pulse')||!require('./functional-technique-composition').verify(s,'soul_pulse',a,a.minute)||
    a.witness.details?.origin!==FIELD||
    !d||a.sourceDomainHash!==hash(d)||
    !integer(a.radius,1,d.measuredRangeMetres)||
@@ -164,7 +164,7 @@ function stabilize(s,p={}){
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('Real Soul Reserve and Stamina are needed for rehabilitation');
- const before=s.world.minutes,prior=soul.stability;
+ const before=s.world.minutes,prior=soul.stability,functional=require('./functional-technique-composition').match(s,'soul_stabilize',{witness,minutes,before:prior},before);
  soul.reserve-=reserveSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:sp.modifier,
@@ -174,12 +174,12 @@ function stabilize(s,p={}){
  const source={origin:ORIGIN,kind:'healing',minute:before,minutes,
   reserveSpent,staminaSpent,witness,witnessHash:hash(witness),
   roll:check.roll,check:structuredClone(check),checkEvent,
-  checkEventHash:hash(checkEvent),before:prior,after:soul.stability};
+  checkEventHash:hash(checkEvent),before:prior,after:soul.stability,...(functional?{personalFunctionalComposition:functional}:{})};
  ensure(s).healing.push({origin:ORIGIN,source,seal:hash(source)});
  E.advance(s,minutes);W.finalizeTime(s,before);U.sync(s,{source:'legacy'});
  if(!sourceVerified(s))throw Error('Soul therapy cannot be reconciled to the real injury and original check');
  return {attempted:true,check,stabilityBefore:prior,stabilityAfter:soul.stability,
-  reserveSpent,staminaSpent,minutes,
+  reserveSpent,staminaSpent,minutes,...(functional?{personalFunctionalComposition:functional}:{}),
   noResurrectionMemoryEditingOrOtherSoulChange:true};
 }
 function imprint(s,p={}){
@@ -206,7 +206,7 @@ function imprint(s,p={}){
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('Imprinting requires genuine Soul Reserve and physical energy');
- const before=s.world.minutes;
+ const before=s.world.minutes,functional=require('./functional-technique-composition').match(s,'soul_pulse',{witness,minutes,radius:p.radius},before);
  soul.reserve-=reserveSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:sp.modifier,dc:sp.dc,
@@ -280,12 +280,12 @@ function pulse(s,p={}){
   radius:p.radius,sourceDomainHash:hash(sourceDomain),reserveSpent,
   staminaSpent,witness,witnessHash:hash(witness),check:structuredClone(check),
   checkEvent,checkEventHash:hash(checkEvent),roll:check.roll,
-  sustained:check.success,sustainedUntil:check.success?before+minutes:null,...(candidate?{...proof,...resolution,stabilityAfter:soul.stability,rngAfter:s.rngState}:{})};
+  sustained:check.success,sustainedUntil:check.success?before+minutes:null,...(functional?{personalFunctionalComposition:functional}:{}),...(candidate?{...proof,...resolution,stabilityAfter:soul.stability,rngAfter:s.rngState}:{})};
  ensure(s).pulses.push({origin:ORIGIN,source,seal:hash(source)});
  E.advance(s,minutes);W.finalizeTime(s,before);U.sync(s,{source:'legacy'});
  if(!sourceVerified(s))throw Error('Soul Domain pulse has no verified physical or environmental support');
  return {attempted:true,sustained:check.success,collapsed:!check.success,
-  check,radiusMetres:p.radius,minutes,reserveSpent,staminaSpent,
+  check,radiusMetres:p.radius,minutes,reserveSpent,staminaSpent,...(functional?{personalFunctionalComposition:functional}:{}),
   noAutomaticMindReadingNpcControlOrTerritoryClaim:true};
 }
 function status(s){
