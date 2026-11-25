@@ -289,6 +289,8 @@ function act(s,{system,operation,params={}}={}){
   case 'arcane.npcNetworkOpportunity':return require('./independent-arcane-network-opportunities').record(s,params);
   case 'arcane.npcLawOpportunity':return require('./independent-arcane-law-opportunities').record(s,params);
   case 'arcane.npcAstralOpportunity':return require('./independent-arcane-astral-opportunities').record(s,params);
+  case 'arcane.astralResearchReference':return require('../world/arcane-astral-research-references').record(s,params);
+  case 'arcane.withdrawAstralResearchReference':return require('../world/arcane-astral-research-references').withdraw(s,params);
   case 'arcane.npcTissueOpportunity':return require('./independent-arcane-tissue-opportunities').record(s,params);
   case 'arcane.personalClinicalResearch':return require('../world/arcane-personal-clinical-research').record(s,params);
   case 'arcane.withdrawPersonalClinicalResearch':return require('../world/arcane-personal-clinical-research').withdraw(s,params);
