@@ -223,7 +223,7 @@ function advancedConnectedScopes(s,p,state,history,q,previous){
    row=p[key]?.find(r=>r.seal===x.sourceBasis.access.opportunitySeal),d=row?.source.witness?.details;
   if(m.degree<5||m.degree>=7||!m.currentlyApplicable||m.stableLoad<1)return [];
   const mode=m.degree===5?'adapted':'integrated';
-  if(!d?.authorisedConnectedExercises?.includes(mode)||!Array.isArray(d.authorisedConnectedExercises)||
+  if(!Array.isArray(d?.authorisedConnectedExercises)||!d.authorisedConnectedExercises.includes(mode)||
    d.authorisedConnectedExercises.some(v=>!['adapted','integrated'].includes(v))||
    d.actualCombinedRoleEnvelopeVerified!==true||!prose(d.actualCombinedRoleEnvelope)||
    !prose(d.actualCombinedFailureCountertest)||!prose(d.actualSafeCombinedReturn))return [];
