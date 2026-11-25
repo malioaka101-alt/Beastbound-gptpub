@@ -42,7 +42,8 @@ function fixture(system,{intelligence=20}={}){
  const Station=load('../world/arcane-field-research-sites',{'../engine':E,'../rules/core':Core,'./lived-places':require('../world/lived-places'),'./emergent-people':deps['../world/emergent-people'],'./simulation':deps['../world/simulation'],'node:crypto':Crypto});
  const Field=load('../rules/independent-arcane-field-opportunities',{'../world/arcane-field-research-sites':Station,'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'node:crypto':Crypto});
  deps['./independent-arcane-field-opportunities']=Field;
- const Clinical=load('../rules/independent-arcane-tissue-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./independent-arcane-tissue-source':Tissue,'node:crypto':Crypto});
+ const PersonalClinical=load('../world/arcane-personal-clinical-research',{'../engine':E,'../rules/core':Core,'./lived-places':require('../world/lived-places'),'./emergent-people':deps['../world/emergent-people'],'./person-presence':deps['../world/person-presence'],'./simulation':deps['../world/simulation'],'../rules/independent-arcane-tissue-source':Tissue,get '../rules/independent-arcane-tissue-opportunities'(){return Clinical;},'node:crypto':Crypto});
+ const Clinical=load('../rules/independent-arcane-tissue-opportunities',{'../world/arcane-personal-clinical-research':PersonalClinical,'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./independent-arcane-tissue-source':Tissue,'node:crypto':Crypto});
  deps['./independent-arcane-tissue-opportunities']=Clinical;
  const Astral=load('../rules/independent-arcane-astral-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./arcane-higher-circles':Arcane,'node:crypto':Crypto});
  deps['./independent-arcane-astral-opportunities']=Astral;
@@ -89,7 +90,7 @@ function fixture(system,{intelligence=20}={}){
   const result=owner.afterCandidateNight(s,get(),night,system,'offscreen');if(result)A.equal(status().currentEnergy,before+result.actualOriginalEnergyRestored);
   s.world.minutes+=600;}
  const rows=()=>get()[key].sessions;
- return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field,Clinical,Tissue,Astral,LocalLaw,Network,Station};
+ return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field,Clinical,Tissue,Astral,LocalLaw,Network,Station,PersonalClinical};
 }
 for(const system of ['arcane','soul'])test('candidate '+system+' higher formations conserve energy and historical capability',()=>{
  const f=fixture(system),{s,get,phys,owner,act,tomorrow,status,rows,witness,choose,formation,priorKey,key,ctrl}=f,arc=system==='arcane',prior=JSON.stringify(get()[priorKey]);
@@ -500,8 +501,8 @@ test('Fifth research consumes only fresh measured authorised field opportunities
 });
 
 
-test('Sixth research uses original personal tissue, voluntary examination, and paid component checks',()=>{
- const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,key,Clinical,Tissue}=fixture('arcane');
+for(const standing of [false,true])test(standing?'standing clinical reference enables voluntary personal Sixth research without repeated examinations':'Sixth research uses original personal tissue, voluntary examination, and paid component checks',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,key,Clinical,Tissue,PersonalClinical}=fixture('arcane');
  for(let stage=4;stage<=5;stage++){
   if(stage>4)tomorrow();
   A.equal(act(stage,'map').independentlyAccepted,true);
@@ -512,7 +513,7 @@ test('Sixth research uses original personal tissue, voluntary examination, and p
   phrase='A witnessed voluntary examination of the actual individual tissue, compatible Mana response, overload limit and safe disconnection.';
  function context(day,site='crossing'){
   const actor=get(),body=phys(),shift={hash:'shift'};
-  dailyProofs.set(day,{origin:'controlled-clinical-day-fixture',privatePhysicalSite:site,sourceRegionId:region,originalShiftProof:shift,day,actorId:actor.actorId});
+  dailyProofs.set(day,{origin:'controlled-clinical-day-fixture',privatePhysicalSite:site,sourceRegionId:region,originalShiftProof:shift,day,actorId:actor.actorId,originalShiftHash:'shift',independentDailySourceHash:hash({actorId:actor.actorId,day}),dailyProof:{action:'practice',focus:'arcane'}});
   return {actor,body,workDay:day,site,originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
  }
  for(let i=0;i<18&&!status().scopedMastery.some(m=>m.scope.application==='field'&&m.degree>=3);i++){
@@ -523,10 +524,19 @@ test('Sixth research uses original personal tissue, voluntary examination, and p
  tomorrow();let day=Math.floor(s.world.minutes/1440),ctx=context(day);
  s.world.minutes=(day+1)*1440;let frozen=JSON.stringify(s);
  A.equal(owner.afterDaily(s,ctx),null);A.equal(JSON.stringify(s),frozen);
- const seen=new Set();let formed=false;
+ const seen=new Set();let formed=false,referenceSeal;
+ if(standing){
+  tomorrow();day=Math.floor(s.world.minutes/1440);const actorId=get().actorId,d={origin:PersonalClinical.WITNESS,actorId,location:'crossing',firstDay:day+1,lastDay:day+30,
+   voluntaryPersonalExamination:true,voluntaryStandingSelfPracticeConsent:true,explicitLocalSitePermission:true,selfOnly:true,personalManaOnly:true,actualClinicalCountertest:phrase,actualSafeDisconnection:phrase,actualSelfPracticeLimits:phrase,actualAuthorityAndVoluntaryAccess:phrase,
+   anatomySource:{kind:'ordinary',tissueKey:'neural:peripheral'},architectureScope:{channels:Build.arcaneProfile(5).channels,tissueId:'neural-peripheral'},actualExistingTissueAndManaCompatibility:true,noNewTraitOrganOrExternalConduit:true,noBypassOfCongenitalRestrictions:true,actualNerveOrSensoryResponse:phrase,biologicalOverloadLimit:phrase};
+  Core.event(s,'story',phrase,{...d,voluntaryStandingSelfPracticeConsent:false});frozen=JSON.stringify(s);A.throws(()=>PersonalClinical.record(s,{actorId,witnessIndex:s.log.length-1}),/voluntary clinical/);A.equal(JSON.stringify(s),frozen);
+  Core.event(s,'story',phrase,d);referenceSeal=PersonalClinical.record(s,{actorId,witnessIndex:s.log.length-1}).referenceSeal;A.ok(referenceSeal);A.equal(PersonalClinical.verify(s),true);
+  A.throws(()=>PersonalClinical.record(s,{actorId,witnessIndex:s.log.length-1}),/bounded voluntary/);
+ }
  for(let i=0;i<24&&!formed;i++){
   tomorrow();day=Math.floor(s.world.minutes/1440);s.world.minutes=day*1440+540;
-  const actorId=get().actorId,d={origin:Clinical.WITNESS,actorId,location:'crossing',consentThroughMinute:day*1440+690,
+  const actorId=get().actorId;let source;
+  if(!standing){const d={origin:Clinical.WITNESS,actorId,location:'crossing',consentThroughMinute:day*1440+690,
    voluntaryPersonalExamination:true,selfOnly:true,personalManaOnly:true,actualClinicalCountertest:phrase,actualSafeDisconnection:phrase,
    anatomySource:{kind:'ordinary',tissueKey:'neural:peripheral'},architectureScope:{channels:Build.arcaneProfile(5).channels,tissueId:'neural-peripheral'},
    actualExistingTissueAndManaCompatibility:true,noNewTraitOrganOrExternalConduit:true,noBypassOfCongenitalRestrictions:true,actualNerveOrSensoryResponse:phrase,biologicalOverloadLimit:phrase};
@@ -535,14 +545,15 @@ test('Sixth research uses original personal tissue, voluntary examination, and p
    A.throws(()=>Clinical.record(s,{actorId,witnessIndex:s.log.length-1}),/tissue|overload/i);A.equal(JSON.stringify(s),frozen);
   }
   Core.event(s,'story',phrase,d);A.ok(Clinical.record(s,{actorId,witnessIndex:s.log.length-1}).opportunitySeal);
-  const source=get().originalArcaneTissueOpportunities.at(-1);
+  source=get().originalArcaneTissueOpportunities.at(-1);
   A.equal(Clinical.verify(s,get()),true);frozen=JSON.stringify(s);
   A.throws(()=>Clinical.record(s,{actorId,witnessIndex:s.log.length-1}),/tissue/i);A.equal(JSON.stringify(s),frozen);
+  }
   choose(i===0?'refuse':'success');ctx=context(day);s.world.minutes=(day+1)*1440;
   const energy=status().currentEnergy,stamina=phys().stamina,clock=s.world.minutes,log=JSON.stringify(s.log),
    result=owner.afterDaily(s,ctx);A.ok(result);
   const q=rows().at(-1).source;A.equal(q.stage,6);A.equal(q.witness,undefined);
-  A.equal(q.architectureExercise.access.opportunitySeal,source.seal);A.equal(q.architectureExercise.access.anatomy.actorId,actorId);
+  if(standing){A.equal(q.architectureExercise.access.clinicalReference.referenceSeal,referenceSeal);A.equal(q.architectureExercise.access.noNewDailyClinicalObservation,true);A.equal(get().originalArcaneTissueOpportunities,undefined);}else A.equal(q.architectureExercise.access.opportunitySeal,source.seal);A.equal(q.architectureExercise.access.anatomy.actorId,actorId);
   A.equal(q.architectureExercise.access.anatomy.tissueKey,'neural:peripheral');
   A.equal(status().currentEnergy,energy-q.energySpent);A.equal(phys().stamina,stamina-q.staminaSpent);
   A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);A.equal(s.player.mana,99);A.equal(s.rngState,777);
@@ -555,6 +566,12 @@ test('Sixth research uses original personal tissue, voluntary examination, and p
   formed=result.formed;
  }
  A.equal(formed,true);A.equal(status().earnedStage,6);A.deepEqual([...seen],['tissueInterface','nerveRouting','overloadControl']);
+ if(standing){
+  tomorrow();day=Math.floor(s.world.minutes/1440);const actorId=get().actorId; s.world.minutes=day*1440+540;
+  Core.event(s,'story',phrase,{origin:PersonalClinical.CLOSE,actorId,location:'crossing',referenceSeal,actualConsentWithdrawalOrSiteClosure:true,actualWithdrawalBasis:phrase});
+  A.equal(PersonalClinical.withdraw(s,{referenceSeal,witnessIndex:s.log.length-1}).withdrawn,true);A.equal(owner.verify(s,get(),'arcane'),true);
+  ctx=context(day);s.world.minutes=(day+1)*1440;const q={day,minute:day*1440+600,site:'crossing',offscreenOpportunity:dailyProofs.get(day)};A.equal(PersonalClinical.at(s,get(),q),null);
+ }
  const before=JSON.stringify(status().stages);
  for(let i=0;i<12&&!status().scopedMastery.some(m=>m.scope.application==='living');i++){
   tomorrow();choose('success');day=Math.floor(s.world.minutes/1440);ctx=context(day);
@@ -565,7 +582,7 @@ test('Sixth research uses original personal tissue, voluntary examination, and p
  const transformed=structuredClone(get());transformed.originalHumanEvolution={rows:[{source:{kind:'recognition',accepted:true,minute:s.world.minutes-10,actualMinutes:5}}]};
  A.equal(Clinical.founderSupportedAt(transformed,s.world.minutes),false);
  A.equal(Clinical.founderSupportedAt(transformed,s.world.minutes-20),true);
- console.log('P6 controlled voluntary autonomous Sixth Circle and post-formation personal tissue regulation PASS');
+ console.log(standing?'P6 controlled standing personal clinical Sixth formation, voluntary withdrawal and historical replay PASS':'P6 controlled voluntary autonomous Sixth Circle and post-formation personal tissue regulation PASS');
 });
 
 
