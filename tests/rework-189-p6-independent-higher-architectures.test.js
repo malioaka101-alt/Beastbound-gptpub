@@ -50,7 +50,7 @@ function fixture(system,{intelligence=20}={}){
  const Network=load('../rules/independent-arcane-network-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./arcane-higher-circles':Arcane,'node:crypto':Crypto});
  deps['./independent-arcane-network-opportunities']=Network;
  deps['../world/independent-original-power-days']=offscreen;
- const Control=load('../rules/independent-arcane-structural-control',{'./independent-arcane-astral-opportunities':Astral,'./independent-arcane-law-opportunities':LocalLaw,'./independent-arcane-network-opportunities':Network,'../world/lived-places':require('../world/lived-places'),'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
+ const Control=load('../rules/independent-arcane-structural-control',{'./independent-arcane-field-opportunities':Field,'./independent-arcane-astral-opportunities':Astral,'./independent-arcane-law-opportunities':LocalLaw,'./independent-arcane-network-opportunities':Network,'../world/lived-places':require('../world/lived-places'),'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
  deps['./independent-arcane-structural-control']=Control;
  owner=load('../rules/independent-original-higher-architectures',deps);
  function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
@@ -843,4 +843,56 @@ test('fresh authorised connected practice earns separate upper application maste
  }
  A.equal(JSON.stringify(status().stages),formed);
  console.log('P6 controlled fresh authorised connected Astral, Circuit, Law and World Circuit repeatability, variation, adaptation, integration and exceptional independent design through IX PASS');
+});
+
+
+test('fresh field survey and explicit advanced permission enable Field and Field-Matrix integration',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,key,Field}=fixture('arcane',{intelligence:26});
+ for(let stage=4;stage<=5;stage++){
+  if(stage>4)tomorrow();A.equal(act(stage,'map').independentlyAccepted,true);
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
+  tomorrow();A.equal(act(stage,'form').formed,true);
+ }
+ const region=require('../world/lived-places').verifiedSiteRegion('crossing',null),apps=['field','fieldMatrix'],
+  phrase='Actual measured local field boundary and authorised combined role envelope with isolated personal Mana and safe return.';
+ const profile=app=>status().scopedMastery.find(m=>m.scope.application===app);
+ function day(mode=null,radius=4,allow=true){
+  tomorrow();const day=Math.floor(s.world.minutes/1440),actorId=get().actorId;
+  if(mode){
+   s.world.minutes=day*1440+540;
+   Core.event(s,'story',phrase,{origin:Field.WITNESS,actorId,location:'crossing',measuredRadiusMetres:radius,permissionThroughMinute:day*1440+690,
+    actualLocalSurvey:true,explicitVoluntarySitePermission:true,isolatedFromOthers:true,personalManaOnly:true,
+    actualMeasuredBoundary:phrase,actualAmbientReference:phrase,actualInterferenceCountertest:phrase,actualPermissionAndAuthority:phrase,actualSafeWithdrawal:phrase,
+    authorisedConnectedControlLoad:2,actualLoadEnvelopeVerified:true,actualLoadEnvelope:phrase,actualLoadVariationCountertest:phrase,actualReturnAtBothLoads:phrase,
+    authorisedConnectedExercises:allow?[mode]:[],actualCombinedRoleEnvelopeVerified:true,actualCombinedRoleEnvelope:phrase,
+    actualCombinedFailureCountertest:phrase,actualSafeCombinedReturn:phrase,authorisedPlannedInterruption:true,actualInterruptionBoundary:phrase,actualSafeRestartCountertest:phrase});
+   A.ok(Field.record(s,{actorId,witnessIndex:s.log.length-1}).opportunitySeal);
+  }
+  choose('success');const actor=get(),body=phys(),shift={hash:'shift'};
+  dailyProofs.set(day,{origin:'controlled-field-advanced-fixture',privatePhysicalSite:'crossing',sourceRegionId:region,originalShiftProof:shift,day,actorId});
+  const ctx={actor,body,workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
+  s.world.minutes=(day+1)*1440;const balance=status().currentEnergy,sta=body.stamina,clock=s.world.minutes,log=JSON.stringify(s.log);
+  const result=Control.afterDaily(s,ctx);if(!result)return null;
+  const q=rows().at(-1).source;
+  A.equal(status().currentEnergy,balance-q.plan.manaSpent);A.equal(body.stamina,sta-q.plan.staminaSpent);
+  A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);A.equal(owner.verify(s,actor,'arcane'),true);A.equal(Control.afterDaily(s,ctx),null);
+  if(q.controlProtocol===Control.FIELD_ADVANCED_PROTOCOL){
+   A.equal(q.exercise.mode,mode);A.equal(q.sourceBasis.access.radiusMetres,4);A.equal(q.sourceBasis.noExternalDrawOrExpandedRadiusOrNewSpell,true);
+   const forged=structuredClone(actor),bad=forged[key].sessions.at(-1);bad.source.sourceBasis.access.radiusMetres++;bad.seal=hash(bad.source);
+   A.equal(owner.verify(s,forged,'arcane'),false);
+  }
+  return q;
+ }
+ for(let i=0;i<60&&!apps.every(a=>profile(a)?.degree===5);i++)A.ok(day());
+ for(const a of apps)A.equal(profile(a)?.degree,5);
+ const frozen=JSON.stringify(status().stages);
+ A.notEqual(day('adapted',5)?.controlProtocol,Control.FIELD_ADVANCED_PROTOCOL);
+ A.notEqual(day('adapted',4,false)?.controlProtocol,Control.FIELD_ADVANCED_PROTOCOL);
+ for(let i=0;i<apps.length;i++)A.equal(day('adapted')?.controlProtocol,Control.FIELD_ADVANCED_PROTOCOL);
+ for(const a of apps)A.equal(profile(a)?.degree,6);
+ for(let i=0;i<apps.length;i++)A.equal(day('integrated')?.controlProtocol,Control.FIELD_ADVANCED_PROTOCOL);
+ for(const a of apps)A.equal(profile(a)?.degree,7);
+ A.notEqual(day('integrated')?.controlProtocol,Control.FIELD_ADVANCED_PROTOCOL);
+ A.equal(JSON.stringify(status().stages),frozen);
+ console.log('P6 controlled fresh authorised Field and Field-Matrix adaptation and integration through VII PASS');
 });
