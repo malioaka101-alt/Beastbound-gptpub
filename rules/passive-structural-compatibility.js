@@ -92,8 +92,8 @@ function compatibleSource(s,proof,w,minute,location,actorId){
   !['compatible','interfering'].includes(d.observedInteraction)||
   d.noActiveReinforcement!==true||d.noReserveConversion!==true)
   throw Error('Actual witnessed individual and combined passive channel countertest required');
- forceTask(d);movementTask(d);
- if(d.channel==='speed'&&!movementTask(d))throw Error('Calibrated movement task required for speed countertest');
+ forceTask(d);const motion=movementTask(d);
+ if(d.channel==='speed'&&!motion)throw Error('Calibrated movement task required for speed countertest');
  return d;
 }
 function readWithStructures(s,p,ownersAlreadyVerified=false){

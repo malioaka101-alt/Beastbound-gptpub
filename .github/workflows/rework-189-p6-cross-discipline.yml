@@ -11,6 +11,9 @@ on:
       - scripts/chat-turn.js
       - tests/rework-189-gm-engine-handoff.test.js
       - rules/physical-capability.js
+      - rules/cross-discipline-coherence.js
+      - rules/independent-original-cross-coherence.js
+      - tests/cross-discipline-qi-mana-coherence.test.js
       - rules/passive-structural-compatibility.js
       - rules/player-bounded-physical-task.js
       - rules/independent-original-origin-research.js
@@ -72,6 +75,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --check scripts/chat-turn.js
           node tests/rework-189-p2-physical-capability.test.js
+          node tests/cross-discipline-qi-mana-coherence.test.js
           node tests/beast-origin-integration.test.js
           node --check rules/independent-original-origin-research.js
           node --check rules/independent-original-origin-integration.js

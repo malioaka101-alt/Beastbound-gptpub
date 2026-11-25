@@ -28,6 +28,7 @@ function experimentSpec(gateQuality,coreStability,observedMode,strain,wis,intell
 function proven(s){
  const gate=FirstGate.gate(s);
  FirstCircle.curriculum(s);
+ if(s.mechanicsVersion===2){require('./meridian-early-capability').permanent(s);require('./arcane-early-capability').permanent(s);}
  const m=s.player.meridian,a=s.player.arcane;
  if(!gate?.record||!int(a.coreStability,1,100)||
   !int(s.player.skills.cultivation.rank,0,5)||
@@ -213,4 +214,4 @@ function experiment(s,p={}){
   staminaSpent:STA,elapsedMinutes:MINUTES,strainAdded,
   noFreeSpell:true,noRankGain:true,noAutomaticCombatBonus:true};
 }
-module.exports={SOURCE,OBS,MODES,experimentSpec,verify,status,experiment};
+module.exports={SOURCE,OBS,MODES,experimentSpec,verify,status,experiment:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>experiment(t,p)):experiment(s,p)};

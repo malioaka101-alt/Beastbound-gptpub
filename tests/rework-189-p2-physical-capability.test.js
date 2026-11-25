@@ -107,3 +107,20 @@ A.equal(Day.candidateUsedDay({originalOriginIntegrations:{lastAttemptDay:7}}),7)
 A.equal(Day.candidateUsedDay({originalHumanEvolution:{rows:[{source:{day:9}}]},originalOriginIntegrations:{lastAttemptDay:7}}),9);
 A.equal(Day.candidateUsedDay({originalOriginPatternResearch:{lastAttemptDay:5},originalRiftBoundaryDomains:{rows:[{source:{day:12}}]}}),12);
 console.log('Shared existing candidate personal day guard includes Origin and human evolution');
+
+// Cross circulation is one actual paid decision in existing Mana and Qi
+// owners, not an invalid skill receipt or duplicate XP. This is a pure
+// timeline fixture, not a claim of a successfully cultivated character.
+{
+ const Skills=require('../rules/independent-candidate-skills'),crypto=require('node:crypto'),p={actorId:'emergent:person_1',originHash:'individual'};
+ const row=(purpose,minute,accepted=true)=>{const actualMinutes=accepted?(purpose==='qi-mana-coherence'?30:10):5,source={origin:'source-owned-independent-arcane-external-mana-debit-v1',purpose,actorId:p.actorId,identityOriginHash:p.originHash,day:Math.floor(minute/1440),minute,endMinute:minute+actualMinutes,actualMinutes,accepted};return {source,seal:crypto.createHash('sha256').update(JSON.stringify(source)).digest('hex')};};
+ const start=7*1440+600,first=row('qi-mana-coherence',start),cal=row('qi-mana-ward-calibration',start+30);
+ p.originalArcaneCircleTwo={sessions:[first,cal]};const frozen=JSON.stringify(p),timeline=Skills.timeline(p);
+ A.equal(timeline.usedDisciplineDay(7),true);A.equal(timeline.available(start+1,start+2),false);A.equal(timeline.available(start+30,start+31),false);A.equal(timeline.available(start+40,start+41),true);
+ A.deepEqual(timeline.read(),{arcana:{rank:0,xp:0},cultivation:{rank:0,xp:0},survival:{rank:0,xp:0}});A.equal(Day.candidateUsedDay(p),7);A.equal(JSON.stringify(p),frozen);
+ p.originalArcaneCircleTwo.sessions.push(row('qi-mana-coherence',start+60));A.throws(()=>Skills.timeline(p),/Duplicate or overlapping/);p.originalArcaneCircleTwo.sessions.pop();
+ p.originalArcaneCircleTwo.sessions.push(row('qi-mana-ward-calibration',start+1));A.throws(()=>Skills.timeline(p),/Duplicate or overlapping/);p.originalArcaneCircleTwo.sessions.pop();
+ p.originalArcaneCircleTwo.sessions[0].source.actualMinutes=1;A.throws(()=>Skills.timeline(p),/Invalid original cross-circulation/);
+ const refused={...p,originalArcaneCircleTwo:{sessions:[row('qi-mana-coherence',start,false)]}};A.equal(Skills.timeline(refused).usedDisciplineDay(7),true);A.equal(Day.candidateUsedDay(refused),7);
+}
+console.log('Existing cross-coherence intervals are conserved in the candidate shared skill timeline without extra XP');

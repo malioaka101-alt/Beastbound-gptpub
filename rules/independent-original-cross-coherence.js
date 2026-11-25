@@ -52,10 +52,12 @@ function sourceWitness(s,p,q){
    'metabolicAndEnergyCost','heatAndTissueLimits','safetyAndRecovery'].every(k=>prose(d[k]))&&
   d.noFreeEnergy===true&&d.noUnlearnedSpell===true&&d.noAutomaticTierGain===true;
 }
-function law(p,q){
+function law(s,p,q){
  const a=p.mechanicalFoundation.baselineAttributes;
+ const skills=s.mechanicsVersion===2&&q.purpose===PURPOSE?require('./independent-candidate-skills').timeline(p):null;
+ const cul=skills?skills.before('cultivation',q.minute).rank:0,arc=skills?skills.before('arcana',q.minute).rank:0;
  return q.purpose===CALIBRATION?require('./cross-ward-interface').calibrationSpec(a.wis,a.int,0,0):
-  Cross.experimentSpec(q.gateQuality,q.stability,q.witness.details.observedMode,q.strainBefore,a.wis,a.int,0,0);
+  Cross.experimentSpec(q.gateQuality,q.stability,q.witness.details.observedMode,q.strainBefore,a.wis,a.int,cul,arc);
 }
 function validMana(s,p,row,owner,stage,before,capacity,previousEnd,stability){
  const q=row?.source,body=s.table?.combatants?.['npc_'+p.id];
@@ -71,7 +73,7 @@ function validMana(s,p,row,owner,stage,before,capacity,previousEnd,stability){
  const prior=rows(p).filter(x=>x.source.minute<q.minute).at(-1)?.source;
  if(q.strainBefore!==(prior?.strainAfter||0)||(q.purpose===PURPOSE&&rows(p).filter(x=>x.source.purpose===PURPOSE&&x.source.day===q.day).length>1)||
   rows(p).some(x=>x.source.minute<q.minute&&x.source.witnessHash===q.witnessHash))return false;
- const sp=law(p,q),rng={rngState:q.rngBefore};
+ const sp=law(s,p,q),rng={rngState:q.rngBefore};
  if(!eq(q.law,sp)||C.die(rng,100)!==q.choice||q.accepted!==(q.choice<=q.chance))return false;
  const check=q.accepted?checkFrom(rng,sp):null,
   calibration=q.purpose===CALIBRATION,
@@ -110,8 +112,10 @@ function experiment(s,{actorId,witnessIndex,...extra}={},calibration=false){
   !present?.presence||body?.npcOrigin?.actorId!==actorId||body.status!=='ok'||body.wounds.some(x=>x!==0)||
   body.stamina<(calibration?1:2)||s.battle||s.encounter||s.world.planeId&&s.world.planeId!=='mortal'||
   !prose(require('../world/lived-places').location(s)?.description)||
-  (!calibration&&require('./independent-original-higher-architectures').usedDay(p,day))||minute%1440+(calibration?10:30)>1440)
+  (!calibration&&(require('./independent-original-higher-architectures').usedDay(p,day)||s.mechanicsVersion===2&&Early.candidateUsedDay(p)>=day))||minute%1440+(calibration?10:30)>1440)
   throw Error('Actual safe present independent practitioner and unused experiment day required');
+ if(s.mechanicsVersion===2){const Skills=require('./independent-candidate-skills');
+  if(!Skills.verifySources(s,p)||!Skills.timeline(p).available(minute,minute+(calibration?10:30)))throw Error('Verified original shared practice and unused cross-circulation interval required');}
  const qi=Qi.available(s,p),mana=Mana.current(s,p),r=mana&&Mana.ledger(p,mana.owner),history=rows(p),
   strainBefore=history.at(-1)?.source.strainAfter||0;
  if(!qi||!r||mana.stage<1||!int(mana.stability,1,100)||qi.r.energy.currentQi<(calibration?1:3)||mana.mana<3||
@@ -126,7 +130,7 @@ function experiment(s,{actorId,witnessIndex,...extra}={},calibration=false){
  if(calibration)q.learnedSource=require('./independent-original-basic-techniques').profile(s,p,'arcane_ward').source;
  if(!int(end,0,minute)||!sourceWitness(s,p,q)||history.some(x=>x.source.witnessHash===q.witnessHash))
   throw Error('Actually witnessed original independent circulation and adverse-phase countertest required');
- q.law=law(p,q);q.rngBefore=p.rngState;q.personality=p.personality;q.fatigue=p.fatigue;
+ q.law=law(s,p,q);q.rngBefore=p.rngState;q.personality=p.personality;q.fatigue=p.fatigue;
  q.chance=Early.chance(p);q.choice=C.die(p,100);q.accepted=q.choice<=q.chance;
  q.check=q.accepted?C.check(s,{modifier:q.law.modifier,dc:q.law.dc,independentRngOwner:p,privateDisplay:true,label:'Independent original Qi–Mana interference'}):null;
  q.rngAfter=p.rngState;q.amount=q.accepted?q.law.mana:0;q.manaAfter=mana.mana-q.amount;
@@ -172,4 +176,4 @@ function privateStatus(s,p){
   actualTrials:history.length,fields:history.filter(x=>x.source.fieldEmerged&&x.source.activeUntil>s.world.minutes)
    .map(x=>({sourceHash:x.seal,expires:x.source.activeUntil})),wardSupport:support(p,s.world.minutes),noAutomaticBonus:true};
 }
-module.exports={ORIGIN,PURPOSE,CALIBRATION,rows,usedDay,validQi,validMana,experiment,support,castSupportValid,privateStatus};
+module.exports={ORIGIN,PURPOSE,CALIBRATION,rows,usedDay,validQi,validMana,experiment:(s,p,calibration)=>s.mechanicsVersion===2?C.atomic(s,t=>experiment(t,p,calibration)):experiment(s,p,calibration),support,castSupportValid,privateStatus};

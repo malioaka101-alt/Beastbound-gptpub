@@ -9,6 +9,20 @@ function timeline(p){
  function add(list,skill,ownerKind){
   for(const row of list||[]){let kind=ownerKind;
    const q=row?.source;
+   // Existing cross-circulation uses the original Mana journal and a
+   // reciprocal Qi debit. Its check is not skill practice. Count one
+   // actual interval here, never the reciprocal Qi receipt a second time.
+   if(q?.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&['qi-mana-coherence','qi-mana-ward-calibration'].includes(q.purpose)){
+    const start=q.minute,end=q.endMinute,calibration=q.purpose==='qi-mana-ward-calibration';
+    if(skill!=='arcana'||!['circle2','matrix3','higher-architecture'].includes(ownerKind)||
+     row.seal!==hash(q)||q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||
+     !Number.isSafeInteger(start)||start<0||!Number.isSafeInteger(end)||end!==start+q.actualMinutes||
+     q.day!==Math.floor(start/1440)||typeof q.accepted!=='boolean'||
+     q.actualMinutes!==(q.accepted?(calibration?10:30):5)||q.skillBefore!==undefined||q.skillAfter!==undefined)
+     throw Error('Invalid original cross-circulation decision interval');
+    decisions.push({kind:calibration?'cross-calibration':'cross-coherence',start,end,day:q.day,seal:row.seal});
+    continue;
+   }
    if(q?.origin==='candidate-independent-arcane-structural-control-v1')kind='higher-architecture';
    if(q?.origin==='source-earned-independent-soul-ethical-application-v1')kind=q.kind==='perception'?'soul-perception':'soul-application';
    if(q?.origin==='candidate-independent-retained-early-soul-perception-v1')kind='soul-perception';
@@ -73,10 +87,10 @@ function timeline(p){
  const occupied=new Set(),disciplineDays=new Set();let lastDecisionEnd=-1;
  for(const d of decisions){
   if(occupied.has(d.seal)||d.start<lastDecisionEnd||
-   !['field','soul-perception','body-upkeep','rift-anchor-application','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation','body-release','soul-revoke'].includes(d.kind)&&disciplineDays.has(d.day))
+   !['field','soul-perception','body-upkeep','rift-anchor-application','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation','body-release','soul-revoke','cross-calibration'].includes(d.kind)&&disciplineDays.has(d.day))
    throw Error('Duplicate or overlapping independent discipline decision');
   occupied.add(d.seal);lastDecisionEnd=d.end;
-  if(!['field','soul-perception','body-upkeep','rift-anchor-application','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation','body-release','soul-revoke'].includes(d.kind))disciplineDays.add(d.day);
+  if(!['field','soul-perception','body-upkeep','rift-anchor-application','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation','body-release','soul-revoke','cross-calibration'].includes(d.kind))disciplineDays.add(d.day);
  }
  rows.sort((a,b)=>a.start-b.start);
  const streams=Object.fromEntries(names.map(k=>[k,[]])),state=Object.fromEntries(names.map(k=>[k,zero()]));
