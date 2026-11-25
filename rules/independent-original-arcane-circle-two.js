@@ -55,7 +55,7 @@ function verify(s,p){
    mana=state.energy;stability=state.stability;prevDay=state.lastDay;previousEnd=state.lastEnd;controlHistory.push(row);continue;
   }
   const External=require('./independent-arcane-external-mana');
-  if(candidate&&q?.origin!==ORIGIN&&!(q?.origin===External.ORIGIN&&q.purpose===External.PURPOSE))return false;
+  if(candidate&&q?.origin!==ORIGIN&&q?.origin!==Study.ORIGIN&&!(q?.origin===External.ORIGIN&&[External.PURPOSE,External.SPARK,External.WARD,'qi-mana-coherence','qi-mana-ward-calibration'].includes(q.purpose)))return false;
   if(q?.origin===Study.ORIGIN){
    const stage=completed?2:1,capacity=Build.arcaneProfile(stage).mana;
    if(!Study.verifyRow(s,p,row,'second',stage,mana,capacity,previousEnd,studies))return false;

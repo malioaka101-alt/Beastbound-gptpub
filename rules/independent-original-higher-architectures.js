@@ -455,7 +455,7 @@ function replay(s,p,system,base){
     q.completedMinute>s.world.minutes)return null;
    state.lastDay=q.day;state.lastEnd=q.completedMinute;used.add(q.witnessHash);history.push(row);continue;
   }
-  if(candidate&&q?.origin!==ORIGIN&&!(system==='soul'&&q?.origin===APPLICATION)&&!(system==='arcane'&&q?.origin===External.ORIGIN&&q.purpose===External.PURPOSE))return null;
+  if(candidate&&q?.origin!==ORIGIN&&!(system==='soul'&&q?.origin===APPLICATION)&&!(system==='arcane'&&(q?.origin===Study.ORIGIN||q?.origin===External.ORIGIN&&[External.PURPOSE,External.SPARK,External.WARD,'qi-mana-coherence','qi-mana-ward-calibration'].includes(q.purpose))))return null;
   if(q?.origin===Study.ORIGIN){
    if(system!=='arcane'||!Study.verifyRow(s,p,row,'higher',state.stage,state.energy,state.capacity,state.lastEnd,studies))return null;
    studies.push(row);state.energy=q.manaAfter;state.lastEnd=q.endMinute;continue;

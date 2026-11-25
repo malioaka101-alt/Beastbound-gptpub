@@ -569,6 +569,10 @@ function afterDaily(s,w,life,activity,day){
  if(require('../rules/independent-original-higher-architectures').usedDay(ctx.actor,ctx.workDay)||
   s.mechanicsVersion===2&&require('../rules/independent-candidate-skills').timeline(ctx.actor).usedDisciplineDay(ctx.workDay))return null;
  const system=activity.source.focus;
+ if(s.mechanicsVersion===2&&activity.source.action==='study'&&system==='arcane'){
+  require('../rules/independent-candidate-skills').assertCrossOwnerSources(s,ctx.actor,'arcane');
+  return require('../rules/independent-original-basic-techniques').afterDaily(s,ctx);
+ }
  if(s.mechanicsVersion===2&&(!['meridian','arcane','soul','body','rift'].includes(system)||activity.source.action!=='practice'))return null;
  if(['academic','martial'].includes(system))return require('../rules/independent-original-civic-practice').afterDaily(s,ctx);
  if(activity.source.action==='study')return system==='arcane'?

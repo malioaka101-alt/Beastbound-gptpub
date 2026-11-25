@@ -23,6 +23,24 @@ function timeline(p){
     decisions.push({kind:calibration?'cross-calibration':'cross-coherence',start,end,day:q.day,seal:row.seal});
     continue;
    }
+   if(q?.origin==='source-earned-independent-original-basic-arcane-study-v1'){
+    const start=q.startMinute,end=q.endMinute;
+    if(skill!=='arcana'||!['circle2','matrix3','higher-architecture'].includes(ownerKind)||q.capabilityProtocol!==1||
+     row.seal!==hash(q)||q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||
+     !Number.isSafeInteger(start)||start<0||q.day!==Math.floor(start/1440)||q.actualMinutes!==120||end!==start+120||
+     !['arcane_spark','arcane_ward'].includes(q.techniqueId)||typeof q.check?.success!=='boolean'||q.learned!==q.check.success||
+     !q.skillBefore||!q.skillAfter)throw Error('Invalid original candidate technique study');
+    decisions.push({kind:'technique-study',start,end,day:q.day,seal:row.seal});
+    rows.push({skill,start,end,day:q.day,pp:q.check.success?2:1,seal:row.seal});continue;
+   }
+   // Zero-minute combat expenditures are verified by the actual Mana
+   // owner; never reinterpret them as training or a second practice day.
+   if(q?.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&['arcane-spark-combat','arcane-ward-combat'].includes(q.purpose)){
+    if(skill!=='arcana'||!['circle2','matrix3','higher-architecture'].includes(ownerKind)||row.seal!==hash(q)||
+     q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||!Number.isSafeInteger(q.minute)||q.minute<0||
+     q.endMinute!==q.minute||q.skillBefore!==undefined||q.skillAfter!==undefined)throw Error('Invalid original candidate spell expenditure');
+    continue;
+   }
    if(q?.origin==='candidate-independent-arcane-structural-control-v1')kind='higher-architecture';
    if(q?.origin==='source-earned-independent-soul-ethical-application-v1')kind=q.kind==='perception'?'soul-perception':'soul-application';
    if(q?.origin==='candidate-independent-retained-early-soul-perception-v1')kind='soul-perception';

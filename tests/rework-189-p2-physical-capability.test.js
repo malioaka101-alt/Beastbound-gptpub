@@ -124,3 +124,17 @@ console.log('Shared existing candidate personal day guard includes Origin and hu
  const refused={...p,originalArcaneCircleTwo:{sessions:[row('qi-mana-coherence',start,false)]}};A.equal(Skills.timeline(refused).usedDisciplineDay(7),true);A.equal(Day.candidateUsedDay(refused),7);
 }
 console.log('Existing cross-coherence intervals are conserved in the candidate shared skill timeline without extra XP');
+
+// Candidate learning uses actual original formula and earned Arcana, not
+// a twelve-day countdown or new technique XP. Controlled arithmetic and
+// timeline fixture; full autonomous life-chain acceptance stays pending.
+{
+ const Study=require('../rules/independent-original-basic-techniques'),Skills=require('../rules/independent-candidate-skills'),crypto=require('node:crypto'),p={actorId:'emergent:person_1',originHash:'individual',mechanicalFoundation:{baselineAttributes:{int:14}}};
+ const base=Study.practical(p,'arcane_spark',9,0,0),trained=Study.practical(p,'arcane_spark',9,0,3);A.equal(trained.modifier-base.modifier,6);A.equal(base.success,false);A.equal(trained.success,true);
+ const day=8,start=day*1440+600,source={origin:Study.ORIGIN,capabilityProtocol:1,actorId:p.actorId,individualOriginHash:p.originHash,day,startMinute:start,endMinute:start+120,actualMinutes:120,techniqueId:'arcane_spark',studyDay:1,check:trained,learned:true,skillBefore:{rank:0,xp:0},skillAfter:{rank:0,xp:2}};
+ const row={source,seal:crypto.createHash('sha256').update(JSON.stringify(source)).digest('hex')};p.originalArcaneCircleTwo={sessions:[row]};
+ A.deepEqual(Study.plan([row],day+1,1,true),{techniqueId:'arcane_ward',studyDay:1});A.equal(Study.plan([row],day,1,true),null);
+ const timeline=Skills.timeline(p);A.equal(timeline.usedDisciplineDay(day),true);A.equal(timeline.available(start,start+1),false);A.equal(timeline.before('arcana',start).xp,0);A.equal(timeline.before('arcana',start+120).xp,2);A.equal(Day.candidateUsedDay(p),day);
+ const fake=structuredClone(p);fake.originalArcaneCircleTwo.sessions[0].source.actualMinutes=1;A.throws(()=>Skills.timeline(fake),/Invalid original candidate technique study/);
+}
+console.log('Candidate independent technique acquisition and current skill variation share original formula and chronology');

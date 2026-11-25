@@ -142,7 +142,7 @@ function validCast(s,p,row,owner,stage,before,capacity,previousEnd){
  if(copies.length>1)return false;
  if(!require('./independent-original-cross-coherence').castSupportValid(p,q))return false;
  const rng={rngState:q.rngBefore},roll=C.die(rng,20),
-  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(q.hybridBonus||0);
+  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(s.mechanicsVersion===2?2*require('./independent-candidate-skills').at(p,'arcane',q.minute).rank:0)+(q.hybridBonus||0);
  const margin=roll+modifier-q.penalty+C.naturalAdjustment(roll)-spec.castingDC;
  if(ward&&(!int(q.staminaBefore,0)||!int(q.staminaAfter,0)||
   q.wardFormed!==(margin>=0)||

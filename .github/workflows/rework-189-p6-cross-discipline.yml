@@ -12,6 +12,10 @@ on:
       - tests/rework-189-gm-engine-handoff.test.js
       - rules/physical-capability.js
       - rules/self-taught-basic-techniques.js
+      - rules/independent-original-basic-techniques.js
+      - rules/independent-arcane-external-mana.js
+      - rules/independent-original-arcane-circle-two.js
+      - rules/independent-original-arcane-matrix-three.js
       - rules/arcane-spark.js
       - rules/arcane-ward.js
       - tests/rework-189-p2-early-arcane.test.js
