@@ -71,3 +71,56 @@ for(const [species,{state,id,event}] of Object.entries(specimens)){
  const altered=structuredClone(z);altered.beasts[id].magicalOrgans=[];A.equal(X.sourceLaw(altered,altered.beasts[id]),null);
 }
 console.log('Native biological experiments: real original source aptitude, two distinct organ outputs, independent check, failed expenditure, retained restrained use, reload and form boundary PASS (controlled opportunity).');
+
+// Actual independent social contact owner, not invented lesson receipt.
+// Prior experiment and following pupil opportunity are controlled; the
+// meeting decision, demonstration check and private costs are real owners.
+{
+ const Social=require('../world/wild-relations'),a=E.newGame({seed:819002,name:'Native social transmission fixture',path:'undecided'});
+ A.ok(E.dispatch(a,'travel forest').ok);Realm.ensure(a);
+ const ids=[],events=[];
+ for(let j=0;j<180&&ids.length<2;j++){
+  A.ok(E.dispatch(a,'explore').ok);const b=a.beasts[a.encounter.beastId];
+  if(b.species==='fenfox'){ids.push(b.id);events.push(structuredClone(Wild._debug.originalEncounter(a,{safetyAction:true}).ev));}
+  A.ok(E.dispatch(a,'leave').ok);
+ }
+ A.equal(ids.length,2);a.mechanicsVersion=2;a.table.realm.mechanicsVersion=2;
+ const day=Math.floor(a.world.minutes/1440),location=a.world.location;
+ for(let i=0;i<2;i++){
+  const b=a.beasts[ids[i]];Wild._debug.ensure(a,b,events[i]);
+  b.location=location;b.away=true;b.sapience=0;b.condition=100;b.needs={hunger:10,fatigue:10};b.mood='relaxed';
+  b.individualLife.lastTickDay=day;b.energy=b.maxEnergy;
+ }
+ Object.assign(a.table.realm.ecosystems[Atlas.LOCATION_REGION[location]],{quality:80,water:80,pressure:10,forage:80});
+ const teacher=a.beasts[ids[0]],law=X.sourceLaw(a,teacher),ap=X.aptitude(teacher,law),w={type:'offscreen-sixday',day,action:'ordinary-territorial-life',location,fromLocation:location,observed:false};
+ teacher.individualLife.history.push(w);
+ function seedFor(b,mod,dc){
+  for(let n=1;n<100000;n++){const rng={rngState:n};if(C.resolvedCheck(C.die(rng),mod,dc,false).success){b.individualLife.rngState=n;return;}}
+ }
+ seedFor(teacher,ap.modifier,12);A.ok(X.afterLife(a,teacher,w,.2).outcome.manifested);
+ let found=null;
+ for(let d=day+1;d<day+300&&!found;d++){
+  const z=structuredClone(a),t=z.beasts[ids[0]],p=z.beasts[ids[1]];
+  z.world.minutes=d*1440+600;
+  for(const b of [t,p]){b.individualLife.lastTickDay=d;b.energy=b.maxEnergy;}
+  seedFor(t,ap.modifier,12);
+  const energy=t.energy,seed=z.rngState,log=JSON.stringify(z.log);
+  if(!Social._debug.contact(z,z.table.realm,d,t,p))continue;
+  const demo=t.individualLife.nativeExperiments.at(-1);
+  if(demo.source.expression!=='demonstration')continue;
+  A.ok(demo.source.check.success);A.equal(t.energy,energy-law.baseEnergy);A.equal(p.energy,p.maxEnergy);
+  A.equal(p.individualLife.nativeExperiments,undefined);A.equal(z.rngState,seed);A.equal(JSON.stringify(z.log),log);
+  A.equal(X.verify(z,t),true);
+  found={z,t,p,d,demo};
+ }
+ A.ok(found,'actual contact permits independently selected demonstration');
+ const {z,t,p,d,demo}=found,pl=X.sourceLaw(z,p),pap=X.aptitude(p,pl);
+ z.world.minutes+=1440;const lesson={...w,day:d+1};p.individualLife.lastTickDay=d+1;p.individualLife.history.push(lesson);
+ seedFor(p,pap.modifier+1,12);
+ const out=X.afterLife(z,p,lesson,.2),row=p.individualLife.nativeExperiments[0];
+ A.ok(out.outcome.manifested);A.equal(row.source.guidance.seal,demo.seal);A.equal(row.source.guidance.route,'peer-observation');
+ A.equal(row.source.check.modifier,pap.modifier+1);A.equal(X.verify(z,p),true);A.equal(X.history(z,p).degree,2);
+ const bad=structuredClone(z),forged=bad.beasts[p.id].individualLife.nativeExperiments[0];forged.source.guidance.route='parental-observation';forged.seal=hash(forged.source);
+ A.equal(X.verify(bad,bad.beasts[p.id]),false);
+ const replay=JSON.parse(JSON.stringify(z));A.equal(X.verify(replay,replay.beasts[p.id]),true);
+}

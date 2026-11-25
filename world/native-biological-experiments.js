@@ -24,7 +24,7 @@ function evolvedLaw(s,b,base){
  const h=b.evolutionHistory?.at(-1),r=h&&s.table?.evolution?.[b.id+'/'+h.branchId],
   row=r?.nativeSelfRite?.rows?.at(-1),q=row?.source,f=r?.formProfile,a=f?.abilities?.find(x=>x.name===base.ability);
  if(!h||b.evolutionHistory.length!==1||h.old.species!==base.species||h.old.evolutionStage!=='Base'||
-  b.species!==base.species||h.form!==b.evolutionStage||!r.evolved||!q?.accepted||
+  b.species!==base.species||h.form!==b.evolutionStage||!r?.evolved||!q?.accepted||
   !['evolved','evolved with bonus pending'].includes(q.result?.outcome)||q.after.form!==h.form||
   !f.magicalOrgans.includes(base.organ)||!eq(a?.nativeMechanism,{organ:base.organ,effect:base.effect,baseEnergy:base.baseEnergy,biologySeal:base.biologySeal})||
   !eq(b.magicalOrgans,f.magicalOrgans)||!eq(b.abilities,f.abilities)||!b.techniques?.includes(base.ability)||
@@ -77,15 +77,20 @@ function result(law,check,expression,fatigue){
 // Contact proof belongs to the actual independent relationship owner.
 // A bounded retained relationship history may prune old reports; the
 // original demonstration receipt retains its own exact report and identities.
-function contactProof(s,b,w,proof){
+function contactChoice(s,aId,bId,report){
+ const ids=[aId,bId].sort(),decision=Crypto.createHash('sha256').update(JSON.stringify([s.table.realm.worldSeed,ids,report,'native-demonstration-v1'])).digest().readUInt32BE(0)/4294967296;
+ return {decision,teacherId:decision<.14?ids[0]:ids[1]};
+}
+function contactProof(s,b,w,proof,decision){
  const peer=s.beasts?.[w.peerId],key=[b.id,w.peerId].sort().join('|'),r=s.table?.realm?.wildRelations?.[key],report=proof?.report;
  if(!peer||!r||r.rule!==require('./wild-relations').RULE||w.sourceKey!==key||
   !eq(r.beastIds,[b.id,peer.id].sort())||!eq(r.sourceHashes,r.beastIds.map(id=>s.beasts[id].individualLife.sourceHash))||
   proof.peerLifeSeal!==peer.individualLife.sourceHash||proof.reportSeal!==hash(report)||
   report.day!==w.day||report.location!==w.location||report.relation!==w.relation||report.observed!==false||
   report.noBirth!==true||report.noAssumedKinship!==true||w.day<r.firstDay||w.day>r.lastDay||
-  (w.day>=r.history[0].day&&!r.history.some(x=>eq(x,report))))return false;
- return true;
+  (!r.history.length||w.day>=r.history[0].day&&!r.history.some(x=>eq(x,report))))return false;
+ const expected=contactChoice(s,b.id,peer.id,report);
+ return expected.decision===decision&&decision<.28&&expected.teacherId===b.id;
 }
 function observation(s,b,law,day,claimed){
  const candidate=claimed?[s.beasts?.[claimed.teacherId]]:Object.values(s.beasts||{});
@@ -118,7 +123,7 @@ function verify(s,b,through=null){
     !opportunity(q.law,q.witness,q.ecology,q.decision)||!eq(q.aptitude,aptitude(b,q.law))||
     !int(q.rngBefore,1,4294967295)||!int(q.beforeEnergy,1,q.maxEnergy)||!int(q.beforeFatigue,0,100))return false;
    const isDemo=q.witness.type==='offscreen-neighbour-contact',guide=q.guidance===undefined?null:observation(s,b,q.law,q.day,q.guidance);
-   if(isDemo?!contactProof(s,b,q.witness,q.contact)||q.guidance!==undefined:q.contact!==undefined)return false;
+   if(isDemo?!contactProof(s,b,q.witness,q.contact,q.decision)||q.guidance!==undefined:q.contact!==undefined)return false;
    if(q.guidance!==undefined&&(!guide||rows.slice(0,i).some(r=>r.source.check.success&&eq(r.source.law,q.law)&&r.source.witness.type==='offscreen-sixday')))return false;
    const p=plan(q.law,rows.slice(0,i),q.ecology,q.decision,q.witness,guide),rng={rngState:q.rngBefore},roll=C.die(rng);
    if(!p)return false;
@@ -142,7 +147,7 @@ function afterLife(s,b,w,decision,contact){
  if(rows.at(-1)?.source.day>=w.day)return null;
  if(rows.length>=4096)throw Error('Native experiment source history limit');
  const isDemo=w.type==='offscreen-neighbour-contact';
- if(isDemo?!contactProof(s,b,w,contact):contact!==undefined)return null;
+ if(isDemo?!contactProof(s,b,w,contact,decision):contact!==undefined)return null;
  const guide=!isDemo&&!rows.some(r=>r.source.check.success&&eq(r.source.law,law)&&r.source.witness.type==='offscreen-sixday')?observation(s,b,law,w.day):null;
  const ecology=Object.fromEntries(['quality','water','pressure','forage'].map(k=>[k,habitat[k]])),p=plan(law,rows,ecology,decision,w,guide);
  if(!p||!int(b.energy,p.energy,b.maxEnergy))return null;
@@ -162,9 +167,9 @@ function afterLife(s,b,w,decision,contact){
 // invented meeting, mandatory teaching, contract, extra pupil roll or copy.
 function afterContact(s,a,b,report){
  if(s.mechanicsVersion!==2||!['coexistence','parallel-foraging'].includes(report.relation))return null;
- const pick=Crypto.createHash('sha256').update(JSON.stringify([s.table.realm.worldSeed,[a.id,b.id].sort(),report,'native-demonstration-v1'])).digest().readUInt32BE(0)/4294967296;
+ const {decision:pick,teacherId}=contactChoice(s,a.id,b.id,report);
  if(pick>=.28)return null;
- const teacher=pick<.14?a:b,peer=teacher===a?b:a,w=teacher.individualLife.history.at(-1);
+ const teacher=teacherId===a.id?a:b,peer=teacher===a?b:a,w=teacher.individualLife.history.at(-1);
  if(teacher.age==='newborn'||peer.age==='newborn'||peer.sapience>=2||peer.sapientLife||!sourceLaw(s,peer)||
   peer.individualLife.lastTickDay!==report.day||peer.condition<65||peer.needs.fatigue>=70||
   w.peerId!==peer.id||peer.individualLife.history.at(-1)?.peerId!==teacher.id)return null;
