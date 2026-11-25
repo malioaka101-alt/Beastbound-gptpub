@@ -45,3 +45,13 @@ test('five discipline handoffs expose only own scalar consequences and genuine s
  A.deepEqual(out.confirmedPlayerKnownChanges.find(x=>x.system==='body').before,['Muscle Cycle']);
  A.equal(out.confirmedObservedOriginalEffects.returnNotGuaranteed,true);A.equal(out.noAdditionalRollOrWorldTick,true);
 });
+
+
+test('manuscript handoff observes only the real ownership result, never private pages or actor receipts',()=>{
+ const privatePage={accepted:true,created:true,transferred:false,manuscriptId:'known_page',playerNowOwns:false,elapsedMinutes:30,noAutomaticLearning:true,privatePage:'secret formula',authorRng:123,witness:{private:'source'}};
+ const visible=H.observedFromOriginalOwner('material.manuscriptAction',privatePage);
+ A.equal(visible.created,true);A.equal(visible.playerNowOwns,false);A.equal(visible.privatePage,undefined);A.equal(visible.authorRng,undefined);A.equal(visible.witness,undefined);
+ const received=H.observedFromOriginalOwner('material.manuscriptAction',{...privatePage,created:false,transferred:true,playerNowOwns:true,techniqueId:'arcane_spark',variationMode:'economy',elapsedMinutes:5});
+ A.equal(received.techniqueId,'arcane_spark');A.equal(received.variationMode,'economy');A.equal(received.elapsedMinutes,5);
+ A.equal(H.observedFromOriginalOwner('material.manuscriptStatus',{ownedManuscripts:[{page:'only explicitly requested owner view'}]}),null);
+});

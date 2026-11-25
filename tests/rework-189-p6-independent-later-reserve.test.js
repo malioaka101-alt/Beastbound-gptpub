@@ -5,7 +5,10 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
 function row(source){return {source,seal:hash(source)};}
 function load(path,deps,hostObjects=false){
  const m={exports:{}},src=Fs.readFileSync(require.resolve(path),'utf8');
- Vm.runInNewContext('(function(require,module,exports,structuredClone){'+src+'\n})',hostObjects?{Object}:{})(k=>{
+ const wrapped='(function(require,module,exports,structuredClone){'+src+'\n})';
+ // The custody owner's plain-object guard must see the same host realm
+ // for both receipt object literals and structuredClone results.
+ (hostObjects?Vm.runInThisContext(wrapped):Vm.runInNewContext(wrapped))(k=>{
   if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k];},m,m.exports,structuredClone);return m.exports;
 }
 function fixture(system,available=4){

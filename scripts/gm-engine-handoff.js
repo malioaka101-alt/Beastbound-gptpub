@@ -98,6 +98,10 @@ const OBSERVED=Object.freeze({
 // Explicit original player-owner observations only: no private NPC actions,
 // source receipts, raw geometry, pressure snapshots or whole owner objects.
 const DISCIPLINE_OBSERVED=Object.freeze({
+ "material.manuscriptAction": [
+  "accepted","created","transferred","manuscriptId","playerNowOwns",
+  "techniqueId","variationMode","elapsedMinutes","noAutomaticLearning","noNewTechniqueOrRank"
+ ],
  "meridian.circulationWork": [
   "qiSpent",
   "staminaSpent",
