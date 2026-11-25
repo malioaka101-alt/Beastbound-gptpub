@@ -97,6 +97,7 @@ function project(s){
    ...(j.initial.tacticalMaterialsStart!==undefined?{
     tacticalMaterials:structuredClone(j.initial.tacticalMaterialsStart)
    }: {})}};
+ if(j.initial.independentArcaneParticipant)return require('./independent-arcane-field').restoreWildParticipant(projected,j.initial.independentArcaneParticipant);
  return j.initial.independentQiParticipant?require('./independent-original-qi-strike').restoreParticipant(projected,j.initial.independentQiParticipant):projected;
 }
 function start(motion){
@@ -157,8 +158,8 @@ function profile(s,d,actor,physical,weapon=null,amplification=null){
   ...(localTolerance?{intrinsicToleranceSource:localTolerance.source,targetTissue}:{})};
 }
 function execute(s,position,intent,event,index,previousTiming=null,companion=null){
- if(event?.details?.independentArcaneContactOpportunity!==undefined)
-  throw Error('Independent Arcane wildlife contact is not yet connected to its original tactical commitment owner');
+ if(event?.details?.independentArcaneContactOpportunity!==undefined&&(intent!=='guard'||index!==1||event.details.independentQiContactOpportunity!==undefined))
+  throw Error('Independent Arcane wildlife contact requires the first isolated stationary guard interval');
  if(event?.details?.independentQiContactOpportunity!==undefined&&!['guard','strike','weapon_strike'].includes(intent))
   throw Error('Independent Qi contact currently requires a stationary guard interval');
  if(event?.details?.localJourney!==undefined)throw Error('Sustained travel requires its original noncombat owner');
@@ -353,6 +354,8 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
  const pm=intrinsicMotion?intrinsicMotion.pm:intent==='withdraw'?1000n:intent==='advance'?-1000n:intent==='obstructed_advance'?-500n:0n,
   em=intrinsicMotion?intrinsicMotion.em:enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
  const pc=1,bc=['strike','approach','retreat'].includes(enemyAction)?1:0;
+ const arcaneOpportunity=d.independentArcaneContactOpportunity!==undefined;
+ if(arcaneOpportunity&&(enemyAction!=='hold'||pm!==0n||em!==0n||companion||f.playerCover||['contactSchedule','obstruction','localMovement','localQiAmplification','physicalCoverInterception','humanWarningOpportunity','partnerOpportunity','partnerInterpositionWitness','standardScope','parleyEvidence','nonhostilityCue','containmentCalibration'].some(k=>d[k]!==undefined)))throw Error('Independent Arcane wildlife contact requires actual stationary hold and isolated interfaces');
  const independentOpportunity=d.independentQiContactOpportunity!==undefined;
  const independentMovingTarget=independentOpportunity&&d.independentQiContactOpportunity.movingTargetContact!==undefined,
   independentConcurrent=independentOpportunity&&d.independentQiContactOpportunity.concurrentContact!==undefined;
@@ -410,7 +413,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
    beastStillIndependent:true,noAutomaticTruceOrBond:true,
    cannotCancelAlreadyCommittedAttack:true};
  }
- let events=null,outcomes,materialBlock=null,independentQiContact=null;
+ let events=null,outcomes,materialBlock=null,independentQiContact=null,independentArcaneContact=null;
  if(independentConcurrent){
   if(!playerReachable&&!beastReachable)throw Error('Concurrent contact requires an actual reachable ordinary attack');
   const personal=require('./independent-original-qi-strike').prepareCandidateContact(s,event,position,index,enemyAction,intent);
@@ -444,6 +447,8 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   independentQiContact=require('./independent-original-qi-strike').resolveCandidateContact(s,event,position,index,enemyAction);
   if(independentQiContact?.source.attack?.hit)outcomes.beast=independentQiContact.source.attack.wound;
  }
+ if(arcaneOpportunity){independentArcaneContact=require('./independent-arcane-field').resolveWildContact(s,event,position,index);
+  if(independentArcaneContact.source.attack?.hit)outcomes.beast=independentArcaneContact.source.attack.wound;}
  H.sync(s);
  if(pm!==0n&&s.battle.playerCover)s.battle.playerCover=null;
  // Non-operational participants cannot take a fresh action. Actual
@@ -486,7 +491,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
       ground:prepared.beast.check?.success?interposition.transmitted.ground:Q.make('impact-work','0')
     }: {})
    }: {})},
-  outcomes,...(independentQiContact?{independentQiContact}:{}),
+  outcomes,...(independentQiContact?{independentQiContact}:{}),...(independentArcaneContact?{independentArcaneContact}:{}),
   ...(independentConcurrent?{independentContactSequence:events.eventSequence,simultaneousDefenseOrder:events.simultaneousDefenseOrder}:{}),...(materialBlock?{coverMaterialInterception:materialBlock}:{}),
   ...(interposition?{partnerAction:{beastId:interposition.beastId,
    combatantId:interposition.combatantId,before:interposition.before,after:interposition.after,
@@ -508,6 +513,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.independentArcaneContact?{observedIndependentArcaneContact:{actorId:r.independentArcaneContact.source.actorId,accepted:r.independentArcaneContact.source.decision.source.accepted,hit:r.independentArcaneContact.source.attack?.hit??false,fizzle:!!r.independentArcaneContact.source.attack?.fizzle,effect:r.independentArcaneContact.source.attack?.wound?.result??null}}:{}),
  ...(r.independentQiContact?{observedIndependentQiContact:{actorId:r.independentQiContact.source.actorId,accepted:r.independentQiContact.source.decision.source.accepted,hit:r.independentQiContact.source.attack?.hit??false,effect:r.independentQiContact.source.attack?.wound?.result??null,...(r.independentQiContact.source.interruptedBeforeContact?{interruptedBeforeContact:true}:{}),...(r.independentQiContact.source.decision.source.window.targetMotion?{contactAfterOpponentMovement:true}:{}),...(r.independentQiContact.source.decision.source.window.approach?{approached:r.independentQiContact.source.decision.source.accepted,actualMovement:r.independentQiContact.source.decision.source.accepted?r.independentQiContact.source.decision.source.window.approach.distance:null}: {})}}:{}),
  ...(r.retainedBurst?{observedRetainedBurst:{techniqueId:r.retainedBurst.techniqueId,operation:r.retainedBurst.mode,qiSpent:r.retainedBurst.qiSpent,retainedQi:r.retainedBurst.next?.packetQi??0,releasedQi:r.retainedBurst.released,dissipatedQi:r.retainedBurst.dissipated,interrupted:r.retainedBurst.interrupted}}:{}),...(r.dissipatedBurst?{observedDissipatedBurst:r.dissipatedBurst}:{}),
  ...(r.localQiAmplification?{observedLocalQiAmplification:{techniqueId:r.localQiAmplification.techniqueId,channel:r.localQiAmplification.channel,qiSpent:r.localQiAmplification.qiSpent,oneActionOnly:true}}:{}),
@@ -631,7 +637,7 @@ function read(s,base,motion){
   previousTiming=result.mortalTiming??null;
   pos={...result.position,last:publicResult(result)};scratch.battle.round++;used.add(q.witnessHash);
  }
- if((j.initial.independentQiParticipant&&!require('./independent-original-qi-strike').sameParticipant(scratch,s,j.initial.independentQiParticipant))||!eq(bodies(scratch),bodies(s))||!eq(scratch.table.combatants.player.candidateBurstCharge??null,s.table.combatants.player.candidateBurstCharge??null)||
+ if((j.initial.independentArcaneParticipant&&!require('./independent-arcane-field').sameWildParticipant(scratch,s,j.initial.independentArcaneParticipant))||(j.initial.independentQiParticipant&&!require('./independent-original-qi-strike').sameParticipant(scratch,s,j.initial.independentQiParticipant))||!eq(bodies(scratch),bodies(s))||!eq(scratch.table.combatants.player.candidateBurstCharge??null,s.table.combatants.player.candidateBurstCharge??null)||
   (j.initial.wardStart!==undefined&&!eq(wardState(scratch),wardState(s)))||
   (j.initial.reinforcementStart!==undefined&&
    !eq(require('./tactical-meridian-reinforcement').snapshot(scratch.table.combatants.player),
@@ -728,6 +734,7 @@ function verifyArchivedActionChain(q,s){
    r.result?.position?.steps!==i+1||(last&&!eq(r.witness.details.elapsed,last.position.elapsed)))
    throw Error('Unverified archived original action commitment chain');
   independentQiPrior=require('./independent-original-qi-strike').verifyArchivedContact(s,f,x,independentQiPrior);
+  require('./independent-arcane-field').verifyArchivedWild(s,f,x);
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
   if(!require('./tactical-intrinsic-motion').verifyArchived(x,f.tacticalOpening.source.actorId)||!require('./tactical-intrinsic-contact').verifyArchived(x,f.tacticalOpening.source.actorId))throw Error('Unverified archived intrinsic local motion or contact');
   const personalVariation=r.witness.details.personalVariation!==undefined||r.result?.learnedTechnique?.personalVariation!==undefined?require('./creation-design').verifyArchivedVariation(s,x,q.started):null,
@@ -1149,6 +1156,11 @@ function step(s,{intent,witnessIndex,...extra}={}){
    partnerBodies:Object.fromEntries((trial.player.partnerIds||[])
     .filter(id=>trial.table?.combatants?.['beast:'+id])
     .map(id=>[id,structuredClone(trial.table.combatants['beast:'+id])]))};
+  if(witness?.details?.independentArcaneContactOpportunity!==undefined){
+   const A=require('./independent-arcane-field'),op=witness.details.independentArcaneContactOpportunity,a=A.candidateContactProfile(trial,op.actorId,op.preparedVariation);
+   initial.independentArcaneParticipant=A.personalSnapshot(trial,op.actorId,a);
+   initial.independentArcaneCarry=require('./shared-world-clock').read(trial).carry;
+  }
   if(witness?.details?.independentQiContactOpportunity!==undefined){
    initial.independentQiParticipant=require('./independent-original-qi-strike').personalSnapshot(trial,witness.details.independentQiContactOpportunity.actorId);
    initial.independentQiCarry=require('./shared-world-clock').read(trial).carry;

@@ -760,6 +760,40 @@ test('First Circle technique study pays the original early Mana reserve and surv
    const stale=structuredClone(we);stale.details.elapsed=elapsed(52000000);
    A.throws(()=>Arc.candidateWildContactWindow(ws,wa.actorId,stale,wp,1),/committed encounter position/);
    A.equal(JSON.stringify(ws),frozenWild);
+   // Actual original personal cast, finite Mana and historical replay on
+   // controlled wildlife geometry/body; native action/closure test follows.
+   const Wild=structuredClone(ws),wp0={...wp,elapsed:elapsed(0)},we0=structuredClone(we);
+   we0.details.elapsed=wp0.elapsed;
+   Wild.table.combatants['beast:fixture']=Combat.makeCombatant({name:'Wild test beast',toughness:20,defense:12,vigor:2,will:2,sapience:1,stamina:8,boxes:[8,4,2]});
+   Wild.battle.enemyBehavior={style:'defensive',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20};Wild.battle.startedAt=Wild.world.minutes;
+   Wild.battle.round=1;Wild.seed=1;
+   const agency=require('../rules/combat-agency');
+   while(agency.choose(Wild).plan!=='hold')Wild.seed++;
+   for(const outcome of ['hit','refusal','fizzle']){
+    const st=structuredClone(Wild),p=st.table.realm.emergentPeople.people.person_1,profile=Arc.candidateContactProfile(st,p.actorId,'economy');
+    const before=p.originalArcaneCore.currentMana,worldRng=st.rngState;
+    // A natural 1 can still pass casting DC with high INT; lower actual
+    // fixture intelligence only for the casting-failure test is not valid
+    // learned-source evidence, so use a miss/refusal/hit seed instead.
+    if(outcome==='fizzle')continue;
+    for(let seed=1;seed<100000;seed++){const rng={rngState:seed};Core.die(rng,100);
+     const accepted=rng.rngState/4294967296<.38,roll=Core.die(rng,20);
+     if(outcome==='hit'?accepted&&roll===20:!accepted){p.rngState=seed;break;}}
+    const snap=Arc.personalSnapshot(st,p.actorId,profile);
+    st.battle.tacticalActions={initial:{independentArcaneParticipant:snap,independentArcaneCarry:elapsed(0)},rows:[]};
+    const receipt=Arc.resolveWildContact(st,we0,wp0,1),q=receipt.source;
+    A.equal(q.decision.source.accepted,outcome==='hit');A.equal(q.attack?.hit??false,outcome==='hit');
+    A.equal(q.amount,outcome==='hit'?1:0);A.equal(p.originalArcaneCore.currentMana,before-q.amount);
+    A.equal(st.player.mana,99);A.equal(st.rngState,worldRng);
+    const source={index:1,openingSeal:wo.seal,witness:we0,witnessHash:hash(we0),intent:'guard',result:{enemyAction:'hold',position:{elapsed:elapsed(4000000)},independentArcaneContact:receipt}};
+    st.battle.tacticalActions.rows.push(row(source));
+    A.equal(Night.replay(st,p,p.originalEarlyDisciplinePreparation.arcane).currentMana,before-q.amount);
+    const restored=Arc.restoreWildParticipant(st,snap);
+    A.equal(restored.table.realm.emergentPeople.people.person_1.originalArcaneCore.currentMana,before);
+    const forged=structuredClone(st),rec=forged.battle.tacticalActions.rows[0].source.result.independentArcaneContact;
+    rec.source.amount++;rec.seal=hash(rec.source);forged.battle.tacticalActions.rows[0].seal=hash(forged.battle.tacticalActions.rows[0].source);
+    A.equal(Night.replay(forged,forged.table.realm.emergentPeople.people.person_1,forged.table.realm.emergentPeople.people.person_1.originalEarlyDisciplinePreparation.arcane),null);
+   }
    const args=witness(),result=Field.step(state,args);
    A.equal(result.observedContacts.length,2);A.equal(result.observedContacts[0].accepted,true);A.equal(result.observedContacts[0].hit,true);
    A.equal(result.observedContacts[1].accepted,false);

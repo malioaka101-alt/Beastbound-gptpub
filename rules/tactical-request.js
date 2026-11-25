@@ -17,7 +17,8 @@ function revision(s){
  // action journal exists. An old revision cannot authorize a different
  // personal decision after an independent actor has acted or recovered.
  const opening=s.battle?.tacticalOpening?.seal;
- const ids=[s.battle?.tacticalActions?.initial?.independentQiParticipant?.actorId,
+ const wildArcaneIds=[s.battle?.tacticalActions?.initial?.independentArcaneParticipant?.actorId,...(opening?(s.log||[]).filter(e=>e?.type==='story'&&e.details?.openingSeal===opening).map(e=>e.details.independentArcaneContactOpportunity?.actorId):[])].filter(Boolean);
+ const ids=[...wildArcaneIds,s.battle?.tacticalActions?.initial?.independentQiParticipant?.actorId,
   ...(s.battle?.mode==='tactical-independent-v2'?s.battle.tacticalOpening.source.participants.map(x=>x.actorId):[]),
   ...(s.log?.at(-1)?.details?.origin==='gm-witnessed-independent-human-field-entry-v2'?(s.log.at(-1).details.participants||[]).map(x=>x.actorId):[]),
   ...(opening?(s.log||[]).filter(e=>e?.type==='story'&&e.details?.openingSeal===opening)
@@ -30,7 +31,7 @@ function revision(s){
   return {actorId,origin:p?.originHash??null,rng:p?.rngState??null,status:p?.status??null,
    personality:p?.personality??null,fatigue:p?.fatigue??null,shift:p?.shift??null,
    foundation:p?.mechanicalFoundation??null,body:body??null,
-   ...(p?.originalArcaneCore&&(
+   ...(p?.originalArcaneCore&&(wildArcaneIds.includes(actorId)||
     s.battle?.tacticalOpening?.source?.participants?.some(x=>x.actorId===actorId&&x.profile?.techniqueId==='arcane_spark')||
     s.log?.at(-1)?.details?.origin==='gm-witnessed-independent-human-field-entry-v2'&&s.log.at(-1).details.participants?.some(x=>x.actorId===actorId&&x.techniqueId==='arcane_spark'))?{arcaneReserve:{core:p.originalArcaneCore,early:p.originalEarlyDisciplinePreparation?.arcane,
     second:p.originalArcaneCircleTwo,matrix:p.originalArcaneMatrix,higher:p.originalArcaneHigherArchitecture}}:{}),

@@ -152,7 +152,7 @@ function attackResolved(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flan
   if(castingDC!==null){
     C.int(castingDC,'casting DC',2,100); C.int(manaCost,'Mana cost',0,1000);
     if(fieldCast){
-      if(!personalCandidate||!deferCandidate||!privateHumanAttacker||!privateHumanTarget||s.battle?.mode!=='tactical-independent-v2')
+      if(!personalCandidate||!deferCandidate||!privateHumanAttacker||!(privateHumanTarget&&s.battle?.mode==='tactical-independent-v2'||s.battle?.mode==='tactical-v2'&&targetId===s.battle.enemyId&&targetId==='beast:'+s.battle.beastId))
        throw Error('Original committed independent field cast required');
     }else if(attackerId && attackerId!=='player'){
       if(!independentSparkChoice||!privateHumanAttacker||targetId!==s.battle?.enemyId||
@@ -264,13 +264,15 @@ function applyCandidateQiContact(s,committed){
 function candidateSparkContact(s,{actorId,targetId,profile,difficultyContext}={}){
  const id=typeof actorId==='string'&&/^emergent:person_[0-9]+$/.test(actorId)?actorId.slice(9):null,
   p=id&&s.table?.realm?.emergentPeople?.people?.[id],attackerId='npc_'+id,
-  entries=s.battle?.tacticalOpening?.source?.participants,
+  f=s.battle,snap=f?.tacticalActions?.initial?.independentArcaneParticipant,
+  wild=f?.mode==='tactical-v2'&&f.enemyId===targetId&&targetId==='beast:'+f.beastId&&snap?.actorId===actorId&&snap.owner===profile?.owner&&snap.body?.npcOrigin?.seal===profile?.originalEntrySeal,
+  entries=f?.tacticalOpening?.source?.participants,
   a=entries?.find(x=>x.actorId===actorId&&x.combatantId===attackerId),
   target=entries?.find(x=>x.combatantId===targetId);
- if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-independent-v2'||!p||p.actorId!==actorId||
+ if(s.mechanicsVersion!==2||!p||p.actorId!==actorId||
   s.table?.combatants?.[attackerId]?.npcOrigin?.actorId!==actorId||
-  !a||!target||target===a||s.table?.combatants?.[targetId]?.npcOrigin?.actorId!==target.actorId||
-  profile?.techniqueId!=='arcane_spark'||JSON.stringify(a.profile)!==JSON.stringify(profile)||
+  !(wild||f?.mode==='tactical-independent-v2'&&a&&target&&target!==a&&s.table?.combatants?.[targetId]?.npcOrigin?.actorId===target.actorId&&JSON.stringify(a.profile)===JSON.stringify(profile))||
+  profile?.techniqueId!=='arcane_spark'||
   !Number.isInteger(p.rngState)||p.rngState<1||p.rngState>0xffffffff||
   ![4,6,7].includes(profile.damage)||![11,12].includes(profile.castingDC)||![1,2,3].includes(profile.manaCost))
   throw Error('Original prepared independent Spark contact required');
@@ -279,10 +281,10 @@ function candidateSparkContact(s,{actorId,targetId,profile,difficultyContext}={}
   ...(difficultyContext===undefined?{}:{difficultyContext})},p,true,true);
 }
 function applyCandidateSparkContact(s,committed){
- if(s.battle?.mode!=='tactical-independent-v2'||!committed)throw Error('Original prepared independent Spark required');
+ if(!['tactical-independent-v2','tactical-v2'].includes(s.battle?.mode)||!committed)throw Error('Original prepared independent Spark required');
  if(committed.fizzle)return committed;
  if(![4,6,7].includes(committed.damage)||![11,12].includes(committed.castingDC)||
-  committed.nonlethal!==true||!committed.privateHumanAttacker||!committed.privateHumanTarget)
+  committed.nonlethal!==true||!committed.privateHumanAttacker||!(s.battle.mode==='tactical-independent-v2'&&committed.privateHumanTarget||s.battle.mode==='tactical-v2'&&committed.targetId===s.battle.enemyId&&committed.targetId==='beast:'+s.battle.beastId))
   throw Error('Original prepared independent Spark required');
  return resolveDirectAttack(s,committed);
 }
