@@ -214,14 +214,17 @@ function analysis(s,raw){
   gaps.push('Original mechanism is unverified: establish physical or supernatural causal evidence and an appropriate bounded action before any effect can operate');
  if(!knownMedium)
   gaps.push('Original medium is unverified: its physical form, limits and feasible execution must be established before manufacture, activation or use');
- const requiredSkill=knownSystem&&knownMechanism?(ordinaryPrototype?0:novelty.rank):null;
+ const practicalTechnique=s.mechanicsVersion===2&&variantShape(p);
+ const requiredSkill=knownSystem&&knownMechanism?(ordinaryPrototype||practicalTechnique?0:novelty.rank):null;
  if(requiredSkill!==null&&rank<requiredSkill)
   gaps.push('Earn genuine '+spec.skill+' skill rank '+requiredSkill+' or credible independently supported collaboration');
- if(knownSystem&&knownMechanism&&!ordinaryPrototype&&p.novelty!=='rediscovery'&&
+ if(knownSystem&&knownMechanism&&!ordinaryPrototype&&!practicalTechnique&&p.novelty!=='rediscovery'&&
   researchRank<novelty.rank)
   gaps.push('Obtain suitable documented research competence or an independently validated research team');
  if(ordinaryPrototype){
   gaps.push('A physical prototype and appropriately checked ordinary trial are still required before this tool can work');
+ }else if(practicalTechnique){
+  gaps.push('A genuine compatible learned technique and personally demonstrated bounded practical effect are required; scholarship and replication are optional routes, not mandatory gates');
  }else if(!known.documented)
   gaps.push('No independently replicated, scope-matching technical proof has yet established this precise effect');
  if(p.novelty==='rediscovery'&&!known.documented)
@@ -341,7 +344,7 @@ function analysis(s,raw){
    system:p.system,
    // A material cost cannot be minted from provenance-free inventory.
    provisionalArcaneOrQiBudget:budget,
-   researchBudget:{...researchBudget,ordinaryPrototypeRoute:ordinaryPrototype},
+   researchBudget:{...researchBudget,ordinaryPrototypeRoute:ordinaryPrototype,...(practicalTechnique?{optionalPracticalTechniqueRoute:true,interpretation:'Optional theoretical research route only; the practical source owner resolves actual feasibility and learning'}:{})},
    requiredAuthenticatedMaterialGrade:deviceMaterialGrade,
    notACopyOfParentOrBeastPower:true},
   prerequisites:{skill:spec?.skill??null,earnedRank:rank,
@@ -535,7 +538,8 @@ function personalIdentity(s,system){
 // Existing dossier owns the attempt and result. No generic development
 // points, advanced-stage title, academic rank or new technique reserve.
 const VARIANT='candidate-personal-strike-variation-v2',VARIANT_WITNESS='gm-witnessed-personal-strike-variation-v2';
-const variantShape=p=>['arcane','meridian'].includes(p.system)&&p.medium==='technique'&&p.function==='strike'&&p.magnitude===0&&p.range==='close'&&p.area==='single'&&p.duration==='instant'&&p.novelty==='variant';
+const composedShape=p=>p.system==='arcane'&&p.medium==='technique'&&p.function==='strike'&&p.magnitude===0&&p.range==='close'&&p.area==='single'&&p.duration==='instant'&&p.novelty==='novel';
+const variantShape=p=>composedShape(p)||['arcane','meridian'].includes(p.system)&&p.medium==='technique'&&p.function==='strike'&&p.magnitude===0&&p.range==='close'&&p.area==='single'&&p.duration==='instant'&&p.novelty==='variant';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),safeInt=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function variantRoot(s,p){
  if(s.mechanicsVersion!==2||!variantShape(p))throw Error('An original bounded basic strike variation is required');
@@ -547,13 +551,21 @@ function variantWitness(s,w,d,root,minute,actor){
  const z=w?.details,clock={world:{minutes:minute}};
  return w?.type==='story'&&w.day===E.day(clock)&&w.time===E.clock(clock)&&prose(w.text)&&z?.origin===VARIANT_WITNESS&&
   z.actorId===actor&&z.designId===d.id&&z.designSourceHash===d.sourceHash&&z.learnedSeal===root.learnedSeal&&
-  E.LOCATIONS[z.location]&&['precision','impact'].includes(z.mode)&&
+  E.LOCATIONS[z.location]&&(composedShape(d.proposal)?z.mode==='economy':['precision','impact'].includes(z.mode))&&
   (['precision','impact'].includes(d.proposal.target)?z.mode===d.proposal.target:true)&&
   z.noLivingTargetOrDamage===true&&z.controlledReturn===true&&z.noSecondTechnique===true&&
   prose(z.actualModification)&&prose(z.actualCountertest)&&prose(z.actualFailureLimit);
 }
 function variantLaw(root,mode){
  const arc=root.system==='arcane';
+ if(arc&&mode==='economy'){
+  // A personally devised lower-output formula, not a flat efficiency bonus.
+  // Both exact formulae use the original Build spell-cost law.
+  const form={...require('./arcane-spark').FORM,damage:4},formula=B.spellCost(form),base=B.spellCost(require('./arcane-spark').FORM);
+  return {resource:'mana',skill:'arcana',attribute:'int',energy:formula.mana,stamina:1,baseDC:15+B.effectGrade(0,{trivial:true}),mode,
+   extraEnergy:formula.mana-base.mana,modifierDelta:0,damageDelta:form.damage-require('./arcane-spark').FORM.damage,
+   extraStamina:0,formula};
+ }
  if(!['precision','impact'].includes(mode))throw Error('Actual bounded strike modification required');
  // Retain the original personal combat owner's existing additional energy
  // and stamina envelope; do not silently rebalance its combat output.
@@ -608,7 +620,7 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,guidanceId,...ext
    (rec&&(replayVariant(t,d,p)||rec.attempts.length>=480||rec.attempts.some(x=>x.source.witnessHash===hash(w))||rec.attempts.at(-1).source.finishedMinute>start))||
    start<Math.max(d.source.finishedAtMinute,root.learnedMinute))throw Error('Current safe personal modification and fresh source witness required');
   const law=variantLaw(root,w.details.mode);
-  const native=root.system==='arcane'?require('./arcane-spark').attackProfile(t,root.techniqueId):require('./meridian-qi-strike').attackProfile(t,root.techniqueId);
+  const native=law.mode==='economy'?require('./self-taught-basic-techniques').directKnowledgeProfile(t,root.techniqueId):root.system==='arcane'?require('./arcane-spark').attackProfile(t,root.techniqueId):require('./meridian-qi-strike').attackProfile(t,root.techniqueId);
   if(!body||body.status!=='ok'||!eq(body.wounds,[0,0,0])||body.ward||pc.conditions?.length||body.stamina!==pc.stamina||
    !safeInt(pc.stamina,1,1000000000)||!safeInt(pc[law.resource],law.energy,1000000000)||native.techniqueId!==root.techniqueId)
    throw Error('Actual available energy, Stamina and compatible learned strike required');
@@ -922,18 +934,18 @@ function tacticalVariationProof(s,d,intent,minute){
   !safeInt(v.learnedAtMinute,0,minute))
   throw Error('The earned personal variation must match the original learned strike and precede this encounter');
  return {id:e.id,name:e.name,mode:v.law.mode,sourceSeal:v.sourceSeal,learnedSeal:v.learnedSeal,
-  learnedAtMinute:v.learnedAtMinute,techniqueId:technique,extraEnergy:v.law.extraEnergy,extraStamina:1,
-  modifierDelta:v.law.modifierDelta,damageDelta:v.law.damageDelta,noExtraActionOrRoll:true};
+  learnedAtMinute:v.learnedAtMinute,techniqueId:technique,extraEnergy:v.law.extraEnergy,extraStamina:v.law.extraStamina??1,
+  modifierDelta:v.law.modifierDelta,damageDelta:v.law.damageDelta,...(v.law.formula?{formula:v.law.formula}:{}),noExtraActionOrRoll:true};
 }
 function tacticalVariation(s,d,intent,native,body){
  const proof=tacticalVariationProof(s,d,intent,s.battle.tacticalOpening.source.started);
  if(!proof)return null;
  const spark=intent==='cast_spark',resource=spark?'mana':'qi',cost=spark?native.manaCost:native.qiCost;
  if(native.techniqueId!==proof.techniqueId||!safeInt(s.player[resource],cost+proof.extraEnergy,1000000000)||
-  !safeInt(body.stamina,2,1000000000)||s.player.stamina!==body.stamina)
+  !safeInt(body.stamina,1+proof.extraStamina,1000000000)||s.player.stamina!==body.stamina)
   throw Error('Actual original technique and extra personal variation energy and Stamina required');
  return {proof,profile:{...native,modifier:native.modifier+proof.modifierDelta,damage:native.damage+proof.damageDelta,
-  ...(spark?{manaCost:cost+proof.extraEnergy}:{qiCost:cost+proof.extraEnergy})}};
+  ...(spark?{manaCost:cost+proof.extraEnergy,...(proof.formula?{castingDC:proof.formula.castingDC}:{})}:{qiCost:cost+proof.extraEnergy})}};
 }
 function verifyArchivedVariation(s,row,minute){
  const r=row.source,d=r.witness.details,proof=tacticalVariationProof(s,d,r.intent,minute),t=r.result?.learnedTechnique,
@@ -943,7 +955,8 @@ function verifyArchivedVariation(s,row,minute){
   cost=spark&&t?.fizzle==='setback'?Math.floor(maximum/2):maximum;
  if(!eq(saved,proof)||t.techniqueId!==proof.techniqueId||t.actualResource!==(spark?'mana':'qi')||
   t.resourceSpent!==cost||t.originalAuthoredDamage!==(spark?6:8)+proof.damageDelta||
-  r.result.playerCost!==2||!r.result.playerAction?.originalAttack)
+  r.result.playerCost!==1+proof.extraStamina||!r.result.playerAction?.originalAttack||
+  proof.formula&&r.result.playerAction.originalAttack.castingDC!==undefined&&r.result.playerAction.originalAttack.castingDC!==proof.formula.castingDC)
   throw Error('Archived personal variation expenditure or original strike effect differs');
  return proof;
 }
