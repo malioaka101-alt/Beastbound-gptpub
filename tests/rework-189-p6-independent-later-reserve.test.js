@@ -758,7 +758,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
    A.equal(wildWindow.interval.end.subMinute.value,'0');A.equal(wildWindow.combatReady,false);
    A.equal(JSON.stringify(ws),frozenWild);
    const badWild=(key,value,pattern)=>{const e=structuredClone(we);e.details.independentArcaneContactOpportunity[key]=value;
-    A.throws(()=>Arc.candidateWildContactWindow(ws,wa.actorId,e,wp,1),pattern);A.equal(JSON.stringify(ws),frozenWild);};
+    A.throws(()=>Arc.candidateWildContactWindow(ws,wa.actorId,e,wp,1,key==='movingTargetContact'?'retreat':undefined),pattern);A.equal(JSON.stringify(ws),frozenWild);};
    badWild('actorCentre',distance(5000),/outside/);badWild('actorCentre',distance(3500),/intersects/);
    badWild('targetId','player',/source-bound/);badWild('learnedTechniqueSource','invented',/source-bound/);
    badWild('movingTargetContact',{},/retreat|stationary/);
@@ -885,7 +885,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
      }
      const out=Request.run(st,req),after=JSON.stringify(st),spent=accepted?1:0;
      if(moving){const r=st.battle.tacticalActions.rows[0].source.result,w=r.independentArcaneContact.source.decision.source.window;
-      A.equal(w.initialClearance.value,'1400');A.equal(w.clearance.value,'400');A.equal(w.targetMotion.contactAt.value,'4000000');
+      A.equal(w.initialClearance.value,'1400');A.equal(w.clearance.value,'400');A.equal(w.targetMotion.contactAt.value,'4000000');A.deepEqual(r.contactAt,w.targetMotion.contactAt);
       A.deepEqual(r.position.separation,Q.add(base.separation,distance(1000)));A.equal(r.beastCost,1);
       A.equal(out.observedIndependentArcaneContact.contactAfterOpponentMovement,true);}
      A.equal(out.observedIndependentArcaneContact.accepted,accepted);A.equal(out.observedIndependentArcaneContact.hit,accepted);

@@ -205,7 +205,7 @@ function replayGroupContact(s,p,row,owner,balance,priorEnd){
    if(!snap||link.index!==1||op.preparedVariation!==a.preparedVariation||!verifyGroupOpeningProfile(s,p,a,snap,a.minute,a.site)||!eq(q.actorBefore,snap.body)||q.decision.source.rngBefore!==snap.rng||!eq(q.energyBefore,snap.energy)||!eq(q.targetAtCommit,q.checkTargetBefore)||!eq(q.targetBefore,q.checkTargetBefore)||!eq(q.checkActorBefore,{...q.actorBefore,stamina:q.actorBefore.stamina-q.staminaSpent})||!eq(Q.add(d.elapsed,w.interval.elapsed),link.result.position.elapsed))return null;
    const at={...s,world:{...s.world,minutes:a.minute,location:a.site},battle:link.f};
    if(!eq(wildWindow(at,p.actorId,link.event,{elapsed:d.elapsed,separation:d.separation,extent:Q.add(d.playerForwardExtent,d.beastForwardExtent)},link.index,a,link.f.tacticalActions.initial.independentArcaneCarry,link.result.enemyAction),w))return null;
-   if(w.targetMotion&&(!eq(link.result.position.separation,w.targetMotion.targetCentreAfter)||link.result.decision?.plan!=='retreat'||link.result.beastCost!==1))return null;
+   if(w.targetMotion&&(!eq(link.result.position.separation,w.targetMotion.targetCentreAfter)||link.result.decision?.plan!=='retreat'||link.result.beastCost!==1||!eq(link.result.contactAt,w.targetMotion.contactAt)))return null;
   }else{const opening=link.f.tacticalOpening.source.participants.find(x=>x.actorId===p.actorId);
    if(!opening||!eq(opening.profile,a)||!eq(Field.window(link.f,link.event,link.index,a,op),w))return null;}
   const accepted=q.decision.source.accepted,sta=accepted?(a.extraStamina||0):0,

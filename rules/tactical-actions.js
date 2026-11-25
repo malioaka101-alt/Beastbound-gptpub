@@ -473,7 +473,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
    originalAttackIntentionMayPersist:decision.originalIndependentPlan==='attack',
    noSpeechOrConsentInferred:true,noFreeMaterialOrSafetyGranted:true,
    sameOriginalOpponent:true}}:{}),
-  ...(weapon?{originalEquippedWeapon:weapon}:{}),...(intrinsicMotion?{intrinsicMovement:intrinsicMotion.source}:{contactAt:events?events.firstContact:Q.make('elapsed','1000000')}),
+  ...(weapon?{originalEquippedWeapon:weapon}:{}),...(intrinsicMotion?{intrinsicMovement:intrinsicMotion.source}:{contactAt:arcaneMovingTarget?independentArcaneContact.source.decision.source.window.targetMotion.contactAt:events?events.firstContact:Q.make('elapsed','1000000')}),
   ...(events?{eventSequence:events.eventSequence,interrupted:events.interrupted,...(events.intrinsicResponse?{intrinsicResponse:events.intrinsicResponse}:{})}:{}),
   playerAction:prepared.player,beastAction:prepared.beast,
   supportedWork:{player:pa.work,beast:ba.work,
