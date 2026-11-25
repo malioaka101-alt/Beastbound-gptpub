@@ -285,7 +285,7 @@ test('earned higher internal regulation uses the existing reserve and authentic 
    balance=status().currentEnergy,stamina=body.stamina,clock=s.world.minutes,log=JSON.stringify(s.log),rng={rngState:actor.rngState};
   Core.die(rng,100);Core.die(rng,20);
   const result=Control.afterDaily(s,ctx),q=rows().at(-1).source;
-  A.ok(result);A.equal(q.controlProtocol,Control.SOURCE_PROTOCOL);
+  A.ok(result);A.equal(q.controlProtocol,Control.ISOLATED_PROTOCOL);
   A.ok(['dynamic','lattice'].includes(q.scope.application));seen.add(q.scope.application);
   A.equal(q.witness,undefined);A.equal(q.check.success,true);
   A.equal(status().currentEnergy,balance-q.plan.manaSpent);A.equal(body.stamina,stamina-q.plan.staminaSpent);
@@ -299,8 +299,10 @@ test('earned higher internal regulation uses the existing reserve and authentic 
  A.equal(seen.size,2);
  // At this point no new source-dependent scopes existed. The original V3
  // protocol remains verifiable for the earlier internal-only receipts.
- const first=rows().find(r=>r.source.controlProtocol===Control.SOURCE_PROTOCOL);
+ const first=rows().find(r=>r.source.controlProtocol===Control.ISOLATED_PROTOCOL);
  first.source.controlProtocol=Control.HIGHER_PROTOCOL;first.seal=hash(first.source);
+ A.equal(owner.verify(s,get(),'arcane'),true);
+ first.source.controlProtocol=Control.SOURCE_PROTOCOL;first.seal=hash(first.source);
  A.equal(owner.verify(s,get(),'arcane'),true);
  console.log('P6 controlled autonomous Dynamic Architecture and Circle-Lattice regulation PASS');
 });
@@ -324,7 +326,7 @@ test('earned local Field and Living Lattice exercises bind historical site and e
   const ctx={actor,body,workDay:day,site,originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
   const balance=status().currentEnergy,stamina=body.stamina,clock=s.world.minutes,log=JSON.stringify(s.log);
   const result=Control.afterDaily(s,ctx);if(!result)return null;
-  const q=rows().at(-1).source;A.equal(q.controlProtocol,Control.SOURCE_PROTOCOL);
+  const q=rows().at(-1).source;A.equal(q.controlProtocol,Control.ISOLATED_PROTOCOL);
   A.equal(q.witness,undefined);A.equal(q.check.success,true);A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);
   A.equal(status().currentEnergy,balance-q.plan.manaSpent);A.equal(body.stamina,stamina-q.plan.staminaSpent);
   A.equal(JSON.stringify(actor[priorKey]),frozen);A.equal(JSON.stringify(status().stages),formed);
@@ -352,4 +354,43 @@ test('earned local Field and Living Lattice exercises bind historical site and e
  }
  A.equal(seen.size,3,'All three new source-bound applications must be exercised');
  console.log('P6 controlled local Field, Field-Matrix and personal Living Lattice autonomous regulation PASS');
+});
+
+
+test('isolated Astral, law and network rehearsals never grant connected application mastery',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,key,priorKey}=fixture('arcane');
+ const Places=require('../world/lived-places'),region=Places.verifiedSiteRegion('crossing',null),seen=new Set(),targets=['astral','astralCircuit','law','network'];
+ for(let stage=4;stage<=9;stage++){
+  if(stage>4)tomorrow();
+  A.equal(act(stage,'map').independentlyAccepted,true);
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
+  tomorrow();A.equal(act(stage,'form').formed,true);
+ }
+ const frozen=JSON.stringify(get()[priorKey]),formed=JSON.stringify(status().stages);
+ const orders={astral:['disconnected','identity-boundary','disconnected'],astralCircuit:['disconnected','isolated-return','disconnected'],
+  law:['inactive-model','energy-boundary','inactive-model'],network:['isolated-interface','feedback-isolation','isolated-interface']};
+ function daily(){
+  tomorrow();choose('success');const day=Math.floor(s.world.minutes/1440),actor=get(),body=phys(),shift={hash:'shift'};
+  dailyProofs.set(day,{origin:'controlled-higher-day-fixture',privatePhysicalSite:'crossing',sourceRegionId:region,originalShiftProof:shift,day,actorId:actor.actorId});
+  s.world.minutes=(day+1)*1440;const balance=status().currentEnergy,sta=body.stamina,log=JSON.stringify(s.log),clock=s.world.minutes;
+  const result=Control.afterDaily(s,{actor,body,workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}});
+  A.ok(result);const q=rows().at(-1).source;
+  A.equal(q.controlProtocol,Control.ISOLATED_PROTOCOL);A.equal(q.check.success,true);A.equal(q.witness,undefined);
+  A.equal(status().currentEnergy,balance-q.plan.manaSpent);A.equal(body.stamina,sta-q.plan.staminaSpent);A.equal(s.world.minutes,clock);
+  A.equal(JSON.stringify(s.log),log);A.equal(s.rngState,777);A.equal(s.player.mana,99);A.equal(JSON.stringify(actor[priorKey]),frozen);A.equal(JSON.stringify(status().stages),formed);
+  if(targets.includes(q.scope.application)){
+   seen.add(q.scope.application);A.equal(q.scope.isolatedRehearsal,true);A.deepEqual(q.exercise.order,orders[q.scope.application]);
+   A.equal(q.sourceBasis.kind,'isolated-historical-architecture-rehearsal');A.equal(q.sourceBasis.noLiveConnectionOrExternalEffect,true);A.equal(q.sourceBasis.noExternalAccessPermissionOrDraw,true);
+   A.equal(q.plan.command,0);A.equal(q.exercise.load,1);
+   const forged=structuredClone(actor),bad=forged[key].sessions.at(-1);
+   delete bad.source.scope.isolatedRehearsal;bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);
+  }
+  A.equal(owner.verify(s,actor,'arcane'),true);
+ }
+ const rehearsals=()=>status().scopedMastery.filter(m=>m.scope.isolatedRehearsal);
+ for(let i=0;i<50&&!(rehearsals().length===4&&rehearsals().every(m=>m.degree===3));i++)daily();
+ A.equal(seen.size,4);A.equal(rehearsals().length,4);A.ok(rehearsals().every(m=>m.degree===3&&!m.currentlyApplicable&&m.stableLoad===0));
+ A.equal(status().scopedMastery.some(m=>targets.includes(m.scope.application)&&!m.scope.isolatedRehearsal),false);
+ A.equal(status().intermediateStages.find(m=>m.name==='Astral Circuit Synthesis').mastery.degree,2);
+ console.log('P6 controlled four isolated higher rehearsal scopes through III, no coupled mastery transfer PASS');
 });
