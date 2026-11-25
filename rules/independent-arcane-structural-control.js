@@ -22,7 +22,30 @@ function bridgeScopes(s,p,history,minute){
    bridge:{name:m.name,completedMinute:m.completedMinute,sourceSeals:[...m.sourceSeals]}}];
  });
 }
+// Earlier formations retain their own geometry and immutable receipt.
+const end=q=>q.completedMinute??q.endMinute??((q.startMinute??q.minute)+q.actualMinutes);
+function earlyScopes(p,stage,minute){
+ const rites=p.originalEarlyDisciplinePreparation?.arcane?.sessions||[],core=p.originalArcaneCore;
+ const definitions=[
+  ['core',0,rites.find(x=>x.seal===core?.originalSourceHash&&x.source.outcome==='ignited'),'geometryAfter'],
+  ['first',1,rites.find(x=>x.seal===core?.originalCircleOneSourceHash&&x.source.outcome==='circle-formed'),'geometryAfter'],
+  ['dual',2,p.originalArcaneCircleTwo?.sessions.find(x=>x.source.origin==='source-earned-independent-original-arcane-circle-two-v1'&&x.source.stageAfter===2),'originalDesign'],
+  ['matrix',3,p.originalArcaneMatrix?.sessions.find(x=>x.source.origin==='source-earned-independent-original-arcane-matrix-three-v1'&&x.source.stageAfter===3),'originalMatrixDesign']
+ ];
+ return definitions.flatMap(([application,n,row,key])=>row&&stage>=n&&end(row.source)<=minute&&row.source.accepted&&row.source.check?.success&&typeof row.source[key]==='string'&&row.source[key].length>0?
+  [{application,stage:n,formationSeal:row.seal,architectureScope:{channels:n,geometry:row.source[key]},aptitude:Shared.DEFINITIONS[application].aptitude}]:[]);
+}
+function earlierRows(p,owner){
+ const all=[p.originalEarlyDisciplinePreparation?.arcane?.manaRests,p.originalArcaneCircleTwo?.sessions,p.originalArcaneMatrix?.sessions];
+ return all.slice(0,{early:0,second:1,matrix:2,higher:3}[owner||'higher']).flatMap(x=>x||[]).filter(x=>x.source.origin===ORIGIN);
+}
 function scope(s,p,state,d,minute,site,history){
+ if(['core','first','dual','matrix'].includes(d?.application)){
+  const a=earlyScopes(p,state.stage,minute).find(x=>x.application===d.application);
+  if(!a||d.formationSeal!==a.formationSeal||!eq(d.architectureScope,a.architectureScope)||
+   d.noNewStructureSpellOrExternalEffect!==true||!Shared.DEFINITIONS[d.application].observations.every(k=>prose(d[k])))return null;
+  return a;
+ }
  if(['lattice','fieldMatrix','astralCircuit'].includes(d?.application)){
   const a=bridgeScopes(s,p,history,minute).find(x=>x.application===d.application),sp=Shared.DEFINITIONS[d.application];
   if(!a||state.stage<a.stage||d.formationSeal!==a.formationSeal||!eq(d.architectureScope,a.architectureScope)||
@@ -56,7 +79,7 @@ const controlRows=history=>history.filter(x=>x.source.origin===ORIGIN&&x.source.
 function plan(s,p,state,q,history,skill){
  const d=q.witness?.details,a=scope(s,p,state,d,q.minute,q.site,history),e=a&&Shared.exercise(d,a);
  if(!a||!e||!int(state.stability,45,100))return null;
- const sp=Shared.plan(s,a,e,controlRows(history),q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
+ const sp=Shared.plan(s,a,e,controlRows([...earlierRows(p,state.controlOwner),...history]),q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
  return {scope:a,exercise:e,plan:sp};
 }
 function witnessed(p,q){
@@ -78,9 +101,35 @@ function replay(s,p,state,q,history,skill,chance){
  (q.accepted?(!eq(q.skillBefore,skill)||!eq(q.skillAfter,next)):q.skillBefore!==undefined||q.skillAfter!==undefined))return false;
  state.energy=q.energyAfter;state.stability=q.stabilityAfter;return true;
 }
+function validEarlier(s,p,row,state,history){
+ const q=row.source,body=s.table?.combatants?.['npc_'+p.id],day=Math.floor(q.minute/1440);
+ if(row.seal!==hash(q)||q.system!=='arcane'||q.kind!=='control'||q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||
+ q.combatSeal!==body?.npcOrigin?.seal||!int(q.minute,state.lastEnd,s.world.minutes)||q.started!==q.minute||
+ q.day!==day||q.day<=state.lastDay||q.minute%1440<480||q.minute%1440+15>1080||
+ !require('../world/lived-places').location(s,q.site)||!require('../world/person-presence').historicalEmergentShift(p,q.shift,q.site,q.minute)||
+ q.witnessHash!==hash(q.witness)||history.some(x=>x.source.witnessHash===q.witnessHash)||!int(q.rngBefore,1,4294967295)||
+ q.personality!==p.personality||!int(q.fatigue,0,100)||!eq(q.woundsBefore,[0,0,0])||!eq(q.woundsAfter,q.woundsBefore)||
+ q.completedMinute>s.world.minutes||
+ !replay(s,p,state,q,history,require('./independent-candidate-skills').at(p,'arcane',q.minute),require('./independent-original-discipline-preparation').chance({personality:q.personality,fatigue:q.fatigue})))return false;
+ state.lastDay=day;state.lastEnd=q.completedMinute;return true;
+}
+function earlierAccount(s,p){
+ if(p.originalArcaneHigherArchitecture)return null;
+ const r=p.originalArcaneMatrix||p.originalArcaneCircleTwo;
+ if(r){
+  const matrix=!!p.originalArcaneMatrix,stage=matrix?(r.completed?3:2):(r.completed?2:1),owner=matrix?'matrix':'second';
+  return {r,history:r.sessions,state:{stage,energy:r.manaRemaining,stability:r.coreStability,stages:{},controlOwner:owner,lastDay:r.lastAttemptDay,lastEnd:r.sessions.length?end(r.sessions.at(-1).source):r.candidateHandoff.minute},commit(q){r.manaRemaining=q.energyAfter;r.coreStability=q.stabilityAfter;r.lastAttemptDay=q.day;}};
+ }
+ const early=p.originalEarlyDisciplinePreparation?.arcane,a=p.originalArcaneCore;
+ if(!early||!a?.coreIgnited)return null;
+ const balance=require('../world/independent-arcane-night-mana').replay(s,p,early);if(!balance)return null;
+ const history=early.manaRests||[];
+ return {r:early,history,state:{stage:a.circles,energy:balance.currentMana,stability:balance.stability??90,stages:{},controlOwner:'early',lastDay:Math.max(early.lastAttemptDay,history.filter(x=>x.source.origin===ORIGIN).at(-1)?.source.day??-1),lastEnd:Math.max(end(early.sessions.at(-1).source),history.length?end(history.at(-1).source):0)},commit(q){early.manaRests=history;a.currentMana=q.energyAfter;}};
+}
+function allProfiles(p,history,minute){return profiles([...earlierRows(p,'higher'),...history],minute);}
 function profiles(history,minute){
  const rows=controlRows(history),scopes=[];for(const r of rows)if(r.source.completedMinute<=minute&&!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
 function interstitialMastery(s,p,history,minute){return bridgeScopes(s,p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
-module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery};
+module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles};
