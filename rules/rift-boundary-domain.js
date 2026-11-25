@@ -88,6 +88,8 @@ function verify(s){
   if(scoped&&(s.mechanicsVersion!==2||JSON.stringify(a.adaptationSupport)!==JSON.stringify(Adapt.scopedSupport(s,a.minute,a.riskAdjustment,MINUTES))))return false;
   const tolerance=scoped?(a.adaptationSupport?.controlDC??0):1;
   const envelope=a.domainEnvelopeProtocol===1,control=envelope?DomainCapability.control(history,a):null;
+  if(a.constructionDesignProtocol!==undefined){const design=DomainCapability.design(history,a);if(!envelope||s.mechanicsVersion!==2||a.constructionDesignProtocol!==1||!design||JSON.stringify(design)!==JSON.stringify(a.constructionDesignResolution))return false;}
+  else if(a.constructionDesignResolution!==undefined)return false;
   if(a.domainEnvelopeProtocol!==undefined&&(!envelope||s.mechanicsVersion!==2))return false;
   if(envelope){try{if(!scoped||a.pressureSnapshot?.worldSeed!==Realm.peek(s)?.worldSeed||a.pressureSnapshot?.day!==Math.floor(a.minute/1440)||Local.pressureIdentity(a.pressureSnapshot)!==a.riskSourceHash||Local.pressureAdjust(a.pressureSnapshot)!==a.riskAdjustment||JSON.stringify(a.domainControl)!==JSON.stringify(control)||ids.has(a.domainId)||Object.values(reconstructed).some(x=>x.segmentId===a.segmentId&&x.opened<=a.minute&&a.minute<x.expires))return false;}catch{return false;}}
   if(receipt?.origin!==SOURCE||!a||receipt.seal!==hash(a)||
@@ -244,6 +246,8 @@ function form(s,p={}){
  if(earnedTolerance!==1)
   throw Error('A genuinely observed biological pressure adaptation is necessary for this particular living domain construction');
  const domainControl=candidate?DomainCapability.control(r?.attempts||[],{minute,riskAdjustment:pres.danger,witness:w}):null;
+ const design=candidate?DomainCapability.design(r?.attempts||[],{minute,riskAdjustment:pres.danger,witness:w}):null;
+ if(design===false)throw Error('Actual bounded personal Domain design and prior measured source required');
  const dc=domainSpec(d.areaSquareMetres,r?.strain||0,pres.danger,tolerance,attr,rank).dc-(domainControl?.controlDC??0);
  const check=C.check(s,{modifier,dc,
   label:'Original limited Rift Boundary Domain VIII'});
@@ -265,7 +269,7 @@ function form(s,p={}){
   materialBefore:before,materialAfter:after,
   attributeScore:attr,skillRank:rank,modifier,dc,
   riskAdjustment:pres.danger,riskSourceHash:pres.sourceHash,
-  pressureTolerance:tolerance,...(candidate?{adaptationSupport,domainEnvelopeProtocol:1,pressureSnapshot:pres.snapshot,domainControl}:{}),
+  pressureTolerance:tolerance,...(candidate?{adaptationSupport,domainEnvelopeProtocol:1,pressureSnapshot:pres.snapshot,domainControl,...(design?{constructionDesignProtocol:1,constructionDesignResolution:design}:{})}:{}),
   check:structuredClone(check),rollEvent,rollEventHash:hash(rollEvent),
   roll:check.roll,success:check.success,
   stepBefore:oldStep,stepAfter:afterStep,

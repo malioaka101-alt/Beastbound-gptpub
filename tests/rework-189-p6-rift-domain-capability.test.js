@@ -28,3 +28,11 @@ test('Domain construction mastery uses the same scoped evidence but its own actu
  A.equal(M.profiles(rows,930,[npc])[0].mastery.degree,7);
  A.equal(M.profiles(rows,930,[{...npc,source:{...npc.source,mitigation:1}}])[0].mastery.degree,6);
 });
+
+test('Domain design uses its own duration, previous construction and exact pressure envelope',()=>{
+ const rows=[row(0,3,'reinforce',true,6,120)];
+ const a=row(300,3,'reinforce',true,6,120),pattern={purpose:'innovation',method:'partitioned-flow',designId:'personal_domain',baseSeal:'s0',cells:[{id:'east_cell',area:2},{id:'west_cell',area:4}],independentDesign:'Measured independent partitioned domain geometry and shared load.',countertest:'Observed local failure limit of each partition of the domain.'};
+ a.source.witness.details.constructionDesign=pattern;const proof=M.design(rows,a.source);A.ok(proof);A.equal(proof.testedDuration,120);
+ a.source.witness.details.constructionDesign={...pattern,baseSeal:'foreign'};A.equal(M.design(rows,a.source),false);
+ a.source.witness.details.constructionDesign=pattern;a.source.risk=6;A.equal(M.design(rows,a.source),false);
+});

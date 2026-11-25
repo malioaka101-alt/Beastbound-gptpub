@@ -89,6 +89,8 @@ function verify(s){
   const a=item?.source,d=a?.witness?.details;
   if(!a)return false;
   const scoped=a.weaveEnvelopeProtocol===1,control=scoped?Capability.control(history,a):null;
+  if(a.constructionDesignProtocol!==undefined){const design=Capability.design(history,a);if(!scoped||s.mechanicsVersion!==2||a.constructionDesignProtocol!==1||!design||JSON.stringify(design)!==JSON.stringify(a.constructionDesignResolution))return false;}
+  else if(a.constructionDesignResolution!==undefined)return false;
   if(a.weaveEnvelopeProtocol!==undefined&&(!scoped||s.mechanicsVersion!==2)||scoped&&(!a.pressureSnapshot||Local.pressureIdentity(a.pressureSnapshot)!==a.riskSourceHash||Local.pressureAdjust(a.pressureSnapshot)!==a.riskAdjustment||a.pressureSnapshot.day!==Math.floor(a.startMinute/1440)||JSON.stringify(control)!==JSON.stringify(a.weaveControl)))return false;
   if(item?.origin!==SOURCE||item.seal!==hash(a)||
    a.origin!==SOURCE||a.kind!=='boundary-weave'||
@@ -221,6 +223,8 @@ function weave(s,p={}){
   modifier=Math.floor((attributeScore-10)/2)+2*skillRank,
   candidate=s.mechanicsVersion===2,control=candidate?Capability.control(existing?.attempts||[],{startMinute:now,witness,riskAdjustment:risk.danger}):null,
   dc=Local.weaveSpec(d.areaSquareMetres,time,strain,risk.danger,attributeScore,skillRank).dc-(control?.controlDC??0);
+ const design=candidate?Capability.design(existing?.attempts||[],{startMinute:now,witness,riskAdjustment:risk.danger}):null;
+ if(design===false)throw Error('Actual bounded personal construction design and prior measured source required');
  const c=C.check(s,{modifier,dc,label:'Genuinely witnessed local Rift Boundary Weaving IV'});
  const rollEvent=structuredClone(s.log.at(-1)),
   strainAdded=Local.strainAdded(c);
@@ -236,7 +240,7 @@ function weave(s,p={}){
   attributeScore,skillRank,modifier,dc,roll:c.roll,
   check:structuredClone(c),rollEvent,rollEventHash:hash(rollEvent),
   success:c.success,stepBefore:candidate?Math.min(4,stepBefore):stepBefore,stepAfter:candidate?Math.min(4,s.player.rift.step):s.player.rift.step,
-  ...(candidate?{weaveEnvelopeProtocol:1,pressureSnapshot:risk.snapshot,weaveControl:control}:{}),
+  ...(candidate?{weaveEnvelopeProtocol:1,pressureSnapshot:risk.snapshot,weaveControl:control,...(design?{constructionDesignProtocol:1,constructionDesignResolution:design}:{})}:{}),
   strainBefore:strain,strainAdded,
   strainAfter:Math.min(100,strain+strainAdded),
   wounded:strainAdded>0,

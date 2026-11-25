@@ -291,3 +291,17 @@ test('Pocket integration allocates each returned unit only once, supports split 
  const invalid=Law.pocketScope(build,[m('f',100,'store',1),m('wrong',105,'retrieve',1,'ironbloom'),m('foreign',110,'retrieve',1,'moss_crystal','other'),m('expired',198,'retrieve',1)],210);
  A.equal(invalid.completedReturns.length,0);A.equal(invalid.completedTransfers,1);
 });
+
+test('Independent witnessed Weave construction design is replayed by the original owner and rejects foreign design without cost',()=>{
+ const {s,get,phys,owner,choose,witness,rows}=fixture(2,true);
+ choose('success');A.equal(owner.fold(s,witness()).success,true);choose('success');A.equal(owner.weave(s,{...witness('weave'),minutes:60}).success,true);const base=rows().at(-1);
+ s.world.minutes+=30;
+ const design={purpose:'innovation',method:'partitioned-flow',designId:'local_design',baseSeal:base.seal,cells:[{id:'left_cell',area:2},{id:'right_cell',area:2}],independentDesign:'Original individually measured partitioned local flow geometry.',countertest:'Observed independent local failure limits for the two cells.'};
+ choose('success');let w=witness('weave',left,right,{constructionDesign:{...design,baseSeal:'foreign'}}),before=JSON.stringify(s);
+ A.throws(()=>owner.weave(s,{...w,minutes:60}),/reference pattern/);A.equal(JSON.stringify(s),before);
+ choose('success');const stamina=phys().stamina,time=s.world.minutes;
+ A.equal(owner.weave(s,{...witness('weave',left,right,{constructionDesign:design}),minutes:60}).success,true);
+ const win=rows().at(-1);A.equal(win.source.constructionDesignResolution.baseSeal,base.seal);A.equal(win.source.constructionDesignProtocol,1);A.equal(phys().stamina,stamina-4);A.equal(s.world.minutes,time+60);A.equal(owner.verify(s,get()),true);
+ A.ok(owner.privateStatus(s,get()).constructionScopes[0].mastery.degree<8);
+ const bad=structuredClone(get()),r=bad.originalRiftLocalSpatial.sessions.at(-1);r.source.constructionDesignResolution.cells[0].area++;r.seal=hash(r.source);A.equal(owner.verify(s,bad),false);
+});

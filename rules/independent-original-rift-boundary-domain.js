@@ -63,6 +63,8 @@ function replay(s,p){
   const scoped=q.adaptationSupport!==undefined,expected=scoped?Capability.support(p.originalRiftLocalSpatial.sessions,q.minute,q.risk,120):undefined;
   if(scoped&&(!candidate||!eq(expected,q.adaptationSupport))||q.tolerance!==(scoped?(expected?.controlDC??0):1))return null;
   const envelope=q.domainEnvelopeProtocol===1,control=envelope?DomainCapability.control(history,q):null;
+  if(q.constructionDesignProtocol!==undefined){const design=DomainCapability.design(history,q);if(!envelope||!candidate||q.constructionDesignProtocol!==1||!design||!eq(q.constructionDesignResolution,design))return null;}
+  else if(q.constructionDesignResolution!==undefined)return null;
   if(q.domainEnvelopeProtocol!==undefined&&(!envelope||!candidate)||envelope&&(!scoped||!eq(q.domainControl,control)))return null;
   const sp=PC.domainSpec(d.areaSquareMetres,state.strain,q.risk,q.tolerance,p.mechanicalFoundation.baselineAttributes.int,skill?.rank??0),
    rng={rngState:q.rngBefore};
@@ -119,7 +121,7 @@ function form(s,{actorId,witnessIndex,...extra}={}){
   site,minute,day,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
   pressure,pressureHash:hash(pressure),risk,tolerance:candidate?(adaptationSupport?.controlDC??0):1,...(candidate?{adaptationSupport}:{}),strainBefore:state.strain,stepBefore:state.step,
   noPortalOrGlobalRewrite:true,...(candidate?{domainEnvelopeProtocol:1}: {})};
- if(candidate)q.domainControl=DomainCapability.control(l.rows,q);
+ if(candidate){q.domainControl=DomainCapability.control(l.rows,q);const design=DomainCapability.design(l.rows,q);if(design===false)throw Error('Actual bounded individual Domain design and prior measured source required');if(design)Object.assign(q,{constructionDesignProtocol:1,constructionDesignResolution:design});}
  if(!witnessValid(s,p,q)||l.rows.length>=480||state.strain>=24||state.lastDay>=day||
   (candidate?Early.candidateUsedDay(p)>=day:Higher.usedDay(p,day))||minute<state.lastEnd||minute%1440<480||minute%1440+120>1080||
   l.rows.some(x=>x.source.witnessHash===q.witnessHash||
