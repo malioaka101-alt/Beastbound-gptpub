@@ -12,9 +12,19 @@ function replay(s,p,r){
  const rites=r.sessions.filter(x=>['ignited','circle-formed'].includes(x.source?.outcome));
  if(!rites.length)return rows.length?null:{currentMana:0,maxMana:0};
  let currentMana=0,lastEnd=0,stage=0,maxMana=0,stability=90,lastDay=-1;const history=[];
- const checkedHistory={offscreen:false,witnessed:false},days=new Set();
+ const checkedHistory={offscreen:false,witnessed:false},days=new Set(),studies=[];
  for(const row of rows){
   const q=row?.source;
+  const Study=require('../rules/independent-original-basic-techniques'),External=require('../rules/independent-arcane-external-mana');
+  if(q?.origin===Study.ORIGIN||q?.origin===External.ORIGIN){
+   const study=q.origin===Study.ORIGIN,start=study?q.startMinute:q.minute,finish=q.completedMinute;
+   while(stage<rites.length&&rites[stage].source.startMinute+rites[stage].source.actualMinutes<=start){maxMana=Build.arcaneProfile(stage).mana;stage++;}
+   if(stage!==2||!Number.isSafeInteger(start)||!Number.isSafeInteger(finish)||start<lastEnd||finish<start||finish>s.world.minutes||
+    r.sessions.some(x=>x.source.startMinute<finish&&x.source.startMinute+x.source.actualMinutes>start))return null;
+   if(study){if(!Study.verifyRow(s,p,row,'early',1,currentMana,maxMana,lastEnd,studies))return null;studies.push(row);lastDay=q.day;}
+   else if(![External.SPARK,External.WARD].includes(q.purpose)||!External.validRow(s,p,row,'early',1,currentMana,maxMana,lastEnd,stability))return null;
+   currentMana=q.manaAfter;lastEnd=finish;continue;
+  }
   if(q?.origin==='candidate-independent-arcane-structural-control-v1'){
    const Control=require('../rules/independent-arcane-structural-control');
    while(stage<rites.length&&rites[stage].source.startMinute+rites[stage].source.actualMinutes<=q.minute){maxMana=Build.arcaneProfile(stage).mana;stage++;}
