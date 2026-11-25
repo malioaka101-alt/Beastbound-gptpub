@@ -7,6 +7,9 @@ on:
       - implementation/189-capability-rework
     paths:
       - .github/workflows/rework-189-p6-cross-discipline.yml
+      - scripts/gm-engine-handoff.js
+      - scripts/chat-turn.js
+      - tests/rework-189-gm-engine-handoff.test.js
       - rules/player-structural-depth.js
       - rules/first-stage-senses.js
       - rules/index.js
@@ -60,6 +63,8 @@ jobs:
           EXPECTED_HEAD: ${{ github.sha }}
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --check scripts/chat-turn.js
+          node --test tests/rework-189-gm-engine-handoff.test.js
           node --check world/independent-original-power-days.js
           node --check rules/independent-original-rift-anchor-applications.js
           node --check rules/independent-original-higher-architectures.js

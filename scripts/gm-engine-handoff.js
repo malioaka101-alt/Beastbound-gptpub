@@ -32,6 +32,8 @@ function snapshot(s){
   .filter(id=>typeof id==='string'&&!knownNearbyIds.has(id));
  return {
   worldMinute:safe(w.minutes),place:typeof w.location==='string'?w.location:null,
+  plane:typeof w.planeId==='string'?w.planeId:'mortal',
+  ownDisciplineStages:{meridian:safe(p.meridian?.stage),arcane:safe(p.arcane?.circles),soul:safe(p.soul?.phase),rift:safe(p.rift?.step),body:Array.isArray(p.body?.cycles)&&p.body.cycles.every(x=>typeof x==='string')?[...p.body.cycles]:null},
   playerResources:{stamina:safe(p.stamina),mana:safe(p.mana),qi:safe(p.qi),
    coinsScales:Number.isSafeInteger(coins)?coins:null},
   inventory,observedPartners,
@@ -93,7 +95,280 @@ const OBSERVED=Object.freeze({
  'health.companionFollowup':['patientId','functionalRestrictionResolved',
   'elapsedMinutes','woundsUnchanged']
 });
+// Explicit original player-owner observations only: no private NPC actions,
+// source receipts, raw geometry, pressure snapshots or whole owner objects.
+const DISCIPLINE_OBSERVED=Object.freeze({
+ "meridian.circulationWork": [
+  "qiSpent",
+  "staminaSpent",
+  "elapsedMinutes",
+  "noStageOrTechnique"
+ ],
+ "arcane.structuralControl": [
+  "manaSpent",
+  "staminaSpent",
+  "savedMana",
+  "minutes",
+  "noNewStageOrTechnique"
+ ],
+ "soul.selfStabilize": [
+  "attempted",
+  "stabilityBefore",
+  "stabilityAfter",
+  "reserveSpent",
+  "staminaSpent",
+  "minutes",
+  "noResurrectionMemoryEditingOrOtherSoulChange"
+ ],
+ "soul.selfImprint": [
+  "attempted",
+  "formed",
+  "id",
+  "reserveSpent",
+  "staminaSpent",
+  "minutes",
+  "active",
+  "noExternalMemoryCopiedOrSentientSoulCreated"
+ ],
+ "soul.selfImprintRevoke": [
+  "revoked",
+  "id",
+  "minutes",
+  "noOtherPersonsMemoriesModified"
+ ],
+ "soul.domainPulse": [
+  "attempted",
+  "sustained",
+  "collapsed",
+  "radiusMetres",
+  "minutes",
+  "reserveSpent",
+  "staminaSpent",
+  "noAutomaticMindReadingNpcControlOrTerritoryClaim"
+ ],
+ "body.physiqueWork": [
+  "attempted",
+  "cycle",
+  "points",
+  "required",
+  "strain",
+  "staminaSpent",
+  "minutes",
+  "noInstantStrengthOrOtherPower"
+ ],
+ "body.physiqueCare": [
+  "attempted",
+  "cycle",
+  "strain",
+  "staminaSpent",
+  "minutes"
+ ],
+ "body.physiqueComplete": [
+  "attempted",
+  "formed",
+  "cycle",
+  "staminaSpent",
+  "minutes",
+  "noAutomaticSpeciesTraitOrImmunity"
+ ],
+ "body.physiqueRepeat": [
+  "attempted",
+  "cycle",
+  "repeated",
+  "staminaSpent",
+  "minutes",
+  "recordedBodyStrain",
+  "noSecondRankOrFreeCapacity"
+ ],
+ "body.physiqueAssume": [
+  "attempted",
+  "formed",
+  "minutes",
+  "staminaSpent",
+  "active",
+  "noAutomaticElementalDefenceOrBeastTrait"
+ ],
+ "body.physiqueRelease": [
+  "released",
+  "elapsedMinutes",
+  "active",
+  "noStaminaRefundNoInstantWoundHealing"
+ ],
+ "body.physiqueTissueWork": [
+  "attempted",
+  "cycle",
+  "id",
+  "kind",
+  "observedAccumulatedProgress",
+  "strain",
+  "staminaSpent",
+  "minutes",
+  "noFreeEvolutionStageOrAutomaticNewAbility"
+ ],
+ "body.physiqueTissueCare": [
+  "attempted",
+  "cycle",
+  "id",
+  "kind",
+  "observedAccumulatedProgress",
+  "strain",
+  "staminaSpent",
+  "minutes"
+ ],
+ "body.physiqueSustain": [
+  "attempted",
+  "confirmed",
+  "staminaSpent",
+  "minutes",
+  "noNewTraitsOrInstantWoundHealing"
+ ],
+ "rift.sense": [
+  "performed",
+  "success",
+  "step",
+  "minutes",
+  "staminaSpent",
+  "publicObservation",
+  "comparisonObservation",
+  "orientationBonus",
+  "noVaultEntry",
+  "noTeleportation",
+  "noHiddenRouteRevealed"
+ ],
+ "rift.orient": [
+  "performed",
+  "success",
+  "minutes",
+  "staminaSpent",
+  "orientationReady",
+  "warning",
+  "backlash",
+  "noTeleportation",
+  "noVaultEntry"
+ ],
+ "rift.foldStep": [
+  "attempted",
+  "success",
+  "meters",
+  "from",
+  "observedPosition",
+  "step",
+  "staminaSpent",
+  "elapsedMinutes",
+  "backlash",
+  "noVaultAccess",
+  "noRealmTransit"
+ ],
+ "rift.weaveBoundary": [
+  "attempted",
+  "success",
+  "mode",
+  "segmentId",
+  "activeUntil",
+  "strength",
+  "staminaSpent",
+  "minutes",
+  "wounded",
+  "currentStep",
+  "noPortalOpened"
+ ],
+ "rift.pocketBuild": [
+  "attempted",
+  "success",
+  "pocketId",
+  "capacityUnits",
+  "durationHours",
+  "staminaSpent",
+  "minutes",
+  "spatialShearWound",
+  "currentStep",
+  "noLivingStorage"
+ ],
+ "rift.pocketTransfer": [
+  "success",
+  "pocketId",
+  "direction",
+  "item",
+  "units",
+  "staminaSpent",
+  "minutes",
+  "noDuplication",
+  "noPortal"
+ ],
+ "rift.adaptExposure": [
+  "attempted",
+  "success",
+  "independentlyEarnedExposures",
+  "realHumanPressureTolerance",
+  "staminaSpent",
+  "minutes",
+  "spatialWound",
+  "step",
+  "noOtherRealmImmunity"
+ ],
+ "rift.realmPrepare": [
+  "prepared",
+  "routeId",
+  "targetPlaneId",
+  "staminaSpent",
+  "minutes",
+  "noPassageYet",
+  "noPortalCreated"
+ ],
+ "rift.realmEnter": [
+  "attempted",
+  "crossed",
+  "currentPlaneId",
+  "originalMortalAnchor",
+  "landingCoordinate",
+  "staminaSpent",
+  "minutes",
+  "returnNotGuaranteed",
+  "noVaultEntry",
+  "noUniversalTravel"
+ ],
+ "rift.realmReturn": [
+  "attempted",
+  "returned",
+  "currentPlaneId",
+  "lastMortalAnchor",
+  "staminaSpent",
+  "minutes",
+  "noUnverifiedPassage"
+ ],
+ "rift.domainForm": [
+  "attempted",
+  "success",
+  "domainId",
+  "mode",
+  "segmentId",
+  "areaSquareMetres",
+  "activeUntil",
+  "staminaSpent",
+  "manaSpent",
+  "minutes",
+  "wounded",
+  "step",
+  "noPortal",
+  "noGlobalRealmRewrite"
+ ]
+});
+const scalar=x=>x===null||typeof x==='boolean'||typeof x==='string'||typeof x==='number'&&Number.isFinite(x);
+function disciplineObserved(owner,result){
+ const fields=DISCIPLINE_OBSERVED[owner];
+ if(!result||typeof result!=='object'||Array.isArray(result))return null;
+ const visible={};
+ for(const k of fields)if(Object.hasOwn(result,k)&&scalar(result[k]))visible[k]=result[k];
+ if(result.check&&typeof result.check==='object'){
+  const c={};for(const k of ['roll','modifier','dc','total','margin','degree','success','naturalBonus'])if(Object.hasOwn(result.check,k)&&scalar(result.check[k]))c[k]=result.check[k];
+  if(Object.keys(c).length)visible.check=c;
+ }
+ if(['meridian.circulationWork','arcane.structuralControl'].includes(owner)&&Number.isInteger(result.mastery?.degree)&&result.mastery.degree>=0&&result.mastery.degree<=9)
+  visible.mastery={degree:result.mastery.degree,...(typeof result.mastery.name==='string'?{name:result.mastery.name}:{})};
+ return Object.keys(visible).length?visible:null;
+}
 function observedFromOriginalOwner(sourceOwner,realResult){
+ if(Object.hasOwn(DISCIPLINE_OBSERVED,sourceOwner))return disciplineObserved(sourceOwner,realResult);
  const fields=OBSERVED[sourceOwner];
  if(!fields||!realResult||typeof realResult!=='object'||
   Array.isArray(realResult))return null;
@@ -116,6 +391,11 @@ function between(before,after,{mode,sourceOwner=null,originalRuleResult=null}={}
    currentMinute:after.worldMinute});
  if(after.place!==before.place)
   changes.push({kind:'location',from:before.place,to:after.place});
+ if(before.plane&&after.plane&&before.plane!==after.plane)changes.push({kind:'physical-plane',from:before.plane,to:after.plane});
+ for(const [system,b] of Object.entries(before.ownDisciplineStages||{})){
+  const a=after.ownDisciplineStages?.[system];
+  if(a!==null&&a!==undefined&&b!==null&&JSON.stringify(a)!==JSON.stringify(b))changes.push({kind:'own-discipline-structure',system,before:b,after:a});
+ }
  for(const [name,b] of Object.entries(before.playerResources)){
   const a=after.playerResources[name];
   if(a!==b){

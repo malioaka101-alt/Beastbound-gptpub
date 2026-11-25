@@ -619,3 +619,24 @@ test('Independent Anchor II bearing I–IX uses real orientation, changed pressu
  const forged=structuredClone(get()),r=forged.originalRiftExteriorAnchor.applications.findLast(x=>x.source.bearingDesign);r.source.bearingDesign.referenceSeal='foreign';r.seal=hash(r.source);A.equal(applications.verify(s,forged),false);
  A.equal(phys().stamina,initial-11);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
 });
+
+
+test('Early Rift high-first learners adapt to a distinct maximum-pressure disturbance, never identical repetition',()=>{
+ const L=Exterior,rows=[],add=(seal,minute,pressure,phase)=>rows.push({seal,minute,end:minute+12,at:minute+12,pressure,phase,check:{success:true,degree:'exceptional'},supportSeal:null});
+ add('first',0,'unstable','unstable');add('low',12,'contained','quiet');A.equal(L.readingMastery(rows,24)[0].degree,5);
+ add('repeat',24,'unstable','unstable');A.equal(L.readingMastery(rows,36)[0].degree,5);
+ add('different',36,'unstable','fading');const v=L.readingMastery(rows,48)[0];A.equal(v.degree,6);A.equal(v.adaptations[0].alternative,'changed-maximum-disturbance');
+ const form={seal:'formation',end:0},orientations=rows.map(x=>({...x,end:x.minute+10}));A.equal(L.anchorMastery(form,orientations.slice(0,3),[],36)[0].degree,5);
+ A.equal(L.anchorMastery(form,orientations,[],48)[0].degree,6);
+});
+test('Independent early Rift high-first acquisition uses original paid personal decisions at distinct pressure patterns',()=>{
+ const {s,get,phys,choose,event,applications}=fixture(2,true,true),use=k=>event(applications.WITNESS,{kind:k,privateToGM:true,noVaultOrPortal:true});
+ const read=()=>applications.privateStatus(s,get()).scopedMastery.find(x=>x.scope.application==='exterior-boundary-reading'),bearing=()=>applications.privateStatus(s,get()).scopedMastery.find(x=>x.scope.application==='local-anchor-bearing'),stock=phys().stamina;
+ function task(phase,seal,expectedRead,expectedBearing){
+  Object.assign(s.table.realm.mythic.riftglass_vault,{phase,seal});choose('success');const start=s.world.minutes;
+  A.equal(applications.orient(s,use('orient')).success,true);choose('success');A.equal(applications.sense(s,use('sense')).success,true);
+  A.equal(s.world.minutes,start+22);A.equal(read().degree,expectedRead);A.equal(bearing().degree,expectedBearing);
+ }
+ task('unstable',80,2,3);task('quiet',80,5,5);task('unstable',80,5,5);task('fading',10,7,7);
+ A.equal(phys().stamina,stock-12);A.equal(s.player.stamina,99);A.equal(s.rngState,777);A.equal(applications.verify(s,get()),true);
+});

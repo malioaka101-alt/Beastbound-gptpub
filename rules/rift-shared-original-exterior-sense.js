@@ -58,7 +58,7 @@ function readingMastery(rows,minute){
    !Object.hasOwn(order,r.pressure)||typeof r.check?.success!=='boolean'||!['exceptional','strong','success','setback','failure','severe failure'].includes(r.check.degree))continue;
   if(r.supportSeal!==null&&r.supportSeal!==undefined&&(typeof r.supportSeal!=='string'||spent.has(r.supportSeal)))continue;
   seen.add(r.seal);lastEnd=r.end;lastAt=r.at;if(r.supportSeal)spent.add(r.supportSeal);
-  const x={sourceSeal:r.seal,completedMinute:r.end,evidencedMinute:r.at,pressure:r.pressure,strong:['strong','exceptional'].includes(r.check.degree),supportSeal:r.supportSeal??null,...(r.firstMeasurement===true?{firstMeasurement:true}:{})};
+  const x={sourceSeal:r.seal,completedMinute:r.end,evidencedMinute:r.at,pressure:r.pressure,phase:r.phase,strong:['strong','exceptional'].includes(r.check.degree),supportSeal:r.supportSeal??null,...(r.firstMeasurement===true?{firstMeasurement:true}:{})};
   raise(1,[r.seal],r.at);
   if(!r.check.success){lastAdverse=r.at;currentDegree=0;currentSourceSeals=[];clean=[];continue;}
   observations.push(x);
@@ -69,9 +69,14 @@ function readingMastery(rows,minute){
   if(different)raise(4,[different.sourceSeal,r.seal],r.at);
   const stable=x.strong&&clean.find(y=>y.strong&&y.pressure!==x.pressure);
   if(stable)raise(5,[stable.sourceSeal,r.seal],r.at);
-  const harder=x.strong&&priorDegree>=5&&clean.find(y=>y.strong&&order[y.pressure]<order[x.pressure])&&clean.every(y=>y.firstMeasurement===true||order[y.pressure]<order[x.pressure]);
-  if(harder){
-   const proof={sourceSeal:r.seal,pressure:x.pressure,completedMinute:r.at,sourceSeals:[...new Set([...currentSourceSeals,r.seal])]};
+  const lower=x.strong&&priorDegree>=5&&clean.find(y=>y.strong&&order[y.pressure]<order[x.pressure]);
+  const harder=lower&&clean.every(y=>y.firstMeasurement===true||order[y.pressure]<order[x.pressure]);
+  // High-first learners can adapt to a genuinely different disturbance
+  // at their already demonstrated maximum; identical repetition is not proof.
+  const changed=lower&&VALID_PHASES.includes(x.phase)&&clean.some(y=>y.strong&&y.pressure===x.pressure&&VALID_PHASES.includes(y.phase))&&
+   clean.every(y=>order[y.pressure]<=order[x.pressure]&&(y.pressure!==x.pressure||y.phase!==x.phase));
+  if(harder||changed){
+   const proof={sourceSeal:r.seal,pressure:x.pressure,completedMinute:r.at,sourceSeals:[...new Set([...currentSourceSeals,r.seal])],...(harder?{}:{alternative:'changed-maximum-disturbance'})};
    adaptations.push(proof);raise(6,proof.sourceSeals,r.at);
   }
   // Later strong genuinely supported reading at the already adapted
@@ -147,8 +152,12 @@ function anchorMastery(formation,orientations,readings,minute){
   bearings.push(b);raise(2,[formation.seal,r.seal],r.at);raise(3,[formation.seal,r.seal],r.at);
   const varied=clean.find(x=>x.pressure!==b.pressure);if(varied)raise(4,[varied.sourceSeal,b.sourceSeal],r.at);
   const stable=b.strong&&clean.find(x=>x.strong&&x.pressure!==b.pressure);if(stable)raise(5,[stable.sourceSeal,b.sourceSeal],r.at);
-  if(b.strong&&prior>=5&&clean.length&&clean.every(x=>order[x.pressure]<order[b.pressure])){
-   const proof={sourceSeal:b.sourceSeal,completedMinute:r.at,sourceSeals:[...new Set([...currentSourceSeals,b.sourceSeal])]};adaptations.push(proof);raise(6,proof.sourceSeals,r.at);
+  const harder=b.strong&&prior>=5&&clean.length&&clean.every(x=>order[x.pressure]<order[b.pressure]);
+  const changed=b.strong&&prior>=5&&VALID_PHASES.includes(b.phase)&&clean.some(x=>x.strong&&order[x.pressure]<order[b.pressure])&&
+   clean.some(x=>x.strong&&x.pressure===b.pressure&&VALID_PHASES.includes(x.phase))&&
+   clean.every(x=>order[x.pressure]<=order[b.pressure]&&(x.pressure!==b.pressure||x.phase!==b.phase));
+  if(harder||changed){
+   const proof={sourceSeal:b.sourceSeal,completedMinute:r.at,sourceSeals:[...new Set([...currentSourceSeals,b.sourceSeal])],...(harder?{}:{alternative:'changed-maximum-disturbance'})};adaptations.push(proof);raise(6,proof.sourceSeals,r.at);
   }
   clean.push(b);
  }
