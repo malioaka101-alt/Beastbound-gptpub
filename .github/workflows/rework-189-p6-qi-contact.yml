@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Qi Contact Assessment
 # Explicit isolated checkpoint only. No campaigns, writes or migration.
-# Verify Stage III Gate-Weave and candidate player Arcane II–III and Circle-Lattice, retaining earlier focused regressions.
+# Re-run player chains after correcting native test harness errors; retain independent regressions.
 on:
   push:
     branches:
