@@ -178,7 +178,7 @@ console.log('P2 autonomous candidate Arcane First Circle PASS: '+JSON.stringify(
   const Control=require('../rules/independent-arcane-structural-control'),Shared=require('../rules/arcane-structural-control'),
    Higher=require('../rules/independent-original-higher-architectures'),Skills=require('../rules/independent-candidate-skills'),
    Presence=require('../world/person-presence'),Core=require('../rules/core'),crypto=require('node:crypto');
-  const actorId=p.actorId,actor=()=>Realm.peek(s).emergentPeople.people[p.id],body=()=>Combat.get(s,combatant.id),
+  const actorId=p.actorId,actor=()=>Realm.peek(s).emergentPeople.people[p.id],body=()=>Combat.get(s,'npc_'+p.id),
    prose='The present individual has an observed bounded safe personal architecture regulation opportunity with isolated return and measured load.';
   const accepted=new Set();let offers=0,refusals=0;
   for(let i=0;i<120&&accepted.size<2;i++){
