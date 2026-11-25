@@ -77,21 +77,47 @@ function scope(s,p,state,d,minute,site,history){
 }
 const controlRows=history=>history.filter(x=>x.source.origin===ORIGIN&&x.source.accepted);
 // A completed Matrix practitioner can spend an existing autonomous Arcane
-// practice day on simple internal regulation of earned earlier structures.
-// Basic repetitions only: no claimed external observation, variation,
-// independent design, higher architecture or automatic advancement.
+// practice day on internal regulation of earned earlier structures.
+// Preserve the first protocol for historical replay. V2 prescribes actual
+// bounded load variations, intentional internal interruption/restart and
+// integrated role exercises; only the original resolved check demonstrates
+// performance. No environmental shift, outside witness or invented design.
+const INTERNAL_PROTOCOL='internal-variation-v2';
+function internalExercise(previous,a,minute){
+ const roles=Shared.DEFINITIONS[a.application].roles,basic=[roles[0],roles[1],roles[0]],integrated=[...roles,roles[0]];
+ const m=Shared.mastery(previous,a,minute);
+ if(m.degree>=7)return null;
+ if(m.degree<3)return {mode:'basic',load:1,interference:'baseline',order:basic};
+ // Repeat strong regulation at distinct loads, including re-establishing
+ // present safe control after a failed check. Historical degree is retained.
+ if(m.degree<5||!m.currentlyApplicable){
+  const clean=previous.filter(r=>eq(r.source.scope,a)&&r.source.completedMinute<=minute&&
+   (m.lastAdverse===null||r.source.started>=m.lastAdverse)&&r.source.check?.success&&
+   ['strong','exceptional'].includes(r.source.check.degree)&&r.source.stabilityBefore===r.source.stabilityAfter);
+  const load=m.degree===3?2:clean.at(-1)?.source.exercise.load===1?2:1;
+  return {mode:'basic',load,interference:'baseline',order:basic};
+ }
+ // Intentional internal stop/restart is an actual prescribed regulation
+ // task, not a claimed spontaneous interruption in the outside world.
+ if(m.degree===5)return {mode:'adapted',load:Math.min(2,m.stableLoad),interference:'interruption',order:integrated};
+ return {mode:'integrated',load:Math.min(2,m.stableLoad),interference:'baseline',order:integrated};
+}
 function plan(s,p,state,q,history,skill){
  if(!int(state.stability,45,100))return null;
  const previous=controlRows([...earlierRows(p,state.controlOwner),...history]);
  const price=(a,e)=>Shared.plan(s,a,e,previous,q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
  if(q.offscreenOpportunity!==undefined){
   if(q.witness!==undefined||state.controlOwner!=='matrix'||state.stage!==3||q.minute!==q.day*1440+600)return null;
-  const choices=earlyScopes(p,state.stage,q.minute).map(a=>{
-   const roles=Shared.DEFINITIONS[a.application].roles,e={mode:'basic',load:1,interference:'baseline',order:[roles[0],roles[1],roles[0]]};
-   return {scope:a,exercise:e,plan:price(a,e),degree:Shared.mastery(previous,a,q.minute).degree};
-  }).filter(x=>x.degree<3&&x.plan.manaSpent<=state.energy).sort((a,b)=>a.degree-b.degree||a.scope.stage-b.scope.stage);
+  if(q.controlProtocol!==undefined&&q.controlProtocol!==INTERNAL_PROTOCOL)return null;
+  const choices=earlyScopes(p,state.stage,q.minute).flatMap(a=>{
+   const degree=Shared.mastery(previous,a,q.minute).degree,roles=Shared.DEFINITIONS[a.application].roles,
+    e=q.controlProtocol===INTERNAL_PROTOCOL?internalExercise(previous,a,q.minute):
+     degree<3?{mode:'basic',load:1,interference:'baseline',order:[roles[0],roles[1],roles[0]]}:null;
+   return e?[{scope:a,exercise:e,plan:price(a,e),degree}]:[];
+  }).filter(x=>x.plan.manaSpent<=state.energy).sort((a,b)=>a.degree-b.degree||a.scope.stage-b.scope.stage);
   const choice=choices[0];return choice?{scope:choice.scope,exercise:choice.exercise,plan:choice.plan}:null;
  }
+ if(q.controlProtocol!==undefined)return null;
  const d=q.witness?.details,a=scope(s,p,state,d,q.minute,q.site,history),e=a&&Shared.exercise(d,a);
  return a&&e?{scope:a,exercise:e,plan:price(a,e)}:null;
 }
@@ -155,7 +181,7 @@ function afterDaily(s,ctx){
  const account=earlierAccount(s,p),state=account?.state,history=account?.history;
  if(!state||state.lastEnd>minute||history.length>=480)return null;
  const x=require('../world/independent-original-power-days').opportunityEvidence(ctx,'arcane'),h=hash(x);
- const q={origin:ORIGIN,system:'arcane',kind:'control',actorId:p.actorId,identityOriginHash:p.originHash,
+ const q={origin:ORIGIN,system:'arcane',kind:'control',controlProtocol:INTERNAL_PROTOCOL,actorId:p.actorId,identityOriginHash:p.originHash,
   combatSeal:b.npcOrigin.seal,minute,started:minute,day,site:ctx.site,shift:structuredClone(ctx.originalShift),
   originalShiftHash:ctx.originalShiftHash,originalSceneHash:h,offscreenOpportunity:x,witnessHash:h,
   energyBefore:state.energy,stabilityBefore:state.stability,woundsBefore:[...b.wounds]};
@@ -195,4 +221,4 @@ function profiles(history,minute){
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
 function interstitialMastery(s,p,history,minute){return bridgeScopes(s,p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
-module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily};
+module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL};
