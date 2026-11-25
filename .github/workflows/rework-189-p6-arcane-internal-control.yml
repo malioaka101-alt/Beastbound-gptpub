@@ -1,5 +1,5 @@
 name: Beastbound Candidate P6 Arcane Internal Control
-# Focused native checkpoint: individual clinical evidence and Sixth Circle research.
+# Focused native checkpoint: astral identity evidence and Seventh Circle research.
 # No long trajectory duplication or campaign writes.
 on:
   push:
@@ -33,6 +33,7 @@ jobs:
           node --check world/independent-original-power-days.js
           node --check rules/independent-arcane-field-opportunities.js
           node --check rules/independent-arcane-tissue-opportunities.js
+          node --check rules/independent-arcane-astral-opportunities.js
           node --check rules/independent-arcane-tissue-source.js
           node --test tests/rework-189-p6-independent-later-reserve.test.js tests/rework-189-p6-independent-higher-architectures.test.js
 
