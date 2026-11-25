@@ -88,6 +88,19 @@ for(const [species,{state,id,event}] of Object.entries(specimens)){
  for(let n=1;n<100000;n++){const rng={rngState:n};if(Wild._debug.draw(rng)<.42){animal.individualLife.rngState=n;break;}}
  const evolved=N.attempt(z,{key:reg.key,witnessIndex:z.log.length-1});
  A.ok(evolved.independentlyAccepted);A.equal(animal.evolutionStage,form.formName);
+ // Real independent grouped aptitude replaces, not stacks with, branch
+ // potential. The existing genuine self-rite still pays its own Energy.
+ const P=require('../rules/progress'),record=z.table.evolution[reg.key],rite=record.nativeSelfRite.rows.at(-1),apt=P.nativeEvolutionAptitude(z,animal);
+ A.deepEqual(rite.source.evolutionAptitude,apt);
+ const fields=animal.groupedPotential.potential;
+ A.equal(apt.score,Math.round((5*fields.patternPlasticity+3*fields.organIntegration+2*fields.lineageExpression)/10));
+ const spec=P.evolutionTrialSpec({...record,years:rite.source.years},0,apt);
+ for(const q of rite.source.result.rolls)A.equal(q.total,q.roll+spec.modifier+C.naturalAdjustment(q.roll));
+ A.equal(spec.modifier,record.eventStats.vigor+record.eventStats.will+apt.modifier);
+ A.equal(rite.source.ecologicalReceipt.energySpent,1);A.equal(N.verify(z,record,animal),true);
+ const forged=structuredClone(z),bad=forged.table.evolution[reg.key].nativeSelfRite.rows.at(-1);
+ bad.source.evolutionAptitude.modifier=99;bad.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(bad.source)).digest('hex');forged.table.evolution[reg.key].nativeSelfRite.head=bad.seal;
+ A.equal(N.verify(forged,forged.table.evolution[reg.key],forged.beasts[id]),false);
  const adapted=X.sourceLaw(z,animal);A.ok(adapted.evolution.riteSeal);A.equal(X.history(z,animal).degree,0);
  z.world.minutes+=1440;animal.away=true;animal.energy=animal.maxEnergy;
  const newDay=Math.floor(z.world.minutes/1440),event2={...w,day:newDay};animal.individualLife.history.push(event2);animal.individualLife.lastTickDay=newDay;

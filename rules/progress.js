@@ -154,12 +154,23 @@ function applyForm(s,r,b){
 }
 // Shared original trial law. A source-owner establishes actual consent,
 // measured anatomy and access before entering this resolver.
-function evolutionTrialSpec(r,careBonus=0){
+// Isolated candidate: replace the old branch potential contribution with
+// the original individual's verified biological adaptation aptitude.
+// Eligibility, consent, maturity, ecology and actual form remain separate.
+function nativeEvolutionAptitude(s,b){
+ if(s.mechanicsVersion!==2||b?.individualLife?.source?.potentialVersion!==2)return null;
+ const G=require('../world/beast-grouped-potential');
+ if(!G.verify(s,b))throw Error('Actual original grouped biological potential required');
+ const p=b.groupedPotential.potential,fields={patternPlasticity:p.patternPlasticity,organIntegration:p.organIntegration,lineageExpression:p.lineageExpression};
+ const score=Math.round((5*fields.patternPlasticity+3*fields.organIntegration+2*fields.lineageExpression)/10);
+ return {version:1,fields,score,modifier:require('./potential-mechanics').bonus(score),potentialSeal:b.groupedPotential.seal,noStageCap:true};
+}
+function evolutionTrialSpec(r,careBonus=0,nativeAptitude=null){
  const gate=status(r),verified=r.eventStats,
  kindBonus=r.kind==='hidden'&&r.documented?2:r.kind==='rare'?2:['hidden','legendary'].includes(r.kind)?4:0;
  return {dc:10+2*r.grade+kindBonus+2*gate.knownUnmet+gate.potentialStrain,
   trials:r.grade<=3?1:r.grade<=6?3:5,needed:r.grade<=3?1:r.grade<=6?2:3,
-  modifier:verified.vigor+verified.will+(r.potential-3)+careBonus};
+  modifier:verified.vigor+verified.will+(nativeAptitude?.modifier??(r.potential-3))+careBonus};
 }
 function evolutionEvent(s,r,params={}){
  return resolveEvolution(s,r,params,null);
@@ -212,7 +223,7 @@ function resolveEvolution(s,r,{vigor,will,source,beastWilling=false,guardianCons
   }
  }
  const careBonus=life?0:evolutionCare(s,b,care);
- const {dc,trials,needed,modifier:bonus}=evolutionTrialSpec(r,careBonus);
+ const {dc,trials,needed,modifier:bonus}=evolutionTrialSpec(r,careBonus,life?nativeEvolutionAptitude(s,b):null);
  const results=[];
  for(let i=0;i<trials;i++)results.push(C.check(s,{modifier:bonus,dc,label:`${b.name} Evolution ${i+1}/${trials}`,...(life?{independentRngOwner:life,privateDisplay:true}:{})}));
  const successes=results.filter(x=>x.success).length, severe=results.some(x=>x.degree==='severe failure');
@@ -314,5 +325,5 @@ function xpToNext(level,rate='Average'){
  const floor=Math.floor(x);
  return x-floor===.5?(floor%2===0?floor:floor+1):Math.round(x); // Python's ties-to-even
 }
-module.exports={multiplier,maturityAdvance,register,get,status,publicStatus,ripening,patternEcho,eventGate,crucible,recogniseSigns,evolutionCare,evolutionEvent,evolutionTrialSpec,nativeEvolutionEvent,validateFormProfile,
+module.exports={multiplier,maturityAdvance,register,get,status,publicStatus,ripening,patternEcho,eventGate,crucible,recogniseSigns,evolutionCare,evolutionEvent,evolutionTrialSpec,nativeEvolutionAptitude,nativeEvolutionEvent,validateFormProfile,
  expectedRate,trainingWeek,breakthrough,trainingPP,addPracticePoints,xpToNext};
