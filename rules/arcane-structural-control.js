@@ -15,6 +15,7 @@ function scope(s,root,d,minute){
  const sp=DEFINITIONS[d?.application],a=sp&&root[sp.key];
  if(!a||a.completedMinute>minute||d.formationSeal!==a.sourceSeal||!eq(d.architectureScope,a.scope)||
  !sp.observations.every(k=>prose(d[k]))||d.noNewStructureSpellOrExternalEffect!==true)return null;
+ if(!require('../world/lived-places').location(s,d.location))return null;
  if(d.application==='field'&&(d.measuredRadiusMetres!==a.scope.radiusMetres||!prose(d.actualFieldWithdrawal)))return null;
  return {application:d.application,stage:sp.stage,formationSeal:a.sourceSeal,architectureScope:structuredClone(a.scope),
  ...(d.application==='field'?{site:d.location}:{}),aptitude:sp.aptitude};
@@ -49,7 +50,7 @@ function mastery(rows,a,minute){
    if(bound>=stableLoad){stableLoad=bound;controlSeals=[other.seal,r.seal];}}
   if(degree>=5&&safe&&e.mode==='adapted'&&stableLoad>=e.load)raise(6,[r]);
   if(degree>=6&&safe&&e.mode==='integrated'&&stableLoad>=e.load)raise(7,[r]);
-  if(degree>=7&&safe&&e.mode==='independent'&&stableLoad>=e.load){
+  if(degree>=7&&safe&&e.mode==='independent'&&stableLoad>=e.load&&!successes.some(x=>x.source.exercise.mode==='integrated'&&eq(x.source.exercise.order,e.order))){
    const repeated=innovations.find(x=>eq(x.source.exercise.order,e.order)&&x.source.exercise.interference!==e.interference&&
     x.source.exercise.load<=e.load&&x.source.check.degree==='exceptional'&&(lastAdverse===null||x.source.started>=lastAdverse));
    raise(8,[r]);if(repeated&&q.check.degree==='exceptional'&&e.load===3)raise(9,[repeated,r]);innovations.push(r);
