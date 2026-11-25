@@ -133,15 +133,22 @@ function applyForm(s,r,b){
   maxHp:b.maxHp,maxEnergy:b.maxEnergy,level:b.level,techniques:[...(b.techniques||[])]};
  b.species=f.species;b.speciesGrade=f.speciesGrade;b.individualGrade=f.individualGrade;b.evolutionStage=f.formName;
  b.evolutionGrade=r.grade;b.size=f.size;b.anatomy=[...f.anatomy];b.magicalOrgans=[...f.magicalOrgans];
- b.abilities=f.abilities.map(a=>({...a}));b.techniques=[...new Set([...(b.techniques||[]),...f.abilities.map(a=>a.name)])];
+ b.abilities=f.abilities.map(a=>({...a}));
+ // Candidate: the precommitted viable new anatomy must actually support
+ // the listed currently usable abilities. The earlier learned technique
+ // names remain in the original evolution history, not a free current
+ // ability grant after an organ has been replaced.
+ b.techniques=[...new Set([...(s.mechanicsVersion===2?[]:(b.techniques||[])),...f.abilities.map(a=>a.name)])];
  b.evolutionNeeds={...f.needs};b.levelCap=f.levelCap;
- b.maxHp=f.maxHp;b.hp=Math.min(f.maxHp,b.hp||f.maxHp);b.maxEnergy=f.maxEnergy;b.energy=Math.min(f.maxEnergy,b.energy||f.maxEnergy);
+ b.maxHp=f.maxHp;b.hp=Math.min(f.maxHp,s.mechanicsVersion===2?b.hp:b.hp||f.maxHp);
+ b.maxEnergy=f.maxEnergy;b.energy=Math.min(f.maxEnergy,s.mechanicsVersion===2?b.energy:b.energy||f.maxEnergy);
  if(wound){
   // An uninjured wound-profile remains authoritative; new combatant properties
   // (Magnitude/armour/boxes) need a new sourced stat profile before next combat.
   delete s.table.combatants['beast:'+b.id];delete b.combatId;delete b.combatModel;
  }
- (b.evolutionHistory ||= []).push({branchId:r.branchId,day:E.day(s),old,form:f.formName,status:'fully documented form applied'});
+ (b.evolutionHistory ||= []).push({branchId:r.branchId,day:E.day(s),old,form:f.formName,status:'fully documented form applied',
+  ...(s.mechanicsVersion===2?{formCapabilityProtocol:2,usableTechniqueNames:[...b.techniques],historicalKnowledgeNotCurrentUsability:true}:{})});
  r.evolved=true;r.needsVerifiedFormProfile=false;r.years=Math.min(r.years,r.requiredYears);
  return {old,newForm:f.formName,newSpecies:f.species,abilities:f.abilities.map(a=>a.name),needs:f.needs};
 }
@@ -188,6 +195,10 @@ function resolveEvolution(s,r,{vigor,will,source,beastWilling=false,guardianCons
  const gate=status(r);
  if(!gate.unknownUnmet){
   validateFormProfile(r.formProfile,r.grade); // before catalysts, RNG or costs
+  if(s.mechanicsVersion===2){
+   C.int(b.maxHp,'original maximum health',1,999999);C.int(b.hp,'living current health',1,b.maxHp);
+   C.int(b.maxEnergy,'original maximum energy',1,999999);C.int(b.energy,'current beast energy',0,b.maxEnergy);
+  }
   if(s.encounter?.beastId===b.id||s.battle?.enemyId===b.id)throw Error('Evolution cannot resolve during combat');
   const c=s.table?.combatants?.['beast:'+b.id];
   if(c&&(c.wounds?.some(v=>v>0)||c.status!=='ok'))throw Error('Wounded beast requires a pre-established form and wound transfer plan');

@@ -88,14 +88,14 @@ function permanentEvidence(s,p,minute){
  }
  return out;
 }
-function advancedEligible(stage,selected,primary,spent){
+function advancedEligible(stage,selected,primary,spent,specializedOrigin=false){
  if(!Array.isArray(selected)||!selected.length||!selected.some(x=>x.seal===primary)||
   spent.has(primary))return false;
  const systems=new Set(selected.map(x=>x.system)),physical=selected.some(x=>['origin','body','meridian','rift','arcane'].includes(x.system));
  if(stage===2)return physical&&selected.find(x=>x.seal===primary).system!=='soul';
- if(stage===3)return systems.size>=2&&physical;
+ if(stage===3)return physical&&(systems.size>=2||specializedOrigin);
  if(stage===4)return physical&&systems.has('soul');
- if(stage===5)return physical&&systems.has('soul')&&systems.size>=3;
+ if(stage===5)return physical&&systems.has('soul')&&(systems.size>=3||specializedOrigin);
  return false;
 }
 function advancedPlan(s,p,q,spent){
@@ -109,7 +109,24 @@ function advancedPlan(s,p,q,spent){
   !prose(d.metabolicConsequences)||!prose(d.failureLimit)||!prose(d.supervision)||
   d.noAutomaticRankConversion!==true||d.noCompelledTransformation!==true)return null;
  const available=permanentEvidence(s,p,q.minute),selected=d.anatomySourceSeals.map(h=>available.find(x=>x.seal===h));
- if(selected.some(x=>!x)||!advancedEligible(q.stageBefore,selected,d.primaryAnatomySourceSeal,spent))return null;
+ if(selected.some(x=>!x))return null;
+ // Genuine specialisation may integrate two distinct stable Origin
+ // organs rather than being required to collect unrelated discipline
+ // ranks. The existing biological owner already enforces load,
+ // completed adaptation and exact source identity. Still require the
+ // original clinical demonstration, distinct primary and actual soul
+ // architecture for Transcendent/Higher Evolved Existence.
+ let specializedOrigin=false;
+ if(s.mechanicsVersion===2&&[3,5].includes(q.stageBefore)){
+  const traits=selected.filter(x=>x.system==='origin'&&x.kind==='stable-trait');
+  if(traits.length>=2){
+   const integration=require('./independent-original-origin-integration'),state=integration.historicalState(s,p,q.minute);
+   const distinct=new Set(traits.map(x=>p.originalOriginIntegrations?.rows?.find(r=>r.seal===x.seal)?.source?.sourceId));
+   specializedOrigin=!!state&&distinct.size>=2&&!distinct.has(undefined)&&
+    [...distinct].every(id=>state.stableTraits.includes('human_origin_'+id));
+  }
+ }
+ if(!advancedEligible(q.stageBefore,selected,d.primaryAnatomySourceSeal,spent,specializedOrigin))return null;
  if(q.stageBefore>=3&&!prose(d.observedIntegratedFunction))return null;
  if(q.stageBefore>=4&&!prose(d.observedNonBaselineBodySoulProperty))return null;
  if(q.stageBefore===5&&(!prose(d.uniqueConstitution)||!prose(d.irreproducibleIndividualHistory)))return null;
