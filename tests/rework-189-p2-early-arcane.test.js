@@ -177,9 +177,14 @@ function earn(target,methods,length,geometry,state=s){
 function scopedArcaneFixture(state,application){
  const z=structuredClone(state),Control=require('../rules/arcane-structural-control'),Response=require('../rules/capability-response'),
   root=P.permanent(z),formation=Control.formation(z,root,application),sp=Control.DEFINITIONS[application],
-  roles=sp.roles,base={core:1,first:1,dual:2,matrix:4,living:6,astral:7,law:8,network:9}[application],sta=sp.stage>=4?2:1,
+  roles=sp.roles,base={core:1,first:1,dual:2,matrix:4,living:6,astral:7,law:8,network:9,lattice:3,fieldMatrix:5,astralCircuit:7}[application],sta=sp.stage>=4||sp.bridge?2:1,
   prose='The named actual regulation points are independently sampled, compared under bounded interference and restored to the resting baseline.';
  A.ok(formation);A.equal(Control.status(z).profiles.length,0);
+ if(sp.bridge){
+  const before=JSON.stringify(z),initial=Control.status(z).interstitialMastery.find(p=>p.scope.application===application);
+  A.equal(initial.degree,2);A.equal(initial.currentlyApplicable,false);A.deepEqual(initial.sourceSeals,formation.bridge.sourceSeals);
+  A.equal(JSON.stringify(z),before);A.equal(Control.mastery([],initial.scope,formation.completedMinute-1).degree,0);
+ }
  const make=(target,mode,load,order,interference='baseline',extra={})=>{
   C.event(target,'story',prose,{origin:Control.WITNESS,actorId:target.player.capabilityProfile.grouped.source.actorId,
    location:target.world.location,application,formationSeal:formation.sourceSeal,architectureScope:formation.scope,
@@ -188,9 +193,12 @@ function scopedArcaneFixture(state,application){
    actualSafeIsolation:prose,actualIndependentDesign:prose,unassisted:true,noNewStructureSpellOrExternalEffect:true,
    ...Object.fromEntries(sp.observations.map(k=>[k,prose])),
    ...(application==='living'?{anatomySource:{kind:'ordinary',tissueKey:formation.anatomy.tissueKey},noNewTraitOrganOrHealing:true}:{}),
-   ...(application==='astral'?{astralLayerOriginHash:formation.layer.layerOriginHash,identityActorId:formation.layer.identityActorId,noTransitOrSoulControl:true,noAutomaticAstralEffect:true,actualIdentityContinuityThroughout:prose,actualDisconnectedState:prose}:{}),
+   ...(['astral','astralCircuit'].includes(application)?{astralLayerOriginHash:formation.layer.layerOriginHash,identityActorId:formation.layer.identityActorId,noTransitOrSoulControl:true,noAutomaticAstralEffect:true,actualIdentityContinuityThroughout:prose,actualDisconnectedState:prose}:{}),
    ...(application==='law'?{lawSeal:formation.law.lawSeal,lawAreaRadiusMetres:formation.law.radiusMetres,noLawRewriteOrAutomaticSpell:true,actualBoundedModelComparison:prose,actualNoEffectBeyondLimit:prose}:{}),
    ...(application==='network'?{networkTopology:formation.network.topology,actualExistingNetwork:true,noAutomaticNetworkControlOrEnergyDraw:true,actualIsolatedInterfaceState:prose,actualNoUnaccountedDraw:prose}:{}),
+   ...(sp.bridge?{bridgeSourceSeals:formation.bridge.sourceSeals,noDuplicateStructureOrBenefit:true,
+    matrixFormationSeal:formation.scope.matrixFormationSeal,measuredRadiusMetres:formation.scope.radiusMetres,
+    actualCoupledComponentResponse:prose,actualIndependentReturnCountertest:prose}:{}),
    actualChangedStructuralCondition:prose,actualCombinedFailureCountertest:prose,...extra});
   return {witnessIndex:target.log.length-1};
  };
@@ -209,6 +217,9 @@ function scopedArcaneFixture(state,application){
   A.throws(()=>Control.work(z,other),/Earned Arcane scope/);A.equal(JSON.stringify(z),before);
  }
  const invalid={
+  lattice:[[{bridgeSourceSeals:['fake']},/Earned Arcane scope/],[{matrixFormationSeal:'wrong-matrix'},/Earned Arcane scope/],[{noDuplicateStructureOrBenefit:false},/Earned Arcane scope/]],
+  fieldMatrix:[[{bridgeSourceSeals:['fake']},/Earned Arcane scope/],[{measuredRadiusMetres:(formation.scope.radiusMetres??0)+1},/Earned Arcane scope/],[{actualCoupledComponentResponse:''},/Earned Arcane scope/]],
+  astralCircuit:[[{bridgeSourceSeals:['fake']},/Earned Arcane scope/],[{identityActorId:'wrong-actor'},/established spiritual or astral layer/],[{actualIndependentReturnCountertest:''},/Earned Arcane scope/]],
   astral:[[{identityActorId:'different-actor'},/established spiritual or astral layer/],[{noTransitOrSoulControl:false},/established spiritual or astral layer/],[{actualDisconnectedState:''},/Earned Arcane scope/]],
   law:[[{lawAreaRadiusMetres:(formation.law?.radiusMetres??0)+1},/established local supernatural law/],[{lawSeal:'wrong-source'},/established local supernatural law/],[{actualNoEffectBeyondLimit:''},/Earned Arcane scope/]],
   network:[[{actualExistingNetwork:false},/existing local Mana network/],[{actualNoUnaccountedDraw:''},/Earned Arcane scope/],[{networkTopology:{...formation.network?.topology,edges:[]}},/existing local Mana network/]]
@@ -241,7 +252,12 @@ function scopedArcaneFixture(state,application){
  practice('independent',3,independent,'ambient-shift',8);
  practice('independent',3,independent,'interruption',9);
  const profile=Control.status(z).profiles[0];A.equal(profile.degree,9);
- A.equal(require('../rules/rank-depth').status(z).systems.arcane.scopedMastery[0].degree,9);
+ const ranked=require('../rules/rank-depth').status(z).systems.arcane;
+ A.equal(ranked.scopedMastery[0].degree,9);
+ if(sp.bridge){
+  A.equal(ranked.additionalMiddleStages.find(b=>b.name===formation.bridge.name).mastery.degree,9);
+  A.deepEqual(profile.sourceSeals.slice(0,formation.bridge.sourceSeals.length),formation.bridge.sourceSeals);
+ }
  A.equal(z.player.arcane.circles,originalCircle);A.equal(z.player.maxMana,originalManaMax);A.equal(JSON.stringify(z.table.arcaneTechniques),originalTechniques);
  A.deepEqual(P.permanent(z),root);
  A.equal(JSON.stringify(z.player.soul),originalSoul);A.equal(JSON.stringify(z.player.rift),originalRift);A.equal(z.world.planeId,originalPlane);
@@ -355,6 +371,7 @@ const originalCircleCombat=structuredClone(s);
   receipt.source.manaAfter++;receipt.seal=hash(receipt.source);
   A.throws(()=>P.permanent(altered),/Circle-Lattice feedback proof/);
   console.log('P6 player Circle-Lattice stabilisation: genuine three-channel feedback, paid correction and ranked source PASS');
+  scopedArcaneFixture(x,'lattice');
 
   // Two genuine alternative paths from this same original III matrix.
   // Each branch maintains its own receipt chain and deterministic fixture RNG.
@@ -417,6 +434,7 @@ const originalCircleCombat=structuredClone(s);
    receipt.source.candidate.manaAfter++;receipt.seal=hash(receipt.source);
    A.throws(()=>P.permanent(altered),/Fourth Circle architecture, check or resource proof/);
    console.log('P6 source-born Fourth Circle component formation PASS: credited matrix feedback '+credit+', actual original live reconfiguration and preserved milestone');
+   if(credit===0)scopedArcaneFixture(z,'lattice');
 
    if(credit===3){
     const Higher=require('../rules/arcane-higher-circles'),Law=require('../rules/higher-architecture-shared-original-law'),
@@ -487,6 +505,7 @@ const originalCircleCombat=structuredClone(s);
     last.source.candidate.manaAfter++;last.seal=hash(last.source);
     A.throws(()=>P.permanent(tampered),/Fifth Circle field, check or resource proof/);
     console.log('P6 source-born Fifth Circle and Field-Matrix Coherence PASS: distinct measured field components, failure and repair, one paid formation, preserved earlier architecture');
+    scopedArcaneFixture(z,'fieldMatrix');
 
     const tissueScope={channels:Build.arcaneProfile(5).channels,tissueId:'neural-peripheral'},
      anatomySource={kind:'ordinary',tissueKey:'neural:peripheral'},
@@ -639,6 +658,7 @@ const originalCircleCombat=structuredClone(s);
     A.throws(()=>P.permanent(forged7),/Seventh Circle astral, check or resource proof/);
     console.log('P6 source-born Seventh Circle Astral Architecture and Astral Circuit Synthesis PASS: established local layer, personal identity, disconnection, adverse recovery and no automatic transit or soul effect');
     scopedArcaneFixture(z,'astral');
+    scopedArcaneFixture(z,'astralCircuit');
 
     // Original canon law used in a disposable witnessed local test;
     // a separately authored hypothetical account must not substitute for it.
