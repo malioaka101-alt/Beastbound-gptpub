@@ -1,5 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
+# Includes exact candidate player route coverage with a spread fixture seed.
 on:
   push:
     branches:
