@@ -657,6 +657,82 @@ test('First Circle technique study pays the original early Mana reserve and surv
     currentLocalSituationObservation:phrase,noUnresolvedParticipantAction:true,...(ending?{noOngoingUnresolvedContact:true,currentSeparationOrCessationObservation:phrase,noFutureSafetyGuarantee:true}:
      {stationaryUnobstructedLocalInterfaces:true,opportunities:participants.map((p,i)=>({actorId:p.actorId,targetActorId:participants[1-i].actorId,contactAt:elapsed(1000000),currentLocalContactObservation:phrase,noAssumedConsentOrFutureMovement:true}))})});
     return {intent:ending?'end_independent':'observe_independent',witnessIndex:state.log.length-1};};
+   // Preserve a pre-contact copy with genuinely learned and paid Arcane
+   // forms. The second scenario adds an independently earned Qi Strike
+   // from the existing controlled Gate/Sea fixture, not a fake adapter.
+   const mixed=structuredClone(state);mixed.battle=null;mixed.log.pop();
+   const qf=require('./rework-189-meridian-controlled-fixture').fixture(true,'person_4'),
+    {s:qs,p:qp,body:qb,Circulation:QC,QiOwner:Qi,owner:QiWeb}=qf;
+   for(let i=0;i<6;i++)qf.daily();qf.rest();A.equal(qf.daily().formed,true);qf.rest();
+   qp.status='active';qp.ageBand='adult, exact birthday not established';qp.name='Controlled Meridian practitioner';
+   qb.npcOrigin.actorId=qp.actorId;qs.world.location='crossing';
+   qs.table.realm={emergentPeople:{people:{person_4:qp}},independentPersonLives:{people:{person_4:{actual:true}}}};
+   qf.choose('success');
+   Core.event(qs,'story',phrase,{origin:QC.WITNESS,actorId:qp.actorId,location:'crossing',application:'qi-strike',pressure:1,gate:1,techniqueId:'qi_strike',
+    actualCirculationObservation:phrase,actualPressureLimit:phrase,controlledReturnObservation:phrase,controlledReturn:true,noExternalEffect:true,noLivingTargetOrDamage:true,
+    actualControlledContactObservation:phrase,actualReinforcementObservation:phrase,noSustainedReinforcementOrSecondTechnique:true});
+   A.equal(QC.work(qs,{actorId:qp.actorId,witnessIndex:qs.log.length-1}).learned,true);
+   const qPerson=qs.table.realm.emergentPeople.people.person_4,qBody=qs.table.combatants.npc_person_4;
+   qPerson.mechanicalFoundation.congenitalPhenotype={loci:[]};
+   mixed.table.realm.emergentPeople.people.person_4=qPerson;
+   mixed.table.combatants.npc_person_4={...Combat.makeCombatant({name:qPerson.name,toughness:20,defense:12,vigor:2,will:2,sapience:3,stamina:qBody.maxStamina,boxes:[8,4,2]}),npcOrigin:qBody.npcOrigin};
+   // The joint witness takes place after both earned histories. Time and
+   // presence are controlled setup boundaries, not autonomous generation.
+   mixed.world.minutes=Math.max(mixed.world.minutes,qs.world.minutes);
+   const qiPath=require.resolve('../rules/independent-original-qi-strike');require(qiPath);const realQi=require.cache[qiPath].exports;
+   require.cache[qiPath].exports=Qi;
+   try{
+    const mage=mixed.table.realm.emergentPeople.people.person_1,profile=Qi.candidateContactProfile(mixed,qPerson.actorId);
+    for(let seed=1;seed<100000;seed++){const rng={rngState:seed};Core.die(rng,100);
+     const accepts=rng.rngState/4294967296<.38,roll=Core.die(rng,20);
+     if(accepts&&roll>1&&roll<20&&roll+profile.modifier>=12){qPerson.rngState=seed;break;}}
+    const mana=mage.originalArcaneCore.currentMana,qi=qPerson.originalMeridianWeb.energy.currentQi,
+     player=JSON.stringify(mixed.player),worldRng=mixed.rngState,minute=mixed.world.minutes,
+     mp=Arc.candidateContactProfile(mixed,mage.actorId,'economy');
+    const entry=[mp,profile].map((x,i)=>({actorId:x.actorId,techniqueId:x.techniqueId,
+     ...(i===0?{preparedVariation:'economy'}:{}),centre:{x:distance(1000+1200*i),y:distance(1000)},extent:distance(300),
+     originalPresenceHash:x.shiftHash,originalCombatEntrySeal:x.originalEntrySeal,learnedTechniqueSource:x.source}));
+    Core.event(mixed,'story',phrase,{origin:Field.ENTRY,location:'crossing',participants:entry,actualConflictObservation:phrase,
+     allParticipantsActuallyPresent:true,noCompelledConsentOrAttack:true,stationaryUnobstructedLocalInterfaces:true});
+    const Request=require('../rules/tactical-request'),revision=Request.revision(mixed),changedMana=structuredClone(mixed),changedQi=structuredClone(mixed);
+    changedMana.table.realm.emergentPeople.people.person_1.originalArcaneCore.currentMana--;
+    changedQi.table.realm.emergentPeople.people.person_4.originalMeridianWeb.energy.currentQi--;
+    A.notEqual(Request.revision(changedMana),revision);A.notEqual(Request.revision(changedQi),revision);
+    A.equal(Field.begin(mixed,{witnessIndex:mixed.log.length-1}).participants.length,2);
+    const mw=(ending=false)=>{const v=Field.status(mixed);
+     Core.event(mixed,'story',phrase,{origin:Field.WITNESS,location:'crossing',openingSeal:mixed.battle.tacticalOpening.seal,
+      index:mixed.battle.rows.length+1,elapsed:v.elapsed,conditionSeal:Field.witnessCondition(mixed),currentLocalSituationObservation:phrase,
+      noUnresolvedParticipantAction:true,...(ending?{noOngoingUnresolvedContact:true,currentSeparationOrCessationObservation:phrase,noFutureSafetyGuarantee:true}:
+      {stationaryUnobstructedLocalInterfaces:true,opportunities:entry.map((x,i)=>({actorId:x.actorId,targetActorId:entry[1-i].actorId,
+       contactAt:elapsed(1000000),currentLocalContactObservation:phrase,noAssumedConsentOrFutureMovement:true}))})});
+     return {intent:ending?'end_independent':'observe_independent',witnessIndex:mixed.log.length-1};};
+    const mixedOut=Field.step(mixed,mw());
+    A.equal(mixedOut.observedContacts.length,2);A.equal(mixedOut.observedContacts.filter(x=>x.accepted).length,2);
+    const [mr,qr]=mixed.battle.rows[0].source.result.contacts.map(x=>x.source);
+    A.equal(mr.amount,1);A.equal(qr.qiSpent,profile.qiCost);
+    A.equal(mr.decision.source.window.contactAt.value,qr.decision.source.window.contactAt.value);
+    A.deepEqual(mr.checkTargetBefore,qr.checkActorBefore);A.deepEqual(qr.checkTargetBefore,mr.checkActorBefore);
+    const checkMixed=st=>{
+     const ppl=st.table.realm.emergentPeople.people;
+     A.equal(Night.replay(st,ppl.person_1,ppl.person_1.originalEarlyDisciplinePreparation.arcane).currentMana,mana-1);
+     A.equal(ppl.person_4.originalMeridianWeb.energy.currentQi,qi-profile.qiCost);
+     A.equal(QiWeb.verify(st,ppl.person_4),true);
+     A.equal(JSON.stringify(st.player),player);A.equal(st.world.minutes,minute);};
+    checkMixed(mixed);A.equal(mixed.rngState,worldRng);
+    A.equal(Field.status(JSON.parse(JSON.stringify(mixed))).elapsed.value,'4000000');
+    mixed.table.healthModel=require('../rules/unified').MODEL;
+    const mixedEnd=Field.step(mixed,mw(true));A.equal(mixedEnd.ended,true);A.equal(mixedEnd.remainingSubMinute.value,'5000000');
+    const mixedReload=JSON.parse(JSON.stringify(mixed));
+    A.equal(require('../rules/tactical-actions').clockCarry(mixedReload).value,'5000000');
+    // Unified sync may normalise the observer record at closure; its
+    // resources and both independent histories must still be unchanged.
+    const peopleAfter=mixedReload.table.realm.emergentPeople.people;
+    A.equal(Night.replay(mixedReload,peopleAfter.person_1,peopleAfter.person_1.originalEarlyDisciplinePreparation.arcane).currentMana,mana-1);
+    A.equal(peopleAfter.person_4.originalMeridianWeb.energy.currentQi,qi-profile.qiCost);
+    A.equal(QiWeb.verify(mixedReload,peopleAfter.person_4),true);
+    A.equal(mixedReload.player.qi,99);A.equal(mixedReload.player.mana,99);A.equal(mixedReload.world.minutes,minute);
+    console.log('P6 mixed original Qi and Arcane independent human field, same-time checks, distinct paid reserves and archived replay PASS');
+   }finally{require.cache[qiPath].exports=realQi;}
    const args=witness(),result=Field.step(state,args);
    A.equal(result.observedContacts.length,2);A.equal(result.observedContacts[0].accepted,true);A.equal(result.observedContacts[0].hit,true);
    A.equal(result.observedContacts[1].accepted,false);
