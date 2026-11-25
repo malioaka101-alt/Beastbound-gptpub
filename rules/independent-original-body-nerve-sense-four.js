@@ -12,6 +12,7 @@ const Crypto=require('node:crypto'),E=require('../engine'),Core=require('./core'
  Realm=require('../world/simulation'),People=require('../world/emergent-people'),
  Lives=require('../world/independent-person-lives'),Presence=require('../world/person-presence'),
  Places=require('../world/lived-places');
+const Private=require('./independent-body-private-practice');
 const ORIGIN='source-earned-witnessed-independent-nerve-sense-four-v1',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const int=(x,a=0,b=1000000000)=>Number.isInteger(x)&&x>=a&&x<=b;
@@ -81,7 +82,8 @@ function apply(r,kind,w,check,score=null){
   r.plan.systems.push(...structuredClone(w.details.systems));
   for(const x of w.details.systems)r.progress[x.id]=0;
  }else if(kind==='practice'){
-  const g=score===null?Law.grow(r.progress,r.integrated,w.details.focus,check):Law.candidateGrow(r.progress,r.integrated,w.details.focus,check,score);
+  const focus=(w.details??w).focus;
+  const g=score===null?Law.grow(r.progress,r.integrated,focus,check):Law.candidateGrow(r.progress,r.integrated,focus,check,score);
   r.progress=g.progress;r.integrated=g.integrated;
   r.strain=Math.min(100,r.strain+g.strainAdded);injury=g.strainAdded>0;
  }else if(kind==='repair')r.strain=Law.repaired(r.strain,check);
@@ -95,6 +97,16 @@ function checkRecord(roll,sp){
 }
 function state(r){return {plan:structuredClone(r.plan),progress:{...r.progress},
  integrated:r.integrated,strain:r.strain,completed:r.completed};}
+function privatePlan(r,site,history){
+ if(!r.plan||r.completed||r.plan.location!==site)return null;
+ const maps=history.filter(x=>['map','extend'].includes(x.source.kind)&&x.source.accepted);
+ if(!maps.length)return null;
+ const kind=r.strain>2?'repair':Law.ready(r.progress,r.integrated,r.strain)?'form':'practice';
+ if(!eligible(kind,r,null))return null;
+ return {protocol:'source-owned-private-neural-operation-v1',kind,
+  anatomicalSourceSeals:maps.map(x=>x.seal),systems:r.plan.systems.map(x=>x.id),
+  ...(kind==='practice'?{focus:'integrated'}:{}),noNewAnatomyOrExternalSense:true};
+}
 function verify(s,p){
  const r=p?.originalBodyNerveSenseFour;if(r===undefined)return true;
  const prior=previous(p),body=s.table?.combatants?.['npc_'+p.id],
@@ -111,8 +123,9 @@ function verify(s,p){
  const organ=p.originalBodyOrganCycleThree.sessions?.find(x=>x.seal===prior);
  if(candidate&&(!organ||!organ.source.completedAfter||!Number.isSafeInteger(organ.source.startMinute+organ.source.actualMinutes)))return false;
  let lastDay=-1,lastEnd=candidate?organ.source.startMinute+organ.source.actualMinutes:0,completionSeal=null;
+ const history=[];
  for(const row of r.sessions){
-  const q=row?.source,sh=q?.shift;
+  const q=row?.source,sh=q?.shift,offscreen=q?.offscreenOpportunity!==undefined;
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||
    q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||
    q.foundationSeal!==p.mechanicalFoundation.seal||
@@ -120,9 +133,9 @@ function verify(s,p){
    !int(q.day)||q.day<=lastDay||q.day<=p.originalBodyOrganCycleThree.lastAttemptDay||
    !int(q.minute,lastEnd,s.world.minutes)||Math.floor(q.minute/1440)!==q.day||
    !Presence.historicalEmergentShift(p,sh,q.site,q.minute)||
-   q.witness?.day!==q.day+1||q.witness?.time!==E.clock({world:{minutes:q.minute}})||
-   q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
-   !witnessValid(q.witness,p,q.kind,q.site,sim.plan)||
+   used.has(q.witnessHash)||
+   (offscreen?(!Private.evidence(s,p,q,require('../world/independent-original-power-days'))||!equal(privatePlan(sim,q.site,history),q.privateExercise)||q.privateExercise?.kind!==q.kind||q.plannedMinutes!==(q.kind==='form'?90:60)):
+    q.privateExercise!==undefined||q.witness?.day!==q.day+1||q.witness?.time!==E.clock({world:{minutes:q.minute}})||q.witnessHash!==hash(q.witness)||!witnessValid(q.witness,p,q.kind,q.site,sim.plan))||
    !eligible(q.kind,sim,q.witness)||
    !equal(q.before,state(sim))||
    !int(q.rngBefore,1,4294967295)||q.personality!==p.personality||
@@ -141,7 +154,7 @@ function verify(s,p){
   if(q.accepted){
    if(!anatomical){spent=sp.cost;check=checkRecord(Core.die(roller,20),sp);}
    if(candidate&&!anatomical){const before=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!equal(q.skillBefore,before)||!equal(q.skillAfter,skill))return false;}
-   injury=apply(sim,q.kind,q.witness,check,score);
+   injury=apply(sim,q.kind,q.witness??q.privateExercise,check,score);
    if(sim.completed){gain=Law.STAMINA_GAIN;completionSeal=row.seal;}
   }
   if(q.actualMinutes!==(q.accepted?(candidate&&anatomical?5:q.plannedMinutes):5)||
@@ -152,7 +165,7 @@ function verify(s,p){
    q.maxAfter!==q.maxBefore+gain||
    !equal(q.woundsAfter,injury?[1,0,0]:[0,0,0])||
    !equal(q.after,state(sim)))return false;
-  lastDay=q.day;lastEnd=q.minute+q.actualMinutes;used.add(q.witnessHash);
+  lastDay=q.day;lastEnd=q.minute+q.actualMinutes;used.add(q.witnessHash);history.push(row);
  }
  return equal(state(r),state(sim))&&r.lastAttemptDay===lastDay&&
  r.completionSourceHash===completionSeal;
@@ -228,6 +241,33 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={}){
   formed:r.completed,elapsedMinutes:q.actualMinutes,
   noFreeCombatReactionBeastSenseOrTechnique:true,exactPrivatePowerNotDisclosed:true};
 }
+function afterDaily(s,ctx){
+ const p=ctx.actor,b=ctx.body,Skills=require('./independent-candidate-skills'),Offscreen=require('../world/independent-original-power-days'),r=p.originalBodyNerveSenseFour;
+ if(!r||r.sessions.length>=480||!Private.available(s,ctx,Early,Skills)||!verify(s,p))return null;
+ const q=Private.stamp(ctx,Offscreen),exercise=privatePlan(r,q.site,r.sessions);
+ if(!exercise||!Private.evidence(s,p,q,Offscreen)||r.sessions.some(x=>x.source.witnessHash===q.witnessHash))return null;
+ const kind=exercise.kind,planned=kind==='form'?90:60,skill=Skills.at(p,'body',q.minute),rank=skill.rank,
+  score=require('./capability-response').profile(s,'tissue',p.actorId).score,
+  sp=spec(kind,planned,Math.floor((p.mechanicalFoundation.baselineAttributes.con-10)/2)+2*rank);
+ if(b.stamina<sp.cost||!Skills.timeline(p).available(q.minute,q.minute+planned))return null;
+ const rng={rngState:p.rngState},chance=Early.chance(p),choice=Core.die(rng,100),accepted=choice<=chance,
+  check=accepted?checkRecord(Core.die(rng,20),sp):null,spent=accepted?sp.cost:0,
+  before=state(r),backup=structuredClone(r),bodyBefore=structuredClone(b),logBefore=structuredClone(s.log);
+ let skillProof={};
+ if(check){const previous=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));skillProof={skillBefore:previous,skillAfter:skill};}
+ Object.assign(q,{origin:ORIGIN,actorId:p.actorId,identityOriginHash:p.originHash,foundationSeal:p.mechanicalFoundation.seal,combatSeal:b.npcOrigin.seal,
+  organSourceHash:r.originalOrganSourceHash,kind,privateExercise:exercise,plannedMinutes:planned,actualMinutes:accepted?planned:5,candidateSkillRank:rank,...skillProof,
+  rngBefore:p.rngState,rngAfter:rng.rngState,personality:p.personality,fatigue:p.fatigue,chance,choice,accepted,check,before,
+  staminaBefore:b.stamina,staminaSpent:spent,staminaAfter:b.stamina-spent,maxBefore:b.maxStamina,woundsBefore:[...b.wounds],noFreeCombatReactionBeastSenseOrTechnique:true});
+ try{
+  b.stamina=q.staminaAfter;
+  if(accepted){if(apply(r,kind,exercise,check,score))Combat.harm(s,b,2,{privateDisplay:true});if(r.completed)b.maxStamina+=Law.STAMINA_GAIN;}
+  Object.assign(q,{after:state(r),maxAfter:b.maxStamina,woundsAfter:[...b.wounds]});
+  const seal=hash(q);r.sessions.push({source:q,seal});r.lastAttemptDay=q.day;if(r.completed)r.completionSourceHash=seal;p.rngState=q.rngAfter;
+  if(!verify(s,p)||!Skills.verifySources(s,p))throw Error('Private neural operation failed replay');
+ }catch(e){p.originalBodyNerveSenseFour=backup;p.rngState=q.rngBefore;Private.rollback(b,bodyBefore);s.log=logBefore;throw e;}
+ return {kind:'body-private-neural-operation',system:'body',independentlyAccepted:accepted,actualOriginalCheck:!!check,formed:r.completed,actualStaminaSpent:spent,noAdditionalTime:true,noPlayerKnowledge:true};
+}
 function privateStatus(s,p){
  if(!verify(s,p)||!previous(p))throw Error('Original private Nerve-Sense evidence was altered');
  const r=p.originalBodyNerveSenseFour;
@@ -239,4 +279,4 @@ function privateStatus(s,p){
   actualWitnessedDecisions:r?.sessions.length||0,
   noFreeCombatReactionBeastSenseOrTechnique:true};
 }
-module.exports={ORIGIN,verify,work:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p)):work(s,p),privateStatus};
+module.exports={ORIGIN,verify,afterDaily,work:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p)):work(s,p),privateStatus};

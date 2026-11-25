@@ -603,7 +603,7 @@ function afterDaily(s,w,life,activity,day){
   return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.soul)?milestone(s,ctx,'soul'):dailyPractice(s,ctx,'soul');
  }
  if(s.mechanicsVersion===2&&system==='body'){
-  if(ctx.actor.originalFirstPowerMilestones?.body)return ctx.actor.originalBodyCycleTwo?.completed?(ctx.actor.originalBodyOrganCycleThree?.completed?null:require('../rules/independent-original-body-organ-cycle-three').afterDaily(s,ctx)):require('../rules/independent-original-body-cycle-two').afterDaily(s,ctx);
+  if(ctx.actor.originalFirstPowerMilestones?.body)return ctx.actor.originalBodyCycleTwo?.completed?(ctx.actor.originalBodyOrganCycleThree?.completed?(require('../rules/independent-original-body-living-physiques').afterDaily(s,ctx)??require('../rules/independent-original-body-nerve-sense-four').afterDaily(s,ctx)):require('../rules/independent-original-body-organ-cycle-three').afterDaily(s,ctx)):require('../rules/independent-original-body-cycle-two').afterDaily(s,ctx);
   return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.body)?milestone(s,ctx,'body'):dailyPractice(s,ctx,'body');
  }
  if(s.mechanicsVersion===2&&system==='rift'){

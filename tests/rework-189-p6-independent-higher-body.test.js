@@ -20,11 +20,12 @@ function fixture(score=9){
  const R=load('../rules/capability-response',{'./potential-mechanics':{readForActor:()=>({available:true,score})}});
  const NL=load('../rules/body-shared-original-nerve-sense',{'./core':Core,'./capability-response':R});
  const Web=load('../rules/meridian-web-capability',{'node:crypto':Crypto,'./core':Core,'../engine':E,'./capability-response':R,'./meridian-shared-original-web':require('../rules/meridian-shared-original-web')});
- let nerve,living;const ctrl={history:true};
+ let nerve,living;const ctrl={history:true},dailyProofs=new Map();
  const deps={'node:crypto':Crypto,'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
  './independent-original-discipline-preparation':{verify:()=>true,chance:()=>59,candidateUsedDay:p=>Math.max(5,p.originalBodyNerveSenseFour?.lastAttemptDay??-1,p.originalBodyLivingPhysiques?.lastAttemptDay??-1,p.originalBodyLivingPhysiques?.expressions?.at(-1)?.source?.day??-1)},
  './independent-original-body-organ-cycle-three':{verify:()=>true},'./body-nerve-sense':NpcNervePC,'./body-living-physiques':PhysPC,'./body-shared-original-nerve-sense':NL,'./body-shared-original-living-physique':PhysLaw,
  '../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>ctrl.history},'../world/lived-places':{location:()=>({biome:'settlement'})},
+ './independent-body-private-practice':require('../rules/independent-body-private-practice'),'../world/independent-original-power-days':{opportunityEvidence:ctx=>structuredClone(dailyProofs.get(ctx.workDay)),verifyEvidence:(_s,_p,q)=>q.originalShiftHash==='shift'&&q.originalSceneHash===hash(q.offscreenOpportunity)&&JSON.stringify(q.offscreenOpportunity)===JSON.stringify(dailyProofs.get(q.day))},
  './body-functional-depth':Depth,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>nerve.verify(s,p)&&living.verify(s,p)},
  './independent-material-custody':{canConsume:s=>s.rations>0,consume:(s,p,g,k,w)=>{s.rations--;const q={actor:p.actorId,goods:g,kind:k,witnessHash:hash(w),minute:s.world.minutes};const seal=hash(q);s.foodDebits.push({...q,seal});return seal;},debitProof:(s,p,seal,g,k,w,m)=>s.foodDebits.some(x=>x.seal===seal&&x.actor===p.actorId&&JSON.stringify(x.goods)===JSON.stringify(g)&&x.kind===k&&x.witnessHash===w&&x.minute===m)}};
  nerve=load('../rules/independent-original-body-nerve-sense-four',deps);
@@ -41,7 +42,7 @@ function fixture(score=9){
  function act(cycle,kind,choice='success',extra={}){choose(choice);return (cycle===4?nerve:living).work(s,witness(cycle,kind,extra));}
  function next(){s.world.minutes=(Math.floor(s.world.minutes/1440)+1)*1440+600;}
  function step(c,k,choice,extra){next();return act(c,k,choice,extra);}
- return {s,get,phys,nerve,living,act,next,step,witness,choose,ctrl,organ,NL};
+ return {s,get,phys,nerve,living,act,next,step,witness,choose,ctrl,organ,NL,dailyProofs};
 }
 test('candidate Body branches form in real non-linear order; VII needs all three proofs',()=>{
  const {s,get,phys,nerve,living,act,step,witness,choose,ctrl,organ}=fixture();
@@ -170,4 +171,37 @@ test('candidate Adaptive VI expression uses actual stamina and earned formation;
  const forged=structuredClone(get()),bad=forged.originalBodyLivingPhysiques.expressions[0];bad.source.earned.formationSeal='foreign';bad.seal=hash(bad.source);A.equal(living.verify(s,forged),false);
  A.equal(s.player.stamina,99);A.equal(s.rngState,777);
  console.log('P6 candidate bounded Adaptive VI expression and voluntary reversion PASS');
+});
+
+test('Body independent mapped anatomical operations form non-linear branches using elapsed personal days, not fabricated observations',()=>{
+ const {s,get,phys,nerve,living,act,next,step,choose,dailyProofs}=fixture();
+ const frozenOrgan=JSON.stringify(get().originalBodyOrganCycleThree);
+ function daily(choice='success',site='crossing'){
+  next();choose(choice);const day=Math.floor(s.world.minutes/1440),shift={hash:'shift'},proof={day,privatePhysicalSite:site,originalShiftProof:shift};
+  dailyProofs.set(day,proof);s.world.minutes=(day+1)*1440;
+  const ctx={actor:get(),body:phys(),workDay:day,site,originalShift:shift,originalShiftHash:'shift',dailyActivity:{action:'practice',focus:'body'},condition:{}};
+  const clock=s.world.minutes,stock=phys().stamina,log=JSON.stringify(s.log),out=living.afterDaily(s,ctx)??nerve.afterDaily(s,ctx);
+  A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
+  if(out){A.equal(phys().stamina,stock-out.actualStaminaSpent);A.equal(out.noAdditionalTime,true);A.equal(living.verify(s,get()),true);A.equal(nerve.verify(s,get()),true);A.equal(living.afterDaily(s,ctx)??nerve.afterDaily(s,ctx),null);}
+  return out;
+ }
+ A.equal(daily(),null);A.equal(get().originalBodyLivingPhysiques,undefined);
+ next();A.equal(act(6,'map').independentlyAccepted,true);A.equal(daily(),null);
+ A.equal(step(6,'work').independentlyAccepted,true);A.equal(daily('refuse').independentlyAccepted,false);A.equal(get().originalBodyLivingPhysiques.cycles[6].physiology.recovery,null);
+ A.equal(daily().cycle,6);A.equal(daily(),null);A.equal(step(6,'form').formed,true);
+ A.equal(step(5,'map').independentlyAccepted,true);A.equal(daily('success','other'),null);
+ for(let i=0;i<8&&!get().originalBodyLivingPhysiques.cycles[5].completed;i++)A.equal(daily().cycle,5);
+ A.equal(get().originalBodyLivingPhysiques.cycles[5].completed,true);
+ A.equal(get().originalBodyNerveSenseFour,undefined);
+ A.equal(step(4,'map').independentlyAccepted,true);
+ for(let i=0;i<8&&!get().originalBodyNerveSenseFour.completed;i++)A.equal(daily().kind,'body-private-neural-operation');
+ A.equal(get().originalBodyNerveSenseFour.completed,true);
+ A.equal(step(7,'map').independentlyAccepted,true);
+ for(let i=0;i<8&&!get().originalBodyLivingPhysiques.cycles[7].completed;i++)A.equal(daily().cycle,7);
+ A.equal(get().originalBodyLivingPhysiques.cycles[7].completed,true);A.equal(phys().maxStamina,306);
+ const rows=get().originalBodyLivingPhysiques.sessions,privateRows=rows.filter(x=>x.source.privateExercise);
+ A.ok(privateRows.every(x=>x.source.witness===undefined));A.ok(privateRows.some(x=>x.source.cycle===7&&x.source.kind==='form'&&x.source.check.success));
+ const bad=structuredClone(get()),r=bad.originalBodyLivingPhysiques.sessions.find(x=>x.source.privateExercise);r.source.privateExercise.mapSeal='foreign';r.seal=hash(r.source);A.equal(living.verify(s,bad),false);
+ const badN=structuredClone(get()),n=badN.originalBodyNerveSenseFour.sessions.find(x=>x.source.privateExercise);n.source.privateExercise.systems.push('imaginary');n.seal=hash(n.source);A.equal(nerve.verify(s,badN),false);
+ A.equal(JSON.stringify(get().originalBodyOrganCycleThree),frozenOrgan);A.equal(daily(),null);
 });
