@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes same-owner Soul/Body combined control, nondecreasing peak phase load and original-version fixture recovery.
+# Includes original Rift VI functional adaptation, direct and component-integrated acquisition.
 on:
   push:
     branches:
@@ -40,3 +40,5 @@ jobs:
           node --check rules/player-scoped-application-proof.js
           node tests/soul-higher-architecture.test.js
           node tests/body-living-physiques.test.js
+          node --test tests/rework-189-p6-rift-adaptation-capability.test.js
+          node tests/rift-adaptation.test.js
