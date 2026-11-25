@@ -308,11 +308,11 @@ function resolveCandidateContact(s,event,pos,index){
 // archived encounter row, not to a caller-invented isolated expenditure.
 function linkedContact(s,row){
  const w=row?.source?.decision?.source?.window;if(!w)return null;
- const battles=[s.battle,...(s.table?.tacticalEncounterHistory||[]).map(x=>x.source?.battle)].filter(Boolean),
+ const battles=[s.battle,...(s.table?.tacticalEncounterHistory||[]).filter(x=>x?.source?.openingSeal===w.openingSeal&&x.seal===hash(x.source)).map(x=>x.source.battle)].filter(Boolean),
   matches=battles.filter(b=>b.tacticalOpening?.seal===w.openingSeal);
  if(matches.length!==1)return null;
  const f=matches[0],entry=f.tacticalActions?.rows?.[w.index-1],z=entry?.source;
- if(!z||entry.seal!==hash(z)||z.index!==w.index||z.openingSeal!==w.openingSeal||z.intent!=='guard'||
+ if(f.tacticalOpening.seal!==hash(f.tacticalOpening.source)||!z||entry.seal!==hash(z)||z.witnessHash!==hash(z.witness)||z.index!==w.index||z.openingSeal!==w.openingSeal||z.intent!=='guard'||
   z.result?.enemyAction!=='hold'||z.witnessHash!==w.witnessHash||
   !eq(z.result.independentQiContact,row)||!eq(z.witness.details.elapsed,
    require('./typed-quantity').subtract(z.result.position.elapsed,w.interval.elapsed)))return null;
@@ -338,6 +338,13 @@ function replayCandidateContact(s,p,row,owner,energy,priorEnd){
  if(!learned||a.qiCost!==spec.qiCost||a.damage!==spec.damage||a.offM!==0||a.nonlethal!==true||
   a.modifier!==Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2)+2*rank||
   !require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-qi').allowed)return null;
+ const d=link.z.witness.details,opp=d.independentQiContactOpportunity;
+ const gap=Q.validate(w.actorCentre)-Q.validate(w.actorBodyExtent)-Q.validate(w.targetCentre)-Q.validate(w.targetBodyExtent);
+ if(opp.actorId!==a.actorId||opp.targetId!==w.targetId||opp.originalPresenceHash!==a.shiftHash||
+  opp.originalCombatEntrySeal!==a.originalEntrySeal||opp.learnedTechniqueSource!==a.source||
+  !eq(opp.actorCentre,w.actorCentre)||!eq(opp.actorBodyExtent,w.actorBodyExtent)||
+  !eq(d.separation,w.targetCentre)||!eq(d.beastForwardExtent,w.targetBodyExtent)||
+  gap<0n||gap>1000n||!eq(w.clearance,Q.make('distance',gap)))return null;
  const expectedInterval=Clock.window(a.minute,link.f.tacticalActions.initial.independentQiCarry,
   link.z.witness.details.elapsed,link.z.result.position.elapsed);
  if(!eq(expectedInterval,w.interval))return null;
