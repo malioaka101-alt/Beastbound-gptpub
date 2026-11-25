@@ -261,10 +261,12 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
  A.equal(restored.table.realm.emergentPeople.people.person_1.originalMeridianWeb.energy.currentQi,firstEnergy);
  A.equal(QiOwner.sameParticipant(fight,fight,initial.independentQiParticipant),true);
  A.equal(QiOwner.sameParticipant(restored,fight,initial.independentQiParticipant),false);
- const active=fight.battle;fight.table.tacticalEncounterHistory=[{source:{battle:active}}];fight.battle=null;
+ const active=fight.battle;fight.table.tacticalEncounterHistory=[row({battle:active,openingSeal:opening.seal})];fight.battle=null;
  A.equal(owner.verify(fight,fp()),true);
  let prior=null;for(const r of active.tacticalActions.rows)prior=QiOwner.verifyArchivedContact(fight,active,r,prior);
  A.equal(prior.energy.currentQi,firstEnergy-6);
+ const archive=fight.table.tacticalEncounterHistory[0];archive.seal='altered';A.equal(owner.verify(fight,fp()),false);archive.seal=hash(archive.source);
+ A.equal(f.Night.replayUntil(fight,fp(),fr().rests,fr().rests.length-1,Infinity,fr().rests.at(-1).source.energyBefore,openingMinute+2,'web'),null);
  const last=fr().rests.at(-1),old=last.source.energyAfter.currentQi;last.source.energyAfter.currentQi++;last.seal=hash(last.source);
  A.equal(owner.verify(fight,fp()),false);last.source.energyAfter.currentQi=old;last.seal=hash(last.source);
  A.equal(owner.verify(fight,fp()),true);
