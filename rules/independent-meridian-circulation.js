@@ -42,7 +42,8 @@ function pattern(d){
  if(d.application==='qi-strike'||!Array.isArray(v)||v.length<3||v.length>6||
   !v.every(x=>int(x,1,3))||v[0]!==v.at(-1)||Math.max(...v)!==d.pressure||
   v.some((x,i)=>i>0&&x===v[i-1])||!prose(d.actualPressureTransitionObservation)||
-  d.unassistedPressureTransitions!==true||d.noAdditionalAnatomyOrExternalOutput!==true)
+  d.unassistedPressureTransitions!==true||d.noAdditionalAnatomyOrExternalOutput!==true||
+  (d.independentlyDesignedPressureSequence===true&&!prose(d.actualIndependentPressureDesignObservation)))
   return false;
  const changes=v.slice(1).map((x,i)=>Math.sign(x-v[i])),
   reversals=changes.filter((x,i)=>i>0&&x!==changes[i-1]).length,
@@ -77,8 +78,9 @@ function mastery(history,scope,minute){
    if(degree>=7&&integrated&&!known&&form.independentlyDesigned&&!form.symmetric&&form.levels===3&&form.reversals>=2){raise(8,[integrated,row]);innovations.push(row);}
    const tested=innovations.find(x=>x!==row&&fresh(x)&&x.source.completedMinute<=q.startMinute&&eq(pattern(x.source.witness.details)?.sequence,form.sequence));
    const context=require('./situational-difficulty').forActor(q.witness.details,'operation');
-   if(degree>=8&&tested&&form.independentlyDesigned&&form.peak===3&&q.check.degree==='exceptional'&&tested.source.check.degree==='exceptional'&&
-    !eq(require('./situational-difficulty').forActor(tested.source.witness.details,'operation')?.factors??[],context?.factors??[])){
+   const conditions=c=>(c?.factors??[]).map(x=>[x.axis,x.level]).filter(x=>x[1]!=='neutral').sort((a,b)=>a[0].localeCompare(b[0]));
+   if(degree>=8&&tested&&form.independentlyDesigned&&form.peak===3&&q.check.degree==='exceptional'&&tested.source.check.degree==='exceptional'&&q.check.dc>=tested.source.check.dc&&
+    !eq(conditions(require('./situational-difficulty').forActor(tested.source.witness.details,'operation')),conditions(context))){
     raise(9,[tested,row]);peakProof=[tested.seal,row.seal];
    }
   }
