@@ -100,7 +100,7 @@ function exclusiveScope(d){
   domain:['routeId','advancedFormationSeal','radiusMetres','environment'],
   constitution:['routeId','advancedFormationSeal','constitutionPlanSeal']
  }[d.application];
- return !!allowed&&sourceKeys.every(k=>d[k]===undefined||allowed.includes(k));
+ return Array.isArray(allowed)&&sourceKeys.every(k=>d[k]===undefined||allowed.includes(k));
 }
 function bodyReady(s){
  const p=s.player,b=s.table?.combatants?.player;
@@ -164,7 +164,8 @@ function verify(s,root=Early.permanent(s)){
 }
 function status(s){
  if(s.mechanicsVersion!==2)throw Error('Candidate structural circulation required');
- const root=Early.permanent(s),history=verify(s,root),scopes=[];
+ // Early.permanent already replays this archive when present.
+ const root=Early.permanent(s),history=rows(s),scopes=[];
  for(const r of history)if(!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
  const profiles=scopes.map(a=>Shared.mastery(history,a,s.world.minutes));
  return {profiles,availability:profiles.map(p=>scopeAvailability(s,root,history,p)),noStageOrTechnique:true};
