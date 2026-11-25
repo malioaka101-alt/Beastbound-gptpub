@@ -53,13 +53,15 @@ function profile(s,stage){
  const gates=s.table.powerPhysiology.meridian.gateRecords,
   formation=s.table.powerPhysiology.meridian.advancedNetwork.transitions.find(x=>x.source?.formed);
  if(!formation)throw Error('No real Stage V network circulation to sustain the domain');
- return Build.meridianProfile(stage,{meridians:12,
+ const ordinary=Build.meridianProfile(stage,{meridians:12,
   gatesP:gates.filter(x=>x.quality==='Perfect').length,
   gatesS:gates.filter(x=>x.quality==='Sound').length,
   gatesF:gates.filter(x=>x.quality==='Flawed').length,
   seaRings:s.player.meridian.dantianSea.rings,
   extraordinary:formation.source.extraordinary,
   webComplete:true,intentDepth:1});
+ return s.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=7?
+  require('./meridian-shared-original-sea').containmentFor(s,'player',ordinary):ordinary;
 }
 function verifySource(s){
  if(s.mechanicsVersion===2){try{require('./meridian-early-capability').permanent(s);return true;}catch{return false;}}

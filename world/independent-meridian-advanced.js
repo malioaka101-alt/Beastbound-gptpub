@@ -193,7 +193,9 @@ function compute(s,p,web,state,q,sourceHash,shared=null){
   }else if(next==='form'&&success){
    const extraordinary=new Set(web.routes.flatMap(y=>y.segments)
     .filter(y=>y.kind==='extraordinary').map(y=>y.number)).size,
-    profile=Gates.profile(q.target,p.originalMeridianGates.gates,{
+    profile=s.mechanicsVersion===2&&p.birthSource?.constitutionCatalogueVersion>=7?
+     require('../rules/meridian-shared-original-sea').containmentFor(s,p.actorId,Gates.profile(q.target,p.originalMeridianGates.gates,{
+     seaRings:1,extraordinary,webComplete:true,intentDepth:1})):Gates.profile(q.target,p.originalMeridianGates.gates,{
      seaRings:1,extraordinary,webComplete:true,intentDepth:1});
    after.stage=q.target;
    after.energy.maxQi=Math.max(after.energy.maxQi,profile.qi);
@@ -406,7 +408,9 @@ function afterDaily(s,ctx){
    formed=true;temp.stage=target;
    const extraordinary=new Set(web.routes.flatMap(y=>y.segments)
     .filter(y=>y.kind==='extraordinary').map(y=>y.number)).size,
-    profile=Gates.profile(target,p.originalMeridianGates.gates,{
+    profile=s.mechanicsVersion===2&&p.birthSource?.constitutionCatalogueVersion>=7?
+     require('../rules/meridian-shared-original-sea').containmentFor(s,p.actorId,Gates.profile(target,p.originalMeridianGates.gates,{
+     seaRings:1,extraordinary,webComplete:true,intentDepth:1})):Gates.profile(target,p.originalMeridianGates.gates,{
      seaRings:1,extraordinary,webComplete:true,intentDepth:1});
    temp.energy.maxQi=Math.max(temp.energy.maxQi,profile.qi);
    temp.energy.flow=profile.flow;temp.energy.recovery=profile.recovery;

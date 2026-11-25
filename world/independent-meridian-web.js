@@ -246,7 +246,9 @@ function verify(s,p,through=null){
     }
    }else if(expected.type==='integrate'&&success){
     const counts=Gates.verifiedGates(gates),
-     target=Gates.profile(5,gates,{seaRings:1,
+     target=s.mechanicsVersion===2&&p.birthSource?.constitutionCatalogueVersion>=7?
+     require('../rules/meridian-shared-original-sea').containmentFor(s,p.actorId,Gates.profile(5,gates,{seaRings:1,
+      extraordinary:expected.extraordinary,webComplete:true})):Gates.profile(5,gates,{seaRings:1,
       extraordinary:expected.extraordinary,webComplete:true});
     state.stage=5;state.completedAtMinute=candidate?end(q):q.startMinute;
     state.originalStageFiveSourceHash=row.seal;completed=true;
@@ -404,7 +406,9 @@ function afterDaily(s,ctx){
     injury=true;
    }
   }else if(next.type==='integrate'&&result.success){
-   const target=Gates.profile(5,p.originalMeridianGates.gates,{
+   const target=s.mechanicsVersion===2&&p.birthSource?.constitutionCatalogueVersion>=7?
+     require('../rules/meridian-shared-original-sea').containmentFor(s,p.actorId,Gates.profile(5,p.originalMeridianGates.gates,{
+    seaRings:1,extraordinary:next.extraordinary,webComplete:true})):Gates.profile(5,p.originalMeridianGates.gates,{
     seaRings:1,extraordinary:next.extraordinary,webComplete:true});
    r.stage=5;r.completedAtMinute=ctx.workDay*1440+600+(candidate?120:0);
    r.energy.maxQi=Math.max(r.energy.maxQi,target.qi);

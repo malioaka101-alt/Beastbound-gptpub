@@ -20,8 +20,10 @@ function root(domain,domainId,tissueId){
 }
 function profile(s,web){
  const q=require('./meridian-shared-original-sea').qualities(s.player.meridian.gates);
- return require('./build').meridianProfile(9,{meridians:12,gatesP:q.perfect,gatesS:q.sound,gatesF:q.flawed,
+ const ordinary=require('./build').meridianProfile(9,{meridians:12,gatesP:q.perfect,gatesS:q.sound,gatesF:q.flawed,
   seaRings:1,extraordinary:web.formed.extraordinary,webComplete:true,intentDepth:1});
+ return s.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=7?
+  require('./meridian-shared-original-sea').containmentFor(s,'player',ordinary):ordinary;
 }
 function mapProof(s,domain,x){
  const b=x.candidate,d=x.witness?.details,r=root(domain,x.domainId,x.tissueId);

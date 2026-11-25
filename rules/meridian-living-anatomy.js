@@ -460,10 +460,12 @@ function meridianProfile(s,stage,extraordinary){
   perfect=gates.filter(x=>x.quality==='Perfect').length,
   sound=gates.filter(x=>x.quality==='Sound').length,
   flawed=gates.filter(x=>x.quality==='Flawed').length;
- return Build.meridianProfile(stage,{meridians:12,gatesP:perfect,
+ const ordinary=Build.meridianProfile(stage,{meridians:12,gatesP:perfect,
   gatesS:sound,gatesF:flawed,
   seaRings:s.player.meridian.dantianSea.rings,
   extraordinary,webComplete:stage>=5});
+ return s.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=7?
+  require('./meridian-shared-original-sea').containmentFor(s,'player',ordinary):ordinary;
 }
 function completeWeb(s,p={}){if(s.mechanicsVersion===2)return C.atomic(s,t=>completeOriginal(t,p));return completeOriginal(s,p);}
 function completeOriginal(s,p={}){

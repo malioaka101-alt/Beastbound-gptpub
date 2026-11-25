@@ -237,12 +237,14 @@ function profileAt(s,stage,intentDepth){
   extraordinary=previous?.source?.extraordinary;
  if(!int(extraordinary,1,8))
   throw Error('Real Stage V Extraordinary network coverage receipt is missing');
- return Build.meridianProfile(stage,{meridians:12,
+ const ordinary=Build.meridianProfile(stage,{meridians:12,
   gatesP:records.filter(x=>x.quality==='Perfect').length,
   gatesS:records.filter(x=>x.quality==='Sound').length,
   gatesF:records.filter(x=>x.quality==='Flawed').length,
   seaRings:s.player.meridian.dantianSea.rings,
   extraordinary,webComplete:true,intentDepth});
+ return s.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=7?
+  require('./meridian-shared-original-sea').containmentFor(s,'player',ordinary):ordinary;
 }
 function embody(s,p={}){if(s.mechanicsVersion===2)return C.atomic(s,t=>embodyOriginal(t,p));return embodyOriginal(s,p);}
 function embodyOriginal(s,p={}){

@@ -56,3 +56,34 @@ A.throws(()=>Law.deepBasinActor({mechanicsVersion:2,campaign:{constitutionCatalo
 A.equal(Law.nightRestored({mechanicsVersion:1},'player',12,366),10);
 A.equal(Law.nightRestored({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:6}},'player',364,366),2);
 console.log('P7 Deep-Basin staged calibration PASS: original Sea plan, successor capacity, independent outward flow, finite intake, leakage and paid maintenance; no expression or live reserve mutation');
+
+// Test the exact source-aware shared owner across candidate successor
+// capacities while catalogue VII is still intentionally unavailable.
+// The injected registry/phenotype is only the prospective test boundary.
+{
+ const Fs=require('node:fs'),Vm=require('node:vm'),m={exports:{}},deps={
+  './build':Build,'./meridian-shared-original-gates':require('../rules/meridian-shared-original-gates'),
+  './congenital-origins':{supportsCatalogue:(version,min)=>version===7&&min===7},
+  './congenital-phenotype':{actorProfile:(s,id)=>s.profiles[id]}
+ };
+ const src=Fs.readFileSync(require.resolve('../rules/meridian-shared-original-sea'),'utf8');
+ Vm.runInThisContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{
+  if(!Object.hasOwn(deps,k))throw Error('Unexpected '+k);return deps[k];},m,m.exports,structuredClone);
+ const staged=m.exports,id='emergent:person_1',expressed={source:{calibrationVersion:7},loci:[{templateId:'deep-basin-dantian',expression:'expressed'}]},
+  state={mechanicsVersion:2,campaign:{constitutionCatalogueVersion:7},profiles:{player:expressed,[id]:expressed},
+   table:{realm:{emergentPeople:{people:{person_1:{actorId:id,birthSource:{constitutionCatalogueVersion:7}}}}}}};
+ for(const actor of ['player',id])for(let stage=4;stage<=9;stage++){
+  const normal=Build.meridianProfile(stage,{gatesP:108,seaRings:1,extraordinary:stage>=5?8:0,webComplete:stage>=5,intentDepth:stage>=6?1:0}),
+   next=staged.containmentFor(state,actor,normal);
+  A.deepEqual(next,{...normal,qi:Math.floor(normal.qi*1.5)});
+  A.equal(staged.nightRestored(state,actor,0,next.qi),6);
+  A.equal(staged.nightRestored(state,actor,next.qi-1,next.qi),1);
+ }
+ const bad=structuredClone(state);bad.profiles.player.loci.push({templateId:'glassroot-circulation',expression:'expressed'});
+ A.throws(()=>staged.containmentFor(bad,'player',ordinary),/Mixed Deep-Basin anatomy/);
+ const dormant=structuredClone(state);dormant.profiles.player.loci[0].expression='dormant';
+ A.deepEqual(staged.containmentFor(dormant,'player',ordinary),ordinary);
+ A.equal(staged.nightRestored(dormant,'player',0,366),10);
+ const foreign=structuredClone(state);foreign.profiles.player.source.calibrationVersion=6;
+ A.throws(()=>staged.containmentFor(foreign,'player',ordinary),/verified Deep-Basin/);
+}

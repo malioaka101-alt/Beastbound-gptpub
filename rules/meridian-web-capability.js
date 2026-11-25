@@ -54,7 +54,9 @@ function check(s,a,law,mod,qi,sta,loss,restore=0,minMinutes=15){
 function row(r,origin){requireTrue(r?.origin===origin&&r.source?.origin===origin&&r.seal===hash(r.source),'receipt seal differs');return r.source;}
 function profile(s,n){
  const q=require('./meridian-shared-original-sea').qualities(s.player.meridian.gates);
- return require('./build').meridianProfile(5,{meridians:12,gatesP:q.perfect,gatesS:q.sound,gatesF:q.flawed,seaRings:1,extraordinary:n,webComplete:true});
+ const ordinary=require('./build').meridianProfile(5,{meridians:12,gatesP:q.perfect,gatesS:q.sound,gatesF:q.flawed,seaRings:1,extraordinary:n,webComplete:true});
+ return s.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=7?
+  require('./meridian-shared-original-sea').containmentFor(s,'player',ordinary):ordinary;
 }
 function at(route,minute){
  const x=route.source;

@@ -233,13 +233,14 @@ function afterDaily(s,ctx){
  // the 108-Gate replay TWO more times before today's action.
  if(!verifyReady(s,p,ready))
   throw Error('A private Dantian Sea record cannot be replayed');
- let r=p.originalMeridianSea||start(s,p,ready,ctx.workDay*1440+600);
- if(r.stage===4)
+ let r=p.originalMeridianSea;
+ if(r?.stage===4)
   return require('./independent-meridian-web').afterDaily(s,ctx);
  const plan=Shared.working({...ready.qualities,
   foundationQuality:p.meridianTraining.foundationQuality,
-  stability:r.stability,minutes:120},s,p.actorId);
- if(r.attempts.length>=500||r.energy.currentQi<plan.qiSpent)return null;
+  stability:r?.stability??Shared.originalBaselineStability,minutes:120},s,p.actorId);
+ if((r?.attempts.length??0)>=500||(r?.energy??ready.gates.energy).currentQi<plan.qiSpent)return null;
+ r ||= start(s,p,ready,ctx.workDay*1440+600);
  const chance=Meridian.chance(p),rngBefore=p.rngState,
   chosen=C.die(p,100),accepted=chosen<=chance,
   qiBefore=structuredClone(r.energy);
