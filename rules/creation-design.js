@@ -607,8 +607,9 @@ function variantLaw(root,mode,properties){
   return {resource:'stamina',skill:'arcana',attribute:'int',energy:0,stamina:1,activationEnergy:Sense.STAMINA_COST+v.extraStamina,baseDC:v.baseDC,mode,extraEnergy:0,extraStamina:v.extraStamina,modifierDelta:v.modifierDelta,damageDelta:0,properties:v.properties,classification:{family:'sensory',delivery:'measured-local-boundary',effectMagnitude:0,effectGrade:B.effectGrade(0),notAProgressionRank:true}};
  }
  if(mode==='composed'&&root.techniqueId==='soul_perception'){
-  if(root.system!=='soul'||!properties||Object.keys(properties).sort().join('|')!=='precision|scope'||typeof properties.precision!=='boolean'||!['self','present'].includes(properties.scope)||(!properties.precision&&properties.scope==='present'))throw Error('Actual bounded Soul sensory composition required');
-  return {resource:'soul',skill:'cultivation',attribute:'wis',energy:1,stamina:1,baseDC:15+B.effectGrade(0,{trivial:true}),mode,extraEnergy:properties.precision?1:0,extraStamina:properties.precision?1:0,modifierDelta:properties.precision?1:0,damageDelta:0,properties:{scope:properties.scope,precision:properties.precision},classification:{family:'sensory',delivery:'own-and-witnessed-local-resonance',effectMagnitude:0,effectGrade:B.effectGrade(0),notAProgressionRank:true}};
+  if(root.system!=='soul')throw Error('Actual bounded Soul sensory composition required');
+  const v=require('./first-stage-senses').soulPrecisionComposition(properties);
+  return {resource:'soul',skill:'cultivation',attribute:'wis',energy:1,stamina:1,baseDC:v.baseDC,mode,extraEnergy:v.extraEnergy,extraStamina:v.extraStamina,modifierDelta:v.modifierDelta,damageDelta:0,properties:v.properties,classification:{family:'sensory',delivery:'own-and-witnessed-local-resonance',effectMagnitude:0,effectGrade:B.effectGrade(0),notAProgressionRank:true}};
  }
  if(mode==='composed'&&root.techniqueId==='arcane_ward'){
   if(!arc||!properties||Object.keys(properties).join('|')!=='duration'||!['10min','1hour'].includes(properties.duration))throw Error('Actual supported finite protective composition required');

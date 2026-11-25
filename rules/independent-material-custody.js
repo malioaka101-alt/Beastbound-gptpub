@@ -92,6 +92,8 @@ function playerLearnedManuscript(s,id,mode,minute,seal,designId){
   {originalSourceHash:seal,learnedAtMinute:v.learnedAtMinute,...(v.law.properties?{composition:structuredClone(v.law.properties)}:{})}:null;
 }
 function learnedManuscript(s,p,id,mode,minute,seal,historical=false){
+ if(id==='soul_perception'&&mode==='composed')
+  return require('./independent-original-higher-architectures').historicalSoulPerception(s,p,minute,seal);
  if(id==='rift_sense'&&mode==='composed')
   return require('./independent-original-rift-anchor-applications').historicalLearned(s,p,minute,seal);
  const Study=require('./independent-original-basic-techniques');

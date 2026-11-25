@@ -1241,6 +1241,36 @@ test('Soul retained private own perception uses one authoritative reserve, inclu
  A.equal(owner.verify(s,get(),'soul'),true);A.equal(owner.afterSoulDaily(s,{actor:get(),body:phys(),workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',dailyActivity:{action:'practice',focus:'soul'},condition:{}}),null);
 });
 
+test('Personal Soul precision uses genuine own-pattern experience, independent choice and the original reserve and body',()=>{
+ const {s,get,phys,owner,choose,status,rows,formation}=fixture('soul');
+ const properties={scope:'self',precision:true},phrase='The practitioner tests a deliberately more precise own-pattern observation against the previously measured identity boundary.';
+ function witness(mode,sourceSeal,prop=properties){
+  Core.event(s,'story',phrase,{origin:owner.PERCEPTION,actorId:get().actorId,location:s.world.location,formationSeal:formation.seal,selfOnly:true,noOtherIdentityAccess:true,
+   ...(mode?{precisionComposition:{mode,sourceSeal,properties:prop},actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase}:{})});
+  return {actorId:get().actorId,witnessIndex:s.log.length-1};
+ }
+ function reject(args){const before=JSON.stringify(s);A.throws(()=>owner.perceive(s,args));A.equal(JSON.stringify(s),before);}
+ const stock=phys().stamina;reject(witness('use','foreign'));choose('success');A.equal(owner.perceive(s,witness()).completed,true);
+ const original=rows().at(-1),base=original.source.check.modifier;
+ reject(witness('develop','foreign'));reject(witness('develop',original.seal,{scope:'present',precision:true}));
+ choose('refuse');A.equal(owner.perceive(s,witness('develop',original.seal)).developed,false);A.equal(status().currentEnergy,26);A.equal(phys().stamina,stock);
+ choose('success');const developed=owner.perceive(s,witness('develop',original.seal)),earned=rows().at(-1);
+ A.equal(developed.developed,true);A.equal(developed.actualReserveSpent,3);A.equal(developed.actualStaminaSpent,1);A.equal(earned.source.check.modifier,base);
+ A.equal(status().currentEnergy,23);A.equal(phys().stamina,stock-1);
+ const learned=status().learnedPerception;A.deepEqual(learned,{originalSourceHash:earned.seal,learnedAtMinute:s.world.minutes,composition:properties});
+ A.equal(owner.historicalSoulPerception(s,get(),learned.learnedAtMinute-1,earned.seal),null);
+ A.deepEqual(owner.historicalSoulPerception(s,get(),learned.learnedAtMinute,earned.seal),learned);
+ reject(witness('develop',original.seal));reject(witness('use',original.seal));choose('success');
+ const use=owner.perceive(s,witness('use',earned.seal)),active=rows().at(-1);
+ A.equal(use.activated,true);A.equal(use.actualReserveSpent,3);A.equal(use.actualStaminaSpent,1);A.equal(active.source.check.modifier,base+1);A.equal(active.source.check.dc,12);
+ A.equal(status().currentEnergy,20);A.equal(phys().stamina,stock-2);A.equal(s.rngState,777);A.equal(s.player.soulReserve,99);
+ A.equal(owner.verify(s,get(),'soul'),true);
+ const forged=structuredClone(get()),bad=forged.originalSoulHigherArchitecture.sessions.at(-1);bad.source.precisionComposition.sourceSeal=original.seal;bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'soul'),false);
+ const material=load('../rules/independent-material-custody',{'node:crypto':Crypto,'../engine':E,'./core':Core,'./unified':{},'./world':{},'../world/simulation':{},'../world/emergent-people':{},'../world/person-presence':{},'./independent-original-higher-architectures':owner});
+ A.deepEqual(material.learnedManuscript(s,get(),'soul_perception','composed',s.world.minutes,earned.seal),learned);
+ A.equal(material.learnedManuscript(s,get(),'soul_perception','composed',s.world.minutes,original.seal),null);
+});
+
 test('Soul independent private formation uses actual mapped Forge and self-derived Sanctuary; Domain needs external evidence',()=>{
  const {s,get,phys,owner,act,tomorrow,status,rows,choose,dailyProofs}=fixture('soul');
  const before=JSON.stringify(get().originalSoulLatticeThree);

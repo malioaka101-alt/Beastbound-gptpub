@@ -23,6 +23,13 @@ function ownSoulPerceptionSpec(wis,rank,verifiedThread){
  return {dc:12,modifier:Math.floor((wis-10)/2)+2*rank+
   (verifiedThread?2:0),reserveCost:SOUL_COST,minutes:SOUL_MINUTES};
 }
+// The same bounded personal sensory composition for either author.
+function soulPrecisionComposition(p){
+ if(!p||Object.keys(p).sort().join('|')!=='precision|scope'||typeof p.precision!=='boolean'||!['self','present'].includes(p.scope)||(!p.precision&&p.scope==='present'))
+  throw Error('Actual bounded Soul sensory composition required');
+ const extra=Number(p.precision);
+ return {properties:{scope:p.scope,precision:p.precision},baseDC:15+Build.effectGrade(0,{trivial:true}),extraEnergy:extra,extraStamina:extra,modifierDelta:extra};
+}
 function noParams(p){
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length)
   throw Error('Earned perception abilities accept no chosen target, sensed answer, DC, range, cost, hidden truth or free roll');
@@ -417,5 +424,5 @@ function senseRift(s,p={},personalId){
   noVaultEntry:true,noTeleportation:true,noHiddenRouteRevealed:true};
 }
 module.exports={SOUL_COST,RIFT_STAMINA,SOUL_MINUTES,RIFT_MINUTES,verifyRiftReading,
- ownSoulPerceptionSpec,verifySoulReading,
+ ownSoulPerceptionSpec,soulPrecisionComposition,verifySoulReading,
  soulStatus,perceive:(s,p,id)=>s.mechanicsVersion===2?Core.atomic(s,t=>perceive(t,p,id)):perceive(s,p,id),focusBonus,useFocus,riftStatus,riftMastery,riftReadingRows,senseRift:(s,p,id)=>s.mechanicsVersion===2?Core.atomic(s,t=>senseRift(t,p,id)):senseRift(s,p,id)};

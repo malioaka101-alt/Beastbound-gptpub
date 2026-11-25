@@ -339,12 +339,30 @@ const ApplicationMastery=require('./independent-soul-body-application-mastery');
 const PERCEPTION='gm-witnessed-independent-own-soul-perception-v1';
 // Actual Phase III+ self sensing retains the verified Threading support.
 // No new art, foreign signature, advancement points or additional reserve.
-function perceptionSpec(p,rank){
- const own=require('./first-stage-senses').ownSoulPerceptionSpec(p.mechanicalFoundation.baselineAttributes.wis,rank,true);
- return {dc:own.dc,modifier:own.modifier,reserve:own.reserveCost,minutes:own.minutes};
+// Only the native own-pattern application is supported here. Other
+// individuals' perceptions, imprints and repair need their own sources.
+function perceptionComposition(q,history,learned){
+ const d=q.witness?.details,request=d?.precisionComposition;
+ if(request===undefined)return null;
+ if(q.offscreenOpportunity!==undefined||!request||Object.keys(request).sort().join('|')!=='mode|properties|sourceSeal'||
+  !['develop','use'].includes(request.mode)||typeof request.sourceSeal!=='string')return false;
+ let law;try{law=require('./first-stage-senses').soulPrecisionComposition(request.properties);}catch{return false;}
+ if(law.properties.scope!=='self'||!law.properties.precision)return false;
+ if(request.mode==='develop'){
+  if(learned||!history.some(x=>x.seal===request.sourceSeal&&x.source.origin===APPLICATION&&x.source.kind==='perception'&&x.source.ownPatternObserved===true&&
+   (x.source.offscreenOpportunity?(x.source.day+1)*1440:x.source.minute+x.source.actualMinutes)<=q.minute)||
+   !prose(d.actualModification)||!prose(d.actualCountertest)||!prose(d.actualFailureLimit))return false;
+ }else if(!learned||learned.originalSourceHash!==request.sourceSeal||learned.learnedAtMinute>q.minute||!eq(learned.composition,law.properties))return false;
+ return {mode:request.mode,sourceSeal:request.sourceSeal,properties:law.properties};
+}
+function perceptionSpec(p,rank,composition=null){
+ const Sense=require('./first-stage-senses'),own=Sense.ownSoulPerceptionSpec(p.mechanicalFoundation.baselineAttributes.wis,rank,true),
+  law=composition?Sense.soulPrecisionComposition(composition.properties):null;
+ return {dc:composition?.mode==='develop'?Math.max(own.dc,law.baseDC):own.dc,
+  modifier:own.modifier+(composition?.mode==='use'?law.modifierDelta:0),reserve:own.reserveCost+(law?.extraEnergy??0),stamina:law?.extraStamina??0,minutes:own.minutes};
 }
 function perceptionEvidence(s,p,state,q){
- if(s.mechanicsVersion!==2||state.stage<3||q.kind!=='perception'||q.perceptionProtocol!==1||
+ if(s.mechanicsVersion!==2||state.stage<3||q.kind!=='perception'||![1,2].includes(q.perceptionProtocol)||
   q.phase!==state.stage||q.formationSeal!==state.predecessor||q.plannedMinutes!==6||
   q.noOtherIdentityAccess!==true||q.skillBefore!==undefined||q.skillAfter!==undefined||
   !int(q.candidateSkillRank,0,5)||!Places.location(s,q.site))return false;
@@ -362,11 +380,11 @@ function perceptionEvidence(s,p,state,q){
 }
 function perceptionCheck(roll,sp){return Core.resolvedCheck(roll,sp.modifier,sp.dc,false);}
 function perceptionRow(s,p,state,q){
- const sp=perceptionSpec(p,q.candidateSkillRank),rng={rngState:p.rngState},chance=Early.chance(p),choice=Core.die(rng,100),accepted=choice<=chance,
+ const sp=perceptionSpec(p,q.candidateSkillRank,q.precisionComposition),rng={rngState:p.rngState},chance=Early.chance(p),choice=Core.die(rng,100),accepted=choice<=chance,
   check=accepted?perceptionCheck(Core.die(rng,20),sp):null;
  return {...q,rngBefore:p.rngState,rngAfter:rng.rngState,personality:p.personality,fatigue:p.fatigue,chance,choice,accepted,check,
   actualMinutes:accepted?sp.minutes:5,energyBefore:state.energy,energyAfter:state.energy-(accepted?sp.reserve:0),
-  stabilityBefore:state.stability,stabilityAfter:state.stability,staminaBefore:q.staminaBefore,staminaAfter:q.staminaBefore,
+  stabilityBefore:state.stability,stabilityAfter:state.stability,staminaBefore:q.staminaBefore,staminaAfter:q.staminaBefore-(accepted?sp.stamina:0),
   ownPatternObserved:!!check?.success};
 }
 
@@ -488,12 +506,16 @@ function replay(s,p,system,base,through=null){
     !Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||used.has(q.witnessHash)||!int(q.rngBefore,1,4294967295)||q.personality!==p.personality||!int(q.fatigue,0,100)||
     q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||q.candidateSkillRank!==timeline.before('cultivation',q.minute).rank||
     !int(q.staminaBefore)||!eq(q.woundsBefore,[0,0,0])||!eq(q.woundsAfter,q.woundsBefore)||!perceptionEvidence(s,p,state,q))return null;
-   const sp=perceptionSpec(p,q.candidateSkillRank),rng={rngState:q.rngBefore},choice=Core.die(rng,100),accepted=choice<=q.chance,
+   const composition=perceptionComposition(q,history,state.learnedPerception);
+   if(composition===false||(composition?q.perceptionProtocol!==2||!eq(q.precisionComposition,composition):q.perceptionProtocol!==1||q.precisionComposition!==undefined))return null;
+   const sp=perceptionSpec(p,q.candidateSkillRank,composition),rng={rngState:q.rngBefore},choice=Core.die(rng,100),accepted=choice<=q.chance,
     check=accepted?perceptionCheck(Core.die(rng,20),sp):null;
-   if(state.energy<sp.reserve||q.energyBefore!==state.energy||q.energyAfter!==state.energy-(accepted?sp.reserve:0)||q.stabilityBefore!==state.stability||q.stabilityAfter!==state.stability||
+   if(state.energy<sp.reserve||q.staminaBefore<sp.stamina||q.energyBefore!==state.energy||q.energyAfter!==state.energy-(accepted?sp.reserve:0)||q.stabilityBefore!==state.stability||q.stabilityAfter!==state.stability||
     q.choice!==choice||q.accepted!==accepted||!eq(q.check,check)||q.rngAfter!==rng.rngState||q.actualMinutes!==(accepted?sp.minutes:5)||q.minute+q.actualMinutes>s.world.minutes||
-    q.staminaAfter!==q.staminaBefore||q.ownPatternObserved!==!!check?.success)return null;
-   state.energy=q.energyAfter;state.lastDay=q.day;state.lastEnd=q.minute+q.actualMinutes;used.add(q.witnessHash);history.push(row);continue;
+    q.staminaAfter!==q.staminaBefore-(accepted?sp.stamina:0)||q.ownPatternObserved!==!!check?.success)return null;
+   state.energy=q.energyAfter;state.lastDay=q.day;state.lastEnd=q.minute+q.actualMinutes;
+   if(composition?.mode==='develop'&&check?.success)state.learnedPerception={originalSourceHash:row.seal,learnedAtMinute:state.lastEnd,composition:composition.properties};
+   used.add(q.witnessHash);history.push(row);continue;
   }
   if(q.origin===APPLICATION){
    if(system!=='soul'||!int(q.minute,state.lastEnd,s.world.minutes)||
@@ -798,10 +820,12 @@ function performPerception(s,p,body,{minute,site,shift,witness,offscreenOpportun
   (offscreen&&(Early.candidateUsedDay(p)>=day||state.lastDay>=day)))return null;
  const root=!old?seed(s,p,'soul',base,minute):null;
  if(!old&&!root)return null;
- const rank=Skills.at(p,'soul',minute).rank,sp=perceptionSpec(p,rank);
- if(state.energy<sp.reserve)return null;
+ const rank=Skills.at(p,'soul',minute).rank,composition=perceptionComposition({minute,witness,offscreenOpportunity},old?.sessions||[],state.learnedPerception);
+ if(composition===false)return null;
+ const sp=perceptionSpec(p,rank,composition);
+ if(state.energy<sp.reserve||body.stamina<sp.stamina)return null;
  const r=old||{origin:ORIGIN,system:'soul',priorSeal:base.seal,candidateHandoff:root,sessions:[]},
-  q={origin:APPLICATION,system:'soul',kind:'perception',perceptionProtocol:1,actorId:p.actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
+  q={origin:APPLICATION,system:'soul',kind:'perception',perceptionProtocol:composition?2:1,...(composition?{precisionComposition:composition}:{}),actorId:p.actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
    minute,day,site,shift:structuredClone(shift),plannedMinutes:sp.minutes,phase:state.stage,formationSeal:state.predecessor,noOtherIdentityAccess:true,
    candidateSkillRank:rank,staminaBefore:body.stamina,woundsBefore:[...body.wounds],woundsAfter:[...body.wounds],
    ...(offscreen?{offscreenOpportunity,originalShiftHash,originalSceneHash:hash(offscreenOpportunity),witnessHash:hash(offscreenOpportunity)}:{witness,witnessHash:hash(witness)})};
@@ -810,13 +834,14 @@ function performPerception(s,p,body,{minute,site,shift,witness,offscreenOpportun
  // On a witnessed action the interval is not complete yet; the replay
  // after the real time advance validates it. Offscreen time already elapsed.
  if(!perceptionEvidence(s,p,state,source))return null;
- const before=p.rngState;
- r.sessions.push({source,seal:hash(source)});p[keys.soul]=r;p.rngState=source.rngAfter;
+ const before=p.rngState,staminaBefore=body.stamina;
+ r.sessions.push({source,seal:hash(source)});p[keys.soul]=r;p.rngState=source.rngAfter;body.stamina=source.staminaAfter;
  if(!offscreen){E.advance(s,source.actualMinutes);World.finalizeTime(s,minute);}
  try{if(!verify(s,p,'soul')||!Skills.verifySources(s,p))throw Error('Independent Soul perception failed source replay');}
- catch(e){r.sessions.pop();if(!old)delete p[keys.soul];p.rngState=before;throw e;}
+ catch(e){r.sessions.pop();if(!old)delete p[keys.soul];p.rngState=before;body.stamina=staminaBefore;throw e;}
  return {actorId:p.actorId,kind:'original-own-soul-perception',independentlyAccepted:source.accepted,completed:source.ownPatternObserved,
-  elapsedMinutes:source.actualMinutes,actualReserveSpent:source.energyBefore-source.energyAfter,noAdditionalTime:offscreen,privateToGM:true,noOtherIdentityAccess:true};
+  elapsedMinutes:source.actualMinutes,actualReserveSpent:source.energyBefore-source.energyAfter,noAdditionalTime:offscreen,privateToGM:true,noOtherIdentityAccess:true,
+  ...(composition?{precisionComposition:composition.properties,developed:composition.mode==='develop'&&source.ownPatternObserved,activated:composition.mode==='use'&&source.accepted,actualStaminaSpent:source.staminaBefore-source.staminaAfter}:{})};
 }
 function perceive(s,{actorId,witnessIndex,...extra}={}){
  if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||!int(witnessIndex,0,s.log.length-1))throw Error('Actual individual Soul perception witness required');
@@ -912,6 +937,10 @@ function soulApplicationReadiness(p,state,profiles,c){
     affordable:c.stamina!==null&&c.energy>=sp.reserve&&c.stamina>=sp.stamina,withinCurrentDay:c.minute%1440+x.minutes<=1440};}),
   noOtherIdentityAccess:true,noSuccessGuaranteed:true}));
 }
+function historicalSoulPerception(s,p,minute,seal){
+ const learned=replay(s,p,'soul',prior(s,p,'soul'))?.learnedPerception;
+ return learned&&learned.originalSourceHash===seal&&int(minute,learned.learnedAtMinute,s.world.minutes)?structuredClone(learned):null;
+}
 function privateStatus(s,p,system){
  if(!p?.[keys[system]])return null;
  const state=replay(s,p,system,prior(s,p,system));
@@ -920,8 +949,8 @@ function privateStatus(s,p,system){
   soulProfiles=soulCandidate?ApplicationMastery.soulProfiles(p[keys.soul].sessions,s.world.minutes):[];
  const bridgeMastery=s.mechanicsVersion===2&&system==='arcane'?require('./independent-arcane-structural-control').interstitialMastery(s,p,p[keys.arcane].sessions,s.world.minutes):[];
  return {privateToGM:true,system,earnedStage:state.stage,currentEnergy:state.energy,capacity:state.capacity,
-  stability:state.stability,...(s.mechanicsVersion===2&&system==='arcane'?{scopedMastery:require('./independent-arcane-structural-control').allProfiles(p,p[keys.arcane].sessions,s.world.minutes)}:soulCandidate?{scopedMastery:soulProfiles,scopedReadiness:soulApplicationReadiness(p,state,soulProfiles,context)}:{}),...(s.mechanicsVersion===2?{intermediateStages:system==='arcane'?Depth.intermediates(p,s.world.minutes).map(m=>{const mastery=bridgeMastery.find(x=>x.scope.bridge.name===m.name);return {...m,...(mastery?{mastery}:{})};}):Identity.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
+  stability:state.stability,...(soulCandidate&&state.learnedPerception?{learnedPerception:state.learnedPerception}:{}),...(s.mechanicsVersion===2&&system==='arcane'?{scopedMastery:require('./independent-arcane-structural-control').allProfiles(p,p[keys.arcane].sessions,s.world.minutes)}:soulCandidate?{scopedMastery:soulProfiles,scopedReadiness:soulApplicationReadiness(p,state,soulProfiles,context)}:{}),...(s.mechanicsVersion===2?{intermediateStages:system==='arcane'?Depth.intermediates(p,s.world.minutes).map(m=>{const mastery=bridgeMastery.find(x=>x.scope.bridge.name===m.name);return {...m,...(mastery?{mastery}:{})};}):Identity.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
    stage:Number(stage),name:system==='arcane'?Number(stage)===4?'Dynamic Architecture':Arcane.SPEC[stage].name:Soul.SPEC[stage].name,
    points:r.points,strain:r.strain,...(r.architecture?{architecture:structuredClone(r.architecture)}:{}),...(r.identity?{identity:structuredClone(r.identity),...(soulCandidate?{formationReadiness:soulFormationReadiness(p,state,Number(stage),r,context),individualApproaches:p[keys.soul].sessions.filter(x=>x.source.stage===Number(stage)&&x.source.accepted&&x.source.candidateResponse?.complete&&x.source.candidateResponse.individualApproach).map(x=>({operation:x.source.candidateResponse.operation,method:x.source.candidateResponse.individualApproach.method,completedMinute:endOf(x.source)}))}:{})}:{}),formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
 }
-module.exports={ORIGIN,NIGHT,APPLICATION,PERCEPTION,perceive:(s,p)=>Core.atomic(s,t=>perceive(t,p)),afterSoulDaily,verify,work:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k),afterNight,afterCandidateNight,privateStatus,arcaneControlAccount,afterDaily,usedDay,application:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>application(t,p,k)):application(s,p,k),controlWork:(s,p)=>Core.atomic(s,t=>controlWork(t,p))};
+module.exports={ORIGIN,NIGHT,APPLICATION,PERCEPTION,historicalSoulPerception,perceive:(s,p)=>Core.atomic(s,t=>perceive(t,p)),afterSoulDaily,verify,work:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k),afterNight,afterCandidateNight,privateStatus,arcaneControlAccount,afterDaily,usedDay,application:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>application(t,p,k)):application(s,p,k),controlWork:(s,p)=>Core.atomic(s,t=>controlWork(t,p))};
