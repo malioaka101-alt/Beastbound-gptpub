@@ -342,6 +342,7 @@ function act(s,{system,operation,params={}}={}){
   case 'meridian.physiqueMap':return require('./meridian-physique-integration').register(s,params);
   case 'meridian.physiqueWork':return require('./meridian-physique-integration').work(s,params);
   case 'meridian.physiqueComplete':return require('./meridian-physique-integration').finish(s,params);
+  case 'meridian.physiqueResonance':return require('./meridian-physique-capability').resonanceWork(s,params);
   case 'meridian.domainStatus':return require('./meridian-living-domain').status(s);
   case 'meridian.domainMap':return require('./meridian-living-domain').map(s,params);
   case 'meridian.domainPractice':return require('./meridian-living-domain').practice(s,params);
