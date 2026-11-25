@@ -73,17 +73,21 @@ function synthesis(d,circuit,scopes){
   !['extraordinary','major','minor'].every(kind=>scopes.some(x=>x.segments.some(v=>v.kind===kind))))return null;
  return {...circuit,application:'synthesis',stage:5};
 }
-function interstitials(history,minute){
- const names={'gate-weave':'Gate-Weave Consolidation',synthesis:'Living Circulation Synthesis',resonance:'Constitutional Resonance'};
+function interstitials(history,minute,resonance=null){
+ const names={'gate-weave':'Gate-Weave Consolidation',synthesis:'Living Circulation Synthesis'};
  const out=[];
  for(const row of history){
   const q=row.source,a=q.scope?.application;
   if(!Object.hasOwn(names,a)||!q.accepted||!q.check?.success||q.completedMinute>minute)continue;
-  if(out.some(x=>eq(x.scope,q.scope)))continue;
-  out.push({name:names[a],after:q.scope.stage,earnedMinute:q.completedMinute,sourceSeal:row.seal,
-   scope:structuredClone(q.scope),mastery:mastery(history,q.scope,minute).degree,noNewRankOrReserve:true});
+  let item=out.find(x=>x.name===names[a]);
+  if(!item){item={name:names[a],after:q.scope.stage,earnedMinute:q.completedMinute,sourceSeal:row.seal,scopes:[],noNewRankOrReserve:true};out.push(item);}
+  if(!item.scopes.some(x=>eq(x.scope,q.scope)))item.scopes.push(mastery(history,q.scope,minute));
  }
- return out;
+ if(resonance&&resonance.completedMinute<=minute)out.push({name:'Constitutional Resonance',after:7,
+  earnedMinute:resonance.completedMinute,sourceSeal:resonance.sourceSeal,
+  scopes:history.filter(x=>x.source.scope?.application==='resonance'&&x.source.scope.resonanceSeal===resonance.sourceSeal&&x.source.accepted&&x.source.completedMinute<=minute)
+   .map(x=>x.source.scope).filter((x,i,a)=>a.findIndex(y=>eq(x,y))===i).map(x=>mastery(history,x,minute)),noNewRankOrReserve:true});
+ return out.sort((a,b)=>a.after-b.after);
 }
 function anatomy(p,d,minute,owner){
  if(!d||!['gate','gate-weave','sea','route','circuit','synthesis','qi-strike',...Object.keys(ADVANCED)].includes(d.application)||!int(d.pressure,1,3))return null;
