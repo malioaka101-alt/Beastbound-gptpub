@@ -245,7 +245,14 @@ test('candidate Soul self-applications use exact earned formation, reserve, skil
  const revoked=use('revoke',{...args,id:'personal_imprint'});A.equal(revoked.result.completed,true);A.equal(revoked.q.check,null);A.equal(revoked.q.choice,null);A.equal(get().rngState,rng);
  const forged=structuredClone(get()),bad=forged.originalSoulHigherArchitecture.sessions.find(x=>x.source.origin===owner.APPLICATION&&x.source.kind==='pulse');
  bad.source.identityScope.selfOrigin='foreign';bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'soul'),false);
- console.log('P6 candidate Soul self-owned pulse, imprint and voluntary same-day revocation PASS');
+ const local='A separate actually observed local resistance within the same self-owned field and measured radius.';
+ for(const [method,degree] of [['steady-field',2],['steady-field',3],['feedback-correction',5]]){
+  tomorrow();tomorrow();choose('success');const boundedVariation={method,observedDemand:phrase,safeLimit:phrase};
+  const out=use('pulse',{...witness(Ethics.FIELD,6,{radiusMetres:2,independentCounter:local,personalBoundary:phrase,boundedVariation}),radius:2,minutes:10});
+  A.equal(out.result.completed,true);A.equal(out.q.energyBefore-out.q.energyAfter,4);A.equal(status().scopedMastery.find(x=>x.scope.counter===local).degree,degree);
+ }
+ A.equal(status().scopedMastery.find(x=>x.scope.counter===local).currentlyApplicable,true);A.equal(s.player.soulReserve,99);A.equal(s.rngState,777);
+ console.log('P6 candidate Soul self-owned pulse, alternate application mastery, imprint and voluntary same-day revocation PASS');
 });
 
 test('Spirit-Thread Tempering reads the historical actual integrated links and safe stop receipt, not mere Phase II title',()=>{

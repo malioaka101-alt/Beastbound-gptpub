@@ -408,6 +408,7 @@ function applicationPlan(s,p,state,q,history){
  const sp=A.applicationSpec(kind,q.plannedMinutes,q.radius,p.mechanicalFoundation.baselineAttributes.wis,q.candidateSkillRank??0);
  if(q.masteryProtocol!==undefined){
   if(s.mechanicsVersion!==2||kind!=='pulse'||![1,2,3].includes(q.masteryProtocol)||q.masteryProtocol===3&&ApplicationMastery.protocol(q.witness)!==3)return null;
+  if(ApplicationMastery.variation(q,'soul')===false)return null;
   const variant=q.masteryProtocol===3?ApplicationMastery.resolveVariant(history,q,'soul'):q.masteryProtocol===2?ApplicationMastery.soulAdaptation(history,q):undefined;
   if(q.masteryProtocol>1&&!variant)return null;
   const control=variant?null:ApplicationMastery.soulControl(history,q);

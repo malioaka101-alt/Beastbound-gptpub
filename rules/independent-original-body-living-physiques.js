@@ -285,6 +285,7 @@ function expressionVerify(s,p,r,body){
   if(candidate&&q.kind==='release'?(q.choice!==null||q.accepted!==true||q.witness.details.voluntarySelfWithdrawal!==true):q.choice!==Core.die(roll,100)||q.accepted!==(q.choice<=q.chance))return false;
   let check=null,spent=0,injury=false,window=null;
   if(q.masteryProtocol!==undefined&&(!candidate||q.kind!=='assume'||![1,2,3].includes(q.masteryProtocol)||q.masteryProtocol===3&&ApplicationMastery.protocol(q.witness)!==3))return false;
+  if(q.masteryProtocol&&ApplicationMastery.variation(q,'body')===false)return false;
   const variant=q.masteryProtocol===3?ApplicationMastery.resolveVariant(history,q,'body'):q.masteryProtocol===2?ApplicationMastery.bodyAdaptation(history,q):undefined;
   if(q.masteryProtocol>1&&!variant)return false;
   const control=q.masteryProtocol?(variant?null:ApplicationMastery.bodyControl(history,q)):undefined;
@@ -336,6 +337,7 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
  const mode=kind==='assume'?Law.adaptiveSpec(minutes,p.mechanicalFoundation.baselineAttributes.con,skill?.rank??0,earned.strain):null;
  const probe={kind,earned,site,witness,duration:minutes,minute:start};
  const protocol=candidate&&mode?ApplicationMastery.protocol(witness):undefined;
+ if(protocol&&ApplicationMastery.variation(probe,'body')===false)throw Error('Actual bounded physiological variation and safe limit required');
  const variant=protocol?ApplicationMastery.resolveVariant(rows,probe,'body'):undefined;
  if(protocol>1&&!variant)throw Error('Actual earlier stabilised adaptation and measured combined or changed bounded environment required');
  const mastery=protocol?(variant?null:ApplicationMastery.bodyControl(rows,probe)):undefined;

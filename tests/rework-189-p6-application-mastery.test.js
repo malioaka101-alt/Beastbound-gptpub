@@ -63,3 +63,20 @@ test('combined Soul scope needs actual adaptation, distinct coupled conditions, 
  rows.push(soul(110,2,5,{check:{success:false,degree:'failure'},sustainedUntil:null}));A.equal(M.soulProfiles(rows,115)[0].degree,9);A.equal(M.soulProfiles(rows,115)[0].integrations.some(x=>x.currentlyApplicable),false);
  A.equal(M.resolveVariant(rows,candidate(116,base).source,'soul'),false);
 });
+
+
+test('Distinct same-envelope spiritual regulation and voluntary physiological return demonstrate stable control, never a larger envelope',()=>{
+ const phrase='Actual measured distinct bounded demand with an independently observed safe limit and voluntary return.';
+ const v=method=>({method,observedDemand:phrase,safeLimit:phrase});
+ const sr=[soul(0,2,10),soul(20,2,10)];for(const r of sr)r.source.witness.details.boundedVariation=v('steady-field');
+ const scope=M.soulScope(sr[0].source);A.equal(M.soulProfile(sr,scope,30).degree,3);
+ sr.push(soul(40,2,10));sr.at(-1).source.witness.details.boundedVariation=v('feedback-correction');
+ A.equal(M.soulProfile(sr,scope,49).degree,3);A.equal(M.soulProfile(sr,scope,50).degree,5);
+ A.equal(M.soulControl(sr,soul(51,2,10).source).controlDC,1);A.equal(M.soulControl(sr,soul(51,2,11).source),null);A.equal(M.soulControl(sr,soul(51,3,10).source),null);
+ A.equal(M.variation({witness:{details:{boundedVariation:v('controlled-tension')}}},'soul'),false);
+ const br=[],a=assume(0,60),b=assume(30,60),c=assume(60,60);a.source.witness.details.boundedVariation=v('resting-control');b.source.witness.details.boundedVariation=v('controlled-tension');c.source.witness.details.boundedVariation=v('controlled-tension');
+ const ret=(q,minute,confirm)=>release(minute,q,{witness:{details:{voluntarySelfWithdrawal:true,...(confirm?{completedVariationSeal:q.seal,observedBoundedVariation:q.source.witness.details.boundedVariation,actualBoundedVariationCompleted:true,actualObservedControlReturn:phrase}:{})}}});
+ br.push(a,ret(a,11,true),b,ret(b,41,false));const bs=M.bodyScope(a.source);A.equal(M.bodyProfile(br,bs,42).degree,3);
+ br.push(c,ret(c,71,true));A.equal(M.bodyProfile(br,bs,71).degree,3);A.equal(M.bodyProfile(br,bs,72).degree,5);
+ A.equal(M.bodyControl(br,assume(73,10).source).controlDC,1);A.equal(M.bodyControl(br,assume(73,11).source),null);
+});

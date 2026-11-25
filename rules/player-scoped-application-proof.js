@@ -3,6 +3,7 @@ const C=require('./core'),M=require('./independent-soul-body-application-mastery
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b;
 const protocol=M.protocol;
 function resolution(rows,q,kind){
+ if(M.variation(q,kind)===false)return false;
  const control=kind==='soul'?M.soulControl:M.bodyControl;
  const p=protocol(q.witness),v=M.resolveVariant(rows,q,kind);
  if(p>1&&!v)return false;

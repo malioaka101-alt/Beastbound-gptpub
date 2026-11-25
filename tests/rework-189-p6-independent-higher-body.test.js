@@ -170,7 +170,17 @@ test('candidate Adaptive VI expression uses actual stamina and earned formation;
  A.equal(peak.source.staminaSpent,2);A.equal(living.verify(s,get()),true);
  const forged=structuredClone(get()),bad=forged.originalBodyLivingPhysiques.expressions[0];bad.source.earned.formationSeal='foreign';bad.seal=hash(bad.source);A.equal(living.verify(s,forged),false);
  A.equal(s.player.stamina,99);A.equal(s.rngState,777);
- console.log('P6 candidate bounded Adaptive VI expression and voluntary reversion PASS');
+ const local='A separate actually observed physiological setting with bounded voluntary muscular tension and resting control.';
+ const alternate=()=>living.privateStatus(s,get()).scopedMastery.find(x=>x.scope.environment===local);
+ for(const [method,confirm,degree] of [['resting-control',true,2],['controlled-tension',false,3],['controlled-tension',true,5]]){
+  next();choose('success');const boundedVariation={method,observedDemand:phrase,safeLimit:phrase};
+  const arg=witness(6,'assume',{...details,environmentObserved:local,safeMinutes:20,boundedVariation}),stock=phys().stamina;
+  A.equal(living.assume(s,{...arg,minutes:20}).formed,true);const activation=get().originalBodyLivingPhysiques.expressions.at(-1);A.equal(phys().stamina,stock-activation.source.staminaSpent);
+  s.world.minutes+=10;const rng=get().rngState,rev=witness(6,'release',{...details,environmentObserved:local,voluntarySelfWithdrawal:true,...(confirm?{completedVariationSeal:activation.seal,observedBoundedVariation:boundedVariation,actualBoundedVariationCompleted:true,actualObservedControlReturn:phrase}:{})});
+  A.equal(living.release(s,rev).released,true);A.equal(get().rngState,rng);A.equal(alternate().degree,degree);
+ }
+ A.equal(alternate().currentlyApplicable,true);A.equal(living.verify(s,get()),true);A.equal(s.player.stamina,99);A.equal(s.rngState,777);
+ console.log('P6 candidate bounded Adaptive VI expression, alternative acquisition and voluntary reversion PASS');
 });
 
 test('Body independent mapped anatomical operations form non-linear branches using elapsed personal days, not fabricated observations',()=>{

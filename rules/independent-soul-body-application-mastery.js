@@ -9,6 +9,24 @@ const unwounded=q=>eq(q.woundsBefore,[0,0,0])&&eq(q.woundsAfter,[0,0,0]);
 const strong=q=>q.check?.success===true&&['strong','exceptional'].includes(q.check.degree);
 const end=q=>q.minute+q.actualMinutes;
 const inPrefix=(q,minute)=>Number.isSafeInteger(q?.minute)&&positive(q.actualMinutes)&&end(q)<=minute;
+// Witnessed alternative control demands within the same physical envelope.
+// Body requires a matching subsequent voluntary completed return.
+const VARIATION=Object.freeze({soul:['steady-field','feedback-correction'],body:['resting-control','controlled-tension']});
+function variation(q,kind){
+ const d=q?.witness?.details,v=d?.boundedVariation;
+ if(v===undefined)return null;
+ if(!v||!Object.hasOwn(VARIATION,kind)||Object.keys(v).sort().join('|')!=='method|observedDemand|safeLimit'||
+  !VARIATION[kind].includes(v.method)||!prose(v.observedDemand)||!prose(v.safeLimit)||
+  d.adaptationFrom!==undefined||d.controlPattern!==undefined)return false;
+ return v;
+}
+function variationComplete(q,kind,release,activationSeal){
+ const v=variation(q,kind);if(!v)return null;
+ if(kind==='soul')return v.method;
+ const d=release?.witness?.details;
+ return d?.completedVariationSeal===activationSeal&&eq(d.observedBoundedVariation,v)&&d.actualBoundedVariationCompleted===true&&prose(d.actualObservedControlReturn)?v.method:null;
+}
+const differentMethods=(a,b)=>!!a&&!!b&&a!==b;
 function soulScope(q){
  const d=q?.witness?.details;
  if(q?.kind!=='pulse'||typeof q.formationSeal!=='string'||!q.identityScope||
@@ -20,6 +38,7 @@ function soulProfile(rows,scope,minute){
  let degree=0,sourceSeals=[],successes=[],clean=[],lastAdverse=null;
  const raise=(n,rs)=>{if(n>degree){degree=n;sourceSeals=[...new Set([...sourceSeals,...rs.map(x=>x.seal)])];}};
  const workload=q=>[q.radius,q.plannedMinutes];
+ const variedWork=(a,b)=>!eq(workload(a),workload(b))||differentMethods(variationComplete(a,'soul'),variationComplete(b,'soul'));
  for(const row of rows){
   const q=row.source;if(!inPrefix(q,minute)||!q.accepted||!eq(soulScope(q),scope))continue;
   raise(1,[row]);
@@ -28,24 +47,24 @@ function soulProfile(rows,scope,minute){
   if(!positive(q.radius)||!positive(q.plannedMinutes)||q.sustainedUntil!==end(q)||q.actualMinutes!==q.plannedMinutes)continue;
   raise(2,[row]);
   if(successes.length)raise(3,[successes[0],row]);
-  const varied=successes.find(x=>!eq(workload(x.source),workload(q)));
+  const varied=successes.find(x=>variedWork(x.source,q));
   if(varied)raise(4,[varied,row]);
   if(strong(q)&&Number.isSafeInteger(q.stabilityBefore)&&q.stabilityBefore===q.stabilityAfter){
-   const stable=clean.find(x=>!eq(workload(x.source),workload(q)));
+   const stable=clean.find(x=>variedWork(x.source,q));
    if(stable)raise(5,[stable,row]);clean.push(row);
   }
   successes.push(row);
  }
- const pair=clean.find(a=>clean.some(b=>!eq(workload(a.source),workload(b.source))));
+ const pair=clean.find(a=>clean.some(b=>variedWork(a.source,b.source)));
  return {scope,degree,name:DEGREES[degree],sourceSeals,lastAdverse,currentlyApplicable:degree>=5&&!!pair,
-  tested:clean.map(x=>({radius:x.source.radius,minutes:x.source.plannedMinutes,sourceSeal:x.seal}))};
+  tested:clean.map(x=>({radius:x.source.radius,minutes:x.source.plannedMinutes,sourceSeal:x.seal,...(variationComplete(x.source,'soul')?{variation:variationComplete(x.source,'soul')}:{})}))};
 }
 function soulControl(rows,q){
  const scope=soulScope(q);if(!scope||!positive(q.radius)||!positive(q.plannedMinutes))return null;
  const v=soulProfile(rows,scope,q.minute);
  if(!v.currentlyApplicable)return null;
  const matching=v.tested.find(x=>x.radius>=q.radius&&x.minutes>=q.plannedMinutes);
- const varied=matching&&v.tested.find(x=>x.radius!==matching.radius||x.minutes!==matching.minutes);
+ const varied=matching&&v.tested.find(x=>x.sourceSeal!==matching.sourceSeal&&(x.radius!==matching.radius||x.minutes!==matching.minutes||differentMethods(x.variation,matching.variation)));
  return varied?{scope,degree:v.degree,sourceSeals:[matching.sourceSeal,varied.sourceSeal],controlDC:1}:null;
 }
 function bodyScope(q){
@@ -75,24 +94,24 @@ function bodyProfile(rows,scope,minute){
   if(!positive(held)||q.minute>=a.activeUntil||q.earned?.formationSeal!==a.earned.formationSeal||
    q.site!==a.site||q.witness?.details?.voluntarySelfWithdrawal!==true||
    !unwounded(a)||!unwounded(q))continue;
-  const pair={heldMinutes:held,sourceSeals:[q.activationSeal,row.seal]};
+  const method=variationComplete(a,'body',q,q.activationSeal),pair={heldMinutes:held,sourceSeals:[q.activationSeal,row.seal],...(method?{variation:method}:{})};
   if(pairs.length)raise(3,[...pairs[0].sourceSeals,...pair.sourceSeals]);
-  const varied=pairs.find(x=>x.heldMinutes!==held);
+  const varied=pairs.find(x=>x.heldMinutes!==held||differentMethods(x.variation,pair.variation));
   if(varied)raise(4,[...varied.sourceSeals,...pair.sourceSeals]);
   if(strong(a)){
-   const stable=clean.find(x=>x.heldMinutes!==held);
+   const stable=clean.find(x=>x.heldMinutes!==held||differentMethods(x.variation,pair.variation));
    if(stable)raise(5,[...stable.sourceSeals,...pair.sourceSeals]);clean.push(pair);
   }
   pairs.push(pair);
  }
- const applicable=clean.some(a=>clean.some(b=>a.heldMinutes!==b.heldMinutes));
+ const applicable=clean.some(a=>clean.some(b=>a.heldMinutes!==b.heldMinutes||differentMethods(a.variation,b.variation)));
  return {scope,degree,name:DEGREES[degree],sourceSeals,lastAdverse,currentlyApplicable:degree>=5&&applicable,tested:clean};
 }
 function bodyControl(rows,q){
  const scope=bodyScope(q);if(!scope||!positive(q.duration)||q.woundsBefore!==undefined&&!eq(q.woundsBefore,[0,0,0]))return null;
  const v=bodyProfile(rows,scope,q.minute);if(!v.currentlyApplicable)return null;
  const matching=v.tested.find(x=>x.heldMinutes>=q.duration);
- const varied=matching&&v.tested.find(x=>x.heldMinutes!==matching.heldMinutes);
+ const varied=matching&&v.tested.find(x=>x.sourceSeals[0]!==matching.sourceSeals[0]&&(x.heldMinutes!==matching.heldMinutes||differentMethods(x.variation,matching.variation)));
  return varied?{scope,degree:v.degree,sourceSeals:[...matching.sourceSeals,...varied.sourceSeals],controlDC:1}:null;
 }
 // Degree VI transfers an already demonstrated workload to a distinct actual
@@ -243,6 +262,6 @@ function profiles(rows,minute,scopeOf,profile,kind){
   return {...p,adaptations:variants,integrations};
  });
 }
-module.exports=Object.freeze({soulScope,soulProfile,soulControl,bodyScope,bodyProfile,bodyControl,soulAdaptation,bodyAdaptation,protocol,resolveVariant,
+module.exports=Object.freeze({variation,soulScope,soulProfile,soulControl,bodyScope,bodyProfile,bodyControl,soulAdaptation,bodyAdaptation,protocol,resolveVariant,
  soulProfiles:(rows,minute)=>profiles(rows,minute,soulScope,soulProfile,'soul'),
  bodyProfiles:(rows,minute)=>profiles(rows,minute,bodyScope,bodyProfile,'body')});

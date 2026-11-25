@@ -47,7 +47,16 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
  const fake=structuredClone(s);delete fake.table.powerPhysiology.soul.candidateRites;const fakeBefore=JSON.stringify(fake);A.throws(()=>Sense.perceive(fake),/Original earned early Soul rite/);A.equal(JSON.stringify(fake),fakeBefore);
  const alteredRead=structuredClone(reading);alteredRead.evidence.structureSeal='foreign';A.equal(Sense.verifySoulReading(s,alteredRead),false);
  A.equal(require('../rules/rank-depth').status(s).systems.soul.functionalScopes.perception.at(-1).success,true);
- console.log('P6 native isolated Soul I–VII, all three bridges and intrinsic physical projection PASS '+JSON.stringify(view.relativePermille));
+ const Ethics=require('../rules/soul-ethical-applications'),counter='Actual bounded local resistance to the same self-only spiritual field under two distinct regulation demands.';
+ const pulseView=()=>Ethics.status(s).scopedMastery.find(x=>x.scope.counter===counter);
+ for(const [method,degree] of [['steady-field',2],['steady-field',3],['feedback-correction',5]]){
+  rest(s,5,5);choose(s);const start=s.world.minutes,stock=s.player.soul.reserve;
+  const args=witness(s,Ethics.FIELD,{radiusMetres:2,independentCounter:counter,personalBoundary:phrase,boundedVariation:{method,observedDemand:phrase,safeLimit:phrase}});
+  const out=Ethics.pulse(s,{witnessIndex:args,radius:2,minutes:10});A.equal(out.sustained,true);A.equal(s.world.minutes,start+10);A.equal(s.player.soul.reserve,stock-out.reserveSpent);
+  A.equal(pulseView().degree,degree);A.equal(Ethics.verify(s),true);
+ }
+ A.equal(pulseView().currentlyApplicable,true);A.equal(s.player.soul.phase,7);
+ console.log('P6 native isolated Soul I–VII, all three bridges, alternate application control and intrinsic physical projection PASS '+JSON.stringify(view.relativePermille));
 }
 {
  const s=require('./rework-189-p2-early-body.test').freshNativeBodyTwo();
@@ -89,5 +98,17 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
  for(const change of [q=>{q.formationSeal='foreign';},q=>{q.minute=s.world.minutes;},q=>{q.minute=s.table.bodyRefinement.living.cycles[7].transition.source.minute;},q=>{q.sourceStrain++;}]){const forged=structuredClone(s),r=forged.table.bodyRefinement.living.cycles[7].upkeep[0];change(r.source);r.seal=hash(r.source);A.equal(Phys.verify(forged),false);}
  const elapsed=structuredClone(s);elapsed.world.minutes=upkeep.source.maintainedUntil+1;A.equal(Phys.status(elapsed).constitutionMaintenance.currentlyObserved,false);A.equal(elapsed.player.body.cycles.length,7);
  A.equal(require('../rules/rank-depth').status(s).systems.body.functionalScopes.constitutionMaintenance.confirmedCareAttempts,1);
- console.log('P6 native isolated Body I–VII, paired functional trials, alternative order, three bridges and shared intrinsic projection PASS');
+ const environment='Actual same local physiological environment with distinct resting and controlled-tension demands.',bodyView=()=>Phys.status(s).scopedMastery.find(x=>x.scope.environment===environment);
+ for(const [method,degree] of [['resting-control',2],['resting-control',3],['controlled-tension',5]]){
+  rest(s,6);if(Phys.status(s).currentAdaptiveExpression?.cooldownRemaining)U.sleep(s,{hours:8});choose(s);
+  const variation={method,observedDemand:phrase,safeLimit:phrase},details={cycle:6,environmentObserved:environment,safeReversionCounter:phrase,safeMinutes:20,boundedVariation:variation};
+  const start=s.world.minutes,stock=s.player.stamina,assume=Phys.assume(s,{witnessIndex:witness(s,Phys.ASSUME,details),minutes:20});
+  A.equal(assume.formed,true);A.equal(s.world.minutes,start+1);A.equal(s.player.stamina,stock-assume.staminaSpent);
+  const activation=s.table.bodyRefinement.living.cycles[6].expressions.at(-1),holdStart=s.world.minutes;
+  require('../engine').advance(s,10);require('../rules/world').finalizeTime(s,holdStart);
+  const rng=s.rngState,rev=Phys.release(s,{witnessIndex:witness(s,Phys.RELEASE,{cycle:6,observedReturn:phrase,independentFailureLimit:phrase,voluntarySelfWithdrawal:true,completedVariationSeal:activation.seal,observedBoundedVariation:variation,actualBoundedVariationCompleted:true,actualObservedControlReturn:phrase})});
+  A.equal(rev.released,true);A.equal(s.rngState,rng);A.equal(bodyView().degree,degree);A.equal(Phys.verify(s),true);
+ }
+ A.equal(bodyView().currentlyApplicable,true);A.equal(s.player.body.cycles.length,7);
+ console.log('P6 native isolated Body I–VII, paired functional trials, alternative application control, three bridges and shared intrinsic projection PASS');
 }
