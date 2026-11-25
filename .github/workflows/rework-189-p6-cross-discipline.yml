@@ -18,6 +18,8 @@ on:
       - 'rules/independent-original-rift-*.js'
       - rules/independent-original-higher-architectures.js
       - rules/independent-original-body-living-physiques.js
+      - rules/independent-original-body-nerve-sense-four.js
+      - rules/independent-body-private-practice.js
       - rules/independent-original-discipline-preparation.js
       - rules/independent-candidate-skills.js
       - world/independent-original-power-days.js
@@ -55,6 +57,8 @@ jobs:
           EXPECTED_HEAD: ${{ github.sha }}
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --check world/independent-original-power-days.js
+          node --check rules/independent-original-rift-anchor-applications.js
           node --check rules/independent-original-higher-architectures.js
           node --check rules/independent-original-body-living-physiques.js
           node --check rules/independent-candidate-skills.js

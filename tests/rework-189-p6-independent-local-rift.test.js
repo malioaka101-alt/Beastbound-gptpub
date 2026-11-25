@@ -19,7 +19,7 @@ function fixture(version=2,advanced=false){
  const w={worldSeed:15,mythic:{riftglass_vault:{phase:'quiet',charge:50,seal:80}},ecosystems:{riftglass:{pressure:30}},emergentPeople:{people:{[id]:p}},independentPersonLives:{people:{[id]:{actual:true}}}};
  const body={status:'ok',stamina:advanced?100:20,maxStamina:advanced?100:20,wounds:[0,0,0],npcOrigin:{actorId,seal:'body',location:'ruins'}};
  const s={mechanicsVersion:version,world:{location:'ruins',minutes:7800},rngState:777,player:{stamina:99},table:{realm:w,combatants:{npc_person_1:body}},log:[],chatRuntime:{scene:p.name},bag:{moss_crystal:3,ironbloom:3},pocketStock:{},debits:[]};
- const ctrl={history:true};
+ const ctrl={history:true},dailyProofs=new Map();
  const get=()=>s.table.realm.emergentPeople.people[id],phys=()=>s.table.combatants.npc_person_1;
  const clock={...E,advance:(state,min)=>state.world.minutes+=min};
  let owner,walker,domain,Mana,applications;const route={routeId:'measured_route',planeId:'other_plane',entryCoordinate:'entry',arrivalCoordinate:'arrival',returnCoordinate:'return',openMinute:0,closesMinute:20000,witnessHash:'route-hash',witness:{type:'story',text:'Actual selected measured route'}};
@@ -40,7 +40,7 @@ function fixture(version=2,advanced=false){
  const matrixVerify=(s,p)=>{const m=p.originalArcaneMatrix;if(!m)return true;let balance=35,last=m.sessions[0].source.completedMinute;for(const row of m.sessions.slice(1)){if(!Mana.validRow(s,p,row,'matrix',3,balance,35,last,100))return false;balance=row.source.manaAfter;last=row.source.endMinute;}return m.manaRemaining===balance;};
  const matrix={verify:matrixVerify,privateStatus:(s,p)=>{if(!matrixVerify(s,p))throw Error('invalid Arcane debit');return {verifiedArcaneCircle:3,currentMana:p.originalArcaneMatrix.manaRemaining,coreStability:100};}};
  Mana=loadOwner('../rules/independent-arcane-external-mana',{'node:crypto':Crypto,'./build':Build,'./rift-boundary-domain':DomainPC,'./independent-original-arcane-matrix-three':matrix});
- applications=loadOwner('../rules/independent-original-rift-anchor-applications',{...deps,'./independent-original-rift-realm-walking':walker});
+ applications=loadOwner('../rules/independent-original-rift-anchor-applications',{...deps,'./independent-original-rift-realm-walking':walker,'../world/independent-original-power-days':{opportunityEvidence:ctx=>structuredClone(dailyProofs.get(ctx.workDay)),verifyEvidence:(_s,_p,q)=>q.originalShiftHash===q.offscreenOpportunity.originalShiftProof.hash&&q.originalSceneHash===hash(q.offscreenOpportunity)&&JSON.stringify(q.offscreenOpportunity)===JSON.stringify(dailyProofs.get(q.day))}});
  domain=loadOwner('../rules/independent-original-rift-boundary-domain',{...deps,'./rift-boundary-domain':DomainPC,'./independent-original-rift-realm-walking':walker,'./independent-original-rift-local-spatial':owner,'./independent-arcane-external-mana':Mana,'./independent-original-higher-architectures':{usedDay:()=>false}});
  function choose(kind){for(let seed=1;seed<100000;seed++){const z={rngState:seed},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=seed;return;}}throw Error('fixture seed');}
  function witness(kind='fold',from=left,to=right,overrides={}){
@@ -52,7 +52,7 @@ function fixture(version=2,advanced=false){
  }
  const rows=()=>get().originalRiftLocalSpatial.sessions;
  function event(origin,details){const prose='Test subject actually witnessed a controlled individual operation and its measured physical limits.';s.log.push({type:'story',text:prose,day:E.day(s),time:E.clock(s),details:{origin,actorId,location:'ruins',...details}});return {actorId,witnessIndex:s.log.length-1};}
- return {s,get,phys,owner,choose,witness,rows,ctrl,anchor,walker,route,event,custody,domain,Mana,matrixVerify,applications};
+ return {s,get,phys,owner,choose,witness,rows,ctrl,anchor,walker,route,event,custody,domain,Mana,matrixVerify,applications,dailyProofs,shiftFor};
 }
 test('actual witnessed candidate Fold and Weave share historical Arcana, actual time, support and permanent progression',()=>{
  const f=fixture(),{s,get,phys,owner,choose,witness,rows}=f,initial=s.world.minutes;
@@ -238,4 +238,25 @@ test('Independent active original Anchor orientation and Sense share real choice
  choose('success');A.equal(applications.sense(s,use('sense')).success,true);A.equal(get().originalRiftExteriorAnchor.applications.at(-1).source.supportSeal,null);
  const foreign=structuredClone(s);foreign.world.planeId='liminal';const before=JSON.stringify(foreign);A.throws(()=>applications.orient(foreign,{actorId,witnessIndex:foreign.log.length-1}),/present/);A.equal(JSON.stringify(foreign),before);
  A.equal(applications.verify(s,get()),true);
+});
+
+test('Independent retained Rift Sense reads actual private day boundary after Anchor and Fold without another tick or free mastery',()=>{
+ const {s,get,phys,owner,choose,event,witness,applications,dailyProofs,shiftFor}=fixture(2,true);
+ get().regionId='riftglass';choose('success');A.equal(owner.fold(s,witness()).success,true);
+ const anchorBefore=JSON.stringify(get().originalRiftExteriorAnchor.attempts),localBefore=JSON.stringify(get().originalRiftLocalSpatial);
+ function daily(kind='success',site='ruins'){
+  const p=get(),day=Math.floor(s.world.minutes/1440)+1,shift=shiftFor(day),proof={day,sourceRegionId:'riftglass',privatePhysicalSite:site,originalShiftProof:shift};
+  dailyProofs.set(day,proof);s.world.minutes=(day+1)*1440;choose(kind);
+  const ctx={actor:p,body:phys(),workDay:day,site,originalShift:shift,originalShiftHash:shift.hash,dailyActivity:{action:'practice',focus:'rift'},condition:{}};
+  const time=s.world.minutes,sta=phys().stamina,skill=Skills.timeline(p).read(),log=JSON.stringify(s.log),result=applications.afterDaily(s,ctx);
+  if(result){A.equal(phys().stamina,sta-result.actualStaminaSpent);A.equal(applications.afterDaily(s,ctx),null);A.equal(applications.verify(s,p),true);}
+  A.equal(s.world.minutes,time);A.equal(JSON.stringify(s.log),log);A.deepEqual(Skills.timeline(p).read(),skill);A.equal(s.rngState,777);A.equal(s.player.stamina,99);return result;
+ }
+ A.equal(daily('success','crossing'),null);A.equal(daily('refuse').independentlyAccepted,false);
+ s.table.realm.mythic.riftglass_vault.phase='unstable';A.equal(daily().success,true);
+ const readings=applications.privateStatus(s,get()).completedReadings,q=get().originalRiftExteriorAnchor.applications.at(-1).source;
+ A.equal(q.pressure.day,q.day+1);A.equal(q.sampledMinute,s.world.minutes);A.equal(q.check.dc,17);A.equal(q.witness,undefined);A.equal(q.supportSeal,null);A.equal(readings.at(-1).privateDaily,true);A.equal(readings.at(-1).sampledMinute,q.sampledMinute);
+ A.equal(owner.privateStatus(s,get()).earnedStep,3);A.equal(JSON.stringify(get().originalRiftLocalSpatial),localBefore);A.equal(JSON.stringify(get().originalRiftExteriorAnchor.attempts),anchorBefore);
+ const bad=structuredClone(get()),r=bad.originalRiftExteriorAnchor.applications.at(-1);r.source.sampledMinute--;r.seal=hash(r.source);A.equal(applications.verify(s,bad),false);
+ const foreign=structuredClone(get()),f=foreign.originalRiftExteriorAnchor.applications.at(-1);f.source.offscreenOpportunity.sourceRegionId='other';f.source.originalSceneHash=hash(f.source.offscreenOpportunity);f.source.witnessHash=f.source.originalSceneHash;f.seal=hash(f.source);A.equal(applications.verify(s,foreign),false);
 });

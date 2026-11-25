@@ -13,6 +13,11 @@ on:
       - rules/arcane-dynamic-architecture.js
       - rules/arcane-higher-circles.js
       - rules/independent-later-physical-projection.js
+      - rules/independent-arcane-structural-control.js
+      - world/independent-arcane-night-mana.js
+      - rules/independent-original-higher-architectures.js
+      - tests/rework-189-p6-independent-higher-architectures.test.js
+      - tests/rework-189-p6-independent-later-reserve.test.js
   workflow_dispatch:
 permissions:
   contents: read

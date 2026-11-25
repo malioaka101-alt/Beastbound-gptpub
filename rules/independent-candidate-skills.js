@@ -25,7 +25,7 @@ function timeline(p){
     witnessed&&(kind==='soul-perception'||kind==='body-upkeep'?proof||!Number.isInteger(q.candidateSkillRank):kind==='rift-anchor-application'? !['orient','sense'].includes(q.kind)||proof||!Number.isInteger(q.candidateSkillRank):kind==='rift-pocket-transfer'?q.kind!=='pocket-transfer'||q.actualMinutes!==5||proof:!Number.isInteger(q.candidateSkillRank)||(kind==='rift-domain'?q.kind!=='domain':kind==='realm-walk'?!['prepare','enter','return'].includes(q.kind):kind==='local-rift'?!['fold','weave','pocket','adaptation'].includes(q.kind):!(kind==='soul-application'?['healing','imprint','revoke','pulse']:kind==='body-expression'?['assume','release']:kind==='living-physique'?['map','work','care','form','repeat','tissue-map','tissue-work','tissue-care','sustain']:['map','extend','practice','repair','form',...(kind==='higher-architecture'?['control']:[])]).includes(q.kind)))||
     kind!=='field'&&typeof q.accepted!=='boolean')
     throw Error('Invalid candidate discipline decision receipt');
-   decisions.push({kind:kind==='body-expression'&&q.kind==='release'?'body-release':kind==='soul-application'&&q.kind==='revoke'?'soul-revoke':kind,start,end,day:q.day,seal:row.seal});
+   decisions.push({kind:kind==='rift-anchor-application'&&q.offscreenOpportunity!==undefined?'rift-private-sense':kind==='body-expression'&&q.kind==='release'?'body-release':kind==='soul-application'&&q.kind==='revoke'?'soul-revoke':kind,start,end,day:q.day,seal:row.seal});
    if(!proof)continue;
    if(typeof q.check?.success!=='boolean'||kind!=='field'&&q.accepted!==true||
      ['gate','sense'].includes(kind))throw Error('Invalid candidate practice receipt');

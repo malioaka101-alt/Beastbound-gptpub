@@ -614,7 +614,7 @@ function afterDaily(s,w,life,activity,day){
   return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.body)?milestone(s,ctx,'body'):dailyPractice(s,ctx,'body');
  }
  if(s.mechanicsVersion===2&&system==='rift'){
-  if(ctx.actor.originalFirstPowerMilestones?.rift)return ctx.actor.originalRiftMeasuredSense?.successfulReading?(ctx.actor.originalRiftExteriorAnchor?.completed?null:require('../rules/independent-original-rift-exterior-anchor-two').afterDaily(s,ctx)):require('../rules/independent-original-rift-sense-observation').afterDaily(s,ctx);
+  if(ctx.actor.originalFirstPowerMilestones?.rift)return ctx.actor.originalRiftMeasuredSense?.successfulReading?(ctx.actor.originalRiftExteriorAnchor?.completed?require('../rules/independent-original-rift-anchor-applications').afterDaily(s,ctx):require('../rules/independent-original-rift-exterior-anchor-two').afterDaily(s,ctx)):require('../rules/independent-original-rift-sense-observation').afterDaily(s,ctx);
   return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.rift)?milestone(s,ctx,'rift'):dailyPractice(s,ctx,'rift');
  }
  // Only after a genuinely verified First Circle may this exact existing

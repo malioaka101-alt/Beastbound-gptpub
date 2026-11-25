@@ -9,6 +9,9 @@ on:
       - rules/meridian-early-capability.js
       - rules/player-structural-depth.js
       - tests/rework-189-p2-early-meridian.test.js
+      - rules/independent-meridian-circulation.js
+      - tests/rework-189-p6-independent-meridian-web.test.js
+      - tests/rework-189-p6-independent-meridian-sea.test.js
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,3 +35,23 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --test tests/rework-189-p6-meridian-intrinsic-reference.test.js
           node tests/rework-189-p2-early-meridian.test.js
+
+  independent-meridian:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact independent Sea, Web, higher formation and scoped circulation
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --check rules/independent-meridian-circulation.js
+          node --test tests/rework-189-p6-independent-meridian-sea.test.js tests/rework-189-p6-independent-meridian-web.test.js
