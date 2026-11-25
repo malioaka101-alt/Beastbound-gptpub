@@ -366,6 +366,7 @@ function restoreParticipant(s,snapshot){
   (snapshot.restCount?r.rests[snapshot.restCount-1]?.seal:null)!==snapshot.restSeal)
   throw Error('Unverified independent tactical opening participant');
  const person=structuredClone(p),owner=person[key];
+ person.rngState=snapshot.rng;
  owner.energy=structuredClone(snapshot.energy);
  if(owner.rests!==undefined)owner.rests=owner.rests.slice(0,snapshot.restCount);
  return {...s,table:{...s.table,realm:{...realm,emergentPeople:{...realm.emergentPeople,
