@@ -182,7 +182,7 @@ function begin(s,{witnessIndex,...extra}={}){
   if(w.techniqueId!==undefined&&!['arcane_spark','qi_strike'].includes(w.techniqueId)||
    w.preparedVariation!==undefined&&w.techniqueId!=='arcane_spark')throw Error('Actual supported learned independent field technique required');
   const owner=w.techniqueId==='arcane_spark'?arcane():qi(),
-   profile=owner.candidateContactProfile(trial,w.actorId,w.preparedVariation),
+   profile=owner.candidateContactProfile(trial,w.actorId,w.preparedVariation,w.learnedTechniqueSource),
    snapshot=owner.personalSnapshot(trial,w.actorId,profile);
   return {actorId:w.actorId,combatantId:profile.combatantId,centre:w.centre,extent:w.extent,profile,snapshot};
  });

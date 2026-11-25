@@ -14,17 +14,17 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
   individualOriginHash:p.originHash,personality:p.personality,fatigue,opponentBehaviorHash:hash(behavior),
   ...require('./combat-agency').individualStrikeChoice({personality:p.personality,fatigue,predatoryThreat:behavior.style==='predatory',rngBefore:before})});
 function terms(p,a,mana,stamina){
- const prepared=a.preparedVariation===undefined?null:{mode:a.preparedVariation,stamina};
+ const prepared=a.preparedVariation===undefined?null:{mode:a.preparedVariation,stamina,...(a.preparedVariation==='composed'?{source:a.source}:{})};
  return Study.castTerms(Study.rows(p),'arcane_spark',a.source,a.minute,a.stage,mana,true,prepared);
 }
 function termsMatch(p,a,mana,stamina){
  const t=terms(p,a,mana,stamina);
  return !!t&&a.manaCost===t.manaCost&&a.damage===t.damage&&a.offM===t.offM&&a.castingDC===t.castingDC&&
-  a.nonlethal===true&&a.variationMode===t.variationMode&&a.preparedVariation===t.preparedVariation&&
+  a.nonlethal===true&&a.variationMode===t.variationMode&&a.preparedVariation===t.preparedVariation&&eq(a.composition,t.composition)&&
   (a.extraStamina||0)===(t.extraStamina||0)&&a.modifier===Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+
    2*require('./independent-candidate-skills').at(p,'arcane',a.minute).rank+(t.modifierDelta||0);
 }
-function candidateContactProfile(s,actorId,mode){
+function candidateContactProfile(s,actorId,mode,learnedSource){
  if(s.mechanicsVersion!==2||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Actual candidate independent Arcane human required');
  const p=person(s,actorId),combatantId='npc_'+actorId.slice(9),b=s.table.combatants[combatantId],
@@ -38,7 +38,7 @@ function candidateContactProfile(s,actorId,mode){
   !require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed||
   !require('./independent-candidate-skills').verifySources(s,p))throw Error('Original Arcane history, conduit and presence required');
  const selected=Study.selectCastTerms(Study.rows(p),'arcane_spark',minute,v.stage,v.mana,true,
-  mode===undefined?null:{mode,stamina:b.stamina});
+  mode===undefined?null:{mode,stamina:b.stamina,...(mode==='composed'&&learnedSource!==undefined?{source:learnedSource}:{})});
  if(!selected)throw Error('Actual learned independent Spark and available Mana required');
  const learned=Study.rows(p).find(x=>x.seal===selected.source);
  return {actorId,combatantId,site,minute,shiftHash:shift.hash,originalShift:clone(shift),originalEntrySeal:b.npcOrigin.seal,
@@ -53,7 +53,7 @@ function candidateWildContactWindow(s,actorId,e,pos,index,enemyAction){
  const d=e?.details,q=d?.independentArcaneContactOpportunity;
  if(!q||d.independentQiContactOpportunity!==undefined)
   throw Error('Actual isolated stationary independent Arcane opportunity required');
- const a=candidateContactProfile(s,actorId,q.preparedVariation);
+ const a=candidateContactProfile(s,actorId,q.preparedVariation,q.learnedTechniqueSource);
  return wildWindow(s,actorId,e,pos,index,a,Clock.read(s).carry,enemyAction??(q.concurrentContact!==undefined?(require('./combat-agency').choose(s).plan==='attack'?'strike':null):q.movingTargetContact===undefined?null:require('./combat-agency').choose(s).plan));
 }
 function wildWindow(s,actorId,e,pos,index,a,carry,enemyAction){
@@ -128,7 +128,7 @@ function groupCheck(s,t){
 function finishGroupContact(s,t){
  const {source,p,account,target}=t;
  source.targetBefore=clone(target);source.worldRngBefore=s.rngState;
- source.attack=source.attackPrepared?Combat.applyCandidateSparkContact(s,source.attackPrepared):null;
+ source.attack=source.attackPrepared?Combat.applyCandidateSparkContact(s,source.attackPrepared,t.a):null;
  source.worldRngAfter=s.rngState;source.actorAfterStamina=source.actorBefore.stamina-source.staminaSpent;
  source.targetAfter=clone(target);
  const receipt={source,seal:hash(source)};Mana.appendTechnique(p,account,receipt);return receipt;
@@ -226,7 +226,7 @@ function replayGroupContact(s,p,row,owner,balance,priorEnd){
    after={currentMana:balance.currentMana-amount,capacity:balance.capacity};
   if(q.amount!==amount||q.manaAfter!==after.currentMana||!eq(q.energyAfter,after))return null;
   scratch.table.combatants[w.targetId]=clone(q.targetBefore);
-  const attack=prepared?Combat.applyCandidateSparkContact(scratch,prepared):null;
+  const attack=prepared?Combat.applyCandidateSparkContact(scratch,prepared,a):null;
   return eq(q.attack,attack)&&eq(q.targetAfter,scratch.table.combatants[w.targetId])&&q.rngAfter===copy.rngState&&
    q.worldRngAfter===scratch.rngState?after:null;
  }catch{return null;}

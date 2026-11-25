@@ -467,7 +467,12 @@ test('First Circle technique study pays the original early Mana reserve and surv
   restore(day+4);const original=dailyAttempt(day+4,'composed',true),law=original.source.variationLaw;
   A.equal(original.source.manaSpent,law.energy);A.equal(Study.historicalLearned(s,p,'arcane_spark','composed',s.world.minutes,original.seal).originalSourceHash,original.seal);
   const terms=Study.selectCastTerms(Study.rows(p),'arcane_spark',s.world.minutes,1,cap,true,{mode:'composed',stamina:8,source:original.seal});
-  A.equal(terms.manaCost,law.energy);A.equal(terms.damage,6+law.damageDelta);A.equal(terms.modifierDelta,law.modifierDelta);
+  A.equal(terms.manaCost,law.energy);A.equal(terms.damage,6+law.damageDelta);A.equal(terms.modifierDelta,law.modifierDelta);A.deepEqual(terms.composition,law.properties);
+  A.equal(Study.selectCastTerms(Study.rows(p),'arcane_spark',s.world.minutes,1,cap,true,{mode:'composed',stamina:8,source:'foreign'}),null);
+  const history=Study.rows(p),q=original.source,other=history.find(x=>x.seal===q.baseTechniqueSeal),D=require('../rules/creation-design'),alternate=D.arcaneCompositionOptions('arcane_spark',1).find(x=>JSON.stringify(x.properties)!==JSON.stringify(q.composition)),second=row({...q,composition:alternate.properties,variationLaw:alternate.law});
+  A.ok(other);const choices=[...history,second];
+  A.equal(Study.selectCastTerms(choices,'arcane_spark',s.world.minutes,1,cap,true,{mode:'composed',stamina:8}),null);
+  A.deepEqual(Study.selectCastTerms(choices,'arcane_spark',s.world.minutes,1,cap,true,{mode:'composed',stamina:8,source:second.seal}).composition,alternate.properties);
   const bad=structuredClone(r);bad.manaRests.at(-1).source.composition.damage=99;bad.manaRests.at(-1).seal=hash(bad.manaRests.at(-1).source);A.equal(Night.replay(s,p,bad),null);
   r.manaRests.splice(0,r.manaRests.length,...oldRows);p.originalArcaneCore.currentMana=oldMana;s.world.minutes=oldMinute;proofs.delete(day+4);
  }

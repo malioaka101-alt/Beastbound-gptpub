@@ -229,7 +229,7 @@ function castTerms(history,id,source,minute,stage,available,candidate,prepared=n
  let law=spec,damage=form.damage,variationMode,modifierDelta=0,extraStamina=0;
  if(prepared!==null&&(!candidate||id!=='arcane_spark'||
   !['precision','impact','economy','composed'].includes(prepared.mode)||q.variationMode!==prepared.mode||
-  !int(prepared.stamina,0,100000)))return null;
+  !int(prepared.stamina,0,100000)||prepared.source!==undefined&&prepared.source!==source))return null;
  if(q.variationMode!==undefined){
   if(!candidate||id!=='arcane_spark'||!['precision','impact','economy','composed'].includes(q.variationMode)||
    (prepared===null&&(q.variationMode!=='economy'||available>=spec.mana)))return null;
@@ -241,19 +241,20 @@ function castTerms(history,id,source,minute,stage,available,candidate,prepared=n
   extraStamina=variant.extraStamina??1;
   law=variant.formula?{...variant.formula,mana:spec.mana+variant.extraEnergy}:{...spec,mana:spec.mana+variant.extraEnergy};
   if(prepared!==null&&prepared.stamina<extraStamina)return null;
+  if(q.variationMode==='composed'&&!require('./creation-design').arcaneCompositionFits(stage,variant))return null;
  }
  if(!int(available,law.mana)||capacity.maxComplexity<law.complexity||capacity.loadTolerance<law.load)return null;
  return {castingDC:law.castingDC,manaCost:law.mana,
   ...(id==='arcane_spark'?{damage,offM:form.magnitude,nonlethal:true}:{wardSteps:3,wardMagnitude:form.magnitude}),
   ...(variationMode?{variationMode}:{}),
-  ...(prepared!==null?{preparedVariation:prepared.mode,modifierDelta,extraStamina}:{})};
+  ...(prepared!==null?{preparedVariation:prepared.mode,modifierDelta,extraStamina}:{}) ,...(q.variationMode==='composed'?{composition:structuredClone(q.composition)}:{})};
 }
 function selectCastTerms(history,id,minute,stage,available,candidate,prepared=null){
  // Explicit independently readied variation: do not silently substitute
  // another spell when the witnessed form is unaffordable or unknown.
  if(prepared!==null){
   const matches=history.filter(x=>x.source.techniqueId===id&&x.source.variationMode===prepared.mode&&x.source.learned===true),
-   selected=prepared.mode==='composed'?(prepared.source?matches.find(x=>x.seal===prepared.source):matches.length===1?matches[0]:null):matches[0];
+   selected=prepared.source!==undefined?matches.find(x=>x.seal===prepared.source):prepared.mode==='composed'?(matches.length===1?matches[0]:null):matches[0];
   const terms=selected&&castTerms(history,id,selected.seal,minute,stage,available,candidate,prepared);
   return terms?{source:selected.seal,...terms}:null;
  }

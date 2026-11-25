@@ -261,6 +261,19 @@ function applyCandidateQiContact(s,committed){
 }
 // Arcane uses exactly the same deferred attack/check and impact path as
 // Qi. The existing personal Mana owner, not Combat or the player, pays.
+// A composed spell is checked against its actual functional cost law,
+// never against a list of previously tested spell outputs. Historical
+// profile provenance remains the independent field owner's responsibility.
+function supportedSparkTerms(profile){
+ if(profile?.preparedVariation==='composed'){
+  try{
+   const d=require('./creation-design'),law=d.variantLaw({system:'arcane',techniqueId:'arcane_spark'},'composed',profile.composition);
+   return d.arcaneCompositionFits(profile.stage,law)&&profile.damage===6+law.damageDelta&&profile.castingDC===law.formula.castingDC&&
+    profile.manaCost===law.energy&&profile.offM===0&&profile.modifierDelta===law.modifierDelta&&profile.extraStamina===law.extraStamina;
+  }catch{return false;}
+ }
+ return !!profile&&[4,6,7].includes(profile.damage)&&[11,12].includes(profile.castingDC)&&[1,2,3].includes(profile.manaCost);
+}
 function candidateSparkContact(s,{actorId,targetId,profile,difficultyContext}={}){
  const id=typeof actorId==='string'&&/^emergent:person_[0-9]+$/.test(actorId)?actorId.slice(9):null,
   p=id&&s.table?.realm?.emergentPeople?.people?.[id],attackerId='npc_'+id,
@@ -274,16 +287,16 @@ function candidateSparkContact(s,{actorId,targetId,profile,difficultyContext}={}
   !(wild||f?.mode==='tactical-independent-v2'&&a&&target&&target!==a&&s.table?.combatants?.[targetId]?.npcOrigin?.actorId===target.actorId&&JSON.stringify(a.profile)===JSON.stringify(profile))||
   profile?.techniqueId!=='arcane_spark'||
   !Number.isInteger(p.rngState)||p.rngState<1||p.rngState>0xffffffff||
-  ![4,6,7].includes(profile.damage)||![11,12].includes(profile.castingDC)||![1,2,3].includes(profile.manaCost))
+  !supportedSparkTerms(profile))
   throw Error('Original prepared independent Spark contact required');
  return attackResolved(s,{attackerId,targetId,modifier:profile.modifier,damage:profile.damage,
   offM:profile.offM,nonlethal:true,castingDC:profile.castingDC,manaCost:profile.manaCost,
   ...(difficultyContext===undefined?{}:{difficultyContext})},p,true,true);
 }
-function applyCandidateSparkContact(s,committed){
+function applyCandidateSparkContact(s,committed,profile){
  if(!['tactical-independent-v2','tactical-v2'].includes(s.battle?.mode)||!committed)throw Error('Original prepared independent Spark required');
  if(committed.fizzle)return committed;
- if(![4,6,7].includes(committed.damage)||![11,12].includes(committed.castingDC)||
+ if(!(profile?supportedSparkTerms(profile)&&['damage','castingDC','manaCost','offM','modifier'].every(k=>profile[k]===committed[k]):supportedSparkTerms(committed))||
   committed.nonlethal!==true||!committed.privateHumanAttacker||!(s.battle.mode==='tactical-independent-v2'&&committed.privateHumanTarget||s.battle.mode==='tactical-v2'&&committed.targetId===s.battle.enemyId&&committed.targetId==='beast:'+s.battle.beastId))
   throw Error('Original prepared independent Spark required');
  return resolveDirectAttack(s,committed);

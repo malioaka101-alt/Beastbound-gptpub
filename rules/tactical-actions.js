@@ -1167,7 +1167,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
     .filter(id=>trial.table?.combatants?.['beast:'+id])
     .map(id=>[id,structuredClone(trial.table.combatants['beast:'+id])]))};
   if(witness?.details?.independentArcaneContactOpportunity!==undefined){
-   const A=require('./independent-arcane-field'),op=witness.details.independentArcaneContactOpportunity,a=A.candidateContactProfile(trial,op.actorId,op.preparedVariation);
+   const A=require('./independent-arcane-field'),op=witness.details.independentArcaneContactOpportunity,a=A.candidateContactProfile(trial,op.actorId,op.preparedVariation,op.learnedTechniqueSource);
    initial.independentArcaneParticipant=A.personalSnapshot(trial,op.actorId,a);
    initial.independentArcaneCarry=require('./shared-world-clock').read(trial).carry;
   }
