@@ -47,6 +47,8 @@ function fixture(system){
  deps['./independent-arcane-astral-opportunities']=Astral;
  const LocalLaw=load('../rules/independent-arcane-law-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./arcane-higher-circles':Arcane,'node:crypto':Crypto});
  deps['./independent-arcane-law-opportunities']=LocalLaw;
+ const Network=load('../rules/independent-arcane-network-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./arcane-higher-circles':Arcane,'node:crypto':Crypto});
+ deps['./independent-arcane-network-opportunities']=Network;
  deps['../world/independent-original-power-days']=offscreen;
  const Control=load('../rules/independent-arcane-structural-control',{'../world/lived-places':require('../world/lived-places'),'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
  deps['./independent-arcane-structural-control']=Control;
@@ -86,7 +88,7 @@ function fixture(system){
   const result=owner.afterCandidateNight(s,get(),night,system,'offscreen');if(result)A.equal(status().currentEnergy,before+result.actualOriginalEnergyRestored);
   s.world.minutes+=600;}
  const rows=()=>get()[key].sessions;
- return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field,Clinical,Tissue,Astral,LocalLaw};
+ return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field,Clinical,Tissue,Astral,LocalLaw,Network};
 }
 for(const system of ['arcane','soul'])test('candidate '+system+' higher formations conserve energy and historical capability',()=>{
  const f=fixture(system),{s,get,phys,owner,act,tomorrow,status,rows,witness,choose,formation,priorKey,key,ctrl}=f,arc=system==='arcane',prior=JSON.stringify(get()[priorKey]);
@@ -679,4 +681,94 @@ test('Eighth research requires connected Astral mastery and fresh authorised ori
  A.ok(status().scopedMastery.some(m=>m.scope.application==='law'&&m.scope.isolatedRehearsal));
  A.equal(status().scopedMastery.some(m=>m.scope.application==='law'&&!m.scope.isolatedRehearsal),false);
  console.log('P6 controlled authorised autonomous Eighth Circle and distinct Law rehearsal PASS');
+});
+
+
+test('Ninth research requires connected Law mastery and fresh authorised original network topology',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,Shared,dailyProofs,key,Network}=fixture('arcane');
+ for(let stage=4;stage<=8;stage++){
+  if(stage>4)tomorrow();
+  A.equal(act(stage,'map').independentlyAccepted,true);
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
+  tomorrow();A.equal(act(stage,'form').formed,true);
+ }
+ const region=require('../world/lived-places').verifiedSiteRegion('crossing',null),
+  layer=require('../world/cosmology-ledger').seed().planes.spirit,
+  ref={planeId:'mortal',domain:'origin-pattern'},law=Arcane.originalLaw(s,ref),radius=4,
+  lawScopeId='law-'+hash({lawSeal:law.seal,site:'crossing',radius}).slice(0,32),
+  topology={nodes:['anchor-a','anchor-b','anchor-c'],edges:[['anchor-a','anchor-b'],['anchor-a','anchor-c'],['anchor-b','anchor-c']],interfaceNode:'anchor-a'},
+  networkId='network-'+hash({site:'crossing',topology}).slice(0,32),
+  phrase='Actual bounded local network coupling and collapse countertest with voluntary site permission, isolated operation and safe withdrawal.';
+ function context(day,site='crossing'){
+  const actor=get(),body=phys(),shift={hash:'shift'};
+  dailyProofs.set(day,{origin:'controlled-network-day-fixture',privatePhysicalSite:site,sourceRegionId:region,originalShiftProof:shift,day,actorId:actor.actorId});
+  return {actor,body,workDay:day,site,originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
+ }
+ function opportunity(day){
+  s.world.minutes=day*1440+540;
+  const actorId=get().actorId,d={origin:Network.WITNESS,actorId,location:'crossing',permissionThroughMinute:day*1440+690,
+   voluntaryPersonalObservation:true,explicitVoluntarySitePermission:true,personalManaOnly:true,isolatedFromOthers:true,
+   noAutomaticNetworkControlOrEnergyDraw:true,actualPermissionAndAuthority:phrase,actualSafeWithdrawal:phrase,
+   architectureScope:{channels:Build.arcaneProfile(8).channels,networkId},networkTopology:topology,actualExistingNetwork:true,
+   ...Object.fromEntries(Shared.DEFINITIONS.network.observations.map(k=>[k,phrase]))};
+  for(const change of [{explicitVoluntarySitePermission:false},{permissionThroughMinute:day*1440+620},{actualExistingNetwork:false},{networkTopology:{...topology,edges:[['anchor-a','anchor-b'],['anchor-b','anchor-c']]}},{noAutomaticNetworkControlOrEnergyDraw:false},{actualCollapseBoundary:''}]){
+   Core.event(s,'story',phrase,{...d,...change});const frozen=JSON.stringify(s);
+   A.throws(()=>Network.record(s,{actorId,witnessIndex:s.log.length-1}));A.equal(JSON.stringify(s),frozen);
+  }
+  Core.event(s,'story',phrase,d);A.ok(Network.record(s,{actorId,witnessIndex:s.log.length-1}).opportunitySeal);
+  const source=get().originalArcaneNetworkOpportunities.at(-1),frozen=JSON.stringify(s);
+  A.equal(Network.verify(s,get()),true);
+  A.throws(()=>Network.record(s,{actorId,witnessIndex:s.log.length-1}));A.equal(JSON.stringify(s),frozen);
+  return source;
+ }
+ // Isolated repeatability cannot stand in for a live original application.
+ for(let i=0;i<32&&!status().scopedMastery.some(m=>m.scope.application==='law'&&m.scope.isolatedRehearsal&&m.degree>=3);i++){
+  tomorrow();choose('success');const day=Math.floor(s.world.minutes/1440),ctx=context(day);
+  s.world.minutes=(day+1)*1440;A.ok(Control.afterDaily(s,ctx));
+ }
+ A.ok(status().scopedMastery.some(m=>m.scope.application==='law'&&m.scope.isolatedRehearsal&&m.degree>=3));
+ tomorrow();let day=Math.floor(s.world.minutes/1440);opportunity(day);
+ let ctx=context(day);s.world.minutes=(day+1)*1440;let frozen=JSON.stringify(s);
+ A.equal(owner.afterDaily(s,ctx),null);A.equal(JSON.stringify(s),frozen);
+ // Earn the distinct connected scope with the original witnessed owner.
+ for(let i=0;i<2;i++){
+  tomorrow();choose('success');const formed=status().stages.find(x=>x.stage===8),
+   actorId=get().actorId,application='law',sp=Shared.DEFINITIONS[application];
+  Core.event(s,'story',phrase,{origin:Control.WITNESS,actorId,location:'crossing',application,
+   formationSeal:formed.sourceHash,architectureScope:formed.architecture.scope,mode:'basic',load:1,
+   controlOrder:[sp.roles[0],sp.roles[1],sp.roles[0]],interference:'baseline',unassisted:true,noNewStructureSpellOrExternalEffect:true,
+   actualCountertest:phrase,actualLoadBoundary:phrase,actualIdentityContinuityThroughout:phrase,actualDisconnectedState:phrase,actualRoleResponses:phrase,actualRestorationToBaseline:phrase,
+   lawRef:ref,lawSeal:law.seal,lawAreaRadiusMetres:radius,noLawRewriteOrAutomaticSpell:true,actualBoundedModelComparison:phrase,actualNoEffectBeyondLimit:phrase,
+   ...Object.fromEntries(sp.observations.map(k=>[k,phrase]))});
+  A.equal(owner.controlWork(s,{actorId,witnessIndex:s.log.length-1}).completed,true);
+ }
+ A.ok(status().scopedMastery.some(m=>m.scope.application==='law'&&!m.scope.isolatedRehearsal&&m.degree>=3));
+ tomorrow();day=Math.floor(s.world.minutes/1440);ctx=context(day);s.world.minutes=(day+1)*1440;frozen=JSON.stringify(s);
+ A.equal(owner.afterDaily(s,ctx),null);A.equal(JSON.stringify(s),frozen);
+ const seen=new Set();let formed=false;
+ for(let i=0;i<24&&!formed;i++){
+  tomorrow();day=Math.floor(s.world.minutes/1440);const source=opportunity(day);
+  choose(i===0?'refuse':'success');ctx=context(day);s.world.minutes=(day+1)*1440;
+  const energy=status().currentEnergy,stamina=phys().stamina,clock=s.world.minutes,log=JSON.stringify(s.log),result=owner.afterDaily(s,ctx);A.ok(result);
+  const q=rows().at(-1).source;A.equal(q.stage,9);A.equal(q.witness,undefined);
+  A.equal(q.architectureExercise.access.opportunitySeal,source.seal);A.equal(q.architectureExercise.access.network.networkId,networkId);
+  A.deepEqual(q.architectureExercise.access.network.topology,topology);
+  A.equal(status().currentEnergy,energy-q.energySpent);A.equal(phys().stamina,stamina-q.staminaSpent);
+  A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);A.equal(s.player.mana,99);A.equal(s.rngState,777);
+  A.equal(owner.verify(s,get(),'arcane'),true);A.equal(owner.afterDaily(s,ctx),null);
+  const forged=structuredClone(get()),bad=forged[key].sessions.at(-1);
+  bad.source.architectureExercise.access.network.networkId='foreign';bad.seal=hash(bad.source);
+  A.equal(owner.verify(s,forged,'arcane'),false);
+  if(q.candidateResponse?.complete)seen.add(q.candidateResponse.component);
+  if(i===0)A.equal(q.accepted,false);
+  formed=result.formed;
+ }
+ A.equal(formed,true);A.equal(status().earnedStage,9);A.deepEqual([...seen],['networkCoupling','feedbackIsolation','collapseContainment']);
+ for(let i=0;i<20&&!status().scopedMastery.some(m=>m.scope.application==='network'&&m.scope.isolatedRehearsal);i++){
+  tomorrow();choose('success');day=Math.floor(s.world.minutes/1440);ctx=context(day);
+  s.world.minutes=(day+1)*1440;A.ok(Control.afterDaily(s,ctx));
+ }
+ A.ok(status().scopedMastery.some(m=>m.scope.application==='network'&&m.scope.isolatedRehearsal));
+ A.equal(status().scopedMastery.some(m=>m.scope.application==='network'&&!m.scope.isolatedRehearsal),false);
+ console.log('P6 controlled authorised autonomous Ninth Circle and distinct World Circuit rehearsal PASS');
 });
