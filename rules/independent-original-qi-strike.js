@@ -211,7 +211,7 @@ function targetMotionProof(q,plan,centre){
   prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
  if(!m||Object.keys(m).sort().join('|')!=='actualClearRetreatLaneObservation|contactOnlyAtCompletedTrajectory|noEarlyContactOrImpulse'||
   !prose(m.actualClearRetreatLaneObservation)||m.contactOnlyAtCompletedTrajectory!==true||
-  m.noEarlyContactOrImpulse!==true||plan!=='retreat'||q.approach!==undefined)
+  m.noEarlyContactOrImpulse!==true||plan!=='retreat')
   throw Error('Actual independently committed retreat and stationary endpoint contact required');
  return {action:'retreat',distance:Q.make('distance','1000'),elapsed:Q.make('elapsed','4000000'),
   targetCentreAfter:Q.add(centre,Q.make('distance','1000')),contactAt:Q.make('elapsed','4000000'),
@@ -274,7 +274,7 @@ function contactWindowAt(s,actorId,e,pos,index,combatContext=null){
   witnessHash:hash(e),index:d.index,actorCentre:q.actorCentre,actorBodyExtent:q.actorBodyExtent,
   targetCentre:pos.separation,targetBodyExtent:d.beastForwardExtent,
   clearance:Q.make('distance',finalGap),interval,profile:a,privateToGM:true,
-  ...(approach?{approach,contactCentre:Q.make('distance',centre-travel),initialClearance:Q.make('distance',gap)}:motion?{targetMotion:motion,initialClearance:Q.make('distance',gap)}:concurrent?{concurrent}:{stationaryOpportunityOnly:true}),requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
+  ...(approach?{approach,contactCentre:Q.make('distance',centre-travel),initialClearance:Q.make('distance',gap),...(motion?{targetMotion:motion}:{})}:motion?{targetMotion:motion,initialClearance:Q.make('distance',gap)}:concurrent?{concurrent}:{stationaryOpportunityOnly:true}),requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
 }
 const CANDIDATE_CHOICE='source-owned-independent-tactical-qi-choice-v2';
 // A private decision transition, not a command. The same original person,
@@ -437,6 +437,8 @@ function replayCandidateContact(s,p,row,owner,energy,priorEnd){
  const expectedInterval=Clock.window(a.minute,link.f.tacticalActions.initial.independentQiCarry,
   link.z.witness.details.elapsed,link.z.result.position.elapsed);
  if(!eq(expectedInterval,w.interval))return null;
+ if(motion&&(!eq(w.targetMotion,motion)||!eq(link.z.result.position.separation,motion.targetCentreAfter)||link.z.result.decision?.plan!=='retreat'||link.z.result.beastCost!==1))return null;
+ if(!motion&&w.targetMotion!==undefined)return null;
  const spend=q.decision.source.accepted?spec.qiCost:0,sta=spend?1+(approach?1:0):0,after={...energy,currentQi:energy.currentQi-spend};
  if(energy.currentQi<spec.qiCost||q.qiSpent!==spend||q.staminaSpent!==sta||!eq(q.energyAfter,after)||
   q.actorBefore.npcOrigin?.seal!==a.originalEntrySeal||q.actorBefore.status!=='ok'||
