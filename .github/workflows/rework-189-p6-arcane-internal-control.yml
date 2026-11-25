@@ -32,3 +32,22 @@ jobs:
           node --check rules/independent-original-higher-architectures.js
           node --check rules/independent-arcane-tissue-source.js
           node --test tests/rework-189-p6-independent-later-reserve.test.js tests/rework-189-p6-independent-higher-architectures.test.js
+
+  corrected-source-born-control:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Actual source-born Core and First Circle control using canonical body identity
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node tests/rework-189-p2-autonomous-arcane.test.js --structural-control-only
