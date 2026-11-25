@@ -45,7 +45,7 @@ function fixture(score=9){
  return {s,get,phys,nerve,living,act,next,step,witness,choose,ctrl,organ,NL,dailyProofs};
 }
 test('candidate Body branches form in real non-linear order; VII needs all three proofs',()=>{
- const {s,get,phys,nerve,living,act,step,witness,choose,ctrl,organ}=fixture();
+ const {s,get,phys,nerve,living,act,next,step,witness,choose,ctrl,organ}=fixture();
  choose('success');let w=witness(7,'map'),snap=JSON.stringify(s);A.throws(()=>living.work(s,w),/VII requires/);A.equal(JSON.stringify(s),snap);
  A.equal(act(6,'map','refuse').independentlyAccepted,false);A.equal(phys().stamina,300);A.equal(phys().maxStamina,300);
  A.equal(step(6,'map').elapsedMinutes,5);
