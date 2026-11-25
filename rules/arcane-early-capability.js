@@ -60,12 +60,100 @@ function rite(s,record,{target,check,started,geometry}){
  const source={target,check,started,geometry,preparation:structuredClone(record.candidateSessions)};
  return {source,seal:hash(source)};
 }
+
+// Candidate player II/III retain original geometry owners and exact
+// original numerical laws. Archive actual historical checks before the
+// short live log rolls off; no simulated NPC receipt or second reserve.
+const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function laterLaw(target){return target===2?require('./arcane-shared-original-circle-two'):require('./arcane-shared-original-matrix');}
+function laterSnapshot(s,target,minutes,theory){
+ const a=s.player.arcane,p=s.player,b=s.table?.combatants?.player;
+ if(![2,3].includes(target)||a.circles!==target-1||!b||b.status!=='ok'||b.stamina!==p.stamina||b.ward||
+  b.candidateMeridianReinforcement||b.wounds.some(n=>n>0)||p.conditions?.length)
+  throw Error('Actual healthy candidate Arcane architecture and canonical body required');
+ const root=permanent(s);
+ return {target,started:s.world.minutes,minutes,actorId:p.capabilityProfile.grouped.source.actorId,
+  predecessor:target===2?s.table.powerPhysiology.arcane.candidateRites[1].seal:root.earnedSecond.sourceSeal,
+  location:s.world.location,stabilityBefore:a.coreStability,manaBefore:p.mana,maxManaBefore:p.maxMana,
+  staminaBefore:p.stamina,attribute:p.attributes.int,rank:p.skills.arcana.rank,
+  rngBefore:s.rngState,theory:structuredClone(theory)};
+}
+function laterRecord(s,b,attempt,check,rollEvent,formed){
+ const a=s.player.arcane,target=b.target,law=laterLaw(target),
+  source={...b,attempt:structuredClone(attempt),check:structuredClone(check),rollEvent:structuredClone(rollEvent),
+   rngAfter:s.rngState,manaAfter:s.player.mana,maxManaAfter:s.player.maxMana,staminaAfter:s.player.stamina,
+   stabilityAfter:a.coreStability,formed,
+   formation:formed?structuredClone(s.table.arcaneArchitecture['circle'+target]):null};
+ const rows=s.table.powerPhysiology.arcane.candidateLater||(s.table.powerPhysiology.arcane.candidateLater=[]);
+ rows.push({source,seal:hash(source)});
+}
+function laterReplay(s,base,early){
+ const a=s.player.arcane,archive=s.table?.powerPhysiology?.arcane?.candidateLater??[];
+ if(!Array.isArray(archive)||archive.length>1024)throw Error('Invalid candidate later Arcane archive');
+ let target=2,points=0,end=early.at(-1)?.source.started+180||0,predecessor=early.at(-1)?.seal,
+  counts={2:0,3:0},earned={};
+ const need=(v)=>{if(!v)throw Error('Original candidate later Arcane check, resource or formation proof differs');};
+ for(const row of archive){
+  const x=row?.source,l=laterLaw(target),rec=(target===2?s.table.arcaneCircleRevision:s.table.arcaneMatrixRevision),attempt=rec?.attempts?.[counts[target]];
+  need(target<=3&&x&&row.seal===hash(x)&&x.target===target&&x.predecessor===predecessor&&
+   x.actorId===s.player.capabilityProfile.grouped.source.actorId&&int(x.started,end,s.world.minutes)&&int(x.minutes,15,480)&&
+   x.started+x.minutes<=s.world.minutes&&int(x.attribute,1,30)&&int(x.rank,0,5)&&int(x.rngBefore,1,0xffffffff)&&
+   int(x.stabilityBefore,target===2?40:45,100)&&int(x.manaBefore,l.MANA_COST,100000)&&
+   int(x.maxManaBefore,x.manaBefore,100000)&&int(x.staminaBefore,1,100000)&&eq(x.attempt,attempt)&&
+   attempt?.startedMinute===x.started&&attempt.location===x.location&&attempt.manaSpent===l.MANA_COST);
+  const bonus=x.theory?.bonus??0;
+  need(int(bonus,0,4)&&(!x.theory||typeof x.theory==='object'));
+  const rng={rngState:x.rngBefore},roll=Core.die(rng),check={dice:[roll],...Core.resolvedCheck(roll,
+   Math.floor((x.attribute-10)/2)+2*x.rank+l.stabilityBonus(x.stabilityBefore)+bonus,l.DC)};
+  const gained=l.earned(check),newPoints=Math.min(l.REQUIRED,points+gained),formed=newPoints===l.REQUIRED,
+   stamina=target===3?l.staminaCost(x.minutes):0,stability=l.stabilityAfter(x.stabilityBefore,check);
+  need(eq(x.check,check)&&x.rngAfter===rng.rngState&&x.rollEvent?.type==='roll'&&eq(x.rollEvent.details,check)&&
+   x.rollEvent.day===require('../engine').day({world:{minutes:x.started}})&&x.rollEvent.time===require('../engine').clock({world:{minutes:x.started}})&&
+   x.manaAfter===x.manaBefore-l.MANA_COST&&x.stabilityAfter===stability&&
+   (check.degree==='severe failure'||x.staminaAfter===x.staminaBefore-stamina)&&
+   x.formed===formed&&x.maxManaAfter===(formed?Math.max(x.maxManaBefore,Build.arcaneProfile(target).mana):x.maxManaBefore)&&
+   (target===2?attempt.result===check.degree&&attempt.earnedIntegrity===gained&&attempt.stabilityAfter===stability&&eq(attempt.theoreticalGuidance,x.theory):
+    attempt.degree===check.degree&&attempt.roll===roll&&attempt.earned===gained&&attempt.staminaSpent===stamina));
+  counts[target]++;points=newPoints;end=x.started+x.minutes;
+  if(formed){
+   const f=x.formation,actual=s.table.arcaneArchitecture?.['circle'+target];
+   need(f&&eq(f,actual)&&f.number===target&&f.completedMinute===end&&f.structuredMana===Build.arcaneProfile(target).mana&&
+    (target===2?f.channelCount===2&&f.integratedDesign===attempt.design&&f.attemptCount===counts[target]&&f.noNewSpellGranted===true:
+     f.channels===3&&f.matrixGeometry===attempt.design&&f.integrity===l.integrity(check.margin,counts[target],stability)&&f.noAutomaticSpells===true&&
+     f.secondCircleHash===hash(s.table.arcaneArchitecture.circle2))&&
+    rec.completed===true&&rec.progress===l.REQUIRED&&counts[target]===rec.attempts.length);
+   const quality=target===2?stability:f.integrity;
+   need(int(quality,1,100));
+   earned[target]={sourceSeal:row.seal,completedMinute:end,quality,formation:structuredClone(f),noAutomaticSpell:true};
+   const deltas=target===2?{force:1000,speed:375,latency:-150,impactTolerance:2000}:{force:5000,speed:875,latency:-175,impactTolerance:8000};
+   for(const [k,v] of Object.entries(deltas))base.relativePermille[k]+=Math.trunc(v*quality/100);
+   base.earnedEarlyStructures.push('circle'+target);
+   predecessor=row.seal;target++;points=0;
+  }else need(x.formation===null);
+ }
+ for(const n of [2,3]){
+  const r=n===2?s.table.arcaneCircleRevision:s.table.arcaneMatrixRevision;
+  if(r)need(Array.isArray(r.attempts)&&r.attempts.length===counts[n]&&
+   (earned[n]?r.completed===true:r.completed!==true&&r.progress===(n===target?points:0)));
+ }
+ need(a.circles<2?!earned[2]:!!earned[2]);
+ need(a.circles<3?!earned[3]:!!earned[3]);
+ if(a.circles>=2){
+  const profile=Build.arcaneProfile(a.circles);
+  need(a.channels===profile.channels&&a.structuredMana===profile.mana&&a.maxComplexity===profile.maxComplexity&&a.intake===profile.intake&&
+   a.loadTolerance===profile.loadTolerance&&a.preparedCapacity===profile.prepared&&s.player.maxMana>=profile.mana);
+  if(earned[3])need(a.matrixGeometry===earned[3].formation.matrixGeometry&&a.matrixIntegrity===earned[3].formation.integrity);
+ }
+ return {...base,...(earned[2]?{earnedSecond:earned[2]}:{}),...(earned[3]?{earnedMatrix:earned[3]}:{}),
+  ...(earned[2]?{laterCalibration:'candidate-D14-signed-increment-v1'}:{})};
+}
+
 function permanent(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Arcane physiology required');
  require('./character').candidatePhenotype(s);
  const a=s.player.arcane,rows=s.table?.powerPhysiology?.arcane?.candidateRites||[];
- if(!a||(a.coreIgnited!==undefined&&typeof a.coreIgnited!=='boolean')||![0,1].includes(a.circles)||a.circles&&!a.coreIgnited||
-  !Array.isArray(rows)||rows.length!==(a.coreIgnited?1+a.circles:0))throw Error('Original earned early Arcane rites required');
+ if(!a||(a.coreIgnited!==undefined&&typeof a.coreIgnited!=='boolean')||![0,1,2,3].includes(a.circles)||a.circles&&!a.coreIgnited||
+  !Array.isArray(rows)||rows.length!==(a.coreIgnited?1+Math.min(a.circles,1):0))throw Error('Original earned early Arcane rites required');
  const targets=['core','circle1'];let prior=-1;
  for(let i=0;i<rows.length;i++){
   const row=rows[i],x=row?.source;
@@ -87,7 +175,7 @@ function permanent(s){
    (a.circles&&(a.channels!==b.channels||a.maxComplexity!==b.maxComplexity)))
    throw Error('Original Arcane capacity or channels conflict with earned structure');
  }
- return relativeFromRites(rows);
+ return laterReplay(s,relativeFromRites(rows),rows);
 }
 // Identical permanent structural response for PC and independently earned NPC rites.
 function relativeFromRites(rows){
@@ -114,4 +202,4 @@ function historicalNpc(p,minute){
  const base={...relativeFromRites(rows),sourceSeal:rows.at(-1).seal,privateToGM:true},Later=require('./independent-later-physical-projection');
  return {...Later.extendHigher(Later.extendThird(Later.extend(base,Later.arcane(p,minute),'arcane',rows.at(-1).seal),Later.matrix(p,minute),'arcane'),Later.higher(p,'arcane',minute),'arcane'),intermediateStages:require('./arcane-architecture-depth').intermediates(p,minute)};
 }
-module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,relativeFromRites});
+module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,relativeFromRites,laterSnapshot,laterRecord});
