@@ -26,7 +26,7 @@ s.player.attributes.int=30;s.player.skills.arcana.rank=5;
  A.ok(d.check.dc-e.check.dc>=25);
  A.equal(easy.world.minutes,hard.world.minutes);A.equal(easy.world.minutes,neutral.world.minutes);
  const bad=structuredClone(initial),frozen=JSON.stringify(bad);
- A.throws(()=>Scene.resolveLocal(bad,{...args,gmRuling:ctx('major-obstacle','access','a nonexistent quoted observation')}),/quote the original/);
+ A.throws(()=>Scene.resolveLocal(bad,{...args,gmRuling:ctx('major-obstacle','access','a nonexistent quoted observation')}),/quote an established scene/);
  A.equal(JSON.stringify(bad),frozen);
  const legacy={...structuredClone(initial),mechanicsVersion:1};
  A.throws(()=>GM.witness(legacy,ctx('major-obstacle')),/versioned GM contextual/);
