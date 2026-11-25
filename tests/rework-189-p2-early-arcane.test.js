@@ -190,6 +190,50 @@ A.throws(()=>P.permanent(tampered),/Invalid original Arcane rite/);
 A.equal(Object.keys(s.table.arcaneTechniques||{}).length,0,'no learned spell by fiat');
 const Physical=require('../rules/physical-capability');
 const originalCircleCombat=structuredClone(s);
+
+ // Original source-born Circle I, not a hand-written Arcane profile.
+ // Disposable advanced trajectory uses the original construction actions.
+ {
+  const x=structuredClone(s),Build=require('../rules/build'),hash=y=>require('node:crypto').createHash('sha256').update(JSON.stringify(y)).digest('hex'),
+   dual='The original triangular channel is split into two distinct controlled loops with independently observed return.',
+   matrix='Three distinct resonant channels hold a coherent matrix, with coupled feedback and a bounded return through the actual Core.';
+  function prepare(cost,sta=1){
+   for(let i=0;(x.player.mana<cost||x.player.stamina<sta)&&i<20;i++)U.sleep(x,{hours:8});
+   A.ok(x.player.mana>=cost&&x.player.stamina>=sta);
+   for(let seed=1;seed<100000;seed++)if(C.die({rngState:seed},20)===20){x.rngState=seed;return;}
+   A.fail('No deterministic test seed');
+  }
+  const techniques=JSON.stringify(x.table.arcaneTechniques);
+  for(const stage of [2,3]){
+   const cost=stage===2?2:4,sta=stage===2?0:1;
+   let formed=false;
+   for(let i=0;i<6&&!formed;i++){
+    prepare(cost,sta||1);
+    const mana=x.player.mana,stamina=x.player.stamina,minute=x.world.minutes,rng={rngState:x.rngState};C.die(rng,20);
+    const out=stage===2?D.arcaneCircleWork(x,{design:dual,minutes:15}):D.matrixWork(x,{design:matrix,focus:'integrated',minutes:15});
+    A.equal(out.check.success,true);A.equal(x.player.mana,mana-cost);A.equal(x.player.stamina,stamina-sta);
+    A.equal(x.world.minutes,minute+15);A.equal(x.rngState,rng.rngState);
+    formed=stage===2?out.constructed:out.formed;
+   }
+   A.equal(formed,true);A.equal(x.player.arcane.circles,stage);
+   const root=P.permanent(x),proof=stage===2?root.earnedSecond:root.earnedMatrix;
+   A.ok(proof.sourceSeal);A.equal(proof.formation.number,stage);
+   A.equal(x.player.maxMana,Build.arcaneProfile(stage).mana);
+   A.ok(root.relativePermille.force>result.relativePermille.force);
+   const depleted=structuredClone(x);depleted.player.mana=0;A.deepEqual(P.permanent(depleted),root);
+   const forged=structuredClone(x),last=forged.table.powerPhysiology.arcane.candidateLater.at(-1);
+   last.source.manaAfter++;last.seal=hash(last.source);
+   A.throws(()=>P.permanent(forged),/later Arcane check, resource or formation/);
+   const removed=structuredClone(x);removed.table.powerPhysiology.arcane.candidateLater.pop();
+   A.throws(()=>P.permanent(removed),/later Arcane check, resource or formation/);
+  }
+  A.equal(JSON.stringify(x.table.arcaneTechniques),techniques);
+  A.deepEqual(P.permanent(x).earnedEarlyStructures,['core','circle1','circle2','circle3']);
+  A.equal(D.verifyThirdCircle(x).number,3);
+  A.deepEqual(Physical.readPlayer(x).contributions.arcane,P.permanent(x));
+  console.log('P6 source-born player II and III: original architecture, one check, exact reserves and permanent historical body PASS');
+ }
+
 const beforeRead=JSON.stringify(s),owned=Physical.readPlayer(s);
 A.equal(JSON.stringify(s),beforeRead);
 A.deepEqual(owned.contributions.arcane,result);
