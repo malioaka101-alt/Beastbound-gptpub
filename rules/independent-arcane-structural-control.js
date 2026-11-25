@@ -82,7 +82,7 @@ const controlRows=history=>history.filter(x=>x.source.origin===ORIGIN&&x.source.
 // bounded load variations, intentional internal interruption/restart and
 // integrated role exercises; only the original resolved check demonstrates
 // performance. No environmental shift, outside witness or invented design.
-const INTERNAL_PROTOCOL='internal-variation-v2',HIGHER_PROTOCOL='earned-internal-architecture-v3';
+const INTERNAL_PROTOCOL='internal-variation-v2',HIGHER_PROTOCOL='earned-internal-architecture-v3',SOURCE_PROTOCOL='earned-local-and-tissue-v4';
 // The already replayed higher prefix supplies formation identity. Only
 // genuinely internal geometry is eligible. Field, tissue, astral, law and
 // network scopes cannot substitute a private drill for their source tests.
@@ -95,11 +95,49 @@ function higherInternalScopes(s,p,state,history,minute){
  scopes.push(...bridgeScopes(s,p,history,minute).filter(a=>a.application==='lattice'&&a.stage<=state.stage));
  return scopes;
 }
-function internalExercise(previous,a,minute){
- const roles=Shared.DEFINITIONS[a.application].roles??Array.from({length:a.architectureScope.channels},(_,i)=>i+1),
+// A past formation proves a measured training boundary, NOT the present
+// ambient Mana, weather, permission to influence bystanders or free energy.
+// Same verified site and original radius, only self-funded baseline tests.
+// Existing living tissue is revalidated at the historical exercise minute.
+// Unsupported transformed body plans remain on the explicit witness route.
+function sourceScopes(s,p,state,history,q){
+ const out=higherInternalScopes(s,p,state,history,q.minute).map(scope=>({scope}));
+ const form=stage=>{
+  const r=state.stages[stage],row=r?.formationSeal&&history.find(x=>x.seal===r.formationSeal);
+  return state.stage>=stage&&row?.source.accepted&&row.source.check?.success&&end(row.source)<=q.minute&&r.architecture?.scope?{r,row}:null;
+ };
+ const field=form(5);
+ if(field&&field.row.source.site===q.site&&int(field.r.architecture.scope.radiusMetres,1,100000)){
+  const Places=require('../world/lived-places'),siteProof=Places.originalSiteProof(s,q.site),
+   region=Places.verifiedSiteRegion(q.site,siteProof),d=field.row.source.witness?.details;
+  if(region&&region===q.offscreenOpportunity.sourceRegionId&&(!siteProof||siteProof.founding.worldMinute<=q.minute)&&
+   prose(d?.measuredRadius)&&prose(d?.ambientCounter)){
+   const sourceBasis={kind:'historically-measured-local-boundary',formationSeal:field.row.seal,site:q.site,region,siteProof,
+    radiusMetres:field.r.architecture.scope.radiusMetres,noCurrentAmbientMeasurementOrExternalDraw:true};
+   out.push({scope:{application:'field',stage:5,formationSeal:field.row.seal,architectureScope:structuredClone(field.r.architecture.scope),site:q.site,aptitude:Shared.DEFINITIONS.field.aptitude},sourceBasis});
+   for(const a of bridgeScopes(s,p,history,q.minute).filter(x=>x.application==='fieldMatrix'&&x.site===q.site&&x.architectureScope.radiusMetres===sourceBasis.radiusMetres))
+    out.push({scope:a,sourceBasis:{...sourceBasis,bridgeSourceSeals:[...a.bridge.sourceSeals]}});
+  }
+ }
+ const living=form(6),before=x=>Number.isSafeInteger(end(x.source))&&end(x.source)<=q.minute;
+ const altered=(p.originalHumanEvolution?.rows||[]).some(x=>before(x)&&x.source.check?.success)||
+  (p.originalOriginIntegrations?.rows||[]).some(x=>before(x)&&x.source.step===8&&x.source.check?.success)||
+  (p.originalBodyLivingPhysiques?.sessions||[]).some(x=>before(x)&&x.source.kind==='form'&&x.source.check?.success&&x.source.cycle===7);
+ if(living&&!altered){
+  const Tissue=require('./independent-arcane-tissue-source'),d=living.row.source.witness?.details;
+  try{
+   const anatomy=Tissue.proof(s,p,d,living.row.source.minute),current=Tissue.anatomy(s,p,d.anatomySource,q.minute);
+   if(eq(anatomy,current))out.push({scope:{application:'living',stage:6,formationSeal:living.row.seal,architectureScope:structuredClone(living.r.architecture.scope),anatomy,aptitude:Shared.DEFINITIONS.living.aptitude},
+    sourceBasis:{kind:'revalidated-existing-personal-tissue',formationSeal:living.row.seal,anatomySource:structuredClone(d.anatomySource),anatomy:current,noNewOrganTraitHealingOrConduit:true}});
+  }catch(e){/* Unavailable anatomy is not an autonomous opportunity. */}
+ }
+ return out;
+}
+function internalExercise(previous,a,minute,ceiling=7){
+ const roles=Shared.DEFINITIONS[a.application].roles??Array.from({length:a.application==='dynamic'?a.architectureScope.channels:4},(_,i)=>i+1),
   basic=[roles[0],roles[1],roles[0]],integrated=[...roles,roles[0]];
  const m=Shared.mastery(previous,a,minute);
- if(m.degree>=7)return null;
+ if(m.degree>=ceiling)return null;
  if(m.degree<3)return {mode:'basic',load:1,interference:'baseline',order:basic};
  // Repeat strong regulation at distinct loads, including re-establishing
  // present safe control after a failed check. Historical degree is retained.
@@ -121,17 +159,20 @@ function plan(s,p,state,q,history,skill){
  const price=(a,e)=>Shared.plan(s,a,e,previous,q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
  if(q.offscreenOpportunity!==undefined){
   if(q.witness!==undefined||q.minute!==q.day*1440+600)return null;
-  const higher=q.controlProtocol===HIGHER_PROTOCOL;
+  const higher=[HIGHER_PROTOCOL,SOURCE_PROTOCOL].includes(q.controlProtocol);
   if(higher?state.controlOwner!==undefined||state.stage<3:state.controlOwner!=='matrix'||state.stage!==3||
    q.controlProtocol!==undefined&&q.controlProtocol!==INTERNAL_PROTOCOL)return null;
-  const scopes=higher?higherInternalScopes(s,p,state,history,q.minute):earlyScopes(p,state.stage,q.minute);
-  const choices=scopes.flatMap(a=>{
+  const scopes=q.controlProtocol===SOURCE_PROTOCOL?sourceScopes(s,p,state,history,q):
+   (higher?higherInternalScopes(s,p,state,history,q.minute):earlyScopes(p,state.stage,q.minute)).map(scope=>({scope}));
+  const choices=scopes.flatMap(({scope:a,sourceBasis})=>{
    const degree=Shared.mastery(previous,a,q.minute).degree,roles=Shared.DEFINITIONS[a.application].roles,
-    e=higher||q.controlProtocol===INTERNAL_PROTOCOL?internalExercise(previous,a,q.minute):
+    ceiling=['field','fieldMatrix'].includes(a.application)?5:7,
+    e=higher||q.controlProtocol===INTERNAL_PROTOCOL?internalExercise(previous,a,q.minute,ceiling):
      degree<3?{mode:'basic',load:1,interference:'baseline',order:[roles[0],roles[1],roles[0]]}:null;
-   return e?[{scope:a,exercise:e,plan:price(a,e),degree}]:[];
+   return e?[{scope:a,exercise:e,plan:price(a,e),degree,...(sourceBasis?{sourceBasis}:{})}]:[];
   }).filter(x=>x.plan.manaSpent<=state.energy).sort((a,b)=>a.degree-b.degree||a.scope.stage-b.scope.stage);
-  const choice=choices[0];return choice?{scope:choice.scope,exercise:choice.exercise,plan:choice.plan}:null;
+  const choice=choices[0];if(!choice)return null;
+  const {degree,...work}=choice;return work;
  }
  if(q.controlProtocol!==undefined)return null;
  const d=q.witness?.details,a=scope(s,p,state,d,q.minute,q.site,history),e=a&&Shared.exercise(d,a);
@@ -150,7 +191,7 @@ function offscreenEvidence(s,p,q){
 }
 function replay(s,p,state,q,history,skill,chance){
  const ctx=plan(s,p,state,q,history,skill),rng={rngState:q.rngBefore};
- if(!ctx||!(q.offscreenOpportunity===undefined?witnessed(p,q):offscreenEvidence(s,p,q))||!eq(ctx.scope,q.scope)||!eq(ctx.exercise,q.exercise)||!eq(ctx.plan,q.plan)||
+ if(!ctx||!(q.offscreenOpportunity===undefined?witnessed(p,q):offscreenEvidence(s,p,q))||!eq(ctx.scope,q.scope)||!eq(ctx.exercise,q.exercise)||!eq(ctx.plan,q.plan)||!eq(ctx.sourceBasis,q.sourceBasis)||
  q.candidateSkillRank!==skill.rank||q.energyBefore!==state.energy||q.stabilityBefore!==state.stability||
  q.chance!==chance||q.choice!==C.die(rng,100)||q.accepted!==(q.choice<=chance)||
  !int(q.staminaBefore,ctx.plan.staminaSpent,100000)||state.energy<ctx.plan.manaSpent)return false;
@@ -198,7 +239,7 @@ function afterDaily(s,ctx){
   account=higher?require('./independent-original-higher-architectures').arcaneControlAccount(s,p):earlierAccount(s,p),state=account?.state,history=account?.history;
  if(!state||state.lastEnd>minute||state.lastDay>=day||history.length>=(higher?960:480))return null;
  const x=require('../world/independent-original-power-days').opportunityEvidence(ctx,'arcane'),h=hash(x);
- const q={origin:ORIGIN,system:'arcane',kind:'control',controlProtocol:higher?HIGHER_PROTOCOL:INTERNAL_PROTOCOL,actorId:p.actorId,identityOriginHash:p.originHash,
+ const q={origin:ORIGIN,system:'arcane',kind:'control',controlProtocol:higher?SOURCE_PROTOCOL:INTERNAL_PROTOCOL,actorId:p.actorId,identityOriginHash:p.originHash,
   combatSeal:b.npcOrigin.seal,minute,started:minute,day,site:ctx.site,shift:structuredClone(ctx.originalShift),
   originalShiftHash:ctx.originalShiftHash,originalSceneHash:h,offscreenOpportunity:x,witnessHash:h,
   energyBefore:state.energy,stabilityBefore:state.stability,woundsBefore:[...b.wounds]};
@@ -238,4 +279,4 @@ function profiles(history,minute){
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
 function interstitialMastery(s,p,history,minute){return bridgeScopes(s,p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
-module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL};
+module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL,SOURCE_PROTOCOL};
