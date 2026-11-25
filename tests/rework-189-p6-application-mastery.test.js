@@ -33,6 +33,11 @@ test('Body mastery requires actual completed, voluntary held expressions and nev
  A.equal(M.bodyControl(rows,assume(70,21).source),null);
  A.equal(M.bodyControl(rows,assume(70,20).source).controlDC,1);
  A.equal(M.bodyControl(rows,assume(70,20,{site:'foreign'}).source),null);
+ A.equal(M.bodyControl(rows,assume(70,20,{woundsBefore:[1,0,0]}).source),null);
+ const variant={details:{environmentObserved:'changed environment',safeReversionCounter:'same return',adaptationFrom:b.seal}};
+ A.ok(M.bodyAdaptation(rows,assume(70,20,{witness:variant}).source));
+ A.equal(M.bodyAdaptation(rows,assume(70,20,{witness:variant,woundsBefore:[1,0,0]}).source),false);
+ A.equal(M.bodyProfile([a,release(11,a,{woundsBefore:[1,0,0],woundsAfter:[1,0,0]}),b,release(61,b)],scope,62).degree,2);
  A.equal(M.bodyProfile([a,release(1,a),b,release(61,b)],scope,62).degree,2);
  A.equal(M.bodyProfile([a,release(11,a),b,release(61,b,{activationSeal:'foreign'})],scope,62).degree,2);
  rows.push(assume(80,60,{check:{success:false,degree:'failure'}}));

@@ -87,7 +87,7 @@ function bodyProfile(rows,scope,minute){
  return {scope,degree,name:DEGREES[degree],sourceSeals,lastAdverse,currentlyApplicable:degree>=5&&applicable,tested:clean};
 }
 function bodyControl(rows,q){
- const scope=bodyScope(q);if(!scope||!positive(q.duration))return null;
+ const scope=bodyScope(q);if(!scope||!positive(q.duration)||q.woundsBefore!==undefined&&!eq(q.woundsBefore,[0,0,0]))return null;
  const v=bodyProfile(rows,scope,q.minute);if(!v.currentlyApplicable)return null;
  const matching=v.tested.find(x=>x.heldMinutes>=q.duration);
  const varied=matching&&v.tested.find(x=>x.heldMinutes!==matching.heldMinutes);
@@ -124,7 +124,7 @@ function variantResults(rows,minute,kind){
 function adaptation(rows,q,kind){
  const requested=q.witness?.details?.adaptationFrom;
  if(requested===undefined)return null;
- if(typeof requested!=='string'||!requested)return false;
+ if(typeof requested!=='string'||!requested||kind==='body'&&q.woundsBefore!==undefined&&!eq(q.woundsBefore,[0,0,0]))return false;
  const soul=kind==='soul',scopeOf=soul?soulScope:bodyScope,profile=soul?soulProfile:bodyProfile,control=soul?soulControl:bodyControl;
  const source=rows.find(x=>x.seal===requested&&x.source.accepted&&x.source.check?.success&&inPrefix(x.source,q.minute)),target=scopeOf(q);
  const origin=source&&scopeOf(source.source);
