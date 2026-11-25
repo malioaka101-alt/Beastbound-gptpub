@@ -94,7 +94,18 @@ function exercise(d,a){
  if(a.stage>=7&&d.mode==='adapted'&&!prose(d.actualChangedStructuralCondition))return null;
  if(a.stage>=7&&['integrated','independent'].includes(d.mode)&&!prose(d.actualCombinedFailureCountertest))return null;
  if(d.mode==='independent'&&(!prose(d.actualIndependentDesign)||eq(v,[...v].reverse())||d.interference==='baseline'))return null;
- return {mode:d.mode,load:d.load,interference:d.interference,order:[...v]};
+ const loads=d.compoundLoads;
+ if(loads!==undefined){
+  // Two real closed regulation loops within one bounded session. All
+  // original roles and safe isolation remain necessary; this is an
+  // explicit source-witnessed alternative, not a free mastery level.
+  const pivot=v.findIndex((x,i)=>i>0&&i<v.length-1&&x===v[0]);
+  if(d.mode!=='integrated'||d.interference==='baseline'||!Array.isArray(loads)||loads.length!==2||
+   !loads.every(x=>int(x,1,3))||loads[0]===loads[1]||Math.max(...loads)!==d.load||
+   pivot<2||v.length-pivot<3||!prose(d.actualDistinctLoadReturns)||
+   eq(v.slice(0,pivot+1),v.slice(pivot))||v.slice(pivot+1,-1).includes(v[0]))return null;
+ }
+ return {mode:d.mode,load:d.load,interference:d.interference,order:[...v],...(loads?{compoundLoads:[...loads]}:{})};
 }
 function mastery(rows,a,minute){
  // An actual earned interstitial already demonstrates reliable basics.
@@ -111,11 +122,15 @@ function mastery(rows,a,minute){
   const varied=successes.find(x=>x.source.exercise.load!==e.load&&x.source.exercise.mode==='basic');
   if(degree>=3&&varied)raise(4,[varied,r]);
   const strong=['strong','exceptional'].includes(q.check.degree),safe=strong&&q.stabilityAfter===q.stabilityBefore;
+  if(e.compoundLoads&&safe&&q.check.degree==='exceptional'){
+   raise(5,[r]);raise(6,[r]);
+   if(e.load>=stableLoad){stableLoad=e.load;controlSeals=[r.seal];}
+  }
   const other=clean.find(x=>x.source.exercise.load!==e.load&&(lastAdverse===null||x.source.started>=lastAdverse));
   if(degree>=4&&safe&&other){raise(5,[other,r]);const bound=Math.max(other.source.exercise.load,e.load);
    if(bound>=stableLoad){stableLoad=bound;controlSeals=[other.seal,r.seal];}}
   if(degree>=5&&safe&&e.mode==='adapted'&&stableLoad>=e.load)raise(6,[r]);
-  if(degree>=6&&safe&&e.mode==='integrated'&&stableLoad>=e.load)raise(7,[r]);
+  if(degree>=6&&safe&&e.mode==='integrated'&&!e.compoundLoads&&stableLoad>=e.load)raise(7,[r]);
   if(degree>=7&&safe&&e.mode==='independent'&&stableLoad>=e.load&&!successes.some(x=>x.source.exercise.mode==='integrated'&&eq(x.source.exercise.order,e.order))){
    const repeated=innovations.find(x=>eq(x.source.exercise.order,e.order)&&x.source.exercise.interference!==e.interference&&
     x.source.exercise.load<=e.load&&x.source.check.degree==='exceptional'&&(lastAdverse===null||x.source.started>=lastAdverse));
@@ -138,7 +153,7 @@ function plan(s,a,e,rows,minute,attribute,rank,stability,actorId='player'){
  const prior=mastery(rows,a,minute),profile=R.profile(s,a.aptitude,actorId),command=prior.currentlyApplicable&&e.load<=prior.stableLoad?Math.min(1000,prior.degree*100+100):0;
  // Essential original expenditure is untouched. Additional measured
  // coordination overhead is at most three Mana in this bounded exercise.
- const overhead=e.load,paid=R.cost(original.energy,overhead,profile.score,command);
+ const overhead=e.compoundLoads?e.compoundLoads.reduce((sum,n)=>sum+n,0):e.load,paid=R.cost(original.energy,overhead,profile.score,command);
  return {dc:original.dc+e.load-1+(['integrated','independent'].includes(e.mode)?1:0),modifier:original.modifier,
   manaSpent:paid,staminaSpent:original.stamina,essentialMana:original.energy,overheadMana:overhead,
   savedMana:original.energy+overhead-paid,command,score:profile.score,controlSeals:command?prior.controlSeals:[]};

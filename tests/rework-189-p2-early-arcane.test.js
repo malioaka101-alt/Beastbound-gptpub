@@ -245,6 +245,17 @@ function scopedArcaneFixture(state,application){
   A.equal(z.rngState,rng.rngState);
   A.equal(result.manaSpent,Response.cost(base,load,last.plan.score,last.plan.command));A.equal(last.plan.essentialMana,base);
  };
+ if(application==='core'){
+  const t=structuredClone(z),order=[...basic,...roles.slice(1),roles[0]],extra={compoundLoads:[1,3],actualDistinctLoadReturns:prose};
+  fund(t,4);const bad=make(t,'integrated',3,order,'ambient-shift',{...extra,compoundLoads:[3,3]}),before=JSON.stringify(t);
+  A.throws(()=>Control.work(t,bad),/Earned Arcane scope/);A.equal(JSON.stringify(t),before);
+  const minute=t.world.minutes,mana=t.player.mana,out=Control.work(t,make(t,'integrated',3,order,'ambient-shift',extra));
+  A.equal(out.check.degree,'exceptional');A.equal(out.mastery.degree,6);A.equal(out.mastery.stableLoad,3);A.equal(t.world.minutes,minute+15);
+  const last=t.table.arcaneArchitecture.candidateStructuralControl.at(-1).source;
+  A.equal(last.plan.overheadMana,4);A.equal(t.player.mana,mana-out.manaSpent);
+  A.equal(out.manaSpent,Response.cost(base,4,last.plan.score,last.plan.command));
+  fund(t,3);const integratedOut=Control.work(t,make(t,'integrated',3,integrated,'ambient-shift'));A.equal(integratedOut.mastery.degree,7);
+ }
  practice('basic',1,basic,'baseline',2);practice('basic',1,basic,'baseline',3);
  practice('basic',3,basic,'baseline',5);
  practice('adapted',2,integrated,'ambient-shift',6);

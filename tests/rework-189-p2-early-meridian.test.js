@@ -498,6 +498,17 @@ for(const route of ['independent','capability']){
   const now=PC.status(z).profiles.find(x=>x.scope.application===kind);
   A.deepEqual(now,out.mastery);return out;
  }
+ // Separate authentic Sea/Gate branch: direct multi-return exercise is
+ // not a new rank, and must pay the complete circulated pressure.
+ const initial=structuredClone(z);
+ const compound={...form([1,2,1,3,2,1]),compoundReturnDemonstration:true,actualDistinctReturnCountertests:prose};
+ const direct=act('gate',3,compound);A.equal(direct.check.degree,'exceptional');A.equal(direct.mastery.degree,6);
+ A.equal(direct.qiSpent,11);A.equal(direct.mastery.currentlyApplicable,true);A.equal(direct.mastery.verifiedPressure,3);
+ A.equal(act('gate',3,form([1,3,2,3,1]),1).mastery.degree,7);
+ const invalidCompound=witness('gate',3,{...compound,pressureSequence:[1,2,3,2,3,1]}),invalidBefore=JSON.stringify(z);
+ A.throws(()=>PC.work(z,invalidCompound),/Bounded/);A.equal(JSON.stringify(z),invalidBefore);
+ // Re-enter the untouched source-born test branch for original sequence.
+ for(const k of Object.keys(z))delete z[k];Object.assign(z,initial);
  for(const kind of ['gate','sea']){
   A.equal(act(kind,1).mastery.degree,2);A.equal(act(kind,2).mastery.degree,5);
   A.equal(act(kind,2,form([1,2,1]),1).mastery.degree,6);

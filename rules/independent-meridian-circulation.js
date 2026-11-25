@@ -162,8 +162,8 @@ function anatomy(p,d,minute,owner,privateMode=false){
 // same source-verified anatomy. The existing 1–3 pressure scope is NOT
 // a universal limit on high-stage circulation.
 function pattern(d,privateMode=false){
- const v=d?.pressureSequence;
- if(v===undefined)return null;
+ const v=d?.pressureSequence,compound=d?.compoundReturnDemonstration;
+ if(v===undefined)return compound===undefined?null:false;
  if(d.application==='qi-strike'||!Array.isArray(v)||v.length<3||v.length>6||
   !v.every(x=>int(x,1,3))||v[0]!==v.at(-1)||Math.max(...v)!==d.pressure||
   v.some((x,i)=>i>0&&x===v[i-1])||(!privateMode&&!prose(d.actualPressureTransitionObservation))||
@@ -173,8 +173,12 @@ function pattern(d,privateMode=false){
  const changes=v.slice(1).map((x,i)=>Math.sign(x-v[i])),
   reversals=changes.filter((x,i)=>i>0&&x!==changes[i-1]).length,
   symmetric=eq(v,[...v].reverse()),levels=new Set(v).size;
+ // A fresh, witnessed compound workload can demonstrate two distinct
+ // completed controlled returns within one actual paid session. It is
+ // not a private scheduler shortcut or a caller-selected success.
+ if(compound!==undefined&&(compound!==true||privateMode||!prose(d.actualDistinctReturnCountertests)||v[2]!==v[0]||v.length!==6||v[1]===v[3]||levels!==3||reversals<2||d.independentlyDesignedPressureSequence===true))return false;
  return {sequence:[...v],load:v.reduce((a,b)=>a+b,0),peak:Math.max(...v),levels,reversals,symmetric,
-  independentlyDesigned:d.independentlyDesignedPressureSequence===true};
+  independentlyDesigned:d.independentlyDesignedPressureSequence===true,...(compound?{compound:true}:{})};
 }
 const details=q=>q.witness?.details??q.privateExercise;
 const rowPattern=q=>pattern(details(q),q.privateExercise!==undefined);
@@ -192,6 +196,10 @@ function mastery(history,scope,minute){
    if(fresh&&q.startMinute>=adverse){const tested=Math.max(details(q).pressure,details(fresh.source).pressure);if(tested>=pressure){pressure=tested;current=[fresh.seal,row.seal];}}
   }
   const form=rowPattern(q),fresh=x=>x.source.startMinute>=adverse;
+  if(form?.compound&&clean&&q.check.degree==='exceptional'&&q.startMinute>=adverse){
+   raise(5,[row]);raise(6,[row]);adaptations.push(row);
+   if(form.peak>=pressure){pressure=form.peak;current=[row.seal];}
+  }
   if(clean&&form&&degree>=5&&q.startMinute>=adverse){
    // Adaptation is a complete changed-pressure return, not another
    // counted single-pressure success. Higher proofs use earlier actual
@@ -213,7 +221,7 @@ function mastery(history,scope,minute){
   }
   stable.push(row);
  }
- return {scope:structuredClone(scope),degree,sourceSeals:seals,currentSourceSeals:current,verifiedPressure:pressure,currentlyApplicable:degree>=5&&current.length===2,noStageOrTechnique:true,...(adaptations.length?{adaptationSourceSeals:adaptations.map(x=>x.seal)}:{}),...(integrations.length?{integrationSourceSeals:integrations.map(x=>x.seal)}:{}),...(innovations.length?{innovationSourceSeals:innovations.map(x=>x.seal)}:{}),...(peakProof.length?{peakProof}: {})};
+ return {scope:structuredClone(scope),degree,sourceSeals:seals,currentSourceSeals:current,verifiedPressure:pressure,currentlyApplicable:degree>=5&&(current.length===2||current.length===1&&history.some(r=>r.seal===current[0]&&rowPattern(r.source)?.compound===true)),noStageOrTechnique:true,...(adaptations.length?{adaptationSourceSeals:adaptations.map(x=>x.seal)}:{}),...(integrations.length?{integrationSourceSeals:integrations.map(x=>x.seal)}:{}),...(innovations.length?{innovationSourceSeals:innovations.map(x=>x.seal)}:{}),...(peakProof.length?{peakProof}: {})};
 }
 function profiles(p,minute){const history=rows(p),scopes=[];for(const {source:q} of history)if(q.accepted&&q.scope.application!=='qi-strike'&&q.completedMinute<=minute&&!scopes.some(x=>eq(x,q.scope)))scopes.push(q.scope);return scopes.map(x=>mastery(history,x,minute));}
 function plan(p,q,energy,history){
@@ -230,7 +238,7 @@ function plan(p,q,energy,history){
 function structuralPlan(scope,d,minute,energy,history,privateMode=false){
  if(!scope||scope.application!==d?.application||scope.application==='qi-strike'||!int(d.pressure,1,3)||energy.flow<d.pressure)return null;
  const form=pattern(d,privateMode);if(form===false)return null;
- const v=mastery(history,scope,minute);if(form&&(!v.currentlyApplicable||v.degree<5))return null;
+ const v=mastery(history,scope,minute);if(form&&!form.compound&&(!v.currentlyApplicable||v.degree<5))return null;
  const traversals=['circuit','synthesis'].includes(scope.application)?scope.legs.length:scope.application==='gate-weave'?scope.gates.length:1,
   baseQi=(form?form.load:d.pressure)*traversals+(scope.baseQi??1),control=v.currentlyApplicable&&d.pressure<=v.verifiedPressure?{sourceSeals:v.currentSourceSeals,overheadSaved:1}:null;
  // Only one unit of local exercise overhead; actual circulated pressure
