@@ -127,6 +127,7 @@ function preflight(s,id,{combat=false}={}){
  const {e,proofHash}=template(s,id),old=s.table?.personalAspect;
  if(old&&!validRecord(s,old))
   throw Error('Unverified earlier active form state must be reconciled');
+ if(s.mechanicsVersion===2&&s.table?.personalAspectHistory)verifiedActivations(s);
  if(old&&present(s))throw Error('A living aspect cannot be stacked or extended');
  if(old&&s.world.minutes<old.cooldownUntil)
   throw Error('Real bodily recovery is required before another release');
@@ -174,10 +175,8 @@ function activate(s,id,{combat=false}={}){
   upkeepSpent:0,backlash
  };
  s.table||={};
- if(s.mechanicsVersion===2&&s.table.personalAspect){
-  verifiedActivations(s);
+ if(s.mechanicsVersion===2&&s.table.personalAspect)
   (s.table.personalAspectHistory||=[]).push(structuredClone(s.table.personalAspect));
- }
  s.table.personalAspect=state;
  if(!combat){
   const before=s.world.minutes;

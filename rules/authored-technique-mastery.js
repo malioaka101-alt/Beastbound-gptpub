@@ -39,8 +39,8 @@ function read(s,e,cache=new Map()){
    const a=q.result.playerAction?.originalAttack,ward=q.result.wardEvent,check=q.result.playerAction?.check;
    // An offensive miss is not evidence of successful delivery. A Ward
    // cast is evidence of formation, not proof of absorbing a future strike.
-   add(r.seal,f.minute,{intent:q.intent,defense:a?.defense??null,
-    visibility:q.result.nativeAbility?.visibilityContext?.factors?.find(x=>x.axis==='visibility')?.level??null,
+   add(r.seal,f.minute,{intent:q.intent,
+    visibility:(q.result.nativeAbility?.visibilityContext??q.witness.details?.difficultyContexts?.player)?.factors?.find(x=>x.axis==='visibility')?.level??null,
     enemyAction:q.result.enemyAction},ward?ward.cast:t.hit,ward?check?.degree:null,
     !!a?.backlash||!!ward?.backlash,{encounterSeal:f.opening});
   }
@@ -74,9 +74,15 @@ function read(s,e,cache=new Map()){
  let degree=2,proof=[v.sourceSeal]; // paid original successful demonstration
  if(successes.length>1){degree=3;proof.push(...successes.slice(0,2).map(x=>x.sourceSeal));}
  if(degree>=3&&contexts.length>1){degree=4;proof.push(...contexts.slice(0,2).map(x=>x.sourceSeal));}
- const lastAdverse=rows.findLast(x=>!x.success||x.adverse),clean=successes.filter(x=>strong(x.degree)&&(!lastAdverse||x.minute>lastAdverse.minute)),
-  varied=clean.find((x,i)=>clean.slice(0,i).some(y=>!eq(y.context,x.context)));
- if(degree>=4&&varied){degree=5;proof.push(...clean.filter(x=>x.minute<=varied.minute).map(x=>x.sourceSeal));}
+ let clean=[],stablePair=null,currentPair=null,lastAdverse=null;
+ for(const x of rows){
+  if(!x.success||x.adverse){lastAdverse=x;clean=[];currentPair=null;continue;}
+  if(!strong(x.degree))continue;
+  const other=clean.find(y=>!eq(x.context,y.context));
+  if(other){currentPair=[other,x];stablePair??=currentPair;}
+  clean.push(x);
+ }
+ if(degree>=4&&stablePair){degree=5;proof.push(...stablePair.map(x=>x.sourceSeal));}
  // Degrees VI–IX need actual owner-specific changed mechanism, integrated
  // support, novel function and tested peak evidence. A generic count or
  // varied use cannot establish them. Expose verified native scope profiles
@@ -88,7 +94,7 @@ function read(s,e,cache=new Map()){
  const proofSet=new Set(rows.map(r=>r.sourceSeal));
  nativeScopes=nativeScopes.filter(x=>Array.isArray(x.sourceSeals)&&x.sourceSeals.some(y=>proofSet.has(y)));
  return {degree,name:D[degree],sourceSeals:[...new Set(proof)],actualUses:rows.length,successfulUses:successes.length,
-  lastAdverseMinute:lastAdverse?.minute??null,stableUnderTestedConditions:degree===5,
+  lastAdverseMinute:lastAdverse?.minute??null,stableUnderTestedConditions:!!currentPair,
   nativeScopeEvidence:structuredClone(nativeScopes),noAutomaticNativeScopeMasteryTransfer:true,
   evidence:rows,notAnActivationRequirement:true,noNewBonusOrRoll:true};
 }
