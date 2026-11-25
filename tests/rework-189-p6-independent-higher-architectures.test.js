@@ -34,8 +34,12 @@ function fixture(system){
  './independent-arcane-tissue-source':Tissue,'./arcane-dynamic-architecture':Dynamic,'./arcane-higher-circles':Arcane,'./soul-higher-architecture':Soul,'./higher-architecture-shared-original-law':Law,
  '../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>ctrl.history},'../world/lived-places':{location:()=>({biome:'settlement'})},
  './arcane-architecture-depth':Depth,'./soul-identity-depth':Identity,'./independent-later-reserve-handoff':Night,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p,system)},'../world/independent-original-power-days':{},'./independent-original-basic-techniques':{ORIGIN:'study',rows:()=>[]},'./independent-arcane-external-mana':{ORIGIN:'external'}};
+ const dailyProofs=new Map(),offscreen={
+  opportunityEvidence:ctx=>structuredClone(dailyProofs.get(ctx.workDay)),
+  verifyEvidence:(_s,_p,q)=>JSON.stringify(q.offscreenOpportunity)===JSON.stringify(dailyProofs.get(q.day))&&q.originalShiftHash==='shift'&&q.originalSceneHash===hash(q.offscreenOpportunity)
+ };
  const Shared=load('../rules/arcane-structural-control',{'./core':Core,'../engine':E,'./capability-response':R,'./higher-architecture-shared-original-law':Law,'./build':Build,'./arcane-architecture-depth':Depth,'./scoped-capability-mastery':require('../rules/scoped-capability-mastery'),'node:crypto':Crypto,'./arcane-higher-circles':Arcane});
- const Control=load('../rules/independent-arcane-structural-control',{'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
+ const Control=load('../rules/independent-arcane-structural-control',{'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
  deps['./independent-arcane-structural-control']=Control;
  owner=load('../rules/independent-original-higher-architectures',deps);
  function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
@@ -73,7 +77,7 @@ function fixture(system){
   const result=owner.afterCandidateNight(s,get(),night,system,'offscreen');if(result)A.equal(status().currentEnergy,before+result.actualOriginalEnergyRestored);
   s.world.minutes+=600;}
  const rows=()=>get()[key].sessions;
- return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared};
+ return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs};
 }
 for(const system of ['arcane','soul'])test('candidate '+system+' higher formations conserve energy and historical capability',()=>{
  const f=fixture(system),{s,get,phys,owner,act,tomorrow,status,rows,witness,choose,formation,priorKey,key,ctrl}=f,arc=system==='arcane',prior=JSON.stringify(get()[priorKey]);
@@ -263,4 +267,35 @@ test('actual independent founder tissue source accepts expressed, rejects dorman
  const other=structuredClone(p);other.birthSource.species='nonhuman';other.originHash=hash(other.birthSource);other.mechanicalFoundation=Foundation.build(w,other);
  A.throws(()=>Tissue.anatomy(s,other,{kind:'ordinary',tissueKey:'neural:peripheral'},100),/Actual independent tissue/);
  console.log('P6 actual independent founder ordinary and expressed congenital tissue source PASS; dormant, altered and unsupported species rejected');
+});
+
+
+test('earned higher internal regulation uses the existing reserve and authentic private opportunity',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,priorKey,key}=fixture('arcane');
+ A.equal(act(4,'map').independentlyAccepted,true);
+ for(let i=0;i<6&&status().stages[0].points<6;i++){tomorrow();A.equal(act(4,'practice').independentlyAccepted,true);}
+ tomorrow();A.equal(act(4,'form').formed,true);
+ const frozen=JSON.stringify(get()[priorKey]),formed=JSON.stringify(status().stages),seen=new Set();
+ for(let i=0;i<6;i++){
+  tomorrow();choose('success');
+  const day=Math.floor(s.world.minutes/1440),actor=get(),body=phys(),shift={hash:'shift'};
+  dailyProofs.set(day,{origin:'controlled-higher-day-fixture',privatePhysicalSite:'crossing',originalShiftProof:shift,day,actorId:actor.actorId});
+  s.world.minutes=(day+1)*1440;
+  const ctx={actor,body,workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}},
+   balance=status().currentEnergy,stamina=body.stamina,clock=s.world.minutes,log=JSON.stringify(s.log),rng={rngState:actor.rngState};
+  Core.die(rng,100);Core.die(rng,20);
+  const result=Control.afterDaily(s,ctx),q=rows().at(-1).source;
+  A.ok(result);A.equal(q.controlProtocol,Control.HIGHER_PROTOCOL);
+  A.ok(['dynamic','lattice'].includes(q.scope.application));seen.add(q.scope.application);
+  A.equal(q.witness,undefined);A.equal(q.check.success,true);
+  A.equal(status().currentEnergy,balance-q.plan.manaSpent);A.equal(body.stamina,stamina-q.plan.staminaSpent);
+  A.equal(actor.rngState,rng.rngState);A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);
+  A.equal(s.player.mana,99);A.equal(s.rngState,777);A.equal(JSON.stringify(actor[priorKey]),frozen);
+  A.equal(status().earnedStage,4);A.equal(JSON.stringify(status().stages),formed);A.equal(owner.verify(s,actor,'arcane'),true);
+  A.equal(Control.afterDaily(s,ctx),null);
+  const forged=structuredClone(actor),bad=forged[key].sessions.at(-1);
+  bad.source.scope.formationSeal='foreign';bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);
+ }
+ A.equal(seen.size,2);
+ console.log('P6 controlled autonomous Dynamic Architecture and Circle-Lattice regulation PASS');
 });
