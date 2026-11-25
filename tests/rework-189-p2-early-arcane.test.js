@@ -551,6 +551,87 @@ const originalCircleCombat=structuredClone(s);
     A.throws(()=>P.permanent(forged7),/Seventh Circle astral, check or resource proof/);
     console.log('P6 source-born Seventh Circle Astral Architecture and Astral Circuit Synthesis PASS: established local layer, personal identity, disconnection, adverse recovery and no automatic transit or soul effect');
 
+    // Original canon law used in a disposable witnessed local test;
+    // a separately authored hypothetical account must not substitute for it.
+    const lawRef={planeId:'mortal',domain:'origin-pattern'},lawRecord=Higher.originalLaw(z,lawRef),
+     radius8=4,scope8={channels:Build.arcaneProfile(7).channels,
+      lawScopeId:'law-'+hash({lawSeal:lawRecord.seal,site:z.world.location,radius:radius8}).slice(0,32)},
+     lawDesign='A bounded local Mana model of the established Origin Pattern interaction, preserving the independent organism and actual energy and biological limits.';
+    Cos.recordFact(z,{planeId:'mortal',domain:'fixture-unproven-principle',kind:'hypothesis',
+     statement:'A proposed but unproven relationship between two local magical resonances.',basis:'An unverified conjecture in a disposable regression fixture.',visibility:'gm-only'});
+    function lawWitness(state,origin,extra={}){
+     const entry=state.table.arcaneArchitecture.higherCircles?.circles?.[8],id=state.player.capabilityProfile.grouped.source.actorId;
+     C.event(state,'story',prose,{origin,actorId:id,location:state.world.location,
+      circle:8,kind:'law',priorFormationSeal:seventh.earnedSeventh.sourceSeal,existingChannels:scope8.channels,
+      architectureScope:scope8,lawSeal:lawRecord.seal,lawAreaRadiusMetres:radius8,
+      lawManifestation:'A locally witnessed relationship between a living tissue response and its existing Origin Pattern and supernatural energy.',
+      observedLawLimit:'The observed relationship does not create a new organ, erase individual biology or grant energy without an actual supply.',
+      actualEnergySupplyBoundary:'The observed local apparatus consumes measured available Mana and its response ceases without a supporting energy supply.',
+      actualLocalCounterexample:'An independently observed incompatible tissue fails to exhibit the supported response under the same bounded local stimulus.',
+      noLawRewriteOrAutomaticSpell:true,countertest:prose,designSeal:entry?.seal??null,measuredResponse:prose,resistance:prose,componentCountertest:prose,
+      examinedFailure:prose,restorativeGeometry:prose,independentCountertest:prose,limitObserved:prose,integrationCountertest:prose,
+      confirmedComponents:['lawManifestation','lawLimit'],...extra});
+     return {stage:8,witnessIndex:state.log.length-1};
+    }
+    const lawArgs={design:lawDesign,channelModel:prose,interference:prose,safety:prose,lawRef};
+    const conjecture=lawWitness(z,Higher.MAP),beforeConjecture=JSON.stringify(z);
+    A.throws(()=>Higher.map(z,{...lawArgs,...conjecture,lawRef:{planeId:'mortal',domain:'fixture-unproven-principle'}}),/named local supernatural law must exist/);A.equal(JSON.stringify(z),beforeConjecture);
+    for(const extra of [{lawAreaRadiusMetres:0},{lawAreaRadiusMetres:radius8+1},{noLawRewriteOrAutomaticSpell:false},{actualEnergySupplyBoundary:''},{actualLocalCounterexample:''}]){
+     const denied=lawWitness(z,Higher.MAP,extra),frozen=JSON.stringify(z);
+     A.throws(()=>Higher.map(z,{...lawArgs,...denied}),/established local supernatural law/);A.equal(JSON.stringify(z),frozen);
+    }
+    const badSeal=lawWitness(z,Higher.MAP,{lawSeal:'forged'}),frozenSeal=JSON.stringify(z);
+    A.throws(()=>Higher.map(z,{...lawArgs,...badSeal}),/named local supernatural law/);A.equal(JSON.stringify(z),frozenSeal);
+    const wrong8=lawWitness(z,Higher.MAP,{priorFormationSeal:sixth.earnedSixth.sourceSeal}),frozen8=JSON.stringify(z);
+    A.throws(()=>Higher.map(z,{...lawArgs,...wrong8}),/original Seventh Circle/);A.equal(JSON.stringify(z),frozen8);
+    const map8=z.world.minutes,mapRng8=z.rngState;
+    A.equal(Higher.map(z,{...lawArgs,...lawWitness(z,Higher.MAP)}).mapped,true);
+    A.equal(z.world.minutes,map8);A.equal(z.rngState,mapRng8);
+    const entry8=()=>z.table.arcaneArchitecture.higherCircles.circles[8];
+    A.deepEqual(entry8().architecture.components,{lawManifestation:0,lawLimit:0});
+    fundDynamic(z,8,2);
+    const badArea=lawWitness(z,Higher.PRACTICE,{architectureComponent:'lawManifestation',lawAreaRadiusMetres:radius8+1}),oldArea=JSON.stringify(z);
+    A.throws(()=>Higher.work(z,{...badArea,minutes:15}),/established local supernatural law/);A.equal(JSON.stringify(z),oldArea);
+    const adverse8=structuredClone(z);adverse8.player.attributes.int=10;adverse8.player.skills.arcana.rank=0;
+    fundDynamic(adverse8,8,2,1);
+    const stability8=adverse8.player.arcane.coreStability;
+    const failed8=Higher.work(adverse8,{...lawWitness(adverse8,Higher.PRACTICE,{architectureComponent:'lawLimit'}),minutes:15});
+    A.equal(failed8.check.degree,'severe failure');A.equal(failed8.earned,0);A.equal(failed8.strain,3);A.equal(adverse8.player.arcane.coreStability,stability8-3);
+    A.equal(P.permanent(adverse8).earnedEighth,undefined);
+    adverse8.player.attributes.int=30;adverse8.player.skills.arcana.rank=5;
+    fundDynamic(adverse8,2,2);
+    A.equal(Higher.repair(adverse8,{...lawWitness(adverse8,Higher.REPAIR),minutes:15}).strain,1);
+    const knownLawBefore=JSON.stringify(Higher.originalLaw(z,lawRef));
+    for(const component of ['lawManifestation','lawLimit']){
+     for(let k=0;k<8&&entry8().architecture.components[component]<3;k++){
+      fundDynamic(z,8,2);
+      const mana=z.player.mana,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};C.die(rng,20);
+      const work=Higher.work(z,{...lawWitness(z,Higher.PRACTICE,{architectureComponent:component}),minutes:15});
+      A.equal(work.check.success,true);A.equal(z.player.mana,mana-8);A.equal(z.player.stamina,sta-2);A.equal(z.world.minutes,m+15);A.equal(z.rngState,rng.rngState);
+     }
+     A.equal(entry8().architecture.components[component],3);
+    }
+    A.equal(entry8().points,6);A.equal(z.player.arcane.circles,7);
+    fundDynamic(z,12,3);
+    const mana8=z.player.mana,sta8=z.player.stamina,m8=z.world.minutes,rng8={rngState:z.rngState};C.die(rng8,20);
+    const formed8=Higher.complete(z,{...lawWitness(z,Higher.TEST),minutes:30});
+    A.equal(formed8.formed,true);A.equal(z.player.mana,mana8-12);A.equal(z.player.stamina,sta8-3);A.equal(z.world.minutes,m8+30);A.equal(z.rngState,rng8.rngState);
+    A.equal(z.player.arcane.circles,8);A.equal(z.player.maxMana,Build.arcaneProfile(8).mana);
+    const eighth=P.permanent(z);
+    A.ok(eighth.earnedEighth.sourceSeal);A.deepEqual(eighth.earnedEighth.scope,scope8);
+    A.equal(eighth.earnedEighth.law.lawSeal,lawRecord.seal);A.equal(eighth.earnedEighth.law.radiusMetres,radius8);
+    A.deepEqual(eighth.earnedSeventh,seventh.earnedSeventh);A.deepEqual(eighth.astralCircuit,seventh.astralCircuit);
+    A.ok(eighth.relativePermille.force>seventh.relativePermille.force);A.deepEqual(Physical.readPlayer(z).contributions.arcane,eighth);
+    A.equal(JSON.stringify(Higher.originalLaw(z,lawRef)),knownLawBefore);
+    A.equal(JSON.stringify(z.table.arcaneTechniques),techniques);A.equal(JSON.stringify(z.player.soul),priorSoul);A.equal(JSON.stringify(z.player.rift),priorRift);A.equal(z.world.planeId,priorPlane);
+    A.ok(require('../rules/rank-depth').status(z).systems.arcane.additionalMiddleStages.every(b=>b.attained));
+    const dry8=structuredClone(z);dry8.player.mana=0;A.deepEqual(P.permanent(dry8),eighth);
+    const forged8=structuredClone(z),row8=forged8.table.arcaneArchitecture.higherCircles.circles[8].tests[0];
+    row8.source.candidate.manaAfter++;row8.seal=hash(row8.source);
+    A.throws(()=>P.permanent(forged8),/Eighth Circle law, check or resource proof/);
+    console.log('P6 source-born Eighth Circle Law Interpretation PASS: established law versus conjecture, bounded area and energy, adverse repair and no automatic rewriting');
+
+
 
    }
 
