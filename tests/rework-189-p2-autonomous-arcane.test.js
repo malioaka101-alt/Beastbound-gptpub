@@ -83,13 +83,23 @@ const Early=require('../rules/independent-original-discipline-preparation');
 const {s,p,combatant}=born(),skill=structuredClone(s.player.skills.arcana),
  playerArcane=structuredClone(s.player.arcane),baseStamina=combatant.maxStamina;
 let days=0;
-for(let i=0;i<120&&p.originalArcaneCore?.circles!==1;i++){
- const start=s.world.minutes;
- E.advance(s,30*1440);World.finalizeTime(s,start);days+=30;
- A.equal(Early.verify(s,p),true);A.equal(Power.verifyNights(s,p),true);
- A.deepEqual(s.player.skills.arcana,skill);A.deepEqual(s.player.arcane,playerArcane);
- if(i%12===11){const rec=p.originalEarlyDisciplinePreparation?.arcane;
-  console.log('P2 autonomous Arcane sample '+JSON.stringify({days,target:rec?.target,points:rec?.points,skill:rec?.candidateSkill,rows:rec?.sessions.length,wounds:combatant.wounds}));}
+// Sample exact individual days near First Circle completion, not an
+// arbitrary 30-day window after formation. Otherwise the real actor may
+// already have spent Mana or declined a legitimate Second Circle attempt.
+let lastReported=0,lastChecked=0;
+while(days<3600&&p.originalArcaneCore?.circles!==1){
+ const start=s.world.minutes,rec=p.originalEarlyDisciplinePreparation?.arcane;
+ const stride=rec?.target==='circle1'&&rec.points>=75?1:Math.min(30,3600-days);
+ E.advance(s,stride*1440);World.finalizeTime(s,start);days+=stride;
+ if(days-lastChecked>=30||p.originalArcaneCore?.circles===1){
+  A.equal(Early.verify(s,p),true);A.equal(Power.verifyNights(s,p),true);
+  A.deepEqual(s.player.skills.arcana,skill);A.deepEqual(s.player.arcane,playerArcane);lastChecked=days;
+  if(days-lastReported>=360||p.originalArcaneCore?.circles===1){
+   const r=p.originalEarlyDisciplinePreparation?.arcane;
+   console.log('P2 autonomous Arcane sample '+JSON.stringify({days,target:r?.target,points:r?.points,skill:r?.candidateSkill,rows:r?.sessions.length,wounds:combatant.wounds}));
+   lastReported=days;
+  }
+ }
 }
 const record=p.originalEarlyDisciplinePreparation?.arcane;
 A.ok(p.originalArcaneCore?.coreIgnited,'Actual candidate independent Core required: '+JSON.stringify({days,points:record?.points,skill:record?.candidateSkill,rows:record?.sessions.length}));
@@ -129,6 +139,37 @@ row.source.restoredMana++;row.seal=require('node:crypto').createHash('sha256').u
 A.equal(Early.verify(badNight,bp),false);
 console.log('P2 autonomous candidate Arcane First Circle PASS: '+JSON.stringify({days,day:circle.source.day,degree:circle.source.check.degree,skill:record.candidateSkill,capacity:p.originalArcaneCore.structuredMana,currentMana:p.originalArcaneCore.currentMana,verifiedPositiveNights:recovered.length,relative:view.contributions.arcane.relativePermille,actualPractices:record.sessions.filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted).length,noFreeSpell:true}));
 
+
+ // Separate natural post-Matrix assessment: all original formations and
+ // control opportunities must originate in ordinary personal-life days.
+ // No witnessed control is offered; no rank, resources or choices are set.
+ if(process.argv.includes('--autonomous-matrix-control')){
+  const Control=require('../rules/independent-arcane-structural-control'),Skills=require('../rules/independent-candidate-skills'),crypto=require('node:crypto');
+  let extraDays=0;
+  const controlRows=()=>p.originalArcaneMatrix?.sessions.filter(r=>r.source.origin===Control.ORIGIN&&r.source.offscreenOpportunity)||[];
+  // Assessment requires at least one genuinely successful exercise and
+  // an actual repeated success in the same earned scope. Calendar alone
+  // does not earn anything. This is a bounded test, not guaranteed growth.
+  const repeated=()=>controlRows().some((r,i,all)=>r.source.check?.success&&all.slice(0,i).some(x=>x.source.check?.success&&JSON.stringify(x.source.scope)===JSON.stringify(r.source.scope)));
+  while(extraDays<3600&&!repeated()){
+   const start=s.world.minutes;E.advance(s,30*1440);World.finalizeTime(s,start);extraDays+=30;
+   A.equal(Skills.verifySources(s,p),true);A.equal(Power.verifyNights(s,p),true);
+   A.deepEqual(s.player.arcane,playerArcane);A.deepEqual(s.player.skills.arcana,skill);
+   if(extraDays%360===0||repeated())console.log('P6 natural Matrix control sample '+JSON.stringify({extraDays,second:p.originalArcaneCircleTwo?.integrity,third:p.originalArcaneMatrix?.progress,formed:p.originalArcaneMatrix?.completed===true,rows:controlRows().length,accepted:controlRows().filter(r=>r.source.accepted).length,successes:controlRows().filter(r=>r.source.check?.success).length}));
+  }
+  A.equal(p.originalArcaneMatrix?.completed,true,'Actual independent Matrix formation required');
+  A.ok(repeated(),'Actual independently chosen, repeated successful post-Matrix basic control required');
+  const view=Control.privateStatus(s,p);A.ok(view.scopedMastery.some(m=>m.degree>=3));
+  const rows=controlRows();
+  A.ok(rows.every(r=>r.source.witness===undefined&&r.source.actualMinutes===(r.source.accepted?15:5)&&r.source.energyBefore-r.source.energyAfter===(r.source.accepted?r.source.plan.manaSpent:0)&&r.source.staminaBefore-r.source.staminaAfter===(r.source.accepted?r.source.plan.staminaSpent:0)));
+  const snapshot=JSON.stringify(s);A.equal(Control.privateStatus(s,p).privateToGM,true);A.equal(JSON.stringify(s),snapshot);
+  const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id],bad=fp.originalArcaneMatrix.sessions.find(r=>r.source.origin===Control.ORIGIN);
+  bad.source.offscreenOpportunity.dailyProof.focus='body';bad.source.witnessHash=crypto.createHash('sha256').update(JSON.stringify(bad.source.offscreenOpportunity)).digest('hex');bad.source.originalSceneHash=bad.source.witnessHash;
+  bad.seal=crypto.createHash('sha256').update(JSON.stringify(bad.source)).digest('hex');
+  A.equal(Skills.verifySources(forged,fp),false);
+  console.log('P6 genuine autonomous post-Matrix regulation PASS '+JSON.stringify({extraDays,rows:rows.length,mastery:view.scopedMastery.map(m=>({scope:m.scope.application,degree:m.degree}))}));
+  process.exit(0);
+ }
 
  // Optional bounded source-born mastery integration. Original unmodified
  // founder, personal RNG, ordinary days, real rites and nights. Offer
