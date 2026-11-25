@@ -36,7 +36,7 @@ const bio=(id,originSourceHash)=>({id,originSourceHash,physical:Object.fromEntri
  systemAptitude:Object.fromEntries(H.SYSTEMS.map(k=>[k,50])),bloodline:{id:'prospective-deep-basin-lineage',strength:50,expression:'dormant'}});
 const second={seed,actorId:'fixture:ordinary-parent',originHash:hash('deep-basin-ordinary-parent')},secondGrouped=G.founder(second),secondOrigin=O.founder(second,secondGrouped,7);
 A.equal(secondOrigin.latentVariant,null);
-const parents=[bio(id,originHash),bio(second.actorId,second.originHash)],groups=[{id,profile:cp.grouped},{id:second.actorId,profile:secondGrouped}],
+const parents=[bio(id,originHash),bio(second.actorId,second.originHash)].sort((a,b)=>a.id.localeCompare(b.id)),groups=[{id,profile:cp.grouped},{id:second.actorId,profile:secondGrouped}],
  origins=[{id,record:cp.congenitalOrigin},{id:second.actorId,record:secondOrigin}];
 const counts={expressed:0,dormant:0,ordinary:0};
 for(let i=0;i<80;i++){
@@ -45,6 +45,11 @@ for(let i=0;i<80;i++){
   locus=result.congenitalOrigin.loci['constitution-deep-basin-dantian'],
   expression=result.congenitalPhenotype.loci.find(x=>x.templateId==='deep-basin-dantian');
  A.deepEqual(H.groupedHumanBirth(args),result);
+ if(i===0){
+  A.throws(()=>H.groupedHumanBirth({...args,source:{...source,parentIds:source.parentIds.slice().reverse(),sourceHashes:source.sourceHashes.slice().reverse()}}),/invented biological parents/);
+  const forged=structuredClone(origins);forged[0].record.incidence='forged';
+  A.throws(()=>H.groupedHumanBirth({...args,constitutionalParents:forged}),/Unverified constitutional founder/);
+ }
  A.equal(expression.geneticEligibility,locus.eligibility);
  if(locus.eligibility==='ordinary')counts.ordinary++;
  else{A.equal(locus.eligibility,'genetically-eligible');A.ok(['expressed','dormant'].includes(expression.expression));counts[expression.expression]++;}
