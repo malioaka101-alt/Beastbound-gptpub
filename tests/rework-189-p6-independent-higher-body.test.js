@@ -49,6 +49,7 @@ test('candidate Body branches form in real non-linear order; VII needs all three
  choose('success');let w=witness(7,'map'),snap=JSON.stringify(s);A.throws(()=>living.work(s,w),/VII requires/);A.equal(JSON.stringify(s),snap);
  A.equal(act(6,'map','refuse').independentlyAccepted,false);A.equal(phys().stamina,300);A.equal(phys().maxStamina,300);
  A.equal(step(6,'map').elapsedMinutes,5);
+ {const frozen=JSON.stringify(s),r=living.privateStatus(s,get()).cycles.find(x=>x.cycle===6).formationReadiness;A.equal(r.nextTrial,'environmentalResponse');A.equal(r.personalDayAvailable,false);A.equal(r.requiresIndependentDecision,true);A.equal(JSON.stringify(s),frozen);}
  choose('success');w=witness(4,'map');snap=JSON.stringify(s);A.throws(()=>nerve.work(s,w),/occupies/);A.equal(JSON.stringify(s),snap);
  A.equal(step(6,'work','success',{observedLoadMinutes:15}).independentlyAccepted,true);A.equal(get().originalBodyLivingPhysiques.cycles[6].points,3);
  const recovery='Actual measured longer recovery, same individual tissue and independent restoration limit.';
@@ -60,6 +61,7 @@ test('candidate Body branches form in real non-linear order; VII needs all three
  A.equal(step(5,'map').elapsedMinutes,5);A.equal(step(5,'work').independentlyAccepted,true);A.equal(step(5,'work').independentlyAccepted,true);A.equal(step(5,'form').formed,true);A.equal(phys().maxStamina,303);
  A.equal(step(5,'tissue-map').elapsedMinutes,5);A.equal(step(5,'tissue-work').independentlyAccepted,true);
  A.equal(get().originalBodyLivingPhysiques.cycles[5].tissues[0].points,3);
+ {const frozen=JSON.stringify(s),v=living.privateStatus(s,get()).cycles.find(x=>x.cycle===5).individuallyObservedTissues[0].functionalReadiness;A.equal(v.footing.sourceEstablished,true);A.equal(v.footing.boundedBonus,1);A.equal(v.footing.sourceHash,living.footingProof(s,get(),5,'local_fascia',s.world.minutes).sourceHash);A.equal(v.footing.sceneRequired,true);A.equal(JSON.stringify(s),frozen);}
  A.equal(step(4,'map').elapsedMinutes,5);A.equal(step(4,'extend','success',{systems:[{id:'neural_gamma',tissue:'Actual independently examined human sensory tissue.',actualFunction:'Verified local individually measured neural function.'}]}).elapsedMinutes,5);
  A.equal(step(4,'practice').formed,false);A.equal(get().originalBodyNerveSenseFour.integrated,true);
  A.equal(step(4,'form').formed,true);A.equal(phys().maxStamina,304);
@@ -183,7 +185,8 @@ test('candidate Adaptive VI expression uses actual stamina and earned formation;
   s.world.minutes+=10;const rng=get().rngState,rev=witness(6,'release',{...details,environmentObserved:local,voluntarySelfWithdrawal:true,...(confirm?{completedVariationSeal:activation.seal,observedBoundedVariation:boundedVariation,actualBoundedVariationCompleted:true,actualObservedControlReturn:phrase}:{})});
   A.equal(living.release(s,rev).released,true);A.equal(get().rngState,rng);A.equal(alternate().degree,degree);
  }
- A.equal(alternate().currentlyApplicable,true);A.equal(living.verify(s,get()),true);A.equal(s.player.stamina,99);A.equal(s.rngState,777);
+ A.equal(alternate().currentlyApplicable,true);const frozenView=JSON.stringify(s),ready=living.privateStatus(s,get()).scopedReadiness.find(x=>x.scope.environment===local);A.equal(ready.historicalMastery,5);A.equal(ready.currentControl,true);A.equal(ready.cooldownRemaining,8);A.equal(ready.requiresIndependentDecision,true);A.equal(ready.testedEnvelopes[0].staminaRequired,2);A.equal(JSON.stringify(s),frozenView);
+ const savedStamina=phys().stamina;phys().stamina=0;const empty=living.privateStatus(s,get()).scopedReadiness.find(x=>x.scope.environment===local);A.equal(empty.historicalMastery,5);A.equal(empty.physicalReady,false);A.ok(empty.testedEnvelopes.every(x=>!x.affordable));phys().stamina=savedStamina;A.equal(living.verify(s,get()),true);A.equal(s.player.stamina,99);A.equal(s.rngState,777);
  console.log('P6 candidate bounded Adaptive VI expression, alternative acquisition and voluntary reversion PASS');
 });
 

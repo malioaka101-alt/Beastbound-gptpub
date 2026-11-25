@@ -868,14 +868,56 @@ function arcaneControlAccount(s,p){
  const state=replay(s,p,'arcane',prior(s,p,'arcane'));
  return state?{r:p[keys.arcane],history:p[keys.arcane].sessions,state}:null;
 }
+// A private preview is not an opportunity, a decision or an authorization.
+// Reuse the actual higher owner predicates and resource law. A missing
+// local combat body or presence cannot be interpreted as readiness.
+function soulReadinessContext(s,p,state){
+ const w=Realm.peek(s),minute=s.world.minutes,day=Math.floor(minute/1440),site=s.world.location,
+  body=s.table?.combatants?.['npc_'+p.id],life=w?.independentPersonLives?.people?.[p.id],
+  present=!!Presence.resolve(w,p.actorId,site,day,minute%1440)?.presence;
+ const physicalReady=!!body&&body.npcOrigin?.actorId===p.actorId&&body.status==='ok'&&
+  Array.isArray(body.wounds)&&body.wounds.every(x=>x===0)&&!!Health.currentNpcWoundCondition(s,p.actorId)&&body.stamina>=1;
+ const safeNow=present&&physicalReady&&p.status==='active'&&p.ageBand==='adult, exact birthday not established'&&
+  !!life&&Lives.verifyEntry(w,life)&&life.interests.includes('soul')&&!s.battle&&!s.encounter;
+ return {minute,day,site,present,physicalReady,safeNow,stamina:body?.stamina??null,energy:state.energy,
+  rank:require('./independent-candidate-skills').at(p,'soul',minute).rank,
+  personalDayAvailable:Early.candidateUsedDay(p)<day,historyAvailable:state.lastEnd<=minute&&p[keys.soul].sessions.length<960};
+}
+function soulFormationReadiness(p,state,stage,r,c){
+ const identity=r.identity;
+ if(!identity)return null;
+ const completedOperations=[...identity.completed];
+ if(r.formationSeal)return {formed:true,completedOperations,nextOperation:null};
+ const action=r.strain>=5||state.stability<40||Identity.ready(stage,identity)&&r.strain>2?'repair':Identity.ready(stage,identity)?'form':'practice',
+  previewMinutes=action==='form'?30:15,sp=mode(p,'soul',stage,action,previewMinutes,state.stability,c.rank),
+  windowAvailable=c.minute%1440>=480&&c.minute%1440+previewMinutes<=1080;
+ return {formed:false,completedOperations,nextOperation:Identity.SPEC[stage].steps[identity.completed.length]??null,
+  remainingMismatch:identity.remainingMismatch,action,previewMinutes,
+  eligible:eligible('soul',state,stage,action),safeNow:c.safeNow,physicalReady:c.physicalReady,present:c.present,
+  windowAvailable,personalDayAvailable:c.personalDayAvailable,historyAvailable:c.historyAvailable,
+  reserveRequired:sp.energy,staminaRequired:sp.stamina,affordable:c.stamina!==null&&c.energy>=sp.energy&&c.stamina>=sp.stamina,
+  requiresFreshWitness:true,requiresIndependentDecision:true,noSuccessGuaranteed:true};
+}
+function soulApplicationReadiness(p,state,profiles,c){
+ const A=require('./soul-ethical-applications');
+ return profiles.map(v=>({scope:structuredClone(v.scope),historicalMastery:v.degree,currentControl:v.currentlyApplicable,
+  sameLocalSite:v.scope.site===c.site,physicalReady:c.physicalReady,present:c.present,personalDayAvailable:c.personalDayAvailable,
+  safeNow:c.safeNow,requiresFreshWitness:true,requiresIndependentDecision:true,
+  testedEnvelopes:v.tested.map(x=>{const sp=A.applicationSpec('pulse',x.minutes,x.radius,p.mechanicalFoundation.baselineAttributes.wis,c.rank);
+   return {radius:x.radius,minutes:x.minutes,...(x.variation?{variation:x.variation}:{}),reserveRequired:sp.reserve,staminaRequired:sp.stamina,
+    affordable:c.stamina!==null&&c.energy>=sp.reserve&&c.stamina>=sp.stamina,withinCurrentDay:c.minute%1440+x.minutes<=1440};}),
+  noOtherIdentityAccess:true,noSuccessGuaranteed:true}));
+}
 function privateStatus(s,p,system){
  if(!p?.[keys[system]])return null;
  const state=replay(s,p,system,prior(s,p,system));
  if(!state)throw Error('Original higher architecture source altered');
+ const soulCandidate=s.mechanicsVersion===2&&system==='soul',context=soulCandidate?soulReadinessContext(s,p,state):null,
+  soulProfiles=soulCandidate?ApplicationMastery.soulProfiles(p[keys.soul].sessions,s.world.minutes):[];
  const bridgeMastery=s.mechanicsVersion===2&&system==='arcane'?require('./independent-arcane-structural-control').interstitialMastery(s,p,p[keys.arcane].sessions,s.world.minutes):[];
  return {privateToGM:true,system,earnedStage:state.stage,currentEnergy:state.energy,capacity:state.capacity,
-  stability:state.stability,...(s.mechanicsVersion===2&&system==='arcane'?{scopedMastery:require('./independent-arcane-structural-control').allProfiles(p,p[keys.arcane].sessions,s.world.minutes)}:s.mechanicsVersion===2&&system==='soul'?{scopedMastery:ApplicationMastery.soulProfiles(p[keys.soul].sessions,s.world.minutes)}:{}),...(s.mechanicsVersion===2?{intermediateStages:system==='arcane'?Depth.intermediates(p,s.world.minutes).map(m=>{const mastery=bridgeMastery.find(x=>x.scope.bridge.name===m.name);return {...m,...(mastery?{mastery}:{})};}):Identity.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
+  stability:state.stability,...(s.mechanicsVersion===2&&system==='arcane'?{scopedMastery:require('./independent-arcane-structural-control').allProfiles(p,p[keys.arcane].sessions,s.world.minutes)}:soulCandidate?{scopedMastery:soulProfiles,scopedReadiness:soulApplicationReadiness(p,state,soulProfiles,context)}:{}),...(s.mechanicsVersion===2?{intermediateStages:system==='arcane'?Depth.intermediates(p,s.world.minutes).map(m=>{const mastery=bridgeMastery.find(x=>x.scope.bridge.name===m.name);return {...m,...(mastery?{mastery}:{})};}):Identity.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
    stage:Number(stage),name:system==='arcane'?Number(stage)===4?'Dynamic Architecture':Arcane.SPEC[stage].name:Soul.SPEC[stage].name,
-   points:r.points,strain:r.strain,...(r.architecture?{architecture:structuredClone(r.architecture)}:{}),...(r.identity?{identity:structuredClone(r.identity)}:{}),formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
+   points:r.points,strain:r.strain,...(r.architecture?{architecture:structuredClone(r.architecture)}:{}),...(r.identity?{identity:structuredClone(r.identity),...(soulCandidate?{formationReadiness:soulFormationReadiness(p,state,Number(stage),r,context),individualApproaches:p[keys.soul].sessions.filter(x=>x.source.stage===Number(stage)&&x.source.accepted&&x.source.candidateResponse?.complete&&x.source.candidateResponse.individualApproach).map(x=>({operation:x.source.candidateResponse.operation,method:x.source.candidateResponse.individualApproach.method,completedMinute:endOf(x.source)}))}:{})}:{}),formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
 }
 module.exports={ORIGIN,NIGHT,APPLICATION,PERCEPTION,perceive:(s,p)=>Core.atomic(s,t=>perceive(t,p)),afterSoulDaily,verify,work:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k),afterNight,afterCandidateNight,privateStatus,arcaneControlAccount,afterDaily,usedDay,application:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>application(t,p,k)):application(s,p,k),controlWork:(s,p)=>Core.atomic(s,t=>controlWork(t,p))};

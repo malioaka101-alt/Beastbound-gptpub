@@ -481,26 +481,79 @@ function maintenance(s,r){
  return {earned:true,permanentConstitution:true,...(s.mechanicsVersion===2?Law.maintenanceScope(r.sessions,s.world.minutes):{currentlyObserved:!!last&&s.world.minutes<=last.maintainedUntil,...(last?{lastSupportedMinute:last.minute+last.actualMinutes,observedSupportUntil:last.maintainedUntil}:{})}),
   noAutoLossOfEarnedAnatomy:true};
 }
+function readinessContext(s,p){
+ const minute=s.world.minutes,day=Math.floor(minute/1440),site=s.world.location,w=Realm.peek(s),
+  body=s.table?.combatants?.['npc_'+p.id],life=w?.independentPersonLives?.people?.[p.id],
+  present=!!Presence.resolve(w,p.actorId,site,day,minute%1440)?.presence,
+  condition=body?Health.currentNpcWoundCondition(s,p.actorId):null,
+  conscious=!!body&&body.npcOrigin?.actorId===p.actorId&&body.status==='ok',
+  physicalReady=conscious&&!!condition&&body.wounds.every(x=>x===0)&&body.stamina>=1,
+  safeNow=physicalReady&&present&&p.status==='active'&&p.ageBand==='adult, exact birthday not established'&&
+   !!life&&Lives.verifyEntry(w,life)&&life.interests.includes('body')&&!!Places.location(s)&&!s.battle&&!s.encounter;
+ return {minute,day,site,present,physicalReady,safeNow,conscious,stamina:body?.stamina??null,
+  ordinaryWorkBlocked:!condition||!!condition.workAndOrdinaryPracticeBlocked,
+  rank:require('./independent-candidate-skills').at(p,'body',minute).rank,personalDayAvailable:Early.candidateUsedDay(p)<day};
+}
+function formationReadiness(p,r,cycle,v,c){
+ if(!v.physiology)return null;
+ if(v.completed)return {formed:true,nextTrial:null};
+ const action=v.strain>=5||Depth.ready(v.physiology)&&v.strain>2?'care':Depth.ready(v.physiology)?'form':'work',
+  previewMinutes=action==='form'?30:15,sp=decisionSpec(p,cycle,action,v.strain,c.rank);
+ return {formed:false,action,nextTrial:action==='work'?(v.physiology.load?Depth.SPEC[cycle].recovery:Depth.SPEC[cycle].load):null,
+  previewMinutes,observedLoadMinutes:v.physiology.load?.observedLoadMinutes??null,
+  eligible:eligible(r.cycles,cycle,action,null)&&(cycle!==7||!!support(p,r.cycles,cycle,c.day)),
+  safeNow:c.safeNow,physicalReady:c.physicalReady,present:c.present,personalDayAvailable:c.personalDayAvailable,
+  windowAvailable:c.minute%1440>=480&&c.minute%1440+previewMinutes<=1080,historyAvailable:r.sessions.length<480,
+  staminaRequired:sp.cost,affordable:c.stamina!==null&&c.stamina>=sp.cost,requiresFreshWitness:true,requiresIndependentDecision:true,noSuccessGuaranteed:true};
+}
+// Existing bounded footing support is an actual use of individual tissue,
+// not a new global attribute. Derive eligibility from the same source proof
+// used by the original local footing owner, not from a tissue's name.
+function tissueReadiness(s,p,cycle,t,c){
+ const proof=verifiedFootingProof(p,cycle,t.id,c.minute),action=t.strain>=5?'tissue-care':'tissue-work',
+  mode=decisionSpec(p,cycle,action,t.strain,c.rank);
+ return {practice:{action,staminaRequired:mode.cost,affordable:c.stamina!==null&&c.stamina>=mode.cost,
+  safeNow:c.safeNow,personalDayAvailable:c.personalDayAvailable,requiresFreshWitness:true,requiresIndependentDecision:true},
+  footing:{sourceEstablished:!!proof,sourceHash:proof?.sourceHash??null,
+   physicalReady:c.conscious&&!c.ordinaryWorkBlocked,present:c.present,
+   affordable:c.stamina!==null&&c.stamina>=1,sceneRequired:true,requiresFreshWitness:true,requiresIndependentDecision:true,
+   boundedBonus:proof?1:0,staminaWhenAccepted:1,noAutomaticMovementResistanceOrStacking:true}};
+}
+function adaptiveReadiness(s,p,r,profiles,c){
+ const state=expressionState(r.expressions,s.world.minutes),earned=historicalAdaptive(r,s.world.minutes);
+ if(!earned)return [];
+ return profiles.map(v=>({scope:structuredClone(v.scope),historicalMastery:v.degree,currentControl:v.currentlyApplicable,
+  sameLocalSite:v.scope.site===c.site,physicalReady:c.physicalReady,present:c.present,
+  personalDayAvailable:c.personalDayAvailable,active:state.active,cooldownRemaining:state.cooldownRemaining,
+  testedEnvelopes:v.tested.map(x=>{const sp=Law.adaptiveSpec(x.heldMinutes,p.mechanicalFoundation.baselineAttributes.con,c.rank,earned.strain);
+   return {heldMinutes:x.heldMinutes,...(x.variation?{variation:x.variation}:{}),staminaRequired:sp.cost,
+    affordable:c.stamina!==null&&c.stamina>=sp.cost};}),
+  requiresFreshWitness:true,requiresIndependentDecision:true,noAutomaticResistanceOrImmunity:true}));
+}
 function privateStatus(s,p){
  if(!verify(s,p))throw Error('Original individual Body physique evidence altered');
- const r=p.originalBodyLivingPhysiques;
- return {privateToGM:true,...(s.mechanicsVersion===2?{intermediateStages:Depth.intermediates(p,s.world.minutes),scopedMastery:ApplicationMastery.bodyProfiles(r?.expressions||[],s.world.minutes)}:{}),cycles:Object.entries(r?.cycles||{}).map(([k,v])=>({
-  cycle:Number(k),name:Law.SPEC[k].name,...(v.physiology?{physiology:structuredClone(v.physiology)}:{}),points:v.points,strain:v.strain,completed:v.completed,
+ const r=p.originalBodyLivingPhysiques,candidate=s.mechanicsVersion===2,context=candidate&&r?readinessContext(s,p):null,
+  profiles=candidate?ApplicationMastery.bodyProfiles(r?.expressions||[],s.world.minutes):[];
+ return {privateToGM:true,...(candidate?{intermediateStages:Depth.intermediates(p,s.world.minutes),scopedMastery:profiles,scopedReadiness:context&&r.cycles?.[6]?.completed?adaptiveReadiness(s,p,r,profiles,context):[]}:{}),cycles:Object.entries(r?.cycles||{}).map(([k,v])=>({
+  cycle:Number(k),name:Law.SPEC[k].name,...(v.physiology?{physiology:structuredClone(v.physiology),...(context?{formationReadiness:formationReadiness(p,r,Number(k),v,context)}:{})}:{}),points:v.points,strain:v.strain,completed:v.completed,
   formationSourceHash:v.formationSourceHash,sourceVerifiedCapacityGain:v.completed?Law.SPEC[k].bonus:0,
   individuallyObservedTissues:(v.tissues||[]).map(t=>({id:t.id,tissue:t.tissue,observedFunction:t.realFunction,
-   practicePoints:t.points,strain:t.strain,sourceHash:t.mapSourceHash,noAutomaticAbility:true}))})),
+   practicePoints:t.points,strain:t.strain,sourceHash:t.mapSourceHash,...(context?{functionalReadiness:tissueReadiness(s,p,Number(k),t,context)}:{}),noAutomaticAbility:true}))})),
   witnessedDecisions:r?.sessions.length||0,
   ...(r?.cycles?.[6]?.completed?{currentAdaptiveExpression:expressionState(r.expressions,s.world.minutes)}:{}),
   ...(r?.cycles?.[7]?.completed?{constitutionMaintenance:maintenance(s,r)}:{noEvolvedUpkeepEstablished:true})};
 }
-function footingProof(s,p,cycle,id,minute){
- if(!p?.originalBodyLivingPhysiques||!verify(s,p))return null;
+function verifiedFootingProof(p,cycle,id,minute){
  const rows=p.originalBodyLivingPhysiques.sessions.filter(x=>x.source.cycle===cycle&&
   (x.source.witness?.details?.tissueId??x.source.privateExercise?.tissueId)===id&&x.source.accepted&&
   x.source.minute+x.source.actualMinutes<=minute);
  const last=rows.at(-1),t=last?.source.tissueAfter;
  if(!last||!t||t.points<1||t.strain>=5||!t.mapSourceHash)return null;
  return {kind:'body',cycle,tissueId:id,sourceHash:last.seal,mapSourceHash:t.mapSourceHash};
+}
+function footingProof(s,p,cycle,id,minute){
+ if(!p?.originalBodyLivingPhysiques||!verify(s,p))return null;
+ return verifiedFootingProof(p,cycle,id,minute);
 }
 module.exports={ORIGIN,EXPRESSION,verify,afterDaily,afterTissueDaily:(s,ctx)=>afterDaily(s,ctx,true),work:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p)):work(s,p),privateStatus,footingProof,
  assume:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>expression(t,p,'assume')):expression(s,p,'assume'),release:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>expression(t,p,'release')):expression(s,p,'release')};

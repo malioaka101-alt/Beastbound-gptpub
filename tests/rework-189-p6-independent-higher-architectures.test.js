@@ -102,6 +102,7 @@ for(const system of ['arcane','soul'])test('candidate '+system+' higher formatio
  choose('success');const bad=witness(5,'map');let snapshot=JSON.stringify(s);A.throws(()=>owner.work(s,bad,system),/predecessor/);A.equal(JSON.stringify(s),snapshot);
  A.equal(act(4,'map','refuse').independentlyAccepted,false);A.equal(status().earnedStage,3);A.equal(phys().stamina,300);A.equal(status().currentEnergy,arc?35:28);
  tomorrow();const m=act(4,'map');A.equal(m.elapsedMinutes,5);A.equal(rows().at(-1).source.skillBefore,undefined);
+ if(!arc){const frozen=JSON.stringify(s),r=status().stages.find(x=>x.stage===4).formationReadiness;A.equal(r.nextOperation,'selfPattern');A.equal(r.personalDayAvailable,false);A.equal(r.requiresIndependentDecision,true);A.equal(JSON.stringify(s),frozen);}
  let before=JSON.stringify(s),w=witness(4,'practice');before=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/unused safe/);A.equal(JSON.stringify(s),before);
  tomorrow();choose('success');w=witness(4,'practice');before=JSON.stringify(s);ctrl.history=false;A.throws(()=>owner.work(s,w,system),/failed replay|source/);A.equal(JSON.stringify(s),before);ctrl.history=true;
  for(let stage=4;stage<=(arc?9:7);stage++){
@@ -130,7 +131,7 @@ for(const system of ['arcane','soul'])test('candidate '+system+' higher formatio
  }
  A.equal(JSON.stringify(get()[priorKey]),prior);A.equal(s.rngState,777);A.equal(s.player.mana,99);A.equal(s.player.soulReserve,99);
  if(arc){A.deepEqual(status().intermediateStages.map(x=>x.name),['Circle-Lattice Stabilisation','Field-Matrix Coherence','Astral Circuit Synthesis']);const stages=status().intermediateStages;for(const x of stages)A.equal(Depth.intermediates(get(),x.completedMinute-1).some(v=>v.name===x.name),false);}
- if(!arc){A.deepEqual(status().intermediateStages.map(x=>x.name),['Inner Pattern Consolidation','Sanctuary Resonance Integration']);for(const x of status().intermediateStages)A.equal(Identity.intermediates(get(),x.completedMinute-1).some(y=>y.name===x.name),false);}
+ if(!arc){A.ok(status().stages.every(x=>x.formationReadiness.formed&&x.individualApproaches.length===3));A.deepEqual(status().intermediateStages.map(x=>x.name),['Inner Pattern Consolidation','Sanctuary Resonance Integration']);for(const x of status().intermediateStages)A.equal(Identity.intermediates(get(),x.completedMinute-1).some(y=>y.name===x.name),false);}
  A.equal(status().capacity,arc?210:110);A.equal(status().earnedStage,arc?9:7);
  const badP=structuredClone(get());badP[key].candidateHandoff.energy++;A.equal(owner.verify(s,badP,system),false);
  const forged=structuredClone(get()),q=forged[key].sessions.find(x=>x.source.kind==='practice');q.source.candidateResponse.next++;q.seal=hash(q.source);A.equal(owner.verify(s,forged,system),false);
@@ -251,7 +252,8 @@ test('candidate Soul self-applications use exact earned formation, reserve, skil
   const out=use('pulse',{...witness(Ethics.FIELD,6,{radiusMetres:2,independentCounter:local,personalBoundary:phrase,boundedVariation}),radius:2,minutes:10});
   A.equal(out.result.completed,true);A.equal(out.q.energyBefore-out.q.energyAfter,4);A.equal(status().scopedMastery.find(x=>x.scope.counter===local).degree,degree);
  }
- A.equal(status().scopedMastery.find(x=>x.scope.counter===local).currentlyApplicable,true);A.equal(s.player.soulReserve,99);A.equal(s.rngState,777);
+ A.equal(status().scopedMastery.find(x=>x.scope.counter===local).currentlyApplicable,true);const freeze=JSON.stringify(s),ready=status().scopedReadiness.find(x=>x.scope.counter===local);A.equal(ready.historicalMastery,5);A.equal(ready.currentControl,true);A.equal(ready.sameLocalSite,true);A.equal(ready.testedEnvelopes[0].reserveRequired,4);A.equal(ready.requiresIndependentDecision,true);A.equal(JSON.stringify(s),freeze);
+ const stock=phys().stamina;phys().stamina=0;const depleted=status().scopedReadiness.find(x=>x.scope.counter===local);A.equal(depleted.historicalMastery,5);A.equal(depleted.physicalReady,false);A.ok(depleted.testedEnvelopes.every(x=>!x.affordable));phys().stamina=stock;A.equal(s.player.soulReserve,99);A.equal(s.rngState,777);
  console.log('P6 candidate Soul self-owned pulse, alternate application mastery, imprint and voluntary same-day revocation PASS');
 });
 

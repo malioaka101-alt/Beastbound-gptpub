@@ -1019,7 +1019,8 @@ function status(s){
     cumulativeObservedPractice:t.points,
     strain:t.strain,practicedSessions:t.practice.length,
     physicalFootingUses:(t.sceneSupports||[]).filter(x=>x.used!==null).length,
-    pendingPhysicalFootingChecks:(t.sceneSupports||[]).filter(x=>x.used===null).length
+    pendingPhysicalFootingChecks:(t.sceneSupports||[]).filter(x=>x.used===null).length,
+    ...(s.mechanicsVersion===2?{functionalReadiness:{footing:{sourceEstablished:t.points>=1&&t.strain<5,affordable:s.player.stamina>=1&&(s.table?.combatants?.player?.stamina??0)>=1,sceneRequired:true,requiresFreshWitness:true,boundedBonus:t.points>=1&&t.strain<5?1:0,staminaWhenResolved:1,noAutomaticMovementResistanceOrStacking:true}}}:{})
    }))})),
   orderFreedom:'Blood V and Adaptive VI may form before or after independently earned Nerve IV',
   ...(r?.cycles?.[6]?.transition?{currentAdaptiveExpression:adaptiveState(s),...(s.mechanicsVersion===2?{scopedMastery:Proof.M.bodyProfiles(Proof.prefix(r.cycles[6].expressions,s.world.minutes),s.world.minutes)}:{})}:{}),
