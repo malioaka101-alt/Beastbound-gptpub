@@ -185,7 +185,14 @@ console.log('P7 actual source-born Glassroot, Prismatic, Seam and Far-Anchor sco
     actualPermissionAndNoOtherBodyAffected:true,singleControlledLoadedStroke:true,noFractureProjectileOrUnresolvedHazard:true,
     actualConstantAlignedResistance:true,groundedLoadTransfer:contact}}};
  const before=JSON.stringify(s),t=L.witness(s,event,actorId,s.world.minutes,s.world.location),
-  reference=Physical.intrinsicChannels(Physical.readPlayer(s),t.keys);
+  view=Physical.readPlayer(s),reference=L.localReference(s,view,t);
+ A.equal(view.supportedIntrinsicRelative,null);
+ A.equal(view.modelledIntrinsic,null);
+ A.throws(()=>Physical.intrinsicChannels(view,t.keys),/intrinsic physical reference required/);
+ const unmarked=structuredClone(event);delete unmarked.details.localExertion.groundedLoadTransfer;
+ A.throws(()=>L.localReference(s,view,L.witness(s,unmarked,actorId,s.world.minutes,s.world.location)),/supported individual body/);
+ A.throws(()=>L.localReference(s,{...view,contributions:{meridian:{}}},t),/supported individual body/);
+ A.throws(()=>L.localReference(s,{...view,unresolvedCompatibility:[...view.unresolvedCompatibility,'origin-structures-require-coupling']},t),/supported individual body/);
  A.deepEqual(t.groundSupport,force(50));
  A.equal(Q.compare(reference.model.force,force(45))>=0,true);
  A.deepEqual(L.solve(t,reference,null).usefulMechanicalWork,Q.make('impact-work',4500n));
@@ -207,6 +214,12 @@ console.log('P7 actual source-born Glassroot, Prismatic, Seam and Far-Anchor sco
  A.deepEqual(result.usefulMechanicalWork,Q.make('impact-work',4500n));
  const reloaded=JSON.parse(JSON.stringify(s));
  A.equal(L.read(reloaded).rows.length,1);
+ A.deepEqual(Clock.read(reloaded).carry,elapsed);
+ const forged=structuredClone(reloaded),row=forged.table.localPhysicalApplications[0];
+ row.source.reference.relative.force=2000;
+ row.source.reference.model.force=Q.make('force',Q.validate(row.source.reference.baseline.force)*2n);
+ row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+ A.throws(()=>L.read(forged),/Inconsistent original local work/);
  const snapshot=JSON.stringify(reloaded);
  A.throws(()=>L.apply(reloaded,{witnessIndex:reloaded.log.length-1}));
  A.equal(JSON.stringify(reloaded),snapshot);

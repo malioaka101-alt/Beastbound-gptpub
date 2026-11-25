@@ -104,6 +104,13 @@ function birth(id,birthSource,grouped,origin,gParents,cParents,ancestry,cAncestr
 }
 // Consumers must obtain the record through the verified character owner.
 // No caller-facing action accepts a phenotype record or a condition factor.
+// Reconcile only the actual, isolated Rootward ground-transfer interface.
+// This is never permission to project other expressed anatomy or power.
+function rootwardOnly(p){
+ if(!C.supportsCatalogue(p?.source?.calibrationVersion,6)||!Array.isArray(p.loci))return false;
+ const active=p.loci.filter(l=>l.expression==='expressed');
+ return active.length===1&&active[0].templateId==='rootward-lineage';
+}
 function expressed(p,id){return !!p?.loci?.some(l=>l.templateId===id&&l.expression==='expressed');}
 // These local laws are consumed only inside existing, source-verified
 // exercises. No generic attribute/stat change, no extra reserve or roll.
@@ -215,4 +222,4 @@ function metabolicForce(p,{baseline,nutrition=1000,tissue=1000,thermalHeadroom=1
  return {force:Q.make('force',n+bonus),extra:Q.make('force',bonus),
   sustainedWorkStillRequiresActualMetabolicBudget:true};
 }
-module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,foldStrain,groundedSupport,playerProfile,actorProfile});
+module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,foldStrain,groundedSupport,rootwardOnly,playerProfile,actorProfile});

@@ -95,6 +95,29 @@ function historicalBaseline(s,ref,minute,keys){
   base=age>=3&&age<=120?require('./individual-physical-baseline').atAge(s.player.capabilityProfile.physicalBaseline.matureReference,age):null;
  return ref.age===age&&!!base&&keys.every(k=>eq(ref.baseline[k],base[k]));
 }
+// Rootward changes the interface, never the force of the body. Only the
+// isolated unrefined body's age-adjusted force is available in this scope.
+// Keep the ordinary all-channel projection and its safeguards untouched.
+function localReference(s,view,t){
+ if(!view.unresolvedCompatibility?.length)return P.intrinsicChannels(view,t.keys);
+ if(view.unresolvedCompatibility.length!==1||view.unresolvedCompatibility[0]!=='congenital-anatomy-requires-coupling'||
+  Object.keys(view.contributions).length!==0||!t.groundSupport||t.keys.length!==1||t.keys[0]!=='force'||
+  !view.modelledBaseline||!require('./congenital-phenotype').rootwardOnly(require('./congenital-phenotype').actorProfile(s,view.actorId)))
+  throw Error('Current supported individual body and unopposed local situation required');
+ return P.intrinsicChannels({...view,unresolvedCompatibility:[],supportedIntrinsicRelative:P.envelope([]),
+  modelledIntrinsic:view.modelledBaseline},t.keys);
+}
+function verifyScopedGroundReference(s,t,x){
+ if(!t.groundSupport)return true;
+ const p=require('./congenital-phenotype').actorProfile(s,x.actorId);
+ if(!require('./congenital-phenotype').rootwardOnly(p))return true;
+ // The only supported expressed Rootward transaction is unrefined,
+ // witnessed ground transfer. Replay cannot promote its receipt to
+ // an arbitrary cultivated multiplier or substitute another body.
+ return require('./player-bounded-physical-task').signatureAt(s,x.started).count===0&&
+  t.keys.length===1&&t.keys[0]==='force'&&x.reference?.relative?.force===1000&&
+  x.reference?.anatomyHash===hash({})&&eq(x.reference?.model,x.reference?.baseline);
+}
 function activeReference(ref,t){
  if(!t.ballistic&&!t.sustained)return ref;
  const {baseline,relative,model}=ref,keys=t.sustained&&!t.journey?['force']:['speed','acceleration'],pick=x=>Object.fromEntries(keys.map(k=>[k,x[k]]));
@@ -172,7 +195,7 @@ function read(s){
    objectKey=t.result.objectId?x.location+'|'+d.localSceneId+'|'+t.result.objectId:null,
    sustained=t.sustained?(t.journey?Travel():Sustain()).plan(d,x.reference,active,x.sustained?.maxStamina):null;
   if((sustained?!eq(sustained,x.sustained):x.sustained!==undefined)||used.has(d.applicationId)||(d.episodeElapsed!==undefined?x.clockOrdinal===undefined||!eq(x.elapsed,d.episodeElapsed):x.clockOrdinal!==undefined||x.finished!==x.started+d.episodeMinutes)||
-   !P.verifyIntrinsicChannels(x.reference,actorId,t.keys)||!historicalBaseline(s,x.reference,x.started,t.keys)||
+   !P.verifyIntrinsicChannels(x.reference,actorId,t.keys)||!historicalBaseline(s,x.reference,x.started,t.keys)||!verifyScopedGroundReference(s,t,x)||
    !eq(x.required,t.required)||!eq(x.result,solve(t,x.reference,active))||
    !Number.isSafeInteger(x.staminaBefore)||x.staminaBefore<(sustained?.staminaSpent??1)||x.staminaAfter!==x.staminaBefore-(sustained?.staminaSpent??1)||
    (sustained&&x.staminaBefore>sustained.maxStamina)||
@@ -192,14 +215,14 @@ function apply(s,{witnessIndex,...extra}={}){
  const trial=structuredClone(s),p=trial.player,c=trial.table.combatants?.player,started=trial.world.minutes,location=trial.world.location,
   prior=read(trial),view=P.readPlayer(trial);
  if(prior.rows.length>=4096||!c||c.stamina!==p.stamina||P.currentTaskBlockers(trial,c,p.conditions||[],1).length||
-  view.unresolvedCompatibility.length||c.ward||c.candidateMeridianReinforcement||c.candidateBurstCharge)
+  c.ward||c.candidateMeridianReinforcement||c.candidateBurstCharge)
   throw Error('Current supported individual body and unopposed local situation required');
  const event=structuredClone(trial.log[witnessIndex]),t=witness(trial,event,view.actorId,started,location),d=event.details,
   objectKey=t.result.objectId?location+'|'+d.localSceneId+'|'+t.result.objectId:null;
  if(objectKey)verifyObjectOwners(trial,null);
  if(prior.used.has(d.applicationId)||objectKey&&!matchesObject(prior.objects[objectKey],t,d))
   throw Error('Already committed opportunity or changed original object position, identity or known mass');
- const reference=P.intrinsicChannels(view,t.keys),
+ const reference=localReference(trial,view,t),
   amplification=d.localQiAmplification?A.prepare(trial,view,d,t.intent,c,d.elapsed):null,
   result=solve(t,reference,amplification),qiBefore=p.qi,staminaBefore=c.stamina,
   timing=d.episodeElapsed!==undefined?Clock().plan(trial,d.episodeElapsed):null,minutes=timing?.minutes??d.episodeMinutes,
@@ -218,4 +241,4 @@ function apply(s,{witnessIndex,...extra}={}){
  return {completed:true,kind:d.kind,...result,elapsedMinutes:minutes,...(timing?{elapsed:timing.elapsed,remainingSubMinute:timing.carryAfter}:{}),qiSpent:qiCost,...(sustained?{sustained}:{}),
   staminaSpent:staminaCost+(landing?paidStaminaAfter-landing.after.stamina:0),...(landing?{landingEffect:landing.outcome.result}:{}),check:null,noNewSkillOrPower:true,localSiteUnchanged:true};
 }
-module.exports=Object.freeze({ORIGIN,signature,witness,solve,sustainedPlan,objectHistory,matchesObject,verifyObjectOwners,read,apply});
+module.exports=Object.freeze({ORIGIN,signature,witness,localReference,solve,sustainedPlan,objectHistory,matchesObject,verifyObjectOwners,read,apply});

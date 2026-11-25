@@ -55,6 +55,10 @@ function opportunity(s,p,w,minute,site,presence,previousAge){
   !prose(d.independentVoluntaryOpportunityObservation)||d.noAssumedConsent!==true)
   throw Error('Actual independent unassisted local physical opportunity required');
  const t=L.witness(s,w,p.actorId,minute,site),ref=ageModel(p,d.independentAgeRange,minute,previousAge,t.keys);
+ const expressed=p.mechanicalFoundation.congenitalPhenotype?.loci?.some(l=>l.expression==='expressed');
+ if(expressed&&(!t.groundSupport||t.keys.length!==1||t.keys[0]!=='force'||Object.keys(ref.structures).length||
+  !require('./congenital-phenotype').rootwardOnly(require('./congenital-phenotype').actorProfile(s,p.actorId))))
+  throw Error('Independent expressed anatomy requires its supported local physiological scope');
  if(t.ballistic||!eq(t.interval,d.episodeElapsed))
   throw Error('Independent physical work requires its actual operation interval');
  return {d,t,ref,result:L.solve(t,ref,null)};
@@ -62,10 +66,12 @@ function opportunity(s,p,w,minute,site,presence,previousAge){
 function sourceActor(s,actorId){
  const view=P.readNpc(s,actorId),world=require('../world/simulation').peek(s),
   p=world.emergentPeople.people[actorId.slice(9)],body=s.table.combatants['npc_'+p.id];
- if(!view.supportedIntrinsicRelative||
+ const groundOnly=!view.supportedIntrinsicRelative&&Object.keys(view.contributions).length===0&&
+  require('./congenital-phenotype').rootwardOnly(require('./congenital-phenotype').actorProfile(s,actorId));
+ if((!view.supportedIntrinsicRelative&&!groundOnly)||
   !p.mechanicalFoundation.physicalBaseline||p.ageBand!=='adult, exact birthday not established')
   throw Error('Actual independent single-source adult physiology required');
- return {world,p,body,view};
+ return {world,p,body,view,groundOnly};
 }
 function read(s,actorId){
  const {p,body}=sourceActor(s,actorId),rows=s.table.independentLocalPhysicalApplications||[];
@@ -105,7 +111,7 @@ function apply(s,{actorId,witnessIndex,...extra}={}){
  if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
   !Number.isInteger(witnessIndex)||witnessIndex<0)
   throw Error('Original independent actor and witnessed opportunity required');
- const trial=structuredClone(s),{world,p,body,view}=sourceActor(trial,actorId),
+ const trial=structuredClone(s),{world,p,body,view,groundOnly}=sourceActor(trial,actorId),
   started=trial.world.minutes,location=trial.world.location,prior=read(trial,actorId),
   presence=require('../world/person-presence').resolve(world,actorId,location,Math.floor(started/1440),started%1440)?.presence,
   life=world.independentPersonLives?.people?.[p.id];
@@ -118,7 +124,7 @@ function apply(s,{actorId,witnessIndex,...extra}={}){
  const objectKey=t.result.objectId?location+'|'+d.localSceneId+'|'+t.result.objectId:null;
  if(objectKey){L.verifyObjectOwners(trial,actorId);if(!L.matchesObject(prior.objects[objectKey],t.t,d))throw Error('Changed original object position, identity or known mass');}
  if(prior.used.has(d.applicationId))throw Error('Already resolved independent opportunity');
- if(!eq(t.ref.relative,view.supportedIntrinsicRelative))throw Error('Historical independent anatomy disagrees with current verified owner');
+ if(!eq(t.ref.relative,groundOnly?P.envelope([]):view.supportedIntrinsicRelative))throw Error('Historical independent anatomy disagrees with current verified owner');
  const sustained=L.sustainedPlan(d,t.t,t.ref,null,body.maxStamina),cost=sustained?.staminaSpent??1;
  if(body.stamina<cost)throw Error('Actual independent endurance insufficient');
  const rngBefore=p.rngState,chance=require('./independent-original-discipline-preparation').chance(p),
