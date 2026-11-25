@@ -622,6 +622,9 @@ function read(s,base,motion){
  let pos=start(motion);const j=s.battle.tacticalActions;
  if(j===undefined)return pos;
  if(!pos)throw Error('Actions cannot bypass unfinished physical motion');
+ const Practice=require('./native-technique-practice');
+ if(j.initial.nativePracticeProtocol!==undefined&&j.initial.nativePracticeProtocol!==Practice.PROTOCOL)throw Error('Unverified native technique practice protocol');
+ if(j.initial.nativePracticeProtocol===Practice.PROTOCOL&&Practice.relevant(j.initial)&&s.table.tacticalEncounterHistory?.length)clockCarry(s);
  // Existing movement/impact replay already reconciled the initial
  // canonical body snapshot. Reexecute each deterministic check on a
  // private scratch copy; no second committed dice or wound.
@@ -674,7 +677,7 @@ function clockSplit(carry,elapsed){
 }
 function clockCarry(s){
  const rows=s.table.tacticalEncounterHistory||[],shared=require('./shared-world-clock').read(s);let end=-1;
- const seen=new Set();
+ const seen=new Set(),verifiedPrefix=[];
  if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid tactical encounter history');
  for(const row of rows){
   const q=row?.source;
@@ -692,10 +695,10 @@ function clockCarry(s){
    throw Error('Unverified tactical encounter clock history');
   if(q.origin==='candidate-tactical-arena-completion-v2')require('./tactical-arena').verifyArchived(s,q);
   else if(q.origin==='candidate-tactical-independent-completion-v2')require('./tactical-independent-field').verifyArchived(s,q);
-  else verifyArchivedActionChain(q,s);
+  else verifyArchivedActionChain(q,s,verifiedPrefix);
   const split=clockSplit(q.carryBefore,q.elapsed);
   if(q.finished!==q.started+split.minutes||!eq(q.carryAfter,split.remainder))throw Error('Unverified tactical time conservation');
-  end=q.finished;seen.add(q.openingSeal);
+  end=q.finished;seen.add(q.openingSeal);verifiedPrefix.push(row);
  }
  if((s.table.localPhysicalApplications||[]).some(x=>x.source?.clockOrdinal!==undefined))require('./player-local-physical-application').read(s);
  // The same original damage source survives completed combats and
@@ -703,8 +706,9 @@ function clockCarry(s){
  if(s.mechanicsVersion===2)require('./tactical-material-continuity').all(s);
  return shared.carry;
 }
-function verifyArchivedActionChain(q,s){
- const f=q.battle,j=f.tacticalActions,used=new Set();
+function verifyArchivedActionChain(q,s,verifiedPrefix=[]){
+ const f=q.battle,j=f.tacticalActions,used=new Set(),Practice=require('./native-technique-practice');
+ if(j.initial?.nativePracticeProtocol!==undefined&&j.initial.nativePracticeProtocol!==Practice.PROTOCOL)throw Error('Unverified native technique practice protocol');
  const space=f.originalSpace,first=space?.sourceEvent;
  if(!space||space.origin!=='original-engine-wildlife-encounter-distance'||
   space.beastId!==f.beastId||space.location!==f.tacticalOpening?.source?.location||
@@ -954,7 +958,7 @@ function verifyArchivedActionChain(q,s){
      a.force,a.extendedForceSupport,originalPlayerForce))
     throw Error('Archived originally earned Meridian/Body combat force must have its actual source-verified body and witnessed loaded observation');
   }
-  if(!require('./tactical-partner-support').verifyArchivedResponse(r.result.partnerResponse,r.witness,f.tacticalOpening,r.index,j.initial,r.intent,partnerRemaining))
+  if(!require('./tactical-partner-support').verifyArchivedResponse(r.result.partnerResponse,r.witness,f.tacticalOpening,r.index,j.initial,r.intent,partnerRemaining,verifiedPrefix))
    throw Error('Unverified archived independent partner opportunity and response');
   const action=r.result.partnerAction,physical=r.result.partnerResponse?.physicalInterposition;
   if(!!action!==!!physical)throw Error('Unverified historical third-body interposition');
@@ -1046,25 +1050,29 @@ function verifyArchivedActionChain(q,s){
    throw Error('Original three-body collision lacks actual third participant');
   const pn=r.result.partnerResponse?.nativeProtection;
   if(pn){
-   const law=require('./tactical-partner-native').lawForOrigin(pn.origin);
+   const law=require('./tactical-partner-native').lawForOrigin(pn.origin),
+    beast=j.initial.partnerSources?.rows?.find(x=>x.id===pn.beastId)?.beast,
+    cost=Practice.archived(j.initial,verifiedPrefix,beast,pn.visibilityContext,pn.refinement);
    if(!law||pn.energyBefore!==partnerRemaining.get(pn.beastId)||
-    pn.energySpent!==law.COST||pn.energyAfter!==pn.energyBefore-law.COST||
+    pn.energySpent!==cost||pn.energyAfter!==pn.energyBefore-cost||
     pn.energyAfter<0)
     throw Error('Unverified original independent partner native Energy');
    partnerRemaining.set(pn.beastId,pn.energyAfter);
   }
   const ability=r.result.nativeAbility;
   if(ability!==undefined){
-   const law=require('./tactical-native-visibility').archived(ability?.origin);
+   const law=require('./tactical-native-visibility').archived(ability?.origin),assessment=j.initial.collisionEnemyAssessment,
+    beast={id:f.beastId,species:assessment?.species,evolutionStage:assessment?.evolutionStage,techniques:law?[law.abilityName]:[]},
+    cost=Practice.archived(j.initial,verifiedPrefix,beast,ability.visibilityContext,ability.refinement);
    if(nativeEnergy===undefined||!ability||
-    Object.keys(ability).sort().join('|')!=='abilityName|beastId|effect|energyAfter|energyBefore|energySpent|noAdditionalCombatRoll|noPhysicalDamageInferred|origin|originalAuthoredPower|sightingHash|visibilityContext'||
+    Object.keys(ability).filter(k=>k!=='refinement').sort().join('|')!=='abilityName|beastId|effect|energyAfter|energyBefore|energySpent|noAdditionalCombatRoll|noPhysicalDamageInferred|origin|originalAuthoredPower|sightingHash|visibilityContext'||
     !law||ability.origin!==law.origin||ability.abilityName!==law.abilityName||
     ability.beastId!==f.beastId||
      !eq(ability.visibilityContext,r.witness?.details?.difficultyContexts?.player)||
     ability.sightingHash!==hash(f.originalSpace?.sourceEvent)||
     f.originalSpace?.sourceEvent?.details?.beastId!==f.beastId||
     ability.effect!==law.effect||ability.energyBefore!==nativeEnergy||
-    ability.energySpent!==law.cost||ability.energyAfter!==nativeEnergy-law.cost||
+    ability.energySpent!==cost||ability.energyAfter!==nativeEnergy-cost||
     ability.originalAuthoredPower!==law.power||
     ability.noAdditionalCombatRoll!==true||ability.noPhysicalDamageInferred!==true||
     r.result.enemyAction!==law.action||
@@ -1077,7 +1085,7 @@ function verifyArchivedActionChain(q,s){
     throw Error('Unverified archived individual native effect and energy');
    require('./situational-difficulty').validate(ability.visibilityContext);
    require('./tactical-native-visibility').verifyArchivedWitness(law,r.witness.details,ability.visibilityContext);
-   nativeEnergy-=law.cost;
+   nativeEnergy-=cost;
   }else if(['glimmer-veil','prism-flicker'].includes(r.result.enemyAction)||r.result.observedNativeAbility!==undefined)
    throw Error('Archived native ability witness lacks original Energy receipt');
   previous=x.seal;last=r.result;used.add(r.witnessHash);
@@ -1158,6 +1166,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
    reactions:reactions(trial),
    wardStart:wardState(trial),coverStart:structuredClone(f.playerCover??null),
    nativeEnergy:trial.beasts[f.beastId].energy,
+   nativePracticeProtocol:require('./native-technique-practice').PROTOCOL,
    partnerSources:require('./tactical-partner-support').sources(trial),partnerRound:f.round,
    // Retain original opponent anatomy even when three-body contact occurs
    // later than the first tactical action; no retroactive source created.
@@ -1179,6 +1188,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
    !eq(f.tacticalMaterials,initial.tacticalMaterialsStart))
    throw Error('Original physical site condition changed after the battlefield opened');
   f.tacticalMaterials=structuredClone(initial.tacticalMaterialsStart);
+  if(require('./native-technique-practice').relevant(initial)&&trial.table.tacticalEncounterHistory?.length)clockCarry(trial);
   f.tacticalActions={initial,initialSeal:hash(initial),rows:[]};
  }
  const j=f.tacticalActions,previous=j.rows.at(-1)?.seal??j.initialSeal,witnessHash=hash(witness);

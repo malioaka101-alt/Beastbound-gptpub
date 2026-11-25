@@ -68,18 +68,20 @@ function preflight(s,decision,d){
   !context||!factor||!['minor-obstacle','substantial-obstacle','major-obstacle'].includes(factor.level)||
   !prose(factor.reason)||!prose(context.observation))
   throw Error('Current witnessed native prismatic light manifestation, visible interference and timing required');
- return {...selected,visibilityContext:context};
+ const b=s.beasts[s.battle.beastId],refinement=require('./native-technique-practice').live(s,b,context);
+ return {...selected,visibilityContext:context,...(refinement?{refinement}:{})};
 }
 function commit(s,pick){
  if(!pick.chosen)throw Error('No independently chosen native prismatic light action to resolve');
  const b=s.beasts[s.battle.beastId],source=assess(s,b,b.combatAssessment);
  if(source.assessmentHash!==pick.assessmentHash||b.energy<source.energyCost)
   throw Error('No actual individual source-owned energy for Prism Flicker');
- const before=b.energy;b.energy-=source.energyCost;
+ const refinement=require('./native-technique-practice').assertLive(s,b,pick.visibilityContext,pick.refinement),cost=refinement?.energyCost??source.energyCost;
+ const before=b.energy;b.energy-=cost;
  return {internal:{origin:ORIGIN,abilityName:source.abilityName,effect:EFFECT,
   originalAuthoredPower:source.originalAuthoredPower,beastId:b.id,
   sightingHash:b.combatAssessment.nativeTechnique.sightingHash,energyBefore:before,
-  energySpent:source.energyCost,energyAfter:b.energy,noPhysicalDamageInferred:true,
+  energySpent:cost,energyAfter:b.energy,...(refinement?{refinement}:{}),noPhysicalDamageInferred:true,
   noAdditionalCombatRoll:true,visibilityContext:pick.visibilityContext},
  public:{abilityName:source.abilityName,observedEffect:OBSERVED_EFFECT,
   noAutomaticDamageOrCompelledBond:true}};

@@ -168,7 +168,7 @@ function response(s,event,index,intent){
   noAdditionalRollTimeOrResource:!nativeProtection&&!physicalInterposition,
   noContinuingConsentInferred:true};
 }
-function verifyArchivedResponse(q,event,opening,index,initial,intent,remaining){
+function verifyArchivedResponse(q,event,opening,index,initial,intent,remaining,verifiedPrefix=[]){
  const w=event?.details?.partnerOpportunity;
  if(q===undefined)return w===undefined&&event?.details?.partnerMistWitness===undefined&&
   event?.details?.partnerPrismWitness===undefined&&event?.details?.partnerInterpositionWitness===undefined;
@@ -176,6 +176,10 @@ function verifyArchivedResponse(q,event,opening,index,initial,intent,remaining){
   return false;
  try{
   const origin=fromSources(initial.partnerSources,opening,initial.partnerRound+index-1,remaining);
+  if(initial.nativePracticeProtocol!==undefined){
+   origin.table.tacticalEncounterHistory=verifiedPrefix;
+   origin.battle.tacticalActions={initial,rows:[]};
+  }
   if(event?.details?.partnerInterpositionWitness)
    require('./tactical-partner-interposition').prepare(origin,event,intent);
   return JSON.stringify(response(origin,event,index,intent))===JSON.stringify(q);

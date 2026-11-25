@@ -31,20 +31,21 @@ function preflight(s,b,choice,intent,d){
   !ctx||!prose(ctx.observation)||!v||!prose(v.reason)||
   !['minor-obstacle','substantial-obstacle','major-obstacle'].includes(v.level))
   throw Error('An independently chosen mist needs its witnessed opposing line and timing');
- const a=E.SPECIES.fenfox.ability;
+ const a=E.SPECIES.fenfox.ability,refinement=require('./native-technique-practice').live(s,b,ctx),cost=refinement?.energyCost??a.cost;
  return {origin:ORIGIN,beastId:b.id,species:b.species,abilityName:a.name,
   effect:a.effect,originalPower:a.power,abilityHash:hash(a),
-  energyBefore:b.energy,energySpent:a.cost,energyAfter:b.energy-a.cost,
+  energyBefore:b.energy,energySpent:cost,energyAfter:b.energy-cost,...(refinement?{refinement}:{}),
   witnessHash:hash(w),visibilityContext:ctx,noDamageBlindnessOrDurationInferred:true,
   noAdditionalCombatRoll:true};
 }
 function commit(s,q){
  if(!q)return;
- const b=s.beasts?.[q.beastId],a=E.SPECIES.fenfox?.ability;
+ const b=s.beasts?.[q.beastId],a=E.SPECIES.fenfox?.ability,
+  refinement=require('./native-technique-practice').assertLive(s,b,q.visibilityContext,q.refinement),cost=refinement?.energyCost??a.cost;
  if(!b||!a||q.origin!==ORIGIN||b.species!=='fenfox'||b.energy<5||
-  b.energy!==q.energyBefore||q.energySpent!==a.cost||
-  q.energyAfter!==b.energy-a.cost||q.abilityHash!==hash(a))
+  b.energy!==q.energyBefore||q.energySpent!==cost||
+  q.energyAfter!==b.energy-cost||q.abilityHash!==hash(a))
   throw Error('Partner veil cannot consume unverified original Energy');
- b.energy-=a.cost;
+ b.energy-=cost;
 }
 module.exports=Object.freeze({ORIGIN,OBSERVED,WITNESS,COST,chosen,preflight,commit});

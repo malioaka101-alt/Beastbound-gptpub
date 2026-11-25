@@ -35,20 +35,21 @@ function preflight(s,b,kind,intent,d){
   !context||!prose(context.observation)||!f||!prose(f.reason)||
   !['minor-obstacle','substantial-obstacle','major-obstacle'].includes(f.level))
   throw Error('Independently chosen Prism Flicker needs the actual short reflected light sightline and timing');
- const a=E.SPECIES.glasswing.ability;
+ const a=E.SPECIES.glasswing.ability,refinement=require('./native-technique-practice').live(s,b,context),cost=refinement?.energyCost??a.cost;
  return {origin:ORIGIN,beastId:b.id,species:b.species,abilityName:a.name,effect:a.effect,
   originalPower:a.power,abilityHash:hash(a),energyBefore:b.energy,
-  energySpent:a.cost,energyAfter:b.energy-a.cost,witnessHash:hash(w),
+  energySpent:cost,energyAfter:b.energy-cost,...(refinement?{refinement}:{}),witnessHash:hash(w),
   visibilityContext:context,noBlindnessDamageOrDurationInferred:true,
   noAdditionalCombatRoll:true};
 }
 function commit(s,q){
  if(!q)return;
- const b=s.beasts?.[q.beastId],a=E.SPECIES.glasswing?.ability;
+ const b=s.beasts?.[q.beastId],a=E.SPECIES.glasswing?.ability,
+  refinement=require('./native-technique-practice').assertLive(s,b,q.visibilityContext,q.refinement),cost=refinement?.energyCost??a.cost;
  if(!b||!a||q.origin!==ORIGIN||b.species!=='glasswing'||
-  b.energy!==q.energyBefore||b.energy<COST||q.energySpent!==a.cost||
-  q.energyAfter!==b.energy-a.cost||q.abilityHash!==hash(a))
+  b.energy!==q.energyBefore||b.energy<COST||q.energySpent!==cost||
+  q.energyAfter!==b.energy-cost||q.abilityHash!==hash(a))
   throw Error('Original Glasswing prismatic protection cannot spend unsupported native Energy');
- b.energy-=a.cost;
+ b.energy-=cost;
 }
 module.exports=Object.freeze({ORIGIN,OBSERVED,WITNESS,COST,chosen,preflight,commit});

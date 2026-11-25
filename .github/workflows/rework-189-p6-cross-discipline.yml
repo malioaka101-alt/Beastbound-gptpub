@@ -63,6 +63,14 @@ on:
       - rules/independent-original-higher-architectures.js
       - rules/technique-architecture.js
       - rules/cultivation-methods.js
+      - rules/native-technique-practice.js
+      - rules/tactical-native-mist.js
+      - rules/tactical-native-prism.js
+      - rules/tactical-partner-veil.js
+      - rules/tactical-partner-prism.js
+      - rules/tactical-partner-support.js
+      - tests/rework-189-p6-native-technique-practice.test.js
+      - tests/rework-189-p4-native-cooperation-regression.test.js
       - tests/rework-189-p6-cultivation-methods.test.js
       - rules/independent-original-body-living-physiques.js
       - rules/independent-original-body-nerve-sense-four.js
@@ -134,6 +142,8 @@ jobs:
           node tests/rework-189-p2-capability-response.test.js
           node tests/rework-189-p2-early-arcane.test.js
           node tests/beast-origin-integration.test.js
+          node tests/rework-189-p6-native-technique-practice.test.js
+          node tests/rework-189-p4-native-cooperation-regression.test.js
           node --check rules/independent-original-origin-research.js
           node --check rules/independent-original-origin-integration.js
           node --check rules/independent-original-human-evolution.js
