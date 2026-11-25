@@ -1,5 +1,5 @@
 name: Beastbound Candidate P6 Arcane Internal Control
-# Focused native checkpoint: autonomous Fourth Circle research and earlier regressions.
+# Focused native checkpoint: autonomous Fourth Circle research with bridge-status dependency.
 # No long trajectory duplication or campaign writes.
 on:
   push:
