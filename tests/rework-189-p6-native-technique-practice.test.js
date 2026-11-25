@@ -35,7 +35,7 @@ for(const [species,Partner] of [['fenfox',require('../rules/tactical-partner-vei
 }
 console.log('Native technique law: both native visibility mechanisms, individual/form boundary, real partner preflight/commit, refined expenditure and tamper refusal PASS (controlled prior evidence).');
 
-test('Independent Arcane study selects affordable original forms without extra dice or compulsory experimentation',()=>{
+{ // Independent Arcane study selects affordable original forms without extra dice or compulsory experimentation.
  const Study=require('../rules/independent-original-basic-techniques'),assert=require('node:assert/strict');
  const history=[{seal:'controlled-original-spark',source:{day:0,techniqueId:'arcane_spark',learned:true,studyDay:1}}];
  // Pure historical planning fixture; no claimed actual learned spell or roll.
@@ -61,4 +61,5 @@ test('Independent Arcane study selects affordable original forms without extra d
  const withoutConduit=Study.candidateStudyPlan([],1,3,1,100,{hasAptitude:true,conduit:false});
  assert.equal(withoutConduit.next.variationMode,undefined);
  assert.equal(JSON.stringify(history),before);
-});
+ console.log('Independent Arcane viable study selection and original replay law PASS (controlled planning evidence).');
+}
