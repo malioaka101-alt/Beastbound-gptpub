@@ -847,7 +847,7 @@ test('fresh authorised connected practice earns separate upper application maste
 
 
 test('fresh field survey and explicit advanced permission enable Field and Field-Matrix integration',()=>{
- const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,key,Field}=fixture('arcane',{intelligence:26});
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,key,Field}=fixture('arcane',{intelligence:30});
  for(let stage=4;stage<=5;stage++){
   if(stage>4)tomorrow();A.equal(act(stage,'map').independentlyAccepted,true);
   for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
@@ -856,7 +856,7 @@ test('fresh field survey and explicit advanced permission enable Field and Field
  const region=require('../world/lived-places').verifiedSiteRegion('crossing',null),apps=['field','fieldMatrix'],
   phrase='Actual measured local field boundary and authorised combined role envelope with isolated personal Mana and safe return.';
  const profile=app=>status().scopedMastery.find(m=>m.scope.application===app);
- function day(mode=null,radius=4,allow=true){
+ function day(mode=null,radius=4,allow=true,peakCondition=null){
   tomorrow();const day=Math.floor(s.world.minutes/1440),actorId=get().actorId;
   if(mode){
    s.world.minutes=day*1440+540;
@@ -865,7 +865,7 @@ test('fresh field survey and explicit advanced permission enable Field and Field
     actualMeasuredBoundary:phrase,actualAmbientReference:phrase,actualInterferenceCountertest:phrase,actualPermissionAndAuthority:phrase,actualSafeWithdrawal:phrase,
     authorisedConnectedControlLoad:2,actualLoadEnvelopeVerified:true,actualLoadEnvelope:phrase,actualLoadVariationCountertest:phrase,actualReturnAtBothLoads:phrase,
     authorisedConnectedExercises:allow?[mode]:[],actualCombinedRoleEnvelopeVerified:true,actualCombinedRoleEnvelope:phrase,
-    actualCombinedFailureCountertest:phrase,actualSafeCombinedReturn:phrase,authorisedPlannedInterruption:true,actualInterruptionBoundary:phrase,actualSafeRestartCountertest:phrase});
+    actualCombinedFailureCountertest:phrase,actualSafeCombinedReturn:phrase,authorisedPlannedInterruption:true,actualInterruptionBoundary:phrase,actualSafeRestartCountertest:phrase,...(peakCondition?{authorisedConnectedControlLoad:3,actualReturnAtAllThreeLoads:phrase,authorisedIndependentDesignExperiment:allow,actualNovelDesignTestBoundary:phrase,authorisedIndependentCondition:peakCondition,actualChangedStructuralCondition:phrase,actualConditionCountertest:phrase,actualMeasuredAmbientShift:true,actualAmbientShiftMeasurement:phrase}:{})});
    A.ok(Field.record(s,{actorId,witnessIndex:s.log.length-1}).opportunitySeal);
   }
   choose('success');const actor=get(),body=phys(),shift={hash:'shift'};
@@ -881,6 +881,12 @@ test('fresh field survey and explicit advanced permission enable Field and Field
    const forged=structuredClone(actor),bad=forged[key].sessions.at(-1);bad.source.sourceBasis.access.radiusMetres++;bad.seal=hash(bad.source);
    A.equal(owner.verify(s,forged,'arcane'),false);
   }
+  if(q.controlProtocol===Control.FIELD_DESIGN_PROTOCOL){
+   A.equal(q.sourceBasis.access.radiusMetres,4);A.equal(q.sourceBasis.noExternalDrawOrExpandedRadiusOrNewSpell,true);A.equal(q.sourceBasis.innovationAuthorisation.maximum,3);
+   A.equal(q.exercise.load,3);A.equal(q.exercise.mode,peakCondition==='load'?'basic':'independent');
+   if(peakCondition!=='load')A.equal(q.check.degree,'exceptional',JSON.stringify(q.check));
+   const forged=structuredClone(actor),bad=forged[key].sessions.at(-1);bad.source.sourceBasis.innovationAuthorisation.maximum=4;bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);
+  }
   return q;
  }
  for(let i=0;i<60&&!apps.every(a=>profile(a)?.degree===5);i++)A.ok(day());
@@ -893,6 +899,16 @@ test('fresh field survey and explicit advanced permission enable Field and Field
  for(let i=0;i<apps.length;i++)A.equal(day('integrated')?.controlProtocol,Control.FIELD_ADVANCED_PROTOCOL);
  for(const a of apps)A.equal(profile(a)?.degree,7);
  A.notEqual(day('integrated')?.controlProtocol,Control.FIELD_ADVANCED_PROTOCOL);
+ A.notEqual(day('peak',5,true,'load')?.controlProtocol,Control.FIELD_DESIGN_PROTOCOL);
+ A.notEqual(day('peak',4,false,'load')?.controlProtocol,Control.FIELD_DESIGN_PROTOCOL);
+ for(let i=0;i<apps.length;i++)A.equal(day('peak',4,true,'load')?.controlProtocol,Control.FIELD_DESIGN_PROTOCOL);
+ for(const a of apps){A.equal(profile(a)?.degree,7);A.equal(profile(a)?.stableLoad,3);}
+ const designs=new Map();for(let i=0;i<apps.length;i++){const q=day('peak',4,true,'interruption');A.equal(q?.controlProtocol,Control.FIELD_DESIGN_PROTOCOL);designs.set(q.scope.application,q.sourceBasis.innovationAuthorisation.designSeal);}
+ for(const a of apps)A.equal(profile(a)?.degree,8);
+ A.notEqual(day('peak',4,true,'interruption')?.controlProtocol,Control.FIELD_DESIGN_PROTOCOL);
+ for(let i=0;i<apps.length;i++){const q=day('peak',4,true,'ambient-shift');A.equal(q?.controlProtocol,Control.FIELD_DESIGN_PROTOCOL);A.equal(q.sourceBasis.innovationAuthorisation.designSeal,designs.get(q.scope.application));}
+ for(const a of apps){A.equal(profile(a)?.degree,9);A.equal(profile(a)?.stableLoad,3);}
+ A.notEqual(day('peak',4,true,'ambient-shift')?.controlProtocol,Control.FIELD_DESIGN_PROTOCOL);
  A.equal(JSON.stringify(status().stages),frozen);
- console.log('P6 controlled fresh authorised Field and Field-Matrix adaptation and integration through VII PASS');
+ console.log('P6 controlled fresh authorised Field and Field-Matrix adaptation, integration and independent design through IX PASS');
 });
