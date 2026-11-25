@@ -87,7 +87,7 @@ function project(s){
  const partners={...s.table.combatants};
  for(const [id,c] of Object.entries(j.initial.partnerBodies||{}))
   if(partners['beast:'+id])partners['beast:'+id]=structuredClone(c);
- return {...s,rngState:j.initial.rng,
+ const projected={...s,rngState:j.initial.rng,
   beasts:{...restored,...(j.initial.nativeEnergy!==undefined?{
    [f.beastId]:{...s.beasts[f.beastId],energy:j.initial.nativeEnergy}}:{})},
   player:{...s.player,stamina:p.stamina,...(j.initial.reserves?{mana:j.initial.reserves.mana,qi:j.initial.reserves.qi}:{})},
@@ -97,6 +97,7 @@ function project(s){
    ...(j.initial.tacticalMaterialsStart!==undefined?{
     tacticalMaterials:structuredClone(j.initial.tacticalMaterialsStart)
    }: {})}};
+ return j.initial.independentQiParticipant?require('./independent-original-qi-strike').restoreParticipant(projected,j.initial.independentQiParticipant):projected;
 }
 function start(motion){
  if(motion.pending||motion.closeRange?.collision&&!motion.impact?.postMotion)return null;
@@ -156,10 +157,8 @@ function profile(s,d,actor,physical,weapon=null,amplification=null){
   ...(localTolerance?{intrinsicToleranceSource:localTolerance.source,targetTissue}:{})};
 }
 function execute(s,position,intent,event,index,previousTiming=null,companion=null){
- // Until the independent personal debit and shared event replay are wired,
- // never silently consume an opportunity as an ordinary player-only action.
- if(event?.details?.independentQiContactOpportunity!==undefined)
-  throw Error('Independent Qi contact requires the original committed personal tactical action owner');
+ if(event?.details?.independentQiContactOpportunity!==undefined&&intent!=='guard')
+  throw Error('Independent Qi contact currently requires a stationary guard interval');
  if(event?.details?.localJourney!==undefined)throw Error('Sustained travel requires its original noncombat owner');
  const p=s.table.combatants.player,prior=p.candidateBurstCharge;
  // No charge survives a different action. Paid Qi is not refunded.
@@ -351,6 +350,10 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
  const pm=intrinsicMotion?intrinsicMotion.pm:intent==='withdraw'?1000n:intent==='advance'?-1000n:intent==='obstructed_advance'?-500n:0n,
   em=intrinsicMotion?intrinsicMotion.em:enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
  const pc=1,bc=['strike','approach','retreat'].includes(enemyAction)?1:0;
+ const independentOpportunity=d.independentQiContactOpportunity!==undefined;
+ if(independentOpportunity&&(intent!=='guard'||enemyAction!=='hold'||pm!==0n||em!==0n||companion||f.playerCover||
+  ['contactSchedule','obstruction','localMovement','localQiAmplification','physicalCoverInterception','humanWarningOpportunity','partnerOpportunity','partnerInterpositionWitness','standardScope'].some(k=>d[k]!==undefined)))
+  throw Error('Independent Qi contact requires actual isolated stationary guard and hold, not simultaneous unsupported movement or aid');
  if(p.stamina<pc||b.stamina<bc||gap+pm+em<0n||separation+pm+em>45000n||
   (!intrinsicMotion&&(n(physical.modelledBaseline.speed,'speed')<500n||n(physical.modelledBaseline.acceleration,'acceleration')<250n)))
   throw Error('Unsupported action expense, travel or collision');
@@ -427,6 +430,8 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   interposition.after=require('./tactical-partner-interposition').body(c);
  }
  }
+ const independentQiContact=independentOpportunity?require('./independent-original-qi-strike').resolveCandidateContact(s,event,position,index):null;
+ if(independentQiContact?.source.attack?.hit)outcomes.beast=independentQiContact.source.attack.wound;
  H.sync(s);
  if(pm!==0n&&s.battle.playerCover)s.battle.playerCover=null;
  // Non-operational participants cannot take a fresh action. Actual
@@ -469,7 +474,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
       ground:prepared.beast.check?.success?interposition.transmitted.ground:Q.make('impact-work','0')
     }: {})
    }: {})},
-  outcomes,...(materialBlock?{coverMaterialInterception:materialBlock}:{}),
+  outcomes,...(independentQiContact?{independentQiContact}:{}),...(materialBlock?{coverMaterialInterception:materialBlock}:{}),
   ...(interposition?{partnerAction:{beastId:interposition.beastId,
    combatantId:interposition.combatantId,before:interposition.before,after:interposition.after,
    effect:interposition.effect,originalOpposingCheck:prepared.beast.check,
@@ -490,6 +495,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.independentQiContact?{observedIndependentQiContact:{actorId:r.independentQiContact.source.actorId,accepted:r.independentQiContact.source.decision.source.accepted,hit:r.independentQiContact.source.attack?.hit??false,effect:r.independentQiContact.source.attack?.wound?.result??null}}:{}),
  ...(r.retainedBurst?{observedRetainedBurst:{techniqueId:r.retainedBurst.techniqueId,operation:r.retainedBurst.mode,qiSpent:r.retainedBurst.qiSpent,retainedQi:r.retainedBurst.next?.packetQi??0,releasedQi:r.retainedBurst.released,dissipatedQi:r.retainedBurst.dissipated,interrupted:r.retainedBurst.interrupted}}:{}),...(r.dissipatedBurst?{observedDissipatedBurst:r.dissipatedBurst}:{}),
  ...(r.localQiAmplification?{observedLocalQiAmplification:{techniqueId:r.localQiAmplification.techniqueId,channel:r.localQiAmplification.channel,qiSpent:r.localQiAmplification.qiSpent,oneActionOnly:true}}:{}),
  ...(r.intrinsicMovement?{observedIntrinsicMovement:{direction:r.intrinsicMovement.direction,distance:r.intrinsicMovement.distance,elapsed:r.intrinsicMovement.elapsed,noActivePower:r.localQiAmplification?.channel!=='movement'}}:{}),
@@ -612,7 +618,7 @@ function read(s,base,motion){
   previousTiming=result.mortalTiming??null;
   pos={...result.position,last:publicResult(result)};scratch.battle.round++;used.add(q.witnessHash);
  }
- if(!eq(bodies(scratch),bodies(s))||!eq(scratch.table.combatants.player.candidateBurstCharge??null,s.table.combatants.player.candidateBurstCharge??null)||
+ if((j.initial.independentQiParticipant&&!require('./independent-original-qi-strike').sameParticipant(scratch,s,j.initial.independentQiParticipant))||!eq(bodies(scratch),bodies(s))||!eq(scratch.table.combatants.player.candidateBurstCharge??null,s.table.combatants.player.candidateBurstCharge??null)||
   (j.initial.wardStart!==undefined&&!eq(wardState(scratch),wardState(s)))||
   (j.initial.reinforcementStart!==undefined&&
    !eq(require('./tactical-meridian-reinforcement').snapshot(scratch.table.combatants.player),
@@ -686,6 +692,7 @@ function verifyArchivedActionChain(q,s){
  // A closed battle may outlive short encounter logs or later ordinary
  // animal rest. Preserve the native spend from its signed ORIGINAL
  // tactical receipts; never compare to a changing future wildlife pool.
+ let independentQiPrior=null;
  let nativeEnergy=j.initial.nativeEnergy,
   remainingQi=j.initial.reserves?.qi,
   meridianMaintained=j.initial.reinforcementStart??null,retained=null;
@@ -705,6 +712,7 @@ function verifyArchivedActionChain(q,s){
    r.previous!==previous||r.witnessHash!==hash(r.witness)||used.has(r.witnessHash)||
    r.result?.position?.steps!==i+1||(last&&!eq(r.witness.details.elapsed,last.position.elapsed)))
    throw Error('Unverified archived original action commitment chain');
+  independentQiPrior=require('./independent-original-qi-strike').verifyArchivedContact(s,f,x,independentQiPrior);
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
   if(!require('./tactical-intrinsic-motion').verifyArchived(x,f.tacticalOpening.source.actorId)||!require('./tactical-intrinsic-contact').verifyArchived(x,f.tacticalOpening.source.actorId))throw Error('Unverified archived intrinsic local motion or contact');
   const qiAction=['qi_strike','qi_strike_surface'].includes(r.intent),
@@ -1124,6 +1132,10 @@ function step(s,{intent,witnessIndex,...extra}={}){
    partnerBodies:Object.fromEntries((trial.player.partnerIds||[])
     .filter(id=>trial.table?.combatants?.['beast:'+id])
     .map(id=>[id,structuredClone(trial.table.combatants['beast:'+id])]))};
+  if(witness?.details?.independentQiContactOpportunity!==undefined){
+   initial.independentQiParticipant=require('./independent-original-qi-strike').personalSnapshot(trial,witness.details.independentQiContactOpportunity.actorId);
+   initial.independentQiCarry=require('./shared-world-clock').read(trial).carry;
+  }
   if(f.tacticalMaterials!==undefined&&
    !eq(f.tacticalMaterials,initial.tacticalMaterialsStart))
    throw Error('Original physical site condition changed after the battlefield opened');
