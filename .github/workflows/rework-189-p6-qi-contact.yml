@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Qi Contact Assessment
 # Explicit isolated checkpoint only. No campaigns, writes or migration.
-# Verify actual player full-Gate, Sea, connected Web and directed circuit mastery parity.
+# Verify player Gate/Sea/Web/circuit and advanced structural mastery, with current scope readiness.
 on:
   push:
     branches:
