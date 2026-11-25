@@ -16,12 +16,24 @@ const DEFINITIONS=Object.freeze({
  living:{stage:6,key:'earnedSixth',aptitude:'tissue',roles:['resting-tissue','mana-interface','sensory-response','overload-isolation'],observations:['actualTissueResponse','actualSensoryRouting','actualBiologicalOverload','actualSafeTissueReturn']},
  astral:{stage:7,key:'earnedSeventh',aptitude:'soulThread',roles:['disconnected','astral-link','identity-boundary','feedback-isolation'],observations:['actualLocalLayerResponse','actualIdentityBoundary','actualSafeDisconnection','actualAstralInterference']},
  law:{stage:8,key:'earnedEighth',aptitude:'spellReconstruction',roles:['inactive-model','manifestation','energy-boundary','counterexample'],observations:['lawManifestation','observedLawLimit','actualEnergySupplyBoundary','actualLocalCounterexample']},
+ lattice:{stage:3,bridge:'circleLattice',aptitude:'concurrentMana',roles:['matrix-baseline','three-channel-feedback','oscillation-damping','isolated-return'],observations:['actualThreeChannelFeedback','actualOscillationDamping','actualStableMatrixReturn']},
+ fieldMatrix:{stage:5,bridge:'fieldMatrix',aptitude:'concurrentMana',roles:['matrix-baseline','field-boundary','ambient-coupling','feedback-isolation'],observations:['actualMatrixFieldCoherence','actualAmbientCounterpressure','actualFeedbackIsolation','actualFieldWithdrawal']},
+ astralCircuit:{stage:7,bridge:'astralCircuit',aptitude:'soulThread',roles:['disconnected','linked-circuit','identity-boundary','isolated-return'],observations:['actualLocalLayerResponse','actualIdentityBoundary','actualSafeDisconnection','actualCircuitContinuity']},
  network:{stage:9,key:'earnedNinth',aptitude:'concurrentMana',roles:['isolated-interface','network-coupling','feedback-isolation','collapse-containment'],observations:['physicalNetwork','feedbackIsolation','networkIsolation','actualCouplingResponse','actualCollapseBoundary','actualSafeWithdrawal','actualAccessAndEnergyLimit']}
 });
 const actor=s=>s.player.capabilityProfile.grouped.source.actorId;
 // Derived only from roots already replayed by the original formation owner.
 function formation(s,root,application){
  const sp=DEFINITIONS[application];if(!sp)return null;
+ if(sp.bridge){
+  const m=application==='lattice'?root.circleLattice?.earned:root[sp.bridge];
+  if(!m||m.after!==sp.stage||!m.sourceSeals?.length)return null;
+  const prior=application==='fieldMatrix'?root.earnedFifth:application==='astralCircuit'?root.earnedSeventh:root.earnedMatrix;
+  if(!prior)return null;
+  const site=application==='lattice'?null:s.table.arcaneArchitecture.higherCircles.circles[sp.stage].source.location;
+  return {...prior,sourceSeal:m.sourceSeals.at(-1),completedMinute:m.completedMinute,scope:structuredClone(m.scope),
+   bridge:{name:m.name,completedMinute:m.completedMinute,sourceSeals:[...m.sourceSeals]},site};
+ }
  if(sp.rite){
   const row=s.table?.powerPhysiology?.arcane?.candidateRites?.find(r=>r.source.target===sp.rite);
   if(!row||!root.earnedEarlyStructures.includes(sp.rite))return null;
@@ -31,11 +43,24 @@ function formation(s,root,application){
  if(application==='dual'||application==='matrix')return {...a,scope:{channels:sp.stage,geometry:application==='dual'?a.formation.integratedDesign:a.formation.matrixGeometry}};
  return a;
 }
+function bridgeScope(a,application){
+ const sp=DEFINITIONS[application];
+ return {application,stage:sp.stage,formationSeal:a.sourceSeal,architectureScope:structuredClone(a.scope),
+  ...(a.site?{site:a.site}:{}),...(application==='astralCircuit'?{layer:structuredClone(a.layer)}:{}),
+  aptitude:sp.aptitude,bridge:structuredClone(a.bridge)};
+}
 function scope(s,root,d,minute){
  const sp=DEFINITIONS[d?.application],a=formation(s,root,d?.application);
  if(!a||a.completedMinute>minute||d.formationSeal!==a.sourceSeal||!eq(d.architectureScope,a.scope)||
  !sp.observations.every(k=>prose(d[k]))||d.noNewStructureSpellOrExternalEffect!==true)return null;
  if(!require('../world/lived-places').location(s,d.location))return null;
+ if(sp.bridge){
+  if(!eq(d.bridgeSourceSeals,a.bridge.sourceSeals)||d.noDuplicateStructureOrBenefit!==true||a.site&&d.location!==a.site)return null;
+  if(d.application==='lattice'&&d.matrixFormationSeal!==a.scope.matrixFormationSeal)return null;
+  if(d.application==='fieldMatrix'&&d.measuredRadiusMetres!==a.scope.radiusMetres)return null;
+  if(d.application==='astralCircuit'&&!require('./arcane-higher-circles').structuralScopeProof(s,7,d,minute,a))return null;
+  return bridgeScope(a,d.application);
+ }
  if(d.application==='field'&&(d.measuredRadiusMetres!==a.scope.radiusMetres||!prose(d.actualFieldWithdrawal)))return null;
  if(d.application==='living'){
   const tissue=require('./meridian-physique-capability').anatomy(s,d.anatomySource);
@@ -62,6 +87,7 @@ function exercise(d,a){
  if(['integrated','independent'].includes(d.mode)&&
  (new Set(v).size!==n||!prose(d.actualConcurrentControl)||!prose(d.actualSafeIsolation)))return null;
  // Additional countertests belong to the actual higher-circle function.
+ if(a.bridge&&(!prose(d.actualCoupledComponentResponse)||!prose(d.actualIndependentReturnCountertest)))return null;
  if(a.stage===7&&(!prose(d.actualIdentityContinuityThroughout)||!prose(d.actualDisconnectedState)))return null;
  if(a.stage===8&&(!prose(d.actualBoundedModelComparison)||!prose(d.actualNoEffectBeyondLimit)))return null;
  if(a.stage===9&&(!prose(d.actualIsolatedInterfaceState)||!prose(d.actualNoUnaccountedDraw)))return null;
@@ -71,7 +97,11 @@ function exercise(d,a){
  return {mode:d.mode,load:d.load,interference:d.interference,order:[...v]};
 }
 function mastery(rows,a,minute){
- let degree=0,proof=[],lastAdverse=null,stableLoad=0,controlSeals=[],earnedMinute=null;
+ // An actual earned interstitial already demonstrates reliable basics.
+ // Do not count its integrated construction as repeated stable practice,
+ // innovation or a second paid exercise; retain exact original proof.
+ const credit=a.bridge&&a.bridge.completedMinute<=minute?a.bridge:null;
+ let degree=credit?2:0,proof=credit?[...credit.sourceSeals]:[],lastAdverse=null,stableLoad=0,controlSeals=[],earnedMinute=credit?.completedMinute??null;
  const successes=[],clean=[],innovations=[];
  function raise(n,rs){if(n>degree){degree=n;proof=[...new Set([...proof,...rs.map(r=>r.seal)])];earnedMinute=rs.at(-1).source.completedMinute;}}
  for(const r of rows){const q=r.source;if(q.completedMinute>minute||!eq(q.scope,a))continue;
@@ -100,7 +130,7 @@ function plan(s,a,e,rows,minute,attribute,rank,stability){
  const mod=Math.floor((attribute-10)/2)+2*rank;
  // Post-formation control is not another construction rite. Early essential
  // amounts and safe bounded regulation difficulty are candidate calibrations.
- const original=a.stage<=1?{dc:12,energy:1,stamina:1,modifier:mod}:
+ const original=a.application==='lattice'?Law.arcaneFourth('practice',15,attribute,rank,stability):a.stage<=1?{dc:12,energy:1,stamina:1,modifier:mod}:
  a.stage===2?{dc:17,energy:2,stamina:1,modifier:mod+require('./arcane-shared-original-circle-two').stabilityBonus(stability)}:
  a.stage===3?{dc:20,energy:4,stamina:1,modifier:mod+require('./arcane-shared-original-matrix').stabilityBonus(stability)}:
  a.stage===4?Law.arcaneFourth('practice',15,attribute,rank,stability):
@@ -144,7 +174,10 @@ function verify(s,root){
 function status(s,root=require('./arcane-early-capability').permanent(s)){
  if(s.mechanicsVersion!==2)throw Error('Candidate structural control required');
  const list=verify(s,root),scopes=[];for(const r of list)if(!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
- return {profiles:scopes.map(a=>mastery(list,a,s.world.minutes)),supportedApplications:Object.keys(DEFINITIONS),noNewStageOrTechnique:true};
+ const interstitialMastery=['lattice','fieldMatrix','astralCircuit'].flatMap(application=>{
+  const a=formation(s,root,application);return a?[mastery(list,bridgeScope(a,application),s.world.minutes)]:[];
+ });
+ return {profiles:scopes.map(a=>mastery(list,a,s.world.minutes)),interstitialMastery,supportedApplications:Object.keys(DEFINITIONS),noNewStageOrTechnique:true};
 }
 function work(s,{witnessIndex,...extra}={}){
  return C.atomic(s,t=>{
