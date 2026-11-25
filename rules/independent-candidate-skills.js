@@ -96,6 +96,7 @@ function verifySources(s,p){
  if(s?.mechanicsVersion!==2||!p)return false;
  try{
   timeline(p);
+  if(p.originalArcaneFieldOpportunities&&!require('./independent-arcane-field-opportunities').verify(s,p))return false;
   if((p.originalMeridianLadder||p.originalMeridianGates)&&!p.meridianTraining)return false;
   if(p.originalMeridianGates&&!p.originalMeridianLadder)return false;
   if(p.originalMeridianSea&&!p.originalMeridianGates)return false;
