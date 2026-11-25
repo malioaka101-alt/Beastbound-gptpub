@@ -41,6 +41,8 @@ function fixture(system){
  const Shared=load('../rules/arcane-structural-control',{'./core':Core,'../engine':E,'./capability-response':R,'./higher-architecture-shared-original-law':Law,'./build':Build,'./arcane-architecture-depth':Depth,'./scoped-capability-mastery':require('../rules/scoped-capability-mastery'),'node:crypto':Crypto,'./arcane-higher-circles':Arcane});
  const Field=load('../rules/independent-arcane-field-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'node:crypto':Crypto});
  deps['./independent-arcane-field-opportunities']=Field;
+ const Clinical=load('../rules/independent-arcane-tissue-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./independent-arcane-tissue-source':Tissue,'node:crypto':Crypto});
+ deps['./independent-arcane-tissue-opportunities']=Clinical;
  deps['../world/independent-original-power-days']=offscreen;
  const Control=load('../rules/independent-arcane-structural-control',{'../world/lived-places':require('../world/lived-places'),'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
  deps['./independent-arcane-structural-control']=Control;
@@ -80,7 +82,7 @@ function fixture(system){
   const result=owner.afterCandidateNight(s,get(),night,system,'offscreen');if(result)A.equal(status().currentEnergy,before+result.actualOriginalEnergyRestored);
   s.world.minutes+=600;}
  const rows=()=>get()[key].sessions;
- return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field};
+ return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field,Clinical,Tissue};
 }
 for(const system of ['arcane','soul'])test('candidate '+system+' higher formations conserve energy and historical capability',()=>{
  const f=fixture(system),{s,get,phys,owner,act,tomorrow,status,rows,witness,choose,formation,priorKey,key,ctrl}=f,arc=system==='arcane',prior=JSON.stringify(get()[priorKey]);
@@ -448,4 +450,73 @@ test('Fifth research consumes only fresh measured authorised field opportunities
  A.equal(formed,true);A.equal(status().earnedStage,5);A.deepEqual([...seen],['fieldBoundary','ambientCoupling','feedbackIsolation']);
  A.ok(status().intermediateStages.some(m=>m.name==='Field-Matrix Coherence'));
  console.log('P6 controlled authorised autonomous Fifth Circle original formation and dated access PASS');
+});
+
+
+test('Sixth research uses original personal tissue, voluntary examination, and paid component checks',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,key,Clinical,Tissue}=fixture('arcane');
+ for(let stage=4;stage<=5;stage++){
+  if(stage>4)tomorrow();
+  A.equal(act(stage,'map').independentlyAccepted,true);
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
+  tomorrow();A.equal(act(stage,'form').formed,true);
+ }
+ const region=require('../world/lived-places').verifiedSiteRegion('crossing',null),
+  phrase='A witnessed voluntary examination of the actual individual tissue, compatible Mana response, overload limit and safe disconnection.';
+ function context(day,site='crossing'){
+  const actor=get(),body=phys(),shift={hash:'shift'};
+  dailyProofs.set(day,{origin:'controlled-clinical-day-fixture',privatePhysicalSite:site,sourceRegionId:region,originalShiftProof:shift,day,actorId:actor.actorId});
+  return {actor,body,workDay:day,site,originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
+ }
+ for(let i=0;i<18&&!status().scopedMastery.some(m=>m.scope.application==='field'&&m.degree>=3);i++){
+  tomorrow();choose('success');const day=Math.floor(s.world.minutes/1440),ctx=context(day);
+  s.world.minutes=(day+1)*1440;A.ok(Control.afterDaily(s,ctx));
+ }
+ A.ok(status().scopedMastery.some(m=>m.scope.application==='field'&&m.degree>=3));
+ tomorrow();let day=Math.floor(s.world.minutes/1440),ctx=context(day);
+ s.world.minutes=(day+1)*1440;let frozen=JSON.stringify(s);
+ A.equal(owner.afterDaily(s,ctx),null);A.equal(JSON.stringify(s),frozen);
+ const seen=new Set();let formed=false;
+ for(let i=0;i<24&&!formed;i++){
+  tomorrow();day=Math.floor(s.world.minutes/1440);s.world.minutes=day*1440+540;
+  const actorId=get().actorId,d={origin:Clinical.WITNESS,actorId,location:'crossing',consentThroughMinute:day*1440+690,
+   voluntaryPersonalExamination:true,selfOnly:true,personalManaOnly:true,actualClinicalCountertest:phrase,actualSafeDisconnection:phrase,
+   anatomySource:{kind:'ordinary',tissueKey:'neural:peripheral'},architectureScope:{channels:Build.arcaneProfile(5).channels,tissueId:'neural-peripheral'},
+   actualExistingTissueAndManaCompatibility:true,noNewTraitOrganOrExternalConduit:true,noBypassOfCongenitalRestrictions:true,actualNerveOrSensoryResponse:phrase,biologicalOverloadLimit:phrase};
+  for(const change of [{voluntaryPersonalExamination:false},{selfOnly:false},{consentThroughMinute:day*1440+620},{anatomySource:{kind:'ordinary',tissueKey:'organ:invented'}}]){
+   Core.event(s,'story',phrase,{...d,...change});frozen=JSON.stringify(s);
+   A.throws(()=>Clinical.record(s,{actorId,witnessIndex:s.log.length-1}),/tissue|overload/i);A.equal(JSON.stringify(s),frozen);
+  }
+  Core.event(s,'story',phrase,d);A.ok(Clinical.record(s,{actorId,witnessIndex:s.log.length-1}).opportunitySeal);
+  const source=get().originalArcaneTissueOpportunities.at(-1);
+  A.equal(Clinical.verify(s,get()),true);frozen=JSON.stringify(s);
+  A.throws(()=>Clinical.record(s,{actorId,witnessIndex:s.log.length-1}),/tissue/i);A.equal(JSON.stringify(s),frozen);
+  choose(i===0?'refuse':'success');ctx=context(day);s.world.minutes=(day+1)*1440;
+  const energy=status().currentEnergy,stamina=phys().stamina,clock=s.world.minutes,log=JSON.stringify(s.log),
+   result=owner.afterDaily(s,ctx);A.ok(result);
+  const q=rows().at(-1).source;A.equal(q.stage,6);A.equal(q.witness,undefined);
+  A.equal(q.architectureExercise.access.opportunitySeal,source.seal);A.equal(q.architectureExercise.access.anatomy.actorId,actorId);
+  A.equal(q.architectureExercise.access.anatomy.tissueKey,'neural:peripheral');
+  A.equal(status().currentEnergy,energy-q.energySpent);A.equal(phys().stamina,stamina-q.staminaSpent);
+  A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);A.equal(s.player.mana,99);A.equal(s.rngState,777);
+  A.equal(owner.verify(s,get(),'arcane'),true);A.equal(owner.afterDaily(s,ctx),null);
+  const forged=structuredClone(get()),bad=forged[key].sessions.at(-1);
+  bad.source.architectureExercise.access.anatomy.tissueKey='organ:invented';bad.seal=hash(bad.source);
+  A.equal(owner.verify(s,forged,'arcane'),false);
+  if(q.candidateResponse?.complete)seen.add(q.candidateResponse.component);
+  if(i===0)A.equal(q.accepted,false);
+  formed=result.formed;
+ }
+ A.equal(formed,true);A.equal(status().earnedStage,6);A.deepEqual([...seen],['tissueInterface','nerveRouting','overloadControl']);
+ const before=JSON.stringify(status().stages);
+ for(let i=0;i<12&&!status().scopedMastery.some(m=>m.scope.application==='living');i++){
+  tomorrow();choose('success');day=Math.floor(s.world.minutes/1440);ctx=context(day);
+  s.world.minutes=(day+1)*1440;A.ok(Control.afterDaily(s,ctx));
+ }
+ A.ok(status().scopedMastery.some(m=>m.scope.application==='living'&&m.scope.anatomy.tissueKey==='neural:peripheral'));
+ A.equal(JSON.stringify(status().stages),before);
+ const transformed=structuredClone(get());transformed.originalHumanEvolution={rows:[{source:{kind:'recognition',accepted:true,minute:s.world.minutes-10,actualMinutes:5}}]};
+ A.equal(Clinical.founderSupportedAt(transformed,s.world.minutes),false);
+ A.equal(Clinical.founderSupportedAt(transformed,s.world.minutes-20),true);
+ console.log('P6 controlled voluntary autonomous Sixth Circle and post-formation personal tissue regulation PASS');
 });
