@@ -331,7 +331,7 @@ function careOriginal(s,p={}){
  if(net.constitutionCare.some(x=>x.source.witnessHash===w))
   throw Error('The individual maintenance work already received one original check');
  const minutes=p.minutes??45,
-  sourceLaw=require('./meridian-shared-original-advanced').maintenance({minutes}),
+  sourceLaw=require('./meridian-shared-original-advanced').maintenance({minutes},s,'player'),
   qiSpent=sourceLaw.qiSpent,staminaSpent=sourceLaw.staminaSpent;
  if(!I(s.player.qi,qiSpent,100000)||!I(s.player.stamina,staminaSpent,100000))
   throw Error('The changed body has real continuing metabolic Qi and Stamina costs');

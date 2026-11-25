@@ -54,10 +54,13 @@ function law(stage,{kind='practice',load=1,radius=3,
 }
 // Stage IX stays biological and finite. This is the ORIGINAL separate
 // Constitution.care source, not an automatic day-tick benefit or healing.
-function maintenance({minutes=45}={}){
+function maintenance({minutes=45}={},s=null,actorId='player'){
  if(!integral(minutes,15,480))
   throw Error('Real Stage IX personal metabolic maintenance time required');
- return {qiSpent:3,staminaSpent:2+Math.ceil(minutes/120),
+ const ordinaryCost=3,deep=s?.mechanicsVersion===2&&require('./meridian-shared-original-sea').deepBasinActor(s,actorId),
+  ratio=deep?require('./meridian-shared-original-sea').DEEP_BASIN:null,
+  qiSpent=deep?Math.ceil(ordinaryCost*ratio.maintenanceNumerator/ratio.maintenanceDenominator):ordinaryCost;
+ return {qiSpent,staminaSpent:2+Math.ceil(minutes/120),
   dc:19,attribute:'con',stabilityModifier:0,
   severeStabilityLoss:2,minutes,
   sourceOwner:SOURCE[9]+':care',

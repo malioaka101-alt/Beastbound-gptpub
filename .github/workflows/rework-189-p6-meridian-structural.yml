@@ -5,6 +5,11 @@ on:
     branches:
       - implementation/189-capability-rework
     paths:
+      - rules/meridian-shared-original-sea.js
+      - rules/meridian-shared-original-advanced.js
+      - 'rules/meridian-*-capability.js'
+      - world/independent-meridian-advanced.js
+      - world/independent-meridian-web.js
       - .github/workflows/rework-189-p6-meridian-structural.yml
       - rules/meridian-early-capability.js
       - rules/meridian-qi-strike.js

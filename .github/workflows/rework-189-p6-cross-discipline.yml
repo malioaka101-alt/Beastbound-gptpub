@@ -36,6 +36,9 @@ on:
       - world/independent-meridian-sea.js
       - world/independent-meridian-night-qi.js
       - rules/meridian-sea-capability.js
+      - 'rules/meridian-*.js'
+      - world/independent-meridian-web.js
+      - world/independent-meridian-advanced.js
       - rules/unified.js
       - rules/progress.js
       - rules/independent-original-human-evolution.js

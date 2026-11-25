@@ -66,9 +66,9 @@ function params(p,web,state,site,s,kind){
   noInheritedBiologicalTrait:true,
   noPeopleOrTerritoryControlled:true};
 }
-function plan(p,state,x,kind){
+function plan(s,p,state,x,kind){
  if(kind==='care'){
-  const law=Law.maintenance({minutes:45});
+  const law=Law.maintenance({minutes:45},s,p.actorId);
   return {law,qiSpent:law.qiSpent,staminaSpent:law.staminaSpent,
    modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.con-10)/2),
    dc:law.dc,minutes:45};
@@ -128,7 +128,7 @@ function compute(s,p,web,state,q,sourceHash,shared=null){
   x.noPeopleOrTerritoryControlled!==q.noPeopleOrTerritoryControlled)
   return null;
  const skill=candidate?shared.before('cultivation',q.startMinute):null,rankBonus=candidate?2*skill.rank:0;
- const policy=plan(p,state,x,next);
+ const policy=plan(s,p,state,x,next);
  policy.modifier+=rankBonus;
  if(candidate&&(q.originalSkillRankBonus!==rankBonus||q.personalityAtAttempt!==p.personality||!q.accepted&&(q.skillBefore!==undefined||q.skillAfter!==undefined)||(!q.accepted||next!=='practice')&&q.candidateResponse!==undefined))return null;
  const
@@ -327,7 +327,7 @@ function afterDaily(s,ctx){
  const target=next==='resonance'?7:r.track.target,
   x=params(p,web,r,ctx.site,s,next);
  if(!x)return null;
- const policy=plan(p,r,x,next),shared=candidate?require('../rules/independent-candidate-skills').timeline(p):null,skill=candidate?shared.before('cultivation',ctx.workDay*1440+600):null;
+ const policy=plan(s,p,r,x,next),shared=candidate?require('../rules/independent-candidate-skills').timeline(p):null,skill=candidate?shared.before('cultivation',ctx.workDay*1440+600):null;
  const rankBonus=candidate?2*skill.rank:0;policy.modifier+=rankBonus;
  let skillProof=null,actualCheck=null;
  // No unrecorded decision/die when this human lacks the energy/body

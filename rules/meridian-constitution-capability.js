@@ -47,7 +47,7 @@ function check(s,a,f,domain,kind,formed){
  if(kind==='practice')need(prose(d.tissueChange,24,850)&&prose(d.metabolicCost,24,850),'measured adaptation and metabolism required');
  else if(kind==='form')need(prose(d.sustainedPhysiology,24,850)&&prose(d.counterEvidence,24,850)&&prose(d.observedTradeoff,24,850),'independent functional formation and limit required');
  else need(prose(d.physicalMaintenance,24,850)&&prose(d.observedLimit,24,850),'real physical maintenance and limiting conditions required');
- const law=kind==='care'?Law.maintenance({minutes:a.minutes}):Law.law(9,{kind,stability:b.stabilityBefore,minutes:a.minutes}),
+ const law=kind==='care'?Law.maintenance({minutes:a.minutes},s,'player'):Law.law(9,{kind,stability:b.stabilityBefore,minutes:a.minutes}),
   loss=kind!=='form'&&a.check?.degree==='severe failure'?2:0,
   result=Web.check(s,{...a,startedMinute:a.minute,checkEvent:a.rollEvent,checkEventHash:a.rollEventHash},law,
    Math.floor((b.constitution-10)/2)+2*b.rank+law.stabilityModifier,law.qiSpent,law.staminaSpent,loss);

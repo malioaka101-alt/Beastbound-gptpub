@@ -774,3 +774,35 @@ test('A genuinely held basic Qi Strike page informs the original paid learning c
  A.equal(owner.verify(s,forged),false);A.equal(QiOwner.historicalLearned(s,forged,s.world.minutes,bad.seal),null);
  A.equal(owner.verify(s,get()),true);A.equal(s.rngState,777);A.equal(s.player.qi,99);
 });
+
+
+test('staged Deep-Basin independent original Web through IX preserves the reserve and pays actual metabolic maintenance',()=>{
+ const f=fixture(true,'person_1',true),{s,p,body,ctx,daily,rest,Advanced,Night}=f;
+ const active=()=>Night.active(p,true)?.[1];
+ const tick=(kind='success')=>{
+  const before=active().energy.currentQi,z=daily(kind),r=active();
+  if(z){const q=r.sessions.at(-1).source;A.equal(q.energyBefore.currentQi,before);A.equal(q.energyAfter.currentQi,before-q.qiSpent);}
+  const missing=r.energy.maxQi-r.energy.currentQi,night=rest();
+  A.equal(night?.restoredQi??0,Math.min(6,missing));
+  return z;
+ };
+ const stages=[],capacities=[];
+ for(let i=0;i<90&&(p.originalMeridianAdvanced?.stage??p.originalMeridianWeb?.stage??4)<9;i++){
+  const z=tick();if(z?.formed){const r=active();stages.push(r.stage);capacities.push(r.energy.maxQi);}
+ }
+ A.deepEqual(stages,[5,6,7,8,9]);
+ // Original Stage V–IX fixture has a single Extraordinary segment; actual
+ // final ordinary capacity is 696, not 696 multiplied by prior capacity.
+ A.equal(capacities.at(-1),1044);A.equal(active().energy.flow,30);
+ A.equal(active().energy.recovery,80);A.equal(Advanced.verify(s,p),true);
+ A.equal(active().originalConstitutionBurden,0);
+ while(active().energy.currentQi<5)tick('refuse');
+ tick('injury');const failed=active().sessions.at(-1).source;
+ A.equal(failed.action,'care');A.equal(failed.qiSpent,5);A.equal(failed.stabilityLoss,2);
+ A.equal(active().originalConstitutionBurden,2);
+ tick('success');const done=active().sessions.at(-1).source;
+ A.equal(done.action,'care');A.equal(done.qiSpent,5);A.equal(active().originalConstitutionBurden,1);
+ A.equal(Advanced.verify(s,p),true);A.equal(s.rngState,777);A.equal(s.player.qi,99);A.equal(s.log.length,0);
+ const bad=structuredClone(p),q=bad.originalMeridianAdvanced.sessions.at(-1);
+ q.source.qiSpent=3;q.seal=hash(q.source);A.equal(Advanced.verify(s,bad),false);
+});
