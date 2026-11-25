@@ -336,7 +336,15 @@ function applicationPlan(s,p,state,q,history){
   if(!int(radius,1,100000)||!int(q.radius,1,radius)||d.radiusMetres!==q.radius||
    !prose(d.independentCounter,24)||!prose(d.personalBoundary,24))return null;
  }
- return A.applicationSpec(kind,q.plannedMinutes,q.radius,p.mechanicalFoundation.baselineAttributes.wis,0);
+ if(s.mechanicsVersion===2){
+  const formation=state.stages[phase],form=history.find(x=>x.seal===formation?.formationSeal);
+  if(!form?.source.check?.success||!formation.identity?.scope||
+   q.formationSeal!==form.seal||!eq(q.identityScope,formation.identity.scope)||
+   d.formationSeal!==q.formationSeal||!eq(d.identityScope,q.identityScope)||
+   d.noOtherIdentityAccess!==true||d.noExternalSoulPower!==true||
+   !int(q.candidateSkillRank,0,100))return null;
+ }
+ return A.applicationSpec(kind,q.plannedMinutes,q.radius,p.mechanicalFoundation.baselineAttributes.wis,q.candidateSkillRank??0);
 }
 function applyApplication(state,q,sp,check){
  if(!q.accepted)return;
@@ -377,7 +385,7 @@ function replay(s,p,system,base){
     q.completedMinute>s.world.minutes)return null;
    state.lastDay=q.day;state.lastEnd=q.completedMinute;used.add(q.witnessHash);history.push(row);continue;
   }
-  if(candidate&&q?.origin!==ORIGIN&&!(system==='arcane'&&q?.origin===External.ORIGIN&&q.purpose===External.PURPOSE))return null;
+  if(candidate&&q?.origin!==ORIGIN&&!(system==='soul'&&q?.origin===APPLICATION)&&!(system==='arcane'&&q?.origin===External.ORIGIN&&q.purpose===External.PURPOSE))return null;
   if(q?.origin===Study.ORIGIN){
    if(system!=='arcane'||!Study.verifyRow(s,p,row,'higher',state.stage,state.energy,state.capacity,state.lastEnd,studies))return null;
    studies.push(row);state.energy=q.manaAfter;state.lastEnd=q.endMinute;continue;
@@ -410,10 +418,13 @@ function replay(s,p,system,base){
     q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||
     q.energyBefore!==state.energy||q.stabilityBefore!==state.stability||
     !int(q.staminaBefore)||!int(q.staminaAfter))return null;
+   const skill=candidate?timeline.before('cultivation',q.minute):null;
+   if(candidate?q.candidateSkillRank!==skill.rank:q.candidateSkillRank!==undefined)return null;
    const sp=applicationPlan(s,p,state,q,history),rng={rngState:q.rngBefore};
    if(!sp||state.energy<sp.reserve||q.staminaBefore<sp.stamina||
     q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance))return null;
    const check=q.accepted&&sp.dc!==null?checkRecord(Core.die(rng,20),sp):null;
+   if(candidate&&check){const before=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillBefore,before)||!eq(q.skillAfter,skill))return null;}else if(q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
    applyApplication(state,q,sp,check);
    if(!eq(q.check,check)||q.rngAfter!==rng.rngState||
     q.energyAfter!==state.energy||q.stabilityAfter!==state.stability||
@@ -628,7 +639,7 @@ function controlWork(s,{actorId,witnessIndex,...extra}={}){
  return {actorId,independentlyAccepted:q.accepted,completed:!!q.check?.success,elapsedMinutes:q.actualMinutes,privateToGM:true,noNewStageOrTechnique:true};
 }
 function application(s,{actorId,witnessIndex,minutes,id,summary,memoryIndex,radius,...extra}={},kind){
- if(s.mechanicsVersion===2)throw Error('Candidate higher Soul applications require separate functional integration');
+ const candidate=s.mechanicsVersion===2;
  if(Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
   !int(witnessIndex,0,s.log.length-1))throw Error('Original individual Soul application needs a fresh actual witness');
  const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],body=s.table?.combatants?.['npc_'+p?.id],
@@ -636,7 +647,8 @@ function application(s,{actorId,witnessIndex,minutes,id,summary,memoryIndex,radi
   present=p&&Presence.resolve(w,actorId,site,day,start%1440),witness=structuredClone(s.log[witnessIndex]);
  if(!p||!People.verify(w,p)||p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||
   !r||!present?.presence||body?.npcOrigin?.actorId!==actorId||body.status!=='ok'||s.battle||s.encounter||
-  !Places.location(s,site)||usedDay(p,day))throw Error('Original present earned Soul practitioner and unused personal day required');
+  !Places.location(s,site)||(candidate?Early.candidateUsedDay(p)>=day:usedDay(p,day))||candidate&&(s.table?.activeTacticalPursuit||body.wounds.some(x=>x!==0)))throw Error('Original present earned Soul practitioner and unused personal day required');
+ if(candidate&&!require('./independent-candidate-skills').verifySources(s,p))throw Error('Original candidate Soul sources required');
  const state=replay(s,p,'soul',prior(s,p,'soul'));
  if(!state||state.lastEnd>start||r.sessions.length>=960||
   r.sessions.some(x=>x.source.witnessHash===hash(witness)))throw Error('Original Soul source or application slot unavailable');
@@ -652,6 +664,9 @@ function application(s,{actorId,witnessIndex,minutes,id,summary,memoryIndex,radi
  }
  if(kind==='revoke')q.originalImprintSeal=r.sessions.find(x=>x.source.origin===APPLICATION&&
   x.source.kind==='imprint'&&x.source.imprintId===id&&x.source.accepted)?.seal;
+ if(candidate){const phase={healing:4,imprint:5,revoke:5,pulse:6}[kind],formation=state.stages[phase];
+  q.formationSeal=formation?.formationSeal;q.identityScope=structuredClone(formation?.identity?.scope);q.candidateSkillRank=require('./independent-candidate-skills').at(p,'soul',start).rank;
+ }
  const sp=applicationPlan(s,p,state,q,r.sessions);
  if(!sp||state.energy<sp.reserve||body.stamina<sp.stamina||
   start%1440+plannedMinutes>1440)throw Error('Actual original Soul application prerequisites, time and resources required');
@@ -662,6 +677,7 @@ function application(s,{actorId,witnessIndex,minutes,id,summary,memoryIndex,radi
   const roll=Core.check(s,{modifier:sp.modifier,dc:sp.dc,independentRngOwner:p,privateDisplay:true,
    label:p.name+' original personal Soul '+kind});
   check=checkRecord(roll.roll,sp);body.stamina-=sp.stamina;
+  if(candidate){const skill=require('./independent-candidate-skills').at(p,'soul',start);q.skillBefore=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(day/6));q.skillAfter=skill;}
  }
  Object.assign(q,{rngBefore,rngAfter:p.rngState,personality:p.personality,fatigue:p.fatigue,
   chance,choice,accepted,check,actualMinutes:accepted?plannedMinutes:5,staminaBefore,staminaAfter:body.stamina});
@@ -718,4 +734,4 @@ function privateStatus(s,p,system){
    stage:Number(stage),name:system==='arcane'?Number(stage)===4?'Dynamic Architecture':Arcane.SPEC[stage].name:Soul.SPEC[stage].name,
    points:r.points,strain:r.strain,...(r.architecture?{architecture:structuredClone(r.architecture)}:{}),...(r.identity?{identity:structuredClone(r.identity)}:{}),formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
 }
-module.exports={ORIGIN,NIGHT,APPLICATION,verify,work:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k),afterNight,afterCandidateNight,privateStatus,arcaneControlAccount,afterDaily,usedDay,application,controlWork:(s,p)=>Core.atomic(s,t=>controlWork(t,p))};
+module.exports={ORIGIN,NIGHT,APPLICATION,verify,work:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k),afterNight,afterCandidateNight,privateStatus,arcaneControlAccount,afterDaily,usedDay,application:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>application(t,p,k)):application(s,p,k),controlWork:(s,p)=>Core.atomic(s,t=>controlWork(t,p))};
