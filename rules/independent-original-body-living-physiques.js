@@ -229,7 +229,7 @@ function expressionVerify(s,p,r,body){
    !eq(q.woundsBefore,[0,0,0])||q.mentalEffects!==Law.ADAPTIVE_MENTAL||
    q.noAutomaticResistanceOrAbility!==true)return false;
   const old=expressionState(history,q.minute),earned=historicalAdaptive(r,q.minute),skill=candidate?timeline.before('survival',q.minute):null;
-  if(candidate&&(q.candidateSkillRank!==skill.rank||q.witness.details.formationSeal!==earned?.formationSeal||q.witness.details.noNewSpeciesTraitOrAutomaticResistance!==true||q.witness.details.selfOnly!==true)||!candidate&&q.candidateSkillRank!==undefined)return false;
+  if(candidate&&(q.actualMinutes!==1||q.candidateSkillRank!==skill.rank||q.witness.details.formationSeal!==earned?.formationSeal||q.witness.details.noNewSpeciesTraitOrAutomaticResistance!==true||q.witness.details.selfOnly!==true)||!candidate&&q.candidateSkillRank!==undefined)return false;
   if(!earned||!eq(earned,q.earned)||q.kind==='assume'&&(old.active||old.cooldownRemaining)||
    q.kind==='release'&&(!old.active||q.activationSeal!==old.activationSeal))return false;
   const roll={rngState:q.rngBefore};
@@ -298,7 +298,7 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   woundsBefore,woundsAfter:[...body.wounds],activeFrom:window?.activeFrom??null,
   activeUntil:window?.activeUntil??null,cooldownUntil:window?.cooldownUntil??null,
   mentalEffects:Law.ADAPTIVE_MENTAL,noAutomaticResistanceOrAbility:true};
- if(candidate){source.candidateSkillRank=skill.rank;if(check){source.skillBefore=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(day/6));source.skillAfter=skill;}}
+ if(candidate){source.actualMinutes=1;source.candidateSkillRank=skill.rank;if(check){source.skillBefore=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(day/6));source.skillAfter=skill;}}
  r.expressions=[...rows,{source,seal:hash(source)}];
  E.advance(s,1);World.finalizeTime(s,start);
  if(!verify(s,p))throw Error('Original independent adaptation failed historical replay');
