@@ -220,6 +220,11 @@ console.log('P7 actual source-born Glassroot, Prismatic, Seam and Far-Anchor sco
  row.source.reference.model.force=Q.make('force',Q.validate(row.source.reference.baseline.force)*2n);
  row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
  A.throws(()=>L.read(forged),/Inconsistent original local work/);
+ const stripped=structuredClone(reloaded),strippedRow=stripped.table.localPhysicalApplications[0];
+ delete strippedRow.source.witness.details.localExertion.groundedLoadTransfer;
+ const hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ strippedRow.source.witnessHash=hash(strippedRow.source.witness);strippedRow.seal=hash(strippedRow.source);
+ A.throws(()=>L.read(stripped),/Inconsistent original local work/);
  const snapshot=JSON.stringify(reloaded);
  A.throws(()=>L.apply(reloaded,{witnessIndex:reloaded.log.length-1}));
  A.equal(JSON.stringify(reloaded),snapshot);

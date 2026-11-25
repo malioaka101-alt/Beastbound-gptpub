@@ -9,7 +9,7 @@ function load(path,deps){
  Vm.runInNewContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{
   if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k];},m,m.exports,structuredClone);return m.exports;
 }
-function fixture(stage=false){
+function fixture(stage=false,rootward=false){
  const actorId='emergent:person_1',id='person_1',minute=600,
   p={id,actorId,name:'Independent person',originHash:'origin',personality:'steady',fatigue:0,rngState:1,status:'active',
    ageBand:'adult, exact birthday not established',mechanicalFoundation:{seal:'foundation',physicalBaseline:{matureReference:Base.reference({str:10,dex:12,con:10,int:10,wis:10,cha:10})}}},
@@ -19,23 +19,33 @@ function fixture(stage=false){
  const w={emergentPeople:{people:{[id]:p}},independentPersonLives:{people:{[id]:{id}}}},
   c={npcOrigin:{seal:'body',location:'crossing'},status:'ok',stamina:8,maxStamina:8,wounds:[0,0,0],boxes:[3,3,3]},
   s={mechanicsVersion:2,world:{minutes:minute,location:'crossing'},player:{stamina:9,qi:99},rngState:777,table:{realm:w,combatants:{npc_person_1:c}},log:[]};
+ // Controlled identity/presence boundaries; genuine immutable independent
+ // foundation and congenital owner. Fixed independently computed seed.
+ if(rootward){
+  Object.assign(w,{worldSeed:32997,mechanicsVersion:2,constitutionCatalogueVersion:6});
+  p.birthSource={id,mechanicalFoundationVersion:2,constitutionCatalogueVersion:6,fixture:'rootward-contact'};
+  p.originHash=hash(p.birthSource);sh.originHash=p.originHash;delete sh.hash;sh.hash=hash(sh);
+  p.mechanicalFoundation=require('../world/person-mechanical-foundations').build(w,p);
+  A.equal(require('../world/person-mechanical-foundations').verify(w,p),true);
+  A.equal(require('../rules/congenital-phenotype').rootwardOnly(require('../rules/congenital-phenotype').actorProfile(s,actorId)),true);
+ }
  const get=x=>x.table.realm.emergentPeople.people[id],E=require('../engine'),
   structures=require('../rules/independent-bounded-force').structuresAt;
  const Projection=require('../rules/independent-physical-projection');
  const phys={...P,readNpc:x=>{const contributions=Projection.at(get(x),x.world.minutes);
-  return {contributions,supportedIntrinsicRelative:Object.keys(contributions).length>1?null:P.envelope(Object.values(contributions).map(c=>c.relativePermille))};}};
+  return {contributions,supportedIntrinsicRelative:rootward||Object.keys(contributions).length>1?null:P.envelope(Object.values(contributions).map(c=>c.relativePermille))};}};
  const playerBase=Base.reference({str:10,dex:10,con:10,int:10,wis:10,cha:10});
  Object.assign(s.player,{maxStamina:9,rift:{},livedYears:{age:25,nextBirthdayInDays:300},capabilityProfile:{grouped:{source:{actorId:'test-player'}},physicalBaseline:{seal:'player-baseline',matureReference:playerBase}}});
  s.table.combatants.player=require('../rules/combat').makeCombatant({name:'Player',toughness:10,defense:12,stamina:9});
  const playerView={actorId:'test-player',contributions:{},condition:{status:'ok',age:25},unresolvedCompatibility:[],modelledNotMeasured:true,
   modelledBaseline:playerBase,modelledIntrinsic:playerBase,supportedIntrinsicRelative:P.envelope([])};
- const L=load('../rules/player-local-physical-application',{'./typed-quantity':Q,'./physical-capability':{...P,readPlayer:()=>playerView},
+ const L=load('../rules/player-local-physical-application',{'./congenital-phenotype':require('../rules/congenital-phenotype'),'./typed-quantity':Q,'./physical-capability':{...P,readPlayer:()=>playerView},
   './tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion'),'./tactical-local-qi-amplification':{spend:()=>{}},'../engine':E,'node:crypto':Crypto,
   './shared-world-clock':Clock,'./local-vertical-physics':require('../rules/local-vertical-physics'),
   './local-sustained-travel':require('../rules/local-sustained-travel'),'./meridian-sustained-local-work':require('../rules/meridian-sustained-local-work'),
   './player-bounded-physical-task':require('../rules/player-bounded-physical-task'),'./individual-physical-baseline':Base,
   './world':{finalizeTime:()=>{}},'./unified':{sync:()=>{}},'./independent-local-physical-application':{read:(...args)=>N.read(...args)}});
- const N=load('../rules/independent-local-physical-application',{'./typed-quantity':Q,'./physical-capability':phys,'./individual-physical-baseline':Base,
+ const N=load('../rules/independent-local-physical-application',{'./congenital-phenotype':require('../rules/congenital-phenotype'),'./typed-quantity':Q,'./physical-capability':phys,'./individual-physical-baseline':Base,
   './player-local-physical-application':L,'./shared-world-clock':Clock,'./core':Core,'../engine':E,'node:crypto':Crypto,
   './independent-bounded-force':{structuresAt:structures},'./independent-physical-projection':Projection,
   '../world/simulation':{peek:x=>x.table.realm},'../world/person-presence':{resolve:realm=>({presence:realm.emergentPeople.people[id].shift})},
@@ -232,4 +242,37 @@ test('independent later Circle and Thread completion adds only source-supported 
   const invalid=structuredClone(p);if(arc)invalid[key].sessions[1].source.integrityAfter=3;else invalid[key].sessions[1].source.integratedAfter=false;
   A.throws(()=>Project.at(invalid,600),/formation integrity/);
  }
+});
+
+
+test('isolated source-sealed independent Rootward local stroke, voluntary refusal, restricted physiology and replay',()=>{
+ const f=fixture(false,true),{s,N,actorId}=f;
+ function choose(accept){for(let seed=1;seed<10000;seed++){const z={rngState:seed};if((Core.die(z,100)<=59)===accept){f.get(s).rngState=seed;return z.rngState;}}throw Error('fixture seed');}
+ function stroke(name,from,to,contact='direct-sole',mark=true){
+  const i=f.add(name,from,to),d=s.log[i].details,elapsed=q('elapsed',1000000);
+  delete d.localMovement;Object.assign(d,{kind:'force',episodeElapsed:elapsed,localExertion:{
+   objectId:'rootward-load',objectName:'Rootward load',force:q('force',45),distance:q('distance',100),elapsed,
+   loadAndContactObservation:obs,destinationAndSupportObservation:obs,actualPermissionAndNoOtherBodyAffected:true,
+   singleControlledLoadedStroke:true,noFractureProjectileOrUnresolvedHazard:true,actualConstantAlignedResistance:true,
+   ...(mark?{groundedLoadTransfer:{contact,surface:'firm-rootable-soil',ordinaryContactLimit:q('force',40),terrainLimit:q('force',80),observation:obs}}:{})
+  }});return i;
+ }
+ const bad=stroke('ground_unmarked','gate','yard','direct-sole',false),before=JSON.stringify(s);
+ A.throws(()=>N.apply(s,{actorId,witnessIndex:bad}),/supported local physiological scope/);A.equal(JSON.stringify(s),before);
+ const mediated=stroke('ground_mediated','gate','yard','mediated'),pre=JSON.stringify(s);
+ A.throws(()=>N.apply(s,{actorId,witnessIndex:mediated}),/grounded interface/);A.equal(JSON.stringify(s),pre);
+ const next=choose(true),i=stroke('ground_accepted','gate','yard'),done=N.apply(s,{actorId,witnessIndex:i});
+ A.equal(done.accepted,true);A.deepEqual(done.usefulMechanicalWork,q('impact-work',4500));
+ A.equal(done.reference,undefined);A.equal(done.choice,undefined);
+ A.equal(f.get(s).rngState,next);A.equal(s.rngState,777);A.equal(s.player.stamina,9);A.equal(s.player.qi,99);
+ A.equal(s.table.combatants.npc_person_1.stamina,7);A.equal(s.world.minutes,600);
+ A.deepEqual(Clock.read(s).carry,q('elapsed',1000000));
+ const decline=choose(false),j=stroke('ground_refused','yard','shop'),no=N.apply(s,{actorId,witnessIndex:j});
+ A.equal(no.accepted,false);A.equal(f.get(s).rngState,decline);A.equal(s.table.combatants.npc_person_1.stamina,7);
+ A.deepEqual(Clock.read(s).carry,q('elapsed',1000000));A.equal(N.read(s,actorId).used.size,2);
+ const reloaded=JSON.parse(JSON.stringify(s));A.equal(N.read(reloaded,actorId).used.size,2);
+ const forged=structuredClone(reloaded),row=forged.table.independentLocalPhysicalApplications[0];
+ delete row.source.witness.details.localExertion.groundedLoadTransfer;
+ row.source.witnessHash=hash(row.source.witness);row.seal=hash(row.source);
+ A.throws(()=>N.read(forged,actorId),/supported local physiological scope/);
 });

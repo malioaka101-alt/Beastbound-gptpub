@@ -108,9 +108,12 @@ function localReference(s,view,t){
   modelledIntrinsic:view.modelledBaseline},t.keys);
 }
 function verifyScopedGroundReference(s,t,x){
- if(!t.groundSupport)return true;
- const p=require('./congenital-phenotype').actorProfile(s,x.actorId);
- if(!require('./congenital-phenotype').rootwardOnly(p))return true;
+ // Old catalogue/ordinary receipts require no new dependency. For versioned
+ // Rootward births check even a receipt whose witness marker was stripped.
+ if(!t.groundSupport&&!(s.campaign?.constitutionCatalogueVersion>=6))return true;
+ const C=require('./congenital-phenotype'),p=C.actorProfile(s,x.actorId);
+ if(!p?.loci?.some(l=>l.templateId==='rootward-lineage'&&l.expression==='expressed'))return true;
+ if(!t.groundSupport||!C.rootwardOnly(p))return false;
  // The only supported expressed Rootward transaction is unrefined,
  // witnessed ground transfer. Replay cannot promote its receipt to
  // an arbitrary cultivated multiplier or substitute another body.
