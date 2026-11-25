@@ -39,7 +39,8 @@ function fixture(system,{intelligence=20}={}){
   verifyEvidence:(_s,_p,q)=>JSON.stringify(q.offscreenOpportunity)===JSON.stringify(dailyProofs.get(q.day))&&q.originalShiftHash==='shift'&&q.originalSceneHash===hash(q.offscreenOpportunity)
  };
  const Shared=load('../rules/arcane-structural-control',{'./core':Core,'../engine':E,'./capability-response':R,'./higher-architecture-shared-original-law':Law,'./build':Build,'./arcane-architecture-depth':Depth,'./scoped-capability-mastery':require('../rules/scoped-capability-mastery'),'node:crypto':Crypto,'./arcane-higher-circles':Arcane});
- const Field=load('../rules/independent-arcane-field-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'node:crypto':Crypto});
+ const Station=load('../world/arcane-field-research-sites',{'../engine':E,'../rules/core':Core,'./lived-places':require('../world/lived-places'),'./emergent-people':deps['../world/emergent-people'],'./simulation':deps['../world/simulation'],'node:crypto':Crypto});
+ const Field=load('../rules/independent-arcane-field-opportunities',{'../world/arcane-field-research-sites':Station,'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'node:crypto':Crypto});
  deps['./independent-arcane-field-opportunities']=Field;
  const Clinical=load('../rules/independent-arcane-tissue-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./independent-arcane-tissue-source':Tissue,'node:crypto':Crypto});
  deps['./independent-arcane-tissue-opportunities']=Clinical;
@@ -88,7 +89,7 @@ function fixture(system,{intelligence=20}={}){
   const result=owner.afterCandidateNight(s,get(),night,system,'offscreen');if(result)A.equal(status().currentEnergy,before+result.actualOriginalEnergyRestored);
   s.world.minutes+=600;}
  const rows=()=>get()[key].sessions;
- return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field,Clinical,Tissue,Astral,LocalLaw,Network};
+ return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field,Clinical,Tissue,Astral,LocalLaw,Network,Station};
 }
 for(const system of ['arcane','soul'])test('candidate '+system+' higher formations conserve energy and historical capability',()=>{
  const f=fixture(system),{s,get,phys,owner,act,tomorrow,status,rows,witness,choose,formation,priorKey,key,ctrl}=f,arc=system==='arcane',prior=JSON.stringify(get()[priorKey]);
@@ -1006,4 +1007,57 @@ test('personal higher structural innovation requires exact design and real disti
  }
  A.equal(JSON.stringify(status().stages),frozen);
  console.log('P6 controlled personal Dynamic, Circle-Lattice and Living innovation and actual distinct-condition replication through IX PASS');
+});
+
+
+test('standing calibrated field station enables independently chosen Fifth research without repeated witnessed access',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,Station}=fixture('arcane');
+ A.equal(act(4,'map').independentlyAccepted,true);
+ for(let i=0;i<6&&status().stages[0].points<6;i++){tomorrow();A.equal(act(4,'practice').independentlyAccepted,true);}
+ tomorrow();A.equal(act(4,'form').formed,true);
+ const region=require('../world/lived-places').verifiedSiteRegion('crossing',null),
+  phrase='Actual installed calibrated local field reference, exclusive permission and safe withdrawal, no external energy draw.';
+ function context(day,site='crossing'){
+  const actor=get(),body=phys(),shift={hash:'shift'};
+  dailyProofs.set(day,{origin:'controlled-station-day-fixture',actorId:actor.actorId,privatePhysicalSite:site,sourceRegionId:region,originalShiftProof:shift,
+   originalShiftHash:'shift',independentDailySourceHash:hash({actorId:actor.actorId,day}),dailyProof:{action:'practice',focus:'arcane'},day});
+  return {actor,body,workDay:day,site,originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
+ }
+ for(let i=0;i<10&&!status().scopedMastery.some(m=>m.scope.application==='dynamic'&&m.degree>=3);i++){
+  tomorrow();choose('success');const day=Math.floor(s.world.minutes/1440),ctx=context(day);s.world.minutes=(day+1)*1440;A.ok(Control.afterDaily(s,ctx));
+ }
+ A.ok(status().scopedMastery.some(m=>m.scope.application==='dynamic'&&m.degree>=3));
+ tomorrow();const day=Math.floor(s.world.minutes/1440),actorId=get().actorId,details={origin:Station.WITNESS,actorId,location:'crossing',
+  radiusMetres:4,firstDay:day+1,lastDay:day+40,actualInstalledCalibratedReference:true,explicitStandingIndividualPermission:true,
+  exclusiveMorningSlot:true,personalManaOnly:true,isolatedFromOthers:true,actualPhysicalInstallation:phrase,actualMeasuredBoundary:phrase,
+  actualCalibratedAmbientReference:phrase,actualContestableInterferenceReference:phrase,actualAuthorityAndVoluntaryAccess:phrase,actualSafeWithdrawal:phrase};
+ Core.event(s,'story',phrase,{...details,explicitStandingIndividualPermission:false});
+ A.throws(()=>Station.record(s,{actorId,witnessIndex:s.log.length-1}),/bounded research window/);
+ Core.event(s,'story',phrase,details);const {stationSeal}=Station.record(s,{actorId,witnessIndex:s.log.length-1});A.ok(stationSeal);
+ A.throws(()=>Station.record(s,{actorId,witnessIndex:s.log.length-1}),/exclusive bounded/);
+ A.equal(Station.verify(s),true);
+ let formed=false;
+ for(let i=0;i<24&&!formed;i++){
+  tomorrow();choose(i===0?'refuse':'success');const day=Math.floor(s.world.minutes/1440),ctx=context(day);
+  s.world.minutes=(day+1)*1440;const energy=status().currentEnergy,stamina=phys().stamina,log=JSON.stringify(s.log),clock=s.world.minutes;
+  const q={minute:day*1440+600,day,site:'crossing',offscreenOpportunity:dailyProofs.get(day)};
+  A.equal(Station.at(s,get(),{...q,site:'foreign'}),null);
+  A.equal(Station.at(s,get(),{...q,offscreenOpportunity:{...q.offscreenOpportunity,dailyProof:{action:'study',focus:'arcane'}}}),null);
+  const result=owner.afterDaily(s,ctx);A.ok(result);const x=rows().at(-1).source;
+  A.equal(x.witness,undefined);A.equal(x.architectureExercise.access.stationReference.stationSeal,stationSeal);
+  A.equal(x.architectureExercise.access.noNewAmbientMeasurementOrSuccessfulSurveyAssumed,true);
+  A.equal(status().currentEnergy,energy-x.energySpent);A.equal(phys().stamina,stamina-x.staminaSpent);
+  A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);A.equal(s.player.mana,99);A.equal(s.rngState,777);
+  A.equal(owner.verify(s,get(),'arcane'),true);A.equal(owner.afterDaily(s,ctx),null);
+  const forged=structuredClone(get()),bad=forged.originalArcaneHigherArchitecture.sessions.at(-1);
+  bad.source.architectureExercise.access.stationReference.stationSeal='foreign';bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);
+  formed=result.formed;
+ }
+ A.equal(formed,true);A.equal(status().earnedStage,5);A.equal(get().originalArcaneFieldOpportunities,undefined);
+ tomorrow();Core.event(s,'story',phrase,{origin:Station.CLOSE,stationSeal,location:'crossing',actualWithdrawalOrClosure:true,actualAuthorityAndReason:phrase});
+ A.equal(Station.withdraw(s,{stationSeal,witnessIndex:s.log.length-1}).withdrawn,true);
+ A.equal(Station.verify(s),true);A.equal(owner.verify(s,get(),'arcane'),true);
+ const next=Math.floor(s.world.minutes/1440),ctx=context(next);s.world.minutes=(next+1)*1440;
+ A.equal(Station.at(s,get(),{day:next,minute:next*1440+600,site:'crossing',offscreenOpportunity:dailyProofs.get(next)}),null);
+ console.log('P6 controlled standing field station Fifth formation and historical withdrawal replay PASS');
 });
