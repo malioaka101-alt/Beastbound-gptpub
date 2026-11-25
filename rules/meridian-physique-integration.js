@@ -303,6 +303,7 @@ function status(s){
    id:x.id,tissue:x.source.tissue,points:x.points,required:TARGET,
    physicalLimit:x.source.limit})),
   integrated:stage>=7,
+  ...(s.mechanicsVersion===2&&stage>=7?{constitutionalResonance:require('./meridian-early-capability').permanent(s).earnedPhysique?.resonance??null}:{}),
   ...(s.mechanicsVersion===2&&stage>=7&&(s.table.meridianPhysiqueSustainedPractice||s.table.meridianPhysiqueBurstPractice||s.table.meridianPhysiqueSustainedReinforcement||s.table.meridianPhysiqueBurst)?{learnedTissueTechniques:[require('./meridian-sustained-reinforcement').physique.learned(s),require('./meridian-sustained-reinforcement').physiqueBurst.learned(s)].filter(Boolean).map(x=>x.id)}:{}),
   noNewBiologicalLineageOrAutomaticTechnique:true};
 }
