@@ -41,5 +41,33 @@ for(const [species,{state,id,event}] of Object.entries(specimens)){
  // Historical record survives a changed form; this controlled mutation is
  // not an authentic evolution and cannot establish current compatibility.
  copy.beasts[id].evolutionStage='different form';A.equal(X.history(copy,copy.beasts[id]).currentLaw,null);
+ A.equal(X.history(copy,copy.beasts[id]).degree,0);
+ // Actual native rite, not a synthetic form-name mutation. A retained
+ // biological mechanism is explicitly committed before the original roll.
+ const Branch=require('../rules/evolution-branch-web'),Guard=require('../rules/evolution-guard'),M=require('../rules/independent-original-beast-maturity'),N=require('../rules/independent-original-native-evolution');
+ const z=structuredClone(state),animal=z.beasts[id];z.world.location=animal.location;z.world.minutes=Math.floor(z.world.minutes/1440)*1440+600;animal.away=false;animal.consent=false;animal.sapience=0;animal.mood='relaxed';animal.energy=animal.maxEnergy;
+ const phrase='Measured retained original organ structure, native expression mechanism, and compatible transformed anatomy without granted mastery.';
+ const branchId='retained_native_mechanism',regionId=Atlas.LOCATION_REGION[animal.location],
+  form={species,formName:'Retained organ form',speciesGrade:animal.speciesGrade,individualGrade:animal.individualGrade,size:'Small',
+   anatomy:['Measured stable native skeletal structure','Measured compatible native energy circulation'],
+   magicalOrgans:[law.organ],abilities:[{name:law.ability,effect:phrase,cost:law.baseEnergy+' Energy',limit:'Actual compatible native expression and local conditions',source:phrase,nativeMechanism:{organ:law.organ,effect:law.effect,baseEnergy:law.baseEnergy,biologySeal:law.biologySeal}}],
+   needs:{diet:'Original compatible food',habitat:'Original compatible habitat',care:'Natural recovery'},levelCap:30,maxHp:animal.maxHp,maxEnergy:animal.maxEnergy};
+ Branch.branch(z,{beastId:id,branchId,source:phrase,incompatibleWith:[],ecology:{regionId,minForage:0,minWater:0,minQuality:0,maxPressure:100,riteEnergy:1,riteCondition:0,basis:phrase},
+  parameters:{beastId:id,branchId,name:'Retained native form',kind:'normal',grade:1,requiredYears:0,potential:3,gradeCeiling:1,documented:true,specialConditionsMet:false,conditions:[{label:'Actual compatible form prerequisite',met:true,known:true}],formProfile:form,eventStats:{basis:phrase,vigor:20,will:20}}});
+ const reg=Guard.record(z,{beastId:id,branchId});
+ C.event(z,'story',phrase,{origin:M.WITNESS,beastId:id,branchId,location:animal.location,observedIndividualBiology:phrase,noTransformationOrConsent:true});
+ M.enroll(z,{key:reg.key,witnessIndex:z.log.length-1});
+ C.event(z,'story',animal.name+' '+phrase,{origin:N.WITNESS,beastId:id,branchId,species,form:'Base',targetForm:form.formName,location:animal.location,measuredSapience:0,selfInitiatedOpportunity:true,noExternalHandlerOrCatalyst:true,observedBehaviour:phrase,physiologicalOpportunity:phrase,independentLimit:phrase});
+ for(let n=1;n<100000;n++){const rng={rngState:n};if(Wild._debug.draw(rng)<.42){animal.individualLife.rngState=n;break;}}
+ const evolved=N.attempt(z,{key:reg.key,witnessIndex:z.log.length-1});
+ A.ok(evolved.independentlyAccepted);A.equal(animal.evolutionStage,form.formName);
+ const adapted=X.sourceLaw(z,animal);A.ok(adapted.evolution.riteSeal);A.equal(X.history(z,animal).degree,0);
+ z.world.minutes+=1440;animal.away=true;animal.energy=animal.maxEnergy;
+ const newDay=Math.floor(z.world.minutes/1440),event2={...w,day:newDay};animal.individualLife.history.push(event2);animal.individualLife.lastTickDay=newDay;
+ for(let n=1;n<100000;n++){const rng={rngState:n};if(C.resolvedCheck(C.die(rng),ap.modifier,15,false).success){animal.individualLife.rngState=n;break;}}
+ const re=X.afterLife(z,animal,event2,.1);A.ok(re?.outcome.manifested);A.equal(re.energySpent,law.baseEnergy);
+ A.equal(animal.individualLife.nativeExperiments.at(-1).source.plan.adaptedFrom,animal.individualLife.nativeExperiments[1].seal);
+ A.equal(X.history(z,animal).degree,2);A.equal(X.verify(z,animal),true);
+ const altered=structuredClone(z);altered.beasts[id].magicalOrgans=[];A.equal(X.sourceLaw(altered,altered.beasts[id]),null);
 }
 console.log('Native biological experiments: real original source aptitude, two distinct organ outputs, independent check, failed expenditure, retained restrained use, reload and form boundary PASS (controlled opportunity).');
