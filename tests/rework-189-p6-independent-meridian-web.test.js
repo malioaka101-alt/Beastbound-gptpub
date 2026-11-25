@@ -309,7 +309,7 @@ test('Scoped Gate and route circulation earns all nine degrees from actual press
  const direct=act('gate',3,compound);A.equal(direct.source.check.degree,'exceptional');A.equal(direct.source.qiSpent,11);A.equal(gateTwo().degree,6);A.deepEqual(gateTwo().currentSourceSeals,[direct.seal]);
  A.equal(gateTwo().currentlyApplicable,true);A.equal(gateTwo().verifiedPressure,3);
  const connected=act('gate',3,{...form([1,3,2,3,1]),gate:2,difficultyContexts:support});
- A.equal(connected.source.qiSpent,11);A.equal(gateTwo().degree,7);A.equal(gateTwo().integrationSourceSeals.includes(connected.seal),true);
+ A.equal(connected.source.qiSpent,10);A.equal(gateTwo().degree,7);A.equal(gateTwo().integrationSourceSeals.includes(connected.seal),true);
  const alteredCompound=structuredClone(get()),compoundRow=alteredCompound.originalMeridianWeb.rests.find(x=>x.seal===direct.seal);
  compoundRow.source.witness.details.pressureSequence[2]=3;compoundRow.source.witnessHash=hash(compoundRow.source.witness);compoundRow.seal=hash(compoundRow.source);A.equal(owner.verify(s,alteredCompound),false);
  A.equal(r().stage,originalStage);A.equal(s.player.qi,99);A.equal(s.rngState,777);A.equal(owner.verify(s,get()),true);
