@@ -15,9 +15,8 @@ function replay(s,p,r){
  const checkedHistory={offscreen:false,witnessed:false},days=new Set(),studies=[];
  for(const row of rows){
   const q=row?.source;
-  const Study=require('../rules/independent-original-basic-techniques'),External=require('../rules/independent-arcane-external-mana');
-  if(q?.origin===Study.ORIGIN||q?.origin===External.ORIGIN){
-   const study=q.origin===Study.ORIGIN,start=study?q.startMinute:q.minute,finish=q.completedMinute;
+  if(['source-earned-independent-original-basic-arcane-study-v1','source-owned-independent-arcane-external-mana-debit-v1'].includes(q?.origin)){
+   const Study=require('../rules/independent-original-basic-techniques'),External=require('../rules/independent-arcane-external-mana'),study=q.origin===Study.ORIGIN,start=study?q.startMinute:q.minute,finish=q.completedMinute;
    while(stage<rites.length&&rites[stage].source.startMinute+rites[stage].source.actualMinutes<=start){maxMana=Build.arcaneProfile(stage).mana;stage++;}
    if(stage!==2||!Number.isSafeInteger(start)||!Number.isSafeInteger(finish)||start<lastEnd||finish<start||finish>s.world.minutes||
     r.sessions.some(x=>x.source.startMinute<finish&&x.source.startMinute+x.source.actualMinutes>start))return null;
