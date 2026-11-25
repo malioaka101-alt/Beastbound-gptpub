@@ -144,6 +144,33 @@ for(const route of ['independent','capability']){
  }
  A.equal(study.learned,true);A.equal(trained.player.qi,qiBefore-3);
  const learned=Qi.attackProfile(trained,'qi_strike');A.equal(learned.damage,8);A.equal(learned.qiCost,3);
+
+ if(route==='capability'){
+  const Design=require('../rules/creation-design'),t=structuredClone(trained),base=Qi.candidateLearned(t);
+  if(t.player.stamina<4||t.player.qi<5)U.sleep(t,{hours:8});
+  const draft=Design.draft(t,{title:'Measured Lower Gate Palm',purpose:'Refine the personally learned bounded contact while preserving real Qi flow and pressure limits.',medium:'technique',system:'meridian',function:'strike',magnitude:0,range:'close',area:'single',duration:'instant',novelty:'variant',target:'impact'});
+  const obs='A harmless controlled contact shows the modified force delivery and tests the safe return through the actually opened Lower Gate.';
+  const observe=(context)=>{C.event(t,'story',obs,{origin:Design.VARIANT_WITNESS,actorId:t.player.capabilityProfile.grouped.source.actorId,location:t.world.location,
+   designId:draft.id,designSourceHash:t.table.creationDesigns.records[draft.id].sourceHash,learnedSeal:base.attemptSeal,mode:'impact',noLivingTargetOrDamage:true,controlledReturn:true,noSecondTechnique:true,
+   actualModification:obs,actualCountertest:obs,actualFailureLimit:obs,...(context?{difficultyContexts:{operation:context}}:{})});
+   return {id:draft.id,minutes:15,witnessIndex:t.log.length-1,approach:'Test a controlled change in contact delivery against a harmless surface.'};};
+  const context={version:2,observation:'A temporarily unstable and poorly accessible practice surface makes the original task more difficult without changing learned anatomy.',factors:[
+   {axis:'precision',level:'major-obstacle',reason:'The harmless shifting surface makes the intended precise contact difficult to repeat.'},
+   {axis:'preparation',level:'major-obstacle',reason:'The bounded test must be attempted without the previously prepared contact support.'}]};
+  // Force an actual unsuccessful uncertain check through contextual difficulty
+  // in a disposable alternative; no success, technique, or free progress.
+  const alternative=structuredClone(t);
+  const args=observe(context);for(let seed=1;seed<100000;seed++){const rng={rngState:seed};if(C.die(rng)===1){t.rngState=seed;break;}}
+  const failed=Design.developPersonal(t,args);A.equal(failed.developed,false);A.equal(failed.energySpent,5);A.equal(Design.personalStatus(t,{id:draft.id}).expressions[0].completed,false);
+  A.throws(()=>Design.earnedPersonal(t,draft.id),/not been successfully demonstrated/);
+  // Re-use the actual pre-experiment alternative rather than healing by fiat.
+  Object.assign(t,alternative);const good=observe(null);for(let seed=1;seed<100000;seed++){const rng={rngState:seed};if(C.die(rng)===20){t.rngState=seed;break;}}
+  const reserve=t.player.qi,time=t.world.minutes,sta=t.player.stamina;
+  const out=Design.developPersonal(t,good);A.equal(out.developed,true);A.equal(out.energySpent,5);A.equal(t.player.qi,reserve-5);A.equal(t.player.stamina,sta-1);A.equal(t.world.minutes,time+15);
+  A.equal(t.player.meridian.stage,3);A.equal(t.player.meridian.gates.length,1);
+  const earned=Design.earnedPersonal(t,draft.id);A.equal(earned.signatureMode,'impact');A.equal(earned.candidateVariation.learnedSeal,base.attemptSeal);A.equal(earned.candidateVariation.executionAvailable,false);
+ }
+
  let z=null,attempts=0;
  for(let day=0;day<60&&!z;day++){
   const x=structuredClone(trained);
