@@ -1,5 +1,5 @@
 name: Beastbound Candidate P6 Arcane Internal Control
-# Focused native checkpoint: standing Law reference and corrected historical isolated rehearsal.
+# Focused native checkpoint: standing Network reference, Ninth formation and connected baseline.
 # No long trajectory duplication or campaign writes.
 on:
   push:
@@ -36,6 +36,7 @@ jobs:
           node --check world/arcane-personal-clinical-research.js
           node --check world/arcane-astral-research-references.js
           node --check world/arcane-law-research-references.js
+          node --check world/arcane-network-research-references.js
           node --check rules/independent-arcane-field-opportunities.js
           node --check rules/independent-arcane-tissue-opportunities.js
           node --check rules/independent-arcane-astral-opportunities.js
