@@ -25,7 +25,7 @@ function timeline(p){
    }
    if(q?.origin==='source-earned-independent-original-basic-arcane-study-v1'){
     const start=q.startMinute,end=q.endMinute;
-    if(skill!=='arcana'||!['circle2','matrix3','higher-architecture'].includes(ownerKind)||q.capabilityProtocol!==1||
+    if(skill!=='arcana'||!['early-technique','circle2','matrix3','higher-architecture'].includes(ownerKind)||q.capabilityProtocol!==1||
      row.seal!==hash(q)||q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||
      !Number.isSafeInteger(start)||start<0||q.day!==Math.floor(start/1440)||q.actualMinutes!==120||end!==start+120||
      !['arcane_spark','arcane_ward'].includes(q.techniqueId)||typeof q.check?.success!=='boolean'||q.learned!==q.check.success||
@@ -36,7 +36,7 @@ function timeline(p){
    // Zero-minute combat expenditures are verified by the actual Mana
    // owner; never reinterpret them as training or a second practice day.
    if(q?.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&['arcane-spark-combat','arcane-ward-combat'].includes(q.purpose)){
-    if(skill!=='arcana'||!['circle2','matrix3','higher-architecture'].includes(ownerKind)||row.seal!==hash(q)||
+    if(skill!=='arcana'||!['early-technique','circle2','matrix3','higher-architecture'].includes(ownerKind)||row.seal!==hash(q)||
      q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||!Number.isSafeInteger(q.minute)||q.minute<0||
      q.endMinute!==q.minute||q.skillBefore!==undefined||q.skillAfter!==undefined)throw Error('Invalid original candidate spell expenditure');
     continue;
@@ -72,6 +72,7 @@ function timeline(p){
  }
  add(p.originalEarlyDisciplinePreparation?.soul?.soulRests?.filter(x=>x.source.origin==='candidate-independent-retained-early-soul-perception-v1'),'cultivation','soul-perception');
  add(p.originalEarlyDisciplinePreparation?.arcane?.manaRests?.filter(x=>x.source.origin==='candidate-independent-arcane-structural-control-v1'),'arcana','higher-architecture');
+ add(p.originalEarlyDisciplinePreparation?.arcane?.manaRests?.filter(x=>x.source.origin==='source-earned-independent-original-basic-arcane-study-v1'||x.source.origin==='source-owned-independent-arcane-external-mana-debit-v1'),'arcana','early-technique');
  add(p.meridianTraining?.sessions,'cultivation','foundation');
  add(p.originalMeridianLadder?.awakening?.sessions,'cultivation','awakening');
  add(p.originalMeridianGates?.sessions,'cultivation','gate');
