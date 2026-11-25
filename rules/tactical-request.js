@@ -16,8 +16,10 @@ function revision(s){
  // Include a witnessed prospective participant even before the first
  // action journal exists. An old revision cannot authorize a different
  // personal decision after an independent actor has acted or recovered.
+ const opening=s.battle?.tacticalOpening?.seal;
  const ids=[s.battle?.tacticalActions?.initial?.independentQiParticipant?.actorId,
-  s.log?.at(-1)?.details?.independentQiContactOpportunity?.actorId]
+  ...(opening?(s.log||[]).filter(e=>e?.type==='story'&&e.details?.openingSeal===opening)
+   .map(e=>e.details.independentQiContactOpportunity?.actorId):[])]
   .filter(x=>typeof x==='string'&&/^emergent:person_[0-9]+$/.test(x));
  const independentQiParticipants=[...new Set(ids)].sort().map(actorId=>{
   const id=actorId.slice(9),p=s.table?.realm?.emergentPeople?.people?.[id],
