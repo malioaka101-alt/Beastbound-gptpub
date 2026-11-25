@@ -88,3 +88,5 @@ const missing=structuredClone(s);delete missing.table.powerPhysiology.body.candi
 A.throws(()=>P.permanent(missing),/Original earned early Body rites/);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
 console.log('P2 actual early Body PASS: '+one.sessions+' muscle-tendon sessions, '+two.sessions+' bone-marrow sessions, '+(one.failed+two.failed)+' failed rites; separate tissue preparation, original cycles, no double combat bonus or reserve refill; '+JSON.stringify(profile.relativePermille));
+
+module.exports={freshNativeBodyTwo:()=>structuredClone(s)};

@@ -82,6 +82,7 @@ function read(s){
     ...(soul.phase>=2?{lattice:require('./soul-resonance-lattice').status(s)}:{}),
     ...(soul.phase>=3?{higherArchitecture:require('./soul-higher-architecture').status(s)}:{}),
     ...(soul.phase>=4?{ethicalApplications:require('./soul-ethical-applications').status(s)}:{}),
+   ...(s.mechanicsVersion===2?{intermediateStages:soul.phase>=3?require('./soul-higher-architecture').intermediates(s):[]}:{}),
    training:verifiedTrain('soul')},
   body:{cycles:[...completed],completedCycles:completed.length,
    totalNamedCycles:BODY.length,
@@ -94,6 +95,7 @@ function read(s){
     nerveSense:require('./body-nerve-sense').status(s)}:{}),
    ...(completed.length>=3||s.table?.bodyRefinement?.living?{
     livingPhysique:require('./body-living-physiques').status(s)}:{}),
+   ...(s.mechanicsVersion===2?{intermediateStages:completed.includes('Organ Cycle')?require('./body-living-physiques').intermediates(s):[]}:{}),
    training:verifiedTrain('body')},
   rift:{step:rift.step||0,stepName:phase(RIFT,rift.step||0),
    ...(rift.step>=1?{anchors:Anchors.status(s)}:{}),

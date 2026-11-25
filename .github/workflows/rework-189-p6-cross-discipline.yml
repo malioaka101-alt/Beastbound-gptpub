@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes native player Rift I–VIII, actual intermediate owner proofs and matched Domain pressure support.
+# Includes native player Soul/Body structural owner parity and existing complete Rift chain.
 on:
   push:
     branches:
@@ -43,3 +43,4 @@ jobs:
           node --test tests/rework-189-p6-rift-adaptation-capability.test.js
           node tests/rift-adaptation.test.js
           node tests/rift-boundary-domain.test.js
+          node tests/rework-189-p6-player-soul-body-formation.test.js

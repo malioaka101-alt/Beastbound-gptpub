@@ -73,3 +73,5 @@ const missing=structuredClone(s);delete missing.table.powerPhysiology.soul.candi
 A.throws(()=>P.permanent(missing),/Original earned early Soul rite/);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
 console.log('P2 actual early Soul PASS: '+sessions+' actual sessions, '+failed+' failed rites; separate awareness and stability, genuine Phase I and lasting relative physiology '+JSON.stringify(profile.relativePermille));
+
+module.exports={freshNativeSoulOne:()=>structuredClone(s)};
