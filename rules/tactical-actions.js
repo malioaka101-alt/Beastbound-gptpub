@@ -170,6 +170,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  return executeCore(s,position,intent,event,index,previousTiming,companion);
 }
 function executeCore(s,position,intent,event,index,previousTiming=null,companion=null){
+ if(event?.details?.personalVariation!==undefined&&!['cast_spark','qi_strike'].includes(intent))throw Error('Personal variation is reserved for its original learned strike');
  if(intent==='aftermath_observe')return require('./tactical-mortal-time').resolve(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_aid')return require('./tactical-mortal-time').aid(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_withdraw'){
@@ -727,19 +728,21 @@ function verifyArchivedActionChain(q,s){
   independentQiPrior=require('./independent-original-qi-strike').verifyArchivedContact(s,f,x,independentQiPrior);
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
   if(!require('./tactical-intrinsic-motion').verifyArchived(x,f.tacticalOpening.source.actorId)||!require('./tactical-intrinsic-contact').verifyArchived(x,f.tacticalOpening.source.actorId))throw Error('Unverified archived intrinsic local motion or contact');
-  const qiAction=['qi_strike','qi_strike_surface'].includes(r.intent),
+  const personalVariation=r.witness.details.personalVariation!==undefined||r.result?.learnedTechnique?.personalVariation!==undefined?require('./creation-design').verifyArchivedVariation(s,x,q.started):null,
+   extraQi=personalVariation&&r.intent==='qi_strike'?personalVariation.extraEnergy:0,
+   qiAction=['qi_strike','qi_strike_surface'].includes(r.intent),
    qiPulse=r.result?.meridianActiveCirculation,
    qiSpent=r.result?.learnedTechnique?.actualResource==='qi'?
      r.result.learnedTechnique.resourceSpent:0;
   if(qiPulse!==undefined||qiAction&&j.initial.activeQiProvenance!==undefined){
    const Qi=require('./meridian-qi-strike');
    if(!qiAction||!Qi.verifyTacticalPulse(
-     qiPulse,r.witness.details,r.witness.details.elapsed,qiSpent)||
+     qiPulse,r.witness.details,r.witness.details.elapsed,qiSpent-extraQi)||
      r.result.learnedTechnique?.techniqueId!=='qi_strike'||
      r.result.learnedTechnique?.actualResource!=='qi'||
      !Number.isInteger(remainingQi)||
      qiPulse.source.qiBefore!==remainingQi||
-     qiPulse.source.qiAfter!==remainingQi-qiSpent)
+     qiPulse.source.qiAfter!==remainingQi-(qiSpent-extraQi))
     throw Error('Unverified one-contact First-Gate Qi circulation, seal or original reserve expenditure');
   }
   if(qiAction&&j.initial.activeQiProvenance!==undefined&&
