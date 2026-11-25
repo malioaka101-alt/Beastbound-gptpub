@@ -30,7 +30,7 @@ function fixture(advanced=false,personId='person_1'){
  owner=load('../world/independent-meridian-web',{'node:crypto':Crypto,'../rules/core':C,'../rules/combat':{},'../rules/build':B,'../rules/meridian-shared-original-web':W,'../rules/meridian-shared-original-gates':G,'./independent-meridian-sea':{verify:()=>true},'./independent-meridian-night-qi':Night,'./independent-offscreen-meridian':{chance:()=>59},'./independent-original-power-days':Offscreen,'../rules/independent-candidate-skills':Skills,'../rules/capability-response':R,'../rules/meridian-web-capability':WebLaw,'../engine':require('../engine'),'../rules/independent-original-discipline-preparation':dayGuard,'./lived-places':{location:()=>({biome:'settlement'})},'./independent-meridian-advanced':{afterDaily:(...a)=>advanced?Advanced.afterDaily(...a):null}});
  Advanced=load('../world/independent-meridian-advanced',{'node:crypto':Crypto,'../rules/core':C,'./independent-meridian-web':owner,'./independent-meridian-night-qi':Night,'./independent-offscreen-meridian':{chance:()=>59},'./independent-original-power-days':Offscreen,'../rules/meridian-shared-original-gates':G,'../rules/meridian-shared-original-advanced':require('../rules/meridian-shared-original-advanced'),'./lived-places':{location:()=>({biome:'settlement'})},'../rules/independent-candidate-skills':Skills,'../rules/capability-response':R,'../rules/meridian-web-capability':WebLaw,'../engine':require('../engine'),'../rules/independent-original-discipline-preparation':dayGuard});
  QiOwner=load('../rules/independent-original-qi-strike',{'node:crypto':Crypto,'./core':C,'./build':B,'./self-taught-basic-techniques':require('../rules/self-taught-basic-techniques'),'./combat':require('../rules/combat'),'./situational-difficulty':require('../rules/situational-difficulty'),'../world/independent-meridian-night-qi':Night,'./meridian-qi-strike':require('../rules/meridian-qi-strike'),'./independent-meridian-circulation':{rows:(...a)=>Circulation.rows(...a)},'../world/independent-meridian-web':owner,'../world/independent-meridian-advanced':Advanced,'../world/simulation':{peek:s=>s.table.realm},'./unified':{currentNpcWoundCondition:(s,id)=>s.table.combatants['npc_'+id.slice(9)]?.npcOrigin?.actorId===id},'../world/person-presence':{resolve:(w,id,site)=>{const p=w.emergentPeople.people[id.slice(9)];return p&&!p.fixtureAbsent?{presence:{hash:'shift',actorId:id,originHash:p.originHash,location:site}}:null;},historicalEmergentShift:()=>true},'./congenital-phenotype':require('../rules/congenital-phenotype'),'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)},'../engine':require('../engine'),'./typed-quantity':require('../rules/typed-quantity'),'./shared-world-clock':require('../rules/shared-world-clock'),'./encounter':{sceneStatus:s=>({tactical:{actionPosition:s.fixturePosition}})},'./combat-agency':require('../rules/combat-agency'),'./tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion'),'./independent-local-physical-application':require('../rules/independent-local-physical-application'),'./tactical-independent-field':require('../rules/tactical-independent-field')});
- Circulation=load('../rules/independent-meridian-circulation',{'node:crypto':Crypto,'./core':C,'./meridian-shared-original-gates':G,'./meridian-shared-original-web':W,'./independent-original-qi-strike':QiOwner,'./situational-difficulty':require('../rules/situational-difficulty'),'../engine':{...require('../engine'),advance:(s,n)=>s.world.minutes+=n},'./world':{finalizeTime:()=>{}},'../world/simulation':{peek:s=>s.table.realm},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>true},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'./unified':{currentNpcWoundCondition:()=>true},'../world/independent-meridian-night-qi':Night,'../world/independent-meridian-web':owner,'../world/independent-meridian-advanced':Advanced,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)},'../world/independent-offscreen-meridian':{chance:()=>59},'./combat':{harm:(_s,b)=>b.wounds[0]++}});
+ Circulation=load('../rules/independent-meridian-circulation',{'node:crypto':Crypto,'./core':C,'./meridian-shared-original-gates':G,'./meridian-shared-original-web':W,'./meridian-shared-original-sea':require('../rules/meridian-shared-original-sea'),'./independent-original-qi-strike':QiOwner,'./situational-difficulty':require('../rules/situational-difficulty'),'../engine':{...require('../engine'),advance:(s,n)=>s.world.minutes+=n},'./world':{finalizeTime:()=>{}},'../world/simulation':{peek:s=>s.table.realm},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>true},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'./unified':{currentNpcWoundCondition:()=>true},'../world/independent-meridian-night-qi':Night,'../world/independent-meridian-web':owner,'../world/independent-meridian-advanced':Advanced,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)},'../world/independent-offscreen-meridian':{chance:()=>59},'./combat':{harm:(_s,b)=>b.wounds[0]++}});
  const ctx={actor:p,body,workDay:112,originalShiftHash:'shift',site:'crossing',loc:{biome:'settlement'}};
  function choose(kind){for(let seed=1;seed<100000;seed++){const z={rngState:seed},d=C.die(z,100),c=C.die(z,20);if(kind==='refuse'?d>59:d<=59&&c===(kind==='injury'?1:20)){p.rngState=seed;return;}}throw Error('fixture seed');}
  function daily(kind='success'){choose(kind);s.world.minutes=(ctx.workDay+1)*1440;const result=owner.afterDaily(s,ctx);ctx.workDay++;return result;}
@@ -156,10 +156,11 @@ test('Scoped Gate and route circulation earns all nine degrees from actual press
  s.table.realm={emergentPeople:{people:{person_1:p}},independentPersonLives:{people:{person_1:{actual:true}}}};
  const get=()=>s.table.realm.emergentPeople.people.person_1,phys=()=>s.table.combatants.npc_person_1,r=()=>get().originalMeridianWeb,
   energy=()=>r().energy.currentQi,prose='The practitioner observes the original passage, controlled return and every bounded internal pressure transition.';
+ const seaSeal=get().originalMeridianSea.attempts.at(-1).seal;
  const circuit=r().sessions.find(x=>x.seal===r().originalStageFiveSourceHash).source.candidateCircuit,routeIds=circuit.legs.map(x=>x.routeId);
  const witness=(application,pressure,extra={})=>{
   C.event(s,'story',prose,{origin:Circulation.WITNESS,actorId:p.actorId,location:'crossing',application,pressure,
-   ...(application==='gate'?{gate:1}:application==='route'?{routeId:'route_minor'}:{circuitRouteIds:routeIds,actualConnectedReturnObservation:prose,noParallelFlowOrNewPassage:true}),actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,...extra});
+   ...(application==='gate'?{gate:1}:application==='route'?{routeId:'route_minor'}:application==='sea'?{seaFormationSeal:seaSeal,actualReservoirDrawAndReturnObservation:prose,noNewQiOrReserveExpansion:true}:{circuitRouteIds:routeIds,actualConnectedReturnObservation:prose,noParallelFlowOrNewPassage:true}),actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,...extra});
   return {actorId:p.actorId,witnessIndex:s.log.length-1};
  };
  const form=(sequence,independent=false)=>({pressureSequence:sequence,actualPressureTransitionObservation:prose,
@@ -240,14 +241,40 @@ test('Scoped Gate and route circulation earns all nine degrees from actual press
  lastCircuit.source.witness.details.circuitRouteIds=[routeIds[0],routeIds[2],routeIds[1]];
  lastCircuit.source.witnessHash=hash(lastCircuit.source.witness);lastCircuit.seal=hash(lastCircuit.source);
  A.equal(owner.verify(s,alteredCircuit),false);
+ // The formed Sea is still the same anatomical source after the Web
+ // takes over the active reserve. Draw/return mastery is not storage growth.
+ const seaBefore=JSON.stringify(get().originalMeridianSea),capacity=r().energy.maxQi,flow=r().energy.flow,recovery=r().energy.recovery;
+ A.equal(profile('sea'),undefined);
+ choose();let badSea=witness('sea',1,{seaFormationSeal:'invented'}),badState=JSON.stringify(s);
+ A.throws(()=>Circulation.work(s,badSea),/Bounded/);A.equal(JSON.stringify(s),badState);
+ badSea=witness('sea',1,{noNewQiOrReserveExpansion:false});badState=JSON.stringify(s);
+ A.throws(()=>Circulation.work(s,badSea),/Bounded/);A.equal(JSON.stringify(s),badState);
+ const sea1=act('sea',1,{difficultyContexts:support});A.equal(sea1.source.qiSpent,2);A.equal(profile('sea').degree,2);
+ A.equal(sea1.source.scope.dantian,'lower');A.equal(sea1.source.scope.sourceSeals.length,109);
+ A.equal(sea1.source.scope.sourceSeals[0],seaSeal);
+ const sea2=act('sea',2,{difficultyContexts:support});A.equal(sea2.source.qiSpent,3);A.equal(profile('sea').degree,5);
+ const seaAdapt=act('sea',2,{...form([1,2,1]),difficultyContexts:support});
+ A.equal(seaAdapt.source.qiSpent,4);A.equal(profile('sea').degree,6);
+ const seaIntegrate=act('sea',3,{...form([1,3,2,3,1]),difficultyContexts:support});
+ A.equal(seaIntegrate.source.qiSpent,11);A.equal(profile('sea').degree,7);
+ const seaDesign=act('sea',3,design);A.equal(seaDesign.source.qiSpent,10);A.equal(profile('sea').degree,8);
+ const seaPeak=act('sea',3,{...design,difficultyContexts:changed});
+ A.equal(seaPeak.source.check.degree,'exceptional');A.equal(profile('sea').degree,9);
+ A.deepEqual(profile('sea').peakProof,[seaDesign.seal,seaPeak.seal]);
+ A.equal(JSON.stringify(get().originalMeridianSea),seaBefore);
+ A.equal(r().energy.maxQi,capacity);A.equal(r().energy.flow,flow);A.equal(r().energy.recovery,recovery);
+ const alteredSea=structuredClone(get()),lastSea=alteredSea.originalMeridianWeb.rests.at(-1);
+ lastSea.source.witness.details.seaFormationSeal='invented';lastSea.source.witnessHash=hash(lastSea.source.witness);lastSea.seal=hash(lastSea.source);
+ A.equal(owner.verify(s,alteredSea),false);
  const before=profile('gate');A.equal(before.degree,9);
  const fail=act('gate',3,form([1,3,2,3,1]),1);A.equal(fail.source.check.success,false);
  A.equal(profile('gate').degree,9);A.equal(profile('gate').currentlyApplicable,false);
  A.equal(profile('route').degree,9);A.equal(profile('route').currentlyApplicable,true);
  A.equal(profile('circuit').degree,9);A.equal(profile('circuit').currentlyApplicable,true);
+ A.equal(profile('sea').degree,9);A.equal(profile('sea').currentlyApplicable,true);
  A.equal(JSON.stringify(get().originalMeridianGates),originalGates);A.equal(r().stage,originalStage);
  A.equal(s.player.qi,99);A.equal(s.rngState,777);A.equal(owner.verify(s,get()),true);
- console.log('P6 scoped Gate, route and connected circuit mastery through degree IX PASS');
+ console.log('P6 scoped Gate, Sea, route and connected circuit mastery through degree IX PASS');
 });
 
 test('Candidate First-Gate Qi Strike is personally demonstrated without the legacy course or free combat grant',()=>{
