@@ -426,8 +426,8 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
  const qiPath=require.resolve('../rules/independent-original-qi-strike');require(qiPath);const realQi=require.cache[qiPath].exports;
  require.cache[qiPath].exports=QiOwner;
  try{
- for(const scenario of ['duel','group','interrupted-duel']){
-  const interrupt=scenario==='interrupted-duel',people=scenario==='group'?[a,b,c]:[a,b],z=N.createIsolatedCandidate({seed:789123,slug:'p6_human_'+scenario.replace('-','_'),mode:'guided',age:25,path:'undecided',startLocation:'forest'}).state;
+ for(const scenario of ['duel','group','group-refusal','interrupted-duel']){
+  const interrupt=scenario==='interrupted-duel',people=scenario.startsWith('group')?[a,b,c]:[a,b],z=N.createIsolatedCandidate({seed:789123,slug:'p6_human_'+scenario.replace('-','_'),mode:'guided',age:25,path:'undecided',startLocation:'forest'}).state;
   const old=z.world.minutes;E.advance(z,s.world.minutes-old);World.finalizeTime(z,old);H.sync(z,{source:'legacy'});
   const originalPlayer=JSON.stringify(z.table.combatants.player),playerQi=z.player.qi,initialMinute=z.world.minutes,initialWorldRng=z.rngState,
    coords=[[1000,1000],[2200,1000],[1600,2000]],spent={};
@@ -438,7 +438,7 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
    const actor=z.table.combatants['npc_'+id];spent[id]={qi:p.originalMeridianWeb.energy.currentQi,sta:actor.stamina};
    const profile=QiOwner.candidateContactProfile(z,p.actorId);
    for(let seed=1;seed<100000;seed++){const rng={rngState:seed};C.die(rng,100);const accepted=rng.rngState/4294967296<.38,roll=C.die(rng,20),margin=roll+profile.modifier-12;
-    if(accepted&&(interrupt&&i===0?roll===20:roll>1&&roll<20&&margin>=5&&margin<=9)){p.rngState=seed;break;}}
+    if(scenario==='group-refusal'&&i===2?!accepted:accepted&&(interrupt&&i===0?roll===20:roll>1&&roll<20&&margin>=5&&margin<=9)){p.rngState=seed;break;}}
   }
   const entry=people.map((t,i)=>{const p=QiOwner.candidateContactProfile(z,t.p.actorId);return {actorId:p.actorId,centre:{x:distance(coords[i][0]),y:distance(coords[i][1])},extent:distance(300),originalPresenceHash:p.shiftHash,originalCombatEntrySeal:p.originalEntrySeal,learnedTechniqueSource:p.source};});
   C.event(z,'story',prose,{origin:Field.ENTRY,location:z.world.location,participants:entry,actualConflictObservation:prose,allParticipantsActuallyPresent:true,noCompelledConsentOrAttack:true,stationaryUnobstructedLocalInterfaces:true});
@@ -450,12 +450,12 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
   const bad=structuredClone(z);bad.log[args.witnessIndex].details.opportunities[0].targetActorId='emergent:person_99';
   const badState=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,args),/contact required/);A.equal(JSON.stringify(bad),badState);
   const out=Request.run(z,req),frozen=JSON.stringify(z);A.equal(out.observedContacts.length,people.length);
-  A.equal(out.observedContacts.every(x=>x.accepted),true);A.equal(out.observedContacts.filter(x=>x.hit).length,interrupt?1:people.length);
+  A.equal(out.observedContacts.filter(x=>x.accepted).length,scenario==='group-refusal'?2:people.length);A.equal(out.observedContacts.filter(x=>x.hit).length,interrupt?1:scenario==='group-refusal'?2:people.length);
   if(interrupt){A.equal(out.observedContacts[1].interrupted,true);A.equal(z.table.combatants.npc_person_2.status,'knocked_out');}
-  for(const t of people){const id=t.p.id,p=z.table.realm.emergentPeople.people[id];A.equal(p.originalMeridianWeb.energy.currentQi,spent[id].qi-3);
+  for(const t of people){const id=t.p.id,p=z.table.realm.emergentPeople.people[id];const refused=scenario==='group-refusal'&&id==='person_3';A.equal(p.originalMeridianWeb.energy.currentQi,spent[id].qi-(refused?0:3));
    A.equal(owner.verify(z,p),true);const incoming=z.battle.rows[0].source.result.contacts.find(x=>x.source.decision.source.window.targetId==='npc_'+id)?.source.attack;
    const brace=interrupt&&id==='person_2'?3:0;A.equal(incoming?.braced??false,brace>0);
-   A.equal(z.table.combatants['npc_'+id].stamina,spent[id].sta-1-brace);}
+   A.equal(z.table.combatants['npc_'+id].stamina,spent[id].sta-(refused?0:1)-brace);}
   A.equal(JSON.stringify(z.table.combatants.player),originalPlayer);A.equal(z.player.qi,playerQi);
   if(!interrupt)A.equal(z.rngState,initialWorldRng);
   A.equal(z.world.minutes,initialMinute);A.equal(out.elapsed.value,'4000000');
@@ -464,6 +464,7 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
   A.equal(closed.ended,true);A.equal(z.battle,null);A.equal(Actions.clockCarry(z).value,'5000000');
   A.equal(z.world.minutes,initialMinute);for(const t of people)A.equal(owner.verify(z,z.table.realm.emergentPeople.people[t.p.id]),true);
   const archived=JSON.stringify(z);A.deepEqual(Request.run(z,req),out);A.equal(JSON.stringify(z),archived);
+  const altered=structuredClone(z),archive=altered.table.tacticalEncounterHistory.at(-1),contact=archive.source.battle.rows[0].source.result.contacts[0];contact.source.energyAfter.currentQi++;contact.seal=hash(contact.source);archive.source.battle.rows[0].seal=hash(archive.source.battle.rows[0].source);archive.seal=hash(archive.source);A.throws(()=>Actions.clockCarry(altered),/Unverified/);
   console.log('P6 actual human-only tactical transaction PASS: '+JSON.stringify({scenario,participants:people.length,hits:out.observedContacts.filter(x=>x.hit).length,interrupted:out.observedContacts.filter(x=>x.interrupted).length,elapsed:closed.elapsed.value}));
  }
  }finally{require.cache[qiPath].exports=realQi;}
