@@ -216,10 +216,38 @@ test('all four independent early Arcane controls conserve the active reserve acr
   const forged=structuredClone(a),row=forged.originalArcaneMatrix.sessions.at(-1);
   row.source.offscreenOpportunity.privatePhysicalSite='foreign';row.source.witnessHash=hash(row.source.offscreenOpportunity);row.source.originalSceneHash=row.source.witnessHash;row.seal=hash(row.source);
   A.equal(third.verify(s,forged),false);
+  const badPlan=structuredClone(a),changed=badPlan.originalArcaneMatrix.sessions.at(-1);
+  changed.source.exercise.load=3;changed.seal=hash(changed.source);
+  A.equal(third.verify(s,badPlan),false);
+  return q;
  }
- privateDay('refuse');privateDay('success');privateDay('success');
- A.equal(Control.allProfiles(get(),[],s.world.minutes).find(x=>x.scope.application==='matrix').degree,3);
+ const mastery=()=>Control.allProfiles(get(),[],s.world.minutes).find(x=>x.scope.application==='matrix');
+ privateDay('refuse');
+ // Preserve a historical V1 receipt: the old basic protocol must remain
+ // replayable and may not be reinterpreted as a later advanced exercise.
+ const historic=get().originalArcaneMatrix.sessions.at(-1);
+ delete historic.source.controlProtocol;historic.seal=hash(historic.source);
+ A.equal(verify(s,get()),true);
+ privateDay('success');privateDay('success');
+ A.equal(mastery().degree,3);
  console.log('P6 controlled autonomous basic Arcane regulation, refusal, repeat and forged private opportunity PASS');
+ let q=privateDay('success');
+ A.equal(q.controlProtocol,Control.INTERNAL_PROTOCOL);A.equal(q.exercise.mode,'basic');A.equal(q.exercise.load,2);
+ A.equal(mastery().degree,5);A.equal(mastery().stableLoad,2);
+ q=privateDay('fail');
+ A.equal(q.exercise.mode,'adapted');A.equal(q.exercise.interference,'interruption');A.equal(q.check.success,false);
+ A.equal(mastery().degree,5);A.equal(mastery().currentlyApplicable,false);
+ q=privateDay('success');A.equal(q.exercise.mode,'basic');A.equal(q.exercise.load,1);
+ q=privateDay('success');A.equal(q.exercise.mode,'basic');A.equal(q.exercise.load,2);
+ A.equal(mastery().currentlyApplicable,true);
+ q=privateDay('success');A.equal(q.exercise.mode,'adapted');A.equal(q.exercise.interference,'interruption');A.equal(mastery().degree,6);
+ q=privateDay('success');A.equal(q.exercise.mode,'integrated');A.equal(mastery().degree,7);
+ nextDay();const finalDay=Math.floor(s.world.minutes/1440),finalActor=get(),finalBody=phys(),finalShift={hash:'shift'};
+ dailyProofs.set(finalDay,{origin:'controlled-original-day-fixture',privatePhysicalSite:'crossing',originalShiftProof:finalShift,day:finalDay,actorId:finalActor.actorId});
+ s.world.minutes=(finalDay+1)*1440;const unchanged=JSON.stringify(s);
+ A.equal(Control.afterDaily(s,{actor:finalActor,body:finalBody,workDay:finalDay,site:'crossing',originalShift:finalShift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}}),null);
+ A.equal(JSON.stringify(s),unchanged);
+ console.log('P6 controlled autonomous internal variation, adverse reset, adaptation, integration and Degree VII ceiling PASS');
  train('matrix');A.equal(JSON.stringify(get().originalArcaneCircleTwo),oldSecond);A.equal(JSON.stringify({early:earlyRecord(),core:get().originalArcaneCore}),oldEarly);
  A.equal(Control.allProfiles(get(),[],s.world.minutes).length,4);A.equal(verify(s,get()),true);
  const bad=structuredClone(get());const last=bad.originalArcaneMatrix.sessions.at(-1);last.source.energyAfter++;last.seal=hash(last.source);A.equal(third.verify(s,bad),false);
