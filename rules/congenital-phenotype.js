@@ -27,7 +27,10 @@ const RULES_FOUR=Object.freeze({...RULES_THREE,
 const RULES_FIVE=Object.freeze({...RULES_FOUR,
  'fold-shell-skin':Object.freeze({penetrance:650,structure:'short-shear-tolerant-outer-tissue',supportedChannel:'bounded-local-fold-shear'})
 });
-const rulesFor=version=>version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
+const rulesFor=(version=1)=>{
+ if(!C.supportsCatalogue(version))throw Error('Unsupported congenital catalogue version');
+ return version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
+};
 // Short, locally measured exposure only. Severe failure still wounds.
 function foldStrain(p,check,distance,risk){
  if(check.degree!=='severe failure')return 0;
@@ -138,14 +141,14 @@ function boundaryControl(p,kind,sample){
 // phenotype or player-selected bonus. NPC callers already verify their
 // foundation; PC retrieval validates its stable origin and full profile.
 function playerProfile(s){
- return s?.mechanicsVersion===2&&[2,3,4,5].includes(s.campaign?.constitutionCatalogueVersion)?
+ return s?.mechanicsVersion===2&&C.supportsCatalogue(s.campaign?.constitutionCatalogueVersion,2)?
   require('./character').candidatePhenotype(s):null;
 }
 function actorProfile(s,actorId){
  if(actorId==='player'||actorId===s?.player?.capabilityProfile?.grouped?.source?.actorId)return playerProfile(s);
  if(s?.mechanicsVersion!==2||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))return null;
  const w=s.table?.realm,p=w?.emergentPeople?.people?.[actorId.slice(9)];
- if(![2,3,4,5].includes(p?.birthSource?.constitutionCatalogueVersion))return null;
+ if(!C.supportsCatalogue(p?.birthSource?.constitutionCatalogueVersion,2))return null;
  if(!require('../world/person-mechanical-foundations').verify(w,p))throw Error('Original congenital actor foundation required');
  return p.mechanicalFoundation.congenitalPhenotype;
 }

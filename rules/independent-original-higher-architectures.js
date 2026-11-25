@@ -451,7 +451,7 @@ function applicationPlan(s,p,state,q,history){
 function applyApplication(state,q,sp,check,p){
  if(!q.accepted)return;
  state.energy-=sp.reserve;
- if(q.kind==='healing')state.stability=require('./soul-ethical-applications').stabilized(state.stability,check,[4,5].includes(p.birthSource?.constitutionCatalogueVersion)?p.mechanicalFoundation.congenitalPhenotype:null);
+ if(q.kind==='healing')state.stability=require('./soul-ethical-applications').stabilized(state.stability,check,require('./congenital-origins').supportsCatalogue(p.birthSource?.constitutionCatalogueVersion,4)?p.mechanicalFoundation.congenitalPhenotype:null);
 }
 function replay(s,p,system,base,through=null){
  const r=p?.[keys[system]],body=s.table?.combatants?.['npc_'+p?.id];

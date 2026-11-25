@@ -8,6 +8,19 @@ const templates=O.catalogue(2),old=O.catalogue(1);
 A.equal(templates.length,24);A.equal(new Set(templates.map(t=>t.id)).size,24);
 A.equal(new Set(templates.map(t=>t.locus)).size,24);A.ok(templates.every(t=>t.anatomy&&t.constraint&&t.requiredCopies===1));
 A.equal(old.length,3);A.deepEqual(O.catalogue(3),templates);A.deepEqual(O.catalogue(4),templates);A.deepEqual(O.catalogue(5),templates);A.throws(()=>O.catalogue(6),/Unsupported/);
+// All consumers share this exact finite registry. Historical versions
+// remain valid, and a new number is never accepted merely by comparison.
+A.deepEqual(O.CATALOGUE_VERSIONS,[1,2,3,4,5]);
+for(const version of [1,2,3,4,5])for(const minimum of [1,2,3,4,5]){
+ A.equal(O.supportsCatalogue(version,minimum),version>=minimum);
+ A.ok(P.rulesFor(version));
+}
+for(const version of [0,6,99,'5',null,1.5]){
+ A.equal(O.supportsCatalogue(version),false);
+ A.throws(()=>O.catalogue(version),/Unsupported/);
+ A.throws(()=>P.rulesFor(version),/Unsupported/);
+}
+A.equal(O.supportsCatalogue(5,0),false);
 const opts={seed:18973,slug:'p7_constitution_test',mode:'guided',age:24,path:'undecided',startLocation:'crossing'};
 const legacy=N.createIsolatedCandidate(opts).state,s=N.createIsolatedCandidate({...opts,constitutionCatalogueVersion:2}).state;
 A.equal(legacy.player.capabilityProfile.congenitalOrigin.source.catalogueVersion,1);

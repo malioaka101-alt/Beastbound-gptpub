@@ -256,10 +256,16 @@ const EXTENDED=Object.freeze([
  }
 ].map(Object.freeze));
 const CATALOGUE_TWO=Object.freeze([...Object.entries(TEMPLATES).map(([incidence,t])=>Object.freeze({...t,incidence})),...EXTENDED]);
+// One version gate for founding, inheritance and all calibrated consumers.
+// A version must be explicitly registered here; future versions never
+// silently reinterpret the immutable genotype/phenotype of an old actor.
+const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5]);
+function supportsCatalogue(version,minimum=1){
+ return Number.isInteger(minimum)&&minimum>=1&&CATALOGUE_VERSIONS.includes(version)&&version>=minimum;
+}
 function catalogue(version=1){
- if(version===1)return Object.values(TEMPLATES);
- if([2,3,4,5].includes(version))return CATALOGUE_TWO;
- throw Error('Unsupported congenital catalogue version');
+ if(!supportsCatalogue(version))throw Error('Unsupported congenital catalogue version');
+ return version===1?Object.values(TEMPLATES):CATALOGUE_TWO;
 }
 function ambientTemplate(x,incidence,version){
  if(version===1)return TEMPLATES[incidence]||null;
@@ -403,4 +409,4 @@ function verifyBirth(record,identity,birth,grouped,gParents,cParents,ancestry,co
  try{return JSON.stringify(record)===JSON.stringify(fromBirth(identity,birth,grouped,gParents,cParents,ancestry,constitutionalAncestry));}
  catch{return false;}
 }
-module.exports=Object.freeze({RARITY,TEMPLATES,catalogue,category,rarity,founder,verifyFounder,eligibility,fromBirth,verifyBirth});
+module.exports=Object.freeze({RARITY,TEMPLATES,CATALOGUE_VERSIONS,supportsCatalogue,catalogue,category,rarity,founder,verifyFounder,eligibility,fromBirth,verifyBirth});

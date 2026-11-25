@@ -530,7 +530,7 @@ function verify(w,p){
    ![1,2].includes(p.birthSource.mechanicalFoundationVersion))||
   (p.birthSource?.mechanicalFoundationVersion===2&&w.mechanicsVersion!==2)||
   (p.birthSource?.constitutionCatalogueVersion!==undefined&&
-   (![2,3,4,5].includes(p.birthSource.constitutionCatalogueVersion)||p.birthSource.mechanicalFoundationVersion!==2||w.constitutionCatalogueVersion!==p.birthSource.constitutionCatalogueVersion))||
+   (!require('../rules/congenital-origins').supportsCatalogue(p.birthSource.constitutionCatalogueVersion,2)||p.birthSource.mechanicalFoundationVersion!==2||w.constitutionCatalogueVersion!==p.birthSource.constitutionCatalogueVersion))||
   ([1,2].includes(p.birthSource?.mechanicalFoundationVersion)&&!Mechanics.verify(w,p))||
   !Atlas.R[p.birthSource.regionId]||!Atlas.P[p.birthSource.polity]||
   Atlas.R[p.birthSource.regionId].polity!==p.birthSource.polity||
@@ -566,7 +566,7 @@ function make(w,t,day,d){
   initialProfession:work.profession,localGoods:d.evidence.regionalGoods,
   language,nonAssumedKinship:true,noInheritedRanks:true,
   mechanicalFoundationVersion:w.mechanicsVersion===2?2:1,
-  ...(w.mechanicsVersion===2&&[2,3,4,5].includes(w.constitutionCatalogueVersion)?{constitutionCatalogueVersion:w.constitutionCatalogueVersion}:{})};
+  ...(w.mechanicsVersion===2&&require('../rules/congenital-origins').supportsCatalogue(w.constitutionCatalogueVersion,2)?{constitutionCatalogueVersion:w.constitutionCatalogueVersion}:{})};
  const personalSeed=(Crypto.createHash('sha256').update(
   w.worldSeed+'|'+id+'|'+hash(origin)+'|life-v1').digest().readUInt32BE(0))||0x91e10da5;
  const p={id,actorId:'emergent:'+id,origin:ORIGIN,
@@ -691,7 +691,7 @@ function registerGM(s,p={}){
   witness:p.witness.trim(),language,need:'gm-witnessed-occupation',
   nonAssumedKinship:true,nonAssumedConsent:true,
   noInventedFundsOrRanks:true,mechanicalFoundationVersion:w.mechanicsVersion===2?2:1,
-   ...(w.mechanicsVersion===2&&[2,3,4,5].includes(w.constitutionCatalogueVersion)?{constitutionCatalogueVersion:w.constitutionCatalogueVersion}:{})};
+   ...(w.mechanicsVersion===2&&require('../rules/congenital-origins').supportsCatalogue(w.constitutionCatalogueVersion,2)?{constitutionCatalogueVersion:w.constitutionCatalogueVersion}:{})};
  const sourceHash=hash(b);
  const rngState=Crypto.createHash('sha256')
   .update(w.worldSeed+'|'+id+'|'+sourceHash+'|life-v1').digest().readUInt32BE(0)||0x91e10da5;
