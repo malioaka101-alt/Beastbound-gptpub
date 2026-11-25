@@ -177,7 +177,7 @@ function earn(target,methods,length,geometry,state=s){
 function scopedArcaneFixture(state,application){
  const z=structuredClone(state),Control=require('../rules/arcane-structural-control'),Response=require('../rules/capability-response'),
   root=P.permanent(z),formation=Control.formation(z,root,application),sp=Control.DEFINITIONS[application],
-  roles=sp.roles,base={core:1,first:1,dual:2,matrix:4,living:6}[application],sta=application==='living'?2:1,
+  roles=sp.roles,base={core:1,first:1,dual:2,matrix:4,living:6,astral:7,law:8,network:9}[application],sta=sp.stage>=4?2:1,
   prose='The named actual regulation points are independently sampled, compared under bounded interference and restored to the resting baseline.';
  A.ok(formation);A.equal(Control.status(z).profiles.length,0);
  const make=(target,mode,load,order,interference='baseline',extra={})=>{
@@ -187,7 +187,11 @@ function scopedArcaneFixture(state,application){
    actualCountertest:prose,actualLoadBoundary:prose,actualAdaptation:prose,actualConcurrentControl:prose,
    actualSafeIsolation:prose,actualIndependentDesign:prose,unassisted:true,noNewStructureSpellOrExternalEffect:true,
    ...Object.fromEntries(sp.observations.map(k=>[k,prose])),
-   ...(application==='living'?{anatomySource:{kind:'ordinary',tissueKey:formation.anatomy.tissueKey},noNewTraitOrganOrHealing:true}:{}),...extra});
+   ...(application==='living'?{anatomySource:{kind:'ordinary',tissueKey:formation.anatomy.tissueKey},noNewTraitOrganOrHealing:true}:{}),
+   ...(application==='astral'?{astralLayerOriginHash:formation.layer.layerOriginHash,identityActorId:formation.layer.identityActorId,noTransitOrSoulControl:true,noAutomaticAstralEffect:true,actualIdentityContinuityThroughout:prose,actualDisconnectedState:prose}:{}),
+   ...(application==='law'?{lawSeal:formation.law.lawSeal,lawAreaRadiusMetres:formation.law.radiusMetres,noLawRewriteOrAutomaticSpell:true,actualBoundedModelComparison:prose,actualNoEffectBeyondLimit:prose}:{}),
+   ...(application==='network'?{networkTopology:formation.network.topology,actualExistingNetwork:true,noAutomaticNetworkControlOrEnergyDraw:true,actualIsolatedInterfaceState:prose,actualNoUnaccountedDraw:prose}:{}),
+   actualChangedStructuralCondition:prose,actualCombinedFailureCountertest:prose,...extra});
   return {witnessIndex:target.log.length-1};
  };
  const fund=(target,load,die=20)=>{
@@ -204,7 +208,17 @@ function scopedArcaneFixture(state,application){
   const other=make(z,'basic',1,basic,'baseline',{anatomySource:{kind:'ordinary',tissueKey:'muscle:trunk'}}),before=JSON.stringify(z);
   A.throws(()=>Control.work(z,other),/Earned Arcane scope/);A.equal(JSON.stringify(z),before);
  }
- const originalManaMax=z.player.maxMana,originalCircle=z.player.arcane.circles,originalTechniques=JSON.stringify(z.table.arcaneTechniques);
+ const invalid={
+  astral:[[{identityActorId:'different-actor'},/established spiritual or astral layer/],[{noTransitOrSoulControl:false},/established spiritual or astral layer/],[{actualDisconnectedState:''},/Earned Arcane scope/]],
+  law:[[{lawAreaRadiusMetres:(formation.law?.radiusMetres??0)+1},/established local supernatural law/],[{lawSeal:'wrong-source'},/established local supernatural law/],[{actualNoEffectBeyondLimit:''},/Earned Arcane scope/]],
+  network:[[{actualExistingNetwork:false},/existing local Mana network/],[{actualNoUnaccountedDraw:''},/Earned Arcane scope/],[{networkTopology:{...formation.network?.topology,edges:[]}},/existing local Mana network/]]
+ }[application]||[];
+ for(const [extra,pattern] of invalid){
+  const denied=make(z,'basic',1,basic,'baseline',extra),prior=JSON.stringify(z);
+  A.throws(()=>Control.work(z,denied),pattern);A.equal(JSON.stringify(z),prior);
+ }
+ const originalManaMax=z.player.maxMana,originalCircle=z.player.arcane.circles,originalTechniques=JSON.stringify(z.table.arcaneTechniques),
+ originalSoul=JSON.stringify(z.player.soul),originalRift=JSON.stringify(z.player.rift),originalPlane=z.world.planeId;
  const practice=(mode,load,order,interference,degree)=>{
   fund(z,load);const mana=z.player.mana,stamina=z.player.stamina,minute=z.world.minutes,rng={rngState:z.rngState};C.die(rng,20);
   const result=Control.work(z,make(z,mode,load,order,interference));
@@ -230,6 +244,7 @@ function scopedArcaneFixture(state,application){
  A.equal(require('../rules/rank-depth').status(z).systems.arcane.scopedMastery[0].degree,9);
  A.equal(z.player.arcane.circles,originalCircle);A.equal(z.player.maxMana,originalManaMax);A.equal(JSON.stringify(z.table.arcaneTechniques),originalTechniques);
  A.deepEqual(P.permanent(z),root);
+ A.equal(JSON.stringify(z.player.soul),originalSoul);A.equal(JSON.stringify(z.player.rift),originalRift);A.equal(z.world.planeId,originalPlane);
  const adverse=structuredClone(z);adverse.player.attributes.int=1;adverse.player.skills.arcana.rank=0;
  fund(adverse,3,1);const failure=Control.work(adverse,make(adverse,'basic',3,basic));
  A.equal(failure.check.success,false);A.equal(failure.mastery.degree,9);A.equal(failure.mastery.currentlyApplicable,false);
@@ -623,6 +638,7 @@ const originalCircleCombat=structuredClone(s);
     row7.source.candidate.manaAfter++;row7.seal=hash(row7.source);
     A.throws(()=>P.permanent(forged7),/Seventh Circle astral, check or resource proof/);
     console.log('P6 source-born Seventh Circle Astral Architecture and Astral Circuit Synthesis PASS: established local layer, personal identity, disconnection, adverse recovery and no automatic transit or soul effect');
+    scopedArcaneFixture(z,'astral');
 
     // Original canon law used in a disposable witnessed local test;
     // a separately authored hypothetical account must not substitute for it.
@@ -703,6 +719,7 @@ const originalCircleCombat=structuredClone(s);
     row8.source.candidate.manaAfter++;row8.seal=hash(row8.source);
     A.throws(()=>P.permanent(forged8),/Eighth Circle law, check or resource proof/);
     console.log('P6 source-born Eighth Circle Law Interpretation PASS: established law versus conjecture, bounded area and energy, adverse repair and no automatic rewriting');
+    scopedArcaneFixture(z,'law');
 
     // A disposable GM-witnessed small prepared external network, not
     // an assumption that all existing settlements contain a ley circuit.
@@ -785,6 +802,7 @@ const originalCircleCombat=structuredClone(s);
     row9.source.candidate.manaAfter++;row9.seal=hash(row9.source);
     A.throws(()=>P.permanent(forged9),/Ninth Circle network, check or resource proof/);
     console.log('P6 source-born Ninth Circle World Circuit PASS: existing connected network, bounded coupling, isolation and collapse, adverse repair, exact original formation and no free Mana or effects');
+    scopedArcaneFixture(z,'network');
 
     const Control=require('../rules/arcane-structural-control'),Response=require('../rules/capability-response');
     const permanent9=P.permanent(z),structure9=JSON.stringify(z.table.arcaneArchitecture.higherCircles),dynamic9=JSON.stringify(z.table.arcaneArchitecture.dynamicFourth);
