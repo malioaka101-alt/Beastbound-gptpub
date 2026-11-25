@@ -474,11 +474,15 @@ test('First Circle technique study pays the original early Mana reserve and surv
  const author=structuredClone(teacher);Object.assign(author,{name:'Tarin Reed',status:'active',ageBand:'adult, exact birthday not established',personality:'steady',fatigue:0});
  t.table.realm={emergentPeople:{people:{person_1:author}}};t.chatRuntime={scene:'Tarin Reed is present in the safe settlement workshop.'};
  Object.assign(t.table.combatants.npc_person_1,{status:'ok',stamina:8});
- const identity=a=>a.actorId===author.actorId&&a.originHash===author.originHash,
+ const recipient={id:'person_2',actorId:'emergent:person_2',originHash:'controlled-recipient',name:'Mira Reed',status:'active',ageBand:'adult, exact birthday not established',fatigue:0},
+  third={...recipient,id:'person_3',actorId:'emergent:person_3',originHash:'controlled-third',name:'Neri Vale'};
+ t.table.realm.emergentPeople.people.person_2=recipient;t.table.realm.emergentPeople.people.person_3=third;
+ const identity=a=>[author,recipient,third].some(x=>a.actorId===x.actorId&&a.originHash===x.originHash),
   sh={actorId:author.actorId,originHash:author.originHash,location:'crossing',fromDay:Math.floor(minute/1440),scheduledAtDay:Math.floor(minute/1440),throughDay:Math.floor(minute/1440)+5,source:'controlled-presence'};
  sh.hash=hash(sh);
  const current=state=>state.table.realm.emergentPeople.people.person_1,
-  available={resolve:()=>({presence:sh}),historicalEmergentShift:(a,z,site,at)=>identity(a)&&z.hash===sh.hash&&site==='crossing'&&at>=minute&&at<minute+1440},
+  shifts=Object.fromEntries([author,recipient,third].map(a=>{const {hash:_,...rest}=sh,src={...rest,actorId:a.actorId,originHash:a.originHash};return [a.actorId,{...src,hash:hash(src)}];})),
+  available={resolve:(_w,id)=>({presence:shifts[id]}),historicalEmergentShift:(a,z,site,at)=>identity(a)&&z.hash===shifts[a.actorId]?.hash&&site==='crossing'&&at>=minute&&at<minute+1440},
   realm={peek:state=>state.table.realm},physical={...U,currentNpcWoundCondition:()=>({workAndOrdinaryPracticeBlocked:false})};
  const Custody=load('../rules/independent-material-custody',{'node:crypto':Crypto,'../engine':{...E,advance:(state,n)=>state.world.minutes+=n},
   './core':Core,'./unified':physical,'./world':{finalizeTime:()=>{}},'../world/simulation':realm,
@@ -518,6 +522,29 @@ test('First Circle technique study pays the original early Mana reserve and surv
  A.equal(Custody.manuscriptStatus(t,{authorId:author.actorId}).ownedManuscripts.length,0);
  A.equal(JSON.stringify(MentorOwned.replayMentor(t,'arcane_spark','economy',readMinute,guidance,'crossing')),JSON.stringify(guidance));
  ix=read();A.throws(()=>MentorOwned.mentorFromIndex(t,'arcane_spark','economy',t.world.minutes,ix),/not owned/);
+ // Actual consecutive transfers between unrelated existing people. The
+ // original author is not present for either later handoff.
+ const transferAt=(fromId,toId,names)=>{
+  t.chatRuntime.scene=names.join(' and ')+' meet at the local workshop.';
+  const i=move(fromId,toId);t.log[i].text=names.join(' and ')+' observe the single physical written page and both freely agree to hand it over.';
+  return i;
+ };
+ ix=transferAt(author.actorId,recipient.actorId,[author.name,recipient.name]);
+ A.equal(action(ix).playerNowOwns,false);
+ const acquired=t.world.minutes;
+ A.equal(Custody.ownedManuscript(t,author.actorId,recipient.actorId,owned.id).id,owned.id);
+ A.equal(Custody.ownedManuscript(t,author.actorId,learner,owned.id),null);
+ ix=transferAt(recipient.actorId,third.actorId,[recipient.name,third.name]);A.equal(action(ix).playerNowOwns,false);
+ A.equal(Custody.ownedManuscript(t,author.actorId,recipient.actorId,owned.id),null);
+ A.equal(Custody.ownedManuscript(t,author.actorId,recipient.actorId,owned.id,acquired).id,owned.id);
+ A.equal(Custody.ownedManuscript(t,author.actorId,third.actorId,owned.id).creationSeal,owned.creationSeal);
+ ix=transferAt(recipient.actorId,learner,[recipient.name]);before=JSON.stringify(t);
+ A.throws(()=>action(ix),/current actual manuscript owner/);A.equal(JSON.stringify(t),before);
+ ix=transferAt(third.actorId,learner,[third.name]);A.equal(action(ix).playerNowOwns,true);
+ A.equal(Custody.manuscriptStatus(t,{authorId:author.actorId}).ownedManuscripts[0].id,owned.id);
+ const badTransfer=structuredClone(t),lastTransfer=current(badTransfer).originalMaterialCustody.rows.at(-1);
+ lastTransfer.source.participants[0].originHash='foreign';lastTransfer.seal=hash(lastTransfer.source);
+ A.equal(Custody.verify(badTransfer,current(badTransfer)),false);
  const forged=structuredClone(t),forgedRow=current(forged).originalMaterialCustody.rows.find(x=>x.source.kind==='manuscript-write');
  forgedRow.source.witness.details.learnedSourceHash=second.seal;forgedRow.source.witnessHash=hash(forgedRow.source.witness);forgedRow.seal=hash(forgedRow.source);
  A.equal(Custody.verify(forged,current(forged)),false);

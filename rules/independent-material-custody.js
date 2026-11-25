@@ -92,16 +92,53 @@ function manuscriptWrite(s,p,q){
   learnedAtMinute:known.learnedAtMinute,page:d.actualWrittenPage,createdMinute:q.finishedMinute,
   ownerId:p.actorId,creationSeal:hash(q),lastTransferSeal:null};
 }
+// The author's journal remains the single origin of this unique object;
+// later transfers need the current owner and recipient, not the author.
+// These helpers do not grant rights from name, surname, kinship or rank.
+function manuscriptPerson(s,id){
+ if(typeof id!=='string'||!/^emergent:person_[0-9]+$/.test(id))return null;
+ const w=Realm.peek(s),a=w?.emergentPeople?.people?.[id.slice(9)];
+ return a?.actorId===id&&People.verify(w,a)?a:null;
+}
+function transferPeople(s,q){
+ const d=q.witness.details,pc=playerId(s),ids=[d.fromId,d.toId];
+ if(!pc||ids[0]===ids[1]||!Array.isArray(q.participants))return false;
+ const actors=ids.filter(id=>id!==pc);
+ if(!actors.length||q.participants.length!==actors.length)return false;
+ return actors.every((id,i)=>{
+  const a=manuscriptPerson(s,id),e=q.participants[i];
+  return a&&e?.actorId===id&&e.originHash===a.originHash&&
+   q.witness.text.includes(a.name)&&
+   Presence.historicalEmergentShift(a,e.shift,q.site,q.minute)&&
+   Presence.historicalEmergentShift(a,e.shift,q.site,q.finishedMinute);
+ });
+}
+function liveTransferPeople(s,d,witness,minute,site){
+ const pc=playerId(s),ids=[d.fromId,d.toId],w=Realm.peek(s);
+ if(!pc||ids[0]===ids[1])throw Error('Two distinct actual manuscript participants required');
+ return ids.filter(id=>id!==pc).map(id=>{
+  const a=manuscriptPerson(s,id),shift=a&&Presence.resolve(w,id,site,Math.floor(minute/1440),minute%1440)?.presence;
+  if(!a||a.status!=='active'||a.ageBand!=='adult, exact birthday not established'||a.fatigue>85||
+   !shift||!witness.text.includes(a.name)||!s.chatRuntime?.scene?.includes(a.name)||
+   U.currentNpcWoundCondition(s,id)?.workAndOrdinaryPracticeBlocked||
+   !Presence.historicalEmergentShift(a,shift,site,minute+TRANSFER_MINUTES))
+   throw Error('Actual current consenting manuscript participants must both be present and able to act');
+  return {actorId:id,originHash:a.originHash,shift:structuredClone(shift)};
+ });
+}
 function manuscriptTransfer(s,p,q,asset){
  const d=q.witness.details,pc=playerId(s);
  if(s.mechanicsVersion!==2||!pc||!asset||d.origin!==MANUSCRIPT_TRANSFER||d.decision!=='accepted'||
   d.manuscriptId!==asset.id||q.manuscriptId!==asset.id||q.originalCreationSeal!==asset.creationSeal||
-  d.fromId!==asset.ownerId||d.fromId===d.toId||!([p.actorId,pc].includes(d.fromId)&&[p.actorId,pc].includes(d.toId))||
+  d.fromId!==asset.ownerId||d.fromId===d.toId||
   !prose(d.actualHandoff)||!prose(d.independentOwnerReply)||d.bothFreelyAgree!==true||
   d.permanentPhysicalTransfer!==true||d.noCopyOrAutomaticLearning!==true||
   q.finishedMinute!==q.minute+TRANSFER_MINUTES||q.finishedMinute>s.world.minutes||
-  !eq(q.items,{})||!Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||
-  !Presence.historicalEmergentShift(p,q.shift,q.site,q.finishedMinute)||
+  !eq(q.items,{})||(q.participants===undefined?
+   !([p.actorId,pc].includes(d.fromId)&&[p.actorId,pc].includes(d.toId))||
+   !Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||
+   !Presence.historicalEmergentShift(p,q.shift,q.site,q.finishedMinute):
+   !transferPeople(s,q))||
   !Core.conservedItems({sourceBefore:1,sourceAfter:0,targetBefore:0,targetAfter:1,amount:1}))return null;
  return {...asset,ownerId:d.toId,lastTransferSeal:hash(q)};
 }
@@ -117,7 +154,11 @@ function replay(s,p,asOf=s.world.minutes){
   const q=row?.source;
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||
    q.identityOriginHash!==p.originHash||!int(q.minute,last,s.world.minutes)||
-   q.day!==Math.floor(q.minute/1440)||!witnessValid(q,p)||used.has(q.witnessHash)||
+   q.day!==Math.floor(q.minute/1440)||
+   (q.kind==='manuscript-transfer'&&q.participants!==undefined?
+    q.witness?.type!=='story'||q.witness.day!==q.day+1||q.witness.time!==E.clock({world:{minutes:q.minute}})||
+    q.witness.details?.actorId!==p.actorId||q.witness.details.location!==q.site||q.witnessHash!==hash(q.witness):
+    !witnessValid(q,p))||used.has(q.witnessHash)||
    !eq(q.before,bag)||(q.kind==='manuscript-transfer'?!eq(q.items,{}):!entries(q.items)))return null;
   if(q.kind==='offer'){
    const d=q.witness.details,sh=q.shift,rng={rngState:q.rngBefore},
@@ -311,24 +352,31 @@ function manuscriptAction(s,{actorId,witnessIndex,...extra}={}){
    witness=Number.isInteger(witnessIndex)?structuredClone(t.log?.[witnessIndex]):null,d=witness?.details,
    present=p&&Presence.resolve(w,actorId,site,day,minute%1440),shift=present?.presence,
    pc=playerId(t),body=p&&t.table?.combatants?.['npc_'+p.id];
+  const isWrite=d?.origin===MANUSCRIPT_WRITE;
   if(t.mechanicsVersion!==2||Object.keys(extra).length||!p||!pc||!People.verify(w,p)||
-   p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||!shift||
    t.battle||t.encounter||t.table?.activeTacticalPursuit||t.table?.combatants?.player?.status!=='ok'||
-   !t.chatRuntime?.scene?.includes(p.name)||p.fatigue>85||
-   U.currentNpcWoundCondition(t,actorId)?.workAndOrdinaryPracticeBlocked||
    ![MANUSCRIPT_WRITE,MANUSCRIPT_TRANSFER].includes(d?.origin)||
-   !witnessValid({witness,witnessHash:hash(witness),day,minute,site},p))
+   witness.type!=='story'||witness.day!==day+1||witness.time!==E.clock({world:{minutes:minute}})||
+   d.actorId!==actorId||d.location!==site||
+   (isWrite&&(p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||!shift||
+    !t.chatRuntime?.scene?.includes(p.name)||p.fatigue>85||
+    U.currentNpcWoundCondition(t,actorId)?.workAndOrdinaryPracticeBlocked||
+    !witnessValid({witness,witnessHash:hash(witness),day,minute,site},p))))
    throw Error('Actual current consenting manuscript author or owner and physical scene required');
   const prev=snapshot(t,p),r=p.originalMaterialCustody||{origin:ORIGIN,rows:[]},
    witnessHash=hash(witness),prior=r.rows.at(-1)?.source,before=prev.bag,after=structuredClone(before),
    writing=d.origin===MANUSCRIPT_WRITE,elapsed=writing?MANUSCRIPT_MINUTES:TRANSFER_MINUTES;
   if(r.rows.length>=960||r.rows.some(x=>x.source.witnessHash===witnessHash)||
    minute<(prior?.finishedMinute??(prior?.kind==='offer'||prior?.kind==='pocket-transfer'?prior.minute+5:prior?.minute??0))||
-   !Presence.historicalEmergentShift(p,shift,site,minute+elapsed))
+   (writing&&!Presence.historicalEmergentShift(p,shift,site,minute+elapsed)))
    throw Error('Fresh original manuscript operation within actual availability required');
+  const assetBefore=writing?null:prev.manuscripts[d.manuscriptId];
+  if(!writing&&(!assetBefore||assetBefore.ownerId!==d.fromId))
+   throw Error('Only the current actual manuscript owner may transfer the object');
+  const participants=writing?null:liveTransferPeople(t,d,witness,minute,site);
   if(d.decision==='declined')return {accepted:false,transferred:false,created:false,noAutomaticLearning:true};
   const q={origin:ORIGIN,kind:writing?'manuscript-write':'manuscript-transfer',actorId,identityOriginHash:p.originHash,
-   day,minute,site,witness,witnessHash,shift:structuredClone(shift),items:writing?{marsh_reed:1}:{},before,after,finishedMinute:minute+elapsed};
+   day,minute,site,witness,witnessHash,...(writing?{shift:structuredClone(shift)}:{participants}),items:writing?{marsh_reed:1}:{},before,after,finishedMinute:minute+elapsed};
   if(writing){
    if(stockCount(before,'marsh_reed')<1||!body?.npcOrigin||body.status!=='ok'||!int(body.stamina,1,100000))
     throw Error('Actual author-owned reed and sufficient bodily energy required');
@@ -337,16 +385,14 @@ function manuscriptAction(s,{actorId,witnessIndex,...extra}={}){
    q.bodySeal=body.npcOrigin.seal;q.staminaBefore=body.stamina;q.staminaAfter=body.stamina-1;
    body.stamina=q.staminaAfter;
   }else{
-   const asset=prev.manuscripts[d.manuscriptId];
-   if(!asset)throw Error('No actual original manuscript in this custody chain');
-   q.manuscriptId=asset.id;q.originalCreationSeal=asset.creationSeal;
+   q.manuscriptId=assetBefore.id;q.originalCreationSeal=assetBefore.creationSeal;
   }
   r.rows.push({source:q,seal:hash(q)});p.originalMaterialCustody=r;
   E.advance(t,elapsed);World.finalizeTime(t,minute);
   const actual=Realm.peek(t)?.emergentPeople?.people?.[p.id],verified=actual&&replay(t,actual),asset=verified?.manuscripts[q.manuscriptId];
   if(!asset)throw Error('Original manuscript ownership or learned source failed replay');
   const owned=asset.ownerId===pc;
-  Core.event(t,'story',writing?p.name+' completes one physical written technique page.':p.name+' completes the agreed physical manuscript handoff.',
+  Core.event(t,'story',writing?p.name+' completes one physical written technique page.':'The present owners complete the agreed physical manuscript handoff.',
    {actorId,manuscriptId:asset.id,created:writing,transferred:!writing,playerNowOwns:owned,noAutomaticLearning:true});
   return {accepted:true,created:writing,transferred:!writing,manuscriptId:asset.id,playerNowOwns:owned,
    ...(owned?{techniqueId:asset.techniqueId,variationMode:asset.variationMode,page:asset.page}:{}),
@@ -371,6 +417,14 @@ function manuscriptGuidance(s,id,mode,minute,reply){
   manuscriptId:a.id,creationSeal:a.creationSeal,transferSeal:a.lastTransferSeal,
   reply:structuredClone(reply),replyHash:hash(reply),bonus:1,noAutomaticLearning:true,noRankOrInheritanceByName:true};
 }
+// Internal possession lookup for later independent study; no public
+// inventory or private recipient knowledge is disclosed by this helper.
+function ownedManuscript(s,authorId,ownerId,id,minute=s.world.minutes){
+ const author=manuscriptPerson(s,authorId);
+ if(!author||ownerId!==playerId(s)&&!manuscriptPerson(s,ownerId))return null;
+ const a=replay(s,author,minute)?.manuscripts[id];
+ return a?.ownerId===ownerId?structuredClone(a):null;
+}
 function manuscriptStatus(s,{authorId,...extra}={}){
  if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof authorId!=='string'||!/^emergent:person_[0-9]+$/.test(authorId))
   throw Error('An original witnessed manuscript author identity is required');
@@ -383,5 +437,5 @@ function manuscriptStatus(s,{authorId,...extra}={}){
    page:x.page,creationSeal:x.creationSeal,noAutomaticLearning:true}))};
 }
 module.exports={ORIGIN,OFFER,POCKET_TRANSFER,MANUSCRIPT_WRITE,MANUSCRIPT_TRANSFER,MANUSCRIPT_READ,
- manuscriptAction,manuscriptGuidance,manuscriptStatus,verify,held,offer,canConsume,consume,debitProof,
+ manuscriptAction,manuscriptGuidance,manuscriptStatus,ownedManuscript,verify,held,offer,canConsume,consume,debitProof,
  pocketContents,canMovePocket,movePocket,pocketTransferProof};
