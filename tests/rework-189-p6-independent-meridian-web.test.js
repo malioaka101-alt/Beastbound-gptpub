@@ -149,6 +149,71 @@ test('Actual scoped circulation pays current Qi, earns local control and cannot 
  A.equal(owner.verify(s,get()),true);A.equal(get().originalMeridianWeb.stage,5);A.equal(s.player.qi,99);A.equal(s.rngState,777);
 });
 
+test('Scoped Gate and route circulation earns all nine degrees from actual pressure patterns, not time or technique grants',()=>{
+ const f=fixture(true),{s,p,body,owner,daily,rest,Circulation,Night}=f;
+ for(let i=0;i<6;i++)daily();rest();A.equal(daily().formed,true);rest();
+ p.status='active';p.ageBand='adult, exact birthday not established';body.npcOrigin.actorId=p.actorId;s.world.location='crossing';
+ s.table.realm={emergentPeople:{people:{person_1:p}},independentPersonLives:{people:{person_1:{actual:true}}}};
+ const get=()=>s.table.realm.emergentPeople.people.person_1,phys=()=>s.table.combatants.npc_person_1,r=()=>get().originalMeridianWeb,
+  energy=()=>r().energy.currentQi,prose='The practitioner observes the original passage, controlled return and every bounded internal pressure transition.';
+ const witness=(application,pressure,extra={})=>{
+  C.event(s,'story',prose,{origin:Circulation.WITNESS,actorId:p.actorId,location:'crossing',application,pressure,
+   ...(application==='gate'?{gate:1}:{routeId:'route_minor'}),actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,...extra});
+  return {actorId:p.actorId,witnessIndex:s.log.length-1};
+ };
+ const form=(sequence,independent=false)=>({pressureSequence:sequence,actualPressureTransitionObservation:prose,
+  unassistedPressureTransitions:true,noAdditionalAnatomyOrExternalOutput:true,
+  ...(independent?{independentlyDesignedPressureSequence:true,actualIndependentPressureDesignObservation:prose}:{})});
+ const context={operation:{version:2,observation:prose,factors:[{axis:'precision',level:'minor-obstacle',reason:'A changed observed fine-control requirement challenges the same internal circulation pattern.'}]}};
+ const choose=(die=20)=>{for(let seed=1;seed<100000;seed++){const rng={rngState:seed},d=C.die(rng,100),roll=C.die(rng,20);if(d<=59&&roll===die){get().rngState=seed;return;}}throw Error('fixture seed');};
+ function fund(cost){while(energy()<cost){
+  const day=Math.floor(s.world.minutes/1440)+1;s.world.minutes=day*1440;
+  const night=row({actorId:p.actorId,completedDay:day,endMinute:s.world.minutes,noAdditionalPlayerTimeOrFreePower:true});
+  (get().originalOffscreenCombatNights||=[]).push(night);A.equal(Night.afterNight(s,get(),night).restoredQi,10);
+ }}
+ const act=(kind,pressure,extra={},die=20)=>{
+  fund((extra.pressureSequence?.reduce((a,b)=>a+b,0)??pressure)+1);choose(die);
+  const before=energy(),sta=phys().stamina,minute=s.world.minutes,result=Circulation.work(s,witness(kind,pressure,extra)),
+   rec=Circulation.rows(get()).at(-1);
+  A.equal(result.independentlyAccepted,true);A.equal(energy(),before-rec.source.qiSpent);A.equal(phys().stamina,sta-1);
+  A.equal(s.world.minutes,minute+15);A.equal(owner.verify(s,get()),true);return rec;
+ };
+ const profile=kind=>Circulation.profiles(get(),s.world.minutes).find(x=>x.scope.application===kind);
+ const originalGates=JSON.stringify(get().originalMeridianGates),originalStage=r().stage;
+ for(const kind of ['gate','route']){
+  choose();const w=witness(kind,2,form([1,2,1])),snap=JSON.stringify(s);
+  A.throws(()=>Circulation.work(s,w),/Bounded/);A.equal(JSON.stringify(s),snap);
+  act(kind,1);act(kind,2);A.equal(profile(kind).degree,5);
+  const a=act(kind,2,form([1,2,1]));A.equal(a.source.qiSpent,4);A.equal(profile(kind).degree,6);
+  A.equal(profile(kind).adaptationSourceSeals.includes(a.seal),true);
+  const b=act(kind,3,form([1,3,2,3,1]));A.equal(b.source.qiSpent,11);A.equal(profile(kind).degree,7);
+  A.equal(profile(kind).integrationSourceSeals.includes(b.seal),true);
+  const pattern=form([1,2,1,3,2,1],true),c=act(kind,3,pattern);
+  A.equal(c.source.qiSpent,10);A.equal(profile(kind).degree,8);A.equal(profile(kind).innovationSourceSeals.includes(c.seal),true);
+  const same=act(kind,3,pattern);A.equal(profile(kind).degree,8);
+  const peak=act(kind,3,{...pattern,difficultyContexts:context});
+  A.equal(profile(kind).degree,9);A.deepEqual(profile(kind).peakProof,[c.seal,peak.seal]);
+  A.equal(Circulation.profiles(get(),peak.source.startMinute).find(x=>x.scope.application===kind).degree,8);
+  A.equal(profile(kind).verifiedPressure,3);A.equal(profile(kind).currentlyApplicable,true);
+  A.equal(peak.source.check.degree,'exceptional');A.ok(peak.source.check.dc>=c.source.check.dc);
+  A.equal(profile(kind).noStageOrTechnique,true);
+  const altered=structuredClone(get()),last=altered.originalMeridianWeb.rests.at(-1);
+  last.source.witness.details.pressureSequence[1]=3;last.source.witnessHash=hash(last.source.witness);last.seal=hash(last.source);
+  A.equal(owner.verify(s,altered),false);
+  // Neither changing the pattern's label nor borrowing another passage's
+  // previous evidence can establish current mastery.
+  choose();const invalid=witness(kind,3,form([1,3,2])),prior=JSON.stringify(s);
+  A.throws(()=>Circulation.work(s,invalid),/Bounded/);A.equal(JSON.stringify(s),prior);
+ }
+ const before=profile('gate');A.equal(before.degree,9);
+ const fail=act('gate',3,form([1,3,2,3,1]),1);A.equal(fail.source.check.success,false);
+ A.equal(profile('gate').degree,9);A.equal(profile('gate').currentlyApplicable,false);
+ A.equal(profile('route').degree,9);A.equal(profile('route').currentlyApplicable,true);
+ A.equal(JSON.stringify(get().originalMeridianGates),originalGates);A.equal(r().stage,originalStage);
+ A.equal(s.player.qi,99);A.equal(s.rngState,777);A.equal(owner.verify(s,get()),true);
+ console.log('P6 scoped Gate and route mastery through degree IX PASS');
+});
+
 test('Candidate First-Gate Qi Strike is personally demonstrated without the legacy course or free combat grant',()=>{
  const f=fixture(true),{s,p,body,owner,daily,rest,Circulation,QiOwner}=f;
  for(let i=0;i<6;i++)daily();rest();A.equal(daily().formed,true);rest();
