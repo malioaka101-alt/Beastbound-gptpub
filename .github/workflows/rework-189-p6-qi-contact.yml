@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Qi Contact Assessment
 # Explicit isolated checkpoint only. No campaigns, writes or migration.
-# Reassess source-owned independent personal choice and fail-closed action boundaries.
+# Reassess actual personal Qi contact, expenditure and subminute ledger replay.
 on:
   push:
     branches:
