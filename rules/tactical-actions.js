@@ -157,7 +157,7 @@ function profile(s,d,actor,physical,weapon=null,amplification=null){
   ...(localTolerance?{intrinsicToleranceSource:localTolerance.source,targetTissue}:{})};
 }
 function execute(s,position,intent,event,index,previousTiming=null,companion=null){
- if(event?.details?.independentQiContactOpportunity!==undefined&&intent!=='guard')
+ if(event?.details?.independentQiContactOpportunity!==undefined&&!['guard','strike','weapon_strike'].includes(intent))
   throw Error('Independent Qi contact currently requires a stationary guard interval');
  if(event?.details?.localJourney!==undefined)throw Error('Sustained travel requires its original noncombat owner');
  const p=s.table.combatants.player,prior=p.candidateBurstCharge;
@@ -351,8 +351,9 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   em=intrinsicMotion?intrinsicMotion.em:enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
  const pc=1,bc=['strike','approach','retreat'].includes(enemyAction)?1:0;
  const independentOpportunity=d.independentQiContactOpportunity!==undefined;
- const independentMovingTarget=independentOpportunity&&d.independentQiContactOpportunity.movingTargetContact!==undefined;
- if(independentOpportunity&&(intent!=='guard'||(independentMovingTarget?enemyAction!=='retreat'||em!==1000n:enemyAction!=='hold'||em!==0n)||pm!==0n||companion||f.playerCover||
+ const independentMovingTarget=independentOpportunity&&d.independentQiContactOpportunity.movingTargetContact!==undefined,
+  independentConcurrent=independentOpportunity&&d.independentQiContactOpportunity.concurrentContact!==undefined;
+ if(independentOpportunity&&((independentConcurrent?!['guard','strike','weapon_strike'].includes(intent)||!['hold','strike'].includes(enemyAction)||em!==0n:intent!=='guard'||(independentMovingTarget?enemyAction!=='retreat'||em!==1000n:enemyAction!=='hold'||em!==0n))||pm!==0n||companion||f.playerCover||
   ['contactSchedule','obstruction','localMovement','localQiAmplification','physicalCoverInterception','humanWarningOpportunity','partnerOpportunity','partnerInterpositionWitness','standardScope'].some(k=>d[k]!==undefined)))
   throw Error('Independent Qi contact requires actual isolated stationary guard and hold, not simultaneous unsupported movement or aid');
  if(p.stamina<pc||b.stamina<bc||gap+pm+em<0n||separation+pm+em>45000n||
@@ -406,8 +407,13 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
    beastStillIndependent:true,noAutomaticTruceOrBond:true,
    cannotCancelAlreadyCommittedAttack:true};
  }
- let events=null,outcomes,materialBlock=null;
- if(d.contactSchedule!==undefined){
+ let events=null,outcomes,materialBlock=null,independentQiContact=null;
+ if(independentConcurrent){
+  if(!playerReachable&&!beastReachable)throw Error('Concurrent contact requires an actual reachable ordinary attack');
+  const personal=require('./independent-original-qi-strike').prepareCandidateContact(s,event,position,index,enemyAction,intent);
+  events=require('./tactical-contact-events').independent(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm,personal});
+  outcomes=events.outcomes;independentQiContact=events.contact;
+ }else if(d.contactSchedule!==undefined){
   if(!playerReachable||!beastReachable||pm!==0n||em!==0n)throw Error('A timed double contact requires two actually reachable stationary committed attacks');
   events=require('./tactical-contact-events').resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm,physical});outcomes=events.outcomes;
  }else{
@@ -431,8 +437,10 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   interposition.after=require('./tactical-partner-interposition').body(c);
  }
  }
- const independentQiContact=independentOpportunity?require('./independent-original-qi-strike').resolveCandidateContact(s,event,position,index,enemyAction):null;
- if(independentQiContact?.source.attack?.hit)outcomes.beast=independentQiContact.source.attack.wound;
+ if(independentOpportunity&&!independentConcurrent){
+  independentQiContact=require('./independent-original-qi-strike').resolveCandidateContact(s,event,position,index,enemyAction);
+  if(independentQiContact?.source.attack?.hit)outcomes.beast=independentQiContact.source.attack.wound;
+ }
  H.sync(s);
  if(pm!==0n&&s.battle.playerCover)s.battle.playerCover=null;
  // Non-operational participants cannot take a fresh action. Actual
@@ -475,7 +483,8 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
       ground:prepared.beast.check?.success?interposition.transmitted.ground:Q.make('impact-work','0')
     }: {})
    }: {})},
-  outcomes,...(independentQiContact?{independentQiContact}:{}),...(materialBlock?{coverMaterialInterception:materialBlock}:{}),
+  outcomes,...(independentQiContact?{independentQiContact}:{}),
+  ...(independentConcurrent?{independentContactSequence:events.eventSequence,simultaneousDefenseOrder:events.simultaneousDefenseOrder}:{}),...(materialBlock?{coverMaterialInterception:materialBlock}:{}),
   ...(interposition?{partnerAction:{beastId:interposition.beastId,
    combatantId:interposition.combatantId,before:interposition.before,after:interposition.after,
    effect:interposition.effect,originalOpposingCheck:prepared.beast.check,
@@ -496,7 +505,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
- ...(r.independentQiContact?{observedIndependentQiContact:{actorId:r.independentQiContact.source.actorId,accepted:r.independentQiContact.source.decision.source.accepted,hit:r.independentQiContact.source.attack?.hit??false,effect:r.independentQiContact.source.attack?.wound?.result??null,...(r.independentQiContact.source.decision.source.window.targetMotion?{contactAfterOpponentMovement:true}:{}),...(r.independentQiContact.source.decision.source.window.approach?{approached:r.independentQiContact.source.decision.source.accepted,actualMovement:r.independentQiContact.source.decision.source.accepted?r.independentQiContact.source.decision.source.window.approach.distance:null}: {})}}:{}),
+ ...(r.independentQiContact?{observedIndependentQiContact:{actorId:r.independentQiContact.source.actorId,accepted:r.independentQiContact.source.decision.source.accepted,hit:r.independentQiContact.source.attack?.hit??false,effect:r.independentQiContact.source.attack?.wound?.result??null,...(r.independentQiContact.source.interruptedBeforeContact?{interruptedBeforeContact:true}:{}),...(r.independentQiContact.source.decision.source.window.targetMotion?{contactAfterOpponentMovement:true}:{}),...(r.independentQiContact.source.decision.source.window.approach?{approached:r.independentQiContact.source.decision.source.accepted,actualMovement:r.independentQiContact.source.decision.source.accepted?r.independentQiContact.source.decision.source.window.approach.distance:null}: {})}}:{}),
  ...(r.retainedBurst?{observedRetainedBurst:{techniqueId:r.retainedBurst.techniqueId,operation:r.retainedBurst.mode,qiSpent:r.retainedBurst.qiSpent,retainedQi:r.retainedBurst.next?.packetQi??0,releasedQi:r.retainedBurst.released,dissipatedQi:r.retainedBurst.dissipated,interrupted:r.retainedBurst.interrupted}}:{}),...(r.dissipatedBurst?{observedDissipatedBurst:r.dissipatedBurst}:{}),
  ...(r.localQiAmplification?{observedLocalQiAmplification:{techniqueId:r.localQiAmplification.techniqueId,channel:r.localQiAmplification.channel,qiSpent:r.localQiAmplification.qiSpent,oneActionOnly:true}}:{}),
  ...(r.intrinsicMovement?{observedIntrinsicMovement:{direction:r.intrinsicMovement.direction,distance:r.intrinsicMovement.distance,elapsed:r.intrinsicMovement.elapsed,noActivePower:r.localQiAmplification?.channel!=='movement'}}:{}),
