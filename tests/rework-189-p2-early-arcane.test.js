@@ -209,8 +209,15 @@ function scopedArcaneFixture(state,application){
   fund(z,load);const mana=z.player.mana,stamina=z.player.stamina,minute=z.world.minutes,rng={rngState:z.rngState};C.die(rng,20);
   const result=Control.work(z,make(z,mode,load,order,interference));
   A.equal(result.mastery.degree,degree);A.equal(result.check.success,true);A.equal(z.player.mana,mana-result.manaSpent);
-  A.equal(z.player.stamina,stamina-sta);A.equal(z.world.minutes,minute+15);A.equal(z.rngState,rng.rngState);
+  A.equal(z.world.minutes,minute+15);
   const last=z.table.arcaneArchitecture.candidateStructuralControl.at(-1).source;
+  A.equal(last.staminaBefore,stamina);A.equal(last.staminaAfter,stamina-sta);A.equal(last.rngAfter,rng.rngState);
+  // Original daily world recovery and two market/ecology draws are not
+  // extra training rewards or extra checks. Preserve the one paid receipt.
+  const crossed=Math.floor((minute+15)/1440)>Math.floor(minute/1440);
+  if(crossed){C.die(rng,20);C.die(rng,20);}
+  A.equal(z.player.stamina,crossed?Math.min(z.player.maxStamina,stamina-sta+5):stamina-sta);
+  A.equal(z.rngState,rng.rngState);
   A.equal(result.manaSpent,Response.cost(base,load,last.plan.score,last.plan.command));A.equal(last.plan.essentialMana,base);
  };
  practice('basic',1,basic,'baseline',2);practice('basic',1,basic,'baseline',3);
