@@ -29,7 +29,7 @@ function fixture(advanced=false){
  const Night=load('../world/independent-meridian-night-qi',{'node:crypto':Crypto,'./independent-original-power-days':Offscreen,'../rules/independent-meridian-circulation':{replay:(...a)=>Circulation.replay(...a)},'../rules/independent-original-qi-strike':{CANDIDATE_CONTACT:'source-earned-independent-tactical-qi-contact-v2',replayCandidateContact:(...a)=>QiOwner.replayCandidateContact(...a)},'../rules/shared-world-clock':require('../rules/shared-world-clock'),'../rules/typed-quantity':require('../rules/typed-quantity'),'./independent-meridian-web':{verify:(...a)=>owner.verify(...a)},'./independent-meridian-advanced':{verify:(...a)=>Advanced.verify(...a)}});
  owner=load('../world/independent-meridian-web',{'node:crypto':Crypto,'../rules/core':C,'../rules/combat':{},'../rules/build':B,'../rules/meridian-shared-original-web':W,'../rules/meridian-shared-original-gates':G,'./independent-meridian-sea':{verify:()=>true},'./independent-meridian-night-qi':Night,'./independent-offscreen-meridian':{chance:()=>59},'./independent-original-power-days':Offscreen,'../rules/independent-candidate-skills':Skills,'../rules/capability-response':R,'../rules/meridian-web-capability':WebLaw,'../engine':require('../engine'),'../rules/independent-original-discipline-preparation':dayGuard,'./lived-places':{location:()=>({biome:'settlement'})},'./independent-meridian-advanced':{afterDaily:(...a)=>advanced?Advanced.afterDaily(...a):null}});
  Advanced=load('../world/independent-meridian-advanced',{'node:crypto':Crypto,'../rules/core':C,'./independent-meridian-web':owner,'./independent-meridian-night-qi':Night,'./independent-offscreen-meridian':{chance:()=>59},'./independent-original-power-days':Offscreen,'../rules/meridian-shared-original-gates':G,'../rules/meridian-shared-original-advanced':require('../rules/meridian-shared-original-advanced'),'./lived-places':{location:()=>({biome:'settlement'})},'../rules/independent-candidate-skills':Skills,'../rules/capability-response':R,'../rules/meridian-web-capability':WebLaw,'../engine':require('../engine'),'../rules/independent-original-discipline-preparation':dayGuard});
- QiOwner=load('../rules/independent-original-qi-strike',{'node:crypto':Crypto,'./core':C,'./build':B,'./self-taught-basic-techniques':require('../rules/self-taught-basic-techniques'),'./combat':require('../rules/combat'),'./situational-difficulty':require('../rules/situational-difficulty'),'../world/independent-meridian-night-qi':Night,'./meridian-qi-strike':require('../rules/meridian-qi-strike'),'./independent-meridian-circulation':{rows:(...a)=>Circulation.rows(...a)},'../world/independent-meridian-web':owner,'../world/independent-meridian-advanced':Advanced,'../world/simulation':{peek:s=>s.table.realm},'./unified':{currentNpcWoundCondition:(s,id)=>s.table.combatants['npc_'+id.slice(9)]?.npcOrigin?.actorId===id},'../world/person-presence':{resolve:(w,id,site)=>{const p=w.emergentPeople.people[id.slice(9)];return p&&!p.fixtureAbsent?{presence:{hash:'shift',actorId:id,originHash:p.originHash,location:site}}:null;},historicalEmergentShift:()=>true},'./congenital-phenotype':require('../rules/congenital-phenotype'),'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)},'../engine':require('../engine'),'./typed-quantity':require('../rules/typed-quantity'),'./shared-world-clock':require('../rules/shared-world-clock'),'./encounter':{sceneStatus:s=>({tactical:{actionPosition:s.fixturePosition}})},'./combat-agency':require('../rules/combat-agency')});
+ QiOwner=load('../rules/independent-original-qi-strike',{'node:crypto':Crypto,'./core':C,'./build':B,'./self-taught-basic-techniques':require('../rules/self-taught-basic-techniques'),'./combat':require('../rules/combat'),'./situational-difficulty':require('../rules/situational-difficulty'),'../world/independent-meridian-night-qi':Night,'./meridian-qi-strike':require('../rules/meridian-qi-strike'),'./independent-meridian-circulation':{rows:(...a)=>Circulation.rows(...a)},'../world/independent-meridian-web':owner,'../world/independent-meridian-advanced':Advanced,'../world/simulation':{peek:s=>s.table.realm},'./unified':{currentNpcWoundCondition:(s,id)=>s.table.combatants['npc_'+id.slice(9)]?.npcOrigin?.actorId===id},'../world/person-presence':{resolve:(w,id,site)=>{const p=w.emergentPeople.people[id.slice(9)];return p&&!p.fixtureAbsent?{presence:{hash:'shift',actorId:id,originHash:p.originHash,location:site}}:null;},historicalEmergentShift:()=>true},'./congenital-phenotype':require('../rules/congenital-phenotype'),'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)},'../engine':require('../engine'),'./typed-quantity':require('../rules/typed-quantity'),'./shared-world-clock':require('../rules/shared-world-clock'),'./encounter':{sceneStatus:s=>({tactical:{actionPosition:s.fixturePosition}})},'./combat-agency':require('../rules/combat-agency'),'./tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion'),'./independent-local-physical-application':require('../rules/independent-local-physical-application')});
  Circulation=load('../rules/independent-meridian-circulation',{'node:crypto':Crypto,'./core':C,'./meridian-shared-original-gates':G,'./meridian-shared-original-web':W,'./independent-original-qi-strike':QiOwner,'./situational-difficulty':require('../rules/situational-difficulty'),'../engine':{...require('../engine'),advance:(s,n)=>s.world.minutes+=n},'./world':{finalizeTime:()=>{}},'../world/simulation':{peek:s=>s.table.realm},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>true},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'./unified':{currentNpcWoundCondition:()=>true},'../world/independent-meridian-night-qi':Night,'../world/independent-meridian-web':owner,'../world/independent-meridian-advanced':Advanced,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)},'../world/independent-offscreen-meridian':{chance:()=>59},'./combat':{harm:(_s,b)=>b.wounds[0]++}});
  const ctx={actor:p,body,workDay:112,originalShiftHash:'shift',site:'crossing',loc:{biome:'settlement'}};
  function choose(kind){for(let seed=1;seed<100000;seed++){const z={rngState:seed},d=C.die(z,100),c=C.die(z,20);if(kind==='refuse'?d>59:d<=59&&c===(kind==='injury'?1:20)){p.rngState=seed;return;}}throw Error('fixture seed');}
@@ -299,6 +299,7 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
  }
  A.ok(z,'Generated wild encounter with actual hold then independent nonpursuit');
  const actor=structuredClone(get()),id=actor.id,aid=actor.actorId;
+ actor.mechanicalFoundation.physicalBaseline={matureReference:require('../rules/individual-physical-baseline').reference({str:10,dex:10,con:20,int:10,wis:20,cha:10})};
  // The controlled original Web owner and actual learned source are retained
  // exactly. No claim that a natural prior anatomy or presence was generated.
  z.table.realm.emergentPeople.people[id]=actor;
@@ -308,14 +309,15 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
  require.cache[qiPath].exports=QiOwner;
  try{
   const original=structuredClone(z);
-  for(const scenario of ['hit','miss','refusal']){
+  for(const scenario of ['hit','miss','refusal','approach-hit','approach-refusal']){
+  const moving=scenario.startsWith('approach-'),expectedHit=scenario.endsWith('hit'),refused=scenario.endsWith('refusal');
   z=structuredClone(original);
   // Controlled personal seeds select test branches, not a substituted roll.
   const profile=QiOwner.candidateContactProfile(z,aid);
   let selected=false;
   for(let seed=1;seed<100000;seed++){
    const rng={rngState:seed};C.die(rng,100);const accepted=rng.rngState/4294967296<.38,roll=C.die(rng,20),margin=roll+profile.modifier-12;
-   const matches=scenario==='refusal'?!accepted:accepted&&(scenario==='hit'?roll>1&&roll<20&&margin>=5&&margin<=9:roll===1||roll!==20&&margin<0);
+   const matches=refused?!accepted:accepted&&(expectedHit?roll>1&&roll<20&&margin>=5&&margin<=9:roll===1||roll!==20&&margin<0);
    if(matches){live().rngState=seed;selected=true;break;}
   }
   A.equal(selected,true);
@@ -337,8 +339,9 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
     currentLocalMotionAndContactSupported:true,noHealingOrRestoredFunctionAssumed:true};
    if(includeNPC)d.independentQiContactOpportunity={actorId:aid,originalPresenceHash:profile.shiftHash,
     originalCombatEntrySeal:profile.originalEntrySeal,learnedTechniqueSource:profile.source,targetId:z.battle.enemyId,
-    actorCentre:Q.add(v.separation,distance(1550)),actorBodyExtent:distance(300),actualClearFarSideContactLine:true,
-    noAssumedConsentOrFutureMovement:true,currentLocalContactObservation:prose};
+    actorCentre:Q.add(v.separation,distance(moving?2350:1550)),actorBodyExtent:distance(300),actualClearFarSideContactLine:true,
+    noAssumedConsentOrFutureMovement:true,currentLocalContactObservation:prose,
+    ...(moving?{approach:{distance:distance(800),clearPathObservation:prose,footingAndBrakingObservation:prose,unassistedRestToRest:true}}:{})};
    C.event(z,'story',prose,d);return {intent,witnessIndex:z.log.length-1};
   }
   const args=action('guard',true);
@@ -347,11 +350,22 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
   // A changed personal RNG invalidates an as-yet uncommitted request.
   const changed=structuredClone(z);changed.table.realm.emergentPeople.people[id].rngState++;
   const snapshot=JSON.stringify(changed);A.throws(()=>Request.run(changed,request),/Stale tactical/);A.equal(JSON.stringify(changed),snapshot);
+  if(moving){
+   const invalid=structuredClone(z);invalid.log[args.witnessIndex].details.independentQiContactOpportunity.approach.distance=distance(9999);
+   const before=JSON.stringify(invalid);A.throws(()=>Encounter.exchange(invalid,args),/approach exceeds/);A.equal(JSON.stringify(invalid),before);
+   const overlap=structuredClone(z);overlap.log[args.witnessIndex].details.independentQiContactOpportunity.actorCentre=Q.add(base.separation,distance(1300));
+   const beforeOverlap=JSON.stringify(overlap);A.throws(()=>Encounter.exchange(overlap,args),/intersect/);A.equal(JSON.stringify(overlap),beforeOverlap);
+  }
   const out=Request.run(z,request),after=JSON.stringify(z);
-  const cost=scenario==='refusal'?0:3,sta=scenario==='refusal'?0:1;
-  A.equal(out.observedIndependentQiContact.accepted,scenario!=='refusal');A.equal(out.observedIndependentQiContact.hit,scenario==='hit');
+  const cost=refused?0:3,sta=refused?0:moving?2:1;
+  A.equal(out.observedIndependentQiContact.accepted,!refused);A.equal(out.observedIndependentQiContact.hit,expectedHit);
+  if(moving){const receipt=z.battle.tacticalActions.rows[0].source.result.independentQiContact.source,w=receipt.decision.source.window;
+   A.equal(w.initialClearance.value,'1300');A.equal(w.clearance.value,'500');A.equal(w.approach.elapsed.value,'3000000');
+   A.equal(w.approach.contactAt.value,'4000000');A.deepEqual(receipt.actorCentreAfter,refused?w.actorCentre:w.contactCentre);
+   A.equal(out.observedIndependentQiContact.approached,!refused);A.deepEqual(out.observedIndependentQiContact.actualMovement,refused?null:distance(800));
+  }
   A.equal(reserve(),initialQi-cost);A.equal(body().stamina,initialSta-sta);
-  A.equal(z.table.combatants[z.battle.enemyId].wounds[0],scenario==='hit'?1:0);
+  A.equal(z.table.combatants[z.battle.enemyId].wounds[0],expectedHit?1:0);
   A.equal(z.player.qi,playerQi);A.equal(z.rngState,worldRng);A.equal(z.world.minutes,started);
   A.equal(out.tactical.elapsed.value,'4000000');A.deepEqual(Request.run(z,request),out);A.equal(JSON.stringify(z),after);
   const leave=action('withdraw',false),closed=Request.run(z,{requestId:'p6-independent-close-'+scenario,expectedRevision:Request.revision(z),operation:'exchange',args:leave});
