@@ -608,4 +608,4 @@ function status(s){
   abilityBoundary:'Higher Circles extend real architecture only; each spell, spiritual influence and environmental effect requires a distinct learned source'};
 }
 module.exports={ORIGIN,MAP,PRACTICE,TEST,REPAIR,SPEC,
- map,work,repair,complete,status,verify,originalLaw,candidateReplay,structuralScopeProof,astralProof};
+ map,work,repair,complete,status,verify,originalLaw,candidateReplay,structuralScopeProof,astralProof,lawProof,networkProof};
