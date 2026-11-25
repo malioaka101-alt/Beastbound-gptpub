@@ -206,7 +206,7 @@ function imprint(s,p={}){
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('Imprinting requires genuine Soul Reserve and physical energy');
- const before=s.world.minutes,functional=require('./functional-technique-composition').match(s,'soul_pulse',{witness,minutes,radius:p.radius},before);
+ const before=s.world.minutes;
  soul.reserve-=reserveSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:sp.modifier,dc:sp.dc,
@@ -270,7 +270,7 @@ function pulse(s,p={}){
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('Actual Soul Reserve and Stamina cannot sustain the witnessed spiritual field');
- const before=s.world.minutes;
+ const before=s.world.minutes,functional=require('./functional-technique-composition').match(s,'soul_pulse',{witness,minutes,radius:p.radius},before);
  soul.reserve-=reserveSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:sp.modifier,dc:sp.dc,
