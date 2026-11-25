@@ -193,15 +193,23 @@ function resolveEvolution(s,r,{vigor,will,source,beastWilling=false,guardianCons
  if(!verified||typeof verified.basis!=='string')throw Error('Evolution requires a precommitted, sourced Vigor/Will record');
  C.int(verified.vigor,'evolution Vigor modifier',-10,20);C.int(verified.will,'evolution Will modifier',-10,20);
  const gate=status(r);
- if(!gate.unknownUnmet){
-  validateFormProfile(r.formProfile,r.grade); // before catalysts, RNG or costs
-  if(s.mechanicsVersion===2){
-   C.int(b.maxHp,'original maximum health',1,999999);C.int(b.hp,'living current health',1,b.maxHp);
-   C.int(b.maxEnergy,'original maximum energy',1,999999);C.int(b.energy,'current beast energy',0,b.maxEnergy);
-  }
+ // Candidate physical preflight applies even to unknown branches that
+ // may stall or twist. Hidden requirements cannot bypass basic viability
+ // or open-combat/wound boundaries before catalysts or the original die.
+ if(s.mechanicsVersion===2){
+  C.int(b.maxHp,'original maximum health',1,999999);C.int(b.hp,'living current health',1,b.maxHp);
+  C.int(b.maxEnergy,'original maximum energy',1,999999);C.int(b.energy,'current beast energy',0,b.maxEnergy);
   if(s.encounter?.beastId===b.id||s.battle?.enemyId===b.id)throw Error('Evolution cannot resolve during combat');
   const c=s.table?.combatants?.['beast:'+b.id];
   if(c&&(c.wounds?.some(v=>v>0)||c.status!=='ok'))throw Error('Wounded beast requires a pre-established form and wound transfer plan');
+ }
+ if(!gate.unknownUnmet){
+  validateFormProfile(r.formProfile,r.grade); // before catalysts, RNG or costs
+  if(s.mechanicsVersion!==2){
+   if(s.encounter?.beastId===b.id||s.battle?.enemyId===b.id)throw Error('Evolution cannot resolve during combat');
+   const c=s.table?.combatants?.['beast:'+b.id];
+   if(c&&(c.wounds?.some(v=>v>0)||c.status!=='ok'))throw Error('Wounded beast requires a pre-established form and wound transfer plan');
+  }
  }
  const careBonus=life?0:evolutionCare(s,b,care);
  const {dc,trials,needed,modifier:bonus}=evolutionTrialSpec(r,careBonus);
