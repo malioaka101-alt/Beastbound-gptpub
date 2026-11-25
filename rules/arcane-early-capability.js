@@ -148,6 +148,82 @@ function laterReplay(s,base,early){
   ...(earned[2]?{laterCalibration:'candidate-D14-signed-increment-v1'}:{})};
 }
 
+
+const LATTICE='candidate-player-circle-lattice-stabilisation-v2',
+ LATTICE_WITNESS='gm-witnessed-player-three-circle-feedback-v2';
+const obs=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+function latticeWitness(s,w,minute,location,matrix){
+ const d=w?.details,E=require('../engine');
+ return w?.type==='story'&&obs(w.text)&&d?.origin===LATTICE_WITNESS&&
+  d.actorId===s.player.capabilityProfile.grouped.source.actorId&&d.location===location&&
+  w.day===E.day({world:{minutes:minute}})&&w.time===E.clock({world:{minutes:minute}})&&
+  d.matrixFormationSeal===matrix.sourceSeal&&d.channels===3&&
+  ['actualThreeChannelFeedback','actualInterferenceCountertest','actualSafeIsolationAndReturn'].every(k=>obs(d[k]))&&
+  d.noNewCircleOrSpell===true;
+}
+function latticeReplay(s,matrix){
+ const rows=s.table?.powerPhysiology?.arcane?.candidateLatticeFeedback;
+ if(rows===undefined)return null;
+ const fail=()=>{throw Error('Original candidate Circle-Lattice feedback proof differs');};
+ if(!matrix||!Array.isArray(rows)||rows.length===0||rows.length>480)fail();
+ const Law=require('./higher-architecture-shared-original-law'),Web=require('./meridian-web-capability'),
+  score=R.profile(s,'concurrentMana').score;
+ let points=0,last=matrix.completedMinute,earned=null;const seen=new Set();
+ for(const row of rows){
+  const x=row?.source;
+  if(!x||row.seal!==hash(x)||x.origin!==LATTICE||earned||!int(x.minute,last,s.world.minutes)||x.minutes!==15||
+   x.minute+15>s.world.minutes||!int(x.intelligence,1,30)||!int(x.rank,0,5)||!int(x.stabilityBefore,45,100)||
+   !int(x.rngBefore,1,0xffffffff)||!latticeWitness(s,x.witness,x.minute,x.location,matrix)||
+   x.witnessHash!==hash(x.witness)||seen.has(x.witnessHash))fail();
+  const law=Law.arcaneFourth('practice',15,x.intelligence,x.rank,x.stabilityBefore),
+   rng={rngState:x.rngBefore},roll=Core.die(rng),check={dice:[roll],...Core.resolvedCheck(roll,law.modifier,law.dc)},
+   response=Web.response(points,3,check,score),
+   after=Law.arcaneState(4,'practice',0,0,x.stabilityBefore,check);
+  if(!eq(x.check,check)||x.rngAfter!==rng.rngState||!eq(x.rollEvent?.details,check)||x.rollEvent?.type!=='roll'||
+   x.rollEvent.day!==x.witness.day||x.rollEvent.time!==x.witness.time||
+   !int(x.manaBefore,law.energy,100000)||!int(x.staminaBefore,law.stamina,100000)||
+   x.manaSpent!==law.energy||x.staminaSpent!==law.stamina||x.manaAfter!==x.manaBefore-law.energy||
+   x.staminaAfter!==x.staminaBefore-law.stamina||x.stabilityAfter!==after.stability||
+   x.score!==score||!eq(x.response,response)||x.localFeedbackStrain!==after.strain)fail();
+  points=response.next;last=x.minute+15;seen.add(x.witnessHash);
+  if(points===3000)earned={name:'Circle-Lattice Stabilisation',after:3,completedMinute:last,sourceSeals:[matrix.sourceSeal,...rows.filter(r=>r.source.minute<=x.minute&&r.source.check.success).map(r=>r.seal)],scope:{channels:3,matrixFormationSeal:matrix.sourceSeal}};
+ }
+ return {points:points/1000,required:3,earned,noNewCircleOrSpell:true};
+}
+function latticeWork(s,{witnessIndex,...extra}={}){
+ return Core.atomic(s,t=>{
+  const E=require('../engine'),p=t.player,a=p.arcane,b=t.table?.combatants?.player,
+   Law=require('./higher-architecture-shared-original-law'),Web=require('./meridian-web-capability'),minute=t.world.minutes;
+  if(t.mechanicsVersion!==2||Object.keys(extra).length||a.circles!==3||t.battle||t.encounter||t.table?.activeTacticalPursuit||
+   !int(witnessIndex,0,t.log.length-1)||!b||b.status!=='ok'||b.stamina!==p.stamina||b.ward||
+   b.candidateMeridianReinforcement||b.wounds.some(n=>n>0)||p.conditions?.length||!int(a.coreStability,45,100))
+   throw Error('Actual safe Third Circle matrix is required for feedback stabilisation');
+  const root=permanent(t),matrix=root.earnedMatrix,prior=root.circleLattice,w=structuredClone(t.log[witnessIndex]);
+  if(prior?.earned||!matrix||!latticeWitness(t,w,minute,t.world.location,matrix)||
+   (t.table.powerPhysiology.arcane.candidateLatticeFeedback||[]).some(x=>x.source.witnessHash===hash(w))||
+   (t.table.powerPhysiology.arcane.candidateLatticeFeedback||[]).length>=480)
+   throw Error('A new current three-channel matrix feedback countertest is required');
+  const law=Law.arcaneFourth('practice',15,p.attributes.int,p.skills.arcana.rank,a.coreStability),
+   score=R.profile(t,'concurrentMana').score;
+  if(p.mana<law.energy||p.stamina<law.stamina)throw Error('Insufficient actual Mana or Stamina for lattice feedback');
+  const x={origin:LATTICE,minute,minutes:15,location:t.world.location,witness:w,witnessHash:hash(w),
+   intelligence:p.attributes.int,rank:p.skills.arcana.rank,stabilityBefore:a.coreStability,rngBefore:t.rngState,
+   manaBefore:p.mana,staminaBefore:p.stamina,manaSpent:law.energy,staminaSpent:law.stamina,score};
+  p.mana-=law.energy;p.stamina-=law.stamina;b.stamina=p.stamina;
+  x.check=Core.check(t,{modifier:law.modifier,dc:law.dc,label:'Original three-Circle matrix feedback stabilisation'});
+  x.rollEvent=structuredClone(t.log.at(-1));x.rngAfter=t.rngState;
+  x.response=Web.response(Math.round((prior?.points??0)*1000),3,x.check,score);
+  const after=Law.arcaneState(4,'practice',0,0,a.coreStability,x.check);
+  a.coreStability=after.stability;x.localFeedbackStrain=after.strain;
+  x.stabilityAfter=a.coreStability;x.manaAfter=p.mana;x.staminaAfter=p.stamina;
+  (t.table.powerPhysiology.arcane.candidateLatticeFeedback||=[]).push({source:x,seal:hash(x)});
+  require('./earned-practice').award(t,{skill:'arcana',check:x.check,risky:true});
+  E.advance(t,15);require('./world').finalizeTime(t,minute);require('./unified').sync(t,{source:'legacy'});
+  const result=permanent(t).circleLattice;
+  return {check:x.check,manaSpent:x.manaSpent,staminaSpent:x.staminaSpent,minutes:15,...result};
+ });
+}
+
 function permanent(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Arcane physiology required');
  require('./character').candidatePhenotype(s);
@@ -175,7 +251,8 @@ function permanent(s){
    (a.circles&&(a.channels!==b.channels||a.maxComplexity!==b.maxComplexity)))
    throw Error('Original Arcane capacity or channels conflict with earned structure');
  }
- return laterReplay(s,relativeFromRites(rows),rows);
+ const result=laterReplay(s,relativeFromRites(rows),rows),lattice=latticeReplay(s,result.earnedMatrix);
+ return {...result,...(lattice?{circleLattice:lattice}: {})};
 }
 // Identical permanent structural response for PC and independently earned NPC rites.
 function relativeFromRites(rows){
@@ -202,4 +279,4 @@ function historicalNpc(p,minute){
  const base={...relativeFromRites(rows),sourceSeal:rows.at(-1).seal,privateToGM:true},Later=require('./independent-later-physical-projection');
  return {...Later.extendHigher(Later.extendThird(Later.extend(base,Later.arcane(p,minute),'arcane',rows.at(-1).seal),Later.matrix(p,minute),'arcane'),Later.higher(p,'arcane',minute),'arcane'),intermediateStages:require('./arcane-architecture-depth').intermediates(p,minute)};
 }
-module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,relativeFromRites,laterSnapshot,laterRecord});
+module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,relativeFromRites,laterSnapshot,laterRecord,LATTICE,LATTICE_WITNESS,latticeWork});
