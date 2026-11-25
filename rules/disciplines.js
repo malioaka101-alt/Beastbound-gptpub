@@ -2282,4 +2282,4 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
   privateDiceAndPotentialNotDisclosed:true,
   noFreeQiOrTechnique:true};
 }
-module.exports={witnessedTheory,originalActorTrainingProfile,originalActorSessionContext,disciplineSceneWitness,NPC_DISCIPLINE_WITNESS,npcMeridianStageOneRite,npcMeridianPractice,npcMeridianPrivateStatus,verifyNpcMeridian,difficultyPreview,KEYS,currentTarget,status,practice,breakthrough,gatePractice,arcaneCircleWork,seaStatus,seaWork,matrixStatus,matrixWork,verifyThirdCircle,organStatus,organWork,organEarned,organIntermediates};
+module.exports={MATRIX_FOCI,witnessedTheory,originalActorTrainingProfile,originalActorSessionContext,disciplineSceneWitness,NPC_DISCIPLINE_WITNESS,npcMeridianStageOneRite,npcMeridianPractice,npcMeridianPrivateStatus,verifyNpcMeridian,difficultyPreview,KEYS,currentTarget,status,practice,breakthrough,gatePractice,arcaneCircleWork,seaStatus,seaWork,matrixStatus,matrixWork,verifyThirdCircle,organStatus,organWork,organEarned,organIntermediates};

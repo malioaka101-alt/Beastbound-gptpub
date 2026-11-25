@@ -184,12 +184,13 @@ function dailyPractice(s,ctx,system){
  if(candidate)record.candidateSkill=require('../rules/independent-candidate-skills').at(p,system,minutes);
  const rankBonus=candidate?2*record.candidateSkill.rank:0;let candidateProof=null;
  const spatial=candidate&&system==='rift'&&accepted?require('../rules/rift-early-capability').npcSnapshot(s,p,ctx.workDay,true):undefined;
- let method=null,methodNumber=null,check=null,complicationRoll=null,
+ let method=null,methodNumber=null,check=null,complicationRoll=null,authoredMethod=null,
   injury=false,actualMinutes=5,spent=0,endCooldown=cooldown,
   startingStamina=body.stamina;
  if(accepted){
   methodNumber=Core.die(p,Early.METHODS[system].length);
-  method=Early.METHODS[system][methodNumber-1];
+  authoredMethod=candidate?require('../rules/cultivation-methods').independentSelection(system,spec,record.sessions,methodNumber):null;
+  method=authoredMethod?.method??Early.METHODS[system][methodNumber-1];
   const reset=candidate?record.sessions.findLastIndex(x=>x.source.outcome==='backlash'):-1;
   const prior=record.sessions.slice(reset+1).filter(x=>x.source.origin===Early.ORIGIN&&
    x.source.accepted&&x.source.target===spec).map(x=>({system,target:spec,method:x.source.method,
@@ -219,7 +220,7 @@ function dailyPractice(s,ctx,system){
  }
  const source=sourceBase(ctx,system,minutes,actualMinutes,before,choice,
   accepted,oldPoints,oldMethods,cooldown,null,{
-   target:spec,method,methodNumber,check,complicationRoll,
+   target:spec,method,methodNumber,check,complicationRoll,...(authoredMethod?{authoredMethod}:{}),
    originalPhysicalInjury:injury,staminaCost:spent,
    staminaBefore:accepted?startingStamina:null,
    maxStaminaAtAttempt:accepted?body.maxStamina:null,

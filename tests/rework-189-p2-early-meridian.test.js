@@ -552,7 +552,12 @@ for(const route of ['independent','capability']){
  for(let i=0;i<20;i++){
   if(candidate.player.qi<12||candidate.player.stamina<2)U.sleep(candidate,{hours:8});
   const qi=candidate.player.qi,minute=candidate.world.minutes;
-  seaResult=D.seaWork(candidate,{method:'integrated',minutes:15});
+  const M=require('../rules/cultivation-methods'),known=M.status(candidate,{system:'meridian'}).methods.find(m=>m.target==='sea');
+  const demonstrated=candidate.table.meridianSeaFormation?.candidateAttempts?.some(r=>r.source.check.success);
+  if(known||demonstrated){
+   const method=known??M.learn(candidate,{system:'meridian',target:'sea',order:['integrated'],name:'Retained integrated reservoir work'});
+   seaResult=M.practice(candidate,{id:method.id,minutes:15});
+  }else seaResult=D.seaWork(candidate,{method:'integrated',minutes:15});
   A.equal(seaResult.qiSpent,8);A.equal(candidate.world.minutes,minute+15);
   A.equal(candidate.player.qi,qi-8,'Sea formation never refills current Qi');
   if(seaResult.formed)break;
@@ -560,6 +565,8 @@ for(const route of ['independent','capability']){
  A.ok(seaResult?.formed,'Actual original Sea formation completes');
  A.equal(candidate.player.meridian.stage,4);
  const earnedSea=P.permanent(candidate).earnedSea;
+ {const M=require('../rules/cultivation-methods');if(!M.status(candidate,{system:'meridian'}).methods.some(m=>m.target==='sea'))M.learn(candidate,{system:'meridian',target:'sea',order:['integrated'],name:'Retained integrated reservoir work'});
+ A.equal(M.status(candidate,{system:'meridian'}).methods.find(m=>m.target==='sea').compatibleNow,false);}
  A.equal(earnedSea.rings,1);A.equal(earnedSea.profile.qi,candidate.player.meridian.stableQiLimit);
  A.deepEqual(earnedSea.profile.burst,{magnitude:3,cost:12});
  A.equal(Sustain.learned(candidate).id,Sustain.ID);

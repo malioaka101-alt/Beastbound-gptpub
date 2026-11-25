@@ -191,13 +191,15 @@ function verify(s,p,arcaneThrough=null){
    if(Core.die(roller,100)!==q.choiceD100||
     q.accepted!==(q.choiceD100<=q.choiceChance))return false;
    if(q.accepted){
+    const authored=q.authoredMethod===undefined?null:candidate&&require('./cultivation-methods').independentSelection(system,active.target,r.sessions.slice(0,r.sessions.indexOf(row)),q.methodNumber);
+    if(q.authoredMethod!==undefined&&(!authored||JSON.stringify(authored)!==JSON.stringify(q.authoredMethod)))return false;
     if(q.day<cooldown||q.actualMinutes!==120||q.staminaCost!==1||
      !Number.isInteger(q.staminaBefore)||q.staminaBefore<1||
      !Number.isInteger(q.maxStaminaAtAttempt)||q.maxStaminaAtAttempt<1||
      q.staminaBefore>q.maxStaminaAtAttempt||
      q.staminaAfter!==q.staminaBefore-1||
      q.methodNumber!==Core.die(roller,active.methods.length)||
-     q.method!==active.methods[q.methodNumber-1]||!q.check||
+     q.method!==(authored?.method??active.methods[q.methodNumber-1])||!q.check||
      q.check.roll!==Core.die(roller,20)||
      !(candidate?Number.isFinite(q.check.earned):Number.isInteger(q.check.earned))||q.check.earned<0)
      return false;
@@ -236,7 +238,7 @@ function verify(s,p,arcaneThrough=null){
     prior.push({system,target:active.target,method:q.method,minutes:120,
      startMinute:q.startMinute,eventHash:row.seal});
    }else{
-    if(candidate&&['candidateResponse','skillBefore','skillAfter'].some(k=>Object.hasOwn(q,k)))return false;
+    if(q.authoredMethod!==undefined||candidate&&['candidateResponse','skillBefore','skillAfter'].some(k=>Object.hasOwn(q,k)))return false;
     if(q.actualMinutes!==5||q.staminaCost!==0||
      q.method!==null||q.methodNumber!==null||q.check!==null||
      q.complicationRoll!==null||q.originalPhysicalInjury!==false||
@@ -385,11 +387,12 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
  if(candidate)record.candidateSkill=require('./independent-candidate-skills').at(p,system,start);
  const rankBonus=candidate?2*record.candidateSkill.rank:0;let candidateProof=null;
  const spatial=candidate&&system==='rift'&&accepted?require('./rift-early-capability').npcSnapshot(s,p,day):undefined;
- let method=null,methodNumber=null,check=null,complicationRoll=null,
+ let method=null,methodNumber=null,check=null,complicationRoll=null,authoredMethod=null,
   injury=false,spent=0,minutes=5,cooldown=record.cooldownUntil;
  if(accepted){
   methodNumber=Core.die(p,spec.methods.length);
-  method=spec.methods[methodNumber-1];
+  authoredMethod=candidate?require('./cultivation-methods').independentSelection(system,spec.target,record.sessions,methodNumber):null;
+  method=authoredMethod?.method??spec.methods[methodNumber-1];
   const resetAt=candidate?record.sessions.findLastIndex(x=>['backlash','ignited'].includes(x.source.outcome)):-1;
   const prior=record.sessions.slice(resetAt+1).filter(x=>x.source.accepted&&(!candidate||x.source.origin===ORIGIN&&x.source.target===spec.target)).map(row=>({
    system,target:spec.target,method:row.source.method,
@@ -428,7 +431,7 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
   rngBefore:initialRng,rngAfter:p.rngState,
   personalityAtAttempt:p.personality,fatigueAtAttempt:p.fatigue,
   choiceD100,choiceChance,accepted,
-  method,methodNumber,check,complicationRoll,
+  method,methodNumber,check,complicationRoll,...(authoredMethod?{authoredMethod}:{}),
   originalPhysicalInjury:injury,
   staminaCost:spent,staminaBefore:accepted?startingStamina:null,
   maxStaminaAtAttempt:accepted?body.maxStamina:null,

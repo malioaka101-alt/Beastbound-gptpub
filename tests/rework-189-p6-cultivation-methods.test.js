@@ -10,7 +10,8 @@ for(const [system,order] of [['meridian',['breath','tissue']],['arcane',['mana-a
   const out=D.practice(s,{system,method,minutes:15});A.equal(out.check.success,true);
  }
  const record=s.table.disciplineTraining[system],points=record.points,minute=s.world.minutes,sta=s.player.stamina,rng=s.rngState;
- const learned=R.act(s,{system:'discipline',operation:'methodLearn',params:args});
+ A.throws(()=>R.act(s,{system:'discipline',operation:'methodLearn',params:args}),/Unsupported mechanics version/);
+ const learned=M.learn(s,args);
  A.equal(s.world.minutes,minute);A.equal(s.player.stamina,sta);A.equal(s.rngState,rng);A.equal(s.table.disciplineTraining[system].points,points);
  const reverse=M.learn(s,{...args,order:[...order].reverse(),name:'Alternative native procedure'});
  const combined=M.learn(s,{system,target,parents:[learned.id,reverse.id],name:'Integrated native procedure'});
@@ -32,3 +33,13 @@ for(const [system,order] of [['meridian',['breath','tissue']],['arcane',['mana-a
  A.equal(M.status(loss,{system}).methods.length,3);A.equal(lost.points,0);
 }
 console.log('Authored native cultivation methods: all five real early discipline practice owners, source-backed creation/combination, switching, no duplicate progress or rolls, loss-boundary knowledge preservation PASS');
+
+// Controlled native prefix; independent owner consumes the existing draw.
+for(const [system,target,order] of [['arcane','core',['mana-attunement','core-geometry']],['soul','phase1',['self-awareness','resonance']],['body','cycle1',['muscle','tendon']],['rift','sense',['boundaries','orientation']]]){
+ const history=order.map(method=>{const source={system,target,method,accepted:true,check:{success:true}};return {source,seal:hash(source)};});
+ const frozen=JSON.stringify(history),first=M.independentSelection(system,target,history,1);
+ A.deepEqual(first.order,order);A.equal(first.method,order[0]);A.equal(M.independentSelection(system,target,history,2),null);A.equal(JSON.stringify(history),frozen);
+ const source={system,target,method:first.method,accepted:true,check:{success:true},authoredMethod:first};
+ A.equal(M.independentSelection(system,target,[...history,{source,seal:hash(source)}],1).method,order[1]);
+ A.equal(M.independentSelection(system,target,history.slice(0,1),1),null);
+}

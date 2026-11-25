@@ -489,7 +489,13 @@ const originalCircleCombat=structuredClone(s);
    for(let i=0;i<6&&!formed;i++){
     prepare(cost,sta||1);
     const mana=x.player.mana,stamina=x.player.stamina,minute=x.world.minutes,rng={rngState:x.rngState};C.die(rng,20);
-    const out=stage===2?D.arcaneCircleWork(x,{design:dual,minutes:15}):D.matrixWork(x,{design:matrix,focus:'integrated',minutes:15});
+    let out;
+    if(stage===2)out=D.arcaneCircleWork(x,{design:dual,minutes:15});
+    else if(i===0)out=D.matrixWork(x,{design:matrix,focus:'integrated',minutes:15});
+    else{
+     const M=require('../rules/cultivation-methods'),known=M.status(x,{system:'arcane'}).methods.find(m=>m.target==='circle3')??M.learn(x,{system:'arcane',target:'circle3',order:['integrated'],name:'Retained matrix feedback geometry'});
+     out=M.practice(x,{id:known.id,minutes:15});A.ok(out.authoredMethod.nativePracticeSeal);
+    }
     A.equal(out.check.success,true);A.equal(x.player.mana,mana-cost);A.equal(x.player.stamina,stamina-sta);
     A.equal(x.world.minutes,minute+15);A.equal(x.rngState,rng.rngState);
     formed=stage===2?out.constructed:out.formed;
@@ -510,6 +516,8 @@ const originalCircleCombat=structuredClone(s);
   A.equal(JSON.stringify(x.table.arcaneTechniques),techniques);
   A.deepEqual(P.permanent(x).earnedEarlyStructures,['core','circle1','circle2','circle3']);
   A.equal(D.verifyThirdCircle(x).number,3);
+  {const M=require('../rules/cultivation-methods');if(!M.status(x,{system:'arcane'}).methods.some(m=>m.target==='circle3'))M.learn(x,{system:'arcane',target:'circle3',order:['integrated'],name:'Retained matrix feedback geometry'});
+   A.equal(M.status(x,{system:'arcane'}).methods.find(m=>m.target==='circle3').compatibleNow,false);}
   candidateOriginalWard=originalFormula(x,{duration:'10min'});
   A.deepEqual(Physical.readPlayer(x).contributions.arcane,P.permanent(x));
   console.log('P6 source-born player II and III: original architecture, one check, exact reserves and permanent historical body PASS');
