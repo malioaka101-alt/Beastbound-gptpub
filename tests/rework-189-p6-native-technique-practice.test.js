@@ -34,3 +34,31 @@ for(const [species,Partner] of [['fenfox',require('../rules/tactical-partner-vei
  A.throws(()=>P.refinement(changed,scope,minor),/Altered historical/);
 }
 console.log('Native technique law: both native visibility mechanisms, individual/form boundary, real partner preflight/commit, refined expenditure and tamper refusal PASS (controlled prior evidence).');
+
+test('Independent Arcane study selects affordable original forms without extra dice or compulsory experimentation',()=>{
+ const Study=require('../rules/independent-original-basic-techniques'),assert=require('node:assert/strict');
+ const history=[{seal:'controlled-original-spark',source:{day:0,techniqueId:'arcane_spark',learned:true,studyDay:1}}];
+ // Pure historical planning fixture; no claimed actual learned spell or roll.
+ const before=JSON.stringify(history);
+ for(let seed=1;seed<=24;seed++){
+  const chosen=Study.candidateStudyPlan(history,1,seed,1,100,{hasAptitude:false});
+  assert.ok(chosen);
+  const next=chosen.next;
+  assert.deepEqual(next,Study.plan(history,1,seed,true,next.variationMode===undefined));
+ }
+ const normalCost=Study.studyCost({techniqueId:'arcane_spark'});
+ let exercised=false;
+ for(let seed=3;seed<=600;seed+=3){
+  const experiment=Study.autonomousCompositionPlan([],1,seed,1);
+  if(!experiment||Study.studyCost(experiment)<=normalCost)continue;
+  const chosen=Study.candidateStudyPlan([],1,seed,1,normalCost,{hasAptitude:true});
+  assert.ok(chosen);assert.equal(chosen.next.variationMode,undefined);
+  assert.deepEqual(chosen.next,Study.plan([],1,seed,true,true));
+  assert.equal(Study.candidateStudyPlan([],1,seed,1,0,{hasAptitude:true}),null);
+  exercised=true;break;
+ }
+ assert.ok(exercised,'At least one real higher-cost formula exercises affordability fallback');
+ const withoutConduit=Study.candidateStudyPlan([],1,3,1,100,{hasAptitude:true,conduit:false});
+ assert.equal(withoutConduit.next.variationMode,undefined);
+ assert.equal(JSON.stringify(history),before);
+});

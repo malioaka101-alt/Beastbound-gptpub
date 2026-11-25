@@ -122,12 +122,36 @@ function techniqueAptitude(s,p,kind){
 }
 // A known or unsuitable first page must not hide a later usable owned method.
 // This is a read-only choice from real source proofs, not a learning roll.
-function selectGuidedComposition(history,day,seed,stage,guides){
+function selectGuidedComposition(history,day,seed,stage,guides,admissible=()=>true){
  for(const guidance of guides){
   const next=familyCompositionPlan(history,day,seed,stage,guidance)??architectureCompositionPlan(history,day,seed,stage,guidance);
-  if(next)return {guidance,next};
+  if(next&&admissible(next))return {guidance,next};
  }
  return null;
+}
+// Resolve a viable existing study direction before any personal die. A
+// preferred experiment or page can be too expensive today without making
+// all ordinary study impossible. Retain the original replay plan for each
+// selected family, including the historical basic-only selection law.
+function studyCost(next){
+ if(!next)return null;
+ return next.variationMode===undefined?formula(next.techniqueId).t.energyCost:
+  variationLaw(next.variationMode,next.composition,next.techniqueId,next.compositionProtocol).energy;
+}
+function candidateStudyPlan(history,day,seed,stage,mana,{hasAptitude=false,conduit=true,guides=[]}={}){
+ const viable=next=>!!next&&(![3,4].includes(next.compositionProtocol)||conduit)&&studyCost(next)<=mana;
+ const guided=selectGuidedComposition(history,day,seed,stage,guides,viable);
+ if(guided)return guided;
+ const experimental=hasAptitude?autonomousCompositionPlan(history,day,seed,stage):null;
+ if(viable(experimental))return {next:experimental,guidance:null};
+ const ordinary=plan(history,day,seed,true);
+ // An original-form row replays against the original-only candidate list.
+ // The mixed list can select a different basic spell with the same seed.
+ const basic=plan(history,day,seed,true,true);
+ if(ordinary?.variationMode!==undefined&&viable(ordinary))return {next:ordinary,guidance:null};
+ if(viable(basic))return {next:basic,guidance:null};
+ const family=familyCompositionPlan(history,day,seed,stage);
+ return viable(family)?{next:family,guidance:null}:null;
 }
 function* ownedCompositionGuidance(s,p,history,start){
  const custody=require('./independent-material-custody');
@@ -154,7 +178,7 @@ function verifyRow(s,p,row,owner,stage,mana,capacity,previousEnd,history){
   !int(q.staminaBefore,1)||!int(q.maxStaminaAtAttempt,q.staminaBefore)||
   !int(q.woundPenalty,0,1)||!eq(q.woundsBefore,[0,0,0]))return false;
  const candidate=s.mechanicsVersion===2;
- if(candidate?q.capabilityProtocol!==1:q.capabilityProtocol!==undefined)return false;
+ if(candidate?q.capabilityProtocol!==1||q.staminaBefore<2:q.capabilityProtocol!==undefined)return false;
  if(owner==='early'&&(!candidate||stage!==1||q.completedMinute!==q.endMinute))return false;
  const guidance=q.manuscriptGuidance===undefined?null:candidate?require('./independent-material-custody').independentStudyGuidance(s,p,q.techniqueId,q.variationMode,q.startMinute,q.manuscriptGuidance):null;
  if(q.manuscriptGuidance!==undefined&&(!guidance||!eq(q.manuscriptGuidance,guidance)))return false;
@@ -192,18 +216,18 @@ function afterDaily(s,ctx){
  if(!v||v.stage<1)return null;
  const start=ctx.workDay*1440+600,end=start+120,previousEnd=account.lastEnd,
   history=rows(p),seed=ctx.dailyActivity.rngAfter,
-  guided=candidate?selectGuidedComposition(history,ctx.workDay,seed,v.stage,ownedCompositionGuidance(s,p,history,start)):null,
   hasAptitude=candidate&&!!p.mechanicalFoundation?.unassessedPotential,
-  experimental=hasAptitude?autonomousCompositionPlan(history,ctx.workDay,seed,v.stage):null,
-  next=guided?.next||experimental||plan(history,ctx.workDay,seed,candidate)||(candidate?familyCompositionPlan(history,ctx.workDay,seed,v.stage):null);
- if([3,4].includes(next?.compositionProtocol)&&!require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed)return null;
+  selected=candidate?candidateStudyPlan(history,ctx.workDay,seed,v.stage,v.mana,{
+   hasAptitude,conduit:require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed,
+   guides:ownedCompositionGuidance(s,p,history,start)}):null,
+  next=candidate?selected?.next:plan(history,ctx.workDay,seed,false);
  if(!next||!int(previousEnd,0,start)||account.history.length>=(v.owner==='higher'?960:480)||candidate&&v.owner!=='early'&&!account.history.length)return null;
  const Skills=candidate?require('./independent-candidate-skills'):null,timeline=Skills?.timeline(p),skill=timeline?.before('arcana',start);
  if(candidate&&(!timeline.available(start,end)||timeline.usedDisciplineDay(ctx.workDay)))return null;
  const {t}=formula(next.techniqueId),variation=next.variationMode===undefined?null:variationLaw(next.variationMode,next.composition,next.techniqueId,next.compositionProtocol),
   final=candidate||next.studyDay===Self.DAYS,cost=final?(variation?.energy??t.energyCost):0;
  if(v.mana<cost||body.stamina<(candidate?2:1))return null;
- const guidance=guided?guided.guidance:next.variationMode==='composed'?null:candidate?require('./independent-material-custody').independentStudyGuidance(s,p,next.techniqueId,next.variationMode,start):null;
+ const guidance=selected?.guidance??(next.variationMode==='composed'?null:candidate?require('./independent-material-custody').independentStudyGuidance(s,p,next.techniqueId,next.variationMode,start):null);
  const aptitude=hasAptitude?techniqueAptitude(s,p,guidance||next.variationMode===undefined?'acquisition':'invention'):null;
  const Offscreen=require('../world/independent-original-power-days'),e=Offscreen.opportunityEvidence(ctx,'arcane'),
   rngBefore=p.rngState,staminaBefore=body.stamina,penalty=Combat.penalty(body),woundsBefore=[...body.wounds];
@@ -335,4 +359,4 @@ function profile(s,p,id){
   modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(s.mechanicsVersion===2?2*require('./independent-candidate-skills').at(p,'arcane',s.world.minutes).rank:0)+(terms.modifierDelta||0),
   noAutomaticCombatAction:true};
 }
-module.exports={ORIGIN,rows,plan,compositionPlan,familyCompositionPlan,selectGuidedComposition,architectureCompositionPlan,autonomousCompositionPlan,formula,practical,verifyRow,afterDaily,privateStatus,privateVariations,historicalLearned,castTerms,selectCastTerms,profile};
+module.exports={ORIGIN,rows,plan,studyCost,candidateStudyPlan,compositionPlan,familyCompositionPlan,selectGuidedComposition,architectureCompositionPlan,autonomousCompositionPlan,formula,practical,verifyRow,afterDaily,privateStatus,privateVariations,historicalLearned,castTerms,selectCastTerms,profile};
