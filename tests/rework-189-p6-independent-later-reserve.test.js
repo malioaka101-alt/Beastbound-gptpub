@@ -217,7 +217,7 @@ test('all four independent early Arcane controls conserve the active reserve acr
   row.source.offscreenOpportunity.privatePhysicalSite='foreign';row.source.witnessHash=hash(row.source.offscreenOpportunity);row.source.originalSceneHash=row.source.witnessHash;row.seal=hash(row.source);
   A.equal(third.verify(s,forged),false);
   const badPlan=structuredClone(a),changed=badPlan.originalArcaneMatrix.sessions.at(-1);
-  changed.source.exercise.load=3;changed.seal=hash(changed.source);
+  changed.source.exercise.load=q.exercise.load===3?2:3;changed.seal=hash(changed.source);
   A.equal(third.verify(s,badPlan),false);
   return q;
  }
@@ -242,12 +242,15 @@ test('all four independent early Arcane controls conserve the active reserve acr
  A.equal(mastery().currentlyApplicable,true);
  q=privateDay('success');A.equal(q.exercise.mode,'adapted');A.equal(q.exercise.interference,'interruption');A.equal(mastery().degree,6);
  q=privateDay('success');A.equal(q.exercise.mode,'integrated');A.equal(mastery().degree,7);
+ q=privateDay('success');A.equal(q.controlProtocol,Control.PERSONAL_DESIGN_PROTOCOL);A.equal(q.exercise.mode,'basic');A.equal(q.exercise.load,3);A.equal(mastery().degree,7);A.equal(mastery().stableLoad,3);
+ q=privateDay('success');A.equal(q.controlProtocol,Control.PERSONAL_DESIGN_PROTOCOL);A.equal(q.exercise.mode,'independent');A.equal(q.exercise.interference,'interruption');A.ok(q.sourceBasis.designSeal);A.equal(q.sourceBasis.noExternalConditionOrDraw,true);A.equal(mastery().degree,8);
+ const forgedDesign=structuredClone(get()),design=forgedDesign.originalArcaneMatrix.sessions.at(-1);design.source.sourceBasis.designSeal='foreign';design.seal=hash(design.source);A.equal(third.verify(s,forgedDesign),false);
  nextDay();const finalDay=Math.floor(s.world.minutes/1440),finalActor=get(),finalBody=phys(),finalShift={hash:'shift'};
  dailyProofs.set(finalDay,{origin:'controlled-original-day-fixture',privatePhysicalSite:'crossing',originalShiftProof:finalShift,day:finalDay,actorId:finalActor.actorId});
  s.world.minutes=(finalDay+1)*1440;const unchanged=JSON.stringify(s);
  A.equal(Control.afterDaily(s,{actor:finalActor,body:finalBody,workDay:finalDay,site:'crossing',originalShift:finalShift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}}),null);
  A.equal(JSON.stringify(s),unchanged);
- console.log('P6 controlled autonomous internal variation, adverse reset, adaptation, integration and Degree VII ceiling PASS');
+ console.log('P6 controlled autonomous internal variation, adverse reset, adaptation, integration, personal design and Degree VIII ceiling PASS');
  train('matrix');A.equal(JSON.stringify(get().originalArcaneCircleTwo),oldSecond);A.equal(JSON.stringify({early:earlyRecord(),core:get().originalArcaneCore}),oldEarly);
  A.equal(Control.allProfiles(get(),[],s.world.minutes).length,4);A.equal(verify(s,get()),true);
  const bad=structuredClone(get());const last=bad.originalArcaneMatrix.sessions.at(-1);last.source.energyAfter++;last.seal=hash(last.source);A.equal(third.verify(s,bad),false);
