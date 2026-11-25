@@ -55,8 +55,8 @@ function scope(s,root,d,minute){
  }
  // Player formation receipts differ from independent formation receipts.
  // Reuse their actual verified route/tissue/plan roots, not fabricated NPC
- // structures. Resonance waits for its own distinct player source.
- const stages={intent:[6,root.earnedIntent],physique:[7,root.earnedPhysique],domain:[8,root.earnedDomain],constitution:[9,root.earnedConstitution]},
+ // structures. Resonance is a separately verified interstitial.
+ const stages={intent:[6,root.earnedIntent],physique:[7,root.earnedPhysique],resonance:[7,root.earnedPhysique],domain:[8,root.earnedDomain],constitution:[9,root.earnedConstitution]},
   entry=stages[d.application];
  if(!entry)return null;
  const [stage,record]=entry,a=record?.formed;
@@ -71,6 +71,13 @@ function scope(s,root,d,minute){
   const tissue=a.root.anatomy.tissueKey;
   if(d.tissue!==tissue||!prose(d.actualLivingTissueResponseObservation)||d.noTissueGrowthOrHealing!==true)return null;
   extra.tissue=tissue;
+  if(d.application==='resonance'){
+   const resonance=record.resonance;
+   if(!resonance||resonance.completedMinute>minute||resonance.physiqueSeal!==a.sourceSeal||
+    resonance.routeSeal!==r.seal||resonance.tissue!==tissue||d.resonanceSeal!==resonance.sourceSeal||
+    !prose(d.actualResonantReturnObservation))return null;
+   extra.resonanceSeal=resonance.sourceSeal;
+  }
  }
  if(stage===8){
   if(d.radiusMetres!==a.radiusMetres||!eq(d.environment,a.environment)||!prose(d.actualBoundaryStabilityObservation)||
@@ -82,7 +89,7 @@ function scope(s,root,d,minute){
   extra.constitutionPlanSeal=a.planSeal;
  }
  const law=Advanced.law(stage,{kind:'practice',load:r.source.load,radius:stage===8?a.radiusMetres:3,stability:a.formationStability,minutes:15});
- return {application:d.application,stage,routeId:id,...extra,sourceSeals:[...new Set([a.sourceSeal,a.formSeal??a.interfaceSeal??a.planSeal,...local.sourceSeals])],
+ return {application:d.application,stage,routeId:id,...extra,sourceSeals:[...new Set([a.sourceSeal,a.formSeal??a.interfaceSeal??a.planSeal,...local.sourceSeals,...(extra.resonanceSeal?[extra.resonanceSeal]:[])])],
   baseDC:law.dc,attribute:law.attribute,baseQi:law.qiSpent,baseStamina:law.staminaSpent};
 }
 function witness(s,w,minute,site){
@@ -96,7 +103,7 @@ function exclusiveScope(d){
  const sourceKeys=['gate','routeId','seaFormationSeal','circuitLegs','advancedFormationSeal','resonanceSeal','tissue','radiusMetres','environment','constitutionPlanSeal'];
  const allowed={
   gate:['gate'],sea:['seaFormationSeal'],route:['routeId'],circuit:['circuitLegs'],
-  intent:['routeId','advancedFormationSeal'],physique:['routeId','advancedFormationSeal','tissue'],
+  intent:['routeId','advancedFormationSeal'],physique:['routeId','advancedFormationSeal','tissue'],resonance:['routeId','advancedFormationSeal','tissue','resonanceSeal'],
   domain:['routeId','advancedFormationSeal','radiusMetres','environment'],
   constitution:['routeId','advancedFormationSeal','constitutionPlanSeal']
  }[d.application];
