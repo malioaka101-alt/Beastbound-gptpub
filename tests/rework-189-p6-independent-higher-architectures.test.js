@@ -912,3 +912,58 @@ test('fresh field survey and explicit advanced permission enable Field and Field
  A.equal(JSON.stringify(status().stages),frozen);
  console.log('P6 controlled fresh authorised Field and Field-Matrix adaptation, integration and independent design through IX PASS');
 });
+
+
+test('personal higher structural innovation requires exact design and real distinct-condition proof for IX',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,key,Field}=fixture('arcane',{intelligence:30});
+ for(let stage=4;stage<=6;stage++){
+  if(stage>4)tomorrow();A.equal(act(stage,'map').independentlyAccepted,true);
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
+  tomorrow();A.equal(act(stage,'form').formed,true);
+ }
+ const region=require('../world/lived-places').verifiedSiteRegion('crossing',null),apps=['dynamic','lattice','living'],
+  phrase='Actual measured local condition and exact personal design response with isolated personal Mana and safe return.';
+ const profile=app=>status().scopedMastery.find(m=>m.scope.application===app);
+ function day(app=null,change={}){
+  tomorrow();const day=Math.floor(s.world.minutes/1440),actorId=get().actorId;
+  if(app){
+   const m=profile(app),design=rows().find(r=>r.source.controlProtocol===Control.PERSONAL_DESIGN_PROTOCOL&&r.source.scope.application===app&&r.source.exercise.mode==='independent'&&r.source.check?.success);
+   A.ok(design);s.world.minutes=day*1440+540;
+   Core.event(s,'story',phrase,{origin:Field.WITNESS,actorId,location:'crossing',measuredRadiusMetres:4,permissionThroughMinute:day*1440+690,
+    actualLocalSurvey:true,explicitVoluntarySitePermission:true,isolatedFromOthers:true,personalManaOnly:true,
+    actualMeasuredBoundary:phrase,actualAmbientReference:phrase,actualInterferenceCountertest:phrase,actualPermissionAndAuthority:phrase,actualSafeWithdrawal:phrase,
+    authorisedPersonalDesignCountertest:true,authorisedConnectedControlLoad:3,actualLoadEnvelopeVerified:true,actualLoadEnvelope:phrase,actualReturnAtAllThreeLoads:phrase,
+    personalDesignScope:m.scope,personalDesignSeal:design.source.sourceBasis.designSeal,
+    actualPersonalArchitectureResponse:phrase,actualPersonalIsolationAndReturn:phrase,actualConditionCountertest:phrase,actualChangedStructuralCondition:phrase,
+    authorisedIndependentCondition:'ambient-shift',actualMeasuredAmbientShift:true,actualAmbientShiftMeasurement:phrase,...change});
+   A.ok(Field.record(s,{actorId,witnessIndex:s.log.length-1}).opportunitySeal);
+  }
+  choose('success');const actor=get(),body=phys(),shift={hash:'shift'};
+  dailyProofs.set(day,{origin:'controlled-personal-peak-fixture',privatePhysicalSite:'crossing',sourceRegionId:region,originalShiftProof:shift,day,actorId});
+  const ctx={actor,body,workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
+  s.world.minutes=(day+1)*1440;const energy=status().currentEnergy,sta=body.stamina,clock=s.world.minutes,log=JSON.stringify(s.log);
+  const result=Control.afterDaily(s,ctx);if(!result)return null;const q=rows().at(-1).source;
+  A.equal(status().currentEnergy,energy-q.plan.manaSpent);A.equal(body.stamina,sta-q.plan.staminaSpent);A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);
+  A.equal(s.player.mana,99);A.equal(s.rngState,777);A.equal(owner.verify(s,actor,'arcane'),true);A.equal(Control.afterDaily(s,ctx),null);
+  if(q.controlProtocol===Control.PERSONAL_PEAK_PROTOCOL){
+   A.equal(q.scope.application,app);A.equal(q.exercise.load,3);A.equal(q.exercise.mode,'independent');A.equal(q.check.degree,'exceptional',JSON.stringify(q.check));
+   A.equal(q.sourceBasis.noExternalDrawOrNewSpell,true);
+   const forged=structuredClone(actor),bad=forged[key].sessions.at(-1);bad.source.sourceBasis.designSeal='foreign';bad.seal=hash(bad.source);
+   A.equal(owner.verify(s,forged,'arcane'),false);
+  }
+  return q;
+ }
+ for(let i=0;i<90&&!apps.every(a=>profile(a)?.degree===8);i++)A.ok(day());
+ for(const app of apps){A.equal(profile(app)?.degree,8);A.equal(profile(app)?.stableLoad,3);}
+ const frozen=JSON.stringify(status().stages);
+ A.notEqual(day('dynamic',{personalDesignSeal:'foreign'})?.controlProtocol,Control.PERSONAL_PEAK_PROTOCOL);
+ A.notEqual(day('dynamic',{actualMeasuredAmbientShift:false})?.controlProtocol,Control.PERSONAL_PEAK_PROTOCOL);
+ A.notEqual(day('dynamic',{authorisedPersonalDesignCountertest:false})?.controlProtocol,Control.PERSONAL_PEAK_PROTOCOL);
+ for(const app of apps){
+  A.equal(day(app)?.controlProtocol,Control.PERSONAL_PEAK_PROTOCOL);
+  A.equal(profile(app)?.degree,9);
+  A.notEqual(day(app)?.controlProtocol,Control.PERSONAL_PEAK_PROTOCOL);
+ }
+ A.equal(JSON.stringify(status().stages),frozen);
+ console.log('P6 controlled personal Dynamic, Circle-Lattice and Living innovation and actual distinct-condition replication through IX PASS');
+});
