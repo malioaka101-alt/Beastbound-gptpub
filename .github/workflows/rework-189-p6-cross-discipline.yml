@@ -13,6 +13,7 @@ on:
       - rules/physical-capability.js
       - rules/self-taught-basic-techniques.js
       - rules/creation-design.js
+      - rules/disciplines.js
       - rules/tactical-supernatural.js
       - rules/tactical-actions.js
       - rules/tactical-request.js
@@ -98,6 +99,7 @@ jobs:
           node --check rules/independent-original-basic-techniques.js
           node --check rules/independent-arcane-external-mana.js
           node tests/self-taught-basic-techniques.test.js
+          node tests/contextual-theory-guidance.test.js
           node --check rules/creation-design.js
           node tests/personal-arcane-meridian-combat.test.js
           node tests/rework-189-p2-early-arcane.test.js
