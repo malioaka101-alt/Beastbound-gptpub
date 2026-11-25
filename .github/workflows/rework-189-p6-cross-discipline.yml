@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes player reference patterns VI–IX, original recovery and actual Soul/Body adaptation VI.
+# Includes player Soul/Body application parity and actual functional Rift Peak expectation.
 on:
   push:
     branches:
@@ -37,3 +37,6 @@ jobs:
           node --check rules/rift-fold-step.js
           node tests/rift-fold-step.test.js
           node tests/rework-189-p6-player-rift-fold-mastery.test.js
+          node --check rules/player-scoped-application-proof.js
+          node tests/soul-higher-architecture.test.js
+          node tests/body-living-physiques.test.js

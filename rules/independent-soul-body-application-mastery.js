@@ -5,6 +5,7 @@
 const {DEGREES}=require('./scoped-capability-mastery');
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const positive=x=>Number.isSafeInteger(x)&&x>0;
+const unwounded=q=>eq(q.woundsBefore,[0,0,0])&&eq(q.woundsAfter,[0,0,0]);
 const strong=q=>q.check?.success===true&&['strong','exceptional'].includes(q.check.degree);
 const end=q=>q.minute+q.actualMinutes;
 const inPrefix=(q,minute)=>Number.isSafeInteger(q?.minute)&&positive(q.actualMinutes)&&end(q)<=minute;
@@ -59,8 +60,9 @@ function bodyProfile(rows,scope,minute){
  for(const row of rows){
   const q=row.source;if(!inPrefix(q,minute)||!q.accepted)continue;
   if(q.kind==='assume'){
+   active=null;
    if(!eq(bodyScope(q),scope))continue;
-   active=null;raise(1,[row.seal]);
+   raise(1,[row.seal]);
    if(!q.check?.success){lastAdverse=end(q);clean=[];continue;}
    if(q.activeFrom!==end(q)||!positive(q.duration)||q.activeUntil!==q.activeFrom+q.duration)continue;
    active=row;raise(2,[row.seal]);continue;
@@ -70,7 +72,7 @@ function bodyProfile(rows,scope,minute){
   const held=q.minute-a.activeFrom;
   if(!positive(held)||q.minute>=a.activeUntil||q.earned?.formationSeal!==a.earned.formationSeal||
    q.site!==a.site||q.witness?.details?.voluntarySelfWithdrawal!==true||
-   !eq(a.woundsBefore,a.woundsAfter)||!eq(q.woundsBefore,q.woundsAfter))continue;
+   !unwounded(a)||!unwounded(q))continue;
   const pair={heldMinutes:held,sourceSeals:[q.activationSeal,row.seal]};
   if(pairs.length)raise(3,[...pairs[0].sourceSeals,...pair.sourceSeals]);
   const varied=pairs.find(x=>x.heldMinutes!==held);
@@ -113,7 +115,7 @@ function variantResults(rows,minute,kind){
     inPrefix(x.source,minute)&&x.source.witness?.details?.voluntarySelfWithdrawal===true);
    const b=release?.source,held=b?b.minute-q.activeFrom:0;
    if(!positive(held)||b.minute>=q.activeUntil||b.site!==q.site||b.earned?.formationSeal!==q.earned.formationSeal||
-    !eq(q.woundsBefore,q.woundsAfter)||!eq(b.woundsBefore,b.woundsAfter))continue;
+    !unwounded(q)||!unwounded(b))continue;
    out.push({originScope:v.originScope,targetScope:v.targetScope,proof:[row.seal,release.seal],completedMinute:end(b),minutes:held});
   }
  }

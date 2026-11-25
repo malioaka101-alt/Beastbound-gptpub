@@ -34,6 +34,8 @@ function original(s,phase){
   throw Error('This Soul application requires an earned safe original self-architecture and a conscious present practitioner');
  return s.player.soul;
 }
+const Proof=require('./player-scoped-application-proof');
+function pulseIdentity(rec){return {mapSeal:rec.seal,identityBoundary:rec.source.identityBoundary};}
 function sourceVerified(s){
  const t=s.table?.soulArchitecture?.ethicalApplications;
  if(!t)return true;
@@ -96,8 +98,9 @@ function sourceVerified(s){
    row.active!==(row.formed&&revocations.length===0))
    return false;
  }
+ const history=[];let lastEnd=0;
  for(const row of t.pulses){
-  const a=row?.source,d=s.table?.soulArchitecture?.higher?.records?.[6]?.source;
+  const a=row?.source,rec=s.table?.soulArchitecture?.higher?.records?.[6],d=rec?.source;
   if(!checkRoll(row,'pulse')||
    a.witness.details?.origin!==FIELD||
    !d||a.sourceDomainHash!==hash(d)||
@@ -109,6 +112,17 @@ function sourceVerified(s){
    a.sustainedUntil!==(a.sustained?a.minute+a.minutes:null)||
    a.reserveSpent!==3+Math.ceil(a.radius/3))
    return false;
+  if(a.masteryProtocol!==undefined){
+   if(s.mechanicsVersion!==2||!rec.transition||a.formationSeal!==rec.transition.seal||
+    a.minute<Math.max(lastEnd,rec.transition.source.minute+rec.transition.source.minutes)||a.minute+a.minutes>s.world.minutes||
+    a.accepted!==true||a.actualMinutes!==a.minutes||a.plannedMinutes!==a.minutes||a.site!==a.witness.details.location||
+    !Proof.eq(a.identityScope,pulseIdentity(rec))||!Proof.int(a.stabilityBefore,1,100)||a.stabilityAfter!==a.stabilityBefore||
+    !Proof.int(a.sourceWis,1,30)||!Proof.int(a.sourceRank,0,100)||!Proof.matches(history,a,'soul'))return false;
+   const spec=applicationSpec('pulse',a.minutes,a.radius,a.sourceWis,a.sourceRank);
+   if(a.staminaSpent!==spec.stamina||!Proof.replay(a,spec.modifier,Proof.dc(spec.dc,a)))return false;
+   history.push(row);
+  }else if(a.masteryControl!==undefined||a.adaptationResolution!==undefined)return false;
+  lastEnd=Math.max(lastEnd,a.minute+a.minutes);
  }
  return true;
 }
@@ -246,8 +260,13 @@ function pulse(s,p={}){
  const root=s.table.soulArchitecture.ethicalApplications;
  if(root?.pulses?.some(x=>x.source.witnessHash===hash(witness)))
   throw Error('The same original bounded Soul Domain check cannot be repeated');
- const minutes=p.minutes??10,sp=applicationSpec('pulse',minutes,p.radius,s.player.attributes?.wis??10,s.player.skills?.cultivation?.rank||0),
+ const minutes=p.minutes??10,sourceWis=s.player.attributes?.wis??10,sourceRank=s.player.skills?.cultivation?.rank||0,sp=applicationSpec('pulse',minutes,p.radius,sourceWis,sourceRank),
   reserveSpent=sp.reserve,staminaSpent=sp.stamina;
+ const candidate=s.mechanicsVersion===2,rec=s.table.soulArchitecture.higher.records[6],start=s.world.minutes;
+ const proof=candidate?{accepted:true,actualMinutes:minutes,plannedMinutes:minutes,formationSeal:rec.transition.seal,identityScope:pulseIdentity(rec),site:s.world.location,sourceWis,sourceRank,stabilityBefore:soul.stability,rngBefore:s.rngState}:null;
+ const resolution=candidate?Proof.resolution(Proof.prefix(root?.pulses||[],start),{...proof,kind:'pulse',minute:start,radius:p.radius,witness},'soul'):null;
+ if(candidate&&!resolution)throw Error('Actual earlier stabilised Soul Domain and changed bounded resistance required');
+ if(candidate)sp.dc=Proof.dc(sp.dc,resolution);
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('Actual Soul Reserve and Stamina cannot sustain the witnessed spiritual field');
@@ -261,7 +280,7 @@ function pulse(s,p={}){
   radius:p.radius,sourceDomainHash:hash(sourceDomain),reserveSpent,
   staminaSpent,witness,witnessHash:hash(witness),check:structuredClone(check),
   checkEvent,checkEventHash:hash(checkEvent),roll:check.roll,
-  sustained:check.success,sustainedUntil:check.success?before+minutes:null};
+  sustained:check.success,sustainedUntil:check.success?before+minutes:null,...(candidate?{...proof,...resolution,stabilityAfter:soul.stability,rngAfter:s.rngState}:{})};
  ensure(s).pulses.push({origin:ORIGIN,source,seal:hash(source)});
  E.advance(s,minutes);W.finalizeTime(s,before);U.sync(s,{source:'legacy'});
  if(!sourceVerified(s))throw Error('Soul Domain pulse has no verified physical or environmental support');
@@ -282,7 +301,8 @@ function status(s){
    revocableBySelf:true})),
   priorSelfHealingAttempts:root?.healing?.length||0,
   priorBoundedDomainAttempts:root?.pulses?.length||0,
+  ...(s.mechanicsVersion===2?{scopedMastery:Proof.M.soulProfiles(Proof.prefix(root?.pulses||[],s.world.minutes),s.world.minutes)}:{}),
   noOtherPersonsMemoryOrSoulAccess:true};
 }
 module.exports={ORIGIN,HEAL,MEMORY,FIELD,REVOKE,
- stabilize,imprint,revoke,pulse,status,verify:sourceVerified,applicationSpec,stabilized};
+ stabilize,imprint,revoke,pulse:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>pulse(t,p)):pulse(s,p),status,verify:sourceVerified,applicationSpec,stabilized};

@@ -169,6 +169,30 @@ function earnNeuralCycle(s){
   A.equal(formed,true,'Cycle '+cycle+' should be achievable on its actual original body evidence');
   done.push(cycle);
   if(cycle===6){
+   // Controlled isolated application-version probe on actually earned
+   // original formation; not a native v2 whole-campaign formation claim.
+   {
+    const t=structuredClone(s);recovery(t,16);t.mechanicsVersion=2;
+    const phrase='The actually measured local physiological response has a distinct bounded environmental stimulus and safe return.',other='A separately measured temperature exposure changes the same original physiological response.';
+    const choose=()=>{for(let i=1;i<1024;i++){const seed=Math.imul(i,2654435761)>>>0,p={rngState:seed};if(C.die(p,20)===20){t.rngState=seed;return;}}A.fail('fixture seed');};
+    function assume(duration,environmentObserved=phrase,adaptationFrom){
+     choose();const i=witness(t,Phys.ASSUME,6,{environmentObserved,safeReversionCounter:phrase,safeMinutes:duration,...(adaptationFrom?{adaptationFrom}:{})});
+     const before=t.player.stamina,minute=t.world.minutes;
+     const out=Phys.assume(t,{witnessIndex:i,minutes:duration});A.equal(out.formed,true);A.equal(t.world.minutes,minute+1);A.equal(t.player.stamina,before-out.staminaSpent);
+     A.equal(Phys.verify(t),true);return t.table.bodyRefinement.living.cycles[6].expressions.at(-1);
+    }
+    function release(held){E.advance(t,held);const rng=t.rngState,stock=t.player.stamina;
+     const i=witness(t,Phys.RELEASE,6,{observedReturn:phrase,independentFailureLimit:phrase,voluntarySelfWithdrawal:true});
+     A.equal(Phys.release(t,{witnessIndex:i}).released,true);A.equal(t.rngState,rng);A.equal(t.player.stamina,stock);E.advance(t,8);}
+    assume(30);release(10);assume(30);release(20);A.equal(Phys.status(t).scopedMastery[0].degree,5);
+    const controlled=assume(20);A.equal(controlled.source.masteryControl.controlDC,1);release(10);
+    const prior=controlled.source.masteryControl.sourceSeals[0],adapted=assume(15,other,prior);A.equal(adapted.source.adaptationResolution.coordinationDC,1);release(10);
+    A.equal(Phys.status(t).scopedMastery.find(x=>x.scope.environment===phrase).degree,6);
+    const repeated=assume(10,other,prior);A.equal(repeated.source.adaptationResolution.coordinationDC,0);release(5);
+    const bad=structuredClone(t),row=bad.table.bodyRefinement.living.cycles[6].expressions.filter(x=>x.source.kind==='assume').at(-1);
+    row.source.adaptationResolution.priorVariantSeals=['foreign'];row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');A.equal(Phys.verify(bad),false);
+    A.equal(Phys.verify(s),true);console.log('P6 player Body actual owner controlled application I–VI compatibility PASS');
+   }
    const view=Power.read(s).body;
    A.equal(view.nextCycle,null,'A school which earned Adaptive VI first must not be told the canonical fifth cycle is mandatory');
    A.ok(view.namedUndevelopedCycles.includes('Nerve-Sense Cycle'));

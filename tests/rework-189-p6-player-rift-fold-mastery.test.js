@@ -166,6 +166,6 @@ function recoverForTrials(){
 }
 recoverForTrials();pressure('quiet');
 round(distributed);A.equal(degree(),8);
-pressure('unstable');round(distributed);A.equal(degree(),8);
-round(distributed);A.equal(degree(),9);A.equal(s.player.rift.step,4);A.equal(Fold.verify(s),true);A.equal(Weave.verify(s),true);
+pressure('unstable');round(distributed);A.equal(degree(),9);
+A.equal(Fold.status(s).scopedMastery[0].peakProof.length,4);A.equal(s.player.rift.step,4);A.equal(Fold.verify(s),true);A.equal(Weave.verify(s),true);
 console.log('P6 player Fold alternate measured reference execution, own Weave IV integration, distributed innovation and peak replication PASS');

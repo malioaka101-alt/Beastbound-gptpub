@@ -172,6 +172,27 @@ function originalPhase3(seed=875001){
   formed.push(phase);
  }
  A.deepEqual(formed,[4,5,6,7]);
+ // Controlled isolated application-version probe; prior original formation
+ // was actually earned in this test, not a source-born v2 formation assessment.
+ {
+  const Apps=require('../rules/soul-ethical-applications'),t=structuredClone(s);
+  recovered(t,24);t.mechanicsVersion=2;
+  const phrase='The actual self-contained personal Domain meets independently witnessed resistance and preserves the individual identity.';
+  const other='A distinct independently observed environmental spiritual resistance tests the same bounded self-owned Domain.';
+  const choose=()=>{for(let i=1;i<1024;i++){const seed=Math.imul(i,2654435761)>>>0,probe={rngState:seed};if(C.die(probe,20)===20){t.rngState=seed;return;}}A.fail('fixture seed');};
+  const pulse=(radius,counter=phrase,adaptationFrom)=>{choose();const i=observed(t,Apps.FIELD,{radiusMetres:radius,independentCounter:counter,personalBoundary:phrase,...(adaptationFrom?{adaptationFrom}:{})});
+   const stock=t.player.soul.reserve,now=t.world.minutes,sta=t.player.stamina,day=Math.floor(now/1440);
+   const out=Apps.pulse(t,{witnessIndex:i,radius,minutes:5});A.equal(out.sustained,true);A.equal(t.world.minutes,now+5);A.equal(t.player.soul.reserve,stock-out.reserveSpent);
+   A.equal(t.player.stamina,Math.min(t.player.maxStamina,sta-out.staminaSpent+5*(Math.floor(t.world.minutes/1440)-day)));A.equal(Apps.verify(t),true);
+   return t.table.soulArchitecture.ethicalApplications.pulses.at(-1);};
+  pulse(2);pulse(3);A.equal(Apps.status(t).scopedMastery[0].degree,5);
+  const controlled=pulse(2);A.equal(controlled.source.masteryControl.controlDC,1);
+  const adapted=pulse(2,other,controlled.source.masteryControl.sourceSeals[0]);A.equal(adapted.source.adaptationResolution.coordinationDC,1);
+  A.equal(Apps.status(t).scopedMastery.find(x=>x.scope.counter===phrase).degree,6);
+  const repeated=pulse(2,other,controlled.source.masteryControl.sourceSeals[0]);A.equal(repeated.source.adaptationResolution.coordinationDC,0);
+  const bad=structuredClone(t),row=bad.table.soulArchitecture.ethicalApplications.pulses.at(-1);row.source.adaptationResolution.priorVariantSeals=['foreign'];row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');A.equal(Apps.verify(bad),false);
+  A.equal(Apps.verify(s),true);console.log('P6 player Soul actual owner controlled application I–VI compatibility PASS');
+ }
  const Apps=require('../rules/soul-ethical-applications');
  A.equal(Apps.verify(s),true);
  A.deepEqual(act(s,'ethicalStatus').personalImprints,[]);
