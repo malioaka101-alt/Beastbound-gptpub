@@ -148,7 +148,23 @@ C.event(s,'story',phrase,{origin:Weave.WITNESS,boundaryId:'riftglass_wardline',s
 chooseStrong();const woven=Weave.weave(s,{witnessIndex:s.log.length-1,minutes:45});A.equal(woven.success,true);
 pressure('unstable');const integrated=round(split);A.equal(degree(),7);A.equal(integrated.source.referenceResolution.ownWeaveSeal,s.player.rift.weaveProof.firstSuccessSeal);
 let tampered=structuredClone(s),changed=tampered.table.riftFoldSteps.attempts.at(-1);changed.source.referenceResolution.ownWeaveSeal='foreign';changed.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(changed.source)).digest('hex');A.equal(Fold.verify(tampered),false);
-const wait=woven.activeUntil-s.world.minutes;E.advance(s,wait);W.finalizeTime(s,woven.activeUntil-wait);pressure('quiet');
+// Long test uses actual original sleep in a GM-witnessed sheltered exterior
+// field camp, not an assigned Stamina refill or an expired active weave.
+const wait=woven.activeUntil-s.world.minutes;E.advance(s,wait);W.finalizeTime(s,woven.activeUntil-wait);
+function recoverForTrials(){
+ for(let i=0;i<4&&s.player.stamina<12;i++){
+  const now=s.world.minutes,id='mastery_test_shelter';
+  s.table.sleepShelters||={};
+  s.table.sleepShelters[id]={id,name:'Surveyed dry sheltered exterior field camp',location:s.world.location,
+   knownToPlayer:true,safe:true,worldMinute:now,validUntilMinute:now+1440,
+   source:'Controlled GM-witnessed secure dry field shelter outside the sealed vault for this test, with no claim of guaranteed future weather.'};
+  const result=U.sleep(s,{hours:8,shelterId:id});A.equal(s.world.minutes,now+480);
+  A.equal(s.player.stamina,s.table.combatants.player.stamina);
+  if(!result.restInterrupted)A.equal(result.stamina,s.player.stamina);
+ }
+ A.ok(s.player.stamina>=12,'Actual original completed sleep must support six remaining paid movements');
+}
+recoverForTrials();pressure('quiet');
 round(distributed);A.equal(degree(),8);
 pressure('unstable');round(distributed);A.equal(degree(),8);
 round(distributed);A.equal(degree(),9);A.equal(s.player.rift.step,4);A.equal(Fold.verify(s),true);A.equal(Weave.verify(s),true);

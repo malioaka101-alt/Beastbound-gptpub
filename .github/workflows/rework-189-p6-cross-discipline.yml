@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes player reference patterns VI–IX and actual Soul/Body adaptation VI.
+# Includes player reference patterns VI–IX, original recovery and actual Soul/Body adaptation VI.
 on:
   push:
     branches:
