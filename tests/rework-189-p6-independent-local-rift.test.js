@@ -65,7 +65,21 @@ function fixture(version=2,advanced=false,domainTrials=false){
  }
  const rows=()=>get().originalRiftLocalSpatial.sessions;
  function event(origin,details){const prose='Test subject actually witnessed a controlled individual operation and its measured physical limits.';s.log.push({type:'story',text:prose,day:E.day(s),time:E.clock(s),details:{origin,actorId,location:'ruins',...details}});return {actorId,witnessIndex:s.log.length-1};}
- return {s,get,phys,owner,choose,witness,rows,ctrl,anchor,walker,route,event,custody,domain,Mana,matrixVerify,applications,dailyProofs,shiftFor,restMatrix};
+ // Use the actual custody and teaching owners, with the same declared
+ // controlled presence/world tick boundaries as the Rift applications.
+ function transmissionOwners(){
+  const material=loadOwner('../rules/independent-material-custody',{
+   'node:crypto':Crypto,'../engine':clock,'./core':Core,'./unified':{...require('../rules/unified'),...deps['./unified']},'./world':deps['./world'],
+   '../world/simulation':deps['../world/simulation'],'../world/emergent-people':{...deps['../world/emergent-people'],originalItemGiftChance:require('../world/emergent-people').originalItemGiftChance},
+   '../world/person-presence':deps['../world/person-presence'],'./independent-original-rift-anchor-applications':applications,
+   './independent-original-basic-techniques':{},'./independent-original-qi-strike':{}});
+  const mentor=loadOwner('../rules/self-taught-basic-techniques',{
+   'node:crypto':Crypto,'../engine.js':clock,'./core':Core,'./build':Build,'./world':deps['./world'],'./unified':deps['./unified'],'./earned-practice':{},'./combat':deps['./combat'],
+   '../world/simulation':deps['../world/simulation'],'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],
+   './independent-original-basic-techniques':{},'./independent-original-qi-strike':{},'./independent-material-custody':material});
+  return {material,mentor};
+ }
+ return {s,get,phys,owner,choose,witness,rows,ctrl,anchor,walker,route,event,custody,domain,Mana,matrixVerify,applications,dailyProofs,shiftFor,restMatrix,transmissionOwners};
 }
 test('actual witnessed candidate Fold and Weave share historical Arcana, actual time, support and permanent progression',()=>{
  const f=fixture(),{s,get,phys,owner,choose,witness,rows}=f,initial=s.world.minutes;
@@ -258,7 +272,7 @@ test('Independent active original Anchor orientation and Sense share real choice
 });
 
 test('Independent Rift sensory composition uses actual prior reading, own paid acquisition and exact later activation',()=>{
- const {s,get,phys,choose,event,applications}=fixture(2,true);
+ const {s,get,phys,choose,event,applications,transmissionOwners}=fixture(2,true);
  const properties={scope:'boundary',precision:true},phrase='The practitioner deliberately compares controlled boundary sensing with the original reading and tests its actual limits.';
  const use=(mode,sourceSeal,prop=properties)=>event(applications.WITNESS,{kind:'sense',privateToGM:true,noVaultOrPortal:true,
   ...(mode?{precisionComposition:{mode,sourceSeal,properties:prop},actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase}:{})});
@@ -281,6 +295,33 @@ test('Independent Rift sensory composition uses actual prior reading, own paid a
  A.equal(s.rngState,777);A.equal(s.player.stamina,99);A.equal(applications.verify(s,get()),true);
  const reload=JSON.parse(JSON.stringify(s));A.deepEqual(applications.privateStatus(reload,reload.table.realm.emergentPeople.people[id]).learnedPrecision,known);
  const forged=structuredClone(get()),r=forged.originalRiftExteriorAnchor.applications.at(-1);r.source.precisionComposition.sourceSeal=base.seal;r.seal=hash(r.source);A.equal(applications.verify(s,forged),false);
+ // The actual learned independent form is now transmissible. No written
+ // method, consent, material or receiver ability is invented by custody.
+ const {material,mentor}=transmissionOwners(),learner='player:fixture';
+ s.player.capabilityProfile={grouped:{source:{actorId:learner}}};s.player.inventory={marsh_reed:1};s.table.combatants.player={status:'ok'};
+ const reply=(seal=earned.seal)=>{const e=event(mentor.MENTOR_WITNESS,{teacherId:actorId,learnerId:learner,techniqueId:'rift_sense',variationMode:'composed',learnedSourceHash:seal,
+  decision:'accepted',medium:'dry-demonstration',actualExplanation:phrase,actualCorrection:phrase,independentTeacherReply:phrase,noActivePowerOrPaidWork:true,noAutomaticLearningOrRedistribution:true});return s.log[e.witnessIndex];};
+ const readAt=s.world.minutes,teaching=mentor.mentorKnowledge(s,'rift_sense','composed',readAt,reply());
+ A.deepEqual(teaching.composition,properties);A.equal(teaching.learnedSourceHash,earned.seal);A.equal(teaching.bonus,1);
+ A.throws(()=>mentor.mentorKnowledge(s,'rift_sense','composed',readAt,reply(base.seal)),/no verified prior/);
+ const chance=require('../world/emergent-people').originalItemGiftChance(get().personality,get().fatigue);
+ for(let seed=1;seed<100000;seed++){const rng={rngState:seed};Core.die(rng,100);if(rng.rngState/4294967296<chance){get().rngState=seed;break;}}
+ A.equal(material.offer(s,event(material.OFFER,{items:{marsh_reed:1}})).accepted,true);
+ A.equal(s.player.inventory.marsh_reed,undefined);
+ const write=seal=>event(material.MANUSCRIPT_WRITE,{decision:'accepted',techniqueId:'rift_sense',variationMode:'composed',learnedSourceHash:seal,
+  actualWrittenPage:phrase,actualToolsAndReed:phrase,independentAuthorReply:phrase,ownMethodAndVoluntaryWriting:true,noActivePowerOrAutomaticLearning:true});
+ const wrong=write(base.seal),frozen=JSON.stringify(s);A.throws(()=>material.manuscriptAction(s,wrong),/learned source failed replay/);A.equal(JSON.stringify(s),frozen);
+ const stock=phys().stamina,madeAt=s.world.minutes,made=material.manuscriptAction(s,write(earned.seal));
+ A.equal(made.created,true);A.equal(made.page,undefined);A.equal(phys().stamina,stock-1);A.equal(s.world.minutes,madeAt+30);
+ A.equal(material.held(s,get()).marsh_reed,undefined);
+ const asset=material.ownedManuscript(s,actorId,actorId,made.manuscriptId);A.deepEqual(asset.composition,properties);
+ const transfer=material.manuscriptAction(s,event(material.MANUSCRIPT_TRANSFER,{decision:'accepted',manuscriptId:asset.id,fromId:actorId,toId:learner,actualHandoff:phrase,independentOwnerReply:phrase,bothFreelyAgree:true,permanentPhysicalTransfer:true,noCopyOrAutomaticLearning:true}));
+ A.equal(transfer.playerNowOwns,true);A.equal(transfer.noAutomaticLearning,true);
+ const read=event(material.MANUSCRIPT_READ,{medium:'owned-manuscript',teacherId:actorId,learnerId:learner,techniqueId:'rift_sense',variationMode:'composed',manuscriptId:asset.id,originalCreationSeal:asset.creationSeal,actualReading:phrase,noAutomaticLearningOrRedistribution:true});
+ const guidance=mentor.mentorFromIndex(s,'rift_sense','composed',s.world.minutes,read.witnessIndex);
+ A.deepEqual(guidance.composition,properties);A.equal(guidance.learnedSourceHash,earned.seal);A.equal(guidance.noAutomaticLearning,true);A.equal(s.player.rift,undefined);
+ const saved=JSON.parse(JSON.stringify(s));A.equal(material.verify(saved,saved.table.realm.emergentPeople.people[id]),true);
+ A.deepEqual(mentor.replayMentor(saved,'rift_sense','composed',s.world.minutes,guidance,'ruins'),guidance);
 });
  
 test('Independent retained Rift Sense reads actual private day boundary after Anchor and Fold without another tick or free mastery',()=>{

@@ -92,6 +92,8 @@ function playerLearnedManuscript(s,id,mode,minute,seal,designId){
   {originalSourceHash:seal,learnedAtMinute:v.learnedAtMinute,...(v.law.properties?{composition:structuredClone(v.law.properties)}:{})}:null;
 }
 function learnedManuscript(s,p,id,mode,minute,seal,historical=false){
+ if(id==='rift_sense'&&mode==='composed')
+  return require('./independent-original-rift-anchor-applications').historicalLearned(s,p,minute,seal);
  const Study=require('./independent-original-basic-techniques');
  if(id==='arcane_spark'||id==='arcane_ward')
   return Study.historicalLearned(s,p,id,mode,minute,seal);
@@ -103,7 +105,7 @@ function learnedManuscript(s,p,id,mode,minute,seal,historical=false){
 function manuscriptWrite(s,p,q,historical=false){
  const d=q.witness.details,body=s.table?.combatants?.[p.playerAuthor?'player':'npc_'+p.id];
  if(s.mechanicsVersion!==2||d.origin!==MANUSCRIPT_WRITE||d.decision!=='accepted'||
-  (typeof d.techniqueId!=='string'||!/^[a-z][a-z0-9_]{2,80}$/.test(d.techniqueId)||!['arcane_spark','arcane_ward','qi_strike'].includes(d.techniqueId)&&!(p.playerAuthor&&d.variationMode==='composed'&&typeof d.designId==='string'))||
+  (typeof d.techniqueId!=='string'||!/^[a-z][a-z0-9_]{2,80}$/.test(d.techniqueId)||!['arcane_spark','arcane_ward','qi_strike'].includes(d.techniqueId)&&d.variationMode!=='composed')||
   ![null,'precision','impact','economy','composed'].includes(d.variationMode??null)||
   !prose(d.actualWrittenPage)||!prose(d.actualToolsAndReed)||!prose(d.independentAuthorReply)||
   d.ownMethodAndVoluntaryWriting!==true||d.noActivePowerOrAutomaticLearning!==true||
@@ -518,5 +520,5 @@ function manuscriptStatus(s,{authorId,...extra}={}){
    page:x.page,creationSeal:x.creationSeal,...(x.composition?{composition:structuredClone(x.composition)}:{}),noAutomaticLearning:true}))};
 }
 module.exports={ORIGIN,OFFER,POCKET_TRANSFER,MANUSCRIPT_WRITE,MANUSCRIPT_TRANSFER,MANUSCRIPT_READ,
- manuscriptAction,manuscriptGuidance,manuscriptStatus,ownedManuscript,independentStudyOptions,independentStudyGuidance,verify,held,offer,canConsume,consume,debitProof,
+ manuscriptAction,manuscriptGuidance,manuscriptStatus,ownedManuscript,learnedManuscript,independentStudyOptions,independentStudyGuidance,verify,held,offer,canConsume,consume,debitProof,
  pocketContents,canMovePocket,movePocket,pocketTransferProof};
