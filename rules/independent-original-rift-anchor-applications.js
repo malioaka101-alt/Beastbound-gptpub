@@ -22,7 +22,7 @@ function witnessValid(p,q){
 // an earlier live pressure sample or create a private story witness.
 function privateEvidence(s,p,q){
  const x=q.offscreenOpportunity;
- return q.privateProtocol===1&&q.system==='rift'&&q.kind==='sense'&&q.witness===undefined&&q.minute===q.day*1440+600&&
+ return [1,2].includes(q.privateProtocol)&&q.system==='rift'&&q.kind==='sense'&&q.witness===undefined&&q.minute===q.day*1440+600&&
   q.sampledMinute===(q.day+1)*1440&&q.sampledMinute<=s.world.minutes&&x?.sourceRegionId==='riftglass'&&x.privatePhysicalSite==='ruins'&&
   eq(x.originalShiftProof,q.shift)&&q.originalSceneHash===hash(x)&&q.witnessHash===q.originalSceneHash&&
   require('../world/independent-original-power-days').verifyEvidence(s,p,q)===true;
@@ -35,7 +35,21 @@ function support(token,q){return token&&token.completedMinute<=q.minute&&q.minut
 // This is another actual exterior measurement with a deliberate changed
 // method. Learning uses the original reading roll, not a second check or
 // another progression journal; activation requires the earlier paid result.
+// A private day's actual changed disturbance may prompt experimentation.
+ // Use a learned method when pressure warrants its additional effort.
+ // This is deterministic opportunity selection, not a bonus roll, grant,
+ // fabricated GM witness, or mandatory practice count.
+function privatePrecisionPlan(q,prior,learned){
+ if(q.staminaBefore<Law.STAMINA_COST+1)return null;
+ const properties=Law.precisionComposition({scope:'boundary',precision:true}).properties,
+  pressure=Law.risk(q.pressure);
+ if(learned)return learned.learnedAtMinute<=q.minute&&pressure!=='contained'?
+  {mode:'use',sourceSeal:learned.originalSourceHash,properties}:null;
+ const reference=prior.findLast(x=>x.check?.success&&x.at<=q.minute&&x.phase!==q.pressure.phase&&x.pressure!==pressure);
+ return reference?{mode:'develop',sourceSeal:reference.seal,properties}:null;
+}
 function precisionPlan(q,prior,learned){
+ if(q.privateProtocol===2)return privatePrecisionPlan(q,prior,learned);
  const request=q.witness?.details?.precisionComposition;
  if(request===undefined)return null;
  if(q.kind!=='sense'||q.privateProtocol!==undefined||!request||Object.keys(request).sort().join('|')!=='mode|properties|sourceSeal'||
@@ -88,7 +102,7 @@ function replay(s,p){
    q.staminaSpent!==spent||q.staminaAfter!==q.staminaBefore-spent||!eq(q.woundsAfter,injury?[1,0,0]:[0,0,0])||
    q.observation!==(accepted&&q.kind==='sense'?Law.observation(q.pressure,check.success):null))return null;
   last=q.minute+q.actualMinutes;seen.add(q.witnessHash);if(offscreen)privateDays.add(q.day);
-  if(precision?.mode==='develop'&&check?.success)learned={originalSourceHash:row.seal,learnedAtMinute:last,composition:precision.properties};
+  if(precision?.mode==='develop'&&check?.success)learned={originalSourceHash:row.seal,learnedAtMinute:q.sampledMinute??last,composition:precision.properties};
   if(accepted&&q.kind==='orient'){token=check.success?{seal:row.seal,completedMinute:last,sampleHash:q.sampleHash}:null;orientations.push(normalized(row));}
   if(accepted&&q.kind==='sense'){if(sp.ref)token=null;prior.push(normalized(row));readings.push({completedMinute:last,...(offscreen?{sampledMinute:q.sampledMinute,privateDaily:true}:{}),success:check.success,observation:q.observation,sourceSeal:row.seal,...(plan?{comparisonObservation:q.comparisonObservation}:{})});}
  }
@@ -152,14 +166,16 @@ function afterDaily(s,ctx){
  const r=p.originalRiftExteriorAnchor,rows=r.applications||[],Offscreen=require('../world/independent-original-power-days');
  if(rows.length>=480||rows.some(x=>x.source.offscreenOpportunity!==undefined&&x.source.day===day))return null;
  const x=Offscreen.opportunityEvidence(ctx,'rift'),h=hash(x),pressure=Law.snapshot(w,day+1),rng={rngState:p.rngState};
- const q={origin:ORIGIN,system:'rift',privateProtocol:1,kind:'sense',actorId:p.actorId,identityOriginHash:p.originHash,
+ const q={origin:ORIGIN,system:'rift',privateProtocol:2,kind:'sense',actorId:p.actorId,identityOriginHash:p.originHash,
   foundationSeal:p.mechanicalFoundation.seal,combatSeal:body.npcOrigin.seal,anchorSeal:b.seal,site:'ruins',minute,day,
   shift:structuredClone(ctx.originalShift),offscreenOpportunity:x,originalShiftHash:ctx.originalShiftHash,originalSceneHash:h,witnessHash:h,
   sampledMinute:s.world.minutes,pressure,sampleHash:hash(pressure),candidateSkillRank:timeline.before('arcana',minute).rank,
   personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),rngBefore:p.rngState,staminaBefore:body.stamina,maxBefore:body.maxStamina,woundsBefore:[...body.wounds]};
  if(rows.some(v=>v.source.witnessHash===h)||!privateEvidence(s,p,q))return null;
- const sp=spec(p,q,state.token),choice=Core.die(rng,100),accepted=choice<=q.chance,
-  check=accepted?Core.resolvedCheck(Core.die(rng,20),sp.modifier,sp.dc,false):null,spent=accepted?Law.STAMINA_COST:0,
+ const precision=precisionPlan(q,[...initialReadings(s,p),...rows.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],state.learned);
+ if(precision)q.precisionComposition=precision;
+ const sp=spec(p,q,state.token,precision),choice=Core.die(rng,100),accepted=choice<=q.chance,
+  check=accepted?Core.resolvedCheck(Core.die(rng,20),sp.modifier,sp.dc,false):null,spent=accepted?sp.staminaCost:0,
   oldRows=r.applications,bodyBefore=structuredClone(body),logBefore=structuredClone(s.log);
  try{
   body.stamina-=spent;if(check?.degree==='severe failure')Combat.harm(s,body,2,{privateDisplay:true});
@@ -170,7 +186,7 @@ function afterDaily(s,ctx){
  }catch(e){if(rows.at(-1)?.source===q)rows.pop();if(oldRows===undefined)delete r.applications;else r.applications=oldRows;
   p.rngState=q.rngBefore;for(const k of Object.keys(body))delete body[k];Object.assign(body,bodyBefore);s.log=logBefore;throw e;}
  return {kind:'rift-private-retained-sense',system:'rift',independentlyAccepted:accepted,actualOriginalCheck:!!check,success:!!check?.success,
-  actualStaminaSpent:spent,noAdditionalTime:true,noPlayerKnowledge:true,noVaultOrPortal:true};
+  actualStaminaSpent:spent,noAdditionalTime:true,noPlayerKnowledge:true,noVaultOrPortal:true,...(precision?{precisionComposition:precision.properties,developed:precision.mode==='develop'&&!!check?.success,activated:precision.mode==='use'&&accepted}:{})};
 }
 function privateStatus(s,p){
  const state=replay(s,p);if(!state)throw Error('Independent active Rift evidence altered');

@@ -345,6 +345,40 @@ test('Independent retained Rift Sense reads actual private day boundary after An
  const foreign=structuredClone(get()),f=foreign.originalRiftExteriorAnchor.applications.at(-1);f.source.offscreenOpportunity.sourceRegionId='other';f.source.originalSceneHash=hash(f.source.offscreenOpportunity);f.source.witnessHash=f.source.originalSceneHash;f.seal=hash(f.source);A.equal(applications.verify(s,foreign),false);
 });
 
+test('Private Rift sensory invention and reuse follow actual practice opportunity, changed disturbance, finite stamina and sample availability',()=>{
+ const {s,get,phys,choose,event,applications,dailyProofs,shiftFor}=fixture(2,true);
+ get().regionId='riftglass';
+ choose('success');A.equal(applications.sense(s,event(applications.WITNESS,{kind:'sense',privateToGM:true,noVaultOrPortal:true})).success,true);
+ const baseline=get().originalRiftExteriorAnchor.applications.at(-1),startStock=phys().stamina;
+ function daily(phase,choice='success'){
+  const p=get(),day=Math.floor(s.world.minutes/1440)+1,shift=shiftFor(day);
+  s.table.realm.mythic.riftglass_vault.phase=phase;
+  dailyProofs.set(day,{day,sourceRegionId:'riftglass',privatePhysicalSite:'ruins',originalShiftProof:shift});
+  s.world.minutes=(day+1)*1440;choose(choice);
+  const ctx={actor:p,body:phys(),workDay:day,site:'ruins',originalShift:shift,originalShiftHash:shift.hash,dailyActivity:{action:'practice',focus:'rift'},condition:{}};
+  const time=s.world.minutes,log=JSON.stringify(s.log),stock=phys().stamina,result=applications.afterDaily(s,ctx);
+  A.ok(result);A.equal(s.world.minutes,time);A.equal(JSON.stringify(s.log),log);A.equal(phys().stamina,stock-result.actualStaminaSpent);
+  A.equal(applications.afterDaily(s,ctx),null);A.equal(applications.verify(s,p),true);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
+  return {result,row:p.originalRiftExteriorAnchor.applications.at(-1)};
+ }
+ const unchanged=daily('quiet');A.equal(unchanged.result.actualStaminaSpent,2);A.equal(unchanged.result.developed,undefined);
+ const refused=daily('unstable','refuse');A.equal(refused.result.developed,false);A.equal(refused.result.actualStaminaSpent,0);A.equal(applications.privateStatus(s,get()).learnedPrecision,undefined);
+ const developed=daily('unstable');A.equal(developed.result.developed,true);A.equal(developed.result.actualStaminaSpent,3);
+ A.equal(developed.row.source.precisionComposition.sourceSeal,unchanged.row.seal);A.equal(developed.row.source.check.modifier,baseline.source.check.modifier);
+ const learned=applications.privateStatus(s,get()).learnedPrecision;
+ A.equal(learned.learnedAtMinute,developed.row.source.sampledMinute);
+ A.equal(applications.historicalLearned(s,get(),learned.learnedAtMinute-1,developed.row.seal),null);
+ A.deepEqual(applications.historicalLearned(s,get(),learned.learnedAtMinute,developed.row.seal),learned);
+ const active=daily('surging');A.equal(active.result.activated,true);A.equal(active.result.actualStaminaSpent,3);A.equal(active.row.source.check.modifier,baseline.source.check.modifier+1);
+ A.equal(active.row.source.precisionComposition.sourceSeal,developed.row.seal);
+ const ordinary=daily('quiet');A.equal(ordinary.result.activated,undefined);A.equal(ordinary.result.actualStaminaSpent,2);
+ A.equal(phys().stamina,startStock-10);
+ phys().stamina=2;const fallback=daily('unstable');A.equal(fallback.result.activated,undefined);A.equal(fallback.result.actualStaminaSpent,2);
+ const reload=JSON.parse(JSON.stringify(s));A.deepEqual(applications.privateStatus(reload,reload.table.realm.emergentPeople.people[id]).learnedPrecision,learned);
+ const forged=structuredClone(get()),r=forged.originalRiftExteriorAnchor.applications.find(x=>x.seal===active.row.seal);
+ r.source.precisionComposition.sourceSeal=baseline.seal;r.seal=hash(r.source);A.equal(applications.verify(s,forged),false);
+});
+
 test('Private retained discipline decisions share one daily slot across Meridian, Soul and Rift without blocking separate witnessed intervals',()=>{
  const p={actorId,originHash:'origin'},day=8,start=day*1440+600,
   make=(origin,kind,minute,identity,offscreen,extra={})=>row({origin,kind,actorId,[identity]:'origin',day,actualMinutes:5,accepted:false,...(identity==='identityOriginHash'?{minute,candidateSkillRank:0}:{startMinute:minute}),...(offscreen?{offscreenOpportunity:{actual:true}}:{}),...extra});
