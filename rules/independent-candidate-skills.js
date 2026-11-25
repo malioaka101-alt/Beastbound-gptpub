@@ -24,7 +24,7 @@ function timeline(p){
     witnessed&&(kind==='rift-pocket-transfer'?q.kind!=='pocket-transfer'||q.actualMinutes!==5||proof:!Number.isInteger(q.candidateSkillRank)||(kind==='rift-domain'?q.kind!=='domain':kind==='realm-walk'?!['prepare','enter','return'].includes(q.kind):kind==='local-rift'?!['fold','weave','pocket','adaptation'].includes(q.kind):!(kind==='soul-application'?['healing','imprint','revoke','pulse']:kind==='body-expression'?['assume','release']:kind==='living-physique'?['map','work','care','form','repeat','tissue-map','tissue-work','tissue-care','sustain']:['map','extend','practice','repair','form',...(kind==='higher-architecture'?['control']:[])]).includes(q.kind)))||
     kind!=='field'&&typeof q.accepted!=='boolean')
     throw Error('Invalid candidate discipline decision receipt');
-   decisions.push({kind:kind==='body-expression'&&q.kind==='release'?'body-release':kind,start,end,day:q.day,seal:row.seal});
+   decisions.push({kind:kind==='body-expression'&&q.kind==='release'?'body-release':kind==='soul-application'&&q.kind==='revoke'?'soul-revoke':kind,start,end,day:q.day,seal:row.seal});
    if(!proof)continue;
    if(typeof q.check?.success!=='boolean'||kind!=='field'&&q.accepted!==true||
      ['gate','sense'].includes(kind))throw Error('Invalid candidate practice receipt');
@@ -68,10 +68,10 @@ function timeline(p){
  const occupied=new Set(),disciplineDays=new Set();let lastDecisionEnd=-1;
  for(const d of decisions){
   if(occupied.has(d.seal)||d.start<lastDecisionEnd||
-   !['field','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation','body-release'].includes(d.kind)&&disciplineDays.has(d.day))
+   !['field','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation','body-release','soul-revoke'].includes(d.kind)&&disciplineDays.has(d.day))
    throw Error('Duplicate or overlapping independent discipline decision');
   occupied.add(d.seal);lastDecisionEnd=d.end;
-  if(!['field','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation','body-release'].includes(d.kind))disciplineDays.add(d.day);
+  if(!['field','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation','body-release','soul-revoke'].includes(d.kind))disciplineDays.add(d.day);
  }
  rows.sort((a,b)=>a.start-b.start);
  const streams=Object.fromEntries(names.map(k=>[k,[]])),state=Object.fromEntries(names.map(k=>[k,zero()]));
