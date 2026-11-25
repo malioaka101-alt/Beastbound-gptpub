@@ -281,7 +281,7 @@ function mark(s,params={}){
   ...(formed?{anchorId:SITE,integrity}: {})};
 }
 function orient(s,params={}){
- if(!params||typeof params!=='object'||Array.isArray(params)||Object.keys(params).length)
+ if(!params||typeof params!=='object'||Array.isArray(params)||Object.keys(params).some(k=>s.mechanicsVersion!==2||k!=='bearingDesign'))
   throw Error('Rift anchor orientation uses the earned present reference, not selected secret coordinates, bonus, safety or result');
  validScene(s);const a=earned(s),env=environment(s);
  if(s.mechanicsVersion!==2&&s.player.rift.step!==2)
@@ -292,6 +292,9 @@ function orient(s,params={}){
   throw Error('Real stamina is required for spatial reorientation');
  const start=s.world.minutes,dc=require('./rift-shared-original-exterior-sense').orientationDC(env.v);
  const attr=s.player.attributes.int,rank=s.player.skills.arcana.rank;
+ const L=require('./rift-shared-original-exterior-sense'),formation={seal:digest(s.player.rift.anchorProof),end:a.completedMinute};
+ const design=params.bearingDesign===undefined?null:L.bearingPlan(formation,orientationRows(s),require('./first-stage-senses').riftReadingRows(s,start),start,env.v,params.bearingDesign);
+ if(params.bearingDesign!==undefined&&!design)throw Error('A personally demonstrated integrated bearing and distinct actual disturbance are required');
  const check=C.check(s,{modifier:modifier(s),dc,
   label:'Rift II — anchor reorientation at exterior wardline'});
  const rollEvent=structuredClone(s.log.at(-1));
@@ -313,7 +316,7 @@ function orient(s,params={}){
   ...(s.mechanicsVersion===2?{protocol:1,evidence:{start,attribute:attr,rank,pre:env.v,post:updated.v,check,rollEvent,rollHash:digest(rollEvent)}}:{})
  }:null;
  if(s.mechanicsVersion===2){
-  const evidence={start,attribute:attr,rank,pre:env.v,post:updated.v,check,rollEvent,rollHash:digest(rollEvent)},source={anchorHash:digest(s.player.rift.anchorProof),completedMinute:s.world.minutes,evidence,staminaSpent:cost,token:token?structuredClone(token):null};
+  const evidence={start,attribute:attr,rank,pre:env.v,post:updated.v,check,rollEvent,rollHash:digest(rollEvent)},source={anchorHash:digest(s.player.rift.anchorProof),completedMinute:s.world.minutes,evidence,staminaSpent:cost,token:token?structuredClone(token):null,...(design?{bearingRequest:structuredClone(params.bearingDesign),bearingDesign:design}:{})};
   (s.table.riftOrientationHistory||=[]).push({source,seal:digest(source)});
  }
  s.table.riftOrientation=token;
@@ -348,9 +351,9 @@ function orientationEvidence(s,o,minute,sampleHash){
   return expected.success&&Object.keys(expected).every(k=>e.check[k]===expected[k]);
  }catch{return false;}
 }
-function orientationMastery(s){
+function orientationRows(s){
  if(s.mechanicsVersion!==2||s.player?.rift?.step<2)return [];
- const a=earned(s),L=require('./rift-shared-original-exterior-sense'),readings=require('./first-stage-senses').riftReadingRows(s),rows=[];
+ const a=earned(s),L=require('./rift-shared-original-exterior-sense'),rows=[],formation={seal:digest(s.player.rift.anchorProof),end:a.completedMinute};
  let last=a.completedMinute;
  for(const row of s.table.riftOrientationHistory||[]){
   try{
@@ -362,11 +365,19 @@ function orientationMastery(s){
     e.rollEvent?.type!=='roll'||digest(e.rollEvent)!==e.rollHash||digest(e.rollEvent.details)!==digest(check)||!Number.isInteger(check.roll)||check.roll<1||check.roll>20||digest(check.dice)!==digest([check.roll]))continue;
    const expected=C.resolvedCheck(check.roll,Math.floor((e.attribute-10)/2)+2*e.rank,L.orientationDC(e.pre));
    if(!Object.keys(expected).every(k=>check[k]===expected[k])||expected.success!==!!q.token||q.token&&(!orientationEvidence(s,q.token,q.completedMinute,L.digest(e.post))||digest(q.token.evidence)!==digest(e)))continue;
-   L.risk(e.post);last=q.completedMinute;
-   rows.push({seal:q.token?digest(q.token):row.seal,minute:e.start,end:q.completedMinute,pressure:L.risk(e.pre),check});
+   L.risk(e.post);
+   const design=q.bearingRequest===undefined?null:L.bearingPlan(formation,rows,require('./first-stage-senses').riftReadingRows(s,e.start),e.start,e.pre,q.bearingRequest);
+   if(q.bearingRequest===undefined?q.bearingDesign!==undefined:!design||digest(design)!==digest(q.bearingDesign))continue;
+   last=q.completedMinute;
+   rows.push({seal:q.token?digest(q.token):row.seal,minute:e.start,end:q.completedMinute,pressure:L.risk(e.pre),phase:e.pre.phase,check,...(design?{bearingDesign:design}:{})});
   }catch{}
  }
- return L.anchorMastery({seal:digest(s.player.rift.anchorProof),end:a.completedMinute},rows,readings,s.world.minutes);
+ return rows;
+}
+function orientationMastery(s){
+ if(s.mechanicsVersion!==2||s.player?.rift?.step<2)return [];
+ const a=earned(s),L=require('./rift-shared-original-exterior-sense');
+ return L.anchorMastery({seal:digest(s.player.rift.anchorProof),end:a.completedMinute},orientationRows(s),require('./first-stage-senses').riftReadingRows(s),s.world.minutes);
 }
 // Read-only. The actual Rift Sense action must consume a verified token
 // before rolling, and must check its exact world pressure snapshot itself.

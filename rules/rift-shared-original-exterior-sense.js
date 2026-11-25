@@ -58,7 +58,7 @@ function readingMastery(rows,minute){
    !Object.hasOwn(order,r.pressure)||typeof r.check?.success!=='boolean'||!['exceptional','strong','success','setback','failure','severe failure'].includes(r.check.degree))continue;
   if(r.supportSeal!==null&&r.supportSeal!==undefined&&(typeof r.supportSeal!=='string'||spent.has(r.supportSeal)))continue;
   seen.add(r.seal);lastEnd=r.end;lastAt=r.at;if(r.supportSeal)spent.add(r.supportSeal);
-  const x={sourceSeal:r.seal,completedMinute:r.end,evidencedMinute:r.at,pressure:r.pressure,strong:['strong','exceptional'].includes(r.check.degree),supportSeal:r.supportSeal??null};
+  const x={sourceSeal:r.seal,completedMinute:r.end,evidencedMinute:r.at,pressure:r.pressure,strong:['strong','exceptional'].includes(r.check.degree),supportSeal:r.supportSeal??null,...(r.firstMeasurement===true?{firstMeasurement:true}:{})};
   raise(1,[r.seal],r.at);
   if(!r.check.success){lastAdverse=r.at;currentDegree=0;currentSourceSeals=[];clean=[];continue;}
   observations.push(x);
@@ -69,7 +69,7 @@ function readingMastery(rows,minute){
   if(different)raise(4,[different.sourceSeal,r.seal],r.at);
   const stable=x.strong&&clean.find(y=>y.strong&&y.pressure!==x.pressure);
   if(stable)raise(5,[stable.sourceSeal,r.seal],r.at);
-  const harder=x.strong&&priorDegree>=5&&clean.find(y=>y.strong&&order[y.pressure]<order[x.pressure])&&clean.every(y=>order[y.pressure]<order[x.pressure]);
+  const harder=x.strong&&priorDegree>=5&&clean.find(y=>y.strong&&order[y.pressure]<order[x.pressure])&&clean.every(y=>y.firstMeasurement===true||order[y.pressure]<order[x.pressure]);
   if(harder){
    const proof={sourceSeal:r.seal,pressure:x.pressure,completedMinute:r.at,sourceSeals:[...new Set([...currentSourceSeals,r.seal])]};
    adaptations.push(proof);raise(6,proof.sourceSeals,r.at);
@@ -118,7 +118,7 @@ const comparisonObservation=(plan,check)=>plan&&check?.success?
 // Successful bearing is not integration until used by a verified reading.
 function anchorMastery(formation,orientations,readings,minute){
  if(!formation||typeof formation.seal!=='string'||!Number.isSafeInteger(formation.end)||formation.end>minute)return [];
- const order={contained:0,elevated:1,unstable:2},seen=new Set(),used=new Set(),bearings=[],adaptations=[],integrations=[];
+ const order={contained:0,elevated:1,unstable:2},seen=new Set(),used=new Set(),bearings=[],adaptations=[],integrations=[],innovations=[],peaks=[];
  let degree=2,currentDegree=2,sourceSeals=[formation.seal],currentSourceSeals=[formation.seal],completedMinute=formation.end,lastAdverse=null,last=formation.end,clean=[];
  function raise(n,seals,at){if(n>degree){degree=n;sourceSeals=[...new Set([...sourceSeals,...seals])];completedMinute=at;}if(n>currentDegree){currentDegree=n;currentSourceSeals=[...new Set([...currentSourceSeals,...seals])];}}
  const events=[...orientations.map(x=>({...x,kind:'orient',at:x.end})),...readings.filter(x=>x.supportSeal).map(x=>({...x,kind:'reading'}))].sort((a,b)=>a.at-b.at||a.minute-b.minute);
@@ -131,11 +131,19 @@ function anchorMastery(formation,orientations,readings,minute){
    if(r.check.success&&b.strong&&currentDegree>=6&&['strong','exceptional'].includes(r.check.degree)&&adaptations.some(x=>x.sourceSeal===b.sourceSeal&&x.completedMinute>(lastAdverse??-1))){
     const proof={orientationSeal:b.sourceSeal,readingSeal:r.seal,completedMinute:r.at,sourceSeals:[...new Set([...currentSourceSeals,b.sourceSeal,r.seal])]};integrations.push(proof);raise(7,proof.sourceSeals,r.at);
    }
+   const d=b.design;
+   if(r.check.success&&b.strong&&['strong','exceptional'].includes(r.check.degree)&&d?.purpose==='innovation'&&currentDegree>=7){
+    const prior=integrations.find(x=>x.orientationSeal===d.referenceSeal&&x.completedMinute>(lastAdverse??-1));
+    if(prior){const proof={orientationSeal:b.sourceSeal,readingSeal:r.seal,referenceSeal:d.referenceSeal,designId:d.designId,completedMinute:r.at,sourceSeals:[...new Set([...prior.sourceSeals,b.sourceSeal,r.seal])]};innovations.push(proof);raise(8,proof.sourceSeals,r.at);}
+   }else if(r.check.degree==='exceptional'&&b.degree==='exceptional'&&d?.purpose==='countertest'&&currentDegree>=8){
+    const prior=innovations.find(x=>x.orientationSeal===d.referenceSeal&&x.designId===d.designId&&x.completedMinute>(lastAdverse??-1));
+    if(prior){const proof={orientationSeal:b.sourceSeal,readingSeal:r.seal,referenceSeal:d.referenceSeal,designId:d.designId,completedMinute:r.at,sourceSeals:[...new Set([...prior.sourceSeals,b.sourceSeal,r.seal])]};peaks.push(proof);raise(9,proof.sourceSeals,r.at);}
+   }
    continue;
   }
   if(r.at!==r.minute+ORIENTATION_MINUTES)continue;
   if(!r.check.success){lastAdverse=r.at;currentDegree=0;currentSourceSeals=[];clean=[];continue;}
-  const b={sourceSeal:r.seal,pressure:r.pressure,strong:['strong','exceptional'].includes(r.check.degree),completedMinute:r.at},prior=currentDegree;
+  const b={sourceSeal:r.seal,pressure:r.pressure,phase:r.phase,strong:['strong','exceptional'].includes(r.check.degree),degree:r.check.degree,completedMinute:r.at,...(r.bearingDesign?{design:r.bearingDesign}:{})},prior=currentDegree;
   bearings.push(b);raise(2,[formation.seal,r.seal],r.at);raise(3,[formation.seal,r.seal],r.at);
   const varied=clean.find(x=>x.pressure!==b.pressure);if(varied)raise(4,[varied.sourceSeal,b.sourceSeal],r.at);
   const stable=b.strong&&clean.find(x=>x.strong&&x.pressure!==b.pressure);if(stable)raise(5,[stable.sourceSeal,b.sourceSeal],r.at);
@@ -144,7 +152,27 @@ function anchorMastery(formation,orientations,readings,minute){
   }
   clean.push(b);
  }
- return [{scope:{stage:2,application:'local-anchor-bearing',siteId:SITE_ID,location:LOCATION},degree,name:['Not established','Awareness','Reliable basics','Repeatability','Applied fluency','Stabilised practice','Adaptation','Integrated control'][degree],sourceSeals,currentDegree,currentSourceSeals,completedMinute,lastAdverse,bearings,adaptations,integrations,noAdditionalNumericalBenefit:true,noVaultOrPortal:true}];
+ return [{scope:{stage:2,application:'local-anchor-bearing',siteId:SITE_ID,location:LOCATION},degree,name:['Not established','Awareness','Reliable basics','Repeatability','Applied fluency','Stabilised practice','Adaptation','Integrated control','Independent innovation','Peak mastery'][degree],sourceSeals,currentDegree,currentSourceSeals,completedMinute,lastAdverse,bearings,adaptations,integrations,innovations,peaks,noAdditionalNumericalBenefit:true,noVaultOrPortal:true}];
 }
-module.exports=Object.freeze({readingMastery,comparisonPlan,comparisonObservation,anchorMastery,SITE_ID,LOCATION,READ_MINUTES,STAMINA_COST,
+// Develop a personal bearing by transferring a genuinely used reference
+// to another actual disturbance pattern, then test it in a third pattern.
+// A planned or unused orientation alone earns neither advanced degree.
+// The original short lifetime, matching pressure sample and cost still apply.
+function bearingPlan(formation,orientations,readings,minute,snapshot,request){
+ if(request===undefined)return null;
+ if(!request||Object.keys(request).sort().join('|')!=='designId|purpose|referenceSeal'||
+  typeof request.designId!=='string'||!/^[a-z][a-z0-9_-]{2,75}$/.test(request.designId)||
+  typeof request.referenceSeal!=='string'||!['innovation','countertest'].includes(request.purpose))return false;
+ const h=anchorMastery(formation,orientations,readings,minute)[0],base=h?.bearings.find(x=>x.sourceSeal===request.referenceSeal);
+ if(!h||!base||!VALID_PHASES.includes(base.phase)||base.phase===snapshot.phase||base.pressure!==risk(snapshot))return false;
+ const clean=x=>x.completedMinute>(h.lastAdverse??-1);
+ if(request.purpose==='innovation'){
+  if(h.currentDegree<7||!h.integrations.some(x=>x.orientationSeal===base.sourceSeal&&clean(x))||h.innovations.some(x=>x.designId===request.designId))return false;
+ }else{
+  const prev=h.innovations.find(x=>x.orientationSeal===base.sourceSeal&&x.designId===request.designId&&clean(x)),original=h.bearings.find(x=>x.sourceSeal===prev?.referenceSeal);
+  if(h.currentDegree<8||!prev||!original||original.phase===snapshot.phase)return false;
+ }
+ return {...request,method:'cross-disturbance-bearing',noExtendedLifetime:true,noHiddenRoute:true};
+}
+module.exports=Object.freeze({readingMastery,comparisonPlan,comparisonObservation,anchorMastery,bearingPlan,SITE_ID,LOCATION,READ_MINUTES,STAMINA_COST,
  VALID_PHASES,OBSERVATIONS,digest,snapshot,risk,dc,observation,orientationDC,ORIENTATION_MINUTES,ORIENTATION_STAMINA,ORIENTATION_LIFETIME,ORIENTATION_BONUS});

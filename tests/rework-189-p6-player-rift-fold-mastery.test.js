@@ -393,6 +393,18 @@ const badPrefix=structuredClone(s);delete badPrefix.table.powerPhysiology.rift.c
  A.equal(orientations().degree,6);
  for(let k=1;k<1024;k++){const seed=(Math.imul(k,2654435761)>>>0)||1,z={rngState:seed};if(C.die(z,20)===20){a.rngState=seed;break;}}
  A.equal(Sens.senseRift(a).orientationBonus,2);A.equal(orientations().degree,7);
+ function bearing(phase,design,expected){
+  if(a.player.stamina<3){const now=a.world.minutes,id='anchor_bearing_shelter';a.table.sleepShelters||={};a.table.sleepShelters[id]={id,name:'Surveyed sheltered exterior camp',location:a.world.location,knownToPlayer:true,safe:true,worldMinute:now,validUntilMinute:now+1440,source:'Controlled GM-witnessed secure dry exterior field shelter.'};U.sleep(a,{hours:8,shelterId:id});}
+  const w=Realm.peek(a);Object.assign(w.mythic.riftglass_vault,{phase,charge:10,seal:10});w.ecosystems.riftglass.pressure=5;
+  const choose=()=>{for(let k=1;k<1024;k++){const seed=(Math.imul(k,2654435761)>>>0)||1,z={rngState:seed};if(C.die(z,20)===20){a.rngState=seed;return;}}A.fail('seed');};
+  choose();const before=JSON.stringify(a);A.throws(()=>Anchor.orient(a,{bearingDesign:{...design,referenceSeal:'foreign'}}),/personally demonstrated/);A.equal(JSON.stringify(a),before);
+  A.equal(Anchor.orient(a,{bearingDesign:design}).success,true);A.equal(orientations().degree,expected-1);
+  choose();A.equal(Sens.senseRift(a).orientationBonus,2);A.equal(orientations().degree,expected);
+ }
+ const bearingDesign={purpose:'innovation',designId:'native_bearing',referenceSeal:orientations().integrations[0].orientationSeal};
+ bearing('fading',bearingDesign,8);
+ bearing('surging',{...bearingDesign,purpose:'countertest',referenceSeal:orientations().innovations[0].orientationSeal},9);
+ const corrupt=structuredClone(a),last=corrupt.table.riftOrientationHistory.at(-1);last.source.bearingDesign.referenceSeal='foreign';last.seal=hash(last.source);A.equal(Anchor.orientationMastery(corrupt)[0].degree,8);
  A.equal(JSON.stringify(s),baseline);
  console.log('P6 actual native Rift Sense I–VII paid pressure readings and single-use Anchor integration PASS');
 }

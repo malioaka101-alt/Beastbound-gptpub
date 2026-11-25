@@ -181,6 +181,7 @@ A.ok(measured,'Actual successful independent exterior reading required');
 const observation=p.originalRiftMeasuredSense.attempts.find(x=>x.seal===measured.sourceHash);
 A.ok(observation.source.startMinute>=rite.source.startMinute+rite.source.actualMinutes);
 A.equal(observation.source.check.dc,Law.dc(observation.source.readingSnapshot));
+const firstScope=Sense.privateStatus(s,p).scopedMastery[0];A.equal(firstScope.degree,2);A.ok(firstScope.observations.some(x=>x.sourceSeal===measured.sourceHash));A.equal(Law.readingMastery(Sense.readingRows(s,p),measured.worldMinute-1).some(x=>x.sourceSeals.includes(measured.sourceHash)),false);
 A.ok(!p.originalRiftExteriorAnchor?.completed||p.originalRiftExteriorAnchor.anchor);
 A.deepEqual(p.knownTechniques,[]);
 const snapshot=JSON.stringify(s),view=require('../rules/physical-capability').readNpc(s,p.actorId);
@@ -204,6 +205,7 @@ A.ok(a?.completed,'Genuine Anchor II required; actual physical bottleneck '+JSON
 A.deepEqual(a.candidateAxes,{bearing:2000,resonance:2000,stability:2000});
 A.equal(a.integrated,true);A.equal(a.anchor.noFoldStepVaultEntryOrPortalGranted,true);
 A.equal(a.originalReadingSourceHash,measured.sourceHash);
+const retained=require('../rules/independent-original-rift-anchor-applications').privateStatus(s,p).scopedMastery.find(x=>x.scope.application==='exterior-boundary-reading');A.ok(retained.observations.some(x=>x.sourceSeal===measured.sourceHash));
 const firstAnchorWork=a.attempts.find(x=>x.source.candidate).source;
 A.deepEqual(firstAnchorWork.candidate.skillBefore,require('../rules/independent-candidate-skills').at(p,'rift',firstAnchorWork.startMinute));
 A.deepEqual(p.knownTechniques,[]);

@@ -120,6 +120,15 @@ function ensureLedger(s,p){
   attempts:[],lastPracticeDay:-1,successfulReading:null};
  return p.originalRiftMeasuredSense;
 }
+// Normalize only actual accepted paid original samples. Availability is
+// the true processing sample, not the earlier assigned work interval.
+function readingRows(s,p){
+ if(s.mechanicsVersion!==2||!p?.originalRiftMeasuredSense)return [];
+ if(!verify(s,p))throw Error('Original independent first reading evidence altered');
+ return p.originalRiftMeasuredSense.attempts.filter(x=>x.source.accepted&&x.source.check).map(x=>{
+  const q=x.source;return {seal:x.seal,minute:q.startMinute,end:q.startMinute+q.actualMinutes,at:q.sampledMinute,pressure:Law.risk(q.readingSnapshot),phase:q.readingSnapshot.phase,check:q.check,supportSeal:null,firstMeasurement:true};
+ });
+}
 function privateStatus(s,p){
  if(!Early.verify(s,p)||!verify(s,p))
   throw Error('Original private Rift measurement evidence was altered');
@@ -128,6 +137,7 @@ function privateStatus(s,p){
   originalExteriorSenseMeasured:!!p.originalRiftMeasuredSense?.successfulReading,
   originalReading:p.originalRiftMeasuredSense?.successfulReading?
    structuredClone(p.originalRiftMeasuredSense.successfulReading):null,
+  ...(s.mechanicsVersion===2?{scopedMastery:Law.readingMastery(readingRows(s,p),s.world.minutes)}:{}),
   noSpatialAnchorFoldOrVaultAccess:true};
 }
 function afterDaily(s,ctx){
@@ -199,4 +209,4 @@ function afterDaily(s,ctx){
   measuredPublicObservation:observation,
   sourceHash:row.seal,noAnchorFoldOrVaultPermission:true};
 }
-module.exports={ORIGIN,first,verify,ensureLedger,privateStatus,afterDaily};
+module.exports={ORIGIN,first,verify,ensureLedger,privateStatus,afterDaily,readingRows};

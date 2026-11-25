@@ -600,8 +600,8 @@ test('Independent original retained Rift Sense earns I–VII with actual persona
 });
 
 
-test('Independent Anchor II bearing I–VII uses real orientation, changed pressure and a single supported reading',()=>{
- const {s,get,phys,choose,event,applications}=fixture(2,true,true),use=k=>event(applications.WITNESS,{kind:k,privateToGM:true,noVaultOrPortal:true});
+test('Independent Anchor II bearing I–IX uses real orientation, changed pressure and a single supported reading',()=>{
+ const {s,get,phys,choose,event,applications}=fixture(2,true,true),use=(k,design)=>event(applications.WITNESS,{kind:k,privateToGM:true,noVaultOrPortal:true,...(design?{bearingDesign:design}:{})});
  const view=()=>applications.privateStatus(s,get()).scopedMastery.find(x=>x.scope.application==='local-anchor-bearing'),initial=phys().stamina;
  A.equal(view().degree,2);
  for(const [phase,degree] of [['quiet',3],['surging',5],['unstable',6]]){
@@ -609,4 +609,13 @@ test('Independent Anchor II bearing I–VII uses real orientation, changed press
  }
  choose('success');A.equal(applications.sense(s,use('sense')).success,true);A.equal(view().degree,7);A.equal(view().integrations.length,1);A.equal(phys().stamina,initial-5);
  A.equal(applications.verify(s,get()),true);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
+ function bearing(phase,design,expected){
+  Object.assign(s.table.realm.mythic.riftglass_vault,{phase,seal:10});choose('success');
+  const bad=use('orient',{...design,referenceSeal:'foreign'}),before=JSON.stringify(s);A.throws(()=>applications.orient(s,bad),/integrated bearing/);A.equal(JSON.stringify(s),before);
+  const stock=phys().stamina;A.equal(applications.orient(s,use('orient',design)).success,true);A.equal(view().degree,expected-1);
+  choose('success');A.equal(applications.sense(s,use('sense')).success,true);A.equal(view().degree,expected);A.equal(phys().stamina,stock-3);
+ }
+ const design={purpose:'innovation',designId:'individual_bearing',referenceSeal:view().integrations[0].orientationSeal};bearing('fading',design,8);bearing('surging',{...design,purpose:'countertest',referenceSeal:view().innovations[0].orientationSeal},9);
+ const forged=structuredClone(get()),r=forged.originalRiftExteriorAnchor.applications.findLast(x=>x.source.bearingDesign);r.source.bearingDesign.referenceSeal='foreign';r.seal=hash(r.source);A.equal(applications.verify(s,forged),false);
+ A.equal(phys().stamina,initial-11);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
 });
