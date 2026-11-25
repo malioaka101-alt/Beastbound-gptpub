@@ -1,5 +1,5 @@
 'use strict';
-// Bounded independent IV/V control in the original higher Mana journal.
+// Bounded independent IV/V/VII control in the original higher Mana journal.
 // No independent resource pool, player skill, forced choice or new spell.
 const Shared=require('./arcane-structural-control'),C=require('./core'),E=require('../engine'),
  Law=require('./higher-architecture-shared-original-law');
@@ -8,42 +8,46 @@ const hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(
  int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 // Only replayed acquisition receipts are eligible. The original higher
 // owner has already verified this prefix; never borrow future components.
-function bridgeScopes(p,history,minute){
+function bridgeScopes(s,p,history,minute){
  const prefix={originalArcaneMatrix:p.originalArcaneMatrix,originalArcaneHigherArchitecture:{sessions:history}},
   milestones=require('./arcane-architecture-depth').intermediates(prefix,minute);
  return milestones.flatMap(m=>{
-  const application={'Circle-Lattice Stabilisation':'lattice','Field-Matrix Coherence':'fieldMatrix'}[m.name];
-  if(!application)return []; // Astral bridge requires independently verified layer/identity parity.
+  const application={'Circle-Lattice Stabilisation':'lattice','Field-Matrix Coherence':'fieldMatrix','Astral Circuit Synthesis':'astralCircuit'}[m.name];
+  if(!application)return [];
   const seal=m.sourceSeals.at(-1),formation=history.find(x=>x.seal===seal);
   if(!formation)return [];
+  const layer=application==='astralCircuit'?require('./arcane-higher-circles').astralProof(s,formation.source.witness.details,formation.source.minute,p.actorId):null;
   return [{application,stage:m.after,formationSeal:seal,architectureScope:structuredClone(m.scope),
-   ...(application==='fieldMatrix'?{site:formation.source.site}:{}),aptitude:Shared.DEFINITIONS[application].aptitude,
+   ...(['fieldMatrix','astralCircuit'].includes(application)?{site:formation.source.site}:{}),...(layer?{layer}:{}),aptitude:Shared.DEFINITIONS[application].aptitude,
    bridge:{name:m.name,completedMinute:m.completedMinute,sourceSeals:[...m.sourceSeals]}}];
  });
 }
-function scope(p,state,d,minute,site,history){
- if(['lattice','fieldMatrix'].includes(d?.application)){
-  const a=bridgeScopes(p,history,minute).find(x=>x.application===d.application),sp=Shared.DEFINITIONS[d.application];
+function scope(s,p,state,d,minute,site,history){
+ if(['lattice','fieldMatrix','astralCircuit'].includes(d?.application)){
+  const a=bridgeScopes(s,p,history,minute).find(x=>x.application===d.application),sp=Shared.DEFINITIONS[d.application];
   if(!a||state.stage<a.stage||d.formationSeal!==a.formationSeal||!eq(d.architectureScope,a.architectureScope)||
    !eq(d.bridgeSourceSeals,a.bridge.sourceSeals)||d.noDuplicateStructureOrBenefit!==true||
    d.noNewStructureSpellOrExternalEffect!==true||!sp.observations.every(k=>prose(d[k])))return null;
   if(d.application==='lattice'&&d.matrixFormationSeal!==a.bridge.sourceSeals[0])return null;
   if(d.application==='fieldMatrix'&&(site!==a.site||d.measuredRadiusMetres!==a.architectureScope.radiusMetres))return null;
+  if(d.application==='astralCircuit'&&(site!==a.site||!eq(require('./arcane-higher-circles').astralProof(s,d,minute,p.actorId),a.layer)))return null;
   return a;
  }
- const stage={dynamic:4,field:5}[d?.application],spec=Shared.DEFINITIONS[d?.application],record=state.stages[stage];
+ const stage={dynamic:4,field:5,astral:7}[d?.application],spec=Shared.DEFINITIONS[d?.application],record=state.stages[stage];
  if(!stage||stage>state.stage||!record?.formationSeal||!record.architecture||
  d.formationSeal!==record.formationSeal||!eq(d.architectureScope,record.architecture.scope)||
  !spec.observations.every(k=>prose(d[k]))||d.noNewStructureSpellOrExternalEffect!==true)return null;
  const form=history.find(x=>x.seal===record.formationSeal);
  if(!form||form.source.minute+form.source.actualMinutes>minute||!form.source.check?.success)return null;
  if(stage===5&&(d.measuredRadiusMetres!==record.architecture.scope.radiusMetres||!prose(d.actualFieldWithdrawal)))return null;
+ const layer=stage===7?require('./arcane-higher-circles').astralProof(s,form.source.witness.details,form.source.minute,p.actorId):null;
+ if(layer&&!eq(require('./arcane-higher-circles').astralProof(s,d,minute,p.actorId),layer))return null;
  return {application:d.application,stage,formationSeal:record.formationSeal,architectureScope:structuredClone(record.architecture.scope),
- ...(stage===5?{site}:{}),aptitude:spec.aptitude};
+ ...([5,7].includes(stage)?{site}:{}),...(layer?{layer}:{}),aptitude:spec.aptitude};
 }
 const controlRows=history=>history.filter(x=>x.source.origin===ORIGIN&&x.source.accepted);
 function plan(s,p,state,q,history,skill){
- const d=q.witness?.details,a=scope(p,state,d,q.minute,q.site,history),e=a&&Shared.exercise(d,a);
+ const d=q.witness?.details,a=scope(s,p,state,d,q.minute,q.site,history),e=a&&Shared.exercise(d,a);
  if(!a||!e||!int(state.stability,45,100))return null;
  const sp=Shared.plan(s,a,e,controlRows(history),q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
  return {scope:a,exercise:e,plan:sp};
@@ -71,5 +75,5 @@ function profiles(history,minute){
  const rows=controlRows(history),scopes=[];for(const r of rows)if(r.source.completedMinute<=minute&&!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
-function interstitialMastery(p,history,minute){return bridgeScopes(p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
+function interstitialMastery(s,p,history,minute){return bridgeScopes(s,p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
 module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery};
