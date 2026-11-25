@@ -93,6 +93,7 @@ test('Arcane scoped feedback cannot be replaced with repeated or out-of-scope wo
  tomorrow();A.equal(act(4,'practice').independentlyAccepted,true);
  const f=status().stages[0].architecture.components;A.equal(f.matrixFeedback,3);A.equal(f.dynamicReconfiguration,0);
  A.equal(status().intermediateStages.length,1);A.equal(status().earnedStage,3);
+ A.equal(status().intermediateStages[0].mastery.degree,2);A.equal(status().intermediateStages[0].mastery.currentlyApplicable,false);
  tomorrow();choose('success');w=witness(4,'practice',{architectureComponent:'matrixFeedback'});snap=JSON.stringify(s);
  A.throws(()=>owner.work(s,w,'arcane'),/predecessor/);A.equal(JSON.stringify(s),snap);
  choose('success');w=witness(4,'form');snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,'arcane'),/predecessor/);A.equal(JSON.stringify(s),snap);
@@ -136,22 +137,33 @@ test('independent IV and V scoped structural control uses actual choices, origin
   A.equal(act(stage,'map').independentlyAccepted,true);
   for(let i=0;i<12&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
   tomorrow();A.equal(act(stage,'form').formed,true);
-  const formed=status().stages.find(x=>x.stage===stage),application=stage===4?'dynamic':'field',base=stage===4?3:5;
+  for(const application of stage===4?['dynamic','lattice']:['field','fieldMatrix']){
+  const formed=status().stages.find(x=>x.stage===stage),base=stage===4?3:5,sp=Shared.DEFINITIONS[application],
+   bridge=sp.bridge?status().intermediateStages.find(x=>x.name===(stage===4?'Circle-Lattice Stabilisation':'Field-Matrix Coherence')):null,
+   sourceSeal=bridge?bridge.sourceSeals.at(-1):formed.sourceHash,scope=bridge?bridge.scope:formed.architecture.scope;
+  if(bridge){
+   const frozen=JSON.stringify(s);A.equal(bridge.mastery.degree,2);A.equal(bridge.mastery.currentlyApplicable,false);
+   A.deepEqual(bridge.mastery.sourceSeals,bridge.sourceSeals);A.equal(JSON.stringify(s),frozen);
+   A.equal(Shared.mastery([],bridge.mastery.scope,bridge.completedMinute-1).degree,0);
+  }
   function witness(mode,load,order,interference='baseline',extra={}){
-   const details={origin:Control.WITNESS,actorId:get().actorId,location:s.world.location,application,formationSeal:formed.sourceHash,
-    architectureScope:formed.architecture.scope,mode,load,controlOrder:order,interference,unassisted:true,noNewStructureSpellOrExternalEffect:true,
+   const details={origin:Control.WITNESS,actorId:get().actorId,location:s.world.location,application,formationSeal:sourceSeal,
+    architectureScope:scope,mode,load,controlOrder:order,interference,unassisted:true,noNewStructureSpellOrExternalEffect:true,
     actualCountertest:prose,actualLoadBoundary:prose,actualAdaptation:prose,actualConcurrentControl:prose,actualSafeIsolation:prose,actualIndependentDesign:prose,
-    actualFieldWithdrawal:prose,measuredRadiusMetres:formed.architecture.scope.radiusMetres,
+    actualFieldWithdrawal:prose,measuredRadiusMetres:scope.radiusMetres,
+    ...(bridge?{bridgeSourceSeals:bridge.sourceSeals,matrixFormationSeal:bridge.sourceSeals[0],noDuplicateStructureOrBenefit:true,actualRoleResponses:prose,actualRestorationToBaseline:prose,actualCoupledComponentResponse:prose,actualIndependentReturnCountertest:prose}:{}),
     ...Object.fromEntries(Shared.DEFINITIONS[application].observations.map(k=>[k,prose])),...extra};
    Core.event(s,'story',prose,details);return {actorId:get().actorId,witnessIndex:s.log.length-1};
   }
-  const basic=[1,2,1],integrated=stage===4?[1,2,3,1]:[1,2,3,4,1],independent=stage===4?[1,3,2,1]:[1,4,3,2,1];
+  const basic=bridge?[sp.roles[0],sp.roles[1],sp.roles[0]]:[1,2,1],integrated=bridge?[...sp.roles,sp.roles[0]]:stage===4?[1,2,3,1]:[1,2,3,4,1],independent=bridge?[sp.roles[0],...sp.roles.slice(1).reverse(),sp.roles[0]]:stage===4?[1,3,2,1]:[1,4,3,2,1];
   tomorrow();choose('success');const wrong=witness('basic',1,basic,'baseline',{formationSeal:'invented'});
   const before=JSON.stringify(s);A.throws(()=>owner.controlWork(s,wrong),/Actual earned independent Arcane scope/);A.equal(JSON.stringify(s),before);
+  if(bridge){const denied=witness('basic',1,basic,'baseline',{bridgeSourceSeals:['wrong']});const snap=JSON.stringify(s);A.throws(()=>owner.controlWork(s,denied),/Actual earned independent Arcane scope/);A.equal(JSON.stringify(s),snap);}
   choose('refuse');const mana=status().currentEnergy,sta=phys().stamina,rng={rngState:get().rngState};Core.die(rng,100);
   const refusal=owner.controlWork(s,witness('basic',1,basic));A.equal(refusal.independentlyAccepted,false);A.equal(refusal.elapsedMinutes,5);
   A.equal(get().rngState,rng.rngState);A.equal(status().currentEnergy,mana);A.equal(phys().stamina,sta);
   A.equal(status().scopedMastery.some(x=>x.scope.application===application),false);
+  if(bridge)A.equal(status().intermediateStages.find(x=>x.name===bridge.name).mastery.degree,2);
   const second=witness('basic',1,basic),same=JSON.stringify(s);A.throws(()=>owner.controlWork(s,second),/unused personal opportunity/);A.equal(JSON.stringify(s),same);
   function practice(mode,load,order,interference,degree){
    tomorrow();choose('success');const energy=status().currentEnergy,stamina=phys().stamina,minute=s.world.minutes,rng={rngState:get().rngState};
@@ -169,9 +181,12 @@ test('independent IV and V scoped structural control uses actual choices, origin
   const peak=status().scopedMastery.find(x=>x.scope.application===application),last=rows().at(-1).source;
   A.equal(peak.degree,last.check.degree==='exceptional'&&rows().filter(x=>x.source.origin===Control.ORIGIN&&x.source.scope.application===application&&x.source.exercise.mode==='independent').every(x=>x.source.check.degree==='exceptional')?9:8);
   A.equal(peak.currentlyApplicable,true);
+  if(bridge){const m=status().intermediateStages.find(x=>x.name===bridge.name).mastery;A.equal(m.degree,peak.degree);A.deepEqual(m.sourceSeals.slice(0,bridge.sourceSeals.length),bridge.sourceSeals);}
   const altered=structuredClone(get()),receipt=altered.originalArcaneHigherArchitecture.sessions.at(-1);receipt.source.energyAfter++;receipt.seal=hash(receipt.source);
   A.equal(owner.verify(s,altered,'arcane'),false);
   A.equal(s.player.mana,99);A.equal(s.player.soulReserve,99);A.equal(status().earnedStage,stage);
+  console.log('P6 independent '+application+' scoped control verified through degree '+peak.degree);
+  }
  }
- A.equal(status().scopedMastery.length,2);A.equal(owner.verify(s,get(),'arcane'),true);
+ A.equal(status().scopedMastery.length,4);A.equal(owner.verify(s,get(),'arcane'),true);
 });
