@@ -385,3 +385,42 @@ const forged=structuredClone(s),altered=forged.table.realm.riftDomains.attempts.
 A.equal(Domain.verify(forged),false);
 console.log('P6 native actual Domain I–IX with original repeated Mana, material and stamina costs, adapted support and peak countertest PASS');
 }
+
+{
+// Native actual Pocket I–IX. Controlled pre-owned test inputs only;
+// every original construction and transfer consumes its original cost.
+const segment='native_pocket_mastery',view=()=>Pocket.status(s).scopedMastery.find(x=>x.scope.segmentId===segment);
+s.player.inventory.moss_crystal=9;s.player.inventory.ironbloom=9;
+let count=0,lastWeaveEnd=0;
+function construct(capacity,phase,allocation,design){
+ const old=s.world.minutes;
+ if(old<lastWeaveEnd){E.advance(s,lastWeaveEnd-old);W.finalizeTime(s,old);}
+ recoverForTrials(18);pressure(phase);if(phase==='surging')Realm.peek(s).mythic.riftglass_vault.seal=80;
+ C.event(s,'story',phrase,{origin:Weave.WITNESS,boundaryId:'riftglass_wardline',segmentId:segment,mode:'reinforce',location:s.world.location,areaSquareMetres:4,supportMinutes:360,originalSpatialFabric:phrase,observedLocalChange:phrase,independentPressureCountertest:phrase,actualEnergyLimit:phrase,crossesBoundary:false,opensPortal:false,globalSealChanged:false});
+ chooseStrong();const woven=Weave.weave(s,{witnessIndex:s.log.length-1,minutes:45});A.equal(woven.success,true);lastWeaveEnd=woven.activeUntil;
+ pressure(phase);if(phase==='surging')Realm.peek(s).mythic.riftglass_vault.seal=80;
+ const pocketId='native_mastery_pocket_'+(++count),details={origin:Pocket.WITNESS,boundaryId:'riftglass_wardline',segmentId:segment,pocketId,location:s.world.location,capacityUnits:capacity,lifetimeHours:24,materials:{ironbloom:1,moss_crystal:1},originalSpatialVolume:phrase,originalStableAnchoring:phrase,independentCollapseCountertest:phrase,measuredEnergyAndMetabolicDemand:phrase,ownershipAndMaterialProvenance:phrase,accessAndRetrievalLimit:phrase,noLivingStorage:true,noPortalTransit:true,noRealmEntry:true,...(design?{storageDesign:design}:{})};
+ if(design){
+  chooseStrong();C.event(s,'story',phrase,{...details,storageDesign:{...design,baseSeal:'foreign'}});const before=JSON.stringify(s);
+  A.throws(()=>Pocket.build(s,{witnessIndex:s.log.length-1,minutes:180}),/personal storage design/);A.equal(JSON.stringify(s),before);
+ }
+ C.event(s,'story',phrase,details);chooseStrong();const now=s.world.minutes,sta=s.player.stamina,moss=s.player.inventory.moss_crystal,iron=s.player.inventory.ironbloom;
+ A.equal(Pocket.build(s,{witnessIndex:s.log.length-1,minutes:180}).success,true);A.equal(s.world.minutes,now+180);A.equal(s.player.stamina,Math.min(s.player.maxStamina,sta-6+5*(Math.floor(s.world.minutes/1440)-Math.floor(now/1440))));A.equal(s.player.inventory.moss_crystal,moss-1);A.equal(s.player.inventory.ironbloom,iron-1);
+ const built=s.table.realm.riftPockets.attempts.at(-1),stock={moss_crystal:s.player.inventory.moss_crystal,ironbloom:s.player.inventory.ironbloom};
+ for(const direction of ['store','retrieve'])for(const [item,units] of Object.entries(allocation)){
+  const start=s.world.minutes;A.equal(Pocket.transfer(s,{pocketId,direction,item,units}).success,true);A.equal(s.world.minutes,start+5);
+ }
+ A.equal(s.player.inventory.moss_crystal,stock.moss_crystal);A.equal(s.player.inventory.ironbloom,stock.ironbloom);A.deepEqual(s.table.realm.riftPockets.spaces[pocketId].contents,{});A.equal(Pocket.verify(s),true);return built;
+}
+construct(2,'quiet',{moss_crystal:2});A.equal(view().degree,2);
+construct(3,'quiet',{moss_crystal:3});A.equal(view().degree,5);
+const adapted=construct(3,'surging',{moss_crystal:2,ironbloom:1});A.equal(view().degree,7);
+const design={purpose:'innovation',method:'separated-loads',designId:'native_mixed_load',baseSeal:adapted.seal,allocation:{moss_crystal:2,ironbloom:1},observation:phrase,countertest:'Actual independently measured mixed material access and retrieval control.'};
+const innovation=construct(3,'surging',design.allocation,design);A.equal(view().degree,8);
+const peak=construct(4,'surging',{moss_crystal:2,ironbloom:2},{...design,purpose:'countertest',baseSeal:innovation.seal,allocation:{moss_crystal:2,ironbloom:2},countertest:'Actual independently measured increased simultaneous load of the original mixed materials.'});
+A.equal(peak.source.check.degree,'exceptional');A.equal(view().degree,9);A.equal(view().peaks[0].constructionSeal,peak.seal);
+A.equal(s.player.inventory.moss_crystal,4);A.equal(s.player.inventory.ironbloom,4);A.equal(s.player.rift.step,8);
+A.equal(require('../rules/player-structural-depth').read(s,'rift').scopedMastery.find(x=>x.scope.segmentId===segment&&x.scope.application==='pocket-construction-and-custody').degree,9);
+const bad=structuredClone(s),altered=bad.table.realm.riftPockets.attempts.at(-1);altered.source.storageDesignResolution.allocation.ironbloom++;altered.seal=hash(altered.source);A.equal(Pocket.verify(bad),false);
+console.log('P6 native original Pocket I–IX mixed load and changed capacity acceptance PASS');
+}

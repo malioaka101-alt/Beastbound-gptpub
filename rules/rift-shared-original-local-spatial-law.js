@@ -77,7 +77,7 @@ function pocketScope(build,moves,minute){
    if(held===0)work={sourceSeals:[],items:[],peakUnits:0,storedUnits:0,fullLoads:[]};
    lots.push({storeSeal:move.sourceSeal,item:move.item,units:move.units,remaining:move.units,retrievals:[]});held+=move.units;
    work.items=[...new Set([...work.items,move.item])];work.storedUnits+=move.units;work.peakUnits=Math.max(work.peakUnits,held);
-   if(held===build.capacity){const load={};for(const lot of lots)if(lot.remaining)load[lot.item]=(load[lot.item]||0)+lot.remaining;work.fullLoads.push({sourceSeal:move.sourceSeal,items:load});}
+   if(held===build.capacity){const load={};for(const lot of lots)if(lot.remaining)load[lot.item]=(load[lot.item]||0)+lot.remaining;work.fullLoads.push({sourceSeal:move.sourceSeal,items:load,completedMinute:move.minute+5});}
   }else{
    const available=lots.filter(x=>x.item===move.item&&x.remaining>0);
    if(available.reduce((n,x)=>n+x.remaining,0)<move.units)continue;
@@ -140,7 +140,7 @@ function pocketMastery(rows,scopes,minute){
   if(!q||!['pocket','pocket-construction'].includes(q.kind)||q.accepted===false||!q.check||q.weaveEnvelopeProtocol!==1)return [];
   const end=q.minute+(q.actualMinutes??q.minutes),segmentId=q.segmentId??d?.segmentId,capacity=q.capacity??d?.capacityUnits,lifetime=q.lifetime??d?.lifetimeHours,supportSeal=q.weaveSourceSeal??q.supportSeal;
   if(!Number.isSafeInteger(end)||end>minute||typeof segmentId!=='string'||!Number.isSafeInteger(capacity)||capacity<1||capacity>8||!Number.isSafeInteger(lifetime)||lifetime<24||![0,3,6].includes(q.riskAdjustment)||typeof supportSeal!=='string')return [];
-  return [{seal:row.seal,segmentId,capacity,lifetime,supportSeal,end,expires:end+lifetime*60,risk:q.riskAdjustment,success:q.check.success,degree:q.check.degree,design:q.storageDesignProtocol===1?q.storageDesignResolution:null}];
+  return [{seal:row.seal,segmentId,capacity,lifetime,supportSeal,start:q.minute,end,expires:end+lifetime*60,risk:q.riskAdjustment,success:q.check.success,degree:q.check.degree,design:q.storageDesignProtocol===1?q.storageDesignResolution:null}];
  });
  const keys=[...new Set(attempts.map(x=>x.segmentId))],strong=x=>['strong','exceptional'].includes(x.degree);
  return keys.map(segmentId=>{
@@ -184,11 +184,12 @@ function pocketMastery(rows,scopes,minute){
    }
    const matches=b.design&&w.fullLoads?.some(x=>same(Object.entries(x.items).sort(),Object.entries(b.design.allocation).sort()));
    if(matches&&strong(b)&&b.design.purpose==='innovation'&&currentDegree>=7){
-    const prior=integrations.findLast(x=>x.constructionSeal===b.design.baseSeal&&x.completedMinute<=b.end&&x.completedMinute>(lastAdverse??-1));
+    const prior=integrations.findLast(x=>x.constructionSeal===b.design.baseSeal&&x.completedMinute<=b.start&&x.completedMinute>(lastAdverse??-1));
     if(prior){const v={constructionSeal:b.seal,designId:b.design.designId,sourceSeals:[...new Set([...prior.sourceSeals,...seals])],completedMinute:e.at};innovations.push(v);raise(8,v.sourceSeals,e.at);}
    }else if(matches&&b.degree==='exceptional'&&b.design.purpose==='countertest'&&currentDegree>=8){
-    const prior=innovations.findLast(x=>x.constructionSeal===b.design.baseSeal&&x.designId===b.design.designId&&x.completedMinute<=b.end&&x.completedMinute>(lastAdverse??-1));
-    if(prior){const v={constructionSeal:b.seal,designId:prior.designId,sourceSeals:[...new Set([...prior.sourceSeals,...seals])],completedMinute:e.at};peaks.push(v);raise(9,v.sourceSeals,e.at);}
+    const prior=innovations.findLast(x=>x.constructionSeal===b.design.baseSeal&&x.designId===b.design.designId&&x.completedMinute<=b.start&&x.completedMinute>(lastAdverse??-1));
+    const base=attempts.find(x=>x.seal===b.design.baseSeal),changedLoad=base&&(b.capacity>base.capacity||b.risk>base.risk),testedLifetime=base&&b.lifetime>base.lifetime&&w.fullLoads?.some(x=>x.completedMinute>b.end+base.lifetime*60&&same(Object.entries(x.items).sort(),Object.entries(b.design.allocation).sort()));
+    if(prior&&(changedLoad||testedLifetime)){const v={constructionSeal:b.seal,designId:prior.designId,sourceSeals:[...new Set([...prior.sourceSeals,...seals])],completedMinute:e.at};peaks.push(v);raise(9,v.sourceSeals,e.at);}
    }
    workloads.push(w);clean.push({build:b,work:w});
   }

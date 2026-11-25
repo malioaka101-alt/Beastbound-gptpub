@@ -437,5 +437,45 @@ test('Personal pocket design requires exact prior source and full mixed-load ret
  build('d',620,3,3,24,design);work('d',800,3);A.equal(view(810).degree,7);work('d',815,2,1);A.equal(view(835).degree,8);
  const peak={...design,purpose:'countertest',baseSeal:'d',countertest:'Actual independent longer lifetime countertest of the same storage design.'};
  A.equal(Law.pocketDesign(builds,{minute:850,riskAdjustment:3,witness:{details:{segmentId:'span',capacityUnits:3,lifetimeHours:24,storageDesign:peak}}}),false);
- build('e',850,3,3,48,peak);work('e',1030,2,1);A.equal(view(1049).degree,8);A.equal(view(1050).degree,9);A.equal(view(1050).peaks[0].constructionSeal,'e');
+ build('e',850,3,3,48,peak);work('e',1030,2,1);A.equal(view(1050).degree,8);work('e',2470,2,1);A.equal(view(2489).degree,8);A.equal(view(2490).degree,9);A.equal(view(2490).peaks[0].constructionSeal,'e');
+});
+
+test('Independent Pocket I–IX uses original paid construction, exact capacity, real material transfers and personal design replay',()=>{
+ const {s,get,phys,owner,choose,witness,rows,event,custody}=fixture(2,true,true);
+ const prose='Actual individually measured bounded pocket geometry and material control with independent countertest.',segment='independent_pocket_mastery';
+ s.bag={moss_crystal:9,ironbloom:9};
+ choose('success');A.equal(owner.fold(s,witness()).success,true);
+ let count=0,lastWeaveEnd=0;
+ const view=()=>owner.privateStatus(s,get()).scopedMastery.find(x=>x.scope.application==='pocket-construction-and-custody'&&x.scope.segmentId===segment);
+ function construct(capacity,phase,allocation,design){
+  if(s.world.minutes<lastWeaveEnd)s.world.minutes=lastWeaveEnd;
+  s.table.realm.mythic.riftglass_vault.phase=phase;
+  choose('success');A.equal(owner.weave(s,{...witness('weave',left,right,{segmentId:segment,supportMinutes:360}),minutes:60}).success,true);
+  const weave=rows().at(-1);lastWeaveEnd=s.world.minutes+360;
+  const pocketId='mastery_pocket_'+(++count),details={boundaryId:'riftglass_wardline',segmentId:segment,pocketId,capacityUnits:capacity,lifetimeHours:24,originalSpatialVolume:prose,originalStableAnchoring:prose,independentCollapseCountertest:prose,measuredEnergyAndMetabolicDemand:prose,ownershipAndMaterialProvenance:prose,accessAndRetrievalLimit:prose,noLivingStorage:true,noPortalTransit:true,noRealmEntry:true,materials:{moss_crystal:1,ironbloom:1},...(design?{storageDesign:design}:{})};
+  if(design){
+   choose('success');const invalid=event(Pocket.WITNESS,{...details,storageDesign:{...design,baseSeal:'foreign'}}),before=JSON.stringify(s);
+   A.throws(()=>owner.pocket(s,invalid),/reference pattern/);A.equal(JSON.stringify(s),before);
+  }
+  const w=event(Pocket.WITNESS,details);choose('success');const now=s.world.minutes,sta=phys().stamina,bag=structuredClone(s.bag);
+  A.equal(owner.pocket(s,w).success,true);A.equal(s.world.minutes,now+180);A.equal(phys().stamina,sta-6);A.equal(s.bag.moss_crystal,bag.moss_crystal-1);A.equal(s.bag.ironbloom,bag.ironbloom-1);
+  const built=rows().at(-1);A.equal(built.source.supportSeal,weave.seal);
+  const original=structuredClone(s.bag);
+  for(const direction of ['store','retrieve'])for(const [item,units] of Object.entries(allocation)){
+   choose('success');const start=s.world.minutes,stock=phys().stamina;
+   A.equal(owner.transfer(s,event(custody.POCKET_TRANSFER,{pocketId,direction,item,units})).transferred,true);A.equal(s.world.minutes,start+5);A.equal(phys().stamina,stock-1);
+  }
+  A.deepEqual(s.bag,original);A.ok(Object.values(s.pocketStock[pocketId]).every(n=>n===0));A.equal(owner.verify(s,get()),true);
+  return built;
+ }
+ construct(2,'quiet',{moss_crystal:2});A.equal(view().degree,2);
+ construct(3,'quiet',{moss_crystal:3});A.equal(view().degree,5);
+ const adapted=construct(3,'surging',{moss_crystal:2,ironbloom:1});A.equal(view().degree,7);
+ const design={purpose:'innovation',method:'separated-loads',designId:'independent_mixed_load',baseSeal:adapted.seal,allocation:{moss_crystal:2,ironbloom:1},observation:prose,countertest:'Actual mixed material control under personally measured original storage design.'};
+ const innovation=construct(3,'surging',design.allocation,design);A.equal(view().degree,8);
+ const peak=construct(4,'surging',{moss_crystal:2,ironbloom:2},{...design,purpose:'countertest',baseSeal:innovation.seal,allocation:{moss_crystal:2,ironbloom:2},countertest:'Actual measured greater simultaneous material load under the same original storage design.'});
+ A.equal(peak.source.check.degree,'exceptional');A.equal(view().degree,9);A.equal(view().peaks[0].constructionSeal,peak.seal);A.deepEqual(s.bag,{moss_crystal:4,ironbloom:4});
+ A.equal(owner.privateStatus(s,get()).earnedStep,5);
+ const forged=structuredClone(get()),altered=forged.originalRiftLocalSpatial.sessions.at(-1);altered.source.storageDesignResolution.allocation.ironbloom++;altered.seal=hash(altered.source);A.equal(owner.verify(s,forged),false);
+ A.equal(s.player.stamina,99);A.equal(s.rngState,777);
 });
