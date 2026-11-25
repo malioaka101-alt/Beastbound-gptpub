@@ -57,4 +57,45 @@ function resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decisi
  }
  return {outcomes,firstContact:Q.make('elapsed',times.player<times.beast?times.player:times.beast),eventSequence:sequence,interrupted,...(intrinsicResponse?{intrinsicResponse}:{})};
 }
-module.exports=Object.freeze({resolve});
+// Extend the original contact chronology with one actual independently
+// committed supernatural contact. Both sides' checks at the same time
+// precede any ordinary harm. The independent contact uses its original
+// paid attack owner and consumes the finite target defense first within
+// the tie; ordinary checks already exist, and are never retroactively
+// cancelled. Later action interruption is based on actual incapacity,
+// not a blanket Light-wound restriction or invented physical work.
+function independent(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm,personal}){
+ const Qi=require('./independent-original-qi-strike'),timing=personal.window.concurrent,
+  npcAt=n(timing.contactAt,'elapsed'),ordinaryAt=n(timing.ordinaryContactAt,'elapsed'),
+  sequence=[],outcomes={player:{result:'no effect',status:p.status},beast:{result:'no effect',status:b.status}};
+ let contact=null,interrupted=null;
+ const checkOrdinary=()=>{
+  if(prepared.player.reachable)prepared.player.check=C.check(s,{modifier,dc:playerDC,label:weapon?'Bounded equipped contact':'Bounded unarmed contact',risky:false});
+  if(prepared.beast.reachable){
+   if(b.status!=='ok'){
+    interrupted={actor:'beast',at:timing.contactAt,scheduledContact:timing.ordinaryContactAt,
+     reason:'earlier-actual-incapacity',previouslyCommittedCostRetained:true,noContactRollOrTransmission:true};
+    sequence.push({at:timing.ordinaryContactAt,actor:'beast',result:'interrupted before contact'});
+   }else prepared.beast.check=C.check(s,{modifier:b.attackModifier-Combat.penalty(b),dc:beastDC,label:'Independent bounded contact',risky:false,privateDisplay:true});
+  }
+ };
+ const npc=()=>{
+  contact=Qi.finishCandidateContact(s,personal);
+  const x=contact.source,result=x.interruptedBeforeContact?'interrupted before contact':x.attack?.wound?.result??(x.qiSpent?'miss':'declined');
+  if(x.attack?.hit)outcomes.beast=x.attack.wound;
+  sequence.push({at:timing.contactAt,actor:'independent',result});
+ };
+ const harmOrdinary=()=>{
+  if(prepared.beast.check){outcomes.player=Combat.harm(s,p,prepared.beast.check.success?ba.steps:0,pHarm);
+   sequence.push({at:timing.ordinaryContactAt,actor:'beast',result:outcomes.player.result});}
+  if(prepared.player.check){const hit=Combat.harm(s,b,prepared.player.check.success?pa.steps:0,bHarm);
+   if(hit.result!=='no effect'||outcomes.beast.result==='no effect')outcomes.beast=hit;
+   sequence.push({at:timing.ordinaryContactAt,actor:'player',result:hit.result});}
+ };
+ if(npcAt<ordinaryAt){npc();checkOrdinary();harmOrdinary();}
+ else if(npcAt===ordinaryAt){checkOrdinary();npc();harmOrdinary();}
+ else{checkOrdinary();harmOrdinary();npc();}
+ return {outcomes,contact,firstContact:Q.make('elapsed',npcAt<ordinaryAt?npcAt:ordinaryAt),
+  eventSequence:sequence,interrupted,simultaneousDefenseOrder:npcAt===ordinaryAt?'independent-then-ordinary':null};
+}
+module.exports=Object.freeze({resolve,independent});
