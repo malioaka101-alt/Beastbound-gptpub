@@ -1,0 +1,31 @@
+name: Beastbound Candidate P6 Natural Fifth Formation
+# Isolated source-born trajectory; no campaign writes or activation.
+on:
+  push:
+    branches:
+      - implementation/189-capability-rework
+    paths:
+      - .github/workflows/rework-189-p6-natural-fifth.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  natural-fifth:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact-head source-born Fifth formation with bounded standing access
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --check tests/rework-189-p2-autonomous-arcane.test.js
+          node tests/rework-189-p2-autonomous-arcane.test.js --autonomous-fifth-formation
