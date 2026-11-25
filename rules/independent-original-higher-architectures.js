@@ -190,7 +190,7 @@ function sixthResearch(s,p,state,q,history){
 // Genuine local observation of the same established layer and self identity.
 // Prior living regulation is capability evidence, not a right to transit.
 function seventhResearch(s,p,state,q,history){
- if(state.stage!==6||!p.originalArcaneAstralOpportunities?.length)return null;
+ if(state.stage!==6||!p.originalArcaneAstralOpportunities?.length&&!s.table?.realm?.arcaneAstralResearchReferences?.length)return null;
  const access=require('./independent-arcane-astral-opportunities').at(s,p,q);
  if(!access)return null;
  const formation=history.find(x=>x.seal===state.stages[6]?.formationSeal),
