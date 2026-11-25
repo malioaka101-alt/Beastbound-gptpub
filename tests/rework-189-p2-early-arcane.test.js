@@ -2067,7 +2067,7 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
     A.equal(retreat.world.minutes,exercise.world.minutes+result.worldMinutes);
     A.deepEqual(retreat.table.combatants.player.wounds,[0,0,0]);
     const invalid=structuredClone(retreat);invalid.table.tacticalClockCarry=Q.make('elapsed','0');
-    A.throws(()=>Actions.clockCarry(invalid),/Unverified tactical clock remainder/);
+    A.throws(()=>Actions.clockCarry(invalid),/Unverified shared world clock remainder/);
     A.deepEqual(Actions.clockSplit(Q.make('elapsed','59000000'),Q.make('elapsed','4000000')),{minutes:1,remainder:Q.make('elapsed','3000000')});
     console.log('P3 actual tactical disengagement PASS: '+JSON.stringify({attempts,elapsed:result.elapsed,worldMinutes:result.worldMinutes,carry:result.remainingSubMinute,noFuturePursuitGuarantee:true}));
     // A second actual encounter begins on the same campaign clone after
