@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes original Rift boundary construction envelopes, exact action support and live atomic fixture pressure.
+# Includes Rift IV and VIII construction envelopes, full Fold support and higher-stage Pocket reconstruction.
 on:
   push:
     branches:
@@ -47,3 +47,4 @@ jobs:
           node tests/rift-boundary-domain.test.js
           node tests/rework-189-p6-player-soul-body-formation.test.js
           node --test tests/rework-189-p6-rift-weave-capability.test.js
+          node --test tests/rework-189-p6-rift-domain-capability.test.js

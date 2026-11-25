@@ -127,6 +127,7 @@ function verify(s){
   if(!a||!d||s.mechanicsVersion===2&&(!integer(a.minute,masteryEnd,s.world.minutes)||a.minute+a.minutes>s.world.minutes))return false;
   if(a.masteryProtocol!==undefined&&(s.mechanicsVersion!==2||![1,2].includes(a.masteryProtocol)||!Array.isArray(a.woundsBefore)||!Array.isArray(a.woundsAfter)||a.woundsBefore.length!==3||a.woundsAfter.length!==3||!a.woundsBefore.every(x=>integer(x,0,100))||!a.woundsAfter.every(x=>integer(x,0,100))||!a.wounded&&digest(a.woundsBefore)!==digest(a.woundsAfter)))return false;
   if(a.weaveEnvelopeProtocol!==undefined){if(s.mechanicsVersion!==2||a.weaveEnvelopeProtocol!==1)return false;const w=a.segmentId?require('./rift-boundary-weaving').scopedSupport(s,a.segmentId,a.minute,5,a.riskAdjustment):{mitigation:0,sourceSeal:null};if(w.mitigation!==a.weaveMitigation||w.sourceSeal!==a.weaveReceiptSeal)return false;}
+  if(a.domainEnvelopeProtocol!==undefined){if(s.mechanicsVersion!==2||a.domainEnvelopeProtocol!==1)return false;const d=a.segmentId?require('./rift-boundary-domain').scopedSupport(s,a.segmentId,a.minute,5,a.riskAdjustment):{mitigation:0,sourceSeal:null};if(d.mitigation!==a.domainMitigation||d.sourceSeal!==a.domainReceiptSeal)return false;}
   const control=a.masteryProtocol?masteryFor(masteryRows,a,r.anchorProofHash):undefined;
   const reference=referenceFor(s,masteryRows,a,r.anchorProofHash);
   if(reference===false||JSON.stringify(reference)!==JSON.stringify(a.referenceResolution)||JSON.stringify(control)!==JSON.stringify(a.masteryControl))return false;
@@ -249,7 +250,7 @@ function fold(s,p={}){
  if(!only(p,['witnessIndex'])||!integer(p.witnessIndex,0,s.log?.length-1))
   throw Error('A real prior observed individual scene geometry witness index is required');
  const a=anchor(s);
- if(s.world?.location!==a.location||s.battle||s.encounter||
+ if(s.world?.location!==a.location||s.battle||s.encounter||s.mechanicsVersion===2&&s.world.planeId&&s.world.planeId!=='mortal'||
   s.table?.combatants?.player?.status!=='ok')
   throw Error('The already earned spatial anchor and real stable scene must support this attempt');
  const cosmology=Cosmos.peek(s)||Cosmos.seed();
@@ -278,7 +279,7 @@ function fold(s,p={}){
   (s.mechanicsVersion===2?require('./rift-boundary-weaving').scopedSupport(s,segmentId,s.world.minutes,5,risk.dcRisk):require('./rift-boundary-weaving').support(s,segmentId)):
   {mitigation:0,sourceSeal:null};
  const domain=segmentId?
-  require('./rift-boundary-domain').support(s,segmentId):
+  (s.mechanicsVersion===2?require('./rift-boundary-domain').scopedSupport(s,segmentId,s.world.minutes,5,risk.dcRisk):require('./rift-boundary-domain').support(s,segmentId)):
   {mitigation:0,sourceSeal:null};
  // Domain and local weave share the SAME physical frame; never add both.
  const start=s.world.minutes,candidate=s.mechanicsVersion===2,anchorSeal=digest(s.player.rift.anchorProof);
@@ -308,7 +309,7 @@ function fold(s,p={}){
   positionAfter:check.success?d.toObservedPosition:d.fromObservedPosition,
   staminaSpent:cost,dc,riskAdjustment:risk.dcRisk,
   riskSourceHash:risk.identity,segmentId,
-  weaveMitigation:weave.mitigation,weaveReceiptSeal:weave.sourceSeal,...(candidate?{weaveEnvelopeProtocol:1}:{}),
+  weaveMitigation:weave.mitigation,weaveReceiptSeal:weave.sourceSeal,...(candidate?{weaveEnvelopeProtocol:1,domainEnvelopeProtocol:1}:{}),
   domainMitigation:domain.mitigation,domainReceiptSeal:domain.sourceSeal,
   sourceInt,sourceArcana,modifier,
   stepBefore:prev,stepAfter:s.player.rift.step,

@@ -43,19 +43,20 @@ function witnessValid(s,p,q){
 function blank(base){return {step:2,position:null,foldStrain:0,weaveStrain:0,
  firstFold:null,firstWeave:null,weaves:[],end:base.endMinute,
  pocketStrain:0,adaptationStrain:0,adaptationProgress:0,attemptedPockets:[],pockets:[],firstPocket:null,firstAdaptation:null};}
-const WeaveCapability=require('./rift-weave-capability');
+const WeaveCapability=require('./rift-weave-capability'),DomainCapability=require('./rift-domain-capability');
 function activeWeave(state,segment,minute){
  return state.weaves.filter(x=>x.segmentId===segment&&x.activeFrom<=minute&&minute<x.activeUntil).at(-1)||null;
 }
 // Historical read only; full reciprocal Domain replay at aggregate verification.
-function domainSupport(p,segment,minute){return (p.originalRiftBoundaryDomains?.rows||[]).findLast(x=>{const q=x.source,d=q.witness?.details;return x.seal===hash(q)&&q.kind==='domain'&&q.accepted&&q.check?.success&&d?.mode==='reinforce'&&d.segmentId===segment&&q.minute+q.actualMinutes<=minute&&minute<q.minute+q.actualMinutes+d.durationMinutes;});}
+function domainSupport(p,segment,minute,scoped=false,risk=0){
+ if(scoped){const rows=(p.originalRiftBoundaryDomains?.rows||[]).filter(x=>x.seal===hash(x.source));const result=DomainCapability.support(rows,segment,minute,5,risk);return rows.find(x=>x.seal===result.sourceSeal)||null;}return (p.originalRiftBoundaryDomains?.rows||[]).findLast(x=>{const q=x.source,d=q.witness?.details;return x.seal===hash(q)&&q.kind==='domain'&&q.accepted&&q.check?.success&&d?.mode==='reinforce'&&d.segmentId===segment&&q.minute+q.actualMinutes<=minute&&minute<q.minute+q.actualMinutes+d.durationMinutes;});}
 function mode(p,state,q,prior=[]){
  const rank=q.candidateSkillRank??0;
  const d=q.witness.details,risk=Law.pressureAdjust(q.pressure),
   attribute=p.mechanicalFoundation.baselineAttributes.int;
  if(q.kind==='fold'){
   const patch=activeWeave(state,d.segmentId,q.minute);
-  const weave=q.weaveEnvelopeProtocol===1?(WeaveCapability.covers(patch,d.segmentId,q.minute,5,risk)?1:0):patch?.mode==='reinforce'?1:0,domain=q.candidateSkillRank!==undefined?domainSupport(p,d.segmentId,q.minute):null,mitigation=domain?2:weave;
+  const weave=q.weaveEnvelopeProtocol===1?(WeaveCapability.covers(patch,d.segmentId,q.minute,5,risk)?1:0):patch?.mode==='reinforce'?1:0,domain=q.candidateSkillRank!==undefined?domainSupport(p,d.segmentId,q.minute,q.domainEnvelopeProtocol===1,risk):null,mitigation=domain?2:weave;
   const supportSeal=domain?.seal??(weave?patch.sourceSeal:null),candidate=q.candidateSkillRank!==undefined;
   const ref=candidate?Mastery.referenceLaw(prior,q,!domain&&weave&&patch.activeUntil>=q.minute+5?patch.sourceSeal:null):d.referencePattern===undefined?null:false;
   if(ref===false||ref&&(domain||weave&&patch.activeUntil<q.minute+5))return null;
@@ -164,6 +165,7 @@ function replay(s,p,base){
    if(q.accepted&&!eq(q.skillBefore,skill))return null;
   }else if(q.candidateSkillRank!==undefined||q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
   if(q.weaveEnvelopeProtocol!==undefined&&(!candidate||q.weaveEnvelopeProtocol!==1||!['fold','weave','pocket'].includes(q.kind)))return null;
+  if(q.domainEnvelopeProtocol!==undefined&&(!candidate||q.domainEnvelopeProtocol!==1||q.kind!=='fold'))return null;
   const rng={rngState:q.rngBefore},sp=mode(p,state,q,prior);
   if(!sp||q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance)||
    q.riskAdjustment!==Law.pressureAdjust(q.pressure)||q.supportSeal!==sp.supportSeal||
@@ -300,7 +302,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
    pressure,pressureHash:hash(pressure),pressureIdentity:Law.pressureIdentity(pressure),
    riskAdjustment:Law.pressureAdjust(pressure),plannedMinutes,before:snapshot(state),
    ...(advancedKind(kind)?{advancedBefore:advancedSnapshot(state)}:{}),
-   noRealmTransitGlobalSealOrPortal:true,...(candidate&&['fold','weave','pocket'].includes(kind)?{weaveEnvelopeProtocol:1}:{})};
+   noRealmTransitGlobalSealOrPortal:true,...(candidate&&['fold','weave','pocket'].includes(kind)?{weaveEnvelopeProtocol:1,...(kind==='fold'?{domainEnvelopeProtocol:1}:{})}:{})};
  if(!witnessValid(s,p,q)||!eligible(state,q)||l.sessions.length>=480||
   l.sessions.some(x=>x.source.witnessHash===q.witnessHash)||minute<state.end)
   throw Error('Fresh bounded local geometry, exact previous personal position and valid original spatial prerequisite required');

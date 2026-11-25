@@ -8,6 +8,7 @@ const Crypto=require('node:crypto'),E=require('../engine.js'),
  Cosmos=require('../world/cosmology-ledger'),Anchor=require('./rift-anchors'),
  Walk=require('./rift-realm-walking'),Adapt=require('./rift-adaptation'),
  Weave=require('./rift-boundary-weaving');
+const DomainCapability=require('./rift-domain-capability'),Ext=require('./rift-shared-original-exterior-sense'),Local=require('./rift-shared-original-local-spatial-law');
 const SOURCE='earned-bounded-spatial-domain-viii-v1',
  WITNESS='gm-observed-original-spatial-domain-v1';
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -34,7 +35,7 @@ function pressure(s){
   site.phase==='surging'||site.charge>72||ec.pressure>73?3:0,
   sourceHash:hash({phase:site.phase,charge:site.charge,seal:site.seal,
    pressure:ec.pressure,worldSeed:w.worldSeed,
-   day:Math.floor(s.world.minutes/1440)})};
+   day:Math.floor(s.world.minutes/1440)}),snapshot:Ext.snapshot(w,Math.floor(s.world.minutes/1440))};
 }
 function evidence(s,index){
  if(!int(index,0,(s.log?.length||0)-1))
@@ -79,13 +80,16 @@ function verify(s){
   l.walkProofHash!==hash(s.player?.rift?.realmWalkingProof)||
   !int(l.strain,0,100))return false;
  let step=7,strain=0,first=null,last=-1;
- const reconstructed={},witnesses=new Set();
+ const reconstructed={},witnesses=new Set(),history=[],ids=new Set();
  for(const receipt of l.attempts){
   const a=receipt?.source,d=a?.witness?.details;
   if(!a)return false;
   const scoped=a.adaptationSupport!==undefined;
   if(scoped&&(s.mechanicsVersion!==2||JSON.stringify(a.adaptationSupport)!==JSON.stringify(Adapt.scopedSupport(s,a.minute,a.riskAdjustment,MINUTES))))return false;
   const tolerance=scoped?(a.adaptationSupport?.controlDC??0):1;
+  const envelope=a.domainEnvelopeProtocol===1,control=envelope?DomainCapability.control(history,a):null;
+  if(a.domainEnvelopeProtocol!==undefined&&(!envelope||s.mechanicsVersion!==2))return false;
+  if(envelope){try{if(!scoped||a.pressureSnapshot?.worldSeed!==Realm.peek(s)?.worldSeed||a.pressureSnapshot?.day!==Math.floor(a.minute/1440)||Local.pressureIdentity(a.pressureSnapshot)!==a.riskSourceHash||Local.pressureAdjust(a.pressureSnapshot)!==a.riskAdjustment||JSON.stringify(a.domainControl)!==JSON.stringify(control)||ids.has(a.domainId)||Object.values(reconstructed).some(x=>x.segmentId===a.segmentId&&x.opened<=a.minute&&a.minute<x.expires))return false;}catch{return false;}}
   if(receipt?.origin!==SOURCE||!a||receipt.seal!==hash(a)||
    a.origin!==SOURCE||a.kind!=='bounded-spatial-domain'||
    a.location!=='ruins'||a.boundaryId!=='riftglass_wardline'||
@@ -98,7 +102,7 @@ function verify(s){
    a.modifier!==Math.floor((a.attributeScore-10)/2)+2*a.skillRank||
    ![0,3,6].includes(a.riskAdjustment)||
    a.dc!==23+Math.ceil(a.area/4)+a.riskAdjustment+
-    Math.floor(strain/12)-a.pressureTolerance||
+    Math.floor(strain/12)-a.pressureTolerance-(control?.controlDC??0)||
    a.pressureTolerance!==tolerance||
    !validRoll(a)||a.success!==a.check.success||
    a.stepBefore!==step||
@@ -133,7 +137,7 @@ function verify(s){
    witnesses.has(a.witnessHash)||
    (a.success&&reconstructed[a.domainId]))
    return false;
-  witnesses.add(a.witnessHash);
+  witnesses.add(a.witnessHash);ids.add(a.domainId);history.push(receipt);
   strain=a.strainAfter;step=a.stepAfter;last=a.minute+MINUTES;
   if(a.success){
    reconstructed[a.domainId]={
@@ -166,6 +170,10 @@ function supportProof(s,seal,segment,minute){
  return !!(a?.success&&a.mode==='reinforce'&&a.segmentId===segment&&
   int(minute,a.activeFrom,a.activeUntil-1));
 }
+function scopedSupport(s,segment,minute,minutes,risk){
+ if(s.mechanicsVersion!==2||!id(segment)||!verify(s))return {mitigation:0,sourceSeal:null};
+ return DomainCapability.support(ledger(s)?.attempts||[],segment,minute,minutes,risk);
+}
 function support(s,segment){
  if(!id(segment)||!verify(s))return {mitigation:0,sourceSeal:null};
  const now=s.world?.minutes;
@@ -180,7 +188,7 @@ function status(s){
  if(!verify(s))throw Error('Original spatial Domain VIII receipts do not verify');
  const l=ledger(s),now=s.world.minutes;
  return {step:s.player.rift.step,earned:!!s.player.rift.domainProof,
-  attempts:l?.attempts.length||0,strain:l?.strain||0,
+  attempts:l?.attempts.length||0,strain:l?.strain||0,...(s.mechanicsVersion===2?{constructionScopes:DomainCapability.profiles(l?.attempts||[],now)}:{}),
   activeDomains:Object.values(l?.domains||{})
    .filter(x=>x.opened<=now&&now<x.expires).map(x=>({
     id:x.id,segmentId:x.segmentId,mode:x.mode,
@@ -235,7 +243,8 @@ function form(s,p={}){
   tolerance=candidate?(adaptationSupport?.controlDC??0):earnedTolerance;
  if(earnedTolerance!==1)
   throw Error('A genuinely observed biological pressure adaptation is necessary for this particular living domain construction');
- const dc=domainSpec(d.areaSquareMetres,r?.strain||0,pres.danger,tolerance,attr,rank).dc;
+ const domainControl=candidate?DomainCapability.control(r?.attempts||[],{minute,riskAdjustment:pres.danger,witness:w}):null;
+ const dc=domainSpec(d.areaSquareMetres,r?.strain||0,pres.danger,tolerance,attr,rank).dc-(domainControl?.controlDC??0);
  const check=C.check(s,{modifier,dc,
   label:'Original limited Rift Boundary Domain VIII'});
  const rollEvent=structuredClone(s.log.at(-1)),
@@ -256,7 +265,7 @@ function form(s,p={}){
   materialBefore:before,materialAfter:after,
   attributeScore:attr,skillRank:rank,modifier,dc,
   riskAdjustment:pres.danger,riskSourceHash:pres.sourceHash,
-  pressureTolerance:tolerance,...(candidate?{adaptationSupport}:{}),
+  pressureTolerance:tolerance,...(candidate?{adaptationSupport,domainEnvelopeProtocol:1,pressureSnapshot:pres.snapshot,domainControl}:{}),
   check:structuredClone(check),rollEvent,rollEventHash:hash(rollEvent),
   roll:check.roll,success:check.success,
   stepBefore:oldStep,stepAfter:afterStep,
@@ -291,4 +300,4 @@ function form(s,p={}){
   actualLocalFoldMitigation:check.success&&d.mode==='reinforce'?2:0};
 }
 module.exports={SOURCE,WITNESS,MATERIALS,domainSpec,evidence,verify,earnedAt,
- supportProof,support,status,form:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>form(t,p)):form(s,p)};
+ supportProof,support,scopedSupport,status,form:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>form(t,p)):form(s,p)};

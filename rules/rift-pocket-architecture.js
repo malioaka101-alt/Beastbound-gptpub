@@ -21,7 +21,7 @@ const only=(p,keys)=>p&&typeof p==='object'&&!Array.isArray(p)&&
 function ledger(s){return s.table?.realm?.riftPockets||null;}
 function site(s){
  const c=s.table?.combatants?.player;
- if(s.world?.location!=='ruins'||s.battle||s.encounter||c?.status!=='ok')
+ if(s.world?.location!=='ruins'||s.battle||s.encounter||c?.status!=='ok'||s.mechanicsVersion===2&&s.world.planeId&&s.world.planeId!=='mortal')
   throw Error('A stable physically present Riftglass exterior scene is required');
  const cosmos=Cosmos.peek(s)||Cosmos.seed();
  Cosmos.validate(cosmos,s);
@@ -271,7 +271,7 @@ function build(s,p={}){
   attributeScore:attr,skillRank:rank,modifier,dc,riskAdjustment:risk,
   check:structuredClone(check),rollEvent,rollEventHash:hash(rollEvent),
   roll:check.roll,success:check.success,
-  stepBefore:oldStep,stepAfter:s.player.rift.step,
+  stepBefore:candidate?Math.min(5,oldStep):oldStep,stepAfter:candidate?Math.min(5,s.player.rift.step):s.player.rift.step,
   strainBefore:strain,strainAdded:added,
   strainAfter:Math.min(100,strain+added),wounded:added>0,
   expiresAt,witness:e,witnessHash:wHash};
@@ -336,4 +336,4 @@ function transfer(s,p={}){
   item:p.item,units:p.units,pocketContents:{...space.contents},
   staminaSpent:1,minutes:5,noDuplication:true,noPortal:true};
 }
-module.exports={SOURCE,WITNESS,build,transfer,status,verify,witness,intermediates};
+module.exports={SOURCE,WITNESS,build:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>build(t,p)):build(s,p),transfer:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>transfer(t,p)):transfer(s,p),status,verify,witness,intermediates};

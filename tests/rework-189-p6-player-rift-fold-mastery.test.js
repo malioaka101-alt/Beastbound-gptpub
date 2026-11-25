@@ -224,7 +224,14 @@ A.ok(s.player.mana>=18);s.player.inventory.moss_crystal=2;s.player.inventory.iro
 C.event(s,'story',phrase,{origin:Domain.WITNESS,location:s.world.location,boundaryId:'riftglass_wardline',domainId:'native_measured_domain',segmentId:'mastery_exterior_span',mode:'reinforce',areaSquareMetres:4,durationMinutes:120,independentlyMeasuredFramework:phrase,verifiedSourceEnergyPath:phrase,realMetabolicSupport:phrase,countermeasureAndDisruption:phrase,independentRealmPressureLimit:phrase,localAccessRights:phrase,noRealmLawOverride:true,noProtectedBoundaryCrossing:true,noRemoteTravel:true,noUnboundedEffect:true});
 chooseStrong();const mana=s.player.mana,stock=s.player.stamina,minute=s.world.minutes;
 const result=Domain.form(s,{witnessIndex:s.log.length-1});A.equal(result.success,true);A.equal(result.check.dc,26);A.equal(s.player.mana,mana-18);A.equal(s.player.stamina,Math.min(s.player.maxStamina,stock-13+5*(Math.floor(s.world.minutes/1440)-Math.floor(minute/1440))));A.equal(s.player.rift.step,8);
-const domainRow=s.table.realm.riftDomains.attempts.at(-1);A.deepEqual(domainRow.source.adaptationSupport,support);
+const domainRow=s.table.realm.riftDomains.attempts.at(-1);A.deepEqual(domainRow.source.adaptationSupport,support);A.equal(domainRow.source.domainControl,null);
+ A.equal(Domain.scopedSupport(s,'mastery_exterior_span',s.world.minutes,5,3).sourceSeal,domainRow.seal);
+ A.equal(Domain.scopedSupport(s,'mastery_exterior_span',s.world.minutes,5,6).mitigation,0);
+ A.equal(Domain.scopedSupport(s,'mastery_exterior_span',domainRow.source.activeUntil-2,5,0).mitigation,0);
+ pressure('quiet');const priorPos=s.table.riftFoldSteps.currentPosition;const otherPos=priorPos===origin?destination:origin;
+ const supportedFold=attempt(priorPos,otherPos);A.equal(supportedFold.source.domainMitigation,2);A.equal(supportedFold.source.domainReceiptSeal,domainRow.seal);
+ pressure('unstable');const unsupportedFold=attempt(otherPos,priorPos);A.equal(unsupportedFold.source.domainMitigation,0);
+ const alteredFold=structuredClone(s),af=alteredFold.table.riftFoldSteps.attempts.at(-1);af.source.domainMitigation=2;af.source.domainReceiptSeal=domainRow.seal;af.seal=hash(af.source);A.equal(Fold.verify(alteredFold),false);
 const forgedDomain=structuredClone(s),d=forgedDomain.table.realm.riftDomains.attempts.at(-1);d.source.adaptationSupport.sourceSeal='foreign';d.seal=hash(d.source);A.equal(Domain.verify(forgedDomain),false);
 A.equal(Domain.verify(s),true);A.equal(Walk.verify(s),true);A.equal(Adapt.verify(s),true);
 A.equal(Fold.verify(s),true);A.equal(Pocket.verify(s),true);
@@ -244,3 +251,13 @@ A.equal(Weave.scopedSupport(s,'other_segment',s.world.minutes,5,0).mitigation,0)
 A.equal(Weave.verify(s),true);A.equal(Pocket.verify(s),true);A.equal(Domain.verify(s),true);A.equal(Fold.verify(s),true);
 const badWeave=structuredClone(s),badPatch=badWeave.table.realm.boundaryWeaves.attempts.at(-1);badPatch.source.weaveControl.sourceSeal='foreign';badPatch.seal=hash(badPatch.source);A.equal(Weave.verify(badWeave),false);
 console.log('P6 native higher Rift can reconstruct original IV without demotion; actual pressure, full interval and source-bound construction PASS');
+
+recoverForTrials(22);pressure('quiet');
+C.event(s,'story',phrase,{origin:Weave.WITNESS,boundaryId:'riftglass_wardline',segmentId:'second_native_span',mode:'reinforce',location:s.world.location,areaSquareMetres:4,supportMinutes:360,originalSpatialFabric:phrase,observedLocalChange:phrase,independentPressureCountertest:phrase,actualEnergyLimit:phrase,crossesBoundary:false,opensPortal:false,globalSealChanged:false});
+chooseStrong();A.equal(Weave.weave(s,{witnessIndex:s.log.length-1,minutes:45}).success,true);pressure('quiet');
+s.player.inventory.ironbloom=1;s.player.inventory.moss_crystal=1;
+C.event(s,'story',phrase,{origin:Pocket.WITNESS,boundaryId:'riftglass_wardline',segmentId:'second_native_span',pocketId:'second_native_pocket',location:s.world.location,capacityUnits:2,lifetimeHours:24,materials:{ironbloom:1,moss_crystal:1},originalSpatialVolume:phrase,originalStableAnchoring:phrase,independentCollapseCountertest:phrase,measuredEnergyAndMetabolicDemand:phrase,ownershipAndMaterialProvenance:phrase,accessAndRetrievalLimit:phrase,noLivingStorage:true,noPortalTransit:true,noRealmEntry:true});
+chooseStrong();A.equal(Pocket.build(s,{witnessIndex:s.log.length-1,minutes:180}).success,true);
+const secondPocket=s.table.realm.riftPockets.attempts.at(-1);A.equal(secondPocket.source.stepBefore,5);A.equal(secondPocket.source.stepAfter,5);A.equal(s.player.rift.step,8);
+A.equal(Pocket.verify(s),true);A.equal(Fold.verify(s),true);A.equal(Domain.verify(s),true);
+console.log('P6 actual native VIII Fold Domain pressure support and original V repeat construction without demotion PASS');

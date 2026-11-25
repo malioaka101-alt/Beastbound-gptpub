@@ -10,7 +10,7 @@ const E=require('../engine'),Core=require('./core'),Combat=require('./combat'),
  Higher=require('./independent-original-higher-architectures'),Realm=require('../world/simulation'),
  People=require('../world/emergent-people'),Lives=require('../world/independent-person-lives'),
  Presence=require('../world/person-presence');
-const Capability=require('./rift-adaptation-capability');
+const Capability=require('./rift-adaptation-capability'),DomainCapability=require('./rift-domain-capability');
 const ORIGIN='source-earned-independent-original-bounded-spatial-domain-v1',
  hash=Ext.digest,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(x,a=0,b=1000000000)=>Number.isInteger(x)&&x>=a&&x<=b;
@@ -39,7 +39,7 @@ function replay(s,p){
  if(l===undefined)return state;
  if(l.origin!==ORIGIN||l.walkSeal!==base.seal||!Array.isArray(l.rows)||!l.rows.length||l.rows.length>480)return null;
  const candidate=s.mechanicsVersion===2;let timeline=null;try{if(candidate)timeline=require('./independent-candidate-skills').timeline(p);}catch{return null;}
- const used=new Set(),ids=new Set(),debits=new Set();
+ const used=new Set(),ids=new Set(),debits=new Set(),history=[];
  for(const row of l.rows){
   const q=row?.source,sh=q?.shift,d=q?.witness?.details;
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.kind!=='domain'||
@@ -62,8 +62,11 @@ function replay(s,p){
   if(candidate?(q.candidateSkillRank!==skill.rank||q.accepted&&!eq(q.skillBefore,skill)||!q.accepted&&(q.skillBefore!==undefined||q.skillAfter!==undefined)):q.candidateSkillRank!==undefined)return null;
   const scoped=q.adaptationSupport!==undefined,expected=scoped?Capability.support(p.originalRiftLocalSpatial.sessions,q.minute,q.risk,120):undefined;
   if(scoped&&(!candidate||!eq(expected,q.adaptationSupport))||q.tolerance!==(scoped?(expected?.controlDC??0):1))return null;
+  const envelope=q.domainEnvelopeProtocol===1,control=envelope?DomainCapability.control(history,q):null;
+  if(q.domainEnvelopeProtocol!==undefined&&(!envelope||!candidate)||envelope&&(!scoped||!eq(q.domainControl,control)))return null;
   const sp=PC.domainSpec(d.areaSquareMetres,state.strain,q.risk,q.tolerance,p.mechanicalFoundation.baselineAttributes.int,skill?.rank??0),
    rng={rngState:q.rngBefore};
+  sp.dc-=control?.controlDC??0;
   if(q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance))return null;
   const check=q.accepted?checkRecord(Core.die(rng,20),sp):null,wound=check?.degree==='severe failure';
   if(!eq(q.check,check)||q.rngAfter!==rng.rngState||
@@ -83,7 +86,7 @@ function replay(s,p){
     opened:q.minute+120,expires:q.minute+120+d.durationMinutes,sourceSeal:row.seal,nonTraversable:true});
   }
   if(q.strainAfter!==state.strain||q.stepAfter!==state.step)return null;
-  used.add(q.witnessHash);state.lastDay=q.day;state.lastEnd=q.minute+q.actualMinutes;
+  used.add(q.witnessHash);history.push(row);state.lastDay=q.day;state.lastEnd=q.minute+q.actualMinutes;
  }
  // Every existing original Arcane payment belongs to exactly one successful
  // acceptance of a Domain procedure. Failure still paid, refusal never paid.
@@ -115,7 +118,8 @@ function form(s,{actorId,witnessIndex,...extra}={}){
   foundationSeal:p.mechanicalFoundation.seal,combatSeal:body.npcOrigin.seal,walkSeal:base.seal,
   site,minute,day,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
   pressure,pressureHash:hash(pressure),risk,tolerance:candidate?(adaptationSupport?.controlDC??0):1,...(candidate?{adaptationSupport}:{}),strainBefore:state.strain,stepBefore:state.step,
-  noPortalOrGlobalRewrite:true};
+  noPortalOrGlobalRewrite:true,...(candidate?{domainEnvelopeProtocol:1}: {})};
+ if(candidate)q.domainControl=DomainCapability.control(l.rows,q);
  if(!witnessValid(s,p,q)||l.rows.length>=480||state.strain>=24||state.lastDay>=day||
   (candidate?Early.candidateUsedDay(p)>=day:Higher.usedDay(p,day))||minute<state.lastEnd||minute%1440<480||minute%1440+120>1080||
   l.rows.some(x=>x.source.witnessHash===q.witnessHash||
@@ -125,6 +129,7 @@ function form(s,{actorId,witnessIndex,...extra}={}){
  let skill=null;if(candidate){const Skills=require('./independent-candidate-skills');if(!Skills.verifySources(s,p)||!Skills.timeline(p).available(minute,minute+120))throw Error('Original verified unoccupied Domain interval required');skill=Skills.at(p,'rift',minute);q.candidateSkillRank=skill.rank;}
  const sp=PC.domainSpec(d.areaSquareMetres,state.strain,risk,q.tolerance,p.mechanicalFoundation.baselineAttributes.int,skill?.rank??0),
   energy=Mana.current(s,p);
+ sp.dc-=q.domainControl?.controlDC??0;
  if(body.stamina<sp.stamina||!energy||energy.mana<sp.mana||!Custody.canConsume(s,p,PC.MATERIALS))
   throw Error('Actual original 18 Mana, 13 Stamina and individually held construction materials required');
  const rngBefore=p.rngState,chance=Early.chance(p),choice=Core.die(p,100),accepted=choice<=chance,
@@ -154,6 +159,7 @@ function privateStatus(s,p){
  const state=replay(s,p);if(!state)throw Error('Original independent Boundary Domain source altered');
  return {privateToGM:true,earnedStep:state.step,strain:state.strain,firstDomainSeal:state.first,
   activeDomains:state.domains.filter(x=>x.opened<=s.world.minutes&&s.world.minutes<x.expires),
+  ...(s.mechanicsVersion===2?{constructionScopes:DomainCapability.profiles(p.originalRiftBoundaryDomains.rows,s.world.minutes)}:{}),
   noPortalOrGlobalRewrite:true};
 }
 module.exports={ORIGIN,verify,form:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>form(t,p)):form(s,p),privateStatus};
