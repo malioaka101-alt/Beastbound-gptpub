@@ -199,6 +199,18 @@ function replay(s,p,system,base){
   const q=row?.source,External=require('./independent-arcane-external-mana');
   if(candidate&&q?.origin===H.NIGHT){if(row.seal!==hash(q)||!H.validNight(s,p,system,q,state.lastEnd,restDays,state.energy,state.capacity,system==='arcane'?12:3))return null;
    state.energy=q.after;state.lastEnd=q.completedMinute;continue;}
+  if(candidate&&q?.origin==='candidate-independent-arcane-structural-control-v1'){
+   const Control=require('./independent-arcane-structural-control');
+   if(system!=='arcane'||row.seal!==hash(q)||q.system!==system||q.kind!=='control'||q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||
+    q.combatSeal!==body.npcOrigin.seal||!int(q.minute,state.lastEnd,s.world.minutes)||q.started!==q.minute||
+    q.day!==Math.floor(q.minute/1440)||!int(q.day,state.lastDay+1)||q.minute%1440<480||q.minute%1440+15>1080||
+    !Places.location(s,q.site)||!Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||
+    q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||!int(q.rngBefore,1,4294967295)||q.personality!==p.personality||!int(q.fatigue,0,100)||
+    !eq(q.woundsBefore,[0,0,0])||!eq(q.woundsAfter,q.woundsBefore)||
+    !Control.replay(s,p,state,q,history,timeline.before('arcana',q.minute),Early.chance({personality:q.personality,fatigue:q.fatigue}))||
+    q.completedMinute>s.world.minutes)return null;
+   state.lastDay=q.day;state.lastEnd=q.completedMinute;used.add(q.witnessHash);history.push(row);continue;
+  }
   if(candidate&&q?.origin!==ORIGIN&&!(system==='arcane'&&q?.origin===External.ORIGIN&&q.purpose===External.PURPOSE))return null;
   if(q?.origin===Study.ORIGIN){
    if(system!=='arcane'||!Study.verifyRow(s,p,row,'higher',state.stage,state.energy,state.capacity,state.lastEnd,studies))return null;
@@ -368,6 +380,44 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},system){
  return {actorId,system,attemptedStage:stage,independentlyAccepted:accepted,
   formed:kind==='form'&&!!check?.success,elapsedMinutes:q.actualMinutes,noAutomaticArtOrExternalPower:true};
 }
+// This operation is an independent opportunity: the actor may decline
+// before a mechanical check. Accepted work debits the existing higher owner.
+function controlWork(s,{actorId,witnessIndex,...extra}={}){
+ if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||!int(witnessIndex,0,s.log.length-1))
+  throw Error('Actual independent Arcane control witness required');
+ const Control=require('./independent-arcane-structural-control'),Skills=require('./independent-candidate-skills'),
+ w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],body=s.table?.combatants?.['npc_'+p?.id],
+ life=w?.independentPersonLives?.people?.[p?.id],minute=s.world.minutes,day=Math.floor(minute/1440),site=s.world.location,
+ present=p&&Presence.resolve(w,actorId,site,day,minute%1440),witness=structuredClone(s.log[witnessIndex]),r=p?.[keys.arcane];
+ if(!p||!People.verify(w,p)||!life||!Lives.verifyEntry(w,life)||!life.interests.includes('arcane')||
+ p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||!present?.presence||!r||
+ body?.npcOrigin?.actorId!==actorId||!Health.currentNpcWoundCondition(s,actorId)||body.status!=='ok'||body.wounds.some(x=>x!==0)||
+ s.battle||s.encounter||s.table?.activeTacticalPursuit||!Places.location(s,site)||Early.candidateUsedDay(p)>=day||minute%1440<480||minute%1440+15>1080)
+ throw Error('Present independent safe practitioner and unused personal opportunity required');
+ const state=replay(s,p,'arcane',prior(s,p,'arcane'));
+ if(!state||!Skills.verifySources(s,p)||state.lastEnd>minute||r.sessions.length>=960||r.sessions.some(x=>x.source.witnessHash===hash(witness)))
+ throw Error('Original independent Arcane control history or witness unavailable');
+ const skill=Skills.at(p,'arcane',minute),q={origin:Control.ORIGIN,system:'arcane',kind:'control',actorId,identityOriginHash:p.originHash,
+ combatSeal:body.npcOrigin.seal,minute,started:minute,day,site,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
+ candidateSkillRank:skill.rank,energyBefore:state.energy,stabilityBefore:state.stability,woundsBefore:[...body.wounds]};
+ const ctx=Control.plan(s,p,state,q,r.sessions,skill);
+ if(!ctx||!Control.witnessed(p,q)||state.energy<ctx.plan.manaSpent||body.stamina<ctx.plan.staminaSpent)
+ throw Error('Actual earned independent Arcane scope and resources required');
+ Object.assign(q,ctx,{rngBefore:p.rngState,personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),staminaBefore:body.stamina});
+ q.choice=Core.die(p,100);q.accepted=q.choice<=q.chance;q.check=null;
+ if(q.accepted){
+  const c=Core.check(s,{modifier:ctx.plan.modifier,dc:ctx.plan.dc,independentRngOwner:p,privateDisplay:true,label:p.name+' original Arcane structural control'});
+  q.check=checkRecord(c.roll,ctx.plan);q.skillBefore=structuredClone(skill);E.applySkillPractice(skill,c.success?2:1,Math.floor(day/6));q.skillAfter=skill;
+  body.stamina-=ctx.plan.staminaSpent;
+ }
+ const after=q.accepted?Law.arcaneState(ctx.scope.stage,'practice',0,0,state.stability,q.check):{stability:state.stability,strain:0};
+ Object.assign(q,{rngAfter:p.rngState,actualMinutes:q.accepted?15:5,staminaAfter:body.stamina,energyAfter:state.energy-(q.accepted?ctx.plan.manaSpent:0),
+ stabilityAfter:after.stability,localStrain:after.strain,woundsAfter:[...body.wounds]});
+ q.completedMinute=minute+q.actualMinutes;r.sessions.push({source:q,seal:hash(q)});
+ E.advance(s,q.actualMinutes);World.finalizeTime(s,minute);
+ if(!verify(s,p,'arcane'))throw Error('Original independent Arcane structural control failed replay');
+ return {actorId,independentlyAccepted:q.accepted,completed:!!q.check?.success,elapsedMinutes:q.actualMinutes,privateToGM:true,noNewStageOrTechnique:true};
+}
 function application(s,{actorId,witnessIndex,minutes,id,summary,memoryIndex,radius,...extra}={},kind){
  if(s.mechanicsVersion===2)throw Error('Candidate higher Soul applications require separate functional integration');
  if(Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
@@ -447,8 +497,8 @@ function privateStatus(s,p,system){
  const state=replay(s,p,system,prior(s,p,system));
  if(!state)throw Error('Original higher architecture source altered');
  return {privateToGM:true,system,earnedStage:state.stage,currentEnergy:state.energy,capacity:state.capacity,
-  stability:state.stability,...(s.mechanicsVersion===2?{intermediateStages:system==='arcane'?Depth.intermediates(p,s.world.minutes):Identity.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
+  stability:state.stability,...(s.mechanicsVersion===2&&system==='arcane'?{scopedMastery:require('./independent-arcane-structural-control').profiles(p[keys.arcane].sessions,s.world.minutes)}:{}),...(s.mechanicsVersion===2?{intermediateStages:system==='arcane'?Depth.intermediates(p,s.world.minutes):Identity.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
    stage:Number(stage),name:system==='arcane'?Number(stage)===4?'Dynamic Architecture':Arcane.SPEC[stage].name:Soul.SPEC[stage].name,
    points:r.points,strain:r.strain,...(r.architecture?{architecture:structuredClone(r.architecture)}:{}),...(r.identity?{identity:structuredClone(r.identity)}:{}),formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
 }
-module.exports={ORIGIN,NIGHT,APPLICATION,verify,work:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k),afterNight,afterCandidateNight,privateStatus,usedDay,application};
+module.exports={ORIGIN,NIGHT,APPLICATION,verify,work:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k),afterNight,afterCandidateNight,privateStatus,usedDay,application,controlWork:(s,p)=>Core.atomic(s,t=>controlWork(t,p))};
