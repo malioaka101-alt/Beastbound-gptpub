@@ -291,6 +291,8 @@ function directItem(id,row){
 const MENTOR_WITNESS='gm-witnessed-original-technique-teacher-reply-v2';
 function mentorKnowledge(s,id,mode,minute,reply,retainedShift){
  if(reply===undefined||reply===null)return null;
+ if(reply.details?.medium==='owned-manuscript')
+  return require('./independent-material-custody').manuscriptGuidance(s,id,mode,minute,reply);
  const d=reply.details,actor=s.player.capabilityProfile?.grouped?.source?.actorId,
   clock={world:{minutes:minute}},realm=require('../world/simulation').peek(s),
   Presence=require('../world/person-presence'),teacherId=d?.teacherId,
@@ -324,6 +326,8 @@ function mentorKnowledge(s,id,mode,minute,reply,retainedShift){
 function mentorFromIndex(s,id,mode,minute,index){
  if(index===undefined)return null;
  if(!Number.isInteger(index)||index<0||index>=s.log.length)throw Error('Original teacher reply witness required');
+ if(s.log[index]?.details?.medium==='owned-manuscript'&&s.log[index].details.location!==s.world.location)
+  throw Error('Actual owned manuscript must be read in the current witnessed scene');
  return mentorKnowledge(s,id,mode,minute,s.log[index]);
 }
 function replayMentor(s,id,mode,minute,record,site){

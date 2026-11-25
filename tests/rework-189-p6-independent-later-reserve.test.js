@@ -3,9 +3,9 @@ const test=require('node:test'),A=require('node:assert/strict'),Fs=require('node
  Core=require('../rules/core'),Build=require('../rules/build'),Skills=require('../rules/independent-candidate-skills');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 function row(source){return {source,seal:hash(source)};}
-function load(path,deps){
+function load(path,deps,hostObjects=false){
  const m={exports:{}},src=Fs.readFileSync(require.resolve(path),'utf8');
- Vm.runInNewContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{
+ Vm.runInNewContext('(function(require,module,exports,structuredClone){'+src+'\n})',hostObjects?{Object}:{})(k=>{
   if(!Object.hasOwn(deps,k))throw Error('Unexpected dependency '+k);return deps[k];},m,m.exports,structuredClone);return m.exports;
 }
 function fixture(system,available=4){
@@ -462,4 +462,64 @@ test('First Circle technique study pays the original early Mana reserve and surv
  const bad=structuredClone(written);bad.reply.details.permissionForThisReading=false;A.throws(()=>Mentor.replayMentor(s,'arcane_spark','economy',minute,bad,'crossing'),/consenting teacher/);
  A.throws(()=>Mentor.replayMentor(s,'arcane_spark','economy',minute,written,'academy'),/scene altered/);
  A.equal(s.rngState,undefined,'Reading verification does not make a player check'); 
+
+ // Controlled presence and world-tick boundary, with actual paid learned
+ // variation above and the original custody gift RNG/physical item owner.
+ const t=structuredClone(s),U=require('../rules/unified'),People=require('../world/emergent-people');
+ t.rngState=918273;t.player.name='Learner';t.player.inventory={marsh_reed:1};
+ t.table.combatants.player={status:'ok'};t.log=[];
+ const author=structuredClone(teacher);Object.assign(author,{name:'Tarin Reed',status:'active',ageBand:'adult, exact birthday not established',personality:'steady',fatigue:0});
+ t.table.realm={emergentPeople:{people:{person_1:author}}};t.chatRuntime={scene:'Tarin Reed is present in the safe settlement workshop.'};
+ Object.assign(t.table.combatants.npc_person_1,{status:'ok',stamina:8});
+ const identity=a=>a.actorId===author.actorId&&a.originHash===author.originHash,
+  sh={actorId:author.actorId,originHash:author.originHash,location:'crossing',fromDay:Math.floor(minute/1440),scheduledAtDay:Math.floor(minute/1440),throughDay:Math.floor(minute/1440)+5,source:'controlled-presence'};
+ sh.hash=hash(sh);
+ const current=state=>state.table.realm.emergentPeople.people.person_1,
+  available={resolve:()=>({presence:sh}),historicalEmergentShift:(a,z,site,at)=>identity(a)&&z.hash===sh.hash&&site==='crossing'&&at>=minute&&at<minute+1440},
+  realm={peek:state=>state.table.realm},physical={...U,currentNpcWoundCondition:()=>({workAndOrdinaryPracticeBlocked:false})};
+ const Custody=load('../rules/independent-material-custody',{'node:crypto':Crypto,'../engine':{...E,advance:(state,n)=>state.world.minutes+=n},
+  './core':Core,'./unified':physical,'./world':{finalizeTime:()=>{}},'../world/simulation':realm,
+  '../world/emergent-people':{verify:(_w,a)=>identity(a),originalItemGiftChance:People.originalItemGiftChance},'../world/person-presence':available,
+  './independent-original-basic-techniques':Study,'./independent-original-qi-strike':{}},true);
+ const MentorOwned=load('../rules/self-taught-basic-techniques',{'node:crypto':Crypto,'../engine.js':E,'./core':Core,'./build':Build,'./world':{},
+  './unified':physical,'./earned-practice':{},'./combat':{},'./independent-material-custody':Custody});
+ const observe=(origin,details)=>{t.log.push({type:'story',day:E.day(t),time:E.clock(t),text:'Tarin Reed and the learner observe the actual local physical arrangement and decide freely.',details:{origin,actorId:author.actorId,location:'crossing',...details}});return t.log.length-1;};
+ const action=i=>Custody.manuscriptAction(t,{actorId:author.actorId,witnessIndex:i});
+ const write=()=>observe(Custody.MANUSCRIPT_WRITE,{decision:'accepted',techniqueId:'arcane_spark',variationMode:'economy',
+  learnedSourceHash:success.seal,actualWrittenPage:phrase,actualToolsAndReed:'The author has a dry reed leaf and an ordinary local incision tool.',independentAuthorReply:'The author freely agrees to write their own learned lower output formula.',ownMethodAndVoluntaryWriting:true,noActivePowerOrAutomaticLearning:true});
+ let ix=write(),before=JSON.stringify(t);A.throws(()=>action(ix),/author-owned reed/);A.equal(JSON.stringify(t),before);
+ const chance=People.originalItemGiftChance(author.personality,author.fatigue);
+ for(let seed=1;seed<10000;seed++){const x={rngState:seed};Core.die(x,100);if(x.rngState/4294967296<chance){current(t).rngState=seed;break;}}
+ ix=observe(Custody.OFFER,{items:{marsh_reed:1}});const gift=Custody.offer(t,{actorId:author.actorId,witnessIndex:ix});
+ A.equal(gift.accepted,true);A.equal(t.player.inventory.marsh_reed,undefined);A.equal(Custody.held(t,current(t)).marsh_reed,1);
+ ix=write();const writtenAt=t.world.minutes,worldRng=t.rngState,authorRng=current(t).rngState;
+ const made=action(ix);A.equal(made.created,true);A.equal(made.playerNowOwns,false);A.equal(made.page,undefined);
+ A.equal(Custody.held(t,current(t)).marsh_reed,undefined);A.equal(t.world.minutes,writtenAt+30);A.equal(t.table.combatants.npc_person_1.stamina,7);
+ A.equal(current(t).rngState,authorRng);A.equal(t.rngState,worldRng);
+ A.equal(Custody.manuscriptStatus(t,{authorId:author.actorId}).ownedManuscripts.length,0);
+ const move=(fromId,toId,decision='accepted')=>observe(Custody.MANUSCRIPT_TRANSFER,{decision,manuscriptId:made.manuscriptId,fromId,toId,
+  actualHandoff:'The single written reed leaf is physically handed over in the local workshop.',independentOwnerReply:'The current owner freely agrees to transfer the one actual written page.',
+  bothFreelyAgree:true,permanentPhysicalTransfer:true,noCopyOrAutomaticLearning:true});
+ ix=move(author.actorId,learner,'declined');before=JSON.stringify(t);A.equal(action(ix).accepted,false);A.equal(JSON.stringify(t),before);
+ ix=move(author.actorId,learner);const handed=action(ix);A.equal(handed.playerNowOwns,true);A.equal(handed.page,phrase);
+ const owned=Custody.manuscriptStatus(t,{authorId:author.actorId}).ownedManuscripts[0];A.equal(owned.id,made.manuscriptId);
+ A.equal(Custody.verify(t,current(t)),true);A.equal(t.player.inventory.marsh_reed,undefined);
+ before=JSON.stringify(t);A.throws(()=>action(ix),/current consenting|fresh original/i);A.equal(JSON.stringify(t),before);
+ const read=()=>observe(Custody.MANUSCRIPT_READ,{medium:'owned-manuscript',teacherId:author.actorId,learnerId:learner,
+  techniqueId:'arcane_spark',variationMode:'economy',manuscriptId:owned.id,originalCreationSeal:owned.creationSeal,
+  actualReading:'The learner examines the actual owned written page and its bounded return geometry.',noAutomaticLearningOrRedistribution:true});
+ ix=read();const readMinute=t.world.minutes,guidance=MentorOwned.mentorFromIndex(t,'arcane_spark','economy',readMinute,ix);
+ A.equal(guidance.bonus,1);A.equal(guidance.learnedSourceHash,success.seal);A.equal(guidance.noAutomaticLearning,true);
+ A.throws(()=>MentorOwned.mentorFromIndex(t,'arcane_ward',null,readMinute,ix),/exact method/);
+ ix=move(learner,author.actorId);A.equal(action(ix).playerNowOwns,false);
+ A.equal(Custody.manuscriptStatus(t,{authorId:author.actorId}).ownedManuscripts.length,0);
+ A.equal(JSON.stringify(MentorOwned.replayMentor(t,'arcane_spark','economy',readMinute,guidance,'crossing')),JSON.stringify(guidance));
+ ix=read();A.throws(()=>MentorOwned.mentorFromIndex(t,'arcane_spark','economy',t.world.minutes,ix),/not owned/);
+ const forged=structuredClone(t),forgedRow=current(forged).originalMaterialCustody.rows.find(x=>x.source.kind==='manuscript-write');
+ forgedRow.source.witness.details.learnedSourceHash=second.seal;forgedRow.source.witnessHash=hash(forgedRow.source.witness);forgedRow.seal=hash(forgedRow.source);
+ A.equal(Custody.verify(forged,current(forged)),false);
+ const reload=JSON.parse(JSON.stringify(t));A.equal(Custody.verify(reload,current(reload)),true);
+ A.equal(MentorOwned.replayMentor(reload,'arcane_spark','economy',readMinute,guidance,'crossing').transferSeal,guidance.transferSeal);
+ A.equal(t.rngState,worldRng);A.equal(t.player.arcane,undefined);
+ console.log('Actual paid original NPC learned form, finite reed gift, unique authored physical manuscript, voluntary transfer and historical optional reading guidance (controlled presence/world tick) PASS');
 });

@@ -12,6 +12,7 @@ on:
       - tests/rework-189-gm-engine-handoff.test.js
       - rules/physical-capability.js
       - rules/self-taught-basic-techniques.js
+      - rules/independent-material-custody.js
       - rules/creation-design.js
       - rules/disciplines.js
       - rules/tactical-supernatural.js
@@ -95,6 +96,7 @@ jobs:
           node --test tests/rework-189-p6-independent-later-reserve.test.js
           node tests/cross-discipline-qi-mana-coherence.test.js
           node --check rules/self-taught-basic-techniques.js
+          node --check rules/independent-material-custody.js
           node --check world/independent-arcane-night-mana.js
           node --check rules/independent-original-basic-techniques.js
           node --check rules/independent-arcane-external-mana.js
