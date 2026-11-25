@@ -138,6 +138,36 @@ function candidateStatus(s,p){
   learnedAtMinute:learned.source.completedMinute,privateToGM:true,
   combatReady:false,noAutomaticStageOrCombatGrant:true};
 }
+// Internal candidate tactical participant preflight. This is deliberately
+// read-only: an actual tactical owner must still establish geometry, personal
+// choice, committed timing, debit, roll and replay. Never use as v1 profile.
+function candidateContactProfile(s,actorId){
+ if(s?.mechanicsVersion!==2||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
+  throw Error('Actual candidate independent human required');
+ const realm=require('../world/simulation').peek(s),p=realm?.emergentPeople?.people?.[actorId.slice(9)],
+  id='npc_'+actorId.slice(9),b=s.table?.combatants?.[id],minute=s.world.minutes,site=s.world.location;
+ if(!p||p.actorId!==actorId||p.status!=='active'||!b||b.npcOrigin?.actorId!==actorId||
+  !require('./unified').currentNpcWoundCondition(s,actorId)||b.status!=='ok'||!int(b.stamina,1))
+  throw Error('Actual active independent human body required');
+ const presence=require('../world/person-presence').resolve(realm,actorId,site,Math.floor(minute/1440),minute%1440)?.presence;
+ if(!presence||presence.actorId!==actorId||presence.originHash!==p.originHash||presence.location!==site)
+  throw Error('Current actual independent participant presence required');
+ const learned=candidateStatus(s,p),v=learned&&Night.active(p,true);
+ if(!learned||!v||v[1].energy.currentQi<learned.qiCost)
+  throw Error('Verified learned individual Qi Strike and sufficient current Qi required');
+ const phenotype=p.mechanicalFoundation?.congenitalPhenotype;
+ if(!phenotype||!require('./congenital-phenotype').externalConduit(phenotype,'ordinary-external-qi').allowed)
+  throw Error('Original congenital physiology lacks the ordinary external Qi conduit');
+ const Skills=require('./independent-candidate-skills');
+ if(!Skills.verifySources(s,p))throw Error('Original individual skill history failed replay');
+ const rank=C.int(Skills.at(p,'meridian',minute).rank,'earned independent Cultivation rank',0,5),
+  wisdom=C.int(p.mechanicalFoundation.baselineAttributes.wis,'original independent Wisdom',1,30);
+ return {actorId,combatantId:id,site,minute,shiftHash:presence.hash,originalEntrySeal:b.npcOrigin.seal,
+  individualOriginHash:p.originHash,techniqueId:ID,source:learned.originalSourceHash,
+  learnedAtMinute:learned.learnedAtMinute,owner:v[0],qiCost:learned.qiCost,damage:learned.damage,offM:0,
+  modifier:Math.floor((wisdom-10)/2)+2*rank,nonlethal:true,privateToGM:true,
+  requiresActualTacticalCommit:true,combatReady:false};
+}
 function privateStatus(s,p){
  if(s.mechanicsVersion===2){const learned=candidateStatus(s,p);return learned?[learned]:[];}
  if(!available(s,p))return [];
@@ -217,4 +247,4 @@ function recordStrike(s,ctx,roll){
  (r.rests||=[]).push(row);r.energy=energyAfter;
 }
 module.exports={ORIGIN,STRIKE,rows,nextDay,practical,replayStudy,replayStrike,afterDaily,privateStatus,
- profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus};
+ profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus,candidateContactProfile};
