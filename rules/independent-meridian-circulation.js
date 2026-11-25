@@ -32,8 +32,26 @@ function anatomy(p,d,minute,owner){
  const law=W.pressure({load:route.load,segments:route.segments.length,flawed:route.gates.filter(n=>gates[n-1].quality==='Flawed').length,seaPurity:p.originalMeridianSea.sea.purity,minutes:15});
  return {application:'route',routeId:route.id,gates:route.gates,segments:route.segments,sourceSeals:[form.seal,leg.mapSeal,leg.workSeal,...leg.gateSources],baseDC:law.dc};
 }
+// Bounded pressure-control work, not a new external technique. Every
+// pulse contributes its own real reserve cost; all must pass through the
+// same source-verified anatomy. The existing 1–3 pressure scope is NOT
+// a universal limit on high-stage circulation.
+function pattern(d){
+ const v=d?.pressureSequence;
+ if(v===undefined)return null;
+ if(d.application==='qi-strike'||!Array.isArray(v)||v.length<3||v.length>6||
+  !v.every(x=>int(x,1,3))||v[0]!==v.at(-1)||Math.max(...v)!==d.pressure||
+  v.some((x,i)=>i>0&&x===v[i-1])||!prose(d.actualPressureTransitionObservation)||
+  d.unassistedPressureTransitions!==true||d.noAdditionalAnatomyOrExternalOutput!==true)
+  return false;
+ const changes=v.slice(1).map((x,i)=>Math.sign(x-v[i])),
+  reversals=changes.filter((x,i)=>i>0&&x!==changes[i-1]).length,
+  symmetric=eq(v,[...v].reverse()),levels=new Set(v).size;
+ return {sequence:[...v],load:v.reduce((a,b)=>a+b,0),peak:Math.max(...v),levels,reversals,symmetric,
+  independentlyDesigned:d.independentlyDesignedPressureSequence===true};
+}
 function mastery(history,scope,minute){
- let degree=0,seals=[],stable=[],adverse=-1,current=[],pressure=0;
+ let degree=0,seals=[],stable=[],adverse=-1,current=[],pressure=0,adaptations=[],integrations=[],innovations=[],peakProof=[];
  const raise=(n,r)=>{if(n>degree){degree=n;seals=[...new Set([...seals,...r.map(x=>x.seal)])];}};
  for(const row of history){const q=row.source;if(q.completedMinute>minute||!q.accepted||!eq(q.scope,scope))continue;
   raise(1,[row]);if(!q.check?.success){adverse=q.completedMinute;current=[];pressure=0;continue;}
@@ -45,24 +63,46 @@ function mastery(history,scope,minute){
    const fresh=stable.find(x=>x.source.startMinute>=adverse&&x.source.witness.details.pressure!==q.witness.details.pressure&&['strong','exceptional'].includes(x.source.check.degree));
    if(fresh&&q.startMinute>=adverse){const tested=Math.max(q.witness.details.pressure,fresh.source.witness.details.pressure);if(tested>=pressure){pressure=tested;current=[fresh.seal,row.seal];}}
   }
+  const form=pattern(q.witness.details),fresh=x=>x.source.startMinute>=adverse;
+  if(clean&&form&&degree>=5&&q.startMinute>=adverse){
+   // Adaptation is a complete changed-pressure return, not another
+   // counted single-pressure success. Higher proofs use earlier actual
+   // same-scope patterns and preserve every source seal.
+   const base=stable.find(x=>fresh(x)&&!pattern(x.source.witness.details)&&['strong','exceptional'].includes(x.source.check.degree));
+   if(base&&form.levels>=2&&form.reversals>=1){raise(6,[base,row]);adaptations.push(row);}
+   const adapted=adaptations.find(x=>x!==row&&fresh(x)&&x.source.completedMinute<=q.startMinute&& !eq(pattern(x.source.witness.details).sequence,form.sequence));
+   if(degree>=6&&adapted&&form.levels===3&&form.reversals>=2){raise(7,[adapted,row]);integrations.push(row);}
+   const integrated=integrations.find(x=>x!==row&&fresh(x)&&x.source.completedMinute<=q.startMinute);
+   const known=stable.some(x=>eq(pattern(x.source.witness.details)?.sequence,form.sequence));
+   if(degree>=7&&integrated&&!known&&form.independentlyDesigned&&!form.symmetric&&form.levels===3&&form.reversals>=2){raise(8,[integrated,row]);innovations.push(row);}
+   const tested=innovations.find(x=>x!==row&&fresh(x)&&x.source.completedMinute<=q.startMinute&&eq(pattern(x.source.witness.details)?.sequence,form.sequence));
+   const context=require('./situational-difficulty').forActor(q.witness.details,'operation');
+   if(degree>=8&&tested&&form.independentlyDesigned&&form.peak===3&&q.check.degree==='exceptional'&&tested.source.check.degree==='exceptional'&&
+    !eq(require('./situational-difficulty').forActor(tested.source.witness.details,'operation')?.factors??[],context?.factors??[])){
+    raise(9,[tested,row]);peakProof=[tested.seal,row.seal];
+   }
+  }
   stable.push(row);
  }
- return {scope:structuredClone(scope),degree,sourceSeals:seals,currentSourceSeals:current,verifiedPressure:pressure,currentlyApplicable:degree>=5&&current.length===2,noStageOrTechnique:true};
+ return {scope:structuredClone(scope),degree,sourceSeals:seals,currentSourceSeals:current,verifiedPressure:pressure,currentlyApplicable:degree>=5&&current.length===2,noStageOrTechnique:true,...(adaptations.length?{adaptationSourceSeals:adaptations.map(x=>x.seal)}:{}),...(integrations.length?{integrationSourceSeals:integrations.map(x=>x.seal)}:{}),...(innovations.length?{innovationSourceSeals:innovations.map(x=>x.seal)}:{}),...(peakProof.length?{peakProof}: {})};
 }
 function profiles(p,minute){const history=rows(p),scopes=[];for(const {source:q} of history)if(q.accepted&&q.scope.application!=='qi-strike'&&q.completedMinute<=minute&&!scopes.some(x=>eq(x,q.scope)))scopes.push(q.scope);return scopes.map(x=>mastery(history,x,minute));}
 function plan(p,q,energy,history){
  const d=q.witness?.details,scope=anatomy(p,d,q.startMinute,q.owner);
  if(!scope||!eq(scope,q.scope)||energy.flow<d.pressure)return null;
  if(scope.application==='qi-strike'){
+  if(d.pressureSequence!==undefined)return null;
   if(history.some(x=>x.source.scope?.application==='qi-strike'&&x.source.accepted&&x.source.check?.success))return null;
   const spec=require('./independent-original-qi-strike').candidateSpecification(),D=require('./situational-difficulty');
   return {dc:D.derive(scope.baseDC,D.forActor(d,'operation')).dc,qiSpent:spec.qiCost,staminaSpent:1,control:null};
  }
- const v=mastery(history,scope,q.startMinute),baseQi=d.pressure+1,control=v.currentlyApplicable&&d.pressure<=v.verifiedPressure?{sourceSeals:v.currentSourceSeals,overheadSaved:1}:null;
+ const form=pattern(d);if(form===false)return null;
+ const v=mastery(history,scope,q.startMinute);if(form&&(!v.currentlyApplicable||v.degree<5))return null;
+ const baseQi=form?form.load+1:d.pressure+1,control=v.currentlyApplicable&&d.pressure<=v.verifiedPressure?{sourceSeals:v.currentSourceSeals,overheadSaved:1}:null;
  // Only one unit of local exercise overhead; actual circulated pressure
  // remains paid. No effect on other techniques, reserves or gate quality.
  const D=require('./situational-difficulty');
- return {dc:D.derive(scope.baseDC+d.pressure,D.forActor(d,'operation')).dc,qiSpent:baseQi-(control?.overheadSaved??0),staminaSpent:1,control};
+ return {dc:D.derive(scope.baseDC+d.pressure+(form?form.reversals:0),D.forActor(d,'operation')).dc,qiSpent:baseQi-(control?.overheadSaved??0),staminaSpent:1,control};
 }
 function witnessValid(q,p){
  const w=q.witness,d=w?.details,E=require('../engine');
@@ -116,4 +156,4 @@ function work(s,{actorId,witnessIndex,...extra}={}){
  return {actorId,independentlyAccepted:q.accepted,success:!!q.check?.success,elapsedMinutes:q.actualMinutes,qiSpent:q.qiSpent,observableInjury:!eq(q.woundsBefore,q.woundsAfter),
   ...(scope.application==='qi-strike'?{techniqueId:'qi_strike',learned:!!q.check?.success,noAutomaticStageOrCombatGrant:true}: {noStageOrTechnique:true})};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,rows,anatomy,mastery,profiles,plan,replay,work:(s,p)=>C.atomic(s,t=>work(t,p))});
+module.exports=Object.freeze({ORIGIN,WITNESS,rows,anatomy,pattern,mastery,profiles,plan,replay,work:(s,p)=>C.atomic(s,t=>work(t,p))});
