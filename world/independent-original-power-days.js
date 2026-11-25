@@ -607,7 +607,8 @@ function afterDaily(s,w,life,activity,day){
   return (Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.arcane)?milestone(s,ctx,'arcane'):dailyPractice(s,ctx,'arcane'))??(ctx.actor.originalArcaneCore?.coreIgnited?require('../rules/independent-arcane-structural-control').afterDaily(s,ctx):null);
  }
  if(s.mechanicsVersion===2&&system==='soul'){
-  if(ctx.actor.originalFirstPowerMilestones?.soul)return ctx.actor.originalSoulThreadTwo?.completed?(ctx.actor.originalSoulLatticeThree?.formed?require('../rules/independent-original-higher-architectures').afterSoulDaily(s,ctx):require('../rules/independent-original-soul-lattice-three').afterDaily(s,ctx)):require('../rules/independent-original-soul-thread-two').afterDaily(s,ctx);
+  if(ctx.actor.originalFirstPowerMilestones?.soul)return ctx.actor.originalSoulLatticeThree?.formed?require('../rules/independent-original-higher-architectures').afterSoulDaily(s,ctx):
+   ((ctx.actor.originalSoulThreadTwo?.completed?require('../rules/independent-original-soul-lattice-three').afterDaily(s,ctx):require('../rules/independent-original-soul-thread-two').afterDaily(s,ctx))??require('../rules/independent-retained-early-soul-perception').afterDaily(s,ctx));
   return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.soul)?milestone(s,ctx,'soul'):dailyPractice(s,ctx,'soul');
  }
  if(s.mechanicsVersion===2&&system==='body'){

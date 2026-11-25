@@ -13,10 +13,14 @@ function replay(s,p,r){
  if(!rite)return rows.length?null:{currentReserve:0,maxReserve:0};
  const cap=rite.source.effect?.maxSoulReserve;
  if(!Number.isInteger(cap)||cap<1||rite.source.effect.soulReserve!==0)return null;
- let currentReserve=0,lastEnd=rite.source.startMinute+rite.source.actualMinutes;
+ let currentReserve=0,lastEnd=rite.source.startMinute+rite.source.actualMinutes,lastDay=rite.source.day;
  const checkedHistory={offscreen:false,witnessed:false},days=new Set();
  for(const row of rows){
   const q=row?.source;
+  if(q?.origin==='candidate-independent-retained-early-soul-perception-v1'){
+   if(!require('../rules/independent-retained-early-soul-perception').validRow(s,p,row,{owner:'early',phase:1,formationSeal:rite.seal,reserve:currentReserve,capacity:cap,lastDay,lastEnd}))return null;
+   currentReserve=q.reserveAfter;lastDay=q.day;lastEnd=q.completedMinute;continue;
+  }
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||
    q.individualOriginHash!==p.originHash||q.structureSeal!==rite.seal||
    q.originalCombatEntrySeal!==s.table?.combatants?.['npc_'+p.id]?.npcOrigin?.seal||

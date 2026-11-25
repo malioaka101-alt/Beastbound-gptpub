@@ -69,7 +69,7 @@ function verify(s,p){
  if(candidate?!H.validSeed(s,p,'soul',r.candidateHandoff):r.candidateHandoff!==undefined)return false;
  let reserve=candidate?r.candidateHandoff.balance:base.initialReserve,maximum=base.initialReserve,
   stability=ORIGINAL_HUMAN_SOUL_STABILITY,links=freshLinks(),
-  integrated=false,completed=false,integrity=null,
+  integrated=false,completed=false,integrity=null,completionSeal=null,
   lastDay=-1,lastEnd=candidate?r.candidateHandoff.minute:0;
  if(candidate&&r.sessions.length&&(r.sessions[0].source?.origin!==ORIGIN||r.sessions[0].source.startMinute!==lastEnd))return false;
  const nights=new Set();
@@ -78,6 +78,10 @@ function verify(s,p){
   if(candidate&&q?.origin===H.NIGHT){
    if(row.seal!==hash(q)||!H.validNight(s,p,'soul',q,lastEnd,nights,reserve,maximum,ORIGINAL_EIGHT_HOUR_SOUL_RECOVERY))return false;
    reserve=q.after;lastEnd=q.completedMinute;continue;
+  }
+  if(candidate&&q?.origin==='candidate-independent-retained-early-soul-perception-v1'){
+   if(!require('./independent-retained-early-soul-perception').validRow(s,p,row,{owner:'thread',phase:completed?2:1,formationSeal:completionSeal??base.hash,reserve,capacity:maximum,lastDay,lastEnd}))return false;
+   reserve=q.reserveAfter;lastDay=q.day;lastEnd=q.completedMinute;continue;
   }
   if(candidate&&q?.origin!==ORIGIN)return false;
   if(q?.origin==='source-owned-independent-professional-energy-v1'){
@@ -162,7 +166,7 @@ function verify(s,p){
    stability=Law.stabilityAfter(stability,result);
    links=formed.links;integrated=formed.integrated;
    if(Law.formed(links,integrated)){
-    completed=true;integrity=Law.integrity(margin);
+    completed=true;integrity=Law.integrity(margin);completionSeal=row.seal;
     maximum=Build.soulProfile(2,{will:base.will}).soulReserve;
    }
   }

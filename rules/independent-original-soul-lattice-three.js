@@ -155,6 +155,10 @@ function verify(s,p){
    if(row.seal!==hash(q)||!H.validNight(s,p,'soul',q,lastEnd,processedNights,reserve,maximum,3))return false;
    reserve=q.after;lastEnd=q.completedMinute;continue;
   }
+  if(candidate&&q?.origin==='candidate-independent-retained-early-soul-perception-v1'){
+   if(formed||!require('./independent-retained-early-soul-perception').validRow(s,p,row,{owner:'lattice',phase:2,formationSeal:base.source,reserve,capacity:maximum,lastDay,lastEnd}))return false;
+   reserve=q.reserveAfter;lastDay=q.day;lastEnd=q.completedMinute;continue;
+  }
   if(candidate&&q?.origin!==ORIGIN)return false;
   if(q?.origin==='source-owned-independent-professional-energy-v1'){
    if(!require('./independent-original-civic-practice').validEnergy(s,p,row,'soul','lattice',reserve,maximum,lastEnd))return false;

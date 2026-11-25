@@ -18,6 +18,10 @@ on:
       - rules/independent-original-higher-architectures.js
       - tests/rework-189-p6-independent-higher-architectures.test.js
       - tests/rework-189-p6-independent-later-reserve.test.js
+      - rules/independent-retained-early-soul-perception.js
+      - rules/independent-original-soul-thread-two.js
+      - rules/independent-original-soul-lattice-three.js
+      - world/independent-soul-night-reserve.js
   workflow_dispatch:
 permissions:
   contents: read

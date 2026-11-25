@@ -11,6 +11,7 @@ function timeline(p){
    const q=row?.source;
    if(q?.origin==='candidate-independent-arcane-structural-control-v1')kind='higher-architecture';
    if(q?.origin==='source-earned-independent-soul-ethical-application-v1')kind=q.kind==='perception'?'soul-perception':'soul-application';
+   if(q?.origin==='candidate-independent-retained-early-soul-perception-v1')kind='soul-perception';
    if(kind==='living-physique'&&q?.kind==='sustain'&&q.upkeepProtocol===1)kind='body-upkeep';
    if(!q)throw Error('Missing candidate skill source');
    const proof=kind==='field'?q.candidateSurvivalSkillBefore!==undefined:kind==='anchor'?q.candidate!==undefined:q.skillBefore!==undefined;
@@ -37,6 +38,7 @@ function timeline(p){
   if(!groups[system])throw Error('Unsupported candidate skill owner');
   add(r.sessions,groups[system],'early');
  }
+ add(p.originalEarlyDisciplinePreparation?.soul?.soulRests?.filter(x=>x.source.origin==='candidate-independent-retained-early-soul-perception-v1'),'cultivation','soul-perception');
  add(p.originalEarlyDisciplinePreparation?.arcane?.manaRests?.filter(x=>x.source.origin==='candidate-independent-arcane-structural-control-v1'),'arcana','higher-architecture');
  add(p.meridianTraining?.sessions,'cultivation','foundation');
  add(p.originalMeridianLadder?.awakening?.sessions,'cultivation','awakening');

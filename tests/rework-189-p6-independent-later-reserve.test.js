@@ -23,9 +23,10 @@ function fixture(system,available=4){
   night={verifiedNight:(state,actor,q)=>q.actorId===actorId&&q.originalCombatEntrySeal==='body'&&q.completedMinute<=state.world.minutes&&['offscreen','witnessed'].includes(q.sourceKind)&&
    q.originalNightSeal==='original-night-'+q.completedMinute};
  const H=load('../rules/independent-later-reserve-handoff',{'node:crypto':Crypto,'./build':Build,'../world/independent-meridian-night-qi':night});
- const common={'node:crypto':Crypto,'./core':Core,'./combat':{harm:(_s,c)=>{c.wounds[0]++;}},'./build':Build,
+ let Perception;const proofDays=new Map();
+ const common={'./independent-retained-early-soul-perception':{validRow:(...a)=>Perception.validRow(...a)},'node:crypto':Crypto,'./core':Core,'./combat':{harm:(_s,c)=>{c.wounds[0]++;}},'./build':Build,
   './independent-original-discipline-preparation':early,'./independent-later-reserve-handoff':H,
-  '../world/independent-original-power-days':{opportunityEvidence:()=>({actual:true,privatePhysicalSite:'crossing'}),verifyEvidence:()=>true},
+  '../world/independent-original-power-days':{opportunityEvidence:ctx=>structuredClone(proofDays.get(ctx.workDay)??{actual:true,privatePhysicalSite:'crossing'}),verifyEvidence:(_s,_p,q)=>q.origin!=='candidate-independent-retained-early-soul-perception-v1'||JSON.stringify(q.offscreenOpportunity)===JSON.stringify(proofDays.get(q.day))},
   './independent-original-basic-techniques':{ORIGIN:'legacy-study'},'./independent-arcane-external-mana':{ORIGIN:'legacy-external'}};
  const owner=arc?load('../rules/independent-original-arcane-circle-two',{...common,'./arcane-shared-original-circle-two':require('../rules/arcane-shared-original-circle-two')}):
   load('../rules/independent-original-soul-thread-two',{...common,'./soul-shared-original-threading':require('../rules/soul-shared-original-threading')});
@@ -35,12 +36,13 @@ function fixture(system,available=4){
    './soul-shared-original-threading':require('../rules/soul-shared-original-threading'),'./soul-shared-original-resonance-lattice':require('../rules/soul-shared-original-resonance-lattice'),
    './first-stage-senses':{ownSoulPerceptionSpec:(wis)=>({dc:12,modifier:Math.floor((wis-10)/2)+2,reserveCost:2,minutes:6})}});
  const recovery=arc?load('../world/independent-arcane-night-mana',{'node:crypto':Crypto,'../rules/build':Build,'./independent-meridian-night-qi':night,'../rules/independent-original-arcane-circle-two':owner,'../rules/independent-original-arcane-matrix-three':third}):
-  load('../world/independent-soul-night-reserve',{'node:crypto':Crypto,'./independent-meridian-night-qi':night,'../rules/independent-original-soul-thread-two':owner,'../rules/independent-original-soul-lattice-three':third});
+  load('../world/independent-soul-night-reserve',{'../rules/independent-original-discipline-preparation':early,'../rules/independent-retained-early-soul-perception':{validRow:(...a)=>Perception.validRow(...a)},'node:crypto':Crypto,'./independent-meridian-night-qi':night,'../rules/independent-original-soul-thread-two':owner,'../rules/independent-original-soul-lattice-three':third});
+ if(!arc)Perception=load('../rules/independent-retained-early-soul-perception',{...common,'./first-stage-senses':require('../rules/first-stage-senses'),'../world/person-presence':{historicalEmergentShift:()=>true},'../world/lived-places':{location:()=>({biome:'settlement'})},'./independent-candidate-skills':{...Skills,verifySources:(state,a)=>{try{Skills.timeline(a);return recovery.replay(state,a,a.originalEarlyDisciplinePreparation.soul)?.currentReserve===a.originalFirstPowerMilestones.soul.soulReserve&&owner.verify(state,a)&&third.verify(state,a);}catch{return false;}}}});
  const ctx={actor:p,body,workDay:1,site:'crossing',originalShiftHash:'shift'};
  function choose(accepted){
   for(let seed=1;seed<100000;seed++){const z={rngState:seed},choice=Core.die(z,100),roll=Core.die(z,20);if(accepted?choice<=59&&roll===20:choice>59){p.rngState=seed;return;}}throw Error('fixture seed');
  }
- return {s,p,body,ctx,owner,third,recovery,H,arc,choose,earlierSnapshot,record:()=>arc?p.originalArcaneCircleTwo:p.originalSoulThreadTwo};
+ return {s,p,body,ctx,owner,third,recovery,H,arc,choose,earlierSnapshot,Perception,proofDays,record:()=>arc?p.originalArcaneCircleTwo:p.originalSoulThreadTwo};
 }
 test('candidate Second Circle and Thread use original checks and exactly one verified earlier reserve',()=>{
  for(const k of ['arcane','soul']){
@@ -307,4 +309,31 @@ for(const peak of [false,true])test(peak?'all four early Arcane scopes earn pers
  A.ok(['map','practice','form','matrixFeedback','dynamicReconfiguration'].every(k=>seen.has(k)));
  A.equal(higher.privateStatus(s,get(),'arcane').intermediateStages.some(x=>x.name==='Circle-Lattice Stabilisation'),true);
  console.log('P6 controlled source-derived Fourth Circle research, genuine component checks and frozen Matrix reserve PASS');
+});
+
+test('Retained early Soul perception conserves original Phase I, Thread and unformed Lattice reserve through verified handoffs',()=>{
+ const f=fixture('soul'),{s,p,body,ctx,owner,third,recovery,Perception,proofDays}=f;
+ const early=p.originalEarlyDisciplinePreparation.soul,first=p.originalFirstPowerMilestones.soul,root=early.sessions[0];
+ root.source.effect={maxSoulReserve:first.maxSoulReserve,soulReserve:0};root.seal=hash(root.source);first.originalSourceHash=root.seal;early.soulRests=[];first.soulReserve=0;
+ body.stamina=body.maxStamina=30;
+ function night(day){s.world.minutes=day*1440;return recovery.afterNight(s,p,{seal:'original-night-'+s.world.minutes,source:{endMinute:s.world.minutes,completedDay:day}});}
+ function daily(day,choice=true){
+  s.world.minutes=(day+1)*1440;f.choose(choice);
+  Object.assign(ctx,{workDay:day,originalShift:{hash:'shift'},dailyActivity:{action:'practice',focus:'soul'},condition:{}});
+  proofDays.set(day,{day,privatePhysicalSite:'crossing',originalShiftProof:ctx.originalShift});
+  const clock=s.world.minutes,sta=body.stamina,log=JSON.stringify(s.log),skill=Skills.timeline(p).read(),out=Perception.afterDaily(s,ctx);
+  A.ok(out);A.equal(s.world.minutes,clock);A.equal(body.stamina,sta);A.equal(JSON.stringify(s.log),log);A.deepEqual(Skills.timeline(p).read(),skill);A.equal(Perception.afterDaily(s,ctx),null);
+  A.equal(s.rngState,777);A.equal(s.player.soul.reserve,99);return out;
+ }
+ night(1);A.equal(daily(1,false).actualReserveSpent,0);night(2);const before=first.soulReserve;
+ A.equal(daily(2).actualReserveSpent,2);A.equal(first.soulReserve,before-2);A.equal(early.soulRests.at(-1).source.phase,1);
+ night(3);ctx.workDay=3;s.world.minutes=4*1440;f.choose(true);A.equal(owner.afterDaily(s,ctx).originalSoulReserveSpent,2);A.equal(f.record().completed,true);
+ const frozen=JSON.stringify(early),r=f.record();night(4);const threadBalance=r.reserveRemaining;
+ A.equal(daily(4).phase,2);A.equal(r.reserveRemaining,threadBalance-2);A.equal(r.sessions.at(-1).source.check.modifier,5+2+2*Skills.at(p,'soul',r.sessions.at(-1).source.minute).rank);
+ A.equal(owner.verify(s,p),true);night(5);
+ const frozenThread=JSON.stringify(r);ctx.workDay=5;s.world.minutes=6*1440;f.choose(true);A.ok(third.afterDaily(s,ctx));
+ A.equal(p.originalSoulLatticeThree.mapped,true);night(6);const lattice=p.originalSoulLatticeThree,stock=lattice.reserveRemaining;
+ A.equal(daily(6).phase,2);A.equal(lattice.reserveRemaining,stock-2);A.equal(lattice.formed,false);
+ A.equal(third.verify(s,p),true);A.equal(JSON.stringify(early),frozen);A.equal(JSON.stringify(r),frozenThread);
+ const bad=structuredClone(p),row=bad.originalSoulLatticeThree.sessions.at(-1);row.source.formationSeal='foreign';row.seal=hash(row.source);A.equal(third.verify(s,bad),false);
 });
