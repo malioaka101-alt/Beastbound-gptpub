@@ -356,12 +356,15 @@ test('First Circle technique study pays the original early Mana reserve and surv
  const day=2,start=day*1440+600,end=start+120,daily={origin:'independent-person-daily-life-v1',actorId:p.actorId,identityHash:p.originHash,day:day+1,action:'study',focus:'arcane',rngBefore:17},
   lifeRng={rngState:daily.rngBefore};
  for(let i=0;i<3;i++)Core.die(lifeRng,100);daily.rngAfter=lifeRng.rngState;
- const opportunity={independentDailySourceHash:hash(daily),privatePhysicalSite:'crossing'},
-  Study=load('../rules/independent-original-basic-techniques',{'node:crypto':Crypto,'./core':Core,'./build':Build,'./self-taught-basic-techniques':Self,'./combat':require('../rules/combat'),
+ const opportunity={independentDailySourceHash:hash(daily),privatePhysicalSite:'crossing'},proofs=new Map([[day,opportunity]]);
+ let Night;
+ const Study=load('../rules/independent-original-basic-techniques',{'node:crypto':Crypto,'./core':Core,'./build':Build,'./self-taught-basic-techniques':Self,'./combat':require('../rules/combat'),
    '../world/lived-places':{location:()=>({biome:'settlement'})},
-   '../world/independent-original-power-days':{verifyStudyEvidence:(_s,_p,q)=>JSON.stringify(q.offscreenOpportunity)===JSON.stringify(opportunity)},
+   '../world/independent-original-power-days':{verifyStudyEvidence:(_s,_p,q)=>JSON.stringify(q.offscreenOpportunity)===JSON.stringify(proofs.get(q.day))},
+   './creation-design':require('../rules/creation-design'),
+   './independent-arcane-external-mana':{techniqueAccount:(state,actor)=>{const v=Night.replay(state,actor,actor.originalEarlyDisciplinePreparation.arcane);return v?{v:{owner:'early',stage:1,mana:v.currentMana,capacity:cap}}:null;}},
    './arcane-spark':require('../rules/arcane-spark'),'./arcane-ward':require('../rules/arcane-ward'),'./independent-candidate-skills':Skills,'../engine':E});
- const Night=load('../world/independent-arcane-night-mana',{'node:crypto':Crypto,'../rules/build':Build,'./independent-meridian-night-qi':{verifiedNight:()=>true},
+ Night=load('../world/independent-arcane-night-mana',{'node:crypto':Crypto,'../rules/build':Build,'./independent-meridian-night-qi':{verifiedNight:()=>true},
   '../rules/independent-original-arcane-circle-two':Circle,'../rules/independent-original-basic-techniques':Study,'../rules/independent-arcane-external-mana':External});
  const night=(completedDay,before,restored)=>row({origin:Night.ORIGIN,actorId:p.actorId,individualOriginHash:p.originHash,originalCombatEntrySeal:'body',
   completedDay,completedMinute:completedDay*1440,structureSeal:first.seal,manaBefore:before,capacity:cap,restoredMana:restored,manaAfter:before+restored});
@@ -390,4 +393,70 @@ test('First Circle technique study pays the original early Mana reserve and surv
  const other=id==='arcane_spark'?'arcane_ward':'arcane_spark';
  A.equal(Study.plan(Study.rows(p,'early'),day+2,3,true).techniqueId,other);
  const frozen=JSON.stringify(p);A.equal(H.validSeed(s,p,'arcane',{...handoff,balance:handoff.balance+1}),false);A.equal(JSON.stringify(p),frozen);
+ // Continue the same actual journal: a second basic form, then personally
+ // chosen low-output formula study with its original budget and PP.
+ function dailyAttempt(at,preferred,success){
+  s.world.minutes=(at+1)*1440;const begin=at*1440+600,finish=begin+120;
+  const prior=Study.rows(p,'early'),account=p.originalArcaneCore.currentMana;
+  let life,next;for(let seed=1;seed<100000;seed++){
+   const random={rngState:seed};for(let k=0;k<3;k++)Core.die(random,100);
+   next=Study.plan(prior,at,random.rngState,true);
+   if(next&&(next.variationMode??next.techniqueId)===preferred){
+    life={...daily,day:at+1,rngBefore:seed,rngAfter:random.rngState};break;
+   }
+  }
+  A.ok(life);const evidence={independentDailySourceHash:hash(life),privatePhysicalSite:'crossing'};proofs.set(at,evidence);
+  const law=next.variationMode?Study.variationLaw(next.variationMode):null,cost=law?.energy??Study.formula(next.techniqueId).t.energyCost,
+   before=Skills.at(p,'arcane',begin),after=structuredClone(before);
+  let q,rng;for(let seed=1;seed<100000;seed++){
+   const random={rngState:seed};const check=Study.practical(p,next.techniqueId,Core.die(random,20),0,before.rank,next.variationMode);
+   if(check.success===success){q=check;rng={rngBefore:seed,rngAfter:random.rngState};break;}
+  }
+  A.ok(q);E.applySkillPractice(after,q.success?2:1,Math.floor(at/6));
+  const receipt=row({...source,...next,...rng,...(law?{variationLaw:law}:{}),day:at,startMinute:begin,endMinute:finish,completedMinute:finish,
+   dailyActivity:life,offscreenOpportunity:evidence,skillBefore:before,skillAfter:after,manaBefore:account,manaSpent:cost,manaAfter:account-cost,
+   staminaAfter:8-1-(q.degree==='severe failure'?1:0),check:q,learned:q.success});
+  A.equal(Study.verifyRow(s,p,receipt,'early',1,account,cap,at*1440,prior),true);
+  r.manaRests.push(receipt);p.originalArcaneCore.currentMana=receipt.source.manaAfter;
+  A.equal(Night.replay(s,p,r).currentMana,account-cost);return receipt;
+ }
+ function restore(at){const before=p.originalArcaneCore.currentMana,delta=Math.min(Circle.ORIGINAL_EIGHT_HOUR_MANA_RECOVERY,cap-before);
+  r.manaRests.push(night(at,before,delta));p.originalArcaneCore.currentMana+=delta;}
+ // Day 3's actual night receipt is already present.
+ const second=dailyAttempt(day+1,other,true);A.equal(second.source.manaSpent,2);
+ restore(day+2);
+ const fail=dailyAttempt(day+2,'economy',false);A.equal(fail.source.manaSpent,1);A.equal(Study.privateVariations(s,p).length,0);
+ restore(day+3);
+ const success=dailyAttempt(day+3,'economy',true);
+ const modes=Study.privateVariations(s,p);A.equal(modes.length,1);A.equal(modes[0].law.formula.mana,1);
+ A.equal(modes[0].law.formula.castingDC,11);A.equal(modes[0].originalSourceHash,success.seal);
+ A.equal(Study.privateStatus(s,p).length,2,'A variation is not a second copy of the ordinary learned spell');
+ A.equal(Study.privateStatus(s,p).find(x=>x.techniqueId==='arcane_spark').originalSourceHash,success.source.baseTechniqueSeal);
+ const incorrect=structuredClone(r);incorrect.manaRests.at(-1).source.baseTechniqueSeal='foreign';incorrect.manaRests.at(-1).seal=hash(incorrect.manaRests.at(-1).source);
+ A.equal(Night.replay(s,p,incorrect),null);
+ const successor=H.seed(s,p,'arcane',s.world.minutes);A.equal(H.validSeed(s,p,'arcane',successor),true);
+ // Controlled person-presence boundary only; the teaching source is the
+ // exact successful paid original NPC receipt above, verified by Night.
+ const teacher=p,minute=s.world.minutes,learner='player-fixture',shift={source:'controlled-present-teacher',hash:'shift'};
+ teacher.fatigue=0;s.world.location='crossing';s.player.capabilityProfile={grouped:{source:{actorId:learner}}};
+ const Mentor=load('../rules/self-taught-basic-techniques',{'node:crypto':Crypto,'../engine.js':E,'./core':Core,'./build':Build,'./world':{},
+  './unified':{currentNpcWoundCondition:()=>({workAndOrdinaryPracticeBlocked:false})},'./earned-practice':{},'./combat':{},
+  '../world/simulation':{peek:()=>({emergentPeople:{people:{person_1:teacher}}})},'../world/emergent-people':{verify:(_w,a)=>a===teacher},
+  '../world/person-presence':{resolve:(_w,id,site)=>id===teacher.actorId&&site==='crossing'?{presence:shift}:null,
+   historicalEmergentShift:(a,z,site,at)=>a===teacher&&z.hash===shift.hash&&site==='crossing'&&at===minute},
+  './independent-original-basic-techniques':Study,'./independent-original-qi-strike':{}});
+ const phrase='The personally demonstrated lower output formula uses a harmless dry explanation of its verified construction and controlled return.';
+ const reply={type:'story',day:E.day(s),time:E.clock(s),text:phrase,details:{origin:Mentor.MENTOR_WITNESS,teacherId:teacher.actorId,learnerId:learner,location:'crossing',
+  techniqueId:'arcane_spark',variationMode:'economy',decision:'accepted',medium:'dry-demonstration',learnedSourceHash:success.seal,
+  actualExplanation:phrase,actualCorrection:phrase,independentTeacherReply:phrase,noActivePowerOrPaidWork:true,noAutomaticLearningOrRedistribution:true}};
+ const guided=Mentor.mentorKnowledge(s,'arcane_spark','economy',minute,reply);A.equal(guided.bonus,1);A.equal(guided.noAutomaticLearning,true);
+ A.equal(Mentor.replayMentor(s,'arcane_spark','economy',minute,guided,'crossing').learnedSourceHash,success.seal);
+ const refused=structuredClone(reply);refused.details.decision='declined';A.throws(()=>Mentor.mentorKnowledge(s,'arcane_spark','economy',minute,refused),/consenting teacher/);
+ const falseClaim=structuredClone(reply);falseClaim.details.learnedSourceHash=second.seal;A.throws(()=>Mentor.mentorKnowledge(s,'arcane_spark','economy',minute,falseClaim),/no verified prior personal knowledge/);
+ const manual=structuredClone(reply);manual.details.medium='supervised-manual';A.throws(()=>Mentor.mentorKnowledge(s,'arcane_spark','economy',minute,manual),/consenting teacher/);
+ Object.assign(manual.details,{actualProvidedPage:phrase,teacherOwnAuthoredMethod:true,permissionForThisReading:true});
+ const written=Mentor.mentorKnowledge(s,'arcane_spark','economy',minute,manual);A.equal(written.medium,'supervised-manual');A.equal(written.noRankOrInheritanceByName,true);
+ const bad=structuredClone(written);bad.reply.details.permissionForThisReading=false;A.throws(()=>Mentor.replayMentor(s,'arcane_spark','economy',minute,bad,'crossing'),/consenting teacher/);
+ A.throws(()=>Mentor.replayMentor(s,'arcane_spark','economy',minute,written,'academy'),/scene altered/);
+ A.equal(s.rngState,undefined,'Reading verification does not make a player check'); 
 });
