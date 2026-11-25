@@ -58,7 +58,7 @@ function dailyValid(s,p,q){
   require('../world/independent-original-power-days').verifyStudyEvidence(s,p,q)&&
   Places.location(s,off.privatePhysicalSite)?.biome==='settlement';
 }
-function variationLaw(mode,properties,id='arcane_spark',protocol){return require('./creation-design').variantLaw({system:'arcane',techniqueId:id,...(protocol===3?{developmentBasis:'formed-architecture'}:{})},mode,properties);}
+function variationLaw(mode,properties,id='arcane_spark',protocol){return require('./creation-design').variantLaw({system:'arcane',techniqueId:id,...([3,4].includes(protocol)?{developmentBasis:'formed-architecture'}:{})},mode,properties);}
 // Original study owner, not another progress track. A real owned page
 // can suggest its precise composition; otherwise the independent daily
 // decision seed supplies an unlearned supported combination of properties.
@@ -104,6 +104,22 @@ function architectureCompositionPlan(history,day,seed,stage,guide){
  if(!require('./creation-design').arcaneCompositionFits(stage,law))return null;
  return {techniqueId:id,studyDay:1,variationMode:'composed',baseTechniqueSeal:null,composition:law.properties,compositionProtocol:3};
 }
+// The individual has already chosen real Arcane study that day. Use its
+// existing decision seed to distinguish experimental work from ordinary
+// learning; do not consume a second random draw or invent an opportunity.
+// Every candidate is an unlearned supported local operating envelope.
+function autonomousCompositionPlan(history,day,seed,stage){
+ if(!int(seed,1,4294967295)||!int(stage,1,9)||history.at(-1)?.source.day>=day||seed%3!==0)return null;
+ const choices=[];
+ for(const id of IDS)for(const {properties} of require('./creation-design').arcaneCompositionOptions(id,stage)){
+  if(history.some(x=>x.source.techniqueId===id&&x.source.learned&&x.source.variationMode==='composed'&&eq(x.source.composition,properties)))continue;
+  choices.push({techniqueId:id,studyDay:1,variationMode:'composed',baseTechniqueSeal:null,composition:properties,compositionProtocol:4});
+ }
+ return choices.length?choices[Math.floor(seed/3)%choices.length]:null;
+}
+function techniqueAptitude(s,p,kind){
+ return require('./technique-architecture').aptitude(s,'arcane',kind,p.actorId);
+}
 // A known or unsuitable first page must not hide a later usable owned method.
 // This is a read-only choice from real source proofs, not a learning roll.
 function selectGuidedComposition(history,day,seed,stage,guides){
@@ -117,9 +133,9 @@ function* ownedCompositionGuidance(s,p,history,start){
  const custody=require('./independent-material-custody');
  for(const id of IDS)yield* custody.independentStudyOptions(s,p,id,'composed',start);
 }
-function practical(p,id,roll,penalty,rank=0,mode,guidance=0,properties,protocol){
+function practical(p,id,roll,penalty,rank=0,mode,guidance=0,properties,protocol,aptitudeModifier=0){
  const {t}=formula(id),dc=mode===undefined?t.dc:variationLaw(mode,properties,id,protocol).baseDC,
-  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*rank-penalty+guidance,
+  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*rank-penalty+guidance+aptitudeModifier,
   margin=roll+modifier+Core.naturalAdjustment(roll)-dc;
  return {roll,modifier,dc,margin,degree:Core.degree(margin),success:margin>=0};
 }
@@ -143,16 +159,22 @@ function verifyRow(s,p,row,owner,stage,mana,capacity,previousEnd,history){
  const guidance=q.manuscriptGuidance===undefined?null:candidate?require('./independent-material-custody').independentStudyGuidance(s,p,q.techniqueId,q.variationMode,q.startMinute,q.manuscriptGuidance):null;
  if(q.manuscriptGuidance!==undefined&&(!guidance||!eq(q.manuscriptGuidance,guidance)))return false;
  const composed=q.variationMode==='composed';
- if(composed&&!candidate||!composed&&(q.composition!==undefined||q.compositionProtocol!==undefined)||q.compositionProtocol!==undefined&&![2,3].includes(q.compositionProtocol))return false;
- if(q.compositionProtocol===3&&(!guidance||!require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed))return false;
- const expected=composed?(q.compositionProtocol===3?architectureCompositionPlan(history,q.day,q.dailyActivity.rngAfter,stage,guidance):q.compositionProtocol===2?familyCompositionPlan(history,q.day,q.dailyActivity.rngAfter,stage,guidance):compositionPlan(history,q.day,q.dailyActivity.rngAfter,stage,guidance)):plan(history,q.day,q.dailyActivity.rngAfter,candidate,q.variationMode===undefined);
+ if(composed&&!candidate||!composed&&(q.composition!==undefined||q.compositionProtocol!==undefined)||q.compositionProtocol!==undefined&&![2,3,4].includes(q.compositionProtocol))return false;
+ if([3,4].includes(q.compositionProtocol)&&(!require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed||q.compositionProtocol===3&&!guidance||q.compositionProtocol===4&&(guidance||!q.techniqueAptitude)))return false;
+ let aptitude=null;
+ if(q.techniqueAptitude!==undefined){
+  if(!candidate)return false;
+  try{aptitude=techniqueAptitude(s,p,guidance||q.variationMode===undefined?'acquisition':'invention');}catch{return false;}
+  if(!eq(q.techniqueAptitude,aptitude))return false;
+ }
+ const expected=composed?(q.compositionProtocol===4?autonomousCompositionPlan(history,q.day,q.dailyActivity.rngAfter,stage):q.compositionProtocol===3?architectureCompositionPlan(history,q.day,q.dailyActivity.rngAfter,stage,guidance):q.compositionProtocol===2?familyCompositionPlan(history,q.day,q.dailyActivity.rngAfter,stage,guidance):compositionPlan(history,q.day,q.dailyActivity.rngAfter,stage,guidance)):plan(history,q.day,q.dailyActivity.rngAfter,candidate,q.variationMode===undefined);
  if(!expected||expected.techniqueId!==q.techniqueId||expected.studyDay!==q.studyDay||
   expected.variationMode!==q.variationMode||expected.baseTechniqueSeal!==q.baseTechniqueSeal||!eq(expected.composition,q.composition)||expected.compositionProtocol!==q.compositionProtocol)return false;
  const variation=q.variationMode===undefined?null:variationLaw(q.variationMode,q.composition,q.techniqueId,q.compositionProtocol);
  if(variation?!eq(q.variationLaw,variation):q.variationLaw!==undefined)return false;
  const {t}=formula(q.techniqueId),final=candidate||q.studyDay===Self.DAYS,
   skill=candidate?require('./independent-candidate-skills').at(p,'arcane',q.startMinute):null,
-  rng={rngState:q.rngBefore},check=final?practical(p,q.techniqueId,Core.die(rng,20),q.woundPenalty,skill?.rank||0,q.variationMode,guidance?.bonus||0,q.composition,q.compositionProtocol):null;
+  rng={rngState:q.rngBefore},check=final?practical(p,q.techniqueId,Core.die(rng,20),q.woundPenalty,skill?.rank||0,q.variationMode,guidance?.bonus||0,q.composition,q.compositionProtocol,aptitude?.modifier||0):null;
  if(candidate){if(!eq(q.skillBefore,skill))return false;const after=structuredClone(skill);require('../engine').applySkillPractice(after,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillAfter,after))return false;}
  const cost=final?(variation?.energy??t.energyCost):0,fatigue=(candidate?1:0)+(check?.degree==='severe failure'?1:0);
  return mana>=cost&&q.manaSpent===cost&&q.manaAfter===mana-cost&&
@@ -171,8 +193,10 @@ function afterDaily(s,ctx){
  const start=ctx.workDay*1440+600,end=start+120,previousEnd=account.lastEnd,
   history=rows(p),seed=ctx.dailyActivity.rngAfter,
   guided=candidate?selectGuidedComposition(history,ctx.workDay,seed,v.stage,ownedCompositionGuidance(s,p,history,start)):null,
-  next=guided?.next||plan(history,ctx.workDay,seed,candidate)||(candidate?familyCompositionPlan(history,ctx.workDay,seed,v.stage):null);
- if(next?.compositionProtocol===3&&!require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed)return null;
+  hasAptitude=candidate&&!!p.mechanicalFoundation?.unassessedPotential,
+  experimental=hasAptitude?autonomousCompositionPlan(history,ctx.workDay,seed,v.stage):null,
+  next=guided?.next||experimental||plan(history,ctx.workDay,seed,candidate)||(candidate?familyCompositionPlan(history,ctx.workDay,seed,v.stage):null);
+ if([3,4].includes(next?.compositionProtocol)&&!require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed)return null;
  if(!next||!int(previousEnd,0,start)||account.history.length>=(v.owner==='higher'?960:480)||candidate&&v.owner!=='early'&&!account.history.length)return null;
  const Skills=candidate?require('./independent-candidate-skills'):null,timeline=Skills?.timeline(p),skill=timeline?.before('arcana',start);
  if(candidate&&(!timeline.available(start,end)||timeline.usedDisciplineDay(ctx.workDay)))return null;
@@ -180,22 +204,23 @@ function afterDaily(s,ctx){
   final=candidate||next.studyDay===Self.DAYS,cost=final?(variation?.energy??t.energyCost):0;
  if(v.mana<cost||body.stamina<(candidate?2:1))return null;
  const guidance=guided?guided.guidance:next.variationMode==='composed'?null:candidate?require('./independent-material-custody').independentStudyGuidance(s,p,next.techniqueId,next.variationMode,start):null;
+ const aptitude=hasAptitude?techniqueAptitude(s,p,guidance||next.variationMode===undefined?'acquisition':'invention'):null;
  const Offscreen=require('../world/independent-original-power-days'),e=Offscreen.opportunityEvidence(ctx,'arcane'),
   rngBefore=p.rngState,staminaBefore=body.stamina,penalty=Combat.penalty(body),woundsBefore=[...body.wounds];
  let check=null;
  if(final){
   const oldLog=s.log.slice();
   try{
-   const actual=Core.check(s,{modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*(skill?.rank||0)-penalty+(guidance?.bonus||0),
+   const actual=Core.check(s,{modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*(skill?.rank||0)-penalty+(guidance?.bonus||0)+(aptitude?.modifier||0),
     dc:variation?.baseDC??t.dc,label:'Independent original '+next.techniqueId+' practical',independentRngOwner:p,privateDisplay:true});
-   check=practical(p,next.techniqueId,actual.roll,penalty,skill?.rank||0,next.variationMode,guidance?.bonus||0,next.composition,next.compositionProtocol);
+   check=practical(p,next.techniqueId,actual.roll,penalty,skill?.rank||0,next.variationMode,guidance?.bonus||0,next.composition,next.compositionProtocol,aptitude?.modifier||0);
    if(candidate)body.stamina--;
    if(check.degree==='severe failure')body.stamina=Math.max(0,body.stamina-1);
   }finally{s.log.splice(0,s.log.length,...oldLog);}
  }
  const skillAfter=skill?structuredClone(skill):null;if(skillAfter)require('../engine').applySkillPractice(skillAfter,check.success?2:1,Math.floor(ctx.workDay/6));
  const source={origin:ORIGIN,actorId:p.actorId,system:'arcane',owner:v.owner,stage:v.stage,
-  ...(candidate?{capabilityProtocol:1,skillBefore:skill,skillAfter,...(guidance?{manuscriptGuidance:guidance}:{})}:{}),
+  ...(candidate?{capabilityProtocol:1,skillBefore:skill,skillAfter,...(guidance?{manuscriptGuidance:guidance}:{}),...(aptitude?{techniqueAptitude:aptitude}:{})}:{}),
   individualOriginHash:p.originHash,originalFirstCircleSourceHash:p.originalArcaneCore.originalCircleOneSourceHash,
   originalCombatEntrySeal:body.npcOrigin.seal,originalShiftHash:ctx.originalShiftHash,originalSceneHash:hash(e),offscreenOpportunity:e,
   dailyActivity:structuredClone(ctx.dailyActivity),day:ctx.workDay,startMinute:start,endMinute:end,actualMinutes:120,
@@ -259,8 +284,9 @@ function castTerms(history,id,source,minute,stage,available,candidate,prepared=n
  if(q.variationMode!==undefined){
   if(!candidate||id!=='arcane_spark'||!['precision','impact','economy','composed'].includes(q.variationMode)||
    (prepared===null&&(q.variationMode!=='economy'||available>=spec.mana)))return null;
-  const base=history.find(x=>x.seal===q.baseTechniqueSeal),direct=q.compositionProtocol===3;
-  if(direct?(q.variationMode!=='composed'||q.baseTechniqueSeal!==null||!q.manuscriptGuidance||!eq(q.manuscriptGuidance.composition,q.composition)||q.manuscriptGuidance.techniqueId!==id||prepared?.source!==source):
+  const base=history.find(x=>x.seal===q.baseTechniqueSeal),direct=[3,4].includes(q.compositionProtocol);
+  if(direct?(q.variationMode!=='composed'||q.baseTechniqueSeal!==null||prepared?.source!==source||
+   (q.compositionProtocol===3?(!q.manuscriptGuidance||!eq(q.manuscriptGuidance.composition,q.composition)||q.manuscriptGuidance.techniqueId!==id):(!q.techniqueAptitude||q.manuscriptGuidance!==undefined))):
    (!usable(base)||base.source.variationMode!==undefined||base.source.endMinute>q.startMinute))return null;
   if(!eq(q.variationLaw,variationLaw(q.variationMode,q.composition,id,q.compositionProtocol)))return null;
   const variant=q.variationLaw;
@@ -309,4 +335,4 @@ function profile(s,p,id){
   modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(s.mechanicsVersion===2?2*require('./independent-candidate-skills').at(p,'arcane',s.world.minutes).rank:0)+(terms.modifierDelta||0),
   noAutomaticCombatAction:true};
 }
-module.exports={ORIGIN,rows,plan,compositionPlan,familyCompositionPlan,selectGuidedComposition,architectureCompositionPlan,formula,practical,verifyRow,afterDaily,privateStatus,privateVariations,historicalLearned,castTerms,selectCastTerms,profile};
+module.exports={ORIGIN,rows,plan,compositionPlan,familyCompositionPlan,selectGuidedComposition,architectureCompositionPlan,autonomousCompositionPlan,formula,practical,verifyRow,afterDaily,privateStatus,privateVariations,historicalLearned,castTerms,selectCastTerms,profile};

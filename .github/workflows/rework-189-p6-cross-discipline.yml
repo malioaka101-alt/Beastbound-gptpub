@@ -128,6 +128,7 @@ jobs:
           node tests/gm-contextual-dc-adjudication.test.js
           node --check rules/creation-design.js
           node tests/personal-arcane-meridian-combat.test.js
+          node tests/rework-189-p2-capability-response.test.js
           node tests/rework-189-p2-early-arcane.test.js
           node tests/beast-origin-integration.test.js
           node --check rules/independent-original-origin-research.js

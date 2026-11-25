@@ -62,4 +62,26 @@ function describe({id,name,system,root,law,seal,minute}){
   development:{sourceSeal:seal,completedMinute:minute,practiceEnergy:law.energy,practiceStamina:law.stamina},
   execution:{additionalEnergy:law.extraEnergy,additionalStamina:law.extraStamina??null,activationEnergy:law.activationEnergy??(law.formula?law.formula.mana+(law.properties?.precision?1:0):null)},notAProgressionRank:true};
 }
-module.exports=Object.freeze({localFormLaw,arcaneRoot,assertArcaneCapacity,carrier,describe});
+// The existing grouped potential scores and established modifier bands
+// apply to the uncertainty of practical technique development, not damage,
+// reserve size, rank eligibility, or a second check. The two intellectual
+// axes have different weights for reconstruction and invention.
+const disciplinePotential=Object.freeze({meridian:'gateStability',arcane:'manaCoreArchitecture',soul:'soulDepth',body:'physicalAdaptation',rift:'evolutionaryPlasticity'});
+function aptitudeWeights(system,kind){
+ if(!Object.hasOwn(disciplinePotential,system)||!['acquisition','invention'].includes(kind))throw Error('Original technique discipline and learning mode required');
+ return {[disciplinePotential[system]]:500,comprehension:kind==='acquisition'?300:200,techniqueCreativity:kind==='invention'?300:200};
+}
+function aptitudeFromFields(system,kind,fields){
+ const weights=aptitudeWeights(system,kind),p=require('./potential-mechanics');let weighted=0;
+ const values={};
+ for(const [k,w] of Object.entries(weights)){if(!safeInt(fields[k],1,9))throw Error('Actual individual technique aptitude required');values[k]=fields[k];weighted+=fields[k]*w;}
+ return {version:1,system,kind,fields:values,weighted,modifier:p.bonus(Math.round(weighted/1000)),noStageCap:true};
+}
+function aptitude(s,system,kind,actorId='player'){
+ if(s.mechanicsVersion!==2)throw Error('Candidate technique aptitude required');
+ if(actorId==='player')require('./character').candidatePhenotype(s);
+ const P=require('./potential-mechanics'),fields={};
+ for(const k of Object.keys(aptitudeWeights(system,kind))){const a=P.readForActor(s,k,actorId);if(!a.available)throw Error('Actual original potential source required');fields[k]=a.score;}
+ return aptitudeFromFields(system,kind,fields);
+}
+module.exports=Object.freeze({localFormLaw,arcaneRoot,assertArcaneCapacity,carrier,describe,aptitude,aptitudeFromFields,aptitudeWeights});

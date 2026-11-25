@@ -66,3 +66,21 @@ A.throws(()=>D.gatePractice(s,{minutes:15}),/only unforced first-Gate/);
 A.equal(JSON.stringify(s),end);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
 console.log('P2 D04 response PASS: bounded arithmetic, genuine original first Gate check and anatomical opening, no doubled aptitude or additional roll; prior stage II fixture only');
+
+// Shared technique aptitude law: all five distinct discipline fields, both
+// intellectual axes, no stage ceiling, no creation-time resource discount.
+{
+ const T=require('../rules/technique-architecture');
+ for(const [system,dim] of [['meridian','gateStability'],['arcane','manaCoreArchitecture'],['soul','soulDepth'],['body','physicalAdaptation'],['rift','evolutionaryPlasticity']]){
+  const low={[dim]:1,comprehension:1,techniqueCreativity:1},high={[dim]:9,comprehension:9,techniqueCreativity:9};
+  for(const kind of ['acquisition','invention']){
+   const a=T.aptitudeFromFields(system,kind,low),b=T.aptitudeFromFields(system,kind,high);
+   A.equal(a.modifier,-1);A.equal(b.modifier,2);A.equal(a.noStageCap,true);A.equal(b.noStageCap,true);
+   const actual=T.aptitude(s,system,kind);
+   A.equal(actual.fields[dim],s.player.capabilityProfile.potential[dim].latent);
+   A.throws(()=>T.aptitudeFromFields(system,kind,{...high,[dim]:10}),/individual technique aptitude/);
+  }
+  const uneven={[dim]:5,comprehension:9,techniqueCreativity:1};
+  A.ok(T.aptitudeFromFields(system,'acquisition',uneven).weighted>T.aptitudeFromFields(system,'invention',uneven).weighted);
+ }
+}

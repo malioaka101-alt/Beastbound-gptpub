@@ -80,4 +80,5 @@ jobs:
           EXPECTED_HEAD: ${{ github.sha }}
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node tests/rework-189-p2-capability-response.test.js
           node tests/rework-189-p2-early-arcane.test.js

@@ -373,6 +373,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
     return at>=0&&!!Night.replay(state,a,{...r,manaRests:r.manaRests.slice(0,at+1)});
    }},
    './creation-design':require('../rules/creation-design'),'./congenital-phenotype':{externalConduit:()=>({allowed:true})},
+   './technique-architecture':{aptitude:(state,system,kind,actorId)=>require('../rules/technique-architecture').aptitudeFromFields(system,kind,state.table.realm.emergentPeople.people[actorId.slice(9)].mechanicalFoundation.unassessedPotential)},
    './independent-arcane-external-mana':{techniqueAccount:(state,actor)=>{const r=actor.originalEarlyDisciplinePreparation.arcane,v=Night.replay(state,actor,r);return v?{v:{owner:'early',stage:1,mana:v.currentMana,capacity:cap},r,history:r.manaRests,lastEnd:r.manaRests.at(-1)?.source.completedMinute??0}:null;},appendTechnique:External.appendTechnique},
    './arcane-spark':require('../rules/arcane-spark'),'./arcane-ward':require('../rules/arcane-ward'),'./independent-candidate-skills':Skills,'../engine':E});
  Night=load('../world/independent-arcane-night-mana',{'node:crypto':Crypto,'../rules/build':Build,'./independent-meridian-night-qi':{verifiedNight:()=>true},
@@ -408,6 +409,34 @@ test('First Circle technique study pays the original early Mana reserve and surv
    A.equal(Study.selectCastTerms(history,id,end,1,cap,true,{mode:'composed',source:'foreign',stamina:8}),null);
   }
   CustodyForStudy=undefined;
+ }
+ // Same original daily study, no manuscript or named base. Actual
+ // native owner resolves original invention with controlled aptitude source.
+ {
+  const state=structuredClone(s),actor=structuredClone(p),body={npcOrigin:{seal:'body'},status:'ok',stamina:8,maxStamina:8,wounds:[0,0,0],boxes:[4,3,2]};
+  state.table.combatants.npc_person_1=body;state.log=[];state.player={};state.rngState=777;
+  actor.mechanicalFoundation.unassessedPotential={manaCoreArchitecture:9,comprehension:9,techniqueCreativity:9};
+  state.table.realm={emergentPeople:{people:{person_1:actor}}};
+  const activity={...daily};
+  let plan;
+  for(let seed=1;seed<100000;seed++){
+   const rng={rngState:seed};for(let k=0;k<3;k++)Core.die(rng,100);
+   const option=Study.autonomousCompositionPlan([],day,rng.rngState,1);
+   if(option?.techniqueId==='arcane_spark'){activity.rngBefore=seed;activity.rngAfter=rng.rngState;plan=option;break;}
+  }
+  A.ok(plan);A.equal(plan.baseTechniqueSeal,null);A.equal(plan.compositionProtocol,4);
+  const originalProof=proofs.get(day);proofs.set(day,{...originalProof,independentDailySourceHash:hash(activity)});
+  for(let n=1;n<100000;n++){const rng={rngState:n};if(Study.practical(actor,plan.techniqueId,Core.die(rng,20),0,0,'composed',0,plan.composition,4,2).success){actor.rngState=n;break;}}
+  const rng={rngState:actor.rngState};Core.die(rng,20);
+  const out=Study.afterDaily(state,{actor,body,life:{interests:['arcane']},loc:{biome:'settlement'},condition:{workAndOrdinaryPracticeBlocked:false},workDay:day,dailyActivity:activity,originalShiftHash:'controlled'});
+  A.ok(out?.learned);A.equal(actor.rngState,rng.rngState);A.equal(state.rngState,777);A.equal(state.log.length,0);
+  const history=Study.rows(actor),receipt=history[0],q=receipt.source;
+  A.equal(q.compositionProtocol,4);A.equal(q.techniqueAptitude.modifier,2);A.equal(q.manuscriptGuidance,undefined);
+  A.equal(Study.privateStatus(state,actor).length,0);A.equal(Night.replay(state,actor,actor.originalEarlyDisciplinePreparation.arcane).currentMana,stock-q.manaSpent);
+  const terms=Study.selectCastTerms(history,q.techniqueId,end,1,cap,true,{mode:'composed',source:receipt.seal,stamina:8});
+  A.equal(terms.manaCost,q.manaSpent);A.equal(Study.autonomousCompositionPlan(history,day,activity.rngAfter,1),null);
+  const bad=structuredClone(receipt);bad.source.techniqueAptitude.modifier=99;bad.seal=hash(bad.source);A.equal(Study.verifyRow(state,actor,bad,'early',1,stock,cap,day*1440,[]),false);
+  proofs.set(day,originalProof);
  }
  const id=Study.plan([],day,daily.rngAfter,true).techniqueId,skillBefore=Skills.at(p,'arcane',start),cost=Study.formula(id).t.energyCost;
  let rngBefore=1,check,rngAfter;

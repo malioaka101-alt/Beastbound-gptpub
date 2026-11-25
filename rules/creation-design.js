@@ -685,8 +685,10 @@ function replayVariant(s,d,p){
   if(root.developmentBasis==='formed-architecture')require('./technique-architecture').assertArcaneCapacity(s,root,law,q.startedMinute,false);
   const theory=q.theory===undefined?null:require('./disciplines').witnessedTheory(s,p.system,q.theory.sourceId,q.startedMinute),mentor=require('./self-taught-basic-techniques').replayMentor(s,q.root.techniqueId,q.law.mode,q.startedMinute,q.mentor,q.witness.details.location);
   if(q.theory!==undefined&&!eq(theory,q.theory)||theory&&mentor||law.mode==='composed'&&mentor&&!eq(mentor.composition,law.properties))throw Error('Original personal technique guidance altered');
+  const aptitude=q.techniqueAptitude===undefined?null:require('./technique-architecture').aptitude(s,p.system,mentor?'acquisition':'invention');
+  if(q.techniqueAptitude!==undefined&&!eq(q.techniqueAptitude,aptitude))throw Error('Original technique aptitude source altered');
   const D=require('./situational-difficulty'),dc=D.derive(law.baseDC,D.forActor(q.witness.details,'operation')).dc,
-   rng={rngState:q.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank+(theory?.bonus||mentor?.bonus||0),dc)},skill=structuredClone(q.skillBefore);
+   rng={rngState:q.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank+(theory?.bonus||mentor?.bonus||0)+(aptitude?.modifier||0),dc)},skill=structuredClone(q.skillBefore);
   E.applySkillPractice(skill,check.success?2:1,Math.floor(q.startedMinute/8640));
   if(!eq(q.check,check)||q.rngAfter!==rng.rngState||!eq(q.skillAfter,skill)||q.success!==check.success||
    !eq(q.woundsAfter,check.degree==='severe failure'?[1,0,0]:[0,0,0]))throw Error('Original variation practical or physical consequence failed replay');
@@ -728,8 +730,9 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,guidanceId,mentor
   const q={origin:VARIANT,actorId:actor,designId:id,proposalHash:d.proposalHash,root,law,startedMinute:start,finishedMinute:start+minutes,...(theory?{theory}:{}),...(mentor?{mentor}:{}),
    witness:w,witnessHash:hash(w),approach:approach.trim(),attribute:C.int(pc.attributes[law.attribute],law.attribute,1,30),skillBefore:structuredClone(pc.skills[law.skill]),
    rngBefore:t.rngState,energyBefore:availableCompositionEnergy(pc,law),staminaBefore:pc.stamina,woundsBefore:[...body.wounds]};
+  q.techniqueAptitude=require('./technique-architecture').aptitude(t,p.system,mentor?'acquisition':'invention');
   const D=require('./situational-difficulty');
-  q.check=C.check(t,{modifier:Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank+(theory?.bonus||mentor?.bonus||0),dc:D.derive(law.baseDC,D.forActor(w.details,'operation')).dc,label:root.developmentBasis==='formed-architecture'?'Original practical technique creation':'Original personal strike modification'});
+  q.check=C.check(t,{modifier:Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank+(theory?.bonus||mentor?.bonus||0)+q.techniqueAptitude.modifier,dc:D.derive(law.baseDC,D.forActor(w.details,'operation')).dc,label:root.developmentBasis==='formed-architecture'?'Original practical technique creation':'Original personal strike modification'});
   q.rollEvent=structuredClone(t.log.at(-1));q.rollHash=hash(q.rollEvent);q.rngAfter=t.rngState;
   require('./earned-practice').award(t,{skill:law.skill,check:q.check,risky:true});q.skillAfter=structuredClone(pc.skills[law.skill]);
   spendCompositionEnergy(pc,law);body.stamina--;pc.stamina=body.stamina;

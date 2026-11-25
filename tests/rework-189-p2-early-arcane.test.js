@@ -327,6 +327,11 @@ function originalFormula(state,properties){
  A.equal(z.table.arcaneTechniques?.[id],undefined,'No grant of carrier spell');
  const e=Design.earnedPersonal(z,d.id);A.equal(e.techniqueArchitecture.identity.developmentBasis,'formed-architecture');A.equal(e.techniqueArchitecture.mastery,null);A.equal(e.techniqueArchitecture.grade,2);A.equal(e.techniqueArchitecture.complexity,e.candidateVariation.law.formula.complexity);
  A.deepEqual(Design.earnedPersonal(JSON.parse(JSON.stringify(z)),d.id),e);
+ const acquired=z.table.creationDesigns.records[d.id].personalDevelopment.attempts[0].source;
+ A.deepEqual(acquired.techniqueAptitude,require('../rules/technique-architecture').aptitude(z,'arcane','invention'));
+ const forgedAptitude=structuredClone(z),badAptitude=forgedAptitude.table.creationDesigns.records[d.id].personalDevelopment.attempts[0];
+ badAptitude.source.techniqueAptitude.modifier=99;badAptitude.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(badAptitude.source)).digest('hex');
+ A.throws(()=>Design.earnedPersonal(forgedAptitude,d.id),/aptitude source altered/);
  // Actual authored method is independently transferable knowledge, not
  // a copy of the carrier. Use the existing single physical custody owner.
  {
