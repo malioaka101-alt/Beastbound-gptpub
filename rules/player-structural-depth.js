@@ -9,11 +9,14 @@ function read(s,system){
  if(system==='body'){const ready=p.body.cycles.includes('Organ Cycle'),v=ready?require('./body-living-physiques').status(s):null;return {intermediateStages:v?.intermediateStages||[],scopedMastery:v?.scopedMastery||[],functionalScopes:{specialisations:v?.specialisations||[],adaptiveExpression:v?.currentAdaptiveExpression||null,constitutionMaintenance:v?.constitutionMaintenance||null}};}
  if(system==='rift'){
   const step=p.rift.step||0,v=step>=3?require('./rift-fold-step').status(s):null,
+   weave=step>=4?require('./rift-boundary-weaving').status(s):null,
+   domain=step>=8?require('./rift-boundary-domain').status(s):null,
    pocket=step>=5?require('./rift-pocket-architecture').status(s):null,
    adapt=step>=6?require('./rift-adaptation').status(s):null,
    walk=step>=7?require('./rift-realm-walking').status(s):null;
+  const Construction=require('./rift-weave-capability'),weaves=weave?.constructionScopes||[],domains=domain?.constructionScopes||[];
   return {intermediateStages:[...(v?.intermediateStages||[]),...(pocket?.intermediateStages||[]),...(step>=6?require('./rift-adaptation').intermediates(s):[])],
-   scopedMastery:v?.scopedMastery||[],functionalScopes:{pockets:pocket?.constructionScopes||[],realmWalking:walk?.routeScope||null,
+   scopedMastery:[...(v?.scopedMastery||[]),...Construction.masteryScopes(weaves),...Construction.masteryScopes(domains,'domain')],functionalScopes:{boundaryWeaving:weaves,boundaryDomains:domains,pockets:pocket?.constructionScopes||[],realmWalking:walk?.routeScope||null,
     adaptation:adapt?.functionalExposure?{established:adapt.functionalExposure.formations.length>0,completedExposureCount:adapt.functionalExposure.tested.length}:null}};
  }
  return null;

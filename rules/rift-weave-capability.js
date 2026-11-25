@@ -120,6 +120,9 @@ function mastery(h,uses,minute){
  return {degree,name:DEGREES[degree],sourceSeals:proof,completedMinute,currentDegree:current,currentSourceSeals:currentProof,currentlyApplicable:current>=5,
   adaptations,integrations,innovations,peaks,noAdditionalNumericalBenefit:true};
 }
+function masteryScopes(profiles,owner='weave'){
+ return profiles.map(x=>({scope:{stage:owner==='domain'?8:4,application:owner==='domain'?'boundary-domain-construction':'boundary-weave-construction',boundaryId:'riftglass_wardline',segmentId:x.segmentId,mode:x.mode},...structuredClone(x.mastery)}));
+}
 function profiles(rows,minute,consumers=[],owner='weave'){
  const all=rows.map(layer).filter(x=>x&&x.activeFrom<=minute),keys=[];
  for(const x of all)if(!keys.some(y=>y.segmentId===x.segmentId&&y.mode===x.mode))keys.push({segmentId:x.segmentId,mode:x.mode});
@@ -129,4 +132,4 @@ function profiles(rows,minute,consumers=[],owner='weave'){
    currentConstruction:h.filter(x=>x.success&&['strong','exceptional'].includes(x.degree)&&(!bad||x.start>=bad.activeFrom)).map(x=>({sourceSeal:x.sourceSeal,area:x.area,duration:x.duration,risk:x.risk})),
    lastAdverse:bad?.activeFrom??null,noGlobalSpatialControl:true};});
 }
-module.exports=Object.freeze({layer,covers,support,control,design,profiles});
+module.exports=Object.freeze({layer,covers,support,control,design,profiles,masteryScopes});

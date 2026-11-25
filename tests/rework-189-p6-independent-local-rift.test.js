@@ -305,3 +305,29 @@ test('Independent witnessed Weave construction design is replayed by the origina
  A.ok(owner.privateStatus(s,get()).constructionScopes[0].mastery.degree<8);
  const bad=structuredClone(get()),r=bad.originalRiftLocalSpatial.sessions.at(-1);r.source.constructionDesignResolution.cells[0].area++;r.seal=hash(r.source);A.equal(owner.verify(s,bad),false);
 });
+
+test('Independent original Weave construction earns complete I–IX on actual scoped work and changed-duration countertest',()=>{
+ const {s,get,phys,owner,choose,witness,rows}=fixture(2,true);
+ choose('success');A.equal(owner.fold(s,witness()).success,true);
+ function build(duration,phase,design){
+  s.table.realm.mythic.riftglass_vault.phase=phase;
+  choose('success');const before=phys().stamina,now=s.world.minutes;
+  A.equal(owner.weave(s,{...witness('weave',left,right,{supportMinutes:duration,...(design?{constructionDesign:design}:{})}),minutes:60}).success,true);
+  A.equal(phys().stamina,before-4);A.equal(s.world.minutes,now+60);return rows().at(-1);
+ }
+ function wait(r){s.world.minutes=r.source.minute+r.source.actualMinutes+r.source.witness.details.supportMinutes;}
+ const view=()=>owner.privateStatus(s,get()).constructionScopes[0].mastery;
+ let r=build(30,'quiet');A.equal(view().degree,2);wait(r);
+ r=build(60,'quiet');A.equal(view().degree,5);wait(r);
+ const adaptive=build(60,'surging');A.equal(adaptive.source.riskAdjustment,3);A.equal(view().degree,6);
+ choose('success');A.equal(owner.fold(s,witness('fold',right,left)).success,true);const consumer=rows().at(-1);
+ A.equal(consumer.source.supportSeal,adaptive.seal);A.equal(view().degree,7);wait(adaptive);
+ const pattern={purpose:'innovation',method:'partitioned-flow',designId:'independent_partition',baseSeal:adaptive.seal,cells:[{id:'left_cell',area:2},{id:'right_cell',area:2}],independentDesign:'Actual individually devised local spatial partitions with shared flow.',countertest:'Actual measured local separate partition control and failure limit.'};
+ const innovation=build(30,'surging',pattern);A.equal(view().degree,8);wait(innovation);
+ const peak=build(60,'surging',{...pattern,purpose:'countertest',baseSeal:innovation.seal,countertest:'Actual longer sustained independent countertest of the same partitions.'});
+ A.equal(peak.source.check.degree,'exceptional');A.equal(view().degree,9);
+ A.deepEqual(view().peaks[0].sourceSeals,[adaptive.seal,consumer.seal,innovation.seal,peak.seal]);
+ const mastered=owner.privateStatus(s,get()).scopedMastery.find(x=>x.scope.application==='boundary-weave-construction');
+ A.equal(mastered.degree,9);A.equal(owner.verify(s,get()),true);A.equal(owner.privateStatus(s,get()).earnedStep,4);
+ A.equal(s.rngState,777);A.equal(s.player.stamina,99);
+});

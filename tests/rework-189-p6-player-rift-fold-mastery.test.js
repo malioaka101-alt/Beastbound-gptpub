@@ -109,9 +109,9 @@ for(;attempts<10;attempts++){
 A.ok(anchor?.formed);A.equal(s.player.rift.step,2);
 
 const Fold=require('../rules/rift-fold-step'),Anchors=Anchor,Realm=require('../world/simulation');
-function observe(s,from,to,metres=4,pattern){
+function observe(s,from,to,metres=4,pattern,segment='mastery_exterior_span'){
  C.event(s,'story','A real local geometric surveyor witnesses the original human Fold Step line-of-effect and the independent physical countertest.',{
-  origin:Fold.WITNESS,location:s.world.location,segmentId:'mastery_exterior_span',...(pattern?{referencePattern:pattern}:{}),
+  origin:Fold.WITNESS,location:s.world.location,segmentId:segment,...(pattern?{referencePattern:pattern}:{}),
   anchorId:Anchors.SITE,fromObservedPosition:from,
   toObservedPosition:to,measuredDistanceMetres:metres,
   safeRangeMetres:Math.min(12,metres+1),
@@ -296,3 +296,38 @@ const scopeView=require('../rules/player-structural-depth').read(s,'rift');A.equ
 A.equal(Pocket.verify(s),true);A.equal(Fold.verify(s),true);A.equal(Domain.verify(s),true);
 const constructionView=Weave.status(s).constructionScopes.find(x=>x.segmentId==='second_native_span');A.ok(constructionView.mastery.degree>=2);A.equal(constructionView.mastery.noAdditionalNumericalBenefit,true);A.equal(Domain.status(s).constructionScopes.every(x=>x.mastery.degree>=1),true);
 console.log('P6 actual native VIII Fold Domain pressure support and original V repeat construction without demotion PASS');
+
+ // Full native construction I–IX on an independent real segment. Actual
+ // original rest, expiry, boundary condition and single construction checks.
+ const nativeSegment='native_partition_span';
+ function waitLayer(row){
+  const now=s.world.minutes,until=row.source.activeUntil;
+  if(until>now){E.advance(s,until-now);W.finalizeTime(s,now);}
+ }
+ function buildLayer(duration,phase,design){
+  recoverForTrials(8);pressure(phase);if(phase==='surging')Realm.peek(s).mythic.riftglass_vault.seal=80;
+  C.event(s,'story',phrase,{origin:Weave.WITNESS,boundaryId:'riftglass_wardline',segmentId:nativeSegment,mode:'reinforce',location:s.world.location,areaSquareMetres:4,supportMinutes:duration,originalSpatialFabric:phrase,observedLocalChange:phrase,independentPressureCountertest:phrase,actualEnergyLimit:phrase,crossesBoundary:false,opensPortal:false,globalSealChanged:false,...(design?{constructionDesign:design}:{})});
+  chooseStrong();const start=s.world.minutes,out=Weave.weave(s,{witnessIndex:s.log.length-1,minutes:45});
+  A.equal(out.success,true);A.equal(s.world.minutes,start+45);return s.table.realm.boundaryWeaves.attempts.at(-1);
+ }
+ const nativeProfile=()=>Weave.status(s).constructionScopes.find(x=>x.segmentId===nativeSegment).mastery;
+ let local=buildLayer(30,'quiet');A.equal(nativeProfile().degree,2);waitLayer(local);
+ local=buildLayer(60,'quiet');A.equal(nativeProfile().degree,5);waitLayer(local);
+ const adaptiveLayer=buildLayer(60,'surging');A.equal(adaptiveLayer.source.riskAdjustment,3);A.equal(nativeProfile().degree,6);
+ pressure('surging');Realm.peek(s).mythic.riftglass_vault.seal=80;
+ const pos=s.table.riftFoldSteps.currentPosition,dest=pos===origin?destination:origin;
+ chooseStrong();A.equal(Fold.fold(s,{witnessIndex:observe(s,pos,dest,4,undefined,nativeSegment)}).success,true);
+ const consumer=s.table.riftFoldSteps.attempts.at(-1);A.equal(consumer.source.weaveReceiptSeal,adaptiveLayer.seal);A.equal(nativeProfile().degree,7);waitLayer(adaptiveLayer);
+ const personal={purpose:'innovation',method:'partitioned-flow',designId:'native_partition',baseSeal:adaptiveLayer.seal,cells:[{id:'left_cell',area:2},{id:'right_cell',area:2}],independentDesign:'Personally developed measured local spatial cells sharing one bounded flow.',countertest:'Actual bounded countertest of individual cell separation and flow.'};
+ const innovation=buildLayer(30,'surging',personal);A.equal(nativeProfile().degree,8);waitLayer(innovation);
+ const final=buildLayer(60,'surging',{...personal,purpose:'countertest',baseSeal:innovation.seal,countertest:'Independent longer sustained countertest of the same measured spatial cells.'});
+ A.equal(final.source.check.degree,'exceptional');A.equal(nativeProfile().degree,9);
+ A.equal(Weave.verify(s),true);A.equal(Fold.verify(s),true);A.equal(s.player.rift.step,8);
+ const rankView=require('../rules/rank-depth').status(s).systems.rift,overviewView=require('../rules/power-overview').read(s).rift;
+ A.deepEqual(rankView.scopedMastery,overviewView.scopedMastery);
+ const m=rankView.scopedMastery.find(x=>x.scope.application==='boundary-weave-construction'&&x.scope.segmentId===nativeSegment);
+ A.equal(m.degree,9);A.deepEqual(m.peaks[0].sourceSeals,[adaptiveLayer.seal,consumer.seal,innovation.seal,final.seal]);
+ A.equal(rankView.withinStageMasteryDegree,null);A.ok(rankView.functionalScopes.boundaryDomains.length);
+ const forged=structuredClone(s),altered=forged.table.realm.boundaryWeaves.attempts.at(-1);altered.source.constructionDesignResolution.baseSeal='foreign';altered.seal=hash(altered.source);
+ A.equal(Weave.verify(forged),false);A.throws(()=>require('../rules/player-structural-depth').read(forged,'rift'));
+ console.log('P6 native actual original Weave construction I–IX and unified source scoped mastery PASS');

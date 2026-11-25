@@ -21,4 +21,4 @@ function control(rows,q){
 }
 function design(rows,q){const d=q.witness?.details;if(!d)return null;return Envelope.design(rows.map(normalized).filter(Boolean),{minute:q.minute,riskAdjustment:q.riskAdjustment??q.risk,witness:{details:{...d,supportMinutes:d.durationMinutes}}});}
 function profiles(rows,minute,consumers=[]){return Envelope.profiles(rows.map(normalized).filter(Boolean),minute,consumers,'domain');}
-module.exports=Object.freeze({support,control,design,profiles});
+module.exports=Object.freeze({support,control,design,profiles,masteryScopes:profiles=>Envelope.masteryScopes(profiles,'domain')});
