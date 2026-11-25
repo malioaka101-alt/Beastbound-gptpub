@@ -160,16 +160,49 @@ function privateVariations(s,p){
   variationMode:x.source.variationMode,originalSourceHash:x.seal,baseTechniqueSeal:x.source.baseTechniqueSeal,
   learnedAtMinute:x.source.endMinute,law:structuredClone(x.source.variationLaw),privateToGM:true,noAutomaticTacticalExecution:true}));
 }
+// The earned original formula determines the cast envelope. The lower-output
+// personal formula is a fallback when the normal spell is unaffordable, not
+// a free ability or a second action. Replay supplies the historical balance;
+// live selection supplies the verified current balance from the same owner.
+function castTerms(history,id,source,minute,stage,available,candidate){
+ const learned=history.find(x=>x.seal===source),q=learned?.source,
+  usable=(r)=>!!r&&r.seal===hash(r.source)&&r.source.origin===ORIGIN&&
+   r.source.techniqueId===id&&r.source.learned===true&&int(r.source.endMinute,0,minute)&&
+   (r.source.studyDay===Self.DAYS||candidate&&r.source.capabilityProtocol===1);
+ if(!usable(learned))return null;
+ const {form,spec}=formula(id),capacity=Build.arcaneProfile(stage);
+ let law=spec,damage=form.damage,variationMode;
+ if(q.variationMode!==undefined){
+  if(!candidate||id!=='arcane_spark'||q.variationMode!=='economy'||available>=spec.mana)return null;
+  const base=history.find(x=>x.seal===q.baseTechniqueSeal);
+  if(!usable(base)||base.source.variationMode!==undefined||base.source.endMinute>q.startMinute||
+   !eq(q.variationLaw,variationLaw('economy')))return null;
+  law=q.variationLaw.formula;damage=form.damage+q.variationLaw.damageDelta;variationMode='economy';
+ }
+ if(!int(available,law.mana)||capacity.maxComplexity<law.complexity||capacity.loadTolerance<law.load)return null;
+ return {castingDC:law.castingDC,manaCost:law.mana,
+  ...(id==='arcane_spark'?{damage,offM:form.magnitude,nonlethal:true}:{wardSteps:3,wardMagnitude:form.magnitude}),
+  ...(variationMode?{variationMode}:{})};
+}
+function selectCastTerms(history,id,minute,stage,available,candidate){
+ const base=history.find(x=>x.source.techniqueId===id&&x.source.variationMode===undefined&&x.source.learned===true&&
+  (x.source.studyDay===Self.DAYS||candidate&&x.source.capabilityProtocol===1));
+ const normal=base&&castTerms(history,id,base.seal,minute,stage,available,candidate);
+ if(normal)return {source:base.seal,...normal};
+ if(candidate&&id==='arcane_spark'&&base){
+  const lower=history.find(x=>x.source.variationMode==='economy'&&x.source.baseTechniqueSeal===base.seal&&x.source.learned===true);
+  const terms=lower&&castTerms(history,id,lower.seal,minute,stage,available,candidate);
+  if(terms)return {source:lower.seal,...terms};
+ }
+ return null;
+}
 function profile(s,p,id){
- const learned=privateStatus(s,p).find(x=>x.techniqueId===id),v=require('./independent-arcane-external-mana').techniqueAccount(s,p)?.v;
- if(!learned||!v)throw Error('No verified originally learned independent Arcane form');
- const {form,spec}=formula(id),capacity=Build.arcaneProfile(v.stage);
- if(capacity.maxComplexity<spec.complexity||capacity.loadTolerance<spec.load||v.mana<spec.mana)
-  throw Error('Actual Arcane capacity and Mana are required');
- return {techniqueId:id,source:learned.originalSourceHash,route:'independent',
+ const v=require('./independent-arcane-external-mana').techniqueAccount(s,p)?.v;
+ if(!v)throw Error('No verified originally learned independent Arcane form');
+ const terms=selectCastTerms(rows(p),id,s.world.minutes,v.stage,v.mana,s.mechanicsVersion===2);
+ if(!terms)throw Error('Actual Arcane capacity, learned form and Mana are required');
+ return {techniqueId:id,route:'independent',...terms,
   modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(s.mechanicsVersion===2?2*require('./independent-candidate-skills').at(p,'arcane',s.world.minutes).rank:0),
-  castingDC:spec.castingDC,manaCost:spec.mana,
-  ...(id==='arcane_spark'?{damage:form.damage,offM:form.magnitude,nonlethal:true}:{wardSteps:3,wardMagnitude:form.magnitude}),
   noAutomaticCombatAction:true};
 }
-module.exports={ORIGIN,rows,plan,formula,practical,verifyRow,afterDaily,privateStatus,privateVariations,profile};
+module.exports={ORIGIN,rows,plan,formula,practical,verifyRow,afterDaily,privateStatus,privateVariations,castTerms,selectCastTerms,profile};

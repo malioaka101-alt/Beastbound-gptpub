@@ -119,9 +119,9 @@ function proof(s,p,seal,owner,witnessHash,minute){
   require('./independent-original-arcane-circle-two').verify(s,p);
 }
 // Spark uses the existing Arcane journal, not a second combat Mana pool.
-function sparkCost(roll,modifier,penalty){
- const C=require('./core'),margin=roll+modifier-penalty+C.naturalAdjustment(roll)-12;
- return margin<0&&C.degree(margin)==='setback'?1:2;
+function sparkCost(roll,modifier,penalty,manaCost=2,castingDC=12){
+ const C=require('./core'),margin=roll+modifier-penalty+C.naturalAdjustment(roll)-castingDC;
+ return margin<0&&C.degree(margin)==='setback'?Math.floor(manaCost/2):manaCost;
 }
 function validCast(s,p,row,owner,stage,before,capacity,previousEnd){
  const q=row.source,C=require('./core'),Study=require('./independent-original-basic-techniques'),
@@ -130,7 +130,7 @@ function validCast(s,p,row,owner,stage,before,capacity,previousEnd){
  if(row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||
   q.identityOriginHash!==p.originHash||q.owner!==owner||q.stage!==stage||
   !int(q.minute,previousEnd,s.world.minutes)||q.endMinute!==q.minute||
-  q.manaBefore!==before||q.capacity!==capacity||!int(before,2,capacity)||
+  q.manaBefore!==before||q.capacity!==capacity||!int(before,0,capacity)||
   q.noSeparateReserve!==true||!body?.npcOrigin||q.combatSeal!==body.npcOrigin.seal||
   !int(q.rngBefore,1,4294967295)||!int(q.rngAfter,1,4294967295)||
   !int(q.penalty,0,100)||!int(q.roll,1,20)||
@@ -152,10 +152,8 @@ function validCast(s,p,row,owner,stage,before,capacity,previousEnd){
  const actualDraw=choiceRng.rngState/4294967296;
  if(choiceRng.rngState!==d.personalRngAfter||actualDraw!==d.originalPersonalDraw||
   d.sourceChance!==chance||actualDraw>=chance)return false;
- const learned=Study.rows(p).find(x=>x.seal===q.learnedSource&&x.source.techniqueId===id&&x.source.variationMode===undefined&&
-  x.source.learned===true&&x.source.endMinute<=q.minute);
- const cap=Build.arcaneProfile(stage),spec=Study.formula(id).spec;
- if(!learned||cap.maxComplexity<spec.complexity||cap.loadTolerance<spec.load)return false;
+ const terms=Study.castTerms(Study.rows(p),id,q.learnedSource,q.minute,stage,before,s.mechanicsVersion===2);
+ if(!terms)return false;
  // There cannot be a second cast at the same minute across Arcane owners.
  const copies=[...(p.originalEarlyDisciplinePreparation?.arcane?.manaRests||[]),...['second','matrix','higher'].flatMap(k=>ledger(p,k)?.sessions||[])]
   .filter(x=>[SPARK,WARD].includes(x.source?.purpose)&&x.source.minute===q.minute);
@@ -163,12 +161,12 @@ function validCast(s,p,row,owner,stage,before,capacity,previousEnd){
  if(!require('./independent-original-cross-coherence').castSupportValid(p,q))return false;
  const rng={rngState:q.rngBefore},roll=C.die(rng,20),
   modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(s.mechanicsVersion===2?2*require('./independent-candidate-skills').at(p,'arcane',q.minute).rank:0)+(q.hybridBonus||0);
- const margin=roll+modifier-q.penalty+C.naturalAdjustment(roll)-spec.castingDC;
+ const margin=roll+modifier-q.penalty+C.naturalAdjustment(roll)-terms.castingDC;
  if(ward&&(!int(q.staminaBefore,0)||!int(q.staminaAfter,0)||
   q.wardFormed!==(margin>=0)||
   q.staminaAfter!==Math.max(0,q.staminaBefore-(C.degree(margin)==='severe failure'?1:0))))return false;
  return q.modifier===modifier&&q.roll===roll&&q.rngAfter===rng.rngState&&
-  q.amount===sparkCost(roll,modifier,q.penalty)&&q.manaAfter===before-q.amount;
+  q.amount===sparkCost(roll,modifier,q.penalty,terms.manaCost,terms.castingDC)&&q.manaAfter===before-q.amount;
 }
 function prepareCast(s,attackerId,choice,id){
  if(!['arcane_spark','arcane_ward'].includes(id)||!s?.battle||!s.world||typeof attackerId!=='string'||!/^npc_person_[0-9]+$/.test(attackerId)||!choice?.decision)

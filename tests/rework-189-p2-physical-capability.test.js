@@ -170,7 +170,9 @@ console.log('Independent private Qi Strike study proposes only an affordable, al
  const seal=x=>({source:x,seal:crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex')}),row=seal(source),r=p.originalEarlyDisciplinePreparation.arcane;
  const before=JSON.stringify(p),account={v:{owner:'early'},r,history:[]},undo=Mana.appendTechnique(p,account,row);
  A.equal(p.originalArcaneCore.currentMana,7);A.equal(r.manaRemaining,undefined);A.deepEqual(Study.rows(p,'early'),[row]);A.deepEqual(Study.rows(p),[row]);
- A.deepEqual(Study.plan(Study.rows(p,'early'),day+1,1,true),{techniqueId:'arcane_ward',studyDay:1});A.equal(Day.candidateUsedDay(p),day);
+ A.deepEqual(Study.plan(Study.rows(p,'early'),day+1,1,true,true),{techniqueId:'arcane_ward',studyDay:1});
+ A.deepEqual(Study.plan(Study.rows(p,'early'),day+1,1,true),{techniqueId:'arcane_spark',studyDay:1,variationMode:'precision',baseTechniqueSeal:row.seal});
+ A.equal(Day.candidateUsedDay(p),day);
  const cast=seal({origin:Mana.ORIGIN,purpose:Mana.SPARK,owner:'early',stage:1,actorId:p.actorId,identityOriginHash:p.originHash,minute:end,endMinute:end,completedMinute:end,manaAfter:5});
  const undoCast=Mana.appendTechnique(p,{v:{owner:'early'},r,history:r.manaRests},cast);A.equal(p.originalArcaneCore.currentMana,5);
  A.equal(Skills.timeline(p).before('arcana',end).xp,2);A.deepEqual(Study.rows(p),[row]);A.equal(Study.rows(p,'second').length,1);
@@ -181,3 +183,27 @@ console.log('Independent private Qi Strike study proposes only an affordable, al
  A.throws(()=>Mana.techniqueAccount({mechanicsVersion:2},p),/Actual verified independent First Circle/);
 }
 console.log('Early Arcane technique journal carries prior learning and exact shared skill chronology without duplicate Mana');
+
+// Controlled learned-form receipts: only the actually learned economical
+// formula may be selected with one Mana, without a second RNG or reserve.
+{
+ const Study=require('../rules/independent-original-basic-techniques'),Mana=require('../rules/independent-arcane-external-mana'),Design=require('../rules/creation-design'),Core=require('../rules/core'),crypto=require('node:crypto');
+ const seal=source=>({source,seal:crypto.createHash('sha256').update(JSON.stringify(source)).digest('hex')});
+ const base=seal({origin:Study.ORIGIN,techniqueId:'arcane_spark',capabilityProtocol:1,studyDay:1,learned:true,startMinute:100,endMinute:220});
+ const variation=seal({origin:Study.ORIGIN,techniqueId:'arcane_spark',capabilityProtocol:1,studyDay:1,learned:true,startMinute:300,endMinute:420,variationMode:'economy',variationLaw:Design.variantLaw({system:'arcane'},'economy'),baseTechniqueSeal:base.seal});
+ const history=[base,variation],snapshot=JSON.stringify(history),select=(balance,minute=420,candidate=true)=>Study.selectCastTerms(history,'arcane_spark',minute,1,balance,candidate);
+ A.equal(select(2).source,base.seal);A.equal(select(2).damage,6);A.equal(select(2).manaCost,2);
+ const low=select(1);A.equal(low.source,variation.seal);A.equal(low.damage,4);A.equal(low.manaCost,1);A.equal(low.castingDC,11);
+ A.equal(select(0),null);A.equal(select(1,419),null);A.equal(select(1,420,false),null);
+ A.equal(Study.selectCastTerms([base],'arcane_spark',420,1,1,true),null);
+ A.equal(Study.castTerms(history,'arcane_spark',variation.seal,420,1,2,true),null);
+ for(const bad of [{...variation.source,learned:false},{...variation.source,baseTechniqueSeal:'not-the-earned-base'},{...variation.source,variationLaw:{...variation.source.variationLaw,damageDelta:99}}]){
+  const forged=seal(bad);A.equal(Study.castTerms([base,forged],'arcane_spark',forged.seal,420,1,1,true),null);
+ }
+ for(let roll=1;roll<=20;roll++){
+  const margin=roll+Core.naturalAdjustment(roll)-11;
+  A.equal(Mana.sparkCost(roll,0,0,1,11),margin<0&&Core.degree(margin)==='setback'?0:1);
+ }
+ A.equal(JSON.stringify(history),snapshot);
+}
+console.log('Independent economical Spark selects only an actually learned original formula at its historical affordable balance; original cost and single-roll setback law retained');
