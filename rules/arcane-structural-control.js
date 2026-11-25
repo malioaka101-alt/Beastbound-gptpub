@@ -13,7 +13,10 @@ const DEFINITIONS=Object.freeze({
  matrix:{stage:3,key:'earnedMatrix',aptitude:'concurrentMana',roles:['channel-one','channel-two','channel-three'],observations:['actualThreeChannelResonance','actualMatrixFeedback','actualMatrixIsolation']},
  dynamic:{stage:4,key:'earnedFourth',aptitude:'spellReconstruction',observations:['actualLiveReconfiguration','actualFeedbackIsolation','actualControlledReturn']},
  field:{stage:5,key:'earnedFifth',aptitude:'concurrentMana',observations:['actualMeasuredBoundary','actualAmbientCounterpressure','actualFeedbackIsolation']},
- living:{stage:6,key:'earnedSixth',aptitude:'tissue',roles:['resting-tissue','mana-interface','sensory-response','overload-isolation'],observations:['actualTissueResponse','actualSensoryRouting','actualBiologicalOverload','actualSafeTissueReturn']}
+ living:{stage:6,key:'earnedSixth',aptitude:'tissue',roles:['resting-tissue','mana-interface','sensory-response','overload-isolation'],observations:['actualTissueResponse','actualSensoryRouting','actualBiologicalOverload','actualSafeTissueReturn']},
+ astral:{stage:7,key:'earnedSeventh',aptitude:'soulThread',roles:['disconnected','astral-link','identity-boundary','feedback-isolation'],observations:['actualLocalLayerResponse','actualIdentityBoundary','actualSafeDisconnection','actualAstralInterference']},
+ law:{stage:8,key:'earnedEighth',aptitude:'spellReconstruction',roles:['inactive-model','manifestation','energy-boundary','counterexample'],observations:['lawManifestation','observedLawLimit','actualEnergySupplyBoundary','actualLocalCounterexample']},
+ network:{stage:9,key:'earnedNinth',aptitude:'concurrentMana',roles:['isolated-interface','network-coupling','feedback-isolation','collapse-containment'],observations:['physicalNetwork','feedbackIsolation','networkIsolation','actualCouplingResponse','actualCollapseBoundary','actualSafeWithdrawal','actualAccessAndEnergyLimit']}
 });
 const actor=s=>s.player.capabilityProfile.grouped.source.actorId;
 // Derived only from roots already replayed by the original formation owner.
@@ -38,8 +41,10 @@ function scope(s,root,d,minute){
   const tissue=require('./meridian-physique-capability').anatomy(s,d.anatomySource);
   if(!eq(tissue,a.anatomy)||d.noNewTraitOrganOrHealing!==true)return null;
  }
+ if(sp.stage>=7&&!require('./arcane-higher-circles').structuralScopeProof(s,sp.stage,d,minute,a))return null;
  return {application:d.application,stage:sp.stage,formationSeal:a.sourceSeal,architectureScope:structuredClone(a.scope),
- ...(d.application==='field'?{site:d.location}:{}),...(d.application==='living'?{anatomy:structuredClone(a.anatomy)}:{}),aptitude:sp.aptitude};
+ ...(['field','astral','law','network'].includes(d.application)?{site:d.location}:{}),
+ ...(d.application==='astral'?{layer:structuredClone(a.layer)}:d.application==='law'?{law:structuredClone(a.law)}:d.application==='network'?{network:structuredClone(a.network)}:{}),...(d.application==='living'?{anatomy:structuredClone(a.anatomy)}:{}),aptitude:sp.aptitude};
 }
 function exercise(d,a){
  const roles=DEFINITIONS[a.application].roles,v=d.controlOrder,n=roles?.length??(a.application==='dynamic'?a.architectureScope.channels:4);
@@ -56,6 +61,12 @@ function exercise(d,a){
  if(d.mode==='adapted'&&(d.interference==='baseline'||!prose(d.actualAdaptation)))return null;
  if(['integrated','independent'].includes(d.mode)&&
  (new Set(v).size!==n||!prose(d.actualConcurrentControl)||!prose(d.actualSafeIsolation)))return null;
+ // Additional countertests belong to the actual higher-circle function.
+ if(a.stage===7&&(!prose(d.actualIdentityContinuityThroughout)||!prose(d.actualDisconnectedState)))return null;
+ if(a.stage===8&&(!prose(d.actualBoundedModelComparison)||!prose(d.actualNoEffectBeyondLimit)))return null;
+ if(a.stage===9&&(!prose(d.actualIsolatedInterfaceState)||!prose(d.actualNoUnaccountedDraw)))return null;
+ if(a.stage>=7&&d.mode==='adapted'&&!prose(d.actualChangedStructuralCondition))return null;
+ if(a.stage>=7&&['integrated','independent'].includes(d.mode)&&!prose(d.actualCombinedFailureCountertest))return null;
  if(d.mode==='independent'&&(!prose(d.actualIndependentDesign)||eq(v,[...v].reverse())||d.interference==='baseline'))return null;
  return {mode:d.mode,load:d.load,interference:d.interference,order:[...v]};
 }
