@@ -608,6 +608,53 @@ for(const route of ['independent','capability']){
    interfaceSeal:net().tissueInterfaces[tissueId].seal,noNewTraitOrganOrExternalConduit:true,adaptation:prose,welfareCountertest:prose,
    crossBodyResponse:prose,materialCost:prose,failureBoundary:prose,actualSustainedWholeBodyReturnFlow:true}),tissueId);
   const physique=P.permanent(z).earnedPhysique.formed;
+
+  const Resonance=require('../rules/meridian-physique-capability');
+  const resonanceDetails={physiqueSeal:physique.sourceSeal,interfaceSeal:physique.interfaceSeal,routeId,tissue:tissueKey,
+   actualResonantReturnObservation:prose,actualTissueFeedbackObservation:prose,actualVoluntaryStopObservation:prose,actualPressureBoundaryObservation:prose,
+   noNewTraitOrWholeBodyPower:true,noHealingOrImmortalityClaim:true};
+  const resonanceWitness=(x,override={})=>{
+   Core.event(x,'story',prose,{origin:Resonance.RESONANCE_WITNESS,actorId:x.player.capabilityProfile.grouped.source.actorId,
+    location:x.world.location,...resonanceDetails,...override});
+   return {witnessIndex:x.log.length-1};
+  };
+  const resonanceScope={routeId,tissue:tissueKey,advancedFormationSeal:physique.sourceSeal,resonanceSeal:'invented',
+   actualAdvancedControlObservation:prose,noNewStructureOrExternalEffect:true,actualLivingTissueResponseObservation:prose,
+   noTissueGrowthOrHealing:true,actualResonantReturnObservation:prose};
+  fund(4,3);
+  const unearned=witness('resonance',1,resonanceScope),unearnedBefore=JSON.stringify(z);
+  A.throws(()=>PC.work(z,unearned),/Bounded/);A.equal(JSON.stringify(z),unearnedBefore);
+  const badResonance=resonanceWitness(z,{tissue:'invented'}),badResonanceBefore=JSON.stringify(z);
+  A.throws(()=>Resonance.resonanceWork(z,badResonance),/resonance witness/);A.equal(JSON.stringify(z),badResonanceBefore);
+  // Independently controlled negative branch retains the paid failure;
+  // it does not replace the original successful trajectory or reroll it.
+  const failedResonance=structuredClone(z);failedResonance.player.attributes.con=10;failedResonance.player.skills.cultivation.rank=0;
+  for(let n=1;n<100000;n++)if(Core.die({rngState:n},20)===1){failedResonance.rngState=n;break;}
+  const failedQi=failedResonance.player.qi,failedSta=failedResonance.player.stamina,failedMinute=failedResonance.world.minutes,
+   failedStability=failedResonance.player.meridian.stability;
+  const failed=Rules.act(failedResonance,{system:'meridian',operation:'physiqueResonance',params:resonanceWitness(failedResonance)});
+  A.equal(failed.earned,false);A.equal(failed.check.degree,'severe failure');A.equal(failedResonance.player.qi,failedQi-4);
+  A.equal(failedResonance.player.stamina,failedSta-3);A.equal(failedResonance.world.minutes,failedMinute+60);
+  A.equal(failedResonance.player.meridian.stability,failedStability-2);
+  A.equal(P.permanent(failedResonance).earnedPhysique.resonance,undefined);
+  fund(4,3);seed20();
+  const resonanceQi=z.player.qi,resonanceSta=z.player.stamina,resonanceMinute=z.world.minutes,
+   resonanceMax=z.player.maxQi,resonanceFlow=z.player.meridian.flow,resonanceNetwork=JSON.stringify(net()),resonanceRng={rngState:z.rngState};
+  Core.die(resonanceRng,20);
+  const earnedResonance=Rules.act(z,{system:'meridian',operation:'physiqueResonance',params:resonanceWitness(z)});
+  A.equal(earnedResonance.earned,true);A.equal(z.player.qi,resonanceQi-4);A.equal(z.player.stamina,resonanceSta-3);
+  A.equal(z.table.combatants.player.stamina,z.player.stamina);A.equal(z.world.minutes,resonanceMinute+60);A.equal(z.rngState,resonanceRng.rngState);
+  A.equal(z.player.meridian.stage,7);A.equal(z.player.maxQi,resonanceMax);A.equal(z.player.meridian.flow,resonanceFlow);
+  A.equal(JSON.stringify(net()),resonanceNetwork);
+  const resonance=P.permanent(z).earnedPhysique.resonance;
+  A.equal(resonance.completedMinute,resonanceMinute+60);A.equal(resonance.tissue,tissueKey);A.deepEqual(Phys.status(z).constitutionalResonance,resonance);
+  const repeated=resonanceWitness(z),repeatBefore=JSON.stringify(z);
+  A.throws(()=>Resonance.resonanceWork(z,repeated),/already earned resonance/);A.equal(JSON.stringify(z),repeatBefore);
+  const alteredResonance=structuredClone(z),rr=alteredResonance.table.meridianConstitutionalResonance.at(-1);
+  rr.source.candidate.qiAfter++;rr.seal=digest(rr.source);
+  A.throws(()=>P.permanent(alteredResonance),/resource or pressure/);
+  console.log('P6 original player Constitutional Resonance: one paid demonstration, actual separate failure, no duplicate or free capacity PASS');
+
   // A genuine restrictive phenotype must not be overridden for the test.
   // Stage VIII/IX require an actual eligible external conduit.
   const phenotype=require('../rules/character').candidatePhenotype(z);
@@ -638,6 +685,7 @@ for(const route of ['independent','capability']){
   const advancedScopes=[
    ['intent',6,intent,{actualIntentContinuityObservation:prose,noSeparateIntentProjection:true}],
    ['physique',7,physique,{tissue:tissueKey,actualLivingTissueResponseObservation:prose,noTissueGrowthOrHealing:true}],
+   ['resonance',7,physique,{tissue:tissueKey,actualLivingTissueResponseObservation:prose,noTissueGrowthOrHealing:true,resonanceSeal:resonance.sourceSeal,actualResonantReturnObservation:prose}],
    ...(domain?[['domain',8,domain,{radiusMetres:radius,environment:domain.environment,actualBoundaryStabilityObservation:prose,noPeopleTerritoryOrEnvironmentControlled:true}]]:[]),
    ...(constitution?[['constitution',9,constitution,{constitutionPlanSeal:constitution.planSeal,actualMetabolicRegulationObservation:prose,noHealingOrImmortalityClaim:true}]]:[])
   ];
