@@ -120,6 +120,9 @@ function status(s,p={}){
   const middle=scoped?Lifepath.BRIDGES.meridian.map(b=>{
    const earned=scoped.interstitials.find(x=>x.name===b.name);
    return {...b,attained:!!earned,...(earned?{evidence:earned}: {})};
+  }):s.mechanicsVersion===2&&key==='arcane'&&index<=3?Lifepath.BRIDGES.arcane.map(b=>{
+   const earned=require('./arcane-early-capability').permanent(s).circleLattice?.earned;
+   return {...b,attained:earned?.name===b.name,...(earned?.name===b.name?{evidence:earned}:{})};
   }):long.additionalMiddleStages;
   systems[key]={measure:spec.label,earnedStage:index,stageName,
    availableWithinStageDegrees:WITHIN_TIER[key],
