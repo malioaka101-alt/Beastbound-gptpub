@@ -129,6 +129,64 @@ row.source.restoredMana++;row.seal=require('node:crypto').createHash('sha256').u
 A.equal(Early.verify(badNight,bp),false);
 console.log('P2 autonomous candidate Arcane First Circle PASS: '+JSON.stringify({days,day:circle.source.day,degree:circle.source.check.degree,skill:record.candidateSkill,capacity:p.originalArcaneCore.structuredMana,currentMana:p.originalArcaneCore.currentMana,verifiedPositiveNights:recovered.length,relative:view.contributions.arcane.relativePermille,actualPractices:record.sessions.filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted).length,noFreeSpell:true}));
 
+
+ // Optional bounded source-born mastery integration. Original unmodified
+ // founder, personal RNG, ordinary days, real rites and nights. Offer
+ // witnessed opportunities only when actual location/body/time permit.
+ if(process.argv.includes('--structural-control-only')){
+  const Control=require('../rules/independent-arcane-structural-control'),Shared=require('../rules/arcane-structural-control'),
+   Higher=require('../rules/independent-original-higher-architectures'),Skills=require('../rules/independent-candidate-skills'),
+   Presence=require('../world/person-presence'),Core=require('../rules/core'),crypto=require('node:crypto');
+  const actorId=p.actorId,actor=()=>Realm.peek(s).emergentPeople.people[p.id],body=()=>Combat.get(s,combatant.id),
+   prose='The present individual has an observed bounded safe personal architecture regulation opportunity with isolated return and measured load.';
+  const accepted=new Set();let offers=0,refusals=0;
+  for(let i=0;i<120&&accepted.size<2;i++){
+   let day=Math.floor(s.world.minutes/1440),at=day*1440+600;
+   if(s.world.minutes<at){const before=s.world.minutes;E.advance(s,at-before);World.finalizeTime(s,before);}
+   const a=actor(),b=body(),here=Presence.resolve(Realm.peek(s),actorId,s.world.location,day,s.world.minutes%1440)?.presence;
+   if(!a.originalArcaneHigherArchitecture&&a.status==='active'&&b?.status==='ok'&&b.wounds.every(x=>x===0)&&b.stamina>=1&&
+    here?.hash===a.shift?.hash&&s.world.minutes%1440<=1065&&Early.candidateUsedDay(a)<day&&
+    !a.history.some(h=>h.day===day&&h.type==='independent-life'&&h.choice==='livelihood-work')){
+    const view=Control.privateStatus(s,a);
+    if(view&&view.currentEnergy>=2&&view.stability>=45){
+     const application=accepted.has('core')?'first':'core',scope=Control.earlyScopes(a,view.earnedStage,s.world.minutes).find(x=>x.application===application);
+     if(scope){
+      const roles=Shared.DEFINITIONS[application].roles,d={origin:Control.WITNESS,actorId,location:s.world.location,application,
+       formationSeal:scope.formationSeal,architectureScope:scope.architectureScope,mode:'basic',load:1,controlOrder:[roles[0],roles[1],roles[0]],
+       interference:'baseline',unassisted:true,noNewStructureSpellOrExternalEffect:true,actualRoleResponses:prose,actualRestorationToBaseline:prose,
+       actualCountertest:prose,actualLoadBoundary:prose,...Object.fromEntries(Shared.DEFINITIONS[application].observations.map(k=>[k,prose]))};
+      Core.event(s,'story',prose,d);
+      const args={actorId,witnessIndex:s.log.length-1},before=JSON.stringify(s),invalid=structuredClone(s);
+      invalid.log[args.witnessIndex].details.formationSeal='unearned-foreign-source';
+      const frozen=JSON.stringify(invalid);A.throws(()=>Higher.controlWork(invalid,args));A.equal(JSON.stringify(invalid),frozen);
+      A.equal(JSON.stringify(s),before);
+      const start=s.world.minutes,account=Control.earlierAccount(s,a),energy=account.state.energy,stamina=b.stamina,
+       playerSkill=JSON.stringify(s.player.skills.arcana),playerMana=s.player.mana,playerArch=JSON.stringify(s.player.arcane),rng={rngState:a.rngState};
+      Core.die(rng,100);
+      const result=Higher.controlWork(s,args);offers++;
+      const after=actor(),receipt=Control.earlierAccount(s,after).history.at(-1),q=receipt.source;
+      if(result.independentlyAccepted){Core.die(rng,20);if(q.check.success)accepted.add(application);}else refusals++;
+      A.equal(after.rngState,rng.rngState);A.equal(s.world.minutes,start+q.actualMinutes);
+      A.equal(Control.privateStatus(s,after).currentEnergy,energy-(q.accepted?q.plan.manaSpent:0));
+      A.equal(body().stamina,stamina-(q.accepted?q.plan.staminaSpent:0));
+      A.equal(s.player.mana,playerMana);A.equal(JSON.stringify(s.player.skills.arcana),playerSkill);A.equal(JSON.stringify(s.player.arcane),playerArch);
+      A.equal(Skills.verifySources(s,after),true);
+      const snapshot=JSON.stringify(s);A.equal(Control.privateStatus(s,after).privateToGM,true);A.equal(JSON.stringify(s),snapshot);
+      const forged=structuredClone(s),fa=Realm.peek(forged).emergentPeople.people[p.id],bad=Control.earlierAccount(forged,fa).history.at(-1);
+      bad.source.energyAfter++;bad.seal=crypto.createHash('sha256').update(JSON.stringify(bad.source)).digest('hex');
+      A.equal(Skills.verifySources(forged,fa),false);
+     }
+    }
+   }
+   if(accepted.size===2)break;
+   const start=s.world.minutes;E.advance(s,(day+1)*1440+30-start);World.finalizeTime(s,start);
+  }
+  console.log('P6 source-born Arcane control opportunity outcome '+JSON.stringify({offers,refusals,successfulScopes:[...accepted]}));
+  A.equal(accepted.size,2,'Actual source-born Core and First Circle successful control required; no forced choice or synthetic receipt');
+  console.log('P6 source-born independent early Arcane control and original reserve conservation PASS');
+  process.exit(0);
+ }
+
  // Preserve the above genuine single-path result. Continue the SAME
  // independent person's ordinary days, without adding an interest,
  // assigning a skill, altering a die, freezing residence or granting Qi.
