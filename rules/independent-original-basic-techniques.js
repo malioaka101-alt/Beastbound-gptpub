@@ -18,17 +18,18 @@ function rows(p,through='higher'){
  }
  return out;
 }
-function plan(history,day,dailySeed,capability=false){
+function plan(history,day,dailySeed,capability=false,originalFormsOnly=false){
  const last=history.at(-1)?.source;
  if(last&&last.day>=day)return null;
  if(capability){const choices=IDS.filter(id=>!history.some(x=>x.source.techniqueId===id&&x.source.variationMode===undefined&&x.source.learned===true));
   if(!int(dailySeed,1,4294967295))return null;
-  if(choices.length)return {techniqueId:choices[dailySeed%choices.length],studyDay:1};
   // Existing daily choice supplies the direction of independent experimentation.
-  // A successful base form is knowledge, not the automatic grant of a variation.
+  // Learning Ward is NOT a prerequisite for changing an already learned Spark.
+  // The original-form-only projection preserves historical basic receipts.
   const base=history.find(x=>x.source.techniqueId==='arcane_spark'&&x.source.variationMode===undefined&&x.source.learned===true),
-   modes=['precision','impact','economy'].filter(mode=>!history.some(x=>x.source.variationMode===mode&&x.source.learned===true));
-  return base&&modes.length?{techniqueId:'arcane_spark',studyDay:1,variationMode:modes[dailySeed%modes.length],baseTechniqueSeal:base.seal}:null;}
+   modes=base&&!originalFormsOnly?['precision','impact','economy'].filter(mode=>!history.some(x=>x.source.variationMode===mode&&x.source.learned===true)):[],
+   candidates=[...choices.map(techniqueId=>({techniqueId,studyDay:1})),...modes.map(variationMode=>({techniqueId:'arcane_spark',studyDay:1,variationMode,baseTechniqueSeal:base.seal}))];
+  return candidates.length?candidates[dailySeed%candidates.length]:null;}
  if(last&&last.studyDay<Self.DAYS)return {techniqueId:last.techniqueId,studyDay:last.studyDay+1};
  const choices=IDS.filter(id=>{
   const prior=history.filter(x=>x.source.techniqueId===id&&x.source.studyDay===Self.DAYS);
@@ -81,7 +82,7 @@ function verifyRow(s,p,row,owner,stage,mana,capacity,previousEnd,history){
  const candidate=s.mechanicsVersion===2;
  if(candidate?q.capabilityProtocol!==1:q.capabilityProtocol!==undefined)return false;
  if(owner==='early'&&(!candidate||stage!==1||q.completedMinute!==q.endMinute))return false;
- const expected=plan(history,q.day,q.dailyActivity.rngAfter,candidate);
+ const expected=plan(history,q.day,q.dailyActivity.rngAfter,candidate,q.variationMode===undefined);
  if(!expected||expected.techniqueId!==q.techniqueId||expected.studyDay!==q.studyDay||
   expected.variationMode!==q.variationMode||expected.baseTechniqueSeal!==q.baseTechniqueSeal)return false;
  const variation=q.variationMode===undefined?null:variationLaw(q.variationMode);
