@@ -124,7 +124,7 @@ const origin='At the surveyed south exterior milestone beside the Riftglass ward
 function chooseStrong(){for(let i=1;i<1024;i++){const seed=(Math.imul(i,2654435761)>>>0)||1,a={rngState:seed};if(C.die(a,20)===20){s.rngState=seed;return;}}A.fail('Controlled fixture seed not found');}
 function pressure(phase){const w=Realm.peek(s);Object.assign(w.mythic.riftglass_vault,{phase,charge:phase==='quiet'?10:95,seal:phase==='quiet'?90:10});w.ecosystems.riftglass.pressure=phase==='quiet'?5:95;}
 function attempt(from,to,pattern){chooseStrong();const index=observe(s,from,to,4,pattern),before=s.world.minutes,stock=s.player.stamina,rng=s.rngState;
- const result=Fold.fold(s,{witnessIndex:index});A.equal(result.success,true);A.equal(s.world.minutes,before+5);A.equal(s.player.stamina,stock-2);A.notEqual(s.rngState,rng);A.equal(Fold.verify(s),true);
+ const result=Fold.fold(s,{witnessIndex:index});A.equal(result.success,true);A.equal(s.world.minutes,before+5);A.equal(s.player.stamina,Math.min(s.player.maxStamina,stock-2+5*(Math.floor(s.world.minutes/1440)-Math.floor(before/1440))));A.notEqual(s.rngState,rng);A.equal(Fold.verify(s),true);
  const receipt=s.table.riftFoldSteps.attempts.at(-1);A.equal(receipt.source.masteryProtocol,pattern?2:1);return receipt;}
 pressure('quiet');attempt(origin,destination);attempt(destination,origin);
 A.equal(Fold.status(s).scopedMastery[0].degree,3);

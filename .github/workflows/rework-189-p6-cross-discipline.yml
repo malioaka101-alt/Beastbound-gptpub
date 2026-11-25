@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes Rift IV and VIII construction envelopes, full Fold support and higher-stage Pocket reconstruction.
+# Includes Rift IV and VIII construction envelopes, full Fold support and native daily recovery boundary.
 on:
   push:
     branches:
