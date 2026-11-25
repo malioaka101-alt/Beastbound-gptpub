@@ -76,20 +76,39 @@ function scope(s,p,state,d,minute,site,history){
  ...([5,7,8,9].includes(stage)?{site}:{}),...(layer?{layer}:{}),...(law?{law}:{}),...(network?{network}:{}),...(anatomy?{anatomy}:{}),aptitude:spec.aptitude};
 }
 const controlRows=history=>history.filter(x=>x.source.origin===ORIGIN&&x.source.accepted);
+// A completed Matrix practitioner can spend an existing autonomous Arcane
+// practice day on simple internal regulation of earned earlier structures.
+// Basic repetitions only: no claimed external observation, variation,
+// independent design, higher architecture or automatic advancement.
 function plan(s,p,state,q,history,skill){
+ if(!int(state.stability,45,100))return null;
+ const previous=controlRows([...earlierRows(p,state.controlOwner),...history]);
+ const price=(a,e)=>Shared.plan(s,a,e,previous,q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
+ if(q.offscreenOpportunity!==undefined){
+  if(q.witness!==undefined||state.controlOwner!=='matrix'||state.stage!==3||q.minute!==q.day*1440+600)return null;
+  const choices=earlyScopes(p,state.stage,q.minute).map(a=>{
+   const roles=Shared.DEFINITIONS[a.application].roles,e={mode:'basic',load:1,interference:'baseline',order:[roles[0],roles[1],roles[0]]};
+   return {scope:a,exercise:e,plan:price(a,e),degree:Shared.mastery(previous,a,q.minute).degree};
+  }).filter(x=>x.degree<3&&x.plan.manaSpent<=state.energy).sort((a,b)=>a.degree-b.degree||a.scope.stage-b.scope.stage);
+  const choice=choices[0];return choice?{scope:choice.scope,exercise:choice.exercise,plan:choice.plan}:null;
+ }
  const d=q.witness?.details,a=scope(s,p,state,d,q.minute,q.site,history),e=a&&Shared.exercise(d,a);
- if(!a||!e||!int(state.stability,45,100))return null;
- const sp=Shared.plan(s,a,e,controlRows([...earlierRows(p,state.controlOwner),...history]),q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
- return {scope:a,exercise:e,plan:sp};
+ return a&&e?{scope:a,exercise:e,plan:price(a,e)}:null;
 }
 function witnessed(p,q){
  const w=q.witness,d=w?.details;
  return w?.type==='story'&&d?.origin===WITNESS&&d.actorId===p.actorId&&d.location===q.site&&
  w.day===q.day+1&&w.time===E.clock({world:{minutes:q.minute}})&&prose(w.text);
 }
+function offscreenEvidence(s,p,q){
+ const x=q.offscreenOpportunity;
+ return !!x&&q.witness===undefined&&q.minute===q.day*1440+600&&s.world.minutes>=(q.day+1)*1440&&
+  x.privatePhysicalSite===q.site&&eq(x.originalShiftProof,q.shift)&&q.witnessHash===hash(x)&&
+  require('../world/independent-original-power-days').verifyEvidence(s,p,q)===true;
+}
 function replay(s,p,state,q,history,skill,chance){
  const ctx=plan(s,p,state,q,history,skill),rng={rngState:q.rngBefore};
- if(!ctx||!witnessed(p,q)||!eq(ctx.scope,q.scope)||!eq(ctx.exercise,q.exercise)||!eq(ctx.plan,q.plan)||
+ if(!ctx||!(q.offscreenOpportunity===undefined?witnessed(p,q):offscreenEvidence(s,p,q))||!eq(ctx.scope,q.scope)||!eq(ctx.exercise,q.exercise)||!eq(ctx.plan,q.plan)||
  q.candidateSkillRank!==skill.rank||q.energyBefore!==state.energy||q.stabilityBefore!==state.stability||
  q.chance!==chance||q.choice!==C.die(rng,100)||q.accepted!==(q.choice<=chance)||
  !int(q.staminaBefore,ctx.plan.staminaSpent,100000)||state.energy<ctx.plan.manaSpent)return false;
@@ -107,7 +126,7 @@ function validEarlier(s,p,row,state,history){
  q.combatSeal!==body?.npcOrigin?.seal||!int(q.minute,state.lastEnd,s.world.minutes)||q.started!==q.minute||
  q.day!==day||q.day<=state.lastDay||q.minute%1440<480||q.minute%1440+15>1080||
  !require('../world/lived-places').location(s,q.site)||!require('../world/person-presence').historicalEmergentShift(p,q.shift,q.site,q.minute)||
- q.witnessHash!==hash(q.witness)||history.some(x=>x.source.witnessHash===q.witnessHash)||!int(q.rngBefore,1,4294967295)||
+ q.witnessHash!==hash(q.witness??q.offscreenOpportunity)||history.some(x=>x.source.witnessHash===q.witnessHash)||!int(q.rngBefore,1,4294967295)||
  q.personality!==p.personality||!int(q.fatigue,0,100)||!eq(q.woundsBefore,[0,0,0])||!eq(q.woundsAfter,q.woundsBefore)||
  q.completedMinute>s.world.minutes||
  !replay(s,p,state,q,history,require('./independent-candidate-skills').at(p,'arcane',q.minute),require('./independent-original-discipline-preparation').chance({personality:q.personality,fatigue:q.fatigue})))return false;
@@ -126,6 +145,42 @@ function earlierAccount(s,p){
  const history=early.manaRests||[];
  return {r:early,history,state:{stage:a.circles,energy:balance.currentMana,stability:balance.stability??90,stages:{},controlOwner:'early',lastDay:Math.max(early.lastAttemptDay,history.filter(x=>x.source.origin===ORIGIN).at(-1)?.source.day??-1),lastEnd:Math.max(end(early.sessions.at(-1).source),history.length?end(history.at(-1).source):0)},commit(q){early.manaRests=history;a.currentMana=q.energyAfter;}};
 }
+// Only called by the already committed original independent practice day.
+function afterDaily(s,ctx){
+ const p=ctx.actor,b=ctx.body,day=ctx.workDay,minute=day*1440+600,Early=require('./independent-original-discipline-preparation'),Skills=require('./independent-candidate-skills');
+ if(s.mechanicsVersion!==2||!p.originalArcaneMatrix?.completed||p.originalArcaneHigherArchitecture||s.world.minutes!==(day+1)*1440||
+  ctx.dailyActivity?.action!=='practice'||ctx.dailyActivity?.focus!=='arcane'||ctx.condition?.workAndOrdinaryPracticeBlocked||
+  b?.status!=='ok'||b.wounds.some(x=>x!==0)||b.stamina<1||Early.candidateUsedDay(p)>=day)return null;
+ if(!Skills.verifySources(s,p))throw Error('Original independent Arcane control sources required');
+ const account=earlierAccount(s,p),state=account?.state,history=account?.history;
+ if(!state||state.lastEnd>minute||history.length>=480)return null;
+ const x=require('../world/independent-original-power-days').opportunityEvidence(ctx,'arcane'),h=hash(x);
+ const q={origin:ORIGIN,system:'arcane',kind:'control',actorId:p.actorId,identityOriginHash:p.originHash,
+  combatSeal:b.npcOrigin.seal,minute,started:minute,day,site:ctx.site,shift:structuredClone(ctx.originalShift),
+  originalShiftHash:ctx.originalShiftHash,originalSceneHash:h,offscreenOpportunity:x,witnessHash:h,
+  energyBefore:state.energy,stabilityBefore:state.stability,woundsBefore:[...b.wounds]};
+ if(!offscreenEvidence(s,p,q)||history.some(r=>r.source.witnessHash===h))return null;
+ const skill=Skills.at(p,'arcane',minute),work=plan(s,p,state,q,history,skill);
+ if(!work||b.stamina<work.plan.staminaSpent)return null;
+ Object.assign(q,work,{candidateSkillRank:skill.rank,rngBefore:p.rngState,personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),staminaBefore:b.stamina});
+ const rng={rngState:p.rngState};q.choice=C.die(rng,100);q.accepted=q.choice<=q.chance;q.check=null;
+ // Resolve on the actor's actual private RNG stream. The original day's
+ // clock has already elapsed; no second tick, public roll or story entry.
+ if(q.accepted){
+  q.check=C.compactCheckRecord(C.die(rng,20),work.plan);q.skillBefore=structuredClone(skill);
+  const next=structuredClone(skill);E.applySkillPractice(next,q.check.success?2:1,Math.floor(day/6));q.skillAfter=next;
+ }
+ const after=q.accepted?Law.arcaneState(work.scope.stage,'practice',0,0,state.stability,q.check):{stability:state.stability,strain:0};
+ Object.assign(q,{rngAfter:rng.rngState,actualMinutes:q.accepted?15:5,staminaAfter:b.stamina-(q.accepted?work.plan.staminaSpent:0),
+  energyAfter:state.energy-(q.accepted?work.plan.manaSpent:0),stabilityAfter:after.stability,localStrain:after.strain,woundsAfter:[...b.wounds]});
+ q.completedMinute=minute+q.actualMinutes;
+ const oldDay=account.r.lastAttemptDay;
+ history.push({source:q,seal:hash(q)});account.commit(q);p.rngState=q.rngAfter;b.stamina=q.staminaAfter;
+ try{if(!Skills.verifySources(s,p))throw Error('Off-screen Arcane control failed original source replay');}
+ catch(e){history.pop();account.r.manaRemaining=q.energyBefore;account.r.coreStability=q.stabilityBefore;account.r.lastAttemptDay=oldDay;p.rngState=q.rngBefore;b.stamina=q.staminaBefore;throw e;}
+ return {kind:'arcane-structural-control',system:'arcane',actualOriginalCheck:q.accepted,actualManaSpent:q.energyBefore-q.energyAfter,
+  actualStaminaSpent:q.staminaBefore-q.staminaAfter,noNewSpell:true,noPlayerKnowledge:true,noAdditionalTime:true};
+}
 function allProfiles(p,history=[],minute){return profiles([...earlierRows(p,'higher'),...history],minute);}
 // Private view only. No player-known information is granted by reading it.
 function privateStatus(s,p){
@@ -140,4 +195,4 @@ function profiles(history,minute){
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
 function interstitialMastery(s,p,history,minute){return bridgeScopes(s,p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
-module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus};
+module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily};
