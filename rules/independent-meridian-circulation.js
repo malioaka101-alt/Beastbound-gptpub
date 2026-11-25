@@ -352,6 +352,11 @@ function markTechnique(s,p,q){
   if(proof)q.techniqueAptitude=proof;
  }
 }
+function containmentLoss(s,p,q,check,cost){
+ // Keep the old VM and historical protocol dependency unchanged.
+ return s.mechanicsVersion===2&&p.birthSource?.constitutionCatalogueVersion>=7&&q.scope?.application==='sea'?
+  require('./meridian-shared-original-sea').containmentLeak(s,p.actorId,q.scope,details(q).pressure,check,q.energyBefore.currentQi,cost):undefined;
+}
 function replay(s,p,row,owner,energy,previousEnd){
  const q=row?.source,b=s.table?.combatants?.['npc_'+p.id];if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.owner!==owner||!keys[owner]||
  q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||q.originalCombatEntrySeal!==b?.npcOrigin?.seal||
@@ -368,7 +373,9 @@ function replay(s,p,row,owner,energy,previousEnd){
  if(q.choice!==choice||q.accepted!==accepted||q.actualMinutes!==(accepted?15:5)||q.candidateSkillRank!==skill.rank)return null;
  let learning;try{learning=techniqueModifier(s,p,q);}catch{return null;}
  const check=accepted?C.resolvedCheck(C.die(rng,20),Math.floor((p.mechanicalFoundation.baselineAttributes[q.scope.attribute??'wis']-10)/2)+2*skill.rank+constitutionalControl(s,p,q)+learning,sp.dc):null;
- const cost=accepted?sp.qiSpent:0,sta=accepted?sp.staminaSpent:0,after={...energy,currentQi:energy.currentQi-cost};
+ const cost=accepted?sp.qiSpent:0,sta=accepted?sp.staminaSpent:0,
+  leak=containmentLoss(s,p,q,check,cost),after={...energy,currentQi:energy.currentQi-cost-(leak?.actualLoss??0)};
+ if(!eq(q.containmentLeak,leak))return null;
  if(accepted){if(!eq(q.skillBefore,skill))return null;require('../engine').applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillAfter,skill))return null;}
  else if(q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
  return eq(q.check,check)&&q.rngAfter===rng.rngState&&q.qiSpent===cost&&eq(q.energyAfter,after)&&q.staminaAfter===q.staminaBefore-sta&&eq(q.woundsAfter,check?.degree==='severe failure'?[1,0,0]:[0,0,0])?after:null;
@@ -400,14 +407,16 @@ function afterDaily(s,ctx){
  q.qiSpent=q.accepted?sp.qiSpent:0;
  if(q.accepted){q.skillBefore=structuredClone(skill);require('../engine').applySkillPractice(skill,q.check.success?2:1,Math.floor(day/6));q.skillAfter=skill;}
  const bodyBefore=structuredClone(b),logBefore=structuredClone(s.log),oldRests=r.rests;
- q.rngAfter=rng.rngState;q.staminaAfter=b.stamina-(q.accepted?sp.staminaSpent:0);q.energyAfter={...r.energy,currentQi:r.energy.currentQi-q.qiSpent};
+ const leak=containmentLoss(s,p,q,q.check,q.qiSpent);
+ if(leak!==undefined)q.containmentLeak=leak;
+ q.rngAfter=rng.rngState;q.staminaAfter=b.stamina-(q.accepted?sp.staminaSpent:0);q.energyAfter={...r.energy,currentQi:r.energy.currentQi-q.qiSpent-(leak?.actualLoss??0)};
  try{
   b.stamina=q.staminaAfter;if(q.check?.degree==='severe failure')require('./combat').harm(s,b,2,{privateDisplay:true});q.woundsAfter=[...b.wounds];
   (r.rests||=[]).push({source:q,seal:hash(q)});r.energy=structuredClone(q.energyAfter);p.rngState=q.rngAfter;
   if(!verify(s,p)||!Skills.verifySources(s,p))throw Error('Private Meridian circulation failed original source replay');
  }catch(e){if(r.rests?.at(-1)?.source===q)r.rests.pop();if(!oldRests)delete r.rests;r.energy=q.energyBefore;p.rngState=q.rngBefore;for(const k of Object.keys(b))delete b[k];Object.assign(b,bodyBefore);s.log=logBefore;throw e;}
  return {kind:'meridian-private-scoped-circulation',system:'meridian',independentlyAccepted:q.accepted,actualOriginalCheck:!!q.check,success:!!q.check?.success,
-  actualQiSpent:q.qiSpent,actualStaminaSpent:q.staminaBefore-q.staminaAfter,noAdditionalTime:true,noPlayerKnowledge:true,
+  actualQiSpent:q.qiSpent,...(leak?{containmentQiLost:leak.actualLoss}:{}),actualStaminaSpent:q.staminaBefore-q.staminaAfter,noAdditionalTime:true,noPlayerKnowledge:true,
   ...(study?{techniqueId:'qi_strike',learned:!!q.check?.success,noAutomaticStageOrCombatGrant:true}:{noStageOrTechnique:true})};
 }
 function work(s,{actorId,witnessIndex,...extra}={}){
@@ -428,11 +437,13 @@ function work(s,{actorId,witnessIndex,...extra}={}){
  q.choice=C.die(p,100);q.accepted=q.choice<=q.chance;q.actualMinutes=q.accepted?15:5;q.completedMinute=minute+q.actualMinutes;q.completedDay=Math.floor(q.completedMinute/1440);q.control=sp.control;
  q.check=null;q.qiSpent=0;
  if(q.accepted){const result=C.check(s,{modifier:Math.floor((p.mechanicalFoundation.baselineAttributes[q.scope.attribute??'wis']-10)/2)+2*skill.rank+constitutionalControl(s,p,q)+techniqueModifier(s,p,q),dc:sp.dc,independentRngOwner:p,privateDisplay:true,label:'Original individual bounded Meridian circulation'});q.check=C.resolvedCheck(result.roll,result.modifier,result.dc);q.qiSpent=sp.qiSpent;b.stamina-=sp.staminaSpent;q.skillBefore=structuredClone(skill);E.applySkillPractice(skill,q.check.success?2:1,Math.floor(day/6));q.skillAfter=structuredClone(skill);if(q.check.degree==='severe failure')require('./combat').harm(s,b,2);}
- q.rngAfter=p.rngState;q.staminaAfter=b.stamina;q.woundsAfter=[...b.wounds];q.energyAfter={...r.energy,currentQi:r.energy.currentQi-q.qiSpent};
+ const leak=containmentLoss(s,p,q,q.check,q.qiSpent);
+ if(leak!==undefined)q.containmentLeak=leak;
+ q.rngAfter=p.rngState;q.staminaAfter=b.stamina;q.woundsAfter=[...b.wounds];q.energyAfter={...r.energy,currentQi:r.energy.currentQi-q.qiSpent-(leak?.actualLoss??0)};
  (r.rests||=[]).push({source:q,seal:hash(q)});r.energy=structuredClone(q.energyAfter);
  E.advance(s,q.actualMinutes);World.finalizeTime(s,minute);
  if(!verify(s,p))throw Error('Original scoped circulation failed source replay');
- return {actorId,independentlyAccepted:q.accepted,success:!!q.check?.success,elapsedMinutes:q.actualMinutes,qiSpent:q.qiSpent,observableInjury:!eq(q.woundsBefore,q.woundsAfter),
+ return {actorId,independentlyAccepted:q.accepted,success:!!q.check?.success,elapsedMinutes:q.actualMinutes,qiSpent:q.qiSpent,...(leak?{containmentQiLost:leak.actualLoss}:{}),observableInjury:!eq(q.woundsBefore,q.woundsAfter),
   ...(scope.application==='qi-strike'?{techniqueId:'qi_strike',learned:!!q.check?.success,noAutomaticStageOrCombatGrant:true}: {noStageOrTechnique:true})};
 }
 module.exports=Object.freeze({ORIGIN,WITNESS,rows,anatomy,afterDaily,gateWeave,synthesis,interstitials,pattern,mastery,profiles,structuralPlan,privateTechniquePlan,plan,replay,work:(s,p)=>C.atomic(s,t=>work(t,p))});

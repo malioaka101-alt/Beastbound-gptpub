@@ -134,5 +134,26 @@ function nightRestored(s,actorId,currentQi,capacity,ordinaryAmount=10){
  // The original offered amount is the sole available recovery source.
  return deepBasinTransfer({kind:'intake',currentQi,capacity,ordinaryAmount,availableQi:ordinaryAmount}).amount;
 }
+// Catalogue VII prospective containment return protocol. Only an actual
+// severe failed, bounded Sea draw-and-return check loses extra stored Qi.
+// This is not the exercise cost, damage, ordinary pressure loss, or a
+// passive calendar event. Both actor owners derive it after the original
+// check, from the same actual pressure, original paid reserve and scope.
+// Historical catalogue I–VI receives no receipt or change.
+function containmentLeak(s,actorId,scope,pressure,check,before,spent){
+ if(s?.mechanicsVersion!==2||scope?.application!=='sea')return undefined;
+ const player=actorId==='player'||actorId===s.player?.capabilityProfile?.grouped?.source?.actorId,
+  version=player?s.campaign?.constitutionCatalogueVersion:s.table?.realm?.emergentPeople?.people?.[actorId?.slice(9)]?.birthSource?.constitutionCatalogueVersion;
+ if(!Number.isInteger(version)||version<7)return undefined;
+ const deep=deepBasinActor(s,actorId);
+ if(!Array.isArray(scope.sourceSeals)||scope.sourceSeals.length!==109||!int(pressure,1,3)||
+  !bounded(before)||!bounded(spent)||before<spent)throw Error('Actual bounded Sea return source and paid reserve required');
+ // A refusal is not an attempted return. No new receipt or cost.
+ if(!check)return undefined;
+ const remaining=before-spent,ordinary=check.degree==='severe failure'?pressure:0,
+  loss=Math.min(remaining,deep?ceilRatio(ordinary,DEEP_BASIN.leakageNumerator,DEEP_BASIN.leakageDenominator):ordinary);
+ return {origin:'candidate-sea-failed-return-containment-v1',formationSeal:scope.sourceSeals[0],pressure,
+  ordinaryLoss:ordinary,actualLoss:loss,afterExercise:remaining,afterReturn:remaining-loss};
+}
 module.exports={METHODS,originalBaselineStability,qualities,working,progress,formation,
- DEEP_BASIN,deepBasinProfile,deepBasinFormationWork,deepBasinTransfer,deepBasinActor,containmentFor,nightRestored};
+ DEEP_BASIN,deepBasinProfile,deepBasinFormationWork,deepBasinTransfer,deepBasinActor,containmentFor,nightRestored,containmentLeak};

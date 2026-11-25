@@ -79,6 +79,19 @@ console.log('P7 Deep-Basin staged calibration PASS: original Sea plan, successor
   A.equal(staged.nightRestored(state,actor,0,next.qi),6);
   A.equal(staged.nightRestored(state,actor,next.qi-1,next.qi),1);
  }
+ const scope={application:'sea',sourceSeals:Array.from({length:109},(_,i)=>'source-'+i)};
+ for(const actor of ['player',id]){
+  const leak=staged.containmentLeak(state,actor,scope,3,{degree:'severe failure'},10,4);
+  A.equal(leak.ordinaryLoss,3);A.equal(leak.actualLoss,2);A.equal(leak.afterReturn,4);
+  A.equal(staged.containmentLeak(state,actor,scope,3,{degree:'severe failure'},5,4).actualLoss,1);
+  A.equal(staged.containmentLeak(state,actor,scope,3,{degree:'success'},10,4).actualLoss,0);
+  A.equal(staged.containmentLeak(state,actor,scope,3,null,10,0),undefined);
+  A.equal(staged.containmentLeak(state,actor,{application:'gate'},3,{degree:'severe failure'},10,4),undefined);
+ }
+ const normal=structuredClone(state);normal.profiles.player.loci[0].expression='dormant';
+ A.equal(staged.containmentLeak(normal,'player',scope,3,{degree:'severe failure'},10,4).actualLoss,3);
+ A.equal(staged.containmentLeak({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:6}},'player',scope,3,{degree:'severe failure'},10,4),undefined);
+ A.throws(()=>staged.containmentLeak(state,'player',{...scope,sourceSeals:[]},3,{degree:'severe failure'},10,4),/bounded Sea return/);
  const bad=structuredClone(state);bad.profiles.player.loci.push({templateId:'glassroot-circulation',expression:'expressed'});
  A.throws(()=>staged.containmentFor(bad,'player',ordinary),/Mixed Deep-Basin anatomy/);
  const dormant=structuredClone(state);dormant.profiles.player.loci[0].expression='dormant';

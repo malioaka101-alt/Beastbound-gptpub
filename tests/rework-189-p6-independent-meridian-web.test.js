@@ -806,3 +806,29 @@ test('staged Deep-Basin independent original Web through IX preserves the reserv
  const bad=structuredClone(p),q=bad.originalMeridianAdvanced.sessions.at(-1);
  q.source.qiSpent=3;q.seal=hash(q.source);A.equal(Advanced.verify(s,bad),false);
 });
+
+
+test('prospective Deep-Basin witnessed Sea failed return charges only actual bounded leakage and replays',()=>{
+ const f=fixture(true,'person_1',true),{s,p,body,daily,rest,owner,Circulation,choose}=f;
+ for(let i=0;i<20&&p.originalMeridianWeb?.stage!==5;i++){daily();rest();}
+ A.equal(p.originalMeridianWeb.stage,5);
+ p.status='active';p.ageBand='adult, exact birthday not established';body.npcOrigin.actorId=p.actorId;
+ s.world.location='crossing';s.table.realm.independentPersonLives={people:{person_1:{actual:true}}};
+ const get=()=>s.table.realm.emergentPeople.people.person_1,energy=()=>get().originalMeridianWeb.energy.currentQi,
+  b=()=>s.table.combatants.npc_person_1;
+ const obs='A bounded actual lower Dantian draw and controlled return exercise with witnessed pressure and reserve limits.';
+ const witness=(pressure)=>{const x=get();s.log.push({type:'story',text:obs,day:require('../engine').day(s),time:require('../engine').clock(s),details:{origin:Circulation.WITNESS,actorId:x.actorId,location:'crossing',application:'sea',pressure,seaFormationSeal:x.originalMeridianSea.attempts[0].seal,
+  actualReservoirDrawAndReturnObservation:obs,noNewQiOrReserveExpansion:true,actualCirculationObservation:obs,actualPressureLimit:obs,controlledReturnObservation:obs,controlledReturn:true,noExternalEffect:true}});return {actorId:x.actorId,witnessIndex:s.log.length-1};};
+ choose('refuse');const before=energy(),rejected=Circulation.work(s,witness(3));A.equal(rejected.independentlyAccepted,false);A.equal(energy(),before);A.equal(rejected.containmentQiLost,undefined);
+ // The fixture choose closure retains the same original person before
+ // atomic replacement; select the actual current actor's test seed.
+ function select(roll){for(let seed=1;seed<100000;seed++){const z={rngState:seed};if(C.die(z,100)<=59&&C.die(z,20)===roll){get().rngState=seed;return;}}throw Error('fixture seed');}
+ select(20);const q=energy(),good=Circulation.work(s,witness(3));A.equal(good.success,true);A.equal(good.containmentQiLost,0);A.equal(energy(),q-good.qiSpent);
+ select(1);const q2=energy(),sta=b().stamina,failed=Circulation.work(s,witness(3));
+ A.equal(failed.success,false);A.equal(failed.containmentQiLost,2);A.equal(energy(),q2-failed.qiSpent-2);A.equal(b().stamina,sta-1);
+ const row0=get().originalMeridianWeb.rests.at(-1);A.equal(row0.source.check.degree,'severe failure');A.equal(row0.source.containmentLeak.ordinaryLoss,3);A.equal(owner.verify(s,get()),true);
+ const bad=structuredClone(get()),rr=bad.originalMeridianWeb.rests.at(-1);rr.source.containmentLeak.actualLoss=1;rr.source.energyAfter.currentQi++;rr.seal=hash(rr.source);
+ A.equal(owner.verify(s,bad),false);
+ const missing=structuredClone(get()),mm=missing.originalMeridianWeb.rests.at(-1);delete mm.source.containmentLeak;mm.seal=hash(mm.source);A.equal(owner.verify(s,missing),false);
+ A.equal(s.rngState,777);A.equal(s.player.qi,99);
+});

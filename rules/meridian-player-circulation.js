@@ -156,13 +156,16 @@ function verify(s,root=Early.permanent(s)){
   if(!a||!eq(a,x.scope)||!sp||!eq(sp.control,x.control)||!int(x.flow,1,100000)||
    !int(x.attribute,1,30)||!int(x.skillBefore?.rank,0,5)||!int(x.skillBefore?.xp,0,10000000)||
    !int(x.rngBefore,1,0xffffffff)||!int(x.qiBefore,sp.qiSpent,100000)||!int(x.staminaBefore,sp.staminaSpent,100000)||
-   x.qiSpent!==sp.qiSpent||x.staminaSpent!==sp.staminaSpent||x.qiAfter!==x.qiBefore-sp.qiSpent||
+   x.qiSpent!==sp.qiSpent||x.staminaSpent!==sp.staminaSpent||
    x.staminaAfter!==x.staminaBefore-sp.staminaSpent||!eq(x.woundsBefore,[0,0,0]))
    throw Error('Player structural circulation anatomy or resource proof differs');
   const rng={rngState:x.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((x.attribute-10)/2)+2*x.skillBefore.rank+
     require('./congenital-phenotype').circulationControl(require('./congenital-phenotype').playerProfile(s),a,x.witness.details),sp.dc)},
    skill=structuredClone(x.skillBefore);
   E.applySkillPractice(skill,check.success?2:1,Math.floor(x.startMinute/8640));
+  const leak=Sea.containmentLeak(s,x.actorId,a,x.witness.details.pressure,check,x.qiBefore,sp.qiSpent);
+  if(!eq(leak,x.containmentLeak)||x.qiAfter!==x.qiBefore-sp.qiSpent-(leak?.actualLoss??0))
+   throw Error('Player structural circulation resource proof differs (containment return)');
   if(!eq(check,x.check)||x.rngAfter!==rng.rngState||!eq(skill,x.skillAfter)||
    x.rollHash!==hash(x.rollEvent)||x.rollEvent?.type!=='roll'||!eq(x.rollEvent.details,check)||
    x.rollEvent.day!==x.witness.day||x.rollEvent.time!==x.witness.time||
@@ -203,11 +206,13 @@ function work(s,{witnessIndex,...extra}={}){
   x.rollEvent=structuredClone(t.log.at(-1));x.rollHash=hash(x.rollEvent);x.rngAfter=t.rngState;
   require('./earned-practice').award(t,{skill:'cultivation',check:x.check,risky:true});x.skillAfter=structuredClone(p.skills.cultivation);
   if(x.check.degree==='severe failure')require('./combat').harm(t,b,2);
+  const leak=Sea.containmentLeak(t,x.actorId,a,w.details.pressure,x.check,x.qiBefore,sp.qiSpent);
+  if(leak!==undefined){x.containmentLeak=leak;p.qi-=leak.actualLoss;}
   x.qiAfter=p.qi;x.staminaAfter=b.stamina;x.woundsAfter=[...b.wounds];
   const row={source:x,seal:hash(x)};(t.table.meridianStructuralCirculation||=[]).push(row);
   E.advance(t,15);require('./world').finalizeTime(t,minute);require('./unified').sync(t,{source:'legacy'});
   verify(t);
-  return {check:x.check,qiSpent:x.qiSpent,staminaSpent:x.staminaSpent,elapsedMinutes:15,mastery:Shared.mastery(rows(t),a,t.world.minutes),noStageOrTechnique:true};
+  return {check:x.check,qiSpent:x.qiSpent,...(leak?{containmentQiLost:leak.actualLoss}:{}),staminaSpent:x.staminaSpent,elapsedMinutes:15,mastery:Shared.mastery(rows(t),a,t.world.minutes),noStageOrTechnique:true};
  });
 }
 module.exports=Object.freeze({ORIGIN,WITNESS,scope,verify,status,work});
