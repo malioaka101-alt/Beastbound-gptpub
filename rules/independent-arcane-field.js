@@ -47,30 +47,31 @@ function candidateContactProfile(s,actorId,mode){
    2*require('./independent-candidate-skills').at(p,'arcane',minute).rank+(selected.modifierDelta||0),
   privateToGM:true,requiresActualTacticalCommit:true,combatReady:false};
 }
-// First wildlife boundary: one stationary, unobstructed far-side contact
-// opportunity in the existing four-second guard interval. This read-only
-// preflight is not an executable cast or a promise of independent consent.
-function candidateWildContactWindow(s,actorId,e,pos,index){
+// Bounded far-side contact: stationary hold or completed original retreat.
+// The caster stays stationary. This preflight is read-only, not consent.
+function candidateWildContactWindow(s,actorId,e,pos,index,enemyAction){
  const d=e?.details,q=d?.independentArcaneContactOpportunity;
  if(!q||d.independentQiContactOpportunity!==undefined||
-  ['approach','movingTargetContact','concurrentContact'].some(k=>q[k]!==undefined))
+  ['approach','concurrentContact'].some(k=>q[k]!==undefined))
   throw Error('Actual isolated stationary independent Arcane opportunity required');
  const a=candidateContactProfile(s,actorId,q.preparedVariation);
- return wildWindow(s,actorId,e,pos,index,a,Clock.read(s).carry);
+ return wildWindow(s,actorId,e,pos,index,a,Clock.read(s).carry,enemyAction??(q.movingTargetContact===undefined?null:require('./combat-agency').choose(s).plan));
 }
-function wildWindow(s,actorId,e,pos,index,a,carry){
+function wildWindow(s,actorId,e,pos,index,a,carry,enemyAction){
  const d=e.details,q=d.independentArcaneContactOpportunity,Q=require('./typed-quantity'),
-  {opening,gap}=require('./tactical-independent-wild-contact').geometry(s,actorId,e,pos,index,a,q);
+  shared=require('./tactical-independent-wild-contact'),{opening,gap}=shared.geometry(s,actorId,e,pos,index,a,q),
+  motion=shared.targetMotionProof(q,enemyAction,pos.separation),finalGap=gap-(motion?Q.validate(motion.distance):0n);
  // Until the original Arcane wildlife timing owner is integrated, use the
  // same conservative local contact envelope as the existing human field.
  // This is not a new maximum range for Spark or advanced spells.
- if(gap>1000n)throw Error('Independent Spark is outside the supported one-metre local contact budget');
+ if(finalGap<0n)throw Error('Independent Arcane endpoint would intersect the original target');
+ if(finalGap>1000n)throw Error('Independent Spark is outside the supported one-metre local contact budget');
  if(q.difficultyContext!==undefined)require('./situational-difficulty').validate(q.difficultyContext);
  return {actorId,combatantId:a.combatantId,targetId:q.targetId,openingSeal:opening.seal,
   witnessHash:hash(e),index:d.index,actorCentre:q.actorCentre,actorBodyExtent:q.actorBodyExtent,
-  targetCentre:pos.separation,targetBodyExtent:d.beastForwardExtent,clearance:Q.make('distance',gap),
+  targetCentre:pos.separation,targetBodyExtent:d.beastForwardExtent,clearance:Q.make('distance',finalGap),
   interval:Clock.window(opening.source.started,carry,pos.elapsed,Q.add(pos.elapsed,Q.make('elapsed','4000000'))),
-  profile:a,privateToGM:true,stationaryOpportunityOnly:true,requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
+  profile:a,privateToGM:true,...(motion?{targetMotion:motion,initialClearance:Q.make('distance',gap)}:{stationaryOpportunityOnly:true}),requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
 }
 function personalSnapshot(s,id,a){
  const p=person(s,id),account=Mana.techniqueAccount(s,p);
@@ -147,13 +148,14 @@ function linkedWild(s,row){
  const found=[s.battle,...(s.table?.tacticalEncounterHistory||[]).filter(x=>x.seal===hash(x.source)&&x.source.openingSeal===w?.openingSeal).map(x=>x.source.battle)].filter(f=>f?.mode==='tactical-v2'&&f.tacticalOpening?.seal===w?.openingSeal);
  if(found.length!==1)return null;
  const f=found[0],r=f.tacticalActions?.rows?.[w.index-1],z=r?.source;
- if(f.tacticalOpening.seal!==hash(f.tacticalOpening.source)||!z||r.seal!==hash(z)||z.witnessHash!==hash(z.witness)||z.witnessHash!==w.witnessHash||z.index!==w.index||z.openingSeal!==w.openingSeal||z.intent!=='guard'||z.result.enemyAction!=='hold'||!eq(z.result.independentArcaneContact,row))return null;
+ if(f.tacticalOpening.seal!==hash(f.tacticalOpening.source)||!z||r.seal!==hash(z)||z.witnessHash!==hash(z.witness)||z.witnessHash!==w.witnessHash||z.index!==w.index||z.openingSeal!==w.openingSeal||z.intent!=='guard'||z.result.enemyAction!==(w.targetMotion?'retreat':'hold')||!eq(z.result.independentArcaneContact,row))return null;
  return {f,event:z.witness,index:w.index,result:z.result};
 }
-function resolveWildContact(s,event,pos,index){
+function resolveWildContact(s,event,pos,index,enemyAction){
  const q=event.details.independentArcaneContactOpportunity,snap=s.battle.tacticalActions?.initial?.independentArcaneParticipant;
- if(index!==1||!snap||require('./combat-agency').choose(s).plan!=='hold')throw Error('Actual first stationary Arcane wildlife commitment required');
- const w=candidateWildContactWindow(s,q.actorId,event,pos,index),t=prepareContact(s,w,q,snap,true);
+ const plan=require('./combat-agency').choose(s).plan,expected=q.movingTargetContact===undefined?'hold':'retreat';
+ if(index!==1||!snap||plan!==expected||(enemyAction!==undefined&&enemyAction!==expected))throw Error('Actual first stationary or completed-retreat Arcane wildlife commitment required');
+ const w=candidateWildContactWindow(s,q.actorId,event,pos,index,plan),t=prepareContact(s,w,q,snap,true);
  commitPersonalCost(t);groupCheck(s,t);return finishGroupContact(s,t);
 }
 function restoreWildParticipant(s,snap){
@@ -202,7 +204,8 @@ function replayGroupContact(s,p,row,owner,balance,priorEnd){
    const snap=link.f.tacticalActions.initial.independentArcaneParticipant,d=link.event.details,Q=require('./typed-quantity');
    if(!snap||link.index!==1||op.preparedVariation!==a.preparedVariation||!verifyGroupOpeningProfile(s,p,a,snap,a.minute,a.site)||!eq(q.actorBefore,snap.body)||q.decision.source.rngBefore!==snap.rng||!eq(q.energyBefore,snap.energy)||!eq(q.targetAtCommit,q.checkTargetBefore)||!eq(q.targetBefore,q.checkTargetBefore)||!eq(q.checkActorBefore,{...q.actorBefore,stamina:q.actorBefore.stamina-q.staminaSpent})||!eq(Q.add(d.elapsed,w.interval.elapsed),link.result.position.elapsed))return null;
    const at={...s,world:{...s.world,minutes:a.minute,location:a.site},battle:link.f};
-   if(!eq(wildWindow(at,p.actorId,link.event,{elapsed:d.elapsed,separation:d.separation,extent:Q.add(d.playerForwardExtent,d.beastForwardExtent)},link.index,a,link.f.tacticalActions.initial.independentArcaneCarry),w))return null;
+   if(!eq(wildWindow(at,p.actorId,link.event,{elapsed:d.elapsed,separation:d.separation,extent:Q.add(d.playerForwardExtent,d.beastForwardExtent)},link.index,a,link.f.tacticalActions.initial.independentArcaneCarry,link.result.enemyAction),w))return null;
+   if(w.targetMotion&&(!eq(link.result.position.separation,w.targetMotion.targetCentreAfter)||link.result.decision?.plan!=='retreat'||link.result.beastCost!==1))return null;
   }else{const opening=link.f.tacticalOpening.source.participants.find(x=>x.actorId===p.actorId);
    if(!opening||!eq(opening.profile,a)||!eq(Field.window(link.f,link.event,link.index,a,op),w))return null;}
   const accepted=q.decision.source.accepted,sta=accepted?(a.extraStamina||0):0,

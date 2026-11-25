@@ -29,4 +29,20 @@ function geometry(s,actorId,e,pos,index,a,q){
   throw Error('Independent participant intersects the established encounter body or lies outside the supported lane');
  return {d,opening,n,centre,extent,sep,be,gap:centre-extent-sep-be};
 }
-module.exports=Object.freeze({geometry});
+// A retreating animal follows the original ordinary four-second gait.
+// On this far-side lane its retreat brings it towards the stationary
+// individual. Contact occurs only at the completed rest-to-rest endpoint;
+// no early interception, damage-induced trajectory change or forced plan.
+function targetMotionProof(q,plan,centre){
+ if(q.movingTargetContact===undefined)return null;
+ const m=q.movingTargetContact,Q=require('./typed-quantity'),
+  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+ if(!m||Object.keys(m).sort().join('|')!=='actualClearRetreatLaneObservation|contactOnlyAtCompletedTrajectory|noEarlyContactOrImpulse'||
+  !prose(m.actualClearRetreatLaneObservation)||m.contactOnlyAtCompletedTrajectory!==true||
+  m.noEarlyContactOrImpulse!==true||plan!=='retreat')
+  throw Error('Actual independently committed retreat and stationary endpoint contact required');
+ return {action:'retreat',distance:Q.make('distance','1000'),elapsed:Q.make('elapsed','4000000'),
+  targetCentreAfter:Q.add(centre,Q.make('distance','1000')),contactAt:Q.make('elapsed','4000000'),
+  noEarlyInterceptionOrExtraTime:true};
+}
+module.exports=Object.freeze({geometry,targetMotionProof});

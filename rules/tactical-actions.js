@@ -355,7 +355,8 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   em=intrinsicMotion?intrinsicMotion.em:enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
  const pc=1,bc=['strike','approach','retreat'].includes(enemyAction)?1:0;
  const arcaneOpportunity=d.independentArcaneContactOpportunity!==undefined;
- if(arcaneOpportunity&&(enemyAction!=='hold'||pm!==0n||em!==0n||companion||f.playerCover||['contactSchedule','obstruction','localMovement','localQiAmplification','physicalCoverInterception','humanWarningOpportunity','partnerOpportunity','partnerInterpositionWitness','standardScope','parleyEvidence','nonhostilityCue','containmentCalibration'].some(k=>d[k]!==undefined)))throw Error('Independent Arcane wildlife contact requires actual stationary hold and isolated interfaces');
+ const arcaneMovingTarget=arcaneOpportunity&&d.independentArcaneContactOpportunity.movingTargetContact!==undefined;
+ if(arcaneOpportunity&&((arcaneMovingTarget?enemyAction!=='retreat'||em!==1000n:enemyAction!=='hold'||em!==0n)||pm!==0n||companion||f.playerCover||['contactSchedule','obstruction','localMovement','localQiAmplification','physicalCoverInterception','humanWarningOpportunity','partnerOpportunity','partnerInterpositionWitness','standardScope','parleyEvidence','nonhostilityCue','containmentCalibration'].some(k=>d[k]!==undefined)))throw Error('Independent Arcane wildlife contact requires actual stationary hold or completed retreat and isolated interfaces');
  const independentOpportunity=d.independentQiContactOpportunity!==undefined;
  const independentMovingTarget=independentOpportunity&&d.independentQiContactOpportunity.movingTargetContact!==undefined,
   independentConcurrent=independentOpportunity&&d.independentQiContactOpportunity.concurrentContact!==undefined;
@@ -447,7 +448,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   independentQiContact=require('./independent-original-qi-strike').resolveCandidateContact(s,event,position,index,enemyAction);
   if(independentQiContact?.source.attack?.hit)outcomes.beast=independentQiContact.source.attack.wound;
  }
- if(arcaneOpportunity){independentArcaneContact=require('./independent-arcane-field').resolveWildContact(s,event,position,index);
+ if(arcaneOpportunity){independentArcaneContact=require('./independent-arcane-field').resolveWildContact(s,event,position,index,enemyAction);
   if(independentArcaneContact.source.attack?.hit)outcomes.beast=independentArcaneContact.source.attack.wound;}
  H.sync(s);
  if(pm!==0n&&s.battle.playerCover)s.battle.playerCover=null;
@@ -513,7 +514,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
- ...(r.independentArcaneContact?{observedIndependentArcaneContact:{actorId:r.independentArcaneContact.source.actorId,accepted:r.independentArcaneContact.source.decision.source.accepted,hit:r.independentArcaneContact.source.attack?.hit??false,fizzle:!!r.independentArcaneContact.source.attack?.fizzle,effect:r.independentArcaneContact.source.attack?.wound?.result??null}}:{}),
+ ...(r.independentArcaneContact?{observedIndependentArcaneContact:{actorId:r.independentArcaneContact.source.actorId,accepted:r.independentArcaneContact.source.decision.source.accepted,hit:r.independentArcaneContact.source.attack?.hit??false,fizzle:!!r.independentArcaneContact.source.attack?.fizzle,...(r.independentArcaneContact.source.decision.source.window.targetMotion?{contactAfterOpponentMovement:true}:{}),effect:r.independentArcaneContact.source.attack?.wound?.result??null}}:{}),
  ...(r.independentQiContact?{observedIndependentQiContact:{actorId:r.independentQiContact.source.actorId,accepted:r.independentQiContact.source.decision.source.accepted,hit:r.independentQiContact.source.attack?.hit??false,effect:r.independentQiContact.source.attack?.wound?.result??null,...(r.independentQiContact.source.interruptedBeforeContact?{interruptedBeforeContact:true}:{}),...(r.independentQiContact.source.decision.source.window.targetMotion?{contactAfterOpponentMovement:true}:{}),...(r.independentQiContact.source.decision.source.window.approach?{approached:r.independentQiContact.source.decision.source.accepted,actualMovement:r.independentQiContact.source.decision.source.accepted?r.independentQiContact.source.decision.source.window.approach.distance:null}: {})}}:{}),
  ...(r.retainedBurst?{observedRetainedBurst:{techniqueId:r.retainedBurst.techniqueId,operation:r.retainedBurst.mode,qiSpent:r.retainedBurst.qiSpent,retainedQi:r.retainedBurst.next?.packetQi??0,releasedQi:r.retainedBurst.released,dissipatedQi:r.retainedBurst.dissipated,interrupted:r.retainedBurst.interrupted}}:{}),...(r.dissipatedBurst?{observedDissipatedBurst:r.dissipatedBurst}:{}),
  ...(r.localQiAmplification?{observedLocalQiAmplification:{techniqueId:r.localQiAmplification.techniqueId,channel:r.localQiAmplification.channel,qiSpent:r.localQiAmplification.qiSpent,oneActionOnly:true}}:{}),
