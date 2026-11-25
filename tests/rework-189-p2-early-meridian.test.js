@@ -202,6 +202,10 @@ for(const route of ['independent','capability']){
  A.equal(study.learned,true);A.equal(trained.player.qi,qiBefore-3);
  const learned=Qi.attackProfile(trained,'qi_strike');A.equal(learned.damage,8);A.equal(learned.qiCost,3);
  let personalVariation=null;
+ {const D=require('../rules/creation-design'),B=require('../rules/build');
+  for(const damage of [8,9])for(const precision of [false,true]){const l=D.variantLaw({system:'meridian'},'composed',{damage,precision});A.equal(l.energy,B.qiTechniqueCost({...require('../rules/meridian-qi-strike').FORM,damage})+(precision?2:0));A.equal(l.damageDelta,damage-8);A.equal(l.modifierDelta,precision?1:0);}
+  A.throws(()=>D.variantLaw({system:'meridian'},'composed',{damage:4,precision:false}),/lower-than-original/);
+ }
  if(route==='capability'){
   const Design=require('../rules/creation-design'),t=structuredClone(trained),base=Qi.candidateLearned(t);
   if(t.player.stamina<4||t.player.qi<5)U.sleep(t,{hours:8});

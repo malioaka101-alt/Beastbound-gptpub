@@ -58,7 +58,7 @@ function textField(v,name,min=5,max=250){
 function input(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||
   Object.keys(raw).some(k=>!['title','purpose','medium','system','function',
-  'magnitude','range','area','duration','novelty','materials','researchId','target'].includes(k)))
+  'magnitude','range','area','duration','novelty','materials','researchId','target','strikeProperties'].includes(k)))
   throw Error('Creation accepts only a proposed purpose and bounded mechanism, never invented rank, item stats, resources, DC or result');
  const p={
   title:textField(raw.title,'invention title',4,100),
@@ -69,6 +69,13 @@ function input(raw){
   magnitude:raw.magnitude??null,range:raw.range??null,area:raw.area??null,
   duration:raw.duration??null,novelty:raw.novelty??null
  };
+ if(raw.strikeProperties!==undefined){
+  const x=raw.strikeProperties;
+  if(!x||Object.keys(x).sort().join('|')!=='damage|precision'||!Number.isSafeInteger(x.damage)||x.damage<4||x.damage>9||typeof x.precision!=='boolean'||
+   !['arcane','meridian'].includes(p.system)||p.medium!=='technique'||p.function!=='strike'||p.magnitude!==0||p.range!=='close'||p.area!=='single'||p.duration!=='instant'||!['variant','novel'].includes(p.novelty))
+   throw Error('Supported composable local strike properties require bounded damage and an explicit precision choice');
+  p.strikeProperties={damage:x.damage,precision:x.precision};
+ }
  if(raw.target!==undefined){
   // Targets are GM-authored proposals, not a fixed list of permissible
   // inventions. Only an actual researched/implemented mechanism can later
@@ -130,7 +137,7 @@ function arcaneBudget(p){
   magnitude:p.magnitude,speed:p.duration==='permanent'?'ritual':'standard'};
  // Harm is the ONLY primitive allowed to add explicit damage. Power is
  // calculated from the fixed magnitude, not a user-submitted damage number.
- if(family==='strike')shape.damage=4+2*p.magnitude;
+ if(family==='strike')shape.damage=p.strikeProperties?.damage??4+2*p.magnitude;
  return B.spellCost(shape);
 }
 function sealedResearch(s,p,grade){
@@ -155,6 +162,12 @@ function sealedResearch(s,p,grade){
 function incompleteConcept(s,p){
  const required=['medium','system','function','magnitude','range','area','duration','novelty'];
  const omitted=required.filter(k=>p[k]===null);
+ if(practicalTechnique&&p.strikeProperties){
+  try{const law=variantLaw({system:p.system},'composed',p.strikeProperties);budget={...budget,actualLocalTechniqueBudget:law.energy,additionalDeliveryStamina:law.extraStamina,classification:law.classification};
+   if((s.player[law.resource]??0)<law.energy)gaps.push('Actual available discipline reserve is below the composed activation cost');
+   if(p.system==='arcane'&&status.stage<law.formula.minCircle)gaps.push('Current Circle cannot support the composed formula');
+  }catch(e){gaps.push(e.message);}
+ }
  const scope={medium:p.medium,system:p.system,function:p.function,
   magnitude:p.magnitude,range:p.range,area:p.area,duration:p.duration,
   ...(p.target?{target:p.target}:{})};
@@ -316,7 +329,7 @@ function analysis(s,raw){
  // working effect, grants a technique or writes an item into inventory.
  const scope={medium:p.medium,system:p.system,function:p.function,
   magnitude:p.magnitude,range:p.range,area:p.area,duration:p.duration,
-  ...(p.target?{target:p.target}:{})};
+  ...(p.target?{target:p.target}:{}),...(p.strikeProperties?{strikeProperties:p.strikeProperties}:{})};
  // Unfamiliar mechanisms cannot inherit an invented canonical grade,
  // mandatory fee, research DC or time schedule. Once a real effect family
  // is established, the ORIGINAL existing formulas can evaluate its scope.
@@ -539,7 +552,7 @@ function personalIdentity(s,system){
 // points, advanced-stage title, academic rank or new technique reserve.
 const VARIANT='candidate-personal-strike-variation-v2',VARIANT_WITNESS='gm-witnessed-personal-strike-variation-v2';
 const composedShape=p=>p.system==='arcane'&&p.medium==='technique'&&p.function==='strike'&&p.magnitude===0&&p.range==='close'&&p.area==='single'&&p.duration==='instant'&&p.novelty==='novel';
-const variantShape=p=>composedShape(p)||['arcane','meridian'].includes(p.system)&&p.medium==='technique'&&p.function==='strike'&&p.magnitude===0&&p.range==='close'&&p.area==='single'&&p.duration==='instant'&&p.novelty==='variant';
+const variantShape=p=>!!p.strikeProperties||composedShape(p)||['arcane','meridian'].includes(p.system)&&p.medium==='technique'&&p.function==='strike'&&p.magnitude===0&&p.range==='close'&&p.area==='single'&&p.duration==='instant'&&p.novelty==='variant';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),safeInt=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function variantRoot(s,p){
  if(s.mechanicsVersion!==2||!variantShape(p))throw Error('An original bounded basic strike variation is required');
@@ -551,13 +564,29 @@ function variantWitness(s,w,d,root,minute,actor){
  const z=w?.details,clock={world:{minutes:minute}};
  return w?.type==='story'&&w.day===E.day(clock)&&w.time===E.clock(clock)&&prose(w.text)&&z?.origin===VARIANT_WITNESS&&
   z.actorId===actor&&z.designId===d.id&&z.designSourceHash===d.sourceHash&&z.learnedSeal===root.learnedSeal&&
-  E.LOCATIONS[z.location]&&(composedShape(d.proposal)?z.mode==='economy':['precision','impact'].includes(z.mode))&&
-  (['precision','impact'].includes(d.proposal.target)?z.mode===d.proposal.target:true)&&
+  E.LOCATIONS[z.location]&&(d.proposal.strikeProperties?z.mode==='composed'&&eq(z.strikeProperties,d.proposal.strikeProperties)&&safeInt(z.actualPracticeMinutes,1,120):(composedShape(d.proposal)?z.mode==='economy':['precision','impact'].includes(z.mode))&&
+  (['precision','impact'].includes(d.proposal.target)?z.mode===d.proposal.target:true))&&
   z.noLivingTargetOrDamage===true&&z.controlledReturn===true&&z.noSecondTechnique===true&&
   prose(z.actualModification)&&prose(z.actualCountertest)&&prose(z.actualFailureLimit);
 }
-function variantLaw(root,mode){
+function variantLaw(root,mode,properties){
  const arc=root.system==='arcane';
+ if(mode==='composed'){
+  if(!['arcane','meridian'].includes(root.system)||!properties||Object.keys(properties).sort().join('|')!=='damage|precision'||!safeInt(properties.damage,4,9)||typeof properties.precision!=='boolean')throw Error('Actual bounded composed strike properties required');
+  // Combine existing source cost laws and the already exercised precision
+  // delivery surcharge. This is not arbitrary magnitude or a new spell tier.
+  const original=arc?require('./arcane-spark').FORM:require('./meridian-qi-strike').FORM,
+   form={...original,damage:properties.damage},formula=arc?B.spellCost(form):null,
+   base=arc?B.spellCost(original).mana:B.qiTechniqueCost(original),
+   raw=arc?formula.mana:B.qiTechniqueCost(form),precisionCost=properties.precision?(arc?1:2):0,
+   energy=raw+precisionCost;
+  if(!arc&&energy<base)throw Error('Current First-Gate contact owner does not yet support a lower-than-original Qi debit');
+  if(arc&&formula.minCircle===null)throw Error('Composed formula is outside supported Circle architecture');
+  return {resource:arc?'mana':'qi',skill:arc?'arcana':'cultivation',attribute:arc?'int':'wis',energy,stamina:1,
+   baseDC:15+B.effectGrade(0,{trivial:true})+Math.max(0,(arc?formula.complexity:raw)-(arc?B.spellCost(original).complexity:base)),mode,
+   extraEnergy:energy-base,modifierDelta:properties.precision?1:0,damageDelta:properties.damage-original.damage,extraStamina:properties.precision?1:0,
+   properties:{...properties},...(arc?{formula}:{}),classification:{family:'offensive',delivery:'local-single-contact',effectMagnitude:0,effectGrade:B.effectGrade(0),notAProgressionRank:true}};
+ }
  if(arc&&mode==='economy'){
   // A personally devised lower-output formula, not a flat efficiency bonus.
   // Both exact formulae use the original Build spell-cost law.
@@ -573,15 +602,29 @@ function variantLaw(root,mode){
   energy:arc?3:5,stamina:1,baseDC:15+B.effectGrade(0,{trivial:true}),
   mode,extraEnergy:arc?1:2,modifierDelta:mode==='precision'?1:0,damageDelta:mode==='impact'?1:0};
 }
+function assertCompositionCapacity(s,root,law){
+ if(law.mode!=='composed')return;
+ if(root.system==='arcane'){
+  require('./arcane-early-capability').permanent(s);
+  const cap=B.arcaneProfile(s.player.arcane.circles);
+  if(s.player.arcane.circles<Math.max(1,law.formula.minCircle)||cap.maxComplexity<law.formula.complexity||cap.maxMagnitude<0||cap.loadTolerance<law.formula.load)
+   throw Error('Actual Circle capability cannot support the composed formula');
+ }else{
+  // The original one-contact Lower Gate budget is still the active owner.
+  // Added delivery control uses its existing paid variation envelope.
+  require('./meridian-qi-strike').gate(s);
+  if(law.energy>5)throw Error('Current First-Gate local strike composition exceeds its verified paid delivery envelope');
+ }
+}
 function replayVariant(s,d,p){
  const rec=d.personalDevelopment,root=variantRoot(s,p),actor=s.player.capabilityProfile?.grouped?.source?.actorId;
  if(!rec||rec.origin!==VARIANT||rec.designId!==d.id||rec.proposalHash!==d.proposalHash||!eq(rec.root,root)||rec.actorId!==actor||
   !Array.isArray(rec.attempts)||rec.attempts.length<1||rec.attempts.length>480)throw Error('Unverified personal strike variation record');
  let last=Math.max(d.source.finishedAtMinute,root.learnedMinute),earned=null;const used=new Set();
  for(const row of rec.attempts){
-  const q=row?.source,law=variantLaw(root,q?.witness?.details?.mode);
+  const q=row?.source,law=variantLaw(root,q?.witness?.details?.mode,p.strikeProperties),duration=p.strikeProperties?q?.witness?.details?.actualPracticeMinutes:15;
   if(!q||earned||row.seal!==hash(q)||q.origin!==VARIANT||q.actorId!==actor||q.designId!==d.id||q.proposalHash!==d.proposalHash||
-   !eq(q.root,root)||!eq(q.law,law)||!safeInt(q.startedMinute,last,s.world.minutes)||q.finishedMinute!==q.startedMinute+15||q.finishedMinute>s.world.minutes||
+   !eq(q.root,root)||!eq(q.law,law)||!safeInt(q.startedMinute,last,s.world.minutes)||q.finishedMinute!==q.startedMinute+duration||q.finishedMinute>s.world.minutes||
    !variantWitness(s,q.witness,d,root,q.startedMinute,actor)||typeof q.approach!=='string'||q.approach.trim().length<12||q.approach.length>500||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
    !safeInt(q.attribute,1,30)||!safeInt(q.skillBefore?.rank,0,5)||!safeInt(q.skillBefore?.xp,0,10000000)||
    !safeInt(q.rngBefore,1,0xffffffff)||!safeInt(q.energyBefore,law.energy,1000000000)||q.energyAfter!==q.energyBefore-law.energy||
@@ -608,6 +651,7 @@ function candidatePersonal(s,id){
  return {id,name:p.title,system:p.system,medium:p.medium,mechanism:p.function,developmentCompleted:true,earnedVariation:true,
   usableAdapter:null,signatureMode:q.law.mode,characterBasis:{character:s.player.name,milestone:'Actually learned '+q.root.techniqueId,source:q.root},
   candidateVariation:{sourceSeal:earned.seal,learnedSeal:q.root.learnedSeal,learnedAtMinute:q.finishedMinute,law:q.law,executionAvailable:true},
+  ...(q.law.classification?{classification:q.law.classification,properties:q.law.properties}:{}),
   missingMechanism:null,notAnAutomaticTransformation:true};
 }
 function developVariant(s,{id,witnessIndex,minutes=15,approach,guidanceId,mentorWitnessIndex,...extra}){
@@ -615,18 +659,19 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,guidanceId,mentor
   const {d,p}=originalDesign(t,id),root=variantRoot(t,p),actor=t.player.capabilityProfile?.grouped?.source?.actorId,start=t.world.minutes,
    w=Number.isInteger(witnessIndex)?structuredClone(t.log[witnessIndex]):null,body=t.table?.combatants?.player,pc=t.player,
    rec=d.personalDevelopment;
-  if(Object.keys(extra).length||minutes!==15||typeof approach!=='string'||approach.trim().length<12||approach.length>500||
+  if(Object.keys(extra).length||(p.strikeProperties?(!safeInt(minutes,1,120)||minutes!==w?.details?.actualPracticeMinutes||mentorWitnessIndex!==undefined):minutes!==15)||typeof approach!=='string'||approach.trim().length<12||approach.length>500||
    t.battle||t.encounter||t.table?.activeTacticalPursuit||!actor||!variantWitness(t,w,d,root,start,actor)||w.details.location!==t.world.location||
    (rec&&(replayVariant(t,d,p)||rec.attempts.length>=480||rec.attempts.some(x=>x.source.witnessHash===hash(w))||rec.attempts.at(-1).source.finishedMinute>start))||
    start<Math.max(d.source.finishedAtMinute,root.learnedMinute))throw Error('Current safe personal modification and fresh source witness required');
-  const law=variantLaw(root,w.details.mode);
-  const native=law.mode==='economy'?require('./self-taught-basic-techniques').directKnowledgeProfile(t,root.techniqueId):root.system==='arcane'?require('./arcane-spark').attackProfile(t,root.techniqueId):require('./meridian-qi-strike').attackProfile(t,root.techniqueId);
+  const law=variantLaw(root,w.details.mode,p.strikeProperties);
+  if(law.mode==='composed')assertCompositionCapacity(t,root,law);
+  const native=law.formula?require('./self-taught-basic-techniques').directKnowledgeProfile(t,root.techniqueId):root.system==='arcane'?require('./arcane-spark').attackProfile(t,root.techniqueId):require('./meridian-qi-strike').attackProfile(t,root.techniqueId);
   if(!body||body.status!=='ok'||!eq(body.wounds,[0,0,0])||body.ward||pc.conditions?.length||body.stamina!==pc.stamina||
    !safeInt(pc.stamina,1,1000000000)||!safeInt(pc[law.resource],law.energy,1000000000)||native.techniqueId!==root.techniqueId)
    throw Error('Actual available energy, Stamina and compatible learned strike required');
   const theory=require('./disciplines').witnessedTheory(t,p.system,guidanceId,start),mentor=require('./self-taught-basic-techniques').mentorFromIndex(t,root.techniqueId,law.mode,start,mentorWitnessIndex);
   if(theory&&mentor)throw Error('Use the applicable instruction source without stacking teaching bonuses');
-  const q={origin:VARIANT,actorId:actor,designId:id,proposalHash:d.proposalHash,root,law,startedMinute:start,finishedMinute:start+15,...(theory?{theory}:{}),...(mentor?{mentor}:{}),
+  const q={origin:VARIANT,actorId:actor,designId:id,proposalHash:d.proposalHash,root,law,startedMinute:start,finishedMinute:start+minutes,...(theory?{theory}:{}),...(mentor?{mentor}:{}),
    witness:w,witnessHash:hash(w),approach:approach.trim(),attribute:C.int(pc.attributes[law.attribute],law.attribute,1,30),skillBefore:structuredClone(pc.skills[law.skill]),
    rngBefore:t.rngState,energyBefore:pc[law.resource],staminaBefore:pc.stamina,woundsBefore:[...body.wounds]};
   const D=require('./situational-difficulty');
@@ -638,9 +683,10 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,guidanceId,mentor
   q.energyAfter=pc[law.resource];q.staminaAfter=body.stamina;q.woundsAfter=[...body.wounds];q.success=q.check.success;
   const row={source:q,seal:hash(q)},record=rec||{origin:VARIANT,actorId:actor,designId:id,proposalHash:d.proposalHash,root,attempts:[]};
   record.attempts.push(row);record.completed=q.success;record.completedMinute=q.success?q.finishedMinute:null;record.earnedSeal=q.success?row.seal:null;d.personalDevelopment=record;
-  E.advance(t,15);W.finalizeTime(t,start);H.sync(t,{source:'legacy'});
+  E.advance(t,minutes);W.finalizeTime(t,start);H.sync(t,{source:'legacy'});
   if(!!replayVariant(t,d,p)!==q.success)throw Error('Personal modification did not reconcile to original outcome');
-  return {id,name:p.title,developed:q.success,check:q.check,signatureMode:law.mode,energySpent:law.energy,staminaSpent:1,elapsedMinutes:15,
+  return {id,name:p.title,developed:q.success,check:q.check,signatureMode:law.mode,energySpent:law.energy,staminaSpent:1,elapsedMinutes:minutes,
+   ...(law.classification?{classification:law.classification,properties:law.properties}:{}),
    ...(theory?{theoreticalGuidance:theory}:{}),...(mentor?{practicalGuidance:{medium:mentor.medium,teacherId:mentor.teacherId,noAutomaticLearning:true}}:{}),noProgressTrack:true,noExtraRoll:true,noNewTechniqueEffectGranted:true,tacticalExecutionAvailable:q.success};
  });
 }
@@ -750,6 +796,7 @@ function personalStatus(s,p={}){
    usableAdapter:earned?.usableAdapter||null,
    signatureMode:earned?.signatureMode||null,
    ...(earned?.candidateVariation?{candidateVariation:earned.candidateVariation,tacticalExecutionAvailable:true}:{}),
+   ...(earned?.classification?{classification:earned.classification,properties:earned.properties}:{}),
    aspectMode:earned?.aspectMode||null,
    ...(!earned&&r.completed?{reason}:{}),
    noFreeTransformation:true,noFreeNewSpell:true};
@@ -937,12 +984,13 @@ function tacticalVariationProof(s,d,intent,minute){
   throw Error('The earned personal variation must match the original learned strike and precede this encounter');
  return {id:e.id,name:e.name,mode:v.law.mode,sourceSeal:v.sourceSeal,learnedSeal:v.learnedSeal,
   learnedAtMinute:v.learnedAtMinute,techniqueId:technique,extraEnergy:v.law.extraEnergy,extraStamina:v.law.extraStamina??1,
-  modifierDelta:v.law.modifierDelta,damageDelta:v.law.damageDelta,...(v.law.formula?{formula:v.law.formula}:{}),noExtraActionOrRoll:true};
+  modifierDelta:v.law.modifierDelta,damageDelta:v.law.damageDelta,...(v.law.formula?{formula:v.law.formula}:{}),...(v.law.properties?{properties:v.law.properties,classification:v.law.classification}:{}),noExtraActionOrRoll:true};
 }
 function tacticalVariation(s,d,intent,native,body){
  const proof=tacticalVariationProof(s,d,intent,s.battle.tacticalOpening.source.started);
  if(!proof)return null;
  const spark=intent==='cast_spark',resource=spark?'mana':'qi',cost=spark?native.manaCost:native.qiCost;
+ if(proof.mode==='composed'){const e=earnedPersonal(s,proof.id);assertCompositionCapacity(s,e.characterBasis.source,e.candidateVariation.law);}
  if(native.techniqueId!==proof.techniqueId||!safeInt(s.player[resource],cost+proof.extraEnergy,1000000000)||
   !safeInt(body.stamina,1+proof.extraStamina,1000000000)||s.player.stamina!==body.stamina)
   throw Error('Actual original technique and extra personal variation energy and Stamina required');
