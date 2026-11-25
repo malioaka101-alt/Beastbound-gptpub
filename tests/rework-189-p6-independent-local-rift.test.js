@@ -785,3 +785,30 @@ test('Independent Rift uses the same measured geometry and paid check under dist
  A.equal(owner.verify(s,get()),true);
  const forged=structuredClone(get()),r=forged.originalRiftLocalSpatial.sessions.at(-1);r.source.situationalProtocol=2;r.seal=hash(r.source);A.equal(owner.verify(s,forged),false);
 });
+
+test('Independent Rift reconstructs compatible acquired sensory knowledge without requiring a changed disturbance',()=>{
+ const {s,get,phys,choose,event,applications,dailyProofs,shiftFor,pages}=fixture(2,true);
+ get().regionId='riftglass';
+ choose('success');A.equal(applications.sense(s,event(applications.WITNESS,{kind:'sense',privateToGM:true,noVaultOrPortal:true})).success,true);
+ const baseline=get().originalRiftExteriorAnchor.applications.at(-1);
+ const proof={authorId:'emergent:person_2',authorOriginHash:'fixture-author',manuscriptId:'fixture-page',creationSeal:'page',transferSeal:'transfer',learnedSourceHash:'teacher-source',techniqueId:'rift_sense',variationMode:'composed',composition:{scope:'boundary',precision:true},bonus:1};
+ pages.set(get().actorId,{available:s.world.minutes,proof});
+ function daily(choice){
+  const p=get(),day=Math.floor(s.world.minutes/1440)+1,shift=shiftFor(day);
+  dailyProofs.set(day,{day,sourceRegionId:'riftglass',privatePhysicalSite:'ruins',originalShiftProof:shift});
+  s.world.minutes=(day+1)*1440;choose(choice);
+  const stock=phys().stamina,clock=s.world.minutes,log=JSON.stringify(s.log);
+  const out=applications.afterDaily(s,{actor:p,body:phys(),workDay:day,site:'ruins',originalShift:shift,originalShiftHash:shift.hash,dailyActivity:{action:'practice',focus:'rift'},condition:{}});
+  A.ok(out);A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);A.equal(phys().stamina,stock-out.actualStaminaSpent);
+  return out;
+ }
+ A.equal(daily('refuse').developed,false);A.equal(applications.privateStatus(s,get()).learnedPrecision,undefined);
+ const learned=daily('success'),earned=get().originalRiftExteriorAnchor.applications.at(-1);
+ A.equal(learned.developed,true);A.equal(learned.actualStaminaSpent,3);A.equal(earned.source.privateProtocol,3);
+ A.deepEqual(earned.source.manuscriptGuidance,proof);A.equal(earned.source.check.modifier,baseline.source.check.modifier+1);
+ A.equal(applications.historicalLearned(s,get(),s.world.minutes-1,earned.seal),null);
+ A.ok(applications.historicalLearned(s,get(),s.world.minutes,earned.seal));
+ const forged=structuredClone(get()),last=forged.originalRiftExteriorAnchor.applications.at(-1);
+ last.source.manuscriptGuidance.transferSeal='foreign';last.seal=hash(last.source);A.equal(applications.verify(s,forged),false);
+ A.equal(applications.verify(s,get()),true);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
+});
