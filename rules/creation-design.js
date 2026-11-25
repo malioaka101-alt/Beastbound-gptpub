@@ -982,7 +982,7 @@ function usePersonal(s,p={}){
   if(!Number.isSafeInteger(p.witnessIndex)||mark?.id!==e.id||mark?.sourceSeal!==e.candidateVariation.sourceSeal)throw Error('Actual current witnessed functional composition required');
   const {id,...args}=p;
   const operations={rift_fold:()=>require('./rift-fold-step').fold(s,args),rift_weave:()=>require('./rift-boundary-weaving').weave(s,args),
-   soul_stabilize:()=>require('./soul-ethical-applications').stabilize(s,args),soul_pulse:()=>require('./soul-ethical-applications').pulse(s,args)};
+   soul_stabilize:()=>C.atomic(s,t=>require('./soul-ethical-applications').stabilize(t,args)),soul_pulse:()=>require('./soul-ethical-applications').pulse(s,args)};
   require('./functional-technique-composition').capacity(s,e.characterBasis.source,e.candidateVariation.law);
   return operations[e.properties.effect]();
  }

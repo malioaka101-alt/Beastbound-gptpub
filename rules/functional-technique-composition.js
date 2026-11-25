@@ -79,6 +79,8 @@ function match(s,effect,a,minute){
  const mark=a.witness?.details?.personalFunctionalDesign;
  if(mark===undefined)return null;
  if(s.mechanicsVersion!==2||!keys(mark,'id|sourceSeal')||typeof mark.id!=='string'||typeof mark.sourceSeal!=='string')throw Error('Actual exact authored functional design required');
+ const E=require('../engine'),clock={world:{minutes:minute}};
+ if(a.witness.day!==E.day(clock)||a.witness.time!==E.clock(clock))throw Error('Actual current functional composition witness required');
  const e=require('./creation-design').earnedPersonal(s,mark.id),v=e.candidateVariation;
  if(e.usableAdapter!=='native-functional-composition'||e.properties.effect!==effect||v.sourceSeal!==mark.sourceSeal||v.learnedAtMinute>minute||!specs[effect].matches(e.properties.limits,a))
   throw Error('Actual context outside earned functional composition envelope');
