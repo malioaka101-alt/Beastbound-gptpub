@@ -152,7 +152,7 @@ function validCast(s,p,row,owner,stage,before,capacity,previousEnd){
  const actualDraw=choiceRng.rngState/4294967296;
  if(choiceRng.rngState!==d.personalRngAfter||actualDraw!==d.originalPersonalDraw||
   d.sourceChance!==chance||actualDraw>=chance)return false;
- const learned=Study.rows(p).find(x=>x.seal===q.learnedSource&&x.source.techniqueId===id&&
+ const learned=Study.rows(p).find(x=>x.seal===q.learnedSource&&x.source.techniqueId===id&&x.source.variationMode===undefined&&
   x.source.learned===true&&x.source.endMinute<=q.minute);
  const cap=Build.arcaneProfile(stage),spec=Study.formula(id).spec;
  if(!learned||cap.maxComplexity<spec.complexity||cap.loadTolerance<spec.load)return false;
