@@ -21,6 +21,8 @@ on:
       - rules/independent-original-body-living-physiques.js
       - rules/independent-original-body-nerve-sense-four.js
       - rules/independent-body-private-practice.js
+      - rules/independent-arcane-external-mana.js
+      - rules/independent-later-reserve-handoff.js
       - rules/independent-original-discipline-preparation.js
       - rules/independent-candidate-skills.js
       - world/independent-original-power-days.js

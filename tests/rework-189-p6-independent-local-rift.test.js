@@ -8,8 +8,8 @@ const test=require('node:test'),A=require('node:assert/strict'),Fs=require('node
 const Mastery=require('../rules/scoped-capability-mastery');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),row=source=>({source,seal:hash(source)});
 const actorId='emergent:person_1',id='person_1',left='Measured exterior stone on the left side',right='Measured exterior stone on the right side',end='Measured exterior stone beside the low marker';
-function fixture(version=2,advanced=false){
- const p={id,actorId,originHash:'origin',name:'Test subject',status:'active',ageBand:'adult, exact birthday not established',personality:'steady',fatigue:0,rngState:1,shift:{hash:'shift'},mechanicalFoundation:{seal:'foundation',baselineAttributes:{int:20,con:20}}};
+function fixture(version=2,advanced=false,domainTrials=false){
+ const p={id,actorId,originHash:'origin',name:'Test subject',status:'active',ageBand:'adult, exact birthday not established',personality:'steady',fatigue:0,rngState:1,shift:{hash:'shift'},mechanicalFoundation:{seal:'foundation',baselineAttributes:{int:domainTrials?30:20,con:20}}};
  const base={actorId,individualOriginHash:p.originHash,accepted:true,actualMinutes:120,skillBefore:{},check:{success:true,degree:'exceptional'}};
  const earlier=Array.from({length:4},(_,day)=>row({...base,day,startMinute:day*1440+600,target:'sense',outcome:day===3?'breakthrough':'practice'}));
  const anchor=row({...base,day:4,startMinute:6360,completedAfter:true,candidate:{}});
@@ -17,7 +17,7 @@ function fixture(version=2,advanced=false){
  p.originalEarlyDisciplinePreparation={rift:{sessions:earlier}};
  p.originalRiftExteriorAnchor={completed:true,attempts:[anchor],anchor:{location:'ruins',integrity:80}};
  const w={worldSeed:15,mythic:{riftglass_vault:{phase:'quiet',charge:50,seal:80}},ecosystems:{riftglass:{pressure:30}},emergentPeople:{people:{[id]:p}},independentPersonLives:{people:{[id]:{actual:true}}}};
- const body={status:'ok',stamina:advanced?100:20,maxStamina:advanced?100:20,wounds:[0,0,0],npcOrigin:{actorId,seal:'body',location:'ruins'}};
+ const body={status:'ok',stamina:domainTrials?160:advanced?100:20,maxStamina:domainTrials?160:advanced?100:20,wounds:[0,0,0],npcOrigin:{actorId,seal:'body',location:'ruins'}};
  const s={mechanicsVersion:version,world:{location:'ruins',minutes:7800},rngState:777,player:{stamina:99},table:{realm:w,combatants:{npc_person_1:body}},log:[],chatRuntime:{scene:p.name},bag:{moss_crystal:3,ironbloom:3},pocketStock:{},debits:[]};
  const ctrl={history:true},dailyProofs=new Map();
  const get=()=>s.table.realm.emergentPeople.people[id],phys=()=>s.table.combatants.npc_person_1;
@@ -37,7 +37,20 @@ function fixture(version=2,advanced=false){
  Vm.runInThisContext('(function(require,module,exports,structuredClone){'+ws+'\n})')(k=>{if(!Object.hasOwn(wd,k))throw Error('Unexpected '+k);return wd[k];},wm,wm.exports,structuredClone);walker=wm.exports;
  function loadOwner(path,extra){const m={exports:{}},code=Fs.readFileSync(require.resolve(path),'utf8');Vm.runInThisContext('(function(require,module,exports,structuredClone){'+code+'\n})')(k=>{if(!Object.hasOwn(extra,k))throw Error('Unexpected '+k);return extra[k];},m,m.exports,structuredClone);return m.exports;}
  // Controlled earlier Arcane architecture, but actual external receipt validation and debit.
- const matrixVerify=(s,p)=>{const m=p.originalArcaneMatrix;if(!m)return true;let balance=35,last=m.sessions[0].source.completedMinute;for(const row of m.sessions.slice(1)){if(!Mana.validRow(s,p,row,'matrix',3,balance,35,last,100))return false;balance=row.source.manaAfter;last=row.source.endMinute;}return m.manaRemaining===balance;};
+ // Controlled physical-night source boundary; actual original successor
+ // recovery, chronological replay and reciprocal Mana debit are not mocked.
+ const nights=new Map(),H=loadOwner('../rules/independent-later-reserve-handoff',{'node:crypto':Crypto,'./build':Build,'../world/independent-meridian-night-qi':{verifiedNight:(_s,p,q)=>q.actorId===p.actorId&&q.sourceKind==='offscreen'&&nights.has(q.originalNightSeal)&&JSON.stringify(q.originalNightSource)===JSON.stringify(nights.get(q.originalNightSeal))&&q.completedMinute===q.originalNightSource.endMinute&&q.completedDay===q.originalNightSource.completedDay}});
+ const matrixVerify=(s,p)=>{const m=p.originalArcaneMatrix;if(!m)return true;let balance=35,last=m.sessions[0].source.completedMinute;const seen=new Set();for(const row of m.sessions.slice(1)){const q=row.source;if(q.origin===H.NIGHT){if(row.seal!==hash(q)||!H.validNight(s,p,'arcane',q,last,seen,balance,35,12))return false;balance=q.after;last=q.completedMinute;}else{if(!Mana.validRow(s,p,row,'matrix',3,balance,35,last,100))return false;balance=q.manaAfter;last=q.endMinute;}}return m.manaRemaining===balance;};
+ function restMatrix(){
+  const p=get(),r=p.originalArcaneMatrix,day=Math.floor(s.world.minutes/1440)+1;
+  s.world.minutes=day*1440;
+  const n=row({actorId:p.actorId,completedDay:day,endMinute:s.world.minutes,actualMinutes:480});
+  nights.set(n.seal,n.source);
+  const args={system:'arcane',record:r,balanceKey:'manaRemaining',capacity:35,rate:12,verify:matrixVerify},before=r.manaRemaining;
+  const out=H.recover(s,p,n,'offscreen',args);
+  A.equal(out?.actualRestored,Math.min(35,before+12)-before);
+  A.equal(H.recover(s,p,n,'offscreen',args),null);return out;
+ }
  const matrix={verify:matrixVerify,privateStatus:(s,p)=>{if(!matrixVerify(s,p))throw Error('invalid Arcane debit');return {verifiedArcaneCircle:3,currentMana:p.originalArcaneMatrix.manaRemaining,coreStability:100};}};
  Mana=loadOwner('../rules/independent-arcane-external-mana',{'node:crypto':Crypto,'./build':Build,'./rift-boundary-domain':DomainPC,'./independent-original-arcane-matrix-three':matrix});
  applications=loadOwner('../rules/independent-original-rift-anchor-applications',{...deps,'./independent-original-rift-realm-walking':walker,'../world/independent-original-power-days':{opportunityEvidence:ctx=>structuredClone(dailyProofs.get(ctx.workDay)),verifyEvidence:(_s,_p,q)=>q.originalShiftHash===q.offscreenOpportunity.originalShiftProof.hash&&q.originalSceneHash===hash(q.offscreenOpportunity)&&JSON.stringify(q.offscreenOpportunity)===JSON.stringify(dailyProofs.get(q.day))}});
@@ -52,7 +65,7 @@ function fixture(version=2,advanced=false){
  }
  const rows=()=>get().originalRiftLocalSpatial.sessions;
  function event(origin,details){const prose='Test subject actually witnessed a controlled individual operation and its measured physical limits.';s.log.push({type:'story',text:prose,day:E.day(s),time:E.clock(s),details:{origin,actorId,location:'ruins',...details}});return {actorId,witnessIndex:s.log.length-1};}
- return {s,get,phys,owner,choose,witness,rows,ctrl,anchor,walker,route,event,custody,domain,Mana,matrixVerify,applications,dailyProofs,shiftFor};
+ return {s,get,phys,owner,choose,witness,rows,ctrl,anchor,walker,route,event,custody,domain,Mana,matrixVerify,applications,dailyProofs,shiftFor,restMatrix};
 }
 test('actual witnessed candidate Fold and Weave share historical Arcana, actual time, support and permanent progression',()=>{
  const f=fixture(),{s,get,phys,owner,choose,witness,rows}=f,initial=s.world.minutes;
@@ -331,4 +344,53 @@ test('Independent original Weave construction earns complete I–IX on actual sc
  const mastered=owner.privateStatus(s,get()).scopedMastery.find(x=>x.scope.application==='boundary-weave-construction');
  A.equal(mastered.degree,9);A.equal(owner.verify(s,get()),true);A.equal(owner.privateStatus(s,get()).earnedStep,4);
  A.equal(s.rngState,777);A.equal(s.player.stamina,99);
+});
+
+test('Independent Domain I–IX conserves paid construction and actual successor reserve recovery across repeated source-owned operations',()=>{
+ const {s,get,phys,owner,choose,witness,rows,walker,route,event,domain,Mana,matrixVerify,restMatrix}=fixture(2,true,true);
+ const prose='Actual independently witnessed local geometry with measured physical failure limits and individual protections.';
+ s.bag={moss_crystal:11,ironbloom:6};
+ choose('success');A.equal(owner.fold(s,witness()).success,true);
+ choose('success');A.equal(owner.weave(s,{...witness('weave',left,right,{supportMinutes:360}),minutes:60}).success,true);
+ choose('success');A.equal(owner.pocket(s,event(Pocket.WITNESS,{boundaryId:'riftglass_wardline',segmentId:'test_segment',pocketId:'actual_pocket',capacityUnits:4,lifetimeHours:24,originalSpatialVolume:prose,originalStableAnchoring:prose,independentCollapseCountertest:prose,measuredEnergyAndMetabolicDemand:prose,ownershipAndMaterialProvenance:prose,accessAndRetrievalLimit:prose,noLivingStorage:true,noPortalTransit:true,noRealmEntry:true,materials:{moss_crystal:1,ironbloom:1}})).success,true);
+ s.table.realm.mythic.riftglass_vault.phase='surging';
+ choose('success');A.equal(owner.adaptation(s,event(Adapt.WITNESS,{physiologicalExercise:{focus:'integrated',sameIndividual:true,unassisted:true,verifiedRecoveryBoundary:true},boundaryId:'riftglass_wardline',environment:'spatial-pressure',measuredIndividualHumanResponse:prose,observedEnergyRegulation:prose,actualMetabolicSupply:prose,independentUnaidedBaseline:prose,independentShearCountertest:prose,recoveryObservation:prose,noSpeciesConversion:true,noPortalAccess:true,cannotNegateExtremePressure:true})).success,true);
+ A.equal(owner.privateStatus(s,get()).earnedStep,6);s.table.realm.mythic.riftglass_vault.phase='quiet';
+ const travel=kind=>({...event(walker.WITNESS,{routeId:route.routeId,kind,planeId:route.planeId,fromPlaneId:kind==='return'?route.planeId:'mortal',entryCoordinate:route.entryCoordinate,arrivalCoordinate:route.arrivalCoordinate,returnCoordinate:route.returnCoordinate,actualIndividualLegalPermission:prose,observedIndividualProtections:prose,measuredIndividualPosition:prose,privateToGM:true,noUniversalPortal:true,noProtectedVaultEntry:true,independentlyObservedForeignReturnApproach:prose}),routeId:route.routeId});
+ choose('success');A.equal(walker.prepare(s,travel('prepare')).success,true);
+ choose('success');A.equal(walker.enter(s,travel('enter')).success,true);
+ choose('success');A.equal(walker.returnToAnchor(s,travel('return')).success,true);A.equal(walker.awayAt(get(),s.world.minutes),false);
+ s.world.minutes=(Math.floor(s.world.minutes/1440)+1)*1440+600;
+ get().originalArcaneMatrix={sessions:[row({origin:'candidate-independent-later-verified-night-v1',completedMinute:s.world.minutes-60})],manaRemaining:35};
+ const segment='independent_domain_span',view=()=>domain.privateStatus(s,get()).constructionScopes[0].mastery;
+ let count=0,restored=0,spent=0;
+ function construct(duration,phase,design){
+  while(Mana.current(s,get()).mana<18){const r=restMatrix();restored+=r.actualRestored;}
+  const day=Math.floor(s.world.minutes/1440);
+  if(count>0){const previous=get().originalRiftBoundaryDomains.rows.at(-1).source.day;if(day<=previous)s.world.minutes=(previous+1)*1440+600;else s.world.minutes=day*1440+600;}
+  s.table.realm.mythic.riftglass_vault.phase=phase;
+  const w=event(DomainPC.WITNESS,{boundaryId:'riftglass_wardline',domainId:'actual_partition_domain_'+(++count),segmentId:segment,mode:'reinforce',areaSquareMetres:4,durationMinutes:duration,independentlyMeasuredFramework:prose,verifiedSourceEnergyPath:prose,realMetabolicSupport:prose,countermeasureAndDisruption:prose,independentRealmPressureLimit:prose,localAccessRights:prose,noRealmLawOverride:true,noProtectedBoundaryCrossing:true,noRemoteTravel:true,noUnboundedEffect:true,...(design?{constructionDesign:design}:{})});
+  choose('success');const start=s.world.minutes,sta=phys().stamina,mana=Mana.current(s,get()).mana,goods=structuredClone(s.bag);
+  A.equal(domain.form(s,w).success,true);spent+=18;
+  A.equal(s.world.minutes,start+120);A.equal(phys().stamina,sta-13);A.equal(Mana.current(s,get()).mana,mana-18);
+  A.equal(s.bag.moss_crystal,goods.moss_crystal-2);A.equal(s.bag.ironbloom,goods.ironbloom-1);
+  const r=get().originalRiftBoundaryDomains.rows.at(-1);A.equal(r.source.manaDebitSeal,get().originalArcaneMatrix.sessions.at(-1).seal);
+  A.equal(matrixVerify(s,get()),true);A.equal(domain.verify(s,get()),true);return r;
+ }
+ construct(60,'quiet');A.equal(view().degree,2);
+ construct(120,'quiet');A.equal(view().degree,5);
+ const adaptive=construct(120,'surging');A.equal(adaptive.source.risk,3);A.equal(view().degree,6);
+ choose('success');A.equal(owner.fold(s,witness('fold',right,left,{segmentId:segment})).success,true);
+ const support=rows().at(-1);A.equal(support.source.supportSeal,adaptive.seal);A.equal(support.source.mitigation,2);A.equal(view().degree,7);
+ const design={purpose:'innovation',method:'partitioned-flow',designId:'independent_domain_design',baseSeal:adaptive.seal,cells:[{id:'east_cell',area:2},{id:'west_cell',area:2}],independentDesign:'Personally measured coordinated cells in an original bounded local Domain.',countertest:'Actual local measured partition control and separate failure countertest.'};
+ const innovation=construct(60,'surging',design);A.equal(view().degree,8);
+ const peak=construct(120,'surging',{...design,purpose:'countertest',baseSeal:innovation.seal,countertest:'Actual increased duration independent test of the same local partitions.'});
+ A.equal(peak.source.check.degree,'exceptional');A.equal(view().degree,9);A.deepEqual(view().peaks[0].sourceSeals,[adaptive.seal,support.seal,innovation.seal,peak.seal]);
+ A.equal(spent,90);A.equal(Mana.current(s,get()).mana,35+restored-spent);A.deepEqual(s.bag,{moss_crystal:0,ironbloom:0});
+ const r=domain.privateStatus(s,get());A.equal(r.earnedStep,8);A.equal(r.scopedMastery[0].degree,9);A.equal(r.scopedMastery[0].noGlobalSpatialControl,true);
+ for(const field of ['manaDebitSeal','materialDebitSeal']){
+  const bad=structuredClone(get()),history=bad.originalRiftBoundaryDomains.rows,last=history.at(-1);
+  last.source[field]=history[0].source[field];last.seal=hash(last.source);A.equal(domain.verify(s,bad),false);
+ }
+ A.equal(s.player.stamina,99);A.equal(s.rngState,777);A.equal(domain.verify(s,get()),true);A.equal(owner.verify(s,get()),true);
 });

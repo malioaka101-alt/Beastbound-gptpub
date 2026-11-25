@@ -50,9 +50,9 @@ function validRow(s,p,row,owner,stage,before,capacity,previousEnd,stability){
   q.endMinute>s.world.minutes||q.manaBefore!==before||q.capacity!==capacity||
   q.amount!==COST||!int(before,COST,capacity)||q.manaAfter!==before-COST||
   q.noSeparateReserve!==true)return false;
- const receipt=p.originalRiftBoundaryDomains?.rows?.find(x=>x.source?.manaDebitSeal===row.seal);
+ const receipts=p.originalRiftBoundaryDomains?.rows?.filter(x=>x.source?.manaDebitSeal===row.seal)||[],receipt=receipts[0];
  const a=receipt?.source;
- return !!a&&receipt.seal===hash(a)&&a.actorId===p.actorId&&a.accepted===true&&
+ return receipts.length===1&&!!a&&receipt.seal===hash(a)&&a.origin==='source-earned-independent-original-bounded-spatial-domain-v1'&&a.kind==='domain'&&a.actorId===p.actorId&&a.identityOriginHash===p.originHash&&a.accepted===true&&
   a.minute===q.minute&&a.actualMinutes===MINUTES&&a.witnessHash===q.witnessHash&&
   a.manaSpent===COST&&a.manaOwner===owner;
 }
@@ -93,8 +93,8 @@ function debit(s,p,witness){
  return {seal,owner:v.owner};
 }
 function proof(s,p,seal,owner,witnessHash,minute){
- const r=ledger(p,owner),q=r?.sessions.find(x=>x.seal===seal)?.source;
- if(!q||q.origin!==ORIGIN||q.minute!==minute||q.witnessHash!==witnessHash)return false;
+ const r=ledger(p,owner),rows=r?.sessions.filter(x=>x.seal===seal)||[],q=rows[0]?.source;
+ if(rows.length!==1||!q||rows[0].seal!==hash(q)||q.origin!==ORIGIN||q.purpose!==PURPOSE||q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||q.owner!==owner||q.amount!==COST||q.minute!==minute||q.witnessHash!==witnessHash)return false;
  return owner==='higher'?require('./independent-original-higher-architectures').verify(s,p,'arcane'):
   owner==='matrix'?require('./independent-original-arcane-matrix-three').verify(s,p):
   require('./independent-original-arcane-circle-two').verify(s,p);

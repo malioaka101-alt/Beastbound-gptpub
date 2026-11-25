@@ -39,7 +39,7 @@ function replay(s,p){
  if(l===undefined)return state;
  if(l.origin!==ORIGIN||l.walkSeal!==base.seal||!Array.isArray(l.rows)||!l.rows.length||l.rows.length>480)return null;
  const candidate=s.mechanicsVersion===2;let timeline=null;try{if(candidate)timeline=require('./independent-candidate-skills').timeline(p);}catch{return null;}
- const used=new Set(),ids=new Set(),debits=new Set(),history=[];
+ const used=new Set(),ids=new Set(),debits=new Set(),materialDebits=new Set(),history=[];
  for(const row of l.rows){
   const q=row?.source,sh=q?.shift,d=q?.witness?.details;
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.kind!=='domain'||
@@ -77,9 +77,9 @@ function replay(s,p){
    q.manaSpent!==(q.accepted?18:0)||!eq(q.woundsAfter,wound?[1,0,0]:[0,0,0]))return null;
   if(candidate&&q.accepted){E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillAfter,skill))return null;}
   if(q.accepted){
-   if(debits.has(q.manaDebitSeal)||!Mana.proof(s,p,q.manaDebitSeal,q.manaOwner,q.witnessHash,q.minute)||
+   if(typeof q.manaDebitSeal!=='string'||typeof q.materialDebitSeal!=='string'||debits.has(q.manaDebitSeal)||materialDebits.has(q.materialDebitSeal)||!Mana.proof(s,p,q.manaDebitSeal,q.manaOwner,q.witnessHash,q.minute)||
     !Custody.debitProof(s,p,q.materialDebitSeal,PC.MATERIALS,Mana.PURPOSE,q.witnessHash,q.minute))return null;
-   debits.add(q.manaDebitSeal);ids.add(d.domainId);
+   debits.add(q.manaDebitSeal);materialDebits.add(q.materialDebitSeal);ids.add(d.domainId);
   }else if(q.manaDebitSeal!==null||q.materialDebitSeal!==null||q.manaOwner!==null)return null;
   state.strain=Math.min(100,state.strain+(wound?8:0));
   if(check?.success){
