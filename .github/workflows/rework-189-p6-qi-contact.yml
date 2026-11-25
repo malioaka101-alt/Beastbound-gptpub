@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Qi Contact Assessment
 # Explicit isolated checkpoint only. No campaigns, writes or migration.
-# Verify original Sixth Circle tissue identity, overload repair and retained Fifth Circle source with earlier regressions.
+# Re-assess Sixth Circle with a funded negative tissue fixture, preserving all prior regressions.
 on:
   push:
     branches:
