@@ -962,6 +962,6 @@ function verifyArchivedVariation(s,row,minute){
  return proof;
 }
 
-module.exports={ORIGIN,PERSONAL_ORIGIN,VARIANT,VARIANT_WITNESS,tacticalVariation,tacticalVariationProof,verifyArchivedVariation,FUNCTIONS,SYSTEMS,input,analysis,evaluate,draft,status,
+module.exports={ORIGIN,PERSONAL_ORIGIN,VARIANT,VARIANT_WITNESS,variantLaw,tacticalVariation,tacticalVariationProof,verifyArchivedVariation,FUNCTIONS,SYSTEMS,input,analysis,evaluate,draft,status,
  personalStatus,developPersonal,earnedPersonal,personalForUse,usePersonal,revertPersonal,combatPersonal,
  _debug:{hash,attained,arcaneBudget,sealedResearch}};
