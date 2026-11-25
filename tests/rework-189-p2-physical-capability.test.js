@@ -138,3 +138,23 @@ console.log('Existing cross-coherence intervals are conserved in the candidate s
  const fake=structuredClone(p);fake.originalArcaneCircleTwo.sessions[0].source.actualMinutes=1;A.throws(()=>Skills.timeline(fake),/Invalid original candidate technique study/);
 }
 console.log('Candidate independent technique acquisition and current skill variation share original formula and chronology');
+
+// Controlled anatomy fixture: private study proposes the existing bounded
+// Qi Strike, never a free learned technique. Actual daily-life and combat
+// acceptance are separate end-to-end gates.
+{
+ const M=require('../rules/independent-meridian-circulation'),Q=require('../rules/independent-original-qi-strike'),spec=Q.candidateSpecification(),minute=10*1440+600;
+ const g={number:1,quality:'Sound',sourceHash:'gate-source'},row={seal:g.sourceHash,source:{gateOpened:true,gateNumber:1,openedQuality:'Sound',startMinute:minute-60,actualMinutes:30}},
+  p={originalMeridianLadder:{primaryMapped:12},originalMeridianGates:{gates:[g],sessions:[row]}},energy={currentQi:spec.qiCost,flow:1};
+ const frozen=JSON.stringify(p),plan=M.privateTechniquePlan(p,'gates',minute,energy,[]);
+ A.equal(plan.scope.techniqueId,'qi_strike');A.equal(plan.price.qiSpent,spec.qiCost);A.equal(plan.price.dc,spec.baseDC);A.equal(plan.price.staminaSpent,1);
+ A.equal(plan.exercise.noExternalEffect,true);A.equal(JSON.stringify(p),frozen);
+ A.equal(M.privateTechniquePlan(p,'gates',minute,{...energy,currentQi:spec.qiCost-1},[]),null);
+ A.equal(M.privateTechniquePlan(p,'gates',minute,{...energy,flow:0},[]),null);
+ A.equal(M.privateTechniquePlan(p,'gates',minute-31,energy,[]),null);
+ A.equal(M.privateTechniquePlan(p,'gates',minute,energy,[{source:{scope:plan.scope,accepted:true,check:{success:true}}}]),null);
+ A.deepEqual(M.privateTechniquePlan(p,'gates',minute,energy,[{source:{scope:plan.scope,accepted:true,check:{success:false}}}]),plan);
+ const flawed=structuredClone(p);flawed.originalMeridianGates.gates[0].quality='Flawed';flawed.originalMeridianGates.sessions[0].source.openedQuality='Flawed';
+ A.equal(M.privateTechniquePlan(flawed,'gates',minute,energy,[]).price.dc,spec.baseDC+2);
+}
+console.log('Independent private Qi Strike study proposes only an affordable, already anatomically possible original technique');
