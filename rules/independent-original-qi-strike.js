@@ -209,6 +209,43 @@ function candidateContactWindow(s,actorId,witnessIndex){
   clearance:Q.make('distance',gap),interval,profile:a,privateToGM:true,
   stationaryOpportunityOnly:true,requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
 }
+const CANDIDATE_CHOICE='source-owned-independent-tactical-qi-choice-v2';
+// A private decision transition, not a command. The same original person,
+// source, event, interval and personal RNG produce the same answer until
+// that event is actually committed by the tactical owner.
+function candidateChoice(s,actorId,witnessIndex){
+ const window=candidateContactWindow(s,actorId,witnessIndex),
+  p=require('../world/simulation').peek(s).emergentPeople.people[actorId.slice(9)],
+  f=s.battle,style=f.enemyBehavior?.style;
+ if(!['territorial','defensive','cautious','predatory'].includes(style))
+  throw Error('Original current opponent behaviour required for independent choice');
+ const decision=require('./combat-agency').individualStrikeChoice({
+  personality:p.personality,fatigue:p.fatigue,predatoryThreat:style==='predatory',rngBefore:p.rngState});
+ const source={origin:CANDIDATE_CHOICE,window,individualOriginHash:p.originHash,
+  personality:p.personality,fatigue:p.fatigue,opponentBehaviorHash:hash(f.enemyBehavior),
+  predatoryThreat:style==='predatory',...decision,
+  noForcedAllyOrPlayerControlledDamage:true,noActualAttackOrResourceDebit:true};
+ return {source,seal:hash(source)};
+}
+// Replaying an already captured choice must not consult later current
+// fatigue or RNG. The enclosing action journal authenticates its opening
+// snapshot, witness, and chronological personal RNG endpoint.
+function verifyCandidateChoice(row,window,person,behavior,rngBefore){
+ const q=row?.source;
+ if(!q||row.seal!==hash(q)||q.origin!==CANDIDATE_CHOICE||!eq(q.window,window)||
+  q.individualOriginHash!==person.originHash||q.personality!==person.personality||
+  q.fatigue!==person.fatigue||q.opponentBehaviorHash!==hash(behavior)||
+  q.predatoryThreat!==(behavior.style==='predatory')||q.rngBefore!==rngBefore||
+  q.noForcedAllyOrPlayerControlledDamage!==true||q.noActualAttackOrResourceDebit!==true)return false;
+ try{
+  const d=require('./combat-agency').individualStrikeChoice({personality:q.personality,fatigue:q.fatigue,
+   predatoryThreat:q.predatoryThreat,rngBefore});
+  return eq(q,{origin:CANDIDATE_CHOICE,window,individualOriginHash:person.originHash,
+   personality:person.personality,fatigue:person.fatigue,opponentBehaviorHash:hash(behavior),
+   predatoryThreat:behavior.style==='predatory',...d,
+   noForcedAllyOrPlayerControlledDamage:true,noActualAttackOrResourceDebit:true});
+ }catch{return false;}
+}
 function privateStatus(s,p){
  if(s.mechanicsVersion===2){const learned=candidateStatus(s,p);return learned?[learned]:[];}
  if(!available(s,p))return [];
@@ -288,4 +325,4 @@ function recordStrike(s,ctx,roll){
  (r.rests||=[]).push(row);r.energy=energyAfter;
 }
 module.exports={ORIGIN,STRIKE,rows,nextDay,practical,replayStudy,replayStrike,afterDaily,privateStatus,
- profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus,candidateContactProfile,candidateContactWindow};
+ profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus,candidateContactProfile,candidateContactWindow,candidateChoice,verifyCandidateChoice};
