@@ -382,7 +382,13 @@ let candidateSparkVariant=null,candidateSparkEconomy=null;
     Atlas=require('../world/atlas'),Presence=require('../world/person-presence'),
     realm=Realm.ensure(pageState),people=People.ensure(realm),
     region=Atlas.regions.find(r=>People.siteFor(r.id)===pageState.world.location),
-    day=Math.floor(pageState.world.minutes/1440),demand=People.sourceDemand(realm,region);
+    day=Math.floor(pageState.world.minutes/1440);
+   // Controlled economic fixture, matching the established source-born
+   // local arena participants below. A neutral settlement with no demand
+   // correctly cannot generate a new worker.
+   Object.assign(realm.ecosystems[region.id],{quality:75,pressure:15,water:75,forage:80});
+   Object.assign(realm.countries[region.polity],{prosperity:75,stability:78});
+   const demand=People.sourceDemand(realm,region);A.ok(demand);
    const recipient=People._debug.make(realm,people,day,demand);recipient.shift=People.shift(recipient,day,realm);
    A.ok(Presence.resolve(realm,recipient.actorId,pageState.world.location,day,pageState.world.minutes%1440)?.presence);
    pageState.chatRuntime.scene=pageState.player.name+' and '+recipient.name+' are both present and freely discuss the actual reed page.';
