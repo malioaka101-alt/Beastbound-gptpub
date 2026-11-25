@@ -454,6 +454,15 @@ test('First Circle technique study pays the original early Mana reserve and surv
  A.equal(Night.replay(s,p,incorrect),null);
  const successor=H.seed(s,p,'arcane',s.world.minutes);A.equal(H.validSeed(s,p,'arcane',successor),true);
  {
+  const D=require('../rules/creation-design'),history=Study.rows(p),guide={techniqueId:'arcane_ward',composition:{duration:'10min'}};
+  A.equal(Study.familyCompositionPlan(history,day+4,3,1,guide),null);
+  const option=Study.familyCompositionPlan(history,day+4,3,2,guide);A.equal(option.techniqueId,'arcane_ward');A.deepEqual(option.composition,guide.composition);A.equal(option.compositionProtocol,2);
+  const law=D.variantLaw({system:'arcane',techniqueId:option.techniqueId},option.variationMode,option.composition);A.equal(law.energy,3);A.equal(law.classification.family,'defensive');
+  A.equal(Study.practical(p,option.techniqueId,20,0,0,'composed',0,option.composition).dc,law.baseDC);
+  for(const stage of [1,2,3,4])for(const id of ['arcane_spark','arcane_ward'])for(const x of D.arcaneCompositionOptions(id,stage))A.equal(D.arcaneCompositionFits(stage,x.law),true);
+  A.equal(Study.familyCompositionPlan([...history,row({day:day+4,techniqueId:'arcane_ward',learned:true,variationMode:'composed',composition:guide.composition})],day+5,3,2,guide),null);
+ }
+ {
   const oldRows=r.manaRests.slice(),oldMana=p.originalArcaneCore.currentMana,oldMinute=s.world.minutes;
   restore(day+4);const original=dailyAttempt(day+4,'composed',true),law=original.source.variationLaw;
   A.equal(original.source.manaSpent,law.energy);A.equal(Study.historicalLearned(s,p,'arcane_spark','composed',s.world.minutes,original.seal).originalSourceHash,original.seal);

@@ -511,7 +511,7 @@ function manuscriptStatus(s,{authorId,...extra}={}){
  if(!actual)throw Error('Original manuscript custody source altered');
  return {ownedManuscripts:Object.values(actual.manuscripts).filter(x=>x.ownerId===pc&&(p.playerAuthor||x.lastTransferSeal))
   .map(x=>({id:x.id,authorId,authorName:x.authorName,techniqueId:x.techniqueId,variationMode:x.variationMode,
-   page:x.page,creationSeal:x.creationSeal,noAutomaticLearning:true}))};
+   page:x.page,creationSeal:x.creationSeal,...(x.composition?{composition:structuredClone(x.composition)}:{}),noAutomaticLearning:true}))};
 }
 module.exports={ORIGIN,OFFER,POCKET_TRANSFER,MANUSCRIPT_WRITE,MANUSCRIPT_TRANSFER,MANUSCRIPT_READ,
  manuscriptAction,manuscriptGuidance,manuscriptStatus,ownedManuscript,independentStudyGuidance,verify,held,offer,canConsume,consume,debitProof,

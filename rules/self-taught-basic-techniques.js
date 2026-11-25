@@ -314,12 +314,12 @@ function mentorKnowledge(s,id,mode,minute,reply,retainedShift){
   throw Error('Original teacher must actually be present and available for this practical lesson');
  const Study=require('./independent-original-basic-techniques'),Qi=require('./independent-original-qi-strike');
  const learned=mode!==undefined&&mode!==null?
-  id==='arcane_spark'?Study.privateVariations(s,teacher).find(x=>x.variationMode===mode&&x.originalSourceHash===d.learnedSourceHash):null:
+  ['arcane_spark','arcane_ward'].includes(id)?Study.privateVariations(s,teacher).find(x=>x.techniqueId===id&&x.variationMode===mode&&x.originalSourceHash===d.learnedSourceHash):null:
   id==='qi_strike'?Qi.candidateStatus(s,teacher):Study.privateStatus(s,teacher).find(x=>x.techniqueId===id);
  if(!learned||learned.originalSourceHash!==d.learnedSourceHash||!int(learned.learnedAtMinute,0,minute))
   throw Error('The teacher has no verified prior personal knowledge of this exact technique');
  return {teacherId,teacherOriginHash:teacher.originHash,techniqueId:id,variationMode:mode??null,
-  learnedSourceHash:learned.originalSourceHash,learnedAtMinute:learned.learnedAtMinute,
+  learnedSourceHash:learned.originalSourceHash,learnedAtMinute:learned.learnedAtMinute,...(learned.composition?{composition:structuredClone(learned.composition)}:{}),
   medium:d.medium,reply:structuredClone(reply),replyHash:digest(reply),shift:structuredClone(shift),
   bonus:1,noAutomaticLearning:true,noRankOrInheritanceByName:true};
 }

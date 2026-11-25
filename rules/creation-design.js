@@ -615,12 +615,23 @@ function variantLaw(root,mode,properties){
   energy:arc?3:5,stamina:1,baseDC:15+B.effectGrade(0,{trivial:true}),
   mode,extraEnergy:arc?1:2,modifierDelta:mode==='precision'?1:0,damageDelta:mode==='impact'?1:0};
 }
+function arcaneCompositionFits(stage,law){
+ const cap=B.arcaneProfile(stage),formula=law?.formula;
+ return !!formula&&formula.minCircle!==null&&stage>=Math.max(1,formula.minCircle)&&cap.maxComplexity>=formula.complexity&&cap.maxMagnitude>=0&&cap.loadTolerance>=formula.load&&!formula.ritual;
+}
+// Existing supported local effect-property envelopes. Not a list of named
+// techniques: the learning owner selects functional properties, and actual
+// activation still requires its corresponding effect owner.
+function arcaneCompositionOptions(id,stage){
+ const properties=id==='arcane_spark'?Array.from({length:6},(_,i)=>[false,true].map(precision=>({damage:i+4,precision}))).flat().filter(p=>p.damage!==6||p.precision):
+  id==='arcane_ward'?['10min','1hour'].map(duration=>({duration})):[];
+ return properties.map(p=>({properties:p,law:variantLaw({system:'arcane',techniqueId:id},'composed',p)})).filter(x=>arcaneCompositionFits(stage,x.law));
+}
 function assertCompositionCapacity(s,root,law){
  if(law.mode!=='composed')return;
  if(root.system==='arcane'){
   require('./arcane-early-capability').permanent(s);
-  const cap=B.arcaneProfile(s.player.arcane.circles);
-  if(s.player.arcane.circles<Math.max(1,law.formula.minCircle)||cap.maxComplexity<law.formula.complexity||cap.maxMagnitude<0||cap.loadTolerance<law.formula.load)
+  if(!arcaneCompositionFits(s.player.arcane.circles,law))
    throw Error('Actual Circle capability cannot support the composed formula');
  }else{
   // The original one-contact Lower Gate budget is still the active owner.
@@ -645,7 +656,7 @@ function replayVariant(s,d,p){
    q.rollEvent?.type!=='roll'||q.rollEvent.day!==q.witness.day||q.rollEvent.time!==q.witness.time||q.rollHash!==hash(q.rollEvent)||!eq(q.rollEvent.details,q.check))
    throw Error('Original personal strike variation evidence altered');
   const theory=q.theory===undefined?null:require('./disciplines').witnessedTheory(s,p.system,q.theory.sourceId,q.startedMinute),mentor=require('./self-taught-basic-techniques').replayMentor(s,q.root.techniqueId,q.law.mode,q.startedMinute,q.mentor,q.witness.details.location);
-  if(q.theory!==undefined&&!eq(theory,q.theory)||theory&&mentor)throw Error('Original personal technique guidance altered');
+  if(q.theory!==undefined&&!eq(theory,q.theory)||theory&&mentor||law.mode==='composed'&&mentor&&!eq(mentor.composition,law.properties))throw Error('Original personal technique guidance altered');
   const D=require('./situational-difficulty'),dc=D.derive(law.baseDC,D.forActor(q.witness.details,'operation')).dc,
    rng={rngState:q.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank+(theory?.bonus||mentor?.bonus||0),dc)},skill=structuredClone(q.skillBefore);
   E.applySkillPractice(skill,check.success?2:1,Math.floor(q.startedMinute/8640));
@@ -672,7 +683,7 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,guidanceId,mentor
   const {d,p}=originalDesign(t,id),root=variantRoot(t,p),actor=t.player.capabilityProfile?.grouped?.source?.actorId,start=t.world.minutes,
    w=Number.isInteger(witnessIndex)?structuredClone(t.log[witnessIndex]):null,body=t.table?.combatants?.player,pc=t.player,
    rec=d.personalDevelopment;
-  if(Object.keys(extra).length||(compositionProperties(p)?(!safeInt(minutes,1,120)||minutes!==w?.details?.actualPracticeMinutes||mentorWitnessIndex!==undefined):minutes!==15)||typeof approach!=='string'||approach.trim().length<12||approach.length>500||
+  if(Object.keys(extra).length||(compositionProperties(p)?(!safeInt(minutes,1,120)||minutes!==w?.details?.actualPracticeMinutes):minutes!==15)||typeof approach!=='string'||approach.trim().length<12||approach.length>500||
    t.battle||t.encounter||t.table?.activeTacticalPursuit||!actor||!variantWitness(t,w,d,root,start,actor)||w.details.location!==t.world.location||
    (rec&&(replayVariant(t,d,p)||rec.attempts.length>=480||rec.attempts.some(x=>x.source.witnessHash===hash(w))||rec.attempts.at(-1).source.finishedMinute>start))||
    start<Math.max(d.source.finishedAtMinute,root.learnedMinute))throw Error('Current safe personal modification and fresh source witness required');
@@ -684,6 +695,7 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,guidanceId,mentor
    throw Error('Actual available energy, Stamina and compatible learned strike required');
   const theory=require('./disciplines').witnessedTheory(t,p.system,guidanceId,start),mentor=require('./self-taught-basic-techniques').mentorFromIndex(t,root.techniqueId,law.mode,start,mentorWitnessIndex);
   if(theory&&mentor)throw Error('Use the applicable instruction source without stacking teaching bonuses');
+  if(law.mode==='composed'&&mentor&&!eq(mentor.composition,law.properties))throw Error('Instruction must match exact authored composition properties');
   const q={origin:VARIANT,actorId:actor,designId:id,proposalHash:d.proposalHash,root,law,startedMinute:start,finishedMinute:start+minutes,...(theory?{theory}:{}),...(mentor?{mentor}:{}),
    witness:w,witnessHash:hash(w),approach:approach.trim(),attribute:C.int(pc.attributes[law.attribute],law.attribute,1,30),skillBefore:structuredClone(pc.skills[law.skill]),
    rngBefore:t.rngState,energyBefore:pc[law.resource],staminaBefore:pc.stamina,woundsBefore:[...body.wounds]};
@@ -1041,6 +1053,6 @@ function verifyArchivedVariation(s,row,minute){
  return proof;
 }
 
-module.exports={ORIGIN,PERSONAL_ORIGIN,VARIANT,VARIANT_WITNESS,variantLaw,tacticalVariation,tacticalVariationProof,wardVariation,verifyArchivedVariation,FUNCTIONS,SYSTEMS,input,analysis,evaluate,draft,status,
+module.exports={ORIGIN,PERSONAL_ORIGIN,VARIANT,VARIANT_WITNESS,variantLaw,arcaneCompositionFits,arcaneCompositionOptions,tacticalVariation,tacticalVariationProof,wardVariation,verifyArchivedVariation,FUNCTIONS,SYSTEMS,input,analysis,evaluate,draft,status,
  personalStatus,developPersonal,earnedPersonal,personalForUse,usePersonal,revertPersonal,combatPersonal,
  _debug:{hash,attained,arcaneBudget,sealedResearch}};
