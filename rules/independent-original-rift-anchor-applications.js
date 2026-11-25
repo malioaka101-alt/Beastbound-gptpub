@@ -132,6 +132,10 @@ function privateStatus(s,p){
  const state=replay(s,p);if(!state)throw Error('Independent active Rift evidence altered');
  const now=s.world.minutes,token=state.token;
  let ready=false;try{ready=!!support(token,{minute:now,sampleHash:hash(Law.snapshot(Realm.peek(s),Math.floor(now/1440)))})&&!(p.originalRiftRealmJourney&&require('./independent-original-rift-realm-walking').awayAt(p,now));}catch{}
- return {privateToGM:true,orientationReady:ready,completedReadings:state.readings,noVaultOrPortal:true};
+ const rows=(p.originalRiftExteriorAnchor?.applications||[]).filter(x=>x.source.kind==='sense'&&x.source.accepted&&x.source.check).map(x=>({
+  seal:x.seal,minute:x.source.minute,end:x.source.minute+x.source.actualMinutes,at:x.source.sampledMinute??x.source.minute+x.source.actualMinutes,
+  pressure:Law.risk(x.source.pressure),check:x.source.check,supportSeal:x.source.supportSeal
+ }));
+ return {privateToGM:true,orientationReady:ready,completedReadings:state.readings,scopedMastery:Law.readingMastery(rows,now),noVaultOrPortal:true};
 }
 module.exports={ORIGIN,WITNESS,verify,afterDaily,privateStatus,orient:(s,p)=>Core.atomic(s,t=>work(t,p,'orient')),sense:(s,p)=>Core.atomic(s,t=>work(t,p,'sense'))};

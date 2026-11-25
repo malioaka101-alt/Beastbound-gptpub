@@ -318,6 +318,15 @@ function verifyRiftReading(s,x){
   return Object.keys(expected).every(k=>e.check[k]===expected[k])&&x.success===expected.success&&x.degree===expected.degree&&x.publicObservation===RiftLaw.observation(e.snapshot,expected.success);
  }catch{return false;}
 }
+function riftMastery(s){
+ if(s.mechanicsVersion!==2||!(s.player?.rift?.step>=1))return [];
+ require('./rift-early-capability').permanent(s);
+ const rows=(s.table?.perceptionPractice?.riftAttempts||[]).filter(x=>verifyRiftReading(s,x)).map(x=>({
+  seal:digest(x),minute:x.evidence.start,end:x.worldMinute,at:x.worldMinute,pressure:RiftLaw.risk(x.evidence.snapshot),check:x.evidence.check,
+  supportSeal:x.orientationBonus===2?digest(x.evidence.orientation):null
+ }));
+ return RiftLaw.readingMastery(rows,s.world.minutes);
+}
 function senseRift(s,p={}){
  noParams(p);const rift=stageProof(s,'rift',RIFT);scene(s);
  if(s.mechanicsVersion===2){if(s.world.planeId&&s.world.planeId!=='mortal')throw Error('Actual mortal-plane Riftglass presence is required');require('./rift-early-capability').permanent(s);}
@@ -363,7 +372,9 @@ function senseRift(s,p={}){
   success:check.success,degree:check.degree,staminaSpent:RIFT_STAMINA,
   minutes:RIFT_MINUTES,witnessHash,rollHash,publicObservation,
   orientationBonus,...(s.mechanicsVersion===2?{readingProtocol:1,evidence:{start:started,snapshot:pre,attribute:int,rank,witness,rollEvent,check,orientation}}:{})});
- s.table.perceptionPractice.riftAttempts=s.table.perceptionPractice.riftAttempts.slice(-50);
+ // Candidate original owner history must retain the earned reading evidence;
+ // the status display remains limited to its eight latest known observations.
+ if(s.mechanicsVersion!==2)s.table.perceptionPractice.riftAttempts=s.table.perceptionPractice.riftAttempts.slice(-50);
  Core.event(s,'progress',publicObservation,{
   origin:'earned-rift-sense-observation',siteId:pre.siteId,
   sourceSnapshotHash:sampleHash,succeeded:check.success,
@@ -376,4 +387,4 @@ function senseRift(s,p={}){
 }
 module.exports={SOUL_COST,RIFT_STAMINA,SOUL_MINUTES,RIFT_MINUTES,verifyRiftReading,
  ownSoulPerceptionSpec,verifySoulReading,
- soulStatus,perceive:(s,p,id)=>s.mechanicsVersion===2?Core.atomic(s,t=>perceive(t,p,id)):perceive(s,p,id),focusBonus,useFocus,riftStatus,senseRift};
+ soulStatus,perceive:(s,p,id)=>s.mechanicsVersion===2?Core.atomic(s,t=>perceive(t,p,id)):perceive(s,p,id),focusBonus,useFocus,riftStatus,riftMastery,senseRift:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>senseRift(t,p)):senseRift(s,p)};

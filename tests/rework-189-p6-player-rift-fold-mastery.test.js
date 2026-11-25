@@ -346,6 +346,37 @@ const aliasAnchor=structuredClone(s);aliasAnchor.world.planeId='liminal';const o
 chooseStrong();const oriented=Sens.senseRift(s);A.equal(oriented.orientationBonus,2);A.equal(s.table.riftOrientation.used,true);A.equal(Sens.verifyRiftReading(s,s.table.perceptionPractice.riftAttempts.at(-1)),true);
 A.equal(Anchor.orientationBonus(s,token.boundarySampleHash),0);A.equal(s.player.rift.step,8);
 const badPrefix=structuredClone(s);delete badPrefix.table.powerPhysiology.rift.candidateRites;const badPrefixBefore=JSON.stringify(badPrefix);A.throws(()=>Sens.senseRift(badPrefix),/Original earned Rift Sense rite/);A.equal(JSON.stringify(badPrefix),badPrefixBefore);
+// Use an isolated fork of the actual earned I–VIII state; original paid
+// readings, original orientation, no direct mastery or player reserve write.
+{
+ const t=structuredClone(s),baseline=JSON.stringify(s),senses=()=>Sens.riftMastery(t)[0],L=require('../rules/rift-shared-original-exterior-sense');
+ const pressureAt=phase=>{const w=Realm.peek(t);Object.assign(w.mythic.riftglass_vault,{phase,charge:phase==='quiet'?10:95,seal:phase==='unstable'?10:80});w.ecosystems.riftglass.pressure=phase==='quiet'?5:95;};
+ function strong(){for(let k=1;k<1024;k++){const seed=(Math.imul(k,2654435761)>>>0)||1,a={rngState:seed};if(C.die(a,20)===20){t.rngState=seed;return;}}A.fail('controlled seed not found');}
+ function rest(min){for(let k=0;k<4&&t.player.stamina<min;k++){const now=t.world.minutes,id='reading_test_shelter';t.table.sleepShelters||={};t.table.sleepShelters[id]={id,name:'Surveyed dry sheltered exterior camp',location:t.world.location,knownToPlayer:true,safe:true,worldMinute:now,validUntilMinute:now+1440,source:'Controlled GM-witnessed secure dry exterior field shelter.'};U.sleep(t,{hours:8,shelterId:id});A.equal(t.world.minutes,now+480);}A.ok(t.player.stamina>=min);}
+ function read(phase,orient=false){
+  rest(3);pressureAt(phase);
+  if(orient){strong();A.equal(Anchor.orient(t).success,true);}
+  strong();const start=t.world.minutes,stock=t.player.stamina,out=Sens.senseRift(t);
+  A.equal(out.success,true);A.equal(out.orientationBonus,orient?2:0);A.equal(t.world.minutes,start+L.READ_MINUTES);
+  A.equal(t.player.stamina,Math.min(t.player.maxStamina,stock-L.STAMINA_COST+5*(Math.floor(t.world.minutes/1440)-Math.floor(start/1440))));
+  A.equal(Sens.verifyRiftReading(t,t.table.perceptionPractice.riftAttempts.at(-1)),true);
+ }
+ // Existing historical readings can establish early degrees; test
+ // the new paid sequence from a disposable clean observation history
+ // while preserving the original earned Anchor's checkpointed reading.
+ t.table.perceptionPractice.riftAttempts=[];
+ read('quiet');A.equal(senses().degree,2);
+ read('quiet');A.equal(senses().degree,3);
+ read('surging');A.equal(senses().degree,5);
+ read('unstable');A.equal(senses().degree,6);
+ read('unstable',true);A.equal(senses().degree,7);
+ A.equal(senses().integrations.length,1);A.equal(t.player.rift.step,8);
+ A.equal(require('../rules/player-structural-depth').read(t,'rift').scopedMastery.find(x=>x.scope.application==='exterior-boundary-reading').degree,7);
+ const bad=structuredClone(t);bad.table.perceptionPractice.riftAttempts.at(-1).evidence.orientation.evidence.rollHash='foreign';
+ A.equal(Sens.riftMastery(bad)[0].degree,6);
+ A.equal(JSON.stringify(s),baseline);
+ console.log('P6 actual native Rift Sense I–VII paid pressure readings and single-use Anchor integration PASS');
+}
 const scopeView=require('../rules/player-structural-depth').read(s,'rift');A.equal(scopeView.functionalScopes.pockets.length,2);A.equal(scopeView.functionalScopes.realmWalking.completedExcursions.length,1);
 A.equal(Pocket.verify(s),true);A.equal(Fold.verify(s),true);A.equal(Domain.verify(s),true);
 const constructionView=Weave.status(s).constructionScopes.find(x=>x.segmentId==='second_native_span');A.ok(constructionView.mastery.degree>=2);A.equal(constructionView.mastery.noAdditionalNumericalBenefit,true);A.equal(Domain.status(s).constructionScopes.every(x=>x.mastery.degree>=1),true);

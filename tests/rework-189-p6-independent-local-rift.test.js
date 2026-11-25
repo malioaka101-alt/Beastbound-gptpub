@@ -562,3 +562,36 @@ test('Independent Realm Walking I–IX uses real owner crossings, voluntary deci
  const forged=structuredClone(get()),r=forged.originalRiftRealmJourney.rows.find(x=>x.seal===peak.seal);r.source.walkPassageDesignResolution.returnByMinute++;r.seal=hash(r.source);A.equal(walker.verify(s,forged),false);
  A.equal(s.player.stamina,99);A.equal(s.rngState,777);A.equal(s.world.location,'ruins');A.equal(owner.verify(s,get()),true);
 });
+
+
+test('Rift Sense mastery uses actual observation availability, adverse history and single-use support',()=>{
+ const L=require('../rules/rift-shared-original-exterior-sense'),rows=[];
+ function add(seal,minute,pressure,supportSeal=null,at=minute+12,success=true){rows.push({seal,minute,end:minute+12,at,pressure,supportSeal,check:{success,degree:success?'exceptional':'failure'}});}
+ const view=(minute=1000)=>L.readingMastery(rows,minute)[0];
+ add('one',0,'contained');A.equal(view(11),undefined);A.equal(view(12).degree,2);
+ add('two',12,'contained');A.equal(view().degree,3);
+ add('three',24,'elevated');A.equal(view().degree,5);
+ add('four',36,'unstable',null,60);A.equal(view(59).degree,5);A.equal(view(60).degree,6);
+ add('five',60,'unstable','own_anchor');A.equal(view(72).degree,7);
+ add('duplicate',72,'unstable','own_anchor');A.equal(view().integrations.length,1);A.equal(view().observations.length,5);
+ add('failure',84,'unstable',null,96,false);A.equal(view().degree,7);A.equal(view().currentDegree,0);
+ A.equal(view().noAdditionalNumericalBenefit,true);
+});
+test('Independent original retained Rift Sense earns I–VII with actual personal choices and paid owner operations',()=>{
+ const {s,get,phys,choose,event,applications}=fixture(2,true,true),use=k=>event(applications.WITNESS,{kind:k,privateToGM:true,noVaultOrPortal:true});
+ const view=()=>applications.privateStatus(s,get()).scopedMastery[0],initial=phys().stamina;
+ function read(phase,orientation=false){
+  s.table.realm.mythic.riftglass_vault.phase=phase;
+  if(orientation){choose('success');A.equal(applications.orient(s,use('orient')).success,true);}
+  choose('success');const now=s.world.minutes,stock=phys().stamina;A.equal(applications.sense(s,use('sense')).success,true);
+  A.equal(s.world.minutes,now+12);A.equal(phys().stamina,stock-2);A.equal(applications.verify(s,get()),true);
+ }
+ read('quiet');A.equal(view().degree,2);
+ choose('refuse');const stock=phys().stamina;A.equal(applications.sense(s,use('sense')).independentlyAccepted,false);A.equal(phys().stamina,stock);A.equal(view().degree,2);
+ read('quiet');A.equal(view().degree,3);
+ read('surging');A.equal(view().degree,5);
+ read('unstable');A.equal(view().degree,6);
+ read('unstable',true);A.equal(view().degree,7);A.equal(view().integrations.length,1);
+ A.equal(phys().stamina,initial-11);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
+ const bad=structuredClone(get()),r=bad.originalRiftExteriorAnchor.applications.at(-1);r.source.supportSeal='foreign';r.seal=hash(r.source);A.equal(applications.verify(s,bad),false);
+});

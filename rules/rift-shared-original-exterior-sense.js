@@ -40,5 +40,50 @@ const dc=v=>({unstable:17,elevated:15,contained:13})[risk(v)];
 const observation=(v,success)=>success?OBSERVATIONS[risk(v)]:OBSERVATIONS.failure;
 const orientationDC=v=>({unstable:18,elevated:15,contained:12})[risk(v)];
 const ORIENTATION_MINUTES=10,ORIENTATION_STAMINA=1,ORIENTATION_LIFETIME=60,ORIENTATION_BONUS=2;
-module.exports=Object.freeze({SITE_ID,LOCATION,READ_MINUTES,STAMINA_COST,
+// Read only normalized, source-owner-verified completed original readings.
+// Pressure is the actual local sample classification, never an invented
+// skill rank. Receipt identity and the single-use anchor source are distinct.
+function readingMastery(rows,minute){
+ const DEGREES=['Not established','Awareness','Reliable basics','Repeatability','Applied fluency','Stabilised practice','Adaptation','Integrated control','Independent innovation','Peak mastery'];
+ if(!Number.isSafeInteger(minute))return [];
+ const order={contained:0,elevated:1,unstable:2},seen=new Set(),spent=new Set(),observations=[],adaptations=[],integrations=[];
+ let degree=0,currentDegree=0,sourceSeals=[],currentSourceSeals=[],completedMinute=null,lastAdverse=null,lastEnd=-1,lastAt=-1,clean=[];
+ function raise(n,seals,at){
+  if(n>degree){degree=n;sourceSeals=[...new Set([...sourceSeals,...seals])];completedMinute=at;}
+  if(n>currentDegree){currentDegree=n;currentSourceSeals=[...new Set([...currentSourceSeals,...seals])];}
+ }
+ for(const r of rows){
+  if(!r||typeof r.seal!=='string'||seen.has(r.seal)||!Number.isSafeInteger(r.minute)||!Number.isSafeInteger(r.end)||!Number.isSafeInteger(r.at)||
+   r.end!==r.minute+READ_MINUTES||r.minute<lastEnd||r.at<r.end||r.at<lastAt||r.at>minute||
+   !Object.hasOwn(order,r.pressure)||typeof r.check?.success!=='boolean'||!['exceptional','strong','success','setback','failure','severe failure'].includes(r.check.degree))continue;
+  if(r.supportSeal!==null&&r.supportSeal!==undefined&&(typeof r.supportSeal!=='string'||spent.has(r.supportSeal)))continue;
+  seen.add(r.seal);lastEnd=r.end;lastAt=r.at;if(r.supportSeal)spent.add(r.supportSeal);
+  const x={sourceSeal:r.seal,completedMinute:r.end,evidencedMinute:r.at,pressure:r.pressure,strong:['strong','exceptional'].includes(r.check.degree),supportSeal:r.supportSeal??null};
+  raise(1,[r.seal],r.at);
+  if(!r.check.success){lastAdverse=r.at;currentDegree=0;currentSourceSeals=[];clean=[];continue;}
+  observations.push(x);
+  const priorDegree=currentDegree;
+  raise(2,[r.seal],r.at);
+  if(clean.length)raise(3,[clean[0].sourceSeal,r.seal],r.at);
+  const different=clean.find(y=>y.pressure!==x.pressure);
+  if(different)raise(4,[different.sourceSeal,r.seal],r.at);
+  const stable=x.strong&&clean.find(y=>y.strong&&y.pressure!==x.pressure);
+  if(stable)raise(5,[stable.sourceSeal,r.seal],r.at);
+  const harder=x.strong&&priorDegree>=5&&clean.find(y=>y.strong&&order[y.pressure]<order[x.pressure])&&clean.every(y=>order[y.pressure]<order[x.pressure]);
+  if(harder){
+   const proof={sourceSeal:r.seal,pressure:x.pressure,completedMinute:r.at,sourceSeals:[...new Set([...currentSourceSeals,r.seal])]};
+   adaptations.push(proof);raise(6,proof.sourceSeals,r.at);
+  }
+  // Later strong genuinely supported reading at the already adapted
+  // difficulty, or the adapted reading itself, integrates Anchor II.
+  const previous=adaptations.findLast(y=>y.completedMinute>(lastAdverse??-1)&&order[y.pressure]>=order[x.pressure]&&y.completedMinute<=r.at);
+  if(currentDegree>=6&&x.strong&&x.supportSeal&&previous&&order[previous.pressure]===order[x.pressure]){
+   const proof={sourceSeal:r.seal,orientationSeal:x.supportSeal,completedMinute:r.at,sourceSeals:[...new Set([...previous.sourceSeals,x.supportSeal,r.seal])]};
+   integrations.push(proof);raise(7,proof.sourceSeals,r.at);
+  }
+  clean.push(x);
+ }
+ return seen.size?[{scope:{stage:1,application:'exterior-boundary-reading',siteId:SITE_ID,location:LOCATION},degree,name:DEGREES[degree],sourceSeals,currentDegree,currentSourceSeals,completedMinute,lastAdverse,observations,adaptations,integrations,noAdditionalNumericalBenefit:true,noVaultOrPortal:true}]:[];
+}
+module.exports=Object.freeze({readingMastery,SITE_ID,LOCATION,READ_MINUTES,STAMINA_COST,
  VALID_PHASES,OBSERVATIONS,digest,snapshot,risk,dc,observation,orientationDC,ORIENTATION_MINUTES,ORIENTATION_STAMINA,ORIENTATION_LIFETIME,ORIENTATION_BONUS});
