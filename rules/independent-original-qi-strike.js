@@ -178,25 +178,7 @@ function candidateContactWindow(s,actorId,witnessIndex){
  const pos=require('./encounter').sceneStatus(s).tactical?.actionPosition;
  return contactWindowAt(s,actorId,s.log?.[witnessIndex],pos,(s.battle?.tacticalActions?.rows?.length??0)+1);
 }
-const {targetMotionProof,approachProof}=require('./tactical-independent-wild-contact');
-// Existing ordinary contact time is one second. A separately witnessed
-// independent contact may share it, follow it, or precede a two-second
-// beast-only strike. No conversion of Qi into physical impulse.
-function concurrentProof(q,enemyAction,intent){
- if(q.concurrentContact===undefined)return null;
- const x=q.concurrentContact,Q=require('./typed-quantity'),prose=v=>typeof v==='string'&&v.trim().length>=25&&v.length<=900;
- if(!x||Object.keys(x).sort().join('|')!=='bothCommittedBeforeContact|contactAt|currentTimingObservation|ordinaryContactAt|stationarySeparateInterfaces'||
-  x.bothCommittedBeforeContact!==true||x.stationarySeparateInterfaces!==true||!prose(x.currentTimingObservation)||
-  x.contactAt?.kind!=='elapsed'||x.ordinaryContactAt?.kind!=='elapsed'||
-  !['1000000','2000000'].includes(x.contactAt.value)||!['1000000','2000000'].includes(x.ordinaryContactAt.value)||
-  Q.validate(x.contactAt)<1n||Q.validate(x.ordinaryContactAt)<1n||
-  !['hold','strike'].includes(enemyAction)||!['guard','strike','weapon_strike'].includes(intent)||
-  (enemyAction==='hold'&&intent==='guard')||q.approach!==undefined||q.movingTargetContact!==undefined||
-  (x.ordinaryContactAt.value==='2000000'&&(x.contactAt.value!=='1000000'||intent!=='guard'||enemyAction!=='strike')))
-  throw Error('Actual supported concurrent stationary attack timing required');
- return {contactAt:x.contactAt,ordinaryContactAt:x.ordinaryContactAt,enemyAction,intent,
-  bothCommittedBeforeContact:true,noRetroactiveCancellation:true};
-}
+const {targetMotionProof,approachProof,concurrentProof}=require('./tactical-independent-wild-contact');
 function contactWindowAt(s,actorId,e,pos,index,combatContext=null){
  const a=candidateContactProfile(s,actorId),
   d=e?.details,q=d?.independentQiContactOpportunity,

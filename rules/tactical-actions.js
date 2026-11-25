@@ -355,8 +355,9 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   em=intrinsicMotion?intrinsicMotion.em:enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
  const pc=1,bc=['strike','approach','retreat'].includes(enemyAction)?1:0;
  const arcaneOpportunity=d.independentArcaneContactOpportunity!==undefined;
- const arcaneMovingTarget=arcaneOpportunity&&d.independentArcaneContactOpportunity.movingTargetContact!==undefined;
- if(arcaneOpportunity&&((arcaneMovingTarget?enemyAction!=='retreat'||em!==1000n:enemyAction!=='hold'||em!==0n)||pm!==0n||companion||f.playerCover||['contactSchedule','obstruction','localMovement','localQiAmplification','physicalCoverInterception','humanWarningOpportunity','partnerOpportunity','partnerInterpositionWitness','standardScope','parleyEvidence','nonhostilityCue','containmentCalibration'].some(k=>d[k]!==undefined)))throw Error('Independent Arcane wildlife contact requires actual stationary hold or completed retreat and isolated interfaces');
+ const arcaneMovingTarget=arcaneOpportunity&&d.independentArcaneContactOpportunity.movingTargetContact!==undefined,
+  arcaneConcurrent=arcaneOpportunity&&d.independentArcaneContactOpportunity.concurrentContact!==undefined;
+ if(arcaneOpportunity&&((arcaneConcurrent?enemyAction!=='strike'||em!==0n:arcaneMovingTarget?enemyAction!=='retreat'||em!==1000n:enemyAction!=='hold'||em!==0n)||pm!==0n||companion||f.playerCover||['contactSchedule','obstruction','localMovement','localQiAmplification','physicalCoverInterception','humanWarningOpportunity','partnerOpportunity','partnerInterpositionWitness','standardScope','parleyEvidence','nonhostilityCue','containmentCalibration'].some(k=>d[k]!==undefined)))throw Error('Independent Arcane wildlife contact requires actual hold, retreat endpoint or reachable stationary strike and isolated interfaces');
  const independentOpportunity=d.independentQiContactOpportunity!==undefined;
  const independentMovingTarget=independentOpportunity&&d.independentQiContactOpportunity.movingTargetContact!==undefined,
   independentConcurrent=independentOpportunity&&d.independentQiContactOpportunity.concurrentContact!==undefined;
@@ -415,7 +416,12 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
    cannotCancelAlreadyCommittedAttack:true};
  }
  let events=null,outcomes,materialBlock=null,independentQiContact=null,independentArcaneContact=null;
- if(independentConcurrent){
+ if(arcaneConcurrent){
+  if(!beastReachable||playerReachable)throw Error('Concurrent Arcane contact requires actual reachable beast-only ordinary strike');
+  const personal=require('./independent-arcane-field').prepareWildContact(s,event,position,index,enemyAction);
+  events=require('./tactical-contact-events').independent(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm,personal,discipline:'arcane'});
+  outcomes=events.outcomes;independentArcaneContact=events.contact;
+ }else if(independentConcurrent){
   if(!playerReachable&&!beastReachable)throw Error('Concurrent contact requires an actual reachable ordinary attack');
   const personal=require('./independent-original-qi-strike').prepareCandidateContact(s,event,position,index,enemyAction,intent);
   events=require('./tactical-contact-events').independent(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm,personal});
@@ -448,7 +454,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   independentQiContact=require('./independent-original-qi-strike').resolveCandidateContact(s,event,position,index,enemyAction);
   if(independentQiContact?.source.attack?.hit)outcomes.beast=independentQiContact.source.attack.wound;
  }
- if(arcaneOpportunity){independentArcaneContact=require('./independent-arcane-field').resolveWildContact(s,event,position,index,enemyAction);
+ if(arcaneOpportunity&&!arcaneConcurrent){independentArcaneContact=require('./independent-arcane-field').resolveWildContact(s,event,position,index,enemyAction);
   if(independentArcaneContact.source.attack?.hit)outcomes.beast=independentArcaneContact.source.attack.wound;}
  H.sync(s);
  if(pm!==0n&&s.battle.playerCover)s.battle.playerCover=null;
@@ -493,7 +499,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
     }: {})
    }: {})},
   outcomes,...(independentQiContact?{independentQiContact}:{}),...(independentArcaneContact?{independentArcaneContact}:{}),
-  ...(independentConcurrent?{independentContactSequence:events.eventSequence,simultaneousDefenseOrder:events.simultaneousDefenseOrder}:{}),...(materialBlock?{coverMaterialInterception:materialBlock}:{}),
+  ...(independentConcurrent||arcaneConcurrent?{independentContactSequence:events.eventSequence,simultaneousDefenseOrder:events.simultaneousDefenseOrder}:{}),...(materialBlock?{coverMaterialInterception:materialBlock}:{}),
   ...(interposition?{partnerAction:{beastId:interposition.beastId,
    combatantId:interposition.combatantId,before:interposition.before,after:interposition.after,
    effect:interposition.effect,originalOpposingCheck:prepared.beast.check,

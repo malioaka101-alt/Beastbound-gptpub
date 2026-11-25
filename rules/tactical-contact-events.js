@@ -64,8 +64,9 @@ function resolve(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decisi
 // the tie; ordinary checks already exist, and are never retroactively
 // cancelled. Later action interruption is based on actual incapacity,
 // not a blanket Light-wound restriction or invented physical work.
-function independent(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm,personal}){
- const Qi=require('./independent-original-qi-strike'),timing=personal.window.concurrent,
+function independent(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,decision,pHarm,bHarm,personal,discipline='qi'}){
+ if(!['qi','arcane'].includes(discipline))throw Error('Original independent contact discipline required');
+ const Owner=discipline==='arcane'?require('./independent-arcane-field'):require('./independent-original-qi-strike'),timing=personal.window.concurrent,
   npcAt=n(timing.contactAt,'elapsed'),ordinaryAt=n(timing.ordinaryContactAt,'elapsed'),
   sequence=[],outcomes={player:{result:'no effect',status:p.status},beast:{result:'no effect',status:b.status}};
  let contact=null,interrupted=null;
@@ -80,8 +81,9 @@ function independent(s,{d,pa,ba,prepared,p,b,modifier,playerDC,beastDC,weapon,de
   }
  };
  const npc=()=>{
-  contact=Qi.finishCandidateContact(s,personal);
-  const x=contact.source,result=x.interruptedBeforeContact?'interrupted before contact':x.attack?.wound?.result??(x.qiSpent?'miss':'declined');
+  if(discipline==='arcane'){Owner.groupCheck(s,personal);contact=Owner.finishGroupContact(s,personal);}
+  else contact=Owner.finishCandidateContact(s,personal);
+  const x=contact.source,result=x.interruptedBeforeContact?'interrupted before contact':x.attack?.fizzle?'fizzle':x.attack?.wound?.result??((discipline==='arcane'?x.decision.source.accepted:x.qiSpent)?'miss':'declined');
   if(x.attack?.hit)outcomes.beast=x.attack.wound;
   sequence.push({at:timing.contactAt,actor:'independent',result});
  };
