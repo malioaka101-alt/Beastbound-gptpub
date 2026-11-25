@@ -19,16 +19,19 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   throw Error('One source-authenticated learned basic technique required');
  const charge=d.chargeOperation===undefined?null:require('./meridian-retained-burst').preflight(s,p,d,intent,position.elapsed),
   charging=charge&&charge.mode!=='release',
-  ability=charge?charge.ability:burst?Burst.attackProfile(s):id==='arcane_spark'?require('./arcane-spark').attackProfile(s,id):
+  baseAbility=charge?charge.ability:burst?Burst.attackProfile(s):id==='arcane_spark'?require('./arcane-spark').attackProfile(s,id):
   require('./meridian-qi-strike').attackProfile(s,id);
- if(ability.techniqueId!==id||ability.nonlethal!==true||ability.offM!==(burst?magnitude:0)||!prose(ability.source)||
-  (id==='arcane_spark'?(ability.manaCost!==2||ability.castingDC!==12||ability.damage!==6):
-   (ability.qiCost!==(burst?price:3)||ability.damage!==8)))
+ if(baseAbility.techniqueId!==id||baseAbility.nonlethal!==true||baseAbility.offM!==(burst?magnitude:0)||!prose(baseAbility.source)||
+  (id==='arcane_spark'?(baseAbility.manaCost!==2||baseAbility.castingDC!==12||baseAbility.damage!==6):
+   (baseAbility.qiCost!==(burst?price:3)||baseAbility.damage!==8)))
   throw Error('Original learned source, resource and wound budget changed');
  if(!burst&&d.preparedBurst!==undefined)throw Error('Prepared burst requires its original learned contact carrier');
+ const variation=d.personalVariation===undefined?null:require('./creation-design').tacticalVariation(s,d,intent,baseAbility,p),
+  ability=variation?.profile??baseAbility,extraQi=variation&&id==='qi_strike'?variation.proof.extraEnergy:0,playerCost=1+(variation?.proof.extraStamina??0);
+ if(variation&&(charge||burst))throw Error('Personal variation cannot be combined with a different retained power');
  const seaPulse=burst&&!charge?Burst.pulse(s,{ability,elapsed:position.elapsed,witness:d,gap}):null;
  const qiPulse=id==='qi_strike'?require('./meridian-qi-strike').tacticalPulse(s,{
-  ability,elapsed:position.elapsed,witness:d}):null;
+  ability:baseAbility,elapsed:position.elapsed,witness:d}):null;
  const Native=require('./tactical-native-visibility'),native=Native.preflight(s,decision,d);
  const enemyAction=native.chosen?native.action:decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
    decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
@@ -49,7 +52,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   coverBonus=require('./tactical-cover').bonus(s),
   beastDC=D.derive(Math.min(100,p.defense+coverBonus),bContext).dc;
  const beforeMana=s.player.mana,beforeQi=s.player.qi,rngBefore=s.rngState;
- p.stamina--;b.stamina-=bc;
+ p.stamina-=playerCost;b.stamina-=bc;
  // An already committed local animal contact is checked first; a later
  // supernatural wound never cancels that simultaneous independent response.
  const beastCheck=enemyReached?C.check(s,{modifier:b.attackModifier-Combat.penalty(b),
@@ -70,11 +73,11 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  const hitBeast=spell.hit?(spell.wound??{result:'no effect',status:b.status}):Combat.harm(s,b,0);
  const retainedBurst=charge?require('./meridian-retained-burst').commit(s,p,charge,charging&&beastCheck?.success===true):null;
  const spent=id==='arcane_spark'?beforeMana-s.player.mana:beforeQi-s.player.qi;
- if(!Number.isInteger(spent)||spent<0||spent>(id==='arcane_spark'?2:burst?price:3)||
+ if(!Number.isInteger(spent)||spent<0||spent>(id==='arcane_spark'?ability.manaCost:burst?price:ability.qiCost)||
   (charge&&(spent!==charge.qiSpent||beforeMana!==s.player.mana))||
   (seaPulse&&(spent!==price||s.player.qi!==seaPulse.source.qiAfter||beforeMana!==s.player.mana))||
-  (qiPulse&&(spent!==qiPulse.source.qiCost||
-   s.player.qi!==qiPulse.source.qiAfter)))
+  (qiPulse&&(spent!==qiPulse.source.qiCost+extraQi||
+   s.player.qi!==qiPulse.source.qiAfter-extraQi)))
   throw Error('Actual active power expense and real first-Gate circulation did not conserve');
  H.sync(s);
  const halted=p.status!=='ok'||b.status!=='ok',
@@ -87,7 +90,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   ...(seaPulse?{seaBurstPulse:seaPulse}:{}),...(retainedBurst?{retainedBurst}:{}),
   ...(coverBlock?{coverMaterialInterception:coverBlock}:{}),
   ...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
-  learnedTechnique:{techniqueId:id,source:ability.source,...(charging?{retainedChargeOperation:charge.mode,noAttack:true}:{originalAuthoredDamage:ability.damage,originalWoundLaw:true}),
+  learnedTechnique:{techniqueId:id,source:ability.source,...(variation?{personalVariation:variation.proof}:{}),...(charging?{retainedChargeOperation:charge.mode,noAttack:true}:{originalAuthoredDamage:ability.damage,originalWoundLaw:true}),
    noPhysicalForceOrImpactEnergyInferred:true,
    ...(burst&&!charging?{originalOffensiveMagnitude:magnitude,oneContactBurst:true}:{}),
    actualResource:id==='arcane_spark'?'mana':'qi',resourceSpent:spent,hit:spell.hit===true,fizzle:spell.fizzle??null},
@@ -96,7 +99,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   beastAction:{attempted:enemyAction==='strike',reachable:enemyReached,check:beastCheck},
   supportedWork:{beast:ba.work,noPlayerMagicalImpactWorkInferred:true},
   transmitted:{player:beastCheck?.success?ba.transmitted:Q.make('impact-work','0'),beast:Q.make('impact-work','0')},
-  outcomes:{player:hitPlayer,beast:hitBeast},playerCost:1,beastCost:bc,
+  outcomes:{player:hitPlayer,beast:hitBeast},playerCost,beastCost:bc,
   rngBefore,rngAfter:s.rngState,after:{player:condition(p),beast:condition(b)},
   position:{separation:Q.make('distance',separation+em),elapsed:Q.add(position.elapsed,Q.make('elapsed',T)),
    extent:Q.make('distance',extent),ended:false,steps:index,
