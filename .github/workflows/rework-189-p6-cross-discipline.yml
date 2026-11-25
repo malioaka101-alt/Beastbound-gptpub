@@ -10,6 +10,13 @@ on:
       - scripts/gm-engine-handoff.js
       - scripts/chat-turn.js
       - tests/rework-189-gm-engine-handoff.test.js
+      - rules/physical-capability.js
+      - rules/passive-structural-compatibility.js
+      - rules/player-bounded-physical-task.js
+      - rules/independent-original-origin-research.js
+      - rules/independent-original-origin-integration.js
+      - rules/independent-original-human-evolution.js
+      - tests/rework-189-p2-physical-capability.test.js
       - rules/player-structural-depth.js
       - rules/first-stage-senses.js
       - rules/index.js
@@ -64,6 +71,11 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --check scripts/chat-turn.js
+          node tests/rework-189-p2-physical-capability.test.js
+          node tests/beast-origin-integration.test.js
+          node --check rules/independent-original-origin-research.js
+          node --check rules/independent-original-origin-integration.js
+          node --check rules/independent-original-human-evolution.js
           node --test tests/rework-189-gm-engine-handoff.test.js
           node --check world/independent-original-power-days.js
           node --check rules/independent-original-rift-anchor-applications.js

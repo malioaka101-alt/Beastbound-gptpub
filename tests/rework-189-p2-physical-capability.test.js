@@ -14,7 +14,7 @@ A.equal(P.scale('impactTolerance',Q.make('impact-work','224000000000000000000000
 A.throws(()=>P.scale('force',Q.make('mass',400n),1000),/Invalid source physical/);
 const s=N.createIsolatedCandidate({seed:912433101,slug:'rework_physical_owner',mode:'guided',homeRegion:'morrowfen_basin',age:10,path:'undecided',startLocation:'crossing'}).state;
 const initial=JSON.stringify(s),r=P.readPlayer(s);
-A.equal(JSON.stringify(s),initial);A.deepEqual(r.contributions,{});A.deepEqual(r.overlapEnvelopePermille,base);
+A.equal(JSON.stringify(s),initial);A.deepEqual(r.passiveCompatibility,require('../rules/passive-structural-compatibility').read(s));A.deepEqual(r.ordinaryTasks,require('../rules/player-bounded-physical-task').read(s));A.deepEqual(r.contributions,{});A.deepEqual(r.overlapEnvelopePermille,base);
 A.equal(r.condition.age,10);A.equal(r.absoluteMeasurements,null);A.equal(r.operationalCapabilities,null);
 A.ok(r.operationalBlockers.includes('no-witnessed-absolute-individual-baseline'));
 const B=require('../rules/individual-physical-baseline'),founding=s.player.capabilityProfile.physicalBaseline;
@@ -98,3 +98,12 @@ const corrupt=structuredClone(adult);
 corrupt.table.mundaneFooting[0].source.check.roll=1;
 A.throws(()=>Experience.read(corrupt),/Unverified original mundane footing/);
 console.log('P2 narrow mundane experience PASS: actual original footing checks, one conditional local control benefit, no separate XP or general force gain; canonical remaining endurance reference');
+
+// Candidate day occupancy uses existing original records, not a new tracker.
+const Day=require('../rules/independent-original-discipline-preparation');
+A.equal(Day.candidateUsedDay({}),-1);
+A.equal(Day.candidateUsedDay({originalOriginPatternResearch:{lastAttemptDay:5}}),5);
+A.equal(Day.candidateUsedDay({originalOriginIntegrations:{lastAttemptDay:7}}),7);
+A.equal(Day.candidateUsedDay({originalHumanEvolution:{rows:[{source:{day:9}}]},originalOriginIntegrations:{lastAttemptDay:7}}),9);
+A.equal(Day.candidateUsedDay({originalOriginPatternResearch:{lastAttemptDay:5},originalRiftBoundaryDomains:{rows:[{source:{day:12}}]}}),12);
+console.log('Shared existing candidate personal day guard includes Origin and human evolution');

@@ -240,7 +240,7 @@ function work(s,{actorId,sourceId,witnessIndex,minutes,...extra}={},care=false){
  if(base.relic&&step===3&&(!batch||!Custody.canConsume(s,p,{[batch.item]:batch.quantity})))
   throw Error('The exact previously accepted licensed material batch is no longer available');
  if(!witnessValid(s,p,a,base)||!int(planned,sp.minimum,480)||minute<state.lastEnd||state.lastDay>=day||
-  Higher.usedDay(p,day)||minute%1440<480||minute%1440+planned>1080||body.stamina<sp.cost||
+  Higher.usedDay(p,day)||s.mechanicsVersion===2&&Early.candidateUsedDay(p)>=day||minute%1440<480||minute%1440+planned>1080||body.stamina<sp.cost||
   l.rows.length>=480||l.rows.some(x=>x.source.witnessHash===a.witnessHash))
   throw Error('Fresh paid original biological evidence and safe unused personal discipline day required');
  Lineage.archive(s,base.auth.source.witness);Lineage.archive(s,witness);

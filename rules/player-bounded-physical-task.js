@@ -110,7 +110,7 @@ function attempt(s,{witnessIndex,gmContext,...extra}={}){
  if(s.mechanicsVersion!==2||Object.keys(extra).length||!Number.isInteger(witnessIndex)||witnessIndex<0)
   throw Error('Original candidate ordinary task witness required');
  const Physical=require('./physical-capability'),view=Physical.readPlayer(s),p=s.player,c=s.table.combatants.player,
-  started=s.world.minutes,location=s.world.location,prior=read(s);
+  started=s.world.minutes,location=s.world.location,prior=view.ordinaryTasks;
  if(view.unresolvedCompatibility.length||Object.keys(view.contributions).length>1||
   Physical.currentTaskBlockers(s,c,p.conditions||[]).length||started%1440<480||started%1440>1020||
   !Object.hasOwn(E.LOCATIONS,location)||prior.attemptCount>=4096)

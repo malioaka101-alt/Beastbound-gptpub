@@ -187,7 +187,7 @@ function attempt(s,{actorId,witnessIndex,...extra}={},recognition=false){
   !present?.presence||site!=='academy'||body?.npcOrigin?.actorId!==actorId||body.status!=='ok'||
   body.wounds.some(x=>x!==0)||body.stamina<Math.ceil(body.maxStamina*.75)||s.battle||s.encounter||
   !require('./unified').currentNpcWoundCondition(s,actorId)||
-  require('./independent-original-higher-architectures').usedDay(p,day))throw Error('Safe present recovered adult and unused supervised clinical day required');
+  (require('./independent-original-higher-architectures').usedDay(p,day)||s.mechanicsVersion===2&&Early.candidateUsedDay(p)>=day))throw Error('Safe present recovered adult and unused supervised clinical day required');
  const state=replay(s,p),l=p.originalHumanEvolution||{origin:ORIGIN,stage:0,stability:100,rows:[]};
  if(witness?.details?.jointPlanSeal!==undefined){
   const b=s.beasts?.[witness.details.jointBeastId],

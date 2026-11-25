@@ -10,8 +10,8 @@ const SOURCE='candidate-passive-meridian-arcane-countertest-v2';
 const CHANNELS=Object.freeze(['force','processing','sense','speed']);
 const MINUTES=30,STA=2;
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
-function structures(s){
- const m=require('./meridian-early-capability').permanent(s),a=require('./arcane-early-capability').permanent(s);
+function structures(s,ownerProfiles){
+ const m=ownerProfiles?ownerProfiles.meridian:require('./meridian-early-capability').permanent(s),a=ownerProfiles?ownerProfiles.arcane:require('./arcane-early-capability').permanent(s);
  const phys=s.table.powerPhysiology||{},mr=phys.meridian?.candidateRites||[],ar=phys.arcane?.candidateRites||[],
  gates=(phys.meridian?.candidateFirstGate||[]).filter(x=>x.source.opened);
  const sea=m.earnedSea?[m.earnedSea.sourceSeal]:[];
@@ -96,7 +96,7 @@ function compatibleSource(s,proof,w,minute,location,actorId){
  if(d.channel==='speed'&&!movementTask(d))throw Error('Calibrated movement task required for speed countertest');
  return d;
 }
-function readWithStructures(s,p){
+function readWithStructures(s,p,ownersAlreadyVerified=false){
  const a=require('./character').candidatePhenotype(s),
   actorId=a.source.actorId,rows=s.table?.candidatePassiveCompatibility||[];
  if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid original compatibility history');
@@ -105,7 +105,7 @@ function readWithStructures(s,p){
  // body's support. Reconcile the other actual owners before examining
  // the historical structure count if a pair journal exists.
  const all=require('./player-bounded-physical-task').signatureAt;
- if(rows.length)for(const k of ['soul','body','rift'])require('./'+k+'-early-capability').permanent(s);
+ if(rows.length&&!ownersAlreadyVerified)for(const k of ['soul','body','rift'])require('./'+k+'-early-capability').permanent(s);
  for(const row of rows){
   const x=row?.source;
   if(!x||row.seal!==hash(x)||x.actorId!==actorId||!Number.isInteger(x.started)||x.started<last||
@@ -163,6 +163,9 @@ function readWithStructures(s,p){
   noActiveOutputOrReserveConversion:true,noNewRankOrGeneralCompatibility:true};
 }
 function read(s){return readWithStructures(s,structures(s));}
+// Internal same-snapshot handoff from readPlayer after ALL five owners
+// have verified their actual records. Not a Rules request parameter.
+function readAfterOwners(s,profiles){return readWithStructures(s,structures(s,profiles),true);}
 function attempt(s,{witnessIndex,...extra}={}){
  const proof=structures(s),prior=readWithStructures(s,proof),c=s.table.combatants?.player,
   minute=s.world.minutes,location=s.world.location,actorId=s.player.capabilityProfile.grouped.source.actorId;
@@ -211,4 +214,4 @@ function attempt(s,{witnessIndex,...extra}={}){
  (s.table.candidatePassiveCompatibility||=[]).push({source,seal:hash(source)});
  return {check,compatible:source.accepted,channel:d.channel,minutes:MINUTES,staminaSpent:STA,status:read(s)};
 }
-module.exports=Object.freeze({SOURCE,CHANNELS,spec,structures,read,attempt,movementTask});
+module.exports=Object.freeze({SOURCE,CHANNELS,spec,structures,read,readAfterOwners,attempt,movementTask});

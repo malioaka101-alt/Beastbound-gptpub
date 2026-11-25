@@ -188,7 +188,7 @@ function work(s,{actorId,sourceId,witnessIndex,minutes=90,axis=null,...extra}={}
   annotation=require('./social-fabric').mappingAnnotation(s,p,wit,minute);
   if(annotation)spec.modifier+=annotation.bonus;
  }
- if((!screen&&prior>=3)||r.sessions.length>=480||r.lastAttemptDay>=day||Higher.usedDay(p,day)||
+ if((!screen&&prior>=3)||r.sessions.length>=480||r.lastAttemptDay>=day||Higher.usedDay(p,day)||s.mechanicsVersion===2&&Early.candidateUsedDay(p)>=day||
   r.sessions.some(x=>x.source.witnessHash===witnessHash)||minute<info.q.minute||
   minute%1440<480||minute%1440+minutes>1080||body.stamina<spec.stamina)
   throw Error('A fresh paid independent mapping session and unused personal discipline day are required');

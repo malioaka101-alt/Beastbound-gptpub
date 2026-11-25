@@ -110,9 +110,9 @@ function readPlayer(s){
   c.wounds.some((n,i)=>n>c.boxes[i])||
   !['ok','dead','dying','incapacitated','knocked_out','fled'].includes(c.status))
   throw Error('Original current canonical condition required');
- const contributions={};
+ const contributions={},ownerProfiles={};
  for(const [system,owner] of Object.entries(OWNERS)){
-  const profile=owner().permanent(s);
+  const profile=owner().permanent(s);ownerProfiles[system]=profile;
   if(profile.earnedEarlyStructures.length)contributions[system]=profile;
  }
  const systems=Object.keys(contributions);
@@ -143,7 +143,7 @@ function readPlayer(s){
   modelledIntrinsic=modelledAdvancedIntrinsic??modelledEarlyIntrinsic;
  // Compatibility for the exact two earned paths on individual tested
  // channels. Unknown other channels remain unknown, not zero or additive.
- const passiveCompatibility=require('./passive-structural-compatibility').read(s);
+ const passiveCompatibility=require('./passive-structural-compatibility').readAfterOwners(s,ownerProfiles);
  const onlyPair=systems.length===2&&systems.includes('meridian')&&systems.includes('arcane');
  const supportedPartialRelative=onlyPair&&blockers.every(x=>x==='overlapping-structures-require-compatibility')?
   Object.fromEntries(passiveCompatibility.verifiedChannels.map(k=>[k,ceiling[k]])):{};
