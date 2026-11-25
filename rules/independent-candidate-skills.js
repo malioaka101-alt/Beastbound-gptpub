@@ -28,6 +28,7 @@ function timeline(p){
     if(skill!=='arcana'||!['early-technique','circle2','matrix3','higher-architecture'].includes(ownerKind)||q.capabilityProtocol!==1||
      row.seal!==hash(q)||q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||
      !Number.isSafeInteger(start)||start<0||q.day!==Math.floor(start/1440)||q.actualMinutes!==120||end!==start+120||
+     (ownerKind==='early-technique'&&(q.owner!=='early'||q.stage!==1||q.completedMinute!==end))||
      !['arcane_spark','arcane_ward'].includes(q.techniqueId)||typeof q.check?.success!=='boolean'||q.learned!==q.check.success||
      !q.skillBefore||!q.skillAfter)throw Error('Invalid original candidate technique study');
     decisions.push({kind:'technique-study',start,end,day:q.day,seal:row.seal});
@@ -38,7 +39,8 @@ function timeline(p){
    if(q?.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&['arcane-spark-combat','arcane-ward-combat'].includes(q.purpose)){
     if(skill!=='arcana'||!['early-technique','circle2','matrix3','higher-architecture'].includes(ownerKind)||row.seal!==hash(q)||
      q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||!Number.isSafeInteger(q.minute)||q.minute<0||
-     q.endMinute!==q.minute||q.skillBefore!==undefined||q.skillAfter!==undefined)throw Error('Invalid original candidate spell expenditure');
+     q.endMinute!==q.minute||q.skillBefore!==undefined||q.skillAfter!==undefined||
+     (ownerKind==='early-technique'&&(q.owner!=='early'||q.stage!==1||q.completedMinute!==q.minute)))throw Error('Invalid original candidate spell expenditure');
     continue;
    }
    if(q?.origin==='candidate-independent-arcane-structural-control-v1')kind='higher-architecture';
