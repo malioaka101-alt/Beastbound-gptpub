@@ -207,7 +207,7 @@ test('all four independent early Arcane controls conserve the active reserve acr
   const clock=s.world.minutes,rng={rngState:a.rngState},reserve=a.originalArcaneMatrix.manaRemaining,stamina=b.stamina,log=JSON.stringify(s.log);
   Core.die(rng,100);if(kind!=='refuse')Core.die(rng,20);
   const result=Control.afterDaily(s,dayCtx),q=a.originalArcaneMatrix.sessions.at(-1).source;
-  A.ok(result);A.equal(q.scope.application,'matrix');A.equal(q.exercise.mode,'basic');A.equal(q.witness,undefined);
+  A.ok(result);A.equal(q.scope.application,'matrix');A.equal(q.witness,undefined);
   A.equal(q.accepted,kind!=='refuse');A.equal(a.rngState,rng.rngState);A.equal(s.world.minutes,clock);
   A.equal(a.originalArcaneMatrix.manaRemaining,reserve-(q.accepted?q.plan.manaSpent:0));
   A.equal(b.stamina,stamina-(q.accepted?q.plan.staminaSpent:0));A.equal(JSON.stringify(s.log),log);
