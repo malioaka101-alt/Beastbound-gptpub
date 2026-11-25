@@ -326,8 +326,9 @@ function mentorFromIndex(s,id,mode,minute,index){
  if(!Number.isInteger(index)||index<0||index>=s.log.length)throw Error('Original teacher reply witness required');
  return mentorKnowledge(s,id,mode,minute,s.log[index]);
 }
-function replayMentor(s,id,mode,minute,record){
+function replayMentor(s,id,mode,minute,record,site){
  if(record===undefined)return null;
+ if(!record||record.reply?.details?.location!==site)throw Error('Original practical teaching scene altered');
  const actual=mentorKnowledge(s,id,mode,minute,record.reply,record.shift);
  if(!actual||!eq(actual,record))throw Error('Original practical teaching provenance altered');
  return actual;
@@ -353,7 +354,7 @@ function directLearned(s,id){
    !eq(x.woundsBefore,[0,0,0])||x.rollEvent?.type!=='roll'||x.rollEvent.day!==x.witness.day||
    x.rollEvent.time!==x.witness.time||x.rollHash!==digest(x.rollEvent)||!eq(x.rollEvent.details,x.check))
    throw Error('Original Arcane capability demonstration history altered');
-  const theory=x.theory===undefined?null:require('./disciplines').witnessedTheory(s,'arcane',x.theory.sourceId,x.startedMinute),mentor=replayMentor(s,id,null,x.startedMinute,x.mentor);
+  const theory=x.theory===undefined?null:require('./disciplines').witnessedTheory(s,'arcane',x.theory.sourceId,x.startedMinute),mentor=replayMentor(s,id,null,x.startedMinute,x.mentor,x.location);
   if(x.theory!==undefined&&!eq(theory,x.theory)||theory&&mentor)throw Error('Original Arcane learning guidance altered');
   const rng={rngState:x.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((x.intelligence-10)/2)+2*x.skillBefore.rank+(theory?.bonus||mentor?.bonus||0),directDC(id,x.witness))};
   const skill=structuredClone(x.skillBefore);E.applySkillPractice(skill,check.success?2:1,Math.floor(x.startedMinute/8640));
