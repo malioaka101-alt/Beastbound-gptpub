@@ -659,7 +659,7 @@ function clockCarry(s){
  if(!Array.isArray(rows)||rows.length>4096)throw Error('Invalid tactical encounter history');
  for(const row of rows){
   const q=row?.source;
-  if(!q||row.seal!==hash(q)||![END,'candidate-tactical-arena-completion-v2'].includes(q.origin)||seen.has(q.openingSeal)||
+  if(!q||row.seal!==hash(q)||![END,'candidate-tactical-arena-completion-v2','candidate-tactical-independent-completion-v2'].includes(q.origin)||seen.has(q.openingSeal)||
    !Number.isSafeInteger(q.started)||q.started<end||!Number.isInteger(q.finished)||q.finished>s.world.minutes||
    (q.origin===END?(q.battle?.tacticalOpening?.seal!==q.openingSeal||
     !['local-disengagement','terminal-player'].includes(q.outcome)||
@@ -667,10 +667,12 @@ function clockCarry(s){
     !eq(q.finalCondition,q.battle.tacticalActions.rows.at(-1).source.result.after)||
     (q.outcome==='terminal-player'&&q.finalCondition?.player?.status!=='dead')||
     !eq(q.elapsed,q.battle.tacticalActions.rows.at(-1).source.result.position.elapsed)):
-    (q.battle?.entrySeal!==q.openingSeal||!q.battle?.rows?.at(-1)?.source?.result?.outcome||
-     !eq(q.elapsed,q.battle.rows.at(-1).source.result.position.elapsed))))
+    (q.origin==='candidate-tactical-independent-completion-v2'?(q.battle?.tacticalOpening?.seal!==q.openingSeal||q.battle?.rows?.at(-1)?.source?.result?.ended!==true||!eq(q.elapsed,q.battle.rows.at(-1).source.result.elapsed)):
+     (q.battle?.entrySeal!==q.openingSeal||!q.battle?.rows?.at(-1)?.source?.result?.outcome||
+     !eq(q.elapsed,q.battle.rows.at(-1).source.result.position.elapsed)))))
    throw Error('Unverified tactical encounter clock history');
   if(q.origin==='candidate-tactical-arena-completion-v2')require('./tactical-arena').verifyArchived(s,q);
+  else if(q.origin==='candidate-tactical-independent-completion-v2')require('./tactical-independent-field').verifyArchived(s,q);
   else verifyArchivedActionChain(q,s);
   const split=clockSplit(q.carryBefore,q.elapsed);
   if(q.finished!==q.started+split.minutes||!eq(q.carryAfter,split.remainder))throw Error('Unverified tactical time conservation');
