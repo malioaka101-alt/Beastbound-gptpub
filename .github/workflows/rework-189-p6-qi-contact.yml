@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Qi Contact Assessment
 # Explicit isolated checkpoint only. No campaigns, writes or migration.
-# Assess generated wildlife independent contact through the actual request and closure owner.
+# Assess generated contact hit, miss and refusal with complete request and closure replay.
 on:
   push:
     branches:
