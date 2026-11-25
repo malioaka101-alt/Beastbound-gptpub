@@ -126,7 +126,7 @@ function earlierAccount(s,p){
  const history=early.manaRests||[];
  return {r:early,history,state:{stage:a.circles,energy:balance.currentMana,stability:balance.stability??90,stages:{},controlOwner:'early',lastDay:Math.max(early.lastAttemptDay,history.filter(x=>x.source.origin===ORIGIN).at(-1)?.source.day??-1),lastEnd:Math.max(end(early.sessions.at(-1).source),history.length?end(history.at(-1).source):0)},commit(q){early.manaRests=history;a.currentMana=q.energyAfter;}};
 }
-function allProfiles(p,history,minute){return profiles([...earlierRows(p,'higher'),...history],minute);}
+function allProfiles(p,history=[],minute){return profiles([...earlierRows(p,'higher'),...history],minute);}
 function profiles(history,minute){
  const rows=controlRows(history),scopes=[];for(const r of rows)if(r.source.completedMinute<=minute&&!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
  return scopes.map(x=>Shared.mastery(rows,x,minute));
