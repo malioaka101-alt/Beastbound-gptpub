@@ -28,7 +28,7 @@ function fixture(version=2,advanced=false){
  const deps={'../engine':clock,'./core':Core,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({combatantId:'npc_person_1'})},'./world':{finalizeTime:()=>{}},
  './independent-original-rift-exterior-anchor-two':{verify:()=>true},'./rift-fold-step':Fold,'./rift-boundary-weaving':Weave,'./rift-shared-original-exterior-sense':Exterior,'./rift-shared-original-local-spatial-law':Law,
  './independent-original-discipline-preparation':{chance:()=>59,candidateUsedDay:p=>Math.max(-1,...[...(p.originalRiftLocalSpatial?.sessions||[]),...(p.originalRiftLocalSpatial?.transfers||[]),...(p.originalRiftRealmJourney?.rows||[]),...(p.originalRiftBoundaryDomains?.rows||[])].map(x=>x.source.day))},'../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:(_w,_a,_s,d,_m)=>({presence:advanced?shiftFor(d):{hash:'shift'}}),historicalEmergentShift:(_p,sh)=>ctrl.history&&(advanced?sh.actorId===actorId:sh.hash==='shift')},
- '../world/cosmology-ledger':{peek:()=>({boundaries:{riftglass_wardline:{siteId:'riftglass_vault',visibility:'public',noProvenPassage:true}}}),validate:()=>true},'./scoped-capability-mastery':Mastery,'./rift-adaptation-capability':require('../rules/rift-adaptation-capability'),'./rift-pocket-architecture':Pocket,'./rift-adaptation':Adapt,'./independent-material-custody':custody,'./independent-original-rift-realm-walking':{awayDuring:(...a)=>walker.awayDuring(...a)},
+ '../world/cosmology-ledger':{peek:()=>({boundaries:{riftglass_wardline:{siteId:'riftglass_vault',visibility:'public',noProvenPassage:true}}}),validate:()=>true},'./scoped-capability-mastery':Mastery,'./rift-weave-capability':require('../rules/rift-weave-capability'),'./rift-adaptation-capability':require('../rules/rift-adaptation-capability'),'./rift-pocket-architecture':Pocket,'./rift-adaptation':Adapt,'./independent-material-custody':custody,'./independent-original-rift-realm-walking':{awayDuring:(...a)=>walker.awayDuring(...a)},
  './independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)&&(!walker||walker.verify(s,p))&&(!domain||domain.verify(s,p))}};
  const m={exports:{}},src=Fs.readFileSync(require.resolve('../rules/independent-original-rift-local-spatial'),'utf8');
  Vm.runInThisContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected '+k);return deps[k];},m,m.exports,structuredClone);
@@ -201,4 +201,20 @@ test('Higher Fold mastery uses actual alternate reference execution, own active 
  A.equal(phys().stamina,68);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
  const forged=structuredClone(get()),q=forged.originalRiftLocalSpatial.sessions.find(x=>x.source.referenceResolution?.ownWeaveSeal);q.source.referenceResolution.ownWeaveSeal='forged';q.seal=hash(q.source);A.equal(owner.verify(s,forged),false);
  A.equal(owner.verify(s,get()),true);
+});
+
+test('actual independent weave support matches pressure and full action interval, reconstruction remains local',()=>{
+ const {s,get,phys,owner,choose,witness,rows}=fixture(2,true),world=s.table.realm;
+ choose('success');A.equal(owner.fold(s,witness()).success,true);
+ choose('success');A.equal(owner.weave(s,{...witness('weave',left,right,{supportMinutes:30}),minutes:60}).success,true);
+ const first=rows().at(-1);A.equal(first.source.weaveControl,null);
+ world.mythic.riftglass_vault.phase='unstable';choose('success');A.equal(owner.fold(s,witness('fold',right,left)).success,true);
+ A.equal(rows().at(-1).source.mitigation,0);A.equal(rows().at(-1).source.supportSeal,null);
+ world.mythic.riftglass_vault.phase='quiet';s.world.minutes=first.source.minute+90-2;
+ choose('success');A.equal(owner.fold(s,witness('fold',left,right)).success,true);A.equal(rows().at(-1).source.mitigation,0);
+ choose('success');A.equal(owner.weave(s,{...witness('weave'),minutes:60}).success,true);
+ const rebuilt=rows().at(-1);A.equal(rebuilt.source.weaveControl.sourceSeal,first.seal);A.equal(rebuilt.source.check.dc,18);
+ const forged=structuredClone(get()),last=forged.originalRiftLocalSpatial.sessions.at(-1);last.source.weaveControl.sourceSeal='foreign';last.seal=hash(last.source);A.equal(owner.verify(s,forged),false);
+ A.equal(owner.privateStatus(s,get()).constructionScopes[0].currentConstruction.length,2);
+ A.equal(s.player.stamina,99);A.equal(owner.verify(s,get()),true);
 });

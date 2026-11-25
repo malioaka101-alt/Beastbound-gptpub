@@ -126,6 +126,7 @@ function verify(s){
   const a=receipt?.source,e=a?.witness,d=e?.details;
   if(!a||!d||s.mechanicsVersion===2&&(!integer(a.minute,masteryEnd,s.world.minutes)||a.minute+a.minutes>s.world.minutes))return false;
   if(a.masteryProtocol!==undefined&&(s.mechanicsVersion!==2||![1,2].includes(a.masteryProtocol)||!Array.isArray(a.woundsBefore)||!Array.isArray(a.woundsAfter)||a.woundsBefore.length!==3||a.woundsAfter.length!==3||!a.woundsBefore.every(x=>integer(x,0,100))||!a.woundsAfter.every(x=>integer(x,0,100))||!a.wounded&&digest(a.woundsBefore)!==digest(a.woundsAfter)))return false;
+  if(a.weaveEnvelopeProtocol!==undefined){if(s.mechanicsVersion!==2||a.weaveEnvelopeProtocol!==1)return false;const w=a.segmentId?require('./rift-boundary-weaving').scopedSupport(s,a.segmentId,a.minute,5,a.riskAdjustment):{mitigation:0,sourceSeal:null};if(w.mitigation!==a.weaveMitigation||w.sourceSeal!==a.weaveReceiptSeal)return false;}
   const control=a.masteryProtocol?masteryFor(masteryRows,a,r.anchorProofHash):undefined;
   const reference=referenceFor(s,masteryRows,a,r.anchorProofHash);
   if(reference===false||JSON.stringify(reference)!==JSON.stringify(a.referenceResolution)||JSON.stringify(control)!==JSON.stringify(a.masteryControl))return false;
@@ -274,7 +275,7 @@ function fold(s,p={}){
   modifier=Math.floor((sourceInt-10)/2)+2*sourceArcana;
  const segmentId=d.segmentId||null;
  const weave=segmentId?
-  require('./rift-boundary-weaving').support(s,segmentId):
+  (s.mechanicsVersion===2?require('./rift-boundary-weaving').scopedSupport(s,segmentId,s.world.minutes,5,risk.dcRisk):require('./rift-boundary-weaving').support(s,segmentId)):
   {mitigation:0,sourceSeal:null};
  const domain=segmentId?
   require('./rift-boundary-domain').support(s,segmentId):
@@ -307,7 +308,7 @@ function fold(s,p={}){
   positionAfter:check.success?d.toObservedPosition:d.fromObservedPosition,
   staminaSpent:cost,dc,riskAdjustment:risk.dcRisk,
   riskSourceHash:risk.identity,segmentId,
-  weaveMitigation:weave.mitigation,weaveReceiptSeal:weave.sourceSeal,
+  weaveMitigation:weave.mitigation,weaveReceiptSeal:weave.sourceSeal,...(candidate?{weaveEnvelopeProtocol:1}:{}),
   domainMitigation:domain.mitigation,domainReceiptSeal:domain.sourceSeal,
   sourceInt,sourceArcana,modifier,
   stepBefore:prev,stepAfter:s.player.rift.step,

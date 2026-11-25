@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes all original native bridge reporting and named application scopes.
+# Includes original Rift boundary construction envelopes and exact support for later local actions.
 on:
   push:
     branches:
@@ -46,3 +46,4 @@ jobs:
           node tests/rift-adaptation.test.js
           node tests/rift-boundary-domain.test.js
           node tests/rework-189-p6-player-soul-body-formation.test.js
+          node --test tests/rework-189-p6-rift-weave-capability.test.js

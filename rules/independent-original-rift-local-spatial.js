@@ -43,6 +43,7 @@ function witnessValid(s,p,q){
 function blank(base){return {step:2,position:null,foldStrain:0,weaveStrain:0,
  firstFold:null,firstWeave:null,weaves:[],end:base.endMinute,
  pocketStrain:0,adaptationStrain:0,adaptationProgress:0,attemptedPockets:[],pockets:[],firstPocket:null,firstAdaptation:null};}
+const WeaveCapability=require('./rift-weave-capability');
 function activeWeave(state,segment,minute){
  return state.weaves.filter(x=>x.segmentId===segment&&x.activeFrom<=minute&&minute<x.activeUntil).at(-1)||null;
 }
@@ -54,7 +55,7 @@ function mode(p,state,q,prior=[]){
   attribute=p.mechanicalFoundation.baselineAttributes.int;
  if(q.kind==='fold'){
   const patch=activeWeave(state,d.segmentId,q.minute);
-  const weave=patch?.mode==='reinforce'?1:0,domain=q.candidateSkillRank!==undefined?domainSupport(p,d.segmentId,q.minute):null,mitigation=domain?2:weave;
+  const weave=q.weaveEnvelopeProtocol===1?(WeaveCapability.covers(patch,d.segmentId,q.minute,5,risk)?1:0):patch?.mode==='reinforce'?1:0,domain=q.candidateSkillRank!==undefined?domainSupport(p,d.segmentId,q.minute):null,mitigation=domain?2:weave;
   const supportSeal=domain?.seal??(weave?patch.sourceSeal:null),candidate=q.candidateSkillRank!==undefined;
   const ref=candidate?Mastery.referenceLaw(prior,q,!domain&&weave&&patch.activeUntil>=q.minute+5?patch.sourceSeal:null):d.referencePattern===undefined?null:false;
   if(ref===false||ref&&(domain||weave&&patch.activeUntil<q.minute+5))return null;
@@ -70,8 +71,9 @@ function mode(p,state,q,prior=[]){
   if(q.adaptationExercise!==undefined&&(!plan||!eq(q.adaptationExercise,plan.exercise)))return null;
   return {...Law.adaptationSpec(plan?(plan.controlDC?2:0):state.adaptationProgress,q.plannedMinutes,state.adaptationStrain,risk,p.mechanicalFoundation.baselineAttributes.con,rank),supportSeal:null,mitigation:0,...(plan?{adaptationPlan:plan}:{})};
  }
- return {...Law.weaveSpec(d.areaSquareMetres,q.plannedMinutes,state.weaveStrain,risk,attribute,rank),
-  supportSeal:null,mitigation:0};
+ const control=q.weaveEnvelopeProtocol===1?WeaveCapability.control(prior,q):undefined;
+ const sp=Law.weaveSpec(d.areaSquareMetres,q.plannedMinutes,state.weaveStrain,risk,attribute,rank);
+ return {...sp,dc:sp.dc-(control?.controlDC??0),weaveControl:control,supportSeal:null,mitigation:0};
 }
 function eligible(state,q){
  const d=q.witness.details;
@@ -80,7 +82,7 @@ function eligible(state,q){
  if(q.kind==='pocket'){
   const patch=activeWeave(state,d.segmentId,q.minute);
   return state.step>=4&&state.pocketStrain<30&&!state.attemptedPockets.includes(d.pocketId)&&
-   patch?.mode==='reinforce'&&patch.activeUntil>=q.minute+q.plannedMinutes;
+   (q.weaveEnvelopeProtocol===1?WeaveCapability.covers(patch,d.segmentId,q.minute,q.plannedMinutes,q.riskAdjustment):patch?.mode==='reinforce'&&patch.activeUntil>=q.minute+q.plannedMinutes);
  }
  if(q.kind==='adaptation')return state.step>=5&&state.adaptationStrain<24;
  return state.step>=3&&state.weaveStrain<30&&!activeWeave(state,d.segmentId,q.minute);
@@ -120,7 +122,7 @@ function apply(state,q,check,seal,plan=null){
   if(check.success){
    if(state.step===3){state.step=4;state.firstWeave=seal;}
    state.weaves.push({sourceSeal:seal,segmentId:d.segmentId,mode:d.mode,
-    area:d.areaSquareMetres,activeFrom:q.minute+q.plannedMinutes,
+    area:d.areaSquareMetres,risk:q.riskAdjustment,activeFrom:q.minute+q.plannedMinutes,
     activeUntil:q.minute+q.plannedMinutes+d.supportMinutes});
   }
  }
@@ -161,10 +163,11 @@ function replay(s,p,base){
    if(q.candidateSkillRank!==skill.rank||(!q.accepted&&(q.skillBefore!==undefined||q.skillAfter!==undefined)))return null;
    if(q.accepted&&!eq(q.skillBefore,skill))return null;
   }else if(q.candidateSkillRank!==undefined||q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
+  if(q.weaveEnvelopeProtocol!==undefined&&(!candidate||q.weaveEnvelopeProtocol!==1||!['fold','weave','pocket'].includes(q.kind)))return null;
   const rng={rngState:q.rngBefore},sp=mode(p,state,q,prior);
   if(!sp||q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance)||
    q.riskAdjustment!==Law.pressureAdjust(q.pressure)||q.supportSeal!==sp.supportSeal||
-   q.mitigation!==sp.mitigation||!eq(q.masteryControl,sp.masteryControl)||!eq(q.referenceResolution,sp.referenceResolution)||q.staminaBefore<sp.stamina)return null;
+   q.mitigation!==sp.mitigation||!eq(q.weaveControl,sp.weaveControl)||!eq(q.masteryControl,sp.masteryControl)||!eq(q.referenceResolution,sp.referenceResolution)||q.staminaBefore<sp.stamina)return null;
   const check=q.accepted?checkRecord(Core.die(rng,20),sp):null;
   const formation=sp.adaptationPlan&&q.accepted?Capability.response(sp.adaptationPlan,check,state.adaptationProgress).formation:sp.adaptationPlan?null:undefined;
   if(!eq(q.adaptationFormation,formation)||q.adaptationExercise!==undefined&&(!candidate||q.kind!=='adaptation'))return null;
@@ -297,7 +300,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
    pressure,pressureHash:hash(pressure),pressureIdentity:Law.pressureIdentity(pressure),
    riskAdjustment:Law.pressureAdjust(pressure),plannedMinutes,before:snapshot(state),
    ...(advancedKind(kind)?{advancedBefore:advancedSnapshot(state)}:{}),
-   noRealmTransitGlobalSealOrPortal:true};
+   noRealmTransitGlobalSealOrPortal:true,...(candidate&&['fold','weave','pocket'].includes(kind)?{weaveEnvelopeProtocol:1}:{})};
  if(!witnessValid(s,p,q)||!eligible(state,q)||l.sessions.length>=480||
   l.sessions.some(x=>x.source.witnessHash===q.witnessHash)||minute<state.end)
   throw Error('Fresh bounded local geometry, exact previous personal position and valid original spatial prerequisite required');
@@ -325,7 +328,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
  }
  if(sp.adaptationPlan&&!accepted)q.adaptationFormation=null;
  Object.assign(q,{rngBefore,rngAfter:p.rngState,personality:p.personality,fatigue:p.fatigue,chance,choice,
-  accepted,check,actualMinutes:accepted?plannedMinutes:5,supportSeal:sp.supportSeal,mitigation:sp.mitigation,...(sp.masteryControl?{masteryControl:sp.masteryControl}:{}),...(sp.referenceResolution?{referenceResolution:sp.referenceResolution}:{}),
+  accepted,check,actualMinutes:accepted?plannedMinutes:5,supportSeal:sp.supportSeal,mitigation:sp.mitigation,...(sp.weaveControl!==undefined?{weaveControl:sp.weaveControl}:{}),...(sp.masteryControl?{masteryControl:sp.masteryControl}:{}),...(sp.referenceResolution?{referenceResolution:sp.referenceResolution}:{}),
   staminaBefore,staminaSpent:spent,staminaAfter:body.stamina,maxBefore,maxAfter:body.maxStamina,
   woundsBefore,woundsAfter:[...body.wounds],after:snapshot(state),
   ...(kind==='pocket'?{materialDebitSeal}:{}),...(advancedKind(kind)?{advancedAfter:advancedSnapshot(state)}:{})});
@@ -356,7 +359,7 @@ function privateStatus(s,p){
   activeWeaves:state.weaves.filter(x=>x.activeFrom<=s.world.minutes&&s.world.minutes<x.activeUntil),
   ...(state.pockets.length?{constructedPockets:state.pockets.map(x=>({...x,active:x.opened<=s.world.minutes&&s.world.minutes<x.expiresAt,contents:Custody.pocketContents(s,p,x.pocketId),expiredContentsInaccessible:s.world.minutes>=x.expiresAt})),originalPocketSource:state.firstPocket}:{}),
   ...(state.step>=5?{originalAdaptationSource:state.firstAdaptation,observedSpatialPressureExposures:state.adaptationProgress,originalLocalPressureTolerance:state.adaptationProgress===2?1:0,...(s.mechanicsVersion===2?{functionalExposure:Capability.status(p.originalRiftLocalSpatial.sessions.filter(x=>x.source.kind==='adaptation'),s.world.minutes)}:{}),otherRealmImmunity:false}:{}),
-  ...(s.mechanicsVersion===2?{intermediateStages:intermediates(s,p),scopedMastery:Mastery.foldScopes(p.originalRiftLocalSpatial.sessions,s.world.minutes)}:{}),noRealmTransitGlobalSealOrPortal:true};
+  ...(s.mechanicsVersion===2?{intermediateStages:intermediates(s,p),scopedMastery:Mastery.foldScopes(p.originalRiftLocalSpatial.sessions,s.world.minutes),constructionScopes:WeaveCapability.profiles(p.originalRiftLocalSpatial.sessions,s.world.minutes)}:{}),noRealmTransitGlobalSealOrPortal:true};
 }
 // Candidate rejection or failed late replay must not leave spent stamina, RNG, or time.
 const run=(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k);

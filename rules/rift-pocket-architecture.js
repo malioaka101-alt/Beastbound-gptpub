@@ -86,6 +86,7 @@ function verify(s){
  const actual={},seen=new Set();
  for(const receipt of r.attempts){
   const a=receipt?.source,d=a?.witness?.details;
+  if(a?.weaveEnvelopeProtocol!==undefined&&(s.mechanicsVersion!==2||a.weaveEnvelopeProtocol!==1||Weave.scopedSupport(s,a.segmentId,a.minute,a.minutes,a.riskAdjustment).sourceSeal!==a.weaveSourceSeal))return false;
   if(receipt?.origin!==SOURCE||receipt.seal!==hash(a)||
    a?.origin!==SOURCE||a.kind!=='pocket-construction'||
    a.location!=='ruins'||a.boundaryId!=='riftglass_wardline'||
@@ -232,7 +233,8 @@ function build(s,p={}){
  if(existing?.spaces[d.pocketId]||
     existing?.attempts.some(x=>x.source.pocketId===d.pocketId))
   throw Error('This original pocket identity was already attempted; another construction needs an independent surveyed identity');
- const weave=Weave.support(s,d.segmentId);
+ const candidate=s.mechanicsVersion===2,risk=pressure(s).risk;
+ const weave=candidate?Weave.scopedSupport(s,d.segmentId,start,minutes,risk):Weave.support(s,d.segmentId);
  if(!weave.sourceSeal||!
   Weave.supportProof(s,weave.sourceSeal,d.segmentId,start+minutes-1))
   throw Error('A genuine source-witnessed reinforced physical segment must remain stable throughout construction');
@@ -250,7 +252,7 @@ function build(s,p={}){
  const attr=C.int(s.player.attributes.int,'earned Int',1,30),
   rank=C.int(s.player.skills.arcana.rank,'earned Arcana',0,5),
   modifier=Math.floor((attr-10)/2)+rank*2,
-  risk=pressure(s).risk,dc=Local.pocketSpec(d.capacityUnits,minutes,strain,risk,attr,rank).dc;
+  dc=Local.pocketSpec(d.capacityUnits,minutes,strain,risk,attr,rank).dc;
  const check=C.check(s,{modifier,dc,label:'Source-measured Rift Pocket Architecture V'});
  const rollEvent=structuredClone(s.log.at(-1)),
   added=Local.pocketStrainAdded(check);
@@ -265,7 +267,7 @@ function build(s,p={}){
   segmentId:d.segmentId,pocketId:d.pocketId,
   capacity:d.capacityUnits,lifetime:d.lifetimeHours,
   materialBefore,materialAfter,materials,
-  weaveSourceSeal:weave.sourceSeal,minute:start,minutes,staminaSpent,
+  weaveSourceSeal:weave.sourceSeal,minute:start,minutes,staminaSpent,...(candidate?{weaveEnvelopeProtocol:1}:{}),
   attributeScore:attr,skillRank:rank,modifier,dc,riskAdjustment:risk,
   check:structuredClone(check),rollEvent,rollEventHash:hash(rollEvent),
   roll:check.roll,success:check.success,

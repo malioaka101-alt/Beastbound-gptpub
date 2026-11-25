@@ -175,7 +175,7 @@ console.log('P6 player Fold alternate measured reference execution, own Weave IV
 const Pocket=require('../rules/rift-pocket-architecture'),Adapt=require('../rules/rift-adaptation');
 recoverForTrials(22);pressure('quiet');
 C.event(s,'story',phrase,{origin:Weave.WITNESS,boundaryId:'riftglass_wardline',segmentId:'mastery_exterior_span',mode:'reinforce',location:s.world.location,areaSquareMetres:4,supportMinutes:360,originalSpatialFabric:phrase,observedLocalChange:phrase,independentPressureCountertest:phrase,actualEnergyLimit:phrase,crossesBoundary:false,opensPortal:false,globalSealChanged:false});
-chooseStrong();A.equal(Weave.weave(s,{witnessIndex:s.log.length-1,minutes:45}).success,true);
+chooseStrong();A.equal(Weave.weave(s,{witnessIndex:s.log.length-1,minutes:45}).success,true);pressure('quiet');
 // Controlled disposable pre-owned construction inputs, not progression rewards.
 s.player.inventory.ironbloom=1;s.player.inventory.moss_crystal=1;
 C.event(s,'story',phrase,{origin:Pocket.WITNESS,boundaryId:'riftglass_wardline',segmentId:'mastery_exterior_span',pocketId:'native_adaptation_pocket',location:s.world.location,capacityUnits:2,lifetimeHours:24,materials:{ironbloom:1,moss_crystal:1},originalSpatialVolume:phrase,originalStableAnchoring:phrase,independentCollapseCountertest:phrase,measuredEnergyAndMetabolicDemand:phrase,ownershipAndMaterialProvenance:phrase,accessAndRetrievalLimit:phrase,noLivingStorage:true,noPortalTransit:true,noRealmEntry:true});
@@ -231,3 +231,16 @@ A.equal(Fold.verify(s),true);A.equal(Pocket.verify(s),true);
 A.deepEqual([Fold.intermediates(s)[0].name,Pocket.intermediates(s)[0].name,Adapt.intermediates(s)[0].name],['Anchored Fold Stabilisation','Boundary-Space Integration','Realm-Pressure Harmonisation']);
 const ranked=require('../rules/rank-depth').status(s).systems.rift,over=require('../rules/power-overview').read(s).rift;A.equal(ranked.additionalMiddleStages.filter(x=>x.attained).length,3);A.deepEqual(ranked.additionalMiddleStages.map(x=>x.evidence),over.intermediateStages);A.ok(ranked.scopedMastery.some(x=>x.degree===9));A.equal(ranked.withinStageMasteryDegree,null);
 console.log('P6 native isolated player Rift I–VIII plus three intermediates and matched original Domain pressure support PASS');
+
+recoverForTrials(12);pressure('quiet');
+const beforeWeave=s.world.minutes;
+C.event(s,'story',phrase,{origin:Weave.WITNESS,boundaryId:'riftglass_wardline',segmentId:'mastery_exterior_span',mode:'reinforce',location:s.world.location,areaSquareMetres:4,supportMinutes:60,originalSpatialFabric:phrase,observedLocalChange:phrase,independentPressureCountertest:phrase,actualEnergyLimit:phrase,crossesBoundary:false,opensPortal:false,globalSealChanged:false});
+chooseStrong();const rebuilt=Weave.weave(s,{witnessIndex:s.log.length-1,minutes:45});A.equal(rebuilt.success,true);A.equal(s.player.rift.step,8);A.equal(s.world.minutes,beforeWeave+45);
+const patch=s.table.realm.boundaryWeaves.attempts.at(-1);A.equal(patch.source.stepBefore,4);A.equal(patch.source.stepAfter,4);A.ok(patch.source.weaveControl);A.equal(rebuilt.check.dc,18);
+A.equal(Weave.scopedSupport(s,'mastery_exterior_span',s.world.minutes,5,0).sourceSeal,patch.seal);
+A.equal(Weave.scopedSupport(s,'mastery_exterior_span',s.world.minutes,5,6).mitigation,0);
+A.equal(Weave.scopedSupport(s,'mastery_exterior_span',s.world.minutes+58,5,0).mitigation,0);
+A.equal(Weave.scopedSupport(s,'other_segment',s.world.minutes,5,0).mitigation,0);
+A.equal(Weave.verify(s),true);A.equal(Pocket.verify(s),true);A.equal(Domain.verify(s),true);A.equal(Fold.verify(s),true);
+const badWeave=structuredClone(s),badPatch=badWeave.table.realm.boundaryWeaves.attempts.at(-1);badPatch.source.weaveControl.sourceSeal='foreign';badPatch.seal=hash(badPatch.source);A.equal(Weave.verify(badWeave),false);
+console.log('P6 native higher Rift can reconstruct original IV without demotion; actual pressure, full interval and source-bound construction PASS');
