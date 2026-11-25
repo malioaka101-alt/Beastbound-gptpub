@@ -228,7 +228,7 @@ function matrixRoot(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Arcane physiology required');
  require('./character').candidatePhenotype(s);
  const a=s.player.arcane,rows=s.table?.powerPhysiology?.arcane?.candidateRites||[];
- if(!a||(a.coreIgnited!==undefined&&typeof a.coreIgnited!=='boolean')||![0,1,2,3,4].includes(a.circles)||a.circles&&!a.coreIgnited||
+ if(!a||(a.coreIgnited!==undefined&&typeof a.coreIgnited!=='boolean')||![0,1,2,3,4,5].includes(a.circles)||a.circles&&!a.coreIgnited||
   !Array.isArray(rows)||rows.length!==(a.coreIgnited?1+Math.min(a.circles,1):0))throw Error('Original earned early Arcane rites required');
  const targets=['core','circle1'];let prior=-1;
  for(let i=0;i<rows.length;i++){
@@ -256,7 +256,8 @@ function matrixRoot(s){
 }
 function permanent(s){
  const base=matrixRoot(s);
- return require('./arcane-dynamic-architecture').candidateReplay(s,base);
+ const fourth=require('./arcane-dynamic-architecture').candidateReplay(s,base);
+ return require('./arcane-higher-circles').candidateReplay(s,fourth);
 }
 // Identical permanent structural response for PC and independently earned NPC rites.
 function relativeFromRites(rows){
