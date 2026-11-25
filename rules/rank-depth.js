@@ -115,7 +115,10 @@ function status(s,p={}){
   const history=s.table?.disciplineTraining?.[key]?.history||[],
    witnessedBreakthrough=Array.isArray(history)&&history.some(x=>
     x&&typeof x.change==='string'&&x.change.length>10);
-  const long=Lifepath.details(s,key);
+  const candidateScoped=s.mechanicsVersion===2&&['meridian','arcane','soul','body','rift'].includes(key);
+  // Candidate systems deliberately reject generic mastery. Read their own
+  // verified owners; never manufacture legacy XP or override the guard.
+  const long=candidateScoped?{additionalMiddleStages:Lifepath.BRIDGES[key].map(b=>({...b,attained:false,assessment:'source-specific integration required'})),masteryDegree:null,masteryName:null}:Lifepath.details(s,key);
   const scoped=s.mechanicsVersion===2&&key==='meridian'?require('./meridian-player-circulation').status(s):null;
   const middle=scoped?Lifepath.BRIDGES.meridian.map(b=>{
    const earned=scoped.interstitials.find(x=>x.name===b.name);
