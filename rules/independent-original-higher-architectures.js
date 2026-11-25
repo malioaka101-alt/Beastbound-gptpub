@@ -508,7 +508,7 @@ function privateStatus(s,p,system){
  if(!p?.[keys[system]])return null;
  const state=replay(s,p,system,prior(s,p,system));
  if(!state)throw Error('Original higher architecture source altered');
- const bridgeMastery=s.mechanicsVersion===2&&system==='arcane'?require('./independent-arcane-structural-control').interstitialMastery(p,p[keys.arcane].sessions,s.world.minutes):[];
+ const bridgeMastery=s.mechanicsVersion===2&&system==='arcane'?require('./independent-arcane-structural-control').interstitialMastery(s,p,p[keys.arcane].sessions,s.world.minutes):[];
  return {privateToGM:true,system,earnedStage:state.stage,currentEnergy:state.energy,capacity:state.capacity,
   stability:state.stability,...(s.mechanicsVersion===2&&system==='arcane'?{scopedMastery:require('./independent-arcane-structural-control').profiles(p[keys.arcane].sessions,s.world.minutes)}:{}),...(s.mechanicsVersion===2?{intermediateStages:system==='arcane'?Depth.intermediates(p,s.world.minutes).map(m=>{const mastery=bridgeMastery.find(x=>x.scope.bridge.name===m.name);return {...m,...(mastery?{mastery}:{})};}):Identity.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
    stage:Number(stage),name:system==='arcane'?Number(stage)===4?'Dynamic Architecture':Arcane.SPEC[stage].name:Soul.SPEC[stage].name,
