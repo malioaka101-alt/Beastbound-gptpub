@@ -39,6 +39,13 @@ function fixture(system){
   const details={origin:o[{map:'MAP',practice:'PRACTICE',repair:'REPAIR',form:stage===4&&arc?'BREAKTHROUGH':'TEST'}[kind]],actorId,location:'crossing',[arc?'circle':'phase']:stage};
   for(const k of ['design','channelInteraction','interference','safety','observedChannelResponse','knownCountertest','channelTest','failureLimit','actualDamage','method','changedDuringCasting','interferenceCounter','channelModel','countertest','measuredResponse','resistance','examinedFailure','restorativeGeometry','independentCountertest','limitObserved','identityBoundary','ethicalLimit','repairMethod','observedResponse','independentBoundary','diagnosis','recoveryMethod','actualFunction','identityPreservation','selfMaintenance',...(sp?.sourceFields||sp?.sources||[])])details[k]=prose;
   if(arc){const spec=Depth.SPEC[stage],scope={channels:Build.arcaneProfile(stage-1).channels,[spec.scope]:spec.scope==='radiusMetres'?4:'fixture_'+stage};details.architectureScope=scope;details.architectureComponent=Object.keys(spec.components).find(k=>(status()?.stages.find(x=>x.stage===stage)?.architecture?.components[k]??0)<spec.components[k]);details.componentCountertest=prose;details.confirmedComponents=Object.keys(spec.components);details.integrationCountertest=prose;}
+  if(arc&&stage===7){
+   const layer=require('../world/cosmology-ledger').seed().planes.spirit;
+   details.architectureScope.layerId=layer.id;
+   Object.assign(details,{astralLayerOriginHash:layer.originHash,identityActorId:actorId,
+    priorFormationSeal:status()?.stages.find(x=>x.stage===6)?.sourceHash,
+    noTransitOrSoulControl:true,noAutomaticAstralEffect:true,actualLocalLayerResponse:prose,actualIdentityBoundary:prose,actualSafeDisconnection:prose});
+  }
   if(!arc){const spec=Identity.SPEC[stage],record=status()?.stages.find(x=>x.stage===stage)?.identity;details.identityScope={selfOrigin:p.originHash,[spec.scope]:'fixture_'+stage,...(stage===6?{rangeMetres:5}:{})};details.noOtherIdentityAccess=true;details.identityOperation=spec.steps[record?.completed.length??0];details.identityCountertest=prose;details.confirmedOperations=spec.steps;details.returnToSelfEvidence=prose;}
   Object.assign(details,{kind:sp?.kind,existingChannels:Build.arcaneProfile(stage-1).channels,nonSentient:true,measuredRangeMetres:5,...(arc&&stage===8&&kind==='map'?{lawRef:ref,lawSeal:actualLaw.seal}:{}),...extra});
   s.log.push({type:'story',text:prose,day:E.day(s),time:E.clock(s),details});return {actorId,witnessIndex:s.log.length-1};
@@ -59,9 +66,15 @@ for(const system of ['arcane','soul'])test('candidate '+system+' higher formatio
  let before=JSON.stringify(s),w=witness(4,'practice');before=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/unused safe/);A.equal(JSON.stringify(s),before);
  tomorrow();choose('success');w=witness(4,'practice');before=JSON.stringify(s);ctrl.history=false;A.throws(()=>owner.work(s,w,system),/failed replay|source/);A.equal(JSON.stringify(s),before);ctrl.history=true;
  for(let stage=4;stage<=(arc?9:7);stage++){
-  if(stage>4){tomorrow();if(arc&&stage===8){const w=witness(8,'map',{lawSeal:'false'});const snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/predecessor/);A.equal(JSON.stringify(s),snap);}
+  if(stage>4){tomorrow();if(arc&&stage===7){
+   for(const extra of [{identityActorId:'player'},{astralLayerOriginHash:'forged'},{noTransitOrSoulControl:false},{priorFormationSeal:'foreign'},{actualSafeDisconnection:''}]){
+    const w=witness(7,'map',extra),snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/predecessor/);A.equal(JSON.stringify(s),snap);
+   }
+  }if(arc&&stage===8){const w=witness(8,'map',{lawSeal:'false'});const snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/predecessor/);A.equal(JSON.stringify(s),snap);}
    A.equal(act(stage,'map').independentlyAccepted,true);}
-  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();if(!arc)tomorrow();const prev=status().currentEnergy;const v=act(stage,'practice'),q=rows().at(-1).source;A.equal(v.independentlyAccepted,true);if(arc)A.equal(q.candidateResponse.totalNext/1000,q.after.points);else A.equal(q.after.points,q.after.identity.completed.length*2);if(arc){A.equal(q.after.architecture.components[q.candidateResponse.component],q.candidateResponse.next/1000);}A.equal(status().currentEnergy,prev-q.energySpent);}
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();if(!arc)tomorrow();if(arc&&stage===7&&i===0){
+   const bad=witness(7,'practice',{identityActorId:'another-actor'}),snap=JSON.stringify(s);A.throws(()=>owner.work(s,bad,system),/predecessor/);A.equal(JSON.stringify(s),snap);
+  }const prev=status().currentEnergy;const v=act(stage,'practice'),q=rows().at(-1).source;A.equal(v.independentlyAccepted,true);if(arc)A.equal(q.candidateResponse.totalNext/1000,q.after.points);else A.equal(q.after.points,q.after.identity.completed.length*2);if(arc){A.equal(q.after.architecture.components[q.candidateResponse.component],q.candidateResponse.next/1000);}A.equal(status().currentEnergy,prev-q.energySpent);}
   tomorrow();if(!arc){tomorrow();tomorrow();}const result=act(stage,'form'),last=rows().at(-1);
   A.equal(result.formed,true);A.equal(status().earnedStage,stage);A.equal(Projection.higher(get(),system,last.source.minute+last.source.actualMinutes-1).length,stage-4);
   const completed=Projection.higher(get(),system,s.world.minutes);A.equal(completed.length,stage-3);A.equal(completed.at(-1).seal,last.seal);A.equal(owner.verify(s,get(),system),true);
