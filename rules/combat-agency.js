@@ -176,4 +176,19 @@ function battleStartMinute(clock,now){
  const minute=(Number(m[1])-1)*1440+Number(m[2])*60+Number(m[3]);
  return Number.isSafeInteger(minute)&&minute>=0&&minute<=now?minute:null;
 }
-module.exports={verify,choose,chooseHumanInterposition,chooseArmedHumanStrike,battleStartMinute};
+// Original independent armed-human decision law. No attack, RNG mutation
+// or commitment here; the real action owner commits the returned personal
+// RNG transition exactly once together with the encounter event.
+function individualStrikeChoice({personality,fatigue,predatoryThreat,rngBefore}){
+ if(!['curious','steady','independent','reserved'].includes(personality)||
+  !Number.isInteger(fatigue)||fatigue<0||fatigue>75||typeof predatoryThreat!=='boolean'||
+  !Number.isInteger(rngBefore)||rngBefore<1||rngBefore>0xffffffff)
+  throw Error('Actual individual combat temperament and personal RNG required');
+ const chance=Math.max(.08,Math.min(.72,
+  (personality==='curious'?.46:personality==='steady'?.38:personality==='independent'?.32:.20)+
+  (predatoryThreat?.10:0)-(fatigue>=50?.14:0)));
+ const rng={rngState:rngBefore};C.die(rng,100);
+ const draw=rng.rngState/4294967296;
+ return {rngBefore,rngAfter:rng.rngState,draw,chance,accepted:draw<chance};
+}
+module.exports={individualStrikeChoice,verify,choose,chooseHumanInterposition,chooseArmedHumanStrike,battleStartMinute};
