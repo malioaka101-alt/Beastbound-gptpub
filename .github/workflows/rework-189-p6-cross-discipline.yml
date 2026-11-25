@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes original Rift VI functional adaptation, direct and component-integrated acquisition.
+# Includes native player Rift I–VI and original v1 compatibility, direct and component-integrated acquisition.
 on:
   push:
     branches:

@@ -151,8 +151,8 @@ let tampered=structuredClone(s),changed=tampered.table.riftFoldSteps.attempts.at
 // Long test uses actual original sleep in a GM-witnessed sheltered exterior
 // field camp, not an assigned Stamina refill or an expired active weave.
 const wait=woven.activeUntil-s.world.minutes;E.advance(s,wait);W.finalizeTime(s,woven.activeUntil-wait);
-function recoverForTrials(){
- for(let i=0;i<4&&s.player.stamina<12;i++){
+function recoverForTrials(min=12){
+ for(let i=0;i<4&&s.player.stamina<min;i++){
   const now=s.world.minutes,id='mastery_test_shelter';
   s.table.sleepShelters||={};
   s.table.sleepShelters[id]={id,name:'Surveyed dry sheltered exterior field camp',location:s.world.location,
@@ -162,10 +162,35 @@ function recoverForTrials(){
   A.equal(s.player.stamina,s.table.combatants.player.stamina);
   if(!result.restInterrupted)A.equal(result.stamina,s.player.stamina);
  }
- A.ok(s.player.stamina>=12,'Actual original completed sleep must support six remaining paid movements');
+ A.ok(s.player.stamina>=min,'Actual original completed sleep must support remaining paid movements');
 }
 recoverForTrials();pressure('quiet');
 round(distributed);A.equal(degree(),8);
 pressure('unstable');round(distributed);A.equal(degree(),9);
 A.equal(Fold.status(s).scopedMastery[0].peakProof.length,4);A.equal(s.player.rift.step,4);A.equal(Fold.verify(s),true);A.equal(Weave.verify(s),true);
 console.log('P6 player Fold alternate measured reference execution, own Weave IV integration, distributed innovation and peak replication PASS');
+
+// Continue the SAME native candidate with genuinely earned I–IV, real
+// protected construction V, then integrated VI. No version switch.
+const Pocket=require('../rules/rift-pocket-architecture'),Adapt=require('../rules/rift-adaptation');
+recoverForTrials(22);pressure('quiet');
+C.event(s,'story',phrase,{origin:Weave.WITNESS,boundaryId:'riftglass_wardline',segmentId:'mastery_exterior_span',mode:'reinforce',location:s.world.location,areaSquareMetres:4,supportMinutes:360,originalSpatialFabric:phrase,observedLocalChange:phrase,independentPressureCountertest:phrase,actualEnergyLimit:phrase,crossesBoundary:false,opensPortal:false,globalSealChanged:false});
+chooseStrong();A.equal(Weave.weave(s,{witnessIndex:s.log.length-1,minutes:45}).success,true);
+// Controlled disposable pre-owned construction inputs, not progression rewards.
+s.player.inventory.ironbloom=1;s.player.inventory.moss_crystal=1;
+C.event(s,'story',phrase,{origin:Pocket.WITNESS,boundaryId:'riftglass_wardline',segmentId:'mastery_exterior_span',pocketId:'native_adaptation_pocket',location:s.world.location,capacityUnits:2,lifetimeHours:24,materials:{ironbloom:1,moss_crystal:1},originalSpatialVolume:phrase,originalStableAnchoring:phrase,independentCollapseCountertest:phrase,measuredEnergyAndMetabolicDemand:phrase,ownershipAndMaterialProvenance:phrase,accessAndRetrievalLimit:phrase,noLivingStorage:true,noPortalTransit:true,noRealmEntry:true});
+chooseStrong();A.equal(Pocket.build(s,{witnessIndex:s.log.length-1,minutes:180}).success,true);A.equal(s.player.rift.step,5);A.equal(Pocket.verify(s),true);A.equal(s.player.inventory.ironbloom||0,0);
+recoverForTrials(16);s.player.attributes.con=30;
+function work(focus,phase){
+ pressure(phase);if(phase==='surging'){const w=Realm.peek(s);w.mythic.riftglass_vault.seal=80;}
+ chooseStrong();C.event(s,'story',phrase,{origin:Adapt.WITNESS,location:s.world.location,boundaryId:'riftglass_wardline',environment:'spatial-pressure',physiologicalExercise:{focus,sameIndividual:true,unassisted:true,verifiedRecoveryBoundary:true},measuredIndividualHumanResponse:phrase,observedEnergyRegulation:phrase,actualMetabolicSupply:phrase,independentUnaidedBaseline:phrase,independentShearCountertest:phrase,recoveryObservation:phrase,noSpeciesConversion:true,noPortalAccess:true,cannotNegateExtremePressure:true});
+ const now=s.world.minutes,stock=s.player.stamina,out=Adapt.expose(s,{witnessIndex:s.log.length-1,minutes:60});
+ A.equal(out.success,true);A.equal(s.world.minutes,now+60);A.equal(s.player.stamina,Math.min(s.player.maxStamina,stock-4+5*(Math.floor(s.world.minutes/1440)-Math.floor(now/1440))));A.equal(Adapt.verify(s),true);return out;
+}
+work('body','quiet');work('body','quiet');A.equal(s.player.rift.step,5);
+work('integrated','surging');A.equal(s.player.rift.step,6);
+const adaptation=s.table.realm.riftAdaptation.attempts.at(-1);A.equal(adaptation.source.adaptationFormation.mechanism,'direct-integrated');A.equal(Adapt.status(s).functionalExposure.formations[0].seal,adaptation.seal);
+const local=work('integrated','quiet');A.equal(local.check.dc,17);
+const badAdapt=structuredClone(s),rowAdapt=badAdapt.table.realm.riftAdaptation.attempts[2];rowAdapt.source.adaptationFormation.sourceSeals=['foreign'];rowAdapt.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(rowAdapt.source)).digest('hex');A.equal(Adapt.verify(badAdapt),false);
+A.equal(Anchor.earned(s).id,Anchor.SITE);A.equal(Fold.verify(s),true);A.equal(Weave.verify(s),true);A.equal(Pocket.verify(s),true);
+console.log('P6 native isolated player Rift I–VI actual progression with functional adaptation, conserved costs and replay PASS');

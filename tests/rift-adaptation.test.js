@@ -54,10 +54,10 @@ function witnessPocket(s){
   noLivingStorage:true,noPortalTransit:true,noRealmEntry:true});
  return s.log.length-1;
 }
-function observe(s,focus){
+function observe(s){
  C.event(s,'story','Original independent human physiological and energetic response to real Riftglass spatial pressure is measured against a baseline and countertest.',{
   origin:Adapt.WITNESS,location:s.world.location,
-  boundaryId:'riftglass_wardline',environment:'spatial-pressure',...(focus?{physiologicalExercise:{focus,sameIndividual:true,unassisted:true,verifiedRecoveryBoundary:true}}:{}),
+  boundaryId:'riftglass_wardline',environment:'spatial-pressure',
   measuredIndividualHumanResponse:'The actual human heart rate, vestibular reflex and connective-tissue strain change measurably during spatial pressure exposure.',
   observedEnergyRegulation:'The individual original human nervous and arcane-energy pathways adjust measurable throughput under the existing spatial pressure.',
   actualMetabolicSupply:'Real oxygen, blood, food, finite stamina and rest bound the original human adaptation without creating magical energy.',
@@ -114,27 +114,7 @@ function trained(seed=25156051){
  A.equal(E.exportGame(none),old);A.equal(none.rngState,rng);
 }
 {
- const s=trained();
- {
-  const t=structuredClone(s);
-  if(t.player.stamina<16){
-   A.equal(E.dispatch(t,'travel fen').ok,true);A.equal(E.dispatch(t,'travel crossing').ok,true);
-   A.equal(act(t,'health','sleep',{hours:8}).sleptHours,8);
-   A.equal(E.dispatch(t,'travel fen').ok,true);A.equal(E.dispatch(t,'travel ruins').ok,true);
-  }
-  A.ok(t.player.stamina>=16);t.mechanicsVersion=2;
-  const setPressure=(phase)=>{const w=t.table.realm;Object.assign(w.mythic.riftglass_vault,{phase,charge:phase==='quiet'?10:80,seal:80});w.ecosystems.riftglass.pressure=phase==='quiet'?5:80;};
-  const choose=()=>{for(let i=1;i<1024;i++){const seed=Math.imul(i,2654435761)>>>0,p={rngState:seed};if(C.die(p,20)===20){t.rngState=seed;return;}}A.fail('fixture seed');};
-  const work=(focus)=>{choose();const ix=observe(t,focus),minute=t.world.minutes,stock=t.player.stamina;const result=Adapt.expose(t,{witnessIndex:ix,minutes:60});
-   A.equal(result.success,true);A.equal(t.world.minutes,minute+60);A.equal(t.player.stamina,Math.min(t.player.maxStamina,stock-4+5*(Math.floor(t.world.minutes/1440)-Math.floor(minute/1440))));A.equal(Adapt.verify(t),true);return result;};
-  setPressure('quiet');work('body');work('body');A.equal(t.player.rift.step,5);
-  setPressure('surging');work('integrated');A.equal(t.player.rift.step,6);
-  const proof=t.table.realm.riftAdaptation.attempts.at(-1);A.equal(proof.source.adaptationFormation.mechanism,'direct-integrated');
-  A.equal(Adapt.status(t).functionalExposure.formations[0].seal,proof.seal);
-  const bad=structuredClone(t),row=bad.table.realm.riftAdaptation.attempts.at(-1);row.source.adaptationFormation.sourceSeals=['foreign'];row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');A.equal(Adapt.verify(bad),false);
-  A.equal(s.player.rift.step,5);console.log('P6 player Rift adaptation actual original owner functional compatibility PASS');
- }
- const original={
+ const s=trained(),original={
   location:s.world.location,originLoad:s.player.origin.load,
   humanStage:s.player.humanEvolution.stage,
   bodyCycles:structuredClone(s.player.body.cycles)};
