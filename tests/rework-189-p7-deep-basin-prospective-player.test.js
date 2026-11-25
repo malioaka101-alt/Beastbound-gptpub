@@ -25,9 +25,10 @@ const s=N.createIsolatedCandidate(opts).state,cp=s.player.capabilityProfile,phen
 A.equal(cp.congenitalOrigin.latentVariant.templateId,'deep-basin-dantian');
 A.equal(phen.loci.find(x=>x.templateId==='deep-basin-dantian').expression,'expressed');
 A.equal(Sea.deepBasinActor(s),true);
-A.equal(s.player.meridian.stage,0);A.equal(s.player.qi,0);
+A.equal(s.player.meridian.stage,0);A.equal(s.player.meridian.gates.length,0);A.equal(s.player.meridian.dantianSea,undefined);
 const ordinaryVersion=N.createIsolatedCandidate({...opts,constitutionCatalogueVersion:6}).state;
 A.equal(Sea.deepBasinActor(ordinaryVersion),false);
+A.equal(ordinaryVersion.player.qi,14);A.equal(s.player.qi,ordinaryVersion.player.qi);A.equal(s.player.maxQi,ordinaryVersion.player.maxQi);
 A.equal(P.rulesFor(6)['deep-basin-dantian'],undefined);
 // Actual biparental inheritance with source-derived founder profiles.
 const id=cp.grouped.source.actorId,seed=s.table.realm.worldSeed,originHash=cp.congenitalOrigin.source.individualOriginHash;
@@ -87,6 +88,10 @@ A.equal(result.formed,true);
 const earned=Early.permanent(s).earnedSea;
 A.equal(earned.profile.qi,Math.floor(ordinary.qi*1.5));A.equal(earned.profile.flow,Math.max(2,ordinary.flow));
 A.equal(s.player.maxQi,earned.profile.qi);A.equal(s.player.meridian.stableQiLimit,earned.profile.qi);
+// Use competent but non-maximal current Wisdom for the return countertest:
+// with +20 the original natural 1 at DC24 is failure, not severe failure.
+// Historical formation receipts retain their actual recorded attributes.
+s.player.attributes.wis=20;
 fund(8,2);
 const obs='Actual bounded lower Dantian draw, pressure limit and controlled return exercise witnessed in a safe private place.';
 function witness(){
