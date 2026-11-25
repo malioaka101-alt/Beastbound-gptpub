@@ -22,7 +22,7 @@ function seed(s,p,system,minute){
   return null;
  return {origin:ORIGIN,actorId:p.actorId,system,minute,formationSeal,
   predecessorSeal:hash({formation:a,sessions:r.sessions,rests}),balance,capacity,
-  historicalPredecessorOnly:true,noSecondReserve:true};
+  ...(arc&&rests.some(x=>x.source.origin==='candidate-independent-arcane-structural-control-v1')?{stability:require('../world/independent-arcane-night-mana').replay(s,p,r)?.stability}:{}),historicalPredecessorOnly:true,noSecondReserve:true};
 }
 function validSeed(s,p,system,x){return !!x&&eq(x,seed(s,p,system,x.minute));}
 // Phase III inherits exactly the remaining Phase II account, after
