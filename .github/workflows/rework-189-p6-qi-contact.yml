@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Qi Contact Assessment
 # Explicit isolated checkpoint only. No campaigns, writes or migration.
-# Verify distinct Core, I, II, III and VI structural mastery at earned stage with all prior regressions.
+# Recheck earned-stage structural mastery with explicit original midnight recovery and world RNG conservation.
 on:
   push:
     branches:
