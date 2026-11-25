@@ -204,6 +204,14 @@ function verify(s){
       a.minute+a.minutes+a.supportedMinutes:null)||
      a.factuallySupported!==a.check.success||
      allWitnesses.has(a.witnessHash))return false;
+    if(s.mechanicsVersion===2&&(!winning||a.minute<winning.source.minute+winning.source.minutes||a.minute+a.minutes>s.world.minutes||
+     ordered.some(x=>x.t.source.minute<a.minute+a.minutes&&x.t.source.minute+x.t.source.minutes>a.minute)))return false;
+    if(a.upkeepProtocol!==undefined){
+     let strainAt=0;
+     for(const {kind,t} of ordered.filter(x=>x.t.source.minute+x.t.source.minutes<=a.minute)){const v=t.source;if(kind==='work')strainAt=Math.min(100,strainAt+v.strainAdded);else if(kind==='care')strainAt=v.after;else if(kind==='repeat')strainAt=v.afterStrain;}
+     if(s.mechanicsVersion!==2||a.upkeepProtocol!==1||a.formationSeal!==winning.seal||a.sourceStrain!==strainAt||
+      !I(a.sourceCon,1,30)||!I(a.sourceRank,0,5)||!Law.validSustainCheck(a.check,a.sourceCon,a.sourceRank,a.sourceStrain))return false;
+    }
     allWitnesses.add(a.witnessHash);
     previous=a.minute+a.minutes;
    }
@@ -916,9 +924,7 @@ function maintenanceState(s){
  const last=successful.at(-1)?.source;
  const now=s.world.minutes;
  return {earned:true,permanentConstitution:true,
-  currentlyObserved:!!last&&now<=last.maintainedUntil,
-  ...(last?{lastSupportedMinute:last.minute+last.minutes,
-   observedSupportUntil:last.maintainedUntil}:{}),
+  ...(s.mechanicsVersion===2?Law.maintenanceScope(rec.upkeep||[],now):{currentlyObserved:!!last&&now<=last.maintainedUntil,...(last?{lastSupportedMinute:last.minute+last.minutes,observedSupportUntil:last.maintainedUntil}:{})}),
   noAutoLossOfEarnedAnatomy:true,
   note:last&&now>last.maintainedUntil?
    'Current maintenance needs fresh individual physiological evidence; established anatomy is not erased by the calendar':
@@ -942,10 +948,11 @@ function sustain(s,p={}){
   !I(witness.details?.supportedMinutes,1,1000000))
   throw Error('Observed original tissue demand, compatible nourishment, finite support and failure conditions must be witnessed');
  const wHash=digest(witness);
- if((r.upkeep||[]).some(x=>x.source.witnessHash===wHash))
+ if(s.mechanicsVersion===2?tissueKnownWitness(s,wHash):(r.upkeep||[]).some(x=>x.source.witnessHash===wHash))
   throw Error('A prior genuine constitutional care episode cannot be rerolled');
- const minutes=p.minutes??60,mode=Law.sustainSpec(s.player.attributes?.con??10,s.player.skills?.survival?.rank||0,r.strain),spent=mode.cost;
- if(!I(s.player.stamina,spent,100000))
+ const sourceCon=s.player.attributes?.con??10,sourceRank=s.player.skills?.survival?.rank||0,sourceStrain=r.strain;
+ const minutes=p.minutes??60,mode=Law.sustainSpec(sourceCon,sourceRank,sourceStrain),spent=mode.cost;
+ if(!I(s.player.stamina,spent,100000)||s.mechanicsVersion===2&&!I(s.table.combatants.player.stamina,spent,100000))
   throw Error('The original body lacks stamina for this actual self-care');
  // Physical stock is conserved through the SAME executor as gathering,
  // trading, partner provisions, and clinical crafting. This does not grant food.
@@ -962,7 +969,7 @@ function sustain(s,p={}){
   foodBefore,foodAfter:foodBefore-1,
   witness,witnessHash:wHash,check:structuredClone(check),
   checkEvent:rollEvent,checkEventHash:digest(rollEvent),roll:check.roll,
-  supportedMinutes,factuallySupported:check.success,
+  ...(s.mechanicsVersion===2?{upkeepProtocol:1,formationSeal:r.transition.seal,sourceCon,sourceRank,sourceStrain}:{}),supportedMinutes,factuallySupported:check.success,
   maintainedUntil:Law.sustainedUntil(start,minutes,supportedMinutes,check.success)};
  r.upkeep||=[];r.upkeep.push({origin:ORIGIN,source:src,seal:digest(src)});
  E.advance(s,minutes);W.finalizeTime(s,start);U.sync(s,{source:'legacy'});
@@ -1010,7 +1017,7 @@ function status(s){
 module.exports={ORIGIN,MAP,WORK,FORM,CARE,ASSUME,RELEASE,SUSTAIN,
  TISSUE,TISSUE_WORK,TISSUE_CARE,TISSUE_FOOTING,REPEAT,SPEC,
  map:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>map(t,p)):map(s,p),work:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>attempt(t,p,'work')):attempt(s,p,'work'),care:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>attempt(t,p,'care')):attempt(s,p,'care'),
- complete:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>complete(t,p)):complete(s,p),intermediates,repeat,assume:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>assume(t,p)):assume(s,p),release:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>release(t,p)):release(s,p),sustain,tissueMap,tissueFooting,
+ complete:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>complete(t,p)):complete(s,p),intermediates,repeat:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>repeat(t,p)):repeat(s,p),assume:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>assume(t,p)):assume(s,p),release:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>release(t,p)):release(s,p),sustain:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>sustain(t,p)):sustain(s,p),tissueMap,tissueFooting,
  sceneSupport,recordSceneSupport,
  tissueWork:(s,p)=>tissuePractice(s,p,'tissue-work'),
  tissueCare:(s,p)=>tissuePractice(s,p,'tissue-care'),status,verify};

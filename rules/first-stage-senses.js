@@ -140,7 +140,8 @@ function soulStatus(s,p={}){
  return {earned:!!earned,phase:soul?.phase||0,
   reserve:earned?soul.reserve:null,maxReserve:earned?soul.maxReserve:null,
   perceptionRangeMetres:earned?soul.perceptionRange:null,
-  uses:(s.table?.perceptionPractice?.soulAttempts||[]).length,
+  uses:(s.table?.perceptionPractice?.soulAttempts||[]).filter(x=>s.mechanicsVersion!==2||x.perceptionProtocol===undefined||verifySoulReading(s,x)).length,
+  ...(s.mechanicsVersion===2?{verifiedApplications:(s.table?.perceptionPractice?.soulAttempts||[]).filter(x=>verifySoulReading(s,x)).map(x=>({completedMinute:x.worldMinute,success:x.success,nearbyLifeSign:x.success&&!!(x.nearbyBeastId||x.nearbyPersonWitnessHash),threadSupport:x.verifiedThreadConcentrationBonus===2}))}:{}),
   threadVerified:(()=>{try{return SoulThreads.earned(s).phase===2;}catch{return false;}})(),
   description:'Phase I senses only limited self-structure and witnessed nearby living signatures. It is not mindreading, beast taming, remote location detection or a licence to extract a soul.'};
 }
@@ -148,6 +149,7 @@ function perceive(s,p={},personalId){
  noParams(p);
  const personal=personalId===undefined?null:Creation.personalForUse(s,personalId);
  const soul=stageProof(s,'soul',SOUL);scene(s);
+ const candidate=s.mechanicsVersion===2,structure=candidate?require('./soul-early-capability').permanent(s):null;
  const range=Core.int(soul.perceptionRange,'earned range in metres',10,5000),
   max=Core.int(soul.maxReserve,'earned Soul reserve limit',1,10000),
   available=Core.int(soul.reserve,'actual Soul reserve',0,max);
@@ -180,9 +182,9 @@ function perceive(s,p={},personalId){
   recentlySpokenPersonWitnessHash:person?.witnessHash||null,
   cannotReadThoughts:true,noSoulExtraction:true,noHiddenGrade:true
  });
- const witnessIndex=s.log.length-1,witnessHash=digest(s.log[witnessIndex]);
+ const witnessIndex=s.log.length-1,witness=structuredClone(s.log[witnessIndex]),witnessHash=digest(witness);
  const check=Core.check(s,{modifier,dc,label:'Earned Soul Perception: present living resonance',risky:false});
- const rollIndex=s.log.length-1,rollHash=digest(s.log[rollIndex]);
+ const rollIndex=s.log.length-1,rollEvent=structuredClone(s.log[rollIndex]),rollHash=digest(rollEvent);
  soul.reserve-=totalCost;
  if(personal){
   s.player.stamina-=1;
@@ -200,7 +202,7 @@ function perceive(s,p={},personalId){
   success,degree:check.degree,nearbyBeastId:beast?.id||null,
   encounterHash:beast?.encounterHash||null,
   nearbyPersonWitnessHash:person?.witnessHash||null,witnessIndex,witnessHash,
-  rollIndex,rollHash,used:false};
+  rollIndex,rollHash,used:false,...(candidate?{perceptionProtocol:1,evidence:{start,attribute:attr,rank,check,witness,rollEvent,reserveBefore:available,reserveAfter:available-totalCost,rootSeal:s.table.powerPhysiology.soul.candidateRites[0].seal,threadSeal:verifiedThreads?SoulThreads.nativePrefix(s)?.seal:null,structureSeal:structure.sourceSeal??s.table.powerPhysiology.soul.candidateRites[0].seal}}:{})};
  s.table||={};s.table.perceptionPractice||={soulAttempts:[],riftAttempts:[]};
  s.table.perceptionPractice.soulAttempts.push(report);
  s.table.perceptionPractice.soulAttempts=s.table.perceptionPractice.soulAttempts.slice(-50);
@@ -230,12 +232,39 @@ function perceive(s,p={},personalId){
   noUnseenCreaturesInvented:true,noAutomaticPartnership:true,
   message};
 }
+// Verify the actual prior non-invasive sensory action against its original
+// completed structure, not today's reserve or a claimed displayed phase.
+function verifySoulReading(s,x){
+ try{
+  const e=x?.evidence,root=require('./soul-early-capability').earlyProofs(s).rows[0];
+  if(x?.perceptionProtocol!==1||!root||!e||e.rootSeal!==root.seal||x.origin!=='earned-bounded-soul-perception'||
+   !Number.isSafeInteger(e.start)||e.start<root.source.started+180||x.worldMinute!==e.start+SOUL_MINUTES||x.worldMinute>s.world.minutes||
+   !Number.isInteger(x.phase)||x.phase<1||x.phase>s.player.soul.phase||!Number.isInteger(x.rangeMetres)||x.rangeMetres<10||
+   !Number.isInteger(e.reserveBefore)||e.reserveBefore<x.cost||e.reserveAfter!==e.reserveBefore-x.cost||
+   ![SOUL_COST,SOUL_COST+1].includes(x.cost)||!Number.isInteger(e.attribute)||e.attribute<1||e.attribute>30||!Number.isInteger(e.rank)||e.rank<0||e.rank>5||
+   e.witness?.type!=='world'||digest(e.witness)!==x.witnessHash||e.rollEvent?.type!=='roll'||digest(e.rollEvent)!==x.rollHash||
+   digest(e.rollEvent.details)!==digest(e.check)||!Number.isInteger(e.check?.roll)||e.check.roll<1||e.check.roll>20||digest(e.check.dice)!==digest([e.check.roll]))return false;
+  const d=e.witness.details;
+  if(d?.origin!==x.origin||d.site!==x.location||d.stage!==x.phase||d.rangeMetres!==x.rangeMetres||d.cost!==x.cost||d.minutes!==SOUL_MINUTES||
+   d.nearbyBeastId!==x.nearbyBeastId||d.encounterHash!==x.encounterHash||d.recentlySpokenPersonWitnessHash!==x.nearbyPersonWitnessHash||
+   d.cannotReadThoughts!==true||d.noSoulExtraction!==true||d.noHiddenGrade!==true||
+   d.personalDesignId!==x.personalDesignId||d.personalStyleSource!==x.personalStyleSource||x.cost!==SOUL_COST+(x.personalDesignId?1:0))return false;
+  const thread=x.phase>=2?SoulThreads.nativePrefix(s):null;
+  if(x.phase>=2&&(!thread||thread.completedMinute>e.start)||e.threadSeal!==(thread?.seal??null)||x.verifiedThreadConcentrationBonus!==(thread?2:0))return false;
+  const row=x.phase===3?s.table.soulArchitecture?.lattice?.transitions?.find(r=>r.source.formed):x.phase>=4?s.table.soulArchitecture?.higher?.records?.[x.phase]?.transition:null;
+  if(x.phase>=3&&(!row||row.source.minute+row.source.minutes>e.start))return false;
+  if(e.structureSeal!==(row?.seal??thread?.seal??root.seal))return false;
+  const expected=Core.resolvedCheck(e.check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+x.verifiedThreadConcentrationBonus+(x.personalDesignId?1:0),x.nearbyBeastId||x.nearbyPersonWitnessHash?14:12,false);
+  return Object.keys(expected).every(k=>e.check[k]===expected[k])&&x.success===expected.success&&x.degree===expected.degree;
+ }catch{return false;}
+}
 function focusBonus(s,id){
  const f=s.table?.perceptionPractice?.soulFocus?.[id];
  if(!f||f.used||!f.success||f.beastId!==id||
   f.nearbyBeastId!==id||f.location!==s.world.location||
   s.encounter?.beastId!==id||!Number.isInteger(f.worldMinute)||
   s.world.minutes<f.worldMinute||s.world.minutes-f.worldMinute>60)return 0;
+ if(s.mechanicsVersion===2&&f.perceptionProtocol!==undefined&&!verifySoulReading(s,f))return 0;
  const active=livingBeast(s,f.rangeMetres);
  if(!active||active.encounterHash!==f.encounterHash)return 0;
  // The player journal is a rolling 90-event window. A real event can shift
@@ -346,5 +375,5 @@ function senseRift(s,p={}){
   noVaultEntry:true,noTeleportation:true,noHiddenRouteRevealed:true};
 }
 module.exports={SOUL_COST,RIFT_STAMINA,SOUL_MINUTES,RIFT_MINUTES,verifyRiftReading,
- ownSoulPerceptionSpec,
- soulStatus,perceive,focusBonus,useFocus,riftStatus,senseRift};
+ ownSoulPerceptionSpec,verifySoulReading,
+ soulStatus,perceive:(s,p,id)=>s.mechanicsVersion===2?Core.atomic(s,t=>perceive(t,p,id)):perceive(s,p,id),focusBonus,useFocus,riftStatus,senseRift};

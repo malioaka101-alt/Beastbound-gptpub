@@ -398,8 +398,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={}){
 }
 function maintenance(s,r){
  const last=r.sessions.filter(x=>x.source.kind==='sustain'&&x.source.check?.success).at(-1)?.source;
- return {earned:true,permanentConstitution:true,currentlyObserved:!!last&&s.world.minutes<=last.maintainedUntil,
-  ...(last?{lastSupportedMinute:last.minute+last.actualMinutes,observedSupportUntil:last.maintainedUntil}:{}),
+ return {earned:true,permanentConstitution:true,...(s.mechanicsVersion===2?Law.maintenanceScope(r.sessions,s.world.minutes):{currentlyObserved:!!last&&s.world.minutes<=last.maintainedUntil,...(last?{lastSupportedMinute:last.minute+last.actualMinutes,observedSupportUntil:last.maintainedUntil}:{})}),
   noAutoLossOfEarnedAnatomy:true};
 }
 function privateStatus(s,p){

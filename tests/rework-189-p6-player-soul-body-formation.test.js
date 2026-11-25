@@ -40,6 +40,13 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
  const combined=Physical.readPlayer(s);A.deepEqual(combined.contributions.soul.relativePermille,view.relativePermille);
  const rank=require('../rules/rank-depth').status(s).systems.soul,over=require('../rules/power-overview').read(s).soul;A.equal(rank.additionalMiddleStages.filter(x=>x.attained).length,3);A.deepEqual(rank.additionalMiddleStages.map(x=>x.evidence),over.intermediateStages);A.equal(rank.withinStageMasteryDegree,null);
  const altered=structuredClone(s),rec=altered.table.soulArchitecture.higher.records[7],receipt=rec.tests.at(-1);receipt.source.formationCondition.stability=1;receipt.seal=hash(receipt.source);rec.transition=structuredClone(receipt);A.equal(High.verify(altered),false);A.throws(()=>Soul.permanent(altered),/higher Soul formation proof/);
+ const Sense=require('../rules/first-stage-senses');rest(s,5,2);choose(s);
+ const senseMinute=s.world.minutes,reserve=s.player.soul.reserve,read=Sense.perceive(s);
+ A.equal(read.success,true);A.equal(read.phase,7);A.equal(read.threadConcentrationBonus,2);A.equal(s.player.soul.reserve,reserve-2);A.equal(s.world.minutes,senseMinute+6);
+ const reading=s.table.perceptionPractice.soulAttempts.at(-1);A.equal(Sense.verifySoulReading(s,reading),true);A.equal(Sense.soulStatus(s).verifiedApplications.at(-1).threadSupport,true);
+ const fake=structuredClone(s);delete fake.table.powerPhysiology.soul.candidateRites;const fakeBefore=JSON.stringify(fake);A.throws(()=>Sense.perceive(fake),/Original earned early Soul rite/);A.equal(JSON.stringify(fake),fakeBefore);
+ const alteredRead=structuredClone(reading);alteredRead.evidence.structureSeal='foreign';A.equal(Sense.verifySoulReading(s,alteredRead),false);
+ A.equal(require('../rules/rank-depth').status(s).systems.soul.functionalScopes.perception.at(-1).success,true);
  console.log('P6 native isolated Soul I–VII, all three bridges and intrinsic physical projection PASS '+JSON.stringify(view.relativePermille));
 }
 {
@@ -72,5 +79,15 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
  const frozen=JSON.stringify(s);const view=Body.permanent(s);A.equal(JSON.stringify(s),frozen);A.deepEqual(view.earnedEarlyStructures,s.player.body.cycles);A.ok(view.relativePermille.force>1000000000);const empty=structuredClone(s);empty.player.stamina=0;empty.table.combatants.player.stamina=0;A.deepEqual(Body.permanent(empty),view);
  const bad=structuredClone(s),r=bad.table.bodyRefinement.living.cycles[5].attempts[0];r.source.candidateResponse.adaptationPermille--;r.seal=hash(r.source);A.equal(Phys.verify(bad),false);
  const rank=require('../rules/rank-depth').status(s).systems.body,over=require('../rules/power-overview').read(s).body;A.equal(rank.additionalMiddleStages.filter(x=>x.attained).length,3);A.deepEqual(rank.additionalMiddleStages.map(x=>x.evidence),over.intermediateStages);A.equal(rank.withinStageMasteryDegree,null);
+ rest(s,5);s.player.inventory.clean_rations=2;choose(s);
+ const ix=witness(s,Phys.SUSTAIN,{cycle:7,actualMetabolicDemand:phrase,independentFailureLimit:phrase,observedFoodCompatibility:phrase,supportedMinutes:120});
+ const now=s.world.minutes,stock=s.player.stamina,max=s.player.maxStamina,out=Phys.sustain(s,{witnessIndex:ix,minutes:15});
+ A.equal(out.confirmed,true);A.equal(s.player.inventory.clean_rations,1);A.equal(s.player.stamina,stock-2);A.equal(s.player.maxStamina,max);A.equal(s.world.minutes,now+15);
+ A.equal(Phys.status(s).constitutionMaintenance.currentlyObserved,true);A.equal(Phys.status(s).constitutionMaintenance.confirmedCareAttempts,1);
+ const upkeep=s.table.bodyRefinement.living.cycles[7].upkeep[0];A.equal(upkeep.source.formationSeal,s.table.bodyRefinement.living.cycles[7].transition.seal);
+ const dup=JSON.stringify(s);A.throws(()=>Phys.sustain(s,{witnessIndex:ix,minutes:15}));A.equal(JSON.stringify(s),dup);
+ for(const change of [q=>{q.formationSeal='foreign';},q=>{q.minute=s.world.minutes;},q=>{q.minute=s.table.bodyRefinement.living.cycles[7].transition.source.minute;},q=>{q.sourceStrain++;}]){const forged=structuredClone(s),r=forged.table.bodyRefinement.living.cycles[7].upkeep[0];change(r.source);r.seal=hash(r.source);A.equal(Phys.verify(forged),false);}
+ const elapsed=structuredClone(s);elapsed.world.minutes=upkeep.source.maintainedUntil+1;A.equal(Phys.status(elapsed).constitutionMaintenance.currentlyObserved,false);A.equal(elapsed.player.body.cycles.length,7);
+ A.equal(require('../rules/rank-depth').status(s).systems.body.functionalScopes.constitutionMaintenance.confirmedCareAttempts,1);
  console.log('P6 native isolated Body I–VII, paired functional trials, alternative order, three bridges and shared intrinsic projection PASS');
 }
