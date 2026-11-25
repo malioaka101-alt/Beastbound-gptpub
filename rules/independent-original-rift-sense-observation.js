@@ -134,12 +134,14 @@ function readingRows(s,p){
 function privateStatus(s,p){
  if(!Early.verify(s,p)||!verify(s,p))
   throw Error('Original private Rift measurement evidence was altered');
+ const applications=s.mechanicsVersion===2&&p.originalRiftMeasuredSense?.applications?
+  require('./independent-original-rift-anchor-applications').privateStatus(s,p):null;
  return {privateToGM:true,
   verifiedRiftStep:1,
   originalExteriorSenseMeasured:!!p.originalRiftMeasuredSense?.successfulReading,
   originalReading:p.originalRiftMeasuredSense?.successfulReading?
    structuredClone(p.originalRiftMeasuredSense.successfulReading):null,
-  ...(s.mechanicsVersion===2?(p.originalRiftMeasuredSense?.applications?{scopedMastery:require('./independent-original-rift-anchor-applications').privateStatus(s,p).scopedMastery.filter(x=>x.scope.stage===1),activeApplications:require('./independent-original-rift-anchor-applications').privateStatus(s,p)}:{scopedMastery:Law.readingMastery(readingRows(s,p),s.world.minutes)}):{}),
+  ...(s.mechanicsVersion===2?(applications?{scopedMastery:applications.scopedMastery.filter(x=>x.scope.stage===1),activeApplications:applications}:{scopedMastery:Law.readingMastery(readingRows(s,p),s.world.minutes)}):{}),
   noSpatialAnchorFoldOrVaultAccess:true};
 }
 function afterDaily(s,ctx){

@@ -57,6 +57,10 @@ function privatePrecisionPlan(q,prior,learned){
  const reference=prior.findLast(x=>x.check?.success&&x.at<=q.minute&&x.phase!==q.pressure.phase&&x.pressure!==pressure);
  return reference?{mode:'develop',sourceSeal:reference.seal,properties}:null;
 }
+function distinctEarlyOpportunity(q,precision,rows){
+ return q.privateProtocol===2&&!!precision&&!rows.some(x=>x.source.precisionComposition?.mode===precision.mode&&
+  x.source.pressure.phase===q.pressure.phase&&Law.risk(x.source.pressure)===Law.risk(q.pressure));
+}
 function precisionPlan(q,prior,learned){
  if(q.privateProtocol===2)return privatePrecisionPlan(q,prior,learned);
  const request=q.witness?.details?.precisionComposition;
@@ -102,7 +106,8 @@ function replay(s,p){
    !int(q.maxBefore,q.staminaBefore)||q.maxAfter!==q.maxBefore||!eq(q.woundsBefore,[0,0,0]))return null;
   if(p.originalRiftRealmJourney&&require('./independent-original-rift-realm-walking').awayDuring(p,q.minute,q.minute+q.actualMinutes))return null;
   const precision=precisionPlan(q,prior,learned);
-  if(precision===false||(precision?!eq(q.precisionComposition,precision):q.precisionComposition!==undefined))return null;
+  if(precision===false||(precision?!eq(q.precisionComposition,precision):q.precisionComposition!==undefined)||
+   isEarly&&offscreen&&!distinctEarlyOpportunity(q,precision,rows.slice(0,i)))return null;
   const rng={rngState:q.rngBefore},sp=spec(p,q,token,precision),choice=Core.die(rng,100),accepted=choice<=q.chance,
    check=accepted?Core.resolvedCheck(Core.die(rng,20),sp.modifier,sp.dc,q.kind==='orient'):null;
   const request=q.witness?.details?.comparison,plan=request===undefined?null:q.kind==='sense'&&!offscreen?Law.comparisonPlan(prior,q.minute,q.pressure,request,sp.ref):false;
@@ -190,8 +195,7 @@ function afterDaily(s,ctx){
  // Before Anchor formation, only a distinct precision opportunity diverts
  // a practice day. Repeated attempts in the same disturbance return to
  // ordinary structural practice instead of starving Anchor development.
- if(b.early&&(!precision||rows.some(x=>x.source.precisionComposition?.mode===precision.mode&&
-  x.source.pressure.phase===pressure.phase&&Law.risk(x.source.pressure)===Law.risk(pressure))))return null;
+ if(b.early&&!distinctEarlyOpportunity(q,precision,rows))return null;
  if(precision)q.precisionComposition=precision;
  const sp=spec(p,q,state.token,precision),choice=Core.die(rng,100),accepted=choice<=q.chance,
   check=accepted?Core.resolvedCheck(Core.die(rng,20),sp.modifier,sp.dc,false):null,spent=accepted?sp.staminaCost:0,

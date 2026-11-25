@@ -388,7 +388,7 @@ test('Early Rift Sense personal methods use the same application owner and survi
  get().originalRiftMeasuredSense={successfulReading:{sourceHash:reading.seal,worldMinute:reading.at},controlledReadings:[reading]};
  get().regionId='riftglass';
  const use=(kind,properties)=>event(applications.WITNESS,{kind,privateToGM:true,noVaultOrPortal:true,...properties});
- let before=JSON.stringify(s),args=use('orient');before=JSON.stringify(s);A.throws(()=>applications.orient(s,args),/earned Sense or Anchor/);A.equal(JSON.stringify(s),before);
+ const args=use('orient'),before=JSON.stringify(s);A.throws(()=>applications.orient(s,args),/earned Sense or Anchor/);A.equal(JSON.stringify(s),before);
  const daily=(phase)=>{const p=get(),day=Math.floor(s.world.minutes/1440)+1,shift=shiftFor(day);
   s.table.realm.mythic.riftglass_vault.phase=phase;dailyProofs.set(day,{day,sourceRegionId:'riftglass',privatePhysicalSite:'ruins',originalShiftProof:shift});
   s.world.minutes=(day+1)*1440;choose('success');
@@ -408,6 +408,7 @@ test('Early Rift Sense personal methods use the same application owner and survi
  A.deepEqual(applications.privateStatus(s,get()).learnedPrecision,learned);
  A.equal(applications.verify(s,get()),true);A.ok(Skills.timeline(get()).usedDisciplineDay(early[0].source.day));
  const bad=structuredClone(get()),r=bad.originalRiftMeasuredSense.applications[0];r.source.senseSeal='foreign';r.seal=hash(r.source);A.equal(applications.verify(s,bad),false);
+ const oldProtocol=structuredClone(get()),old=oldProtocol.originalRiftMeasuredSense.applications[0];old.source.privateProtocol=1;delete old.source.precisionComposition;old.seal=hash(old.source);A.equal(applications.verify(s,oldProtocol),false);
 });
  
 test('Private retained discipline decisions share one daily slot across Meridian, Soul and Rift without blocking separate witnessed intervals',()=>{
