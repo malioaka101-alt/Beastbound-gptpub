@@ -601,6 +601,72 @@ test('First Circle technique study pays the original early Mana reserve and surv
   const forged={...history,manaRests:history.manaRests.slice(0,-1).concat(row({...guided.source,manuscriptGuidance:null}))};
   A.equal(Night.replay(state,a,forged),null);
   A.equal(Study.privateVariations(state,a)[0].originalSourceHash,guided.seal);
+  // Actual paid forms above and actual original early reserve replay are
+  // used inside the real multi-participant field transaction. Formation,
+  // daily proof and presence are the explicitly controlled boundaries.
+  const Combat=require('../rules/combat'),Field=require('../rules/tactical-independent-field'),
+   Q=require('../rules/typed-quantity'),Clock=require('../rules/shared-world-clock'),
+   beforeField=state.world.minutes,fieldPerson=state.table.realm.emergentPeople.people.person_1;
+  state.player.mana=99;state.player.stamina=8;state.player.qi=99;
+  state.table.combatants.player=Combat.makeCombatant({name:'Observer',toughness:8,defense:12,vigor:2,will:2,sapience:3,stamina:8,boxes:[8,4,2]});
+  for(const person of [fieldPerson,a]){
+   person.personality='steady';person.fatigue=0;person.status='active';person.mechanicalFoundation.congenitalPhenotype={loci:[]};
+   const bodyId='npc_'+person.id,origin=state.table.combatants[bodyId].npcOrigin;
+   state.table.combatants[bodyId]={...Combat.makeCombatant({name:person.name,toughness:20,defense:12,vigor:2,will:2,sapience:3,stamina:8,boxes:[8,4,2]}),
+    npcOrigin:{...origin,actorId:person.actorId}};
+  }
+  const fieldDay=Math.floor(beforeField/1440),fieldShifts=Object.fromEntries([fieldPerson,a].map(p=>{
+   const src={actorId:p.actorId,originHash:p.originHash,location:'crossing',fromDay:fieldDay,throughDay:fieldDay+5,scheduledAtDay:fieldDay};
+   return [p.actorId,{...src,hash:hash(src)}];}));
+  const fieldPresence={resolve:(_w,id)=>({presence:fieldShifts[id]}),
+   historicalEmergentShift:(p,z,site,at)=>z.hash===fieldShifts[p.actorId]?.hash&&site==='crossing'&&at>=beforeField};
+  const Arc=load('../rules/independent-arcane-field',{'node:crypto':Crypto,'./core':Core,'./combat':Combat,
+   './independent-original-basic-techniques':Study,'./independent-arcane-external-mana':{
+    ...External,techniqueAccount:(st,p)=>{const r=p.originalEarlyDisciplinePreparation.arcane,v=Night.replay(st,p,r);
+     return v?{v:{owner:'early',stage:1,mana:v.currentMana,capacity:cap},r,history:r.manaRests,lastEnd:r.manaRests.at(-1)?.source.completedMinute??0}:null;}},
+   './shared-world-clock':Clock,'../world/person-presence':fieldPresence,'./unified':physical,
+   './congenital-phenotype':require('../rules/congenital-phenotype'),'./independent-candidate-skills':{...Skills,verifySources:(st,p)=>!!Night.replay(st,p,p.originalEarlyDisciplinePreparation.arcane)},
+   './combat-agency':require('../rules/combat-agency'),'./build':Build,'./tactical-independent-field':Field,'./typed-quantity':Q});
+  const path=require.resolve('../rules/independent-arcane-field');require(path);const real=require.cache[path].exports;
+  require.cache[path].exports=Arc;
+  try{
+   const people=[fieldPerson,a],energyBefore={},bodyBefore=JSON.stringify(state.table.combatants.player),worldRng=state.rngState;
+   for(const [i,p] of people.entries()){
+    energyBefore[p.actorId]=p.originalArcaneCore.currentMana;
+    for(let seed=1;seed<100000;seed++){const rng={rngState:seed};Core.die(rng,100);
+     const accepts=rng.rngState/4294967296<.38,roll=Core.die(rng,20);
+     if(i===0?accepts&&roll===20:!accepts){p.rngState=seed;break;}}
+   }
+   const distance=v=>Q.make('distance',String(v)),elapsed=v=>Q.make('elapsed',String(v));
+   const participants=people.map((p,i)=>{const profile=Arc.candidateContactProfile(state,p.actorId,'economy');return {
+    actorId:p.actorId,techniqueId:'arcane_spark',preparedVariation:'economy',centre:{x:distance(1000+1200*i),y:distance(1000)},
+    extent:distance(300),originalPresenceHash:profile.shiftHash,originalCombatEntrySeal:profile.originalEntrySeal,learnedTechniqueSource:profile.source};});
+   Core.event(state,'story',phrase,{origin:Field.ENTRY,location:'crossing',participants,actualConflictObservation:phrase,
+    allParticipantsActuallyPresent:true,noCompelledConsentOrAttack:true,stationaryUnobstructedLocalInterfaces:true});
+   const opened=Field.begin(state,{witnessIndex:state.log.length-1});A.equal(opened.participants.length,2);
+   const witness=(ending=false)=>{const v=Field.status(state);Core.event(state,'story',phrase,{origin:Field.WITNESS,location:'crossing',
+    openingSeal:state.battle.tacticalOpening.seal,index:state.battle.rows.length+1,elapsed:v.elapsed,conditionSeal:Field.witnessCondition(state),
+    currentLocalSituationObservation:phrase,noUnresolvedParticipantAction:true,...(ending?{noOngoingUnresolvedContact:true,currentSeparationOrCessationObservation:phrase,noFutureSafetyGuarantee:true}:
+     {stationaryUnobstructedLocalInterfaces:true,opportunities:participants.map((p,i)=>({actorId:p.actorId,targetActorId:participants[1-i].actorId,contactAt:elapsed(1000000),currentLocalContactObservation:phrase,noAssumedConsentOrFutureMovement:true}))})});
+    return {intent:ending?'end_independent':'observe_independent',witnessIndex:state.log.length-1};};
+   const args=witness(),result=Field.step(state,args);
+   A.equal(result.observedContacts.length,2);A.equal(result.observedContacts[0].accepted,true);A.equal(result.observedContacts[0].hit,true);
+   A.equal(result.observedContacts[1].accepted,false);
+   const receipts=state.battle.rows[0].source.result.contacts;
+   A.equal(receipts[0].source.amount,1);A.equal(receipts[1].source.amount,0);
+   A.equal(receipts[0].source.attackPrepared.kept,20);
+   for(const [i,p] of people.entries()){
+    const current=state.table.realm.emergentPeople.people[p.id],reserve=Night.replay(state,current,current.originalEarlyDisciplinePreparation.arcane);
+    A.ok(reserve);A.equal(reserve.currentMana,energyBefore[p.actorId]-(i===0?1:0));
+   }
+   A.equal(state.player.mana,99);A.equal(state.player.qi,99);A.equal(state.world.minutes,beforeField);
+   A.equal(state.rngState,worldRng);A.equal(JSON.stringify(state.table.combatants.player),bodyBefore);
+   A.equal(Field.status(JSON.parse(JSON.stringify(state))).elapsed.value,'4000000');
+   const forgedField=structuredClone(state),bad=forgedField.battle.rows[0].source.result.contacts[0];
+   bad.source.amount=0;bad.seal=hash(bad.source);forgedField.battle.rows[0].seal=hash(forgedField.battle.rows[0].source);
+   A.throws(()=>Field.status(forgedField),/Unverified/);
+   console.log('Actual paid original early Arcane forms use native independent human field, one personal cast, refusal and shared replay PASS');
+  }finally{require.cache[path].exports=real;}
  }
 
  ix=transferAt(recipient.actorId,third.actorId,[recipient.name,third.name]);A.equal(action(ix).playerNowOwns,false);

@@ -30,7 +30,9 @@ function revision(s){
   return {actorId,origin:p?.originHash??null,rng:p?.rngState??null,status:p?.status??null,
    personality:p?.personality??null,fatigue:p?.fatigue??null,shift:p?.shift??null,
    foundation:p?.mechanicalFoundation??null,body:body??null,
-   ...(p?.originalArcaneCore?{arcaneReserve:{core:p.originalArcaneCore,early:p.originalEarlyDisciplinePreparation?.arcane,
+   ...(p?.originalArcaneCore&&(
+    s.battle?.tacticalOpening?.source?.participants?.some(x=>x.actorId===actorId&&x.profile?.techniqueId==='arcane_spark')||
+    s.log?.at(-1)?.details?.origin==='gm-witnessed-independent-human-field-entry-v2'&&s.log.at(-1).details.participants?.some(x=>x.actorId===actorId&&x.techniqueId==='arcane_spark'))?{arcaneReserve:{core:p.originalArcaneCore,early:p.originalEarlyDisciplinePreparation?.arcane,
     second:p.originalArcaneCircleTwo,matrix:p.originalArcaneMatrix,higher:p.originalArcaneHigherArchitecture}}:{}),
    reserve:active?{owner:active[0],energy:active[1].energy,
     lastRest:active[1].rests?.at(-1)?.seal??null,lastSession:(active[1].sessions||active[1].attempts||[]).at(-1)?.seal??null}:null};

@@ -376,6 +376,38 @@ let candidateSparkVariant=null,candidateSparkEconomy=null;
    const forgedPage=structuredClone(pageState),bad=forgedPage.player.originalMaterialCustody.rows[0];
    bad.source.playerAfter=1;bad.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(bad.source)).digest('hex');
    A.throws(()=>M.manuscriptStatus(forgedPage,{authorId:actorId}),/custody source altered/);
+   // Real local generated person's own identity and attendance, not a
+   // fabricated recipient or a grant of the player's spell.
+   const Realm=require('../world/simulation'),People=require('../world/emergent-people'),
+    Atlas=require('../world/atlas'),Presence=require('../world/person-presence'),
+    realm=Realm.ensure(pageState),people=People.ensure(realm),
+    region=Atlas.regions.find(r=>People.siteFor(r.id)===pageState.world.location),
+    day=Math.floor(pageState.world.minutes/1440),demand=People.sourceDemand(realm,region);
+   const recipient=People._debug.make(realm,people,day,demand);recipient.shift=People.shift(recipient,day,realm);
+   A.ok(Presence.resolve(realm,recipient.actorId,pageState.world.location,day,pageState.world.minutes%1440)?.presence);
+   pageState.chatRuntime.scene=pageState.player.name+' and '+recipient.name+' are both present and freely discuss the actual reed page.';
+   const handoff=(fromId,toId,decision='accepted')=>{
+    C.event(pageState,'story',pageState.chatRuntime.scene,{
+     origin:M.MANUSCRIPT_TRANSFER,actorId,location:pageState.world.location,decision,manuscriptId:made.manuscriptId,
+     fromId,toId,actualHandoff:phrase,independentOwnerReply:phrase,
+     bothFreelyAgree:true,permanentPhysicalTransfer:true,noCopyOrAutomaticLearning:true});
+    return {actorId,witnessIndex:pageState.log.length-1};
+   };
+   let move=handoff(actorId,recipient.actorId,'declined'),beforeMove=JSON.stringify(pageState);
+   A.equal(M.manuscriptAction(pageState,move).accepted,false);A.equal(JSON.stringify(pageState),beforeMove);
+   move=handoff(actorId,recipient.actorId);A.equal(M.manuscriptAction(pageState,move).playerNowOwns,false);
+   const readAt=pageState.world.minutes;
+   const actual=pageState.table.realm.emergentPeople.people[recipient.id];
+   A.equal(M.manuscriptStatus(pageState,{authorId:actorId}).ownedManuscripts.length,0);
+   A.equal(M.ownedManuscript(pageState,actorId,recipient.actorId,made.manuscriptId).id,made.manuscriptId);
+   const guidance=M.independentStudyGuidance(pageState,actual,'arcane_spark','economy',readAt);
+   A.equal(guidance.bonus,1);A.equal(guidance.learnedSourceHash,learnedVariation.candidateVariation.sourceSeal);
+   A.equal(actual.originalEarlyDisciplinePreparation?.arcane,undefined);
+   A.equal(M.independentStudyGuidance(pageState,actual,'arcane_spark','economy',readAt-1),null);
+   move=handoff(recipient.actorId,actorId);A.equal(M.manuscriptAction(pageState,move).playerNowOwns,true);
+   A.equal(M.independentStudyGuidance(pageState,actual,'arcane_spark','economy',pageState.world.minutes),null);
+   A.deepEqual(M.independentStudyGuidance(pageState,actual,'arcane_spark','economy',readAt,guidance),guidance);
+   A.equal(M.manuscriptStatus(pageState,{authorId:actorId}).ownedManuscripts[0].id,made.manuscriptId);
   }
   return learnedVariation.candidateVariation.law;};
  const precision=make('precision'),impact=make('impact'),economy=make('economy');A.equal(precision.modifierDelta,1);A.equal(precision.damageDelta,0);A.equal(impact.modifierDelta,0);A.equal(impact.damageDelta,1);

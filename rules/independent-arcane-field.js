@@ -126,6 +126,7 @@ function replayGroupContact(s,p,row,owner,balance,priorEnd){
    !int(q.minute,0,s.world.minutes)||Clock.comparePoints(w.interval.start,priorEnd)<0||
    !Presence.historicalEmergentShift(p,a.originalShift,a.site,a.minute)||a.shiftHash!==a.originalShift.hash||
    q.noSeparateReserve!==true||!eq(q.energyBefore,balance)||q.manaBefore!==balance.currentMana||q.capacity!==balance.capacity||
+   q.capacity!==require('./build').arcaneProfile(a.stage).mana||
    !termsMatch(p,a,balance.currentMana,q.actorBefore.stamina)||
    q.actorBefore.npcOrigin?.seal!==a.originalEntrySeal||q.actorBefore.status!=='ok'||!int(q.actorBefore.stamina,1,q.actorBefore.maxStamina)||
    !eq(q.behavior,{style:'human-conflict',targetId:w.targetId,nonlethal:true})||
@@ -134,8 +135,9 @@ function replayGroupContact(s,p,row,owner,balance,priorEnd){
    return null;
   const prev=r[index-1]?.source;
   if(prev?.independentField===true&&Clock.comparePoints(prev.decision.source.window.interval.end,w.interval.start)>0)return null;
-  const op=link.event.details.opportunities.find(x=>x.actorId===p.actorId);
-  if(!op||!eq(Field.window(link.f,link.event,link.index,a,op),w)||!eq(q.difficultyContext,op.difficultyContext??null))return null;
+  const op=link.event.details.opportunities.find(x=>x.actorId===p.actorId),
+   opening=link.f.tacticalOpening.source.participants.find(x=>x.actorId===p.actorId);
+  if(!op||!opening||!eq(opening.profile,a)||!eq(Field.window(link.f,link.event,link.index,a,op),w)||!eq(q.difficultyContext,op.difficultyContext??null))return null;
   const accepted=q.decision.source.accepted,sta=accepted?(a.extraStamina||0):0,
    interrupted=accepted&&(q.checkActorBefore.status!=='ok'||q.checkTargetBefore.status!=='ok');
   if(q.staminaSpent!==sta||q.actorAfterStamina!==q.actorBefore.stamina-sta||

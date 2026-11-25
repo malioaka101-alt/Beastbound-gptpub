@@ -131,7 +131,7 @@ function verifyRows(s,f,historical=false){
    const {op,x}=expected[j],rec=receipts[j],q=rec?.source,w=q?.decision?.source?.window,
     target=o.participants.find(v=>v.actorId===op.targetActorId),a=x&&personal[x.actorId];
    if(!x||!target||!a||!sealed(rec)||q.actorId!==x.actorId||q.decision.source.rngBefore!==a.rng||
-    q.owner!==x.snapshot.owner||!eq(w,window(f,z.witness,i+1,w.profile,op))||
+    q.owner!==x.snapshot.owner||(x.profile.techniqueId==='arcane_spark'&&!eq(w.profile,x.profile))||!eq(w,window(f,z.witness,i+1,w.profile,op))||
     !eq(q.actorBefore,map[x.combatantId])||!eq(q.targetAtCommit,map[target.combatantId])||
     !participantReceipt(s,x,rec)||!adapter(x).replayGroupContact(s,actor(s,x.actorId),rec,x.snapshot.owner,a.energy,a.end))
     throw Error('Unverified independent personal decision, cost or contact');
