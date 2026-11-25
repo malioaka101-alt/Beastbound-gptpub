@@ -156,9 +156,10 @@ test('Scoped Gate and route circulation earns all nine degrees from actual press
  s.table.realm={emergentPeople:{people:{person_1:p}},independentPersonLives:{people:{person_1:{actual:true}}}};
  const get=()=>s.table.realm.emergentPeople.people.person_1,phys=()=>s.table.combatants.npc_person_1,r=()=>get().originalMeridianWeb,
   energy=()=>r().energy.currentQi,prose='The practitioner observes the original passage, controlled return and every bounded internal pressure transition.';
+ const circuit=r().sessions.find(x=>x.seal===r().originalStageFiveSourceHash).source.candidateCircuit,routeIds=circuit.legs.map(x=>x.routeId);
  const witness=(application,pressure,extra={})=>{
   C.event(s,'story',prose,{origin:Circulation.WITNESS,actorId:p.actorId,location:'crossing',application,pressure,
-   ...(application==='gate'?{gate:1}:{routeId:'route_minor'}),actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,...extra});
+   ...(application==='gate'?{gate:1}:application==='route'?{routeId:'route_minor'}:{circuitRouteIds:routeIds,actualConnectedReturnObservation:prose,noParallelFlowOrNewPassage:true}),actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,...extra});
   return {actorId:p.actorId,witnessIndex:s.log.length-1};
  };
  const form=(sequence,independent=false)=>({pressureSequence:sequence,actualPressureTransitionObservation:prose,
@@ -173,7 +174,7 @@ test('Scoped Gate and route circulation earns all nine degrees from actual press
   (get().originalOffscreenCombatNights||=[]).push(night);A.equal(Night.afterNight(s,get(),night).restoredQi,10);
  }}
  const act=(kind,pressure,extra={},die=20)=>{
-  fund((extra.pressureSequence?.reduce((a,b)=>a+b,0)??pressure)+1);choose(die);
+  fund((extra.pressureSequence?.reduce((a,b)=>a+b,0)??pressure)*(kind==='circuit'?3:1)+1);choose(die);
   const before=energy(),sta=phys().stamina,minute=s.world.minutes,result=Circulation.work(s,witness(kind,pressure,extra)),
    rec=Circulation.rows(get()).at(-1);
   A.equal(result.independentlyAccepted,true);A.equal(energy(),before-rec.source.qiSpent);A.equal(phys().stamina,sta-1);
@@ -206,13 +207,47 @@ test('Scoped Gate and route circulation earns all nine degrees from actual press
   choose();const invalid=witness(kind,3,form([1,3,2])),prior=JSON.stringify(s);
   A.throws(()=>Circulation.work(s,invalid),/Bounded/);A.equal(JSON.stringify(s),prior);
  }
+ // Circuit mastery is separate, even after two local scopes reach IX.
+ A.equal(profile('circuit'),undefined);
+ fund(7);choose();let bad=witness('circuit',2,{circuitRouteIds:[routeIds[0],routeIds[2],routeIds[1]]}),snapshot=JSON.stringify(s);
+ A.throws(()=>Circulation.work(s,bad),/Bounded/);A.equal(JSON.stringify(s),snapshot);
+ bad=witness('circuit',2,{noParallelFlowOrNewPassage:false});snapshot=JSON.stringify(s);
+ A.throws(()=>Circulation.work(s,bad),/Bounded/);A.equal(JSON.stringify(s),snapshot);
+ const support={operation:{version:2,observation:prose,factors:[{axis:'preparation',level:'substantial-advantage',reason:'Actual prepared private circulation environment reduces avoidable disturbance across the already integrated passages.'}]}};
+ const c1=act('circuit',1,{difficultyContexts:support});
+ A.equal(c1.source.qiSpent,4);A.equal(profile('circuit').degree,2);
+ const rotated=[...routeIds.slice(1),routeIds[0]];
+ const c2=act('circuit',2,{circuitRouteIds:rotated,difficultyContexts:support});
+ A.equal(c2.source.qiSpent,7);A.equal(profile('circuit').degree,5);
+ A.deepEqual(c2.source.scope,c1.source.scope);
+ A.deepEqual(profile('circuit').scope.legs,circuit.legs);
+ const adapted=act('circuit',2,{...form([1,2,1]),difficultyContexts:support});
+ A.equal(adapted.source.qiSpent,12);A.equal(profile('circuit').degree,6);
+ const integrated=act('circuit',3,{...form([1,3,2,3,1]),difficultyContexts:support});
+ A.equal(integrated.source.qiSpent,31);A.equal(profile('circuit').degree,7);
+ const design={...form([1,2,1,3,2,1],true),difficultyContexts:support};
+ const innovation=act('circuit',3,design);
+ A.equal(innovation.source.qiSpent,30);A.equal(profile('circuit').degree,8);
+ const changed={operation:{...support.operation,factors:[...support.operation.factors,
+  {axis:'precision',level:'minor-obstacle',reason:'An observed finer return requirement challenges the same original connected path.'},
+  {axis:'timing',level:'minor-advantage',reason:'An observed uninterrupted timing window supports actual personal control.'}]}};
+ const peakCircuit=act('circuit',3,{...design,difficultyContexts:changed});
+ A.equal(peakCircuit.source.check.degree,'exceptional');A.equal(profile('circuit').degree,9);
+ A.deepEqual(profile('circuit').peakProof,[innovation.seal,peakCircuit.seal]);
+ A.equal(profile('circuit').noStageOrTechnique,true);
+ A.equal(profile('circuit').verifiedPressure,3);A.equal(profile('circuit').currentlyApplicable,true);
+ const alteredCircuit=structuredClone(get()),lastCircuit=alteredCircuit.originalMeridianWeb.rests.at(-1);
+ lastCircuit.source.witness.details.circuitRouteIds=[routeIds[0],routeIds[2],routeIds[1]];
+ lastCircuit.source.witnessHash=hash(lastCircuit.source.witness);lastCircuit.seal=hash(lastCircuit.source);
+ A.equal(owner.verify(s,alteredCircuit),false);
  const before=profile('gate');A.equal(before.degree,9);
  const fail=act('gate',3,form([1,3,2,3,1]),1);A.equal(fail.source.check.success,false);
  A.equal(profile('gate').degree,9);A.equal(profile('gate').currentlyApplicable,false);
  A.equal(profile('route').degree,9);A.equal(profile('route').currentlyApplicable,true);
+ A.equal(profile('circuit').degree,9);A.equal(profile('circuit').currentlyApplicable,true);
  A.equal(JSON.stringify(get().originalMeridianGates),originalGates);A.equal(r().stage,originalStage);
  A.equal(s.player.qi,99);A.equal(s.rngState,777);A.equal(owner.verify(s,get()),true);
- console.log('P6 scoped Gate and route mastery through degree IX PASS');
+ console.log('P6 scoped Gate, route and connected circuit mastery through degree IX PASS');
 });
 
 test('Candidate First-Gate Qi Strike is personally demonstrated without the legacy course or free combat grant',()=>{
