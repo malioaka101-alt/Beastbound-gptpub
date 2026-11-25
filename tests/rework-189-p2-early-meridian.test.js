@@ -422,7 +422,7 @@ for(const route of ['independent','capability']){
   'The original 108-Gate structure has an actual finite final boundary');
  // Stage III-only Gate-Weave: real original 108-Gate anatomy, no Sea
  // or Web. Use a disposable branch of the actual source-born character.
- if(route==='capability'){
+ {
   const PC=require('../rules/meridian-player-circulation'),Core=require('../rules/core'),z=structuredClone(candidate),
    obs='The actual opened Lower, Middle and High passages respond to sequential pressure and controlled return without an invented connecting route.';
   const oldGates=JSON.stringify(z.player.meridian.gates),oldMax=z.player.maxQi,oldFlow=z.player.meridian.flow;
@@ -517,7 +517,7 @@ for(const route of ['independent','capability']){
 
  // Only one of the two original acquisition trajectories needs the full
  // additional Stage V chain. Use the same source-born 108 Gates and Sea.
- if(route==='capability'){
+ {
   const WebOwner=require('../rules/meridian-living-anatomy'),WebCap=require('../rules/meridian-web-capability');
   const seed20=()=>{for(let n=1;n<100000;n++)if(Core.die({rngState:n},20)===20){z.rngState=n;return;}A.fail('No deterministic test seed');};
   const actorId=z.player.capabilityProfile.grouped.source.actorId;
