@@ -34,7 +34,119 @@ function third(s){
   throw Error('Original third-matrix construction history is missing');
  return {a,p,sourceHash:hash(p)};
 }
+
+// Candidate IV extends the original owner, rather than a second Circle,
+// resource or progression owner. Historical verification never rolls the
+// living actor again; it recomputes the recorded check on a local RNG.
+const Depth=require('./arcane-architecture-depth'),Response=require('./capability-response');
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const actor=s=>s.player.capabilityProfile.grouped.source.actorId;
+const candidate=s=>s.mechanicsVersion===2;
+function currentWitness(s,w,origin,minute,site){
+ return w?.type==='story'&&w.details?.origin===origin&&w.details.actorId===actor(s)&&
+  w.details.location===site&&w.day===E.day({world:{minutes:minute}})&&w.time===E.clock({world:{minutes:minute}})&&prose(w.text,18,900);
+}
+function matrixRoot(s){return require('./arcane-early-capability').matrixRoot(s);}
+function candidateInitial(s,base,source){
+ const d=source.witness.details,root=base.earnedMatrix;
+ if(!root||source.minute<root.completedMinute||!currentWitness(s,source.witness,MAP,source.minute,d.location)||
+  d.matrixFormationSeal!==root.sourceSeal||d.existingChannels!==3||!Depth.valid(4,'map',d,null,3)||d.architectureScope.channels!==3||
+  !prose(d.observedChannelResponse,25,900)||!prose(d.knownCountertest,25,900))
+  throw Error('Actual candidate three-channel dynamic design and matrix source required');
+ const archive=s.table?.powerPhysiology?.arcane?.candidateLatticeFeedback||[];
+ if(archive.some(r=>r.source.minute+15>source.minute))throw Error('Feedback work overlaps original dynamic architecture');
+ const credit={points:base.circleLattice?.points??0,sourceSeals:archive.map(r=>r.seal)};
+ if(credit.points>0&&d.actualPriorFeedbackApplies!==true)
+  throw Error('Existing matrix feedback must be credited to the same three-channel source');
+ const a=Depth.initial(4,d,3);a.components.matrixFeedback=credit.points;
+ return {architecture:a,credit};
+}
+function candidateSnapshot(s,l,e,kind){
+ const p=s.player,b=s.table?.combatants?.player,a=p.arcane,d=e.details;
+ if(!b||b.status!=='ok'||b.stamina!==p.stamina||b.ward||b.candidateMeridianReinforcement||b.wounds.some(n=>n>0)||p.conditions?.length||
+  s.table?.activeTacticalPursuit||!currentWitness(s,e,kind==='practice'?PRACTICE:kind==='repair'?REPAIR:BREAKTHROUGH,s.world.minutes,s.world.location)||
+  d.designSeal!==l.sourceHash||!Depth.valid(4,kind,d,l.architecture,3))
+  throw Error('Current actual dynamic architecture component and safe canonical body required');
+ return {actorId:actor(s),location:s.world.location,designSeal:l.sourceHash,
+  intelligence:p.attributes.int,rank:p.skills.arcana.rank,stabilityBefore:a.coreStability,
+  rngBefore:s.rngState,manaBefore:p.mana,staminaBefore:p.stamina,maxManaBefore:p.maxMana,
+  skillBefore:structuredClone(p.skills.arcana)};
+}
+function candidateFinish(s,b,check){
+ require('./earned-practice').award(s,{skill:'arcana',check,risky:true});
+ return {...b,rngAfter:s.rngState,manaAfter:s.player.mana,staminaAfter:s.player.stamina,
+  maxManaAfter:s.player.maxMana,stabilityAfter:s.player.arcane.coreStability,skillAfter:structuredClone(s.player.skills.arcana)};
+}
+function candidateReplay(s,base){
+ const a=s.player.arcane,l=s.table?.arcaneArchitecture?.dynamicFourth;
+ if(!l){if(a.circles>=4)throw Error('Original candidate Fourth Circle formation missing');return base;}
+ const need=v=>{if(!v)throw Error('Original candidate Fourth Circle architecture, check or resource proof differs');};
+ const x=l.source;
+ need(base.earnedMatrix&&l.origin===ORIGIN&&x?.origin===ORIGIN&&l.sourceHash===hash(x)&&
+  l.thirdHash===hash(base.earnedMatrix.formation)&&x.thirdHash===l.thirdHash&&x.witnessHash===hash(x.witness)&&
+  prose(x.design,30,900)&&prose(x.channelInteraction,25,900)&&prose(x.interference,25,900)&&prose(x.safety,25,900)&&
+  i(x.minute,base.earnedMatrix.completedMinute,s.world.minutes)&&Array.isArray(l.attempts)&&Array.isArray(l.repairs)&&Array.isArray(l.transitions));
+ const init=candidateInitial(s,base,x),arch=init.architecture;
+ need(eq(init.credit,x.candidateCredit));
+ let last=x.minute,strain=0,formed=null,lattice=base.circleLattice??null;
+ const seen=new Set([x.witnessHash]),events=[...l.attempts.map(row=>({row,kind:'practice'})),...l.repairs.map(row=>({row,kind:'repair'})),...l.transitions.map(row=>({row,kind:'form'}))].sort((u,v)=>u.row.source.minute-v.row.source.minute);
+ need(events.length<=1024);
+ for(const {row,kind} of events){
+  const t=row.source,b=t.candidate,d=t.witness?.details;
+  need(!formed&&row.origin===ORIGIN&&t.origin===ORIGIN&&row.seal===hash(t)&&
+   t.kind===(kind==='practice'?'attempt':kind==='repair'?'repair':'fourth-circle-integration')&&
+   i(t.minute,last,s.world.minutes)&&i(t.minutes,kind==='form'?30:15,480)&&t.minute+t.minutes<=s.world.minutes&&
+   b?.actorId===actor(s)&&b.designSeal===l.sourceHash&&d?.designSeal===l.sourceHash&&
+   currentWitness(s,t.witness,kind==='practice'?PRACTICE:kind==='repair'?REPAIR:BREAKTHROUGH,t.minute,b.location)&&
+   t.witnessHash===hash(t.witness)&&!seen.has(t.witnessHash)&&Depth.valid(4,kind,d,arch,3)&&
+   i(b.intelligence,1,30)&&i(b.rank,0,5)&&b.rank===b.skillBefore?.rank&&i(b.stabilityBefore,45,100)&&i(b.rngBefore,1,0xffffffff));
+  const law=Law.arcaneFourth(kind,t.minutes,b.intelligence,b.rank,b.stabilityBefore),rng={rngState:b.rngBefore},
+   roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,law.modifier,law.dc)},skill=structuredClone(b.skillBefore);
+  E.applySkillPractice(skill,check.success?2:1,Math.floor(t.minute/8640));
+  const beforePoints=Depth.total(arch),after=Law.arcaneState(4,kind,0,strain,b.stabilityBefore,check);
+  need(eq(check,t.check)&&t.roll===roll&&b.rngAfter===rng.rngState&&eq(skill,b.skillAfter)&&
+   t.checkEvent?.type==='roll'&&t.checkEventHash===hash(t.checkEvent)&&eq(t.checkEvent.details,check)&&t.checkEvent.day===t.witness.day&&t.checkEvent.time===t.witness.time&&
+   t.manaSpent===law.energy&&t.staminaSpent===law.stamina&&i(b.manaBefore,law.energy,100000)&&i(b.staminaBefore,law.stamina,100000)&&
+   i(b.maxManaBefore,b.manaBefore,100000)&&b.manaAfter===b.manaBefore-law.energy&&b.staminaAfter===b.staminaBefore-law.stamina&&b.stabilityAfter===after.stability&&
+   b.maxManaAfter===(kind==='form'&&check.success?Math.max(b.maxManaBefore,Build.arcaneProfile(4).mana):b.maxManaBefore));
+  if(kind==='practice'){
+   need(strain<5&&prose(d.channelTest,20,900)&&prose(d.failureLimit,20,900));
+   const score=Response.profile(s,Depth.aptitude(4,d.architectureComponent)).score,
+    change=Depth.correction(4,arch,d,check,score,require('./meridian-web-capability').response);
+   need(eq(t.candidateResponse,change)&&t.earned===change.correction/1000&&t.strainAdded===after.strain-strain);
+   need(t.total===Depth.apply(arch,change));
+   if(!lattice?.earned&&arch.components.matrixFeedback===3){
+    lattice={points:3,required:3,earned:{name:'Circle-Lattice Stabilisation',after:3,completedMinute:t.minute+t.minutes,
+     sourceSeals:[base.earnedMatrix.sourceSeal,...init.credit.sourceSeals,...l.attempts.filter(r=>r.source.minute<=t.minute&&r.source.candidateResponse?.component==='matrixFeedback'&&r.source.check.success).map(r=>r.seal)],
+     scope:{channels:3,matrixFormationSeal:base.earnedMatrix.sourceSeal}},noNewCircleOrSpell:true};
+   }
+  }else if(kind==='repair'){
+   need(strain>0&&prose(d.actualDamage,25,900)&&prose(d.method,25,900)&&t.strainBefore===strain&&t.strainAfter===after.strain);
+  }else{
+   need(beforePoints===6&&strain<=2&&t.pointsAtAttempt===6&&t.formed===check.success&&prose(d.changedDuringCasting,25,900)&&prose(d.interferenceCounter,25,900));
+   if(check.success){
+    const p=Build.arcaneProfile(4);
+    need(eq(t.capacity,{oldMana:b.manaBefore,newMana:b.manaAfter,oldMax:b.maxManaBefore,newMax:b.maxManaAfter,channels:p.channels,maxComplexity:p.maxComplexity}));
+    formed=row;
+   }else need(t.capacity===null);
+  }
+  strain=after.strain;last=t.minute+t.minutes;seen.add(t.witnessHash);
+ }
+ need(eq(l.architecture,arch)&&l.points===Depth.total(arch)&&l.strain===strain&&!!formed===(a.circles>=4));
+ const result={...base,...(lattice?{circleLattice:lattice}:{}),dynamicArchitecture:{scope:arch.scope,components:arch.components,points:l.points,strain:l.strain,sourceSeal:l.sourceHash,formed:!!formed,noNewCircleOrSpell:!formed}};
+ if(!formed)return result;
+ need(a.dynamicGeometry===x.design&&a.circles===4);
+ const quality=Math.min(({exceptional:1000,strong:850,success:650})[formed.source.check.degree]||0,formed.source.candidate.stabilityBefore*10);
+ need(quality>0);
+ const v={...base.relativePermille};v.force+=Math.trunc(17000*quality/1000);v.speed+=Math.trunc(1875*quality/1000);v.impactTolerance+=Math.trunc(38000*quality/1000);
+ v.latency=Math.max(1,Math.ceil(v.latency*(1-(1-75/105)*quality/1000)));
+ return {...result,relativePermille:v,earnedEarlyStructures:[...base.earnedEarlyStructures,'circle4'],
+  earnedFourth:{sourceSeal:formed.seal,completedMinute:formed.source.minute+formed.source.minutes,quality,scope:structuredClone(arch.scope),designSeal:l.sourceHash},
+  laterFormationQuality:quality,laterCalibration:'candidate-D14-higher-four-channel-v1'};
+}
+
 function verify(s){
+ if(candidate(s)){candidateReplay(s,matrixRoot(s));return true;}
  const a=s.player?.arcane,root=s.table?.arcaneArchitecture,
   l=root?.dynamicFourth;
  if(!l)return (a?.circles||0)<4;
@@ -133,7 +245,8 @@ function prerequisite(s){
   throw Error('Saved dynamic Arcane geometry or original checks were altered');
  return {a,p,sourceHash};
 }
-function map(s,p={}){
+function map(s,p={}){return candidate(s)?C.atomic(s,t=>mapOriginal(t,p)):mapOriginal(s,p);}
+function mapOriginal(s,p={}){
  if(!keys(p,['design','channelInteraction','interference','safety',
   'witnessIndex'])||
   !prose(p.design,30,900)||!prose(p.channelInteraction,25,900)||
@@ -151,12 +264,16 @@ function map(s,p={}){
   design:p.design.trim(),channelInteraction:p.channelInteraction.trim(),
   interference:p.interference.trim(),safety:p.safety.trim(),
   witness:e,witnessHash:hash(e)};
+ const initial=candidate(s)?candidateInitial(s,matrixRoot(s),source):null;
+ if(initial)source.candidateCredit=initial.credit;
  s.table.arcaneArchitecture.dynamicFourth={origin:ORIGIN,thirdHash:sourceHash,
   source,sourceHash:hash(source),attempts:[],repairs:[],
-  transitions:[],points:0,strain:0};
+  transitions:[],points:initial?Depth.total(initial.architecture):0,strain:0,...(initial?{architecture:initial.architecture}:{})};
+ if(initial)verify(s);
  return {mapped:true,notConstructed:true,channels:3,noFreeSpell:true};
 }
-function work(s,p={}){
+function work(s,p={}){return candidate(s)?C.atomic(s,t=>workOriginal(t,p)):workOriginal(s,p);}
+function workOriginal(s,p={}){
  if(!keys(p,['witnessIndex','minutes'])||!i(p.minutes??60,15,480))
   throw Error('Actual Fourth Circle work requires a distinct local witness and real duration');
  const {a}=prerequisite(s),l=s.table.arcaneArchitecture.dynamicFourth;
@@ -172,20 +289,21 @@ function work(s,p={}){
  const minutes=p.minutes??60,mode=Law.arcaneFourth('practice',minutes,s.player.attributes.int,s.player.skills.arcana?.rank||0,a.coreStability),mana=mode.energy,stamina=mode.stamina;
  if(!i(s.player.mana,mana,100000)||!i(s.player.stamina,stamina,100000))
   throw Error('Actual Mana and Stamina are insufficient to reconfigure this Circle');
- const before=s.world.minutes;
+ const before=s.world.minutes,b=candidate(s)?candidateSnapshot(s,l,e,'practice'):null;
  s.player.mana-=mana;s.player.stamina-=stamina;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:mode.modifier,dc:mode.dc,label:'Earned Fourth Circle live dynamic geometry calibration'});
  const event=structuredClone(s.log.at(-1));
- const earned=check.success?check.progress:0,
+ const delta=b?Depth.correction(4,l.architecture,e.details,check,Response.profile(s,Depth.aptitude(4,e.details.architectureComponent)).score,require('./meridian-web-capability').response):null;
+ const earned=delta?delta.correction/1000:check.success?check.progress:0,
   damage=check.degree==='severe failure'?3:0;
  if(damage)a.coreStability=Math.max(1,a.coreStability-damage*2);
- l.points=Math.min(6,l.points+earned);l.strain=Math.min(100,l.strain+damage);
+ l.points=delta?Depth.apply(l.architecture,delta):Math.min(6,l.points+earned);l.strain=Math.min(100,l.strain+damage);
  const source={origin:ORIGIN,kind:'attempt',minute:before,
   minutes,manaSpent:mana,staminaSpent:stamina,
   witness:e,witnessHash:w,check:structuredClone(check),
   checkEvent:event,checkEventHash:hash(event),
-  roll:check.roll,earned,total:l.points,strainAdded:damage};
+  roll:check.roll,earned,total:l.points,strainAdded:damage,...(b?{candidateResponse:delta,candidate:candidateFinish(s,b,check)}:{})};
  l.attempts.push({origin:ORIGIN,source,seal:hash(source)});
  E.advance(s,minutes);require('./world').finalizeTime(s,before);
  if(!verify(s))throw Error('Actual Arcane matrix practice no longer matches original check receipts');
@@ -193,7 +311,8 @@ function work(s,p={}){
   strain:l.strain,manaSpent:mana,staminaSpent:stamina,
   minutes,noFreeMagic:true};
 }
-function repair(s,p={}){
+function repair(s,p={}){return candidate(s)?C.atomic(s,t=>repairOriginal(t,p)):repairOriginal(s,p);}
+function repairOriginal(s,p={}){
  if(!keys(p,['witnessIndex','minutes'])||!i(p.minutes??60,15,480))
   throw Error('Arcane Core repair needs a real witnessed structural repair event and time');
  const {a}=prerequisite(s),l=s.table.arcaneArchitecture.dynamicFourth;
@@ -208,7 +327,7 @@ function repair(s,p={}){
  const minutes=p.minutes??60,mode=Law.arcaneFourth('repair',minutes,s.player.attributes.int,s.player.skills.arcana?.rank||0,a.coreStability),mana=mode.energy,stamina=mode.stamina;
  if(!i(s.player.mana,mana,100000)||!i(s.player.stamina,stamina,100000))
   throw Error('Repair requires actual Mana and physical effort');
- const before=s.world.minutes;
+ const before=s.world.minutes,b=candidate(s)?candidateSnapshot(s,l,e,'repair'):null;
  s.player.mana-=mana;s.player.stamina-=stamina;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:mode.modifier,dc:mode.dc,label:'Repair actual observed Mana matrix backlash'});
@@ -219,7 +338,7 @@ function repair(s,p={}){
   minutes,manaSpent:mana,staminaSpent:stamina,
   witness:e,witnessHash:w,roll:check.roll,check:structuredClone(check),
   checkEvent:event,checkEventHash:hash(event),
-  strainBefore,strainAfter:l.strain};
+  strainBefore,strainAfter:l.strain,...(b?{candidate:candidateFinish(s,b,check)}:{})};
  l.repairs.push({origin:ORIGIN,source,seal:hash(source)});
  E.advance(s,minutes);require('./world').finalizeTime(s,before);
  if(!verify(s))throw Error('Source-based Arcane repair history was altered');
@@ -227,7 +346,8 @@ function repair(s,p={}){
   manaSpent:mana,staminaSpent:stamina,minutes,
   noInstantPerfectCore:true};
 }
-function complete(s,p={}){
+function complete(s,p={}){return candidate(s)?C.atomic(s,t=>completeOriginal(t,p)):completeOriginal(s,p);}
+function completeOriginal(s,p={}){
  if(!keys(p,['witnessIndex','minutes'])||!i(p.minutes??90,30,480))
   throw Error('Fourth Circle needs an independently witnessed live reconfiguration test');
  const {a}=prerequisite(s),l=s.table.arcaneArchitecture.dynamicFourth;
@@ -242,7 +362,7 @@ function complete(s,p={}){
  const minutes=p.minutes??90,mode=Law.arcaneFourth('form',minutes,s.player.attributes.int,s.player.skills.arcana?.rank||0,a.coreStability),mana=mode.energy,stamina=mode.stamina;
  if(!i(s.player.mana,mana,100000)||!i(s.player.stamina,stamina,100000))
   throw Error('The intact three-channel core cannot sustain a real Fourth Circle without reserves');
- const before=s.world.minutes,oldMana=s.player.mana,oldMax=s.player.maxMana;
+ const before=s.world.minutes,oldMana=s.player.mana,oldMax=s.player.maxMana,b=candidate(s)?candidateSnapshot(s,l,e,'form'):null;
  s.player.mana-=mana;s.player.stamina-=stamina;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:mode.modifier,dc:mode.dc,label:'Fourth Circle Dynamic Architecture independent live test'});
@@ -261,7 +381,7 @@ function complete(s,p={}){
   minute:before,minutes,witness:e,witnessHash:w,
   manaSpent:mana,staminaSpent:stamina,
   check:structuredClone(check),checkEvent:event,checkEventHash:hash(event),
-  roll:check.roll,formed:check.success,pointsAtAttempt:l.points,capacity};
+  roll:check.roll,formed:check.success,pointsAtAttempt:l.points,capacity,...(b?{candidate:candidateFinish(s,b,check)}:{})};
  l.transitions.push({origin:ORIGIN,source,seal:hash(source)});
  E.advance(s,minutes);require('./world').finalizeTime(s,before);
  if(!verify(s))throw Error('Fourth Circle structural source or capacity evidence was changed');
@@ -277,8 +397,8 @@ function status(s){
  return {available:a.circles===3,circles:a.circles,
   design:l?.source?.design||null,points:l?.points||0,
   needed:6,strain:l?.strain||0,
-  constructed:a.circles>=4,
+  constructed:a.circles>=4,...(candidate(s)?{architecture:l?.architecture??null}:{}),
   noFreeSpell:true,optionalTeacher:true};
 }
 module.exports={ORIGIN,MAP,PRACTICE,BREAKTHROUGH,REPAIR,
- map,work,repair,complete,status,verify};
+ map,work,repair,complete,status,verify,candidateReplay};
