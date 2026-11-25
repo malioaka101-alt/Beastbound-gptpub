@@ -41,6 +41,7 @@ function verify(s,p){
 function at(s,p,q){
  if(!verify(s,p)||q.minute!==q.day*1440+600)return null;
  const row=p.originalArcaneLawOpportunities?.find(r=>r.source.day===q.day),x=row?.source;
+ if(!x&&s.table?.realm?.arcaneLawResearchReferences?.length)return require('../world/arcane-law-research-references').at(s,p,q);
  if(!x||x.site!==q.site||x.region!==q.offscreenOpportunity?.sourceRegionId||
   x.observedMinute>=q.minute||x.permissionThroughMinute<q.minute+90)return null;
  try{
