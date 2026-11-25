@@ -30,7 +30,7 @@ function fixture(system){
  '../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>ctrl.history},'../world/lived-places':{location:()=>({biome:'settlement'})},
  './arcane-architecture-depth':Depth,'./soul-identity-depth':Identity,'./independent-later-reserve-handoff':Night,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p,system)},'../world/independent-original-power-days':{},'./independent-original-basic-techniques':{ORIGIN:'study',rows:()=>[]},'./independent-arcane-external-mana':{ORIGIN:'external'}};
  const Shared=load('../rules/arcane-structural-control',{'./core':Core,'../engine':E,'./capability-response':R,'./higher-architecture-shared-original-law':Law,'./build':Build,'./arcane-architecture-depth':Depth,'./scoped-capability-mastery':require('../rules/scoped-capability-mastery'),'node:crypto':Crypto,'./arcane-higher-circles':Arcane});
- const Control=load('../rules/independent-arcane-structural-control',{'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
+ const Control=load('../rules/independent-arcane-structural-control',{'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
  deps['./independent-arcane-structural-control']=Control;
  owner=load('../rules/independent-original-higher-architectures',deps);
  function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
@@ -145,14 +145,15 @@ test('Spirit-Thread Tempering reads the historical actual integrated links and s
 test('independent IV and V scoped structural control uses actual choices, original Mana and independent mastery',()=>{
  const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,Shared}=fixture('arcane');
  const prose='Actual observed bounded response and separate safe return under measured architectural interference.';
- for(const stage of [4,5]){
-  if(stage===5)tomorrow();
+ for(const stage of [4,5,6,7]){
+  if(stage>4)tomorrow();
   A.equal(act(stage,'map').independentlyAccepted,true);
   for(let i=0;i<12&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
   tomorrow();A.equal(act(stage,'form').formed,true);
-  for(const application of stage===4?['dynamic','lattice']:['field','fieldMatrix']){
-  const formed=status().stages.find(x=>x.stage===stage),base=stage===4?3:5,sp=Shared.DEFINITIONS[application],
-   bridge=sp.bridge?status().intermediateStages.find(x=>x.name===(stage===4?'Circle-Lattice Stabilisation':'Field-Matrix Coherence')):null,
+  if(stage===6)continue;
+  for(const application of stage===4?['dynamic','lattice']:stage===5?['field','fieldMatrix']:['astral','astralCircuit']){
+  const formed=status().stages.find(x=>x.stage===stage),base=stage===4?3:stage===5?5:7,sp=Shared.DEFINITIONS[application],
+   bridge=sp.bridge?status().intermediateStages.find(x=>x.name===(stage===4?'Circle-Lattice Stabilisation':stage===5?'Field-Matrix Coherence':'Astral Circuit Synthesis')):null,
    sourceSeal=bridge?bridge.sourceSeals.at(-1):formed.sourceHash,scope=bridge?bridge.scope:formed.architecture.scope;
   if(bridge){
    const frozen=JSON.stringify(s);A.equal(bridge.mastery.degree,2);A.equal(bridge.mastery.currentlyApplicable,false);
@@ -164,13 +165,15 @@ test('independent IV and V scoped structural control uses actual choices, origin
     architectureScope:scope,mode,load,controlOrder:order,interference,unassisted:true,noNewStructureSpellOrExternalEffect:true,
     actualCountertest:prose,actualLoadBoundary:prose,actualAdaptation:prose,actualConcurrentControl:prose,actualSafeIsolation:prose,actualIndependentDesign:prose,
     actualFieldWithdrawal:prose,measuredRadiusMetres:scope.radiusMetres,
+    ...(stage===7?{astralLayerOriginHash:require('../world/cosmology-ledger').seed().planes.spirit.originHash,identityActorId:get().actorId,noTransitOrSoulControl:true,noAutomaticAstralEffect:true,actualIdentityContinuityThroughout:prose,actualDisconnectedState:prose,actualRoleResponses:prose,actualRestorationToBaseline:prose,actualChangedStructuralCondition:prose,actualCombinedFailureCountertest:prose}:{}),
     ...(bridge?{bridgeSourceSeals:bridge.sourceSeals,matrixFormationSeal:bridge.sourceSeals[0],noDuplicateStructureOrBenefit:true,actualRoleResponses:prose,actualRestorationToBaseline:prose,actualCoupledComponentResponse:prose,actualIndependentReturnCountertest:prose}:{}),
     ...Object.fromEntries(Shared.DEFINITIONS[application].observations.map(k=>[k,prose])),...extra};
    Core.event(s,'story',prose,details);return {actorId:get().actorId,witnessIndex:s.log.length-1};
   }
-  const basic=bridge?[sp.roles[0],sp.roles[1],sp.roles[0]]:[1,2,1],integrated=bridge?[...sp.roles,sp.roles[0]]:stage===4?[1,2,3,1]:[1,2,3,4,1],independent=bridge?[sp.roles[0],...sp.roles.slice(1).reverse(),sp.roles[0]]:stage===4?[1,3,2,1]:[1,4,3,2,1];
+  const basic=sp.roles?[sp.roles[0],sp.roles[1],sp.roles[0]]:[1,2,1],integrated=sp.roles?[...sp.roles,sp.roles[0]]:stage===4?[1,2,3,1]:[1,2,3,4,1],independent=sp.roles?[sp.roles[0],...sp.roles.slice(1).reverse(),sp.roles[0]]:stage===4?[1,3,2,1]:[1,4,3,2,1];
   tomorrow();choose('success');const wrong=witness('basic',1,basic,'baseline',{formationSeal:'invented'});
   const before=JSON.stringify(s);A.throws(()=>owner.controlWork(s,wrong),/Actual earned independent Arcane scope/);A.equal(JSON.stringify(s),before);
+  if(stage===7){const denied=witness('basic',1,basic,'baseline',{identityActorId:'player'}),snap=JSON.stringify(s);A.throws(()=>owner.controlWork(s,denied),/established spiritual or astral layer/);A.equal(JSON.stringify(s),snap);}
   if(bridge){const denied=witness('basic',1,basic,'baseline',{bridgeSourceSeals:['wrong']});const snap=JSON.stringify(s);A.throws(()=>owner.controlWork(s,denied),/Actual earned independent Arcane scope/);A.equal(JSON.stringify(s),snap);}
   choose('refuse');const mana=status().currentEnergy,sta=phys().stamina,rng={rngState:get().rngState};Core.die(rng,100);
   const refusal=owner.controlWork(s,witness('basic',1,basic));A.equal(refusal.independentlyAccepted,false);A.equal(refusal.elapsedMinutes,5);
@@ -201,5 +204,5 @@ test('independent IV and V scoped structural control uses actual choices, origin
   console.log('P6 independent '+application+' scoped control verified through degree '+peak.degree);
   }
  }
- A.equal(status().scopedMastery.length,4);A.equal(owner.verify(s,get(),'arcane'),true);
+ A.equal(status().scopedMastery.length,6);A.equal(owner.verify(s,get(),'arcane'),true);
 });
