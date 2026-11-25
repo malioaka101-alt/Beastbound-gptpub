@@ -19,7 +19,7 @@ function timeline(p){
    if(row.seal!==hash(q)||q.actorId!==p.actorId||(witnessed?q.identityOriginHash:q.individualOriginHash)!==p.originHash||
     !Number.isSafeInteger(q.day)||!Number.isSafeInteger(start)||start<0||
     q.day!==Math.floor(start/1440)||!Number.isSafeInteger(end)||end<=start||
-    witnessed&&(kind==='rift-pocket-transfer'?q.kind!=='pocket-transfer'||q.actualMinutes!==5||proof:!Number.isInteger(q.candidateSkillRank)||(kind==='rift-domain'?q.kind!=='domain':kind==='realm-walk'?!['prepare','enter','return'].includes(q.kind):kind==='local-rift'?!['fold','weave','pocket','adaptation'].includes(q.kind):!(kind==='living-physique'?['map','work','care','form','repeat','tissue-map','tissue-work','tissue-care','sustain']:['map','extend','practice','repair','form']).includes(q.kind)))||
+    witnessed&&(kind==='rift-pocket-transfer'?q.kind!=='pocket-transfer'||q.actualMinutes!==5||proof:!Number.isInteger(q.candidateSkillRank)||(kind==='rift-domain'?q.kind!=='domain':kind==='realm-walk'?!['prepare','enter','return'].includes(q.kind):kind==='local-rift'?!['fold','weave','pocket','adaptation'].includes(q.kind):!(kind==='living-physique'?['map','work','care','form','repeat','tissue-map','tissue-work','tissue-care','sustain']:['map','extend','practice','repair','form',...(kind==='higher-architecture'?['control']:[])]).includes(q.kind)))||
     kind!=='field'&&typeof q.accepted!=='boolean')
     throw Error('Invalid candidate discipline decision receipt');
    decisions.push({kind,start,end,day:q.day,seal:row.seal});
