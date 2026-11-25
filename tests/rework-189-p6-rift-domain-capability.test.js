@@ -17,3 +17,14 @@ test('same-mode construction control excludes refusals and uncompleted work; adv
  rows.push(row(240,3,'reinforce',false,4,120,false));A.equal(M.control(rows,row(245,3).source).controlDC,1);
  rows.push(row(250,3,'reinforce',false));A.equal(M.control(rows,row(370,3).source),null);A.equal(M.profiles(rows,370)[0].completed.length,1);
 });
+
+test('Domain construction mastery uses the same scoped evidence but its own actual support receipts',()=>{
+ const rows=[row(0,0),row(250,0),row(500,0,'reinforce',true,6,150),row(800,3,'reinforce',true,6,150)];
+ const use={seal:'actual-fold',source:{kind:'fold',minute:925,minutes:5,segmentId:'span',check:{success:true},riskAdjustment:3,weaveEnvelopeProtocol:1,domainEnvelopeProtocol:1,domainMitigation:2,domainReceiptSeal:'s800',weaveMitigation:1,weaveReceiptSeal:'other'}};
+ A.equal(M.profiles(rows,924)[0].mastery.degree,6);
+ A.equal(M.profiles(rows,930,[use])[0].mastery.degree,7);
+ A.equal(M.profiles(rows,930,[{...use,source:{...use.source,domainMitigation:0}}])[0].mastery.degree,6);
+ const npc={seal:'npc-fold',source:{...use.source,identityOriginHash:'individual',mitigation:2,supportSeal:'s800',actualMinutes:5}};
+ A.equal(M.profiles(rows,930,[npc])[0].mastery.degree,7);
+ A.equal(M.profiles(rows,930,[{...npc,source:{...npc.source,mitigation:1}}])[0].mastery.degree,6);
+});

@@ -186,9 +186,9 @@ function support(s,segment){
 }
 function status(s){
  if(!verify(s))throw Error('Original spatial Domain VIII receipts do not verify');
- const l=ledger(s),now=s.world.minutes;
+ const l=ledger(s),now=s.world.minutes,consumers=s.mechanicsVersion===2&&l&&s.table?.riftFoldSteps&&require('./rift-fold-step').verify(s)?s.table.riftFoldSteps.attempts:[];
  return {step:s.player.rift.step,earned:!!s.player.rift.domainProof,
-  attempts:l?.attempts.length||0,strain:l?.strain||0,...(s.mechanicsVersion===2?{constructionScopes:DomainCapability.profiles(l?.attempts||[],now)}:{}),
+  attempts:l?.attempts.length||0,strain:l?.strain||0,...(s.mechanicsVersion===2?{constructionScopes:DomainCapability.profiles(l?.attempts||[],now,consumers)}:{}),
   activeDomains:Object.values(l?.domains||{})
    .filter(x=>x.opened<=now&&now<x.expires).map(x=>({
     id:x.id,segmentId:x.segmentId,mode:x.mode,

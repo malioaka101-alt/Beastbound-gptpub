@@ -19,5 +19,5 @@ function control(rows,q){
  return Envelope.control(rows.map(normalized).filter(Boolean),{minute:q.minute,riskAdjustment:q.riskAdjustment??q.risk,
   witness:{details:{segmentId:d.segmentId,mode:d.mode,areaSquareMetres:d.areaSquareMetres,supportMinutes:d.durationMinutes}}});
 }
-function profiles(rows,minute){return Envelope.profiles(rows.map(normalized).filter(Boolean),minute);}
+function profiles(rows,minute,consumers=[]){return Envelope.profiles(rows.map(normalized).filter(Boolean),minute,consumers,'domain');}
 module.exports=Object.freeze({support,control,profiles});

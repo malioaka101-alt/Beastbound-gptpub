@@ -368,7 +368,7 @@ function privateStatus(s,p){
   activeWeaves:state.weaves.filter(x=>x.activeFrom<=s.world.minutes&&s.world.minutes<x.activeUntil),
   ...(state.pockets.length?{constructedPockets:state.pockets.map(x=>({...x,active:x.opened<=s.world.minutes&&s.world.minutes<x.expiresAt,contents:Custody.pocketContents(s,p,x.pocketId),expiredContentsInaccessible:s.world.minutes>=x.expiresAt})),originalPocketSource:state.firstPocket}:{}),
   ...(state.step>=5?{originalAdaptationSource:state.firstAdaptation,observedSpatialPressureExposures:state.adaptationProgress,originalLocalPressureTolerance:state.adaptationProgress===2?1:0,...(s.mechanicsVersion===2?{functionalExposure:Capability.status(p.originalRiftLocalSpatial.sessions.filter(x=>x.source.kind==='adaptation'),s.world.minutes)}:{}),otherRealmImmunity:false}:{}),
-  ...(s.mechanicsVersion===2?{intermediateStages:intermediates(s,p),scopedMastery:Mastery.foldScopes(p.originalRiftLocalSpatial.sessions,s.world.minutes),constructionScopes:WeaveCapability.profiles(p.originalRiftLocalSpatial.sessions,s.world.minutes),pocketScopes:pocketScopes(p.originalRiftLocalSpatial,s.world.minutes)}:{}),noRealmTransitGlobalSealOrPortal:true};
+  ...(s.mechanicsVersion===2?{intermediateStages:intermediates(s,p),scopedMastery:Mastery.foldScopes(p.originalRiftLocalSpatial.sessions,s.world.minutes),constructionScopes:WeaveCapability.profiles(p.originalRiftLocalSpatial.sessions,s.world.minutes,p.originalRiftLocalSpatial.sessions),pocketScopes:pocketScopes(p.originalRiftLocalSpatial,s.world.minutes)}:{}),noRealmTransitGlobalSealOrPortal:true};
 }
 // Candidate rejection or failed late replay must not leave spent stamina, RNG, or time.
 const run=(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k);

@@ -148,10 +148,14 @@ function verify(s){
 }
 function status(s){
  if(!verify(s))throw Error('Original recorded local Boundary Weaving evidence is inconsistent');
- const r=current(s),now=s.world.minutes;
+ const r=current(s),now=s.world.minutes,consumers=[];
+ if(s.mechanicsVersion===2&&r){
+  if(s.table?.riftFoldSteps&&Fold.verify(s))consumers.push(...s.table.riftFoldSteps.attempts);
+  if(s.table?.realm?.riftPockets&&require('./rift-pocket-architecture').verify(s))consumers.push(...s.table.realm.riftPockets.attempts);
+ }
  return {step:s.player.rift.step,earned:!!s.player.rift.weaveProof,
   originalAttempts:r?.attempts.length||0,strain:r?.strain||0,
-  ...(s.mechanicsVersion===2?{constructionScopes:Capability.profiles(r?.attempts||[],now)}:{}),
+  ...(s.mechanicsVersion===2?{constructionScopes:Capability.profiles(r?.attempts||[],now,consumers)}:{}),
   localLayers:(r?.attempts||[]).filter(x=>x.source.success)
    .map(x=>x.source).filter(x=>x.activeUntil>now).map(x=>({
     segmentId:x.segmentId,mode:x.mode,

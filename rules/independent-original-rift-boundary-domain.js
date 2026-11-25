@@ -159,7 +159,7 @@ function privateStatus(s,p){
  const state=replay(s,p);if(!state)throw Error('Original independent Boundary Domain source altered');
  return {privateToGM:true,earnedStep:state.step,strain:state.strain,firstDomainSeal:state.first,
   activeDomains:state.domains.filter(x=>x.opened<=s.world.minutes&&s.world.minutes<x.expires),
-  ...(s.mechanicsVersion===2?{constructionScopes:DomainCapability.profiles(p.originalRiftBoundaryDomains.rows,s.world.minutes)}:{}),
+  ...(s.mechanicsVersion===2?{constructionScopes:DomainCapability.profiles(p.originalRiftBoundaryDomains.rows,s.world.minutes,Local.verify(s,p)?p.originalRiftLocalSpatial?.sessions||[]:[])}:{}),
   noPortalOrGlobalRewrite:true};
 }
 module.exports={ORIGIN,verify,form:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>form(t,p)):form(s,p),privateStatus};

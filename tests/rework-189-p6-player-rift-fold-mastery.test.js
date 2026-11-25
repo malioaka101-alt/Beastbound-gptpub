@@ -294,4 +294,5 @@ A.equal(Anchor.orientationBonus(s,token.boundarySampleHash),0);A.equal(s.player.
 const badPrefix=structuredClone(s);delete badPrefix.table.powerPhysiology.rift.candidateRites;const badPrefixBefore=JSON.stringify(badPrefix);A.throws(()=>Sens.senseRift(badPrefix),/Original earned Rift Sense rite/);A.equal(JSON.stringify(badPrefix),badPrefixBefore);
 const scopeView=require('../rules/player-structural-depth').read(s,'rift');A.equal(scopeView.functionalScopes.pockets.length,2);A.equal(scopeView.functionalScopes.realmWalking.completedExcursions.length,1);
 A.equal(Pocket.verify(s),true);A.equal(Fold.verify(s),true);A.equal(Domain.verify(s),true);
+const constructionView=Weave.status(s).constructionScopes.find(x=>x.segmentId==='second_native_span');A.ok(constructionView.mastery.degree>=2);A.equal(constructionView.mastery.noAdditionalNumericalBenefit,true);A.equal(Domain.status(s).constructionScopes.every(x=>x.mastery.degree>=1),true);
 console.log('P6 actual native VIII Fold Domain pressure support and original V repeat construction without demotion PASS');
