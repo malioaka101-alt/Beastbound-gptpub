@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Qi Contact Assessment
 # Explicit isolated checkpoint only. No campaigns, writes or migration.
-# Assess all early independent Arcane controls and actual reserve handoffs in one batch.
+# Consolidate verified Arcane scopes and assess actual source-born early independent control.
 on:
   push:
     branches:
@@ -66,3 +66,22 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --test tests/rework-189-p6-independent-higher-architectures.test.js tests/rework-189-p6-independent-later-reserve.test.js
           node tests/rework-189-p2-early-arcane.test.js
+
+  arcane-source-born-control:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Actual independent original Core and First Circle control
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node tests/rework-189-p2-autonomous-arcane.test.js --structural-control-only
