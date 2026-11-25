@@ -30,8 +30,8 @@ const RULES_FIVE=Object.freeze({...RULES_FOUR,
 const RULES_SIX=Object.freeze({...RULES_FIVE,
  'rootward-lineage':Object.freeze({penetrance:650,structure:'ground-coupled-load-transfer-tissue',supportedChannel:'bounded-direct-soil-contact'})
 });
-// Unreleased catalogue VII calibration: no normal founding or birth can
-// reach it until the shared finite origin registry explicitly admits VII.
+// Catalogue VII: isolated candidate Deep-Basin containment and return.
+// Historical I–VI remain immutable. No live-campaign migration.
 const RULES_SEVEN=Object.freeze({...RULES_SIX,
  'deep-basin-dantian':Object.freeze({penetrance:650,structure:'enlarged-low-leakage-lower-containment-tissue',supportedChannel:'earned-lower-dantian-containment-and-return'})
 });

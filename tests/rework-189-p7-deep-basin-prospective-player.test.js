@@ -1,18 +1,7 @@
 'use strict';
-// Explicit test-only prospective registry. Do not install a runtime
-// bypass, alter the repository registry, or create a playable campaign.
-// Load the actual origin module with ONLY its finite version list expanded
-// in this isolated process, then exercise the actual source owners and
-// deterministic phenotype/birth derivation with no mocked genotype.
-const A=require('node:assert/strict'),Fs=require('node:fs'),Module=require('node:module'),Crypto=require('node:crypto');
-const path=require.resolve('../rules/congenital-origins');
-A.equal(require.cache[path],undefined);
-const source=Fs.readFileSync(path,'utf8'),old='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6]);';
-A.equal(source.split(old).length,2,'Prospective-only finite version boundary must be explicit');
-const original=new Module(path,module);original.filename=path;original.paths=module.paths;
-require.cache[path]=original;
-try{original._compile(source.replace(old,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7]);'),path);original.loaded=true;}
-catch(e){delete require.cache[path];throw e;}
+// Real finite catalogue VII registry; no test-only module loader or
+// substituted genotype. Only fresh isolated development founding allowed.
+const A=require('node:assert/strict'),Crypto=require('node:crypto');
 const O=require('../rules/congenital-origins'),G=require('../rules/grouped-potential'),H=require('../world/origin-heredity'),
  P=require('../rules/congenital-phenotype'),N=require('../scripts/new-campaign'),E=require('../engine'),
  D=require('../rules/disciplines'),Early=require('../rules/meridian-early-capability'),U=require('../rules/unified'),
@@ -20,7 +9,8 @@ const O=require('../rules/congenital-origins'),G=require('../rules/grouped-poten
  Build=require('../rules/build');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  opts={seed:912433101,slug:'p7_deep_basin_11706',mode:'guided',homeRegion:'morrowfen_basin',age:18,path:'undecided',startLocation:'crossing',constitutionCatalogueVersion:7};
-A.throws(()=>N.create(opts),/isolated development/);
+A.equal(O.supportsCatalogue(7),true);A.equal(O.supportsCatalogue(8),false);
+A.throws(()=>N.create(opts),/isolated development/);A.throws(()=>N.createIsolatedCandidate({...opts,constitutionCatalogueVersion:8}),/isolated development/);
 const s=N.createIsolatedCandidate(opts).state,cp=s.player.capabilityProfile,phen=P.playerProfile(s);
 A.equal(cp.congenitalOrigin.latentVariant.templateId,'deep-basin-dantian');
 A.equal(phen.loci.find(x=>x.templateId==='deep-basin-dantian').expression,'expressed');
@@ -56,7 +46,7 @@ for(let i=0;i<80;i++){
  A.equal(result.congenitalOrigin.abilities,undefined);
 }
 A.ok(counts.expressed>0&&counts.dormant>0&&counts.ordinary>0);
-console.log('Prospective genuine source-born Deep-Basin founder and controlled biparental expression PASS '+JSON.stringify(counts));
+console.log('Catalogue VII genuine source-born Deep-Basin founder and controlled biparental expression PASS '+JSON.stringify(counts));
 // Competent starting mundane stats and deterministic test seeds only.
 // Original actions own every actual roll, resource, stage and time.
 s.player.attributes.wis=30;s.player.skills.cultivation.rank=5;
@@ -115,4 +105,4 @@ row.source.containmentLeak.actualLoss=1;row.source.qiAfter++;row.seal=hash(row.s
 A.throws(()=>PC.verify(tamper),/containment return/);
 A.equal(Sea.deepBasinActor(JSON.parse(JSON.stringify(s))),true);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
-console.log('Prospective source-born player original foundation, awakening, 108 Gates, Sea, night and bounded return PASS');
+console.log('Catalogue VII source-born player original foundation, awakening, 108 Gates, Sea, night and bounded return PASS');

@@ -102,8 +102,9 @@ function deepBasinTransfer(input){
  return {kind,before:currentQi,after,amount:paid,limit,capacity,
   ...(kind==='intake'?{sourceRemaining:input.availableQi-paid}:{})};
 }
-// Immutable identity, never caller-provided genetic flags. Catalogue VII is
-// intentionally not yet registered. This is staged original-owner wiring.
+// Immutable identity, never caller-provided genetic flags. Catalogue VII
+// is admitted for fresh isolated candidates only; mixed expressed anatomy
+// still requires physiological reconciliation before claiming this scope.
 function deepBasinActor(s,actorId='player'){
  if(s?.mechanicsVersion!==2)return false;
  const isPlayer=actorId==='player'||actorId===s.player?.capabilityProfile?.grouped?.source?.actorId,
@@ -134,7 +135,7 @@ function nightRestored(s,actorId,currentQi,capacity,ordinaryAmount=10){
  // The original offered amount is the sole available recovery source.
  return deepBasinTransfer({kind:'intake',currentQi,capacity,ordinaryAmount,availableQi:ordinaryAmount}).amount;
 }
-// Catalogue VII prospective containment return protocol. Only an actual
+// Catalogue VII candidate containment return protocol. Only an actual
 // severe failed, bounded Sea draw-and-return check loses extra stored Qi.
 // This is not the exercise cost, damage, ordinary pressure loss, or a
 // passive calendar event. Both actor owners derive it after the original

@@ -46,19 +46,20 @@ for(let n=0;n<=50;n++)for(let q=0;q<=capacity;q+=13){
  A.ok(a.after<=capacity&&a.amount<=n&&b.amount<=n&&b.after>=0);
  if(q>=Math.ceil(n*1.5)){const c=out('maintenance',q,n);A.equal(c.before-c.after,c.amount);A.ok(c.amount>=n);}
 }
-// Catalogue version VI remains exactly historical; there is NO expression
-// or actual extra Qi from importing the staged calibration.
-A.equal(Origin.supportsCatalogue(7),false);
+// Catalogue version VI remains exactly historical; merely importing the
+// law or registering VII does not create any expressed individual or Qi.
+A.equal(Origin.supportsCatalogue(7),true);A.equal(Origin.supportsCatalogue(8),false);
 A.equal(Phenotype.rulesFor(6)['deep-basin-dantian'],undefined);
 A.equal(Sea.profile.length,1);
 A.equal(Law.deepBasinActor({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:6}}),false);
-A.throws(()=>Law.deepBasinActor({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:7}}),/Unsupported Deep-Basin/);
+A.throws(()=>Law.deepBasinActor({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:8}}),/Unsupported Deep-Basin/);
+A.throws(()=>Law.deepBasinActor({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:7}}),/Original isolated candidate player profile required/);
 A.equal(Law.nightRestored({mechanicsVersion:1},'player',12,366),10);
 A.equal(Law.nightRestored({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:6}},'player',364,366),2);
 console.log('P7 Deep-Basin staged calibration PASS: original Sea plan, successor capacity, independent outward flow, finite intake, leakage and paid maintenance; no expression or live reserve mutation');
 
 // Test the exact source-aware shared owner across candidate successor
-// capacities while catalogue VII is still intentionally unavailable.
+// capacities at a controlled source boundary independent of founding.
 // The injected registry/phenotype is only the prospective test boundary.
 {
  const Fs=require('node:fs'),Vm=require('node:vm'),m={exports:{}},deps={

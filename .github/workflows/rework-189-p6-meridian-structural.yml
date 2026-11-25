@@ -6,6 +6,7 @@ on:
       - implementation/189-capability-rework
     paths:
       - rules/meridian-shared-original-sea.js
+      - rules/congenital-origins.js
       - rules/congenital-phenotype.js
       - tests/rework-189-p7-deep-basin-prospective-player.test.js
       - rules/meridian-shared-original-advanced.js
@@ -73,7 +74,7 @@ jobs:
           node --check rules/independent-meridian-circulation.js
           node --test tests/rework-189-p6-independent-meridian-sea.test.js tests/rework-189-p6-independent-meridian-web.test.js
 
-  prospective-deep-basin:
+  catalogue-vii-deep-basin:
     if: github.ref == 'refs/heads/implementation/189-capability-rework'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -85,7 +86,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Exact isolated prospective catalogue VII founding and player chain
+      - name: Exact isolated registered catalogue VII founding and player chain
         env:
           EXPECTED_HEAD: ${{ github.sha }}
         run: |
