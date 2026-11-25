@@ -20,6 +20,7 @@ on:
       - rules/independent-original-body-living-physiques.js
       - rules/independent-original-discipline-preparation.js
       - rules/independent-candidate-skills.js
+      - world/independent-original-power-days.js
       - rules/player-scoped-application-proof.js
       - 'tests/rework-189-p6-*rift*.test.js'
       - 'tests/rework-189-p6-*soul*.test.js'

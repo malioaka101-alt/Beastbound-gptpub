@@ -77,7 +77,9 @@ test('candidate Body branches form in real non-linear order; VII needs all three
  A.equal(step(7,'sustain').confirmedMaintenance,true);A.equal(s.rations,0);A.equal(s.foodDebits.length,1);
  A.equal(living.privateStatus(s,get()).constitutionMaintenance.currentlyObserved,true);
  const proof=get().originalBodyLivingPhysiques.sessions.at(-1).source;A.equal(proof.maintainedUntil,proof.minute+proof.actualMinutes+120);
- choose('success');w=witness(7,'sustain');snap=JSON.stringify(s);A.throws(()=>living.work(s,w),/occupies/);A.equal(JSON.stringify(s),snap);
+ choose('success');w=witness(7,'sustain');snap=JSON.stringify(s);A.throws(()=>living.work(s,w),/ration/);A.equal(JSON.stringify(s),snap);
+ s.rations=1;const skillBefore=Skills.timeline(get()).read(),maxBefore=phys().maxStamina,staminaBefore=phys().stamina;choose('refuse');A.equal(living.work(s,witness(7,'sustain')).independentlyAccepted,false);A.equal(s.rations,1);A.equal(phys().stamina,staminaBefore);
+ choose('success');A.equal(living.work(s,witness(7,'sustain')).confirmedMaintenance,true);A.equal(s.rations,0);A.equal(phys().stamina,staminaBefore-2);A.equal(phys().maxStamina,maxBefore);A.deepEqual(Skills.timeline(get()).read(),skillBefore);A.equal(living.privateStatus(s,get()).constitutionMaintenance.confirmedCareAttempts,2);A.equal(living.verify(s,get()),true);
  A.equal(JSON.stringify(get().originalBodyOrganCycleThree),frozen);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
  const bad=structuredClone(get());bad.originalBodyLivingPhysiques.sessions.find(x=>x.source.kind==='work').source.candidateResponse.adaptationPermille++;
  A.equal(living.verify(s,bad),false);

@@ -310,6 +310,40 @@ function applicationKind(origin){
   origin===A.FIELD?'pulse':origin===A.REVOKE?'revoke':null;
 }
 const ApplicationMastery=require('./independent-soul-body-application-mastery');
+const PERCEPTION='gm-witnessed-independent-own-soul-perception-v1';
+// Actual Phase III+ self sensing retains the verified Threading support.
+// No new art, foreign signature, advancement points or additional reserve.
+function perceptionSpec(p,rank){
+ const own=require('./first-stage-senses').ownSoulPerceptionSpec(p.mechanicalFoundation.baselineAttributes.wis,rank,true);
+ return {dc:own.dc,modifier:own.modifier,reserve:own.reserveCost,minutes:own.minutes};
+}
+function perceptionEvidence(s,p,state,q){
+ if(s.mechanicsVersion!==2||state.stage<3||q.kind!=='perception'||q.perceptionProtocol!==1||
+  q.phase!==state.stage||q.formationSeal!==state.predecessor||q.plannedMinutes!==6||
+  q.noOtherIdentityAccess!==true||q.skillBefore!==undefined||q.skillAfter!==undefined||
+  !int(q.candidateSkillRank,0,5)||!Places.location(s,q.site))return false;
+ if(p.originalRiftRealmJourney&&require('./independent-original-rift-realm-walking').awayDuring(p,q.minute,q.minute+q.actualMinutes))return false;
+ if(q.offscreenOpportunity!==undefined){
+  return q.witness===undefined&&q.minute===q.day*1440+600&&s.world.minutes>=(q.day+1)*1440&&
+   q.offscreenOpportunity.privatePhysicalSite===q.site&&eq(q.shift,q.offscreenOpportunity.originalShiftProof)&&
+   q.originalSceneHash===hash(q.offscreenOpportunity)&&q.witnessHash===q.originalSceneHash&&
+   require('../world/independent-original-power-days').verifyEvidence(s,p,q)===true;
+ }
+ const w=q.witness,d=w?.details;
+ return w?.type==='story'&&prose(w.text,16)&&w.day===q.day+1&&w.time===E.clock({world:{minutes:q.minute}})&&
+  d?.origin===PERCEPTION&&d.actorId===p.actorId&&d.location===q.site&&d.formationSeal===state.predecessor&&
+  d.selfOnly===true&&d.noOtherIdentityAccess===true&&q.witnessHash===hash(w);
+}
+function perceptionCheck(roll,sp){return Core.resolvedCheck(roll,sp.modifier,sp.dc,false);}
+function perceptionRow(s,p,state,q){
+ const sp=perceptionSpec(p,q.candidateSkillRank),rng={rngState:p.rngState},chance=Early.chance(p),choice=Core.die(rng,100),accepted=choice<=chance,
+  check=accepted?perceptionCheck(Core.die(rng,20),sp):null;
+ return {...q,rngBefore:p.rngState,rngAfter:rng.rngState,personality:p.personality,fatigue:p.fatigue,chance,choice,accepted,check,
+  actualMinutes:accepted?sp.minutes:5,energyBefore:state.energy,energyAfter:state.energy-(accepted?sp.reserve:0),
+  stabilityBefore:state.stability,stabilityAfter:state.stability,staminaBefore:q.staminaBefore,staminaAfter:q.staminaBefore,
+  ownPatternObserved:!!check?.success};
+}
+
 function applicationPlan(s,p,state,q,history){
  const A=require('./soul-ethical-applications'),d=q.witness?.details,kind=q.kind,
   phase={healing:4,imprint:5,revoke:5,pulse:6}[kind];
@@ -417,6 +451,18 @@ function replay(s,p,system,base){
     q.capacity!==state.capacity||q.energyAfter!==Math.min(state.capacity,state.energy+(system==='arcane'?12:3))||
     q.energyAfter<=state.energy)return null;
    nights.add(night.seal);state.energy=q.energyAfter;state.lastEnd=q.endMinute;continue;
+  }
+  if(candidate&&q.origin===APPLICATION&&q.kind==='perception'){
+   if(system!=='soul'||!int(q.minute,state.lastEnd,s.world.minutes)||!int(q.day,state.lastDay+(q.offscreenOpportunity?1:0))||q.day!==Math.floor(q.minute/1440)||
+    !Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||used.has(q.witnessHash)||!int(q.rngBefore,1,4294967295)||q.personality!==p.personality||!int(q.fatigue,0,100)||
+    q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||q.candidateSkillRank!==timeline.before('cultivation',q.minute).rank||
+    !int(q.staminaBefore)||!eq(q.woundsBefore,[0,0,0])||!eq(q.woundsAfter,q.woundsBefore)||!perceptionEvidence(s,p,state,q))return null;
+   const sp=perceptionSpec(p,q.candidateSkillRank),rng={rngState:q.rngBefore},choice=Core.die(rng,100),accepted=choice<=q.chance,
+    check=accepted?perceptionCheck(Core.die(rng,20),sp):null;
+   if(state.energy<sp.reserve||q.energyBefore!==state.energy||q.energyAfter!==state.energy-(accepted?sp.reserve:0)||q.stabilityBefore!==state.stability||q.stabilityAfter!==state.stability||
+    q.choice!==choice||q.accepted!==accepted||!eq(q.check,check)||q.rngAfter!==rng.rngState||q.actualMinutes!==(accepted?sp.minutes:5)||q.minute+q.actualMinutes>s.world.minutes||
+    q.staminaAfter!==q.staminaBefore||q.ownPatternObserved!==!!check?.success)return null;
+   state.energy=q.energyAfter;state.lastDay=q.day;state.lastEnd=q.minute+q.actualMinutes;used.add(q.witnessHash);history.push(row);continue;
   }
   if(q.origin===APPLICATION){
    if(system!=='soul'||!int(q.minute,state.lastEnd,s.world.minutes)||
@@ -700,6 +746,55 @@ function application(s,{actorId,witnessIndex,minutes,id,summary,memoryIndex,radi
  return {actorId,kind,independentlyAccepted:accepted,completed:accepted&&(sp.dc===null||check?.success),
   elapsedMinutes:q.actualMinutes,noOtherPersonsMemoryOrSoulAccess:true,privateToGM:true};
 }
+// Use the existing Third-to-Higher reserve handoff, including when the
+// first application precedes any Fourth formation. No second balance.
+function performPerception(s,p,body,{minute,site,shift,witness,offscreenOpportunity,originalShiftHash},offscreen=false){
+ const Skills=require('./independent-candidate-skills'),base=prior(s,p,'soul'),old=p[keys.soul],state=base&&replay(s,p,'soul',base),
+  day=Math.floor(minute/1440);
+ if(!state||state.lastEnd>minute||old?.sessions.length>=960||!Skills.verifySources(s,p)||
+  !Skills.timeline(p).available(minute,minute+6)||body.status!=='ok'||body.wounds.some(x=>x!==0)||
+  (offscreen&&(Early.candidateUsedDay(p)>=day||state.lastDay>=day)))return null;
+ const root=!old?seed(s,p,'soul',base,minute):null;
+ if(!old&&!root)return null;
+ const rank=Skills.at(p,'soul',minute).rank,sp=perceptionSpec(p,rank);
+ if(state.energy<sp.reserve)return null;
+ const r=old||{origin:ORIGIN,system:'soul',priorSeal:base.seal,candidateHandoff:root,sessions:[]},
+  q={origin:APPLICATION,system:'soul',kind:'perception',perceptionProtocol:1,actorId:p.actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
+   minute,day,site,shift:structuredClone(shift),plannedMinutes:sp.minutes,phase:state.stage,formationSeal:state.predecessor,noOtherIdentityAccess:true,
+   candidateSkillRank:rank,staminaBefore:body.stamina,woundsBefore:[...body.wounds],woundsAfter:[...body.wounds],
+   ...(offscreen?{offscreenOpportunity,originalShiftHash,originalSceneHash:hash(offscreenOpportunity),witnessHash:hash(offscreenOpportunity)}:{witness,witnessHash:hash(witness)})};
+ if(r.sessions.some(x=>x.source.witnessHash===q.witnessHash))return null;
+ const source=perceptionRow(s,p,state,q);
+ // On a witnessed action the interval is not complete yet; the replay
+ // after the real time advance validates it. Offscreen time already elapsed.
+ if(!perceptionEvidence(s,p,state,source))return null;
+ const before=p.rngState;
+ r.sessions.push({source,seal:hash(source)});p[keys.soul]=r;p.rngState=source.rngAfter;
+ if(!offscreen){E.advance(s,source.actualMinutes);World.finalizeTime(s,minute);}
+ try{if(!verify(s,p,'soul')||!Skills.verifySources(s,p))throw Error('Independent Soul perception failed source replay');}
+ catch(e){r.sessions.pop();if(!old)delete p[keys.soul];p.rngState=before;throw e;}
+ return {actorId:p.actorId,kind:'original-own-soul-perception',independentlyAccepted:source.accepted,completed:source.ownPatternObserved,
+  elapsedMinutes:source.actualMinutes,actualReserveSpent:source.energyBefore-source.energyAfter,noAdditionalTime:offscreen,privateToGM:true,noOtherIdentityAccess:true};
+}
+function perceive(s,{actorId,witnessIndex,...extra}={}){
+ if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||!int(witnessIndex,0,s.log.length-1))throw Error('Actual individual Soul perception witness required');
+ const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],body=s.table?.combatants?.['npc_'+p?.id],
+  minute=s.world.minutes,day=Math.floor(minute/1440),site=s.world.location,present=p&&Presence.resolve(w,actorId,site,day,minute%1440);
+ if(!p||!People.verify(w,p)||p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||!present?.presence||
+  body?.npcOrigin?.actorId!==actorId||s.battle||s.encounter||s.world.planeId&&s.world.planeId!=='mortal'||s.table?.activeTacticalPursuit||minute%1440+6>1440)
+  throw Error('Actual present independent Soul practitioner required');
+ const result=performPerception(s,p,body,{minute,site,shift:present.presence,witness:structuredClone(s.log[witnessIndex])});
+ if(!result)throw Error('Verified Soul structure, fresh personal witness, reserve and available interval required');
+ return result;
+}
+function afterSoulDaily(s,ctx){
+ const p=ctx.actor,day=ctx.workDay;
+ if(s.mechanicsVersion!==2||!p.originalSoulLatticeThree?.formed||s.world.minutes!==(day+1)*1440||
+  ctx.dailyActivity?.action!=='practice'||ctx.dailyActivity?.focus!=='soul'||ctx.condition?.workAndOrdinaryPracticeBlocked||
+  !ctx.body?.npcOrigin?.seal)return null;
+ const x=require('../world/independent-original-power-days').opportunityEvidence(ctx,'soul');
+ return performPerception(s,p,ctx.body,{minute:day*1440+600,site:ctx.site,shift:ctx.originalShift,offscreenOpportunity:x,originalShiftHash:ctx.originalShiftHash},true);
+}
 function afterCandidateNight(s,p,night,system,sourceKind){
  const r=p?.[keys[system]];if(!r)return null;
  const state=replay(s,p,system,prior(s,p,system));if(!state)throw Error('Original higher candidate architecture required');
@@ -744,4 +839,4 @@ function privateStatus(s,p,system){
    stage:Number(stage),name:system==='arcane'?Number(stage)===4?'Dynamic Architecture':Arcane.SPEC[stage].name:Soul.SPEC[stage].name,
    points:r.points,strain:r.strain,...(r.architecture?{architecture:structuredClone(r.architecture)}:{}),...(r.identity?{identity:structuredClone(r.identity)}:{}),formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
 }
-module.exports={ORIGIN,NIGHT,APPLICATION,verify,work:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k),afterNight,afterCandidateNight,privateStatus,arcaneControlAccount,afterDaily,usedDay,application:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>application(t,p,k)):application(s,p,k),controlWork:(s,p)=>Core.atomic(s,t=>controlWork(t,p))};
+module.exports={ORIGIN,NIGHT,APPLICATION,PERCEPTION,perceive:(s,p)=>Core.atomic(s,t=>perceive(t,p)),afterSoulDaily,verify,work:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k),afterNight,afterCandidateNight,privateStatus,arcaneControlAccount,afterDaily,usedDay,application:(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>application(t,p,k)):application(s,p,k),controlWork:(s,p)=>Core.atomic(s,t=>controlWork(t,p))};

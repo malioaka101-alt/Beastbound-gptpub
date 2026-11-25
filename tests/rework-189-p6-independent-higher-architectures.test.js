@@ -30,7 +30,7 @@ function fixture(system,{intelligence=20}={}){
  let owner;const ctrl={history:true};
  const deps={'node:crypto':Crypto,'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./build':Build,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
  './independent-original-discipline-preparation':{chance:()=>59,candidateUsedDay:p=>Math.max(5,p[key]?.sessions?.findLast(x=>[owner.ORIGIN,'candidate-independent-arcane-structural-control-v1'].includes(x.source.origin))?.source.day??-1)},
- './independent-original-arcane-matrix-three':{ORIGIN:origin,verify:()=>true},'./independent-original-soul-lattice-three':{verify:()=>true},
+ './first-stage-senses':require('../rules/first-stage-senses'),'./independent-original-arcane-matrix-three':{ORIGIN:origin,verify:()=>true},'./independent-original-soul-lattice-three':{verify:()=>true},
  './independent-arcane-tissue-source':Tissue,'./arcane-dynamic-architecture':Dynamic,'./arcane-higher-circles':Arcane,'./soul-higher-architecture':Soul,'./soul-ethical-applications':require('../rules/soul-ethical-applications'),'./higher-architecture-shared-original-law':Law,
  '../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>ctrl.history},'../world/lived-places':{location:()=>({biome:'settlement'})},
  './arcane-architecture-depth':Depth,'./soul-identity-depth':Identity,'./independent-later-reserve-handoff':Night,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p,system)},'../world/independent-original-power-days':{},'./independent-original-basic-techniques':{ORIGIN:'study',rows:()=>[]},'./independent-arcane-external-mana':{ORIGIN:'external'}};
@@ -1213,4 +1213,20 @@ test('standing calibrated field station enables independently chosen Fifth resea
  const next=Math.floor(s.world.minutes/1440),ctx=context(next);s.world.minutes=(next+1)*1440;
  A.equal(Station.at(s,get(),{day:next,minute:next*1440+600,site:'crossing',offscreenOpportunity:dailyProofs.get(next)}),null);
  console.log('P6 controlled standing field station Fifth formation and historical withdrawal replay PASS');
+});
+
+test('Soul retained private own perception uses one authoritative reserve, including elapsed independent practice',()=>{
+ const {s,get,phys,owner,choose,status,rows,formation,dailyProofs}=fixture('soul');
+ function w(){Core.event(s,'story','Actual witnessed private own-pattern perception, without other soul access.',{origin:owner.PERCEPTION,actorId:get().actorId,location:s.world.location,formationSeal:formation.seal,selfOnly:true,noOtherIdentityAccess:true});return {actorId:get().actorId,witnessIndex:s.log.length-1};}
+ choose('refuse');const prior=JSON.stringify(get().originalSoulLatticeThree),clock=s.world.minutes,stock=phys().stamina;
+ A.equal(owner.perceive(s,w()).independentlyAccepted,false);A.equal(s.world.minutes,clock+5);A.equal(status().currentEnergy,28);
+ choose('success');const args=w();A.equal(owner.perceive(s,args).completed,true);A.equal(status().currentEnergy,26);A.equal(s.world.minutes,clock+11);A.equal(phys().stamina,stock);
+ A.equal(rows().at(-1).source.skillBefore,undefined);A.equal(rows().at(-1).source.formationSeal,formation.seal);
+ const frozen=JSON.stringify(s);A.throws(()=>owner.perceive(s,args));A.equal(JSON.stringify(s),frozen);
+ const wrong=structuredClone(get()),r=wrong.originalSoulHigherArchitecture.sessions.at(-1);r.source.formationSeal='foreign';r.seal=hash(r.source);A.equal(owner.verify(s,wrong,'soul'),false);
+ const day=Math.floor(s.world.minutes/1440)+1;s.world.minutes=(day+1)*1440;choose('success');
+ const shift={hash:'shift'},proof={privatePhysicalSite:'crossing',originalShiftProof:shift};dailyProofs.set(day,proof);
+ const minute=s.world.minutes,result=owner.afterSoulDaily(s,{actor:get(),body:phys(),workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',dailyActivity:{action:'practice',focus:'soul'},condition:{}});
+ A.equal(result.completed,true);A.equal(result.noAdditionalTime,true);A.equal(s.world.minutes,minute);A.equal(status().currentEnergy,24);A.equal(s.rngState,777);A.equal(s.player.soulReserve,99);A.equal(JSON.stringify(get().originalSoulLatticeThree),prior);
+ A.equal(owner.verify(s,get(),'soul'),true);A.equal(owner.afterSoulDaily(s,{actor:get(),body:phys(),workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',dailyActivity:{action:'practice',focus:'soul'},condition:{}}),null);
 });
