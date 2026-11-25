@@ -146,7 +146,14 @@ test('all four independent early Arcane controls conserve the active reserve acr
  const R=load('../rules/capability-response',{'./potential-mechanics':{readForActor:()=>({available:true,score:9})}});
  const Shared=load('../rules/arcane-structural-control',{'./core':Core,'../engine':E,'./capability-response':R,'./higher-architecture-shared-original-law':Law,'./build':Build,'./arcane-architecture-depth':Depth,'./scoped-capability-mastery':require('../rules/scoped-capability-mastery'),'node:crypto':Crypto,'./arcane-higher-circles':Arcane,'./arcane-shared-original-circle-two':require('../rules/arcane-shared-original-circle-two'),'./arcane-shared-original-matrix':require('../rules/arcane-shared-original-matrix')});
  let Night,second,third,higher;
- const controlDeps={'./arcane-structural-control':Shared,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto,'../world/lived-places':places,'../world/person-presence':presence,'./independent-candidate-skills':Skills,'./independent-original-discipline-preparation':early};
+ // Controlled original day source fixture. The actual world-owner verifier is
+ // exercised in the separate source-born assessment, not substituted here.
+ const dailyProofs=new Map(),offscreen={
+  opportunityEvidence:(ctx,kind)=>structuredClone(dailyProofs.get(ctx.workDay)),
+  verifyEvidence:(_s,_p,q)=>JSON.stringify(q.offscreenOpportunity)===JSON.stringify(dailyProofs.get(q.day))&&
+   q.originalShiftHash==='shift'&&q.originalSceneHash===hash(q.offscreenOpportunity)
+ };
+ const controlDeps={'../world/independent-original-power-days':offscreen,'./arcane-structural-control':Shared,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto,'../world/lived-places':places,'../world/person-presence':presence,'./independent-candidate-skills':{...Skills,verifySources:(state,a)=>verify(state,a)},'./independent-original-discipline-preparation':early};
  Object.defineProperty(controlDeps,'../world/independent-arcane-night-mana',{get:()=>Night});
  const Control=load('../rules/independent-arcane-structural-control',controlDeps);
  const handoffDeps={'node:crypto':Crypto,'./build':Build,'../world/independent-meridian-night-qi':night};Object.defineProperty(handoffDeps,'../world/independent-arcane-night-mana',{get:()=>Night});
@@ -187,6 +194,32 @@ test('all four independent early Arcane controls conserve the active reserve acr
  A.equal(second.afterDaily(s,ctx).completed,true);A.equal(get().originalArcaneCircleTwo.candidateHandoff.balance,energy);A.equal(JSON.stringify({early:earlyRecord(),core:get().originalArcaneCore}),oldEarly);
  train('dual');nextDay();choose('success');const oldSecond=JSON.stringify(get().originalArcaneCircleTwo),balance=get().originalArcaneCircleTwo.manaRemaining;
  Object.assign(ctx,{actor:get(),body:phys(),workDay:Math.floor(s.world.minutes/1440)});s.world.minutes+=180;A.equal(third.afterDaily(s,ctx).completed,true);A.equal(get().originalArcaneMatrix.candidateHandoff.balance,balance);
+ // The actor has earned Matrix but has not yet exercised its scope.
+ // Existing earlier scopes already have IX, so autonomous basic work
+ // can only select the actual unpractised Matrix.
+ function privateDay(kind){
+  nextDay();choose(kind);
+  const day=Math.floor(s.world.minutes/1440),a=get(),b=phys(),shift={hash:'shift'},
+   proof={origin:'controlled-original-day-fixture',privatePhysicalSite:'crossing',originalShiftProof:shift,day,actorId:a.actorId};
+  dailyProofs.set(day,proof);
+  const dayCtx={actor:a,body:b,workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
+  s.world.minutes=(day+1)*1440;
+  const clock=s.world.minutes,rng={rngState:a.rngState},reserve=a.originalArcaneMatrix.manaRemaining,stamina=b.stamina,log=JSON.stringify(s.log);
+  Core.die(rng,100);if(kind!=='refuse')Core.die(rng,20);
+  const result=Control.afterDaily(s,dayCtx),q=a.originalArcaneMatrix.sessions.at(-1).source;
+  A.ok(result);A.equal(q.scope.application,'matrix');A.equal(q.exercise.mode,'basic');A.equal(q.witness,undefined);
+  A.equal(q.accepted,kind!=='refuse');A.equal(a.rngState,rng.rngState);A.equal(s.world.minutes,clock);
+  A.equal(a.originalArcaneMatrix.manaRemaining,reserve-(q.accepted?q.plan.manaSpent:0));
+  A.equal(b.stamina,stamina-(q.accepted?q.plan.staminaSpent:0));A.equal(JSON.stringify(s.log),log);
+  A.equal(s.player.mana,99);A.equal(s.rngState,777);A.equal(verify(s,a),true);
+  A.equal(Control.afterDaily(s,dayCtx),null);
+  const forged=structuredClone(a),row=forged.originalArcaneMatrix.sessions.at(-1);
+  row.source.offscreenOpportunity.privatePhysicalSite='foreign';row.source.witnessHash=hash(row.source.offscreenOpportunity);row.source.originalSceneHash=row.source.witnessHash;row.seal=hash(row.source);
+  A.equal(third.verify(s,forged),false);
+ }
+ privateDay('refuse');privateDay('success');privateDay('success');
+ A.equal(Control.allProfiles(get(),[],s.world.minutes).find(x=>x.scope.application==='matrix').degree,3);
+ console.log('P6 controlled autonomous basic Arcane regulation, refusal, repeat and forged private opportunity PASS');
  train('matrix');A.equal(JSON.stringify(get().originalArcaneCircleTwo),oldSecond);A.equal(JSON.stringify({early:earlyRecord(),core:get().originalArcaneCore}),oldEarly);
  A.equal(Control.allProfiles(get(),[],s.world.minutes).length,4);A.equal(verify(s,get()),true);
  const bad=structuredClone(get());const last=bad.originalArcaneMatrix.sessions.at(-1);last.source.energyAfter++;last.seal=hash(last.source);A.equal(third.verify(s,bad),false);
