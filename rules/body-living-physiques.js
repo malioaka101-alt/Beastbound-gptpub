@@ -56,7 +56,36 @@ function scene(s,index,origin,cycle){
   throw Error('Original individual physically examined body and local conditions have not been witnessed');
  return structuredClone(e);
 }
-function verify(s){
+// The same bounded method is knowledge for either a player or a living
+// independent actor, never another person's biological formation.
+function historicalAdaptiveTechnique(s,minute,seal){
+ if(s.mechanicsVersion!==2||!I(minute,0,s.world.minutes)||typeof seal!=='string')return null;
+ const rows=s.table?.bodyRefinement?.living?.cycles?.[6]?.expressions||[],row=rows.find(x=>x.seal===seal);
+ const composition=Proof.M.completedBodyMethod(rows,row,minute);
+ if(!composition||!verify(s,seal))return null;
+ return {originalSourceHash:seal,learnedAtMinute:row.source.minute+row.source.actualMinutes,composition};
+}
+function adaptiveLearning(s,history,q,live=false){
+ const v=Proof.M.variation(q,'body'),eligible=s.mechanicsVersion===2&&q.kind==='assume'&&v&&v!==false&&
+  !history.some(row=>Proof.M.completedBodyMethod(history,row,q.minute)?.method===v.method);
+ if(!eligible){
+  if(q.manuscriptGuidance!==undefined||q.techniqueAptitude!==undefined)throw Error('Unexpected adaptive technique learning proof');
+  return 0;
+ }
+ if(!live&&q.manuscriptGuidance===undefined&&q.techniqueAptitude===undefined)return 0;
+ const T=require('./technique-architecture'),actor={actorId:s.player?.capabilityProfile?.grouped?.source?.actorId},composition={method:v.method};
+ if(live){
+  const page=T.techniqueGuidance(s,actor,'body_adaptive_control','composed',q.minute,composition);
+  if(page)q.manuscriptGuidance=page;
+  q.techniqueAptitude=T.aptitude(s,'body',page?'acquisition':'invention');
+ }
+ const proof=q.manuscriptGuidance===undefined?null:T.techniqueGuidance(s,actor,'body_adaptive_control','composed',q.minute,composition,q.manuscriptGuidance);
+ if(q.manuscriptGuidance!==undefined&&!proof)throw Error('Altered original adaptive control manuscript');
+ const a=q.techniqueAptitude===undefined?null:T.aptitude(s,'body',proof?'acquisition':'invention');
+ if(a&&!Proof.eq(a,q.techniqueAptitude))throw Error('Altered original adaptive technique aptitude');
+ return (proof?.bonus??0)+(a?.modifier??0);
+}
+function verify(s,through=null){
  const b=s.player?.body,r=s.table?.bodyRefinement?.living;
  if(!r){
   if(!b?.cycles||b.cycles.slice(3).some(x=>x!=='Nerve-Sense Cycle'))return false;
@@ -220,7 +249,13 @@ function verify(s){
    if(!Array.isArray(rec.expressions))return false;
    let last=null,lastReleaseMinute=null;
    const releases=new Set(),history=[];let expressionEnd=0;
-   for(const item of rec.expressions){
+   let expressionRows=rec.expressions;
+   if(through!==null){
+    const i=expressionRows.findIndex(x=>x.seal===through);
+    if(s.mechanicsVersion!==2||i<0||!Proof.M.completedBodyMethod(expressionRows,expressionRows[i],s.world.minutes))return false;
+    expressionRows=expressionRows.slice(0,i+1);
+   }
+   for(const item of expressionRows){
     const a=item?.source;
     if(item?.origin!==ORIGIN||item.seal!==digest(a)||
      a?.origin!==ORIGIN||
@@ -239,10 +274,11 @@ function verify(s){
       const historicalStrain=ordered.filter(t=>t.t.source.minute+t.t.source.minutes<=a.minute).reduce((n,t)=>t.kind==='work'?Math.min(100,n+t.t.source.strainAdded):t.kind==='care'?t.t.source.after:t.kind==='repeat'?t.t.source.afterStrain:n,0);
       if(a.sourceStrain!==historicalStrain)return false;
       const mode=Law.adaptiveSpec(a.duration,a.sourceCon,a.sourceRank,a.sourceStrain);
-      if(!Proof.replay(a,mode.modifier,Proof.dc(mode.dc,a))||!a.woundRiskRecorded&&!Proof.eq(a.woundsBefore,a.woundsAfter))return false;
-     }else if(a.masteryProtocol!==1||a.masteryControl!==undefined||a.adaptationResolution!==undefined||a.witness.details.voluntarySelfWithdrawal!==true||!Proof.eq(a.woundsBefore,a.woundsAfter))return false;
+      let learning;try{learning=adaptiveLearning(s,history,a);}catch{return false;}
+      if(!Proof.replay(a,mode.modifier+learning,Proof.dc(mode.dc,a))||!a.woundRiskRecorded&&!Proof.eq(a.woundsBefore,a.woundsAfter))return false;
+     }else if(a.manuscriptGuidance!==undefined||a.techniqueAptitude!==undefined||a.masteryProtocol!==1||a.masteryControl!==undefined||a.adaptationResolution!==undefined||a.witness.details.voluntarySelfWithdrawal!==true||!Proof.eq(a.woundsBefore,a.woundsAfter))return false;
      history.push(item);
-    }else if(a.masteryControl!==undefined||a.adaptationResolution!==undefined)return false;
+    }else if(a.masteryControl!==undefined||a.adaptationResolution!==undefined||a.manuscriptGuidance!==undefined||a.techniqueAptitude!==undefined)return false;
     expressionEnd=Math.max(expressionEnd,a.minute+1);
     if(a.kind==='assume'){
      if(!winning||a.witness.details?.origin!==ASSUME||
@@ -674,7 +710,13 @@ function assume(s,p={}){
  const proof=candidate?{accepted:true,actualMinutes:1,earned:{formationSeal:r.transition.seal},site:s.world.location,sourceCon,sourceRank,sourceStrain,woundsBefore:[...s.table.combatants.player.wounds],rngBefore:s.rngState}:null;
  const resolution=candidate?Proof.resolution(Proof.prefix(r.expressions,s.world.minutes),{...proof,kind:'assume',duration:p.minutes,minute:s.world.minutes,witness},'body'):null;
  if(candidate&&!resolution)throw Error('Actual earlier stabilised Adaptive Physique and changed bounded environment required');
- if(candidate)mode.dc=Proof.dc(mode.dc,resolution);
+ if(candidate){
+  mode.dc=Proof.dc(mode.dc,resolution);
+  const learning={kind:'assume',minute:s.world.minutes,witness};
+  mode.modifier+=adaptiveLearning(s,Proof.prefix(r.expressions,s.world.minutes),learning,true);
+  if(learning.manuscriptGuidance)proof.manuscriptGuidance=learning.manuscriptGuidance;
+  if(learning.techniqueAptitude)proof.techniqueAptitude=learning.techniqueAptitude;
+ }
  if(!I(s.player.stamina,spent,100000))
   throw Error('The original stamina pool cannot support that measured adaptive duration');
  const start=s.world.minutes;s.player.stamina-=spent;
@@ -1028,7 +1070,7 @@ function status(s){
   noFreeBeastTraitOrAutomaticMedicine:true};
 }
 module.exports={ORIGIN,MAP,WORK,FORM,CARE,ASSUME,RELEASE,SUSTAIN,
- TISSUE,TISSUE_WORK,TISSUE_CARE,TISSUE_FOOTING,REPEAT,SPEC,
+ TISSUE,TISSUE_WORK,TISSUE_CARE,TISSUE_FOOTING,REPEAT,SPEC,historicalAdaptiveTechnique,
  map:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>map(t,p)):map(s,p),work:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>attempt(t,p,'work')):attempt(s,p,'work'),care:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>attempt(t,p,'care')):attempt(s,p,'care'),
  complete:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>complete(t,p)):complete(s,p),intermediates,repeat:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>repeat(t,p)):repeat(s,p),assume:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>assume(t,p)):assume(s,p),release:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>release(t,p)):release(s,p),sustain:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>sustain(t,p)):sustain(s,p),tissueMap,tissueFooting,
  sceneSupport,recordSceneSupport,

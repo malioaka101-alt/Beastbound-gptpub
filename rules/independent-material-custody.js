@@ -79,6 +79,7 @@ function authorIdentity(s,id){
 }
 function playerLearnedManuscript(s,id,mode,minute,seal,designId){
  if(id==='cultivation_method'&&mode==='composed')return require('./cultivation-methods').historicalPlayer(s,designId,minute,seal);
+ if(id==='body_adaptive_control'&&mode==='composed')return designId===undefined?require('./body-living-physiques').historicalAdaptiveTechnique(s,minute,seal):null;
  if(mode===null){
   if(designId!==undefined)return null;
   const known=id==='qi_strike'?require('./meridian-qi-strike').candidateLearned(s):

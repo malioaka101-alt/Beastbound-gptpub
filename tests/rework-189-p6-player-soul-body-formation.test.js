@@ -157,6 +157,22 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
   require('../engine').advance(s,10);require('../rules/world').finalizeTime(s,holdStart);
   const rng=s.rngState,rev=Phys.release(s,{witnessIndex:witness(s,Phys.RELEASE,{cycle:6,observedReturn:phrase,independentFailureLimit:phrase,voluntarySelfWithdrawal:true,completedVariationSeal:activation.seal,observedBoundedVariation:variation,actualBoundedVariationCompleted:true,actualObservedControlReturn:phrase})});
   A.equal(rev.released,true);A.equal(s.rngState,rng);A.equal(bodyView().degree,degree);A.equal(Phys.verify(s),true);
+  const release=s.table.bodyRefinement.living.cycles[6].expressions.at(-1),known={originalSourceHash:release.seal,learnedAtMinute:s.world.minutes,composition:{method}};
+  A.deepEqual(Phys.historicalAdaptiveTechnique(s,s.world.minutes,release.seal),known);
+  A.equal(Phys.historicalAdaptiveTechnique(s,s.world.minutes-1,release.seal),null);
+  A.equal(Phys.historicalAdaptiveTechnique(s,s.world.minutes,activation.seal),null);
+  if(degree===3)A.equal(activation.source.techniqueAptitude,undefined);
+  else A.equal(activation.source.techniqueAptitude.kind,'invention');
+  if(degree===5){
+   // Actual original player authored page from completed safe return,
+   // without a fabricated separate creation design or new physiology.
+   const page=JSON.parse(JSON.stringify(s)),M=require('../rules/independent-material-custody'),actor=page.player.capabilityProfile.grouped.source.actorId;
+   rest(page,3);page.player.inventory.marsh_reed=1;
+   const ix=witness(page,M.MANUSCRIPT_WRITE,{actorId:actor,decision:'accepted',techniqueId:'body_adaptive_control',variationMode:'composed',learnedSourceHash:release.seal,actualWrittenPage:phrase,actualToolsAndReed:phrase,independentAuthorReply:phrase,ownMethodAndVoluntaryWriting:true,noActivePowerOrAutomaticLearning:true});
+   const out=M.manuscriptAction(page,{actorId:actor,witnessIndex:ix});A.equal(out.created,true);
+   const owned=M.ownedManuscript(page,actor,actor,out.manuscriptId);
+   A.deepEqual(owned.composition,{method});A.equal(owned.learnedSourceHash,release.seal);A.equal(page.player.inventory.marsh_reed||0,0);
+  }
  }
  A.equal(bodyView().currentlyApplicable,true);A.equal(s.player.body.cycles.length,7);
  console.log('P6 native isolated Body I–VII, paired functional trials, alternative application control, three bridges and shared intrinsic projection PASS');
