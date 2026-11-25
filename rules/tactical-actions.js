@@ -357,12 +357,15 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
  const arcaneOpportunity=d.independentArcaneContactOpportunity!==undefined;
  const arcaneMovingTarget=arcaneOpportunity&&d.independentArcaneContactOpportunity.movingTargetContact!==undefined,
   arcaneConcurrent=arcaneOpportunity&&d.independentArcaneContactOpportunity.concurrentContact!==undefined;
- if(arcaneOpportunity&&((arcaneConcurrent?enemyAction!=='strike'||em!==0n:arcaneMovingTarget?enemyAction!=='retreat'||em!==1000n:enemyAction!=='hold'||em!==0n)||pm!==0n||companion||f.playerCover||['contactSchedule','obstruction','localMovement','localQiAmplification','physicalCoverInterception','humanWarningOpportunity','partnerOpportunity','partnerInterpositionWitness','standardScope','parleyEvidence','nonhostilityCue','containmentCalibration'].some(k=>d[k]!==undefined)))throw Error('Independent Arcane wildlife contact requires actual hold, retreat endpoint or reachable stationary strike and isolated interfaces');
+ const interfaceLaw=require('./tactical-independent-wild-contact').compatibleInterface,
+  interfaceContext={intent,enemyAction,pm,em,companion,cover:f.playerCover,details:d};
+ if(arcaneOpportunity&&!interfaceLaw({...interfaceContext,opportunity:d.independentArcaneContactOpportunity,
+  extraConflicts:['parleyEvidence','nonhostilityCue','containmentCalibration']}))
+  throw Error('Independent Arcane wildlife contact requires actual hold, retreat endpoint or reachable stationary strike and isolated interfaces');
  const independentOpportunity=d.independentQiContactOpportunity!==undefined;
  const independentMovingTarget=independentOpportunity&&d.independentQiContactOpportunity.movingTargetContact!==undefined,
   independentConcurrent=independentOpportunity&&d.independentQiContactOpportunity.concurrentContact!==undefined;
- if(independentOpportunity&&((independentConcurrent?!['guard','strike','weapon_strike'].includes(intent)||!['hold','strike'].includes(enemyAction)||em!==0n:intent!=='guard'||(independentMovingTarget?enemyAction!=='retreat'||em!==1000n:enemyAction!=='hold'||em!==0n))||pm!==0n||companion||f.playerCover||
-  ['contactSchedule','obstruction','localMovement','localQiAmplification','physicalCoverInterception','humanWarningOpportunity','partnerOpportunity','partnerInterpositionWitness','standardScope'].some(k=>d[k]!==undefined)))
+ if(independentOpportunity&&!interfaceLaw({...interfaceContext,opportunity:d.independentQiContactOpportunity,allowOrdinaryPlayerStrike:true}))
   throw Error('Independent Qi contact requires actual isolated stationary guard and hold, not simultaneous unsupported movement or aid');
  if(p.stamina<pc||b.stamina<bc||gap+pm+em<0n||separation+pm+em>45000n||
   (!intrinsicMotion&&(n(physical.modelledBaseline.speed,'speed')<500n||n(physical.modelledBaseline.acceleration,'acceleration')<250n)))

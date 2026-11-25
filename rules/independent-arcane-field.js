@@ -57,22 +57,9 @@ function candidateWildContactWindow(s,actorId,e,pos,index,enemyAction){
  return wildWindow(s,actorId,e,pos,index,a,Clock.read(s).carry,enemyAction??(q.concurrentContact!==undefined?(require('./combat-agency').choose(s).plan==='attack'?'strike':null):q.movingTargetContact===undefined?null:require('./combat-agency').choose(s).plan));
 }
 function wildWindow(s,actorId,e,pos,index,a,carry,enemyAction){
- const d=e.details,q=d.independentArcaneContactOpportunity,Q=require('./typed-quantity'),
-  shared=require('./tactical-independent-wild-contact'),{opening,gap}=shared.geometry(s,actorId,e,pos,index,a,q),
-  motion=shared.targetMotionProof(q,enemyAction,pos.separation),approach=shared.approachProof(person(s,actorId),q,a.minute),
-  concurrent=shared.concurrentProof(q,enemyAction,'guard'),
-  travel=approach?Q.validate(approach.distance):0n,finalGap=gap-travel-(motion?Q.validate(motion.distance):0n);
- // Until the original Arcane wildlife timing owner is integrated, use the
- // same conservative local contact envelope as the existing human field.
- // This is not a new maximum range for Spark or advanced spells.
- if(finalGap<0n)throw Error('Independent Arcane endpoint would intersect the original target');
- if(finalGap>1000n)throw Error('Independent Spark is outside the supported one-metre local contact budget');
- if(q.difficultyContext!==undefined)require('./situational-difficulty').validate(q.difficultyContext);
- return {actorId,combatantId:a.combatantId,targetId:q.targetId,openingSeal:opening.seal,
-  witnessHash:hash(e),index:d.index,actorCentre:q.actorCentre,actorBodyExtent:q.actorBodyExtent,
-  targetCentre:pos.separation,targetBodyExtent:d.beastForwardExtent,clearance:Q.make('distance',finalGap),
-  interval:Clock.window(opening.source.started,carry,pos.elapsed,Q.add(pos.elapsed,Q.make('elapsed','4000000'))),
-  profile:a,privateToGM:true,...(approach?{approach,contactCentre:Q.subtract(q.actorCentre,approach.distance),initialClearance:Q.make('distance',gap),...(motion?{targetMotion:motion}:{})}:motion?{targetMotion:motion,initialClearance:Q.make('distance',gap)}:concurrent?{concurrent}:{stationaryOpportunityOnly:true}),requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
+ return require('./tactical-independent-wild-contact').window(s,{actorId,event:e,pos,index,profile:a,person:person(s,actorId),opportunity:e.details.independentArcaneContactOpportunity,
+  carry,enemyAction,intent:'guard',reach:require('./typed-quantity').make('distance','1000'),
+  intersectionError:'Independent Arcane endpoint would intersect the original target',rangeError:'Independent Spark is outside the supported one-metre local contact budget'});
 }
 function personalSnapshot(s,id,a){
  const p=person(s,id),account=Mana.techniqueAccount(s,p);

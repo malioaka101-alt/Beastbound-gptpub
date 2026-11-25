@@ -95,3 +95,62 @@ roadmap or a new subsystem.
 - Move through remaining P6 requirements to P7/P8 rather than expanding every
   possible individual variation. Preserve the technique milestone approval
   gate and P9 exact-head integrated verification. No live changes.
+
+
+## Mandatory universal situational resolution — enforced review gate (25 November 2026)
+
+The project owner explicitly reaffirms the existing D15 GM/engine contract:
+situations are inputs to reusable source-owned laws, not an implementation
+catalogue. This governs ALL remaining work across disciplines, combat,
+creation, evolution, ecology, independent lives, society and the world.
+
+Before adding a mechanical owner or adapter, identify the underlying existing
+law and reuse/extend it. Separate generic feasibility, actual context,
+interaction, timing, cost, consequence and persistence from distinct
+discipline/species/material/social source requirements. A new named technique,
+style, creature, item, profession, manoeuvre or encounter does not justify a
+new engine path solely by its name. Compose real supported properties and
+constraints. Specific examples belong in representative tests, not gameplay
+whitelists. Preserve authentic distinctions, consent, uncertainty and history.
+Unsupported engine scope is an implementation limitation, never an assertion
+that the fictional world forbids it.
+
+Review gate for every development batch: identify shared owner(s), distinct
+source laws, newly executable families of actions, remaining unsupported
+constraints and representative positive/negative evidence. Reject new
+scenario-specific duplication, compulsory arbitrary timers, redundant proof
+loops, invented outcomes, new universal progression tracks and generic
+success fallbacks. Existing restrictive adapters are transitional boundaries,
+not permanent laws. Do not weaken verified source/history/consent/condition
+checks to achieve genericity. Prefer one broad package and consolidated CI.
+Do not add another individual Spark scenario unless fixing a demonstrated
+shared-law defect or necessary acceptance blocker. Reuse existing standard
+resolution for ordinary cases; use detailed mode only when actual complexity
+requires it.
+
+### Finite P6 exit checklist (no new subphases)
+1. Consolidated progression: retain 55/55 verified connected structural
+   entries, actual source-specific capabilities and all applicable mastery
+   degrees; audit outstanding autonomous and capability/aptitude evidence,
+   address real blockers, no extra named mastery exercises.
+2. Technique execution/creation: actual shared composable properties within
+   source-derived capability envelopes, real cost/effect, learning,
+   modification, original invention, teaching and persistent ownership.
+   Deliver useful original techniques beyond a renamed fixed variation;
+   representative independent actor use and noncombat application as relevant.
+   D17 grade, class, prestige and limits stay distinct. D19 applies.
+3. Shared applications: integrate existing compatible actor/target/context
+   laws, personal resources, condition and independent choices; consolidate
+   duplicated combat window/timing logic. No exhaustive permutation of
+   movement/attack scenarios or per-name adapters. Broader world-scale and
+   style/equipment/manifestation integrations remain in the already approved P8
+   scope; genuine enabling technique mechanics remain P6.
+4. Consolidated acceptance: reuse original tests and gather outstanding
+   transferred assessments in one meaningful batch; state unsupported
+   functionality accurately; close only with real evidence. Advance P7/P8
+   dependencies in parallel where justified, never falsely close P6.
+   P9 exact-head full regression and approval still mandatory.
+
+All agreed depth and creation requirements remain in force. No main/live
+changes. Each future pass should report actual completion-checklist progress,
+not enumerate an expanding list of hypothetical combat variants.

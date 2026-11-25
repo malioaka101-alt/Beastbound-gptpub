@@ -180,26 +180,13 @@ function candidateContactWindow(s,actorId,witnessIndex){
 }
 const {targetMotionProof,approachProof,concurrentProof}=require('./tactical-independent-wild-contact');
 function contactWindowAt(s,actorId,e,pos,index,combatContext=null){
- const a=candidateContactProfile(s,actorId),
-  d=e?.details,q=d?.independentQiContactOpportunity,
-  Q=require('./typed-quantity'),
-  Clock=require('./shared-world-clock');
- const {opening,n,centre,extent,sep,be}=require('./tactical-independent-wild-contact').geometry(s,actorId,e,pos,index,a,q);
- const p=require('../world/simulation').peek(s).emergentPeople.people[actorId.slice(9)],
-  approach=approachProof(p,q,a.minute),travel=approach?n(approach.distance,'distance'):0n,
-  motion=targetMotionProof(q,q.movingTargetContact===undefined?null:require('./combat-agency').choose(s).plan,pos.separation),
-  concurrent=concurrentProof(q,combatContext?.enemyAction,combatContext?.intent),
-  gap=centre-extent-sep-be,finalGap=gap-travel-(motion?1000n:0n);
- if(finalGap<0n)throw Error('Independent contact trajectory would intersect the target');
- if(finalGap>1000n)throw Error('Independent Qi Strike is outside the original one-metre local contact budget');
- if(q.difficultyContext!==undefined)require('./situational-difficulty').validate(q.difficultyContext);
- const end=Q.add(pos.elapsed,Q.make('elapsed','4000000')),
-  interval=Clock.window(opening.source.started,Clock.read(s).carry,pos.elapsed,end);
- return {actorId,combatantId:a.combatantId,targetId:q.targetId,openingSeal:opening.seal,
-  witnessHash:hash(e),index:d.index,actorCentre:q.actorCentre,actorBodyExtent:q.actorBodyExtent,
-  targetCentre:pos.separation,targetBodyExtent:d.beastForwardExtent,
-  clearance:Q.make('distance',finalGap),interval,profile:a,privateToGM:true,
-  ...(approach?{approach,contactCentre:Q.make('distance',centre-travel),initialClearance:Q.make('distance',gap),...(motion?{targetMotion:motion}:{})}:motion?{targetMotion:motion,initialClearance:Q.make('distance',gap)}:concurrent?{concurrent}:{stationaryOpportunityOnly:true}),requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
+ const a=candidateContactProfile(s,actorId),q=e?.details?.independentQiContactOpportunity,
+  Q=require('./typed-quantity'),Clock=require('./shared-world-clock'),
+  p=require('../world/simulation').peek(s).emergentPeople.people[actorId.slice(9)];
+ return require('./tactical-independent-wild-contact').window(s,{actorId,event:e,pos,index,profile:a,person:p,opportunity:q,
+  carry:Clock.read(s).carry,enemyAction:q?.movingTargetContact===undefined?combatContext?.enemyAction:require('./combat-agency').choose(s).plan,
+  intent:combatContext?.intent,reach:Q.make('distance','1000'),
+  intersectionError:'Independent contact trajectory would intersect the target',rangeError:'Independent Qi Strike is outside the original one-metre local contact budget'});
 }
 const CANDIDATE_CHOICE='source-owned-independent-tactical-qi-choice-v2';
 // A private decision transition, not a command. The same original person,
@@ -446,7 +433,8 @@ function replayCandidateContact(s,p,row,owner,energy,priorEnd){
  const approach=approachProof(p,opp,a.minute),travel=approach?Q.validate(approach.distance):0n,
   motion=targetMotionProof(opp,link.z.result.enemyAction,w.targetCentre),
   concurrent=concurrentProof(opp,link.z.result.enemyAction,link.z.intent),
-  gap=Q.validate(w.actorCentre)-Q.validate(w.actorBodyExtent)-Q.validate(w.targetCentre)-Q.validate(w.targetBodyExtent),finalGap=gap-travel-(motion?1000n:0n);
+  gap=Q.validate(w.actorCentre)-Q.validate(w.actorBodyExtent)-Q.validate(w.targetCentre)-Q.validate(w.targetBodyExtent),
+  endpoint=require('./tactical-independent-wild-contact').endpointClearance(Q.make('distance',gap),[...(approach?[{distance:approach.distance,closing:true}]:[]),...(motion?[{distance:motion.distance,closing:true}]:[])],Q.make('distance','1000'));
  if(approach?(!eq(w.approach,approach)||!eq(w.contactCentre,Q.make('distance',Q.validate(w.actorCentre)-travel))||
   !eq(w.initialClearance,Q.make('distance',gap))||w.stationaryOpportunityOnly!==undefined||
   !eq(q.actorCentreAfter,q.decision.source.accepted?w.contactCentre:w.actorCentre)||q.actorBefore.wounds.some(n=>n>0)):
@@ -459,7 +447,7 @@ function replayCandidateContact(s,p,row,owner,energy,priorEnd){
   opp.originalCombatEntrySeal!==a.originalEntrySeal||opp.learnedTechniqueSource!==a.source||
   !eq(opp.actorCentre,w.actorCentre)||!eq(opp.actorBodyExtent,w.actorBodyExtent)||
   !eq(d.separation,w.targetCentre)||!eq(d.beastForwardExtent,w.targetBodyExtent)||
-  finalGap<0n||finalGap>1000n||!eq(w.clearance,Q.make('distance',finalGap)))return null;
+  !endpoint.reachable||!eq(w.clearance,endpoint.clearance))return null;
  const expectedInterval=Clock.window(a.minute,link.f.tacticalActions.initial.independentQiCarry,
   link.z.witness.details.elapsed,link.z.result.position.elapsed);
  if(!eq(expectedInterval,w.interval))return null;

@@ -653,6 +653,17 @@ test('First Circle technique study pays the original early Mana reserve and surv
      if(i===0?accepts&&roll===20:!accepts){p.rngState=seed;break;}}
    }
    const distance=v=>Q.make('distance',String(v)),elapsed=v=>Q.make('elapsed',String(v));
+   // General relative endpoint law: arbitrary authorized motions compose
+   // without a named combat situation or discipline-dependent result.
+   const sharedContact=require('../rules/tactical-independent-wild-contact');
+   for(const initial of [0,250,1000,2400])for(const closing of [0,200,900])for(const opening of [0,300]){
+    const out=sharedContact.endpointClearance(distance(initial),[{distance:distance(closing),closing:true},{distance:distance(opening),closing:false}],distance(1200)),
+     expected=initial-closing+opening;
+    A.equal(out.intersects,expected<0);A.equal(out.reachable,expected>=0&&expected<=1200);
+    A.deepEqual(out.clearance,expected<0?null:distance(expected));
+   }
+   A.throws(()=>sharedContact.endpointClearance(distance(10),[{distance:elapsed(5),closing:true}],distance(1000)),/Typed/);
+
    const participants=people.map((p,i)=>{const profile=Arc.candidateContactProfile(state,p.actorId,'economy');return {
     actorId:p.actorId,techniqueId:'arcane_spark',preparedVariation:'economy',centre:{x:distance(1000+1200*i),y:distance(1000)},
     extent:distance(300),originalPresenceHash:profile.shiftHash,originalCombatEntrySeal:profile.originalEntrySeal,learnedTechniqueSource:profile.source};});

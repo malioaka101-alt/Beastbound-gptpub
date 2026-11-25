@@ -86,4 +86,50 @@ function concurrentProof(q,enemyAction,intent){
  return {contactAt:x.contactAt,ordinaryContactAt:x.ordinaryContactAt,enemyAction,intent,
   bothCommittedBeforeContact:true,noRetroactiveCancellation:true};
 }
-module.exports=Object.freeze({geometry,targetMotionProof,approachProof,concurrentProof});
+// Typed relative endpoint projection, independent of discipline or named
+// action. Positive displacements close the initial clearance; negative
+// displacements open it. Each motion must already be authorized by its
+// actual trajectory owner. This is geometry, not motion permission.
+function endpointClearance(initial,displacements,reach){
+ const n=(v)=>{if(v?.kind!=='distance')throw Error('Typed contact distance required');return Q.validate(v);};
+ if(!Array.isArray(displacements))throw Error('Actual contact displacement list required');
+ const start=n(initial),limit=n(reach);
+ let end=start;
+ for(const x of displacements){
+  if(!x||typeof x.closing!=='boolean')throw Error('Actual relative contact direction required');
+  end+=(x.closing?-1n:1n)*n(x.distance);
+ }
+ return {intersects:end<0n,reachable:end>=0n&&end<=limit,clearance:end<0n?null:Q.make('distance',end)};
+}
+// One shared contact window for both current discipline owners. Their
+// existing validated local reach is passed in, not a global spell range.
+// Preserve field order and receipt shape so old verified histories replay.
+function window(s,{actorId,event,pos,index,profile,person,opportunity,carry,enemyAction,intent,reach,intersectionError,rangeError}){
+ const {opening,gap,centre}=geometry(s,actorId,event,pos,index,profile,opportunity),
+  approach=approachProof(person,opportunity,profile.minute),
+  motion=targetMotionProof(opportunity,enemyAction,pos.separation),
+  concurrent=concurrentProof(opportunity,enemyAction,intent),
+  initialClearance=Q.make('distance',gap),
+  endpoint=endpointClearance(initialClearance,[...(approach?[{distance:approach.distance,closing:true}]:[]),
+   ...(motion?[{distance:motion.distance,closing:true}]:[])],reach);
+ if(endpoint.intersects)throw Error(intersectionError);
+ if(!endpoint.reachable)throw Error(rangeError);
+ if(opportunity.difficultyContext!==undefined)require('./situational-difficulty').validate(opportunity.difficultyContext);
+ const interval=require('./shared-world-clock').window(opening.source.started,carry,pos.elapsed,Q.add(pos.elapsed,Q.make('elapsed','4000000')));
+ return {actorId,combatantId:profile.combatantId,targetId:opportunity.targetId,openingSeal:opening.seal,
+  witnessHash:hash(event),index:event.details.index,actorCentre:opportunity.actorCentre,actorBodyExtent:opportunity.actorBodyExtent,
+  targetCentre:pos.separation,targetBodyExtent:event.details.beastForwardExtent,clearance:endpoint.clearance,interval,profile,privateToGM:true,
+  ...(approach?{approach,contactCentre:Q.make('distance',centre-Q.validate(approach.distance)),initialClearance,...(motion?{targetMotion:motion}:{})}:motion?{targetMotion:motion,initialClearance}:concurrent?{concurrent}:{stationaryOpportunityOnly:true}),requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
+}
+// Shared compatibility check for existing wildlife adapter envelopes. The
+// discipline-specific differences are explicit capabilities, not separate
+// per-scenario execution engines. Do not expand this list as a gameplay menu.
+function compatibleInterface({opportunity,intent,enemyAction,pm,em,companion,cover,details,allowOrdinaryPlayerStrike=false,extraConflicts=[]}){
+ const concurrent=opportunity.concurrentContact!==undefined,moving=opportunity.movingTargetContact!==undefined;
+ const actionCompatible=concurrent?
+  (allowOrdinaryPlayerStrike?['guard','strike','weapon_strike'].includes(intent)&&['hold','strike'].includes(enemyAction):intent==='guard'&&enemyAction==='strike')&&em===0n:
+  intent==='guard'&&(moving?enemyAction==='retreat'&&em===1000n:enemyAction==='hold'&&em===0n);
+ return actionCompatible&&pm===0n&&!companion&&!cover&&
+  !['contactSchedule','obstruction','localMovement','localQiAmplification','physicalCoverInterception','humanWarningOpportunity','partnerOpportunity','partnerInterpositionWitness','standardScope',...extraConflicts].some(k=>details[k]!==undefined);
+}
+module.exports=Object.freeze({geometry,targetMotionProof,approachProof,concurrentProof,endpointClearance,window,compatibleInterface});
