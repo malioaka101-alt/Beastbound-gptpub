@@ -125,7 +125,7 @@ function status(s,p={}){
    return {...b,attained:!!earned,...(earned?{evidence:earned}: {})};
   }):s.mechanicsVersion===2&&key==='arcane'&&index<=7?Lifepath.BRIDGES.arcane.map(b=>{
    const root=require('./arcane-early-capability').permanent(s);
-   const earned=[root.circleLattice?.earned,root.fieldMatrix].find(x=>x?.name===b.name);
+   const earned=[root.circleLattice?.earned,root.fieldMatrix,root.astralCircuit].find(x=>x?.name===b.name);
    return {...b,attained:!!earned,...(earned?{evidence:earned}:{})};
   }):long.additionalMiddleStages;
   systems[key]={measure:spec.label,earnedStage:index,stageName,
