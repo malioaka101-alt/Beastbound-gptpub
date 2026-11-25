@@ -42,8 +42,12 @@ function replayUntil(s,p,rows,index,limit,energy,priorEnd=0,owner=null){
    if(!w||!good(w.end?.minute))return null;
    if(w.start.minute>=limit)break;
    if(w.end.minute>limit||w.end.minute===limit&&w.end.subMinute?.value!=='0')return null;
-   const before=prev?.origin===Qi.CANDIDATE_CONTACT?prev.decision.source.window.interval.end:
-    {minute:end,subMinute:Q.make('elapsed','0')};
+   const previousPoint=prev?.origin===Qi.CANDIDATE_CONTACT?prev.decision?.source?.window?.interval?.end:null;
+   // A later original training session may have advanced the integer
+   // boundary since the previous contact receipt. Never bypass that work
+   // by blindly selecting the earlier fractional endpoint.
+   const previousCeiling=previousPoint?previousPoint.minute+(previousPoint.subMinute?.value==='0'?0:1):null;
+   const before=previousPoint&&previousCeiling===end?previousPoint:{minute:end,subMinute:Q.make('elapsed','0')};
    let next;try{next=Qi.replayCandidateContact(s,p,row,owner,now,before);}catch{return null;}
    if(!next)return null;
    now=next;end=w.end.minute+(w.end.subMinute.value==='0'?0:1);continue;
