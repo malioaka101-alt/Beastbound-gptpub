@@ -8,7 +8,7 @@ const test=require('node:test'),A=require('node:assert/strict'),Fs=require('node
 const Depth=require('../rules/arcane-architecture-depth'),Identity=require('../rules/soul-identity-depth');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),row=source=>({source,seal:hash(source)});
 function load(path,deps){const m={exports:{}},src=Fs.readFileSync(require.resolve(path),'utf8');Vm.runInThisContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected '+k);return deps[k];},m,m.exports,structuredClone);return m.exports;}
-function fixture(system){
+function fixture(system,{intelligence=20}={}){
  const arc=system==='arcane',id='person_1',actorId='emergent:'+id,key=arc?'originalArcaneHigherArchitecture':'originalSoulHigherArchitecture',priorKey=arc?'originalArcaneMatrix':'originalSoulLatticeThree';
  const p={id,actorId,originHash:'origin',name:'Fixture',personality:'steady',fatigue:0,rngState:1,status:'active',ageBand:'adult, exact birthday not established',mechanicalFoundation:{seal:'foundation',baselineAttributes:{int:20,wis:20}}};
  p.birthSource={id,day:0,mechanicalFoundationVersion:2};p.originHash=hash(p.birthSource);
@@ -19,7 +19,7 @@ function fixture(system){
  const body={status:'ok',stamina:300,maxStamina:300,wounds:[0,0,0],npcOrigin:{actorId,seal:'body'}};
  const s={mechanicsVersion:2,world:{location:'crossing',minutes:7*1440+600},rngState:777,player:{mana:99,soulReserve:99},table:{realm:{emergentPeople:{people:{[id]:p}},independentPersonLives:{people:{[id]:{interests:[system]}}}},combatants:{npc_person_1:body}},log:[]};
  const Foundation=require('../world/person-mechanical-foundations');s.table.realm.worldSeed=17;s.table.realm.mechanicsVersion=2;
- const fixtureFoundation=actor=>{const f=Foundation.build(s.table.realm,actor);f.baselineAttributes.int=20;f.baselineAttributes.wis=20;return f;};
+ const fixtureFoundation=actor=>{const f=Foundation.build(s.table.realm,actor);f.baselineAttributes.int=intelligence;f.baselineAttributes.wis=20;return f;};
  p.mechanicalFoundation=fixtureFoundation(p);
  const Tissue=load('../rules/independent-arcane-tissue-source',{'../world/person-mechanical-foundations':{verify:(_w,actor)=>JSON.stringify(actor.mechanicalFoundation)===JSON.stringify(fixtureFoundation(actor))},'./meridian-physique-capability':require('../rules/meridian-physique-capability')});
  const get=()=>s.table.realm.emergentPeople.people[id],phys=()=>s.table.combatants.npc_person_1;
@@ -775,7 +775,7 @@ test('Ninth research requires connected Law mastery and fresh authorised origina
 
 
 test('fresh authorised connected practice earns separate upper application mastery without a new witnessed control action',()=>{
- const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,Shared,dailyProofs,key,Astral,LocalLaw,Network}=fixture('arcane');
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,Shared,dailyProofs,key,Astral,LocalLaw,Network}=fixture('arcane',{intelligence:30});
  for(let stage=4;stage<=9;stage++){
   if(stage>4)tomorrow();
   A.equal(act(stage,'map').independentlyAccepted,true);
@@ -834,7 +834,7 @@ test('fresh authorised connected practice earns separate upper application maste
   A.equal(day(stage,'success',true,true,'integrated').controlProtocol,Control.ISOLATED_PROTOCOL);
   for(let i=0;i<apps.length;i++)A.equal(day(stage,'success',true,false,null,'load').controlProtocol,Control.INNOVATION_PROTOCOL);
   for(const app of apps){const m=status().scopedMastery.find(m=>m.scope.application===app&&!m.scope.isolatedRehearsal);A.equal(m.degree,7);A.equal(m.stableLoad,3);}
-  const designs=new Map();for(let i=0;i<apps.length;i++){const q=day(stage,'success',true,false,null,'interruption');A.equal(q.controlProtocol,Control.INNOVATION_PROTOCOL);designs.set(q.scope.application,q.sourceBasis.innovationAuthorisation.designSeal);}
+  const designs=new Map();for(let i=0;i<apps.length;i++){const q=day(stage,'success',true,false,null,'interruption');A.equal(q.controlProtocol,Control.INNOVATION_PROTOCOL);A.equal(q.check.degree,'exceptional',JSON.stringify({stage,scope:q.scope.application,check:q.check,plan:q.plan}));designs.set(q.scope.application,q.sourceBasis.innovationAuthorisation.designSeal);}
   for(const app of apps)A.equal(status().scopedMastery.find(m=>m.scope.application===app&&!m.scope.isolatedRehearsal).degree,8);
   A.equal(day(stage,'success',true,false,null,'interruption').controlProtocol,Control.ISOLATED_PROTOCOL);
   for(let i=0;i<apps.length;i++){const q=day(stage,'success',true,false,null,'ambient-shift');A.equal(q.controlProtocol,Control.INNOVATION_PROTOCOL);A.equal(q.sourceBasis.innovationAuthorisation.designSeal,designs.get(q.scope.application));}
