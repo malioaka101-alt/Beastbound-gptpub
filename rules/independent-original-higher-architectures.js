@@ -62,9 +62,9 @@ function operation(system,stage,origin){
 // Advanced formations must use the same established sources as the player.
 // The accepted map's source is reused for every subsequent operation.
 function advancedArcaneSource(s,p,state,q,history){
- if(![7,8,9].includes(q.stage))return true;
+ if(![6,7,8,9].includes(q.stage))return true;
  try{
-  const source=x=>{const d=x.witness.details;return x.stage===7?Arcane.astralProof(s,d,x.minute,p.actorId):x.stage===8?Arcane.lawProof(s,d,x.minute,x.site,d.lawRef):Arcane.networkProof(s,d,x.minute,x.site);};
+  const source=x=>{const d=x.witness.details;return x.stage===6?require('./independent-arcane-tissue-source').proof(s,p,d,x.minute):x.stage===7?Arcane.astralProof(s,d,x.minute,p.actorId):x.stage===8?Arcane.lawProof(s,d,x.minute,x.site,d.lawRef):Arcane.networkProof(s,d,x.minute,x.site);};
   const d=q.witness.details,proof=source(q);
   if(d.priorFormationSeal!==state.predecessor)return false;
   if(q.kind==='map')return true;
