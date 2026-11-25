@@ -98,6 +98,29 @@ function register(s,{id,...p}){
   return {id,registered:true,status:c[id].status};
 }
 function get(s,id){const c=s.table?.combatants?.[id];if(!c)throw Error('Combatant not found');return c;}
+// Shared original confirmed-contact consequence, independent of actor role.
+// Callers must already own the actual attack roll, feasibility, resistance,
+// resource expenditure and reaction permissions. This is not a rule route,
+// a new attack roll or a technique/participation grant.
+function confirmedContact(s,c,{kept,total,defense,damage,offM,aspect,charge,calledShot,brace,nonlethal}){
+  const margin=Math.max(0,total-defense);
+  const damageTotal=damage+margin+(charge?2:0);
+  const durability=Math.max(0,c.durM-(calledShot?2:0));
+  const hasWard=!!c.ward&&c.ward.steps>0;
+  const effectiveDurability=Math.max(durability,hasWard?c.ward.magnitude:0);
+  let steps=severity(damageTotal,c.toughness+aspect.toughness)+offM-effectiveDurability+(kept===20?1:0)-(nonlethal?1:0);
+  let ward=null,braced=false,wound=null;
+  if(hasWard&&steps>0){
+    c.ward.steps=Math.max(0,c.ward.steps-steps);
+    ward={absorbed:true,remaining:c.ward.steps,collapsed:c.ward.steps===0};
+    steps=0; // exhausting a Ward still absorbs the final whole hit
+  }
+  if(steps>=2 && !c.reactionUsed && c.stamina>=c.braceCost && (brace===true||brace==='auto'&&steps>=3)){
+    c.reactionUsed=true;c.stamina-=c.braceCost;steps--;braced=true;
+  }
+  wound=harm(s,c,Math.max(0,steps),{nonlethal});
+  return {margin,damageTotal,severity:Math.max(0,steps),ward,braced,wound,status:c.status};
+}
 function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null,independentQiChoice=null,independentPairBeast=null,difficultyContext=undefined}={}){
   if(arena)throw Error('Arena wards not ported yet: use non-arena combat only');
   const c=get(s,targetId),att=attackerId?get(s,attackerId):null;
@@ -176,23 +199,9 @@ function attack(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,
       ...(privateHumanAttacker?{independentHumanAttack:true}:{})}:result);
     return result;
   }
-  const margin=Math.max(0,total-defense);
-  const damageTotal=damage+margin+(charge?2:0);
-  const durability=Math.max(0,c.durM-(calledShot?2:0));
-  const hasWard=!!c.ward&&c.ward.steps>0;
-  const effectiveDurability=Math.max(durability,hasWard?c.ward.magnitude:0);
-  let steps=severity(damageTotal,c.toughness+aspect.toughness)+offM-effectiveDurability+(kept===20?1:0)-(nonlethal?1:0);
-  let ward=null,braced=false,wound=null;
-  if(hasWard&&steps>0){
-    c.ward.steps=Math.max(0,c.ward.steps-steps);
-    ward={absorbed:true,remaining:c.ward.steps,collapsed:c.ward.steps===0};
-    steps=0; // exhausting a Ward still absorbs the final whole hit
-  }
-  if(steps>=2 && !c.reactionUsed && c.stamina>=c.braceCost && (brace===true||brace==='auto'&&steps>=3)){
-    c.reactionUsed=true;c.stamina-=c.braceCost;steps--;braced=true;
-  }
-  wound=harm(s,c,Math.max(0,steps),{nonlethal});
-  const result={hit:true,roll:kept,dice,total,defense,margin,damageTotal,severity:Math.max(0,steps),ward,braced,wound,status:c.status,...(castingDC!==null?{manaSpent:manaCost}: {})};
+  const contact=confirmedContact(s,c,{kept,total,defense,damage,offM,aspect,charge,calledShot,brace,nonlethal});
+  const {wound,ward,damageTotal}=contact;
+  const result={hit:true,roll:kept,dice,total,defense,...contact,...(castingDC!==null?{manaSpent:manaCost}: {})};
   // Source-bind a genuinely survived Critical injury before the player later
   // travels to a real clinic. No raw attack or caller-authored injury qualifies.
   if(targetId==='player'&&c===s.table?.combatants?.player&&
