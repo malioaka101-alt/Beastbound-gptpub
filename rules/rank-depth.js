@@ -120,6 +120,7 @@ function status(s,p={}){
   // verified owners; never manufacture legacy XP or override the guard.
   const long=candidateScoped?{additionalMiddleStages:Lifepath.BRIDGES[key].map(b=>({...b,attained:false,assessment:'source-specific integration required'})),masteryDegree:null,masteryName:null}:Lifepath.details(s,key);
   const scoped=s.mechanicsVersion===2&&key==='meridian'?require('./meridian-player-circulation').status(s):null;
+  const arcaneScoped=s.mechanicsVersion===2&&key==='arcane'?require('./arcane-structural-control').status(s):null;
   const middle=scoped?Lifepath.BRIDGES.meridian.map(b=>{
    const earned=scoped.interstitials.find(x=>x.name===b.name);
    return {...b,attained:!!earned,...(earned?{evidence:earned}: {})};
@@ -133,9 +134,9 @@ function status(s,p={}){
    deepMasteryDegrees:Lifepath.DEGREES.slice(1),
    expandedLadderWaypoints:spec.stages.length+Lifepath.BRIDGES[key].length,
    additionalMiddleStages:middle,
-   ...(scoped?{scopedMastery:scoped.profiles,scopedReadiness:scoped.availability}:{}),
-   withinStageMasteryDegree:scoped?null:long.masteryDegree,
-   withinStageDepth:scoped?'Source-specific mastery; see individual anatomical scopes':long.masteryDegree>0?long.masteryName:
+   ...(scoped?{scopedMastery:scoped.profiles,scopedReadiness:scoped.availability}:arcaneScoped?{scopedMastery:arcaneScoped.profiles,supportedMasteryApplications:arcaneScoped.supportedApplications}:{}),
+   withinStageMasteryDegree:scoped||arcaneScoped?null:long.masteryDegree,
+   withinStageDepth:scoped?'Source-specific mastery; see individual anatomical scopes':arcaneScoped?'Source-specific mastery; see individual architectural scopes':long.masteryDegree>0?long.masteryName:
     'unassessed; system-specific mastery demonstration required',
    completedBreakthroughEvidence:witnessedBreakthrough,
    noAutomaticNewAbilities:true,notUniversalPower:true};
