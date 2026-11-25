@@ -153,15 +153,17 @@ function perceive(s,p={},personalId){
  const range=Core.int(soul.perceptionRange,'earned range in metres',10,5000),
   max=Core.int(soul.maxReserve,'earned Soul reserve limit',1,10000),
   available=Core.int(soul.reserve,'actual Soul reserve',0,max);
- const totalCost=SOUL_COST+(personal?1:0);
+ const composition=personal?.candidateVariation?.law?.properties??null,
+  precision=personal?(composition?Number(composition.precision):1):0,
+  totalCost=SOUL_COST+precision;
  if(available<totalCost)throw Error('Not enough actual Soul reserve for the chosen Soul Perception expression; meaningful rest is needed');
- if(personal&&(!Number.isInteger(s.player.stamina)||s.player.stamina<1||
+ if(precision&&(!Number.isInteger(s.player.stamina)||s.player.stamina<1||
     s.table?.combatants?.player&&s.table.combatants.player.stamina<1))
   throw Error('Personal Soul Perception precision additionally requires real Stamina');
  // An unmeasured or distant animal cannot be invented inside the actual
  // Soul Perception range. The practitioner can still sense their own pattern.
- const beast=livingBeast(s,range),
-  person=personallyWitnessedNearbyPerson(s,range);
+ const beast=composition?.scope==='self'?null:livingBeast(s,range),
+  person=composition?.scope==='self'?null:personallyWitnessedNearbyPerson(s,range);
  const attr=Core.int(s.player.attributes.wis,'recorded Wisdom',1,30),
   rank=Core.int(s.player.skills?.cultivation?.rank,'earned Cultivation rank',0,5);
  const verifiedThreads=(()=>{
@@ -171,13 +173,13 @@ function perceive(s,p={},personalId){
  const threadBonus=verifiedThreads?2:0;
  const start=s.world.minutes,location=s.world.location,
   own=ownSoulPerceptionSpec(attr,rank,verifiedThreads),
-  dc=beast||person?14:own.dc,modifier=own.modifier+(personal?1:0);
+  dc=beast||person?14:own.dc,modifier=own.modifier+precision;
  Core.event(s,'world','The practitioner concentrates on their own established spiritual pattern'+
   (beast?' while a genuinely encountered animal is nearby.':
    person?' while a recently spoken-to person remains present.':'.'),{
   origin:'earned-bounded-soul-perception',site:location,
   stage:soul.phase,rangeMetres:range,cost:totalCost,minutes:SOUL_MINUTES,
-  ...(personal?{personalDesignId:personal.id,personalStyleSource:personal.characterBasis.sourceHash}:{}),
+  ...(personal?{personalDesignId:personal.id,personalStyleSource:personal.characterBasis.sourceHash,...(composition?{personalComposition:composition,personalCompositionSeal:personal.candidateVariation.sourceSeal}:{})}:{}),
   nearbyBeastId:beast?.id||null,encounterHash:beast?.encounterHash||null,
   recentlySpokenPersonWitnessHash:person?.witnessHash||null,
   cannotReadThoughts:true,noSoulExtraction:true,noHiddenGrade:true
@@ -186,7 +188,7 @@ function perceive(s,p={},personalId){
  const check=Core.check(s,{modifier,dc,label:'Earned Soul Perception: present living resonance',risky:false});
  const rollIndex=s.log.length-1,rollEvent=structuredClone(s.log[rollIndex]),rollHash=digest(rollEvent);
  soul.reserve-=totalCost;
- if(personal){
+ if(precision){
   s.player.stamina-=1;
   if(s.table?.combatants?.player)
    s.table.combatants.player.stamina=s.player.stamina;
@@ -197,7 +199,7 @@ function perceive(s,p={},personalId){
  const report={origin:'earned-bounded-soul-perception',
   attemptDay:E.day(s),worldMinute:s.world.minutes,location,
   phase:soul.phase,cost:totalCost,rangeMetres:range,
-  ...(personal?{personalDesignId:personal.id,personalStyleSource:personal.characterBasis.sourceHash}:{}),
+  ...(personal?{personalDesignId:personal.id,personalStyleSource:personal.characterBasis.sourceHash,...(composition?{personalComposition:composition,personalCompositionSeal:personal.candidateVariation.sourceSeal}:{})}:{}),
   verifiedThreadConcentrationBonus:threadBonus,
   success,degree:check.degree,nearbyBeastId:beast?.id||null,
   encounterHash:beast?.encounterHash||null,
@@ -223,8 +225,8 @@ function perceive(s,p={},personalId){
   sourceWitnessHash:witnessHash,checkEventHash:rollHash});
  return {performed:true,discipline:'soul',phase:soul.phase,
   success,check,remainingReserve:soul.reserve,energySpent:totalCost,
-  personalExpressionBonus:personal?1:0,
-  personalExtraStaminaSpent:personal?1:0,
+  personalExpressionBonus:precision,
+  personalExtraStaminaSpent:precision,...(composition?{personalComposition:composition}:{}),
   threadConcentrationBonus:threadBonus,
   minutes:SOUL_MINUTES,rangeMetres:range,ownSoulAwareness:success,
   nearbyLifeSign:sensedBeast||sensedPerson,
@@ -245,16 +247,22 @@ function verifySoulReading(s,x){
    e.witness?.type!=='world'||digest(e.witness)!==x.witnessHash||e.rollEvent?.type!=='roll'||digest(e.rollEvent)!==x.rollHash||
    digest(e.rollEvent.details)!==digest(e.check)||!Number.isInteger(e.check?.roll)||e.check.roll<1||e.check.roll>20||digest(e.check.dice)!==digest([e.check.roll]))return false;
   const d=e.witness.details;
+  let precision=x.personalDesignId?1:0;
+  if(x.personalComposition!==undefined){
+   const form=Creation.personalForUse(s,x.personalDesignId),v=form.candidateVariation;
+   if(!v||v.learnedAtMinute>e.start||v.sourceSeal!==x.personalCompositionSeal||form.characterBasis.sourceHash!==x.personalStyleSource||digest(v.law.properties)!==digest(x.personalComposition)||digest(d.personalComposition)!==digest(x.personalComposition)||d.personalCompositionSeal!==x.personalCompositionSeal||x.personalComposition.scope==='self'&&(x.nearbyBeastId||x.nearbyPersonWitnessHash))return false;
+   precision=Number(x.personalComposition.precision);
+  }else if(d.personalComposition!==undefined||x.personalCompositionSeal!==undefined||d.personalCompositionSeal!==undefined)return false;
   if(d?.origin!==x.origin||d.site!==x.location||d.stage!==x.phase||d.rangeMetres!==x.rangeMetres||d.cost!==x.cost||d.minutes!==SOUL_MINUTES||
    d.nearbyBeastId!==x.nearbyBeastId||d.encounterHash!==x.encounterHash||d.recentlySpokenPersonWitnessHash!==x.nearbyPersonWitnessHash||
    d.cannotReadThoughts!==true||d.noSoulExtraction!==true||d.noHiddenGrade!==true||
-   d.personalDesignId!==x.personalDesignId||d.personalStyleSource!==x.personalStyleSource||x.cost!==SOUL_COST+(x.personalDesignId?1:0))return false;
+   d.personalDesignId!==x.personalDesignId||d.personalStyleSource!==x.personalStyleSource||x.cost!==SOUL_COST+precision)return false;
   const thread=x.phase>=2?SoulThreads.nativePrefix(s):null;
   if(x.phase>=2&&(!thread||thread.completedMinute>e.start)||e.threadSeal!==(thread?.seal??null)||x.verifiedThreadConcentrationBonus!==(thread?2:0))return false;
   const row=x.phase===3?s.table.soulArchitecture?.lattice?.transitions?.find(r=>r.source.formed):x.phase>=4?s.table.soulArchitecture?.higher?.records?.[x.phase]?.transition:null;
   if(x.phase>=3&&(!row||row.source.minute+row.source.minutes>e.start))return false;
   if(e.structureSeal!==(row?.seal??thread?.seal??root.seal))return false;
-  const expected=Core.resolvedCheck(e.check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+x.verifiedThreadConcentrationBonus+(x.personalDesignId?1:0),x.nearbyBeastId||x.nearbyPersonWitnessHash?14:12,false);
+  const expected=Core.resolvedCheck(e.check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+x.verifiedThreadConcentrationBonus+precision,x.nearbyBeastId||x.nearbyPersonWitnessHash?14:12,false);
   return Object.keys(expected).every(k=>e.check[k]===expected[k])&&x.success===expected.success&&x.degree===expected.degree;
  }catch{return false;}
 }

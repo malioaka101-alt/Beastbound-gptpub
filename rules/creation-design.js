@@ -58,7 +58,7 @@ function textField(v,name,min=5,max=250){
 function input(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||
   Object.keys(raw).some(k=>!['title','purpose','medium','system','function',
-  'magnitude','range','area','duration','novelty','materials','researchId','target','strikeProperties','wardProperties'].includes(k)))
+  'magnitude','range','area','duration','novelty','materials','researchId','target','strikeProperties','wardProperties','senseProperties'].includes(k)))
   throw Error('Creation accepts only a proposed purpose and bounded mechanism, never invented rank, item stats, resources, DC or result');
  const p={
   title:textField(raw.title,'invention title',4,100),
@@ -80,6 +80,11 @@ function input(raw){
   const x=raw.wardProperties;
   if(!x||Object.keys(x).join('|')!=='duration'||!['10min','1hour'].includes(x.duration)||x.duration!==p.duration||p.strikeProperties||p.system!=='arcane'||p.medium!=='technique'||p.function!=='ward'||p.magnitude!==0||p.range!=='self'||p.area!=='single'||!['variant','novel'].includes(p.novelty))throw Error('Supported composed protective field requires its original self Ward and finite duration');
   p.wardProperties={duration:x.duration};
+ }
+ if(raw.senseProperties!==undefined){
+  const x=raw.senseProperties;
+  if(!x||Object.keys(x).sort().join('|')!=='precision|scope'||typeof x.precision!=='boolean'||!['self','present'].includes(x.scope)||(!x.precision&&x.scope==='present')||p.strikeProperties||p.wardProperties||p.system!=='soul'||p.medium!=='technique'||p.function!=='sense'||p.magnitude!==0||p.range!=='self'||p.area!=='single'||p.duration!=='instant'||!['variant','novel'].includes(p.novelty))throw Error('Actual bounded Soul perception scope and precision required');
+  p.senseProperties={scope:x.scope,precision:x.precision};
  }
  if(raw.target!==undefined){
   // Targets are GM-authored proposals, not a fixed list of permissible
@@ -168,8 +173,8 @@ function incompleteConcept(s,p){
  const required=['medium','system','function','magnitude','range','area','duration','novelty'];
  const omitted=required.filter(k=>p[k]===null);
  if(practicalTechnique&&compositionProperties(p)){
-  try{const law=variantLaw({system:p.system,techniqueId:p.wardProperties?'arcane_ward':undefined},'composed',compositionProperties(p));budget={...budget,actualLocalTechniqueBudget:law.energy,additionalDeliveryStamina:law.extraStamina,classification:law.classification};
-   if((s.player[law.resource]??0)<law.energy)gaps.push('Actual available discipline reserve is below the composed activation cost');
+  try{const law=variantLaw({system:p.system,techniqueId:p.senseProperties?'soul_perception':p.wardProperties?'arcane_ward':undefined},'composed',compositionProperties(p));budget={...budget,actualLocalTechniqueBudget:law.energy,additionalDeliveryStamina:law.extraStamina,classification:law.classification};
+   if(availableCompositionEnergy(s.player,law)<law.energy)gaps.push('Actual available discipline reserve is below the composed activation cost');
    if(p.system==='arcane'&&status.stage<law.formula.minCircle)gaps.push('Current Circle cannot support the composed formula');
   }catch(e){gaps.push(e.message);}
  }
@@ -334,7 +339,7 @@ function analysis(s,raw){
  // working effect, grants a technique or writes an item into inventory.
  const scope={medium:p.medium,system:p.system,function:p.function,
   magnitude:p.magnitude,range:p.range,area:p.area,duration:p.duration,
-  ...(p.target?{target:p.target}:{}),...(p.strikeProperties?{strikeProperties:p.strikeProperties}:{}),...(p.wardProperties?{wardProperties:p.wardProperties}:{})};
+  ...(p.target?{target:p.target}:{}),...(p.strikeProperties?{strikeProperties:p.strikeProperties}:{}),...(p.wardProperties?{wardProperties:p.wardProperties}:{}),...(p.senseProperties?{senseProperties:p.senseProperties}:{})};
  // Unfamiliar mechanisms cannot inherit an invented canonical grade,
  // mandatory fee, research DC or time schedule. Once a real effect family
  // is established, the ORIGINAL existing formulas can evaluate its scope.
@@ -557,11 +562,14 @@ function personalIdentity(s,system){
 // points, advanced-stage title, academic rank or new technique reserve.
 const VARIANT='candidate-personal-strike-variation-v2',VARIANT_WITNESS='gm-witnessed-personal-strike-variation-v2';
 const composedShape=p=>p.system==='arcane'&&p.medium==='technique'&&p.function==='strike'&&p.magnitude===0&&p.range==='close'&&p.area==='single'&&p.duration==='instant'&&p.novelty==='novel';
-const compositionProperties=p=>p.strikeProperties??p.wardProperties;
+const compositionProperties=p=>p.strikeProperties??p.wardProperties??p.senseProperties;
+const availableCompositionEnergy=(p,law)=>law.resource==='soul'?p.soul.reserve:p[law.resource];
+const spendCompositionEnergy=(p,law)=>{if(law.resource==='soul')p.soul.reserve-=law.energy;else p[law.resource]-=law.energy;};
 const variantShape=p=>!!compositionProperties(p)||composedShape(p)||['arcane','meridian'].includes(p.system)&&p.medium==='technique'&&p.function==='strike'&&p.magnitude===0&&p.range==='close'&&p.area==='single'&&p.duration==='instant'&&p.novelty==='variant';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),safeInt=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function variantRoot(s,p){
  if(s.mechanicsVersion!==2||!variantShape(p))throw Error('An original bounded basic strike variation is required');
+ if(p.senseProperties){const root=require('./soul-early-capability').earlyProofs(s).rows[0];if(!root)throw Error('Actual original Soul Perception required');return {techniqueId:'soul_perception',learnedSeal:root.seal,learnedMinute:root.source.started+180,system:'soul'};}
  const arc=p.system==='arcane',id=p.wardProperties?'arcane_ward':arc?'arcane_spark':'qi_strike',learned=arc?require('./self-taught-basic-techniques').directLearned(s,id):require('./meridian-qi-strike').candidateLearned(s);
  if(!learned?.attemptSeal||learned.route!=='capability')throw Error('Actually demonstrated original personal strike required');
  return {techniqueId:id,learnedSeal:learned.attemptSeal,learnedMinute:learned.learnedAtMinute,system:p.system};
@@ -570,13 +578,17 @@ function variantWitness(s,w,d,root,minute,actor){
  const z=w?.details,clock={world:{minutes:minute}};
  return w?.type==='story'&&w.day===E.day(clock)&&w.time===E.clock(clock)&&prose(w.text)&&z?.origin===VARIANT_WITNESS&&
   z.actorId===actor&&z.designId===d.id&&z.designSourceHash===d.sourceHash&&z.learnedSeal===root.learnedSeal&&
-  E.LOCATIONS[z.location]&&(compositionProperties(d.proposal)?z.mode==='composed'&&eq(z.strikeProperties??z.wardProperties,compositionProperties(d.proposal))&&safeInt(z.actualPracticeMinutes,1,120):(composedShape(d.proposal)?z.mode==='economy':['precision','impact'].includes(z.mode))&&
+  E.LOCATIONS[z.location]&&(compositionProperties(d.proposal)?z.mode==='composed'&&eq(z.strikeProperties??z.wardProperties??z.senseProperties,compositionProperties(d.proposal))&&safeInt(z.actualPracticeMinutes,1,120):(composedShape(d.proposal)?z.mode==='economy':['precision','impact'].includes(z.mode))&&
   (['precision','impact'].includes(d.proposal.target)?z.mode===d.proposal.target:true))&&
   z.noLivingTargetOrDamage===true&&z.controlledReturn===true&&z.noSecondTechnique===true&&
   prose(z.actualModification)&&prose(z.actualCountertest)&&prose(z.actualFailureLimit);
 }
 function variantLaw(root,mode,properties){
  const arc=root.system==='arcane';
+ if(mode==='composed'&&root.techniqueId==='soul_perception'){
+  if(root.system!=='soul'||!properties||Object.keys(properties).sort().join('|')!=='precision|scope'||typeof properties.precision!=='boolean'||!['self','present'].includes(properties.scope)||(!properties.precision&&properties.scope==='present'))throw Error('Actual bounded Soul sensory composition required');
+  return {resource:'soul',skill:'cultivation',attribute:'wis',energy:1,stamina:1,baseDC:15+B.effectGrade(0,{trivial:true}),mode,extraEnergy:properties.precision?1:0,extraStamina:properties.precision?1:0,modifierDelta:properties.precision?1:0,damageDelta:0,properties:{scope:properties.scope,precision:properties.precision},classification:{family:'sensory',delivery:'own-and-witnessed-local-resonance',effectMagnitude:0,effectGrade:B.effectGrade(0),notAProgressionRank:true}};
+ }
  if(mode==='composed'&&root.techniqueId==='arcane_ward'){
   if(!arc||!properties||Object.keys(properties).join('|')!=='duration'||!['10min','1hour'].includes(properties.duration))throw Error('Actual supported finite protective composition required');
   const original=require('./arcane-ward').FORM,formula=B.spellCost({...original,duration:properties.duration}),base=B.spellCost(original);
@@ -629,7 +641,9 @@ function arcaneCompositionOptions(id,stage){
 }
 function assertCompositionCapacity(s,root,law){
  if(law.mode!=='composed')return;
- if(root.system==='arcane'){
+ if(root.system==='soul'){
+  if(require('./soul-early-capability').earlyProofs(s).rows[0]?.seal!==root.learnedSeal)throw Error('Actual Soul sensory architecture required');
+ }else if(root.system==='arcane'){
   require('./arcane-early-capability').permanent(s);
   if(!arcaneCompositionFits(s.player.arcane.circles,law))
    throw Error('Actual Circle capability cannot support the composed formula');
@@ -673,7 +687,7 @@ function candidatePersonal(s,id){
  if(!earned)throw Error('Personal strike variation has not been successfully demonstrated');
  const q=earned.source;
  return {id,name:p.title,system:p.system,medium:p.medium,mechanism:p.function,developmentCompleted:true,earnedVariation:true,
-  usableAdapter:null,signatureMode:q.law.mode,characterBasis:{character:s.player.name,milestone:'Actually learned '+q.root.techniqueId,source:q.root},
+  usableAdapter:q.root.techniqueId==='soul_perception'?'soul-perception-personal-precision':null,signatureMode:q.law.mode,characterBasis:{character:s.player.name,milestone:'Actually learned '+q.root.techniqueId,source:q.root,...(q.root.techniqueId==='soul_perception'?{sourceHash:hash(q.root)}:{})},
   candidateVariation:{sourceSeal:earned.seal,learnedSeal:q.root.learnedSeal,learnedAtMinute:q.finishedMinute,law:q.law,executionAvailable:true},
   ...(q.law.classification?{classification:q.law.classification,properties:q.law.properties}:{}),
   missingMechanism:null,notAnAutomaticTransformation:true};
@@ -689,30 +703,30 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,guidanceId,mentor
    start<Math.max(d.source.finishedAtMinute,root.learnedMinute))throw Error('Current safe personal modification and fresh source witness required');
   const law=variantLaw(root,w.details.mode,compositionProperties(p));
   if(law.mode==='composed')assertCompositionCapacity(t,root,law);
-  const native=law.formula?require('./self-taught-basic-techniques').directKnowledgeProfile(t,root.techniqueId):root.system==='arcane'?require('./arcane-spark').attackProfile(t,root.techniqueId):require('./meridian-qi-strike').attackProfile(t,root.techniqueId);
+  const native=root.system==='soul'?{techniqueId:root.techniqueId}:law.formula?require('./self-taught-basic-techniques').directKnowledgeProfile(t,root.techniqueId):root.system==='arcane'?require('./arcane-spark').attackProfile(t,root.techniqueId):require('./meridian-qi-strike').attackProfile(t,root.techniqueId);
   if(!body||body.status!=='ok'||!eq(body.wounds,[0,0,0])||body.ward||pc.conditions?.length||body.stamina!==pc.stamina||
-   !safeInt(pc.stamina,1,1000000000)||!safeInt(pc[law.resource],law.energy,1000000000)||native.techniqueId!==root.techniqueId)
+   !safeInt(pc.stamina,1,1000000000)||!safeInt(availableCompositionEnergy(pc,law),law.energy,1000000000)||native.techniqueId!==root.techniqueId)
    throw Error('Actual available energy, Stamina and compatible learned strike required');
   const theory=require('./disciplines').witnessedTheory(t,p.system,guidanceId,start),mentor=require('./self-taught-basic-techniques').mentorFromIndex(t,root.techniqueId,law.mode,start,mentorWitnessIndex);
   if(theory&&mentor)throw Error('Use the applicable instruction source without stacking teaching bonuses');
   if(law.mode==='composed'&&mentor&&!eq(mentor.composition,law.properties))throw Error('Instruction must match exact authored composition properties');
   const q={origin:VARIANT,actorId:actor,designId:id,proposalHash:d.proposalHash,root,law,startedMinute:start,finishedMinute:start+minutes,...(theory?{theory}:{}),...(mentor?{mentor}:{}),
    witness:w,witnessHash:hash(w),approach:approach.trim(),attribute:C.int(pc.attributes[law.attribute],law.attribute,1,30),skillBefore:structuredClone(pc.skills[law.skill]),
-   rngBefore:t.rngState,energyBefore:pc[law.resource],staminaBefore:pc.stamina,woundsBefore:[...body.wounds]};
+   rngBefore:t.rngState,energyBefore:availableCompositionEnergy(pc,law),staminaBefore:pc.stamina,woundsBefore:[...body.wounds]};
   const D=require('./situational-difficulty');
   q.check=C.check(t,{modifier:Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank+(theory?.bonus||mentor?.bonus||0),dc:D.derive(law.baseDC,D.forActor(w.details,'operation')).dc,label:'Original personal strike modification'});
   q.rollEvent=structuredClone(t.log.at(-1));q.rollHash=hash(q.rollEvent);q.rngAfter=t.rngState;
   require('./earned-practice').award(t,{skill:law.skill,check:q.check,risky:true});q.skillAfter=structuredClone(pc.skills[law.skill]);
-  pc[law.resource]-=law.energy;body.stamina--;pc.stamina=body.stamina;
+  spendCompositionEnergy(pc,law);body.stamina--;pc.stamina=body.stamina;
   if(q.check.degree==='severe failure')require('./combat').harm(t,body,2);
-  q.energyAfter=pc[law.resource];q.staminaAfter=body.stamina;q.woundsAfter=[...body.wounds];q.success=q.check.success;
+  q.energyAfter=availableCompositionEnergy(pc,law);q.staminaAfter=body.stamina;q.woundsAfter=[...body.wounds];q.success=q.check.success;
   const row={source:q,seal:hash(q)},record=rec||{origin:VARIANT,actorId:actor,designId:id,proposalHash:d.proposalHash,root,attempts:[]};
   record.attempts.push(row);record.completed=q.success;record.completedMinute=q.success?q.finishedMinute:null;record.earnedSeal=q.success?row.seal:null;d.personalDevelopment=record;
   E.advance(t,minutes);W.finalizeTime(t,start);H.sync(t,{source:'legacy'});
   if(!!replayVariant(t,d,p)!==q.success)throw Error('Personal modification did not reconcile to original outcome');
   return {id,name:p.title,developed:q.success,check:q.check,signatureMode:law.mode,energySpent:law.energy,staminaSpent:1,elapsedMinutes:minutes,
    ...(law.classification?{classification:law.classification,properties:law.properties}:{}),
-   ...(theory?{theoreticalGuidance:theory}:{}),...(mentor?{practicalGuidance:{medium:mentor.medium,teacherId:mentor.teacherId,noAutomaticLearning:true}}:{}),noProgressTrack:true,noExtraRoll:true,noNewTechniqueEffectGranted:true,tacticalExecutionAvailable:q.success};
+   ...(theory?{theoreticalGuidance:theory}:{}),...(mentor?{practicalGuidance:{medium:mentor.medium,teacherId:mentor.teacherId,noAutomaticLearning:true}}:{}),noProgressTrack:true,noExtraRoll:true,noNewTechniqueEffectGranted:true,...(root.system==='soul'?{sensoryExecutionAvailable:q.success}:{tacticalExecutionAvailable:q.success})};
  });
 }
 
@@ -820,7 +834,7 @@ function personalStatus(s,p={}){
    personallyEarnedHistory:r.identity?.personallyEarnedHistory||[],
    usableAdapter:earned?.usableAdapter||null,
    signatureMode:earned?.signatureMode||null,
-   ...(earned?.candidateVariation?{candidateVariation:earned.candidateVariation,tacticalExecutionAvailable:true}:{}),
+   ...(earned?.candidateVariation?{candidateVariation:earned.candidateVariation,...(earned.system==='soul'?{sensoryExecutionAvailable:true}:{tacticalExecutionAvailable:true})}:{}),
    ...(earned?.classification?{classification:earned.classification,properties:earned.properties}:{}),
    aspectMode:earned?.aspectMode||null,
    ...(!earned&&r.completed?{reason}:{}),

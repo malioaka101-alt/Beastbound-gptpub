@@ -74,4 +74,24 @@ A.throws(()=>P.permanent(missing),/Original earned early Soul rite/);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
 console.log('P2 actual early Soul PASS: '+sessions+' actual sessions, '+failed+' failed rites; separate awareness and stability, genuine Phase I and lasting relative physiology '+JSON.stringify(profile.relativePermille));
 
+// The same genuinely earned Phase I supports a noncombat personal
+// sensory expression without a forced Threading stage or progress track.
+{
+ const x=structuredClone(s),Design=require('../rules/creation-design'),Senses=require('../rules/first-stage-senses');
+ for(let i=0;i<8&&(x.player.soul.reserve<3||x.player.stamina<3);i++)U.sleep(x,{hours:8});
+ A.ok(x.player.soul.reserve>=3);A.ok(x.player.stamina>=3);
+ const properties={scope:'self',precision:true},plan=Design.draft(x,{title:'Inner Quiet',purpose:'Refine the original self perception to concentrate on the personally witnessed own resonance.',medium:'technique',system:'soul',function:'sense',magnitude:0,range:'self',area:'single',duration:'instant',novelty:'novel',senseProperties:properties});
+ const record=x.table.creationDesigns.records[plan.id],phrase='The original own Soul pattern is isolated with an actual safe return and a harmless limited precision countertest.';
+ C.event(x,'story',phrase,{origin:Design.VARIANT_WITNESS,actorId:x.player.capabilityProfile.grouped.source.actorId,location:x.world.location,designId:plan.id,designSourceHash:record.sourceHash,learnedSeal:P.earlyProofs(x).rows[0].seal,mode:'composed',senseProperties:properties,actualPracticeMinutes:8,noLivingTargetOrDamage:true,controlledReturn:true,noSecondTechnique:true,actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase});
+ for(let seed=1;seed<100000;seed++)if(C.die({rngState:seed},20)===20){x.rngState=seed;break;}
+ const reserve=x.player.soul.reserve,minute=x.world.minutes,trial=Design.developPersonal(x,{id:plan.id,witnessIndex:x.log.length-1,minutes:8,approach:phrase});
+ A.equal(trial.developed,true);A.equal(trial.noProgressTrack,true);A.equal(x.player.soul.reserve,reserve-1);A.equal(x.world.minutes,minute+8);A.equal(x.player.soul.phase,1);
+ for(let i=0;i<8&&(x.player.soul.reserve<3||x.player.stamina<2);i++)U.sleep(x,{hours:8});
+ A.ok(x.player.soul.reserve>=3);
+ const energy=x.player.soul.reserve,result=Design.usePersonal(x,{id:plan.id});
+ A.equal(result.personalExpressionBonus,1);A.equal(result.energySpent,3);A.equal(result.nearbyLifeSign,false);A.equal(x.player.soul.reserve,energy-3);
+ const reading=x.table.perceptionPractice.soulAttempts.at(-1);A.equal(Senses.verifySoulReading(JSON.parse(JSON.stringify(x)),reading),true);
+ const altered=structuredClone(reading);altered.personalComposition.precision=false;A.equal(Senses.verifySoulReading(x,altered),false);
+ console.log('P6 original Phase I authored sensory composition and actual noncombat activation PASS');
+}
 module.exports={freshNativeSoulOne:()=>structuredClone(s)};
