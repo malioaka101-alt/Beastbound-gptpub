@@ -118,7 +118,7 @@ function verify(s,p){
   !Array.isArray(r.sessions)||!r.sessions.length||r.sessions.length>480)return false;
  const candidate=s.mechanicsVersion===2;let shared=null;try{if(candidate)shared=require('./independent-candidate-skills').timeline(p);}catch{return false;}
  const organRow=p.originalBodyOrganCycleThree.sessions?.find(x=>x.seal===organ);
- if(candidate&&(!organRow||!organRow.source.completedAfter||!Number.isSafeInteger(organRow.source.startMinute+organRow.source.actualMinutes)||r.expressions?.length))return false;
+ if(candidate&&(!organRow||!organRow.source.completedAfter||!Number.isSafeInteger(organRow.source.startMinute+organRow.source.actualMinutes)))return false;
  const sim={},used=new Set();let lastDay=p.originalBodyOrganCycleThree.lastAttemptDay,lastEnd=candidate?organRow.source.startMinute+organRow.source.actualMinutes:0;
  for(const row of r.sessions){
   const q=row?.source,cycle=q?.cycle,sp=Law.SPEC[cycle],sh=q?.shift;
@@ -209,7 +209,8 @@ function historicalAdaptive(r,minute){
  return {formationSeal:win.seal,strain:prior.at(-1).source.after.strain};
 }
 function expressionVerify(s,p,r,body){
- const rows=r.expressions;if(rows===undefined)return true;
+ const rows=r.expressions,candidate=s.mechanicsVersion===2;if(rows===undefined)return true;
+ let timeline=null;try{if(candidate)timeline=require('./independent-candidate-skills').timeline(p);}catch{return false;}
  if(!Array.isArray(rows)||rows.length>480)return false;
  const used=new Set(r.sessions.map(x=>x.source.witnessHash)),history=[];
  let end=0;
@@ -227,7 +228,8 @@ function expressionVerify(s,p,r,body){
    !int(q.staminaBefore,1)||!int(q.maxBefore,q.staminaBefore)||q.maxAfter!==q.maxBefore||
    !eq(q.woundsBefore,[0,0,0])||q.mentalEffects!==Law.ADAPTIVE_MENTAL||
    q.noAutomaticResistanceOrAbility!==true)return false;
-  const old=expressionState(history,q.minute),earned=historicalAdaptive(r,q.minute);
+  const old=expressionState(history,q.minute),earned=historicalAdaptive(r,q.minute),skill=candidate?timeline.before('survival',q.minute):null;
+  if(candidate&&(q.candidateSkillRank!==skill.rank||q.witness.details.formationSeal!==earned?.formationSeal||q.witness.details.noNewSpeciesTraitOrAutomaticResistance!==true||q.witness.details.selfOnly!==true)||!candidate&&q.candidateSkillRank!==undefined)return false;
   if(!earned||!eq(earned,q.earned)||q.kind==='assume'&&(old.active||old.cooldownRemaining)||
    q.kind==='release'&&(!old.active||q.activationSeal!==old.activationSeal))return false;
   const roll={rngState:q.rngBefore};
@@ -235,7 +237,7 @@ function expressionVerify(s,p,r,body){
   let check=null,spent=0,injury=false,window=null;
   if(q.kind==='assume'){
    if(q.duration!==q.witness.details.safeMinutes||q.activationSeal!==null)return false;
-   const mode=Law.adaptiveSpec(q.duration,p.mechanicalFoundation.baselineAttributes.con,0,earned.strain);
+   const mode=Law.adaptiveSpec(q.duration,p.mechanicalFoundation.baselineAttributes.con,skill?.rank??0,earned.strain);
    if(q.staminaBefore<mode.cost)return false;
    if(q.accepted){
     check=checkRecord(Core.die(roll,20),mode);spent=mode.cost;
@@ -245,6 +247,7 @@ function expressionVerify(s,p,r,body){
    if(q.duration!==null)return false;
    if(q.accepted)window={activeFrom:null,activeUntil:null,cooldownUntil:Law.releaseCooldown(q.minute)};
   }
+  if(candidate&&check){const before=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillBefore,before)||!eq(q.skillAfter,skill))return false;}else if(q.skillBefore!==undefined||q.skillAfter!==undefined)return false;
   if(!eq(q.check,check)||q.rngAfter!==roll.rngState||q.staminaSpent!==spent||
    q.staminaAfter!==q.staminaBefore-spent||!eq(q.woundsAfter,injury?[1,0,0]:[0,0,0])||
    q.activeFrom!==(window?.activeFrom??null)||q.activeUntil!==(window?.activeUntil??null)||
@@ -254,7 +257,7 @@ function expressionVerify(s,p,r,body){
  return true;
 }
 function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
- if(s.mechanicsVersion===2)throw Error('Candidate temporary adaptive expression needs separate functional integration');
+ const candidate=s.mechanicsVersion===2;
  if(Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
   !int(witnessIndex,0,s.log.length-1))throw Error('Original independent adaptive expression accepts actorId, witnessIndex and measured duration only');
  const w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],
@@ -268,12 +271,14 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   !expressionWitness(witness,p,kind,site,start)||
   (kind==='assume'?minutes!==witness.details.safeMinutes:minutes!==undefined))
   throw Error('Actual present uninjured adult with verified Adaptive VI and fresh measured original witness required');
+ if(candidate&&(!require('./independent-candidate-skills').verifySources(s,p)||Early.candidateUsedDay(p)>=day||s.table?.activeTacticalPursuit||witness.details.formationSeal!==earned.formationSeal||witness.details.noNewSpeciesTraitOrAutomaticResistance!==true||witness.details.selfOnly!==true))throw Error('Exact earned Adaptive VI scope and unused independent discipline day required');
+ const skill=candidate?require('./independent-candidate-skills').at(p,'body',start):null;
  const rows=r.expressions||[],witnessHash=hash(witness),old=expressionState(rows,start);
  if(rows.length>=480||[...rows,...r.sessions].some(x=>x.source.witnessHash===witnessHash)||
   r.sessions.some(x=>x.source.minute<start+1&&x.source.minute+x.source.actualMinutes>start)||
   (kind==='assume'?(old.active||old.cooldownRemaining):!old.active))
   throw Error('Original adaptive expression is active, recovering, unavailable or witness already used');
- const mode=kind==='assume'?Law.adaptiveSpec(minutes,p.mechanicalFoundation.baselineAttributes.con,0,earned.strain):null;
+ const mode=kind==='assume'?Law.adaptiveSpec(minutes,p.mechanicalFoundation.baselineAttributes.con,skill?.rank??0,earned.strain):null;
  if(mode&&body.stamina<mode.cost)throw Error('Actual available Combat Stamina required for measured adaptive duration');
  const rngBefore=p.rngState,chance=Early.chance(p),choice=Core.die(p,100),accepted=choice<=chance,
   staminaBefore=body.stamina,maxBefore=body.maxStamina,woundsBefore=[...body.wounds];
@@ -293,6 +298,7 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   woundsBefore,woundsAfter:[...body.wounds],activeFrom:window?.activeFrom??null,
   activeUntil:window?.activeUntil??null,cooldownUntil:window?.cooldownUntil??null,
   mentalEffects:Law.ADAPTIVE_MENTAL,noAutomaticResistanceOrAbility:true};
+ if(candidate){source.candidateSkillRank=skill.rank;if(check){source.skillBefore=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(day/6));source.skillAfter=skill;}}
  r.expressions=[...rows,{source,seal:hash(source)}];
  E.advance(s,1);World.finalizeTime(s,start);
  if(!verify(s,p))throw Error('Original independent adaptation failed historical replay');
@@ -405,4 +411,4 @@ function footingProof(s,p,cycle,id,minute){
  return {kind:'body',cycle,tissueId:id,sourceHash:last.seal,mapSourceHash:t.mapSourceHash};
 }
 module.exports={ORIGIN,EXPRESSION,verify,work:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p)):work(s,p),privateStatus,footingProof,
- assume:(s,p)=>expression(s,p,'assume'),release:(s,p)=>expression(s,p,'release')};
+ assume:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>expression(t,p,'assume')):expression(s,p,'assume'),release:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>expression(t,p,'release')):expression(s,p,'release')};
