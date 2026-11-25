@@ -7,7 +7,9 @@ on:
     paths:
       - .github/workflows/rework-189-p6-meridian-structural.yml
       - rules/meridian-early-capability.js
+      - rules/meridian-qi-strike.js
       - rules/creation-design.js
+      - rules/disciplines.js
       - rules/tactical-supernatural.js
       - rules/tactical-actions.js
       - rules/tactical-request.js
