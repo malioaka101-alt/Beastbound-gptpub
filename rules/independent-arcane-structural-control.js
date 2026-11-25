@@ -65,8 +65,8 @@ function scope(s,p,state,d,minute,site,history){
  if(stage===5&&(d.measuredRadiusMetres!==record.architecture.scope.radiusMetres||!prose(d.actualFieldWithdrawal)))return null;
  const layer=stage===7?require('./arcane-higher-circles').astralProof(s,form.source.witness.details,form.source.minute,p.actorId):null;
  if(layer&&!eq(require('./arcane-higher-circles').astralProof(s,d,minute,p.actorId),layer))return null;
- const Arcane=require('./arcane-higher-circles'),fd=form.source.witness.details,
-  anatomy=stage===6?require('./independent-arcane-tissue-source').proof(s,p,fd,form.source.minute):null,
+ const Arcane=require('./arcane-higher-circles'),fd=form.source.witness?.details,
+  anatomy=stage===6?(form.source.architectureExercise?.protocol==='source-earned-personal-sixth-research-v1'?form.source.architectureExercise.access.anatomy:require('./independent-arcane-tissue-source').proof(s,p,fd,form.source.minute)):null,
   law=stage===8?Arcane.lawProof(s,fd,form.source.minute,form.source.site,fd.lawRef):null,
   network=stage===9?Arcane.networkProof(s,fd,form.source.minute,form.source.site):null;
  if(anatomy&&(!eq(require('./independent-arcane-tissue-source').proof(s,p,d,minute),anatomy)||d.noNewTraitOrganOrHealing!==true))return null;
@@ -124,11 +124,13 @@ function sourceScopes(s,p,state,history,q){
   (p.originalOriginIntegrations?.rows||[]).some(x=>before(x)&&x.source.step===8&&x.source.check?.success)||
   (p.originalBodyLivingPhysiques?.sessions||[]).some(x=>before(x)&&x.source.kind==='form'&&x.source.check?.success&&x.source.cycle===7);
  if(living&&!altered){
-  const Tissue=require('./independent-arcane-tissue-source'),d=living.row.source.witness?.details;
+  const Tissue=require('./independent-arcane-tissue-source'),d=living.row.source.witness?.details,
+   access=living.row.source.architectureExercise?.protocol==='source-earned-personal-sixth-research-v1'?living.row.source.architectureExercise.access:null,
+   anatomySource=access?.anatomySource??d?.anatomySource;
   try{
-   const anatomy=Tissue.proof(s,p,d,living.row.source.minute),current=Tissue.anatomy(s,p,d.anatomySource,q.minute);
+   const anatomy=access?.anatomy??Tissue.proof(s,p,d,living.row.source.minute),current=Tissue.anatomy(s,p,anatomySource,q.minute);
    if(eq(anatomy,current))out.push({scope:{application:'living',stage:6,formationSeal:living.row.seal,architectureScope:structuredClone(living.r.architecture.scope),anatomy,aptitude:Shared.DEFINITIONS.living.aptitude},
-    sourceBasis:{kind:'revalidated-existing-personal-tissue',formationSeal:living.row.seal,anatomySource:structuredClone(d.anatomySource),anatomy:current,noNewOrganTraitHealingOrConduit:true}});
+    sourceBasis:{kind:'revalidated-existing-personal-tissue',formationSeal:living.row.seal,anatomySource:structuredClone(anatomySource),anatomy:current,noNewOrganTraitHealingOrConduit:true}});
   }catch(e){/* Unavailable anatomy is not an autonomous opportunity. */}
  }
  return out;
