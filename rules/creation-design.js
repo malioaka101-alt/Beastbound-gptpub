@@ -418,7 +418,7 @@ function status(s,p={}){
     noGuaranteedCraftingEffect:true
    })),
    ...(x.personalDevelopment?{personalExpression:{
-    progress:x.personalDevelopment.progress,required:PERSONAL_REQUIRED,
+    ...(x.personalDevelopment.origin===VARIANT?{practicalAttempts:x.personalDevelopment.attempts.length,noProgressTrack:true}:{progress:x.personalDevelopment.progress,required:PERSONAL_REQUIRED}),
     identityMilestone:x.personalDevelopment.identity?.milestone,
     originalCharacter:x.personalDevelopment.identity?.character,
     completed:(()=>{try{return earnedPersonal(s,x.id).developmentCompleted;}catch{return false;}})(),
@@ -530,8 +530,107 @@ function personalIdentity(s,system){
   strongestFacets:attrs.slice(0,2).map(([attribute,value])=>({attribute,value})),
   personallyEarnedHistory:history};
 }
+
+// Candidate practical modification of an actually learned original strike.
+// Existing dossier owns the attempt and result. No generic development
+// points, advanced-stage title, academic rank or new technique reserve.
+const VARIANT='candidate-personal-strike-variation-v2',VARIANT_WITNESS='gm-witnessed-personal-strike-variation-v2';
+const variantShape=p=>['arcane','meridian'].includes(p.system)&&p.medium==='technique'&&p.function==='strike'&&p.magnitude===0&&p.range==='close'&&p.area==='single'&&p.duration==='instant'&&p.novelty==='variant';
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),safeInt=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+function variantRoot(s,p){
+ if(s.mechanicsVersion!==2||!variantShape(p))throw Error('An original bounded basic strike variation is required');
+ const arc=p.system==='arcane',id=arc?'arcane_spark':'qi_strike',learned=arc?require('./self-taught-basic-techniques').directLearned(s,id):require('./meridian-qi-strike').candidateLearned(s);
+ if(!learned?.attemptSeal||learned.route!=='capability')throw Error('Actually demonstrated original personal strike required');
+ return {techniqueId:id,learnedSeal:learned.attemptSeal,learnedMinute:learned.learnedAtMinute,system:p.system};
+}
+function variantWitness(s,w,d,root,minute,actor){
+ const z=w?.details,clock={world:{minutes:minute}};
+ return w?.type==='story'&&w.day===E.day(clock)&&w.time===E.clock(clock)&&prose(w.text)&&z?.origin===VARIANT_WITNESS&&
+  z.actorId===actor&&z.designId===d.id&&z.designSourceHash===d.sourceHash&&z.learnedSeal===root.learnedSeal&&
+  E.LOCATIONS[z.location]&&['precision','impact'].includes(z.mode)&&
+  (['precision','impact'].includes(d.proposal.target)?z.mode===d.proposal.target:true)&&
+  z.noLivingTargetOrDamage===true&&z.controlledReturn===true&&z.noSecondTechnique===true&&
+  prose(z.actualModification)&&prose(z.actualCountertest)&&prose(z.actualFailureLimit);
+}
+function variantLaw(root,mode){
+ const arc=root.system==='arcane';
+ if(!['precision','impact'].includes(mode))throw Error('Actual bounded strike modification required');
+ // Retain the original personal combat owner's existing additional energy
+ // and stamina envelope; do not silently rebalance its combat output.
+ return {resource:arc?'mana':'qi',skill:arc?'arcana':'cultivation',attribute:arc?'int':'wis',
+  energy:arc?3:5,stamina:1,baseDC:15+B.effectGrade(0,{trivial:true}),
+  mode,extraEnergy:arc?1:2,modifierDelta:mode==='precision'?1:0,damageDelta:mode==='impact'?1:0};
+}
+function replayVariant(s,d,p){
+ const rec=d.personalDevelopment,root=variantRoot(s,p),actor=s.player.capabilityProfile?.grouped?.source?.actorId;
+ if(!rec||rec.origin!==VARIANT||rec.designId!==d.id||rec.proposalHash!==d.proposalHash||!eq(rec.root,root)||rec.actorId!==actor||
+  !Array.isArray(rec.attempts)||rec.attempts.length<1||rec.attempts.length>480)throw Error('Unverified personal strike variation record');
+ let last=Math.max(d.source.finishedAtMinute,root.learnedMinute),earned=null;const used=new Set();
+ for(const row of rec.attempts){
+  const q=row?.source,law=variantLaw(root,q?.witness?.details?.mode);
+  if(!q||earned||row.seal!==hash(q)||q.origin!==VARIANT||q.actorId!==actor||q.designId!==d.id||q.proposalHash!==d.proposalHash||
+   !eq(q.root,root)||!eq(q.law,law)||!safeInt(q.startedMinute,last,s.world.minutes)||q.finishedMinute!==q.startedMinute+15||q.finishedMinute>s.world.minutes||
+   !variantWitness(s,q.witness,d,root,q.startedMinute,actor)||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
+   !safeInt(q.attribute,1,30)||!safeInt(q.skillBefore?.rank,0,5)||!safeInt(q.skillBefore?.xp,0,10000000)||
+   !safeInt(q.rngBefore,1,0xffffffff)||!safeInt(q.energyBefore,law.energy,1000000000)||q.energyAfter!==q.energyBefore-law.energy||
+   !safeInt(q.staminaBefore,1,1000000000)||q.staminaAfter!==q.staminaBefore-law.stamina||!eq(q.woundsBefore,[0,0,0])||
+   q.rollEvent?.type!=='roll'||q.rollEvent.day!==q.witness.day||q.rollEvent.time!==q.witness.time||q.rollHash!==hash(q.rollEvent)||!eq(q.rollEvent.details,q.check))
+   throw Error('Original personal strike variation evidence altered');
+  const D=require('./situational-difficulty'),dc=D.derive(law.baseDC,D.forActor(q.witness.details,'operation')).dc,
+   rng={rngState:q.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank,dc)},skill=structuredClone(q.skillBefore);
+  E.applySkillPractice(skill,check.success?2:1,Math.floor(q.startedMinute/8640));
+  if(!eq(q.check,check)||q.rngAfter!==rng.rngState||!eq(q.skillAfter,skill)||q.success!==check.success||
+   !eq(q.woundsAfter,check.degree==='severe failure'?[1,0,0]:[0,0,0]))throw Error('Original variation practical or physical consequence failed replay');
+  used.add(q.witnessHash);last=q.finishedMinute;if(q.success)earned=row;
+ }
+ if(rec.completed!==!!earned||rec.completedMinute!==(earned?.source.finishedMinute??null)||rec.earnedSeal!==(earned?.seal??null))
+  throw Error('Personal strike variation completion differs from actual demonstration');
+ return earned;
+}
+function candidatePersonal(s,id){
+ const {d,p}=originalDesign(s,id),earned=replayVariant(s,d,p);
+ if(!earned)throw Error('Personal strike variation has not been successfully demonstrated');
+ const q=earned.source;
+ return {id,name:p.title,system:p.system,medium:p.medium,mechanism:p.function,developmentCompleted:true,earnedVariation:true,
+  usableAdapter:null,signatureMode:q.law.mode,characterBasis:{character:s.player.name,milestone:'Actually learned '+q.root.techniqueId,source:q.root},
+  candidateVariation:{sourceSeal:earned.seal,learnedSeal:q.root.learnedSeal,law:q.law,executionAvailable:false},
+  missingMechanism:'Verified personal variation; candidate tactical execution adapter still requires integration and acceptance',notAnAutomaticTransformation:true};
+}
+function developVariant(s,{id,witnessIndex,minutes=15,approach,...extra}){
+ return C.atomic(s,t=>{
+  const {d,p}=originalDesign(t,id),root=variantRoot(t,p),actor=t.player.capabilityProfile?.grouped?.source?.actorId,start=t.world.minutes,
+   w=Number.isInteger(witnessIndex)?structuredClone(t.log[witnessIndex]):null,body=t.table?.combatants?.player,pc=t.player,
+   rec=d.personalDevelopment,law=variantLaw(root,w?.details?.mode);
+  if(Object.keys(extra).length||minutes!==15||typeof approach!=='string'||approach.trim().length<12||approach.length>500||
+   t.battle||t.encounter||t.table?.activeTacticalPursuit||!actor||!variantWitness(t,w,d,root,start,actor)||w.details.location!==t.world.location||
+   (rec&&(replayVariant(t,d,p)||rec.attempts.length>=480||rec.attempts.some(x=>x.source.witnessHash===hash(w))||rec.attempts.at(-1).source.finishedMinute>start))||
+   start<Math.max(d.source.finishedAtMinute,root.learnedMinute))throw Error('Current safe personal modification and fresh source witness required');
+  const native=root.system==='arcane'?require('./arcane-spark').attackProfile(t,root.techniqueId):require('./meridian-qi-strike').attackProfile(t,root.techniqueId);
+  if(!body||body.status!=='ok'||!eq(body.wounds,[0,0,0])||body.ward||pc.conditions?.length||body.stamina!==pc.stamina||
+   !safeInt(pc.stamina,1,1000000000)||!safeInt(pc[law.resource],law.energy,1000000000)||native.techniqueId!==root.techniqueId)
+   throw Error('Actual available energy, Stamina and compatible learned strike required');
+  const q={origin:VARIANT,actorId:actor,designId:id,proposalHash:d.proposalHash,root,law,startedMinute:start,finishedMinute:start+15,
+   witness:w,witnessHash:hash(w),approach:approach.trim(),attribute:C.int(pc.attributes[law.attribute],law.attribute,1,30),skillBefore:structuredClone(pc.skills[law.skill]),
+   rngBefore:t.rngState,energyBefore:pc[law.resource],staminaBefore:pc.stamina,woundsBefore:[...body.wounds]};
+  const D=require('./situational-difficulty');
+  q.check=C.check(t,{modifier:Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank,dc:D.derive(law.baseDC,D.forActor(w.details,'operation')).dc,label:'Original personal strike modification'});
+  q.rollEvent=structuredClone(t.log.at(-1));q.rollHash=hash(q.rollEvent);q.rngAfter=t.rngState;
+  require('./practice').award(t,{skill:law.skill,check:q.check,risky:true});q.skillAfter=structuredClone(pc.skills[law.skill]);
+  pc[law.resource]-=law.energy;body.stamina--;pc.stamina=body.stamina;
+  if(q.check.degree==='severe failure')require('./combat').harm(t,body,2);
+  q.energyAfter=pc[law.resource];q.staminaAfter=body.stamina;q.woundsAfter=[...body.wounds];q.success=q.check.success;
+  const row={source:q,seal:hash(q)},record=rec||{origin:VARIANT,actorId:actor,designId:id,proposalHash:d.proposalHash,root,attempts:[]};
+  record.attempts.push(row);record.completed=q.success;record.completedMinute=q.success?q.finishedMinute:null;record.earnedSeal=q.success?row.seal:null;d.personalDevelopment=record;
+  E.advance(t,15);W.finalizeTime(t,start);H.sync(t,{source:'legacy'});
+  if(!!replayVariant(t,d,p)!==q.success)throw Error('Personal modification did not reconcile to original outcome');
+  return {id,name:p.title,developed:q.success,check:q.check,signatureMode:law.mode,energySpent:law.energy,staminaSpent:1,elapsedMinutes:15,
+   noProgressTrack:true,noExtraRoll:true,noNewTechniqueEffectGranted:true,tacticalExecutionAvailable:false};
+ });
+}
+
 function earnedPersonal(s,id){
  const {d,p}=originalDesign(s,id),rec=d.personalDevelopment;
+ if(rec?.origin===VARIANT){if(s.mechanicsVersion!==2)throw Error('Candidate personal variation requires version 2');return candidatePersonal(s,id);}
  if(!rec||rec.origin!==PERSONAL_ORIGIN||rec.designId!==id||
     rec.proposalHash!==d.proposalHash||!rec.identity||
     rec.identityHash!==hash(rec.identity)||
@@ -625,7 +724,7 @@ function personalStatus(s,p={}){
   let earned=null,reason=null;
   if(r.completed)try{earned=earnedPersonal(s,d.id);}catch(e){reason=e.message;}
   return {id:d.id,name:design.title,system:design.system,
-   medium:design.medium,progress:r.progress||0,required:PERSONAL_REQUIRED,
+   medium:design.medium,...(r.origin===VARIANT?{practicalAttempts:r.attempts.length,noProgressTrack:true}:{progress:r.progress||0,required:PERSONAL_REQUIRED}),
    completed:!!earned,characterBasis:r.identity?.character,
    milestone:r.identity?.milestone,
    trainedSpecialties:r.identity?.trainedSpecialties||[],
@@ -639,6 +738,7 @@ function personalStatus(s,p={}){
  }),source:'Existing creation.draft dossiers shaped by actual recorded personal anatomy, skill and lived work'};
 }
 function developPersonal(s,p={}){
+ if(s.mechanicsVersion===2&&p?.id&&variantShape(originalDesign(s,p.id).p))return developVariant(s,p);
  if(!p||typeof p!=='object'||Array.isArray(p)||
     Object.keys(p).some(k=>!['id','minutes','approach',...(s.mechanicsVersion===2?['gmContext']:[])].includes(k)))
   throw Error('Only an actual design, practice duration, personal method and source-backed GM context may be supplied');
@@ -802,6 +902,6 @@ function combatPersonal(s,id,intent,nativeProfile){
   noSecondRoll:true,noAutomaticEvolution:true,noFreeForm:true};
 }
 
-module.exports={ORIGIN,PERSONAL_ORIGIN,FUNCTIONS,SYSTEMS,input,analysis,evaluate,draft,status,
+module.exports={ORIGIN,PERSONAL_ORIGIN,VARIANT,VARIANT_WITNESS,FUNCTIONS,SYSTEMS,input,analysis,evaluate,draft,status,
  personalStatus,developPersonal,earnedPersonal,personalForUse,usePersonal,revertPersonal,combatPersonal,
  _debug:{hash,attained,arcaneBudget,sealedResearch}};
