@@ -162,7 +162,7 @@ function candidateContactProfile(s,actorId){
  if(!Skills.verifySources(s,p))throw Error('Original individual skill history failed replay');
  const rank=C.int(Skills.at(p,'meridian',minute).rank,'earned independent Cultivation rank',0,5),
   wisdom=C.int(p.mechanicalFoundation.baselineAttributes.wis,'original independent Wisdom',1,30);
- return {actorId,combatantId:id,site,minute,shiftHash:presence.hash,originalEntrySeal:b.npcOrigin.seal,
+ return {actorId,combatantId:id,site,minute,shiftHash:presence.hash,originalShift:structuredClone(presence),originalEntrySeal:b.npcOrigin.seal,
   individualOriginHash:p.originHash,techniqueId:ID,source:learned.originalSourceHash,
   learnedAtMinute:learned.learnedAtMinute,owner:v[0],qiCost:learned.qiCost,damage:learned.damage,offM:0,
   modifier:Math.floor((wisdom-10)/2)+2*rank,nonlethal:true,privateToGM:true,
@@ -174,15 +174,20 @@ function candidateContactProfile(s,actorId){
 // No action or consent is inferred. Moving targets and human-v-human
 // encounters require their own committed trajectory/participant owner.
 function candidateContactWindow(s,actorId,witnessIndex){
+ if(!int(witnessIndex,0))throw Error('Original witness index required');
+ const pos=require('./encounter').sceneStatus(s).tactical?.actionPosition;
+ return contactWindowAt(s,actorId,s.log?.[witnessIndex],pos,(s.battle?.tacticalActions?.rows?.length??0)+1);
+}
+function contactWindowAt(s,actorId,e,pos,index){
  const a=candidateContactProfile(s,actorId),f=s.battle,
-  e=s.log?.[witnessIndex],d=e?.details,q=d?.independentQiContactOpportunity,
+  d=e?.details,q=d?.independentQiContactOpportunity,
   opening=f?.tacticalOpening,E=require('../engine'),Q=require('./typed-quantity'),
   Clock=require('./shared-world-clock');
- if(!int(witnessIndex,0)||f?.mode!=='tactical-v2'||!opening||opening.seal!==hash(opening.source)||
+ if(!int(index,1)||f?.mode!=='tactical-v2'||!opening||opening.seal!==hash(opening.source)||
   e?.type!=='story'||e.day!==E.day(s)||e.time!==E.clock(s)||
   d?.origin!=='gm-witnessed-tactical-mundane-action-v2'||d.openingSeal!==opening.seal||
   d.beastId!==f.beastId||d.location!==a.site||opening.source.location!==a.site||
-  opening.source.started!==a.minute||d.index!==(f.tacticalActions?.rows?.length??0)+1||
+  opening.source.started!==a.minute||d.index!==index||
   !q||q.actorId!==actorId||q.originalPresenceHash!==a.shiftHash||
   q.originalCombatEntrySeal!==a.originalEntrySeal||q.learnedTechniqueSource!==a.source||
   q.targetId!==f.enemyId||q.targetId!=='beast:'+f.beastId||
@@ -190,7 +195,6 @@ function candidateContactWindow(s,actorId,witnessIndex){
   typeof q.currentLocalContactObservation!=='string'||q.currentLocalContactObservation.trim().length<25||
   q.currentLocalContactObservation.length>900)
   throw Error('Current source-bound independent stationary contact opportunity required');
- const pos=require('./encounter').sceneStatus(s).tactical?.actionPosition;
  if(!pos||pos.ended||pos.aftermath||pos.containment||!eq(d.elapsed,pos.elapsed)||!eq(d.separation,pos.separation))
   throw Error('Current committed encounter position required');
  const n=(v,k)=>{if(v?.kind!==k)throw Error('Exact typed independent contact geometry required');return Q.validate(v);};
@@ -201,6 +205,7 @@ function candidateContactWindow(s,actorId,witnessIndex){
   throw Error('Independent participant intersects the established encounter body or lies outside the supported lane');
  const gap=centre-extent-sep-be;
  if(gap>1000n)throw Error('Independent Qi Strike is outside the original one-metre local contact budget');
+ if(q.difficultyContext!==undefined)require('./situational-difficulty').validate(q.difficultyContext);
  const end=Q.add(pos.elapsed,Q.make('elapsed','4000000')),
   interval=Clock.window(opening.source.started,Clock.read(s).carry,pos.elapsed,end);
  return {actorId,combatantId:a.combatantId,targetId:q.targetId,openingSeal:opening.seal,
@@ -213,9 +218,9 @@ const CANDIDATE_CHOICE='source-owned-independent-tactical-qi-choice-v2';
 // A private decision transition, not a command. The same original person,
 // source, event, interval and personal RNG produce the same answer until
 // that event is actually committed by the tactical owner.
-function candidateChoice(s,actorId,witnessIndex){
- const window=candidateContactWindow(s,actorId,witnessIndex),
-  p=require('../world/simulation').peek(s).emergentPeople.people[actorId.slice(9)],
+function candidateChoice(s,actorId,witnessIndex){return choiceFor(s,candidateContactWindow(s,actorId,witnessIndex));}
+function choiceFor(s,window){
+ const actorId=window.actorId,p=require('../world/simulation').peek(s).emergentPeople.people[actorId.slice(9)],
   f=s.battle,style=f.enemyBehavior?.style;
  if(!['territorial','defensive','cautious','predatory'].includes(style))
   throw Error('Original current opponent behaviour required for independent choice');
@@ -245,6 +250,112 @@ function verifyCandidateChoice(row,window,person,behavior,rngBefore){
    predatoryThreat:behavior.style==='predatory',...d,
    noForcedAllyOrPlayerControlledDamage:true,noActualAttackOrResourceDebit:true});
  }catch{return false;}
+}
+const CANDIDATE_CONTACT='source-earned-independent-tactical-qi-contact-v2';
+function personalSnapshot(s,actorId){
+ const a=candidateContactProfile(s,actorId),p=require('../world/simulation').peek(s).emergentPeople.people[actorId.slice(9)],
+  r=p[KEYS[a.owner]];
+ return {actorId,individualOriginHash:p.originHash,owner:a.owner,rng:p.rngState,
+  body:structuredClone(s.table.combatants[a.combatantId]),energy:structuredClone(r.energy),
+  restCount:(r.rests||[]).length,restSeal:r.rests?.at(-1)?.seal??null};
+}
+// Internal action owned by the tactical journal. Call only on the original
+// transaction scratch, after the shared stationary guard/hold preflight.
+// The enclosing event commits time; neither this owner nor replay ticks it.
+function resolveCandidateContact(s,event,pos,index){
+ const d=event?.details,q=d?.independentQiContactOpportunity,actorId=q?.actorId,
+  f=s.battle,snapshot=f?.tacticalActions?.initial?.independentQiParticipant;
+ if(!snapshot||snapshot.actorId!==actorId||
+  f.tacticalActions.rows.slice(0,index-1).some(x=>x.source.intent!=='guard'||!x.source.result.independentQiContact)||
+  require('./combat-agency').choose(s).plan!=='hold')
+  throw Error('Original stationary independent contact commitment required');
+ const window=contactWindowAt(s,actorId,event,pos,index),decision=choiceFor(s,window),
+  a=window.profile,p=require('../world/simulation').peek(s).emergentPeople.people[actorId.slice(9)],
+  r=p[KEYS[a.owner]],body=s.table.combatants[a.combatantId],target=s.table.combatants[window.targetId],
+  Clock=require('./shared-world-clock');
+ if(snapshot.individualOriginHash!==p.originHash||snapshot.owner!==a.owner||
+  !target||target.status!=='ok'||body.conditions?.length||
+  (body.wounds.some(n=>n>0)&&!(typeof q.currentFunctionalObservation==='string'&&q.currentFunctionalObservation.trim().length>=25&&q.currentFunctionalObservation.length<=900&&q.noRestoredFunctionAssumed===true))||
+  (r.rests||[]).length>=480||r.energy.currentQi<a.qiCost||
+  !require('./independent-candidate-skills').timeline(p).available(window.interval.start.minute,window.interval.end.minute+1))
+  throw Error('Actual individual contact condition, available interval and finite Qi required');
+ const prior=r.rests?.at(-1)?.source;
+ if(prior?.origin===CANDIDATE_CONTACT?
+   Clock.comparePoints(prior.decision.source.window.interval.end,window.interval.start)>0:
+   lastEnd(r)>window.interval.start.minute)
+  throw Error('Overlapping original independent Qi commitment');
+ const previous=f.tacticalActions.rows[index-2]?.source?.result?.independentQiContact?.source;
+ if(previous&&(!eq(previous.decision.source.window.actorCentre,window.actorCentre)||
+  !eq(previous.decision.source.window.actorBodyExtent,window.actorBodyExtent)))
+  throw Error('Stationary independent participant cannot change its established position');
+ const source={origin:CANDIDATE_CONTACT,owner:a.owner,actorId,individualOriginHash:p.originHash,
+  gateSource:gate(p).sourceHash,completedMinute:window.interval.end.minute,completedDay:Math.floor(window.interval.end.minute/1440),
+  decision,behavior:structuredClone(f.enemyBehavior),energyBefore:structuredClone(r.energy),
+  actorBefore:structuredClone(body),targetBefore:structuredClone(target),worldRngBefore:s.rngState,
+  difficultyContext:q.difficultyContext??null,qiSpent:decision.source.accepted?a.qiCost:0,
+  staminaSpent:decision.source.accepted?1:0};
+ p.rngState=decision.source.rngAfter;
+ if(source.qiSpent){r.energy.currentQi-=source.qiSpent;body.stamina--;}
+ source.attack=source.qiSpent?Combat.candidateQiContact(s,{actorId,targetId:window.targetId,modifier:a.modifier,
+  ...(q.difficultyContext===undefined?{}:{difficultyContext:q.difficultyContext})}):null;
+ source.rngAfter=p.rngState;source.worldRngAfter=s.rngState;
+ source.actorAfterStamina=body.stamina;source.targetAfter=structuredClone(target);source.energyAfter=structuredClone(r.energy);
+ const receipt={source,seal:hash(source)};
+ (r.rests||=[]).push(receipt);
+ return receipt;
+}
+// The personal reserve journal is linked to the exact original active or
+// archived encounter row, not to a caller-invented isolated expenditure.
+function linkedContact(s,row){
+ const w=row?.source?.decision?.source?.window;if(!w)return null;
+ const battles=[s.battle,...(s.table?.tacticalEncounterHistory||[]).map(x=>x.source?.battle)].filter(Boolean),
+  matches=battles.filter(b=>b.tacticalOpening?.seal===w.openingSeal);
+ if(matches.length!==1)return null;
+ const f=matches[0],entry=f.tacticalActions?.rows?.[w.index-1],z=entry?.source;
+ if(!z||entry.seal!==hash(z)||z.index!==w.index||z.openingSeal!==w.openingSeal||z.intent!=='guard'||
+  z.result?.enemyAction!=='hold'||z.witnessHash!==w.witnessHash||
+  !eq(z.result.independentQiContact,row)||!eq(z.witness.details.elapsed,
+   require('./typed-quantity').subtract(z.result.position.elapsed,w.interval.elapsed)))return null;
+ return {f,z};
+}
+function replayCandidateContact(s,p,row,owner,energy,priorEnd){
+ try{
+ const q=row?.source,w=q?.decision?.source?.window,a=w?.profile,
+  link=linkedContact(s,row),Clock=require('./shared-world-clock'),Q=require('./typed-quantity');
+ if(!q||row.seal!==hash(q)||q.origin!==CANDIDATE_CONTACT||q.owner!==owner||!link||
+  q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||q.gateSource!==gate(p)?.sourceHash||
+  a?.actorId!==p.actorId||a.individualOriginHash!==p.originHash||a.owner!==owner||
+  a.originalEntrySeal!==s.table?.combatants?.['npc_'+p.id]?.npcOrigin?.seal||
+  q.completedMinute!==w.interval.end.minute||q.completedDay!==Math.floor(q.completedMinute/1440)||
+  Clock.comparePoints(w.interval.start,priorEnd)<0||
+  w.interval.elapsed?.value!=='4000000'||Clock.comparePoints(w.interval.end,w.interval.start)<=0||
+  !require('../world/person-presence').historicalEmergentShift(p,a.originalShift,a.site,a.minute)||
+  a.shiftHash!==a.originalShift.hash||a.learnedAtMinute>a.minute||
+  !eq(q.behavior,link.f.enemyBehavior)||!eq(q.difficultyContext,link.z.witness.details.independentQiContactOpportunity.difficultyContext??null)||
+  !eq(q.energyBefore,energy)||!verifyCandidateChoice(q.decision,w,{originHash:p.originHash,personality:p.personality,fatigue:q.decision.source.fatigue},q.behavior,q.decision.source.rngBefore))return null;
+ const learned=require('./independent-meridian-circulation').rows(p).find(x=>x.seal===a.source&&x.source.scope?.application==='qi-strike'&&x.source.accepted&&x.source.check?.success&&x.source.completedMinute===a.learnedAtMinute);
+ const spec=candidateSpecification(),rank=require('./independent-candidate-skills').at(p,'meridian',a.minute).rank;
+ if(!learned||a.qiCost!==spec.qiCost||a.damage!==spec.damage||a.offM!==0||a.nonlethal!==true||
+  a.modifier!==Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2)+2*rank||
+  !require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-qi').allowed)return null;
+ const expectedInterval=Clock.window(a.minute,link.f.tacticalActions.initial.independentQiCarry,
+  link.z.witness.details.elapsed,link.z.result.position.elapsed);
+ if(!eq(expectedInterval,w.interval))return null;
+ const spend=q.decision.source.accepted?spec.qiCost:0,sta=spend?1:0,after={...energy,currentQi:energy.currentQi-spend};
+ if(energy.currentQi<spec.qiCost||q.qiSpent!==spend||q.staminaSpent!==sta||!eq(q.energyAfter,after)||
+  q.actorBefore.npcOrigin?.seal!==a.originalEntrySeal||q.actorBefore.status!=='ok'||
+  !int(q.actorBefore.stamina,1,q.actorBefore.maxStamina)||q.actorAfterStamina!==q.actorBefore.stamina-sta||
+  !int(q.worldRngBefore,1,0xffffffff))return null;
+ const copy={actorId:p.actorId,rngState:q.decision.source.rngAfter},
+  scratch={mechanicsVersion:2,world:{minutes:a.minute,location:a.site},log:[],rngState:q.worldRngBefore,
+   player:{},battle:{mode:'tactical-v2',enemyId:w.targetId,beastId:link.f.beastId},
+   table:{realm:{emergentPeople:{people:{[p.id]:copy}}},combatants:{[a.combatantId]:structuredClone(q.actorBefore),[w.targetId]:structuredClone(q.targetBefore)}}};
+ scratch.table.combatants[a.combatantId].stamina-=sta;
+ const attack=spend?Combat.candidateQiContact(scratch,{actorId:p.actorId,targetId:w.targetId,modifier:a.modifier,
+  ...(q.difficultyContext===null?{}:{difficultyContext:q.difficultyContext})}):null;
+ return eq(q.attack,attack)&&eq(q.targetAfter,scratch.table.combatants[w.targetId])&&q.rngAfter===copy.rngState&&
+  q.worldRngAfter===scratch.rngState?after:null;
+ }catch{return null;}
 }
 function privateStatus(s,p){
  if(s.mechanicsVersion===2){const learned=candidateStatus(s,p);return learned?[learned]:[];}
@@ -325,4 +436,4 @@ function recordStrike(s,ctx,roll){
  (r.rests||=[]).push(row);r.energy=energyAfter;
 }
 module.exports={ORIGIN,STRIKE,rows,nextDay,practical,replayStudy,replayStrike,afterDaily,privateStatus,
- profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus,candidateContactProfile,candidateContactWindow,candidateChoice,verifyCandidateChoice};
+ profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus,candidateContactProfile,candidateContactWindow,candidateChoice,verifyCandidateChoice,CANDIDATE_CONTACT,personalSnapshot,resolveCandidateContact,replayCandidateContact};
