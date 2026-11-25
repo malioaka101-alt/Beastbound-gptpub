@@ -8,7 +8,7 @@ const ORIGIN='candidate-tactical-idempotent-request-v2',MAX=8192;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),
  id=x=>typeof x==='string'&&/^[A-Za-z0-9:_-]{8,80}$/.test(x),
- operations=['begin-wild','begin-arena','exchange','recover-weapon'];
+ operations=['begin-wild','begin-arena','begin-independent','exchange','recover-weapon'];
 function revision(s){
  if(s?.mechanicsVersion!==2)throw Error('Original isolated candidate tactical state required');
  const actor=s.battle?.actorId,person=actor?s.table?.realm?.emergentPeople?.people?.[actor.slice(9)]:null,
@@ -18,6 +18,8 @@ function revision(s){
  // personal decision after an independent actor has acted or recovered.
  const opening=s.battle?.tacticalOpening?.seal;
  const ids=[s.battle?.tacticalActions?.initial?.independentQiParticipant?.actorId,
+  ...(s.battle?.mode==='tactical-independent-v2'?s.battle.tacticalOpening.source.participants.map(x=>x.actorId):[]),
+  ...(s.log?.at(-1)?.details?.origin==='gm-witnessed-independent-human-field-entry-v2'?(s.log.at(-1).details.participants||[]).map(x=>x.actorId):[]),
   ...(opening?(s.log||[]).filter(e=>e?.type==='story'&&e.details?.openingSeal===opening)
    .map(e=>e.details.independentQiContactOpportunity?.actorId):[])]
   .filter(x=>typeof x==='string'&&/^emergent:person_[0-9]+$/.test(x));
@@ -119,13 +121,14 @@ function run(s,{requestId,expectedRevision,operation,args,...extra}={}){
  let result;
  if(operation==='begin-wild')result=Provenance.begin(trial,args);
  else if(operation==='begin-arena')result=Encounter.begin(trial,args);
+ else if(operation==='begin-independent')result=require('./tactical-independent-field').begin(trial,args);
  else if(operation==='exchange')result=Encounter.exchange(trial,args);
  else result=require('./tactical-disarm').recover(trial,args);
  const afterOwners=verifiedOwners(trial),newRows=[...afterOwners.values()].filter(x=>!owners.has(x.seal));
  if(!newRows.length)throw Error('Actual tactical owner did not commit a new source receipt');
  // Prefer the actual completion receipt where the action ended a scene;
  // it includes the final action and immutable original encounter.
- const owner=newRows.find(x=>['candidate-tactical-physical-disengagement-v2','candidate-tactical-arena-completion-v2'].includes(x.source.origin))??newRows.at(-1);
+ const owner=newRows.find(x=>['candidate-tactical-physical-disengagement-v2','candidate-tactical-arena-completion-v2','candidate-tactical-independent-completion-v2'].includes(x.source.origin))??newRows.at(-1);
  const source={origin:ORIGIN,requestId,expectedRevision,afterRevision:revision(trial),operation,args:structuredClone(args),witnessHash,
   previous:rows.at(-1)?.seal??null,ownerSeal:owner.seal,ownerOrigin:owner.source.origin,result:structuredClone(result),resultSeal:hash(result)};
  (trial.table.tacticalRequests||=[]).push({source,seal:hash(source)});
