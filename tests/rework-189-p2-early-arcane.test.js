@@ -1325,8 +1325,12 @@ console.log('P2 actual mixed Meridian Arcane PASS: four genuine earned structure
    const bad=structuredClone(z);bad.log[args.witnessIndex].details.obstruction.absorbedEnergyPermille.barrier=499;
    const frozen=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,args),/partition must conserve/);A.equal(JSON.stringify(bad),frozen);
    const out=Encounter.exchange(z,args);
-   A.equal(out.playerEffect,effect);A.equal(out.obstruction.incomingKineticWork.value,'5000');
-   A.equal(out.obstruction.actualPlayerTravel.value,'500');A.equal(z.rngState,prior);
+   const mechanical=z.battle.tacticalActions.rows[0].source.result.obstruction;
+   A.equal(out.playerEffect,effect);A.equal(mechanical.incomingKineticWork.value,'5000');
+   A.equal(mechanical.actualPlayerTravel.value,'500');A.equal(z.rngState,prior);
+   A.equal(out.obstruction.playerMovementStoppedAtTheObstacle,true);
+   A.equal(out.obstruction.noHiddenMaterialCapacityOrExactEnergyDisclosed,true);
+   A.equal(out.obstruction.incomingKineticWork,undefined);A.equal(out.obstruction.actualPlayerTravel,undefined);
    A.equal(out.tactical.elapsed.value,'4000000');A.equal(z.table.combatants.player.wounds[0],effect==='Light wound'?1:0);
    const altered=structuredClone(z),row=altered.battle.tacticalActions.rows[0];
    row.source.result.obstruction.actualPlayerTravel.value='1000';row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
