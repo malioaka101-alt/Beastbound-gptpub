@@ -570,7 +570,7 @@ function replayVariant(s,d,p){
   const q=row?.source,law=variantLaw(root,q?.witness?.details?.mode);
   if(!q||earned||row.seal!==hash(q)||q.origin!==VARIANT||q.actorId!==actor||q.designId!==d.id||q.proposalHash!==d.proposalHash||
    !eq(q.root,root)||!eq(q.law,law)||!safeInt(q.startedMinute,last,s.world.minutes)||q.finishedMinute!==q.startedMinute+15||q.finishedMinute>s.world.minutes||
-   !variantWitness(s,q.witness,d,root,q.startedMinute,actor)||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
+   !variantWitness(s,q.witness,d,root,q.startedMinute,actor)||typeof q.approach!=='string'||q.approach.trim().length<12||q.approach.length>500||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
    !safeInt(q.attribute,1,30)||!safeInt(q.skillBefore?.rank,0,5)||!safeInt(q.skillBefore?.xp,0,10000000)||
    !safeInt(q.rngBefore,1,0xffffffff)||!safeInt(q.energyBefore,law.energy,1000000000)||q.energyAfter!==q.energyBefore-law.energy||
    !safeInt(q.staminaBefore,1,1000000000)||q.staminaAfter!==q.staminaBefore-law.stamina||!eq(q.woundsBefore,[0,0,0])||
@@ -615,7 +615,7 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,...extra}){
   const D=require('./situational-difficulty');
   q.check=C.check(t,{modifier:Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank,dc:D.derive(law.baseDC,D.forActor(w.details,'operation')).dc,label:'Original personal strike modification'});
   q.rollEvent=structuredClone(t.log.at(-1));q.rollHash=hash(q.rollEvent);q.rngAfter=t.rngState;
-  require('./practice').award(t,{skill:law.skill,check:q.check,risky:true});q.skillAfter=structuredClone(pc.skills[law.skill]);
+  require('./earned-practice').award(t,{skill:law.skill,check:q.check,risky:true});q.skillAfter=structuredClone(pc.skills[law.skill]);
   pc[law.resource]-=law.energy;body.stamina--;pc.stamina=body.stamina;
   if(q.check.degree==='severe failure')require('./combat').harm(t,body,2);
   q.energyAfter=pc[law.resource];q.staminaAfter=body.stamina;q.woundsAfter=[...body.wounds];q.success=q.check.success;
@@ -738,7 +738,8 @@ function personalStatus(s,p={}){
  }),source:'Existing creation.draft dossiers shaped by actual recorded personal anatomy, skill and lived work'};
 }
 function developPersonal(s,p={}){
- if(s.mechanicsVersion===2&&p?.id&&variantShape(originalDesign(s,p.id).p))return developVariant(s,p);
+ if(s.mechanicsVersion===2&&p?.id&&variantShape(originalDesign(s,p.id).p)&&
+  (p.witnessIndex!==undefined||s.table.creationDesigns.records[p.id].personalDevelopment?.origin===VARIANT))return developVariant(s,p);
  if(!p||typeof p!=='object'||Array.isArray(p)||
     Object.keys(p).some(k=>!['id','minutes','approach',...(s.mechanicsVersion===2?['gmContext']:[])].includes(k)))
   throw Error('Only an actual design, practice duration, personal method and source-backed GM context may be supplied');
