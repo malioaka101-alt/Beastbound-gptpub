@@ -74,9 +74,10 @@ function pocketScope(build,moves,minute){
    typeof move.item!=='string'||!Number.isSafeInteger(move.units)||move.units<=0||!['store','retrieve'].includes(move.direction))continue;
   if(move.direction==='store'){
    if(held+move.units>build.capacity)continue;
-   if(held===0)work={sourceSeals:[],items:[],peakUnits:0,storedUnits:0};
+   if(held===0)work={sourceSeals:[],items:[],peakUnits:0,storedUnits:0,fullLoads:[]};
    lots.push({storeSeal:move.sourceSeal,item:move.item,units:move.units,remaining:move.units,retrievals:[]});held+=move.units;
    work.items=[...new Set([...work.items,move.item])];work.storedUnits+=move.units;work.peakUnits=Math.max(work.peakUnits,held);
+   if(held===build.capacity){const load={};for(const lot of lots)if(lot.remaining)load[lot.item]=(load[lot.item]||0)+lot.remaining;work.fullLoads.push({sourceSeal:move.sourceSeal,items:load});}
   }else{
    const available=lots.filter(x=>x.item===move.item&&x.remaining>0);
    if(available.reduce((n,x)=>n+x.remaining,0)<move.units)continue;
@@ -102,6 +103,36 @@ function pocketScope(build,moves,minute){
 }
 // Read-only, owner-verified construction and fully returned custody workloads.
 // No extra transfer, reserve, skill progress, or automatic new storage.
+// Personal storage allocation: a witnessed design for one finite pocket,
+// followed by actual simultaneous mixed-load storage and complete retrieval.
+// The allocation is a tested operating pattern, not a second inventory.
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),strongBuild=x=>['strong','exceptional'].includes(x?.check?.degree);
+function pocketDesign(rows,q){
+ const d=q.witness?.details,p=d?.storageDesign;
+ if(p===undefined)return null;
+ const minute=q.minute,risk=q.riskAdjustment,capacity=d.capacityUnits,lifetime=d.lifetimeHours,
+  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+ if(!p||Object.keys(p).sort().join('|')!=='allocation|baseSeal|countertest|designId|method|observation|purpose'||
+  p.method!=='separated-loads'||!['innovation','countertest'].includes(p.purpose)||typeof p.designId!=='string'||!/^[a-z][a-z0-9_-]{2,75}$/.test(p.designId)||
+  !prose(p.observation)||!prose(p.countertest)||!p.allocation||Array.isArray(p.allocation)||typeof p.allocation!=='object'||
+  Object.keys(p.allocation).length<2||Object.keys(p.allocation).length>4||
+  Object.entries(p.allocation).some(([k,v])=>!Object.hasOwn(require('../engine').RESOURCES,k)||!Number.isInteger(v)||v<1)||
+  Object.values(p.allocation).reduce((a,b)=>a+b,0)!==capacity)return false;
+ const h=rows.filter(x=>{const a=x.source,b=a.witness?.details;return ['pocket','pocket-construction'].includes(a.kind)&&a.accepted!==false&&a.check&&a.minute+(a.actualMinutes??a.minutes)<=minute&&(a.segmentId??b?.segmentId)===d.segmentId;});
+ const bad=h.findLast(x=>!x.source.check.success),base=h.find(x=>x.seal===p.baseSeal&&x.source.check.success&&strongBuild(x.source));
+ if(!base||bad&&h.indexOf(base)<=h.indexOf(bad))return false;
+ const a=base.source,b=a.witness.details,cap=a.capacity??b.capacityUnits,life=a.lifetime??b.lifetimeHours,pressure=a.riskAdjustment;
+ if(p.purpose==='innovation'){
+  if(cap<capacity||life<lifetime||pressure<risk||h.some(x=>x.source.check.success&&x.source.storageDesignResolution?.designId===p.designId))return false;
+ }else{
+  const old=a.storageDesignResolution;
+  if(old?.purpose!=='innovation'||old.designId!==p.designId||old.observation!==p.observation||old.countertest===p.countertest||
+   !same(Object.keys(old.allocation).sort(),Object.keys(p.allocation).sort())||
+   Object.keys(old.allocation).some(k=>p.allocation[k]<old.allocation[k])||
+   capacity<cap||lifetime<life||risk<pressure||!(capacity>cap||lifetime>life||risk>pressure))return false;
+ }
+ return {...structuredClone(p),capacity,lifetime,risk,noExtraCapacity:true};
+}
 const DEGREES=require('./scoped-capability-mastery').DEGREES;
 function pocketMastery(rows,scopes,minute){
  const attempts=rows.flatMap(row=>{
@@ -109,7 +140,7 @@ function pocketMastery(rows,scopes,minute){
   if(!q||!['pocket','pocket-construction'].includes(q.kind)||q.accepted===false||!q.check||q.weaveEnvelopeProtocol!==1)return [];
   const end=q.minute+(q.actualMinutes??q.minutes),segmentId=q.segmentId??d?.segmentId,capacity=q.capacity??d?.capacityUnits,lifetime=q.lifetime??d?.lifetimeHours,supportSeal=q.weaveSourceSeal??q.supportSeal;
   if(!Number.isSafeInteger(end)||end>minute||typeof segmentId!=='string'||!Number.isSafeInteger(capacity)||capacity<1||capacity>8||!Number.isSafeInteger(lifetime)||lifetime<24||![0,3,6].includes(q.riskAdjustment)||typeof supportSeal!=='string')return [];
-  return [{seal:row.seal,segmentId,capacity,lifetime,supportSeal,end,expires:end+lifetime*60,risk:q.riskAdjustment,success:q.check.success,degree:q.check.degree}];
+  return [{seal:row.seal,segmentId,capacity,lifetime,supportSeal,end,expires:end+lifetime*60,risk:q.riskAdjustment,success:q.check.success,degree:q.check.degree,design:q.storageDesignProtocol===1?q.storageDesignResolution:null}];
  });
  const keys=[...new Set(attempts.map(x=>x.segmentId))],strong=x=>['strong','exceptional'].includes(x.degree);
  return keys.map(segmentId=>{
@@ -123,7 +154,7 @@ function pocketMastery(rows,scopes,minute){
    if(build.expires<=minute&&storage.heldUnits>0)events.push({at:build.expires,build,stranded:true});
   }
   events.sort((a,b)=>a.at-b.at||Number(!!a.work)-Number(!!b.work));
-  let degree=0,currentDegree=0,sourceSeals=[],currentSourceSeals=[],completedMinute=null,lastAdverse=null,clean=[],workloads=[],adaptations=[],integrations=[];
+  let degree=0,currentDegree=0,sourceSeals=[],currentSourceSeals=[],completedMinute=null,lastAdverse=null,clean=[],workloads=[],adaptations=[],integrations=[],innovations=[],peaks=[];
   function raise(n,seals,at){
    if(n>currentDegree){currentDegree=n;currentSourceSeals=[...new Set([...currentSourceSeals,...seals])];}
    if(n>degree){degree=n;sourceSeals=[...new Set([...sourceSeals,...seals])];completedMinute=at;}
@@ -151,9 +182,17 @@ function pocketMastery(rows,scopes,minute){
     const v={constructionSeal:b.seal,weaveSourceSeal:b.supportSeal,sourceSeals:[...new Set([b.supportSeal,...adapted.sourceSeals,...seals])],completedMinute:e.at};
     integrations.push(v);raise(7,v.sourceSeals,e.at);
    }
+   const matches=b.design&&w.fullLoads?.some(x=>same(Object.entries(x.items).sort(),Object.entries(b.design.allocation).sort()));
+   if(matches&&strong(b)&&b.design.purpose==='innovation'&&currentDegree>=7){
+    const prior=integrations.findLast(x=>x.constructionSeal===b.design.baseSeal&&x.completedMinute<=b.end&&x.completedMinute>(lastAdverse??-1));
+    if(prior){const v={constructionSeal:b.seal,designId:b.design.designId,sourceSeals:[...new Set([...prior.sourceSeals,...seals])],completedMinute:e.at};innovations.push(v);raise(8,v.sourceSeals,e.at);}
+   }else if(matches&&b.degree==='exceptional'&&b.design.purpose==='countertest'&&currentDegree>=8){
+    const prior=innovations.findLast(x=>x.constructionSeal===b.design.baseSeal&&x.designId===b.design.designId&&x.completedMinute<=b.end&&x.completedMinute>(lastAdverse??-1));
+    if(prior){const v={constructionSeal:b.seal,designId:prior.designId,sourceSeals:[...new Set([...prior.sourceSeals,...seals])],completedMinute:e.at};peaks.push(v);raise(9,v.sourceSeals,e.at);}
+   }
    workloads.push(w);clean.push({build:b,work:w});
   }
-  return {scope:{stage:5,application:'pocket-construction-and-custody',boundaryId:'riftglass_wardline',segmentId},degree,name:DEGREES[degree],sourceSeals,completedMinute,currentDegree,currentSourceSeals,lastAdverse,completedWorkloads:workloads,adaptations,integrations,noAdditionalNumericalBenefit:true,noLivingStorage:true,noRealmTransit:true};
+  return {scope:{stage:5,application:'pocket-construction-and-custody',boundaryId:'riftglass_wardline',segmentId},degree,name:DEGREES[degree],sourceSeals,completedMinute,currentDegree,currentSourceSeals,lastAdverse,completedWorkloads:workloads,adaptations,integrations,innovations,peaks,noAdditionalNumericalBenefit:true,noLivingStorage:true,noRealmTransit:true};
  });
 }
-module.exports=Object.freeze({pocketMastery,pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,pocketWindow,pocketScope,adaptationSpec,walkSpec,walkWindow,walkScope,strainAdded,pocketStrainAdded});
+module.exports=Object.freeze({pocketMastery,pocketDesign,pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,pocketWindow,pocketScope,adaptationSpec,walkSpec,walkWindow,walkScope,strainAdded,pocketStrainAdded});

@@ -83,7 +83,7 @@ function verify(s){
   r.weaveProofHash!==hash(s.player?.rift?.weaveProof)||
   !int(r.strain,0,100))return false;
  let step=4,strain=0,last=-1,firstSuccess=null;
- const actual={},seen=new Set(),identities=new Set();
+ const actual={},seen=new Set(),identities=new Set(),history=[];
  for(const receipt of r.attempts){
   const a=receipt?.source,d=a?.witness?.details;
   if(a?.weaveEnvelopeProtocol!==undefined&&(s.mechanicsVersion!==2||a.weaveEnvelopeProtocol!==1||Weave.scopedSupport(s,a.segmentId,a.minute,a.minutes,a.riskAdjustment).sourceSeal!==a.weaveSourceSeal))return false;
@@ -91,6 +91,7 @@ function verify(s){
    if(s.mechanicsVersion!==2||a.pocketPressureProtocol!==1)return false;
    try{if(a.pressureSnapshot?.worldSeed!==Realm.peek(s)?.worldSeed||a.pressureSnapshot?.day!==Math.floor(a.minute/1440)||Local.pressureIdentity(a.pressureSnapshot)!==a.pressureSourceHash||Local.pressureAdjust(a.pressureSnapshot)!==a.riskAdjustment)return false;}catch{return false;}
   }
+  if(a?.storageDesignProtocol!==undefined){const design=Local.pocketDesign(history,a);if(s.mechanicsVersion!==2||a.storageDesignProtocol!==1||!design||hash(design)!==hash(a.storageDesignResolution))return false;}else if(a?.storageDesignResolution!==undefined)return false;
   if(s.mechanicsVersion===2&&identities.has(a?.pocketId))return false;
   if(receipt?.origin!==SOURCE||receipt.seal!==hash(a)||
    a?.origin!==SOURCE||a.kind!=='pocket-construction'||
@@ -145,7 +146,7 @@ function verify(s){
     opened,expiresAt:a.expiresAt,contents:{}};
    firstSuccess||=receipt.seal;
   }else if(a.expiresAt!==null)return false;
-  strain=a.strainAfter;step=a.stepAfter;last=a.minute+a.minutes;
+  strain=a.strainAfter;step=a.stepAfter;last=a.minute+a.minutes;history.push(receipt);
  }
  const movesUsed=new Set();let transferEnd=0;
  for(const rec of r.transfers){
@@ -264,6 +265,8 @@ function build(s,p={}){
   rank=C.int(s.player.skills.arcana.rank,'earned Arcana',0,5),
   modifier=Math.floor((attr-10)/2)+rank*2,
   dc=Local.pocketSpec(d.capacityUnits,minutes,strain,risk,attr,rank).dc;
+ const design=candidate?Local.pocketDesign(existing?.attempts||[],{minute:start,riskAdjustment:risk,witness:e}):null;
+ if(design===false)throw Error('Actual bounded personal storage design and prior source required');
  const check=C.check(s,{modifier,dc,label:'Source-measured Rift Pocket Architecture V'});
  const rollEvent=structuredClone(s.log.at(-1)),
   added=Local.pocketStrainAdded(check);
@@ -278,7 +281,7 @@ function build(s,p={}){
   segmentId:d.segmentId,pocketId:d.pocketId,
   capacity:d.capacityUnits,lifetime:d.lifetimeHours,
   materialBefore,materialAfter,materials,
-  weaveSourceSeal:weave.sourceSeal,minute:start,minutes,staminaSpent,...(candidate?{weaveEnvelopeProtocol:1,pocketPressureProtocol:1,pressureSnapshot:snapshot,pressureSourceHash:Local.pressureIdentity(snapshot)}:{}),
+  weaveSourceSeal:weave.sourceSeal,minute:start,minutes,staminaSpent,...(candidate?{weaveEnvelopeProtocol:1,pocketPressureProtocol:1,pressureSnapshot:snapshot,pressureSourceHash:Local.pressureIdentity(snapshot),...(design?{storageDesignProtocol:1,storageDesignResolution:design}:{})}:{}),
   attributeScore:attr,skillRank:rank,modifier,dc,riskAdjustment:risk,
   check:structuredClone(check),rollEvent,rollEventHash:hash(rollEvent),
   roll:check.roll,success:check.success,

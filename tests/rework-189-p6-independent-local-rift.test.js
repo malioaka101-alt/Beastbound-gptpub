@@ -420,3 +420,22 @@ test('Pocket mastery derives from conserved complete workloads, varied paid buil
  build('failed',2100,3,3,false);A.equal(view(2280).degree,7);A.equal(view(2280).currentDegree,0);
  A.equal(view(2280).noAdditionalNumericalBenefit,true);
 });
+
+test('Personal pocket design requires exact prior source and full mixed-load return; changed envelope earns IX',()=>{
+ const builds=[],moves=[];
+ function build(id,start,capacity,risk,lifetime=24,design){
+  const q={kind:'pocket-construction',minute:start,minutes:180,segmentId:'span',capacity,lifetime,riskAdjustment:risk,weaveEnvelopeProtocol:1,weaveSourceSeal:'weave_'+id,check:{success:true,degree:'exceptional'},witness:{details:{segmentId:'span',capacityUnits:capacity,lifetimeHours:lifetime,...(design?{storageDesign:design}:{})}}};
+  if(design){const proof=Law.pocketDesign(builds,q);A.ok(proof);q.storageDesignProtocol=1;q.storageDesignResolution=proof;}
+  builds.push({seal:id,source:q});
+ }
+ function work(id,start,a,b=0){
+  for(const [i,[direction,item,units]] of [...[['store','moss_crystal',a]],...(b?[['store','ironbloom',b]]:[]),['retrieve','moss_crystal',a],...(b?[['retrieve','ironbloom',b]]:[])].entries())moves.push({sourceSeal:id+'_'+start+'_'+i,pocketSeal:id,minute:start+i*5,direction,item,units});
+ }
+ function view(minute){return Law.pocketMastery(builds,builds.filter(x=>x.source.minute+180<=minute).map(x=>Law.pocketScope({pocketId:x.seal,sourceSeal:x.seal,capacity:x.source.capacity,opened:x.source.minute+180,expiresAt:x.source.minute+180+x.source.lifetime*60},moves,minute)),minute)[0];}
+ build('a',0,2,0);work('a',180,2);build('b',200,3,0);work('b',380,3);build('c',400,3,3);work('c',580,2,1);A.equal(view(600).degree,7);
+ const design={purpose:'innovation',method:'separated-loads',designId:'personal_load',baseSeal:'c',allocation:{moss_crystal:2,ironbloom:1},observation:'Individually measured separated material load control and access paths.',countertest:'Actual measured local mixed material retrieval and storage stability.'};
+ build('d',620,3,3,24,design);work('d',800,3);A.equal(view(810).degree,7);work('d',815,2,1);A.equal(view(835).degree,8);
+ const peak={...design,purpose:'countertest',baseSeal:'d',countertest:'Actual independent longer lifetime countertest of the same storage design.'};
+ A.equal(Law.pocketDesign(builds,{minute:850,riskAdjustment:3,witness:{details:{segmentId:'span',capacityUnits:3,lifetimeHours:24,storageDesign:peak}}}),false);
+ build('e',850,3,3,48,peak);work('e',1030,2,1);A.equal(view(1049).degree,8);A.equal(view(1050).degree,9);A.equal(view(1050).peaks[0].constructionSeal,'e');
+});

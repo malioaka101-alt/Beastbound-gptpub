@@ -65,7 +65,8 @@ function mode(p,state,q,prior=[]){
  }
  if(q.kind==='pocket'){
   const patch=activeWeave(state,d.segmentId,q.minute);
-  return {...Law.pocketSpec(d.capacityUnits,q.plannedMinutes,state.pocketStrain,risk,attribute,rank),supportSeal:patch?.sourceSeal??null,mitigation:0};
+  const design=q.storageDesignProtocol===1?Law.pocketDesign(prior,q):null;if(q.storageDesignProtocol===1&&!design)return null;
+  return {...Law.pocketSpec(d.capacityUnits,q.plannedMinutes,state.pocketStrain,risk,attribute,rank),supportSeal:patch?.sourceSeal??null,mitigation:0,...(design?{storageDesignResolution:design}:{})};
  }
  if(q.kind==='adaptation'){
   const plan=q.adaptationExercise!==undefined?Capability.plan(prior,q,state.adaptationProgress===2):null;
@@ -168,11 +169,12 @@ function replay(s,p,base){
   }else if(q.candidateSkillRank!==undefined||q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
   if(q.weaveEnvelopeProtocol!==undefined&&(!candidate||q.weaveEnvelopeProtocol!==1||!['fold','weave','pocket'].includes(q.kind)))return null;
   if(q.domainEnvelopeProtocol!==undefined&&(!candidate||q.domainEnvelopeProtocol!==1||q.kind!=='fold'))return null;
+  if(q.storageDesignProtocol!==undefined&&(!candidate||q.kind!=='pocket'||q.storageDesignProtocol!==1||q.weaveEnvelopeProtocol!==1))return null;
   if(q.constructionDesignProtocol!==undefined&&(!candidate||q.kind!=='weave'||q.weaveEnvelopeProtocol!==1||q.constructionDesignProtocol!==1))return null;
   const rng={rngState:q.rngBefore},sp=mode(p,state,q,prior);
   if(!sp||q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance)||
    q.riskAdjustment!==Law.pressureAdjust(q.pressure)||q.supportSeal!==sp.supportSeal||
-   q.mitigation!==sp.mitigation||!eq(q.weaveControl,sp.weaveControl)||!eq(q.constructionDesignResolution,sp.constructionDesignResolution)||!eq(q.masteryControl,sp.masteryControl)||!eq(q.referenceResolution,sp.referenceResolution)||q.staminaBefore<sp.stamina)return null;
+   q.mitigation!==sp.mitigation||!eq(q.weaveControl,sp.weaveControl)||!eq(q.constructionDesignResolution,sp.constructionDesignResolution)||!eq(q.storageDesignResolution,sp.storageDesignResolution)||!eq(q.masteryControl,sp.masteryControl)||!eq(q.referenceResolution,sp.referenceResolution)||q.staminaBefore<sp.stamina)return null;
   const check=q.accepted?checkRecord(Core.die(rng,20),sp):null;
   const formation=sp.adaptationPlan&&q.accepted?Capability.response(sp.adaptationPlan,check,state.adaptationProgress).formation:sp.adaptationPlan?null:undefined;
   if(!eq(q.adaptationFormation,formation)||q.adaptationExercise!==undefined&&(!candidate||q.kind!=='adaptation'))return null;
@@ -316,6 +318,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
  }
  if(candidate&&kind==='adaptation'){q.adaptationExercise=Capability.request(witness);if(!q.adaptationExercise)throw Error('Actual measured bodily, energetic or integrated pressure exercise required');}
  if(candidate&&kind==='weave'&&q.witness.details.constructionDesign!==undefined)q.constructionDesignProtocol=1;
+ if(candidate&&kind==='pocket'&&q.witness.details.storageDesign!==undefined)q.storageDesignProtocol=1;
  const sp=mode(p,state,q,l.sessions);
  if(!sp)throw Error('Actual established route control and bounded measured reference pattern required');
  if(body.stamina<sp.stamina)throw Error('Real original Combat Stamina required for spatial action');
@@ -334,7 +337,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
  }
  if(sp.adaptationPlan&&!accepted)q.adaptationFormation=null;
  Object.assign(q,{rngBefore,rngAfter:p.rngState,personality:p.personality,fatigue:p.fatigue,chance,choice,
-  accepted,check,actualMinutes:accepted?plannedMinutes:5,supportSeal:sp.supportSeal,mitigation:sp.mitigation,...(sp.weaveControl!==undefined?{weaveControl:sp.weaveControl}:{}),...(sp.constructionDesignResolution?{constructionDesignResolution:sp.constructionDesignResolution}:{}),...(sp.masteryControl?{masteryControl:sp.masteryControl}:{}),...(sp.referenceResolution?{referenceResolution:sp.referenceResolution}:{}),
+  accepted,check,actualMinutes:accepted?plannedMinutes:5,supportSeal:sp.supportSeal,mitigation:sp.mitigation,...(sp.weaveControl!==undefined?{weaveControl:sp.weaveControl}:{}),...(sp.constructionDesignResolution?{constructionDesignResolution:sp.constructionDesignResolution}:{}),...(sp.storageDesignResolution?{storageDesignResolution:sp.storageDesignResolution}:{}),...(sp.masteryControl?{masteryControl:sp.masteryControl}:{}),...(sp.referenceResolution?{referenceResolution:sp.referenceResolution}:{}),
   staminaBefore,staminaSpent:spent,staminaAfter:body.stamina,maxBefore,maxAfter:body.maxStamina,
   woundsBefore,woundsAfter:[...body.wounds],after:snapshot(state),
   ...(kind==='pocket'?{materialDebitSeal}:{}),...(advancedKind(kind)?{advancedAfter:advancedSnapshot(state)}:{})});
