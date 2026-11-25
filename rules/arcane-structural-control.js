@@ -1,0 +1,132 @@
+'use strict';
+// #189 P6: bounded post-formation structural control, not learned spells.
+// Separate scope identity and actual demonstration; no writable XP/rank.
+const C=require('./core'),E=require('../engine'),R=require('./capability-response'),Law=require('./higher-architecture-shared-original-law'),Build=require('./build'),Depth=require('./arcane-architecture-depth');
+const {DEGREES}=require('./scoped-capability-mastery'),hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex'),
+ eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,
+ prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+const ORIGIN='candidate-player-arcane-structural-control-v1',WITNESS='witnessed-player-arcane-structural-control-v1';
+const DEFINITIONS=Object.freeze({
+ dynamic:{stage:4,key:'earnedFourth',aptitude:'spellReconstruction',observations:['actualLiveReconfiguration','actualFeedbackIsolation','actualControlledReturn']},
+ field:{stage:5,key:'earnedFifth',aptitude:'concurrentMana',observations:['actualMeasuredBoundary','actualAmbientCounterpressure','actualFeedbackIsolation']}
+});
+const actor=s=>s.player.capabilityProfile.grouped.source.actorId;
+function scope(s,root,d,minute){
+ const sp=DEFINITIONS[d?.application],a=sp&&root[sp.key];
+ if(!a||a.completedMinute>minute||d.formationSeal!==a.sourceSeal||!eq(d.architectureScope,a.scope)||
+ !sp.observations.every(k=>prose(d[k]))||d.noNewStructureSpellOrExternalEffect!==true)return null;
+ if(d.application==='field'&&(d.measuredRadiusMetres!==a.scope.radiusMetres||!prose(d.actualFieldWithdrawal)))return null;
+ return {application:d.application,stage:sp.stage,formationSeal:a.sourceSeal,architectureScope:structuredClone(a.scope),
+ ...(d.application==='field'?{site:d.location}:{}),aptitude:sp.aptitude};
+}
+function exercise(d,a){
+ const v=d.controlOrder,n=a.application==='dynamic'?a.architectureScope.channels:4;
+ if(!int(d.load,1,3)||!['basic','adapted','integrated','independent'].includes(d.mode)||
+ !Array.isArray(v)||v.length<3||v.length>8||!v.every(x=>int(x,1,n))||
+ v[0]!==v.at(-1)||v.some((x,i)=>i&&x===v[i-1])||!prose(d.actualCountertest)||
+ !prose(d.actualLoadBoundary)||d.unassisted!==true||
+ typeof d.interference!=='string'||!['baseline','ambient-shift','interruption'].includes(d.interference))return null;
+ if(d.mode==='basic'&&(v.length!==3||new Set(v).size!==2))return null;
+ if(d.mode==='adapted'&&(d.interference==='baseline'||!prose(d.actualAdaptation)))return null;
+ if(['integrated','independent'].includes(d.mode)&&
+ (new Set(v).size!==n||!prose(d.actualConcurrentControl)||!prose(d.actualSafeIsolation)))return null;
+ if(d.mode==='independent'&&(!prose(d.actualIndependentDesign)||eq(v,[...v].reverse())||d.interference==='baseline'))return null;
+ return {mode:d.mode,load:d.load,interference:d.interference,order:[...v]};
+}
+function mastery(rows,a,minute){
+ let degree=0,proof=[],lastAdverse=null,stableLoad=0,controlSeals=[],earnedMinute=null;
+ const successes=[],clean=[],innovations=[];
+ function raise(n,rs){if(n>degree){degree=n;proof=[...new Set([...proof,...rs.map(r=>r.seal)])];earnedMinute=rs.at(-1).source.completedMinute;}}
+ for(const r of rows){const q=r.source;if(q.completedMinute>minute||!eq(q.scope,a))continue;
+  raise(1,[r]);if(!q.check.success){lastAdverse=q.completedMinute;stableLoad=0;controlSeals=[];continue;}
+  raise(2,[r]);const e=q.exercise,prior=successes.find(x=>eq(x.source.exercise,e));
+  if(prior)raise(3,[prior,r]);
+  const varied=successes.find(x=>x.source.exercise.load!==e.load&&x.source.exercise.mode==='basic');
+  if(degree>=3&&varied)raise(4,[varied,r]);
+  const strong=['strong','exceptional'].includes(q.check.degree),safe=strong&&q.stabilityAfter===q.stabilityBefore;
+  const other=clean.find(x=>x.source.exercise.load!==e.load&&(lastAdverse===null||x.source.started>=lastAdverse));
+  if(degree>=4&&safe&&other){raise(5,[other,r]);const bound=Math.max(other.source.exercise.load,e.load);
+   if(bound>=stableLoad){stableLoad=bound;controlSeals=[other.seal,r.seal];}}
+  if(degree>=5&&safe&&e.mode==='adapted'&&stableLoad>=e.load)raise(6,[r]);
+  if(degree>=6&&safe&&e.mode==='integrated'&&stableLoad>=e.load)raise(7,[r]);
+  if(degree>=7&&safe&&e.mode==='independent'&&stableLoad>=e.load){
+   const repeated=innovations.find(x=>eq(x.source.exercise.order,e.order)&&x.source.exercise.interference!==e.interference&&
+    x.source.exercise.load<=e.load&&x.source.check.degree==='exceptional'&&(lastAdverse===null||x.source.started>=lastAdverse));
+   raise(8,[r]);if(repeated&&q.check.degree==='exceptional'&&e.load===3)raise(9,[repeated,r]);innovations.push(r);
+  }
+  successes.push(r);if(safe)clean.push(r);
+ }
+ return {scope:structuredClone(a),degree,name:DEGREES[degree],sourceSeals:proof,earnedMinute,lastAdverse,stableLoad,controlSeals,
+  currentlyApplicable:degree>=5&&stableLoad>0,noNewStageOrTechnique:true};
+}
+function plan(s,a,e,rows,minute,attribute,rank,stability){
+ const original=a.stage===4?Law.arcaneFourth('practice',15,attribute,rank,stability):Law.arcaneHigher({dc:21,minuteCost:5},'practice',15,attribute,rank,stability);
+ const prior=mastery(rows,a,minute),profile=R.profile(s,a.aptitude),command=prior.currentlyApplicable&&e.load<=prior.stableLoad?Math.min(1000,prior.degree*100+100):0;
+ // Essential original expenditure is untouched. Additional measured
+ // coordination overhead is at most three Mana in this bounded exercise.
+ const overhead=e.load,paid=R.cost(original.energy,overhead,profile.score,command);
+ return {dc:original.dc+e.load-1+(['integrated','independent'].includes(e.mode)?1:0),modifier:original.modifier,
+  manaSpent:paid,staminaSpent:original.stamina,essentialMana:original.energy,overheadMana:overhead,
+  savedMana:original.energy+overhead-paid,command,score:profile.score,controlSeals:command?prior.controlSeals:[]};
+}
+function witness(s,w,minute,site){
+ const d=w?.details;return w?.type==='story'&&d?.origin===WITNESS&&d.actorId===actor(s)&&d.location===site&&
+ w.day===E.day({world:{minutes:minute}})&&w.time===E.clock({world:{minutes:minute}})&&prose(w.text);
+}
+const rows=s=>s.table?.arcaneArchitecture?.candidateStructuralControl??[];
+function verify(s,root){
+ const list=rows(s);if(!Array.isArray(list)||list.length>480)throw Error('Invalid Arcane structural control archive');
+ const history=[],seen=new Set();let last=0;
+ const need=x=>{if(!x)throw Error('Arcane structural control source, check or resource proof differs');};
+ for(const row of list){
+  const x=row?.source;need(x&&row.seal===hash(x)&&x.origin===ORIGIN&&x.actorId===actor(s)&&int(x.started,last,s.world.minutes)&&
+   x.completedMinute===x.started+15&&x.completedMinute<=s.world.minutes&&witness(s,x.witness,x.started,x.site)&&
+   x.witnessHash===hash(x.witness)&&!seen.has(x.witnessHash)&&int(x.intelligence,1,30)&&int(x.skillBefore?.rank,0,5)&&
+   int(x.stabilityBefore,45,100)&&int(x.rngBefore,1,0xffffffff));
+  const a=scope(s,root,x.witness.details,x.started),e=a&&exercise(x.witness.details,a);
+  need(a&&e&&eq(a,x.scope)&&eq(e,x.exercise));
+  const p=plan(s,a,e,history,x.started,x.intelligence,x.skillBefore.rank,x.stabilityBefore);
+  need(eq(p,x.plan)&&int(x.manaBefore,p.manaSpent,100000)&&int(x.staminaBefore,p.staminaSpent,100000)&&
+   x.manaAfter===x.manaBefore-p.manaSpent&&x.staminaAfter===x.staminaBefore-p.staminaSpent);
+  const rng={rngState:x.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,p.modifier,p.dc)},skill=structuredClone(x.skillBefore);
+  E.applySkillPractice(skill,check.success?2:1,Math.floor(x.started/8640));
+  const after=Law.arcaneState(a.stage,'practice',0,0,x.stabilityBefore,check);
+  need(eq(check,x.check)&&x.rngAfter===rng.rngState&&eq(skill,x.skillAfter)&&x.stabilityAfter===after.stability&&x.localStrain===after.strain&&
+   x.rollHash===hash(x.rollEvent)&&x.rollEvent?.type==='roll'&&eq(x.rollEvent.details,check)&&x.rollEvent.day===x.witness.day&&x.rollEvent.time===x.witness.time);
+  history.push(row);seen.add(x.witnessHash);last=x.completedMinute;
+ }
+ return history;
+}
+function status(s,root=require('./arcane-early-capability').permanent(s)){
+ if(s.mechanicsVersion!==2)throw Error('Candidate structural control required');
+ const list=verify(s,root),scopes=[];for(const r of list)if(!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
+ return {profiles:scopes.map(a=>mastery(list,a,s.world.minutes)),supportedApplications:Object.keys(DEFINITIONS),noNewStageOrTechnique:true};
+}
+function work(s,{witnessIndex,...extra}={}){
+ return C.atomic(s,t=>{
+  if(t.mechanicsVersion!==2||Object.keys(extra).length||!int(witnessIndex,0,t.log.length-1)||t.battle||t.encounter||t.table?.activeTacticalPursuit)throw Error('Safe current Arcane structural control required');
+  const root=require('./arcane-early-capability').permanent(t),list=verify(t,root),p=t.player,b=t.table?.combatants?.player,
+   minute=t.world.minutes,site=t.world.location,w=structuredClone(t.log[witnessIndex]);
+  if(!witness(t,w,minute,site)||list.length>=480||list.some(r=>r.source.witnessHash===hash(w))||minute<(list.at(-1)?.source.completedMinute??0))throw Error('Current unique Arcane control witness required');
+  const a=scope(t,root,w.details,minute),e=a&&exercise(w.details,a);
+  if(!a||!e||!b||b.status!=='ok'||b.wounds.some(n=>n>0)||b.ward||b.candidateMeridianReinforcement||p.conditions?.length||b.stamina!==p.stamina||
+   !int(p.arcane.coreStability,45,100))throw Error('Earned Arcane scope, actual bounded control and safe canonical body required');
+  const sp=plan(t,a,e,list,minute,p.attributes.int,p.skills.arcana.rank,p.arcane.coreStability);
+  if(p.mana<sp.manaSpent||p.stamina<sp.staminaSpent)throw Error('Insufficient actual Mana or Stamina for structural control');
+  const x={origin:ORIGIN,actorId:actor(t),started:minute,completedMinute:minute+15,site,witness:w,witnessHash:hash(w),scope:a,exercise:e,plan:sp,
+   intelligence:p.attributes.int,skillBefore:structuredClone(p.skills.arcana),rngBefore:t.rngState,stabilityBefore:p.arcane.coreStability,
+   manaBefore:p.mana,staminaBefore:p.stamina};
+  p.mana-=sp.manaSpent;p.stamina-=sp.staminaSpent;b.stamina=p.stamina;
+  x.check=C.check(t,{modifier:sp.modifier,dc:sp.dc,label:'Original bounded Arcane structural control'});
+  x.rollEvent=structuredClone(t.log.at(-1));x.rollHash=hash(x.rollEvent);x.rngAfter=t.rngState;
+  require('./earned-practice').award(t,{skill:'arcana',check:x.check,risky:true});x.skillAfter=structuredClone(p.skills.arcana);
+  const after=Law.arcaneState(a.stage,'practice',0,0,p.arcane.coreStability,x.check);
+  p.arcane.coreStability=after.stability;x.stabilityAfter=after.stability;x.localStrain=after.strain;
+  x.manaAfter=p.mana;x.staminaAfter=p.stamina;
+  (t.table.arcaneArchitecture.candidateStructuralControl||=[]).push({source:x,seal:hash(x)});
+  E.advance(t,15);require('./world').finalizeTime(t,minute);require('./unified').sync(t,{source:'legacy'});
+  verify(t,root);
+  return {check:x.check,manaSpent:sp.manaSpent,staminaSpent:sp.staminaSpent,savedMana:sp.savedMana,minutes:15,mastery:mastery(rows(t),a,t.world.minutes),noNewStageOrTechnique:true};
+ });
+}
+module.exports=Object.freeze({ORIGIN,WITNESS,DEFINITIONS,scope,exercise,mastery,plan,verify,status,work});
