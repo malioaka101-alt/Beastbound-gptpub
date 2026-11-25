@@ -159,7 +159,8 @@ function verify(s,root=Early.permanent(s)){
    x.qiSpent!==sp.qiSpent||x.staminaSpent!==sp.staminaSpent||x.qiAfter!==x.qiBefore-sp.qiSpent||
    x.staminaAfter!==x.staminaBefore-sp.staminaSpent||!eq(x.woundsBefore,[0,0,0]))
    throw Error('Player structural circulation anatomy or resource proof differs');
-  const rng={rngState:x.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((x.attribute-10)/2)+2*x.skillBefore.rank,sp.dc)},
+  const rng={rngState:x.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((x.attribute-10)/2)+2*x.skillBefore.rank+
+    require('./congenital-phenotype').glassrootControl(require('./congenital-phenotype').playerProfile(s),a,x.witness.details.pressure),sp.dc)},
    skill=structuredClone(x.skillBefore);
   E.applySkillPractice(skill,check.success?2:1,Math.floor(x.startMinute/8640));
   if(!eq(check,x.check)||x.rngAfter!==rng.rngState||!eq(skill,x.skillAfter)||
@@ -197,7 +198,8 @@ function work(s,{witnessIndex,...extra}={}){
    skillBefore:structuredClone(p.skills.cultivation),rngBefore:t.rngState,qiBefore:p.qi,qiSpent:sp.qiSpent,
    staminaBefore:b.stamina,staminaSpent:sp.staminaSpent,woundsBefore:[...b.wounds]};
   p.qi-=sp.qiSpent;b.stamina-=sp.staminaSpent;p.stamina=b.stamina;
-  x.check=C.check(t,{modifier:Math.floor((x.attribute-10)/2)+2*x.skillBefore.rank,dc:sp.dc,label:'Original bounded Meridian structural circulation'});
+  x.check=C.check(t,{modifier:Math.floor((x.attribute-10)/2)+2*x.skillBefore.rank+
+   require('./congenital-phenotype').glassrootControl(require('./congenital-phenotype').playerProfile(t),a,w.details.pressure),dc:sp.dc,label:'Original bounded Meridian structural circulation'});
   x.rollEvent=structuredClone(t.log.at(-1));x.rollHash=hash(x.rollEvent);x.rngAfter=t.rngState;
   require('./earned-practice').award(t,{skill:'cultivation',check:x.check,risky:true});x.skillAfter=structuredClone(p.skills.cultivation);
   if(x.check.degree==='severe failure')require('./combat').harm(t,b,2);

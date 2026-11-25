@@ -295,7 +295,8 @@ function orient(s,params={}){
  const L=require('./rift-shared-original-exterior-sense'),formation={seal:digest(s.player.rift.anchorProof),end:a.completedMinute};
  const design=params.bearingDesign===undefined?null:L.bearingPlan(formation,orientationRows(s),require('./first-stage-senses').riftReadingRows(s,start),start,env.v,params.bearingDesign);
  if(params.bearingDesign!==undefined&&!design)throw Error('A personally demonstrated integrated bearing and distinct actual disturbance are required');
- const check=C.check(s,{modifier:modifier(s),dc,
+ const check=C.check(s,{modifier:modifier(s)+
+  require('./congenital-phenotype').boundaryControl(require('./congenital-phenotype').playerProfile(s),'orient',env.v),dc,
   label:'Rift II — anchor reorientation at exterior wardline'});
  const rollEvent=structuredClone(s.log.at(-1));
  s.player.stamina-=cost;
@@ -346,7 +347,8 @@ function orientationEvidence(s,o,minute,sampleHash){
    e.rollEvent?.type!=='roll'||digest(e.rollEvent)!==e.rollHash||digest(e.rollEvent.details)!==digest(e.check)||
    !Number.isInteger(e.check?.roll)||e.check.roll<1||e.check.roll>20||digest(e.check.dice)!==digest([e.check.roll]))return false;
   L.risk(e.post);
-  const dc=L.orientationDC(e.pre),modifier=Math.floor((e.attribute-10)/2)+2*e.rank,
+  const dc=L.orientationDC(e.pre),modifier=Math.floor((e.attribute-10)/2)+2*e.rank+
+   require('./congenital-phenotype').boundaryControl(require('./congenital-phenotype').playerProfile(s),'orient',e.pre),
    expected=C.resolvedCheck(e.check.roll,modifier,dc);
   return expected.success&&Object.keys(expected).every(k=>e.check[k]===expected[k]);
  }catch{return false;}
@@ -363,7 +365,8 @@ function orientationRows(s){
     e.pre.worldSeed!==Realm.peek(s).worldSeed||e.post.worldSeed!==e.pre.worldSeed||e.pre.day!==Math.floor(e.start/1440)||e.post.day!==Math.floor(q.completedMinute/1440)||
     !Number.isInteger(e.attribute)||e.attribute<1||e.attribute>30||!Number.isInteger(e.rank)||e.rank<0||e.rank>5||
     e.rollEvent?.type!=='roll'||digest(e.rollEvent)!==e.rollHash||digest(e.rollEvent.details)!==digest(check)||!Number.isInteger(check.roll)||check.roll<1||check.roll>20||digest(check.dice)!==digest([check.roll]))continue;
-   const expected=C.resolvedCheck(check.roll,Math.floor((e.attribute-10)/2)+2*e.rank,L.orientationDC(e.pre));
+   const expected=C.resolvedCheck(check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+
+    require('./congenital-phenotype').boundaryControl(require('./congenital-phenotype').playerProfile(s),'orient',e.pre),L.orientationDC(e.pre));
    if(!Object.keys(expected).every(k=>check[k]===expected[k])||expected.success!==!!q.token||q.token&&(!orientationEvidence(s,q.token,q.completedMinute,L.digest(e.post))||digest(q.token.evidence)!==digest(e)))continue;
    L.risk(e.post);
    const design=q.bearingRequest===undefined?null:L.bearingPlan(formation,rows,require('./first-stage-senses').riftReadingRows(s,e.start),e.start,e.pre,q.bearingRequest);

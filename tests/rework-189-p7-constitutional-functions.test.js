@@ -1,0 +1,82 @@
+'use strict';
+// Fixed source-born isolated test identities; no runtime reroll.
+const A=require('node:assert/strict'),N=require('../scripts/new-campaign'),
+ P=require('../rules/congenital-phenotype'),C=require('../rules/core'),D=require('../rules/disciplines'),
+ Rift=require('../rules/first-stage-senses'),Anchor=require('../rules/rift-anchors'),
+ Law=require('../rules/rift-shared-original-exterior-sense'),Cap=require('../rules/rift-early-capability'),
+ W=require('../rules/world'),Arc=require('../rules/arcane-structural-control');
+const opts={seed:912433101,mode:'guided',homeRegion:'riftglass',age:18,path:'undecided',startLocation:'ruins',constitutionCatalogueVersion:2};
+const make=(slug,id)=>{
+ const s=N.createIsolatedCandidate({...opts,slug}).state,p=P.playerProfile(s);
+ A.equal(p.loci.find(x=>x.templateId===id).expression,'expressed');
+ A.equal(s.player.rift.step,0);return s;
+};
+const glass=make('p7_function_18123','glassroot-circulation'),prism=make('p7_function_195621','prismatic-core'),
+ seam=make('p7_function_28300','seam-listener'),far=make('p7_function_10487','far-anchor-nerves');
+const ordinary=N.createIsolatedCandidate({...opts,slug:'p7_ordinary_baseline'}).state;
+for(const [pressure,delta] of [[1,2],[2,0],[3,-2]]){
+ A.equal(P.glassrootControl(P.playerProfile(glass),{application:'gate'},pressure),delta);
+ A.equal(P.glassrootControl(P.playerProfile(ordinary),{application:'gate'},pressure),0);
+ A.equal(P.glassrootControl(P.playerProfile(glass),{application:'qi-strike'},pressure),0);
+}
+const arcScope={application:'dual',stage:2,aptitude:'concurrentMana',formationSeal:'controlled-earned-dual-scope'};
+for(const [load,mode,delta] of [[1,'basic',2],[2,'adapted',2],[2,'integrated',0],[3,'basic',-2]]){
+ const e={load,mode,order:[],interference:'baseline'},before=JSON.stringify(prism),
+  spec=Arc.plan(prism,arcScope,e,[],prism.world.minutes,20,2,90),
+  baseline=Arc.plan(ordinary,arcScope,e,[],ordinary.world.minutes,20,2,90);
+ A.equal(spec.modifier-baseline.modifier,delta);
+ A.equal(spec.essentialMana,baseline.essentialMana);A.equal(spec.staminaSpent,baseline.staminaSpent);
+ A.equal(spec.dc,baseline.dc);A.equal(JSON.stringify(prism),before);
+}
+A.equal(P.prismaticControl(P.playerProfile(prism),{application:'core'},{load:1,mode:'basic'}),0);
+// Actual earned first stage, not a synthetic rank grant. Strong controlled
+// mundane ability only, same original practice/check and resource owner.
+function prepare(s){
+ s.player.attributes.int=30;s.player.skills.arcana.rank=5;
+ for(let i=0;i<180;i++){
+  D.practice(s,{system:'rift',method:i%2?'orientation':'boundaries',minutes:15});
+  if(Cap.preparation(s,s.table.disciplineTraining.rift,'sense').ready)return;
+ }
+ A.fail('Actual Rift practice reaches readiness');
+}
+function learn(s){
+ prepare(s);
+ for(let i=0;i<12;i++){
+  const out=D.breakthrough(s,{system:'rift',insightSpent:Math.min(2,s.player.insightPoints)});
+  if(out.check.success)return;
+  W.advance(s,out.retryAfterDay-Math.floor(s.world.minutes/1440));
+  if(!Cap.preparation(s,s.table.disciplineTraining.rift,'sense').ready)prepare(s);
+ }
+ A.fail('Actual Rift Sense breakthrough');
+}
+function pressure(s,phase){
+ const w=s.table.realm;Object.assign(w.mythic.riftglass_vault,{phase,charge:40,seal:80});
+ w.ecosystems.riftglass.pressure=20;
+}
+for(const [s,id] of [[seam,'seam-listener'],[far,'far-anchor-nerves']]){
+ A.throws(()=>Rift.senseRift(s),/actually earn/);
+ learn(s);
+ pressure(s,'quiet');
+ const minute=s.world.minutes,sta=s.player.stamina;
+ const measured=Rift.senseRift(s);
+ A.equal(measured.check.modifier,20+(id==='seam-listener'?2:0));
+ A.equal(s.world.minutes,minute+12);A.equal(s.player.stamina,sta-2);
+ A.ok(measured.success);A.ok(Rift.verifyRiftReading(s,s.table.perceptionPractice.riftAttempts.at(-1)));
+ if(id==='seam-listener'){
+  pressure(s,'unstable');const unstable=Rift.senseRift(s);
+  A.equal(unstable.check.modifier,18);
+  A.ok(Rift.verifyRiftReading(s,s.table.perceptionPractice.riftAttempts.at(-1)));
+  const bad=structuredClone(s);bad.table.perceptionPractice.riftAttempts.at(-1).evidence.check.modifier++;
+  A.equal(Rift.verifyRiftReading(bad,bad.table.perceptionPractice.riftAttempts.at(-1)),false);
+ }else{
+  let anchor;for(let i=0;i<15;i++){anchor=Anchor.mark(s,{focus:'integrated',minutes:15});if(anchor.formed)break;}
+  A.ok(anchor?.formed);const start=s.world.minutes,stamina=s.player.stamina;
+  const oriented=Anchor.orient(s);A.equal(oriented.check.modifier,22);
+  A.equal(s.world.minutes,start+10);A.equal(s.player.stamina,stamina-1);A.ok(oriented.success);
+  A.ok(Anchor.orientationEvidence(s,s.table.riftOrientation,s.world.minutes,s.table.riftOrientation.boundarySampleHash));
+  pressure(s,'unstable');const impaired=Anchor.orient(s);A.equal(impaired.check.modifier,18);
+  A.ok(Anchor.orientationMastery(s).length);
+ }
+ A.equal(s.player.rift.step,id==='seam-listener'?1:2);
+}
+console.log('P7 actual source-born Glassroot, Prismatic, Seam and Far-Anchor scoped tradeoffs; actual paid Rift Sense/Anchor checks and replay PASS');

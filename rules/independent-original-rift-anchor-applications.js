@@ -34,7 +34,8 @@ const duration=k=>k==='orient'?Law.ORIENTATION_MINUTES:Law.READ_MINUTES,
 function support(token,q){return token&&token.completedMinute<=q.minute&&q.minute<=token.completedMinute+Law.ORIENTATION_LIFETIME&&token.sampleHash===q.sampleHash?token.seal:null;}
 function spec(p,q,token){
  const ref=q.kind==='sense'&&q.privateProtocol===undefined?support(token,q):null;
- return {ref,modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*q.candidateSkillRank+(ref?Law.ORIENTATION_BONUS:0),dc:q.kind==='orient'?Law.orientationDC(q.pressure):Law.dc(q.pressure)};
+ return {ref,modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*q.candidateSkillRank+(ref?Law.ORIENTATION_BONUS:0)+
+  (p.birthSource?.constitutionCatalogueVersion===2?require('./congenital-phenotype').boundaryControl(p.mechanicalFoundation.congenitalPhenotype,q.kind,q.pressure):0),dc:q.kind==='orient'?Law.orientationDC(q.pressure):Law.dc(q.pressure)};
 }
 function replay(s,p){
  const rows=p?.originalRiftExteriorAnchor?.applications;

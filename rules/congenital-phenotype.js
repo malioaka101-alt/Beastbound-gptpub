@@ -7,6 +7,10 @@ const Crypto=require('node:crypto'),C=require('./congenital-origins'),Q=require(
 const DOMAIN='beastbound:congenital-phenotype:v2';
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const RULES=Object.freeze({
+ 'glassroot-circulation':Object.freeze({penetrance:650,structure:'fine-low-turbulence-qi-valves',supportedChannel:'low-pressure-local-circulation'}),
+ 'prismatic-core':Object.freeze({penetrance:650,structure:'isolatable-mana-mode-geometry',supportedChannel:'earned-isolated-channel-regulation'}),
+ 'seam-listener':Object.freeze({penetrance:650,structure:'boundary-tension-sensitive-organ',supportedChannel:'actual-local-boundary-reading'}),
+ 'far-anchor-nerves':Object.freeze({penetrance:650,structure:'spatial-reference-sensitive-nerves',supportedChannel:'earned-local-anchor-bearing'}),
  'iron-reed-tendons':Object.freeze({penetrance:800,structure:'elastic-tendon-weave',supportedChannel:'aligned-tensile-work'}),
  'facet-sight-membrane':Object.freeze({penetrance:600,structure:'mana-sensitive-membrane',supportedChannel:'available-mana-boundary-signal'}),
  'silent-furnace-physique':Object.freeze({penetrance:1000,structure:'restricted-external-conduits-and-metabolic-tissue',supportedChannel:'metabolic-mechanical-work'})
@@ -48,7 +52,48 @@ function birth(id,birthSource,grouped,origin,gParents,cParents,ancestry,cAncestr
 }
 // Consumers must obtain the record through the verified character owner.
 // No caller-facing action accepts a phenotype record or a condition factor.
-function expressed(p,id){return p.loci.some(l=>l.templateId===id&&l.expression==='expressed');}
+function expressed(p,id){return !!p?.loci?.some(l=>l.templateId===id&&l.expression==='expressed');}
+// These local laws are consumed only inside existing, source-verified
+// exercises. No generic attribute/stat change, no extra reserve or roll.
+// Fresh catalogue-2 development identities only: catalogue 1 unchanged.
+function glassrootControl(p,scope,pressure){
+ if(!expressed(p,'glassroot-circulation')||!['gate','gate-weave','route','circuit','synthesis'].includes(scope?.application))return 0;
+ if(![1,2,3].includes(pressure))throw Error('Actual scoped circulation pressure required');
+ return pressure===1?2:pressure===3?-2:0;
+}
+function prismaticControl(p,scope,exercise){
+ if(!expressed(p,'prismatic-core')||!['dual','matrix','lattice'].includes(scope?.application))return 0;
+ if(![1,2,3].includes(exercise?.load)||!['basic','adapted','integrated','independent'].includes(exercise.mode))
+  throw Error('Actual earned Mana-channel control exercise required');
+ // The architecture can isolate a genuinely earned mode; it cannot
+ // prevent high-load feedback at its interfaces.
+ if(exercise.load===3||exercise.compoundLoads)return -2;
+ return ['basic','adapted'].includes(exercise.mode)?2:0;
+}
+function boundaryControl(p,kind,sample){
+ if(!['sense','orient'].includes(kind))throw Error('Specific local boundary action required');
+ const id=kind==='sense'?'seam-listener':'far-anchor-nerves';
+ if(!expressed(p,id))return 0;
+ const risk=require('./rift-shared-original-exterior-sense').risk(sample);
+ // This sample is a real ward-line signal/reference, not an unknown site.
+ // Strong irregularity can obscure the organ's finer response.
+ return risk==='contained'?2:risk==='elevated'?0:-2;
+}
+// Read from the original verified immutable foundation, not a supplied
+// phenotype or player-selected bonus. NPC callers already verify their
+// foundation; PC retrieval validates its stable origin and full profile.
+function playerProfile(s){
+ return s?.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion===2?
+  require('./character').candidatePhenotype(s):null;
+}
+function actorProfile(s,actorId){
+ if(actorId==='player'||actorId===s?.player?.capabilityProfile?.grouped?.source?.actorId)return playerProfile(s);
+ if(s?.mechanicsVersion!==2||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))return null;
+ const w=s.table?.realm,p=w?.emergentPeople?.people?.[actorId.slice(9)];
+ if(p?.birthSource?.constitutionCatalogueVersion!==2)return null;
+ if(!require('../world/person-mechanical-foundations').verify(w,p))throw Error('Original congenital actor foundation required');
+ return p.mechanicalFoundation.congenitalPhenotype;
+}
 function factor(n,label){
  if(!Number.isSafeInteger(n)||n<0||n>1000)throw Error('Invalid '+label+' condition');
  return BigInt(n);
@@ -94,4 +139,4 @@ function metabolicForce(p,{baseline,nutrition=1000,tissue=1000,thermalHeadroom=1
  return {force:Q.make('force',n+bonus),extra:Q.make('force',bonus),
   sustainedWorkStillRequiresActualMetabolicBudget:true};
 }
-module.exports=Object.freeze({RULES,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce});
+module.exports=Object.freeze({RULES,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,prismaticControl,boundaryControl,playerProfile,actorProfile});

@@ -8,6 +8,8 @@ const Crypto=require('node:crypto'),Core=require('./core'),
  Combat=require('./combat'),Early=require('./independent-original-discipline-preparation'),
  Law=require('./rift-shared-original-exterior-sense');
 const ORIGIN='source-earned-individual-riftglass-exterior-sense-v1';
+const constitutional=(s,p,v)=>s.mechanicsVersion===2&&p.birthSource?.constitutionCatalogueVersion===2?
+ require('./congenital-phenotype').boundaryControl(p.mechanicalFoundation.congenitalPhenotype,'sense',v):0;
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 function first(p){
  const one=p?.originalFirstPowerMilestones?.rift;
@@ -81,7 +83,7 @@ function verify(s,p){
     Law.risk(v);
    }catch{return false;}
    const dc=Law.dc(v),
-    modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(candidate?2*shared.before('arcana',q.startMinute).rank:0),
+    modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(candidate?2*shared.before('arcana',q.startMinute).rank:0)+constitutional(s,p,v),
     roll=Core.die(roller,20),
     margin=roll+modifier+Core.naturalAdjustment(roll)-dc,
     degree=Core.degree(margin,false),
@@ -164,7 +166,7 @@ function afterDaily(s,ctx){
   // moment; never claim a fabricated earlier player visit or hidden site.
   snapshot=Law.snapshot(LawWorld.peek(s),ctx.workDay+1);
   sampleHash=Law.digest(snapshot);
-  const modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(candidate?2*require('./independent-candidate-skills').at(p,'rift',ctx.workDay*1440+600).rank:0),
+  const modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(candidate?2*require('./independent-candidate-skills').at(p,'rift',ctx.workDay*1440+600).rank:0)+constitutional(s,p,snapshot),
    result=safeCheck(s,{modifier,dc:Law.dc(snapshot),
     label:'Independent original Riftglass exterior spatial sensing',
     independentRngOwner:p});

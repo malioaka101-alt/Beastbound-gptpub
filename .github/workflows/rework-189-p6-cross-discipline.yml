@@ -26,6 +26,7 @@ on:
       - rules/congenital-origins.js
       - rules/congenital-phenotype.js
       - tests/rework-189-p7-constitution-catalogue.test.js
+      - tests/rework-189-p7-constitutional-functions.test.js
       - rules/tactical-independent-field.js
       - rules/combat.js
       - tests/rework-189-p6-independent-meridian-web.test.js
@@ -112,6 +113,7 @@ jobs:
           node tests/rework-189-p1-congenital-phenotype.test.js
           node tests/rework-189-p1-constitutional-inheritance.test.js
           node tests/rework-189-p7-constitution-catalogue.test.js
+          node tests/rework-189-p7-constitutional-functions.test.js
           node --test tests/rework-189-p6-independent-meridian-web.test.js
           node tests/self-taught-basic-techniques.test.js
           node tests/contextual-theory-guidance.test.js

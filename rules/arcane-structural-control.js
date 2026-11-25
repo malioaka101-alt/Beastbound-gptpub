@@ -154,7 +154,8 @@ function plan(s,a,e,rows,minute,attribute,rank,stability,actorId='player'){
  // Essential original expenditure is untouched. Additional measured
  // coordination overhead is at most three Mana in this bounded exercise.
  const overhead=e.compoundLoads?e.compoundLoads.reduce((sum,n)=>sum+n,0):e.load,paid=R.cost(original.energy,overhead,profile.score,command);
- return {dc:original.dc+e.load-1+(['integrated','independent'].includes(e.mode)?1:0),modifier:original.modifier,
+ const P=require('./congenital-phenotype'),constitutional=P.prismaticControl(P.actorProfile(s,actorId),a,e);
+ return {dc:original.dc+e.load-1+(['integrated','independent'].includes(e.mode)?1:0),modifier:original.modifier+constitutional,
   manaSpent:paid,staminaSpent:original.stamina,essentialMana:original.energy,overheadMana:overhead,
   savedMana:original.energy+overhead-paid,command,score:profile.score,controlSeals:command?prior.controlSeals:[]};
 }

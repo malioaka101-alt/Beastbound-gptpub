@@ -41,10 +41,11 @@ A.equal(Object.keys(child.congenitalOrigin.loci).length,24);A.equal(child.congen
 for(const t of templates.filter(t=>!old.some(q=>q.id===t.id))){
  const l=child.congenitalOrigin.loci[t.locus];A.equal(l.copies[0],null);
  const v=child.congenitalPhenotype.loci.find(q=>q.templateId===t.id);
- A.equal(v.functionalCalibration,'pending-specific-owner');A.equal(v.structure,null);A.notEqual(v.expression,'expressed');
+ A.equal(v.functionalCalibration,P.RULES[t.id]?'original-functional-channel':'pending-specific-owner');
+ if(!P.RULES[t.id]){A.equal(v.structure,null);A.notEqual(v.expression,'expressed');}
 }
 A.deepEqual(H.groupedHumanBirth(args),child);
 A.throws(()=>H.groupedHumanBirth({...args,source:{...source,constitutionCatalogueVersion:1}}),/constitutional founder|constitutional parent/);
 A.equal(O.verifyFounder(b.o,b.identity,b.g),false);A.equal(O.verifyFounder(b.o,b.identity,b.g,2),true);
 A.equal(P.founder(b.identity,b.g,b.o,2).loci.length,24);
-console.log('P7 24 versioned congenital seeds, native candidate founding, legacy unknown loci and controlled biological inheritance PASS (new functions not granted)');
+console.log('P7 24 versioned congenital seeds, native candidate founding, legacy unknown loci and controlled biological inheritance PASS (only implemented functions may express)');

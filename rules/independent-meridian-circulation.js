@@ -327,6 +327,12 @@ function witnessValid(q,p){
   prose(d.actualControlledContactObservation)&&prose(d.actualReinforcementObservation)&&
   d.noSustainedReinforcementOrSecondTechnique===true);
 }
+function constitutionalControl(s,p,q){
+ // Already verified original actor; older fixtures and catalogue 1
+ // have no expanded constitutional anatomy.
+ return s.mechanicsVersion===2&&p.birthSource?.constitutionCatalogueVersion===2?
+  require('./congenital-phenotype').glassrootControl(p.mechanicalFoundation.congenitalPhenotype,q.scope,details(q).pressure):0;
+}
 function replay(s,p,row,owner,energy,previousEnd){
  const q=row?.source,b=s.table?.combatants?.['npc_'+p.id];if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.owner!==owner||!keys[owner]||
  q.actorId!==p.actorId||q.individualOriginHash!==p.originHash||q.originalCombatEntrySeal!==b?.npcOrigin?.seal||
@@ -341,7 +347,7 @@ function replay(s,p,row,owner,energy,previousEnd){
  const sp=plan(p,q,energy,history);if(!sp||q.staminaBefore<sp.staminaSpent||energy.currentQi<sp.qiSpent||!eq(q.control,sp.control))return null;
  const skill=require('./independent-candidate-skills').timeline(p).before('cultivation',q.startMinute),rng={rngState:q.rngBefore},choice=C.die(rng,100),accepted=choice<=q.chance;
  if(q.choice!==choice||q.accepted!==accepted||q.actualMinutes!==(accepted?15:5)||q.candidateSkillRank!==skill.rank)return null;
- const check=accepted?C.resolvedCheck(C.die(rng,20),Math.floor((p.mechanicalFoundation.baselineAttributes[q.scope.attribute??'wis']-10)/2)+2*skill.rank,sp.dc):null;
+ const check=accepted?C.resolvedCheck(C.die(rng,20),Math.floor((p.mechanicalFoundation.baselineAttributes[q.scope.attribute??'wis']-10)/2)+2*skill.rank+constitutionalControl(s,p,q),sp.dc):null;
  const cost=accepted?sp.qiSpent:0,sta=accepted?sp.staminaSpent:0,after={...energy,currentQi:energy.currentQi-cost};
  if(accepted){if(!eq(q.skillBefore,skill))return null;require('../engine').applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillAfter,skill))return null;}
  else if(q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
@@ -369,7 +375,7 @@ function afterDaily(s,ctx){
   staminaBefore:b.stamina,maxStamina:b.maxStamina,woundsBefore:[...b.wounds],candidateSkillRank:skill.rank};
  if(history.some(x=>x.source.witnessHash===h)||!privateEvidence(s,p,q,r.energy,history))return null;
  q.choice=C.die(rng,100);q.accepted=q.choice<=chance;q.actualMinutes=q.accepted?15:5;q.completedMinute=minute+q.actualMinutes;q.completedDay=Math.floor(q.completedMinute/1440);
- q.control=sp.control;q.check=q.accepted?C.resolvedCheck(C.die(rng,20),Math.floor((p.mechanicalFoundation.baselineAttributes[scope.attribute??'wis']-10)/2)+2*skill.rank,sp.dc):null;
+ q.control=sp.control;q.check=q.accepted?C.resolvedCheck(C.die(rng,20),Math.floor((p.mechanicalFoundation.baselineAttributes[scope.attribute??'wis']-10)/2)+2*skill.rank+constitutionalControl(s,p,q),sp.dc):null;
  q.qiSpent=q.accepted?sp.qiSpent:0;
  if(q.accepted){q.skillBefore=structuredClone(skill);require('../engine').applySkillPractice(skill,q.check.success?2:1,Math.floor(day/6));q.skillAfter=skill;}
  const bodyBefore=structuredClone(b),logBefore=structuredClone(s.log),oldRests=r.rests;
@@ -399,7 +405,7 @@ function work(s,{actorId,witnessIndex,...extra}={}){
  if(!sp||!witnessValid(q,p)||minute<previous||history.some(x=>x.source.witnessHash===q.witnessHash)||(r.rests||[]).length>=480||b.stamina<sp.staminaSpent||r.energy.currentQi<sp.qiSpent)throw Error('Bounded measured circulation, opened anatomy, actual flow and sufficient Qi required');
  q.choice=C.die(p,100);q.accepted=q.choice<=q.chance;q.actualMinutes=q.accepted?15:5;q.completedMinute=minute+q.actualMinutes;q.completedDay=Math.floor(q.completedMinute/1440);q.control=sp.control;
  q.check=null;q.qiSpent=0;
- if(q.accepted){const result=C.check(s,{modifier:Math.floor((p.mechanicalFoundation.baselineAttributes[q.scope.attribute??'wis']-10)/2)+2*skill.rank,dc:sp.dc,independentRngOwner:p,privateDisplay:true,label:'Original individual bounded Meridian circulation'});q.check=C.resolvedCheck(result.roll,result.modifier,result.dc);q.qiSpent=sp.qiSpent;b.stamina-=sp.staminaSpent;q.skillBefore=structuredClone(skill);E.applySkillPractice(skill,q.check.success?2:1,Math.floor(day/6));q.skillAfter=structuredClone(skill);if(q.check.degree==='severe failure')require('./combat').harm(s,b,2);}
+ if(q.accepted){const result=C.check(s,{modifier:Math.floor((p.mechanicalFoundation.baselineAttributes[q.scope.attribute??'wis']-10)/2)+2*skill.rank+constitutionalControl(s,p,q),dc:sp.dc,independentRngOwner:p,privateDisplay:true,label:'Original individual bounded Meridian circulation'});q.check=C.resolvedCheck(result.roll,result.modifier,result.dc);q.qiSpent=sp.qiSpent;b.stamina-=sp.staminaSpent;q.skillBefore=structuredClone(skill);E.applySkillPractice(skill,q.check.success?2:1,Math.floor(day/6));q.skillAfter=structuredClone(skill);if(q.check.degree==='severe failure')require('./combat').harm(s,b,2);}
  q.rngAfter=p.rngState;q.staminaAfter=b.stamina;q.woundsAfter=[...b.wounds];q.energyAfter={...r.energy,currentQi:r.energy.currentQi-q.qiSpent};
  (r.rests||=[]).push({source:q,seal:hash(q)});r.energy=structuredClone(q.energyAfter);
  E.advance(s,q.actualMinutes);World.finalizeTime(s,minute);

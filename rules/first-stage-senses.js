@@ -314,7 +314,8 @@ function verifyRiftReading(s,x,prior){
    digest(e.rollEvent.details)!==digest(e.check)||!Number.isInteger(e.check?.roll)||e.check.roll<1||e.check.roll>20||
    digest(e.check.dice)!==digest([e.check.roll])||![0,2].includes(x.orientationBonus))return false;
   if(x.orientationBonus===2?!RiftAnchors.orientationEvidence(s,e.orientation,e.start,x.sourceSnapshotHash):e.orientation!==null)return false;
-  const expected=Core.resolvedCheck(e.check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+x.orientationBonus,RiftLaw.dc(e.snapshot),false);
+  const expected=Core.resolvedCheck(e.check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+x.orientationBonus+
+   require('./congenital-phenotype').boundaryControl(require('./congenital-phenotype').playerProfile(s),'sense',e.snapshot),RiftLaw.dc(e.snapshot),false);
   if(!Object.keys(expected).every(k=>e.check[k]===expected[k])||x.success!==expected.success||x.degree!==expected.degree||x.publicObservation!==RiftLaw.observation(e.snapshot,expected.success))return false;
   if(e.comparisonRequest===undefined)return e.comparison===undefined&&x.comparisonObservation===undefined;
   const plan=RiftLaw.comparisonPlan(prior??riftReadingRows(s,e.start),e.start,e.snapshot,e.comparisonRequest,x.orientationBonus===2?digest(e.orientation):null);
@@ -357,7 +358,8 @@ function senseRift(s,p={}){
  const int=Core.int(s.player.attributes.int,'recorded Intelligence',1,30),
   rank=Core.int(s.player.skills?.arcana?.rank,'earned Arcana rank',0,5),
   modifier=Math.floor((int-10)/2)+2*rank+
-   RiftAnchors.orientationBonus(s,sampleHash);
+   RiftAnchors.orientationBonus(s,sampleHash)+
+   require('./congenital-phenotype').boundaryControl(require('./congenital-phenotype').playerProfile(s),'sense',pre);
  const orientationBonus=RiftAnchors.orientationBonus(s,sampleHash);
  const started=s.world.minutes,orientation=orientationBonus?structuredClone(s.table.riftOrientation):null;
  const comparison=p.comparison===undefined?null:RiftLaw.comparisonPlan(riftReadingRows(s,started),started,pre,p.comparison,orientation?digest(orientation):null);
