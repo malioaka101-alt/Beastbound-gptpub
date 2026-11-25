@@ -491,11 +491,11 @@ for(const route of ['independent','capability']){
   // Select a deterministic test seed, then run the actual original check.
   for(let seed=1;seed<100000;seed++){if(Core.die({rngState:seed},20)===20){z.rngState=seed;break;}}
   const args=witness(kind,pressure,extra),q=z.player.qi,sta=z.player.stamina,minute=z.world.minutes,rng={rngState:z.rngState};Core.die(rng,20);
-  const out=Rules.act(z,{system:'meridian',operation:'circulationWork',params:args});
+  const out=PC.work(z,args);
   A.equal(out.check.success,true);A.equal(out.qiSpent,cost);A.equal(z.player.qi,q-cost);
   A.equal(z.player.stamina,sta-1);A.equal(z.table.combatants.player.stamina,z.player.stamina);
   A.equal(z.world.minutes,minute+15);A.equal(z.rngState,rng.rngState);
-  const now=Rules.act(z,{system:'meridian',operation:'circulationStatus'}).profiles.find(x=>x.scope.application===kind);
+  const now=PC.status(z).profiles.find(x=>x.scope.application===kind);
   A.deepEqual(now,out.mastery);return out;
  }
  for(const kind of ['gate','sea']){
@@ -552,7 +552,7 @@ for(const route of ['independent','capability']){
   function practice(kind,pressure,scope,pattern={},saved=0){
    const traversals=['circuit','synthesis','gate-weave'].includes(kind)?legs.length:1,cost=(pattern.pressureSequence?.reduce((a,b)=>a+b,0)??pressure)*traversals+1-saved;
    fund(cost);seed20();const args=witness(kind,pressure,{...scope,...pattern}),q=z.player.qi,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};Core.die(rng,20);
-   const out=Rules.act(z,{system:'meridian',operation:'circulationWork',params:args});
+   const out=PC.work(z,args);
    A.equal(out.check.success,true);A.equal(out.qiSpent,cost);A.equal(z.player.qi,q-cost);
    A.equal(z.player.stamina,sta-1);A.equal(z.table.combatants.player.stamina,z.player.stamina);A.equal(z.world.minutes,m+15);A.equal(z.rngState,rng.rngState);
    A.equal(out.noStageOrTechnique,true);return out.mastery;
@@ -674,7 +674,7 @@ for(const route of ['independent','capability']){
   for(let n=1;n<100000;n++)if(Core.die({rngState:n},20)===1){failedResonance.rngState=n;break;}
   const failedQi=failedResonance.player.qi,failedSta=failedResonance.player.stamina,failedMinute=failedResonance.world.minutes,
    failedStability=failedResonance.player.meridian.stability;
-  const failed=Rules.act(failedResonance,{system:'meridian',operation:'physiqueResonance',params:resonanceWitness(failedResonance)});
+  const failed=Resonance.resonanceWork(failedResonance,resonanceWitness(failedResonance));
   A.equal(failed.earned,false);A.equal(failed.check.degree,'severe failure');A.equal(failedResonance.player.qi,failedQi-4);
   A.equal(failedResonance.player.stamina,failedSta-3);A.equal(failedResonance.world.minutes,failedMinute+60);
   A.equal(failedResonance.player.meridian.stability,failedStability-2);
@@ -683,7 +683,7 @@ for(const route of ['independent','capability']){
   const resonanceQi=z.player.qi,resonanceSta=z.player.stamina,resonanceMinute=z.world.minutes,
    resonanceMax=z.player.maxQi,resonanceFlow=z.player.meridian.flow,resonanceNetwork=JSON.stringify(net()),resonanceRng={rngState:z.rngState};
   Core.die(resonanceRng,20);
-  const earnedResonance=Rules.act(z,{system:'meridian',operation:'physiqueResonance',params:resonanceWitness(z)});
+  const earnedResonance=Resonance.resonanceWork(z,resonanceWitness(z));
   A.equal(earnedResonance.earned,true);A.equal(z.player.qi,resonanceQi-4);A.equal(z.player.stamina,resonanceSta-3);
   A.equal(z.table.combatants.player.stamina,z.player.stamina);A.equal(z.world.minutes,resonanceMinute+60);A.equal(z.rngState,resonanceRng.rngState);
   A.equal(z.player.meridian.stage,7);A.equal(z.player.maxQi,resonanceMax);A.equal(z.player.meridian.flow,resonanceFlow);
@@ -740,7 +740,7 @@ for(const route of ['independent','capability']){
     const load=pattern.pressureSequence?.reduce((a,b)=>a+b,0)??pressure,cost=load+law.qiSpent-saved;
     fund(cost,law.staminaSpent);seed20();
     const args=witness(kind,pressure,{...scope,...pattern}),qi=z.player.qi,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};Core.die(rng,20);
-    const result=Rules.act(z,{system:'meridian',operation:'circulationWork',params:args});
+    const result=PC.work(z,args);
     A.equal(result.check.success,true);A.equal(result.qiSpent,cost);A.equal(result.staminaSpent,law.staminaSpent);
     A.equal(z.player.qi,qi-cost);A.equal(z.player.stamina,sta-law.staminaSpent);A.equal(z.table.combatants.player.stamina,z.player.stamina);
     A.equal(z.world.minutes,m+15);A.equal(z.rngState,rng.rngState);A.equal(result.noStageOrTechnique,true);
@@ -758,7 +758,7 @@ for(const route of ['independent','capability']){
   }
   A.equal(PC.status(z).profiles.length,6+advancedScopes.length);
   A.deepEqual(PC.status(z).interstitials.map(x=>x.after),[3,5,7]);
-  const ranked=Rules.act(z,{system:'rankings',operation:'detail'}).systems.meridian;
+  const ranked=require('../rules/rank-depth').status(z).systems.meridian;
   A.ok(ranked.additionalMiddleStages.every(x=>x.attained));A.equal(ranked.expandedLadderWaypoints,12);
   A.ok(PC.status(z).profiles.every(x=>x.degree===9));
   A.equal(JSON.stringify(net()),originalNetwork);A.equal(z.player.maxQi,originalCapacity);A.equal(z.player.meridian.flow,originalFlow);
