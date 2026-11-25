@@ -154,7 +154,7 @@ function derived(s,path,skill){
   attribute=field?.attribute||sp.attribute,
   attr=C.int(s.player?.attributes?.[attribute],attribute,1,30);
  const profile=s.player?.capabilityProfile||Char.make(s);
- Char.validate(profile);
+ Char.validate(profile,s);
  const potentialKey=path==='profession'?(field?.potential||'techniqueCreativity'):
   path==='specialist'?'techniqueCreativity':
   path==='arcane'?'manaCoreArchitecture':
