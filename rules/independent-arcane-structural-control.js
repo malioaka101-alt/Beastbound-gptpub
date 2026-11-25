@@ -33,7 +33,7 @@ function scope(s,p,state,d,minute,site,history){
   if(d.application==='astralCircuit'&&(site!==a.site||!eq(require('./arcane-higher-circles').astralProof(s,d,minute,p.actorId),a.layer)))return null;
   return a;
  }
- const stage={dynamic:4,field:5,astral:7,law:8,network:9}[d?.application],spec=Shared.DEFINITIONS[d?.application],record=state.stages[stage];
+ const stage={dynamic:4,field:5,living:6,astral:7,law:8,network:9}[d?.application],spec=Shared.DEFINITIONS[d?.application],record=state.stages[stage];
  if(!stage||stage>state.stage||!record?.formationSeal||!record.architecture||
  d.formationSeal!==record.formationSeal||!eq(d.architectureScope,record.architecture.scope)||
  !spec.observations.every(k=>prose(d[k]))||d.noNewStructureSpellOrExternalEffect!==true)return null;
@@ -43,12 +43,14 @@ function scope(s,p,state,d,minute,site,history){
  const layer=stage===7?require('./arcane-higher-circles').astralProof(s,form.source.witness.details,form.source.minute,p.actorId):null;
  if(layer&&!eq(require('./arcane-higher-circles').astralProof(s,d,minute,p.actorId),layer))return null;
  const Arcane=require('./arcane-higher-circles'),fd=form.source.witness.details,
+  anatomy=stage===6?require('./independent-arcane-tissue-source').proof(s,p,fd,form.source.minute):null,
   law=stage===8?Arcane.lawProof(s,fd,form.source.minute,form.source.site,fd.lawRef):null,
   network=stage===9?Arcane.networkProof(s,fd,form.source.minute,form.source.site):null;
+ if(anatomy&&(!eq(require('./independent-arcane-tissue-source').proof(s,p,d,minute),anatomy)||d.noNewTraitOrganOrHealing!==true))return null;
  if(law&&(site!==law.site||!eq(Arcane.lawProof(s,d,minute,site,d.lawRef),law)))return null;
  if(network&&(site!==network.site||!eq(Arcane.networkProof(s,d,minute,site),network)))return null;
  return {application:d.application,stage,formationSeal:record.formationSeal,architectureScope:structuredClone(record.architecture.scope),
- ...([5,7,8,9].includes(stage)?{site}:{}),...(layer?{layer}:{}),...(law?{law}:{}),...(network?{network}:{}),aptitude:spec.aptitude};
+ ...([5,7,8,9].includes(stage)?{site}:{}),...(layer?{layer}:{}),...(law?{law}:{}),...(network?{network}:{}),...(anatomy?{anatomy}:{}),aptitude:spec.aptitude};
 }
 const controlRows=history=>history.filter(x=>x.source.origin===ORIGIN&&x.source.accepted);
 function plan(s,p,state,q,history,skill){
