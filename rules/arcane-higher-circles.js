@@ -104,14 +104,37 @@ function tissueProof(s,d){
   throw Error('Actual existing Arcane tissue and biological overload source required');
  return anatomy;
 }
-function scopeMatches(s,stage,d,arch,x){
+function astralProof(s,d,minute){
+ const registry=Cosmology.peek(s)||Cosmology.seed();Cosmology.validate(registry,s);
+ const plane=registry.planes[d?.architectureScope?.layerId];
+ if(!plane||!['spirit','astral'].includes(plane.category)||plane.recordedMinute>minute||
+  d.astralLayerOriginHash!==plane.originHash||d.identityActorId!==actor(s)||
+  d.noTransitOrSoulControl!==true||d.noAutomaticAstralEffect!==true||
+  !prose(d.actualLocalLayerResponse,24,900)||!prose(d.actualIdentityBoundary,24,900)||!prose(d.actualSafeDisconnection,24,900))
+  throw Error('Actual established spiritual or astral layer, personal identity and safe disconnection required');
+ // This proves bounded architecture at a witnessed local interaction, not
+ // a discovered route, automatic portal, remote observation or soul power.
+ return {layerId:plane.id,layerOriginHash:plane.originHash,identityActorId:actor(s),noTransitOrSoulControl:true};
+}
+function scopeMatches(s,stage,d,arch,x,minute){
  if(stage===5)return d.noAutomaticFieldEffect===true&&d.measuredRadiusMetres===arch.scope.radiusMetres;
  if(stage===6)return eq(tissueProof(s,d),x.candidateTissue);
+ if(stage===7)return eq(astralProof(s,d,minute),x.candidateAstral);
  return false;
 }
 function stageInitial(s,base,x){
  if(x.stage===5)return fieldInitial(s,base,x);
- const d=x.witness?.details,prior=base.earnedFifth;
+ const d=x.witness?.details;
+ if(x.stage===7){
+  const prior=base.earnedSixth;
+  if(!prior||x.kind!=='astral'||x.predecessor!==prior.sourceSeal||!int(x.minute,prior.completedMinute,s.world.minutes)||
+   !witnessed(s,x.witness,MAP,x.minute,x.location)||d.circle!==7||d.kind!=='astral'||d.priorFormationSeal!==prior.sourceSeal||
+   d.existingChannels!==Build.arcaneProfile(6).channels||!Depth.valid(7,'map',d,null,Build.arcaneProfile(6).channels)||
+   !SPEC[7].sourceFields.every(k=>prose(d[k],24,900))||!prose(d.countertest,24,900)||!eq(astralProof(s,d,x.minute),x.candidateAstral))
+   throw Error('Actual Seventh Circle astral scope and original Sixth Circle source required');
+  return Depth.initial(7,d,Build.arcaneProfile(6).channels);
+ }
+ const prior=base.earnedFifth;
  if(x.stage!==6||x.kind!=='tissue'||!prior||x.predecessor!==prior.sourceSeal||
   !int(x.minute,prior.completedMinute,s.world.minutes)||!witnessed(s,x.witness,MAP,x.minute,x.location)||
   d.circle!==6||d.kind!=='tissue'||d.priorFormationSeal!==prior.sourceSeal||d.existingChannels!==Build.arcaneProfile(5).channels||
@@ -125,7 +148,7 @@ function snapshot(s,r,e,kind){
  const p=s.player,a=p.arcane,b=s.table?.combatants?.player,d=e.details,stage=r.source.stage;
  if(!b||b.status!=='ok'||b.stamina!==p.stamina||b.ward||b.candidateMeridianReinforcement||b.wounds.some(n=>n>0)||p.conditions?.length||
   s.table?.activeTacticalPursuit||!witnessed(s,e,kind==='practice'?PRACTICE:kind==='repair'?REPAIR:TEST,s.world.minutes,s.world.location)||
-  d.circle!==stage||d.designSeal!==r.seal||!scopeMatches(s,stage,d,r.architecture,r.source)||
+  d.circle!==stage||d.designSeal!==r.seal||!scopeMatches(s,stage,d,r.architecture,r.source,s.world.minutes)||
   !Depth.valid(stage,kind,d,r.architecture,Build.arcaneProfile(stage-1).channels))
   throw Error('Current actual Arcane component, original scope and safe canonical body required');
  return {actorId:actor(s),location:s.world.location,designSeal:r.seal,
@@ -140,19 +163,20 @@ function finish(s,b,check){
 function candidateReplay(s,base){
  const a=s.player.arcane,l=s.table?.arcaneArchitecture?.higherCircles;
  if(!l){if(a.circles>=5)throw Error('Original candidate Fifth Circle formation missing');return base;}
- if(l.origin!==ORIGIN||!l.circles||Array.isArray(l.circles)||!Object.hasOwn(l.circles,'5')||Object.keys(l.circles).some(k=>!['5','6'].includes(k)))
+ if(l.origin!==ORIGIN||!l.circles||Array.isArray(l.circles)||!Object.hasOwn(l.circles,'5')||Object.keys(l.circles).some(k=>!['5','6','7'].includes(k)))
   throw Error('Original candidate Fifth Circle field, check or resource proof differs');
  let result=base;
- for(const stage of [5,6]){
+ for(const stage of [5,6,7]){
   const r=l.circles[stage];
   if(!r){if(a.circles>=stage)throw Error('Original candidate higher Circle formation missing');continue;}
   if(stage===6&&!result.earnedFifth)throw Error('Original candidate Fifth Circle must precede Living Lattice');
+  if(stage===7&&!result.earnedSixth)throw Error('Original candidate Sixth Circle must precede Astral Architecture');
   result=replayStage(s,result,r,stage);
  }
  return result;
 }
 function replayStage(s,base,r,stage){
- const a=s.player.arcane,need=v=>{if(!v)throw Error(stage===5?'Original candidate Fifth Circle field, check or resource proof differs':'Original candidate Sixth Circle tissue, check or resource proof differs');};
+ const a=s.player.arcane,need=v=>{if(!v)throw Error(stage===5?'Original candidate Fifth Circle field, check or resource proof differs':stage===6?'Original candidate Sixth Circle tissue, check or resource proof differs':'Original candidate Seventh Circle astral, check or resource proof differs');};
  const x=r?.source;
  need(r?.origin===ORIGIN&&x?.origin===ORIGIN&&r.seal===hash(x)&&x.witnessHash===hash(x.witness)&&
   prose(x.design,30,900)&&prose(x.channelModel,25,900)&&prose(x.interference,25,900)&&prose(x.safety,25,900)&&
@@ -166,7 +190,7 @@ function replayStage(s,base,r,stage){
    int(t.minute,last,s.world.minutes)&&int(t.minutes,kind==='form'?30:15,480)&&t.minute+t.minutes<=s.world.minutes&&
    b?.actorId===actor(s)&&b.designSeal===r.seal&&d?.designSeal===r.seal&&d.circle===stage&&
    witnessed(s,t.witness,kind==='practice'?PRACTICE:kind==='repair'?REPAIR:TEST,t.minute,b.location)&&
-   t.witnessHash===hash(t.witness)&&!used.has(t.witnessHash)&&scopeMatches(s,stage,d,arch,x)&&Depth.valid(stage,kind,d,arch,Build.arcaneProfile(stage-1).channels)&&
+   t.witnessHash===hash(t.witness)&&!used.has(t.witnessHash)&&scopeMatches(s,stage,d,arch,x,t.minute)&&Depth.valid(stage,kind,d,arch,Build.arcaneProfile(stage-1).channels)&&
    int(b.intelligence,1,30)&&int(b.rank,0,5)&&b.rank===b.skillBefore?.rank&&int(b.stabilityBefore,kind==='repair'?1:35,100)&&int(b.rngBefore,1,0xffffffff));
   const law=Law.arcaneHigher(SPEC[stage],kind,t.minutes,b.intelligence,b.rank,b.stabilityBefore),rng={rngState:b.rngBefore},
    roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,law.modifier,law.dc)},skill=structuredClone(b.skillBefore);
@@ -195,20 +219,20 @@ function replayStage(s,base,r,stage){
   strain=after.strain;last=t.minute+t.minutes;used.add(t.witnessHash);
  }
  need(eq(r.architecture,arch)&&r.points===Depth.total(arch)&&r.strain===strain&&eq(r.transition,formed)&&!!formed===(a.circles>=stage));
- const key=stage===5?'fieldArchitecture':'livingLattice',earnedKey=stage===5?'earnedFifth':'earnedSixth',
+ const key=stage===5?'fieldArchitecture':stage===6?'livingLattice':'astralArchitecture',earnedKey=stage===5?'earnedFifth':stage===6?'earnedSixth':'earnedSeventh',
   result={...base,[key]:{scope:arch.scope,components:arch.components,points:r.points,strain:r.strain,sourceSeal:r.seal,formed:!!formed,
-   ...(stage===5?{noAutomaticFieldEffect:true}:{anatomy:structuredClone(x.candidateTissue),noNewTraitOrganOrExternalConduit:true})}};
+   ...(stage===5?{noAutomaticFieldEffect:true}:stage===6?{anatomy:structuredClone(x.candidateTissue),noNewTraitOrganOrExternalConduit:true}:{layer:structuredClone(x.candidateAstral),noAutomaticAstralEffect:true})}};
  if(!formed)return result;
  if(a.circles===stage)need(a.higherGeometry===x.design);
  const quality=Math.min(({exceptional:1000,strong:850,success:650})[formed.source.check.degree]||0,formed.source.candidate.stabilityBefore*10);
  need(quality>0);
- const v={...base.relativePermille},delta=stage===5?[75000,5625,250000,45/75]:[400000,21250,1700000,20/45];
+ const v={...base.relativePermille},delta=stage===5?[75000,5625,250000,45/75]:stage===6?[400000,21250,1700000,20/45]:[4500000,156250,48000000,6/20];
  v.force+=Math.trunc(delta[0]*quality/1000);v.speed+=Math.trunc(delta[1]*quality/1000);v.impactTolerance+=Math.trunc(delta[2]*quality/1000);
  v.latency=Math.max(1,Math.ceil(v.latency*(1-(1-delta[3])*quality/1000)));
  const scope=structuredClone(arch.scope),completedMinute=formed.source.minute+formed.source.minutes;
- const milestone=stage===5?{fieldMatrix:{name:'Field-Matrix Coherence',after:5,completedMinute,sourceSeals:[...r.attempts.filter(t=>t.source.check.success&&t.source.candidateResponse.complete).map(t=>t.seal),formed.seal],scope,noAutomaticFieldEffect:true}}:{};
+ const milestone=stage===5?{fieldMatrix:{name:'Field-Matrix Coherence',after:5,completedMinute,sourceSeals:[...r.attempts.filter(t=>t.source.check.success&&t.source.candidateResponse.complete).map(t=>t.seal),formed.seal],scope,noAutomaticFieldEffect:true}}:stage===7?{astralCircuit:{name:'Astral Circuit Synthesis',after:7,completedMinute,sourceSeals:[...r.attempts.filter(t=>t.source.check.success&&t.source.candidateResponse.complete).map(t=>t.seal),formed.seal],scope,noAutomaticAstralEffect:true}}:{};
  return {...result,relativePermille:v,earnedEarlyStructures:[...base.earnedEarlyStructures,'circle'+stage],...milestone,
-  [earnedKey]:{sourceSeal:formed.seal,completedMinute,quality,scope,designSeal:r.seal,...(stage===6?{anatomy:structuredClone(x.candidateTissue)}:{})},laterFormationQuality:quality,laterCalibration:'candidate-D14-higher-four-channel-v1'};
+  [earnedKey]:{sourceSeal:formed.seal,completedMinute,quality,scope,designSeal:r.seal,...(stage===6?{anatomy:structuredClone(x.candidateTissue)}:stage===7?{layer:structuredClone(x.candidateAstral)}:{})},laterFormationQuality:quality,laterCalibration:'candidate-D14-higher-four-channel-v1'};
 }
 
 function verify(s){
@@ -323,7 +347,7 @@ function verify(s){
  return true;
 }
 function prerequisite(s,stage,{care=false}={}){
- if(candidate(s)&&![5,6].includes(stage))throw Error('Later candidate Circle requires its own verified structural integration');
+ if(candidate(s)&&![5,6,7].includes(stage))throw Error('Later candidate Circle requires its own verified structural integration');
  const spec=required(stage),prior=previous(s,stage);
  const a=s.player.arcane;
  if(a.coreStability<35&&!care)throw Error('Actual unstable Mana Core needs individual repair before advanced work');
@@ -366,6 +390,7 @@ function mapOriginal(s,p={}){
   ...(p.stage===9?{placeId:loc.id,siteName:loc.name}:{}),
   grantsNoSpell:true};
  if(candidate(s)&&p.stage===6)source.candidateTissue=tissueProof(s,d);
+ if(candidate(s)&&p.stage===7)source.candidateAstral=astralProof(s,d,s.world.minutes);
  const initial=candidate(s)?stageInitial(s,candidateReplay(s,fourthRoot(s)),source):null;
  s.table.arcaneArchitecture.higherCircles||={origin:ORIGIN,circles:{}};
  s.table.arcaneArchitecture.higherCircles.circles[p.stage]={
