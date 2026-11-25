@@ -171,6 +171,52 @@ console.log('P2 autonomous candidate Arcane First Circle PASS: '+JSON.stringify(
   process.exit(0);
  }
 
+ // Natural Fourth research: continue the same founder, never add a
+ // witnessed practice, synthetic skill, reserve, geometry or chosen RNG.
+ if(process.argv.includes('--autonomous-fourth-formation')){
+  const Control=require('../rules/independent-arcane-structural-control'),Skills=require('../rules/independent-candidate-skills'),
+   Higher=require('../rules/independent-original-higher-architectures'),crypto=require('node:crypto'),
+   seal=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+  let extraDays=0,firstMatrixDay=null,frozenMatrix=null,lastReport=-360;
+  const rows=()=>p.originalArcaneHigherArchitecture?.sessions.filter(r=>r.source.origin===Higher.ORIGIN)||[];
+  const formed=()=>rows().find(r=>r.source.stage===4&&r.source.kind==='form'&&r.source.check?.success);
+  while(extraDays<3600&&!formed()){
+   const start=s.world.minutes;
+   E.advance(s,30*1440);World.finalizeTime(s,start);extraDays+=30;
+   A.equal(Skills.verifySources(s,p),true);A.equal(Power.verifyNights(s,p),true);
+   A.deepEqual(s.player.arcane,playerArcane);A.deepEqual(s.player.skills.arcana,skill);
+   if(p.originalArcaneMatrix?.completed&&firstMatrixDay===null)firstMatrixDay=p.originalArcaneMatrix.sessions.find(r=>r.source.stageAfter===3).source.day;
+   if(p.originalArcaneHigherArchitecture){
+    const current=JSON.stringify(p.originalArcaneMatrix);
+    if(frozenMatrix===null)frozenMatrix=current;else A.equal(current,frozenMatrix);
+   }
+   if(extraDays-lastReport>=360||formed()){
+    const view=p.originalArcaneMatrix?.completed?Control.privateStatus(s,p):null;
+    console.log('P6 natural Fourth sample '+JSON.stringify({extraDays,firstMatrixDay,stage:view?.earnedStage,energy:view?.currentEnergy,stability:view?.stability,
+     matrixMastery:view?.scopedMastery.find(m=>m.scope.application==='matrix')?.degree,
+     fourth:view?.stages?.find(x=>x.stage===4),researchRows:rows().length,accepted:rows().filter(r=>r.source.accepted).length,successes:rows().filter(r=>r.source.check?.success).length,wounds:combatant.wounds}));
+    lastReport=extraDays;
+   }
+  }
+  A.ok(p.originalArcaneMatrix?.completed,'Actual natural Matrix required');
+  const f=formed();A.ok(f,'Natural Fourth Circle formation must actually succeed within assessment horizon: '+JSON.stringify({extraDays,researchRows:rows().length}));
+  const view=Higher.privateStatus(s,p,'arcane'),research=rows();
+  A.equal(view.earnedStage,4);A.ok(view.scopedMastery.some(m=>m.scope.application==='matrix'&&m.degree>=3));
+  A.ok(research.every(r=>r.source.stage===4&&r.source.witness===undefined&&r.source.offscreenOpportunity?.dailyProof?.focus==='arcane'&&r.source.architectureExercise?.protocol==='source-earned-internal-fourth-research-v1'&&r.source.energySpent===r.source.before.energy-r.source.after.energy));
+  // Formation may increase capacity, but may not refill the original reserve.
+  A.equal(f.source.after.energy,f.source.before.energy-f.source.energySpent);
+  A.ok(research.some(r=>r.source.kind==='map'&&r.source.accepted));
+  A.ok(research.some(r=>r.source.kind==='practice'&&r.source.candidateResponse?.component==='matrixFeedback'&&r.source.candidateResponse.complete));
+  A.ok(research.some(r=>r.source.kind==='practice'&&r.source.candidateResponse?.component==='dynamicReconfiguration'&&r.source.candidateResponse.complete));
+  A.equal(view.intermediateStages.some(m=>m.name==='Circle-Lattice Stabilisation'),true);
+  A.equal(JSON.stringify(p.originalArcaneMatrix),frozenMatrix);
+  const forged=structuredClone(s),fp=Realm.peek(forged).emergentPeople.people[p.id],bad=fp.originalArcaneHigherArchitecture.sessions.find(r=>r.source.architectureExercise);
+  bad.source.architectureExercise.matrixFormationSeal='foreign';bad.seal=seal(bad.source);
+  A.equal(Skills.verifySources(forged,fp),false);
+  console.log('P6 genuine autonomous Fourth Circle formation PASS '+JSON.stringify({extraDays,firstMatrixDay,formationDay:f.source.day,degree:f.source.check.degree,capacity:view.capacity,energy:view.currentEnergy,researchRows:research.length,accepted:research.filter(r=>r.source.accepted).length}));
+  process.exit(0);
+ }
+
  // Optional bounded source-born mastery integration. Original unmodified
  // founder, personal RNG, ordinary days, real rites and nights. Offer
  // witnessed opportunities only when actual location/body/time permit.
