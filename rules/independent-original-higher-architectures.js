@@ -401,19 +401,20 @@ function controlWork(s,{actorId,witnessIndex,...extra}={}){
  const Control=require('./independent-arcane-structural-control'),Skills=require('./independent-candidate-skills'),
  w=Realm.peek(s),p=w?.emergentPeople?.people?.[actorId.slice(9)],body=s.table?.combatants?.['npc_'+p?.id],
  life=w?.independentPersonLives?.people?.[p?.id],minute=s.world.minutes,day=Math.floor(minute/1440),site=s.world.location,
- present=p&&Presence.resolve(w,actorId,site,day,minute%1440),witness=structuredClone(s.log[witnessIndex]),r=p?.[keys.arcane];
+ present=p&&Presence.resolve(w,actorId,site,day,minute%1440),witness=structuredClone(s.log[witnessIndex]),higher=p?.[keys.arcane];
  if(!p||!People.verify(w,p)||!life||!Lives.verifyEntry(w,life)||!life.interests.includes('arcane')||
- p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||!present?.presence||!r||
+ p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||!present?.presence||!p.originalArcaneCore&&!higher||
  body?.npcOrigin?.actorId!==actorId||!Health.currentNpcWoundCondition(s,actorId)||body.status!=='ok'||body.wounds.some(x=>x!==0)||
  s.battle||s.encounter||s.table?.activeTacticalPursuit||!Places.location(s,site)||Early.candidateUsedDay(p)>=day||minute%1440<480||minute%1440+15>1080)
  throw Error('Present independent safe practitioner and unused personal opportunity required');
- const state=replay(s,p,'arcane',prior(s,p,'arcane'));
- if(!state||!Skills.verifySources(s,p)||state.lastEnd>minute||r.sessions.length>=960||r.sessions.some(x=>x.source.witnessHash===hash(witness)))
+ if(!Skills.verifySources(s,p))throw Error('Original independent Arcane control history or witness unavailable');
+ const account=higher?null:Control.earlierAccount(s,p),state=higher?replay(s,p,'arcane',prior(s,p,'arcane')):account?.state,history=higher?higher.sessions:account?.history;
+ if(!state||!history||state.lastEnd>minute||history.length>=(higher?960:480)||history.some(x=>x.source.witnessHash===hash(witness)))
  throw Error('Original independent Arcane control history or witness unavailable');
  const skill=Skills.at(p,'arcane',minute),q={origin:Control.ORIGIN,system:'arcane',kind:'control',actorId,identityOriginHash:p.originHash,
  combatSeal:body.npcOrigin.seal,minute,started:minute,day,site,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
  candidateSkillRank:skill.rank,energyBefore:state.energy,stabilityBefore:state.stability,woundsBefore:[...body.wounds]};
- const ctx=Control.plan(s,p,state,q,r.sessions,skill);
+ const ctx=Control.plan(s,p,state,q,history,skill);
  if(!ctx||!Control.witnessed(p,q)||state.energy<ctx.plan.manaSpent||body.stamina<ctx.plan.staminaSpent)
  throw Error('Actual earned independent Arcane scope and resources required');
  Object.assign(q,ctx,{rngBefore:p.rngState,personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),staminaBefore:body.stamina});
@@ -426,9 +427,9 @@ function controlWork(s,{actorId,witnessIndex,...extra}={}){
  const after=q.accepted?Law.arcaneState(ctx.scope.stage,'practice',0,0,state.stability,q.check):{stability:state.stability,strain:0};
  Object.assign(q,{rngAfter:p.rngState,actualMinutes:q.accepted?15:5,staminaAfter:body.stamina,energyAfter:state.energy-(q.accepted?ctx.plan.manaSpent:0),
  stabilityAfter:after.stability,localStrain:after.strain,woundsAfter:[...body.wounds]});
- q.completedMinute=minute+q.actualMinutes;r.sessions.push({source:q,seal:hash(q)});
+ q.completedMinute=minute+q.actualMinutes;history.push({source:q,seal:hash(q)});if(account)account.commit(q);
  E.advance(s,q.actualMinutes);World.finalizeTime(s,minute);
- if(!verify(s,p,'arcane'))throw Error('Original independent Arcane structural control failed replay');
+ if(!(higher?verify(s,p,'arcane'):Skills.verifySources(s,p)))throw Error('Original independent Arcane structural control failed replay');
  return {actorId,independentlyAccepted:q.accepted,completed:!!q.check?.success,elapsedMinutes:q.actualMinutes,privateToGM:true,noNewStageOrTechnique:true};
 }
 function application(s,{actorId,witnessIndex,minutes,id,summary,memoryIndex,radius,...extra}={},kind){
@@ -511,7 +512,7 @@ function privateStatus(s,p,system){
  if(!state)throw Error('Original higher architecture source altered');
  const bridgeMastery=s.mechanicsVersion===2&&system==='arcane'?require('./independent-arcane-structural-control').interstitialMastery(s,p,p[keys.arcane].sessions,s.world.minutes):[];
  return {privateToGM:true,system,earnedStage:state.stage,currentEnergy:state.energy,capacity:state.capacity,
-  stability:state.stability,...(s.mechanicsVersion===2&&system==='arcane'?{scopedMastery:require('./independent-arcane-structural-control').profiles(p[keys.arcane].sessions,s.world.minutes)}:{}),...(s.mechanicsVersion===2?{intermediateStages:system==='arcane'?Depth.intermediates(p,s.world.minutes).map(m=>{const mastery=bridgeMastery.find(x=>x.scope.bridge.name===m.name);return {...m,...(mastery?{mastery}:{})};}):Identity.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
+  stability:state.stability,...(s.mechanicsVersion===2&&system==='arcane'?{scopedMastery:require('./independent-arcane-structural-control').allProfiles(p,p[keys.arcane].sessions,s.world.minutes)}:{}),...(s.mechanicsVersion===2?{intermediateStages:system==='arcane'?Depth.intermediates(p,s.world.minutes).map(m=>{const mastery=bridgeMastery.find(x=>x.scope.bridge.name===m.name);return {...m,...(mastery?{mastery}:{})};}):Identity.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
    stage:Number(stage),name:system==='arcane'?Number(stage)===4?'Dynamic Architecture':Arcane.SPEC[stage].name:Soul.SPEC[stage].name,
    points:r.points,strain:r.strain,...(r.architecture?{architecture:structuredClone(r.architecture)}:{}),...(r.identity?{identity:structuredClone(r.identity)}:{}),formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
 }
