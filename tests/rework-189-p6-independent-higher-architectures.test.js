@@ -224,6 +224,18 @@ test('candidate Soul self-applications use exact earned formation, reserve, skil
  const repeat=use('pulse',{...witness(Ethics.FIELD,6,{radiusMetres:2,independentCounter:other,personalBoundary:phrase,adaptationFrom}),radius:2,minutes:10});
  A.equal(repeat.q.adaptationResolution.coordinationDC,0);A.equal(repeat.q.check.dc,17);A.equal(repeat.q.energyBefore-repeat.q.energyAfter,4);
  const badVariant=structuredClone(get()),vr=badVariant.originalSoulHigherArchitecture.sessions.at(-1);vr.source.adaptationResolution.priorVariantSeals=['foreign'];vr.seal=hash(vr.source);A.equal(owner.verify(s,badVariant,'soul'),false);
+ const patternWitness=(pattern)=>({controlPattern:pattern,bothConditionsMeasured:true,actualCombinedCondition:phrase,actualIndependentCountertest:phrase,actualSelfBoundedControl:phrase,independentlyDesignedControl:true});
+ const adaptedSeal=rows().find(x=>x.source===adapted.q)?.seal??rows().find(x=>x.source.witnessHash===adapted.q.witnessHash).seal;
+ const coupled={method:'coupled',adaptationSeal:adaptedSeal,measuredMinutes:5,phases:[{focus:'both',minutes:5}]};
+ function combined(pattern){tomorrow();tomorrow();choose('success');return use('pulse',{...witness(Ethics.FIELD,6,{radiusMetres:2,independentCounter:phrase,personalBoundary:phrase,...patternWitness(pattern)}),radius:2,minutes:pattern.measuredMinutes});}
+ const integrated=combined(coupled);A.equal(integrated.q.adaptationResolution.coordinationDC,2);A.equal(status().scopedMastery.find(x=>x.scope.counter===phrase).degree,7);
+ const integrationSeal=rows().find(x=>x.source.witnessHash===integrated.q.witnessHash).seal;
+ const feedback={method:'feedback',adaptationSeal:adaptedSeal,integrationSeal,design:'Personally devised phased spiritual feedback method, measured response switching and safe correction.',measuredMinutes:5,phases:[{focus:'primary',minutes:1},{focus:'both',minutes:3},{focus:'secondary',minutes:1}]};
+ const invented=combined(feedback);A.equal(invented.q.adaptationResolution.coordinationDC,3);A.equal(status().scopedMastery.find(x=>x.scope.counter===phrase).degree,8);
+ const peak=combined({...feedback,measuredMinutes:10,phases:[{focus:'primary',minutes:2},{focus:'both',minutes:6},{focus:'secondary',minutes:2}]});
+ A.equal(peak.q.check.degree,'exceptional');A.equal(peak.q.adaptationResolution.peakSourceSeals.length,1);A.equal(status().scopedMastery.find(x=>x.scope.counter===phrase).degree,9);
+ A.equal(peak.q.energyBefore-peak.q.energyAfter,4);A.equal(owner.verify(s,get(),'soul'),true);
+ const falsePeak=structuredClone(get()),fp=falsePeak.originalSoulHigherArchitecture.sessions.at(-1);fp.source.adaptationResolution.peakSourceSeals=['foreign'];fp.seal=hash(fp.source);A.equal(owner.verify(s,falsePeak,'soul'),false);
  tomorrow();choose('success');Core.event(s,'story',phrase,{actorId:get().actorId});const memoryIndex=s.log.length-1;
  args=witness(Ethics.MEMORY,5,{memoryHash:hash(s.log[memoryIndex]),personallyWitnessed:true,selfConsent:phrase,privacyBoundary:phrase});
  const imprint=use('imprint',{...args,id:'personal_imprint',summary:phrase,memoryIndex});A.equal(imprint.result.completed,true);

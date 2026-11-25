@@ -44,3 +44,21 @@ test('Body mastery requires actual completed, voluntary held expressions and nev
  A.equal(M.bodyControl(rows,assume(82,10).source),null);
  A.equal(M.bodyProfile(rows,scope,82).degree,5);
 });
+
+test('combined Soul scope needs actual adaptation, distinct coupled conditions, independent schedule and exceptional greater workload',()=>{
+ const rows=[soul(0,2,20),soul(30,4,10)],scope=M.soulScope(rows[0].source),other='distinct resistance',phrase='Actual measured independent bounded condition and safe self control.';
+ const adapted=soul(50,2,10,{masteryProtocol:2,witness:{details:{independentCounter:other,personalBoundary:'own boundary',adaptationFrom:'s0'}}});
+ adapted.source.adaptationResolution=M.soulAdaptation(rows,adapted.source);A.ok(adapted.source.adaptationResolution);rows.push(adapted);
+ const base={method:'coupled',adaptationSeal:adapted.seal,measuredMinutes:5,phases:[{focus:'both',minutes:5}]};
+ function candidate(minute,pattern,extra={}){return soul(minute,2,pattern.measuredMinutes,{masteryProtocol:3,witness:{details:{independentCounter:'known resistance',personalBoundary:'own boundary',controlPattern:pattern,bothConditionsMeasured:true,actualCombinedCondition:phrase,actualIndependentCountertest:phrase,actualSelfBoundedControl:phrase,independentlyDesignedControl:true,...extra}}});}
+ const bad=candidate(70,{...base,adaptationSeal:'foreign'});A.equal(M.resolveVariant(rows,bad.source,'soul'),false);
+ A.equal(M.resolveVariant(rows,candidate(70,base,{bothConditionsMeasured:false}).source,'soul'),false);
+ const c=candidate(70,base);c.source.adaptationResolution=M.resolveVariant(rows,c.source,'soul');A.ok(c.source.adaptationResolution);rows.push(c);A.equal(M.soulProfiles(rows,75)[0].degree,7);
+ const feedback={method:'feedback',adaptationSeal:adapted.seal,integrationSeal:c.seal,design:'A genuine independently devised phased feedback switching procedure.',measuredMinutes:5,phases:[{focus:'primary',minutes:1},{focus:'both',minutes:3},{focus:'secondary',minutes:1}]};
+ const i=candidate(80,feedback);i.source.adaptationResolution=M.resolveVariant(rows,i.source,'soul');A.ok(i.source.adaptationResolution);rows.push(i);A.equal(M.soulProfiles(rows,85)[0].degree,8);
+ const invalid=candidate(90,{...feedback,measuredMinutes:11,phases:[{focus:'primary',minutes:2},{focus:'both',minutes:7},{focus:'secondary',minutes:2}]});A.equal(M.resolveVariant(rows,invalid.source,'soul'),false);
+ const stronger=candidate(90,{...feedback,measuredMinutes:10,phases:[{focus:'primary',minutes:2},{focus:'both',minutes:6},{focus:'secondary',minutes:2}]});stronger.source.adaptationResolution=M.resolveVariant(rows,stronger.source,'soul');stronger.source.check={success:true,degree:'exceptional'};rows.push(stronger);
+ A.equal(M.soulProfiles(rows,99)[0].degree,8);A.equal(M.soulProfiles(rows,100)[0].degree,9);
+ rows.push(soul(110,2,5,{check:{success:false,degree:'failure'},sustainedUntil:null}));A.equal(M.soulProfiles(rows,115)[0].degree,9);A.equal(M.soulProfiles(rows,115)[0].integrations.some(x=>x.currentlyApplicable),false);
+ A.equal(M.resolveVariant(rows,candidate(116,base).source,'soul'),false);
+});

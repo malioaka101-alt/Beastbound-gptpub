@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes player Soul/Body application parity, injury-specific control and actual functional Rift Peak expectation.
+# Includes same-owner Soul/Body combined control, independent feedback and peak; original player/Rift regressions.
 on:
   push:
     branches:

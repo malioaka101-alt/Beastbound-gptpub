@@ -175,14 +175,14 @@ function earnNeuralCycle(s){
     const t=structuredClone(s);recovery(t,16);t.mechanicsVersion=2;
     const phrase='The actually measured local physiological response has a distinct bounded environmental stimulus and safe return.',other='A separately measured temperature exposure changes the same original physiological response.';
     const choose=()=>{for(let i=1;i<1024;i++){const seed=Math.imul(i,2654435761)>>>0,p={rngState:seed};if(C.die(p,20)===20){t.rngState=seed;return;}}A.fail('fixture seed');};
-    function assume(duration,environmentObserved=phrase,adaptationFrom){
-     choose();const i=witness(t,Phys.ASSUME,6,{environmentObserved,safeReversionCounter:phrase,safeMinutes:duration,...(adaptationFrom?{adaptationFrom}:{})});
+    function assume(duration,environmentObserved=phrase,adaptationFrom,extra={}){
+     choose();const i=witness(t,Phys.ASSUME,6,{environmentObserved,safeReversionCounter:phrase,safeMinutes:duration,...(adaptationFrom?{adaptationFrom}:{}),...extra});
      const before=t.player.stamina,minute=t.world.minutes;
      const out=Phys.assume(t,{witnessIndex:i,minutes:duration});A.equal(out.formed,true);A.equal(t.world.minutes,minute+1);A.equal(t.player.stamina,before-out.staminaSpent);
      A.equal(Phys.verify(t),true);return t.table.bodyRefinement.living.cycles[6].expressions.at(-1);
     }
-    function release(held){E.advance(t,held);const rng=t.rngState,stock=t.player.stamina;
-     const i=witness(t,Phys.RELEASE,6,{observedReturn:phrase,independentFailureLimit:phrase,voluntarySelfWithdrawal:true});
+    function release(held,extra={}){E.advance(t,held);const rng=t.rngState,stock=t.player.stamina;
+     const i=witness(t,Phys.RELEASE,6,{observedReturn:phrase,independentFailureLimit:phrase,voluntarySelfWithdrawal:true,...extra});
      A.equal(Phys.release(t,{witnessIndex:i}).released,true);A.equal(t.rngState,rng);A.equal(t.player.stamina,stock);E.advance(t,8);}
     assume(30);release(10);assume(30);release(20);A.equal(Phys.status(t).scopedMastery[0].degree,5);
     const controlled=assume(20);A.equal(controlled.source.masteryControl.controlDC,1);release(10);
@@ -191,7 +191,15 @@ function earnNeuralCycle(s){
     const repeated=assume(10,other,prior);A.equal(repeated.source.adaptationResolution.coordinationDC,0);release(5);
     const bad=structuredClone(t),row=bad.table.bodyRefinement.living.cycles[6].expressions.filter(x=>x.source.kind==='assume').at(-1);
     row.source.adaptationResolution.priorVariantSeals=['foreign'];row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');A.equal(Phys.verify(bad),false);
-    A.equal(Phys.verify(s),true);console.log('P6 player Body actual owner controlled application I–VI compatibility PASS');
+    recovery(t,8);
+    const patternWitness=(pattern)=>({controlPattern:pattern,bothConditionsMeasured:true,actualCombinedCondition:phrase,actualIndependentCountertest:phrase,actualSelfBoundedControl:phrase,independentlyDesignedControl:true});
+    const coupled={method:'coupled',adaptationSeal:adapted.seal,measuredMinutes:5,phases:[{focus:'both',minutes:5}]};
+    function combined(pattern){const row=assume(pattern.measuredMinutes+1,phrase,undefined,patternWitness(pattern));release(pattern.measuredMinutes,{completedControlPatternSeal:row.seal,observedControlPattern:pattern,actualCombinedControlCompleted:true,actualObservedControlReturn:phrase});return row;}
+    const integrated=combined(coupled);A.equal(Phys.status(t).scopedMastery[0].degree,7);
+    const feedback={method:'feedback',adaptationSeal:adapted.seal,integrationSeal:integrated.seal,design:'Personally devised phased local physiological feedback and actual controlled baseline return.',measuredMinutes:5,phases:[{focus:'primary',minutes:1},{focus:'both',minutes:3},{focus:'secondary',minutes:1}]};
+    combined(feedback);A.equal(Phys.status(t).scopedMastery[0].degree,8);
+    const peak=combined({...feedback,measuredMinutes:9,phases:[{focus:'primary',minutes:2},{focus:'both',minutes:5},{focus:'secondary',minutes:2}]});A.equal(peak.source.check.degree,'exceptional');A.equal(Phys.status(t).scopedMastery[0].degree,9);
+    A.equal(Phys.verify(s),true);console.log('P6 player Body actual owner controlled application I–IX compatibility PASS');
    }
    const view=Power.read(s).body;
    A.equal(view.nextCycle,null,'A school which earned Adaptive VI first must not be told the canonical fifth cycle is mandatory');

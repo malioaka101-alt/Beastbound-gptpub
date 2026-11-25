@@ -24,6 +24,7 @@ function soulProfile(rows,scope,minute){
   const q=row.source;if(!inPrefix(q,minute)||!q.accepted||!eq(soulScope(q),scope))continue;
   raise(1,[row]);
   if(!q.check?.success){lastAdverse=end(q);clean=[];continue;}
+  if(q.masteryProtocol===3)continue;
   if(!positive(q.radius)||!positive(q.plannedMinutes)||q.sustainedUntil!==end(q)||q.actualMinutes!==q.plannedMinutes)continue;
   raise(2,[row]);
   if(successes.length)raise(3,[successes[0],row]);
@@ -64,6 +65,7 @@ function bodyProfile(rows,scope,minute){
    if(!eq(bodyScope(q),scope))continue;
    raise(1,[row.seal]);
    if(!q.check?.success){lastAdverse=end(q);clean=[];continue;}
+   if(q.masteryProtocol===3)continue;
    if(q.activeFrom!==end(q)||!positive(q.duration)||q.activeUntil!==q.activeFrom+q.duration)continue;
    active=row;raise(2,[row.seal]);continue;
   }
@@ -106,7 +108,7 @@ function variantResults(rows,minute,kind){
  const out=[],scopeOf=kind==='soul'?soulScope:bodyScope;
  for(const row of rows){
   const q=row.source,v=q?.adaptationResolution;
-  if(!v||!inPrefix(q,minute)||!q.accepted||!strong(q)||!eq(scopeOf(q),v.targetScope))continue;
+  if(!v||q.masteryProtocol===3||!inPrefix(q,minute)||!q.accepted||!strong(q)||!eq(scopeOf(q),v.targetScope))continue;
   if(kind==='soul'){
    if(q.stabilityBefore!==q.stabilityAfter||q.sustainedUntil!==end(q)||q.actualMinutes!==q.plannedMinutes)continue;
    out.push({originScope:v.originScope,targetScope:v.targetScope,proof:[row.seal],completedMinute:end(q),radius:q.radius,minutes:q.plannedMinutes});
@@ -141,19 +143,106 @@ function adaptation(rows,q,kind){
   priorVariantSeals:learned?.proof??[],coordinationDC:learned?0:1};
 }
 const soulAdaptation=(rows,q)=>adaptation(rows,q,'soul'),bodyAdaptation=(rows,q)=>adaptation(rows,q,'body');
+// Combined control has its own functional protocol. A completed adaptation
+// source proves the secondary context; the original primary scope and actual
+// workload must also remain currently established. Feedback is a locally
+// independently devised control schedule, not an additional spell/form.
+// GM witness describes both actual interacting conditions, and the Body
+// release must confirm the schedule was actually held and completed.
+const protocol=w=>w?.details?.controlPattern!==undefined?3:w?.details?.adaptationFrom===undefined?1:2;
+const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+function patternOf(q,kind){
+ const d=q.witness?.details,p=d?.controlPattern;
+ if(!p||d.adaptationFrom!==undefined||!['coupled','feedback'].includes(p.method)||
+  typeof p.adaptationSeal!=='string'||!positive(p.measuredMinutes)||
+  !Array.isArray(p.phases)||!p.phases.every(x=>x&&Object.keys(x).sort().join('|')==='focus|minutes'&&positive(x.minutes))||
+  p.phases.reduce((n,x)=>n+x.minutes,0)!==p.measuredMinutes||
+  d.bothConditionsMeasured!==true||!prose(d.actualCombinedCondition)||!prose(d.actualIndependentCountertest)||!prose(d.actualSelfBoundedControl))return null;
+ const soul=kind==='soul';
+ if(soul?p.measuredMinutes!==q.plannedMinutes:!positive(q.duration)||p.measuredMinutes>=q.duration)return null;
+ if(p.method==='coupled'){
+  if(Object.keys(p).sort().join('|')!=='adaptationSeal|measuredMinutes|method|phases'||p.phases.length!==1||p.phases[0].focus!=='both')return null;
+ }else{
+  if(Object.keys(p).sort().join('|')!=='adaptationSeal|design|integrationSeal|measuredMinutes|method|phases'||
+   typeof p.integrationSeal!=='string'||!prose(p.design)||d.independentlyDesignedControl!==true||
+   p.phases.length!==3||p.phases[1].focus!=='both'||
+   !['primary','secondary'].includes(p.phases[0].focus)||!['primary','secondary'].includes(p.phases[2].focus)||
+   p.phases[0].focus===p.phases[2].focus)return null;
+ }
+ return structuredClone(p);
+}
+function completedCombined(rows,minute,kind){
+ const soul=kind==='soul',out=[];
+ for(const row of rows){
+  const q=row.source,v=q?.adaptationResolution;
+  if(q?.masteryProtocol!==3||!v||!inPrefix(q,minute)||!q.accepted||!strong(q)||!eq(v.pattern,patternOf(q,kind)))continue;
+  let completedMinute=end(q),proof=[row.seal];
+  if(soul){
+   if(q.stabilityBefore!==q.stabilityAfter||q.sustainedUntil!==end(q)||q.actualMinutes!==q.plannedMinutes)continue;
+  }else{
+   const release=rows.find(x=>x.source?.kind==='release'&&x.source.activationSeal===row.seal&&x.source.accepted&&inPrefix(x.source,minute));
+   const b=release?.source,d=b?.witness?.details;
+   if(!b||d?.voluntarySelfWithdrawal!==true||d.completedControlPatternSeal!==row.seal||
+    !eq(d.observedControlPattern,v.pattern)||d.actualCombinedControlCompleted!==true||
+    !prose(d.actualObservedControlReturn)||b.minute-q.activeFrom<v.pattern.measuredMinutes||
+    b.minute>=q.activeUntil||b.site!==q.site||b.earned?.formationSeal!==q.earned.formationSeal||!unwounded(q)||!unwounded(b))continue;
+   completedMinute=end(b);proof.push(release.seal);
+  }
+  out.push({originScope:v.originScope,targetScope:v.targetScope,pattern:v.pattern,proof,completedMinute,minutes:v.pattern.measuredMinutes,
+   ...(soul?{radius:q.radius}:{}),exceptional:q.check.degree==='exceptional',peakSourceSeals:v.peakSourceSeals});
+ }
+ return out;
+}
+const samePair=(v,a,b)=>eq(v.originScope,a)&&eq(v.targetScope,b);
+const sameDesign=(a,b)=>a.method===b.method&&a.method==='feedback'&&a.design===b.design&&eq(a.phases.map(x=>x.focus),b.phases.map(x=>x.focus));
+function advanced(rows,q,kind){
+ const p=patternOf(q,kind),soul=kind==='soul',scopeOf=soul?soulScope:bodyScope,
+  profile=soul?soulProfile:bodyProfile,control=soul?soulControl:bodyControl,origin=scopeOf(q);
+ if(!p||!origin||!positive(soul?q.radius:q.duration)||(!soul&&q.woundsBefore!==undefined&&!eq(q.woundsBefore,[0,0,0])))return false;
+ const variant=variantResults(rows,q.minute,kind).find(x=>x.proof[0]===p.adaptationSeal&&eq(x.originScope,origin));
+ if(!variant||variant.minutes<p.measuredMinutes||(soul&&variant.radius<q.radius))return false;
+ const target=variant.targetScope,primary=profile(rows,origin,q.minute),secondary=profile(rows,target,q.minute);
+ const cutoff=Math.max(primary.lastAdverse??-1,secondary.lastAdverse??-1);
+ if(variant.completedMinute<=cutoff)return false;
+ const base=control(rows,{...q,...(!soul?{duration:p.measuredMinutes}:{})});
+ if(!base)return false;
+ const done=completedCombined(rows,q.minute,kind).filter(x=>samePair(x,origin,target)&&x.completedMinute>cutoff);
+ let integration=null,replication=null,peak=null;
+ const covers=x=>x.minutes>=p.measuredMinutes&&(!soul||x.radius>=q.radius);
+ if(p.method==='feedback'){
+  // Coupled concurrency needs to have been genuinely executed first. A
+  // feedback design may extend workload only within the established
+  // primary and secondary envelope (no extrapolated capability).
+  integration=done.find(x=>x.pattern.method==='coupled'&&x.proof[0]===p.integrationSeal);
+  if(!integration)return false;
+  replication=done.find(x=>sameDesign(x.pattern,p)&&covers(x)&&eq(x.pattern.phases,p.phases));
+  peak=done.find(x=>sameDesign(x.pattern,p)&&x.minutes<=p.measuredMinutes&&(!soul||x.radius<=q.radius)&&
+    (x.minutes<p.measuredMinutes||soul&&x.radius<q.radius)&&
+    !eq(x.pattern.phases,p.phases));
+ }else replication=done.find(x=>x.pattern.method==='coupled'&&covers(x));
+ return {originScope:origin,targetScope:target,pattern:p,originSourceSeals:base.sourceSeals,
+  adaptationSourceSeals:variant.proof,integrationSourceSeals:integration?.proof??[],priorVariantSeals:replication?.proof??[],
+  peakSourceSeals:peak?.proof??[],coordinationDC:replication?0:p.method==='coupled'?2:3};
+}
+function resolveVariant(rows,q,kind){const p=protocol(q.witness);return p===3?advanced(rows,q,kind):p===2?adaptation(rows,q,kind):undefined;}
 function profiles(rows,minute,scopeOf,profile,kind){
  const scopes=[];
  for(const row of rows){const q=row.source,x=scopeOf(q);if(x&&q.accepted&&inPrefix(q,minute)&&!scopes.some(y=>eq(x,y)))scopes.push(x);}
- const results=variantResults(rows,minute,kind);
+ const results=variantResults(rows,minute,kind),combined=completedCombined(rows,minute,kind);
  return scopes.map(x=>{
   const p=profile(rows,x,minute),variants=results.filter(v=>eq(v.originScope,x)).map(v=>{
    const target=profile(rows,v.targetScope,minute);
    return {...v,currentlyApplicable:p.currentlyApplicable&&v.completedMinute>(p.lastAdverse??-1)&&v.completedMinute>(target.lastAdverse??-1)};
   });
   if(p.degree>=5&&variants.length){p.degree=6;p.name=DEGREES[6];p.sourceSeals=[...new Set([...p.sourceSeals,...variants.flatMap(v=>v.proof)])];}
-  return {...p,adaptations:variants};
+  const integrations=combined.filter(v=>eq(v.originScope,x)).map(v=>({...v,currentlyApplicable:p.currentlyApplicable&&v.completedMinute>Math.max(p.lastAdverse??-1,profile(rows,v.targetScope,minute).lastAdverse??-1)}));
+  for(const v of integrations){
+   const n=v.pattern.method==='coupled'?7:v.exceptional&&v.peakSourceSeals?.length?9:8;
+   if(p.degree>=6&&n>p.degree){p.degree=n;p.name=DEGREES[n];p.sourceSeals=[...new Set([...p.sourceSeals,...(v.peakSourceSeals||[]),...v.proof])];}
+  }
+  return {...p,adaptations:variants,integrations};
  });
 }
-module.exports=Object.freeze({soulScope,soulProfile,soulControl,bodyScope,bodyProfile,bodyControl,soulAdaptation,bodyAdaptation,
+module.exports=Object.freeze({soulScope,soulProfile,soulControl,bodyScope,bodyProfile,bodyControl,soulAdaptation,bodyAdaptation,protocol,resolveVariant,
  soulProfiles:(rows,minute)=>profiles(rows,minute,soulScope,soulProfile,'soul'),
  bodyProfiles:(rows,minute)=>profiles(rows,minute,bodyScope,bodyProfile,'body')});

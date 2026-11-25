@@ -1,12 +1,12 @@
 'use strict';
 const C=require('./core'),M=require('./independent-soul-body-application-mastery');
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b;
-const protocol=w=>w.details?.adaptationFrom===undefined?1:2;
+const protocol=M.protocol;
 function resolution(rows,q,kind){
- const adapt=kind==='soul'?M.soulAdaptation:M.bodyAdaptation,control=kind==='soul'?M.soulControl:M.bodyControl;
- const p=protocol(q.witness),v=p===2?adapt(rows,q):undefined;
- if(p===2&&!v)return false;
- return {masteryProtocol:p,masteryControl:v?null:control(rows,q),...(p===2?{adaptationResolution:v}:{})};
+ const control=kind==='soul'?M.soulControl:M.bodyControl;
+ const p=protocol(q.witness),v=M.resolveVariant(rows,q,kind);
+ if(p>1&&!v)return false;
+ return {masteryProtocol:p,masteryControl:v?null:control(rows,q),...(p>1?{adaptationResolution:v}:{})};
 }
 function matches(rows,q,kind){
  const v=resolution(rows,q,kind);
