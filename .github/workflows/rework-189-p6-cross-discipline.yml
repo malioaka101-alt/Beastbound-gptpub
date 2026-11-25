@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes original Rift boundary construction envelopes and exact support for later local actions.
+# Includes original Rift boundary construction envelopes, exact action support and live atomic fixture pressure.
 on:
   push:
     branches:

@@ -204,13 +204,13 @@ test('Higher Fold mastery uses actual alternate reference execution, own active 
 });
 
 test('actual independent weave support matches pressure and full action interval, reconstruction remains local',()=>{
- const {s,get,phys,owner,choose,witness,rows}=fixture(2,true),world=s.table.realm;
+ const {s,get,phys,owner,choose,witness,rows}=fixture(2,true);
  choose('success');A.equal(owner.fold(s,witness()).success,true);
  choose('success');A.equal(owner.weave(s,{...witness('weave',left,right,{supportMinutes:30}),minutes:60}).success,true);
  const first=rows().at(-1);A.equal(first.source.weaveControl,null);
- world.mythic.riftglass_vault.phase='unstable';choose('success');A.equal(owner.fold(s,witness('fold',right,left)).success,true);
- A.equal(rows().at(-1).source.mitigation,0);A.equal(rows().at(-1).source.supportSeal,null);
- world.mythic.riftglass_vault.phase='quiet';s.world.minutes=first.source.minute+90-2;
+ s.table.realm.mythic.riftglass_vault.phase='unstable';choose('success');A.equal(owner.fold(s,witness('fold',right,left)).success,true);
+ A.equal(first.source.riskAdjustment,0);A.equal(rows().at(-1).source.riskAdjustment,6);A.equal(rows().at(-1).source.mitigation,0);A.equal(rows().at(-1).source.supportSeal,null);
+ s.table.realm.mythic.riftglass_vault.phase='quiet';s.world.minutes=first.source.minute+90-2;
  choose('success');A.equal(owner.fold(s,witness('fold',left,right)).success,true);A.equal(rows().at(-1).source.mitigation,0);
  choose('success');A.equal(owner.weave(s,{...witness('weave'),minutes:60}).success,true);
  const rebuilt=rows().at(-1);A.equal(rebuilt.source.weaveControl.sourceSeal,first.seal);A.equal(rebuilt.source.check.dc,18);
