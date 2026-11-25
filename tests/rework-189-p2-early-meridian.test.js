@@ -134,6 +134,31 @@ for(const route of ['independent','capability']){
    actualPressureLimit:'The chosen ordinary surface and controlled return allow the practitioner to stop before excessive pressure.',
    controlledReturn:true,noLivingTargetOrDamage:true,actualUnassistedOrConsentedInstruction:true,noSustainedReinforcementOrSecondTechnique:true
   });
+  // The same learner's authored local professional conversation offers
+  // relevant theoretical knowledge, not a bestowed technique or teacher rank.
+  {
+   const pupil=structuredClone(trained);
+   const original=structuredClone(pupil.log.at(-1));
+   const forged={route,witnessIndex:pupil.log.length-1,guidanceId:'sera'},frozen=JSON.stringify(pupil);
+   A.throws(()=>Qi.learn(pupil,forged),/actual witnessed relevant/);A.equal(JSON.stringify(pupil),frozen);
+   if(pupil.world.location!=='academy')Places.travel(pupil,{destinationId:'academy',minutes:75,journey:'The known route to the local teaching annex is traversed without a new hazard in this isolated assessment.',uncontested:true});
+   const m=pupil.world.minutes%1440,wait=m<480?480-m:m>=1080?1440-m+480:0;
+   if(wait)require('../rules/time-passage').wait(pupil,{minutes:wait});
+   const heard=require('../rules/npc-conversations').converse(pupil,{npcId:'sera'});
+   A.equal(heard.noRoll,true);A.equal(heard.spoken,E.NPCS.sera.topic);A.equal(E.NPCS.sera.stage,undefined);
+   for(let i=0;i<8&&(pupil.player.qi<3||pupil.player.stamina<2);i++)U.sleep(pupil,{hours:8});
+   C.event(pupil,'story',original.text,{...original.details,location:pupil.world.location});
+   const args={route,witnessIndex:pupil.log.length-1},solo=structuredClone(pupil),minute=pupil.world.minutes;
+   for(let seed=1;seed<100000;seed++){const rng={rngState:seed};if(C.die(rng)===20){pupil.rngState=solo.rngState=seed;break;}}
+   const one=Qi.learn(pupil,{...args,guidanceId:'sera'}),two=Qi.learn(solo,args);
+   A.equal(one.check.roll,two.check.roll);A.equal(one.check.modifier,two.check.modifier+1);A.equal(one.theoreticalGuidance.automaticLearning,false);
+   A.equal(one.learned,true);A.equal(two.learned,true);A.equal(pupil.world.minutes,minute+15);A.equal(pupil.player.qi,solo.player.qi);
+   A.equal(Qi.candidateLearned(pupil).route,'capability');
+   const tampered=structuredClone(pupil);tampered.npcKnowledge[E.NPCS.sera.name][0].fact='Invented knowledge';
+   A.throws(()=>Qi.candidateLearned(tampered),/not part of the learner/);
+   const lesson=pupil.table.npcConversations.records.find(x=>x.npcId==='sera');
+   A.throws(()=>require('../rules/disciplines').witnessedTheory(pupil,'meridian','sera',lesson.worldMinute-1),/actual witnessed relevant/);
+  }
   study=Qi.learn(trained,{route,witnessIndex:trained.log.length-1});
   A.equal(trained.world.minutes,start+15);A.equal(trained.player.stamina,staminaBefore-1);
   A.equal(Qi.candidateLearned(trained).route,'capability');
