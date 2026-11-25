@@ -58,11 +58,11 @@ function rite(s,record,{target,check,started,will}){
   preparation:structuredClone(record.candidateSessions)};
  return {source,seal:hash(source)};
 }
-function permanent(s){
+function earlyProofs(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Soul physiology required');
  require('./character').candidatePhenotype(s);
  const so=s.player.soul,rows=s.table?.powerPhysiology?.soul?.candidateRites||[];
- if(!so||![0,1].includes(so.phase)||!Array.isArray(rows)||rows.length!==so.phase)
+ if(!so||!Number.isInteger(so.phase)||so.phase<0||so.phase>7||!Array.isArray(rows)||rows.length!==Math.min(1,so.phase))
   throw Error('Original earned early Soul rite required');
  let q=0;
  if(rows.length){
@@ -72,7 +72,7 @@ function permanent(s){
   checked(x.check);
   const p=replay(s,'phase1',x.preparation,x.started),b=Build.soulProfile(1,{will:x.will});
   if(!p.ready||b.soulReserve!==x.maxReserve||b.perceptionRangeMetres!==x.perceptionRange||
-   so.maxReserve!==x.maxReserve||so.perceptionRange!==x.perceptionRange||
+   (so.phase===1?(so.maxReserve!==x.maxReserve||so.perceptionRange!==x.perceptionRange):(so.maxReserve<x.maxReserve||so.perceptionRange<x.perceptionRange))||
    !Number.isInteger(so.reserve)||so.reserve<0||so.reserve>so.maxReserve)
    throw Error('Original Soul capacity or perception conflicts with earned structure');
   const h=s.table.disciplineTraining?.soul?.history?.find(h=>h.target==='phase1');
@@ -80,7 +80,12 @@ function permanent(s){
    throw Error('Missing original Soul history');
   q=({exceptional:1000,strong:850,success:650})[x.check.degree];
  }
- return relative(rows,q);
+ return {rows,quality:q};
+}
+function permanent(s){
+ const {rows,quality}=earlyProofs(s);
+ if(s.player.soul.phase>1)throw Error('Original higher Soul projection requires separate verified owner integration');
+ return relative(rows,quality);
 }
 function relative(rows,q){
  const keys=['force','speed','acceleration','latency','impactTolerance','endurance','recovery','processing','sense','senescence'];
@@ -105,4 +110,4 @@ function historicalNpc(p,minute){
  const base={...relative([row],q),sourceSeal:row.seal,privateToGM:true},Later=require('./independent-later-physical-projection');
  return {...Later.extendHigher(Later.extendThird(Later.extend(base,Later.soul(p,minute),'soul',row.seal),Later.lattice(p,minute),'soul'),Later.higher(p,'soul',minute),'soul'),intermediateStages:require('./soul-identity-depth').intermediates(p,minute)};
 }
-module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,empty});
+module.exports=Object.freeze({response,preparation,recordPractice,rite,earlyProofs,permanent,permanentNpc,historicalNpc,empty});

@@ -91,8 +91,24 @@ function earlyProofs(s){
 }
 function permanent(s){
  const rows=earlyProofs(s);
- if(s.player.body.cycles.length>2)throw Error('Original higher Body projection requires separate verified owner integration');
- return relative(rows);
+ const base=relative(rows),cycles=s.player.body.cycles;
+ if(cycles.length<=2)return base;
+ const D=require('./disciplines'),N=require('./body-nerve-sense'),P=require('./body-living-physiques'),proof=s.player.body.organAdaptation;
+ if(!proof?.candidateEarlySeals||D.organEarned(s)?.cycle!==3||!N.verify(s)||!P.verify(s))throw Error('Actual native higher Body physiology required');
+ const attempt=s.table.organCycleWork.attempts.at(-1),quality=({exceptional:1000,strong:850,success:650})[attempt.degree];
+ if(!quality)throw Error('Actual successful native Organ quality required');
+ organProjection(base,quality);
+ const organSeal=hash(proof),branches=[];
+ const neural=s.table.bodyRefinement?.neural;
+ if(neural?.transition)branches.push({seal:neural.transition.seal,source:{cycle:4,minute:neural.transition.source.minute,minutes:neural.transition.source.minutes,check:neural.transition.source.check,organSourceHash:neural.source.organHash}});
+ for(const rec of Object.values(s.table.bodyRefinement?.living?.cycles||{}))if(rec.transition)branches.push({seal:rec.transition.seal,source:{cycle:rec.source.cycle,minute:rec.transition.source.minute,minutes:rec.transition.source.minutes,check:rec.transition.source.check,organSourceHash:rec.source.organHash,supportingProof:rec.source.supportingProof}});
+ branches.sort((a,b)=>a.source.minute-b.source.minute);
+ let last=proof.completedMinute;
+ for(const row of branches){const q=row.source;if(q.minute<last||q.minute+q.minutes>s.world.minutes)throw Error('Actual completed native Body branch chronology required');last=q.minute+q.minutes;}
+ if(branches.length)projectBranches(base,branches,organSeal);
+ if(JSON.stringify(base.earnedEarlyStructures)!==JSON.stringify(cycles))throw Error('Actual Body branches differ from completed cycles');
+ return {...base,sourceSeal:branches.at(-1)?.seal||organSeal,intermediateStages:P.intermediates(s)};
+
 }
 function relative(rows){
  // D14 ideal relative envelopes; separate signed increments preserve
@@ -127,13 +143,13 @@ function historicalNpc(p,minute){
  if(third){const q=third.source;if(!second||q.originalCycleTwoSourceHash!==second.seal||!require('./body-shared-original-organ-cycle-three').formed(q.organsAfter,q.integratedAfter)||!q.check?.success)throw Error('Actual integrated Organ Cycle and completed predecessor required');
   const quality=({exceptional:1000,strong:850,success:650})[q.check.degree];if(!quality)throw Error('Original successful Organ formation quality required');
   // D14 II→III signed increments on the existing quality-scaled baseline; other channels await source calibration.
-  const delta={force:82000,speed:5875,latency:-250,impactTolerance:460000};for(const [k,v] of Object.entries(delta))base.relativePermille[k]+=Math.trunc(v*quality/1000);
-  base.earnedEarlyStructures.push('Organ Cycle');base.organFormationQuality=quality;base.laterCalibration='candidate-D14-signed-increment-v1';}
+  organProjection(base,quality);}
  const later=branchesAt(p,minute);if(later.length){if(!third)throw Error('Actual Organ Cycle required before higher Body branches');projectBranches(base,later,third.seal);}
  return {...base,intermediateStages:require('./body-functional-depth').intermediates(p,minute),sourceSeal:later.at(-1)?.seal||third?.seal||second?.seal||row.seal,privateToGM:true};
 }
 // Read-only relative Body-cycle law for auditing source-owned force;
 // this pure ratio grants neither a completed rite nor any ability.
+function organProjection(base,quality){const delta={force:82000,speed:5875,latency:-250,impactTolerance:460000};for(const [k,v] of Object.entries(delta))base.relativePermille[k]+=Math.trunc(v*quality/1000);base.earnedEarlyStructures.push('Organ Cycle');base.organFormationQuality=quality;base.laterCalibration='candidate-D14-signed-increment-v1';return base;}
 function organAt(p,minute){return p.originalBodyOrganCycleThree?.sessions?.find(x=>x.seal===p.originalBodyOrganCycleThree.originalCycleThreeSourceHash&&x.source.origin==='source-earned-independent-original-body-organ-cycle-three-v1'&&x.source.completedAfter===true&&require('./independent-physical-projection').completed(x,minute));}
 const branchNames={4:'Nerve-Sense Cycle',5:'Blood-Essence Cycle',6:'Adaptive Physique Cycle',7:'Evolved Physique Cycle'};
 function branchesAt(p,minute){return [...(p.originalBodyNerveSenseFour?.sessions||[]),...(p.originalBodyLivingPhysiques?.sessions||[])].filter(x=>{const q=x.source;return q.kind==='form'&&q.accepted&&q.check?.success&&q.after.completed&&!q.before.completed&&Number.isSafeInteger(q.minute)&&Number.isSafeInteger(q.actualMinutes)&&q.minute+q.actualMinutes<=minute;}).sort((a,b)=>a.source.minute-b.source.minute);}

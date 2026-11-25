@@ -10,11 +10,14 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
 {
  const s=require('./rework-189-p2-early-soul.test').freshNativeSoulOne();
  for(let i=0;i<12&&s.player.soul.phase<2;i++){rest(s,4,2);choose(s);Thread.work(s,{focus:'integrated',minutes:15,approach:phrase});}
- A.equal(s.player.soul.phase,2);
+ A.equal(s.player.soul.phase,2);A.ok(Thread.nativePrefix(s));A.equal(Lattice.intermediates(s).length,0);
+ const brokenThread=structuredClone(s);brokenThread.player.soul.threadProof.candidatePerceptionSeal='foreign';A.equal(Thread.nativePrefix(brokenThread),null);
  let ix=witness(s,Lattice.MAP,{observedSelfResonance:phrase,identityCountertest:phrase});
  Lattice.plan(s,{name:'Native original personal lattice',resonancePattern:phrase,identityBoundary:phrase,communicationLimit:phrase,interference:phrase,repairMethod:phrase,witnessIndex:ix});
  for(let i=0;i<12;i++){rest(s,4,2);choose(s);ix=witness(s,Lattice.PRACTICE,{observedFeedback:phrase,voluntaryStop:phrase});const out=Lattice.practice(s,{witnessIndex:ix,minutes:15});if(out.progress>=out.needed)break;}
- rest(s,6,4);choose(s);ix=witness(s,Lattice.FORM,{independentResponse:phrase,identityBoundaryProof:phrase});A.equal(Lattice.complete(s,{witnessIndex:ix,minutes:90}).formed,true);
+ rest(s,6,4);choose(s);ix=witness(s,Lattice.FORM,{independentResponse:phrase,identityBoundaryProof:phrase});const untested=JSON.stringify(s);A.throws(()=>Lattice.complete(s,{witnessIndex:ix,minutes:90}),/same-thread voluntary identity stop/);A.equal(JSON.stringify(s),untested);
+ ix=witness(s,Lattice.FORM,{independentResponse:phrase,identityBoundaryProof:phrase,identityStopVerified:true,noOtherIdentityAccess:true,threadSeal:Thread.nativePrefix(s).seal});A.equal(Lattice.complete(s,{witnessIndex:ix,minutes:90}).formed,true);
+ A.equal(Lattice.intermediates(s)[0].name,'Spirit-Thread Tempering');A.equal(Lattice.intermediates(s,s.world.minutes-1).length,0);
  for(let phase=4;phase<=7;phase++){
   const sp=High.SPEC[phase],law=Identity.SPEC[phase],scope={selfOrigin:s.player.capabilityProfile.grouped.individualOriginHash,[law.scope]:'native_soul_'+phase,...(phase===6?{rangeMetres:3}:{})};
   const base={phase,identityScope:scope,noOtherIdentityAccess:true},sources=Object.fromEntries(sp.sources.map(k=>[k,phrase]));
@@ -27,22 +30,23 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
   rest(s,8,sp.cost+3);choose(s);ix=witness(s,High.TEST,{...base,confirmedOperations:law.steps,returnToSelfEvidence:phrase,actualFunction:phrase,failureLimit:phrase,identityPreservation:phrase});
   A.equal(High.complete(s,{phase,witnessIndex:ix,minutes:90}).formed,true);A.equal(s.player.soul.phase,phase);A.equal(High.verify(s),true);
  }
- A.deepEqual(High.intermediates(s).map(x=>x.name),['Inner Pattern Consolidation','Sanctuary Resonance Integration']);
+ A.deepEqual(High.intermediates(s).map(x=>x.name),['Spirit-Thread Tempering','Inner Pattern Consolidation','Sanctuary Resonance Integration']);
  const bad=structuredClone(s),r=bad.table.soulArchitecture.higher.records[4].attempts[0];r.source.candidateResponse.correction--;r.seal=hash(r.source);A.equal(High.verify(bad),false);
- console.log('P6 native isolated Soul I–VII, ordered identity work, two higher bridges PASS');
+ console.log('P6 native isolated Soul I–VII, ordered identity work, all three bridges PASS');
 }
 {
  const s=require('./rework-189-p2-early-body.test').freshNativeBodyTwo();
  const badEarly=structuredClone(s);badEarly.table.powerPhysiology.body.candidateRites[0].source.check.roll=1;const stopped=JSON.stringify(badEarly);
  A.throws(()=>D.organWork(badEarly,{focus:'integrated',minutes:15,approach:phrase}),/Invalid original Body rite/);A.equal(JSON.stringify(badEarly),stopped);
  for(let i=0;i<12&&!s.player.body.cycles.includes('Organ Cycle');i++){rest(s,5);choose(s);D.organWork(s,{focus:'integrated',minutes:15,approach:phrase});}
- A.ok(s.player.body.cycles.includes('Organ Cycle'));A.equal(D.organEarned(s).cycle,3);A.deepEqual(s.player.body.organAdaptation.candidateEarlySeals,s.table.powerPhysiology.body.candidateRites.map(x=>x.seal));
+ A.ok(s.player.body.cycles.includes('Organ Cycle'));A.equal(D.organEarned(s).cycle,3);A.equal(D.organIntermediates(s)[0].name,'Marrow-Tissue Harmonisation');A.equal(D.organIntermediates(s,s.world.minutes-1).length,0);A.deepEqual(s.player.body.organAdaptation.candidateEarlySeals,s.table.powerPhysiology.body.candidateRites.map(x=>x.seal));
+ const Body=require('../rules/body-early-capability');let prior=Body.permanent(s);A.equal(prior.earnedEarlyStructures.length,3);A.ok(prior.relativePermille.force>18000);
  for(const cycle of [6,5,7]){
   if(cycle===7){
    let ix=witness(s,Nerve.MAP,{clinicalObservation:phrase,independentCountertest:phrase});
    Nerve.map(s,{name:'Native original neural control',systems:[{id:'afferent',tissue:phrase,actualFunction:phrase},{id:'motor',tissue:phrase,actualFunction:phrase}],metabolicLimit:phrase,injuryLimit:phrase,recovery:phrase,witnessIndex:ix});
    for(let i=0;i<12;i++){rest(s,5);choose(s);ix=witness(s,Nerve.PRACTICE,{measuredResponse:phrase,fatigueLimit:phrase});const out=Nerve.practice(s,{focus:'integrated',witnessIndex:ix,minutes:15});if(out.integrated&&Object.values(out.systems).every(x=>x===2))break;}
-   rest(s,6);choose(s);ix=witness(s,Nerve.FORM,{fullBodyResponse:phrase,independentFailureLimit:phrase});A.equal(Nerve.finish(s,{witnessIndex:ix,minutes:90}).formed,true);
+   rest(s,6);choose(s);ix=witness(s,Nerve.FORM,{fullBodyResponse:phrase,independentFailureLimit:phrase});A.equal(Nerve.finish(s,{witnessIndex:ix,minutes:90}).formed,true);A.equal(Nerve.intermediates(s)[0].name,'Sense-Organ Integration');
   }
   const sp=Phys.SPEC[cycle],law=Depth.SPEC[cycle],scope={[law.scope]:'native_body_'+cycle,tissueId:'native_tissue_'+cycle};
   const base={physiologyScope:scope,noUnownedEnergyOrSpeciesChange:true},sources=Object.fromEntries(sp.sources.map(k=>[k,phrase]));
@@ -54,8 +58,10 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
    const now=s.world.minutes,out=Phys.work(s,{cycle,witnessIndex:ix,minutes:15});A.equal(out.capabilityResponse.complete,true);A.equal(s.world.minutes,now+15);A.equal(Phys.verify(s),true);}
   rest(s,sp.energy+2);choose(s);ix=witness(s,Phys.FORM,{cycle,...base,combinedLoadRecoveryCountertest:phrase,integratedFunction:phrase,failureCounter:phrase,metabolicTradeoff:phrase});
   A.equal(Phys.complete(s,{cycle,witnessIndex:ix,minutes:90}).formed,true);A.equal(Phys.verify(s),true);
+  const next=Body.permanent(s);A.ok(next.relativePermille.force>=prior.relativePermille.force);A.equal(next.branchFormationSources[cycle],s.table.bodyRefinement.living.cycles[cycle].transition.seal);prior=next;
  }
- A.equal(s.player.body.cycles.length,7);A.equal(Phys.intermediates(s)[0].name,'Blood-Essence Consolidation');
+ A.equal(s.player.body.cycles.length,7);A.deepEqual(Phys.intermediates(s).map(x=>x.name),['Marrow-Tissue Harmonisation','Sense-Organ Integration','Blood-Essence Consolidation']);
+ const frozen=JSON.stringify(s);const view=Body.permanent(s);A.equal(JSON.stringify(s),frozen);A.deepEqual(view.earnedEarlyStructures,s.player.body.cycles);A.ok(view.relativePermille.force>1000000000);const empty=structuredClone(s);empty.player.stamina=0;empty.table.combatants.player.stamina=0;A.deepEqual(Body.permanent(empty),view);
  const bad=structuredClone(s),r=bad.table.bodyRefinement.living.cycles[5].attempts[0];r.source.candidateResponse.adaptationPermille--;r.seal=hash(r.source);A.equal(Phys.verify(bad),false);
- console.log('P6 native isolated Body I–VII, paired functional trials, alternative order and Blood bridge PASS');
+ console.log('P6 native isolated Body I–VII, paired functional trials, alternative order, three bridges and shared intrinsic projection PASS');
 }

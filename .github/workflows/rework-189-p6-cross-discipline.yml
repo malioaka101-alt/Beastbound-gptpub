@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes native player Soul/Body structural owner parity, native Organ III foundation provenance and complete Rift chain.
+# Includes three native Soul/Body bridges each, original Body projection parity and complete Rift chain.
 on:
   push:
     branches:

@@ -365,7 +365,7 @@ function complete(s,p={}){
 function intermediates(s,minute=s.world.minutes){
  if(s.mechanicsVersion!==2||(s.player.soul.phase||0)<3)return [];
  if(!verify(s))throw Error('Original higher Soul intermediate proof failed');
- const out=[];
+ const out=Lattice.intermediates(s,minute);
  for(const [stage,name] of [[4,'Inner Pattern Consolidation'],[5,'Sanctuary Resonance Integration']]){
   const r=s.table.soulArchitecture.higher?.records?.[stage],form=r?.transition;
   if(!form||r.source.identityProtocol!==1||form.source.minute+form.source.minutes>minute||!Identity.ready(stage,r.identity))continue;

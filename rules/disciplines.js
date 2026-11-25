@@ -1442,6 +1442,9 @@ function organEarned(s){
  if(proof.candidateEarlySeals!==undefined){
   if(s.mechanicsVersion!==2||JSON.stringify(proof.candidateEarlySeals)!==JSON.stringify(require('./body-early-capability').earlyProofs(s).map(x=>x.seal)))throw Error('Original Organ foundation rite provenance differs');
  }
+ const native=proof.candidateOrganProtocol===1;
+ if(proof.candidateOrganProtocol!==undefined&&!native||native&&!proof.candidateEarlySeals)return false;
+ let last=native?require('./body-early-capability').earlyProofs(s).at(-1).source.started+180:0;
  const reconstructed=organPoints();
  let integrated=false;
  for(const x of work.attempts){
@@ -1452,6 +1455,7 @@ function organEarned(s){
      x.earned!==(x.degree==='exceptional'?3:
       x.degree==='strong'?2:x.degree==='success'?1:0))
    throw Error('Invalid earned organ refinement attempt');
+  if(native){const c=x.originalCheck;if(!c||x.minute<last||x.minute+x.minutes>s.world.minutes||c.roll!==x.originalRoll||c.degree!==x.degree||c.dc!==OrganLaw.DC||Object.keys(C.resolvedCheck(c.roll,c.modifier,c.dc)).some(k=>c[k]!==C.resolvedCheck(c.roll,c.modifier,c.dc)[k])||OrganLaw.formed(reconstructed,integrated))throw Error('Original native organ check or chronology differs');last=x.minute+x.minutes;}
   if(x.earned){
    if(x.focus==='integrated'){
     integrated=true;
@@ -1467,11 +1471,23 @@ function organEarned(s){
     proof.completedMinute<work.attempts.at(-1).minute+
       work.attempts.at(-1).minutes)
   throw Error('Organ Cycle is not an integrated, witnessed full-body transformation');
+ if(native&&proof.completedMinute!==last)throw Error('Original native Organ completion minute differs');
  return {cycle:3,systems:structuredClone(reconstructed),source:ORGAN_ORIGIN};
+}
+function organIntermediates(s,minute=s.world.minutes){
+ const proof=s.player?.body?.organAdaptation;
+ if(s.mechanicsVersion!==2||!proof?.candidateEarlySeals)return [];
+ organEarned(s);
+ if(proof.completedMinute>minute)return [];
+ const bone=require('./body-early-capability').earlyProofs(s)[1];
+ const methods=['bone','marrow'].map(k=>bone.source.preparation.find(x=>x.source.method===k&&x.source.check.success&&x.source.response.correction>0));
+ if(!methods.every(Boolean))return [];
+ return [{name:'Marrow-Tissue Harmonisation',after:2,completedMinute:proof.completedMinute,
+ sourceSeals:[...methods.map(x=>x.seal),bone.seal,organDigest(proof)],scope:{boneMarrowMethods:['bone','marrow'],organSupport:structuredClone(proof.systems)},noAdditionalCapacity:true}];
 }
 function organStatus(s){
  if(s.player?.body?.cycles?.includes('Organ Cycle')){
-  try{return {earned:true,...organEarned(s)};}
+  try{return {earned:true,...organEarned(s),...(s.mechanicsVersion===2?{intermediateStages:organIntermediates(s)}:{})};}
   catch(e){return {earned:false,reason:e.message};}
  }
  let ready=true,reason=null;
@@ -1526,7 +1542,7 @@ function organWork(s,params={}){
   U.sync(s,{source:'wounds'});
  }
  const record={minute:start,minutes,focus,degree:check.degree,
-  originalRoll:check.roll,earned,
+  originalRoll:check.roll,earned,...(s.mechanicsVersion===2?{originalCheck:structuredClone(check)}:{}),
   site:self.site,
   ...(approach?{approach:approach.trim()}:{}),
   source:independentSource(s,'body','organ-'+focus,self.site)};
@@ -1540,7 +1556,7 @@ function organWork(s,params={}){
   c.toughness+=OrganLaw.TOUGHNESS_GAIN;c.boxes[2]+=OrganLaw.CRITICAL_BOX_GAIN;
   p.body.organAdaptation={
    systems:structuredClone(work.systems),originalSource:ORGAN_ORIGIN,
-   completedMinute:start+minutes,attemptsHash:organDigest(work.attempts),...(s.mechanicsVersion===2?{candidateEarlySeals:require('./body-early-capability').earlyProofs(s).map(x=>x.seal)}:{})};
+   completedMinute:start+minutes,attemptsHash:organDigest(work.attempts),...(s.mechanicsVersion===2?{candidateEarlySeals:require('./body-early-capability').earlyProofs(s).map(x=>x.seal),...(work.attempts.every(x=>x.originalCheck)?{candidateOrganProtocol:1}:{})}:{})};
   s.table.disciplineTraining.body.history.push({
    day:E.day(s),target:'cycle3',quality:check.degree,
    change:'Completed Cycle III Organ refinement; integrated heart, lungs, liver and kidneys',
@@ -2265,4 +2281,4 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
   privateDiceAndPotentialNotDisclosed:true,
   noFreeQiOrTechnique:true};
 }
-module.exports={originalActorTrainingProfile,originalActorSessionContext,disciplineSceneWitness,NPC_DISCIPLINE_WITNESS,npcMeridianStageOneRite,npcMeridianPractice,npcMeridianPrivateStatus,verifyNpcMeridian,difficultyPreview,KEYS,currentTarget,status,practice,breakthrough,gatePractice,arcaneCircleWork,seaStatus,seaWork,matrixStatus,matrixWork,verifyThirdCircle,organStatus,organWork,organEarned};
+module.exports={originalActorTrainingProfile,originalActorSessionContext,disciplineSceneWitness,NPC_DISCIPLINE_WITNESS,npcMeridianStageOneRite,npcMeridianPractice,npcMeridianPrivateStatus,verifyNpcMeridian,difficultyPreview,KEYS,currentTarget,status,practice,breakthrough,gatePractice,arcaneCircleWork,seaStatus,seaWork,matrixStatus,matrixWork,verifyThirdCircle,organStatus,organWork,organEarned,organIntermediates};

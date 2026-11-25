@@ -975,10 +975,12 @@ function sustain(s,p={}){
 function intermediates(s,minute=s.world.minutes){
  if(s.mechanicsVersion!==2||!s.player?.body?.cycles?.includes('Organ Cycle'))return [];
  if(!verify(s))throw Error('Original body intermediate proof failed');
+ const out=[...D.organIntermediates(s,minute),...require('./body-nerve-sense').intermediates(s,minute)];
  const r=s.table.bodyRefinement?.living?.cycles?.[5],form=r?.transition;
- if(!form||r.source.physiologyProtocol!==1||form.source.minute+form.source.minutes>minute||!Depth.ready(r.physiology))return [];
+ if(!form||r.source.physiologyProtocol!==1||form.source.minute+form.source.minutes>minute||!Depth.ready(r.physiology))return out;
  const work=r.attempts.filter(x=>x.source.candidateResponse?.complete&&x.source.minute+x.source.minutes<=form.source.minute);
- return Proof.eq(work.map(x=>x.source.candidateResponse.phase),['load','recovery'])?[{name:'Blood-Essence Consolidation',after:5,completedMinute:form.source.minute+form.source.minutes,sourceSeals:[...work.map(x=>x.seal),form.seal],scope:structuredClone(r.physiology),noNewEnergy:true}]:[];
+ if(Proof.eq(work.map(x=>x.source.candidateResponse.phase),['load','recovery']))out.push({name:'Blood-Essence Consolidation',after:5,completedMinute:form.source.minute+form.source.minutes,sourceSeals:[...work.map(x=>x.seal),form.seal],scope:structuredClone(r.physiology),noNewEnergy:true});
+ return out;
 }
 function status(s){
  if(!s.player?.body?.cycles?.includes('Organ Cycle'))

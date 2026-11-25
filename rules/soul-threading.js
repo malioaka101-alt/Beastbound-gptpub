@@ -16,6 +16,7 @@ function originalPerception(s){
  const p=s.player,so=p?.soul,history=s.table?.disciplineTraining?.soul?.history||[];
  const witness=history.find(x=>x?.target==='phase1'&&
   x.change==='Phase I Soul Perception; first stable perception');
+ if(s.mechanicsVersion===2&&require('./soul-early-capability').earlyProofs(s).rows.length!==1)throw Error('Actual native Soul Perception rite required');
  const foundation=Build.soulProfile(1,{will:0});
  if(!so||so.phase!==1||!witness||!Number.isInteger(witness.day)||
     witness.day<1||witness.day>E.day(s)||
@@ -49,6 +50,7 @@ function earned(s){
     !Number.isInteger(proof.completedMinute)||
     proof.completedMinute<last.minute+last.minutes)
   throw Error('Soul Threading needs saved, witnessed, completed Phase II structural evidence');
+ if(proof.candidatePerceptionSeal!==undefined&&!nativePrefix(s))throw Error('Original native Soul Thread provenance differs');
  const reconstructed=empty();
  let integrated=false;
  for(const t of work.attempts){
@@ -95,6 +97,26 @@ function earned(s){
  return {phase:2,integrity:so.threadIntegrity,links:{...reconstructed},
   concentrationBonus:2,source:ORIGIN,noMindreading:true};
 }
+// Native receipts bind the actual earlier rite and deterministic resolved
+// check. No recursive call to Lattice.verify from the prerequisite prefix.
+function nativePrefix(s){
+ const so=s.player?.soul,proof=so?.threadProof,work=s.table?.soulThreadWork;
+ if(s.mechanicsVersion!==2||!proof?.candidatePerceptionSeal||!work?.completed)return null;
+ const root=require('./soul-early-capability').earlyProofs(s).rows[0];
+ if(!root||root.seal!==proof.candidatePerceptionSeal||proof.workHash!==digest(work.attempts))return null;
+ let links=empty(),integrated=false,last=root.source.started+180;
+ for(const a of work.attempts){
+  const c=a.originalCheck;if(!c||a.minute<last||!Number.isSafeInteger(a.minutes)||a.minutes<15||a.minutes>480||a.minute+a.minutes>s.world.minutes||
+   c.roll!==a.roll||c.degree!==a.degree||c.dc!==LAW.DC||a.reserveSpent!==LAW.RESERVE_COST||a.staminaSpent!==LAW.staminaCost(a.minutes)||LAW.formed(links,integrated))return null;
+  const expected=C.resolvedCheck(c.roll,c.modifier,c.dc);
+  if(Object.keys(expected).some(k=>c[k]!==expected[k]))return null;
+  const grown=LAW.grow(links,integrated,a.focus,c.degree);if(grown.earned!==a.earned)return null;
+  links=grown.links;integrated=grown.integrated;last=a.minute+a.minutes;
+ }
+ if(!LAW.formed(links,integrated)||digest(links)!==digest(proof.links)||digest(links)!==digest(work.links)||!work.integrated||
+  proof.completedMinute!==last||proof.integrity!==LAW.integrity(work.attempts.at(-1).originalCheck.margin))return null;
+ return {seal:digest(proof),links,completedMinute:last,perceptionSeal:root.seal};
+}
 function status(s){
  if(s.player?.soul?.phase>=2){
   try{return {earned:true,...earned(s),noUnearnedArts:true};}
@@ -132,7 +154,7 @@ function work(s,params={}){
  if(so.reserve<LAW.RESERVE_COST||s.player.stamina<fatigue)
   throw Error('Soul Threading needs two actual Soul reserve and available Stamina');
  const ledger=prior||{links:empty(),integrated:false,attempts:[],completed:false};
- const start=s.world.minutes;
+ const start=s.world.minutes,candidate=s.mechanicsVersion===2,perception=candidate?require('./soul-early-capability').earlyProofs(s).rows[0]:null;
  so.reserve-=LAW.RESERVE_COST;s.player.stamina-=fatigue;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:ability(s.player),dc:LAW.DC,
@@ -148,7 +170,7 @@ function work(s,params={}){
   U.sync(s,{source:'wounds'});
  }
  const attempt={minute:start,minutes,focus,
-  degree:check.degree,roll:check.roll,earned:gain,
+  degree:check.degree,roll:check.roll,earned:gain,...(candidate?{originalCheck:structuredClone(check)}:{}),
   reserveSpent:LAW.RESERVE_COST,staminaSpent:fatigue,location:s.world.location,
   ...(approach?{approach:approach.trim()}:{}),
   source:'Personal Soul Threading, existing earned Phase I perception at '+E.LOCATIONS[s.world.location].name};
@@ -167,7 +189,7 @@ function work(s,params={}){
    integrity,maxReserve:so.maxReserve,
    perceptionRange:so.perceptionRange,
    completedMinute:start+minutes,
-   workHash:digest(ledger.attempts),
+   workHash:digest(ledger.attempts),...(candidate?{candidatePerceptionSeal:perception.seal}:{}),
    mindreading:false,noAutomaticContract:true};
   s.table.disciplineTraining.soul.history.push({
    day:E.day(s),target:'phase2',quality:check.degree,
@@ -193,4 +215,4 @@ function work(s,params={}){
   ...(formed?{threadIntegrity:so.threadIntegrity,
    perceptionRangeMetres:so.perceptionRange}: {})};
 }
-module.exports={ORIGIN,LINKS,FOCI,status,work,earned};
+module.exports={ORIGIN,LINKS,FOCI,status,work:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>work(t,p)):work(s,p),earned,nativePrefix};

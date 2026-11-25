@@ -63,6 +63,8 @@ function verify(s){
   !s.table?.disciplineTraining?.soul?.history?.some(x=>
    x.target==='phase2'&&x.witnessSource===Thread.ORIGIN))
   return false;
+ const native=z.nativeThreadSeal!==undefined;
+ if(native&&(s.mechanicsVersion!==2||Thread.nativePrefix(s)?.seal!==z.nativeThreadSeal))return false;
  let pts=0,strain=0,success=null,last=z.minute;
  const witnessed=new Set(),steps=[
   ...record.attempts.map(x=>({kind:'practice',receipt:x})),
@@ -100,6 +102,7 @@ function verify(s){
     return false;
    strain=a.strainAfter;
   }else{
+   if(native&&(a.witness.details.identityStopVerified!==true||a.witness.details.noOtherIdentityAccess!==true||a.witness.details.threadSeal!==z.nativeThreadSeal))return false;
    if(a.reserveSpent!==4||!integer(a.willAtFormation,-10,20)||a.pointsAtAttempt!==GOAL||
     a.strainAtAttempt>2||a.formed!==a.check.success)
     return false;
@@ -144,7 +147,9 @@ function plan(s,p={}){
   !phrase(wit.details?.identityCountertest,24,900)||
   wit.details?.otherPersonConsent===false)
   throw Error('Resonance design requires a real original self-observation, identity boundary and no assertion of another person’s consent');
- const source={origin:ORIGIN,minute:s.world.minutes,threadHash,
+ const native=s.mechanicsVersion===2?Thread.nativePrefix(s):null;
+ if(s.mechanicsVersion===2&&!native)throw Error('Actual native integrated thread provenance required');
+ const source={origin:ORIGIN,minute:s.world.minutes,threadHash,...(native?{nativeThreadSeal:native.seal}:{}),
   name:p.name.trim(),resonancePattern:p.resonancePattern.trim(),
   identityBoundary:p.identityBoundary.trim(),
   communicationLimit:p.communicationLimit.trim(),
@@ -248,6 +253,7 @@ function complete(s,p={}){
  if(!phrase(wit.details?.independentResponse,24,900)||
   !phrase(wit.details?.identityBoundaryProof,24,900))
   throw Error('Real stable personal soul resonance and a successful identity boundary countertest must be witnessed');
+ if(r.source.nativeThreadSeal!==undefined&&(wit.details.identityStopVerified!==true||wit.details.noOtherIdentityAccess!==true||wit.details.threadSeal!==r.source.nativeThreadSeal))throw Error('Actual same-thread voluntary identity stop countertest required');
  if(r.transitions.some(x=>x.source.witnessHash===hash(wit)))
   throw Error('This actual original formation demonstration was already resolved');
  const minutes=p.minutes??90,reserveSpent=LatticeLaw.FORMATION_RESERVE,
@@ -286,6 +292,16 @@ function complete(s,p={}){
   phase:so.phase,reserveSpent,staminaSpent,minutes,capacity,
   noAutomaticContractCommunicationOrMindreading:true};
 }
+function intermediates(s,minute=s.world.minutes){
+ if(s.mechanicsVersion!==2||!s.player?.soul?.threadProof?.candidatePerceptionSeal)return [];
+ if(!verify(s))throw Error('Original Soul Lattice source changed');
+ const thread=Thread.nativePrefix(s),r=s.table?.soulArchitecture?.lattice;
+ if(!thread||!r||r.source.nativeThreadSeal!==thread.seal)return [];
+ const form=r.transitions.find(x=>x.source.formed&&x.source.minute>=thread.completedMinute&&x.source.minute+x.source.minutes<=minute);
+ if(!form)return [];
+ return [{name:'Spirit-Thread Tempering',after:2,completedMinute:form.source.minute+form.source.minutes,sourceSeals:[thread.seal,form.seal],
+ scope:{links:structuredClone(thread.links),identityStopVerified:true}}];
+}
 function status(s){
  const so=s.player?.soul,r=s.table?.soulArchitecture?.lattice;
  if((so?.phase||0)<2)return {phase:so?.phase||0,ready:false,
@@ -294,6 +310,7 @@ function status(s){
  return {phase:so.phase,ready:so.phase===2,formed:so.phase>=3,
   name:r?.source?.name||null,progress:r?.points||0,required:GOAL,
   strain:r?.strain||0,identityBoundary:r?.source?.identityBoundary||null,
+  ...(s.mechanicsVersion===2?{intermediateStages:intermediates(s)}:{}),
   separateContracts:true,noOtherMindReadingOrSoulBinding:true};
 }
-module.exports={ORIGIN,MAP,PRACTICE,FORM,REPAIR,plan,practice,repair,complete,status,verify};
+module.exports={ORIGIN,MAP,PRACTICE,FORM,REPAIR,plan,practice,repair,complete,status,verify,intermediates};
