@@ -39,6 +39,9 @@ function fixture(system){
   verifyEvidence:(_s,_p,q)=>JSON.stringify(q.offscreenOpportunity)===JSON.stringify(dailyProofs.get(q.day))&&q.originalShiftHash==='shift'&&q.originalSceneHash===hash(q.offscreenOpportunity)
  };
  const Shared=load('../rules/arcane-structural-control',{'./core':Core,'../engine':E,'./capability-response':R,'./higher-architecture-shared-original-law':Law,'./build':Build,'./arcane-architecture-depth':Depth,'./scoped-capability-mastery':require('../rules/scoped-capability-mastery'),'node:crypto':Crypto,'./arcane-higher-circles':Arcane});
+ const Field=load('../rules/independent-arcane-field-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'node:crypto':Crypto});
+ deps['./independent-arcane-field-opportunities']=Field;
+ deps['../world/independent-original-power-days']=offscreen;
  const Control=load('../rules/independent-arcane-structural-control',{'../world/lived-places':require('../world/lived-places'),'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
  deps['./independent-arcane-structural-control']=Control;
  owner=load('../rules/independent-original-higher-architectures',deps);
@@ -77,7 +80,7 @@ function fixture(system){
   const result=owner.afterCandidateNight(s,get(),night,system,'offscreen');if(result)A.equal(status().currentEnergy,before+result.actualOriginalEnergyRestored);
   s.world.minutes+=600;}
  const rows=()=>get()[key].sessions;
- return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs};
+ return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field};
 }
 for(const system of ['arcane','soul'])test('candidate '+system+' higher formations conserve energy and historical capability',()=>{
  const f=fixture(system),{s,get,phys,owner,act,tomorrow,status,rows,witness,choose,formation,priorKey,key,ctrl}=f,arc=system==='arcane',prior=JSON.stringify(get()[priorKey]);
@@ -393,4 +396,56 @@ test('isolated Astral, law and network rehearsals never grant connected applicat
  A.equal(status().scopedMastery.some(m=>targets.includes(m.scope.application)&&!m.scope.isolatedRehearsal),false);
  A.equal(status().intermediateStages.find(m=>m.name==='Astral Circuit Synthesis').mastery.degree,2);
  console.log('P6 controlled four isolated higher rehearsal scopes through III, no coupled mastery transfer PASS');
+});
+
+
+test('Fifth research consumes only fresh measured authorised field opportunities and original component checks',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,key,Field}=fixture('arcane');
+ A.equal(act(4,'map').independentlyAccepted,true);
+ for(let i=0;i<6&&status().stages[0].points<6;i++){tomorrow();A.equal(act(4,'practice').independentlyAccepted,true);}
+ tomorrow();A.equal(act(4,'form').formed,true);
+ const Places=require('../world/lived-places'),region=Places.verifiedSiteRegion('crossing',null);
+ const phrase='Actual witnessed field survey measured a safe isolated reference, bounded voluntary permission and withdrawal.';
+ function dayContext(day,site='crossing'){
+  const actor=get(),body=phys(),shift={hash:'shift'};
+  dailyProofs.set(day,{origin:'controlled-field-day-fixture',privatePhysicalSite:site,sourceRegionId:region,originalShiftProof:shift,day,actorId:actor.actorId});
+  return {actor,body,workDay:day,site,originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
+ }
+ // Earn actual Dynamic regulation with original receipts before research.
+ for(let i=0;i<10&&!status().scopedMastery.some(m=>m.scope.application==='dynamic'&&m.degree>=3);i++){
+  tomorrow();choose('success');const day=Math.floor(s.world.minutes/1440),ctx=dayContext(day);
+  s.world.minutes=(day+1)*1440;A.ok(Control.afterDaily(s,ctx));
+ }
+ A.ok(status().scopedMastery.some(m=>m.scope.application==='dynamic'&&m.degree>=3));
+ tomorrow();let day=Math.floor(s.world.minutes/1440),ctx=dayContext(day);
+ s.world.minutes=(day+1)*1440;const denied=JSON.stringify(s);
+ A.equal(owner.afterDaily(s,ctx),null);A.equal(JSON.stringify(s),denied);
+ let formed=false;const seen=new Set();
+ for(let i=0;i<24&&!formed;i++){
+  tomorrow();day=Math.floor(s.world.minutes/1440);s.world.minutes=day*1440+540;
+  const actorId=get().actorId,d={origin:Field.WITNESS,actorId,location:'crossing',measuredRadiusMetres:4,permissionThroughMinute:day*1440+690,
+   actualLocalSurvey:true,explicitVoluntarySitePermission:true,isolatedFromOthers:true,personalManaOnly:true,
+   actualMeasuredBoundary:phrase,actualAmbientReference:phrase,actualInterferenceCountertest:phrase,actualPermissionAndAuthority:phrase,actualSafeWithdrawal:phrase};
+  Core.event(s,'story',phrase,{...d,explicitVoluntarySitePermission:false});
+  const invalid=JSON.stringify(s);A.throws(()=>Field.record(s,{actorId,witnessIndex:s.log.length-1}),/permission/i);A.equal(JSON.stringify(s),invalid);
+  Core.event(s,'story',phrase,d);const result=Field.record(s,{actorId,witnessIndex:s.log.length-1});A.ok(result.opportunitySeal);
+  const source=get().originalArcaneFieldOpportunities.at(-1);
+  A.equal(Field.verify(s,get()),true);
+  const frozen=JSON.stringify(s);A.throws(()=>Field.record(s,{actorId,witnessIndex:s.log.length-1}),/permission/i);A.equal(JSON.stringify(s),frozen);
+  choose(i===0?'refuse':'success');ctx=dayContext(day);s.world.minutes=(day+1)*1440;
+  const oldEnergy=status().currentEnergy,oldStamina=phys().stamina,oldLog=JSON.stringify(s.log),clock=s.world.minutes;
+  const research=owner.afterDaily(s,ctx);A.ok(research);const q=rows().at(-1).source;
+  A.equal(q.stage,5);A.equal(q.witness,undefined);A.equal(q.architectureExercise.access.opportunitySeal,source.seal);
+  A.equal(status().currentEnergy,oldEnergy-q.energySpent);A.equal(phys().stamina,oldStamina-q.staminaSpent);
+  A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),oldLog);A.equal(s.player.mana,99);A.equal(s.rngState,777);
+  A.equal(owner.verify(s,get(),'arcane'),true);A.equal(owner.afterDaily(s,ctx),null);
+  const forged=structuredClone(get()),bad=forged[key].sessions.at(-1);bad.source.architectureExercise.access.radiusMetres++;bad.seal=hash(bad.source);
+  A.equal(owner.verify(s,forged,'arcane'),false);
+  if(q.candidateResponse?.complete)seen.add(q.candidateResponse.component);
+  if(i===0)A.equal(q.accepted,false);
+  formed=research.formed;
+ }
+ A.equal(formed,true);A.equal(status().earnedStage,5);A.deepEqual([...seen],['fieldBoundary','ambientCoupling','feedbackIsolation']);
+ A.ok(status().intermediateStages.some(m=>m.name==='Field-Matrix Coherence'));
+ console.log('P6 controlled authorised autonomous Fifth Circle original formation and dated access PASS');
 });
