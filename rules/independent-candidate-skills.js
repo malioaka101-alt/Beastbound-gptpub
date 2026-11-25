@@ -6,9 +6,10 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
 const zero=()=>({rank:0,xp:0});
 function timeline(p){
  const rows=[],decisions=[];
- function add(list,skill,kind){
-  for(const row of list||[]){
+ function add(list,skill,ownerKind){
+  for(const row of list||[]){let kind=ownerKind;
    const q=row?.source;
+   if(q?.origin==='candidate-independent-arcane-structural-control-v1')kind='higher-architecture';
    if(!q)throw Error('Missing candidate skill source');
    const proof=kind==='field'?q.candidateSurvivalSkillBefore!==undefined:kind==='anchor'?q.candidate!==undefined:q.skillBefore!==undefined;
    // Declined rites, non-PP readings and Gate work still consume a
@@ -33,6 +34,7 @@ function timeline(p){
   if(!groups[system])throw Error('Unsupported candidate skill owner');
   add(r.sessions,groups[system],'early');
  }
+ add(p.originalEarlyDisciplinePreparation?.arcane?.manaRests?.filter(x=>x.source.origin==='candidate-independent-arcane-structural-control-v1'),'arcana','higher-architecture');
  add(p.meridianTraining?.sessions,'cultivation','foundation');
  add(p.originalMeridianLadder?.awakening?.sessions,'cultivation','awakening');
  add(p.originalMeridianGates?.sessions,'cultivation','gate');
