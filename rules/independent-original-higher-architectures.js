@@ -215,7 +215,7 @@ function seventhResearch(s,p,state,q,history){
 // A genuine connected Astral regulation record, not disconnected
 // rehearsal, is the candidate prerequisite for local Law research.
 function eighthResearch(s,p,state,q,history){
- if(state.stage!==7||!p.originalArcaneLawOpportunities?.length)return null;
+ if(state.stage!==7||!p.originalArcaneLawOpportunities?.length&&!s.table?.realm?.arcaneLawResearchReferences?.length)return null;
  const access=require('./independent-arcane-law-opportunities').at(s,p,q);
  if(!access)return null;
  const formation=history.find(x=>x.seal===state.stages[7]?.formationSeal),
