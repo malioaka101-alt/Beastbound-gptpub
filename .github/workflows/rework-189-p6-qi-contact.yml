@@ -85,3 +85,22 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node tests/rework-189-p2-autonomous-arcane.test.js --structural-control-only
+
+  arcane-natural-matrix-control:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Natural Matrix acquisition and autonomous structural control
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node tests/rework-189-p2-autonomous-arcane.test.js --autonomous-matrix-control
