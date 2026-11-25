@@ -241,6 +241,7 @@ const originalCircleCombat=structuredClone(s);
     actualInterferenceCountertest:prose,actualSafeIsolationAndReturn:prose,noNewCircleOrSpell:true,...extra});
    return {witnessIndex:state.log.length-1};
   };
+  const withoutLattice=structuredClone(x);
   prepare(3,2);
   const wrong=witness(x,{channels:2}),beforeWrong=JSON.stringify(x);
   A.throws(()=>P.latticeWork(x,wrong),/three-channel matrix feedback/);A.equal(JSON.stringify(x),beforeWrong);
@@ -267,6 +268,70 @@ const originalCircleCombat=structuredClone(s);
   receipt.source.manaAfter++;receipt.seal=hash(receipt.source);
   A.throws(()=>P.permanent(altered),/Circle-Lattice feedback proof/);
   console.log('P6 player Circle-Lattice stabilisation: genuine three-channel feedback, paid correction and ranked source PASS');
+
+  // Two genuine alternative paths from this same original III matrix.
+  // Each branch maintains its own receipt chain and deterministic fixture RNG.
+  const Dynamic=require('../rules/arcane-dynamic-architecture'),scope={channels:3,patternId:'adaptive-triangle'},
+   design='The established three-channel matrix is redesigned to switch its bounded return geometry while Mana is still flowing.';
+  function dynamicWitness(z,origin,extra={}){
+   const l=z.table.arcaneArchitecture.dynamicFourth;
+   C.event(z,'story',prose,{origin,actorId:z.player.capabilityProfile.grouped.source.actorId,location:z.world.location,
+    matrixFormationSeal:matrixSeal,architectureScope:scope,existingChannels:3,actualPriorFeedbackApplies:true,
+    observedChannelResponse:prose,knownCountertest:prose,designSeal:l?.sourceHash??null,channelTest:prose,failureLimit:prose,
+    componentCountertest:prose,changedDuringCasting:prose,interferenceCounter:prose,integrationCountertest:prose,
+    confirmedComponents:['matrixFeedback','dynamicReconfiguration'],...extra});
+   return {witnessIndex:z.log.length-1};
+  }
+  function fundDynamic(z,cost,sta,die=20){
+   for(let i=0;(z.player.mana<cost||z.player.stamina<sta)&&i<20;i++)U.sleep(z,{hours:8});
+   A.ok(z.player.mana>=cost&&z.player.stamina>=sta);
+   for(let seed=1;seed<100000;seed++)if(C.die({rngState:seed},20)===die){z.rngState=seed;return;}
+   A.fail('No deterministic dynamic test seed');
+  }
+  for(const [z,credit] of [[x,3],[withoutLattice,0]]){
+   const mapArgs={design,channelInteraction:prose,interference:prose,safety:prose,...dynamicWitness(z,Dynamic.MAP)};
+   const oldRng=z.rngState,oldMinute=z.world.minutes;
+   A.equal(Dynamic.map(z,mapArgs).mapped,true);
+   A.equal(z.rngState,oldRng);A.equal(z.world.minutes,oldMinute);
+   A.equal(Dynamic.status(z).architecture.components.matrixFeedback,credit);
+   A.equal(Dynamic.status(z).architecture.components.dynamicReconfiguration,0);
+   const l=()=>z.table.arcaneArchitecture.dynamicFourth;
+   A.equal(l().source.candidateCredit.points,credit);
+   if(credit){
+    const repeated=dynamicWitness(z,Dynamic.PRACTICE,{architectureComponent:'matrixFeedback'}),frozen=JSON.stringify(z);
+    A.throws(()=>Dynamic.work(z,{...repeated,minutes:15}),/architecture component/);A.equal(JSON.stringify(z),frozen);
+   }
+   for(const component of ['matrixFeedback','dynamicReconfiguration']){
+    for(let i=0;i<8&&l().architecture.components[component]<3;i++){
+     fundDynamic(z,3,2);
+     const mana=z.player.mana,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};C.die(rng,20);
+     const out=Dynamic.work(z,{...dynamicWitness(z,Dynamic.PRACTICE,{architectureComponent:component}),minutes:15});
+     A.equal(out.check.success,true);A.equal(z.player.mana,mana-3);A.equal(z.player.stamina,sta-2);
+     A.equal(z.world.minutes,m+15);A.equal(z.rngState,rng.rngState);
+    }
+    A.equal(l().architecture.components[component],3);
+   }
+   A.equal(l().points,6);A.equal(z.player.arcane.circles,3);
+   A.equal(P.permanent(z).circleLattice.earned.name,'Circle-Lattice Stabilisation');
+   fundDynamic(z,8,3);
+   const mana=z.player.mana,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};C.die(rng,20);
+   const formed=Dynamic.complete(z,{...dynamicWitness(z,Dynamic.BREAKTHROUGH),minutes:30});
+   A.equal(formed.formed,true);A.equal(z.player.mana,mana-8);A.equal(z.player.stamina,sta-3);
+   A.equal(z.world.minutes,m+30);A.equal(z.rngState,rng.rngState);
+   A.equal(z.player.arcane.circles,4);A.equal(z.player.maxMana,Build.arcaneProfile(4).mana);
+   const root=P.permanent(z);
+   A.ok(root.earnedFourth.sourceSeal);A.equal(root.earnedFourth.scope.patternId,scope.patternId);
+   A.ok(root.relativePermille.force>initial.relativePermille.force);
+   A.deepEqual(Physical.readPlayer(z).contributions.arcane,root);
+   A.equal(require('../rules/rank-depth').status(z).systems.arcane.additionalMiddleStages[0].attained,true);
+   A.equal(JSON.stringify(z.table.arcaneTechniques),techniques);
+   const dry=structuredClone(z);dry.player.mana=0;A.deepEqual(P.permanent(dry),root);
+   const altered=structuredClone(z),receipt=altered.table.arcaneArchitecture.dynamicFourth.transitions.at(-1);
+   receipt.source.candidate.manaAfter++;receipt.seal=hash(receipt.source);
+   A.throws(()=>P.permanent(altered),/Fourth Circle architecture, check or resource proof/);
+   console.log('P6 source-born Fourth Circle component formation PASS: credited matrix feedback '+credit+', actual original live reconfiguration and preserved milestone');
+  }
+
 
  }
 
