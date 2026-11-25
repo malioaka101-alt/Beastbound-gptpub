@@ -7,23 +7,48 @@ const {DEGREES}=require('./scoped-capability-mastery'),hash=x=>require('node:cry
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const ORIGIN='candidate-player-arcane-structural-control-v1',WITNESS='witnessed-player-arcane-structural-control-v1';
 const DEFINITIONS=Object.freeze({
+ core:{stage:0,rite:'core',aptitude:'concurrentMana',roles:['resting-core','intake','retention'],observations:['actualCoreIntake','actualCoreRetention','actualCoreRelease']},
+ first:{stage:1,rite:'circle1',aptitude:'spellReconstruction',roles:['resting-channel','outflow','return'],observations:['actualSingleChannelFlow','actualSingleChannelReturn','actualCoreIsolation']},
+ dual:{stage:2,key:'earnedSecond',aptitude:'concurrentMana',roles:['resting-junction','channel-one','channel-two'],observations:['actualSeparateChannelResponses','actualDualChannelBalance','actualCrossChannelIsolation']},
+ matrix:{stage:3,key:'earnedMatrix',aptitude:'concurrentMana',roles:['channel-one','channel-two','channel-three'],observations:['actualThreeChannelResonance','actualMatrixFeedback','actualMatrixIsolation']},
  dynamic:{stage:4,key:'earnedFourth',aptitude:'spellReconstruction',observations:['actualLiveReconfiguration','actualFeedbackIsolation','actualControlledReturn']},
- field:{stage:5,key:'earnedFifth',aptitude:'concurrentMana',observations:['actualMeasuredBoundary','actualAmbientCounterpressure','actualFeedbackIsolation']}
+ field:{stage:5,key:'earnedFifth',aptitude:'concurrentMana',observations:['actualMeasuredBoundary','actualAmbientCounterpressure','actualFeedbackIsolation']},
+ living:{stage:6,key:'earnedSixth',aptitude:'tissue',roles:['resting-tissue','mana-interface','sensory-response','overload-isolation'],observations:['actualTissueResponse','actualSensoryRouting','actualBiologicalOverload','actualSafeTissueReturn']}
 });
 const actor=s=>s.player.capabilityProfile.grouped.source.actorId;
+// Derived only from roots already replayed by the original formation owner.
+function formation(s,root,application){
+ const sp=DEFINITIONS[application];if(!sp)return null;
+ if(sp.rite){
+  const row=s.table?.powerPhysiology?.arcane?.candidateRites?.find(r=>r.source.target===sp.rite);
+  if(!row||!root.earnedEarlyStructures.includes(sp.rite))return null;
+  return {sourceSeal:row.seal,completedMinute:row.source.started+180,scope:{channels:sp.stage,geometry:row.source.geometry}};
+ }
+ const a=root[sp.key];if(!a)return null;
+ if(application==='dual'||application==='matrix')return {...a,scope:{channels:sp.stage,geometry:application==='dual'?a.formation.integratedDesign:a.formation.matrixGeometry}};
+ return a;
+}
 function scope(s,root,d,minute){
- const sp=DEFINITIONS[d?.application],a=sp&&root[sp.key];
+ const sp=DEFINITIONS[d?.application],a=formation(s,root,d?.application);
  if(!a||a.completedMinute>minute||d.formationSeal!==a.sourceSeal||!eq(d.architectureScope,a.scope)||
  !sp.observations.every(k=>prose(d[k]))||d.noNewStructureSpellOrExternalEffect!==true)return null;
  if(!require('../world/lived-places').location(s,d.location))return null;
  if(d.application==='field'&&(d.measuredRadiusMetres!==a.scope.radiusMetres||!prose(d.actualFieldWithdrawal)))return null;
+ if(d.application==='living'){
+  const tissue=require('./meridian-physique-capability').anatomy(s,d.anatomySource);
+  if(!eq(tissue,a.anatomy)||d.noNewTraitOrganOrHealing!==true)return null;
+ }
  return {application:d.application,stage:sp.stage,formationSeal:a.sourceSeal,architectureScope:structuredClone(a.scope),
- ...(d.application==='field'?{site:d.location}:{}),aptitude:sp.aptitude};
+ ...(d.application==='field'?{site:d.location}:{}),...(d.application==='living'?{anatomy:structuredClone(a.anatomy)}:{}),aptitude:sp.aptitude};
 }
 function exercise(d,a){
- const v=d.controlOrder,n=a.application==='dynamic'?a.architectureScope.channels:4;
+ const roles=DEFINITIONS[a.application].roles,v=d.controlOrder,n=roles?.length??(a.application==='dynamic'?a.architectureScope.channels:4);
+ // Named roles are sampled regulation/countertest points, not added
+ // anatomical channels or a claim of reversed biological flow.
+ const validPoint=x=>roles?roles.includes(x):int(x,1,n);
+ if(roles&&(!prose(d.actualRoleResponses)||!prose(d.actualRestorationToBaseline)||v?.[0]!==roles[0]))return null;
  if(!int(d.load,1,3)||!['basic','adapted','integrated','independent'].includes(d.mode)||
- !Array.isArray(v)||v.length<3||v.length>8||!v.every(x=>int(x,1,n))||
+ !Array.isArray(v)||v.length<3||v.length>8||!v.every(validPoint)||
  v[0]!==v.at(-1)||v.some((x,i)=>i&&x===v[i-1])||!prose(d.actualCountertest)||
  !prose(d.actualLoadBoundary)||d.unassisted!==true||
  typeof d.interference!=='string'||!['baseline','ambient-shift','interruption'].includes(d.interference))return null;
@@ -61,7 +86,14 @@ function mastery(rows,a,minute){
   currentlyApplicable:degree>=5&&stableLoad>0,noNewStageOrTechnique:true};
 }
 function plan(s,a,e,rows,minute,attribute,rank,stability){
- const original=a.stage===4?Law.arcaneFourth('practice',15,attribute,rank,stability):Law.arcaneHigher({dc:21,minuteCost:5},'practice',15,attribute,rank,stability);
+ const mod=Math.floor((attribute-10)/2)+2*rank;
+ // Post-formation control is not another construction rite. Early essential
+ // amounts and safe bounded regulation difficulty are candidate calibrations.
+ const original=a.stage<=1?{dc:12,energy:1,stamina:1,modifier:mod}:
+ a.stage===2?{dc:17,energy:2,stamina:1,modifier:mod+require('./arcane-shared-original-circle-two').stabilityBonus(stability)}:
+ a.stage===3?{dc:20,energy:4,stamina:1,modifier:mod+require('./arcane-shared-original-matrix').stabilityBonus(stability)}:
+ a.stage===4?Law.arcaneFourth('practice',15,attribute,rank,stability):
+ Law.arcaneHigher(require('./arcane-higher-circles').SPEC[a.stage],'practice',15,attribute,rank,stability);
  const prior=mastery(rows,a,minute),profile=R.profile(s,a.aptitude),command=prior.currentlyApplicable&&e.load<=prior.stableLoad?Math.min(1000,prior.degree*100+100):0;
  // Essential original expenditure is untouched. Additional measured
  // coordination overhead is at most three Mana in this bounded exercise.
@@ -124,10 +156,11 @@ function work(s,{witnessIndex,...extra}={}){
   const after=Law.arcaneState(a.stage,'practice',0,0,p.arcane.coreStability,x.check);
   p.arcane.coreStability=after.stability;x.stabilityAfter=after.stability;x.localStrain=after.strain;
   x.manaAfter=p.mana;x.staminaAfter=p.stamina;
+  t.table.arcaneArchitecture||={};
   (t.table.arcaneArchitecture.candidateStructuralControl||=[]).push({source:x,seal:hash(x)});
   E.advance(t,15);require('./world').finalizeTime(t,minute);require('./unified').sync(t,{source:'legacy'});
   verify(t,root);
   return {check:x.check,manaSpent:sp.manaSpent,staminaSpent:sp.staminaSpent,savedMana:sp.savedMana,minutes:15,mastery:mastery(rows(t),a,t.world.minutes),noNewStageOrTechnique:true};
  });
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,DEFINITIONS,scope,exercise,mastery,plan,verify,status,work});
+module.exports=Object.freeze({ORIGIN,WITNESS,DEFINITIONS,formation,scope,exercise,mastery,plan,verify,status,work});
