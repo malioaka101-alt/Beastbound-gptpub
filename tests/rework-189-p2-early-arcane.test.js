@@ -308,7 +308,7 @@ A.throws(()=>P.permanent(removed),/Original earned early Arcane rites/);
 const tampered=structuredClone(s);tampered.table.powerPhysiology.arcane.candidateRites[1].source.check.roll=0;
 A.throws(()=>P.permanent(tampered),/Invalid original Arcane rite/);
 A.equal(Object.keys(s.table.arcaneTechniques||{}).length,0,'no learned spell by fiat');
-let candidateSparkVariant=null;
+let candidateSparkVariant=null,candidateSparkEconomy=null;
 // Actual earned native First Circle; no mandatory twelve-day course for
 // demonstrated capability. Clone to keep other original fixtures intact.
 {
@@ -331,7 +331,7 @@ let candidateSparkVariant=null;
  // fixed progress track. Do not claim candidate tactical execution yet.
  const Design=require('../rules/creation-design'),learned=Self.directLearned(x,'arcane_spark');
  const make=(mode)=>{const z=structuredClone(x);z.player.stamina=z.player.maxStamina;z.table.combatants.player.stamina=z.player.stamina;z.player.mana=Math.max(5,z.player.mana);
-  const d=Design.draft(z,{title:'Personal '+mode+' Spark',purpose:'Modify the actual learned close-range Spark through personal bounded experimentation.',medium:'technique',system:'arcane',function:'strike',magnitude:0,range:'close',area:'single',duration:'instant',novelty:'variant',target:mode});
+  const d=Design.draft(z,{title:'Personal '+mode+' Spark',purpose:'Modify the actual learned close-range Spark through personal bounded experimentation.',medium:'technique',system:'arcane',function:'strike',magnitude:0,range:'close',area:'single',duration:'instant',novelty:mode==='economy'?'novel':'variant',target:mode});
   const record=z.table.creationDesigns.records[d.id];
   const observe=(mode)=>{C.event(z,'story',phrase,{origin:Design.VARIANT_WITNESS,actorId:z.player.capabilityProfile.grouped.source.actorId,location:z.world.location,designId:d.id,designSourceHash:record.sourceHash,learnedSeal:learned.attemptSeal,mode,noLivingTargetOrDamage:true,controlledReturn:true,noSecondTechnique:true,actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase});
    return {id:d.id,witnessIndex:z.log.length-1,minutes:15,approach:'Test the altered strike on a harmless isolated formula and its controlled return.'};};
@@ -339,7 +339,7 @@ let candidateSparkVariant=null;
   const args=observe(mode);for(let seed=1;seed<100000;seed++){const rng={rngState:seed};if(C.die(rng)===20){z.rngState=seed;break;}}
   const minute=z.world.minutes,energy=z.player.mana,sta=z.player.stamina,rng={rngState:z.rngState};C.die(rng);
   const result=Design.developPersonal(z,args);A.equal(result.developed,true);A.equal(result.noProgressTrack,true);A.equal(result.tacticalExecutionAvailable,true);
-  A.equal(z.world.minutes,minute+15);A.equal(z.player.mana,energy-3);A.equal(z.player.stamina,sta-1);A.equal(z.rngState,rng.rngState);A.equal(z.player.arcane.circles,1);
+  A.equal(z.world.minutes,minute+15);A.equal(z.player.mana,energy-(mode==='economy'?1:3));A.equal(z.player.stamina,sta-1);A.equal(z.rngState,rng.rngState);A.equal(z.player.arcane.circles,1);
   const learnedVariation=Design.earnedPersonal(z,d.id);A.equal(learnedVariation.signatureMode,mode);A.equal(learnedVariation.candidateVariation.learnedSeal,learned.attemptSeal);
   A.equal(Design.personalStatus(z,{id:d.id}).expressions[0].completed,true);
   A.equal(Design.status(z,{id:d.id}).designs[0].personalExpression.completed,true);
@@ -348,8 +348,10 @@ let candidateSparkVariant=null;
   const forged=structuredClone(z),receipt=forged.table.creationDesigns.records[d.id].personalDevelopment.attempts[0];receipt.source.energyAfter++;receipt.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(receipt.source)).digest('hex');
   A.throws(()=>Design.earnedPersonal(forged,d.id),/evidence altered/);
   if(mode==='precision')candidateSparkVariant={state:z,id:d.id,seal:learnedVariation.candidateVariation.sourceSeal};
+  if(mode==='economy')candidateSparkEconomy={state:z,id:d.id,seal:learnedVariation.candidateVariation.sourceSeal};
   return learnedVariation.candidateVariation.law;};
- const precision=make('precision'),impact=make('impact');A.equal(precision.modifierDelta,1);A.equal(precision.damageDelta,0);A.equal(impact.modifierDelta,0);A.equal(impact.damageDelta,1);
+ const precision=make('precision'),impact=make('impact'),economy=make('economy');A.equal(precision.modifierDelta,1);A.equal(precision.damageDelta,0);A.equal(impact.modifierDelta,0);A.equal(impact.damageDelta,1);
+ A.equal(economy.formula.mana,1);A.equal(economy.formula.castingDC,11);A.equal(economy.damageDelta,-2);A.equal(economy.extraStamina,0);
  console.log('Actual native First Circle direct Spark and Ward acquisition and bounded personal modifications use original costs and one check');
 }
 const Physical=require('../rules/physical-capability');
@@ -990,7 +992,7 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
  // Search independently elapsed alternative disposable candidate futures,
  // never re-rolling one live game encounter. Each wildlife contact is
  // generated by the ORIGINAL world owner after a real terrestrial journey.
- function findWild(source){let ready=null,attempts=0;
+ function findWild(source,{manaLimit}={}){let ready=null,attempts=0;
  for(let day=0;day<60&&!ready;day++){
   const z=structuredClone(source);
   if(day)require('../rules/time-passage').wait(z,{minutes:day*1440});
@@ -1007,6 +1009,7 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    stats:{toughness:5,defense:12,stamina:8,vigor:1,will:1,offM:0,durM:0,sapience:1,attack:2,damage:4,boxes:[3,2,1]},
    behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,
     source:'Observed local wild individual independently chooses caution, defending and flight.'},used:false};
+  if(manaLimit!==undefined)z.player.mana=Math.min(z.player.mana,manaLimit); // controlled pre-opening reserve, not altered historical combat
   Provenance.begin(z,{beastId:id});
   if(Agency.choose(z).plan==='attack')continue; // unsupported collision is not waived for a desired spell
   ready=z;
@@ -1063,6 +1066,21 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
   A.equal(out.tactical.elapsed.value,base.tactical.elapsed.value);
   const receipt=modified.battle.tacticalActions.rows[0];A.equal(Design.verifyArchivedVariation(modified,receipt,modified.battle.tacticalOpening.source.started).sourceSeal,personal.seal);
   const falseReceipt=structuredClone(receipt);falseReceipt.source.result.learnedTechnique.personalVariation.modifierDelta=99;A.throws(()=>Design.verifyArchivedVariation(modified,falseReceipt,modified.battle.tacticalOpening.source.started),/expenditure or original strike effect/);
+ }
+ {
+  const personal=candidateSparkEconomy,trained=structuredClone(personal.state);
+  for(let i=0;i<8&&(trained.player.mana<1||trained.player.stamina<2);i++)U.sleep(trained,{hours:8});
+  const modified=findWild(trained,{manaLimit:1}).ready,args=observe(modified);
+  A.equal(modified.player.mana,1);
+  const plain=structuredClone(modified),unchanged=JSON.stringify(plain);
+  A.throws(()=>Encounter.exchange(plain,args),/Mana/);A.equal(JSON.stringify(plain),unchanged);
+  modified.log[args.witnessIndex].details.personalVariation={designId:personal.id,sourceSeal:personal.seal,actualModifiedDeliveryObservation:'The personally composed low-output formula uses its own demonstrated return geometry on the same supported short line.'};
+  const sta=modified.player.stamina,req={requestId:'p6-actual-composed-spark-001',expectedRevision:Request.revision(modified),operation:'exchange',args};
+  const result=Request.run(modified,req),committed=JSON.stringify(modified);
+  A.deepEqual(Request.run(modified,req),result);A.equal(JSON.stringify(modified),committed);
+  A.equal(result.learnedTechnique.personalVariation.mode,'economy');A.equal(result.learnedTechnique.originalAuthoredDamage,4);
+  A.equal(result.learnedTechnique.personalVariation.formula.castingDC,11);A.equal(result.learnedTechnique.resourceSpent,1);A.equal(modified.player.mana,0);A.equal(modified.player.stamina,sta-1);
+  A.equal(require('../rules/creation-design').verifyArchivedVariation(modified,modified.battle.tacticalActions.rows[0],modified.battle.tacticalOpening.source.started).sourceSeal,personal.seal);
  }
  const args=observe(z),invalid=structuredClone(z);
  invalid.log[args.witnessIndex].details.verifiedTechniqueId='invented_world_spell';
