@@ -351,7 +351,9 @@ test('First Circle technique study pays the original early Mana reserve and surv
   Circle=require('../rules/independent-original-arcane-circle-two'),
   p={id:'person_1',actorId:'emergent:person_1',originHash:'test-individual',mechanicalFoundation:{baselineAttributes:{int:20,wis:10}}},
   s={mechanicsVersion:2,world:{minutes:4*1440},table:{combatants:{npc_person_1:{npcOrigin:{seal:'body'}}}}};
- const rite=(day,outcome,target)=>row({actorId:p.actorId,individualOriginHash:p.originHash,day,startMinute:day*1440+600,actualMinutes:60,accepted:true,outcome,target}),
+ // Controlled prior formation now retains a real resolved-check shape for the
+ // historical physical projection. This is fixture evidence, not an autonomous rite.
+ const rite=(day,outcome,target)=>row({actorId:p.actorId,individualOriginHash:p.originHash,day,startMinute:day*1440+600,actualMinutes:60,accepted:true,outcome,target,check:Core.resolvedCheck(15,0,10)}),
   core=rite(0,'ignited','core'),first=rite(1,'circle-formed','circle1'),cap=Build.arcaneProfile(1).mana,
   stock=Math.min(cap,Circle.ORIGINAL_EIGHT_HOUR_MANA_RECOVERY);
  const r={sessions:[core,first],manaRests:[]};p.originalEarlyDisciplinePreparation={arcane:r};
