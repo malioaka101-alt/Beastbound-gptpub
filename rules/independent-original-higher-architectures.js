@@ -144,7 +144,7 @@ function fourthResearch(s,p,state,minute){
 // Each Fifth Circle research day needs its own dated, measured, authorised local survey.
 function fifthResearch(s,p,state,q,history){
  if(state.stage!==4)return null;
- if(!p.originalArcaneFieldOpportunities?.length)return null;
+ if(!p.originalArcaneFieldOpportunities?.length&&!s.table?.realm?.arcaneFieldResearchStations?.length)return null;
  const access=require('./independent-arcane-field-opportunities').at(s,p,q);
  if(!access)return null;
  const Control=require('./independent-arcane-structural-control'),formation=history.find(x=>x.seal===state.stages[4]?.formationSeal),
