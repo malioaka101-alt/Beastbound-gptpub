@@ -158,3 +158,24 @@ console.log('Candidate independent technique acquisition and current skill varia
  A.equal(M.privateTechniquePlan(flawed,'gates',minute,energy,[]).price.dc,spec.baseDC+2);
 }
 console.log('Independent private Qi Strike study proposes only an affordable, already anatomically possible original technique');
+
+// Controlled First-Circle journal receipt: the same learned technique
+// and skill history carry forward, with no extra study or Mana store.
+{
+ const Study=require('../rules/independent-original-basic-techniques'),Mana=require('../rules/independent-arcane-external-mana'),Skills=require('../rules/independent-candidate-skills'),crypto=require('node:crypto');
+ const p={actorId:'emergent:person_1',originHash:'individual',originalArcaneCore:{circles:1,currentMana:9},originalEarlyDisciplinePreparation:{arcane:{sessions:[]}}};
+ const day=9,start=day*1440+600,end=start+120,source={origin:Study.ORIGIN,owner:'early',stage:1,capabilityProtocol:1,actorId:p.actorId,individualOriginHash:p.originHash,day,startMinute:start,endMinute:end,completedMinute:end,actualMinutes:120,techniqueId:'arcane_spark',studyDay:1,check:{success:true},learned:true,skillBefore:{rank:0,xp:0},skillAfter:{rank:0,xp:2},manaAfter:7};
+ const seal=x=>({source:x,seal:crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex')}),row=seal(source),r=p.originalEarlyDisciplinePreparation.arcane;
+ const before=JSON.stringify(p),account={v:{owner:'early'},r,history:[]},undo=Mana.appendTechnique(p,account,row);
+ A.equal(p.originalArcaneCore.currentMana,7);A.equal(r.manaRemaining,undefined);A.deepEqual(Study.rows(p,'early'),[row]);A.deepEqual(Study.rows(p),[row]);
+ A.deepEqual(Study.plan(Study.rows(p,'early'),day+1,1,true),{techniqueId:'arcane_ward',studyDay:1});A.equal(Day.candidateUsedDay(p),day);
+ const cast=seal({origin:Mana.ORIGIN,purpose:Mana.SPARK,owner:'early',stage:1,actorId:p.actorId,identityOriginHash:p.originHash,minute:end,endMinute:end,completedMinute:end,manaAfter:5});
+ const undoCast=Mana.appendTechnique(p,{v:{owner:'early'},r,history:r.manaRests},cast);A.equal(p.originalArcaneCore.currentMana,5);
+ A.equal(Skills.timeline(p).before('arcana',end).xp,2);A.deepEqual(Study.rows(p),[row]);A.equal(Study.rows(p,'second').length,1);
+ p.originalArcaneCircleTwo={sessions:[]};A.deepEqual(Study.rows(p,'second'),[row]);delete p.originalArcaneCircleTwo;
+ r.manaRests[1]=seal({...cast.source,completedMinute:end+1});A.throws(()=>Skills.timeline(p),/Invalid original candidate spell expenditure/);r.manaRests[1]=cast;
+ undoCast();undo();A.equal(JSON.stringify(p),before);
+ A.equal(Mana.techniqueAccount({mechanicsVersion:1},p),null);A.equal(Mana.current({mechanicsVersion:2},p),null);
+ A.throws(()=>Mana.techniqueAccount({mechanicsVersion:2},p),/Actual verified independent First Circle/);
+}
+console.log('Early Arcane technique journal carries prior learning and exact shared skill chronology without duplicate Mana');
