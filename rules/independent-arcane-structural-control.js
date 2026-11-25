@@ -82,9 +82,22 @@ const controlRows=history=>history.filter(x=>x.source.origin===ORIGIN&&x.source.
 // bounded load variations, intentional internal interruption/restart and
 // integrated role exercises; only the original resolved check demonstrates
 // performance. No environmental shift, outside witness or invented design.
-const INTERNAL_PROTOCOL='internal-variation-v2';
+const INTERNAL_PROTOCOL='internal-variation-v2',HIGHER_PROTOCOL='earned-internal-architecture-v3';
+// The already replayed higher prefix supplies formation identity. Only
+// genuinely internal geometry is eligible. Field, tissue, astral, law and
+// network scopes cannot substitute a private drill for their source tests.
+function higherInternalScopes(s,p,state,history,minute){
+ const scopes=earlyScopes(p,state.stage,minute);
+ const r=state.stages[4],formed=r?.formationSeal&&history.find(x=>x.seal===r.formationSeal);
+ if(state.stage>=4&&formed?.source.accepted&&formed.source.check?.success&&
+  end(formed.source)<=minute&&int(r.architecture?.scope?.channels,3,7))
+  scopes.push({application:'dynamic',stage:4,formationSeal:r.formationSeal,architectureScope:structuredClone(r.architecture.scope),aptitude:Shared.DEFINITIONS.dynamic.aptitude});
+ scopes.push(...bridgeScopes(s,p,history,minute).filter(a=>a.application==='lattice'&&a.stage<=state.stage));
+ return scopes;
+}
 function internalExercise(previous,a,minute){
- const roles=Shared.DEFINITIONS[a.application].roles,basic=[roles[0],roles[1],roles[0]],integrated=[...roles,roles[0]];
+ const roles=Shared.DEFINITIONS[a.application].roles??Array.from({length:a.architectureScope.channels},(_,i)=>i+1),
+  basic=[roles[0],roles[1],roles[0]],integrated=[...roles,roles[0]];
  const m=Shared.mastery(previous,a,minute);
  if(m.degree>=7)return null;
  if(m.degree<3)return {mode:'basic',load:1,interference:'baseline',order:basic};
@@ -107,11 +120,14 @@ function plan(s,p,state,q,history,skill){
  const previous=controlRows([...earlierRows(p,state.controlOwner),...history]);
  const price=(a,e)=>Shared.plan(s,a,e,previous,q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
  if(q.offscreenOpportunity!==undefined){
-  if(q.witness!==undefined||state.controlOwner!=='matrix'||state.stage!==3||q.minute!==q.day*1440+600)return null;
-  if(q.controlProtocol!==undefined&&q.controlProtocol!==INTERNAL_PROTOCOL)return null;
-  const choices=earlyScopes(p,state.stage,q.minute).flatMap(a=>{
+  if(q.witness!==undefined||q.minute!==q.day*1440+600)return null;
+  const higher=q.controlProtocol===HIGHER_PROTOCOL;
+  if(higher?state.controlOwner!==undefined||state.stage<3:state.controlOwner!=='matrix'||state.stage!==3||
+   q.controlProtocol!==undefined&&q.controlProtocol!==INTERNAL_PROTOCOL)return null;
+  const scopes=higher?higherInternalScopes(s,p,state,history,q.minute):earlyScopes(p,state.stage,q.minute);
+  const choices=scopes.flatMap(a=>{
    const degree=Shared.mastery(previous,a,q.minute).degree,roles=Shared.DEFINITIONS[a.application].roles,
-    e=q.controlProtocol===INTERNAL_PROTOCOL?internalExercise(previous,a,q.minute):
+    e=higher||q.controlProtocol===INTERNAL_PROTOCOL?internalExercise(previous,a,q.minute):
      degree<3?{mode:'basic',load:1,interference:'baseline',order:[roles[0],roles[1],roles[0]]}:null;
    return e?[{scope:a,exercise:e,plan:price(a,e),degree}]:[];
   }).filter(x=>x.plan.manaSpent<=state.energy).sort((a,b)=>a.degree-b.degree||a.scope.stage-b.scope.stage);
@@ -174,14 +190,15 @@ function earlierAccount(s,p){
 // Only called by the already committed original independent practice day.
 function afterDaily(s,ctx){
  const p=ctx.actor,b=ctx.body,day=ctx.workDay,minute=day*1440+600,Early=require('./independent-original-discipline-preparation'),Skills=require('./independent-candidate-skills');
- if(s.mechanicsVersion!==2||!p.originalArcaneMatrix?.completed||p.originalArcaneHigherArchitecture||s.world.minutes!==(day+1)*1440||
+ if(s.mechanicsVersion!==2||!p.originalArcaneMatrix?.completed||s.world.minutes!==(day+1)*1440||
   ctx.dailyActivity?.action!=='practice'||ctx.dailyActivity?.focus!=='arcane'||ctx.condition?.workAndOrdinaryPracticeBlocked||
   b?.status!=='ok'||b.wounds.some(x=>x!==0)||b.stamina<1||Early.candidateUsedDay(p)>=day)return null;
  if(!Skills.verifySources(s,p))throw Error('Original independent Arcane control sources required');
- const account=earlierAccount(s,p),state=account?.state,history=account?.history;
- if(!state||state.lastEnd>minute||history.length>=480)return null;
+ const higher=!!p.originalArcaneHigherArchitecture,
+  account=higher?require('./independent-original-higher-architectures').arcaneControlAccount(s,p):earlierAccount(s,p),state=account?.state,history=account?.history;
+ if(!state||state.lastEnd>minute||state.lastDay>=day||history.length>=(higher?960:480))return null;
  const x=require('../world/independent-original-power-days').opportunityEvidence(ctx,'arcane'),h=hash(x);
- const q={origin:ORIGIN,system:'arcane',kind:'control',controlProtocol:INTERNAL_PROTOCOL,actorId:p.actorId,identityOriginHash:p.originHash,
+ const q={origin:ORIGIN,system:'arcane',kind:'control',controlProtocol:higher?HIGHER_PROTOCOL:INTERNAL_PROTOCOL,actorId:p.actorId,identityOriginHash:p.originHash,
   combatSeal:b.npcOrigin.seal,minute,started:minute,day,site:ctx.site,shift:structuredClone(ctx.originalShift),
   originalShiftHash:ctx.originalShiftHash,originalSceneHash:h,offscreenOpportunity:x,witnessHash:h,
   energyBefore:state.energy,stabilityBefore:state.stability,woundsBefore:[...b.wounds]};
@@ -201,9 +218,9 @@ function afterDaily(s,ctx){
   energyAfter:state.energy-(q.accepted?work.plan.manaSpent:0),stabilityAfter:after.stability,localStrain:after.strain,woundsAfter:[...b.wounds]});
  q.completedMinute=minute+q.actualMinutes;
  const oldDay=account.r.lastAttemptDay;
- history.push({source:q,seal:hash(q)});account.commit(q);p.rngState=q.rngAfter;b.stamina=q.staminaAfter;
+ history.push({source:q,seal:hash(q)});if(!higher)account.commit(q);p.rngState=q.rngAfter;b.stamina=q.staminaAfter;
  try{if(!Skills.verifySources(s,p))throw Error('Off-screen Arcane control failed original source replay');}
- catch(e){history.pop();account.r.manaRemaining=q.energyBefore;account.r.coreStability=q.stabilityBefore;account.r.lastAttemptDay=oldDay;p.rngState=q.rngBefore;b.stamina=q.staminaBefore;throw e;}
+ catch(e){history.pop();if(!higher){account.r.manaRemaining=q.energyBefore;account.r.coreStability=q.stabilityBefore;account.r.lastAttemptDay=oldDay;}p.rngState=q.rngBefore;b.stamina=q.staminaBefore;throw e;}
  return {kind:'arcane-structural-control',system:'arcane',actualOriginalCheck:q.accepted,actualManaSpent:q.energyBefore-q.energyAfter,
   actualStaminaSpent:q.staminaBefore-q.staminaAfter,noNewSpell:true,noPlayerKnowledge:true,noAdditionalTime:true};
 }
@@ -221,4 +238,4 @@ function profiles(history,minute){
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
 function interstitialMastery(s,p,history,minute){return bridgeScopes(s,p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
-module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL};
+module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL};
