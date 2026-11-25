@@ -576,8 +576,10 @@ function replayVariant(s,d,p){
    !safeInt(q.staminaBefore,1,1000000000)||q.staminaAfter!==q.staminaBefore-law.stamina||!eq(q.woundsBefore,[0,0,0])||
    q.rollEvent?.type!=='roll'||q.rollEvent.day!==q.witness.day||q.rollEvent.time!==q.witness.time||q.rollHash!==hash(q.rollEvent)||!eq(q.rollEvent.details,q.check))
    throw Error('Original personal strike variation evidence altered');
+  const theory=q.theory===undefined?null:require('./disciplines').witnessedTheory(s,p.system,q.theory.sourceId,q.startedMinute);
+  if(q.theory!==undefined&&!eq(theory,q.theory))throw Error('Original personal technique guidance altered');
   const D=require('./situational-difficulty'),dc=D.derive(law.baseDC,D.forActor(q.witness.details,'operation')).dc,
-   rng={rngState:q.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank,dc)},skill=structuredClone(q.skillBefore);
+   rng={rngState:q.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank+(theory?.bonus||0),dc)},skill=structuredClone(q.skillBefore);
   E.applySkillPractice(skill,check.success?2:1,Math.floor(q.startedMinute/8640));
   if(!eq(q.check,check)||q.rngAfter!==rng.rngState||!eq(q.skillAfter,skill)||q.success!==check.success||
    !eq(q.woundsAfter,check.degree==='severe failure'?[1,0,0]:[0,0,0]))throw Error('Original variation practical or physical consequence failed replay');
@@ -596,7 +598,7 @@ function candidatePersonal(s,id){
   candidateVariation:{sourceSeal:earned.seal,learnedSeal:q.root.learnedSeal,learnedAtMinute:q.finishedMinute,law:q.law,executionAvailable:true},
   missingMechanism:null,notAnAutomaticTransformation:true};
 }
-function developVariant(s,{id,witnessIndex,minutes=15,approach,...extra}){
+function developVariant(s,{id,witnessIndex,minutes=15,approach,guidanceId,...extra}){
  return C.atomic(s,t=>{
   const {d,p}=originalDesign(t,id),root=variantRoot(t,p),actor=t.player.capabilityProfile?.grouped?.source?.actorId,start=t.world.minutes,
    w=Number.isInteger(witnessIndex)?structuredClone(t.log[witnessIndex]):null,body=t.table?.combatants?.player,pc=t.player,
@@ -610,11 +612,12 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,...extra}){
   if(!body||body.status!=='ok'||!eq(body.wounds,[0,0,0])||body.ward||pc.conditions?.length||body.stamina!==pc.stamina||
    !safeInt(pc.stamina,1,1000000000)||!safeInt(pc[law.resource],law.energy,1000000000)||native.techniqueId!==root.techniqueId)
    throw Error('Actual available energy, Stamina and compatible learned strike required');
-  const q={origin:VARIANT,actorId:actor,designId:id,proposalHash:d.proposalHash,root,law,startedMinute:start,finishedMinute:start+15,
+  const theory=require('./disciplines').witnessedTheory(t,p.system,guidanceId,start);
+  const q={origin:VARIANT,actorId:actor,designId:id,proposalHash:d.proposalHash,root,law,startedMinute:start,finishedMinute:start+15,...(theory?{theory}:{}),
    witness:w,witnessHash:hash(w),approach:approach.trim(),attribute:C.int(pc.attributes[law.attribute],law.attribute,1,30),skillBefore:structuredClone(pc.skills[law.skill]),
    rngBefore:t.rngState,energyBefore:pc[law.resource],staminaBefore:pc.stamina,woundsBefore:[...body.wounds]};
   const D=require('./situational-difficulty');
-  q.check=C.check(t,{modifier:Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank,dc:D.derive(law.baseDC,D.forActor(w.details,'operation')).dc,label:'Original personal strike modification'});
+  q.check=C.check(t,{modifier:Math.floor((q.attribute-10)/2)+2*q.skillBefore.rank+(theory?.bonus||0),dc:D.derive(law.baseDC,D.forActor(w.details,'operation')).dc,label:'Original personal strike modification'});
   q.rollEvent=structuredClone(t.log.at(-1));q.rollHash=hash(q.rollEvent);q.rngAfter=t.rngState;
   require('./earned-practice').award(t,{skill:law.skill,check:q.check,risky:true});q.skillAfter=structuredClone(pc.skills[law.skill]);
   pc[law.resource]-=law.energy;body.stamina--;pc.stamina=body.stamina;
@@ -625,7 +628,7 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,...extra}){
   E.advance(t,15);W.finalizeTime(t,start);H.sync(t,{source:'legacy'});
   if(!!replayVariant(t,d,p)!==q.success)throw Error('Personal modification did not reconcile to original outcome');
   return {id,name:p.title,developed:q.success,check:q.check,signatureMode:law.mode,energySpent:law.energy,staminaSpent:1,elapsedMinutes:15,
-   noProgressTrack:true,noExtraRoll:true,noNewTechniqueEffectGranted:true,tacticalExecutionAvailable:q.success};
+   ...(theory?{theoreticalGuidance:theory}:{}),noProgressTrack:true,noExtraRoll:true,noNewTechniqueEffectGranted:true,tacticalExecutionAvailable:q.success};
  });
 }
 
