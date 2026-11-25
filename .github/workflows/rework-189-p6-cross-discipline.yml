@@ -13,6 +13,10 @@ on:
       - rules/physical-capability.js
       - rules/self-taught-basic-techniques.js
       - rules/creation-design.js
+      - rules/tactical-supernatural.js
+      - rules/tactical-actions.js
+      - rules/tactical-request.js
+      - rules/tactical-standard.js
       - tests/personal-arcane-meridian-combat.test.js
       - rules/independent-original-basic-techniques.js
       - rules/independent-arcane-external-mana.js
