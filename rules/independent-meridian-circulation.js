@@ -1,8 +1,8 @@
 'use strict';
 // Candidate bounded self-circulation: uses existing Qi account, actual
 // original anatomical evidence, individual choice, historical proficiency.
-// Basic Qi Strike acquisition is separately witnessed; no automatic combat
-// activation, Gate quality upgrade or structural promotion.
+// Basic Qi Strike may be learned through witnessed demonstration or the
+// actor's own retained study opportunity; no automatic combat activation.
 const Crypto=require('node:crypto'),C=require('./core'),G=require('./meridian-shared-original-gates'),W=require('./meridian-shared-original-web');
 const ORIGIN='candidate-independent-meridian-scoped-circulation-v1',WITNESS='witnessed-independent-meridian-scoped-circulation-v1';
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -295,11 +295,25 @@ function privatePlan(p,owner,minute,energy,history,site,region,version=1){
  }
  return null;
 }
+// Study uses the same original Qi Strike anatomy, DC and paid practical
+// resolution as a witnessed demonstration; no additional progression owner.
+function privateTechniquePlan(p,owner,minute,energy,history){
+ const exercise={application:'qi-strike',gate:1,pressure:1,protocol:'source-owned-private-qi-strike-study-v1',noExternalEffect:true};
+ const scope=anatomy(p,exercise,minute,owner,true);
+ if(!scope)return null;
+ const price=plan(p,{owner,startMinute:minute,privateExercise:exercise,scope},energy,history);
+ return price&&price.qiSpent<=energy.currentQi?{scope,exercise,price}:null;
+}
 function privateEvidence(s,p,q,energy,history){
- const x=q.offscreenOpportunity;
+ const x=q.offscreenOpportunity,study=q.privateExercise?.protocol==='source-owned-private-qi-strike-study-v1',Offscreen=require('../world/independent-original-power-days');
  if(q.system!=='meridian'||q.witness!==undefined||q.startMinute!==q.day*1440+600||s.world.minutes<(q.day+1)*1440||
   !x||x.privatePhysicalSite!==q.site||!eq(x.originalShiftProof,q.shift)||q.originalSceneHash!==hash(x)||q.witnessHash!==q.originalSceneHash||
-  !require('../world/independent-original-power-days').verifyEvidence(s,p,q))return false;
+  !(study?Offscreen.verifyStudyEvidence(s,p,q):Offscreen.verifyEvidence(s,p,q)))return false;
+ if(study){
+  if(require('../world/lived-places').location(s,q.site)?.biome!=='settlement')return false;
+  const expected=privateTechniquePlan(p,q.owner,q.startMinute,energy,history);
+  return !!expected&&eq(expected.exercise,q.privateExercise)&&eq(expected.scope,q.scope);
+ }
  const version=q.privateExercise?.protocol==='source-owned-private-meridian-advanced-v2'?2:1;
  const expected=privatePlan(p,q.owner,q.startMinute,energy,history,q.site,x.sourceRegionId,version);
  return !!expected&&eq(expected.exercise,q.privateExercise)&&eq(expected.scope,q.scope);
@@ -336,7 +350,8 @@ function replay(s,p,row,owner,energy,previousEnd){
 function afterDaily(s,ctx){
  const p=ctx.actor,b=ctx.body,day=ctx.workDay,minute=day*1440+600,
   Skills=require('./independent-candidate-skills'),Early=require('./independent-original-discipline-preparation'),Offscreen=require('../world/independent-original-power-days');
- if(s.mechanicsVersion!==2||s.world.minutes!==(day+1)*1440||ctx.dailyActivity?.action!=='practice'||ctx.dailyActivity?.focus!=='meridian'||
+ const study=ctx.dailyActivity?.action==='study';
+ if(s.mechanicsVersion!==2||s.world.minutes!==(day+1)*1440||(!study&&ctx.dailyActivity?.action!=='practice')||ctx.dailyActivity?.focus!=='meridian'||study&&ctx.loc?.biome!=='settlement'||
   ctx.condition?.workAndOrdinaryPracticeBlocked||!b?.npcOrigin?.seal||b.status!=='ok'||b.stamina<1||!eq(b.wounds,[0,0,0])||
   Early.candidateUsedDay(p)>=day||!Skills.timeline(p).available(minute,minute+15))return null;
  const selected=require('../world/independent-meridian-night-qi').active(p,true);
@@ -345,7 +360,7 @@ function afterDaily(s,ctx){
  const previous=Math.max((r.sessions||r.attempts||[]).at(-1)?.source?.startMinute===undefined?0:end((r.sessions||r.attempts).at(-1).source),r.rests?.at(-1)?.source.completedMinute??0);
  if(previous>minute||(r.rests||[]).length>=480||history.some(x=>x.source.offscreenOpportunity!==undefined&&x.source.day===day)||!verify(s,p)||!Skills.verifySources(s,p))return null;
  const x=Offscreen.opportunityEvidence(ctx,'meridian'),h=hash(x);
- const selectedPlan=privatePlan(p,owner,minute,r.energy,history,ctx.site,x.sourceRegionId,2)??privatePlan(p,owner,minute,r.energy,history);if(!selectedPlan||b.stamina<selectedPlan.price.staminaSpent)return null;
+ const selectedPlan=study?privateTechniquePlan(p,owner,minute,r.energy,history):(privatePlan(p,owner,minute,r.energy,history,ctx.site,x.sourceRegionId,2)??privatePlan(p,owner,minute,r.energy,history));if(!selectedPlan||b.stamina<selectedPlan.price.staminaSpent)return null;
  const {scope,exercise,price:sp}=selectedPlan,
   skill=Skills.at(p,'meridian',minute),rng={rngState:p.rngState},chance=require('../world/independent-offscreen-meridian').chance(p);
  const q={origin:ORIGIN,system:'meridian',owner,actorId:p.actorId,individualOriginHash:p.originHash,originalCombatEntrySeal:b.npcOrigin.seal,
@@ -365,7 +380,8 @@ function afterDaily(s,ctx){
   if(!verify(s,p)||!Skills.verifySources(s,p))throw Error('Private Meridian circulation failed original source replay');
  }catch(e){if(r.rests?.at(-1)?.source===q)r.rests.pop();if(!oldRests)delete r.rests;r.energy=q.energyBefore;p.rngState=q.rngBefore;for(const k of Object.keys(b))delete b[k];Object.assign(b,bodyBefore);s.log=logBefore;throw e;}
  return {kind:'meridian-private-scoped-circulation',system:'meridian',independentlyAccepted:q.accepted,actualOriginalCheck:!!q.check,success:!!q.check?.success,
-  actualQiSpent:q.qiSpent,actualStaminaSpent:q.staminaBefore-q.staminaAfter,noAdditionalTime:true,noPlayerKnowledge:true,noStageOrTechnique:true};
+  actualQiSpent:q.qiSpent,actualStaminaSpent:q.staminaBefore-q.staminaAfter,noAdditionalTime:true,noPlayerKnowledge:true,
+  ...(study?{techniqueId:'qi_strike',learned:!!q.check?.success,noAutomaticStageOrCombatGrant:true}:{noStageOrTechnique:true})};
 }
 function work(s,{actorId,witnessIndex,...extra}={}){
  if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||!int(witnessIndex,0,s.log.length-1)||s.battle||s.encounter)throw Error('Actual candidate safe witnessed self-circulation required');
@@ -391,4 +407,4 @@ function work(s,{actorId,witnessIndex,...extra}={}){
  return {actorId,independentlyAccepted:q.accepted,success:!!q.check?.success,elapsedMinutes:q.actualMinutes,qiSpent:q.qiSpent,observableInjury:!eq(q.woundsBefore,q.woundsAfter),
   ...(scope.application==='qi-strike'?{techniqueId:'qi_strike',learned:!!q.check?.success,noAutomaticStageOrCombatGrant:true}: {noStageOrTechnique:true})};
 }
-module.exports=Object.freeze({ORIGIN,WITNESS,rows,anatomy,afterDaily,gateWeave,synthesis,interstitials,pattern,mastery,profiles,structuralPlan,plan,replay,work:(s,p)=>C.atomic(s,t=>work(t,p))});
+module.exports=Object.freeze({ORIGIN,WITNESS,rows,anatomy,afterDaily,gateWeave,synthesis,interstitials,pattern,mastery,profiles,structuralPlan,privateTechniquePlan,plan,replay,work:(s,p)=>C.atomic(s,t=>work(t,p))});
