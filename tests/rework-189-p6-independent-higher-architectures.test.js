@@ -50,7 +50,7 @@ function fixture(system){
  const Network=load('../rules/independent-arcane-network-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./arcane-higher-circles':Arcane,'node:crypto':Crypto});
  deps['./independent-arcane-network-opportunities']=Network;
  deps['../world/independent-original-power-days']=offscreen;
- const Control=load('../rules/independent-arcane-structural-control',{'../world/lived-places':require('../world/lived-places'),'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
+ const Control=load('../rules/independent-arcane-structural-control',{'./independent-arcane-astral-opportunities':Astral,'./independent-arcane-law-opportunities':LocalLaw,'./independent-arcane-network-opportunities':Network,'../world/lived-places':require('../world/lived-places'),'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
  deps['./independent-arcane-structural-control']=Control;
  owner=load('../rules/independent-original-higher-architectures',deps);
  function choose(kind){for(let i=1;i<100000;i++){const z={rngState:i},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=i;return;}}throw Error('fixture seed');}
@@ -771,4 +771,58 @@ test('Ninth research requires connected Law mastery and fresh authorised origina
  A.ok(status().scopedMastery.some(m=>m.scope.application==='network'&&m.scope.isolatedRehearsal));
  A.equal(status().scopedMastery.some(m=>m.scope.application==='network'&&!m.scope.isolatedRehearsal),false);
  console.log('P6 controlled authorised autonomous Ninth Circle and distinct World Circuit rehearsal PASS');
+});
+
+
+test('fresh authorised connected practice earns separate upper application mastery without a new witnessed control action',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,Shared,dailyProofs,key,Astral,LocalLaw,Network}=fixture('arcane');
+ for(let stage=4;stage<=9;stage++){
+  if(stage>4)tomorrow();
+  A.equal(act(stage,'map').independentlyAccepted,true);
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
+  tomorrow();A.equal(act(stage,'form').formed,true);
+ }
+ const region=require('../world/lived-places').verifiedSiteRegion('crossing',null),
+  phrase='Actual bounded observation of the established interface, voluntary local permission, isolation and safe withdrawal.';
+ const forms=Object.fromEntries([7,8,9].map(stage=>[stage,rows().find(r=>r.source.stage===stage&&r.source.kind==='form'&&r.source.check?.success)]));
+ const owners={7:Astral,8:LocalLaw,9:Network};
+ function day(stage,choice='success',withAccess=true){
+  tomorrow();const day=Math.floor(s.world.minutes/1440),actorId=get().actorId;
+  if(withAccess){
+   s.world.minutes=day*1440+540;const mod=owners[stage],d={...forms[stage].source.witness.details,origin:mod.WITNESS,actorId,location:'crossing',
+    permissionThroughMinute:day*1440+690,voluntaryPersonalObservation:true,explicitVoluntarySitePermission:true,personalManaOnly:true,
+    selfIdentityOnly:true,isolatedFromOthers:true,actualPermissionAndAuthority:phrase,actualSafeWithdrawal:phrase,actualIdentityCountertest:phrase};
+   Core.event(s,'story',phrase,d);A.ok(mod.record(s,{actorId,witnessIndex:s.log.length-1}).opportunitySeal);
+  }
+  choose(choice);const actor=get(),body=phys(),shift={hash:'shift'};
+  dailyProofs.set(day,{origin:'controlled-connected-day-fixture',privatePhysicalSite:'crossing',sourceRegionId:region,originalShiftProof:shift,day,actorId});
+  const ctx={actor,body,workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
+  s.world.minutes=(day+1)*1440;const balance=status().currentEnergy,sta=body.stamina,clock=s.world.minutes,log=JSON.stringify(s.log),rng={rngState:actor.rngState};
+  const result=Control.afterDaily(s,ctx);A.ok(result);const q=rows().at(-1).source;
+  A.equal(q.witness,undefined);A.equal(q.accepted,choice!=='refuse');Core.die(rng,100);if(q.accepted)Core.die(rng,20);
+  A.equal(actor.rngState,rng.rngState);A.equal(status().currentEnergy,balance-(q.accepted?q.plan.manaSpent:0));
+  A.equal(body.stamina,sta-(q.accepted?q.plan.staminaSpent:0));A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);
+  A.equal(s.player.mana,99);A.equal(s.rngState,777);A.equal(owner.verify(s,actor,'arcane'),true);A.equal(Control.afterDaily(s,ctx),null);
+  if(withAccess){
+   A.equal(q.controlProtocol,Control.CONNECTED_PROTOCOL);A.equal(q.scope.isolatedRehearsal,undefined);
+   A.equal(q.sourceBasis.kind,'fresh-authorised-connected-baseline');A.equal(q.sourceBasis.noNewSpellTransitRewriteOwnershipOrExternalDraw,true);
+   A.equal(q.exercise.mode,'basic');A.equal(q.exercise.load,1);A.equal(q.plan.command,0);
+   const bad=structuredClone(actor),row=bad[key].sessions.at(-1);row.source.sourceBasis.access.opportunitySeal='foreign';row.seal=hash(row.source);
+   A.equal(owner.verify(s,bad,'arcane'),false);
+  }else A.notEqual(q.controlProtocol,Control.CONNECTED_PROTOCOL);
+  return q;
+ }
+ const formed=JSON.stringify(status().stages);
+ A.equal(day(7,'refuse').scope.application,'astral');
+ day(7,'success',false);
+ for(const [stage,apps] of [[7,['astral','astralCircuit']],[8,['law']],[9,['network']]]){
+  for(let i=0;i<4&&!apps.every(app=>status().scopedMastery.some(m=>m.scope.application===app&&!m.scope.isolatedRehearsal&&m.degree===3));i++)day(stage);
+  for(const app of apps){
+   const m=status().scopedMastery.find(m=>m.scope.application===app&&!m.scope.isolatedRehearsal);
+   A.equal(m?.degree,3);A.equal(m.currentlyApplicable,false);A.equal(m.stableLoad,0);
+  }
+  day(stage,'success',false);
+ }
+ A.equal(JSON.stringify(status().stages),formed);
+ console.log('P6 controlled fresh authorised connected Astral, Circuit, Law and World Circuit repeatability PASS');
 });
