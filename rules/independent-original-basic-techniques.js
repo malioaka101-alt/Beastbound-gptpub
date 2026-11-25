@@ -150,6 +150,20 @@ function afterDaily(s,ctx){
  return {kind:'original-basic-technique-study',system:'arcane',techniqueId:next.techniqueId,
   studyDay:next.studyDay,...(variation?{variationMode:next.variationMode,noAutomaticTacticalExecution:true}:{}),actualOriginalCheck:final,learned:source.learned,actualManaSpent:cost,originalSourceHash:row.seal,noPlayerKnowledge:true};
 }
+// Prove the exact learned source with the original owner, stopping at
+// that historical lesson. Earlier owners are already frozen at handoff.
+// Future reciprocal teaching must not recursively replay itself.
+function historicalLearned(s,p,id,mode,minute,seal){
+ if(s.mechanicsVersion!==2||!int(minute,0,s.world.minutes)||typeof seal!=='string')return null;
+ const found=rows(p).filter(x=>x.seal===seal),r=found[0],q=r?.source;
+ if(found.length!==1||r.seal!==hash(q)||q.techniqueId!==id||
+  (q.variationMode??null)!==(mode??null)||q.learned!==true||!int(q.endMinute,0,minute))return null;
+ const verified=q.owner==='early'?require('./independent-original-discipline-preparation').verify(s,p,seal):
+  q.owner==='second'?require('./independent-original-arcane-circle-two').verify(s,p,seal):
+  q.owner==='matrix'?require('./independent-original-arcane-matrix-three').verify(s,p,seal):
+  q.owner==='higher'?require('./independent-original-higher-architectures').verify(s,p,'arcane',seal):false;
+ return verified?{originalSourceHash:seal,learnedAtMinute:q.endMinute}:null;
+}
 function privateStatus(s,p){
  const v=require('./independent-arcane-external-mana').techniqueAccount(s,p)?.v;
  if(!v)return [];
@@ -228,4 +242,4 @@ function profile(s,p,id){
   modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(s.mechanicsVersion===2?2*require('./independent-candidate-skills').at(p,'arcane',s.world.minutes).rank:0)+(terms.modifierDelta||0),
   noAutomaticCombatAction:true};
 }
-module.exports={ORIGIN,rows,plan,formula,practical,verifyRow,afterDaily,privateStatus,privateVariations,castTerms,selectCastTerms,profile};
+module.exports={ORIGIN,rows,plan,formula,practical,verifyRow,afterDaily,privateStatus,privateVariations,historicalLearned,castTerms,selectCastTerms,profile};

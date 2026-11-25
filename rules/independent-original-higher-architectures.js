@@ -421,8 +421,10 @@ function applyApplication(state,q,sp,check){
  state.energy-=sp.reserve;
  if(q.kind==='healing')state.stability=require('./soul-ethical-applications').stabilized(state.stability,check);
 }
-function replay(s,p,system,base){
+function replay(s,p,system,base,through=null){
  const r=p?.[keys[system]],body=s.table?.combatants?.['npc_'+p?.id];
+ if(through!==null&&(s.mechanicsVersion!==2||system!=='arcane'||typeof through!=='string'||
+  !r?.sessions?.some(x=>x.seal===through&&x.source?.origin==='source-earned-independent-original-basic-arcane-study-v1'&&x.source.learned===true)))return null;
  if(!base||!body?.npcOrigin?.seal)return null;
  const state={stage:base.stage,energy:base.energy,capacity:base.capacity,
   stability:base.stability,predecessor:base.seal,stages:{},lastDay:-1,lastEnd:endOf(base.history.at(-1).source)};
@@ -458,7 +460,9 @@ function replay(s,p,system,base){
   if(candidate&&q?.origin!==ORIGIN&&!(system==='soul'&&q?.origin===APPLICATION)&&!(system==='arcane'&&(q?.origin===Study.ORIGIN||q?.origin===External.ORIGIN&&[External.PURPOSE,External.SPARK,External.WARD,'qi-mana-coherence','qi-mana-ward-calibration'].includes(q.purpose))))return null;
   if(q?.origin===Study.ORIGIN){
    if(system!=='arcane'||!Study.verifyRow(s,p,row,'higher',state.stage,state.energy,state.capacity,state.lastEnd,studies))return null;
-   studies.push(row);state.energy=q.manaAfter;state.lastEnd=q.endMinute;continue;
+   studies.push(row);state.energy=q.manaAfter;state.lastEnd=q.endMinute;
+   if(through===row.seal)return state;
+   continue;
   }
   if(q?.origin==='source-owned-independent-professional-energy-v1'){
    if(system!=='soul'||!require('./independent-original-civic-practice').validEnergy(s,p,row,'soul','higher',state.energy,state.capacity,state.lastEnd))return null;
@@ -550,10 +554,10 @@ function replay(s,p,system,base){
  }
  return state;
 }
-function verify(s,p,system){
+function verify(s,p,system,through=null){
  if(!keys[system])return false;
- if(p?.[keys[system]]===undefined)return true;
- try{return replay(s,p,system,prior(s,p,system))!==null;}catch{return false;}
+ if(p?.[keys[system]]===undefined)return through===null;
+ try{return replay(s,p,system,prior(s,p,system),through)!==null;}catch{return false;}
 }
 function usedDay(p,day){
  return !!p.originalRiftExteriorAnchor?.applications?.some(x=>x.source.offscreenOpportunity!==undefined&&x.source.day>=day)||

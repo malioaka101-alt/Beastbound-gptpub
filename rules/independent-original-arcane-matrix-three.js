@@ -22,8 +22,10 @@ const design=p=>{
   ' and '+second.source.originalDesign+' with '+FOCI[p.personality]+
   ' feedback across three earned channels';
 };
-function verify(s,p){
+function verify(s,p,through=null){
  const r=p?.originalArcaneMatrix;
+ if(through!==null&&(s.mechanicsVersion!==2||typeof through!=='string'||
+  !r?.sessions?.some(x=>x.seal===through&&x.source?.origin==='source-earned-independent-original-basic-arcane-study-v1'&&x.source.learned===true)))return false;
  if(r===undefined)return true;
  if(!Second.verify(s,p)||!Early.verify(s,p)||
   !p.originalArcaneCircleTwo?.completed||!r||r.origin!==ORIGIN||
@@ -65,7 +67,9 @@ function verify(s,p){
   if(q?.origin===Study.ORIGIN){
    const stage=completed?3:2,capacity=Build.arcaneProfile(stage).mana;
    if(!Study.verifyRow(s,p,row,'matrix',stage,mana,capacity,previousEnd,studies))return false;
-   studies.push(row);mana=q.manaAfter;previousEnd=q.endMinute;continue;
+   studies.push(row);mana=q.manaAfter;previousEnd=q.endMinute;
+   if(through===row.seal)return true;
+   continue;
   }
   if(q?.origin===External.ORIGIN){
    const stage=completed?3:2,capacity=Build.arcaneProfile(stage).mana;

@@ -18,8 +18,10 @@ const pattern=p=>'Dual channel revision of '+p.originalArcaneCore.geometry+
 const initialMana=()=>0;
 const H=require('./independent-later-reserve-handoff');
 const initialStability=90; // Original starting player Mana Core stability.
-function verify(s,p){
+function verify(s,p,through=null){
  const r=p?.originalArcaneCircleTwo;
+ if(through!==null&&(s.mechanicsVersion!==2||typeof through!=='string'||
+  !r?.sessions?.some(x=>x.seal===through&&x.source?.origin==='source-earned-independent-original-basic-arcane-study-v1'&&x.source.learned===true)))return false;
  if(r===undefined)return true;
  if(!p?.originalArcaneCore||p.originalArcaneCore.circles!==1||
   !Early.verify(s,p)||!r||r.origin!==ORIGIN||
@@ -59,7 +61,9 @@ function verify(s,p){
   if(q?.origin===Study.ORIGIN){
    const stage=completed?2:1,capacity=Build.arcaneProfile(stage).mana;
    if(!Study.verifyRow(s,p,row,'second',stage,mana,capacity,previousEnd,studies))return false;
-   studies.push(row);mana=q.manaAfter;previousEnd=q.endMinute;continue;
+   studies.push(row);mana=q.manaAfter;previousEnd=q.endMinute;
+   if(through===row.seal)return true;
+   continue;
   }
   if(q?.origin===External.ORIGIN){
    const stage=completed?2:1,capacity=Build.arcaneProfile(stage).mana;

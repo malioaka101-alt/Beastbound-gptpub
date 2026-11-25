@@ -366,6 +366,10 @@ test('First Circle technique study pays the original early Mana reserve and surv
    '../world/independent-original-power-days':{verifyStudyEvidence:(_s,_p,q)=>JSON.stringify(q.offscreenOpportunity)===JSON.stringify(proofs.get(q.day)),opportunityEvidence:ctx=>proofs.get(ctx.workDay)},
    './independent-original-higher-architectures':{usedDay:()=>false},
    './independent-material-custody':{independentStudyGuidance:(...args)=>CustodyForStudy?.independentStudyGuidance(...args)??null},
+   './independent-original-discipline-preparation':{verify:(state,a,seal)=>{
+    const r=a.originalEarlyDisciplinePreparation.arcane,at=r.manaRests.findIndex(x=>x.seal===seal);
+    return at>=0&&!!Night.replay(state,a,{...r,manaRests:r.manaRests.slice(0,at+1)});
+   }},
    './creation-design':require('../rules/creation-design'),
    './independent-arcane-external-mana':{techniqueAccount:(state,actor)=>{const r=actor.originalEarlyDisciplinePreparation.arcane,v=Night.replay(state,actor,r);return v?{v:{owner:'early',stage:1,mana:v.currentMana,capacity:cap},r,history:r.manaRests,lastEnd:r.manaRests.at(-1)?.source.completedMinute??0}:null;},appendTechnique:External.appendTechnique},
    './arcane-spark':require('../rules/arcane-spark'),'./arcane-ward':require('../rules/arcane-ward'),'./independent-candidate-skills':Skills,'../engine':E});
@@ -436,7 +440,11 @@ test('First Circle technique study pays the original early Mana reserve and surv
  const fail=dailyAttempt(day+2,'economy',false);A.equal(fail.source.manaSpent,1);A.equal(Study.privateVariations(s,p).length,0);
  restore(day+3);
  const success=dailyAttempt(day+3,'economy',true);
- const modes=Study.privateVariations(s,p);A.equal(modes.length,1);A.equal(modes[0].law.formula.mana,1);
+ const modes=Study.privateVariations(s,p);
+ A.equal(Study.historicalLearned(s,p,'arcane_spark','economy',s.world.minutes,success.seal).originalSourceHash,success.seal);
+ A.equal(Study.historicalLearned(s,p,'arcane_spark','economy',s.world.minutes,fail.seal),null);
+ A.equal(Study.historicalLearned(s,p,'arcane_spark','economy',success.source.endMinute-1,success.seal),null);
+ A.equal(modes.length,1);A.equal(modes[0].law.formula.mana,1);
  A.equal(modes[0].law.formula.castingDC,11);A.equal(modes[0].originalSourceHash,success.seal);
  A.equal(Study.privateStatus(s,p).length,2,'A variation is not a second copy of the ordinary learned spell');
  A.equal(Study.privateStatus(s,p).find(x=>x.techniqueId==='arcane_spark').originalSourceHash,success.source.baseTechniqueSeal);

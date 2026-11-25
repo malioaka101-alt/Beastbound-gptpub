@@ -93,15 +93,11 @@ function playerLearnedManuscript(s,id,mode,minute,seal,designId){
 }
 function learnedManuscript(s,p,id,mode,minute,seal,historical=false){
  const Study=require('./independent-original-basic-techniques');
- if(historical){
-  const row=Study.rows(p,'early').find(x=>x.seal===seal),q=row?.source;
-  if(!q||q.techniqueId!==id||(q.variationMode??null)!==mode||q.learned!==true||
-   !int(q.endMinute,0,minute)||row.seal!==hash(q)||
-   !require('./independent-original-discipline-preparation').verify(s,p,seal))return null;
-  return {originalSourceHash:seal,learnedAtMinute:q.endMinute};
- }
- const known=mode!==null?id==='arcane_spark'?Study.privateVariations(s,p).find(x=>x.variationMode===mode&&x.originalSourceHash===seal):null:
-  id==='qi_strike'?require('./independent-original-qi-strike').candidateStatus(s,p):Study.privateStatus(s,p).find(x=>x.techniqueId===id);
+ if(id==='arcane_spark'||id==='arcane_ward')
+  return Study.historicalLearned(s,p,id,mode,minute,seal);
+ // Qi has no reciprocal NPC manuscript study yet; retain the genuine
+ // original Qi owner for both current and historical property checks.
+ const known=id==='qi_strike'&&mode===null?require('./independent-original-qi-strike').candidateStatus(s,p):null;
  return known&&known.originalSourceHash===seal&&int(known.learnedAtMinute,0,minute)?known:null;
 }
 function manuscriptWrite(s,p,q,historical=false){
@@ -458,10 +454,7 @@ function manuscriptGuidance(s,id,mode,minute,reply){
   d.techniqueId!==id||(d.variationMode??null)!==(mode??null)||
   !prose(reply.text)||!prose(d.actualReading)||d.noAutomaticLearningOrRedistribution!==true)
   throw Error('Actual owned manuscript reading of the exact method required');
- const early= p.originalMaterialCustody?.rows?.find(x=>x.source.kind==='manuscript-write'&&x.source.manuscriptId===d.manuscriptId)?.source?.witness?.details?.learnedSourceHash;
- const prefix=early&&require('./independent-original-basic-techniques').rows(p,'early').some(x=>x.seal===early)?
-  replay(s,p,minute,true):null;
- const a=(prefix||replay(s,p,minute))?.manuscripts[d.manuscriptId];
+ const a=replay(s,p,minute,true)?.manuscripts[d.manuscriptId];
  if(!a||a.ownerId!==pc||!a.lastTransferSeal||a.techniqueId!==id||a.variationMode!==(mode??null)||
   a.creationSeal!==d.originalCreationSeal)
   throw Error('The actual manuscript was not owned by this learner at the reading');
