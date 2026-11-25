@@ -201,6 +201,22 @@ function approachProof(p,q,minute){
  return {distance:m.distance,elapsed,required,reference,contactAt:Q.make('elapsed','4000000'),
   noExtraWorldTime:true,noActivePowerOrImpactInference:true};
 }
+// A retreating animal follows the original ordinary four-second gait.
+// On this far-side lane its retreat brings it towards the stationary
+// individual. Contact occurs only at the completed rest-to-rest endpoint;
+// no early interception, damage-induced trajectory change or forced plan.
+function targetMotionProof(q,plan,centre){
+ if(q.movingTargetContact===undefined)return null;
+ const m=q.movingTargetContact,Q=require('./typed-quantity'),
+  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+ if(!m||Object.keys(m).sort().join('|')!=='actualClearRetreatLaneObservation|contactOnlyAtCompletedTrajectory|noEarlyContactOrImpulse'||
+  !prose(m.actualClearRetreatLaneObservation)||m.contactOnlyAtCompletedTrajectory!==true||
+  m.noEarlyContactOrImpulse!==true||plan!=='retreat'||q.approach!==undefined)
+  throw Error('Actual independently committed retreat and stationary endpoint contact required');
+ return {action:'retreat',distance:Q.make('distance','1000'),elapsed:Q.make('elapsed','4000000'),
+  targetCentreAfter:Q.add(centre,Q.make('distance','1000')),contactAt:Q.make('elapsed','4000000'),
+  noEarlyInterceptionOrExtraTime:true};
+}
 function contactWindowAt(s,actorId,e,pos,index){
  const a=candidateContactProfile(s,actorId),f=s.battle,
   d=e?.details,q=d?.independentQiContactOpportunity,
@@ -228,8 +244,9 @@ function contactWindowAt(s,actorId,e,pos,index){
   throw Error('Independent participant intersects the established encounter body or lies outside the supported lane');
  const p=require('../world/simulation').peek(s).emergentPeople.people[actorId.slice(9)],
   approach=approachProof(p,q,a.minute),travel=approach?n(approach.distance,'distance'):0n,
-  gap=centre-extent-sep-be,finalGap=gap-travel;
- if(finalGap<0n)throw Error('Independent approach would intersect the stationary target');
+  motion=targetMotionProof(q,q.movingTargetContact===undefined?null:require('./combat-agency').choose(s).plan,pos.separation),
+  gap=centre-extent-sep-be,finalGap=gap-travel-(motion?1000n:0n);
+ if(finalGap<0n)throw Error('Independent contact trajectory would intersect the target');
  if(finalGap>1000n)throw Error('Independent Qi Strike is outside the original one-metre local contact budget');
  if(q.difficultyContext!==undefined)require('./situational-difficulty').validate(q.difficultyContext);
  const end=Q.add(pos.elapsed,Q.make('elapsed','4000000')),
@@ -238,7 +255,7 @@ function contactWindowAt(s,actorId,e,pos,index){
   witnessHash:hash(e),index:d.index,actorCentre:q.actorCentre,actorBodyExtent:q.actorBodyExtent,
   targetCentre:pos.separation,targetBodyExtent:d.beastForwardExtent,
   clearance:Q.make('distance',finalGap),interval,profile:a,privateToGM:true,
-  ...(approach?{approach,contactCentre:Q.make('distance',centre-travel),initialClearance:Q.make('distance',gap)}:{stationaryOpportunityOnly:true}),requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
+  ...(approach?{approach,contactCentre:Q.make('distance',centre-travel),initialClearance:Q.make('distance',gap)}:motion?{targetMotion:motion,initialClearance:Q.make('distance',gap)}:{stationaryOpportunityOnly:true}),requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
 }
 const CANDIDATE_CHOICE='source-owned-independent-tactical-qi-choice-v2';
 // A private decision transition, not a command. The same original person,
@@ -288,12 +305,13 @@ function personalSnapshot(s,actorId){
 // Internal action owned by the tactical journal. Call only on the original
 // transaction scratch, after the shared stationary guard/hold preflight.
 // The enclosing event commits time; neither this owner nor replay ticks it.
-function resolveCandidateContact(s,event,pos,index){
+function resolveCandidateContact(s,event,pos,index,actualEnemyAction='hold'){
  const d=event?.details,q=d?.independentQiContactOpportunity,actorId=q?.actorId,
   f=s.battle,snapshot=f?.tacticalActions?.initial?.independentQiParticipant;
  if(!snapshot||snapshot.actorId!==actorId||
   f.tacticalActions.rows.slice(0,index-1).some(x=>x.source.intent!=='guard'||!x.source.result.independentQiContact)||
-  require('./combat-agency').choose(s).plan!=='hold')
+  actualEnemyAction!==(q?.movingTargetContact===undefined?'hold':'retreat')||
+  require('./combat-agency').choose(s).plan!==actualEnemyAction)
   throw Error('Original stationary independent contact commitment required');
  const window=contactWindowAt(s,actorId,event,pos,index),decision=choiceFor(s,window),
   a=window.profile,p=require('../world/simulation').peek(s).emergentPeople.people[actorId.slice(9)],
@@ -341,7 +359,7 @@ function linkedContact(s,row){
  if(matches.length!==1)return null;
  const f=matches[0],entry=f.tacticalActions?.rows?.[w.index-1],z=entry?.source;
  if(f.tacticalOpening.seal!==hash(f.tacticalOpening.source)||!z||entry.seal!==hash(z)||z.witnessHash!==hash(z.witness)||z.index!==w.index||z.openingSeal!==w.openingSeal||z.intent!=='guard'||
-  z.result?.enemyAction!=='hold'||z.witnessHash!==w.witnessHash||
+  z.result?.enemyAction!==(w.targetMotion?'retreat':'hold')||z.witnessHash!==w.witnessHash||
   !eq(z.result.independentQiContact,row)||!eq(z.witness.details.elapsed,
    require('./typed-quantity').subtract(z.result.position.elapsed,w.interval.elapsed)))return null;
  return {f,z};
@@ -368,11 +386,15 @@ function replayCandidateContact(s,p,row,owner,energy,priorEnd){
   !require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-qi').allowed)return null;
  const d=link.z.witness.details,opp=d.independentQiContactOpportunity;
  const approach=approachProof(p,opp,a.minute),travel=approach?Q.validate(approach.distance):0n,
-  gap=Q.validate(w.actorCentre)-Q.validate(w.actorBodyExtent)-Q.validate(w.targetCentre)-Q.validate(w.targetBodyExtent),finalGap=gap-travel;
+  motion=targetMotionProof(opp,link.z.result.enemyAction,w.targetCentre),
+  gap=Q.validate(w.actorCentre)-Q.validate(w.actorBodyExtent)-Q.validate(w.targetCentre)-Q.validate(w.targetBodyExtent),finalGap=gap-travel-(motion?1000n:0n);
  if(approach?(!eq(w.approach,approach)||!eq(w.contactCentre,Q.make('distance',Q.validate(w.actorCentre)-travel))||
   !eq(w.initialClearance,Q.make('distance',gap))||w.stationaryOpportunityOnly!==undefined||
   !eq(q.actorCentreAfter,q.decision.source.accepted?w.contactCentre:w.actorCentre)||q.actorBefore.wounds.some(n=>n>0)):
-  (w.approach!==undefined||w.stationaryOpportunityOnly!==true||q.actorCentreAfter!==undefined))return null;
+  (w.approach!==undefined||q.actorCentreAfter!==undefined||
+   (motion?(!eq(w.targetMotion,motion)||w.stationaryOpportunityOnly!==undefined||!eq(w.initialClearance,Q.make('distance',gap))||
+    !eq(link.z.result.position.separation,motion.targetCentreAfter)||link.z.result.decision?.plan!=='retreat'||link.z.result.beastCost!==1):
+    (w.targetMotion!==undefined||w.stationaryOpportunityOnly!==true))))return null;
  if(opp.actorId!==a.actorId||opp.targetId!==w.targetId||opp.originalPresenceHash!==a.shiftHash||
   opp.originalCombatEntrySeal!==a.originalEntrySeal||opp.learnedTechniqueSource!==a.source||
   !eq(opp.actorCentre,w.actorCentre)||!eq(opp.actorBodyExtent,w.actorBodyExtent)||
