@@ -164,7 +164,8 @@ test('Scoped Gate and route circulation earns all nine degrees from actual press
  const form=(sequence,independent=false)=>({pressureSequence:sequence,actualPressureTransitionObservation:prose,
   unassistedPressureTransitions:true,noAdditionalAnatomyOrExternalOutput:true,
   ...(independent?{independentlyDesignedPressureSequence:true,actualIndependentPressureDesignObservation:prose}:{})});
- const context={operation:{version:2,observation:prose,factors:[{axis:'precision',level:'minor-obstacle',reason:'A changed observed fine-control requirement challenges the same internal circulation pattern.'}]}};
+ const prepared={operation:{version:2,observation:prose,factors:[{axis:'preparation',level:'minor-advantage',reason:'Actual familiar preparation supports the same bounded personal pressure return.'}]}};
+ const context={operation:{version:2,observation:prose,factors:[...prepared.operation.factors,{axis:'precision',level:'minor-obstacle',reason:'A changed observed fine-control requirement challenges the same internal circulation pattern.'},{axis:'timing',level:'minor-advantage',reason:'An actual uninterrupted timing window supports this individual controlled return.'}]}};
  const choose=(die=20)=>{for(let seed=1;seed<100000;seed++){const rng={rngState:seed},d=C.die(rng,100),roll=C.die(rng,20);if(d<=59&&roll===die){get().rngState=seed;return;}}throw Error('fixture seed');};
  function fund(cost){while(energy()<cost){
   const day=Math.floor(s.world.minutes/1440)+1;s.world.minutes=day*1440;
@@ -188,11 +189,11 @@ test('Scoped Gate and route circulation earns all nine degrees from actual press
   A.equal(profile(kind).adaptationSourceSeals.includes(a.seal),true);
   const b=act(kind,3,form([1,3,2,3,1]));A.equal(b.source.qiSpent,11);A.equal(profile(kind).degree,7);
   A.equal(profile(kind).integrationSourceSeals.includes(b.seal),true);
-  const pattern=form([1,2,1,3,2,1],true),c=act(kind,3,pattern);
-  A.equal(c.source.qiSpent,10);A.equal(profile(kind).degree,8);A.equal(profile(kind).innovationSourceSeals.includes(c.seal),true);
+  const pattern={...form([1,2,1,3,2,1],true),difficultyContexts:prepared},c=act(kind,3,pattern);
+  A.equal(c.source.qiSpent,10);A.equal(c.source.check.degree,'exceptional',kind+' initial innovation');A.equal(profile(kind).degree,8);A.equal(profile(kind).innovationSourceSeals.includes(c.seal),true);
   const same=act(kind,3,pattern);A.equal(profile(kind).degree,8);
   const peak=act(kind,3,{...pattern,difficultyContexts:context});
-  A.equal(profile(kind).degree,9);A.deepEqual(profile(kind).peakProof,[c.seal,peak.seal]);
+  A.equal(peak.source.check.degree,'exceptional',kind+' changed-condition result');A.equal(profile(kind).degree,9,kind+' peak proof');A.deepEqual(profile(kind).peakProof,[c.seal,peak.seal]);
   A.equal(Circulation.profiles(get(),peak.source.startMinute).find(x=>x.scope.application===kind).degree,8);
   A.equal(profile(kind).verifiedPressure,3);A.equal(profile(kind).currentlyApplicable,true);
   A.equal(peak.source.check.degree,'exceptional');A.ok(peak.source.check.dc>=c.source.check.dc);
