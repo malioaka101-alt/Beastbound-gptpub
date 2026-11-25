@@ -645,7 +645,7 @@ test('Eighth research requires connected Astral mastery and fresh authorised ori
   Core.event(s,'story',phrase,{origin:Control.WITNESS,actorId,location:'crossing',application,
    formationSeal:formed.sourceHash,architectureScope:formed.architecture.scope,mode:'basic',load:1,
    controlOrder:[sp.roles[0],sp.roles[1],sp.roles[0]],interference:'baseline',unassisted:true,noNewStructureSpellOrExternalEffect:true,
-   actualCountertest:phrase,actualLoadBoundary:phrase,actualIdentityContinuityThroughout:phrase,actualDisconnectedState:phrase,
+   actualCountertest:phrase,actualLoadBoundary:phrase,actualIdentityContinuityThroughout:phrase,actualDisconnectedState:phrase,actualRoleResponses:phrase,actualRestorationToBaseline:phrase,
    astralLayerOriginHash:layer.originHash,identityActorId:actorId,noTransitOrSoulControl:true,noAutomaticAstralEffect:true,
    ...Object.fromEntries(sp.observations.map(k=>[k,phrase]))});
   A.equal(owner.controlWork(s,{actorId,witnessIndex:s.log.length-1}).completed,true);
