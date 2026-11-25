@@ -12,7 +12,7 @@ const Crypto=require('node:crypto'),E=require('../engine.js'),
  Pocket=require('./rift-pocket-architecture'),Adapt=require('./rift-adaptation');
 const SOURCE='earned-selected-realm-walking-vii-v1',
  ROUTE='gm-witnessed-actual-realm-passage-and-return-v1';
-const Local=require('./rift-shared-original-local-spatial-law');
+const Local=require('./rift-shared-original-local-spatial-law'),Exterior=require('./rift-shared-original-exterior-sense');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const int=(x,a=0,b=1000000000)=>Number.isInteger(x)&&x>=a&&x<=b;
 const id=x=>typeof x==='string'&&/^[a-z][a-z0-9_-]{3,65}$/.test(x);
@@ -116,6 +116,11 @@ function verify(s){
    a.wounded!==(a.check.degree==='severe failure')||
    a.woundSeverity!==(a.wounded?2:0))
    return false;
+  if(s.mechanicsVersion===2&&!Local.walkWindow(q,a.kind,a.minute,a.minutes))return false;
+  if(a.walkProtocol!==undefined||a.pressureSnapshot!==undefined||a.routeSourceSeal!==undefined){
+   if(s.mechanicsVersion!==2||a.walkProtocol!==1||a.routeSourceSeal!==t.routeSeal)return false;
+   try{if(a.pressureSnapshot?.worldSeed!==Realm.peek(s)?.worldSeed||a.pressureSnapshot?.day!==Math.floor(a.minute/1440)||Local.pressureIdentity(a.pressureSnapshot)!==a.riskSourceHash||Local.pressureAdjust(a.pressureSnapshot)!==a.riskAdjustment)return false;}catch{return false;}
+  }
   if(a.kind==='prepare'){
    if(active||prep?.success)return false;
    prep=a;
@@ -138,7 +143,8 @@ function verify(s){
   (!!first)!==!!s.player?.rift?.realmWalkingProof||
   (first&&(s.player.rift.step<7||
    s.player.rift.realmWalkingProof?.source!==SOURCE||
-   s.player.rift.realmWalkingProof?.firstEntrySeal!==first))||
+   s.player.rift.realmWalkingProof?.firstEntrySeal!==first||
+   (s.mechanicsVersion===2&&s.player.rift.realmWalkingProof?.earnedMinute!==t.attempts.find(x=>x.seal===first)?.source.minute+t.attempts.find(x=>x.seal===first)?.source.minutes)))||
   (active&&s.world.planeId!==q.planeId)||
   (!active&&s.world.planeId&&s.world.planeId!=='mortal'))
   return false;
@@ -150,7 +156,9 @@ function check(s,q,kind,minutes,baseDc,cost){
   throw Error('Real physical Stamina and living human capacity are required for this dangerous route');
  const start=s.world.minutes,attr=C.int(s.player.attributes.int,'earned Int',1,30),
   rank=C.int(s.player.skills.arcana.rank,'earned Arcana',0,5),
-  modifier=Math.floor((attr-10)/2)+2*rank,r=pressure(s),
+  modifier=Math.floor((attr-10)/2)+2*rank,candidate=s.mechanicsVersion===2,
+  snapshot=candidate?Exterior.snapshot(Realm.peek(s),Math.floor(start/1440)):null,
+  r=candidate?{risk:Local.pressureAdjust(snapshot),seal:Local.pressureIdentity(snapshot)}:pressure(s),
   dc=Local.walkSpec(kind,minutes,r.risk,attr,rank).dc;
  const outcome=C.check(s,{modifier,dc,label:'Real chosen realm passage — '+kind});
  const event=structuredClone(s.log.at(-1)),
@@ -160,6 +168,7 @@ function check(s,q,kind,minutes,baseDc,cost){
  return {origin:SOURCE,kind,routeId:q.routeId,minute:start,minutes,
   staminaSpent:cost,attributeScore:attr,skillRank:rank,modifier,
   riskAdjustment:r.risk,riskSourceHash:r.seal,dc,
+  ...(candidate?{walkProtocol:1,routeSourceSeal:s.table.realm.riftRouteSources[q.routeId].seal,pressureSnapshot:snapshot}:{}),
   check:structuredClone(outcome),rollEvent:event,
   rollEventHash:hash(event),roll:outcome.roll,success:outcome.success,
   wounded,woundSeverity:wounded?2:0};
@@ -174,7 +183,7 @@ function prepare(s,p={}){
   throw Error('Conflicting original route or an already earned preparation cannot be replaced');
  if(old&&!verify(s))throw Error('Earlier original route receipts are inconsistent');
  const {q,rec}=route(s,p.routeId,!old),minutes=p.minutes??90;
- if(s.world.minutes<q.openMinute||s.world.minutes+minutes>=q.closesMinute)
+ if(!Local.walkWindow(q,'prepare',s.world.minutes,minutes))
   throw Error('Actually witnessed route will not remain open throughout genuine preparation');
  const a=check(s,q,'prepare',minutes,18,4),
   t=old||{origin:SOURCE,routeId:q.routeId,routeSeal:rec.seal,
@@ -199,7 +208,7 @@ function enter(s,p={}){
  if(!pre?.success||t.routeId!==p.routeId||t.active)
   throw Error('A genuinely successful and independently witnessed route preparation is required');
  const {q}=route(s,p.routeId);
- if(s.world.minutes<q.openMinute||s.world.minutes+10>=q.closesMinute)
+ if(!Local.walkWindow(q,'enter',s.world.minutes,10))
   throw Error('Previously observed selected portal opening is now closed');
  const a=check(s,q,'enter',10,19,5),
   receipt={origin:SOURCE,source:a,seal:hash(a)};
@@ -231,7 +240,7 @@ function returnToAnchor(s,p={}){
  const t=ledger(s),a=t.active,{q}=route(s,p.routeId);
  if(a.routeId!==q.routeId||a.planeId!==q.planeId)
   throw Error('A guessed alternative plane or return coordinate cannot become a safe route');
- if(s.world.minutes+10>=q.closesMinute)
+ if(!Local.walkWindow(q,'return',s.world.minutes,10))
   throw Error('Original return opening is closed; new separately witnessed emergency route mechanics are needed');
  if(s.battle||s.encounter||s.table?.combatants?.player?.status!=='ok')
   throw Error('Foreign-realm injury or active conflict cannot be skipped by calling safe return');
@@ -256,6 +265,8 @@ function status(s){
   returnRouteId:a?.routeId||null,
   lastMortalAnchor:a?.mortalAnchor||null,
   requiresRealReturn:true,noUniversalPortal:true,
+  ...(s.mechanicsVersion===2&&t?{routeScope:Local.walkScope(route(s,t.routeId).q,t.attempts,s.world.minutes,t.preparation?.success,a)}:{}),
   note:'Only an individually witnessed specific open route allows real foreign-plane presence; no other location or portal is inferred'};
 }
-module.exports={SOURCE,ROUTE,verify,status,prepare,enter,returnToAnchor,isInside,route};
+const run=(s,p,fn)=>s.mechanicsVersion===2?C.atomic(s,t=>fn(t,p)):fn(s,p);
+module.exports={SOURCE,ROUTE,verify,status,prepare:(s,p)=>run(s,p,prepare),enter:(s,p)=>run(s,p,enter),returnToAnchor:(s,p)=>run(s,p,returnToAnchor),isInside,route};

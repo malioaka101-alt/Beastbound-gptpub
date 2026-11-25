@@ -95,7 +95,7 @@ function replay(s,p){
    a.routeId!==q.routeId||a.routeSeal!==rec.seal||
    !['prepare','enter','return'].includes(a.kind)||!int(a.minute,last,s.world.minutes)||
    a.day!==Math.floor(a.minute/1440)||!duration(a.kind,a.plannedMinutes)||
-   a.minute<q.openMinute||a.minute+a.plannedMinutes>=q.closesMinute||
+   !Law.walkWindow(q,a.kind,a.minute,a.plannedMinutes)||
    a.site!=='ruins'||!witnessValid(p,a,q)||a.witnessHash!==hash(a.witness)||used.has(a.witnessHash)||
    a.pressure?.day!==a.day||a.pressure.worldSeed!==w.worldSeed||a.pressureHash!==hash(a.pressure)||
    a.riskAdjustment!==Law.pressureAdjust(a.pressure)||
@@ -131,7 +131,7 @@ function replay(s,p){
   if(!eq(a.activeAfter,active))return null;
   used.add(a.witnessHash);
  }
- return {prepared:prepared?.seal??null,active,first,end:last,routeId:q.routeId};
+ return {prepared:prepared?.seal??null,active,first,end:last,routeId:q.routeId,route:q};
 }
 function verify(s,p){try{return replay(s,p)!==null;}catch{return false;}}
 function work(s,{actorId,routeId,witnessIndex,minutes,...extra}={},kind){
@@ -156,7 +156,7 @@ function work(s,{actorId,routeId,witnessIndex,minutes,...extra}={},kind){
   {rec,q}=Walk.route(s,routeId,!old,old?.routeArchive??null),
   plannedMinutes=minutes??(kind==='prepare'?90:10);
  if(old&&old.routeId!==routeId||minute<base.minute||minute<state.end||
-  minute<q.openMinute||minute+plannedMinutes>=q.closesMinute||
+  !Law.walkWindow(q,kind,minute,plannedMinutes)||
   (kind==='return'?(!state.active||state.active.planeId!==q.planeId):
    (state.active||s.world.location!==site||!present?.presence||
     (kind==='prepare'?!!state.prepared:!state.prepared))))
@@ -199,6 +199,7 @@ function privateStatus(s,p){
  const state=replay(s,p);if(!state)throw Error('Original independent realm journey altered');
  return {privateToGM:true,earnedStep:state.first?7:6,originalFirstEntrySeal:state.first,
   prepared:!!state.prepared,active:state.active,planeId:state.active?.planeId??'mortal',
+  ...(s.mechanicsVersion===2?{routeScope:Law.walkScope(state.route,p.originalRiftRealmJourney.rows,s.world.minutes,state.prepared,state.active)}:{}),
   returnNotGuaranteed:true,noUniversalPortal:true};
 }
 const run=(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k);

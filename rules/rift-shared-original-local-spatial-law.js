@@ -30,4 +30,31 @@ function walkSpec(kind,minutes,risk,attribute,rank){
   modifier:Math.floor((attribute-10)/2)+2*rank,stamina:kind==='enter'?5:4,minutes};
 }
 
-module.exports=Object.freeze({pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,adaptationSpec,walkSpec,strainAdded,pocketStrainAdded});
+// The original strict closing boundary applies to the full operation.
+function walkWindow(q,kind,minute,minutes){
+ const duration=kind==='prepare'?Number.isSafeInteger(minutes)&&minutes>=45&&minutes<=240:['enter','return'].includes(kind)&&minutes===10;
+ return !!(q&&duration&&Number.isSafeInteger(minute)&&Number.isSafeInteger(q.openMinute)&&Number.isSafeInteger(q.closesMinute)&&minute>=q.openMinute&&minute+minutes<q.closesMinute);
+}
+// Only called on verified owner histories; no universal travel ability,
+// extra resource or numerical mastery benefit inferred from a crossing.
+function walkScope(q,rows,minute,prepared,active){
+ const completed=[],directions={enter:[],return:[]};let arrival=null;
+ for(const row of rows){
+  const a=row.source,end=a.minute+(a.actualMinutes??a.minutes);
+  if(end>minute||a.accepted===false||!a.check?.success)continue;
+  if(a.kind==='enter'){
+   arrival={sourceSeal:row.seal,completedMinute:end,risk:a.riskAdjustment};
+   directions.enter.push(arrival);
+  }else if(a.kind==='return'&&arrival){
+   const back={sourceSeal:row.seal,completedMinute:end,risk:a.riskAdjustment};
+   directions.return.push(back);
+   completed.push({entrySeal:arrival.sourceSeal,returnSeal:row.seal,arrivedMinute:arrival.completedMinute,returnedMinute:end});
+   arrival=null;
+  }
+ }
+ return {routeId:q.routeId,planeId:q.planeId,openMinute:q.openMinute,closesMinute:q.closesMinute,
+  entryWindowAvailable:!!prepared&&!active&&walkWindow(q,'enter',minute,10),
+  returnWindowAvailable:!!active&&walkWindow(q,'return',minute,10),
+  testedDirections:directions,completedExcursions:completed,noUniversalPortal:true};
+}
+module.exports=Object.freeze({pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,adaptationSpec,walkSpec,walkWindow,walkScope,strainAdded,pocketStrainAdded});
