@@ -159,6 +159,38 @@ for(const route of ['independent','capability']){
    const lesson=pupil.table.npcConversations.records.find(x=>x.npcId==='sera');
    A.throws(()=>require('../rules/disciplines').witnessedTheory(pupil,'meridian','sera',lesson.worldMinute-1),/actual witnessed relevant/);
   }
+  // Existing public school practice is a practical source, not an
+  // institutional membership or a magical technique license.
+  {
+   const student=structuredClone(trained),Civic=require('../rules/world-practice'),original=structuredClone(student.log.at(-1));
+   if(student.world.location!=='crossing')Places.travel(student,{destinationId:'crossing',minutes:75,journey:'The existing nearby settlement road is traversed without new hazards in this isolated source assessment.',uncontested:true});
+   function ready(qi,sta){for(let i=0;i<8&&(student.player.qi<qi||student.player.stamina<sta);i++)U.sleep(student,{hours:8});A.ok(student.player.qi>=qi&&student.player.stamina>=sta);}
+   function high(z){for(let seed=1;seed<100000;seed++){const rng={rngState:seed};if(C.die(rng)===20){z.rngState=seed;return;}}throw Error('No controlled high draw');}
+   ready(1,4);high(student);
+   const job={id:'reedbank_qi_flow',minutes:60,approach:'Measure the local embankment and perform a safe bounded circulation inspection through the actual opened Lower Gate.'};
+   const work=Civic.practice(student,job);A.ok(work.success);A.ok(['strong','exceptional'].includes(work.check.degree));
+   ready(1,4);high(student);const trainedSchool=Civic.practice(student,{...job,minutes:75,schoolId:'gate_rope_lift'});
+   A.equal(trainedSchool.personallyPractisedMethod,true);
+   A.equal(Civic.earnedSchoolApplication(student,'gate_rope_lift'),true);
+   const proof=student.table.realm.culturalPractice.schoolProofs.gate_rope_lift;
+   ready(3,2);const choice={traditionId:'gate_rope_lift',originalReportHash:proof.report.receiptHash,actualApplicationObservation:'The previously demonstrated safe gate-return and load-control practice informs this harmless contact rehearsal without projecting extra force.'};
+   C.event(student,'story',original.text,{...original.details,location:student.world.location,schoolApplication:choice});
+   const args={route,witnessIndex:student.log.length-1};
+   const falseSource=structuredClone(student);falseSource.log[args.witnessIndex].details.schoolApplication.originalReportHash='0'.repeat(64);
+   const frozen=JSON.stringify(falseSource);A.throws(()=>Qi.learn(falseSource,args),/prior personal school practice/);A.equal(JSON.stringify(falseSource),frozen);
+   const solo=structuredClone(student);delete solo.log[args.witnessIndex].details.schoolApplication;
+   high(student);solo.rngState=student.rngState;
+   const one=Qi.learn(student,args),two=Qi.learn(solo,args);
+   A.equal(one.learned,true);A.equal(two.learned,true);A.equal(one.check.roll,two.check.roll);A.equal(one.check.modifier,two.check.modifier+1);
+   A.equal(one.schoolGuidance.traditionId,'gate_rope_lift');A.equal(one.schoolGuidance.noAutomaticLearning,true);A.equal(student.player.qi,solo.player.qi);
+   A.equal(Qi.candidateLearned(student).route,'capability');
+   // The original report is retained in the learning receipt itself, not
+   // another school rank, and survives the rolling civic journal.
+   student.table.realm.culturalPractice.reports=[];A.equal(Qi.candidateLearned(student).route,'capability');
+   const forged=structuredClone(student),attempt=forged.table.meridianQiStrikeStudy.candidateAttempts.at(-1);
+   attempt.source.school.report.receipt.check.roll=1;attempt.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(attempt.source)).digest('hex');
+   A.throws(()=>Qi.candidateLearned(forged),/prior personal school practice/);
+  }
   study=Qi.learn(trained,{route,witnessIndex:trained.log.length-1});
   A.equal(trained.world.minutes,start+15);A.equal(trained.player.stamina,staminaBefore-1);
   A.equal(Qi.candidateLearned(trained).route,'capability');
