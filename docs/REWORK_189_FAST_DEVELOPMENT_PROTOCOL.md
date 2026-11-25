@@ -63,3 +63,35 @@ test gate with the existing campaign-safe v1 paths.
 ## Full progression reporting and implementation
 
 Follow the integrated stages and mastery directive in D15 (24 November 2026). Count named intermediate stages within the parent discipline's coverage, show actual dependency/branch placement, and keep stage-scoped mastery and active functions attached to those owners. The 55-entry five-discipline inventory replaces the 40-major-stage-only headline; distinguish implemented, tested and unverified entries. Retain all 36 intermediate stages across the twelve source paths and the nine mastery degrees. Carry this through each remaining batch and the depth/parity review before P6 acceptance.
+
+
+## Scope and complexity discipline — 25 November 2026
+
+User direction: ensure Beastbound is not over-engineered. Keep world and
+power-system depth; minimize implementation and turn-resolution complexity.
+Apply this as a constraint on the existing approved roadmap, not a replacement
+roadmap or a new subsystem.
+
+- Prioritize missing playable outcomes and substantial original owner gaps.
+  Stop adding bespoke procedures, counters, receipt formats, readiness views
+  or mastery variants merely to distinguish minor ways of doing the same thing.
+- Use existing attributes, potential, learned capabilities, conditions,
+  resources and original action resolution. Let natural player/NPC approaches
+  affect relevant context or difficulty when justified; no mandatory typed
+  sequence, questionnaire, special trial or extra roll for ordinary actions.
+- Preserve all established disciplines, integrated stages, nine scoped mastery
+  degrees, individual variation and source integrity. Equivalent demonstrated
+  competence counts; do not demand a separate exercise per degree or method.
+  Do not require peak mastery to advance unless the original law requires it.
+- Reuse authoritative state and ordinary scene evidence. Detailed assessment
+  is reserved for genuinely novel, high-consequence or uncertain operations;
+  only display actionable player-known information. Avoid parallel ledgers,
+  redundant replay/projection, duplicate validation and excessive status views.
+- Before adding more P6 breadth, review existing functionality for actual
+  missing outcomes, excessive restrictions, redundant work and genuine
+  compatibility problems. Fix real blockers in a consolidated package. Do
+  not delete verified mechanics or loosen safety, consent, ownership,
+  conservation, replay or final acceptance requirements without review.
+- Move through remaining P6 requirements to P7/P8 rather than expanding every
+  possible individual variation. Preserve the technique milestone approval
+  gate and P9 exact-head integrated verification. No live changes.
