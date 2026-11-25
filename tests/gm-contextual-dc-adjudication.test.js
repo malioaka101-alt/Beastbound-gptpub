@@ -191,3 +191,21 @@ function homestead(){
  A.ok(accepted&&declined,'Actual separately generated consenting and refusing family members required');
 }
 console.log('GM contextual DC: quoted scene evidence, original source baseline, bounded judgment, no-roll mundane scope, owner authority and replay passed');
+
+// Actual witnessed-story quote is valid on replay; exact original time and
+// event contents are required, and duplicate native axes remain rejected.
+{
+ const s=story(E.newGame({seed:835239,name:'Observed Context'}));s.mechanicsVersion=2;
+ const text='The measured reference is visible through the present open observation window.';
+ s.log.push({type:'story',text,day:E.day(s),time:E.clock(s),details:{location:s.world.location}});
+ const input={version:2,kind:'adjust',observation:'The current visible reference affects the practical observation uncertainty.',factors:[{axis:'visibility',level:'minor-advantage',source:'observed-story',eventIndex:s.log.length-1,quote:text,reason:'The actual reference is visible without additional searching or obstruction.'}]};
+ const proof=GM.witness(s,input),minute=s.world.minutes;
+ A.equal(GM.fixedProof(proof,{minute,location:s.world.location,baseDC:12,dc:9}),true);
+ const bad=structuredClone(proof);bad.factors[0].sourceEvent.time='00:01';bad.factors[0].sourceEventHash=require('node:crypto').createHash('sha256').update(JSON.stringify(bad.factors[0].sourceEvent)).digest('hex');
+ A.throws(()=>GM.verifyContextual(bad,minute),/contextual difficulty source quote/);
+ const D=require('../rules/situational-difficulty'),q={situationalProtocol:1,witness:{details:{difficultyContexts:{operation:proof.context}}}};
+ A.equal(D.witnessed(12,q,true),9);A.equal(D.witnessed(12,{witness:q.witness},true),12);
+ A.throws(()=>D.witnessed(12,q,false),/candidate/);A.throws(()=>D.witnessed(null,q,true),/uncertain/);
+ const duplicate=structuredClone(q);duplicate.witness.details.difficultyContexts.operation.factors[0].axis='environmental-stress';
+ A.throws(()=>D.witnessed(12,duplicate,true),/duplicate native/);
+}

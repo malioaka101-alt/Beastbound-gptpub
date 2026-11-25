@@ -21,7 +21,7 @@ function fixture(score=9){
  const NL=load('../rules/body-shared-original-nerve-sense',{'./core':Core,'./capability-response':R});
  const Web=load('../rules/meridian-web-capability',{'node:crypto':Crypto,'./core':Core,'../engine':E,'./capability-response':R,'./meridian-shared-original-web':require('../rules/meridian-shared-original-web')});
  let nerve,living;const ctrl={history:true},dailyProofs=new Map();
- const deps={'node:crypto':Crypto,'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
+ const deps={'node:crypto':Crypto, './situational-difficulty':require('../rules/situational-difficulty'),'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
  './independent-original-discipline-preparation':{verify:()=>true,chance:()=>59,candidateUsedDay:p=>Math.max(5,p.originalBodyNerveSenseFour?.lastAttemptDay??-1,p.originalBodyLivingPhysiques?.lastAttemptDay??-1,p.originalBodyLivingPhysiques?.expressions?.at(-1)?.source?.day??-1)},
  './independent-original-body-organ-cycle-three':{verify:()=>true},'./body-nerve-sense':NpcNervePC,'./body-living-physiques':PhysPC,'./body-shared-original-nerve-sense':NL,'./body-shared-original-living-physique':PhysLaw,
  '../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>ctrl.history},'../world/lived-places':{location:()=>({biome:'settlement'})},
@@ -258,4 +258,16 @@ test('Retained private mapped tissue work remains local, rotates functions, repa
  A.equal(daily(),null);phys().wounds=[0,0,0];const repair=daily();A.equal(repair.operation,'tissue-care');A.equal(repair.tissueId,'local_fascia');A.ok(tissue('local_fascia').strain<injured);
  A.equal(rec().formationSourceHash,stage);A.equal(get().originalBodyLivingPhysiques.cycles[6].physiology.load,null);A.equal(get().originalBodyLivingPhysiques.cycles[6].tissues[0].points,0);
  A.equal(JSON.stringify(get().originalBodyOrganCycleThree),organ);A.equal(s.rations,1);A.equal(s.foodDebits.length,0);
+});
+
+const externalContext=level=>({operation:{version:2,observation:'Actual local time constraints alter the uncertainty of this otherwise feasible operation.',factors:[{axis:'time-pressure',level,reason:'The observed available work window makes precise execution more or less demanding.'}]}});
+test('Independent Body work resolves external time conditions with the same paid biological trial',()=>{
+ const {s,get,living,act,next}=fixture();
+ act(6,'map');next();const baseline=structuredClone(s);
+ const run=level=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,structuredClone(baseline));
+  act(6,'work','success',{observedLoadMinutes:15,difficultyContexts:externalContext(level)});return structuredClone(get().originalBodyLivingPhysiques.sessions.at(-1).source);};
+ const easy=run('minor-advantage'),hard=run('substantial-obstacle');
+ A.equal(easy.situationalProtocol,1);A.equal(hard.check.dc-easy.check.dc,11);A.equal(easy.choice,hard.choice);A.equal(easy.check.roll,hard.check.roll);A.equal(easy.staminaSpent,hard.staminaSpent);
+ A.equal(living.verify(s,get()),true);
+ const forged=structuredClone(get()),r=forged.originalBodyLivingPhysiques.sessions.at(-1);r.source.situationalProtocol=2;r.seal=hash(r.source);A.equal(living.verify(s,forged),false);
 });

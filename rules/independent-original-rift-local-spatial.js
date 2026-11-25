@@ -174,6 +174,7 @@ function replay(s,p,base){
   if(q.storageDesignProtocol!==undefined&&(!candidate||q.kind!=='pocket'||q.storageDesignProtocol!==1||q.weaveEnvelopeProtocol!==1))return null;
   if(q.constructionDesignProtocol!==undefined&&(!candidate||q.kind!=='weave'||q.weaveEnvelopeProtocol!==1||q.constructionDesignProtocol!==1))return null;
   const rng={rngState:q.rngBefore},sp=mode(p,state,q,prior);
+  if(sp&&q.situationalProtocol!==undefined)sp.dc=require('./situational-difficulty').witnessed(sp.dc,q,candidate);
   if(!sp||q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance)||
    q.riskAdjustment!==Law.pressureAdjust(q.pressure)||q.supportSeal!==sp.supportSeal||
    q.mitigation!==sp.mitigation||!eq(q.weaveControl,sp.weaveControl)||!eq(q.constructionDesignResolution,sp.constructionDesignResolution)||!eq(q.storageDesignResolution,sp.storageDesignResolution)||!eq(q.regulationDesignResolution,sp.regulationDesignResolution)||!eq(q.masteryControl,sp.masteryControl)||!eq(q.referenceResolution,sp.referenceResolution)||q.staminaBefore<sp.stamina)return null;
@@ -324,6 +325,9 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},kind){
  if(candidate&&kind==='pocket'&&q.witness.details.storageDesign!==undefined)q.storageDesignProtocol=1;
  const sp=mode(p,state,q,l.sessions);
  if(!sp)throw Error('Actual established route control and bounded measured reference pattern required');
+ if(candidate&&witness.details?.difficultyContexts!==undefined){
+  const D=require('./situational-difficulty');Object.assign(q,D.protocol(witness.details,candidate));sp.dc=D.witnessed(sp.dc,q,candidate);
+ }
  if(body.stamina<sp.stamina)throw Error('Real original Combat Stamina required for spatial action');
  if(kind==='pocket'&&!Custody.canConsume(s,p,witness.details.materials))throw Error('Actually held compatible physical pocket construction materials required');
  const rngBefore=p.rngState,chance=Early.chance(p),choice=Core.die(p,100),accepted=choice<=chance,

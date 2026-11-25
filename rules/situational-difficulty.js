@@ -38,4 +38,22 @@ function forActor(d,actor){
  for(const v of Object.values(c))validate(v);
  return c[actor];
 }
-module.exports=Object.freeze({derive,validate,forActor});
+// Candidate native witnessed checks opt in explicitly. An unmarked
+// historical receipt retains its original resolution even if its story
+// happened to contain a context field. No additional proof ledger or die.
+function witnessed(base,q,candidate){
+ if(q.situationalProtocol===undefined)return base;
+ if(!candidate||q.situationalProtocol!==1||q.offscreenOpportunity!==undefined||!q.witness||!Number.isInteger(base))
+  throw Error('Actual candidate witnessed uncertain operation required for situational resolution');
+ const context=forActor(q.witness.details,'operation');
+ if(!context||!context.factors.length)throw Error('Actual operation context required');
+ // Native pressure, stability, strain, bodily load and resistance already
+ // belong to the source owner. Do not count these again as generic context.
+ const external=new Set(['visibility','information-quality','time-pressure']);
+ if(context.factors.some(x=>!external.has(x.axis)))throw Error('Context must describe independent external information or time conditions, not duplicate native resistance');
+ return derive(base,context).dc;
+}
+function protocol(details,candidate){
+ return candidate&&details?.difficultyContexts!==undefined?{situationalProtocol:1}:{};
+}
+module.exports=Object.freeze({derive,validate,forActor,witnessed,protocol});

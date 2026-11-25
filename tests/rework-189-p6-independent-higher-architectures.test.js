@@ -28,7 +28,7 @@ function fixture(system,{intelligence=20}={}){
  const Web=load('../rules/meridian-web-capability',{'node:crypto':Crypto,'./core':Core,'../engine':E,'./capability-response':R,'./meridian-shared-original-web':require('../rules/meridian-shared-original-web')});
  const ref={planeId:'mortal',domain:'origin-pattern'},actualLaw=Arcane.originalLaw(s,ref),topology={nodes:['anchor-a','anchor-b','anchor-c'],edges:[['anchor-a','anchor-b'],['anchor-a','anchor-c'],['anchor-b','anchor-c']],interfaceNode:'anchor-a'};
  let owner,EarlyNight;const ctrl={history:true};
- const deps={'node:crypto':Crypto,'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./build':Build,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
+ const deps={'node:crypto':Crypto, './situational-difficulty':require('../rules/situational-difficulty'),'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./build':Build,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
  './independent-original-discipline-preparation':{chance:()=>59,candidateUsedDay:p=>Math.max(5,p[key]?.sessions?.findLast(x=>[owner.ORIGIN,'candidate-independent-arcane-structural-control-v1'].includes(x.source.origin))?.source.day??-1)},
  './first-stage-senses':require('../rules/first-stage-senses'),'./independent-original-arcane-matrix-three':{ORIGIN:origin,verify:()=>true},'./independent-original-soul-lattice-three':{verify:()=>true},
  './independent-arcane-tissue-source':Tissue,'./arcane-dynamic-architecture':Dynamic,'./arcane-higher-circles':Arcane,'./soul-higher-architecture':Soul,'./soul-ethical-applications':require('../rules/soul-ethical-applications'),'./higher-architecture-shared-original-law':Law,
@@ -1364,4 +1364,17 @@ test('Arcane independent compound acquisition and adverse recovery use original 
  const recovered=paid('integrated',3,[1,3,1,3,2,1],compound);A.equal(recovered.source.check.degree,'exceptional');A.equal(recovered.source.plan.command,0);A.equal(profile().degree,7);A.equal(profile().currentlyApplicable,true);A.deepEqual(profile().controlSeals,[recovered.seal]);
  const forged=structuredClone(get()),r=forged.originalArcaneHigherArchitecture.sessions.find(x=>x.seal===direct.seal);r.source.exercise.compoundLoads=[3,3];r.seal=hash(r.source);A.equal(owner.verify(s,forged,'arcane'),false);
  A.equal(status().earnedStage,4);A.equal(s.player.mana,99);A.equal(s.rngState,777);
+});
+
+const externalContext=level=>({operation:{version:2,observation:'Actual local time constraints alter the uncertainty of this otherwise feasible operation.',factors:[{axis:'time-pressure',level,reason:'The observed available work window makes precise execution more or less demanding.'}]}});
+for(const system of ['arcane','soul'])test('Independent '+system+' structural practice uses shared contextual resistance without changing decision or cost',()=>{
+ const {s,get,owner,act,tomorrow,rows}=fixture(system);
+ act(4,'map');tomorrow();const baseline=structuredClone(s);
+ const run=level=>{for(const k of Object.keys(s))delete s[k];Object.assign(s,structuredClone(baseline));
+  act(4,'practice','success',{difficultyContexts:externalContext(level)});return structuredClone(rows().at(-1).source);};
+ const easy=run('minor-advantage'),hard=run('substantial-obstacle');
+ A.equal(easy.situationalProtocol,1);A.equal(hard.check.dc-easy.check.dc,11);
+ A.equal(easy.choice,hard.choice);A.equal(easy.check.roll,hard.check.roll);A.equal(easy.energySpent,hard.energySpent);A.equal(easy.staminaSpent,hard.staminaSpent);
+ A.equal(owner.verify(s,get(),system),true);
+ const bad=structuredClone(get()),key=system==='arcane'?'originalArcaneHigherArchitecture':'originalSoulHigherArchitecture',r=bad[key].sessions.at(-1);r.source.situationalProtocol=2;r.seal=hash(r.source);A.equal(owner.verify(s,bad,system),false);
 });

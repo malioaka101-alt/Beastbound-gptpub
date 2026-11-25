@@ -196,6 +196,7 @@ function verify(s,p){
   const skill=candidate?shared.before('survival',q.minute):null,rank=candidate?skill.rank:0;
   if(candidate?(q.candidateSkillRank!==rank||(!q.accepted||map)&&(q.skillBefore!==undefined||q.skillAfter!==undefined)||(!q.accepted||q.kind!=='work')&&q.candidateResponse!==undefined):q.candidateSkillRank!==undefined||q.candidateResponse!==undefined)return false;
   const mode=decisionSpec(p,cycle,q.kind,(tissue?individualTissue(sim[cycle],q.witness??q.privateExercise)?.strain:sim[cycle]?.strain)||0,rank);
+  if(q.situationalProtocol!==undefined)mode.dc=require('./situational-difficulty').witnessed(mode.dc,q,candidate);
   let check=null,spent=0,injury=false,gain=0;
   if(q.accepted){
    if(q.kind==='map'){sim[cycle]=blank();sim[cycle].mapSourceHash=row.seal;if(candidate)sim[cycle].physiology=Depth.initial(cycle,q.witness.details);}
@@ -400,7 +401,10 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={}){
   minute<480||minute+Math.max(5,planned)>1080)
   throw Error('Fresh authentic individual tissue/function witness and original stage prerequisites required; VII requires earned IV, V and VI');
  const skill=candidate?require('./independent-candidate-skills').at(p,'body',start):null,rank=candidate?skill.rank:0;
- const mode=decisionSpec(p,cycle,kind,(tissue?individual?.strain:rec?.strain)||0,rank);
+ const mode=decisionSpec(p,cycle,kind,(tissue?individual?.strain:rec?.strain)||0,rank),contextProof={};
+ if(candidate&&wit.details?.difficultyContexts!==undefined){
+  const D=require('./situational-difficulty');Object.assign(contextProof,D.protocol(wit.details,candidate));mode.dc=D.witnessed(mode.dc,{...contextProof,witness:wit},candidate);
+ }
  if(body.stamina<mode.cost)throw Error('Original physiology procedure requires actual available Combat Stamina');
  if(kind==='sustain'&&!Custody.canConsume(s,p,{clean_rations:1}))throw Error('Actual individually held compatible clean ration required for Evolved VII upkeep');
  const rngBefore=p.rngState,chance=Early.chance(p),choice=Core.die(p,100),accepted=choice<=chance,
@@ -425,7 +429,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={}){
  const q={origin:ORIGIN,actorId,identityOriginHash:p.originHash,
   foundationSeal:p.mechanicalFoundation.seal,combatSeal:body.npcOrigin.seal,
   organSourceHash:r.organSourceHash,cycle,kind,site,shift:structuredClone(present.presence),
-  supportingProof:proof,mapSourceHash,originalFormationProof,witness:wit,witnessHash:hash(wit),
+  supportingProof:proof,mapSourceHash,originalFormationProof,witness:wit,witnessHash:hash(wit),...contextProof,
   day,minute:start,plannedMinutes:planned,actualMinutes:accepted?(candidate&&map?5:planned):5,
   ...(candidate?{candidateSkillRank:rank,...(skillProof||{}),...(response?{candidateResponse:response}:{})}:{}),
   rngBefore,rngAfter:p.rngState,personality:p.personality,fatigue:p.fatigue,

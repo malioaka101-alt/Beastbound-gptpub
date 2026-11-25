@@ -562,6 +562,7 @@ function replay(s,p,system,base,through=null){
   const skill=candidate?timeline.before(skillName(system),q.minute):null,rank=candidate?skill.rank:0;
   if(candidate?(q.candidateSkillRank!==rank||(!q.accepted||q.kind==='map')&&(q.skillBefore!==undefined||q.skillAfter!==undefined)||(!q.accepted||q.kind!=='practice')&&q.candidateResponse!==undefined):q.candidateSkillRank!==undefined||q.candidateResponse!==undefined)return null;
   const rng={rngState:q.rngBefore},sp=mode(p,system,q.stage,q.kind,q.plannedMinutes,state.stability,rank);
+  if(q.situationalProtocol!==undefined)sp.dc=require('./situational-difficulty').witnessed(sp.dc,q,candidate);
   if(q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance)||
    state.energy<sp.energy||q.staminaBefore<sp.stamina)return null;
   const check=q.accepted&&q.kind!=='map'?checkRecord(Core.die(rng,20),sp):null;
@@ -645,6 +646,9 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},system){
  const skill=candidate?require('./independent-candidate-skills').at(p,system,start):null,rank=candidate?skill.rank:0;
  if(candidate)q.candidateSkillRank=rank;
  const sp=mode(p,system,stage,kind,planned,state.stability,rank);
+ if(candidate&&witness.details?.difficultyContexts!==undefined){
+  const D=require('./situational-difficulty');Object.assign(q,D.protocol(witness.details,candidate));sp.dc=D.witnessed(sp.dc,q,candidate);
+ }
  if(state.energy<sp.energy||body.stamina<sp.stamina)throw Error('Actual original energy and Combat Stamina required');
  const rngBefore=p.rngState,chance=Early.chance(p),choice=Core.die(p,100),accepted=choice<=chance,
   staminaBefore=body.stamina,maxBefore=body.maxStamina,woundsBefore=[...body.wounds];

@@ -8,6 +8,9 @@ on:
     paths:
       - .github/workflows/rework-189-p6-cross-discipline.yml
       - scripts/gm-engine-handoff.js
+      - rules/gm-contextual-dc.js
+      - rules/situational-difficulty.js
+      - tests/gm-contextual-dc-adjudication.test.js
       - scripts/chat-turn.js
       - tests/rework-189-gm-engine-handoff.test.js
       - rules/physical-capability.js
@@ -121,6 +124,7 @@ jobs:
           node --test tests/rework-189-p6-independent-meridian-web.test.js
           node tests/self-taught-basic-techniques.test.js
           node tests/contextual-theory-guidance.test.js
+          node tests/gm-contextual-dc-adjudication.test.js
           node --check rules/creation-design.js
           node tests/personal-arcane-meridian-combat.test.js
           node tests/rework-189-p2-early-arcane.test.js

@@ -62,7 +62,7 @@ function verifyContextual(evidence,minute){
   evidence.gmAuthority!=='scene-context-only'||!Array.isArray(evidence.factors)||!evidence.factors.length)
   throw Error('Unverified original contextual difficulty evidence');
  const context={version:2,observation:evidence.context?.observation,factors:evidence.factors.map(x=>{
-  if(!x||Object.keys(x).sort().join('|')!=='axis|level|quote|reason|source|sourceHash|sourceText'||
+  if(!x||
    !['scene','place','weather','observed-story'].includes(x.source)||
    typeof x.sourceText!=='string'||x.sourceText.length>20000||
    typeof x.quote!=='string'||x.quote.trim().length<14||
@@ -74,6 +74,7 @@ function verifyContextual(evidence,minute){
     x.sourceEvent?.type!=='story'||x.sourceEvent?.text!==x.sourceText||
     x.sourceEvent?.details?.location!==evidence.location||
     x.sourceEvent?.day!==Math.floor(minute/1440)+1||
+    x.sourceEvent?.time!==require('../engine').clock({world:{minutes:minute}})||
     x.sourceEventHash!==sha(JSON.stringify(x.sourceEvent))):
     Object.keys(x).sort().join('|')!=='axis|level|quote|reason|source|sourceHash|sourceText'))
   throw Error('Unverified original contextual difficulty source quote');
