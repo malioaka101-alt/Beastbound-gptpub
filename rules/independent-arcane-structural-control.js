@@ -434,8 +434,16 @@ function fullRecoveryScopes(s,p,state,history,q,previous){
  return [...own,...external].flatMap(({scope:a,sourceBasis})=>{
   const m=Shared.mastery(previous,a,q.minute),field=['field','fieldMatrix'].includes(a.application),upper=a.stage>=7;
   if(m.degree<5||!m.currentlyApplicable||m.stableLoad!==2||m.lastAdverse===null||a.isolatedRehearsal)return [];
-  const prior=Shared.mastery(previous,a,m.lastAdverse-1);
-  if(!prior.currentlyApplicable||prior.stableLoad!==3)return [];
+  let prior=Shared.mastery(previous,a,m.lastAdverse-1);
+  if(!prior.currentlyApplicable||prior.stableLoad!==3){
+   // A failed restorative test must not erase the historical envelope.
+   // Find the last actually established envelope in the verified prefix.
+   const candidates=previous.filter(r=>eq(r.source.scope,a)&&r.source.check?.success&&r.source.completedMinute<m.lastAdverse).reverse();
+   prior=null;
+   for(const r of candidates){const old=Shared.mastery(previous,a,r.source.completedMinute);
+    if(old.currentlyApplicable&&old.stableLoad===3){prior=old;break;}}
+  }
+  if(!prior?.currentlyApplicable||prior.stableLoad!==3)return [];
   if(a.application==='living'&&(p.originalHumanEvolution?.rows||[]).some(r=>end(r.source)<=q.minute&&r.source.kind==='recognition'&&r.source.accepted))return [];
   let authorisation;
   if(field||upper){
