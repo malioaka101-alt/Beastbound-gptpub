@@ -6,7 +6,31 @@ const Shared=require('./arcane-structural-control'),C=require('./core'),E=requir
 const ORIGIN='candidate-independent-arcane-structural-control-v1',WITNESS='witnessed-independent-arcane-structural-control-v1';
 const hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+// Only replayed acquisition receipts are eligible. The original higher
+// owner has already verified this prefix; never borrow future components.
+function bridgeScopes(p,history,minute){
+ const prefix={originalArcaneMatrix:p.originalArcaneMatrix,originalArcaneHigherArchitecture:{sessions:history}},
+  milestones=require('./arcane-architecture-depth').intermediates(prefix,minute);
+ return milestones.flatMap(m=>{
+  const application={'Circle-Lattice Stabilisation':'lattice','Field-Matrix Coherence':'fieldMatrix'}[m.name];
+  if(!application)return []; // Astral bridge requires independently verified layer/identity parity.
+  const seal=m.sourceSeals.at(-1),formation=history.find(x=>x.seal===seal);
+  if(!formation)return [];
+  return [{application,stage:m.after,formationSeal:seal,architectureScope:structuredClone(m.scope),
+   ...(application==='fieldMatrix'?{site:formation.source.site}:{}),aptitude:Shared.DEFINITIONS[application].aptitude,
+   bridge:{name:m.name,completedMinute:m.completedMinute,sourceSeals:[...m.sourceSeals]}}];
+ });
+}
 function scope(p,state,d,minute,site,history){
+ if(['lattice','fieldMatrix'].includes(d?.application)){
+  const a=bridgeScopes(p,history,minute).find(x=>x.application===d.application),sp=Shared.DEFINITIONS[d.application];
+  if(!a||state.stage<a.stage||d.formationSeal!==a.formationSeal||!eq(d.architectureScope,a.architectureScope)||
+   !eq(d.bridgeSourceSeals,a.bridge.sourceSeals)||d.noDuplicateStructureOrBenefit!==true||
+   d.noNewStructureSpellOrExternalEffect!==true||!sp.observations.every(k=>prose(d[k])))return null;
+  if(d.application==='lattice'&&d.matrixFormationSeal!==a.bridge.sourceSeals[0])return null;
+  if(d.application==='fieldMatrix'&&(site!==a.site||d.measuredRadiusMetres!==a.architectureScope.radiusMetres))return null;
+  return a;
+ }
  const stage={dynamic:4,field:5}[d?.application],spec=Shared.DEFINITIONS[d?.application],record=state.stages[stage];
  if(!stage||stage>state.stage||!record?.formationSeal||!record.architecture||
  d.formationSeal!==record.formationSeal||!eq(d.architectureScope,record.architecture.scope)||
@@ -47,4 +71,5 @@ function profiles(history,minute){
  const rows=controlRows(history),scopes=[];for(const r of rows)if(r.source.completedMinute<=minute&&!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
-module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles};
+function interstitialMastery(p,history,minute){return bridgeScopes(p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
+module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery};
