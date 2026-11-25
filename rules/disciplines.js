@@ -658,7 +658,7 @@ function meridianQi(s){
  const grades=phys?.gateRecords||[],P=grades.filter(g=>g.quality==='Perfect').length,
   S=grades.filter(g=>g.quality==='Sound').length,F=grades.filter(g=>g.quality==='Flawed').length;
  const profile=s.mechanicsVersion===2&&m.stage===4?
-  require('./meridian-sea-capability').profile(m.gates):
+  require('./meridian-sea-capability').profile(m.gates,s):
   Build.meridianProfile(m.stage,{meridians:12,gatesP:P,gatesS:S,gatesF:F,seaRings:m.dantianSea?.rings||0});
  m.stableQiLimit=profile.qi;m.flow=profile.flow;m.recoveryRate=profile.recovery;
  if(profile.qi>s.player.maxQi){const diff=profile.qi-s.player.maxQi;s.player.maxQi=profile.qi;if(s.mechanicsVersion!==2)s.player.qi+=diff;}
@@ -1069,10 +1069,10 @@ function seaWorkOriginal(s,params={}){
  const seaLaw=require('./meridian-shared-original-sea'),
   plan=seaLaw.working({perfect:quality.perfect,flawed:quality.flawed,
    foundationQuality:quality.foundationQuality,
-   stability:s.player.meridian.stability,minutes}),
+   stability:s.player.meridian.stability,minutes},s,'player'),
   energySpent=plan.qiSpent,staminaSpent=plan.staminaSpent;
  if(s.player.qi<energySpent||s.player.stamina<staminaSpent)
-  throw Error('Dantian Sea formation requires eight available Qi and real Stamina');
+  throw Error('Dantian Sea formation requires '+energySpent+' available Qi and real Stamina');
  const record=s.table.meridianSeaFormation ||= {
   points:0,attempts:[],formedAtMinute:null
  };

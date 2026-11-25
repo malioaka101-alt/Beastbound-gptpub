@@ -133,7 +133,7 @@ function verifyReady(s,p,ready,through=null){
   if(q.choiceD100!==choice||q.accepted!==accepted)return false;
   const law=Shared.working({...ready.qualities,
    foundationQuality:p.meridianTraining.foundationQuality,
-   stability,minutes:120}),
+   stability,minutes:120},s,p.actorId),
    originalWIS=Math.floor((personFoundation.baselineAttributes.wis-10)/2);
   let quality=null,pointsEarned=0,check=null,
    energyAfter=structuredClone(energy),stabilityAfter=stability,
@@ -167,7 +167,7 @@ function verifyReady(s,p,ready,through=null){
    }
    if(points===5){
     const made=Shared.formation({...ready.qualities,
-     stability:stabilityAfter});
+     stability:stabilityAfter},s,p.actorId);
     stageAfter=4;
     formedSea={rings:1,density:made.density,purity:made.purity,
      stability:stabilityAfter,formedAtMinute:candidate?end(q):q.startMinute,
@@ -236,13 +236,13 @@ function afterDaily(s,ctx){
  let r=p.originalMeridianSea||start(s,p,ready,ctx.workDay*1440+600);
  if(r.stage===4)
   return require('./independent-meridian-web').afterDaily(s,ctx);
- if(r.attempts.length>=500||r.energy.currentQi<8)return null;
+ const plan=Shared.working({...ready.qualities,
+  foundationQuality:p.meridianTraining.foundationQuality,
+  stability:r.stability,minutes:120},s,p.actorId);
+ if(r.attempts.length>=500||r.energy.currentQi<plan.qiSpent)return null;
  const chance=Meridian.chance(p),rngBefore=p.rngState,
   chosen=C.die(p,100),accepted=chosen<=chance,
-  qiBefore=structuredClone(r.energy),
-  plan=Shared.working({...ready.qualities,
-   foundationQuality:p.meridianTraining.foundationQuality,
-   stability:r.stability,minutes:120});
+  qiBefore=structuredClone(r.energy);
  let candidateResponse=null,methodNumber=null,method=null,check=null,
   earned=0,injury=0,stabilityAfter=r.stability,formation=null,
   staminaBefore=accepted?body.stamina:null,
@@ -270,7 +270,7 @@ function afterDaily(s,ctx){
   }
   if(r.points===5){
    const made=Shared.formation({...ready.qualities,
-    stability:r.stability});
+    stability:r.stability},s,p.actorId);
    formation={rings:1,density:made.density,purity:made.purity,
     stability:r.stability,formedAtMinute:ctx.workDay*1440+600+(candidate?minutes:0),
     originalSource:'rules/disciplines.js:seaWork'};

@@ -51,4 +51,8 @@ for(let n=0;n<=50;n++)for(let q=0;q<=capacity;q+=13){
 A.equal(Origin.supportsCatalogue(7),false);
 A.equal(Phenotype.rulesFor(6)['deep-basin-dantian'],undefined);
 A.equal(Sea.profile.length,1);
+A.equal(Law.deepBasinActor({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:6}}),false);
+A.throws(()=>Law.deepBasinActor({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:7}}),/Unsupported Deep-Basin/);
+A.equal(Law.nightRestored({mechanicsVersion:1},'player',12,366),10);
+A.equal(Law.nightRestored({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:6}},'player',364,366),2);
 console.log('P7 Deep-Basin staged calibration PASS: original Sea plan, successor capacity, independent outward flow, finite intake, leakage and paid maintenance; no expression or live reserve mutation');

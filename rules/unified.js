@@ -356,7 +356,9 @@ function sleep(s,params={}){
  }
  // Rest restores exertion and energy, but does not magically erase Serious/Critical injuries.
  Combat.completedNight(s,'player');s.player.stamina=c.stamina;
- s.player.qi=Math.min(s.player.maxQi,s.player.qi+10);
+ s.player.qi=s.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=7?
+  s.player.qi+require('./meridian-shared-original-sea').nightRestored(s,'player',s.player.qi,s.player.maxQi,10):
+  Math.min(s.player.maxQi,s.player.qi+10);
  s.player.mana=Math.min(s.player.maxMana,s.player.mana+12);
  // The genuine Phase I Soul reservoir recovers slowly through real night
  // rest. An unawakened soul receives no free supernatural reservoir.

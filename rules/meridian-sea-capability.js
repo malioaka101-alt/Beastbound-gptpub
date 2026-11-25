@@ -25,10 +25,10 @@ function response(previous,check,score){
 }
 // Original Stage III flow has a minimum of two; apply that same lower
 // limit to candidate Stage IV so severe flaws cannot create negative flow.
-function profile(gates){
+function profile(gates,s=null){
  const x=Law.qualities(gates),p=require('./build').meridianProfile(4,{
   meridians:12,gatesP:x.perfect,gatesS:x.sound,gatesF:x.flawed,seaRings:1});
- return {...p,flow:Math.max(2,p.flow)};
+ return Law.containmentFor(s,'player',{...p,flow:Math.max(2,p.flow)});
 }
 function seal(source){return {source,seal:hash(source)};}
 function verifyPressure(x,loss){
@@ -92,13 +92,14 @@ function verify(s,{gates,gateFinishedMinute=-1}={}){
    !integer(x.wis,1,30)||!integer(x.rank,0,5)||
    !integer(x.rngBefore,1,0xffffffff)||!integer(x.qiBefore,8,Number.MAX_SAFE_INTEGER)||
    !integer(x.staminaBefore,1,Number.MAX_SAFE_INTEGER)||
-   x.qiAfter!==x.qiBefore-8||x.staminaAfter!==x.staminaBefore-Math.ceil(x.minutes/120)||
+   x.qiAfter!==x.qiBefore-x.plan?.qiSpent||x.staminaAfter!==x.staminaBefore-Math.ceil(x.minutes/120)||
    x.staminaAfter<0||x.score!==score||!eq(x.result,result)||
    x.result.minute!==x.started||x.result.method!==x.method||
    typeof x.result.source!=='string'||x.result.source.length<16)
    throw Error('Unverified original Dantian Sea attempt source or expenditure');
   const plan=Law.working({...quality,foundationQuality:s.table.powerPhysiology.meridian.foundationQuality,
-   stability:x.stabilityBefore,minutes:x.minutes});
+   stability:x.stabilityBefore,minutes:x.minutes},s,'player');
+  if(x.qiBefore<plan.qiSpent)throw Error('Actual original Dantian Qi expenditure insufficient');
   let bonus=0;
   if(x.theory!==null){
    const theory=x.theory,records=s.table?.npcConversations?.records||[];
@@ -124,7 +125,7 @@ function verify(s,{gates,gateFinishedMinute=-1}={}){
    const f=Law.formation({...quality,stability});
    if(!eq(x.formedSea,{rings:1,density:f.density,purity:f.purity,stability,
       source:'Self-directed formation from 108 saved Gates, three witnessed transitions and an original Dantian check',
-      formedAtMinute:x.started})||!eq(x.formedProfile,profile(gates)))
+      formedAtMinute:x.started})||!eq(x.formedProfile,profile(gates,s)))
     throw Error('Dantian Sea geometry, quality or capacity differs from original formation');
    formed=row;
   }else if(x.formedSea!==null||x.formedProfile!==null)

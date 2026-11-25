@@ -6,6 +6,11 @@
 const Crypto=require('node:crypto');
 const ORIGIN='original-independent-meridian-verified-night-qi-v1';
 const RECOVER=10; // rules/unified.js:sleep: actual eight-hour night
+function restoredFor(s,p,energy){
+ return s.mechanicsVersion===2&&p.birthSource?.constitutionCatalogueVersion>=7?
+  require('../rules/meridian-shared-original-sea').nightRestored(s,p.actorId,energy.currentQi,energy.maxQi,RECOVER):
+  Math.min(RECOVER,energy.maxQi-energy.currentQi);
+}
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const good=x=>Number.isInteger(x)&&x>=0;
 function active(p,candidate=false){
@@ -92,7 +97,7 @@ function replayUntil(s,p,rows,index,limit,energy,priorEnd=0,owner=null){
    q.noSecondWorldTickOrUnlearnedPower!==true||
    JSON.stringify(q.energyBefore)!==JSON.stringify(now))
    return null;
-  const recovered=Math.min(RECOVER,now.maxQi-now.currentQi);
+  const recovered=restoredFor(s,p,now);
   if(recovered<=0||q.restoredQi!==recovered)return null;
   now.currentQi+=recovered;
   if(JSON.stringify(q.energyAfter)!==JSON.stringify(now))return null;
@@ -186,7 +191,7 @@ function recover(s,p,night,sourceKind){
    x.source?.completedDay===stamp.completedDay)))
   throw Error('Duplicate or unreconciled Meridian rest is not permitted');
  const before=structuredClone(energy),after=structuredClone(energy),
-  restored=Math.min(RECOVER,energy.maxQi-energy.currentQi);
+  restored=restoredFor(s,p,energy);
  after.currentQi+=restored;
  const q={origin:ORIGIN,actorId:p.actorId,
   individualOriginHash:p.originHash,
