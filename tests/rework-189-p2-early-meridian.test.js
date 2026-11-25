@@ -144,7 +144,7 @@ for(const route of ['independent','capability']){
  }
  A.equal(study.learned,true);A.equal(trained.player.qi,qiBefore-3);
  const learned=Qi.attackProfile(trained,'qi_strike');A.equal(learned.damage,8);A.equal(learned.qiCost,3);
-
+ let personalVariation=null;
  if(route==='capability'){
   const Design=require('../rules/creation-design'),t=structuredClone(trained),base=Qi.candidateLearned(t);
   if(t.player.stamina<4||t.player.qi<5)U.sleep(t,{hours:8});
@@ -168,7 +168,10 @@ for(const route of ['independent','capability']){
   const reserve=t.player.qi,time=t.world.minutes,sta=t.player.stamina;
   const out=Design.developPersonal(t,good);A.equal(out.developed,true);A.equal(out.energySpent,5);A.equal(t.player.qi,reserve-5);A.equal(t.player.stamina,sta-1);A.equal(t.world.minutes,time+15);
   A.equal(t.player.meridian.stage,3);A.equal(t.player.meridian.gates.length,1);
-  const earned=Design.earnedPersonal(t,draft.id);A.equal(earned.signatureMode,'impact');A.equal(earned.candidateVariation.learnedSeal,base.attemptSeal);A.equal(earned.candidateVariation.executionAvailable,false);
+  const earned=Design.earnedPersonal(t,draft.id);A.equal(earned.signatureMode,'impact');A.equal(earned.candidateVariation.learnedSeal,base.attemptSeal);A.equal(earned.candidateVariation.executionAvailable,true);
+  personalVariation={designId:draft.id,sourceSeal:earned.candidateVariation.sourceSeal,actualModifiedDeliveryObservation:'The same bounded contact uses the personally practised modified delivery and returns through the existing Lower Gate.'};
+  for(let i=0;i<8&&(t.player.qi<5||t.player.stamina<3);i++)U.sleep(t,{hours:8});
+  A.ok(t.player.qi>=5&&t.player.stamina>=3);Object.assign(trained,t);
  }
 
  let z=null,attempts=0;
@@ -226,6 +229,19 @@ for(const route of ['independent','capability']){
  A.equal(out.tactical.elapsed.value,'4000000');
  if(route==='capability'){
   A.equal(Qi.candidateLearned(z).route,'capability');
+  const modified=structuredClone(originalWild),modifiedArgs=witness(modified),Design=require('../rules/creation-design');
+  modified.log[modifiedArgs.witnessIndex].details.personalVariation=personalVariation;
+  const reserve=modified.player.qi,sta=modified.player.stamina,req={requestId:'p6-actual-personal-qi-001',expectedRevision:Request.revision(modified),operation:'exchange',args:modifiedArgs};
+  const changed=Request.run(modified,req),committed=JSON.stringify(modified);
+  A.deepEqual(Request.run(modified,req),changed);A.equal(JSON.stringify(modified),committed);
+  A.equal(changed.learnedTechnique.personalVariation.mode,'impact');A.equal(changed.learnedTechnique.originalAuthoredDamage,9);
+  A.equal(changed.learnedTechnique.resourceSpent,5);A.equal(modified.player.qi,reserve-5);A.equal(modified.player.stamina,sta-2);
+  A.equal(changed.playerCheck.roll,out.playerCheck.roll);A.equal(changed.tactical.elapsed.value,out.tactical.elapsed.value);
+  const receipt=modified.battle.tacticalActions.rows[0],src=receipt.source;
+  A.equal(Qi.verifyTacticalPulse(src.result.meridianActiveCirculation,src.witness.details,src.witness.details.elapsed,3),true);
+  A.equal(Design.verifyArchivedVariation(modified,receipt,modified.battle.tacticalOpening.source.started).sourceSeal,personalVariation.sourceSeal);
+  const forgedVariation=structuredClone(originalWild),bad=witness(forgedVariation);forgedVariation.log[bad.witnessIndex].details.personalVariation={...personalVariation,damageDelta:90};
+  const frozen=JSON.stringify(forgedVariation);A.throws(()=>Encounter.exchange(forgedVariation,bad),/witnessed exact personal strike/);A.equal(JSON.stringify(forgedVariation),frozen);
   const archived=z.battle.tacticalActions.rows.at(-1).source;
   A.equal(Qi.verifyTacticalPulse(archived.result.meridianActiveCirculation,archived.witness.details,archived.witness.details.elapsed,3),true);
   const tampered=structuredClone(originalWild);
