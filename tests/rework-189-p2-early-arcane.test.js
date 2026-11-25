@@ -308,7 +308,30 @@ A.throws(()=>P.permanent(removed),/Original earned early Arcane rites/);
 const tampered=structuredClone(s);tampered.table.powerPhysiology.arcane.candidateRites[1].source.check.roll=0;
 A.throws(()=>P.permanent(tampered),/Invalid original Arcane rite/);
 A.equal(Object.keys(s.table.arcaneTechniques||{}).length,0,'no learned spell by fiat');
-let candidateSparkVariant=null,candidateSparkEconomy=null,candidateSparkComposition,candidateWardComposition;
+let candidateSparkVariant=null,candidateSparkEconomy=null,candidateSparkComposition,candidateWardComposition,candidateOriginalStrike,candidateOriginalWard;
+function originalFormula(state,properties){
+ const z=structuredClone(state),Design=require('../rules/creation-design'),ward=Object.hasOwn(properties,'duration'),id=ward?'arcane_ward':'arcane_spark',
+  phrase='A personally conceived local formula is physically demonstrated with a measured harmless effect, safe return and observed failure boundary.';
+ A.equal(z.table.arcaneTechniques?.[id],undefined);
+ U.ensurePlayer(z);z.player.mana=z.player.maxMana;z.player.stamina=z.player.maxStamina;z.table.combatants.player.stamina=z.player.stamina;z.player.arcane.coreStability=100;
+ const minute=z.world.minutes,sta=z.player.stamina,oldRng=z.rngState,
+  d=Design.draft(z,{title:ward?'Original Quiet Canopy':'Original Needle Flash',purpose:phrase,medium:'technique',system:'arcane',function:ward?'ward':'strike',magnitude:0,range:ward?'self':'close',area:'single',duration:ward?properties.duration:'instant',novelty:'novel',developmentBasis:'formed-architecture',...(ward?{wardProperties:properties}:{strikeProperties:properties})});
+ A.equal(z.world.minutes,minute);A.equal(z.player.stamina,sta);A.equal(z.rngState,oldRng);A.equal(d.noTechniqueLearned,true);
+ const record=z.table.creationDesigns.records[d.id],root=require('../rules/technique-architecture').arcaneRoot(z,id);
+ A.throws(()=>Design.earnedPersonal(z,d.id),/authentic completed/);
+ C.event(z,'story',phrase,{origin:Design.VARIANT_WITNESS,actorId:z.player.capabilityProfile.grouped.source.actorId,location:z.world.location,designId:d.id,designSourceHash:record.sourceHash,learnedSeal:root.learnedSeal,mode:'composed',...(ward?{wardProperties:properties}:{strikeProperties:properties}),actualPracticeMinutes:7,noLivingTargetOrDamage:true,controlledReturn:true,noSecondTechnique:true,actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase});
+ for(let n=1;n<100000;n++)if(C.die({rngState:n},20)===20){z.rngState=n;break;}
+ const mana=z.player.mana,rng={rngState:z.rngState};C.die(rng);
+ const out=Design.developPersonal(z,{id:d.id,witnessIndex:z.log.length-1,minutes:7,approach:phrase});
+ A.equal(out.developed,true);A.equal(z.world.minutes,minute+7);A.equal(z.player.mana,mana-out.energySpent);A.equal(z.player.stamina,sta-1);A.equal(z.rngState,rng.rngState);
+ A.equal(z.table.arcaneTechniques?.[id],undefined,'No grant of carrier spell');
+ const e=Design.earnedPersonal(z,d.id);A.equal(e.techniqueArchitecture.identity.developmentBasis,'formed-architecture');A.equal(e.techniqueArchitecture.mastery,null);A.equal(e.techniqueArchitecture.grade,2);A.equal(e.techniqueArchitecture.complexity,e.candidateVariation.law.formula.complexity);
+ A.deepEqual(Design.earnedPersonal(JSON.parse(JSON.stringify(z)),d.id),e);
+ const bad=structuredClone(z),row=bad.table.creationDesigns.records[d.id].personalDevelopment.attempts[0];row.source.root.learnedSeal='0'.repeat(64);row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+ A.throws(()=>Design.earnedPersonal(bad,d.id),/evidence altered/);
+ return {state:z,id:d.id,seal:e.candidateVariation.sourceSeal};
+}
+candidateOriginalStrike=originalFormula(s,{damage:5,precision:true});
 // Actual earned native First Circle; no mandatory twelve-day course for
 // demonstrated capability. Clone to keep other original fixtures intact.
 {
@@ -467,6 +490,7 @@ const originalCircleCombat=structuredClone(s);
   A.equal(JSON.stringify(x.table.arcaneTechniques),techniques);
   A.deepEqual(P.permanent(x).earnedEarlyStructures,['core','circle1','circle2','circle3']);
   A.equal(D.verifyThirdCircle(x).number,3);
+  candidateOriginalWard=originalFormula(x,{duration:'10min'});
   A.deepEqual(Physical.readPlayer(x).contributions.arcane,P.permanent(x));
   console.log('P6 source-born player II and III: original architecture, one check, exact reserves and permanent historical body PASS');
 
@@ -1167,7 +1191,8 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
   A.equal(require('../rules/creation-design').verifyArchivedVariation(modified,modified.battle.tacticalActions.rows[0],modified.battle.tacticalOpening.source.started).sourceSeal,personal.seal);
  }
  {
-  const personal=candidateSparkComposition,trained=structuredClone(personal.state);
+  for(const personal of [candidateSparkComposition,candidateOriginalStrike]){
+  const trained=structuredClone(personal.state);
   for(let i=0;i<8&&(trained.player.mana<2||trained.player.stamina<3);i++)U.sleep(trained,{hours:8});
   const modified=findWild(trained).ready,args=observe(modified),Design=require('../rules/creation-design');
   modified.log[args.witnessIndex].details.personalVariation={designId:personal.id,sourceSeal:personal.seal,actualModifiedDeliveryObservation:'The original five damage formula uses its individually demonstrated precision return geometry.'};
@@ -1176,6 +1201,8 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
   A.equal(out.learnedTechnique.originalAuthoredDamage,5);A.equal(out.learnedTechnique.personalVariation.modifierDelta,1);A.equal(out.learnedTechnique.personalVariation.classification.effectGrade,2);
   A.equal(modified.player.mana,mana-out.learnedTechnique.resourceSpent);A.equal(modified.player.stamina,sta-2);
   A.equal(Design.verifyArchivedVariation(modified,modified.battle.tacticalActions.rows[0],modified.battle.tacticalOpening.source.started).sourceSeal,personal.seal);
+  if(personal===candidateOriginalStrike)A.equal(modified.table.arcaneTechniques?.arcane_spark,undefined);
+  }
  }
  const args=observe(z),invalid=structuredClone(z);
  invalid.log[args.witnessIndex].details.verifiedTechniqueId='invented_world_spell';
@@ -1265,7 +1292,8 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    return {intent,witnessIndex:x.log.length-1};
   }
   {
-   const personal=candidateWardComposition,trained=structuredClone(personal.state),Design=require('../rules/creation-design');
+   for(const personal of [candidateWardComposition,candidateOriginalWard]){
+   const trained=structuredClone(personal.state),Design=require('../rules/creation-design');
    for(let i=0;i<8&&(trained.player.mana<3||trained.player.stamina<2);i++)U.sleep(trained,{hours:8});
    const q=findWild(trained).ready,args=observation(q),d=q.log[args.witnessIndex].details;
    d.personalVariation={designId:personal.id,sourceSeal:personal.seal,actualModifiedDeliveryObservation:'The individually demonstrated longer protective field uses the same original self field interface.'};
@@ -1274,6 +1302,8 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
    if(out.wardEvent.cast&&out.wardEvent.active)A.equal(q.table.combatants.player.candidateWardExpiresAt.value,'600000000');
    A.equal(Design.verifyArchivedVariation(q,q.battle.tacticalActions.rows[0],q.battle.tacticalOpening.source.started).sourceSeal,personal.seal);
    A.equal(Encounter.sceneStatus(JSON.parse(JSON.stringify(q))).tactical.elapsed.value,'4000000');
+   if(personal===candidateOriginalWard)A.equal(q.table.arcaneTechniques?.arcane_ward,undefined);
+   }
   }
   for(let days=0;days<420&&!retained;days++){
    const q=structuredClone(original);

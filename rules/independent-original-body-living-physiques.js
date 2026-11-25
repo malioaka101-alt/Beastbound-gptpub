@@ -196,7 +196,7 @@ function verify(s,p){
   const skill=candidate?shared.before('survival',q.minute):null,rank=candidate?skill.rank:0;
   if(candidate?(q.candidateSkillRank!==rank||(!q.accepted||map)&&(q.skillBefore!==undefined||q.skillAfter!==undefined)||(!q.accepted||q.kind!=='work')&&q.candidateResponse!==undefined):q.candidateSkillRank!==undefined||q.candidateResponse!==undefined)return false;
   const mode=decisionSpec(p,cycle,q.kind,(tissue?individualTissue(sim[cycle],q.witness??q.privateExercise)?.strain:sim[cycle]?.strain)||0,rank);
-  if(q.situationalProtocol!==undefined)mode.dc=require('./situational-difficulty').witnessed(mode.dc,q,candidate);
+  if(q.situationalProtocol!==undefined){try{mode.dc=require('./situational-difficulty').witnessed(mode.dc,q,candidate);}catch{return false;}}
   let check=null,spent=0,injury=false,gain=0;
   if(q.accepted){
    if(q.kind==='map'){sim[cycle]=blank();sim[cycle].mapSourceHash=row.seal;if(candidate)sim[cycle].physiology=Depth.initial(cycle,q.witness.details);}

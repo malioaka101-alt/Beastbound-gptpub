@@ -1,0 +1,65 @@
+'use strict';
+// Shared local form laws and receipt-derived description, not another
+// technique ledger. Native owners retain all actual effects and costs.
+const B=require('./build'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const safeInt=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
+function localFormLaw(root,mode,properties){
+ const arc=root.system==='arcane';
+ if(root.techniqueId==='arcane_ward'){
+  if(!arc||!properties||Object.keys(properties).join('|')!=='duration'||!(root.developmentBasis==='formed-architecture'?['1min','10min','1hour']:['10min','1hour']).includes(properties.duration))throw Error('Actual supported finite protective composition required');
+  const original=require('./arcane-ward').FORM,formula=B.spellCost({...original,duration:properties.duration}),base=B.spellCost(original);
+  return {resource:'mana',skill:'arcana',attribute:'int',energy:formula.mana,stamina:1,baseDC:15+B.effectGrade(0,{trivial:true})+Math.max(0,formula.complexity-base.complexity),mode,
+   extraEnergy:formula.mana-base.mana,modifierDelta:0,damageDelta:0,extraStamina:0,properties:{...properties},formula,
+   wardDurationMicroseconds:properties.duration==='1min'?'60000000':properties.duration==='10min'?'600000000':'3600000000',classification:{family:'defensive',delivery:'self-field',effectMagnitude:0,effectGrade:B.effectGrade(0),notAProgressionRank:true}};
+ }
+  if(!['arcane','meridian'].includes(root.system)||!properties||Object.keys(properties).sort().join('|')!=='damage|precision'||!safeInt(properties.damage,4,9)||typeof properties.precision!=='boolean')throw Error('Actual bounded composed strike properties required');
+  // Combine existing source cost laws and the already exercised precision
+  // delivery surcharge. This is not arbitrary magnitude or a new spell tier.
+  const original=arc?require('./arcane-spark').FORM:require('./meridian-qi-strike').FORM,
+   form={...original,damage:properties.damage},formula=arc?B.spellCost(form):null,
+   base=arc?B.spellCost(original).mana:B.qiTechniqueCost(original),
+   raw=arc?formula.mana:B.qiTechniqueCost(form),precisionCost=properties.precision?(arc?1:2):0,
+   energy=raw+precisionCost;
+  if(!arc&&energy<base)throw Error('Current First-Gate contact owner does not yet support a lower-than-original Qi debit');
+  if(arc&&formula.minCircle===null)throw Error('Composed formula is outside supported Circle architecture');
+  return {resource:arc?'mana':'qi',skill:arc?'arcana':'cultivation',attribute:arc?'int':'wis',energy,stamina:1,
+   baseDC:15+B.effectGrade(0,{trivial:true})+Math.max(0,(arc?formula.complexity:raw)-(arc?B.spellCost(original).complexity:base)),mode,
+   extraEnergy:energy-base,modifierDelta:properties.precision?1:0,damageDelta:properties.damage-original.damage,extraStamina:properties.precision?1:0,
+   properties:{...properties},...(arc?{formula}:{}),classification:{family:'offensive',delivery:'local-single-contact',effectMagnitude:0,effectGrade:B.effectGrade(0),notAProgressionRank:true}};
+}
+function arcaneRoot(s,id){
+ if(s.mechanicsVersion!==2||!['arcane_spark','arcane_ward'].includes(id))throw Error('Actual candidate local Arcane effect owner required');
+ const p=require('./arcane-early-capability').permanent(s),first=s.table?.powerPhysiology?.arcane?.candidateRites?.[1];
+ if(!p.earnedEarlyStructures.includes('circle1')||first?.source.target!=='circle1')throw Error('Actual formed First Circle architecture required');
+ return {techniqueId:id,learnedSeal:first.seal,learnedMinute:first.source.started+180,system:'arcane',developmentBasis:'formed-architecture'};
+}
+function assertArcaneCapacity(s,root,law,minute,live){
+ if(!eq(root,arcaneRoot(s,root.techniqueId))||!safeInt(minute,root.learnedMinute,s.world.minutes))throw Error('Original formed architecture and chronology required');
+ const p=require('./arcane-early-capability').permanent(s),history=[{completedMinute:root.learnedMinute},...['earnedSecond','earnedMatrix','earnedFourth','earnedFifth','earnedSixth','earnedSeventh','earnedEighth','earnedNinth'].map(k=>p[k])];
+ let stage=0;
+ for(const f of history){if(!f||f.completedMinute>minute)break;stage++;}
+ if(!require('./creation-design').arcaneCompositionFits(stage,law))throw Error('Actual historical Circle capability cannot support original formula');
+ if(live&&!require('./congenital-phenotype').externalConduit(require('./character').candidatePhenotype(s),'ordinary-external-mana').allowed)
+  throw Error('Actual external Mana conduit required');
+ return stage;
+}
+// A carrier is never a granted learned Spark or Ward; exact original
+// earned design proof is required whenever an actual action uses it.
+function carrier(s,id,proof){
+ if(proof?.developmentBasis!=='formed-architecture'||proof.techniqueId!==id)throw Error('Exact earned original formula required');
+ const e=require('./creation-design').earnedPersonal(s,proof.id),v=e.candidateVariation,root=e.characterBasis.source;
+ if(root.developmentBasis!=='formed-architecture'||root.techniqueId!==id||v.sourceSeal!==proof.sourceSeal)throw Error('Exact earned original formula required');
+ assertArcaneCapacity(s,root,v.law,s.world.minutes,true);
+ const modifier=Math.floor((s.player.attributes.int-10)/2)+2*s.player.skills.arcana.rank;
+ return {techniqueId:id,route:'original-authored-formula',source:'Personally demonstrated original formula '+proof.id+' using verified formed Arcane architecture',modifier,castingDC:12,manaCost:2,
+  ...(id==='arcane_spark'?{damage:6,offM:0,nonlethal:true}:{wardSteps:3,wardMagnitude:0})};
+}
+function describe({id,name,system,root,law,seal,minute}){
+ return {identity:{id,name,system,developmentBasis:root.developmentBasis??'retained-source',carrier:root.techniqueId,foundationSeal:root.learnedSeal},
+  function:law.classification?.family??'original-strike-variation',properties:structuredClone(law.properties??null),
+  grade:law.classification?.effectGrade??null,complexity:law.formula?.complexity??null,mastery:null,rarity:null,prestige:null,
+  requirements:{resource:law.resource,sourceVerified:true,minimumCircle:law.formula?.minCircle??null,load:law.formula?.load??null},
+  development:{sourceSeal:seal,completedMinute:minute,practiceEnergy:law.energy,practiceStamina:law.stamina},
+  execution:{additionalEnergy:law.extraEnergy,additionalStamina:law.extraStamina??null,activationEnergy:law.activationEnergy??(law.formula?law.formula.mana+(law.properties?.precision?1:0):null)},notAProgressionRank:true};
+}
+module.exports=Object.freeze({localFormLaw,arcaneRoot,assertArcaneCapacity,carrier,describe});

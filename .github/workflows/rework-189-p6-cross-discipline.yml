@@ -61,6 +61,7 @@ on:
       - 'rules/body-*.js'
       - 'rules/independent-original-rift-*.js'
       - rules/independent-original-higher-architectures.js
+      - rules/technique-architecture.js
       - rules/independent-original-body-living-physiques.js
       - rules/independent-original-body-nerve-sense-four.js
       - rules/independent-body-private-practice.js

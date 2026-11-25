@@ -17,6 +17,7 @@ on:
       - rules/independent-arcane-structural-control.js
       - world/independent-arcane-night-mana.js
       - rules/independent-original-higher-architectures.js
+      - rules/technique-architecture.js
       - tests/rework-189-p6-independent-higher-architectures.test.js
       - tests/rework-189-p6-independent-later-reserve.test.js
       - rules/independent-retained-early-soul-perception.js
