@@ -7,10 +7,10 @@ const test=require('node:test'),A=require('node:assert/strict'),Fs=require('node
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),row=source=>({source,seal:hash(source)});
 function load(path,deps){const m={exports:{}},src=Fs.readFileSync(require.resolve(path),'utf8');
  Vm.runInThisContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected '+k);return deps[k];},m,m.exports,structuredClone);return m.exports;}
-function fixture(advanced=false){
- const p={id:'person_1',actorId:'emergent:person_1',originHash:'origin',personality:'steady',fatigue:0,rngState:1,mechanicalFoundation:{seal:'foundation',baselineAttributes:{wis:20,con:20}}};
- const body={status:'ok',stamina:advanced?100:20,maxStamina:advanced?100:20,wounds:[0,0,0],npcOrigin:{seal:'body'}};
- const s={mechanicsVersion:2,world:{minutes:113*1440},rngState:777,player:{qi:99},table:{combatants:{npc_person_1:body}},log:[]};
+function fixture(advanced=false,personId='person_1'){
+ const p={id:personId,actorId:'emergent:'+personId,originHash:personId==='person_1'?'origin':'origin-'+personId,personality:'steady',fatigue:0,rngState:1,mechanicalFoundation:{seal:'foundation',baselineAttributes:{wis:20,con:20}}};
+ const body={status:'ok',stamina:advanced?100:20,maxStamina:advanced?100:20,wounds:[0,0,0],npcOrigin:{seal:personId==='person_1'?'body':'body-'+personId}};
+ const s={mechanicsVersion:2,world:{minutes:113*1440},rngState:777,player:{qi:99},table:{combatants:{['npc_'+personId]:body}},log:[]};
  const base={actorId:p.actorId,individualOriginHash:p.originHash,accepted:true,actualMinutes:120};
  const rite=(day,target)=>row({...base,day,startMinute:day*1440+600,target,outcome:'breakthrough',check:{degree:'exceptional'}});
  p.meridianTraining={foundationQuality:'Perfect',sessions:[rite(0,'foundation')]};
@@ -29,7 +29,7 @@ function fixture(advanced=false){
  const Night=load('../world/independent-meridian-night-qi',{'node:crypto':Crypto,'./independent-original-power-days':Offscreen,'../rules/independent-meridian-circulation':{replay:(...a)=>Circulation.replay(...a)},'../rules/independent-original-qi-strike':{CANDIDATE_CONTACT:'source-earned-independent-tactical-qi-contact-v2',replayCandidateContact:(...a)=>QiOwner.replayCandidateContact(...a)},'../rules/shared-world-clock':require('../rules/shared-world-clock'),'../rules/typed-quantity':require('../rules/typed-quantity'),'./independent-meridian-web':{verify:(...a)=>owner.verify(...a)},'./independent-meridian-advanced':{verify:(...a)=>Advanced.verify(...a)}});
  owner=load('../world/independent-meridian-web',{'node:crypto':Crypto,'../rules/core':C,'../rules/combat':{},'../rules/build':B,'../rules/meridian-shared-original-web':W,'../rules/meridian-shared-original-gates':G,'./independent-meridian-sea':{verify:()=>true},'./independent-meridian-night-qi':Night,'./independent-offscreen-meridian':{chance:()=>59},'./independent-original-power-days':Offscreen,'../rules/independent-candidate-skills':Skills,'../rules/capability-response':R,'../rules/meridian-web-capability':WebLaw,'../engine':require('../engine'),'../rules/independent-original-discipline-preparation':dayGuard,'./lived-places':{location:()=>({biome:'settlement'})},'./independent-meridian-advanced':{afterDaily:(...a)=>advanced?Advanced.afterDaily(...a):null}});
  Advanced=load('../world/independent-meridian-advanced',{'node:crypto':Crypto,'../rules/core':C,'./independent-meridian-web':owner,'./independent-meridian-night-qi':Night,'./independent-offscreen-meridian':{chance:()=>59},'./independent-original-power-days':Offscreen,'../rules/meridian-shared-original-gates':G,'../rules/meridian-shared-original-advanced':require('../rules/meridian-shared-original-advanced'),'./lived-places':{location:()=>({biome:'settlement'})},'../rules/independent-candidate-skills':Skills,'../rules/capability-response':R,'../rules/meridian-web-capability':WebLaw,'../engine':require('../engine'),'../rules/independent-original-discipline-preparation':dayGuard});
- QiOwner=load('../rules/independent-original-qi-strike',{'node:crypto':Crypto,'./core':C,'./build':B,'./self-taught-basic-techniques':require('../rules/self-taught-basic-techniques'),'./combat':require('../rules/combat'),'./situational-difficulty':require('../rules/situational-difficulty'),'../world/independent-meridian-night-qi':Night,'./meridian-qi-strike':require('../rules/meridian-qi-strike'),'./independent-meridian-circulation':{rows:(...a)=>Circulation.rows(...a)},'../world/independent-meridian-web':owner,'../world/independent-meridian-advanced':Advanced,'../world/simulation':{peek:s=>s.table.realm},'./unified':{currentNpcWoundCondition:(s,id)=>s.table.combatants['npc_'+id.slice(9)]?.npcOrigin?.actorId===id},'../world/person-presence':{resolve:(w,id,site)=>{const p=w.emergentPeople.people[id.slice(9)];return p&&!p.fixtureAbsent?{presence:{hash:'shift',actorId:id,originHash:p.originHash,location:site}}:null;},historicalEmergentShift:()=>true},'./congenital-phenotype':require('../rules/congenital-phenotype'),'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)},'../engine':require('../engine'),'./typed-quantity':require('../rules/typed-quantity'),'./shared-world-clock':require('../rules/shared-world-clock'),'./encounter':{sceneStatus:s=>({tactical:{actionPosition:s.fixturePosition}})},'./combat-agency':require('../rules/combat-agency'),'./tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion'),'./independent-local-physical-application':require('../rules/independent-local-physical-application')});
+ QiOwner=load('../rules/independent-original-qi-strike',{'node:crypto':Crypto,'./core':C,'./build':B,'./self-taught-basic-techniques':require('../rules/self-taught-basic-techniques'),'./combat':require('../rules/combat'),'./situational-difficulty':require('../rules/situational-difficulty'),'../world/independent-meridian-night-qi':Night,'./meridian-qi-strike':require('../rules/meridian-qi-strike'),'./independent-meridian-circulation':{rows:(...a)=>Circulation.rows(...a)},'../world/independent-meridian-web':owner,'../world/independent-meridian-advanced':Advanced,'../world/simulation':{peek:s=>s.table.realm},'./unified':{currentNpcWoundCondition:(s,id)=>s.table.combatants['npc_'+id.slice(9)]?.npcOrigin?.actorId===id},'../world/person-presence':{resolve:(w,id,site)=>{const p=w.emergentPeople.people[id.slice(9)];return p&&!p.fixtureAbsent?{presence:{hash:'shift',actorId:id,originHash:p.originHash,location:site}}:null;},historicalEmergentShift:()=>true},'./congenital-phenotype':require('../rules/congenital-phenotype'),'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)},'../engine':require('../engine'),'./typed-quantity':require('../rules/typed-quantity'),'./shared-world-clock':require('../rules/shared-world-clock'),'./encounter':{sceneStatus:s=>({tactical:{actionPosition:s.fixturePosition}})},'./combat-agency':require('../rules/combat-agency'),'./tactical-intrinsic-motion':require('../rules/tactical-intrinsic-motion'),'./independent-local-physical-application':require('../rules/independent-local-physical-application'),'./tactical-independent-field':require('../rules/tactical-independent-field')});
  Circulation=load('../rules/independent-meridian-circulation',{'node:crypto':Crypto,'./core':C,'./meridian-shared-original-gates':G,'./meridian-shared-original-web':W,'./independent-original-qi-strike':QiOwner,'./situational-difficulty':require('../rules/situational-difficulty'),'../engine':{...require('../engine'),advance:(s,n)=>s.world.minutes+=n},'./world':{finalizeTime:()=>{}},'../world/simulation':{peek:s=>s.table.realm},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>true},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'./unified':{currentNpcWoundCondition:()=>true},'../world/independent-meridian-night-qi':Night,'../world/independent-meridian-web':owner,'../world/independent-meridian-advanced':Advanced,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p)},'../world/independent-offscreen-meridian':{chance:()=>59},'./combat':{harm:(_s,b)=>b.wounds[0]++}});
  const ctx={actor:p,body,workDay:112,originalShiftHash:'shift',site:'crossing',loc:{biome:'settlement'}};
  function choose(kind){for(let seed=1;seed<100000;seed++){const z={rngState:seed},d=C.die(z,100),c=C.die(z,20);if(kind==='refuse'?d>59:d<=59&&c===(kind==='injury'?1:20)){p.rngState=seed;return;}}throw Error('fixture seed');}
@@ -406,6 +406,64 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
   const final=JSON.stringify(z);A.deepEqual(Request.run(z,request),out);A.equal(JSON.stringify(z),final);
   console.log('P6 generated wildlife actual independent contact request and closure PASS: '+JSON.stringify({scenario,hit:out.observedIndependentQiContact.hit,qiSpent:cost,staminaSpent:sta,elapsed:'8000000',noDoubleRequest:true}));
   }
+ }finally{require.cache[qiPath].exports=realQi;}
+ }
+ // Human-only duel and group: distinct, separately earned earlier owners.
+ {
+ const Field=require('../rules/tactical-independent-field'),Request=require('../rules/tactical-request'),Encounter=require('../rules/encounter'),Actions=require('../rules/tactical-actions'),
+  Combat=require('../rules/combat'),N=require('../scripts/new-campaign'),E=require('../engine'),World=require('../rules/world'),H=require('../rules/unified');
+ function learnedOther(personId){
+  const f=fixture(true,personId),{p,s,body,daily,rest,choose,Circulation}=f;
+  for(let i=0;i<6;i++)daily();rest();A.equal(daily().formed,true);rest();
+  p.status='active';p.ageBand='adult, exact birthday not established';body.npcOrigin.actorId=p.actorId;s.world.location='crossing';
+  s.table.realm={emergentPeople:{people:{[personId]:p}},independentPersonLives:{people:{[personId]:{actual:true}}}};
+  choose('success');C.event(s,'story',prose,{origin:Circulation.WITNESS,actorId:p.actorId,location:'crossing',application:'qi-strike',pressure:1,gate:1,techniqueId:'qi_strike',actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,noLivingTargetOrDamage:true,actualControlledContactObservation:prose,actualReinforcementObservation:prose,noSustainedReinforcementOrSecondTechnique:true});
+  A.equal(Circulation.work(s,{actorId:p.actorId,witnessIndex:s.log.length-1}).learned,true);
+  const individual=s.table.realm.emergentPeople.people[personId];individual.mechanicalFoundation.congenitalPhenotype={loci:[]};
+  return {p:individual,b:s.table.combatants['npc_'+personId]};
+ }
+ const a={p:structuredClone(get()),b:structuredClone(phys())},b=learnedOther('person_2'),c=learnedOther('person_3');
+ const qiPath=require.resolve('../rules/independent-original-qi-strike');require(qiPath);const realQi=require.cache[qiPath].exports;
+ require.cache[qiPath].exports=QiOwner;
+ try{
+ for(const scenario of ['duel','group','interrupted-duel']){
+  const interrupt=scenario==='interrupted-duel',people=scenario==='group'?[a,b,c]:[a,b],z=N.createIsolatedCandidate({seed:789123,slug:'p6_human_'+scenario.replace('-','_'),mode:'guided',age:25,path:'undecided',startLocation:'forest'}).state;
+  const old=z.world.minutes;E.advance(z,s.world.minutes-old);World.finalizeTime(z,old);H.sync(z,{source:'legacy'});
+  const originalPlayer=JSON.stringify(z.table.combatants.player),playerQi=z.player.qi,initialMinute=z.world.minutes,initialWorldRng=z.rngState,
+   coords=[[1000,1000],[2200,1000],[1600,2000]],spent={};
+  for(let i=0;i<people.length;i++){
+   const t=people[i],p=structuredClone(t.p),id=p.id;
+   z.table.realm.emergentPeople.people[id]=p;
+   z.table.combatants['npc_'+id]={...Combat.makeCombatant({name:'Human '+i,toughness:interrupt&&i===1?0:8,defense:12,vigor:interrupt&&i===1?-10:2,will:2,sapience:3,stamina:t.b.maxStamina,boxes:interrupt&&i===1?[1,1,1]:[8,4,2]}),...structuredClone(t.b)};
+   const actor=z.table.combatants['npc_'+id];spent[id]={qi:p.originalMeridianWeb.energy.currentQi,sta:actor.stamina};
+   const profile=QiOwner.candidateContactProfile(z,p.actorId);
+   for(let seed=1;seed<100000;seed++){const rng={rngState:seed};C.die(rng,100);const accepted=rng.rngState/4294967296<.38,roll=C.die(rng,20),margin=roll+profile.modifier-12;
+    if(accepted&&(interrupt&&i===0?roll===20:roll>1&&roll<20&&margin>=5&&margin<=9)){p.rngState=seed;break;}}
+  }
+  const entry=people.map((t,i)=>{const p=QiOwner.candidateContactProfile(z,t.p.actorId);return {actorId:p.actorId,centre:{x:distance(coords[i][0]),y:distance(coords[i][1])},extent:distance(300),originalPresenceHash:p.shiftHash,originalCombatEntrySeal:p.originalEntrySeal,learnedTechniqueSource:p.source};});
+  C.event(z,'story',prose,{origin:Field.ENTRY,location:z.world.location,participants:entry,actualConflictObservation:prose,allParticipantsActuallyPresent:true,noCompelledConsentOrAttack:true,stationaryUnobstructedLocalInterfaces:true});
+  const request={requestId:'human-open-'+scenario,operation:'begin-independent',expectedRevision:Request.revision(z),args:{witnessIndex:z.log.length-1}};
+  const opened=Request.run(z,request);A.equal(opened.noPlayerParticipation,true);A.equal(opened.participants.length,people.length);
+  const opportunity=(i)=>({actorId:entry[i].actorId,targetActorId:entry[(i+1)%entry.length].actorId,contactAt:elapsed(interrupt&&i===1?2000000:1000000),currentLocalContactObservation:prose,noAssumedConsentOrFutureMovement:true});
+  const witness=(ending=false)=>{const view=Encounter.sceneStatus(z);C.event(z,'story',prose,{origin:Field.WITNESS,location:z.world.location,openingSeal:z.battle.tacticalOpening.seal,index:z.battle.rows.length+1,elapsed:view.elapsed,conditionSeal:Field.witnessCondition(z),currentLocalSituationObservation:prose,noUnresolvedParticipantAction:true,...(ending?{noOngoingUnresolvedContact:true,currentSeparationOrCessationObservation:prose,noFutureSafetyGuarantee:true}:{stationaryUnobstructedLocalInterfaces:true,opportunities:entry.map((_,i)=>opportunity(i))})});return {intent:ending?'end_independent':'observe_independent',witnessIndex:z.log.length-1};};
+  const args=witness(),req={requestId:'human-contact-'+scenario,operation:'exchange',expectedRevision:Request.revision(z),args};
+  const bad=structuredClone(z);bad.log[args.witnessIndex].details.opportunities[0].targetActorId='emergent:person_99';
+  const badState=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,args),/contact required/);A.equal(JSON.stringify(bad),badState);
+  const out=Request.run(z,req),frozen=JSON.stringify(z);A.equal(out.observedContacts.length,people.length);
+  A.equal(out.observedContacts.every(x=>x.accepted),true);A.equal(out.observedContacts.filter(x=>x.hit).length,interrupt?1:people.length);
+  if(interrupt){A.equal(out.observedContacts[1].interrupted,true);A.equal(z.table.combatants.npc_person_2.status,'knocked_out');}
+  for(const t of people){const id=t.p.id,p=z.table.realm.emergentPeople.people[id];A.equal(p.originalMeridianWeb.energy.currentQi,spent[id].qi-3);
+   A.equal(owner.verify(z,p),true);A.equal(z.table.combatants['npc_'+id].stamina,spent[id].sta-1);}
+  A.equal(JSON.stringify(z.table.combatants.player),originalPlayer);A.equal(z.player.qi,playerQi);
+  if(!interrupt)A.equal(z.rngState,initialWorldRng);
+  A.equal(z.world.minutes,initialMinute);A.equal(out.elapsed.value,'4000000');
+  A.deepEqual(Request.run(z,req),out);A.equal(JSON.stringify(z),frozen);
+  const closeArgs=witness(true),closed=Request.run(z,{requestId:'human-close-'+scenario,operation:'exchange',expectedRevision:Request.revision(z),args:closeArgs});
+  A.equal(closed.ended,true);A.equal(z.battle,null);A.equal(Actions.clockCarry(z).value,'5000000');
+  A.equal(z.world.minutes,initialMinute);for(const t of people)A.equal(owner.verify(z,z.table.realm.emergentPeople.people[t.p.id]),true);
+  const archived=JSON.stringify(z);A.deepEqual(Request.run(z,req),out);A.equal(JSON.stringify(z),archived);
+  console.log('P6 actual human-only tactical transaction PASS: '+JSON.stringify({scenario,participants:people.length,hits:out.observedContacts.filter(x=>x.hit).length,interrupted:out.observedContacts.filter(x=>x.interrupted).length,elapsed:closed.elapsed.value}));
+ }
  }finally{require.cache[qiPath].exports=realQi;}
  }
  A.equal(owner.verify(s,get()),true);A.equal(get().originalMeridianWeb.stage,stage);A.equal(s.player.qi,99);A.equal(s.rngState,777);
