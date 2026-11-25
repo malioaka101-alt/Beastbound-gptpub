@@ -387,10 +387,15 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
  choose('injury');const failed=Circulation.work(s,witness());A.equal(failed.learned,false);A.equal(failed.qiSpent,3);A.equal(phys().wounds[0],1);A.equal(energy(),initial-3);A.deepEqual(QiOwner.privateStatus(s,get()),[]);
  // Controlled external wound recovery, not a free cure by the technique.
  phys().wounds[0]=0;
+ get().mechanicalFoundation.unassessedPotential={gateStability:9,comprehension:9,techniqueCreativity:9};
  const difficultyContexts={operation:{version:2,observation:'Observed familiar safe practice surface without interruption.',factors:[{axis:'preparation',level:'minor-advantage',reason:'Actual familiar prepared surface supports the same contact pattern.'}]}};
  choose('success');const before=s.world.minutes,result=Circulation.work(s,witness({difficultyContexts}));A.equal(result.learned,true);A.equal(result.qiSpent,3);A.equal(result.elapsedMinutes,15);A.equal(s.world.minutes,before+15);A.equal(energy(),initial-6);A.equal(phys().stamina,stamina-2);
  const learned=Circulation.rows(get()).at(-1);A.equal(learned.source.scope.techniqueId,'qi_strike');A.equal(learned.source.control,null);A.equal(learned.source.scope.sourceSeals[0],get().originalMeridianGates.gates[0].sourceHash);A.equal(Circulation.profiles(get(),s.world.minutes).length,0);
- A.equal(learned.source.check.dc,12);const known=QiOwner.privateStatus(s,get());A.equal(known.length,1);A.equal(known[0].originalSourceHash,learned.seal);A.equal(known[0].learnedAtMinute,s.world.minutes);A.equal(known[0].privateToGM,true);A.equal(known[0].combatReady,false);A.throws(()=>QiOwner.profile(s,get()),/not yet connected/);
+ A.equal(learned.source.check.dc,12);A.equal(learned.source.techniqueAptitude.modifier,2);
+ A.equal(learned.source.check.modifier,5+2*learned.source.candidateSkillRank+2);
+ const fakeAptitude=structuredClone(get()),fakeRow=fakeAptitude.originalMeridianWeb.rests.at(-1);
+ fakeRow.source.techniqueAptitude.modifier=99;fakeRow.seal=hash(fakeRow.source);A.equal(owner.verify(s,fakeAptitude),false);
+ const known=QiOwner.privateStatus(s,get());A.equal(known.length,1);A.equal(known[0].originalSourceHash,learned.seal);A.equal(known[0].learnedAtMinute,s.world.minutes);A.equal(known[0].privateToGM,true);A.equal(known[0].combatReady,false);A.throws(()=>QiOwner.profile(s,get()),/not yet connected/);
  // Preflight is a private read, not an actual attack or additional learning.
  get().mechanicalFoundation.congenitalPhenotype={loci:[]};
  const unchanged=JSON.stringify(s),contact=QiOwner.candidateContactProfile(s,p.actorId);

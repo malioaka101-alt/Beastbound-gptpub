@@ -96,7 +96,7 @@ console.log('P2 actual early Soul PASS: '+sessions+' actual sessions, '+failed+'
  const snapshot=JSON.stringify(x);
  A.deepEqual(Design.personalStatus(JSON.parse(snapshot),{id:plan.id}).expressions[0].techniqueArchitecture.mastery,m);A.equal(JSON.stringify(x),snapshot);
  const altered=structuredClone(reading);altered.personalComposition.precision=false;A.equal(Senses.verifySoulReading(x,altered),false);
- const invalid=structuredClone(x);invalid.table.perceptionPractice.soulAttempts.at(-1).personalComposition.precision=false;
+ const invalid=JSON.parse(JSON.stringify(x));invalid.table.perceptionPractice.soulAttempts.at(-1).personalComposition.precision=false;
  A.equal(Design.personalStatus(invalid,{id:plan.id}).expressions[0].techniqueArchitecture.mastery,null);
  console.log('P6 original Phase I authored sensory composition and actual noncombat activation PASS');
 }

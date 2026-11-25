@@ -75,12 +75,17 @@ function precisionPlan(q,prior,learned){
  }else if(!learned||learned.originalSourceHash!==request.sourceSeal||learned.learnedAtMinute>q.minute||!eq(learned.composition,law.properties))return false;
  return {mode:request.mode,sourceSeal:request.sourceSeal,properties:law.properties};
 }
-function spec(p,q,token,precision=null){
+function markTechnique(s,p,q,precision){
+ if(precision?.mode==='develop'&&p.mechanicalFoundation?.unassessedPotential?.comprehension!==undefined){
+  const a=require('./technique-architecture').learningEvidence(s,p,'rift','invention');if(a)q.techniqueAptitude=a;
+ }
+}
+function spec(p,q,token,precision=null,learning=0){
  const ref=q.kind==='sense'&&q.privateProtocol===undefined?support(token,q):null,law=precision?Law.precisionComposition(precision.properties):null,
   dc=q.kind==='orient'?Law.orientationDC(q.pressure):Law.dc(q.pressure);
  return {ref,modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*q.candidateSkillRank+(ref?Law.ORIENTATION_BONUS:0)+
   (p.birthSource?.constitutionCatalogueVersion===2?require('./congenital-phenotype').boundaryControl(p.mechanicalFoundation.congenitalPhenotype,q.kind,q.pressure):0)+
-  (precision?.mode==='use'?law.modifierDelta:0),dc:precision?.mode==='develop'?Math.max(dc,law.baseDC):dc,staminaCost:cost(q.kind)+(law?.extraStamina??0)};
+  (precision?.mode==='use'?law.modifierDelta:0)+learning,dc:precision?.mode==='develop'?Math.max(dc,law.baseDC):dc,staminaCost:cost(q.kind)+(law?.extraStamina??0)};
 }
 function replay(s,p){
  const earlyRows=p?.originalRiftMeasuredSense?.applications,laterRows=p?.originalRiftExteriorAnchor?.applications;
@@ -108,7 +113,9 @@ function replay(s,p){
   const precision=precisionPlan(q,prior,learned);
   if(precision===false||(precision?!eq(q.precisionComposition,precision):q.precisionComposition!==undefined)||
    isEarly&&offscreen&&!distinctEarlyOpportunity(q,precision,rows.slice(0,i)))return null;
-  const rng={rngState:q.rngBefore},sp=spec(p,q,token,precision),choice=Core.die(rng,100),accepted=choice<=q.chance,
+  let learning=0;
+  if(q.techniqueAptitude!==undefined)try{learning=require('./technique-architecture').learningModifier(s,p,'rift',precision?.mode==='develop'?'invention':null,q.techniqueAptitude);}catch{return null;}
+  const rng={rngState:q.rngBefore},sp=spec(p,q,token,precision,learning),choice=Core.die(rng,100),accepted=choice<=q.chance,
    check=accepted?Core.resolvedCheck(Core.die(rng,20),sp.modifier,sp.dc,q.kind==='orient'):null;
   const request=q.witness?.details?.comparison,plan=request===undefined?null:q.kind==='sense'&&!offscreen?Law.comparisonPlan(prior,q.minute,q.pressure,request,sp.ref):false;
   if(request!==undefined?(!plan||!eq(q.comparison,plan)||q.comparisonObservation!==(accepted?Law.comparisonObservation(plan,check):null)):q.comparison!==undefined||q.comparisonObservation!==undefined)return null;
@@ -151,7 +158,8 @@ function work(s,{actorId,witnessIndex,...extra}={},kind){
  if(all.length>=480||all.some(x=>x.source.witnessHash===q.witnessHash)||!witnessValid(p,q))throw Error('Fresh witnessed independent personal spatial use required');
  const precision=precisionPlan(q,[...prior,...all.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],state.learned);
  if(precision===false)throw Error('Actual personally earned Rift sensory composition source and bounded properties required');
- const sp=spec(p,q,state.token,precision);
+ markTechnique(s,p,q,precision);
+ const sp=spec(p,q,state.token,precision,q.techniqueAptitude?.modifier??0);
  if(body.stamina<sp.staminaCost)throw Error('Actual Stamina for this sensory expression required');
  if(precision)q.precisionComposition=precision;
  const request=witness.details?.comparison,plan=request===undefined?null:kind==='sense'?Law.comparisonPlan([...prior,...all.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],minute,pressure,request,sp.ref):false;
@@ -197,7 +205,8 @@ function afterDaily(s,ctx){
  // ordinary structural practice instead of starving Anchor development.
  if(b.early&&!distinctEarlyOpportunity(q,precision,rows))return null;
  if(precision)q.precisionComposition=precision;
- const sp=spec(p,q,state.token,precision),choice=Core.die(rng,100),accepted=choice<=q.chance,
+ markTechnique(s,p,q,precision);
+ const sp=spec(p,q,state.token,precision,q.techniqueAptitude?.modifier??0),choice=Core.die(rng,100),accepted=choice<=q.chance,
   check=accepted?Core.resolvedCheck(Core.die(rng,20),sp.modifier,sp.dc,false):null,spent=accepted?sp.staminaCost:0,
   oldRows=r.applications,bodyBefore=structuredClone(body),logBefore=structuredClone(s.log);
  try{

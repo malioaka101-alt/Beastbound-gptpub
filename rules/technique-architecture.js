@@ -84,4 +84,17 @@ function aptitude(s,system,kind,actorId='player'){
  for(const k of Object.keys(aptitudeWeights(system,kind))){const a=P.readForActor(s,k,actorId);if(!a.available)throw Error('Actual original potential source required');fields[k]=a.score;}
  return aptitudeFromFields(system,kind,fields);
 }
-module.exports=Object.freeze({localFormLaw,arcaneRoot,assertArcaneCapacity,carrier,describe,aptitude,aptitudeFromFields,aptitudeWeights});
+// Original legacy receipts have no aptitude field. New independent
+// technique checks bind the same grouped aptitude as player creation.
+function learningEvidence(s,p,system,kind){
+ if(!p?.mechanicalFoundation?.unassessedPotential||!Object.keys(aptitudeWeights(system,kind)).every(k=>Object.hasOwn(p.mechanicalFoundation.unassessedPotential,k)))return null;
+ return aptitude(s,system,kind,p.actorId);
+}
+function learningModifier(s,p,system,kind,claim){
+ if(claim===undefined)return 0;
+ if(!kind)throw Error('Unexpected technique aptitude on ordinary execution');
+ const actual=learningEvidence(s,p,system,kind);
+ if(!actual||JSON.stringify(actual)!==JSON.stringify(claim))throw Error('Altered individual technique aptitude evidence');
+ return actual.modifier;
+}
+module.exports=Object.freeze({localFormLaw,arcaneRoot,assertArcaneCapacity,carrier,describe,aptitude,aptitudeFromFields,aptitudeWeights,learningEvidence,learningModifier});
