@@ -522,3 +522,43 @@ test('Adaptation scoped mastery requires actual integrated exposure, changed pre
  const adverse=Cap.mastery(rows,660,[consumer])[0];A.equal(adverse.degree,9);A.equal(adverse.currentDegree,0);A.equal(Cap.support(rows,660,3,120),null);
  A.equal(adverse.noAdditionalNumericalBenefit,true);
 });
+
+
+test('Independent Realm Walking I–IX uses real owner crossings, voluntary decisions and measured directional peak',()=>{
+ const {s,get,phys,owner,choose,witness,rows,event,walker,route}=fixture(2,true,true);
+ const prose='Actual individually measured local geometry and physiological response within the original boundary.';
+ choose('success');A.equal(owner.fold(s,witness()).success,true);
+ choose('success');A.equal(owner.weave(s,{...witness('weave',left,right,{supportMinutes:360}),minutes:60}).success,true);
+ const pocket=event(Pocket.WITNESS,{boundaryId:'riftglass_wardline',segmentId:'test_segment',pocketId:'walk_test_pocket',capacityUnits:2,lifetimeHours:24,originalSpatialVolume:prose,originalStableAnchoring:prose,independentCollapseCountertest:prose,measuredEnergyAndMetabolicDemand:prose,ownershipAndMaterialProvenance:prose,accessAndRetrievalLimit:prose,noLivingStorage:true,noPortalTransit:true,noRealmEntry:true,materials:{moss_crystal:1,ironbloom:1}});
+ choose('success');A.equal(owner.pocket(s,pocket).success,true);
+ const pressure=phase=>{s.table.realm.mythic.riftglass_vault.phase=phase;};
+ const exposure=()=>event(Adapt.WITNESS,{physiologicalExercise:{focus:'integrated',sameIndividual:true,unassisted:true,verifiedRecoveryBoundary:true},boundaryId:'riftglass_wardline',environment:'spatial-pressure',measuredIndividualHumanResponse:prose,observedEnergyRegulation:prose,actualMetabolicSupply:prose,independentUnaidedBaseline:prose,independentShearCountertest:prose,recoveryObservation:prose,noSpeciesConversion:true,noPortalAccess:true,cannotNegateExtremePressure:true});
+ pressure('surging');choose('success');A.equal(owner.adaptation(s,exposure()).success,true);
+ pressure('unstable');choose('success');A.equal(owner.adaptation(s,exposure()).success,true);
+ A.equal(owner.privateStatus(s,get()).earnedStep,6);
+ A.ok(require('../rules/rift-adaptation-capability').support(rows(),s.world.minutes,6,10));
+ const view=()=>walker.privateStatus(s,get()).scopedMastery[0];
+ const action=(kind,design)=>({...event(walker.WITNESS,{routeId:route.routeId,kind,planeId:route.planeId,fromPlaneId:kind==='return'?route.planeId:'mortal',entryCoordinate:route.entryCoordinate,arrivalCoordinate:route.arrivalCoordinate,returnCoordinate:route.returnCoordinate,actualIndividualLegalPermission:prose,observedIndividualProtections:prose,measuredIndividualPosition:prose,privateToGM:true,noUniversalPortal:true,noProtectedVaultEntry:true,independentlyObservedForeignReturnApproach:prose,...(design?{passageDesign:design}:{})}),routeId:route.routeId});
+ pressure('quiet');choose('success');const initial=s.world.minutes,stock=phys().stamina;
+ A.equal(walker.prepare(s,{...action('prepare'),minutes:45}).success,true);A.equal(s.world.minutes,initial+45);A.equal(phys().stamina,stock-4);A.equal(view().degree,2);
+ function cross(enterPhase,returnPhase,expected,design){
+  pressure(enterPhase);const from=s.world.minutes,stamina=phys().stamina;
+  const request=design?{...design,returnByMinute:from+30}:undefined;
+  choose('success');A.equal(walker.enter(s,action('enter',request)).success,true);
+  const entry=get().originalRiftRealmJourney.rows.at(-1);
+  A.equal(s.world.minutes,from+10);A.equal(phys().stamina,stamina-5);A.equal(walker.awayAt(get(),s.world.minutes),true);
+  A.ok(entry.source.walkAdaptationSupport);A.equal(entry.source.check.degree,'exceptional');A.ok(view().degree<expected);
+  pressure(returnPhase);choose('success');A.equal(walker.returnToAnchor(s,action('return')).success,true);
+  A.equal(s.world.minutes,from+20);A.equal(phys().stamina,stamina-9);A.equal(walker.awayAt(get(),s.world.minutes),false);
+  A.equal(view().degree,expected);A.equal(walker.verify(s,get()),true);return entry;
+ }
+ cross('quiet','quiet',3);cross('surging','surging',5);const integrated=cross('unstable','unstable',7);
+ const design={method:'directional-pressure-plan',purpose:'innovation',designId:'independent_directional_method',baseEntrySeal:integrated.seal,entryRisk:3,returnRisk:6,observation:prose,countertest:'Complete a real asymmetric crossing and return within the originally measured route.'};
+ pressure('surging');choose('refuse');const refusedStart=s.world.minutes,refusedStock=phys().stamina;
+ const refusal=walker.enter(s,action('enter',{...design,returnByMinute:refusedStart+30}));A.equal(refusal.independentlyAccepted,false);A.equal(s.world.minutes,refusedStart+5);A.equal(phys().stamina,refusedStock);A.equal(view().degree,7);
+ const innovation=cross('surging','unstable',8,design);
+ const peak=cross('unstable','unstable',9,{...design,purpose:'countertest',baseEntrySeal:innovation.seal,entryRisk:6,countertest:'Repeat the same actual individual method under a greater measured departure pressure.'});
+ A.equal(view().peaks[0].entrySeal,peak.seal);A.equal(view().integrations[0].entrySeal,integrated.seal);A.equal(view().completedExcursions.length,5);A.equal(walker.privateStatus(s,get()).earnedStep,7);
+ const forged=structuredClone(get()),r=forged.originalRiftRealmJourney.rows.find(x=>x.seal===peak.seal);r.source.walkPassageDesignResolution.returnByMinute++;r.seal=hash(r.source);A.equal(walker.verify(s,forged),false);
+ A.equal(s.player.stamina,99);A.equal(s.rngState,777);A.equal(s.world.location,'ruins');A.equal(owner.verify(s,get()),true);
+});

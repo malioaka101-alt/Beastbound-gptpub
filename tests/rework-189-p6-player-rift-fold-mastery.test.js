@@ -217,6 +217,56 @@ A.deepEqual(Adapt.intermediates(s)[0].sourceSeals,[adaptation.seal]);
 A.equal(Adapt.scopedSupport(s,s.world.minutes,0,120),null);
 recoverForTrials(24);
 const Walk=require('../rules/rift-realm-walking'),Domain=require('../rules/rift-boundary-domain'),hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+// Independent disposable fork of the same genuinely earned native I–VI
+// history. Control external pressure and dice only, never a free crossing,
+// reserve refill, new route after entry, or direct mastery write.
+{
+ const t=structuredClone(s),baseline=JSON.stringify(s),routeId='native_advanced_liminal_route';
+ const pressureAt=phase=>{const w=Realm.peek(t);Object.assign(w.mythic.riftglass_vault,{phase,charge:phase==='quiet'?10:95,seal:phase==='unstable'?10:80});w.ecosystems.riftglass.pressure=phase==='quiet'?5:95;};
+ function strong(){for(let k=1;k<1024;k++){const seed=(Math.imul(k,2654435761)>>>0)||1,a={rngState:seed};if(C.die(a,20)===20){t.rngState=seed;return;}}A.fail('controlled seed not found');}
+ function rest(min){
+  for(let k=0;k<4&&t.player.stamina<min;k++){
+   const now=t.world.minutes,id='advanced_walk_test_shelter';
+   t.table.sleepShelters||={};
+   t.table.sleepShelters[id]={id,name:'Surveyed dry sheltered exterior camp',location:t.world.location,knownToPlayer:true,safe:true,worldMinute:now,validUntilMinute:now+1440,source:'Controlled GM-witnessed secure dry field shelter outside the sealed vault for this test.'};
+   A.equal(t.world.planeId||'mortal','mortal');U.sleep(t,{hours:8,shelterId:id});A.equal(t.world.minutes,now+480);
+  }
+  A.ok(t.player.stamina>=min);
+ }
+ const view=()=>Walk.status(t).scopedMastery[0];
+ rest(13);pressureAt('unstable');strong();
+ C.event(t,'story',phrase,{origin:Adapt.WITNESS,location:t.world.location,boundaryId:'riftglass_wardline',environment:'spatial-pressure',physiologicalExercise:{focus:'integrated',sameIndividual:true,unassisted:true,verifiedRecoveryBoundary:true},measuredIndividualHumanResponse:phrase,observedEnergyRegulation:phrase,actualMetabolicSupply:phrase,independentUnaidedBaseline:phrase,independentShearCountertest:phrase,recoveryObservation:phrase,noSpeciesConversion:true,noPortalAccess:true,cannotNegateExtremePressure:true});
+ A.equal(Adapt.expose(t,{witnessIndex:t.log.length-1,minutes:60}).success,true);
+ A.ok(Adapt.scopedSupport(t,t.world.minutes,6,10));rest(13);
+ pressureAt('quiet');
+ C.event(t,'story',phrase,{origin:Walk.ROUTE,routeId,location:t.world.location,boundaryId:'riftglass_wardline',planeId:'liminal',actualOpeningWitnessed:true,arrivalMeasured:true,returnPassageMeasured:true,protectedVaultEntry:false,noUniversalPortal:true});
+ const witness=structuredClone(t.log.at(-1)),open=t.world.minutes;
+ const route={origin:Walk.ROUTE,routeId,boundaryId:'riftglass_wardline',planeId:'liminal',entryLocation:'ruins',openMinute:open,closesMinute:open+10000,entryCoordinate:phrase,arrivalCoordinate:phrase,returnCoordinate:phrase,originalPhysicalOpening:phrase,independentArrivalSurvey:phrase,independentReturnSurvey:phrase,legalProtectionAuthority:phrase,energyAndShearProtections:phrase,foreignRealmPressureLimits:phrase,witness,witnessHash:hash(witness)};
+ Realm.ensure(t).riftRouteSources||={};Realm.ensure(t).riftRouteSources[routeId]={origin:Walk.ROUTE,source:route,seal:hash(route)};
+ strong();const start=t.world.minutes,stock=t.player.stamina;A.equal(Walk.prepare(t,{routeId,minutes:45}).prepared,true);
+ A.equal(t.world.minutes,start+45);A.equal(t.player.stamina,Math.min(t.player.maxStamina,stock-4+5*(Math.floor(t.world.minutes/1440)-Math.floor(start/1440))));A.equal(view().degree,2);
+ function cross(enterPhase,returnPhase,expected,design){
+  rest(9);pressureAt(enterPhase);strong();const from=t.world.minutes,stamina=t.player.stamina,mana=t.player.mana,rows=t.table.realm.riftWalk.attempts.length;
+  const request=design?{...design,returnByMinute:from+30}:undefined;
+  const entered=Walk.enter(t,{routeId,...(request?{passageDesign:request}:{})});A.equal(entered.crossed,true);A.equal(t.world.minutes,from+10);A.equal(t.world.planeId,'liminal');
+  A.equal(t.player.stamina,Math.min(t.player.maxStamina,stamina-5+5*(Math.floor(t.world.minutes/1440)-Math.floor(from/1440))));A.equal(t.table.realm.riftWalk.attempts.length,rows+1);
+  const e=t.table.realm.riftWalk.attempts.at(-1);A.ok(e.source.walkAdaptationSupport);A.equal(e.source.check.degree,'exceptional');
+  A.ok(view().degree<expected);pressureAt(returnPhase);strong();const backStart=t.world.minutes,backStock=t.player.stamina;
+  const returned=Walk.returnToAnchor(t,{routeId});A.equal(returned.returned,true);A.equal(t.world.minutes,backStart+10);A.equal(t.world.planeId,'mortal');
+  A.equal(t.player.stamina,Math.min(t.player.maxStamina,backStock-4+5*(Math.floor(t.world.minutes/1440)-Math.floor(backStart/1440))));A.equal(t.player.mana,mana);
+  A.equal(t.table.realm.riftWalk.attempts.length,rows+2);A.equal(view().degree,expected);A.equal(Walk.verify(t),true);return e;
+ }
+ cross('quiet','quiet',3);cross('surging','surging',5);const integrated=cross('unstable','unstable',7);
+ const design={method:'directional-pressure-plan',purpose:'innovation',designId:'native_directional_method',baseEntrySeal:integrated.seal,entryRisk:3,returnRisk:6,observation:'Measured separate pressures at the original exterior for departure and return.',countertest:'Complete a real asymmetric excursion and return within the measured opening.'};
+ const innovation=cross('surging','unstable',8,design);
+ const peak=cross('unstable','unstable',9,{...design,purpose:'countertest',baseEntrySeal:innovation.seal,entryRisk:6,countertest:'Complete the same personally designed excursion under greater departure pressure.'});
+ A.equal(view().peaks[0].entrySeal,peak.seal);A.equal(view().integrations[0].entrySeal,integrated.seal);A.equal(view().completedExcursions.length,5);
+ A.equal(require('../rules/player-structural-depth').read(t,'rift').scopedMastery.find(x=>x.scope.application==='selected-realm-traversal').degree,9);
+ A.equal(t.player.rift.step,7);A.equal(Adapt.verify(t),true);
+ const forged=structuredClone(t),r=forged.table.realm.riftWalk.attempts.find(x=>x.seal===peak.seal);r.source.walkPassageDesignResolution.returnByMinute++;r.seal=hash(r.source);A.equal(Walk.verify(forged),false);
+ A.equal(JSON.stringify(s),baseline);
+ console.log('P6 actual native selected passage mastery I–IX, paid crossings, real recovery, directional innovation and peak replay PASS');
+}
 const routeId='native_liminal_measured_route';
 pressure('quiet');C.event(s,'story',phrase,{origin:Walk.ROUTE,routeId,location:s.world.location,boundaryId:'riftglass_wardline',planeId:'liminal',actualOpeningWitnessed:true,arrivalMeasured:true,returnPassageMeasured:true,protectedVaultEntry:false,noUniversalPortal:true});
 const w=structuredClone(s.log.at(-1)),start=s.world.minutes;
