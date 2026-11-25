@@ -271,6 +271,8 @@ function act(s,{system,operation,params={}}={}){
   case 'arcane.circleWork':return Disciplines.arcaneCircleWork(s,params);
   case 'arcane.matrixStatus':return Disciplines.matrixStatus(s);
   case 'arcane.matrixWork':return Disciplines.matrixWork(s,params);
+  case 'arcane.latticeWork':return require('./arcane-early-capability').latticeWork(s,params);
+  case 'arcane.latticeStatus':return require('./arcane-early-capability').permanent(s).circleLattice??{points:0,required:3,earned:null,noNewCircleOrSpell:true};
   case 'arcane.dynamicStatus':return require('./arcane-dynamic-architecture').status(s);
   case 'arcane.dynamicMap':return require('./arcane-dynamic-architecture').map(s,params);
   case 'arcane.dynamicWork':return require('./arcane-dynamic-architecture').work(s,params);
