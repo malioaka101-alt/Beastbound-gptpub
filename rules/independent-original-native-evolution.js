@@ -195,7 +195,8 @@ function verify(s,r,b){
   }
   if(l.head!==head||!!r.evolved!==formed)return false;
   if(latestAccepted&&(!eq(r.branchAttemptOutcome,latestAccepted.ecologicalReceipt)||
-    r.lastEvent?.outcome!==latestAccepted.result.outcome||!eq(r.lastEvent?.complication,latestAccepted.result.complication)))return false;
+    r.lastEvent?.outcome!==latestAccepted.result.outcome||!eq(r.lastEvent?.complication,latestAccepted.result.complication)||
+    (latestAccepted.evolutionAptitude!==undefined&&(!eq(r.lastEvent?.evolutionAptitude,latestAccepted.evolutionAptitude)||r.lastEvent?.actualCareBonus!==0))))return false;
   if(formed){
    const h=b.evolutionHistory?.find(x=>x.branchId===r.branchId);
    if(!h||h.old.species!==z.sourceSpecies||h.old.evolutionStage!==z.sourceStage||

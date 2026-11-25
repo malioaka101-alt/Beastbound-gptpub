@@ -155,7 +155,8 @@ function applyForm(s,r,b){
 // Shared original trial law. A source-owner establishes actual consent,
 // measured anatomy and access before entering this resolver.
 // Isolated candidate: replace the old branch potential contribution with
-// the original individual's verified biological adaptation aptitude.
+// the original individual's verified biological adaptation aptitude on
+// both assisted and self-directed evolution.
 // Eligibility, consent, maturity, ecology and actual form remain separate.
 function nativeEvolutionAptitude(s,b){
  if(s.mechanicsVersion!==2||b?.individualLife?.source?.potentialVersion!==2)return null;
@@ -222,8 +223,10 @@ function resolveEvolution(s,r,{vigor,will,source,beastWilling=false,guardianCons
    if(c&&(c.wounds?.some(v=>v>0)||c.status!=='ok'))throw Error('Wounded beast requires a pre-established form and wound transfer plan');
   }
  }
- const careBonus=life?0:evolutionCare(s,b,care);
- const {dc,trials,needed,modifier:bonus}=evolutionTrialSpec(r,careBonus,life?nativeEvolutionAptitude(s,b):null);
+ // Authenticate the immutable individual before any catalyst is consumed.
+ // Handler care and native aptitude are separate, not two potential bonuses.
+ const aptitude=nativeEvolutionAptitude(s,b),careBonus=life?0:evolutionCare(s,b,care);
+ const {dc,trials,needed,modifier:bonus}=evolutionTrialSpec(r,careBonus,aptitude);
  const results=[];
  for(let i=0;i<trials;i++)results.push(C.check(s,{modifier:bonus,dc,label:`${b.name} Evolution ${i+1}/${trials}`,...(life?{independentRngOwner:life,privateDisplay:true}:{})}));
  const successes=results.filter(x=>x.success).length, severe=results.some(x=>x.degree==='severe failure');
@@ -245,7 +248,8 @@ function resolveEvolution(s,r,{vigor,will,source,beastWilling=false,guardianCons
   if(roll>=17)r.pendingTransformation=condition+' — resolve injury/form using verified wound profile';
  }
  r.lastEvent={outcome,day:E.day(s),dc,trials,needed,successes,
-  potentialStrain:gate.potentialStrain,source:source.trim().slice(0,180),complication};
+  potentialStrain:gate.potentialStrain,source:source.trim().slice(0,180),complication,
+  ...(aptitude?{evolutionAptitude:aptitude,actualCareBonus:careBonus}: {})};
  if(!life)C.event(s,'progress',`${b.name}: evolutionary transformation ${outcome}.`,{beastId:b.id,branchId:r.branchId,dc,successes,needed,outcome,complication});
  return {outcome,dc,successes,needed,rolls:results.map(x=>({roll:x.roll,total:x.total,degree:x.degree})),
   complication,confirmedForm:r.evolved?b.evolutionStage:null,formChange:r.evolved?r.appliedFormSummary:null,requiresFormProfile:false,

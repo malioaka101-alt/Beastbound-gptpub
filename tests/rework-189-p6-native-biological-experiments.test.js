@@ -82,6 +82,27 @@ for(const [species,{state,id,event}] of Object.entries(specimens)){
  Branch.branch(z,{beastId:id,branchId,source:phrase,incompatibleWith:[],ecology:{regionId,minForage:0,minWater:0,minQuality:0,maxPressure:100,riteEnergy:1,riteCondition:0,basis:phrase},
   parameters:{beastId:id,branchId,name:'Retained native form',kind:'normal',grade:1,requiredYears:0,potential:3,gradeCeiling:1,documented:true,specialConditionsMet:false,conditions:[{label:'Actual compatible form prerequisite',met:true,known:true}],formProfile:form,eventStats:{basis:phrase,vigor:20,will:20}}});
  const reg=Guard.record(z,{beastId:id,branchId});
+ // Exercise the real shared assisted rite separately, before native
+ // enrollment, with controlled willingness and original ecology. The
+ // guarded consent UI is separately covered by evolution-consent tests.
+ {
+  const P=require('../rules/progress'),assisted=structuredClone(z),a=assisted.beasts[id],r=P.get(assisted,reg.key);
+  a.consent=true;assisted.player.inventory.moss_crystal=1;
+  const invalid=structuredClone(assisted),badAnimal=invalid.beasts[id];
+  badAnimal.groupedPotential.potential.patternPlasticity=99;
+  const frozen=JSON.stringify(invalid);
+  A.throws(()=>P.evolutionEvent(invalid,P.get(invalid,reg.key),{source:phrase,beastWilling:true,care:{catalysts:['moss_crystal']}}),/Actual original grouped biological potential/);
+  A.equal(JSON.stringify(invalid),frozen);
+  const apt=P.nativeEvolutionAptitude(assisted,a),individualRng=a.individualLife.rngState,energy=a.energy,
+   context=Branch.beforeEvent(assisted,r,a),expected=P.evolutionTrialSpec(r,1,apt);
+  const actual=P.evolutionEvent(assisted,r,{source:phrase,beastWilling:true,care:{catalysts:['moss_crystal']}});
+  Branch.afterEvent(assisted,r,a,actual,context);
+  A.equal(r.evolved,true);A.equal(a.energy,energy-1);A.equal(assisted.player.inventory.moss_crystal,undefined);
+  A.deepEqual(r.lastEvent.evolutionAptitude,apt);A.equal(r.lastEvent.actualCareBonus,1);
+  A.equal(a.individualLife.rngState,individualRng);A.equal(actual.evolutionAptitude,undefined);
+  for(const roll of actual.rolls)A.equal(roll.total,roll.roll+expected.modifier+C.naturalAdjustment(roll.roll));
+  A.deepEqual(JSON.parse(JSON.stringify(assisted)).table.evolution[reg.key].lastEvent.evolutionAptitude,apt);
+ }
  C.event(z,'story',phrase,{origin:M.WITNESS,beastId:id,branchId,location:animal.location,observedIndividualBiology:phrase,noTransformationOrConsent:true});
  M.enroll(z,{key:reg.key,witnessIndex:z.log.length-1});
  C.event(z,'story',animal.name+' '+phrase,{origin:N.WITNESS,beastId:id,branchId,species,form:'Base',targetForm:form.formName,location:animal.location,measuredSapience:0,selfInitiatedOpportunity:true,noExternalHandlerOrCatalyst:true,observedBehaviour:phrase,physiologicalOpportunity:phrase,independentLimit:phrase});
@@ -98,8 +119,8 @@ for(const [species,{state,id,event}] of Object.entries(specimens)){
  for(const q of rite.source.result.rolls)A.equal(q.total,q.roll+spec.modifier+C.naturalAdjustment(q.roll));
  A.equal(spec.modifier,record.eventStats.vigor+record.eventStats.will+apt.modifier);
  A.equal(rite.source.ecologicalReceipt.energySpent,1);A.equal(N.verify(z,record,animal),true);
- const forged=structuredClone(z),bad=forged.table.evolution[reg.key].nativeSelfRite.rows.at(-1);
- bad.source.evolutionAptitude.modifier=99;bad.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(bad.source)).digest('hex');forged.table.evolution[reg.key].nativeSelfRite.head=bad.seal;
+ const forged=structuredClone(z),badRite=forged.table.evolution[reg.key].nativeSelfRite.rows.at(-1);
+ badRite.source.evolutionAptitude.modifier=99;badRite.seal=hash(badRite.source);forged.table.evolution[reg.key].nativeSelfRite.head=badRite.seal;
  A.equal(N.verify(forged,forged.table.evolution[reg.key],forged.beasts[id]),false);
  const adapted=X.sourceLaw(z,animal);A.ok(adapted.evolution.riteSeal);A.equal(X.history(z,animal).degree,0);
  z.world.minutes+=1440;animal.away=true;animal.energy=animal.maxEnergy;
