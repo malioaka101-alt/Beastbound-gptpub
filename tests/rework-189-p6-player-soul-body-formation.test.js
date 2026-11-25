@@ -33,8 +33,10 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
 }
 {
  const s=require('./rework-189-p2-early-body.test').freshNativeBodyTwo();
+ const badEarly=structuredClone(s);badEarly.table.powerPhysiology.body.candidateRites[0].source.check.roll=1;const stopped=JSON.stringify(badEarly);
+ A.throws(()=>D.organWork(badEarly,{focus:'integrated',minutes:15,approach:phrase}),/Invalid original Body rite/);A.equal(JSON.stringify(badEarly),stopped);
  for(let i=0;i<12&&!s.player.body.cycles.includes('Organ Cycle');i++){rest(s,5);choose(s);D.organWork(s,{focus:'integrated',minutes:15,approach:phrase});}
- A.ok(s.player.body.cycles.includes('Organ Cycle'));
+ A.ok(s.player.body.cycles.includes('Organ Cycle'));A.equal(D.organEarned(s).cycle,3);A.deepEqual(s.player.body.organAdaptation.candidateEarlySeals,s.table.powerPhysiology.body.candidateRites.map(x=>x.seal));
  for(const cycle of [6,5,7]){
   if(cycle===7){
    let ix=witness(s,Nerve.MAP,{clinicalObservation:phrase,independentCountertest:phrase});

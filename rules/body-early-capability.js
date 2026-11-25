@@ -68,11 +68,11 @@ function rite(s,record,{target,check,started}){
  const source={target,check,started,cycle:spec(target).name,preparation:structuredClone(record.candidateSessions)};
  return {source,seal:hash(source)};
 }
-function permanent(s){
+function earlyProofs(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Body physiology required');
  require('./character').candidatePhenotype(s);
  const cycles=s.player.body?.cycles,rows=s.table?.powerPhysiology?.body?.candidateRites||[];
- if(!Array.isArray(cycles)||cycles.length>2||!Array.isArray(rows)||rows.length!==cycles.length)
+ if(!Array.isArray(cycles)||!Array.isArray(rows)||rows.length!==Math.min(2,cycles.length))
   throw Error('Original earned early Body rites required');
  const targets=['cycle1','cycle2'];let prior=-1;
  for(let i=0;i<rows.length;i++){
@@ -87,6 +87,11 @@ function permanent(s){
   if(!h||h.quality!==x.check.degree||h.change!==sp.change)throw Error('Missing original Body history');
   prior=x.started+180;
  }
+ return rows;
+}
+function permanent(s){
+ const rows=earlyProofs(s);
+ if(s.player.body.cycles.length>2)throw Error('Original higher Body projection requires separate verified owner integration');
  return relative(rows);
 }
 function relative(rows){
@@ -140,4 +145,4 @@ function projectBranches(base,rows,organSeal){const original={...base.relativePe
   const latency=(cycle===7?v.latency:original.latency)*(1-(1-ref[2]/from[2])*quality/1000);v.latency=Math.min(v.latency,Math.max(1,Math.ceil(latency)));
   seen[cycle]=row.seal;base.earnedEarlyStructures.push(branchNames[cycle]);}
  base.laterCalibration='candidate-D14-body-compatible-branch-envelope-v1';base.branchFormationSources=seen;return base;}
-module.exports=Object.freeze({branchesAt,branchNames,projectBranches,organAt,SPEC,response,preparation,recordPractice,rite,relative,permanent,permanentNpc,historicalNpc});
+module.exports=Object.freeze({branchesAt,branchNames,projectBranches,organAt,earlyProofs,SPEC,response,preparation,recordPractice,rite,relative,permanent,permanentNpc,historicalNpc});

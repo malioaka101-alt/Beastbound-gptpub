@@ -37,7 +37,7 @@ function originalOrgan(s){
   proof.attemptsHash!==digest(w.attempts)||
   !hist.some(h=>h.target==='cycle3'&&h.witnessSource===proof.originalSource))
   throw Error('The actual full-body Organ Cycle III and earned tissue sources are required');
- if(b.cycles.length===3)D.organEarned(s);
+ if(b.cycles.length===3||proof.candidateEarlySeals!==undefined)D.organEarned(s);
  return {organHash:digest(proof),workHash:proof.attemptsHash};
 }
 function safe(s){

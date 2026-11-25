@@ -1406,10 +1406,12 @@ function organPrerequisites(s){
  if(!body||!Array.isArray(body.cycles)||body.cycles.length!==2||
     body.cycles[0]!=='Muscle-Tendon Cycle'||body.cycles[1]!=='Bone-Marrow Cycle')
   throw Error('Organ Cycle needs genuinely completed Muscle-Tendon and Bone-Marrow physiology');
+ const candidate=s.mechanicsVersion===2,early=candidate?require('./body-early-capability'):null;
+ if(candidate&&early.earlyProofs(s).length!==2)throw Error('Actual native Cycle I and II rite sources required');
  const first=h.find(x=>x?.target==='cycle1'&&
-   x.change==='Completed Cycle I Muscle-Tendon refinement; +2 stamina, Might +1, M1 natural force');
+   x.change===(candidate?early.SPEC.cycle1.change:'Completed Cycle I Muscle-Tendon refinement; +2 stamina, Might +1, M1 natural force'));
  const second=h.find(x=>x?.target==='cycle2'&&
-   x.change==='Completed Cycle II Bone-Marrow refinement; +1 Toughness, +1 Serious wound box');
+   x.change===(candidate?early.SPEC.cycle2.change:'Completed Cycle II Bone-Marrow refinement; +1 Toughness, +1 Serious wound box'));
  if(!first||!second||!Number.isInteger(first.day)||!Number.isInteger(second.day)||
     first.day<1||second.day<first.day||second.day>E.day(s))
   throw Error('Earlier Body refinement requires its original earned, dated Cycle I and II records');
@@ -1437,6 +1439,9 @@ function organEarned(s){
     !Number.isInteger(proof.completedMinute)||
     proof.completedMinute>s.world.minutes)
   throw Error('The Organ Cycle needs its original verified tissue-work history');
+ if(proof.candidateEarlySeals!==undefined){
+  if(s.mechanicsVersion!==2||JSON.stringify(proof.candidateEarlySeals)!==JSON.stringify(require('./body-early-capability').earlyProofs(s).map(x=>x.seal)))throw Error('Original Organ foundation rite provenance differs');
+ }
  const reconstructed=organPoints();
  let integrated=false;
  for(const x of work.attempts){
@@ -1535,7 +1540,7 @@ function organWork(s,params={}){
   c.toughness+=OrganLaw.TOUGHNESS_GAIN;c.boxes[2]+=OrganLaw.CRITICAL_BOX_GAIN;
   p.body.organAdaptation={
    systems:structuredClone(work.systems),originalSource:ORGAN_ORIGIN,
-   completedMinute:start+minutes,attemptsHash:organDigest(work.attempts)};
+   completedMinute:start+minutes,attemptsHash:organDigest(work.attempts),...(s.mechanicsVersion===2?{candidateEarlySeals:require('./body-early-capability').earlyProofs(s).map(x=>x.seal)}:{})};
   s.table.disciplineTraining.body.history.push({
    day:E.day(s),target:'cycle3',quality:check.degree,
    change:'Completed Cycle III Organ refinement; integrated heart, lungs, liver and kidneys',
