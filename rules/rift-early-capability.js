@@ -65,7 +65,7 @@ function permanent(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Rift physiology required');
  require('./character').candidatePhenotype(s);
  const r=s.player.rift,rows=s.table?.powerPhysiology?.rift?.candidateRites||[];
- if(!r||![0,1,2].includes(r.step)||!Array.isArray(rows)||rows.length!==Math.min(1,r.step))
+ if(!r||!Number.isInteger(r.step)||r.step<0||r.step>8||!Array.isArray(rows)||rows.length!==Math.min(1,r.step))
   throw Error('Original earned Rift Sense rite required');
  let q=0,anchor=null;
  if(rows.length){
@@ -82,7 +82,8 @@ function permanent(s){
    throw Error('Missing original Rift history');
   q=({exceptional:1000,strong:850,success:650})[x.check.degree];
  }
- if(r.step===2)anchor=require('./rift-anchors').earned(s);
+ // This is the verified I–II prefix, not a grant of later physical projection.
+ if(r.step>=2)anchor=require('./rift-anchors').earned(s);
  return relative(rows,q,anchor);
 }
 function relative(rows,q,anchor=null){

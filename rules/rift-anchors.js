@@ -290,8 +290,7 @@ function orient(s,params={}){
  if(!Number.isInteger(s.player.stamina)||s.player.stamina<cost||
     s.table?.combatants?.player&&s.table.combatants.player.stamina<cost)
   throw Error('Real stamina is required for spatial reorientation');
- const start=s.world.minutes,dc=env.risk==='unstable'?18:
-   env.risk==='elevated'?15:12;
+ const start=s.world.minutes,dc=require('./rift-shared-original-exterior-sense').orientationDC(env.v);
  const attr=s.player.attributes.int,rank=s.player.skills.arcana.rank;
  const check=C.check(s,{modifier:modifier(s),dc,
   label:'Rift II — anchor reorientation at exterior wardline'});
@@ -340,7 +339,7 @@ function orientationEvidence(s,o,minute,sampleHash){
    e.rollEvent?.type!=='roll'||digest(e.rollEvent)!==e.rollHash||digest(e.rollEvent.details)!==digest(e.check)||
    !Number.isInteger(e.check?.roll)||e.check.roll<1||e.check.roll>20||digest(e.check.dice)!==digest([e.check.roll]))return false;
   L.risk(e.post);
-  const dc={unstable:18,elevated:15,contained:12}[L.risk(e.pre)],modifier=Math.floor((e.attribute-10)/2)+2*e.rank,
+  const dc=L.orientationDC(e.pre),modifier=Math.floor((e.attribute-10)/2)+2*e.rank,
    expected=C.resolvedCheck(e.check.roll,modifier,dc);
   return expected.success&&Object.keys(expected).every(k=>e.check[k]===expected[k]);
  }catch{return false;}

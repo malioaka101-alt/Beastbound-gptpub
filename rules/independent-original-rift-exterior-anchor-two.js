@@ -215,6 +215,7 @@ function privateStatus(s,p){
   hasActualVerifiedRiftglassSafeSleep:
    (p.originalOffscreenCombatNights||[]).some(row=>
     row?.source?.site===SenseLaw.LOCATION),
+  ...(s.mechanicsVersion===2?{activeApplications:require('./independent-original-rift-anchor-applications').privateStatus(s,p)}:{}),
   safeWildernessRestNotAssumed:true,
   noFoldOrVaultAccess:true};
 }

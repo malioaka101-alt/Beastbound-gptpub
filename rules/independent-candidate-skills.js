@@ -16,12 +16,12 @@ function timeline(p){
    // Declined rites, non-PP readings and Gate work still consume a
    // discipline decision. An actor cannot hide a second same-day choice
    // merely by removing its skill fields.
-   const witnessed=['local-rift','higher-architecture','nerve4','living-physique','rift-pocket-transfer','realm-walk','rift-domain','soul-application','body-expression'].includes(kind),start=witnessed?q.minute:q.startMinute;
+   const witnessed=['rift-anchor-application','local-rift','higher-architecture','nerve4','living-physique','rift-pocket-transfer','realm-walk','rift-domain','soul-application','body-expression'].includes(kind),start=witnessed?q.minute:q.startMinute;
    const end=start+(kind==='field'?q.scoutMinutes:q.actualMinutes);
    if(row.seal!==hash(q)||q.actorId!==p.actorId||(witnessed?q.identityOriginHash:q.individualOriginHash)!==p.originHash||
     !Number.isSafeInteger(q.day)||!Number.isSafeInteger(start)||start<0||
     q.day!==Math.floor(start/1440)||!Number.isSafeInteger(end)||end<=start||
-    witnessed&&(kind==='rift-pocket-transfer'?q.kind!=='pocket-transfer'||q.actualMinutes!==5||proof:!Number.isInteger(q.candidateSkillRank)||(kind==='rift-domain'?q.kind!=='domain':kind==='realm-walk'?!['prepare','enter','return'].includes(q.kind):kind==='local-rift'?!['fold','weave','pocket','adaptation'].includes(q.kind):!(kind==='soul-application'?['healing','imprint','revoke','pulse']:kind==='body-expression'?['assume','release']:kind==='living-physique'?['map','work','care','form','repeat','tissue-map','tissue-work','tissue-care','sustain']:['map','extend','practice','repair','form',...(kind==='higher-architecture'?['control']:[])]).includes(q.kind)))||
+    witnessed&&(kind==='rift-anchor-application'? !['orient','sense'].includes(q.kind)||proof||!Number.isInteger(q.candidateSkillRank):kind==='rift-pocket-transfer'?q.kind!=='pocket-transfer'||q.actualMinutes!==5||proof:!Number.isInteger(q.candidateSkillRank)||(kind==='rift-domain'?q.kind!=='domain':kind==='realm-walk'?!['prepare','enter','return'].includes(q.kind):kind==='local-rift'?!['fold','weave','pocket','adaptation'].includes(q.kind):!(kind==='soul-application'?['healing','imprint','revoke','pulse']:kind==='body-expression'?['assume','release']:kind==='living-physique'?['map','work','care','form','repeat','tissue-map','tissue-work','tissue-care','sustain']:['map','extend','practice','repair','form',...(kind==='higher-architecture'?['control']:[])]).includes(q.kind)))||
     kind!=='field'&&typeof q.accepted!=='boolean')
     throw Error('Invalid candidate discipline decision receipt');
    decisions.push({kind:kind==='body-expression'&&q.kind==='release'?'body-release':kind==='soul-application'&&q.kind==='revoke'?'soul-revoke':kind,start,end,day:q.day,seal:row.seal});
@@ -55,6 +55,7 @@ function timeline(p){
  add(p.originalBodyLivingPhysiques?.expressions,'survival','body-expression');
  add(p.originalRiftMeasuredSense?.attempts,'arcana','sense');
  add(p.originalRiftExteriorAnchor?.attempts,'arcana','anchor');
+ add(p.originalRiftExteriorAnchor?.applications,'arcana','rift-anchor-application');
  add(p.originalRiftLocalSpatial?.sessions,'arcana','local-rift');
  add(p.originalRiftLocalSpatial?.transfers,'arcana','rift-pocket-transfer');
  add(p.originalRiftRealmJourney?.rows,'arcana','realm-walk');
@@ -68,10 +69,10 @@ function timeline(p){
  const occupied=new Set(),disciplineDays=new Set();let lastDecisionEnd=-1;
  for(const d of decisions){
   if(occupied.has(d.seal)||d.start<lastDecisionEnd||
-   !['field','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation','body-release','soul-revoke'].includes(d.kind)&&disciplineDays.has(d.day))
+   !['field','rift-anchor-application','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation','body-release','soul-revoke'].includes(d.kind)&&disciplineDays.has(d.day))
    throw Error('Duplicate or overlapping independent discipline decision');
   occupied.add(d.seal);lastDecisionEnd=d.end;
-  if(!['field','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation','body-release','soul-revoke'].includes(d.kind))disciplineDays.add(d.day);
+  if(!['field','rift-anchor-application','local-rift','rift-pocket-transfer','realm-walk','meridian-circulation','body-release','soul-revoke'].includes(d.kind))disciplineDays.add(d.day);
  }
  rows.sort((a,b)=>a.start-b.start);
  const streams=Object.fromEntries(names.map(k=>[k,[]])),state=Object.fromEntries(names.map(k=>[k,zero()]));
@@ -121,6 +122,7 @@ function verifySources(s,p){
    !require('./independent-original-body-nerve-sense-four').verify(s,p)||
    !require('./independent-original-body-living-physiques').verify(s,p)||
    !(p.originalRiftExteriorAnchor?require('./independent-original-rift-exterior-anchor-two').verify(s,p):require('./independent-original-rift-sense-observation').verify(s,p))||
+   !require('./independent-original-rift-anchor-applications').verify(s,p)||
    !require('./independent-riftglass-field-refuge').verify(s,p)||
    !require('./independent-original-rift-local-spatial').verify(s,p)||
    !require('./independent-original-rift-realm-walking').verify(s,p)||

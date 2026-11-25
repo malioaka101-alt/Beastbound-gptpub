@@ -291,6 +291,7 @@ const forgedToken=structuredClone(s);forgedToken.table.riftOrientation.evidence.
 const aliasAnchor=structuredClone(s);aliasAnchor.world.planeId='liminal';const oldAlias=JSON.stringify(aliasAnchor);A.throws(()=>Anchor.orient(aliasAnchor),/mortal-plane/);A.equal(JSON.stringify(aliasAnchor),oldAlias);
 chooseStrong();const oriented=Sens.senseRift(s);A.equal(oriented.orientationBonus,2);A.equal(s.table.riftOrientation.used,true);A.equal(Sens.verifyRiftReading(s,s.table.perceptionPractice.riftAttempts.at(-1)),true);
 A.equal(Anchor.orientationBonus(s,token.boundarySampleHash),0);A.equal(s.player.rift.step,8);
+const badPrefix=structuredClone(s);delete badPrefix.table.powerPhysiology.rift.candidateRites;const badPrefixBefore=JSON.stringify(badPrefix);A.throws(()=>Sens.senseRift(badPrefix),/Original earned Rift Sense rite/);A.equal(JSON.stringify(badPrefix),badPrefixBefore);
 const scopeView=require('../rules/player-structural-depth').read(s,'rift');A.equal(scopeView.functionalScopes.pockets.length,2);A.equal(scopeView.functionalScopes.realmWalking.completedExcursions.length,1);
 A.equal(Pocket.verify(s),true);A.equal(Fold.verify(s),true);A.equal(Domain.verify(s),true);
 console.log('P6 actual native VIII Fold Domain pressure support and original V repeat construction without demotion PASS');

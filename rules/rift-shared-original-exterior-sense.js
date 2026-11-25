@@ -38,5 +38,7 @@ function risk(v){
 }
 const dc=v=>({unstable:17,elevated:15,contained:13})[risk(v)];
 const observation=(v,success)=>success?OBSERVATIONS[risk(v)]:OBSERVATIONS.failure;
+const orientationDC=v=>({unstable:18,elevated:15,contained:12})[risk(v)];
+const ORIENTATION_MINUTES=10,ORIENTATION_STAMINA=1,ORIENTATION_LIFETIME=60,ORIENTATION_BONUS=2;
 module.exports=Object.freeze({SITE_ID,LOCATION,READ_MINUTES,STAMINA_COST,
- VALID_PHASES,OBSERVATIONS,digest,snapshot,risk,dc,observation});
+ VALID_PHASES,OBSERVATIONS,digest,snapshot,risk,dc,observation,orientationDC,ORIENTATION_MINUTES,ORIENTATION_STAMINA,ORIENTATION_LIFETIME,ORIENTATION_BONUS});
