@@ -1,0 +1,50 @@
+'use strict';
+// Bounded independent IV/V control in the original higher Mana journal.
+// No independent resource pool, player skill, forced choice or new spell.
+const Shared=require('./arcane-structural-control'),C=require('./core'),E=require('../engine'),
+ Law=require('./higher-architecture-shared-original-law');
+const ORIGIN='candidate-independent-arcane-structural-control-v1',WITNESS='witnessed-independent-arcane-structural-control-v1';
+const hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
+ int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+function scope(p,state,d,minute,site,history){
+ const stage={dynamic:4,field:5}[d?.application],spec=Shared.DEFINITIONS[d?.application],record=state.stages[stage];
+ if(!stage||stage>state.stage||!record?.formationSeal||!record.architecture||
+ d.formationSeal!==record.formationSeal||!eq(d.architectureScope,record.architecture.scope)||
+ !spec.observations.every(k=>prose(d[k]))||d.noNewStructureSpellOrExternalEffect!==true)return null;
+ const form=history.find(x=>x.seal===record.formationSeal);
+ if(!form||form.source.minute+form.source.actualMinutes>minute||!form.source.check?.success)return null;
+ if(stage===5&&(d.measuredRadiusMetres!==record.architecture.scope.radiusMetres||!prose(d.actualFieldWithdrawal)))return null;
+ return {application:d.application,stage,formationSeal:record.formationSeal,architectureScope:structuredClone(record.architecture.scope),
+ ...(stage===5?{site}:{}),aptitude:spec.aptitude};
+}
+const controlRows=history=>history.filter(x=>x.source.origin===ORIGIN&&x.source.accepted);
+function plan(s,p,state,q,history,skill){
+ const d=q.witness?.details,a=scope(p,state,d,q.minute,q.site,history),e=a&&Shared.exercise(d,a);
+ if(!a||!e||!int(state.stability,45,100))return null;
+ const sp=Shared.plan(s,a,e,controlRows(history),q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
+ return {scope:a,exercise:e,plan:sp};
+}
+function witnessed(p,q){
+ const w=q.witness,d=w?.details;
+ return w?.type==='story'&&d?.origin===WITNESS&&d.actorId===p.actorId&&d.location===q.site&&
+ w.day===q.day+1&&w.time===E.clock({world:{minutes:q.minute}})&&prose(w.text);
+}
+function replay(s,p,state,q,history,skill,chance){
+ const ctx=plan(s,p,state,q,history,skill),rng={rngState:q.rngBefore};
+ if(!ctx||!witnessed(p,q)||!eq(ctx.scope,q.scope)||!eq(ctx.exercise,q.exercise)||!eq(ctx.plan,q.plan)||
+ q.candidateSkillRank!==skill.rank||q.energyBefore!==state.energy||q.stabilityBefore!==state.stability||
+ q.chance!==chance||q.choice!==C.die(rng,100)||q.accepted!==(q.choice<=chance)||
+ !int(q.staminaBefore,ctx.plan.staminaSpent,100000)||state.energy<ctx.plan.manaSpent)return false;
+ const sp=ctx.plan,check=q.accepted?C.compactCheckRecord(C.die(rng,20),sp):null,after=q.accepted?Law.arcaneState(ctx.scope.stage,'practice',0,0,state.stability,check):{stability:state.stability,strain:0};
+ const next=structuredClone(skill);if(check)E.applySkillPractice(next,check.success?2:1,Math.floor(q.day/6));
+ if(!eq(q.check,check)||q.rngAfter!==rng.rngState||q.actualMinutes!==(q.accepted?15:5)||q.completedMinute!==q.minute+q.actualMinutes||
+ q.staminaAfter!==q.staminaBefore-(q.accepted?sp.staminaSpent:0)||
+ q.energyAfter!==state.energy-(q.accepted?sp.manaSpent:0)||q.stabilityAfter!==after.stability||q.localStrain!==after.strain||
+ (q.accepted?(!eq(q.skillBefore,skill)||!eq(q.skillAfter,next)):q.skillBefore!==undefined||q.skillAfter!==undefined))return false;
+ state.energy=q.energyAfter;state.stability=q.stabilityAfter;return true;
+}
+function profiles(history,minute){
+ const rows=controlRows(history),scopes=[];for(const r of rows)if(r.source.completedMinute<=minute&&!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
+ return scopes.map(x=>Shared.mastery(rows,x,minute));
+}
+module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles};
