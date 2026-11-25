@@ -408,6 +408,22 @@ function finishGroupContact(s,t){
  source.targetAfter=structuredClone(target);source.energyAfter=structuredClone(r.energy);
  const receipt={source,seal:hash(source)};(r.rests||=[]).push(receipt);return receipt;
 }
+function verifyGroupOpeningProfile(s,p,a,snapshot,minute,site){
+ try{
+ const learned=require('./independent-meridian-circulation').rows(p).find(x=>x.seal===a.source&&x.source.scope?.application==='qi-strike'&&x.source.accepted&&x.source.check?.success&&x.source.completedMinute===a.learnedAtMinute),
+ spec=candidateSpecification(),rank=require('./independent-candidate-skills').at(p,'meridian',minute).rank,
+ r=p[KEYS[a.owner]],prior=snapshot.restCount?r?.rests?.[snapshot.restCount-1]?.seal:null;
+ return !!learned&&a.minute===minute&&a.site===site&&a.learnedAtMinute<=minute&&
+  a.actorId===p.actorId&&a.individualOriginHash===p.originHash&&a.combatantId==='npc_'+p.id&&
+  a.shiftHash===a.originalShift.hash&&require('../world/person-presence').historicalEmergentShift(p,a.originalShift,site,minute)&&
+  a.originalEntrySeal===snapshot.body.npcOrigin?.seal&&snapshot.body.status==='ok'&&
+  snapshot.owner===a.owner&&int(snapshot.rng,1,0xffffffff)&&!!r&&int(snapshot.restCount,0,r.rests?.length??0)&&
+  snapshot.restSeal===prior&&int(snapshot.energy.currentQi,spec.qiCost,snapshot.energy.maxQi)&&
+  int(snapshot.body.stamina,1,snapshot.body.maxStamina)&&a.qiCost===spec.qiCost&&a.damage===spec.damage&&a.offM===0&&a.nonlethal===true&&
+  a.modifier===Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2)+2*rank&&
+  require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-qi').allowed;
+ }catch{return false;}
+}
 function replayGroupContact(s,p,row,owner,energy,priorEnd){
  try{
  const q=row.source,w=q.decision.source.window,a=w.profile,Q=require('./typed-quantity'),Clock=require('./shared-world-clock'),
@@ -663,4 +679,4 @@ function recordStrike(s,ctx,roll){
  (r.rests||=[]).push(row);r.energy=energyAfter;
 }
 module.exports={ORIGIN,STRIKE,rows,nextDay,practical,replayStudy,replayStrike,afterDaily,privateStatus,
- profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus,candidateContactProfile,candidateContactWindow,candidateChoice,verifyCandidateChoice,CANDIDATE_CONTACT,personalSnapshot,prepareGroupContact,commitPersonalCost,groupCheck,finishGroupContact,replayGroupContact,prepareCandidateContact,finishCandidateContact,resolveCandidateContact,replayCandidateContact,restoreParticipant,sameParticipant,verifyArchivedContact};
+ profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus,candidateContactProfile,candidateContactWindow,candidateChoice,verifyCandidateChoice,CANDIDATE_CONTACT,personalSnapshot,prepareGroupContact,verifyGroupOpeningProfile,commitPersonalCost,groupCheck,finishGroupContact,replayGroupContact,prepareCandidateContact,finishCandidateContact,resolveCandidateContact,replayCandidateContact,restoreParticipant,sameParticipant,verifyArchivedContact};
