@@ -58,6 +58,7 @@ function candidateFields(system){return {candidateSkill:{rank:0,xp:0},successful
 function candidateMeridianDay(p){
  return Math.max(p.meridianTraining?.lastAttemptDay??-1,p.meridianTraining?.sessions?.at(-1)?.source?.day??-1,
   p.originalMeridianLadder?.awakening?.lastAttemptDay??-1,
+  ...['originalMeridianGates','originalMeridianSea','originalMeridianWeb','originalMeridianAdvanced'].map(k=>p[k]?.rests?.findLast(x=>x.source.origin==='candidate-independent-meridian-scoped-circulation-v1'&&x.source.offscreenOpportunity!==undefined)?.source.day??-1),
   p.originalMeridianGates?.sessions?.at(-1)?.source?.day??-1,p.originalMeridianSea?.lastAttemptDay??-1,p.originalMeridianWeb?.sessions?.at(-1)?.source?.day??-1,p.originalMeridianAdvanced?.sessions?.at(-1)?.source?.day??-1);
 }
 function candidateUsedDay(p){

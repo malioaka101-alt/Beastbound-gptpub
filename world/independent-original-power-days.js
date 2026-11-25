@@ -589,14 +589,14 @@ function afterDaily(s,w,life,activity,day){
    result.gateOpened&&[1,36,72,108].includes(result.gateNumber)||
    result.formed===true))
    require('../rules/meridian-npc-physical').synchronize(s,ctx.actor);
-  return result;
+  return result??(s.mechanicsVersion===2?require('../rules/independent-meridian-circulation').afterDaily(s,ctx):null);
  }
  // Candidate early structures use their actual preparation owners; Phase II
  // uses the original later owner with a single verified reserve handoff.
  // Phase III uses the same frozen predecessor principle; active technique spending remains closed.
  if(s.mechanicsVersion===2&&system==='arcane'){
-  if(ctx.actor.originalArcaneCore?.circles===1)return ctx.actor.originalArcaneCircleTwo?.completed?(ctx.actor.originalArcaneMatrix?.completed?(require('../rules/independent-original-higher-architectures').afterDaily(s,ctx)??require('../rules/independent-arcane-structural-control').afterDaily(s,ctx)):require('../rules/independent-original-arcane-matrix-three').afterDaily(s,ctx)):require('../rules/independent-original-arcane-circle-two').afterDaily(s,ctx);
-  return Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.arcane)?milestone(s,ctx,'arcane'):dailyPractice(s,ctx,'arcane');
+  if(ctx.actor.originalArcaneCore?.circles===1)return ctx.actor.originalArcaneCircleTwo?.completed?(ctx.actor.originalArcaneMatrix?.completed?(require('../rules/independent-original-higher-architectures').afterDaily(s,ctx)??require('../rules/independent-arcane-structural-control').afterDaily(s,ctx)):(require('../rules/independent-original-arcane-matrix-three').afterDaily(s,ctx)??require('../rules/independent-arcane-structural-control').afterDaily(s,ctx))):(require('../rules/independent-original-arcane-circle-two').afterDaily(s,ctx)??require('../rules/independent-arcane-structural-control').afterDaily(s,ctx));
+  return (Early.candidateReady(ctx.actor.originalEarlyDisciplinePreparation?.arcane)?milestone(s,ctx,'arcane'):dailyPractice(s,ctx,'arcane'))??(ctx.actor.originalArcaneCore?.coreIgnited?require('../rules/independent-arcane-structural-control').afterDaily(s,ctx):null);
  }
  if(s.mechanicsVersion===2&&system==='soul'){
   if(ctx.actor.originalFirstPowerMilestones?.soul)return ctx.actor.originalSoulThreadTwo?.completed?(ctx.actor.originalSoulLatticeThree?.formed?require('../rules/independent-original-higher-architectures').afterSoulDaily(s,ctx):require('../rules/independent-original-soul-lattice-three').afterDaily(s,ctx)):require('../rules/independent-original-soul-thread-two').afterDaily(s,ctx);

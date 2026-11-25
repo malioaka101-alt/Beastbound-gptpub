@@ -496,12 +496,18 @@ function internalExercise(previous,a,minute,ceiling=7){
  if(m.degree===5)return {mode:'adapted',load:Math.min(2,m.stableLoad),interference:'interruption',order:integrated};
  return {mode:'integrated',load:Math.min(2,m.stableLoad),interference:'baseline',order:integrated};
 }
+const EARLY_DAILY_PROTOCOL='source-owned-private-core-dual-control-v1';
 function plan(s,p,state,q,history,skill){
  if(!int(state.stability,45,100))return null;
  const previous=controlRows([...earlierRows(p,state.controlOwner),...history]);
  const price=(a,e)=>Shared.plan(s,a,e,previous,q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
  if(q.offscreenOpportunity!==undefined){
   if(q.witness!==undefined||q.minute!==q.day*1440+600)return null;
+  if(q.controlProtocol===EARLY_DAILY_PROTOCOL){
+   if(!['early','second','matrix'].includes(state.controlOwner)||state.stage<0||state.stage>2)return null;
+   const choices=earlyScopes(p,state.stage,q.minute).flatMap(a=>{const e=internalExercise(previous,a,q.minute,7);return e?[{scope:a,exercise:e,plan:price(a,e),degree:Shared.mastery(previous,a,q.minute).degree}]:[];}).filter(x=>x.plan.manaSpent<=state.energy).sort((a,b)=>a.degree-b.degree||a.scope.stage-b.scope.stage);
+   if(!choices.length)return null;const {degree,...work}=choices[0];return work;
+  }
   const fullRecovery=q.controlProtocol===FULL_RECOVERY_PROTOCOL,recovery=q.controlProtocol===RECOVERY_PROTOCOL,personalPeak=q.controlProtocol===PERSONAL_PEAK_PROTOCOL,personal=q.controlProtocol===PERSONAL_DESIGN_PROTOCOL||personalPeak||recovery||fullRecovery;
   const higher=[HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL,INTEGRATED_PROTOCOL,INNOVATION_PROTOCOL,FIELD_ADVANCED_PROTOCOL,FIELD_DESIGN_PROTOCOL].includes(q.controlProtocol);
   if(personal?!(state.controlOwner==='matrix'&&state.stage===3||state.controlOwner===undefined&&state.stage>=3):higher?state.controlOwner!==undefined||state.stage<3:state.controlOwner!=='matrix'||state.stage!==3||
@@ -576,7 +582,7 @@ function earlierAccount(s,p){
 // Only called by the already committed original independent practice day.
 function afterDaily(s,ctx){
  const p=ctx.actor,b=ctx.body,day=ctx.workDay,minute=day*1440+600,Early=require('./independent-original-discipline-preparation'),Skills=require('./independent-candidate-skills');
- if(s.mechanicsVersion!==2||!p.originalArcaneMatrix?.completed||s.world.minutes!==(day+1)*1440||
+ if(s.mechanicsVersion!==2||!p.originalArcaneCore?.coreIgnited&&!p.originalArcaneMatrix?.completed||s.world.minutes!==(day+1)*1440||
   ctx.dailyActivity?.action!=='practice'||ctx.dailyActivity?.focus!=='arcane'||ctx.condition?.workAndOrdinaryPracticeBlocked||
   b?.status!=='ok'||b.wounds.some(x=>x!==0)||b.stamina<1||Early.candidateUsedDay(p)>=day)return null;
  if(!Skills.verifySources(s,p))throw Error('Original independent Arcane control sources required');
@@ -595,7 +601,8 @@ function afterDaily(s,ctx){
  let work=null;q.controlProtocol=RECOVERY_PROTOCOL;work=plan(s,p,state,q,history,skill);if(!work){q.controlProtocol=FULL_RECOVERY_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=PERSONAL_PEAK_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work)q.controlProtocol=higher?ISOLATED_PROTOCOL:INTERNAL_PROTOCOL;if(higher&&!work){q.controlProtocol=INNOVATION_PROTOCOL;work=plan(s,p,state,q,history,skill);if(!work){q.controlProtocol=FIELD_DESIGN_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=INTEGRATED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=FIELD_ADVANCED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=VARIED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=CONNECTED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work)q.controlProtocol=ISOLATED_PROTOCOL;}
  if(!work)work=plan(s,p,state,q,history,skill);
  if(!work){q.controlProtocol=PERSONAL_DESIGN_PROTOCOL;work=plan(s,p,state,q,history,skill);}
- if(!work||b.stamina<work.plan.staminaSpent)return null;
+ if(!work&&state.controlOwner&&state.stage<3){q.controlProtocol=EARLY_DAILY_PROTOCOL;work=plan(s,p,state,q,history,skill);}
+ if(!work||b.stamina<work.plan.staminaSpent||!Skills.timeline(p).available(minute,minute+15))return null;
  Object.assign(q,work,{candidateSkillRank:skill.rank,rngBefore:p.rngState,personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),staminaBefore:b.stamina});
  const rng={rngState:p.rngState};q.choice=C.die(rng,100);q.accepted=q.choice<=q.chance;q.check=null;
  // Resolve on the actor's actual private RNG stream. The original day's
@@ -629,4 +636,4 @@ function profiles(history,minute){
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
 function interstitialMastery(s,p,history,minute){return bridgeScopes(s,p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
-module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL,INTEGRATED_PROTOCOL,INNOVATION_PROTOCOL,PERSONAL_DESIGN_PROTOCOL,FIELD_ADVANCED_PROTOCOL,FIELD_DESIGN_PROTOCOL,PERSONAL_PEAK_PROTOCOL,RECOVERY_PROTOCOL,FULL_RECOVERY_PROTOCOL};
+module.exports={ORIGIN,WITNESS,EARLY_DAILY_PROTOCOL,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL,INTEGRATED_PROTOCOL,INNOVATION_PROTOCOL,PERSONAL_DESIGN_PROTOCOL,FIELD_ADVANCED_PROTOCOL,FIELD_DESIGN_PROTOCOL,PERSONAL_PEAK_PROTOCOL,RECOVERY_PROTOCOL,FULL_RECOVERY_PROTOCOL};

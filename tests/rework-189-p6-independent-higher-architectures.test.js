@@ -1268,3 +1268,14 @@ test('Soul independent private formation uses actual mapped Forge and self-deriv
  A.equal(status().earnedStage,7);A.ok(rows().some(x=>x.source.stage===7&&x.source.kind==='form'&&x.source.check?.success&&x.source.witness===undefined));
  A.equal(JSON.stringify(get().originalSoulLatticeThree),before);
 });
+
+test('Early private Arcane control uses real earned Core and First Circle geometry, never a Matrix title',()=>{
+ const {s,get,Control,formation}=fixture('arcane');
+ const p=get(),minute=s.world.minutes,day=Math.floor(minute/1440),core=row({startMinute:600,actualMinutes:60,outcome:'ignited',accepted:true,check:{success:true},geometryAfter:'actual-core-geometry'}),first=row({startMinute:2040,actualMinutes:60,outcome:'circle-formed',accepted:true,check:{success:true},geometryAfter:'actual-first-geometry'});
+ p.originalEarlyDisciplinePreparation.arcane.sessions.push(core,first);
+ p.originalArcaneCore={coreIgnited:true,circles:1,originalSourceHash:core.seal,originalCircleOneSourceHash:first.seal};
+ const q={controlProtocol:Control.EARLY_DAILY_PROTOCOL,minute:day*1440+600,day,offscreenOpportunity:{}},state={stage:1,energy:30,stability:95,controlOwner:'early',stages:{}},skill={rank:2,xp:0};
+ const work=Control.plan(s,p,state,q,[],skill);A.ok(work);A.equal(work.scope.formationSeal,core.seal);A.equal(work.scope.application,'core');
+ A.equal(Control.plan(s,p,{...state,energy:0},q,[],skill),null);A.equal(Control.plan(s,p,{...state,stage:3},q,[],skill),null);
+ const bad=structuredClone(p);delete bad.originalArcaneCore.originalSourceHash;delete bad.originalArcaneCore.originalCircleOneSourceHash;A.equal(Control.plan(s,bad,state,q,[],skill),null);
+});
