@@ -391,7 +391,10 @@ test('First Circle technique study pays the original early Mana reserve and surv
  const H=require('../rules/independent-later-reserve-handoff'),handoff=H.seed(s,p,'arcane',s.world.minutes);
  A.ok(handoff);A.equal(handoff.balance,p.originalArcaneCore.currentMana);A.equal(H.validSeed(s,p,'arcane',handoff),true);
  const other=id==='arcane_spark'?'arcane_ward':'arcane_spark';
- A.equal(Study.plan(Study.rows(p,'early'),day+2,3,true).techniqueId,other);
+ A.equal(Study.plan(Study.rows(p,'early'),day+2,3,true,true).techniqueId,other);
+ const firstSpark=id==='arcane_spark'?learned:row({...source,techniqueId:'arcane_spark'});
+ const earlyOption=Study.plan([firstSpark],day+2,3,true);
+ A.equal(earlyOption.techniqueId,'arcane_spark');A.equal(earlyOption.variationMode,'economy');A.equal(earlyOption.baseTechniqueSeal,firstSpark.seal);
  const frozen=JSON.stringify(p);A.equal(H.validSeed(s,p,'arcane',{...handoff,balance:handoff.balance+1}),false);A.equal(JSON.stringify(p),frozen);
  // Continue the same actual journal: a second basic form, then personally
  // chosen low-output formula study with its original budget and PP.
