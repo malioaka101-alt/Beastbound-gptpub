@@ -135,6 +135,8 @@ test('Pocket V, Adaptation VI, Realm Walking VII and all three connected interme
  choose('refuse');A.equal(domain.form(s,dw()).independentlyAccepted,false);A.equal(Mana.current(s,get()).mana,35);A.equal(phys().stamina,63);
  s.world.minutes+=1440;choose('success');A.equal(domain.form(s,dw()).success,true);
  const d=get().originalRiftBoundaryDomains.rows.at(-1),debit=get().originalArcaneMatrix.sessions.at(-1);
+ A.equal(d.source.adaptationSupport,null);A.equal(d.source.tolerance,0);A.equal(d.source.check.dc,24);
+ const badSupport=structuredClone(get()),badDomain=badSupport.originalRiftBoundaryDomains.rows.at(-1);badDomain.source.adaptationSupport={formationSeal:'foreign',sourceSeal:'foreign',testedRisk:6,testedMinutes:120,controlDC:1};badDomain.seal=hash(badDomain.source);A.equal(domain.verify(s,badSupport),false);
  A.equal(d.source.manaDebitSeal,debit.seal);A.equal(Mana.current(s,get()).mana,17);A.equal(phys().stamina,50);A.equal(s.bag.moss_crystal,0);A.equal(s.bag.ironbloom,1);
  A.equal(domain.privateStatus(s,get()).earnedStep,8);A.equal(domain.privateStatus(s,get()).activeDomains.length,1);
  A.equal(Projection.localAt(get(),d.source.minute+119).domain,undefined);A.equal(Projection.historicalNpc(get(),s.world.minutes).sourceSeal,d.seal);A.equal(Projection.historicalNpc(get(),s.world.minutes).earnedEarlyStructures.at(-1),'boundary-domain');

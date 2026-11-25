@@ -10,6 +10,7 @@ const E=require('../engine'),Core=require('./core'),Combat=require('./combat'),
  Higher=require('./independent-original-higher-architectures'),Realm=require('../world/simulation'),
  People=require('../world/emergent-people'),Lives=require('../world/independent-person-lives'),
  Presence=require('../world/person-presence');
+const Capability=require('./rift-adaptation-capability');
 const ORIGIN='source-earned-independent-original-bounded-spatial-domain-v1',
  hash=Ext.digest,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(x,a=0,b=1000000000)=>Number.isInteger(x)&&x>=a&&x<=b;
@@ -52,14 +53,16 @@ function replay(s,p){
    state.domains.some(x=>x.segmentId===d.segmentId&&x.opened<=q.minute&&q.minute<x.expires)||
    q.pressure?.day!==q.day||q.pressure.worldSeed!==w.worldSeed||q.pressureHash!==hash(q.pressure)||
    q.risk!==Law.pressureAdjust(q.pressure)||state.strain>=24||q.strainBefore!==state.strain||
-   q.stepBefore!==state.step||q.tolerance!==1||q.noPortalOrGlobalRewrite!==true||
+   q.stepBefore!==state.step||q.noPortalOrGlobalRewrite!==true||
    !int(q.rngBefore,1,4294967295)||q.personality!==p.personality||!int(q.fatigue,0,100)||
    q.chance!==Early.chance({personality:q.personality,fatigue:q.fatigue})||
    !int(q.staminaBefore,13)||!int(q.maxBefore,q.staminaBefore)||q.maxAfter!==q.maxBefore||
    !eq(q.woundsBefore,[0,0,0]))return null;
   const skill=candidate?timeline.before('arcana',q.minute):null;
   if(candidate?(q.candidateSkillRank!==skill.rank||q.accepted&&!eq(q.skillBefore,skill)||!q.accepted&&(q.skillBefore!==undefined||q.skillAfter!==undefined)):q.candidateSkillRank!==undefined)return null;
-  const sp=PC.domainSpec(d.areaSquareMetres,state.strain,q.risk,1,p.mechanicalFoundation.baselineAttributes.int,skill?.rank??0),
+  const scoped=q.adaptationSupport!==undefined,expected=scoped?Capability.support(p.originalRiftLocalSpatial.sessions,q.minute,q.risk,120):undefined;
+  if(scoped&&(!candidate||!eq(expected,q.adaptationSupport))||q.tolerance!==(scoped?(expected?.controlDC??0):1))return null;
+  const sp=PC.domainSpec(d.areaSquareMetres,state.strain,q.risk,q.tolerance,p.mechanicalFoundation.baselineAttributes.int,skill?.rank??0),
    rng={rngState:q.rngBefore};
   if(q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance))return null;
   const check=q.accepted?checkRecord(Core.die(rng,20),sp):null,wound=check?.degree==='severe failure';
@@ -107,11 +110,11 @@ function form(s,{actorId,witnessIndex,...extra}={}){
  const base=prerequisite(s,p),state=base&&replay(s,p),d=witness.details;
  if(!state||Walk.awayAt(p,minute))throw Error('Actual original Realm Walking VII, return and individual VI tolerance required');
  const l=p.originalRiftBoundaryDomains||{origin:ORIGIN,walkSeal:base.seal,rows:[]},
-  pressure=Ext.snapshot(w,day),risk=Law.pressureAdjust(pressure);
+  pressure=Ext.snapshot(w,day),risk=Law.pressureAdjust(pressure),adaptationSupport=candidate?Capability.support(p.originalRiftLocalSpatial.sessions,minute,risk,120):undefined;
  const q={origin:ORIGIN,kind:'domain',actorId,identityOriginHash:p.originHash,
   foundationSeal:p.mechanicalFoundation.seal,combatSeal:body.npcOrigin.seal,walkSeal:base.seal,
   site,minute,day,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
-  pressure,pressureHash:hash(pressure),risk,tolerance:1,strainBefore:state.strain,stepBefore:state.step,
+  pressure,pressureHash:hash(pressure),risk,tolerance:candidate?(adaptationSupport?.controlDC??0):1,...(candidate?{adaptationSupport}:{}),strainBefore:state.strain,stepBefore:state.step,
   noPortalOrGlobalRewrite:true};
  if(!witnessValid(s,p,q)||l.rows.length>=480||state.strain>=24||state.lastDay>=day||
   (candidate?Early.candidateUsedDay(p)>=day:Higher.usedDay(p,day))||minute<state.lastEnd||minute%1440<480||minute%1440+120>1080||
@@ -120,7 +123,7 @@ function form(s,{actorId,witnessIndex,...extra}={}){
   state.domains.some(x=>x.segmentId===d.segmentId&&x.opened<=minute&&minute<x.expires))
   throw Error('Fresh actual bounded field geometry and safe unused original discipline day required');
  let skill=null;if(candidate){const Skills=require('./independent-candidate-skills');if(!Skills.verifySources(s,p)||!Skills.timeline(p).available(minute,minute+120))throw Error('Original verified unoccupied Domain interval required');skill=Skills.at(p,'rift',minute);q.candidateSkillRank=skill.rank;}
- const sp=PC.domainSpec(d.areaSquareMetres,state.strain,risk,1,p.mechanicalFoundation.baselineAttributes.int,skill?.rank??0),
+ const sp=PC.domainSpec(d.areaSquareMetres,state.strain,risk,q.tolerance,p.mechanicalFoundation.baselineAttributes.int,skill?.rank??0),
   energy=Mana.current(s,p);
  if(body.stamina<sp.stamina||!energy||energy.mana<sp.mana||!Custody.canConsume(s,p,PC.MATERIALS))
   throw Error('Actual original 18 Mana, 13 Stamina and individually held construction materials required');

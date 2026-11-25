@@ -82,6 +82,10 @@ function verify(s){
  const reconstructed={},witnesses=new Set();
  for(const receipt of l.attempts){
   const a=receipt?.source,d=a?.witness?.details;
+  if(!a)return false;
+  const scoped=a.adaptationSupport!==undefined;
+  if(scoped&&(s.mechanicsVersion!==2||JSON.stringify(a.adaptationSupport)!==JSON.stringify(Adapt.scopedSupport(s,a.minute,a.riskAdjustment,MINUTES))))return false;
+  const tolerance=scoped?(a.adaptationSupport?.controlDC??0):1;
   if(receipt?.origin!==SOURCE||!a||receipt.seal!==hash(a)||
    a.origin!==SOURCE||a.kind!=='bounded-spatial-domain'||
    a.location!=='ruins'||a.boundaryId!=='riftglass_wardline'||
@@ -95,7 +99,7 @@ function verify(s){
    ![0,3,6].includes(a.riskAdjustment)||
    a.dc!==23+Math.ceil(a.area/4)+a.riskAdjustment+
     Math.floor(strain/12)-a.pressureTolerance||
-   a.pressureTolerance!==1||
+   a.pressureTolerance!==tolerance||
    !validRoll(a)||a.success!==a.check.success||
    a.stepBefore!==step||
    a.stepAfter!==(a.success?8:step)||
@@ -226,8 +230,10 @@ function form(s,p={}){
  const attr=C.int(s.player.attributes.int,'earned Int',1,30),
   rank=C.int(s.player.skills.arcana.rank,'earned Arcana',0,5),
   modifier=Math.floor((attr-10)/2)+2*rank,
-  tolerance=Adapt.pressureTolerance(s);
- if(tolerance!==1)
+  candidate=s.mechanicsVersion===2,earnedTolerance=Adapt.pressureTolerance(s),
+  adaptationSupport=candidate?Adapt.scopedSupport(s,minute,pres.danger,MINUTES):undefined,
+  tolerance=candidate?(adaptationSupport?.controlDC??0):earnedTolerance;
+ if(earnedTolerance!==1)
   throw Error('A genuinely observed biological pressure adaptation is necessary for this particular living domain construction');
  const dc=domainSpec(d.areaSquareMetres,r?.strain||0,pres.danger,tolerance,attr,rank).dc;
  const check=C.check(s,{modifier,dc,
@@ -250,7 +256,7 @@ function form(s,p={}){
   materialBefore:before,materialAfter:after,
   attributeScore:attr,skillRank:rank,modifier,dc,
   riskAdjustment:pres.danger,riskSourceHash:pres.sourceHash,
-  pressureTolerance:tolerance,
+  pressureTolerance:tolerance,...(candidate?{adaptationSupport}:{}),
   check:structuredClone(check),rollEvent,rollEventHash:hash(rollEvent),
   roll:check.roll,success:check.success,
   stepBefore:oldStep,stepAfter:afterStep,
@@ -285,4 +291,4 @@ function form(s,p={}){
   actualLocalFoldMitigation:check.success&&d.mode==='reinforce'?2:0};
 }
 module.exports={SOURCE,WITNESS,MATERIALS,domainSpec,evidence,verify,earnedAt,
- supportProof,support,status,form};
+ supportProof,support,status,form:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>form(t,p)):form(s,p)};

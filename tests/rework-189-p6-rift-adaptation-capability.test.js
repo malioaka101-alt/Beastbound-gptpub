@@ -21,3 +21,14 @@ test('ordinary learner can assemble both components and integrate within demonst
  A.equal(M.status(rows,280).formations.length,1);
  const unassisted=q(300,'integrated');unassisted.witness.details.physiologicalExercise.unassisted=false;A.equal(M.plan(rows,unassisted,true),null);
 });
+
+test('Domain support requires a single completed integrated load covering both pressure and 120-minute build, no future or adverse borrowing',()=>{
+ const rows=[];attempt(rows,q(0,'integrated',3,60),'exceptional');
+ A.equal(M.support(rows,60,0,120),null);
+ attempt(rows,q(70,'integrated',3,120),'strong',2);
+ A.equal(M.support(rows,189,3,120),null);
+ A.deepEqual(M.support(rows,190,3,120),{formationSeal:'s0',sourceSeal:'s70',testedRisk:3,testedMinutes:120,controlDC:1});
+ A.equal(M.support(rows,190,6,120),null);A.equal(M.support(rows,190,3,121),null);
+ attempt(rows,q(200,'body',3,60),'failure',2);A.equal(M.support(rows,260,3,120),null);
+ A.deepEqual(M.intermediate(rows,260).sourceSeals,['s0']);A.equal(M.intermediate(rows,59),null);
+});

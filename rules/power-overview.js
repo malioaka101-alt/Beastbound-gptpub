@@ -97,6 +97,7 @@ function read(s){
    training:verifiedTrain('body')},
   rift:{step:rift.step||0,stepName:phase(RIFT,rift.step||0),
    ...(rift.step>=1?{anchors:Anchors.status(s)}:{}),
+   ...(s.mechanicsVersion===2?{intermediateStages:[...(rift.step>=3?require('./rift-fold-step').intermediates(s):[]),...(rift.step>=5?require('./rift-pocket-architecture').intermediates(s):[]),...(rift.step>=6?require('./rift-adaptation').intermediates(s):[])]}:{}),
    training:verifiedTrain('rift')},
   origin:{phase:origin.phase||0,load:origin.load??0,
    preliminaryResearch:OriginFoundations.status(s),

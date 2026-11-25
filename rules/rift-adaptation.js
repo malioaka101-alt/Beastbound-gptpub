@@ -34,7 +34,7 @@ function risk(s){
   day:Math.floor(s.world.minutes/1440)})};
 }
 function requirements(s){
- if(s.world?.location!=='ruins'||s.battle||s.encounter||
+ if(s.world?.location!=='ruins'||s.battle||s.encounter||s.mechanicsVersion===2&&s.world.planeId&&s.world.planeId!=='mortal'||
   s.table?.combatants?.player?.status!=='ok')
   throw Error('Original bodily spatial acclimatisation requires a physically present safe exterior boundary scene');
  const cosmos=Cosmos.peek(s)||Cosmos.seed();
@@ -160,6 +160,16 @@ function pressureTolerance(s){
  if(!verify(s))throw Error('Personal Rift pressure adaptation proof is inconsistent');
  return proof.observedPressureTolerance;
 }
+function scopedSupport(s,minute,risk,minutes){
+ if(s.mechanicsVersion!==2)return null;
+ if(!verify(s))throw Error('Original adaptation history failed scoped verification');
+ return Capability.support(ledger(s)?.attempts||[],minute,risk,minutes);
+}
+function intermediates(s,minute=s.world.minutes){
+ if(s.mechanicsVersion!==2)return [];
+ if(!verify(s))throw Error('Original adaptation history failed intermediate verification');
+ const x=Capability.intermediate(ledger(s)?.attempts||[],minute);return x?[x]:[];
+}
 function status(s){
  if(!verify(s))throw Error('Source-measured human Rift adaptation evidence cannot be verified');
  const r=ledger(s);
@@ -169,7 +179,7 @@ function status(s){
   observedHumanPressureTolerance:pressureTolerance(s),
   currentShearStrain:r?.strain||0,
   trialCount:r?.attempts.length||0,
-  ...(s.mechanicsVersion===2?{functionalExposure:Capability.status(r?.attempts||[],s.world.minutes)}:{}),
+  ...(s.mechanicsVersion===2?{functionalExposure:Capability.status(r?.attempts||[],s.world.minutes),intermediateStages:intermediates(s)}:{}),
   noExtremePressureImmunity:true,noPortalTravel:true,
   note:'Individual original human energy and bodily tolerance to measured exterior spatial pressure only; no automatic adaptation to gravity, time or other realms'};
 }
@@ -220,7 +230,7 @@ function expose(s,p={}){
   progressBefore:progress,progressAfter:newProgress,
   strainBefore:strain,strainAdded:added,
   strainAfter:Math.min(100,strain+added),wounded:added>0,
-  stepBefore:beforeStep,stepAfter:s.player.rift.step,
+  stepBefore:candidate?Math.min(6,beforeStep):beforeStep,stepAfter:candidate?Math.min(6,s.player.rift.step):s.player.rift.step,
   witness:w,witnessHash:hashWitness,...(candidate?{adaptationExercise:plan.exercise,adaptationFormation:result.formation,woundsBefore:beforeWounds,woundsAfter:[...s.table.combatants.player.wounds]}:{})};
  const receipt={origin:SOURCE,source:src,seal:hash(src)},
   r=old||{origin:SOURCE,pocketProofHash:hash(s.player.rift.pocketProof),
@@ -242,4 +252,4 @@ function expose(s,p={}){
   noOtherRealmImmunity:true,noAutomaticOriginTrait:true,
   noPortalTravel:true};
 }
-module.exports={SOURCE,WITNESS,verify,status,expose:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>expose(t,p)):expose(s,p),pressureTolerance,witness};
+module.exports={SOURCE,WITNESS,verify,status,expose:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>expose(t,p)):expose(s,p),pressureTolerance,witness,scopedSupport,intermediates};

@@ -40,4 +40,19 @@ function response(p,check,progress){
 }
 function status(rows,minute){const h=history(rows,minute);return {tested:h.tasks,formations:h.formations,lastAdverse:h.lastAdverse,
  currentlySupported:h.tasks.filter(x=>x.focus==='integrated'&&h.formations.some(f=>f.completedMinute<=x.completedMinute))};}
-module.exports={request,plan,response,status};
+// A later spatial framework can use the one-point adaptation advantage only
+// if an actual integrated physiological workload covered the entire build.
+// No new resource pool, extrapolation or mandatory additional certification.
+function support(rows,minute,risk,minutes){
+ if(!Number.isSafeInteger(minute)||!validRisk(risk)||!positive(minutes))return null;
+ const h=history(rows,minute),task=h.tasks.find(x=>x.focus==='integrated'&&x.risk>=risk&&x.minutes>=minutes&&h.formations.some(f=>f.completedMinute<=x.completedMinute));
+ if(!task)return null;
+ const formation=h.formations.find(f=>f.completedMinute<=task.completedMinute);
+ return {formationSeal:formation.seal,sourceSeal:task.seal,testedRisk:task.risk,testedMinutes:task.minutes,controlDC:1};
+}
+function intermediate(rows,minute){
+ const formation=history(rows,minute).formations[0];
+ return formation?{name:'Realm-Pressure Harmonisation',after:6,sourceSeals:[...formation.sourceSeals,formation.seal],completedMinute:formation.completedMinute,
+ scope:{boundaryId:'riftglass_wardline',environment:'spatial-pressure',localTolerance:1,risk:formation.risk,minutes:formation.minutes}}:null;
+}
+module.exports={request,plan,response,status,support,intermediate};

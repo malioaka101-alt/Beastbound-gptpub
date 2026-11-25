@@ -211,6 +211,17 @@ function verify(s){
   return false;
  return true;
 }
+function intermediates(s,minute=s.world.minutes){
+ if(s.mechanicsVersion!==2)return [];
+ if(!verify(s))throw Error('Original Fold Step sources failed intermediate verification');
+ const rows=(s.table?.riftFoldSteps?.attempts||[]).filter(x=>x.source.success&&x.source.minute+x.source.minutes<=minute);
+ for(const a of rows){
+  const q=a.source,b=rows.find(x=>x.source.minute>=q.minute+q.minutes&&x.source.from===q.to&&x.source.to===q.from);
+  if(b)return [{name:'Anchored Fold Stabilisation',after:3,sourceSeals:[a.seal,b.seal],completedMinute:b.source.minute+b.source.minutes,
+   scope:{anchorSeal:s.table.riftFoldSteps.anchorProofHash,from:q.from,to:q.to}}];
+ }
+ return [];
+}
 function status(s){
  const r=s.table?.riftFoldSteps;
  if(r&&!verify(s))
@@ -228,7 +239,7 @@ function status(s){
   recordedAttempts:r?.attempts?.length||0,
   lastConfirmedLocalPosition:r?.currentPosition||null,
   strain:r?.strain||0,
-  ...(s.mechanicsVersion===2?{scopedMastery:Mastery.foldScopes((r?.attempts||[]).map(x=>masteryRow(x.source,x.seal,r.anchorProofHash)),s.world.minutes)}:{}),
+  ...(s.mechanicsVersion===2?{scopedMastery:Mastery.foldScopes((r?.attempts||[]).map(x=>masteryRow(x.source,x.seal,r.anchorProofHash)),s.world.minutes),intermediateStages:intermediates(s)}:{}),
   noVaultEntry:true,noRealmTransit:true,
   ...(reason?{reason}:{}),
   note:'A real local Fold Step requires a fresh GM-measured line-of-effect and source-specific original position; no claimed coordinates or safe portal'};
@@ -328,4 +339,4 @@ function fold(s,p={}){
   actuallyEarnedDomainSupport:domain.mitigation,
   noVaultAccess:true,noRealmTransit:true,noInventedDestination:true};
 }
-module.exports={SOURCE,WITNESS,status,fold:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>fold(t,p)):fold(s,p),verify,evidence};
+module.exports={intermediates,SOURCE,WITNESS,status,fold:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>fold(t,p)):fold(s,p),verify,evidence};

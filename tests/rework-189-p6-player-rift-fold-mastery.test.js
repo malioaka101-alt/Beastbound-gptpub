@@ -180,12 +180,18 @@ chooseStrong();A.equal(Weave.weave(s,{witnessIndex:s.log.length-1,minutes:45}).s
 s.player.inventory.ironbloom=1;s.player.inventory.moss_crystal=1;
 C.event(s,'story',phrase,{origin:Pocket.WITNESS,boundaryId:'riftglass_wardline',segmentId:'mastery_exterior_span',pocketId:'native_adaptation_pocket',location:s.world.location,capacityUnits:2,lifetimeHours:24,materials:{ironbloom:1,moss_crystal:1},originalSpatialVolume:phrase,originalStableAnchoring:phrase,independentCollapseCountertest:phrase,measuredEnergyAndMetabolicDemand:phrase,ownershipAndMaterialProvenance:phrase,accessAndRetrievalLimit:phrase,noLivingStorage:true,noPortalTransit:true,noRealmEntry:true});
 chooseStrong();A.equal(Pocket.build(s,{witnessIndex:s.log.length-1,minutes:180}).success,true);A.equal(s.player.rift.step,5);A.equal(Pocket.verify(s),true);A.equal(s.player.inventory.ironbloom||0,0);
+// Actual owned item custody; no new item is granted by pocket creation.
+const item=Object.keys(s.player.inventory).find(k=>s.player.inventory[k]>0&&Object.hasOwn(E.RESOURCES,k));A.ok(item);
+A.equal(Pocket.transfer(s,{pocketId:'native_adaptation_pocket',direction:'store',item,units:1}).success,true);
+A.equal(Pocket.intermediates(s).length,0);
+A.equal(Pocket.transfer(s,{pocketId:'native_adaptation_pocket',direction:'retrieve',item,units:1}).success,true);
+A.equal(Pocket.intermediates(s)[0].name,'Boundary-Space Integration');
 recoverForTrials(16);s.player.attributes.con=30;
-function work(focus,phase){
+function work(focus,phase,minutes=60){
  pressure(phase);if(phase==='surging'){const w=Realm.peek(s);w.mythic.riftglass_vault.seal=80;}
  chooseStrong();C.event(s,'story',phrase,{origin:Adapt.WITNESS,location:s.world.location,boundaryId:'riftglass_wardline',environment:'spatial-pressure',physiologicalExercise:{focus,sameIndividual:true,unassisted:true,verifiedRecoveryBoundary:true},measuredIndividualHumanResponse:phrase,observedEnergyRegulation:phrase,actualMetabolicSupply:phrase,independentUnaidedBaseline:phrase,independentShearCountertest:phrase,recoveryObservation:phrase,noSpeciesConversion:true,noPortalAccess:true,cannotNegateExtremePressure:true});
- const now=s.world.minutes,stock=s.player.stamina,out=Adapt.expose(s,{witnessIndex:s.log.length-1,minutes:60});
- A.equal(out.success,true);A.equal(s.world.minutes,now+60);A.equal(s.player.stamina,Math.min(s.player.maxStamina,stock-4+5*(Math.floor(s.world.minutes/1440)-Math.floor(now/1440))));A.equal(Adapt.verify(s),true);return out;
+ const now=s.world.minutes,stock=s.player.stamina,out=Adapt.expose(s,{witnessIndex:s.log.length-1,minutes});
+ A.equal(out.success,true);A.equal(s.world.minutes,now+minutes);A.equal(s.player.stamina,Math.min(s.player.maxStamina,stock-(3+Math.ceil(minutes/90))+5*(Math.floor(s.world.minutes/1440)-Math.floor(now/1440))));A.equal(Adapt.verify(s),true);return out;
 }
 work('body','quiet');work('body','quiet');A.equal(s.player.rift.step,5);
 work('integrated','surging');A.equal(s.player.rift.step,6);
@@ -194,3 +200,33 @@ const local=work('integrated','quiet');A.equal(local.check.dc,17);
 const badAdapt=structuredClone(s),rowAdapt=badAdapt.table.realm.riftAdaptation.attempts[2];rowAdapt.source.adaptationFormation.sourceSeals=['foreign'];rowAdapt.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(rowAdapt.source)).digest('hex');A.equal(Adapt.verify(badAdapt),false);
 A.equal(Anchor.earned(s).id,Anchor.SITE);A.equal(Fold.verify(s),true);A.equal(Weave.verify(s),true);A.equal(Pocket.verify(s),true);
 console.log('P6 native isolated player Rift I–VI actual progression with functional adaptation, conserved costs and replay PASS');
+
+A.equal(Fold.intermediates(s)[0].name,'Anchored Fold Stabilisation');
+A.deepEqual(Adapt.intermediates(s)[0].sourceSeals,[adaptation.seal]);
+A.equal(Adapt.scopedSupport(s,s.world.minutes,0,120),null);
+recoverForTrials(24);
+const Walk=require('../rules/rift-realm-walking'),Domain=require('../rules/rift-boundary-domain'),hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const routeId='native_liminal_measured_route';
+pressure('quiet');C.event(s,'story',phrase,{origin:Walk.ROUTE,routeId,location:s.world.location,boundaryId:'riftglass_wardline',planeId:'liminal',actualOpeningWitnessed:true,arrivalMeasured:true,returnPassageMeasured:true,protectedVaultEntry:false,noUniversalPortal:true});
+const w=structuredClone(s.log.at(-1)),start=s.world.minutes;
+const route={origin:Walk.ROUTE,routeId,boundaryId:'riftglass_wardline',planeId:'liminal',entryLocation:'ruins',openMinute:start,closesMinute:start+480,entryCoordinate:phrase,arrivalCoordinate:phrase,returnCoordinate:phrase,originalPhysicalOpening:phrase,independentArrivalSurvey:phrase,independentReturnSurvey:phrase,legalProtectionAuthority:phrase,energyAndShearProtections:phrase,foreignRealmPressureLimits:phrase,witness:w,witnessHash:hash(w)};
+Realm.ensure(s).riftRouteSources||={};Realm.ensure(s).riftRouteSources[routeId]={origin:Walk.ROUTE,source:route,seal:hash(route)};
+chooseStrong();A.equal(Walk.prepare(s,{routeId,minutes:45}).prepared,true);
+chooseStrong();A.equal(Walk.enter(s,{routeId}).crossed,true);
+let snapshotInside=JSON.stringify(s);A.throws(()=>Adapt.expose(s,{witnessIndex:s.log.length-1,minutes:60}),/physically present/);A.equal(JSON.stringify(s),snapshotInside);
+chooseStrong();A.equal(Walk.returnToAnchor(s,{routeId}).returned,true);A.equal(s.player.rift.step,7);
+recoverForTrials(22);work('integrated','surging',120);A.equal(s.player.rift.step,7);
+const support=Adapt.scopedSupport(s,s.world.minutes,3,120);A.ok(support);
+A.equal(Adapt.scopedSupport(s,s.world.minutes,6,120),null);
+recoverForTrials(20);pressure('surging');Realm.peek(s).mythic.riftglass_vault.seal=80;
+// Existing original reserve and pre-owned construction materials. No extra Mana grant.
+A.ok(s.player.mana>=18);s.player.inventory.moss_crystal=2;s.player.inventory.ironbloom=1;
+C.event(s,'story',phrase,{origin:Domain.WITNESS,location:s.world.location,boundaryId:'riftglass_wardline',domainId:'native_measured_domain',segmentId:'mastery_exterior_span',mode:'reinforce',areaSquareMetres:4,durationMinutes:120,independentlyMeasuredFramework:phrase,verifiedSourceEnergyPath:phrase,realMetabolicSupport:phrase,countermeasureAndDisruption:phrase,independentRealmPressureLimit:phrase,localAccessRights:phrase,noRealmLawOverride:true,noProtectedBoundaryCrossing:true,noRemoteTravel:true,noUnboundedEffect:true});
+chooseStrong();const mana=s.player.mana,stock=s.player.stamina,minute=s.world.minutes;
+const result=Domain.form(s,{witnessIndex:s.log.length-1});A.equal(result.success,true);A.equal(result.check.dc,26);A.equal(s.player.mana,mana-18);A.equal(s.player.stamina,Math.min(s.player.maxStamina,stock-13+5*(Math.floor(s.world.minutes/1440)-Math.floor(minute/1440))));A.equal(s.player.rift.step,8);
+const domainRow=s.table.realm.riftDomains.attempts.at(-1);A.deepEqual(domainRow.source.adaptationSupport,support);
+const forgedDomain=structuredClone(s),d=forgedDomain.table.realm.riftDomains.attempts.at(-1);d.source.adaptationSupport.sourceSeal='foreign';d.seal=hash(d.source);A.equal(Domain.verify(forgedDomain),false);
+A.equal(Domain.verify(s),true);A.equal(Walk.verify(s),true);A.equal(Adapt.verify(s),true);
+A.equal(Fold.verify(s),true);A.equal(Pocket.verify(s),true);
+A.deepEqual([Fold.intermediates(s)[0].name,Pocket.intermediates(s)[0].name,Adapt.intermediates(s)[0].name],['Anchored Fold Stabilisation','Boundary-Space Integration','Realm-Pressure Harmonisation']);
+console.log('P6 native isolated player Rift I–VIII plus three intermediates and matched original Domain pressure support PASS');

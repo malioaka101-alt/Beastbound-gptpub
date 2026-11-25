@@ -177,11 +177,26 @@ function verify(s){
   return false;
  return true;
 }
+function intermediates(s,minute=s.world.minutes){
+ if(s.mechanicsVersion!==2)return [];
+ if(!verify(s))throw Error('Original pocket sources failed intermediate verification');
+ const r=ledger(s),done=x=>x.source.minute+x.source.minutes<=minute;
+ for(const a of (r?.attempts||[]).filter(x=>x.source.success&&done(x))){
+  const moves=r.transfers.filter(x=>x.source.pocketId===a.source.pocketId&&done(x));
+  for(const store of moves.filter(x=>x.source.direction==='store')){
+   const q=store.source,back=moves.find(x=>x.source.direction==='retrieve'&&x.source.minute>=q.minute+q.minutes&&x.source.item===q.item&&x.source.units===q.units);
+   if(back)return [{name:'Boundary-Space Integration',after:5,sourceSeals:[a.seal,store.seal,back.seal],completedMinute:back.source.minute+back.source.minutes,
+    scope:{pocketId:a.source.pocketId,capacity:a.source.capacity}}];
+  }
+ }
+ return [];
+}
 function status(s){
  if(!verify(s))throw Error('Real source-backed Rift Pocket Architecture evidence failed verification');
  const r=ledger(s),now=s.world.minutes;
  return {earned:!!s.player?.rift?.pocketProof,step:s.player?.rift?.step||0,
   attempts:r?.attempts.length||0,
+  ...(s.mechanicsVersion===2?{intermediateStages:intermediates(s)}:{}),
   pockets:Object.values(r?.spaces||{}).map(x=>({
    id:x.id,segmentId:x.segmentId,capacityUnits:x.capacity,
    usedUnits:Object.values(x.contents).reduce((n,v)=>n+v,0),
@@ -319,4 +334,4 @@ function transfer(s,p={}){
   item:p.item,units:p.units,pocketContents:{...space.contents},
   staminaSpent:1,minutes:5,noDuplication:true,noPortal:true};
 }
-module.exports={SOURCE,WITNESS,build,transfer,status,verify,witness};
+module.exports={SOURCE,WITNESS,build,transfer,status,verify,witness,intermediates};
