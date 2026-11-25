@@ -420,6 +420,28 @@ for(const route of ['independent','capability']){
  A.equal(Sustain.combatProfile(candidate).qiCost,3);
  A.throws(()=>D.gatePractice(candidate,{minutes:15}),/All 108 Gates/,
   'The original 108-Gate structure has an actual finite final boundary');
+ // Stage III-only Gate-Weave: real original 108-Gate anatomy, no Sea
+ // or Web. Use a disposable branch of the actual source-born character.
+ if(route==='capability'){
+  const PC=require('../rules/meridian-player-circulation'),Core=require('../rules/core'),z=structuredClone(candidate),
+   obs='The actual opened Lower, Middle and High passages respond to sequential pressure and controlled return without an invented connecting route.';
+  const oldGates=JSON.stringify(z.player.meridian.gates),oldMax=z.player.maxQi,oldFlow=z.player.meridian.flow;
+  for(let j=0;(z.player.qi<4||z.player.stamina<1)&&j<20;j++)U.sleep(z,{hours:8});
+  A.ok(z.player.qi>=4&&z.player.stamina>=1);
+  for(let seed=1;seed<100000;seed++)if(Core.die({rngState:seed},20)===20){z.rngState=seed;break;}
+  Core.event(z,'story',obs,{origin:PC.WITNESS,actorId:z.player.capabilityProfile.grouped.source.actorId,location:z.world.location,
+   application:'gate-weave',pressure:1,weaveGates:[1,37,73],actualThreeBandTransitionObservation:obs,noInventedConnectingPassage:true,
+   actualCirculationObservation:obs,actualPressureLimit:obs,controlledReturnObservation:obs,controlledReturn:true,noExternalEffect:true,
+   difficultyContexts:{operation:{version:2,observation:obs,factors:[{axis:'preparation',level:'major-advantage',reason:'Actual familiar prepared and quiet practice setting supports the bounded sequential return.'}]}}});
+  const qi=z.player.qi,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};Core.die(rng,20);
+  const result=PC.work(z,{witnessIndex:z.log.length-1});
+  A.equal(result.check.success,true);A.equal(result.qiSpent,4);A.equal(z.player.qi,qi-4);A.equal(z.player.stamina,sta-1);
+  A.equal(z.rngState,rng.rngState);A.equal(z.world.minutes,m+15);A.equal(z.player.meridian.stage,3);
+  A.equal(JSON.stringify(z.player.meridian.gates),oldGates);A.equal(z.player.maxQi,oldMax);A.equal(z.player.meridian.flow,oldFlow);
+  const roots=P.permanent(z);A.equal(roots.earnedSea,undefined);A.equal(roots.earnedWeb,undefined);
+  const middle=PC.status(z).interstitials;A.equal(middle.length,1);A.equal(middle[0].after,3);A.equal(middle[0].scopes[0].degree,2);
+  console.log('P6 Stage III-only Gate-Weave source-born acquisition PASS');
+ }
  // Continue the same original full-Gate actor into an actual Stage IV Sea.
  const Sea=require('../rules/meridian-sea-capability');
  let seaResult=null;
