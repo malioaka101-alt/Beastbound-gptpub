@@ -334,6 +334,29 @@ function replayMentor(s,id,mode,minute,record,site){
  return actual;
 }
 
+// Existing personally applied public tradition can inform this specific
+// safe practical rehearsal, not confer a school title or private formula.
+const SCHOOL_FOR=Object.freeze({arcane_ward:'ember_return',qi_strike:'gate_rope_lift'});
+function schoolKnowledge(s,id,witness,minute,retained){
+ const d=witness?.details,choice=d?.schoolApplication;
+ if(choice===undefined){if(retained!==undefined)throw Error('Original school application witness missing');return null;}
+ const school=SCHOOL_FOR[id],archive=s.table?.realm?.culturalPractice,Civic=require('./world-practice');
+ if(s.mechanicsVersion!==2||!school||!choice||
+  Object.keys(choice).sort().join('|')!=='actualApplicationObservation|originalReportHash|traditionId'||
+  choice.traditionId!==school||!prose(choice.actualApplicationObservation)||
+  !int(minute,0,s.world.minutes))throw Error('Only a relevant personally applied public school method can inform this technique');
+ const source=retained?.report??[archive?.schoolProofs?.[school]?.report,...(archive?.reports||[])].find(x=>x?.receiptHash===choice.originalReportHash);
+ if(!source||source.origin!==Civic.SOURCE||source.creator!==s.player.name||
+  source.receiptHash!==choice.originalReportHash||source.receipt?.school?.traditionId!==school||
+  source.receipt?.check?.success!==true||!int(source.receipt.startedMinute+source.receipt.minutes,0,minute)||
+  !Civic.verifyReport(source,s))
+  throw Error('Actually completed prior personal school practice required; affiliation is not proof');
+ const record={traditionId:school,originalReportHash:source.receiptHash,earnedAtMinute:source.receipt.startedMinute+source.receipt.minutes,
+  report:structuredClone(source),bonus:1,noAutomaticLearning:true,noPrivateFormulaOrMembership:true};
+ if(retained!==undefined&&!eq(record,retained))throw Error('Original school learning evidence altered');
+ return record;
+}
+
 function directDC(id,w){
  return require('./situational-difficulty').derive(TYPES[id].dc,require('./situational-difficulty').forActor(w.details,'operation')).dc;
 }
@@ -354,9 +377,9 @@ function directLearned(s,id){
    !eq(x.woundsBefore,[0,0,0])||x.rollEvent?.type!=='roll'||x.rollEvent.day!==x.witness.day||
    x.rollEvent.time!==x.witness.time||x.rollHash!==digest(x.rollEvent)||!eq(x.rollEvent.details,x.check))
    throw Error('Original Arcane capability demonstration history altered');
-  const theory=x.theory===undefined?null:require('./disciplines').witnessedTheory(s,'arcane',x.theory.sourceId,x.startedMinute),mentor=replayMentor(s,id,null,x.startedMinute,x.mentor,x.location);
-  if(x.theory!==undefined&&!eq(theory,x.theory)||theory&&mentor)throw Error('Original Arcane learning guidance altered');
-  const rng={rngState:x.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((x.intelligence-10)/2)+2*x.skillBefore.rank+(theory?.bonus||mentor?.bonus||0),directDC(id,x.witness))};
+  const theory=x.theory===undefined?null:require('./disciplines').witnessedTheory(s,'arcane',x.theory.sourceId,x.startedMinute),mentor=replayMentor(s,id,null,x.startedMinute,x.mentor,x.location),school=schoolKnowledge(s,id,x.witness,x.startedMinute,x.school);
+  if(x.theory!==undefined&&!eq(theory,x.theory)||[theory,mentor,school].filter(Boolean).length>1)throw Error('Original Arcane learning guidance altered');
+  const rng={rngState:x.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((x.intelligence-10)/2)+2*x.skillBefore.rank+(theory?.bonus||mentor?.bonus||school?.bonus||0),directDC(id,x.witness))};
   const skill=structuredClone(x.skillBefore);E.applySkillPractice(skill,check.success?2:1,Math.floor(x.startedMinute/8640));
   if(!eq(check,x.check)||x.rngAfter!==rng.rngState||!eq(skill,x.skillAfter)||x.success!==check.success||
    !eq(x.woundsAfter,check.degree==='severe failure'?[1,0,0]:[0,0,0]))throw Error('Original Arcane capability check or consequence altered');
@@ -379,14 +402,14 @@ function demonstrate(s,id,{route,witnessIndex,guidanceId,mentorWitnessIndex,...e
    !c||c.status!=='ok'||!eq(c.wounds,[0,0,0])||c.ward||p.conditions?.length||p.stamina!==c.stamina||
    !int(c.stamina,1,100000)||!int(p.mana,2,100000)||!int(p.arcane.coreStability,35,100))
    throw Error('Actual stable uninjured Arcane anatomy, Mana and Stamina required');
-  const theory=require('./disciplines').witnessedTheory(t,'arcane',guidanceId,start),mentor=mentorFromIndex(t,id,null,start,mentorWitnessIndex);
-  if(theory&&mentor)throw Error('Use the applicable instruction source without stacking teaching bonuses');
-  const x={origin:CAPABILITY,techniqueId:id,actorId:actor,root,circle:p.arcane.circles,location:site,...(theory?{theory}:{}),...(mentor?{mentor}:{}),
+  const theory=require('./disciplines').witnessedTheory(t,'arcane',guidanceId,start),mentor=mentorFromIndex(t,id,null,start,mentorWitnessIndex),school=schoolKnowledge(t,id,w,start);
+  if([theory,mentor,school].filter(Boolean).length>1)throw Error('Use the applicable instruction source without stacking teaching bonuses');
+  const x={origin:CAPABILITY,techniqueId:id,actorId:actor,root,circle:p.arcane.circles,location:site,...(theory?{theory}:{}),...(mentor?{mentor}:{}),...(school?{school}:{}),
    startedMinute:start,finishedMinute:start+MINUTES,witness:w,witnessHash:digest(w),rngBefore:t.rngState,
    intelligence:C.int(p.attributes.int,'Intelligence',1,30),skillBefore:structuredClone(p.skills.arcana),
    manaBefore:p.mana,manaSpent:2,staminaBefore:c.stamina,staminaSpent:1,woundsBefore:[...c.wounds]};
   p.mana-=2;c.stamina--;p.stamina=c.stamina;
-  x.check=C.check(t,{modifier:Math.floor((x.intelligence-10)/2)+2*x.skillBefore.rank+(theory?.bonus||mentor?.bonus||0),dc:directDC(id,w),label:'Original '+id+' capability demonstration'});
+  x.check=C.check(t,{modifier:Math.floor((x.intelligence-10)/2)+2*x.skillBefore.rank+(theory?.bonus||mentor?.bonus||school?.bonus||0),dc:directDC(id,w),label:'Original '+id+' capability demonstration'});
   x.rollEvent=structuredClone(t.log.at(-1));x.rollHash=digest(x.rollEvent);x.rngAfter=t.rngState;
   const pp=Practice.award(t,{skill:'arcana',check:x.check,risky:true});x.skillAfter=structuredClone(p.skills.arcana);
   if(x.check.degree==='severe failure')Combat.harm(t,c,2);
@@ -395,7 +418,7 @@ function demonstrate(s,id,{route,witnessIndex,guidanceId,mentorWitnessIndex,...e
   if(x.success)(t.table.arcaneTechniques||={})[id]=directItem(id,row);
   E.advance(t,MINUTES);World.finalizeTime(t,start);H.sync(t,{source:'legacy'});
   if(!!directLearned(t,id)!==x.success)throw Error('Arcane capability demonstration failed source replay');
-  return {...pp,techniqueId:id,route:'capability',learned:x.success,check:x.check,elapsedMinutes:MINUTES,manaSpent:2,staminaSpent:1,...(theory?{theoreticalGuidance:theory}:{}),...(mentor?{practicalGuidance:{medium:mentor.medium,noAutomaticLearning:true,teacherId:mentor.teacherId}}:{}),noExtraRoll:true};
+  return {...pp,techniqueId:id,route:'capability',learned:x.success,check:x.check,elapsedMinutes:MINUTES,manaSpent:2,staminaSpent:1,...(theory?{theoreticalGuidance:theory}:{}),...(mentor?{practicalGuidance:{medium:mentor.medium,noAutomaticLearning:true,teacherId:mentor.teacherId}}:{}),...(school?{schoolGuidance:{traditionId:school.traditionId,noAutomaticLearning:true}}:{}),noExtraRoll:true};
  });
 }
 function directKnowledgeProfile(s,id){
@@ -408,4 +431,4 @@ function directKnowledgeProfile(s,id){
 function directProfile(s,id){
  const profile=directKnowledgeProfile(s,id);if(!int(s.player.mana,profile.manaCost,100000))throw Error('Actual external Mana conduit and sufficient Mana required');return profile;
 }
-module.exports={learn,profile,sourceValid,sourceFor,DAYS,TYPES,CAPABILITY,WITNESS,MENTOR_WITNESS,mentorKnowledge,mentorFromIndex,replayMentor,demonstrate,directLearned,directProfile,directKnowledgeProfile};
+module.exports={learn,profile,sourceValid,sourceFor,DAYS,TYPES,CAPABILITY,WITNESS,MENTOR_WITNESS,mentorKnowledge,mentorFromIndex,replayMentor,schoolKnowledge,demonstrate,directLearned,directProfile,directKnowledgeProfile};
