@@ -43,6 +43,8 @@ function fixture(system){
  deps['./independent-arcane-field-opportunities']=Field;
  const Clinical=load('../rules/independent-arcane-tissue-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./independent-arcane-tissue-source':Tissue,'node:crypto':Crypto});
  deps['./independent-arcane-tissue-opportunities']=Clinical;
+ const Astral=load('../rules/independent-arcane-astral-opportunities',{'../engine':E,'./core':Core,'../world/lived-places':require('../world/lived-places'),'../world/emergent-people':deps['../world/emergent-people'],'../world/person-presence':deps['../world/person-presence'],'../world/simulation':deps['../world/simulation'],'./arcane-higher-circles':Arcane,'node:crypto':Crypto});
+ deps['./independent-arcane-astral-opportunities']=Astral;
  deps['../world/independent-original-power-days']=offscreen;
  const Control=load('../rules/independent-arcane-structural-control',{'../world/lived-places':require('../world/lived-places'),'../world/independent-original-power-days':offscreen,'./independent-original-discipline-preparation':deps['./independent-original-discipline-preparation'],'./independent-candidate-skills':deps['./independent-candidate-skills'],get './independent-original-higher-architectures'(){return owner;},'./independent-arcane-tissue-source':Tissue,'./arcane-structural-control':Shared,'./arcane-architecture-depth':Depth,'./arcane-higher-circles':Arcane,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto});
  deps['./independent-arcane-structural-control']=Control;
@@ -82,7 +84,7 @@ function fixture(system){
   const result=owner.afterCandidateNight(s,get(),night,system,'offscreen');if(result)A.equal(status().currentEnergy,before+result.actualOriginalEnergyRestored);
   s.world.minutes+=600;}
  const rows=()=>get()[key].sessions;
- return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field,Clinical,Tissue};
+ return {s,get,phys,owner,act,tomorrow,status,rows,witness,choose,ctrl,formation,priorKey,key,Control,Shared,dailyProofs,Field,Clinical,Tissue,Astral};
 }
 for(const system of ['arcane','soul'])test('candidate '+system+' higher formations conserve energy and historical capability',()=>{
  const f=fixture(system),{s,get,phys,owner,act,tomorrow,status,rows,witness,choose,formation,priorKey,key,ctrl}=f,arc=system==='arcane',prior=JSON.stringify(get()[priorKey]);
@@ -519,4 +521,72 @@ test('Sixth research uses original personal tissue, voluntary examination, and p
  A.equal(Clinical.founderSupportedAt(transformed,s.world.minutes),false);
  A.equal(Clinical.founderSupportedAt(transformed,s.world.minutes-20),true);
  console.log('P6 controlled voluntary autonomous Sixth Circle and post-formation personal tissue regulation PASS');
+});
+
+
+test('Seventh research uses dated local astral access, own identity and paid original component checks',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,dailyProofs,key,Astral}=fixture('arcane');
+ for(let stage=4;stage<=6;stage++){
+  if(stage>4)tomorrow();
+  A.equal(act(stage,'map').independentlyAccepted,true);
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
+  tomorrow();A.equal(act(stage,'form').formed,true);
+ }
+ const region=require('../world/lived-places').verifiedSiteRegion('crossing',null),
+  layer=require('../world/cosmology-ledger').seed().planes.spirit,
+  phrase='A witnessed local astral response with individual identity safeguards, voluntary permission and safe disconnection.';
+ function context(day,site='crossing'){
+  const actor=get(),body=phys(),shift={hash:'shift'};
+  dailyProofs.set(day,{origin:'controlled-astral-day-fixture',privatePhysicalSite:site,sourceRegionId:region,originalShiftProof:shift,day,actorId:actor.actorId});
+  return {actor,body,workDay:day,site,originalShift:shift,originalShiftHash:'shift',condition:{},dailyActivity:{action:'practice',focus:'arcane'}};
+ }
+ for(let i=0;i<24&&!status().scopedMastery.some(m=>m.scope.application==='living'&&m.degree>=3);i++){
+  tomorrow();choose('success');const day=Math.floor(s.world.minutes/1440),ctx=context(day);
+  s.world.minutes=(day+1)*1440;A.ok(Control.afterDaily(s,ctx));
+ }
+ A.ok(status().scopedMastery.some(m=>m.scope.application==='living'&&m.degree>=3));
+ tomorrow();let day=Math.floor(s.world.minutes/1440),ctx=context(day);
+ s.world.minutes=(day+1)*1440;let frozen=JSON.stringify(s);
+ A.equal(owner.afterDaily(s,ctx),null);A.equal(JSON.stringify(s),frozen);
+ const seen=new Set();let formed=false;
+ for(let i=0;i<24&&!formed;i++){
+  tomorrow();day=Math.floor(s.world.minutes/1440);s.world.minutes=day*1440+540;
+  const actorId=get().actorId,d={origin:Astral.WITNESS,actorId,location:'crossing',permissionThroughMinute:day*1440+690,
+   voluntaryPersonalObservation:true,explicitVoluntarySitePermission:true,personalManaOnly:true,selfIdentityOnly:true,
+   noTransitOrSoulControl:true,noAutomaticAstralEffect:true,actualPermissionAndAuthority:phrase,actualIdentityCountertest:phrase,
+   architectureScope:{channels:Build.arcaneProfile(6).channels,layerId:layer.id},astralLayerOriginHash:layer.originHash,identityActorId:actorId,
+   actualLocalLayerResponse:phrase,actualIdentityBoundary:phrase,actualSafeDisconnection:phrase};
+  for(const change of [{explicitVoluntarySitePermission:false},{selfIdentityOnly:false},{permissionThroughMinute:day*1440+620},{identityActorId:'emergent:foreign'},{astralLayerOriginHash:'forged'},{noTransitOrSoulControl:false}]){
+   Core.event(s,'story',phrase,{...d,...change});frozen=JSON.stringify(s);
+   A.throws(()=>Astral.record(s,{actorId,witnessIndex:s.log.length-1}));A.equal(JSON.stringify(s),frozen);
+  }
+  Core.event(s,'story',phrase,d);A.ok(Astral.record(s,{actorId,witnessIndex:s.log.length-1}).opportunitySeal);
+  const source=get().originalArcaneAstralOpportunities.at(-1);
+  A.equal(Astral.verify(s,get()),true);frozen=JSON.stringify(s);
+  A.throws(()=>Astral.record(s,{actorId,witnessIndex:s.log.length-1}));A.equal(JSON.stringify(s),frozen);
+  choose(i===0?'refuse':'success');ctx=context(day);s.world.minutes=(day+1)*1440;
+  const energy=status().currentEnergy,stamina=phys().stamina,clock=s.world.minutes,log=JSON.stringify(s.log),
+   result=owner.afterDaily(s,ctx);A.ok(result);
+  const q=rows().at(-1).source;A.equal(q.stage,7);A.equal(q.witness,undefined);
+  A.equal(q.architectureExercise.access.opportunitySeal,source.seal);A.equal(q.architectureExercise.access.layer.identityActorId,actorId);
+  A.equal(q.architectureExercise.access.layer.layerId,layer.id);
+  A.equal(status().currentEnergy,energy-q.energySpent);A.equal(phys().stamina,stamina-q.staminaSpent);
+  A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);A.equal(s.player.mana,99);A.equal(s.rngState,777);
+  A.equal(owner.verify(s,get(),'arcane'),true);A.equal(owner.afterDaily(s,ctx),null);
+  const forged=structuredClone(get()),bad=forged[key].sessions.at(-1);
+  bad.source.architectureExercise.access.layer.identityActorId='emergent:foreign';bad.seal=hash(bad.source);
+  A.equal(owner.verify(s,forged,'arcane'),false);
+  if(q.candidateResponse?.complete)seen.add(q.candidateResponse.component);
+  if(i===0)A.equal(q.accepted,false);
+  formed=result.formed;
+ }
+ A.equal(formed,true);A.equal(status().earnedStage,7);A.deepEqual([...seen],['astralLink','identityBoundary','safeDisconnection']);
+ A.ok(status().intermediateStages.some(m=>m.name==='Astral Circuit Synthesis'));
+ for(let i=0;i<16&&!['astral','astralCircuit'].every(app=>status().scopedMastery.some(m=>m.scope.application===app&&m.scope.isolatedRehearsal));i++){
+  tomorrow();choose('success');day=Math.floor(s.world.minutes/1440);ctx=context(day);
+  s.world.minutes=(day+1)*1440;A.ok(Control.afterDaily(s,ctx));
+ }
+ A.ok(['astral','astralCircuit'].every(app=>status().scopedMastery.some(m=>m.scope.application===app&&m.scope.isolatedRehearsal)));
+ A.equal(status().scopedMastery.some(m=>['astral','astralCircuit'].includes(m.scope.application)&&!m.scope.isolatedRehearsal),false);
+ console.log('P6 controlled voluntary autonomous Seventh Circle and isolated Astral Circuit regulation PASS');
 });
