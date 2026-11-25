@@ -13,6 +13,22 @@ function revision(s){
  if(s?.mechanicsVersion!==2)throw Error('Original isolated candidate tactical state required');
  const actor=s.battle?.actorId,person=actor?s.table?.realm?.emergentPeople?.people?.[actor.slice(9)]:null,
   beast=s.beasts?.[s.encounter?.beastId??s.battle?.beastId];
+ // Include a witnessed prospective participant even before the first
+ // action journal exists. An old revision cannot authorize a different
+ // personal decision after an independent actor has acted or recovered.
+ const ids=[s.battle?.tacticalActions?.initial?.independentQiParticipant?.actorId,
+  s.log?.at(-1)?.details?.independentQiContactOpportunity?.actorId]
+  .filter(x=>typeof x==='string'&&/^emergent:person_[0-9]+$/.test(x));
+ const independentQiParticipants=[...new Set(ids)].sort().map(actorId=>{
+  const id=actorId.slice(9),p=s.table?.realm?.emergentPeople?.people?.[id],
+   body=s.table?.combatants?.['npc_'+id],
+   active=p&&require('../world/independent-meridian-night-qi').active(p,true);
+  return {actorId,origin:p?.originHash??null,rng:p?.rngState??null,status:p?.status??null,
+   personality:p?.personality??null,fatigue:p?.fatigue??null,shift:p?.shift??null,
+   foundation:p?.mechanicalFoundation??null,body:body??null,
+   reserve:active?{owner:active[0],energy:active[1].energy,
+    lastRest:active[1].rests?.at(-1)?.seal??null,lastSession:(active[1].sessions||active[1].attempts||[]).at(-1)?.seal??null}:null};
+ });
  return hash({version:s.mechanicsVersion,minute:s.world.minutes,location:s.world.location,
   plane:s.world.planeId??null,rng:s.rngState,encounter:s.encounter,battle:s.battle,
   player:{age:s.player.age,stamina:s.player.stamina,mana:s.player.mana,qi:s.player.qi,
@@ -22,6 +38,7 @@ function revision(s){
   opponentRng:person?.rngState??null,beastAssessment:beast?.combatAssessment??null,beastEnergy:beast?.energy??null,
   companionStates:(s.player.partnerIds||[]).map(id=>({id,individual:s.beasts?.[id]??null,bond:s.table?.bondRecords?.[id]??null})),
   lastSceneEvent:s.log?.at(-1)??null,
+  ...(independentQiParticipants.length?{independentQiParticipants}:{}),
   clockCarry:s.table?.tacticalClockCarry??null,lastClosure:s.table?.tacticalEncounterHistory?.at(-1)?.seal??null,
   lastRecovery:s.table?.tacticalWeaponRecoveries?.at(-1)?.seal??null,
   ...(s.table?.meridianIntentGuardResponses?{intentGuardResponses:s.table.meridianIntentGuardResponses}:{}),
