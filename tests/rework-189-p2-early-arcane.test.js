@@ -430,6 +430,7 @@ const originalCircleCombat=structuredClone(s);
     A.deepEqual(tissueEntry().architecture.components,{tissueInterface:0,nerveRouting:0,overloadControl:0});
     A.equal(P.permanent(z).earnedSixth,undefined);
     A.deepEqual(P.permanent(z).fieldMatrix,fifth.fieldMatrix);
+    fundDynamic(z,6,2);
     const wrongExercise=tissueWitness(z,Higher.PRACTICE,{architectureComponent:'nerveRouting',anatomySource:{kind:'ordinary',tissueKey:'neural:central'}}),beforeWrongExercise=JSON.stringify(z);
     A.throws(()=>Higher.work(z,{...wrongExercise,minutes:15}),/existing Arcane tissue/);A.equal(JSON.stringify(z),beforeWrongExercise);
     // Formation may fail without erasing earlier verified anatomy.
