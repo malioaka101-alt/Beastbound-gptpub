@@ -47,4 +47,59 @@ function formation({perfect,flawed,stability,profileExtra}={}){
  return {purity,density,profile,
   originalSource:'rules/disciplines.js:seaWork'};
 }
-module.exports={METHODS,originalBaselineStability,qualities,working,progress,formation};
+// D08 Deep-Basin candidate calibration. Not a second reserve, stage or
+// action owner. Do not activate expression until every original live and
+// historical reserve owner consumes this same law. Inputs are internal
+// original-owner quantities, never a player supplied phenotype or profile.
+const DEEP_BASIN=Object.freeze({capacityNumerator:3,capacityDenominator:2,
+ intakeNumerator:2,intakeDenominator:3,maintenanceNumerator:3,maintenanceDenominator:2,
+ leakageNumerator:1,leakageDenominator:2,formationExtraDC:2});
+const bounded=n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000;
+function ceilRatio(n,num,den){return Math.floor((n*num+den-1)/den);}
+function deepBasinProfile(ordinary){
+ if(!ordinary||!int(ordinary.stage,4,9)||!bounded(ordinary.qi)||ordinary.qi===0||
+  !bounded(ordinary.flow)||ordinary.flow<2||!bounded(ordinary.recovery))
+  throw Error('Actual completed original Meridian containment profile required');
+ // The entire ordinary earned profile survives, including outward
+ // flow and all independently earned reinforcement/burst costs.
+ // More capacity does NOT mean faster intake, larger attacks or current Qi.
+ return {...structuredClone(ordinary),qi:Math.floor(ordinary.qi*DEEP_BASIN.capacityNumerator/DEEP_BASIN.capacityDenominator)};
+}
+function deepBasinFormationWork(ordinary){
+ if(!ordinary||ordinary.source!=='rules/disciplines.js:seaWork'||ordinary.qiSpent!==8||
+  !int(ordinary.actualDC,21,29)||!int(ordinary.minutes,15,480)||
+  ordinary.staminaSpent!==Math.ceil(ordinary.minutes/120)||ordinary.requiredPoints!==5)
+  throw Error('Actual original Dantian formation plan required');
+ // Additional containment requires actual compression and maintenance.
+ // No calendar lock, extra check, free preparation or second energy pool.
+ return {...structuredClone(ordinary),actualDC:ordinary.actualDC+DEEP_BASIN.formationExtraDC,
+  qiSpent:ceilRatio(ordinary.qiSpent,DEEP_BASIN.maintenanceNumerator,DEEP_BASIN.maintenanceDenominator)};
+}
+function deepBasinTransfer(input){
+ // Single source-owned interval. Ordinary input is the genuine applicable
+ // amount for the original event, not time inferred from reserve size.
+ if(!input||!['intake','leakage','maintenance'].includes(input.kind)||
+  Object.keys(input).sort().join('|')!==(input.kind==='intake'?
+   'availableQi|capacity|currentQi|kind|ordinaryAmount':'capacity|currentQi|kind|ordinaryAmount')||
+  !bounded(input.capacity)||input.capacity===0||!bounded(input.currentQi)||input.currentQi>input.capacity||
+  !bounded(input.ordinaryAmount)||input.kind==='intake'&&!bounded(input.availableQi))
+  throw Error('Actual bounded single Qi transfer and current containment required');
+ const {kind,capacity,currentQi,ordinaryAmount}=input;
+ let paid,limit,after;
+ if(kind==='intake'){
+  limit=Math.floor(ordinaryAmount*DEEP_BASIN.intakeNumerator/DEEP_BASIN.intakeDenominator);
+  paid=Math.min(limit,input.availableQi,capacity-currentQi);after=currentQi+paid;
+ }else if(kind==='leakage'){
+  // Round up a nonzero actual loss; no free fractional immunity.
+  limit=ceilRatio(ordinaryAmount,DEEP_BASIN.leakageNumerator,DEEP_BASIN.leakageDenominator);
+  paid=Math.min(limit,currentQi);after=currentQi-paid;
+ }else{
+  limit=ceilRatio(ordinaryAmount,DEEP_BASIN.maintenanceNumerator,DEEP_BASIN.maintenanceDenominator);
+  if(currentQi<limit)throw Error('Actual Deep-Basin maintenance Qi insufficient');
+  paid=limit;after=currentQi-paid;
+ }
+ return {kind,before:currentQi,after,amount:paid,limit,capacity,
+  ...(kind==='intake'?{sourceRemaining:input.availableQi-paid}:{})};
+}
+module.exports={METHODS,originalBaselineStability,qualities,working,progress,formation,
+ DEEP_BASIN,deepBasinProfile,deepBasinFormationWork,deepBasinTransfer};

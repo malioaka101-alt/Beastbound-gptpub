@@ -1,0 +1,54 @@
+'use strict';
+// P7 D08 first calibration slice; not an activated constitution or an
+// earned progression test. The actual original player/NPC owner wiring
+// and historical reserve handoff acceptance are separately outstanding.
+const A=require('node:assert/strict'),Law=require('../rules/meridian-shared-original-sea'),
+ Build=require('../rules/build'),Sea=require('../rules/meridian-sea-capability'),
+ Origin=require('../rules/congenital-origins'),Phenotype=require('../rules/congenital-phenotype');
+const plan=Law.working({perfect:108,flawed:0,foundationQuality:'Perfect',stability:95,minutes:120}),
+ grown=Law.deepBasinFormationWork(plan);
+A.equal(plan.qiSpent,8);A.equal(plan.actualDC,21);
+A.deepEqual(grown,{...plan,actualDC:23,qiSpent:12});
+A.equal(grown.staminaSpent,plan.staminaSpent);A.equal(grown.minutes,plan.minutes);
+A.equal(grown.requiredPoints,plan.requiredPoints);
+const difficult=Law.working({perfect:0,flawed:108,foundationQuality:'Cracked',stability:60,minutes:480});
+A.equal(difficult.actualDC,29);A.equal(Law.deepBasinFormationWork(difficult).actualDC,31);
+A.throws(()=>Law.deepBasinFormationWork({...plan,qiSpent:7}),/original Dantian/);
+// Use actual original Build profiles including successors; don't derive a
+// new rank, bonus, attack or throughput from the inherited basin.
+for(const stage of [4,5,6,7,8,9]){
+ const normal=Build.meridianProfile(stage,{meridians:12,gatesP:108,seaRings:1,extraordinary:stage>=5?8:0,webComplete:stage>=6,intentDepth:stage>=6?3:0});
+ const before=JSON.stringify(normal),extra=Law.deepBasinProfile(normal);
+ A.deepEqual(extra,{...normal,qi:Math.floor(normal.qi*3/2)});
+ A.equal(JSON.stringify(normal),before);A.equal(extra.currentQi,undefined);
+}
+A.throws(()=>Law.deepBasinProfile(Build.meridianProfile(3)),/completed original/);
+A.throws(()=>Law.deepBasinProfile({stage:4,qi:12,flow:-1,recovery:10}),/completed original/);
+const ordinary=Build.meridianProfile(4,{meridians:12,gatesP:108,seaRings:1});
+const capacity=Law.deepBasinProfile(ordinary).qi;
+A.equal(ordinary.qi,366);A.equal(capacity,549);
+const intake=(currentQi,ordinaryAmount,availableQi)=>Law.deepBasinTransfer({kind:'intake',capacity,currentQi,ordinaryAmount,availableQi});
+const out=(kind,currentQi,ordinaryAmount)=>Law.deepBasinTransfer({kind,capacity,currentQi,ordinaryAmount});
+A.deepEqual(intake(20,10,10),{kind:'intake',before:20,after:26,amount:6,limit:6,capacity,sourceRemaining:4});
+A.equal(intake(20,10,2).amount,2);A.equal(intake(capacity-1,10,10).amount,1);
+A.equal(intake(capacity,10,10).amount,0);A.equal(intake(0,10,0).amount,0);
+A.equal(intake(0,1,1).amount,0);
+A.deepEqual(out('leakage',20,5),{kind:'leakage',before:20,after:17,amount:3,limit:3,capacity});
+A.equal(out('leakage',1,10).amount,1);A.equal(out('leakage',20,0).amount,0);
+A.deepEqual(out('maintenance',20,5),{kind:'maintenance',before:20,after:12,amount:8,limit:8,capacity});
+A.throws(()=>out('maintenance',7,5),/maintenance Qi insufficient/);
+A.throws(()=>intake(capacity+1,10,10),/bounded single Qi transfer/);
+A.throws(()=>intake(20,-1,10),/bounded single Qi transfer/);
+A.throws(()=>Law.deepBasinTransfer({kind:'leakage',capacity,currentQi:20,ordinaryAmount:5,availableQi:10}),/bounded single Qi transfer/);
+for(let n=0;n<=50;n++)for(let q=0;q<=capacity;q+=13){
+ const a=intake(q,n,12),b=out('leakage',q,n);
+ A.equal(a.after-a.before,a.amount);A.equal(a.amount+a.sourceRemaining,12);
+ A.ok(a.after<=capacity&&a.amount<=n&&b.amount<=n&&b.after>=0);
+ if(q>=Math.ceil(n*1.5)){const c=out('maintenance',q,n);A.equal(c.before-c.after,c.amount);A.ok(c.amount>=n);}
+}
+// Catalogue version VI remains exactly historical; there is NO expression
+// or actual extra Qi from importing the staged calibration.
+A.equal(Origin.supportsCatalogue(7),false);
+A.equal(Phenotype.rulesFor(6)['deep-basin-dantian'],undefined);
+A.equal(Sea.profile.length,1);
+console.log('P7 Deep-Basin staged calibration PASS: original Sea plan, successor capacity, independent outward flow, finite intake, leakage and paid maintenance; no expression or live reserve mutation');
