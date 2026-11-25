@@ -28,6 +28,11 @@ function route(s,root,id,minute){
 }
 function scope(s,root,d,minute){
  if(!int(d?.pressure,1,3))return null;
+ // A witnessed exercise belongs to exactly one original source. A
+ // differently labelled anatomy claim must not be silently ignored.
+ // Keep historical receipts compatible: the v2 trial witness previously
+ // included an unused Sea reference for non-Sea operations, so restrict
+ // new work at its entry point rather than invalidating recorded history.
  if(d.application==='gate')return gate(s,root,d.gate,minute);
  if(d.application==='sea'){
   const a=root.earnedSea;
@@ -86,6 +91,48 @@ function witness(s,w,minute,site){
  w.day===E.day(clock)&&w.time===E.clock(clock)&&prose(w.text)&&prose(d.actualCirculationObservation)&&
  prose(d.actualPressureLimit)&&prose(d.controlledReturnObservation)&&d.controlledReturn===true&&d.noExternalEffect===true;
 }
+function exclusiveScope(d){
+ if(!d)return false;
+ const sourceKeys=['gate','routeId','seaFormationSeal','circuitLegs','advancedFormationSeal','resonanceSeal','tissue','radiusMetres','environment','constitutionPlanSeal'];
+ const allowed={
+  gate:['gate'],sea:['seaFormationSeal'],route:['routeId'],circuit:['circuitLegs'],
+  intent:['routeId','advancedFormationSeal'],physique:['routeId','advancedFormationSeal','tissue'],
+  domain:['routeId','advancedFormationSeal','radiusMetres','environment'],
+  constitution:['routeId','advancedFormationSeal','constitutionPlanSeal']
+ }[d.application];
+ return !!allowed&&sourceKeys.every(k=>d[k]===undefined||allowed.includes(k));
+}
+function bodyReady(s){
+ const p=s.player,b=s.table?.combatants?.player;
+ return !s.battle&&!s.encounter&&!s.table?.activeTacticalPursuit&&!!b&&b.status==='ok'&&
+  eq(b.wounds,[0,0,0])&&!b.ward&&!b.candidateMeridianReinforcement&&!p.conditions?.length&&
+  p.stamina===b.stamina&&int(p.meridian.stability,35,100);
+}
+// Readiness is not mastery. Preserve earned history even when current
+// injury, disconnected anatomy, location or an empty reserve prevents
+// another exercise. This is a read-only view of the original owners.
+function scopeAvailability(s,root,history,profile){
+ const a=profile.scope,previous=history.findLast(x=>eq(x.source.scope,a)),minute=s.world.minutes;
+ let current=null;
+ try{
+  current=scope(s,root,{...previous.source.witness.details,location:s.world.location},minute);
+ }catch{
+  // The root and history were already replayed. routeProof can reject a
+  // currently disconnected/unsafe route without erasing its earlier proof.
+ }
+ const anatomyReady=!!current&&eq(current,a),healthy=bodyReady(s),p=s.player;
+ const pressureOptions=[];
+ if(anatomyReady&&healthy){
+  for(let pressure=1;pressure<=3;pressure++){
+   const d={application:a.application,pressure};
+   const plan=Shared.structuralPlan(current,d,minute,{flow:p.meridian.flow},history);
+   if(plan)pressureOptions.push({pressure,qiRequired:plan.qiSpent,staminaRequired:plan.staminaSpent,
+    affordable:p.qi>=plan.qiSpent&&p.stamina>=plan.staminaSpent});
+  }
+ }
+ return {application:a.application,sourceSeals:a.sourceSeals,anatomyReady,bodyReady:healthy,
+  pressureOptions,canAttempt:pressureOptions.some(x=>x.affordable),noSuccessGuaranteed:true};
+}
 function rows(s){return s.table?.meridianStructuralCirculation??[];}
 function verify(s,root=Early.permanent(s)){
  const list=rows(s);if(!Array.isArray(list)||list.length>480)throw Error('Invalid player structural circulation archive');
@@ -117,9 +164,10 @@ function verify(s,root=Early.permanent(s)){
 }
 function status(s){
  if(s.mechanicsVersion!==2)throw Error('Candidate structural circulation required');
- const history=verify(s),scopes=[];
+ const root=Early.permanent(s),history=verify(s,root),scopes=[];
  for(const r of history)if(!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
- return {profiles:scopes.map(a=>Shared.mastery(history,a,s.world.minutes)),noStageOrTechnique:true};
+ const profiles=scopes.map(a=>Shared.mastery(history,a,s.world.minutes));
+ return {profiles,availability:profiles.map(p=>scopeAvailability(s,root,history,p)),noStageOrTechnique:true};
 }
 function work(s,{witnessIndex,...extra}={}){
  return C.atomic(s,t=>{
@@ -129,9 +177,9 @@ function work(s,{witnessIndex,...extra}={}){
    minute=t.world.minutes,site=t.world.location,w=structuredClone(t.log[witnessIndex]);
   if(!witness(t,w,minute,site)||history.length>=480||history.some(x=>x.source.witnessHash===hash(w))||
    minute<(history.at(-1)?.source.completedMinute??0))throw Error('Current unique structural circulation witness required');
+  if(!exclusiveScope(w.details))throw Error('One original structural circulation scope required');
   const a=scope(t,root,w.details,minute),sp=Shared.structuralPlan(a,w.details,minute,{flow:p.meridian.flow},history);
-  if(!sp||!b||b.status!=='ok'||!eq(b.wounds,[0,0,0])||b.ward||b.candidateMeridianReinforcement||p.conditions?.length||
-   p.stamina!==b.stamina||!int(b.stamina,sp.staminaSpent,100000)||!int(p.qi,sp.qiSpent,100000)||!int(p.meridian.stability,35,100))
+  if(!sp||!bodyReady(t)||!int(b.stamina,sp.staminaSpent,100000)||!int(p.qi,sp.qiSpent,100000))
    throw Error('Bounded measured circulation, earned structure and sufficient actual Qi and Stamina required');
   const x={origin:ORIGIN,actorId:actor(t),site,startMinute:minute,completedMinute:minute+15,accepted:true,
    witness:w,witnessHash:hash(w),scope:a,flow:p.meridian.flow,control:sp.control,
