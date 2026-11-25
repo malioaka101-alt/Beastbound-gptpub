@@ -162,7 +162,7 @@ function privateStatus(s,p){
  const construction=s.mechanicsVersion===2?DomainCapability.profiles(p.originalRiftBoundaryDomains.rows,s.world.minutes,Local.verify(s,p)?p.originalRiftLocalSpatial?.sessions||[]:[]):[];
  return {privateToGM:true,earnedStep:state.step,strain:state.strain,firstDomainSeal:state.first,
   activeDomains:state.domains.filter(x=>x.opened<=s.world.minutes&&s.world.minutes<x.expires),
-  ...(s.mechanicsVersion===2?{constructionScopes:construction,scopedMastery:DomainCapability.masteryScopes(construction)}:{}),
+  ...(s.mechanicsVersion===2?{constructionScopes:construction,scopedMastery:DomainCapability.masteryScopes(construction),adaptationMastery:Capability.mastery(p.originalRiftLocalSpatial.sessions,s.world.minutes,p.originalRiftBoundaryDomains.rows)}:{}),
   noPortalOrGlobalRewrite:true};
 }
 module.exports={ORIGIN,verify,form:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>form(t,p)):form(s,p),privateStatus};

@@ -206,7 +206,7 @@ function work(focus,phase,minutes=60){
 }
 work('body','quiet');work('body','quiet');A.equal(s.player.rift.step,5);
 work('integrated','surging');A.equal(s.player.rift.step,6);
-const adaptation=s.table.realm.riftAdaptation.attempts.at(-1);A.equal(adaptation.source.adaptationFormation.mechanism,'direct-integrated');A.equal(Adapt.status(s).functionalExposure.formations[0].seal,adaptation.seal);
+const adaptation=s.table.realm.riftAdaptation.attempts.at(-1);A.equal(adaptation.source.pressureProtocol,1);A.equal(Adapt.status(s).scopedMastery[0].degree,6);A.equal(adaptation.source.adaptationFormation.mechanism,'direct-integrated');A.equal(Adapt.status(s).functionalExposure.formations[0].seal,adaptation.seal);
 const local=work('integrated','quiet');A.equal(local.check.dc,17);
 const badAdapt=structuredClone(s),rowAdapt=badAdapt.table.realm.riftAdaptation.attempts[2];rowAdapt.source.adaptationFormation.sourceSeals=['foreign'];rowAdapt.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(rowAdapt.source)).digest('hex');A.equal(Adapt.verify(badAdapt),false);
 A.equal(Anchor.earned(s).id,Anchor.SITE);A.equal(Fold.verify(s),true);A.equal(Weave.verify(s),true);A.equal(Pocket.verify(s),true);
@@ -250,7 +250,7 @@ A.ok(s.player.mana>=18);s.player.inventory.moss_crystal=2;s.player.inventory.iro
 C.event(s,'story',phrase,{origin:Domain.WITNESS,location:s.world.location,boundaryId:'riftglass_wardline',domainId:'native_measured_domain',segmentId:'mastery_exterior_span',mode:'reinforce',areaSquareMetres:4,durationMinutes:120,independentlyMeasuredFramework:phrase,verifiedSourceEnergyPath:phrase,realMetabolicSupport:phrase,countermeasureAndDisruption:phrase,independentRealmPressureLimit:phrase,localAccessRights:phrase,noRealmLawOverride:true,noProtectedBoundaryCrossing:true,noRemoteTravel:true,noUnboundedEffect:true});
 chooseStrong();const mana=s.player.mana,stock=s.player.stamina,minute=s.world.minutes;
 const result=Domain.form(s,{witnessIndex:s.log.length-1});A.equal(result.success,true);A.equal(result.check.dc,26);A.equal(s.player.mana,mana-18);A.equal(s.player.stamina,Math.min(s.player.maxStamina,stock-13+5*(Math.floor(s.world.minutes/1440)-Math.floor(minute/1440))));A.equal(s.player.rift.step,8);
-const domainRow=s.table.realm.riftDomains.attempts.at(-1);A.deepEqual(domainRow.source.adaptationSupport,support);A.equal(domainRow.source.domainControl,null);
+const domainRow=s.table.realm.riftDomains.attempts.at(-1);A.equal(require('../rules/player-structural-depth').read(s,'rift').scopedMastery.find(x=>x.scope.application==='physiological-spatial-adaptation').degree,7);A.deepEqual(domainRow.source.adaptationSupport,support);A.equal(domainRow.source.domainControl,null);
  A.equal(Domain.scopedSupport(s,'mastery_exterior_span',s.world.minutes,5,3).sourceSeal,domainRow.seal);
  A.equal(Domain.scopedSupport(s,'mastery_exterior_span',s.world.minutes,5,6).mitigation,0);
  A.equal(Domain.scopedSupport(s,'mastery_exterior_span',domainRow.source.activeUntil-2,5,0).mitigation,0);
@@ -424,3 +424,5 @@ A.equal(require('../rules/player-structural-depth').read(s,'rift').scopedMastery
 const bad=structuredClone(s),altered=bad.table.realm.riftPockets.attempts.at(-1);altered.source.storageDesignResolution.allocation.ironbloom++;altered.seal=hash(altered.source);A.equal(Pocket.verify(bad),false);
 console.log('P6 native original Pocket I–IX mixed load and changed capacity acceptance PASS');
 }
+
+{const bad=structuredClone(s),r=bad.table.realm.riftAdaptation.attempts.at(-1);r.source.pressureSnapshot.day++;r.seal=hash(r.source);A.equal(Adapt.verify(bad),false);}

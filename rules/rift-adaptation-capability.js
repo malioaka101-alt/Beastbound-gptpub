@@ -55,4 +55,62 @@ function intermediate(rows,minute){
  return formation?{name:'Realm-Pressure Harmonisation',after:6,sourceSeals:[...formation.sourceSeals,formation.seal],completedMinute:formation.completedMinute,
  scope:{boundaryId:'riftglass_wardline',environment:'spatial-pressure',localTolerance:1,risk:formation.risk,minutes:formation.minutes}}:null;
 }
-module.exports={request,plan,response,status,support,intermediate};
+// Original owner-verified personal physiological work, not a new
+// tolerance pool or global realm immunity. Historical formation survives
+// an adverse exposure, whereas current demonstrated control does not.
+const DEGREES=require('./scoped-capability-mastery').DEGREES;
+function mastery(rows,minute,consumers=[]){
+ const events=[];
+ for(const row of rows){
+  const q=row?.source,end=q?.minute+(q?.actualMinutes??q?.minutes);
+  if(!q||!['adaptation','human-pressure-exposure'].includes(q.kind)||!q.adaptationExercise||!eq(q.adaptationExercise,request(q.witness))||q.accepted===false||!q.check||!Number.isSafeInteger(end)||end>minute)continue;
+  events.push({at:end,row});
+ }
+ for(const row of consumers){
+  const q=row?.source,end=q?.minute+(q?.actualMinutes??q?.minutes);
+  if(!q||!['domain','bounded-spatial-domain'].includes(q.kind)||q.accepted===false||!q.check?.success||!q.adaptationSupport||!Number.isSafeInteger(end)||end>minute)continue;
+  events.push({at:end,consumer:row});
+ }
+ if(!events.some(x=>x.row))return [];
+ events.sort((a,b)=>a.at-b.at||Number(!!a.consumer)-Number(!!b.consumer));
+ let degree=0,currentDegree=0,sourceSeals=[],currentSourceSeals=[],completedMinute=null,lastAdverse=null,clean=[],adaptations=[],integrations=[];
+ const strong=x=>['strong','exceptional'].includes(x.degree);
+ function raise(n,seals,at){
+  if(n>currentDegree){currentDegree=n;currentSourceSeals=[...new Set([...currentSourceSeals,...seals])];}
+  if(n>degree){degree=n;sourceSeals=[...new Set([...sourceSeals,...seals])];completedMinute=at;}
+ }
+ for(const e of events){
+  if(e.row){
+   const q=e.row.source;
+   raise(1,[e.row.seal],e.at);
+   if(!q.check.success||q.wounded||q.woundsAfter!==undefined&&!eq(q.woundsAfter,[0,0,0])){
+    lastAdverse=e.at;clean=[];currentDegree=0;currentSourceSeals=[];continue;
+   }
+   const h=history(rows,e.at),task=h.tasks.find(x=>x.seal===e.row.seal);
+   if(!task)continue;
+   raise(2,[task.seal],e.at);
+   const prior=clean.find(x=>x.seal!==task.seal);
+   if(prior)raise(3,[prior.seal,task.seal],e.at);
+   const varies=x=>x.focus!==task.focus||x.minutes!==task.minutes||x.risk!==task.risk;
+   const varied=clean.find(varies);if(varied)raise(4,[varied.seal,task.seal],e.at);
+   const stable=strong(task)&&clean.find(x=>strong(x)&&varies(x));
+   if(stable)raise(5,[stable.seal,task.seal],e.at);
+   const formation=h.formations.find(x=>x.completedMinute<=task.completedMinute),
+    baseline=strong(task)&&task.focus==='integrated'&&clean.find(x=>strong(x)&&x.risk<task.risk&&x.minutes<=task.minutes);
+   if(currentDegree>=5&&formation&&baseline){
+    const v={formationSeal:formation.seal,sourceSeal:task.seal,fromRisk:baseline.risk,toRisk:task.risk,testedMinutes:task.minutes,sourceSeals:[...new Set([baseline.seal,...formation.sourceSeals,formation.seal,task.seal])],completedMinute:e.at};
+    adaptations.push(v);raise(6,v.sourceSeals,e.at);
+   }
+   clean.push(task);
+  }else{
+   const q=e.consumer.source,s=q.adaptationSupport,risk=q.riskAdjustment??q.risk,duration=q.actualMinutes??q.minutes;
+   const a=adaptations.findLast(x=>x.sourceSeal===s.sourceSeal&&x.formationSeal===s.formationSeal&&x.completedMinute<=q.minute&&x.completedMinute>(lastAdverse??-1));
+   if(currentDegree>=6&&a&&s.controlDC===1&&s.testedRisk===a.toRisk&&s.testedMinutes===a.testedMinutes&&risk<=a.toRisk&&duration<=a.testedMinutes&&clean.some(x=>x.seal===a.sourceSeal)){
+    const v={domainSeal:e.consumer.seal,adaptationSeal:a.sourceSeal,sourceSeals:[...new Set([...a.sourceSeals,e.consumer.seal])],completedMinute:e.at};
+    integrations.push(v);raise(7,v.sourceSeals,e.at);
+   }
+  }
+ }
+ return [{scope:{stage:6,application:'physiological-spatial-adaptation',boundaryId:'riftglass_wardline',environment:'spatial-pressure'},degree,name:DEGREES[degree],sourceSeals,completedMinute,currentDegree,currentSourceSeals,lastAdverse,adaptations,integrations,noAdditionalNumericalBenefit:true,noOtherRealmImmunity:true}];
+}
+module.exports={request,plan,response,status,support,intermediate,mastery};

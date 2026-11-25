@@ -479,3 +479,21 @@ test('Independent Pocket I–IX uses original paid construction, exact capacity,
  const forged=structuredClone(get()),altered=forged.originalRiftLocalSpatial.sessions.at(-1);altered.source.storageDesignResolution.allocation.ironbloom++;altered.seal=hash(altered.source);A.equal(owner.verify(s,forged),false);
  A.equal(s.player.stamina,99);A.equal(s.rngState,777);
 });
+
+test('Adaptation scoped mastery requires actual integrated exposure, changed pressure and exact completed Domain use',()=>{
+ const Cap=require('../rules/rift-adaptation-capability'),rows=[];
+ function exposure(seal,minute,focus,risk,minutes=60,formed=false,success=true){
+  const ex={focus,sameIndividual:true,unassisted:true,verifiedRecoveryBoundary:true},q={kind:'adaptation',minute,actualMinutes:minutes,plannedMinutes:minutes,riskAdjustment:risk,accepted:true,check:{success,degree:success?'exceptional':'failure'},adaptationExercise:ex,witness:{details:{physiologicalExercise:ex}},woundsBefore:[0,0,0],woundsAfter:[0,0,0]};
+  if(formed)q.adaptationFormation={mechanism:'direct-integrated',sourceSeals:[],risk,minutes};
+  rows.push({seal,source:q});
+ }
+ exposure('a',0,'body',0);A.equal(Cap.mastery(rows,60)[0].degree,2);
+ exposure('b',60,'energy',0);A.equal(Cap.mastery(rows,120)[0].degree,5);
+ exposure('c',120,'integrated',3,120,true);A.equal(Cap.mastery(rows,240)[0].degree,6);
+ const support=Cap.support(rows,250,3,120),consumer={seal:'domain',source:{kind:'domain',minute:250,actualMinutes:120,risk:3,accepted:true,check:{success:true},adaptationSupport:support}};
+ A.equal(Cap.mastery(rows,369,[consumer])[0].degree,6);A.equal(Cap.mastery(rows,370,[consumer])[0].degree,7);
+ for(const patch of [{risk:6},{minute:200},{adaptationSupport:{...support,sourceSeal:'foreign'}},{actualMinutes:121},{check:{success:false}}])A.equal(Cap.mastery(rows,400,[{...consumer,source:{...consumer.source,...patch}}])[0].degree,6);
+ exposure('failure',400,'integrated',3,60,false,false);
+ const adverse=Cap.mastery(rows,460,[consumer])[0];A.equal(adverse.degree,7);A.equal(adverse.currentDegree,0);A.equal(Cap.support(rows,460,3,120),null);
+ A.equal(adverse.noAdditionalNumericalBenefit,true);
+});

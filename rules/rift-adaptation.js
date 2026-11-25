@@ -12,7 +12,7 @@ const Crypto=require('node:crypto'),E=require('../engine.js'),
  Cosmos=require('../world/cosmology-ledger');
 const SOURCE='earned-rift-spatial-pressure-adaptation-vi-v1',
  WITNESS='gm-measured-human-rift-pressure-adaptation-v1';
-const Local=require('./rift-shared-original-local-spatial-law'),Capability=require('./rift-adaptation-capability');
+const Local=require('./rift-shared-original-local-spatial-law'),Capability=require('./rift-adaptation-capability'),Exterior=require('./rift-shared-original-exterior-sense');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const int=(x,min=0,max=1000000000)=>Number.isInteger(x)&&x>=min&&x<=max;
 const prose=(x,min=25)=>typeof x==='string'&&x.trim().length>=min&&x.length<=900;
@@ -95,6 +95,7 @@ function verify(s){
   const a=receipt?.source,d=a?.witness?.details;
   if(!a)return false;
   const candidate=a.adaptationExercise!==undefined,plan=candidate?Capability.plan(history,a,progress===2):null;
+  if(a.pressureProtocol!==undefined||a.pressureSnapshot!==undefined){try{if(!candidate||a.pressureProtocol!==1||a.pressureSnapshot?.worldSeed!==Realm.peek(s)?.worldSeed||a.pressureSnapshot?.day!==Math.floor(a.minute/1440)||Local.pressureIdentity(a.pressureSnapshot)!==a.riskSourceHash||Local.pressureAdjust(a.pressureSnapshot)!==a.riskAdjustment)return false;}catch{return false;}}
   if(candidate&&(s.mechanicsVersion!==2||!plan||JSON.stringify(a.adaptationExercise)!==JSON.stringify(plan.exercise)||
    JSON.stringify(a.woundsBefore)!=='[0,0,0]'||!Array.isArray(a.woundsAfter)||a.woundsAfter.length!==3||
    !a.woundsAfter.every(n=>int(n,0,100))||!a.wounded&&JSON.stringify(a.woundsAfter)!=='[0,0,0]'))return false;
@@ -179,7 +180,7 @@ function status(s){
   observedHumanPressureTolerance:pressureTolerance(s),
   currentShearStrain:r?.strain||0,
   trialCount:r?.attempts.length||0,
-  ...(s.mechanicsVersion===2?{functionalExposure:Capability.status(r?.attempts||[],s.world.minutes),intermediateStages:intermediates(s)}:{}),
+  ...(s.mechanicsVersion===2?{functionalExposure:Capability.status(r?.attempts||[],s.world.minutes),intermediateStages:intermediates(s),scopedMastery:Capability.mastery(r?.attempts||[],s.world.minutes)}:{}),
   noExtremePressureImmunity:true,noPortalTravel:true,
   note:'Individual original human energy and bodily tolerance to measured exterior spatial pressure only; no automatic adaptation to gravity, time or other realms'};
 }
@@ -207,6 +208,7 @@ function expose(s,p={}){
   modifier=Math.floor((attributeScore-10)/2)+2*skillRank,
   candidate=s.mechanicsVersion===2,plan=candidate?Capability.plan(old?.attempts||[],{witness:w,minute:start,minutes,riskAdjustment:environment.severity},progress===2):null;
  if(candidate&&(!plan||s.table.combatants.player.wounds.some(x=>x!==0)))throw Error('Actual uninjured human and measured bodily, energetic or integrated pressure exercise required');
+ const snapshot=candidate?Exterior.snapshot(Realm.peek(s),Math.floor(start/1440)):null;
  const tolerance=candidate?plan.controlDC:progress===2?1:0,
   dc=Local.adaptationSpec(tolerance===1?2:0,minutes,strain,environment.severity,attributeScore,skillRank).dc;
  const beforeWounds=[...s.table.combatants.player.wounds];
@@ -231,7 +233,7 @@ function expose(s,p={}){
   strainBefore:strain,strainAdded:added,
   strainAfter:Math.min(100,strain+added),wounded:added>0,
   stepBefore:candidate?Math.min(6,beforeStep):beforeStep,stepAfter:candidate?Math.min(6,s.player.rift.step):s.player.rift.step,
-  witness:w,witnessHash:hashWitness,...(candidate?{adaptationExercise:plan.exercise,adaptationFormation:result.formation,woundsBefore:beforeWounds,woundsAfter:[...s.table.combatants.player.wounds]}:{})};
+  witness:w,witnessHash:hashWitness,...(candidate?{adaptationExercise:plan.exercise,adaptationFormation:result.formation,woundsBefore:beforeWounds,woundsAfter:[...s.table.combatants.player.wounds],pressureProtocol:1,pressureSnapshot:snapshot}:{})};
  const receipt={origin:SOURCE,source:src,seal:hash(src)},
   r=old||{origin:SOURCE,pocketProofHash:hash(s.player.rift.pocketProof),
    progress:0,strain:0,attempts:[]};
