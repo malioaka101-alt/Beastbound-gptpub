@@ -438,7 +438,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
  // Controlled person-presence boundary only; the teaching source is the
  // exact successful paid original NPC receipt above, verified by Night.
  const teacher=p,minute=s.world.minutes,learner='player-fixture',shift={source:'controlled-present-teacher',hash:'shift'};
- teacher.fatigue=0;s.world.location='crossing';s.player.capabilityProfile={grouped:{source:{actorId:learner}}};
+ teacher.fatigue=0;s.world.location='crossing';s.player={capabilityProfile:{grouped:{source:{actorId:learner}}}};
  const Mentor=load('../rules/self-taught-basic-techniques',{'node:crypto':Crypto,'../engine.js':E,'./core':Core,'./build':Build,'./world':{},
   './unified':{currentNpcWoundCondition:()=>({workAndOrdinaryPracticeBlocked:false})},'./earned-practice':{},'./combat':{},
   '../world/simulation':{peek:()=>({emergentPeople:{people:{person_1:teacher}}})},'../world/emergent-people':{verify:(_w,a)=>a===teacher},
