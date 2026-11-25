@@ -194,7 +194,7 @@ function latticeWork(s,{witnessIndex,...extra}={}){
  return Core.atomic(s,t=>{
   const E=require('../engine'),p=t.player,a=p.arcane,b=t.table?.combatants?.player,
    Law=require('./higher-architecture-shared-original-law'),Web=require('./meridian-web-capability'),minute=t.world.minutes;
-  if(t.mechanicsVersion!==2||Object.keys(extra).length||a.circles!==3||t.battle||t.encounter||t.table?.activeTacticalPursuit||
+  if(t.mechanicsVersion!==2||Object.keys(extra).length||a.circles!==3||t.table?.arcaneArchitecture?.dynamicFourth||t.battle||t.encounter||t.table?.activeTacticalPursuit||
    !int(witnessIndex,0,t.log.length-1)||!b||b.status!=='ok'||b.stamina!==p.stamina||b.ward||
    b.candidateMeridianReinforcement||b.wounds.some(n=>n>0)||p.conditions?.length||!int(a.coreStability,45,100))
    throw Error('Actual safe Third Circle matrix is required for feedback stabilisation');
@@ -224,11 +224,11 @@ function latticeWork(s,{witnessIndex,...extra}={}){
  });
 }
 
-function permanent(s){
+function matrixRoot(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate Arcane physiology required');
  require('./character').candidatePhenotype(s);
  const a=s.player.arcane,rows=s.table?.powerPhysiology?.arcane?.candidateRites||[];
- if(!a||(a.coreIgnited!==undefined&&typeof a.coreIgnited!=='boolean')||![0,1,2,3].includes(a.circles)||a.circles&&!a.coreIgnited||
+ if(!a||(a.coreIgnited!==undefined&&typeof a.coreIgnited!=='boolean')||![0,1,2,3,4].includes(a.circles)||a.circles&&!a.coreIgnited||
   !Array.isArray(rows)||rows.length!==(a.coreIgnited?1+Math.min(a.circles,1):0))throw Error('Original earned early Arcane rites required');
  const targets=['core','circle1'];let prior=-1;
  for(let i=0;i<rows.length;i++){
@@ -253,6 +253,10 @@ function permanent(s){
  }
  const result=laterReplay(s,relativeFromRites(rows),rows),lattice=latticeReplay(s,result.earnedMatrix);
  return {...result,...(lattice?{circleLattice:lattice}: {})};
+}
+function permanent(s){
+ const base=matrixRoot(s);
+ return require('./arcane-dynamic-architecture').candidateReplay(s,base);
 }
 // Identical permanent structural response for PC and independently earned NPC rites.
 function relativeFromRites(rows){
@@ -279,4 +283,4 @@ function historicalNpc(p,minute){
  const base={...relativeFromRites(rows),sourceSeal:rows.at(-1).seal,privateToGM:true},Later=require('./independent-later-physical-projection');
  return {...Later.extendHigher(Later.extendThird(Later.extend(base,Later.arcane(p,minute),'arcane',rows.at(-1).seal),Later.matrix(p,minute),'arcane'),Later.higher(p,'arcane',minute),'arcane'),intermediateStages:require('./arcane-architecture-depth').intermediates(p,minute)};
 }
-module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,relativeFromRites,laterSnapshot,laterRecord,LATTICE,LATTICE_WITNESS,latticeWork});
+module.exports=Object.freeze({response,preparation,recordPractice,rite,permanent,permanentNpc,historicalNpc,relativeFromRites,matrixRoot,laterSnapshot,laterRecord,LATTICE,LATTICE_WITNESS,latticeWork});
