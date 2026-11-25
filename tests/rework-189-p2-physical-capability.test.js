@@ -133,7 +133,9 @@ console.log('Existing cross-coherence intervals are conserved in the candidate s
  const base=Study.practical(p,'arcane_spark',9,0,0),trained=Study.practical(p,'arcane_spark',9,0,3);A.equal(trained.modifier-base.modifier,6);A.equal(base.success,false);A.equal(trained.success,true);
  const day=8,start=day*1440+600,source={origin:Study.ORIGIN,capabilityProtocol:1,actorId:p.actorId,individualOriginHash:p.originHash,day,startMinute:start,endMinute:start+120,actualMinutes:120,techniqueId:'arcane_spark',studyDay:1,check:trained,learned:true,skillBefore:{rank:0,xp:0},skillAfter:{rank:0,xp:2}};
  const row={source,seal:crypto.createHash('sha256').update(JSON.stringify(source)).digest('hex')};p.originalArcaneCircleTwo={sessions:[row]};
- A.deepEqual(Study.plan([row],day+1,1,true),{techniqueId:'arcane_ward',studyDay:1});A.equal(Study.plan([row],day,1,true),null);
+ A.deepEqual(Study.plan([row],day+1,1,true,true),{techniqueId:'arcane_ward',studyDay:1});
+ A.deepEqual(Study.plan([row],day+1,1,true),{techniqueId:'arcane_spark',studyDay:1,variationMode:'precision',baseTechniqueSeal:row.seal});
+ A.deepEqual(Study.plan([row],day+1,4,true),{techniqueId:'arcane_ward',studyDay:1});A.equal(Study.plan([row],day,1,true),null);
  const timeline=Skills.timeline(p);A.equal(timeline.usedDisciplineDay(day),true);A.equal(timeline.available(start,start+1),false);A.equal(timeline.before('arcana',start).xp,0);A.equal(timeline.before('arcana',start+120).xp,2);A.equal(Day.candidateUsedDay(p),day);
  const fake=structuredClone(p);fake.originalArcaneCircleTwo.sessions[0].source.actualMinutes=1;A.throws(()=>Skills.timeline(fake),/Invalid original candidate technique study/);
 }
