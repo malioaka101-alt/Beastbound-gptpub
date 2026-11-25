@@ -176,7 +176,7 @@ function originalPhase3(seed=875001){
  // was actually earned in this test, not a source-born v2 formation assessment.
  {
   const Apps=require('../rules/soul-ethical-applications'),t=structuredClone(s);
-  recovered(t,24);t.mechanicsVersion=2;
+  recovered(t,32);R.act(t,{system:'health',operation:'sleep',params:{hours:8}});A.ok(t.player.soul.reserve>=32&&t.player.stamina>=16);t.mechanicsVersion=2;
   const phrase='The actual self-contained personal Domain meets independently witnessed resistance and preserves the individual identity.';
   const other='A distinct independently observed environmental spiritual resistance tests the same bounded self-owned Domain.';
   const choose=()=>{for(let i=1;i<1024;i++){const seed=Math.imul(i,2654435761)>>>0,probe={rngState:seed};if(C.die(probe,20)===20){t.rngState=seed;return;}}A.fail('fixture seed');};
@@ -191,7 +191,7 @@ function originalPhase3(seed=875001){
   A.equal(Apps.status(t).scopedMastery.find(x=>x.scope.counter===phrase).degree,6);
   const repeated=pulse(2,other,controlled.source.masteryControl.sourceSeals[0]);A.equal(repeated.source.adaptationResolution.coordinationDC,0);
   const bad=structuredClone(t),row=bad.table.soulArchitecture.ethicalApplications.pulses.at(-1);row.source.adaptationResolution.priorVariantSeals=['foreign'];row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');A.equal(Apps.verify(bad),false);
-  recovered(t,16);
+  A.ok(t.player.soul.reserve>=12&&t.player.stamina>=6);
   const patternWitness=(pattern)=>({controlPattern:pattern,bothConditionsMeasured:true,actualCombinedCondition:phrase,actualIndependentCountertest:phrase,actualSelfBoundedControl:phrase,independentlyDesignedControl:true});
   const coupled={method:'coupled',adaptationSeal:adapted.seal,measuredMinutes:5,phases:[{focus:'both',minutes:5}]};
   const integrated=pulse(2,phrase,undefined,5,patternWitness(coupled));A.equal(Apps.status(t).scopedMastery[0].degree,7);

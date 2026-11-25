@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes same-owner Soul/Body combined control, independent feedback and peak; original player/Rift regressions.
+# Includes same-owner Soul/Body combined control, nondecreasing peak phase load and original-version fixture recovery.
 on:
   push:
     branches:

@@ -172,7 +172,7 @@ function earnNeuralCycle(s){
    // Controlled isolated application-version probe on actually earned
    // original formation; not a native v2 whole-campaign formation claim.
    {
-    const t=structuredClone(s);recovery(t,16);t.mechanicsVersion=2;
+    const t=structuredClone(s);recovery(t,18);t.mechanicsVersion=2;
     const phrase='The actually measured local physiological response has a distinct bounded environmental stimulus and safe return.',other='A separately measured temperature exposure changes the same original physiological response.';
     const choose=()=>{for(let i=1;i<1024;i++){const seed=Math.imul(i,2654435761)>>>0,p={rngState:seed};if(C.die(p,20)===20){t.rngState=seed;return;}}A.fail('fixture seed');};
     function assume(duration,environmentObserved=phrase,adaptationFrom,extra={}){
@@ -191,7 +191,7 @@ function earnNeuralCycle(s){
     const repeated=assume(10,other,prior);A.equal(repeated.source.adaptationResolution.coordinationDC,0);release(5);
     const bad=structuredClone(t),row=bad.table.bodyRefinement.living.cycles[6].expressions.filter(x=>x.source.kind==='assume').at(-1);
     row.source.adaptationResolution.priorVariantSeals=['foreign'];row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');A.equal(Phys.verify(bad),false);
-    recovery(t,8);
+    A.ok(t.player.stamina>=6);
     const patternWitness=(pattern)=>({controlPattern:pattern,bothConditionsMeasured:true,actualCombinedCondition:phrase,actualIndependentCountertest:phrase,actualSelfBoundedControl:phrase,independentlyDesignedControl:true});
     const coupled={method:'coupled',adaptationSeal:adapted.seal,measuredMinutes:5,phases:[{focus:'both',minutes:5}]};
     function combined(pattern){const row=assume(pattern.measuredMinutes+1,phrase,undefined,patternWitness(pattern));release(pattern.measuredMinutes,{completedControlPatternSeal:row.seal,observedControlPattern:pattern,actualCombinedControlCompleted:true,actualObservedControlReturn:phrase});return row;}

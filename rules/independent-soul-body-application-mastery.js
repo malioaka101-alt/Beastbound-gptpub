@@ -218,7 +218,7 @@ function advanced(rows,q,kind){
   replication=done.find(x=>sameDesign(x.pattern,p)&&covers(x)&&eq(x.pattern.phases,p.phases));
   peak=done.find(x=>sameDesign(x.pattern,p)&&x.minutes<=p.measuredMinutes&&(!soul||x.radius<=q.radius)&&
     (x.minutes<p.measuredMinutes||soul&&x.radius<q.radius)&&
-    !eq(x.pattern.phases,p.phases));
+    x.pattern.phases.every((phase,i)=>phase.minutes<=p.phases[i].minutes));
  }else replication=done.find(x=>x.pattern.method==='coupled'&&covers(x));
  return {originScope:origin,targetScope:target,pattern:p,originSourceSeals:base.sourceSeals,
   adaptationSourceSeals:variant.proof,integrationSourceSeals:integration?.proof??[],priorVariantSeals:replication?.proof??[],
