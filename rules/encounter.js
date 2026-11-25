@@ -104,6 +104,7 @@ function sceneStatus(s,p={}){
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length)
   throw Error('Combat scene status is a read-only view; no caller-selected cover or enemy plans');
  const fight=s.battle,loc=E.LOCATIONS[s.world?.location]||require('../world/lived-places').location(s);
+ if(s.mechanicsVersion===2&&fight?.mode==='tactical-independent-v2')return require('./tactical-independent-field').status(s);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-arena-v2')return require('./tactical-arena').status(s);
  if(!fight)return {active:false,location:loc?.name||'Unknown'};
  const held=inspectCover(s,fight),space=inspectSpace(s,fight);
@@ -181,6 +182,7 @@ function begin(s,p={}){
 }
 function exchange(s,p={}){
  const fight=s.battle;
+ if(s.mechanicsVersion===2&&fight?.mode==='tactical-independent-v2')return require('./tactical-independent-field').step(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-arena-v2')return require('./tactical-arena').step(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&require('./tactical-actions').supportsIntent(p?.intent))return require('./tactical-actions').step(s,p);
  if(s.mechanicsVersion===2&&fight?.mode==='tactical-v2'&&fight.tacticalActions)throw Error('Current tactical action owner must resolve subsequent movement');
