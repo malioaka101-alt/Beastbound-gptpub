@@ -1,0 +1,51 @@
+'use strict';
+const A=require('node:assert/strict'),Crypto=require('node:crypto'),T=require('../rules/meridian-thousand-current'),
+ P=require('../rules/congenital-phenotype'),O=require('../rules/congenital-origins'),
+ Shared=require('../rules/independent-meridian-circulation');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
+ phenotype={source:{calibrationVersion:8},loci:[{templateId:'thousand-current-meridian',expression:'expressed'}],seal:hash('controlled immutable phenotype boundary')},
+ proof=n=>({gate:n,quality:'Perfect',sourceSeals:[hash('actual gate fixture '+n)],baseDC:13}),
+ obs='Observed real paired return fibres and supported local heat clearance in this bounded exercise.';
+const request=(application,branchDemands)=>({application,branchDemands,pressure:Math.max(...branchDemands.map(x=>x.pressure)),
+ noNewGateOrReserve:true,noExternalEffect:true,actualLocalThermalObservation:obs,actualBranchMappingObservation:obs,actualSimultaneousBranchObservation:obs});
+const a=request(T.MAP,[{branch:'lower',pressure:2}]),b=request(T.MAP,[{branch:'middle',pressure:2}]),
+ c=request(T.PARALLEL,[{branch:'lower',pressure:2},{branch:'middle',pressure:2}]),
+ sa=T.scope(phenotype,a,proof),sb=T.scope(phenotype,b,proof),sc=T.scope(phenotype,c,proof),
+ energy={flow:10,currentQi:20,maxQi:366},history=[];
+A.ok(sa&&sb&&sc);A.equal(sc.branches.length,2);A.deepEqual(sc.branches.map(x=>x.gates),[[1,2],[37,38]]);
+A.equal(T.scope({...phenotype,loci:[]},a,proof),null);
+A.equal(T.scope({...phenotype,loci:[...phenotype.loci,{templateId:'glassroot-circulation',expression:'expressed'}]},a,proof),null);
+A.equal(T.scope({...phenotype,source:{calibrationVersion:7}},a,proof),null);
+A.equal(T.scope(phenotype,a,n=>n===108?null:proof(n)),null);
+A.equal(T.scope(phenotype,a,n=>n===2?{...proof(n),quality:'Flawed'}:proof(n)),null);
+A.equal(T.scope(phenotype,c,n=>n===37?{...proof(n),sourceSeals:proof(1).sourceSeals}:proof(n)),null);
+A.equal(T.scope(phenotype,request(T.PARALLEL,[{branch:'lower',pressure:1},{branch:'lower',pressure:1}]),proof),null);
+A.equal(T.scope(phenotype,request(T.MAP,[{branch:'lower',pressure:3}]),proof),null);
+A.equal(T.scope(phenotype,{...a,pressureSequence:[1,2,1]},proof),null);
+A.equal(T.scope(phenotype,{...a,actualLocalThermalObservation:''},proof),null);
+A.equal(Shared.structuralPlan(sc,c,0,energy,history),null);
+const snapshot=JSON.stringify(energy);
+function attempt(scope,d,start,success=true,accepted=true){
+ const sp=Shared.structuralPlan(scope,d,start,energy,history);A.ok(sp);
+ const q={scope,witness:{details:d},accepted,check:accepted?{success}:null,startMinute:start,completedMinute:start+(accepted?15:5),control:sp.control};
+ const row={source:q,seal:hash(q)};history.push(row);return {sp,row};
+}
+const one=attempt(sa,a,0);A.equal(one.sp.qiSpent,3);A.equal(one.sp.staminaSpent,1);A.equal(one.sp.control.heatAfter,4);
+A.equal(T.plan(sc,c,15,energy,history),null);
+const two=attempt(sb,b,15);A.equal(two.sp.control.heatAfter,8);
+A.equal(T.plan(sc,c,30,{flow:3},history),null);
+const combined=attempt(sc,c,30);A.equal(combined.sp.qiSpent,6);A.equal(combined.sp.staminaSpent,2);
+A.deepEqual(combined.sp.control.mappingSeals,[one.row.seal,two.row.seal]);
+A.equal(combined.sp.control.aggregatePressure,4);A.equal(combined.sp.control.heatAfter,18);
+A.equal(T.plan(sc,c,45,energy,history),null);
+A.equal(T.heatAt(history,phenotype.seal,345),8);
+const refused=attempt(sc,c,345,true,false);A.equal(refused.sp.control.heatAfter,18);
+A.equal(T.heatAt(history,phenotype.seal,350),8);
+const failure=attempt(sc,c,350,false);A.equal(failure.sp.control.heatAfter,18);
+A.equal(T.plan(sc,c,965,energy,history),null,'Failed concurrent return invalidates each mapping');
+attempt(sa,a,965);attempt(sb,b,980);A.ok(T.plan(sc,c,995,energy,history));
+const altered=structuredClone(history);altered[0].source.control.heatAdded=0;
+A.throws(()=>T.heatAt(altered,phenotype.seal,995),/accounted heat differs/);
+A.equal(JSON.stringify(energy),snapshot);A.equal(Shared.structuralPlan(sc,c,995,energy,history,true),null);
+A.equal(O.supportsCatalogue(8),false);A.equal(P.rulesFor(7)['thousand-current-meridian'],undefined);
+console.log('P7 staged Thousand-Current shared original structural plan PASS: distinct anatomy, prior maps, simultaneous aggregate Qi/Stamina, finite pressure/heat/cooling, refusal, failed mapping invalidation and old catalogue unchanged');

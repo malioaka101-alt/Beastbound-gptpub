@@ -32,6 +32,8 @@ on:
       - tests/rework-189-p7-constitutional-functions.test.js
       - rules/meridian-shared-original-sea.js
       - tests/rework-189-p7-deep-basin-calibration.test.js
+      - rules/meridian-thousand-current.js
+      - tests/rework-189-p7-thousand-current.test.js
       - tests/rework-189-p6-independent-meridian-sea.test.js
       - world/independent-meridian-sea.js
       - world/independent-meridian-night-qi.js
@@ -152,6 +154,7 @@ jobs:
           node tests/rework-189-p7-constitution-catalogue.test.js
           node tests/rework-189-p7-constitutional-functions.test.js
           node tests/rework-189-p7-deep-basin-calibration.test.js
+          node tests/rework-189-p7-thousand-current.test.js
           node --test tests/rework-189-p6-independent-meridian-sea.test.js
           node --test tests/rework-189-p6-independent-local-movement.test.js
           node tests/rework-189-p7-evolution-continuity.test.js

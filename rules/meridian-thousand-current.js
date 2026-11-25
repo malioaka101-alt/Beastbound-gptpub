@@ -1,0 +1,100 @@
+'use strict';
+// D08 Thousand-Current staged first functional slice. The congenital
+// anatomy is fixed, distinct from original Gates, Web routes or a reserve.
+// Only original witnessed structural circulation owners call scope/plan.
+// No action, RNG, extra time, mutation, or independent resource account here.
+const MAP='thousand-current-map',PARALLEL='thousand-current-parallel';
+const BRANCHES=Object.freeze({
+ lower:Object.freeze({gates:Object.freeze([1,2]),tissue:'lower-paired-return-fibres'}),
+ middle:Object.freeze({gates:Object.freeze([37,38]),tissue:'middle-paired-return-fibres'}),
+ high:Object.freeze({gates:Object.freeze([73,74]),tissue:'high-paired-return-fibres'})
+});
+const LIMITS=Object.freeze({branchPressure:2,parallelBranches:2,heatLimit:18,coolingMinutesPerUnit:30});
+const int=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
+ seal=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),
+ prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+const applicable=a=>a===MAP||a===PARALLEL;
+function demands(d){
+ if(!applicable(d?.application)||!Array.isArray(d.branchDemands)||d.branchDemands.length!==(d.application===MAP?1:LIMITS.parallelBranches)||
+  !d.branchDemands.every(x=>x&&Object.keys(x).sort().join('|')==='branch|pressure'&&Object.hasOwn(BRANCHES,x.branch)&&int(x.pressure,1,LIMITS.branchPressure))||
+  new Set(d.branchDemands.map(x=>x.branch)).size!==d.branchDemands.length||
+  !eq(d.branchDemands.map(x=>x.branch),d.branchDemands.map(x=>x.branch).sort())||
+  d.pressure!==Math.max(...d.branchDemands.map(x=>x.pressure))||
+  d.pressureSequence!==undefined||d.compoundReturnDemonstration!==undefined||
+  d.noNewGateOrReserve!==true||!prose(d.actualLocalThermalObservation)||d.noExternalEffect!==true||
+  !prose(d.application===MAP?d.actualBranchMappingObservation:d.actualSimultaneousBranchObservation))return null;
+ return d.branchDemands;
+}
+// Scope contains immutable anatomical identity and actual opened endpoint
+// sources. All 108 standard Gates must already be earned; no new Gate or
+// ordinary Web route is constructed by expressing this constitution.
+function scope(phenotype,d,gateProof){
+ const loads=demands(d),active=phenotype?.loci?.filter(x=>x.expression==='expressed');
+ if(!loads||phenotype?.source?.calibrationVersion!==8||!seal(phenotype.seal)||
+  active?.length!==1||active[0].templateId!=='thousand-current-meridian')return null;
+ const final=gateProof(108);
+ if(!final||final.gate!==108||final.quality==='Flawed'||!seal(final.sourceSeals?.[0]))return null;
+ const branches=loads.map(({branch})=>{
+  const b=BRANCHES[branch],gs=b.gates.map(gateProof);
+  if(gs.some((g,i)=>!g||g.gate!==b.gates[i]||!['Perfect','Sound'].includes(g.quality)||!seal(g.sourceSeals?.[0])||!int(g.baseDC,1,100)))return null;
+  return {branch,tissue:b.tissue,gates:[...b.gates],gateSeals:gs.map(g=>g.sourceSeals[0]),baseDC:Math.max(...gs.map(g=>g.baseDC))};
+ });
+ if(branches.some(x=>!x))return null;
+ const sources=[phenotype.seal,final.sourceSeals[0],...branches.flatMap(x=>x.gateSeals)];
+ if(new Set(sources).size!==sources.length)return null;
+ return {application:d.application,branches,phenotypeSeal:phenotype.seal,sourceSeals:sources,
+  baseDC:Math.max(...branches.map(x=>x.baseDC))+(d.application===MAP?2:4)};
+}
+// Latest accepted failed relevant exercise invalidates that branch's
+// mapping support until a new successful individual map. A refusal never
+// changes mapping, reserve or heat. No passive proficiency from time.
+function mapped(history,scope,branch,pressure,minute){
+ for(const row of history.slice().reverse()){
+  const q=row.source,a=q.scope;
+  if(!q.accepted||q.completedMinute>minute||a?.phenotypeSeal!==scope.phenotypeSeal||!applicable(a.application)||
+   !a.branches?.some(x=>eq(x,branch)))continue;
+  if(!q.check?.success)return null;
+  if(a.application!==MAP)continue;
+  const d=q.witness?.details;
+  if(d?.branchDemands?.[0]?.pressure>=pressure&&seal(row.seal))return row.seal;
+ }
+ return null;
+}
+// Heat is a provisional dimensionless additional local burden, NOT body
+// temperature, calories or joules. It is derived from accepted original
+// receipts, with bounded cooling over elapsed intervals between exercises.
+// No independent clock, healing or credit for refusing an exercise.
+function heatAt(history,phenotypeSeal,minute){
+ let heat=0,last=0;
+ for(const row of history){
+  const q=row.source;
+  if(!q.accepted||q.scope?.phenotypeSeal!==phenotypeSeal||!applicable(q.scope.application))continue;
+  if(!int(q.startMinute,last,minute)||!int(q.completedMinute,q.startMinute+15,minute)||
+   q.completedMinute!==q.startMinute+15)throw Error('Original Thousand-Current heat chronology required');
+  const before=Math.max(0,heat-Math.floor((q.startMinute-last)/LIMITS.coolingMinutesPerUnit));
+  const loads=demands(q.witness?.details),add=loads&&loads.reduce((n,x)=>n+x.pressure*x.pressure,0)+(q.scope.application===PARALLEL?2:0);
+  if(!loads||q.control?.heatBefore!==before||q.control?.heatAdded!==add||q.control?.heatAfter!==before+add||before+add>LIMITS.heatLimit)
+   throw Error('Original Thousand-Current accounted heat differs');
+  heat=before+add;last=q.completedMinute;
+ }
+ return Math.max(0,heat-Math.floor((minute-last)/LIMITS.coolingMinutesPerUnit));
+}
+function plan(scope,d,minute,energy,history){
+ const loads=demands(d);
+ if(!loads||scope?.application!==d.application||!eq(scope.branches?.map(x=>x.branch),loads.map(x=>x.branch))||
+  !seal(scope.phenotypeSeal)||!int(minute,0,Number.MAX_SAFE_INTEGER)||!int(energy?.flow,1,100000))return null;
+ // Preserve original flow index semantics; compare aggregate concurrent
+ // demand to it, never reinterpret it as universal Qi/second. This buys
+ // two distinct local returns at once, not a higher ordinary flow stat.
+ const aggregate=loads.reduce((n,x)=>n+x.pressure,0);
+ if(aggregate>energy.flow)return null;
+ const mappingSeals=d.application===PARALLEL?scope.branches.map((b,i)=>mapped(history,scope,b,loads[i].pressure,minute)):[];
+ if(mappingSeals.some(x=>!x))return null;
+ const heatBefore=heatAt(history,scope.phenotypeSeal,minute),heatAdded=loads.reduce((n,x)=>n+x.pressure*x.pressure,0)+(d.application===PARALLEL?2:0);
+ if(heatBefore+heatAdded>LIMITS.heatLimit)return null;
+ const cost=aggregate+loads.length,staminaSpent=loads.length;
+ return {dc:require('./situational-difficulty').derive(scope.baseDC+aggregate,require('./situational-difficulty').forActor(d,'operation')).dc,
+  qiSpent:cost,staminaSpent,control:{origin:'candidate-thousand-current-local-return-v1',mappingSeals,aggregatePressure:aggregate,heatBefore,heatAdded,heatAfter:heatBefore+heatAdded,
+   noNewGateOrReserve:true,noExtraTurnOrOutput:true}};
+}
+module.exports=Object.freeze({MAP,PARALLEL,BRANCHES,LIMITS,applicable,scope,plan,heatAt});

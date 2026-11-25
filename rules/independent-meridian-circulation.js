@@ -90,7 +90,18 @@ function interstitials(history,minute,resonance=null){
  return out.sort((a,b)=>a.after-b.after);
 }
 function anatomy(p,d,minute,owner,privateMode=false){
- if(!d||!['gate','gate-weave','sea','route','circuit','synthesis','qi-strike',...Object.keys(ADVANCED)].includes(d.application)||!int(d.pressure,1,3))return null;
+ if(!d||!int(d.pressure,1,3))return null;
+ if(['thousand-current-map','thousand-current-parallel'].includes(d.application)){
+  if(privateMode||!require('./congenital-origins').supportsCatalogue(p.birthSource?.constitutionCatalogueVersion,8)||
+   ['gate','weaveGates','routeId','seaFormationSeal','circuitRouteIds','advancedFormationSeal','resonanceSeal','tissue','radiusMetres','environmentBiome'].some(k=>d[k]!==undefined))return null;
+  const gates=p.originalMeridianGates?.gates||[],sessions=p.originalMeridianGates?.sessions||[];
+  if(gates.length!==108)return null;
+  const proof=n=>{const g=gates[n-1],row=sessions.find(x=>x.seal===g?.sourceHash);
+   return g&&row&&row.seal===hash(row.source)&&row.source.gateOpened&&row.source.gateNumber===n&&row.source.openedQuality===g.quality&&end(row.source)<=minute?
+    {gate:n,quality:g.quality,sourceSeals:[g.sourceHash],baseDC:G.gateSpec(n).actualDC}:null;};
+  return require('./meridian-thousand-current').scope(p.mechanicalFoundation?.congenitalPhenotype,d,proof);
+ }
+ if(d.branchDemands!==undefined||!['gate','gate-weave','sea','route','circuit','synthesis','qi-strike',...Object.keys(ADVANCED)].includes(d.application))return null;
  if(!['circuit','synthesis'].includes(d.application)&&d.circuitRouteIds!==undefined)return null;
  if(d.application!=='gate-weave'&&d.weaveGates!==undefined)return null;
  if(d.application!=='sea'&&d.seaFormationSeal!==undefined)return null;
@@ -237,6 +248,8 @@ function plan(p,q,energy,history){
 }
 function structuralPlan(scope,d,minute,energy,history,privateMode=false){
  if(!scope||scope.application!==d?.application||scope.application==='qi-strike'||!int(d.pressure,1,3)||energy.flow<d.pressure)return null;
+ if(['thousand-current-map','thousand-current-parallel'].includes(scope.application))
+  return privateMode?null:require('./meridian-thousand-current').plan(scope,d,minute,energy,history);
  const form=pattern(d,privateMode);if(form===false)return null;
  const v=mastery(history,scope,minute);if(form&&!form.compound&&(!v.currentlyApplicable||v.degree<5))return null;
  const traversals=['circuit','synthesis'].includes(scope.application)?scope.legs.length:scope.application==='gate-weave'?scope.gates.length:1,
@@ -366,6 +379,8 @@ function replay(s,p,row,owner,energy,previousEnd){
  !require('../world/person-presence').historicalEmergentShift(p,q.shift,q.site,q.startMinute)||
  !int(q.rngBefore,1,0xffffffff)||q.personality!==p.personality||!int(q.fatigue,0,100)||q.chance!==require('../world/independent-offscreen-meridian').chance({personality:q.personality,fatigue:q.fatigue})||
  !eq(q.energyBefore,energy)||!int(q.staminaBefore,1,q.maxStamina)||!eq(q.woundsBefore,[0,0,0]))return null;
+ if(['thousand-current-map','thousand-current-parallel'].includes(q.scope?.application)&&
+  !eq(require('./congenital-phenotype').actorProfile(s,p.actorId),p.mechanicalFoundation?.congenitalPhenotype))return null;
  const history=rows(p).filter(x=>x.source.completedMinute<=q.startMinute);
  if(rows(p).filter(x=>x.source.witnessHash===q.witnessHash).length>1)return null;
  const sp=plan(p,q,energy,history);if(!sp||q.staminaBefore<sp.staminaSpent||energy.currentQi<sp.qiSpent||!eq(q.control,sp.control))return null;

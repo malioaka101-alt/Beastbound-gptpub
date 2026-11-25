@@ -33,6 +33,10 @@ function scope(s,root,d,minute){
  // Keep historical receipts compatible: the v2 trial witness previously
  // included an unused Sea reference for non-Sea operations, so restrict
  // new work at its entry point rather than invalidating recorded history.
+ if(['thousand-current-map','thousand-current-parallel'].includes(d.application)){
+  if(root.earnedGates.length!==108||!require('./congenital-origins').supportsCatalogue(s.campaign?.constitutionCatalogueVersion,8))return null;
+  return require('./meridian-thousand-current').scope(require('./congenital-phenotype').playerProfile(s),d,n=>gate(s,root,n,minute));
+ }
  if(d.application==='gate')return gate(s,root,d.gate,minute);
  if(d.application==='gate-weave')return Shared.gateWeave(d,root.earnedGates,n=>gate(s,root,n,minute));
  if(d.application==='sea'){
@@ -102,8 +106,9 @@ function witness(s,w,minute,site){
 }
 function exclusiveScope(d){
  if(!d)return false;
- const sourceKeys=['gate','weaveGates','routeId','seaFormationSeal','circuitLegs','advancedFormationSeal','resonanceSeal','tissue','radiusMetres','environment','constitutionPlanSeal'];
+ const sourceKeys=['gate','weaveGates','routeId','seaFormationSeal','circuitLegs','advancedFormationSeal','resonanceSeal','tissue','radiusMetres','environment','constitutionPlanSeal','branchDemands'];
  const allowed={
+  'thousand-current-map':['branchDemands'],'thousand-current-parallel':['branchDemands'],
   gate:['gate'],'gate-weave':['weaveGates'],synthesis:['circuitLegs'],sea:['seaFormationSeal'],route:['routeId'],circuit:['circuitLegs'],
   intent:['routeId','advancedFormationSeal'],physique:['routeId','advancedFormationSeal','tissue'],resonance:['routeId','advancedFormationSeal','tissue','resonanceSeal'],
   domain:['routeId','advancedFormationSeal','radiusMetres','environment'],
@@ -133,7 +138,7 @@ function scopeAvailability(s,root,history,profile){
  const pressureOptions=[];
  if(anatomyReady&&healthy){
   for(let pressure=1;pressure<=3;pressure++){
-   const d={application:a.application,pressure};
+   const d=a.application.startsWith('thousand-current-')?{...previous.source.witness.details,pressure,branchDemands:a.branches.map(b=>({branch:b.branch,pressure}))}:{application:a.application,pressure};
    const plan=Shared.structuralPlan(current,d,minute,{flow:p.meridian.flow},history);
    if(plan)pressureOptions.push({pressure,qiRequired:plan.qiSpent,staminaRequired:plan.staminaSpent,
     affordable:p.qi>=plan.qiSpent&&p.stamina>=plan.staminaSpent});
