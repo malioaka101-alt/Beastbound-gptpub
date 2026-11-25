@@ -184,7 +184,7 @@ function connectedScopes(s,p,state,history,q){
   [9,'network','originalArcaneNetworkOpportunities','source-earned-local-ninth-research-v1','network']]){
   const r=state.stages[stage],row=r?.formationSeal&&history.find(x=>x.seal===r.formationSeal);
   if(state.stage<stage||!row?.source.accepted||!row.source.check?.success||end(row.source)>q.minute||
-   row.source.site!==q.site||!r.architecture?.scope||!p[key]?.length)continue;
+   row.source.site!==q.site||!r.architecture?.scope||!p[key]?.length&&!(stage===7&&s.table?.realm?.arcaneAstralResearchReferences?.length))continue;
   const access=(stage===7?require('./independent-arcane-astral-opportunities'):
    stage===8?require('./independent-arcane-law-opportunities'):require('./independent-arcane-network-opportunities')).at(s,p,q);
   if(!access)continue;
