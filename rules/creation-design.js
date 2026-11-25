@@ -593,8 +593,8 @@ function candidatePersonal(s,id){
  const q=earned.source;
  return {id,name:p.title,system:p.system,medium:p.medium,mechanism:p.function,developmentCompleted:true,earnedVariation:true,
   usableAdapter:null,signatureMode:q.law.mode,characterBasis:{character:s.player.name,milestone:'Actually learned '+q.root.techniqueId,source:q.root},
-  candidateVariation:{sourceSeal:earned.seal,learnedSeal:q.root.learnedSeal,law:q.law,executionAvailable:false},
-  missingMechanism:'Verified personal variation; candidate tactical execution adapter still requires integration and acceptance',notAnAutomaticTransformation:true};
+  candidateVariation:{sourceSeal:earned.seal,learnedSeal:q.root.learnedSeal,learnedAtMinute:q.finishedMinute,law:q.law,executionAvailable:true},
+  missingMechanism:null,notAnAutomaticTransformation:true};
 }
 function developVariant(s,{id,witnessIndex,minutes=15,approach,...extra}){
  return C.atomic(s,t=>{
@@ -625,7 +625,7 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,...extra}){
   E.advance(t,15);W.finalizeTime(t,start);H.sync(t,{source:'legacy'});
   if(!!replayVariant(t,d,p)!==q.success)throw Error('Personal modification did not reconcile to original outcome');
   return {id,name:p.title,developed:q.success,check:q.check,signatureMode:law.mode,energySpent:law.energy,staminaSpent:1,elapsedMinutes:15,
-   noProgressTrack:true,noExtraRoll:true,noNewTechniqueEffectGranted:true,tacticalExecutionAvailable:false};
+   noProgressTrack:true,noExtraRoll:true,noNewTechniqueEffectGranted:true,tacticalExecutionAvailable:q.success};
  });
 }
 
@@ -904,6 +904,47 @@ function combatPersonal(s,id,intent,nativeProfile){
   noSecondRoll:true,noAutomaticEvolution:true,noFreeForm:true};
 }
 
-module.exports={ORIGIN,PERSONAL_ORIGIN,VARIANT,VARIANT_WITNESS,FUNCTIONS,SYSTEMS,input,analysis,evaluate,draft,status,
+// Apply an earned variation only through the original tactical strike.
+function tacticalVariationProof(s,d,intent,minute){
+ const choice=d?.personalVariation;
+ if(choice===undefined)return null;
+ if(s.mechanicsVersion!==2||!['cast_spark','qi_strike'].includes(intent)||!choice||
+  Object.keys(choice).sort().join('|')!=='actualModifiedDeliveryObservation|designId|sourceSeal'||
+  !prose(choice.actualModifiedDeliveryObservation))
+  throw Error('A witnessed exact personal strike variation is required');
+ const e=earnedPersonal(s,choice.designId),v=e.candidateVariation,
+  technique=intent==='cast_spark'?'arcane_spark':'qi_strike';
+ if(!v||!v.executionAvailable||v.sourceSeal!==choice.sourceSeal||
+  e.characterBasis.source.techniqueId!==technique||d.verifiedTechniqueId!==technique||
+  !safeInt(v.learnedAtMinute,0,minute))
+  throw Error('The earned personal variation must match the original learned strike and precede this encounter');
+ return {id:e.id,name:e.name,mode:v.law.mode,sourceSeal:v.sourceSeal,learnedSeal:v.learnedSeal,
+  learnedAtMinute:v.learnedAtMinute,techniqueId:technique,extraEnergy:v.law.extraEnergy,extraStamina:1,
+  modifierDelta:v.law.modifierDelta,damageDelta:v.law.damageDelta,noExtraActionOrRoll:true};
+}
+function tacticalVariation(s,d,intent,native,body){
+ const proof=tacticalVariationProof(s,d,intent,s.battle.tacticalOpening.source.started);
+ if(!proof)return null;
+ const spark=intent==='cast_spark',resource=spark?'mana':'qi',cost=spark?native.manaCost:native.qiCost;
+ if(native.techniqueId!==proof.techniqueId||!safeInt(s.player[resource],cost+proof.extraEnergy,1000000000)||
+  !safeInt(body.stamina,2,1000000000)||s.player.stamina!==body.stamina)
+  throw Error('Actual original technique and extra personal variation energy and Stamina required');
+ return {proof,profile:{...native,modifier:native.modifier+proof.modifierDelta,damage:native.damage+proof.damageDelta,
+  ...(spark?{manaCost:cost+proof.extraEnergy}:{qiCost:cost+proof.extraEnergy})}};
+}
+function verifyArchivedVariation(s,row,minute){
+ const r=row.source,d=r.witness.details,proof=tacticalVariationProof(s,d,r.intent,minute),t=r.result?.learnedTechnique,
+  saved=t?.personalVariation;
+ if(!proof){if(saved!==undefined)throw Error('Archived personal variation has no witnessed original source');return null;}
+ const spark=r.intent==='cast_spark',maximum=(spark?2:3)+proof.extraEnergy,
+  cost=spark&&t?.fizzle==='setback'?Math.floor(maximum/2):maximum;
+ if(!eq(saved,proof)||t.techniqueId!==proof.techniqueId||t.actualResource!==(spark?'mana':'qi')||
+  t.resourceSpent!==cost||t.originalAuthoredDamage!==(spark?6:8)+proof.damageDelta||
+  r.result.playerCost!==2||!r.result.playerAction?.originalAttack)
+  throw Error('Archived personal variation expenditure or original strike effect differs');
+ return proof;
+}
+
+module.exports={ORIGIN,PERSONAL_ORIGIN,VARIANT,VARIANT_WITNESS,tacticalVariation,tacticalVariationProof,verifyArchivedVariation,FUNCTIONS,SYSTEMS,input,analysis,evaluate,draft,status,
  personalStatus,developPersonal,earnedPersonal,personalForUse,usePersonal,revertPersonal,combatPersonal,
  _debug:{hash,attained,arcaneBudget,sealedResearch}};
