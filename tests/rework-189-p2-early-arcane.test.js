@@ -330,6 +330,78 @@ const originalCircleCombat=structuredClone(s);
    receipt.source.candidate.manaAfter++;receipt.seal=hash(receipt.source);
    A.throws(()=>P.permanent(altered),/Fourth Circle architecture, check or resource proof/);
    console.log('P6 source-born Fourth Circle component formation PASS: credited matrix feedback '+credit+', actual original live reconfiguration and preserved milestone');
+
+   if(credit===3){
+    const Higher=require('../rules/arcane-higher-circles'),Law=require('../rules/higher-architecture-shared-original-law'),
+     fieldScope={channels:Build.arcaneProfile(4).channels,radiusMetres:4},
+     fieldDesign='A bounded four-metre projected Mana field with a measured boundary and isolatable feedback to the original internal architecture.';
+    function fieldWitness(state,origin,extra={}){
+     const entry=state.table.arcaneArchitecture.higherCircles?.circles?.[5];
+     C.event(state,'story',prose,{origin,actorId:state.player.capabilityProfile.grouped.source.actorId,location:state.world.location,
+      circle:5,kind:'field',priorFormationSeal:root.earnedFourth.sourceSeal,existingChannels:fieldScope.channels,
+      architectureScope:fieldScope,measuredRadiusMetres:4,measuredRadius:'The actual field boundary is measured at four metres during the controlled preparation.',
+      ambientCounter:'The local ambient Mana opposes projection and its resistance is examined without assuming automatic environmental control.',
+      countertest:prose,designSeal:entry?.seal??null,measuredResponse:prose,resistance:prose,componentCountertest:prose,
+      examinedFailure:prose,restorativeGeometry:prose,independentCountertest:prose,limitObserved:prose,integrationCountertest:prose,
+      confirmedComponents:['fieldBoundary','ambientCoupling','feedbackIsolation'],noAutomaticFieldEffect:true,...extra});
+     return {stage:5,witnessIndex:state.log.length-1};
+    }
+    const args={design:fieldDesign,channelModel:prose,interference:prose,safety:prose};
+    const wrong=fieldWitness(z,Higher.MAP,{measuredRadiusMetres:5}),frozen=JSON.stringify(z);
+    A.throws(()=>Higher.map(z,{...args,...wrong}),/measured Fifth Circle/);A.equal(JSON.stringify(z),frozen);
+    const beforeMap=z.world.minutes,rngMap=z.rngState;
+    A.equal(Higher.map(z,{...args,...fieldWitness(z,Higher.MAP)}).mapped,true);
+    A.equal(z.world.minutes,beforeMap);A.equal(z.rngState,rngMap);
+    const entry=()=>z.table.arcaneArchitecture.higherCircles.circles[5];
+    A.deepEqual(entry().architecture.components,{fieldBoundary:0,ambientCoupling:0,feedbackIsolation:0});
+    A.equal(P.permanent(z).fieldMatrix,undefined);
+    const incomplete=fieldWitness(z,Higher.TEST),beforeIncomplete=JSON.stringify(z);
+    A.throws(()=>Higher.complete(z,{...incomplete,minutes:30}),/earned advanced Circle work/);A.equal(JSON.stringify(z),beforeIncomplete);
+    // Controlled adverse branch: actual low learned modifier, same verified
+    // original anatomy, one real failed practice; no live actor or reroll.
+    const adverse=structuredClone(z);
+    adverse.player.attributes.int=10;adverse.player.skills.arcana.rank=0;
+    fundDynamic(adverse,5,2,1);
+    const stability=adverse.player.arcane.coreStability,manaFail=adverse.player.mana;
+    const failed=Higher.work(adverse,{...fieldWitness(adverse,Higher.PRACTICE,{architectureComponent:'fieldBoundary'}),minutes:15});
+    A.equal(failed.check.degree,'severe failure');A.equal(failed.earned,0);A.equal(failed.strain,3);
+    A.equal(adverse.player.arcane.coreStability,stability-3);A.equal(adverse.player.mana,manaFail-5);
+    adverse.player.attributes.int=30;adverse.player.skills.arcana.rank=5;
+    fundDynamic(adverse,2,2);
+    const restored=Higher.repair(adverse,{...fieldWitness(adverse,Higher.REPAIR),minutes:15});
+    A.equal(restored.repaired,true);A.equal(restored.strain,1);A.equal(adverse.player.arcane.coreStability,stability-2);
+    for(const component of ['fieldBoundary','ambientCoupling','feedbackIsolation']){
+     for(let k=0;k<8&&entry().architecture.components[component]<2;k++){
+      fundDynamic(z,5,2);
+      const mana=z.player.mana,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};C.die(rng,20);
+      const out=Higher.work(z,{...fieldWitness(z,Higher.PRACTICE,{architectureComponent:component}),minutes:15});
+      A.equal(out.check.success,true);A.equal(z.player.mana,mana-5);A.equal(z.player.stamina,sta-2);
+      A.equal(z.world.minutes,m+15);A.equal(z.rngState,rng.rngState);
+     }
+     A.equal(entry().architecture.components[component],2);
+    }
+    A.equal(entry().points,6);A.equal(z.player.arcane.circles,4);A.equal(P.permanent(z).fieldMatrix,undefined);
+    fundDynamic(z,9,3);
+    const mana=z.player.mana,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};C.die(rng,20);
+    const field=Higher.complete(z,{...fieldWitness(z,Higher.TEST),minutes:30});
+    A.equal(field.formed,true);A.equal(z.player.mana,mana-9);A.equal(z.player.stamina,sta-3);A.equal(z.world.minutes,m+30);A.equal(z.rngState,rng.rngState);
+    A.equal(z.player.arcane.circles,5);A.equal(z.player.maxMana,Build.arcaneProfile(5).mana);
+    const fifth=P.permanent(z);
+    A.ok(fifth.earnedFifth.sourceSeal);A.deepEqual(fifth.earnedFifth.scope,fieldScope);
+    A.equal(fifth.fieldMatrix.name,'Field-Matrix Coherence');A.equal(fifth.fieldMatrix.noAutomaticFieldEffect,true);
+    A.ok(fifth.relativePermille.force>root.relativePermille.force);
+    A.deepEqual(Physical.readPlayer(z).contributions.arcane,fifth);
+    A.equal(JSON.stringify(z.table.arcaneTechniques),techniques);
+    const ranked=require('../rules/rank-depth').status(z).systems.arcane.additionalMiddleStages;
+    A.equal(ranked.find(b=>b.name==='Circle-Lattice Stabilisation').attained,true);
+    A.equal(ranked.find(b=>b.name==='Field-Matrix Coherence').attained,true);
+    const dry=structuredClone(z);dry.player.mana=0;A.deepEqual(P.permanent(dry),fifth);
+    const tampered=structuredClone(z),last=tampered.table.arcaneArchitecture.higherCircles.circles[5].tests[0];
+    last.source.candidate.manaAfter++;last.seal=hash(last.source);
+    A.throws(()=>P.permanent(tampered),/Fifth Circle field, check or resource proof/);
+    console.log('P6 source-born Fifth Circle and Field-Matrix Coherence PASS: distinct measured field components, failure and repair, one paid formation, preserved earlier architecture');
+   }
+
   }
 
 
