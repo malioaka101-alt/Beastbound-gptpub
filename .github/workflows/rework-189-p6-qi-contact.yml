@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Qi Contact Assessment
 # Explicit isolated checkpoint only. No campaigns, writes or migration.
-# Assess generated contact hit, miss and refusal with complete request and closure replay.
+# Assess independently committed approach into actual contact, refusal and archive replay.
 on:
   push:
     branches:
