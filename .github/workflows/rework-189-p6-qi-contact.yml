@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Qi Contact Assessment
 # Explicit isolated checkpoint only. No campaigns, writes or migration.
-# Re-run player chains after correcting native test harness errors; retain independent regressions.
+# Verify corrected isolated v2 owner calls, without enabling the live version guard.
 on:
   push:
     branches:
