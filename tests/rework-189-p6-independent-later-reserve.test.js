@@ -153,7 +153,7 @@ test('all four independent early Arcane controls conserve the active reserve acr
   verifyEvidence:(_s,_p,q)=>JSON.stringify(q.offscreenOpportunity)===JSON.stringify(dailyProofs.get(q.day))&&
    q.originalShiftHash==='shift'&&q.originalSceneHash===hash(q.offscreenOpportunity)
  };
- const controlDeps={'../world/independent-original-power-days':offscreen,'./arcane-structural-control':Shared,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto,'../world/lived-places':places,'../world/person-presence':presence,'./independent-candidate-skills':{...Skills,verifySources:(state,a)=>verify(state,a)},'./independent-original-discipline-preparation':early};
+ const controlDeps={'./arcane-architecture-depth':Depth,'../world/independent-original-power-days':offscreen,'./arcane-structural-control':Shared,'./core':Core,'../engine':E,'./higher-architecture-shared-original-law':Law,'node:crypto':Crypto,'../world/lived-places':places,'../world/person-presence':presence,'./independent-candidate-skills':{...Skills,verifySources:(state,a)=>verify(state,a)},'./independent-original-discipline-preparation':early};
  Object.defineProperty(controlDeps,'../world/independent-arcane-night-mana',{get:()=>Night});
  const Control=load('../rules/independent-arcane-structural-control',controlDeps);
  const handoffDeps={'node:crypto':Crypto,'./build':Build,'../world/independent-meridian-night-qi':night};Object.defineProperty(handoffDeps,'../world/independent-arcane-night-mana',{get:()=>Night});
