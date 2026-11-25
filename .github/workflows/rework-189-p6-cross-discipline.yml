@@ -27,6 +27,7 @@ on:
       - tests/rift-adaptation.test.js
       - tests/rift-boundary-domain.test.js
       - tests/rift-realm-walking.test.js
+      - tests/rift-pocket-architecture.test.js
       - tests/soul-higher-architecture.test.js
       - tests/body-living-physiques.test.js
   workflow_dispatch:
@@ -66,6 +67,7 @@ jobs:
           node tests/rift-adaptation.test.js
           node tests/rift-boundary-domain.test.js
           node tests/rift-realm-walking.test.js
+          node tests/rift-pocket-architecture.test.js
           node tests/rework-189-p6-player-soul-body-formation.test.js
           node --test tests/rework-189-p6-rift-weave-capability.test.js
           node --test tests/rework-189-p6-rift-domain-capability.test.js

@@ -57,4 +57,19 @@ function walkScope(q,rows,minute,prepared,active){
   returnWindowAvailable:!!active&&walkWindow(q,'return',minute,10),
   testedDirections:directions,completedExcursions:completed,noUniversalPortal:true};
 }
-module.exports=Object.freeze({pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,adaptationSpec,walkSpec,walkWindow,walkScope,strainAdded,pocketStrainAdded});
+// The source owners validate construction, custody, consent and chronology.
+ // This read-only common view never moves an item or grants a rank.
+function pocketWindow(space,minute){
+ return !!(space&&Number.isSafeInteger(minute)&&minute>=space.opened&&minute+5<=space.expiresAt);
+}
+function pocketScope(build,moves,minute){
+ const history=moves.filter(x=>x.pocketSeal===build.sourceSeal&&x.minute+5<=minute);
+ const pairs=[];
+ for(const back of history.filter(x=>x.direction==='retrieve')){
+  const store=history.find(x=>x.direction==='store'&&x.minute+5<=back.minute&&x.item===back.item&&x.units===back.units&&!pairs.some(p=>p.storeSeal===x.sourceSeal));
+  if(store)pairs.push({storeSeal:store.sourceSeal,retrieveSeal:back.sourceSeal,completedMinute:back.minute+5});
+ }
+ return {pocketId:build.pocketId,sourceSeal:build.sourceSeal,capacity:build.capacity,
+  completedTransfers:history.length,completedReturns:pairs,accessWindowAvailable:pocketWindow(build,minute),noLivingStorage:true,noRealmTransit:true};
+}
+module.exports=Object.freeze({pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,pocketWindow,pocketScope,adaptationSpec,walkSpec,walkWindow,walkScope,strainAdded,pocketStrainAdded});

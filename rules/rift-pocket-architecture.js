@@ -11,7 +11,7 @@ const Crypto=require('node:crypto'),E=require('../engine.js'),
  Cosmos=require('../world/cosmology-ledger');
 const SOURCE='earned-rift-pocket-architecture-v-v1',
  WITNESS='gm-observed-anchored-rift-pocket-v-v1';
-const Local=require('./rift-shared-original-local-spatial-law');
+const Local=require('./rift-shared-original-local-spatial-law'),Exterior=require('./rift-shared-original-exterior-sense');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const int=(x,a=0,b=1000000000)=>Number.isInteger(x)&&x>=a&&x<=b;
 const slug=x=>typeof x==='string'&&/^[a-z][a-z0-9_-]{3,65}$/.test(x);
@@ -83,10 +83,15 @@ function verify(s){
   r.weaveProofHash!==hash(s.player?.rift?.weaveProof)||
   !int(r.strain,0,100))return false;
  let step=4,strain=0,last=-1,firstSuccess=null;
- const actual={},seen=new Set();
+ const actual={},seen=new Set(),identities=new Set();
  for(const receipt of r.attempts){
   const a=receipt?.source,d=a?.witness?.details;
   if(a?.weaveEnvelopeProtocol!==undefined&&(s.mechanicsVersion!==2||a.weaveEnvelopeProtocol!==1||Weave.scopedSupport(s,a.segmentId,a.minute,a.minutes,a.riskAdjustment).sourceSeal!==a.weaveSourceSeal))return false;
+  if(a?.pocketPressureProtocol!==undefined||a?.pressureSnapshot!==undefined||a?.pressureSourceHash!==undefined){
+   if(s.mechanicsVersion!==2||a.pocketPressureProtocol!==1)return false;
+   try{if(a.pressureSnapshot?.worldSeed!==Realm.peek(s)?.worldSeed||a.pressureSnapshot?.day!==Math.floor(a.minute/1440)||Local.pressureIdentity(a.pressureSnapshot)!==a.pressureSourceHash||Local.pressureAdjust(a.pressureSnapshot)!==a.riskAdjustment)return false;}catch{return false;}
+  }
+  if(s.mechanicsVersion===2&&identities.has(a?.pocketId))return false;
   if(receipt?.origin!==SOURCE||receipt.seal!==hash(a)||
    a?.origin!==SOURCE||a.kind!=='pocket-construction'||
    a.location!=='ruins'||a.boundaryId!=='riftglass_wardline'||
@@ -131,7 +136,7 @@ function verify(s){
    seen.has(a.witnessHash)||
    (a.success&&actual[a.pocketId]))
    return false;
-  seen.add(a.witnessHash);
+  seen.add(a.witnessHash);identities.add(a.pocketId);
   if(a.success){
    const opened=a.minute+a.minutes;
    if(a.expiresAt!==opened+a.lifetime*60)return false;
@@ -142,9 +147,14 @@ function verify(s){
   }else if(a.expiresAt!==null)return false;
   strain=a.strainAfter;step=a.stepAfter;last=a.minute+a.minutes;
  }
- const movesUsed=new Set();
+ const movesUsed=new Set();let transferEnd=0;
  for(const rec of r.transfers){
   const t=rec?.source,space=actual[t?.pocketId];
+  if(s.mechanicsVersion===2&&(!space||t.minute<transferEnd||t.minutes!==5||t.minute+5>s.world.minutes||
+    r.attempts.some(x=>x.source.minute<t.minute+5&&x.source.minute+x.source.minutes>t.minute)))return false;
+  if(t?.transferProtocol!==undefined||t?.pocketSourceSeal!==undefined){
+   if(s.mechanicsVersion!==2||t.transferProtocol!==1||t.pocketSourceSeal!==space?.seal)return false;
+  }
   if(rec?.origin!==SOURCE||rec.seal!==hash(t)||
    t?.origin!==SOURCE||t.kind!=='pocket-material-transfer'||
    !space||t.location!==space.location||
@@ -165,7 +175,7 @@ function verify(s){
     (t.direction==='store'?t.units:-t.units)>space.capacity||
    movesUsed.has(rec.seal))
    return false;
-  movesUsed.add(rec.seal);
+  movesUsed.add(rec.seal);transferEnd=t.minute+t.minutes;
   if(t.pocketAfter===0)delete space.contents[t.item];
   else space.contents[t.item]=t.pocketAfter;
  }
@@ -174,37 +184,37 @@ function verify(s){
   !!firstSuccess!==!!s.player?.rift?.pocketProof||
   (firstSuccess&&(s.player.rift.step<5||
    s.player.rift.pocketProof?.source!==SOURCE||
-   s.player.rift.pocketProof?.firstSuccessSeal!==firstSuccess)))
+   s.player.rift.pocketProof?.firstSuccessSeal!==firstSuccess||
+   (s.mechanicsVersion===2&&s.player.rift.pocketProof?.earnedMinute!==Object.values(actual).find(x=>x.seal===firstSuccess)?.opened))))
   return false;
  return true;
+}
+function scopes(s,minute=s.world.minutes){
+ const r=ledger(s);
+ const moves=(r?.transfers||[]).map(x=>({...x.source,sourceSeal:x.seal,pocketSeal:r.spaces[x.source.pocketId].seal}));
+ return Object.values(r?.spaces||{}).filter(x=>x.opened<=minute).map(x=>Local.pocketScope({...x,pocketId:x.id,sourceSeal:x.seal},moves,minute));
 }
 function intermediates(s,minute=s.world.minutes){
  if(s.mechanicsVersion!==2)return [];
  if(!verify(s))throw Error('Original pocket sources failed intermediate verification');
- const r=ledger(s),done=x=>x.source.minute+x.source.minutes<=minute;
- for(const a of (r?.attempts||[]).filter(x=>x.source.success&&done(x))){
-  const moves=r.transfers.filter(x=>x.source.pocketId===a.source.pocketId&&done(x));
-  for(const store of moves.filter(x=>x.source.direction==='store')){
-   const q=store.source,back=moves.find(x=>x.source.direction==='retrieve'&&x.source.minute>=q.minute+q.minutes&&x.source.item===q.item&&x.source.units===q.units);
-   if(back)return [{name:'Boundary-Space Integration',after:5,sourceSeals:[a.seal,store.seal,back.seal],completedMinute:back.source.minute+back.source.minutes,
-    scope:{pocketId:a.source.pocketId,capacity:a.source.capacity}}];
-  }
- }
- return [];
+ const scope=scopes(s,minute).find(x=>x.completedReturns.length);
+ if(!scope)return [];
+ const back=scope.completedReturns[0];
+ return [{name:'Boundary-Space Integration',after:5,sourceSeals:[scope.sourceSeal,back.storeSeal,back.retrieveSeal],completedMinute:back.completedMinute,scope:{pocketId:scope.pocketId,capacity:scope.capacity}}];
 }
 function status(s){
  if(!verify(s))throw Error('Real source-backed Rift Pocket Architecture evidence failed verification');
  const r=ledger(s),now=s.world.minutes;
  return {earned:!!s.player?.rift?.pocketProof,step:s.player?.rift?.step||0,
   attempts:r?.attempts.length||0,
-  ...(s.mechanicsVersion===2?{intermediateStages:intermediates(s)}:{}),
+  ...(s.mechanicsVersion===2?{intermediateStages:intermediates(s),constructionScopes:scopes(s)}:{}),
   pockets:Object.values(r?.spaces||{}).map(x=>({
    id:x.id,segmentId:x.segmentId,capacityUnits:x.capacity,
    usedUnits:Object.values(x.contents).reduce((n,v)=>n+v,0),
    actualContents:{...x.contents},
    expiresAtWorldMinute:x.expiresAt,
    accessible:now<x.expiresAt&&s.world.location===x.location&&(s.mechanicsVersion!==2||
-    ((!s.world.planeId||s.world.planeId==='mortal')&&!s.battle&&!s.encounter&&s.table?.combatants?.player?.status==='ok'&&now+5<=x.expiresAt)),
+    ((!s.world.planeId||s.world.planeId==='mortal')&&!s.battle&&!s.encounter&&s.table?.combatants?.player?.status==='ok'&&Local.pocketWindow(x,now))),
    physicallyTrappedAfterCollapse:now>=x.expiresAt,
    noPortalTransit:true})),
   note:'Finite, source-established human-accessible storage only at the known physical anchor. Unretrieved items remain recorded, not granted back when a temporary structure collapses'};
@@ -234,7 +244,7 @@ function build(s,p={}){
  if(existing?.spaces[d.pocketId]||
     existing?.attempts.some(x=>x.source.pocketId===d.pocketId))
   throw Error('This original pocket identity was already attempted; another construction needs an independent surveyed identity');
- const candidate=s.mechanicsVersion===2,risk=pressure(s).risk;
+ const candidate=s.mechanicsVersion===2,snapshot=candidate?Exterior.snapshot(Realm.peek(s),Math.floor(start/1440)):null,risk=candidate?Local.pressureAdjust(snapshot):pressure(s).risk;
  const weave=candidate?Weave.scopedSupport(s,d.segmentId,start,minutes,risk):Weave.support(s,d.segmentId);
  if(!weave.sourceSeal||!
   Weave.supportProof(s,weave.sourceSeal,d.segmentId,start+minutes-1))
@@ -268,7 +278,7 @@ function build(s,p={}){
   segmentId:d.segmentId,pocketId:d.pocketId,
   capacity:d.capacityUnits,lifetime:d.lifetimeHours,
   materialBefore,materialAfter,materials,
-  weaveSourceSeal:weave.sourceSeal,minute:start,minutes,staminaSpent,...(candidate?{weaveEnvelopeProtocol:1}:{}),
+  weaveSourceSeal:weave.sourceSeal,minute:start,minutes,staminaSpent,...(candidate?{weaveEnvelopeProtocol:1,pocketPressureProtocol:1,pressureSnapshot:snapshot,pressureSourceHash:Local.pressureIdentity(snapshot)}:{}),
   attributeScore:attr,skillRank:rank,modifier,dc,riskAdjustment:risk,
   check:structuredClone(check),rollEvent,rollEventHash:hash(rollEvent),
   roll:check.roll,success:check.success,
@@ -308,7 +318,7 @@ function transfer(s,p={}){
  requirements(s);
  if(!verify(s))throw Error('The physical pocket material accounting failed verification');
  const r=ledger(s),space=r?.spaces[p.pocketId],now=s.world.minutes;
- if(!space||now<space.opened||now+5>space.expiresAt)
+ if(!Local.pocketWindow(space,now))
   throw Error('The personally constructed temporary pocket must still be physically accessible; expired contents remain inaccessible');
  if(!int(s.player.stamina,1,100000)||
   !int(s.table.combatants.player.stamina,1,100000))
@@ -326,7 +336,7 @@ function transfer(s,p={}){
  s.player.stamina-=1;s.table.combatants.player.stamina=s.player.stamina;
  const src={origin:SOURCE,kind:'pocket-material-transfer',
   pocketId:p.pocketId,location:s.world.location,
-  minute:now,minutes:5,staminaSpent:1,
+  minute:now,minutes:5,staminaSpent:1,...(s.mechanicsVersion===2?{transferProtocol:1,pocketSourceSeal:space.seal}:{}),
   direction:p.direction,item:p.item,units:p.units,
   pocketBefore:before,pocketAfter,
   inventoryBefore,inventoryAfter:inventoryBefore+delta};

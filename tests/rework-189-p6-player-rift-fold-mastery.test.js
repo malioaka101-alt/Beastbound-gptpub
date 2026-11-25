@@ -186,6 +186,13 @@ A.equal(Pocket.transfer(s,{pocketId:'native_adaptation_pocket',direction:'store'
 A.equal(Pocket.intermediates(s).length,0);
 A.equal(Pocket.transfer(s,{pocketId:'native_adaptation_pocket',direction:'retrieve',item,units:1}).success,true);
 A.equal(Pocket.intermediates(s)[0].name,'Boundary-Space Integration');
+const pocketLedger=s.table.realm.riftPockets,firstPocket=pocketLedger.attempts[0],moves=pocketLedger.transfers;
+A.equal(Pocket.status(s).constructionScopes[0].completedReturns.length,1);A.equal(Pocket.status(s).constructionScopes[0].completedTransfers,2);
+A.equal(firstPocket.source.pocketPressureProtocol,1);A.equal(moves[0].source.pocketSourceSeal,firstPocket.seal);
+const phash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex');
+for(const edit of [x=>{x.pocketSourceSeal='foreign';},x=>{x.minute=moves[0].source.minute;},x=>{x.minutes=6;},x=>{x.minute=s.world.minutes;}]){const bad=structuredClone(s),r=bad.table.realm.riftPockets.transfers.at(-1);edit(r.source);r.seal=phash(r.source);A.equal(Pocket.verify(bad),false);}
+const badPressure=structuredClone(s),bp=badPressure.table.realm.riftPockets.attempts[0];bp.source.pressureSourceHash='foreign';bp.seal=phash(bp.source);A.equal(Pocket.verify(badPressure),false);
+A.equal(Pocket.intermediates(s,moves[1].source.minute+4).length,0);
 recoverForTrials(16);s.player.attributes.con=30;
 function work(focus,phase,minutes=60){
  pressure(phase);if(phase==='surging'){const w=Realm.peek(s);w.mythic.riftglass_vault.seal=80;}
