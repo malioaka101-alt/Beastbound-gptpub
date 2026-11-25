@@ -1,5 +1,5 @@
 name: Beastbound Candidate P6 Arcane Internal Control
-# Focused native checkpoint: corrected advanced regression and higher internal control.
+# Focused native checkpoint: source-bound Field and Living Lattice practice.
 # No long trajectory duplication or campaign writes.
 on:
   push:
@@ -30,4 +30,5 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --check rules/independent-arcane-structural-control.js
           node --check rules/independent-original-higher-architectures.js
+          node --check rules/independent-arcane-tissue-source.js
           node --test tests/rework-189-p6-independent-later-reserve.test.js tests/rework-189-p6-independent-higher-architectures.test.js
