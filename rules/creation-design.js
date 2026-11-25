@@ -748,6 +748,7 @@ function personalStatus(s,p={}){
    personallyEarnedHistory:r.identity?.personallyEarnedHistory||[],
    usableAdapter:earned?.usableAdapter||null,
    signatureMode:earned?.signatureMode||null,
+   ...(earned?.candidateVariation?{candidateVariation:earned.candidateVariation,tacticalExecutionAvailable:true}:{}),
    aspectMode:earned?.aspectMode||null,
    ...(!earned&&r.completed?{reason}:{}),
    noFreeTransformation:true,noFreeNewSpell:true};
