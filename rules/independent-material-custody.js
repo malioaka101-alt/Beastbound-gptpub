@@ -85,9 +85,9 @@ function playerLearnedManuscript(s,id,mode,minute,seal,designId){
   return known?.attemptSeal===seal&&int(known.learnedAtMinute,0,minute)?
    {originalSourceHash:seal,learnedAtMinute:known.learnedAtMinute}:null;
  }
- if(typeof designId!=='string'||id!=='arcane_spark')return null;
+ if(typeof designId!=='string'||!['arcane_spark','arcane_ward','qi_strike'].includes(id))return null;
  const known=require('./creation-design').earnedPersonal(s,designId),v=known.candidateVariation;
- return known.system==='arcane'&&known.earnedVariation===true&&known.signatureMode===mode&&
+ return known.earnedVariation===true&&known.signatureMode===mode&&
   v?.sourceSeal===seal&&int(v.learnedAtMinute,0,minute)&&known.characterBasis.source.techniqueId===id?
   {originalSourceHash:seal,learnedAtMinute:v.learnedAtMinute,...(v.law.properties?{composition:structuredClone(v.law.properties)}:{})}:null;
 }

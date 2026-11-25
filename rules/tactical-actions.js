@@ -173,7 +173,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  return executeCore(s,position,intent,event,index,previousTiming,companion);
 }
 function executeCore(s,position,intent,event,index,previousTiming=null,companion=null){
- if(event?.details?.personalVariation!==undefined&&!['cast_spark','qi_strike'].includes(intent))throw Error('Personal variation is reserved for its original learned strike');
+ if(event?.details?.personalVariation!==undefined&&!['cast_spark','qi_strike','cast_ward'].includes(intent))throw Error('Personal variation is reserved for its original learned action');
  if(intent==='aftermath_observe')return require('./tactical-mortal-time').resolve(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_aid')return require('./tactical-mortal-time').aid(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_withdraw'){

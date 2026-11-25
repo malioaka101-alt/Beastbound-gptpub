@@ -29,8 +29,10 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  if(release)active(p,position.elapsed);
  // All learned anatomy, reserve and original formula prerequisites are
  // checked BEFORE the autonomous opponent's real check consumes any RNG.
- const profile=cast?Ward.profile(s,'arcane_ward'):null;
- if(profile&&(profile.manaCost!==2||profile.castingDC!==12||profile.wardSteps!==3||
+ const variation=cast&&d.personalVariation!==undefined?require('./creation-design').wardVariation(s,d):null,
+  profile=cast?(variation?.profile??Ward.profile(s,'arcane_ward')):null,
+  duration=variation?BigInt(variation.proof.wardDurationMicroseconds):BigInt(p.ward?.authoredDuration??String(ONE_MIN));
+ if(profile&&!variation&&(profile.manaCost!==2||profile.castingDC!==12||profile.wardSteps!==3||
    profile.wardMagnitude!==0||!prose(profile.source)))
    throw Error('Original learned Ward structure changed');
  const Native=require('./tactical-native-visibility'),native=Native.preflight(s,decision,d);
@@ -61,7 +63,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    label:'Genuine First-Circle Ward casting',risky:false,difficultyContext:D.forActor(d,'operation')});
   const result=Ward.applyCast(p,check,profile.manaCost);
   spent=result.manaSpent;backlash=result.backlash;s.player.mana-=spent;
-  if(check.success)p.candidateWardExpiresAt=Q.make('elapsed',start+ONE_MIN);
+  if(check.success){p.candidateWardExpiresAt=Q.make('elapsed',start+duration);if(variation)p.ward.authoredDuration=String(duration);}
  }else if(release)clear(p);
  const player=Combat.harm(s,p,enemy?.success?ba.steps:0,{nonlethal:decision.nonlethal,
   criticalContext:D.forActor(d,'playerCritical'),moraleContext:D.forActor(d,'playerMorale')});
@@ -84,9 +86,9 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   ...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
   wardEvent:{action:intent,cast:check?.success??false,resourceSpent:spent,backlash,
    remainingSteps:p.ward?.steps??0,active:!!p.ward,expired,
-   absorbed:player.result==='Arcane Ward absorbed',durationMicroseconds:String(ONE_MIN),
+   absorbed:player.result==='Arcane Ward absorbed',durationMicroseconds:String(duration),
    noMechanicalForceOrJouleInferred:true},
-  learnedTechnique:{techniqueId:'arcane_ward',actualResource:'mana',
+  learnedTechnique:{techniqueId:'arcane_ward',actualResource:'mana',...(variation?{personalVariation:variation.proof}:{}),
    resourceSpent:spent,noPhysicalForceOrImpactEnergyInferred:true},
   playerAction:{attempted:true,reachable:true,check},
   beastAction:{attempted:plan==='strike',reachable:reached,check:enemy},

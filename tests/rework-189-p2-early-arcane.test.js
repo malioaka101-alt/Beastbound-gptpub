@@ -308,7 +308,7 @@ A.throws(()=>P.permanent(removed),/Original earned early Arcane rites/);
 const tampered=structuredClone(s);tampered.table.powerPhysiology.arcane.candidateRites[1].source.check.roll=0;
 A.throws(()=>P.permanent(tampered),/Invalid original Arcane rite/);
 A.equal(Object.keys(s.table.arcaneTechniques||{}).length,0,'no learned spell by fiat');
-let candidateSparkVariant=null,candidateSparkEconomy=null,candidateSparkComposition;
+let candidateSparkVariant=null,candidateSparkEconomy=null,candidateSparkComposition,candidateWardComposition;
 // Actual earned native First Circle; no mandatory twelve-day course for
 // demonstrated capability. Clone to keep other original fixtures intact.
 {
@@ -470,6 +470,20 @@ const originalCircleCombat=structuredClone(s);
   A.deepEqual(Physical.readPlayer(x).contributions.arcane,P.permanent(x));
   console.log('P6 source-born player II and III: original architecture, one check, exact reserves and permanent historical body PASS');
 
+  {
+   const z=structuredClone(x),Self=require('../rules/self-taught-basic-techniques'),Ward=require('../rules/arcane-ward'),Design=require('../rules/creation-design'),
+    phrase='The existing protective geometry is reconstructed and its longer stable bounded return is directly demonstrated without a living target.';
+   z.player.mana=z.player.maxMana;z.player.stamina=z.player.maxStamina;z.table.combatants.player.stamina=z.player.stamina;
+   z.player.arcane.coreStability=100;
+   const actorId=z.player.capabilityProfile.grouped.source.actorId;
+   const seed=()=>{for(let n=1;n<100000;n++)if(C.die({rngState:n},20)===20){z.rngState=n;return;}};
+   C.event(z,'story',phrase,{origin:Self.WITNESS,actorId,location:z.world.location,techniqueId:'arcane_ward',noLivingTargetOrDamage:true,actualUnassistedOrConsentedInstruction:true,controlledReturn:true,actualFormulaObservation:phrase,actualBoundedEffect:phrase,actualFailureLimit:phrase});
+   seed();A.equal(Ward.study(z,{route:'capability',witnessIndex:z.log.length-1}).learned,true);
+   const d=Design.draft(z,{title:'Quiet Shelter',purpose:'Maintain a personally invented protective field over a longer witnessed interval.',medium:'technique',system:'arcane',function:'ward',magnitude:0,range:'self',area:'single',duration:'10min',novelty:'novel',wardProperties:{duration:'10min'}}),record=z.table.creationDesigns.records[d.id],base=Self.directLearned(z,'arcane_ward');
+   C.event(z,'story',phrase,{origin:Design.VARIANT_WITNESS,actorId,location:z.world.location,designId:d.id,designSourceHash:record.sourceHash,learnedSeal:base.attemptSeal,mode:'composed',wardProperties:{duration:'10min'},actualPracticeMinutes:9,noLivingTargetOrDamage:true,controlledReturn:true,noSecondTechnique:true,actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase});
+   seed();const before=z.player.mana,trial=Design.developPersonal(z,{id:d.id,witnessIndex:z.log.length-1,minutes:9,approach:phrase});A.equal(trial.developed,true);A.equal(z.player.mana,before-3);A.equal(trial.classification.family,'defensive');
+   const known=Design.earnedPersonal(z,d.id);A.equal(known.candidateVariation.law.wardDurationMicroseconds,'600000000');candidateWardComposition={state:z,id:d.id,seal:known.candidateVariation.sourceSeal};
+  }
   const Rules=require('../rules'),matrixSeal=P.permanent(x).earnedMatrix.sourceSeal,
    prose='The original three channels sustain a measured feedback transition, interruption, safe isolation and controlled return.';
   const witness=(state,extra={})=>{
@@ -1249,6 +1263,17 @@ console.log('P2 actual early Arcane PASS: '+c.sessions+' core sessions, '+first.
       localCalibration:'This current low-energy natural impact has a witnessed specific ordinary light-wound reference.',
       lightWoundReference:Q.make('impact-work','600')}}});
    return {intent,witnessIndex:x.log.length-1};
+  }
+  {
+   const personal=candidateWardComposition,trained=structuredClone(personal.state),Design=require('../rules/creation-design');
+   for(let i=0;i<8&&(trained.player.mana<3||trained.player.stamina<2);i++)U.sleep(trained,{hours:8});
+   const q=findWild(trained).ready,args=observation(q),d=q.log[args.witnessIndex].details;
+   d.personalVariation={designId:personal.id,sourceSeal:personal.seal,actualModifiedDeliveryObservation:'The individually demonstrated longer protective field uses the same original self field interface.'};
+   const before=q.player.mana,out=Encounter.exchange(q,args);A.equal(out.wardEvent.durationMicroseconds,'600000000');A.equal(q.player.mana,before-out.wardEvent.resourceSpent);
+   A.equal(out.learnedTechnique.personalVariation.classification.family,'defensive');
+   if(out.wardEvent.cast&&out.wardEvent.active)A.equal(q.table.combatants.player.candidateWardExpiresAt.value,'600000000');
+   A.equal(Design.verifyArchivedVariation(q,q.battle.tacticalActions.rows[0],q.battle.tacticalOpening.source.started).sourceSeal,personal.seal);
+   A.equal(Encounter.sceneStatus(JSON.parse(JSON.stringify(q))).tactical.elapsed.value,'4000000');
   }
   for(let days=0;days<420&&!retained;days++){
    const q=structuredClone(original);

@@ -58,7 +58,7 @@ function textField(v,name,min=5,max=250){
 function input(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||
   Object.keys(raw).some(k=>!['title','purpose','medium','system','function',
-  'magnitude','range','area','duration','novelty','materials','researchId','target','strikeProperties'].includes(k)))
+  'magnitude','range','area','duration','novelty','materials','researchId','target','strikeProperties','wardProperties'].includes(k)))
   throw Error('Creation accepts only a proposed purpose and bounded mechanism, never invented rank, item stats, resources, DC or result');
  const p={
   title:textField(raw.title,'invention title',4,100),
@@ -75,6 +75,11 @@ function input(raw){
    !['arcane','meridian'].includes(p.system)||p.medium!=='technique'||p.function!=='strike'||p.magnitude!==0||p.range!=='close'||p.area!=='single'||p.duration!=='instant'||!['variant','novel'].includes(p.novelty))
    throw Error('Supported composable local strike properties require bounded damage and an explicit precision choice');
   p.strikeProperties={damage:x.damage,precision:x.precision};
+ }
+ if(raw.wardProperties!==undefined){
+  const x=raw.wardProperties;
+  if(!x||Object.keys(x).join('|')!=='duration'||!['10min','1hour'].includes(x.duration)||x.duration!==p.duration||p.strikeProperties||p.system!=='arcane'||p.medium!=='technique'||p.function!=='ward'||p.magnitude!==0||p.range!=='self'||p.area!=='single'||!['variant','novel'].includes(p.novelty))throw Error('Supported composed protective field requires its original self Ward and finite duration');
+  p.wardProperties={duration:x.duration};
  }
  if(raw.target!==undefined){
   // Targets are GM-authored proposals, not a fixed list of permissible
@@ -162,8 +167,8 @@ function sealedResearch(s,p,grade){
 function incompleteConcept(s,p){
  const required=['medium','system','function','magnitude','range','area','duration','novelty'];
  const omitted=required.filter(k=>p[k]===null);
- if(practicalTechnique&&p.strikeProperties){
-  try{const law=variantLaw({system:p.system},'composed',p.strikeProperties);budget={...budget,actualLocalTechniqueBudget:law.energy,additionalDeliveryStamina:law.extraStamina,classification:law.classification};
+ if(practicalTechnique&&compositionProperties(p)){
+  try{const law=variantLaw({system:p.system,techniqueId:p.wardProperties?'arcane_ward':undefined},'composed',compositionProperties(p));budget={...budget,actualLocalTechniqueBudget:law.energy,additionalDeliveryStamina:law.extraStamina,classification:law.classification};
    if((s.player[law.resource]??0)<law.energy)gaps.push('Actual available discipline reserve is below the composed activation cost');
    if(p.system==='arcane'&&status.stage<law.formula.minCircle)gaps.push('Current Circle cannot support the composed formula');
   }catch(e){gaps.push(e.message);}
@@ -329,7 +334,7 @@ function analysis(s,raw){
  // working effect, grants a technique or writes an item into inventory.
  const scope={medium:p.medium,system:p.system,function:p.function,
   magnitude:p.magnitude,range:p.range,area:p.area,duration:p.duration,
-  ...(p.target?{target:p.target}:{}),...(p.strikeProperties?{strikeProperties:p.strikeProperties}:{})};
+  ...(p.target?{target:p.target}:{}),...(p.strikeProperties?{strikeProperties:p.strikeProperties}:{}),...(p.wardProperties?{wardProperties:p.wardProperties}:{})};
  // Unfamiliar mechanisms cannot inherit an invented canonical grade,
  // mandatory fee, research DC or time schedule. Once a real effect family
  // is established, the ORIGINAL existing formulas can evaluate its scope.
@@ -552,11 +557,12 @@ function personalIdentity(s,system){
 // points, advanced-stage title, academic rank or new technique reserve.
 const VARIANT='candidate-personal-strike-variation-v2',VARIANT_WITNESS='gm-witnessed-personal-strike-variation-v2';
 const composedShape=p=>p.system==='arcane'&&p.medium==='technique'&&p.function==='strike'&&p.magnitude===0&&p.range==='close'&&p.area==='single'&&p.duration==='instant'&&p.novelty==='novel';
-const variantShape=p=>!!p.strikeProperties||composedShape(p)||['arcane','meridian'].includes(p.system)&&p.medium==='technique'&&p.function==='strike'&&p.magnitude===0&&p.range==='close'&&p.area==='single'&&p.duration==='instant'&&p.novelty==='variant';
+const compositionProperties=p=>p.strikeProperties??p.wardProperties;
+const variantShape=p=>!!compositionProperties(p)||composedShape(p)||['arcane','meridian'].includes(p.system)&&p.medium==='technique'&&p.function==='strike'&&p.magnitude===0&&p.range==='close'&&p.area==='single'&&p.duration==='instant'&&p.novelty==='variant';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),safeInt=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function variantRoot(s,p){
  if(s.mechanicsVersion!==2||!variantShape(p))throw Error('An original bounded basic strike variation is required');
- const arc=p.system==='arcane',id=arc?'arcane_spark':'qi_strike',learned=arc?require('./self-taught-basic-techniques').directLearned(s,id):require('./meridian-qi-strike').candidateLearned(s);
+ const arc=p.system==='arcane',id=p.wardProperties?'arcane_ward':arc?'arcane_spark':'qi_strike',learned=arc?require('./self-taught-basic-techniques').directLearned(s,id):require('./meridian-qi-strike').candidateLearned(s);
  if(!learned?.attemptSeal||learned.route!=='capability')throw Error('Actually demonstrated original personal strike required');
  return {techniqueId:id,learnedSeal:learned.attemptSeal,learnedMinute:learned.learnedAtMinute,system:p.system};
 }
@@ -564,13 +570,20 @@ function variantWitness(s,w,d,root,minute,actor){
  const z=w?.details,clock={world:{minutes:minute}};
  return w?.type==='story'&&w.day===E.day(clock)&&w.time===E.clock(clock)&&prose(w.text)&&z?.origin===VARIANT_WITNESS&&
   z.actorId===actor&&z.designId===d.id&&z.designSourceHash===d.sourceHash&&z.learnedSeal===root.learnedSeal&&
-  E.LOCATIONS[z.location]&&(d.proposal.strikeProperties?z.mode==='composed'&&eq(z.strikeProperties,d.proposal.strikeProperties)&&safeInt(z.actualPracticeMinutes,1,120):(composedShape(d.proposal)?z.mode==='economy':['precision','impact'].includes(z.mode))&&
+  E.LOCATIONS[z.location]&&(compositionProperties(d.proposal)?z.mode==='composed'&&eq(z.strikeProperties??z.wardProperties,compositionProperties(d.proposal))&&safeInt(z.actualPracticeMinutes,1,120):(composedShape(d.proposal)?z.mode==='economy':['precision','impact'].includes(z.mode))&&
   (['precision','impact'].includes(d.proposal.target)?z.mode===d.proposal.target:true))&&
   z.noLivingTargetOrDamage===true&&z.controlledReturn===true&&z.noSecondTechnique===true&&
   prose(z.actualModification)&&prose(z.actualCountertest)&&prose(z.actualFailureLimit);
 }
 function variantLaw(root,mode,properties){
  const arc=root.system==='arcane';
+ if(mode==='composed'&&root.techniqueId==='arcane_ward'){
+  if(!arc||!properties||Object.keys(properties).join('|')!=='duration'||!['10min','1hour'].includes(properties.duration))throw Error('Actual supported finite protective composition required');
+  const original=require('./arcane-ward').FORM,formula=B.spellCost({...original,duration:properties.duration}),base=B.spellCost(original);
+  return {resource:'mana',skill:'arcana',attribute:'int',energy:formula.mana,stamina:1,baseDC:15+B.effectGrade(0,{trivial:true})+Math.max(0,formula.complexity-base.complexity),mode,
+   extraEnergy:formula.mana-base.mana,modifierDelta:0,damageDelta:0,extraStamina:0,properties:{...properties},formula,
+   wardDurationMicroseconds:properties.duration==='10min'?'600000000':'3600000000',classification:{family:'defensive',delivery:'self-field',effectMagnitude:0,effectGrade:B.effectGrade(0),notAProgressionRank:true}};
+ }
  if(mode==='composed'){
   if(!['arcane','meridian'].includes(root.system)||!properties||Object.keys(properties).sort().join('|')!=='damage|precision'||!safeInt(properties.damage,4,9)||typeof properties.precision!=='boolean')throw Error('Actual bounded composed strike properties required');
   // Combine existing source cost laws and the already exercised precision
@@ -622,7 +635,7 @@ function replayVariant(s,d,p){
   !Array.isArray(rec.attempts)||rec.attempts.length<1||rec.attempts.length>480)throw Error('Unverified personal strike variation record');
  let last=Math.max(d.source.finishedAtMinute,root.learnedMinute),earned=null;const used=new Set();
  for(const row of rec.attempts){
-  const q=row?.source,law=variantLaw(root,q?.witness?.details?.mode,p.strikeProperties),duration=p.strikeProperties?q?.witness?.details?.actualPracticeMinutes:15;
+  const q=row?.source,law=variantLaw(root,q?.witness?.details?.mode,compositionProperties(p)),duration=compositionProperties(p)?q?.witness?.details?.actualPracticeMinutes:15;
   if(!q||earned||row.seal!==hash(q)||q.origin!==VARIANT||q.actorId!==actor||q.designId!==d.id||q.proposalHash!==d.proposalHash||
    !eq(q.root,root)||!eq(q.law,law)||!safeInt(q.startedMinute,last,s.world.minutes)||q.finishedMinute!==q.startedMinute+duration||q.finishedMinute>s.world.minutes||
    !variantWitness(s,q.witness,d,root,q.startedMinute,actor)||typeof q.approach!=='string'||q.approach.trim().length<12||q.approach.length>500||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
@@ -659,11 +672,11 @@ function developVariant(s,{id,witnessIndex,minutes=15,approach,guidanceId,mentor
   const {d,p}=originalDesign(t,id),root=variantRoot(t,p),actor=t.player.capabilityProfile?.grouped?.source?.actorId,start=t.world.minutes,
    w=Number.isInteger(witnessIndex)?structuredClone(t.log[witnessIndex]):null,body=t.table?.combatants?.player,pc=t.player,
    rec=d.personalDevelopment;
-  if(Object.keys(extra).length||(p.strikeProperties?(!safeInt(minutes,1,120)||minutes!==w?.details?.actualPracticeMinutes||mentorWitnessIndex!==undefined):minutes!==15)||typeof approach!=='string'||approach.trim().length<12||approach.length>500||
+  if(Object.keys(extra).length||(compositionProperties(p)?(!safeInt(minutes,1,120)||minutes!==w?.details?.actualPracticeMinutes||mentorWitnessIndex!==undefined):minutes!==15)||typeof approach!=='string'||approach.trim().length<12||approach.length>500||
    t.battle||t.encounter||t.table?.activeTacticalPursuit||!actor||!variantWitness(t,w,d,root,start,actor)||w.details.location!==t.world.location||
    (rec&&(replayVariant(t,d,p)||rec.attempts.length>=480||rec.attempts.some(x=>x.source.witnessHash===hash(w))||rec.attempts.at(-1).source.finishedMinute>start))||
    start<Math.max(d.source.finishedAtMinute,root.learnedMinute))throw Error('Current safe personal modification and fresh source witness required');
-  const law=variantLaw(root,w.details.mode,p.strikeProperties);
+  const law=variantLaw(root,w.details.mode,compositionProperties(p));
   if(law.mode==='composed')assertCompositionCapacity(t,root,law);
   const native=law.formula?require('./self-taught-basic-techniques').directKnowledgeProfile(t,root.techniqueId):root.system==='arcane'?require('./arcane-spark').attackProfile(t,root.techniqueId):require('./meridian-qi-strike').attackProfile(t,root.techniqueId);
   if(!body||body.status!=='ok'||!eq(body.wounds,[0,0,0])||body.ward||pc.conditions?.length||body.stamina!==pc.stamina||
@@ -972,19 +985,19 @@ function combatPersonal(s,id,intent,nativeProfile){
 function tacticalVariationProof(s,d,intent,minute){
  const choice=d?.personalVariation;
  if(choice===undefined)return null;
- if(s.mechanicsVersion!==2||!['cast_spark','qi_strike'].includes(intent)||!choice||
+ if(s.mechanicsVersion!==2||!['cast_spark','qi_strike','cast_ward'].includes(intent)||!choice||
   Object.keys(choice).sort().join('|')!=='actualModifiedDeliveryObservation|designId|sourceSeal'||
   !prose(choice.actualModifiedDeliveryObservation))
   throw Error('A witnessed exact personal strike variation is required');
  const e=earnedPersonal(s,choice.designId),v=e.candidateVariation,
-  technique=intent==='cast_spark'?'arcane_spark':'qi_strike';
+  technique=intent==='cast_ward'?'arcane_ward':intent==='cast_spark'?'arcane_spark':'qi_strike';
  if(!v||!v.executionAvailable||v.sourceSeal!==choice.sourceSeal||
   e.characterBasis.source.techniqueId!==technique||d.verifiedTechniqueId!==technique||
   !safeInt(v.learnedAtMinute,0,minute))
   throw Error('The earned personal variation must match the original learned strike and precede this encounter');
  return {id:e.id,name:e.name,mode:v.law.mode,sourceSeal:v.sourceSeal,learnedSeal:v.learnedSeal,
   learnedAtMinute:v.learnedAtMinute,techniqueId:technique,extraEnergy:v.law.extraEnergy,extraStamina:v.law.extraStamina??1,
-  modifierDelta:v.law.modifierDelta,damageDelta:v.law.damageDelta,...(v.law.formula?{formula:v.law.formula}:{}),...(v.law.properties?{properties:v.law.properties,classification:v.law.classification}:{}),noExtraActionOrRoll:true};
+  modifierDelta:v.law.modifierDelta,damageDelta:v.law.damageDelta,...(v.law.formula?{formula:v.law.formula}:{}),...(v.law.properties?{properties:v.law.properties,classification:v.law.classification}:{}),...(v.law.wardDurationMicroseconds?{wardDurationMicroseconds:v.law.wardDurationMicroseconds}:{}),noExtraActionOrRoll:true};
 }
 function tacticalVariation(s,d,intent,native,body){
  const proof=tacticalVariationProof(s,d,intent,s.battle.tacticalOpening.source.started);
@@ -997,10 +1010,27 @@ function tacticalVariation(s,d,intent,native,body){
  return {proof,profile:{...native,modifier:native.modifier+proof.modifierDelta,damage:native.damage+proof.damageDelta,
   ...(spark?{manaCost:cost+proof.extraEnergy,...(proof.formula?{castingDC:proof.formula.castingDC}:{})}:{qiCost:cost+proof.extraEnergy})}};
 }
+// Same learned composition proof, distinct existing protective effect owner.
+function wardVariation(s,d){
+ const proof=tacticalVariationProof(s,d,'cast_ward',s.battle.tacticalOpening.source.started);
+ if(!proof)return null;
+ const e=earnedPersonal(s,proof.id);
+ assertCompositionCapacity(s,e.characterBasis.source,e.candidateVariation.law);
+ const base=require('./self-taught-basic-techniques').directKnowledgeProfile(s,'arcane_ward');
+ if(!proof.wardDurationMicroseconds||!safeInt(s.player.mana,proof.formula.mana,1000000000))
+  throw Error('Actual composed protective field and sufficient Mana required');
+ return {proof,profile:{...base,manaCost:proof.formula.mana,castingDC:proof.formula.castingDC}};
+}
 function verifyArchivedVariation(s,row,minute){
  const r=row.source,d=r.witness.details,proof=tacticalVariationProof(s,d,r.intent,minute),t=r.result?.learnedTechnique,
   saved=t?.personalVariation;
  if(!proof){if(saved!==undefined)throw Error('Archived personal variation has no witnessed original source');return null;}
+ if(r.intent==='cast_ward'){
+  const check=r.result.playerAction?.check,w=r.result.wardEvent,cost=check?.degree==='setback'?Math.floor(proof.formula.mana/2):proof.formula.mana;
+  if(!eq(saved,proof)||!check||t.techniqueId!=='arcane_ward'||t.actualResource!=='mana'||t.resourceSpent!==cost||w?.resourceSpent!==cost||w.cast!==check.success||w.durationMicroseconds!==proof.wardDurationMicroseconds||r.result.playerCost!==0)
+   throw Error('Archived composed protective field cost or duration differs');
+  return proof;
+ }
  const spark=r.intent==='cast_spark',maximum=(spark?2:3)+proof.extraEnergy,
   cost=spark&&t?.fizzle==='setback'?Math.floor(maximum/2):maximum;
  if(!eq(saved,proof)||t.techniqueId!==proof.techniqueId||t.actualResource!==(spark?'mana':'qi')||
@@ -1011,6 +1041,6 @@ function verifyArchivedVariation(s,row,minute){
  return proof;
 }
 
-module.exports={ORIGIN,PERSONAL_ORIGIN,VARIANT,VARIANT_WITNESS,variantLaw,tacticalVariation,tacticalVariationProof,verifyArchivedVariation,FUNCTIONS,SYSTEMS,input,analysis,evaluate,draft,status,
+module.exports={ORIGIN,PERSONAL_ORIGIN,VARIANT,VARIANT_WITNESS,variantLaw,tacticalVariation,tacticalVariationProof,wardVariation,verifyArchivedVariation,FUNCTIONS,SYSTEMS,input,analysis,evaluate,draft,status,
  personalStatus,developPersonal,earnedPersonal,personalForUse,usePersonal,revertPersonal,combatPersonal,
  _debug:{hash,attained,arcaneBudget,sealedResearch}};
