@@ -10,10 +10,53 @@ const keys={gates:'originalMeridianGates',sea:'originalMeridianSea',web:'origina
 const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const rows=p=>Object.values(keys).flatMap(k=>(p[k]?.rests||[]).filter(x=>x.source.origin===ORIGIN)).sort((a,b)=>a.source.completedMinute-b.source.completedMinute);
 const end=q=>q.startMinute+q.actualMinutes;
+// Advanced structural self-regulation uses the original earned formation,
+// actual route/tissue/environment, and stage-specific working economics.
+// These are bounded internal exercises, not new techniques or Domain effects.
+const ADVANCED=Object.freeze({intent:6,physique:7,resonance:7,domain:8,constitution:9});
+function advancedScope(p,d,minute,owner){
+ const stage=ADVANCED[d.application],r=p.originalMeridianAdvanced,a=r?.achieved?.[stage],
+  form=r?.sessions?.find(x=>x.seal===a?.originalSourceHash),q=form?.source;
+ if(owner!=='advanced'||!a||!form||form.seal!==hash(q)||!q.accepted||!q.formed||q.target!==stage||
+  q.stageAfter!==stage||a.completedMinute!==end(q)||end(q)>minute||d.advancedFormationSeal!==form.seal||
+  d.gate!==undefined||!prose(d.actualAdvancedControlObservation)||d.noNewStructureOrExternalEffect!==true)return null;
+ const route=p.originalMeridianWeb?.routes?.find(x=>x.originalMapSourceHash===a.originalRouteHash);
+ if(!route||d.routeId!==route.id||q.originalRouteHash!==a.originalRouteHash)return null;
+ const local=anatomy(p,{application:'route',routeId:route.id,pressure:d.pressure},minute,owner);
+ if(!local)return null;
+ const extra={};
+ if(d.application==='intent'){
+  if(!prose(d.actualIntentContinuityObservation)||d.noSeparateIntentProjection!==true)return null;
+ }else if(d.application==='physique'||d.application==='resonance'){
+  if(d.tissue!==a.originalTissue||!prose(d.actualLivingTissueResponseObservation)||d.noTissueGrowthOrHealing!==true)return null;
+  extra.tissue=a.originalTissue;
+  if(d.application==='resonance'){
+   const x=a.resonance,rr=r.sessions.find(v=>v.seal===x?.sourceSeal),z=rr?.source;
+   if(!x||!rr||rr.seal!==hash(z)||!z.accepted||!z.check?.success||z.action!=='resonance'||
+    x.completedMinute!==end(z)||end(z)>minute||x.physiqueSeal!==form.seal||x.routeSeal!==a.originalRouteHash||
+    x.tissue!==a.originalTissue||d.resonanceSeal!==x.sourceSeal||!prose(d.actualResonantReturnObservation))return null;
+   extra.resonanceSeal=x.sourceSeal;
+  }
+ }else if(d.application==='domain'){
+  if(d.location!==a.physicalSite||d.radiusMetres!==a.radiusMetres||d.environmentBiome!==a.environmentalBiome||
+   !prose(d.actualBoundaryStabilityObservation)||d.noPeopleTerritoryOrEnvironmentControlled!==true)return null;
+  Object.assign(extra,{physicalSite:a.physicalSite,radiusMetres:a.radiusMetres,environmentalBiome:a.environmentalBiome});
+ }else if(d.application==='constitution'){
+  if(d.tissue!==a.originalTissue||!prose(d.actualMetabolicRegulationObservation)||d.noHealingOrImmortalityClaim!==true)return null;
+  extra.tissue=a.originalTissue;
+ }
+ const law=require('./meridian-shared-original-advanced').law(stage,{kind:'practice',load:route.load,
+  radius:stage===8?a.radiusMetres:3,stability:a.formationStability,minutes:15});
+ return {application:d.application,stage,routeId:route.id,...extra,
+  sourceSeals:[...new Set([form.seal,a.originalMapSourceHash,...local.sourceSeals,...(extra.resonanceSeal?[extra.resonanceSeal]:[])])],
+  baseDC:law.dc,attribute:law.attribute,baseQi:law.qiSpent,baseStamina:law.staminaSpent};
+}
 function anatomy(p,d,minute,owner){
- if(!d||!['gate','sea','route','circuit','qi-strike'].includes(d.application)||!int(d.pressure,1,3))return null;
+ if(!d||!['gate','sea','route','circuit','qi-strike',...Object.keys(ADVANCED)].includes(d.application)||!int(d.pressure,1,3))return null;
  if(d.application!=='circuit'&&d.circuitRouteIds!==undefined)return null;
  if(d.application!=='sea'&&d.seaFormationSeal!==undefined)return null;
+ if(Object.hasOwn(ADVANCED,d.application))return advancedScope(p,d,minute,owner);
+ if(d.advancedFormationSeal!==undefined||d.resonanceSeal!==undefined)return null;
  const gates=p.originalMeridianGates?.gates||[],sessions=p.originalMeridianGates?.sessions||[];
  const proof=n=>{const g=gates[n-1],row=sessions.find(x=>x.seal===g?.sourceHash);return g&&row&&row.source.gateOpened&&row.source.gateNumber===n&&row.source.openedQuality===g.quality&&end(row.source)<=minute?g:null;};
  if(d.application==='qi-strike'){
@@ -139,11 +182,11 @@ function plan(p,q,energy,history){
  const form=pattern(d);if(form===false)return null;
  const v=mastery(history,scope,q.startMinute);if(form&&(!v.currentlyApplicable||v.degree<5))return null;
  const traversals=scope.application==='circuit'?scope.legs.length:1,
-  baseQi=(form?form.load:d.pressure)*traversals+1,control=v.currentlyApplicable&&d.pressure<=v.verifiedPressure?{sourceSeals:v.currentSourceSeals,overheadSaved:1}:null;
+  baseQi=(form?form.load:d.pressure)*traversals+(scope.baseQi??1),control=v.currentlyApplicable&&d.pressure<=v.verifiedPressure?{sourceSeals:v.currentSourceSeals,overheadSaved:1}:null;
  // Only one unit of local exercise overhead; actual circulated pressure
  // remains paid. No effect on other techniques, reserves or gate quality.
  const D=require('./situational-difficulty');
- return {dc:D.derive(scope.baseDC+d.pressure+(form?form.reversals:0),D.forActor(d,'operation')).dc,qiSpent:baseQi-(control?.overheadSaved??0),staminaSpent:1,control};
+ return {dc:D.derive(scope.baseDC+d.pressure+(form?form.reversals:0),D.forActor(d,'operation')).dc,qiSpent:baseQi-(control?.overheadSaved??0),staminaSpent:scope.baseStamina??1,control};
 }
 function witnessValid(q,p){
  const w=q.witness,d=w?.details,E=require('../engine');
@@ -164,10 +207,10 @@ function replay(s,p,row,owner,energy,previousEnd){
  !eq(q.energyBefore,energy)||!int(q.staminaBefore,1,q.maxStamina)||!eq(q.woundsBefore,[0,0,0]))return null;
  const history=rows(p).filter(x=>x.source.completedMinute<=q.startMinute);
  if(rows(p).filter(x=>x.source.witnessHash===q.witnessHash).length>1)return null;
- const sp=plan(p,q,energy,history);if(!sp||energy.currentQi<sp.qiSpent||!eq(q.control,sp.control))return null;
+ const sp=plan(p,q,energy,history);if(!sp||q.staminaBefore<sp.staminaSpent||energy.currentQi<sp.qiSpent||!eq(q.control,sp.control))return null;
  const skill=require('./independent-candidate-skills').timeline(p).before('cultivation',q.startMinute),rng={rngState:q.rngBefore},choice=C.die(rng,100),accepted=choice<=q.chance;
  if(q.choice!==choice||q.accepted!==accepted||q.actualMinutes!==(accepted?15:5)||q.candidateSkillRank!==skill.rank)return null;
- const check=accepted?C.resolvedCheck(C.die(rng,20),Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2)+2*skill.rank,sp.dc):null;
+ const check=accepted?C.resolvedCheck(C.die(rng,20),Math.floor((p.mechanicalFoundation.baselineAttributes[q.scope.attribute??'wis']-10)/2)+2*skill.rank,sp.dc):null;
  const cost=accepted?sp.qiSpent:0,sta=accepted?sp.staminaSpent:0,after={...energy,currentQi:energy.currentQi-cost};
  if(accepted){if(!eq(q.skillBefore,skill))return null;require('../engine').applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillAfter,skill))return null;}
  else if(q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
@@ -186,10 +229,10 @@ function work(s,{actorId,witnessIndex,...extra}={}){
  const q={origin:ORIGIN,owner,actorId,individualOriginHash:p.originHash,originalCombatEntrySeal:b.npcOrigin.seal,site,shift:structuredClone(present.presence),day,startMinute:minute,witness,witnessHash:hash(witness),scope,energyBefore:structuredClone(r.energy),personality:p.personality,fatigue:p.fatigue,chance:require('../world/independent-offscreen-meridian').chance(p),rngBefore:p.rngState,staminaBefore:b.stamina,maxStamina:b.maxStamina,woundsBefore:[...b.wounds]};
  const skill=Skills.at(p,'meridian',minute);q.candidateSkillRank=skill.rank;
  const sp=plan(p,q,r.energy,history);
- if(!sp||!witnessValid(q,p)||minute<previous||history.some(x=>x.source.witnessHash===q.witnessHash)||(r.rests||[]).length>=480||b.stamina<1||r.energy.currentQi<sp.qiSpent)throw Error('Bounded measured circulation, opened anatomy, actual flow and sufficient Qi required');
+ if(!sp||!witnessValid(q,p)||minute<previous||history.some(x=>x.source.witnessHash===q.witnessHash)||(r.rests||[]).length>=480||b.stamina<sp.staminaSpent||r.energy.currentQi<sp.qiSpent)throw Error('Bounded measured circulation, opened anatomy, actual flow and sufficient Qi required');
  q.choice=C.die(p,100);q.accepted=q.choice<=q.chance;q.actualMinutes=q.accepted?15:5;q.completedMinute=minute+q.actualMinutes;q.completedDay=Math.floor(q.completedMinute/1440);q.control=sp.control;
  q.check=null;q.qiSpent=0;
- if(q.accepted){const result=C.check(s,{modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2)+2*skill.rank,dc:sp.dc,independentRngOwner:p,privateDisplay:true,label:'Original individual bounded Meridian circulation'});q.check=C.resolvedCheck(result.roll,result.modifier,result.dc);q.qiSpent=sp.qiSpent;b.stamina--;q.skillBefore=structuredClone(skill);E.applySkillPractice(skill,q.check.success?2:1,Math.floor(day/6));q.skillAfter=structuredClone(skill);if(q.check.degree==='severe failure')require('./combat').harm(s,b,2);}
+ if(q.accepted){const result=C.check(s,{modifier:Math.floor((p.mechanicalFoundation.baselineAttributes[q.scope.attribute??'wis']-10)/2)+2*skill.rank,dc:sp.dc,independentRngOwner:p,privateDisplay:true,label:'Original individual bounded Meridian circulation'});q.check=C.resolvedCheck(result.roll,result.modifier,result.dc);q.qiSpent=sp.qiSpent;b.stamina-=sp.staminaSpent;q.skillBefore=structuredClone(skill);E.applySkillPractice(skill,q.check.success?2:1,Math.floor(day/6));q.skillAfter=structuredClone(skill);if(q.check.degree==='severe failure')require('./combat').harm(s,b,2);}
  q.rngAfter=p.rngState;q.staminaAfter=b.stamina;q.woundsAfter=[...b.wounds];q.energyAfter={...r.energy,currentQi:r.energy.currentQi-q.qiSpent};
  (r.rests||=[]).push({source:q,seal:hash(q)});r.energy=structuredClone(q.energyAfter);
  E.advance(s,q.actualMinutes);World.finalizeTime(s,minute);
