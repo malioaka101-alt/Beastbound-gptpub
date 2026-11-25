@@ -1159,6 +1159,7 @@ function chooseOriginalArmedBeastStrike(s,actorId,techniqueId=null){
    physicalEntrySeal:human.npcOrigin.seal,
    originalPaidWeaponSourceHash:source?.originalSourceHash??null,
    ...(spell?{techniqueId,originalTechniqueSourceHash:spell.source,
+    ...(spell.preparedVariation?{preparedVariation:spell.preparedVariation,staminaAtChoice:human.stamina}:{}),
     personality:p.personality,fatigue:p.fatigue,predatoryThreat:f.enemyBehavior.style==='predatory',
     ...(ward?{protectiveInterposition:true}:{})}:{}),
    beastId:f.beastId,battleStartedAt:f.startedAt,round:f.round,

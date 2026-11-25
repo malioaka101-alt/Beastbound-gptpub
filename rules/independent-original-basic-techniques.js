@@ -164,27 +164,43 @@ function privateVariations(s,p){
 // personal formula is a fallback when the normal spell is unaffordable, not
 // a free ability or a second action. Replay supplies the historical balance;
 // live selection supplies the verified current balance from the same owner.
-function castTerms(history,id,source,minute,stage,available,candidate){
+function castTerms(history,id,source,minute,stage,available,candidate,prepared=null){
  const learned=history.find(x=>x.seal===source),q=learned?.source,
   usable=(r)=>!!r&&r.seal===hash(r.source)&&r.source.origin===ORIGIN&&
    r.source.techniqueId===id&&r.source.learned===true&&int(r.source.endMinute,0,minute)&&
    (r.source.studyDay===Self.DAYS||candidate&&r.source.capabilityProtocol===1);
  if(!usable(learned))return null;
  const {form,spec}=formula(id),capacity=Build.arcaneProfile(stage);
- let law=spec,damage=form.damage,variationMode;
+ let law=spec,damage=form.damage,variationMode,modifierDelta=0,extraStamina=0;
+ if(prepared!==null&&(!candidate||id!=='arcane_spark'||
+  !['precision','impact','economy'].includes(prepared.mode)||q.variationMode!==prepared.mode||
+  !int(prepared.stamina,0,100000)))return null;
  if(q.variationMode!==undefined){
-  if(!candidate||id!=='arcane_spark'||q.variationMode!=='economy'||available>=spec.mana)return null;
+  if(!candidate||id!=='arcane_spark'||!['precision','impact','economy'].includes(q.variationMode)||
+   (prepared===null&&(q.variationMode!=='economy'||available>=spec.mana)))return null;
   const base=history.find(x=>x.seal===q.baseTechniqueSeal);
   if(!usable(base)||base.source.variationMode!==undefined||base.source.endMinute>q.startMinute||
-   !eq(q.variationLaw,variationLaw('economy')))return null;
-  law=q.variationLaw.formula;damage=form.damage+q.variationLaw.damageDelta;variationMode='economy';
+   !eq(q.variationLaw,variationLaw(q.variationMode)))return null;
+  const variant=q.variationLaw;
+  variationMode=variant.mode;damage=form.damage+variant.damageDelta;modifierDelta=variant.modifierDelta;
+  extraStamina=variant.extraStamina??1;
+  law=variant.formula??{...spec,mana:spec.mana+variant.extraEnergy};
+  if(prepared!==null&&prepared.stamina<extraStamina)return null;
  }
  if(!int(available,law.mana)||capacity.maxComplexity<law.complexity||capacity.loadTolerance<law.load)return null;
  return {castingDC:law.castingDC,manaCost:law.mana,
   ...(id==='arcane_spark'?{damage,offM:form.magnitude,nonlethal:true}:{wardSteps:3,wardMagnitude:form.magnitude}),
-  ...(variationMode?{variationMode}:{})};
+  ...(variationMode?{variationMode}:{}),
+  ...(prepared!==null?{preparedVariation:prepared.mode,modifierDelta,extraStamina}:{})};
 }
-function selectCastTerms(history,id,minute,stage,available,candidate){
+function selectCastTerms(history,id,minute,stage,available,candidate,prepared=null){
+ // Explicit independently readied variation: do not silently substitute
+ // another spell when the witnessed form is unaffordable or unknown.
+ if(prepared!==null){
+  const selected=history.find(x=>x.source.techniqueId===id&&x.source.variationMode===prepared.mode&&x.source.learned===true);
+  const terms=selected&&castTerms(history,id,selected.seal,minute,stage,available,candidate,prepared);
+  return terms?{source:selected.seal,...terms}:null;
+ }
  const base=history.find(x=>x.source.techniqueId===id&&x.source.variationMode===undefined&&x.source.learned===true&&
   (x.source.studyDay===Self.DAYS||candidate&&x.source.capabilityProtocol===1));
  const normal=base&&castTerms(history,id,base.seal,minute,stage,available,candidate);
@@ -199,10 +215,14 @@ function selectCastTerms(history,id,minute,stage,available,candidate){
 function profile(s,p,id){
  const v=require('./independent-arcane-external-mana').techniqueAccount(s,p)?.v;
  if(!v)throw Error('No verified originally learned independent Arcane form');
- const terms=selectCastTerms(rows(p),id,s.world.minutes,v.stage,v.mana,s.mechanicsVersion===2);
+ const readied=s.mechanicsVersion===2&&id==='arcane_spark'?['precision','impact','economy'].filter(mode=>
+  s.chatRuntime?.scene?.includes(p.name+' prepares Arcane Spark beside the player ('+mode+')')):[];
+ if(readied.length>1)throw Error('Only one independently readied Spark form can be committed');
+ const prepared=readied.length?{mode:readied[0],stamina:s.table?.combatants?.['npc_'+p.id]?.stamina}:null;
+ const terms=selectCastTerms(rows(p),id,s.world.minutes,v.stage,v.mana,s.mechanicsVersion===2,prepared);
  if(!terms)throw Error('Actual Arcane capacity, learned form and Mana are required');
  return {techniqueId:id,route:'independent',...terms,
-  modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(s.mechanicsVersion===2?2*require('./independent-candidate-skills').at(p,'arcane',s.world.minutes).rank:0),
+  modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(s.mechanicsVersion===2?2*require('./independent-candidate-skills').at(p,'arcane',s.world.minutes).rank:0)+(terms.modifierDelta||0),
   noAutomaticCombatAction:true};
 }
 module.exports={ORIGIN,rows,plan,formula,practical,verifyRow,afterDaily,privateStatus,privateVariations,castTerms,selectCastTerms,profile};

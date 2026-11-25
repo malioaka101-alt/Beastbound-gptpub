@@ -207,3 +207,28 @@ console.log('Early Arcane technique journal carries prior learning and exact sha
  A.equal(JSON.stringify(history),snapshot);
 }
 console.log('Independent economical Spark selects only an actually learned original formula at its historical affordable balance; original cost and single-roll setback law retained');
+
+// Prepared forms use the same original personal variation law as the
+// player; explicitly readying a form is not permission to invent it.
+{
+ const Study=require('../rules/independent-original-basic-techniques'),Design=require('../rules/creation-design'),Mana=require('../rules/independent-arcane-external-mana'),crypto=require('node:crypto');
+ const seal=source=>({source,seal:crypto.createHash('sha256').update(JSON.stringify(source)).digest('hex')});
+ const base=seal({origin:Study.ORIGIN,techniqueId:'arcane_spark',capabilityProtocol:1,studyDay:1,learned:true,startMinute:100,endMinute:220});
+ const variations=['precision','impact','economy'].map((mode,i)=>seal({...base.source,startMinute:300+i*150,endMinute:420+i*150,variationMode:mode,variationLaw:Design.variantLaw({system:'arcane'},mode),baseTechniqueSeal:base.seal}));
+ const history=[base,...variations],snapshot=JSON.stringify(history);
+ const select=(mode,energy,stamina,minute=720,candidate=true)=>Study.selectCastTerms(history,'arcane_spark',minute,1,energy,candidate,{mode,stamina});
+ const precision=select('precision',3,1),impact=select('impact',3,1),economy=select('economy',3,0);
+ A.equal(precision.source,variations[0].seal);A.equal(precision.damage,6);A.equal(precision.modifierDelta,1);
+ A.equal(impact.source,variations[1].seal);A.equal(impact.damage,7);A.equal(impact.modifierDelta,0);
+ for(const terms of [precision,impact]){A.equal(terms.manaCost,3);A.equal(terms.castingDC,12);A.equal(terms.extraStamina,1);}
+ A.equal(economy.damage,4);A.equal(economy.manaCost,1);A.equal(economy.castingDC,11);A.equal(economy.extraStamina,0);
+ A.equal(select('impact',2,1),null);A.equal(select('precision',3,0),null);A.equal(select('impact',3,1,419),null);
+ A.equal(select('precision',3,1,720,false),null);A.equal(select('invented',3,5),null);
+ A.equal(Study.castTerms(history,'arcane_spark',precision.source,720,1,3,true,{mode:'impact',stamina:1}),null);
+ A.equal(Study.castTerms(history,'arcane_spark',precision.source,720,1,3,true),null);
+ A.equal(Study.selectCastTerms(history,'arcane_spark',720,1,3,true).source,base.seal);
+ A.equal(Mana.sparkCost(12,precision.modifierDelta,0,precision.manaCost,precision.castingDC),3);
+ A.equal(Mana.sparkCost(9,precision.modifierDelta,0,precision.manaCost,precision.castingDC),1);
+ A.equal(JSON.stringify(history),snapshot);
+}
+console.log('Explicitly independently readied Spark forms retain original learned source, cost, modifier and output; no forced or invented variant');

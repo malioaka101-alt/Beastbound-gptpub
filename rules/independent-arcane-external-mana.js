@@ -152,15 +152,18 @@ function validCast(s,p,row,owner,stage,before,capacity,previousEnd){
  const actualDraw=choiceRng.rngState/4294967296;
  if(choiceRng.rngState!==d.personalRngAfter||actualDraw!==d.originalPersonalDraw||
   d.sourceChance!==chance||actualDraw>=chance)return false;
- const terms=Study.castTerms(Study.rows(p),id,q.learnedSource,q.minute,stage,before,s.mechanicsVersion===2);
- if(!terms)return false;
+ const prepared=d.preparedVariation===undefined?null:{mode:d.preparedVariation,stamina:d.staminaAtChoice};
+ if(prepared===null&&d.staminaAtChoice!==undefined)return false;
+ const terms=Study.castTerms(Study.rows(p),id,q.learnedSource,q.minute,stage,before,s.mechanicsVersion===2,prepared);
+ if(!terms||prepared!==null&&(!int(q.staminaBefore,terms.extraStamina,100000)||
+  q.staminaBefore!==prepared.stamina||q.staminaAfter!==q.staminaBefore-terms.extraStamina))return false;
  // There cannot be a second cast at the same minute across Arcane owners.
  const copies=[...(p.originalEarlyDisciplinePreparation?.arcane?.manaRests||[]),...['second','matrix','higher'].flatMap(k=>ledger(p,k)?.sessions||[])]
   .filter(x=>[SPARK,WARD].includes(x.source?.purpose)&&x.source.minute===q.minute);
  if(copies.length>1)return false;
  if(!require('./independent-original-cross-coherence').castSupportValid(p,q))return false;
  const rng={rngState:q.rngBefore},roll=C.die(rng,20),
-  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(s.mechanicsVersion===2?2*require('./independent-candidate-skills').at(p,'arcane',q.minute).rank:0)+(q.hybridBonus||0);
+  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+(s.mechanicsVersion===2?2*require('./independent-candidate-skills').at(p,'arcane',q.minute).rank:0)+(q.hybridBonus||0)+(terms.modifierDelta||0);
  const margin=roll+modifier-q.penalty+C.naturalAdjustment(roll)-terms.castingDC;
  if(ward&&(!int(q.staminaBefore,0)||!int(q.staminaAfter,0)||
   q.wardFormed!==(margin>=0)||
@@ -187,7 +190,8 @@ function prepareCast(s,attackerId,choice,id){
   account=techniqueAccount(s,p),v=account.v;
  if(!int(account.lastEnd,0,s.world.minutes)||account.history.length>=(v.owner==='higher'?960:480)||
   account.history.some(x=>[SPARK,WARD].includes(x.source.purpose)&&x.source.minute===s.world.minutes)||
-  d.originalTechniqueSourceHash!==profile.source)
+  d.originalTechniqueSourceHash!==profile.source||d.preparedVariation!==profile.preparedVariation||
+  (profile.preparedVariation&&d.staminaAtChoice!==s.table.combatants[attackerId].stamina))
   throw Error('No unused original Arcane Spark resource slot');
  const support=id==='arcane_ward'?require('./independent-original-cross-coherence').support(p,s.world.minutes):{bonus:0,sourceSeal:null};
  return {p,v,account,profile,decision:d,decisionHash:choice.choiceSourceHash,rngBefore:p.rngState,support,
@@ -203,11 +207,14 @@ function recordCast(s,ctx,roll,penalty,amount,wardFormed=null){
    learnedSource:profile.source,decision,decisionHash,shift:structuredClone(p.shift),
    rngBefore,rngAfter:p.rngState,roll,modifier:profile.modifier+(support?.bonus||0),penalty,
    ...(support?.bonus?{hybridBonus:support.bonus,calibrationSeal:support.sourceSeal}:{}),
-   ...(ward?{wardFormed,staminaBefore,staminaAfter:body.stamina}:{}),
+   ...(ward?{wardFormed,staminaBefore,staminaAfter:body.stamina}:profile.preparedVariation?
+    {staminaBefore,staminaAfter:staminaBefore-profile.extraStamina}:{}),
    manaBefore:v.mana,capacity:v.capacity,amount,manaAfter:v.mana-amount,noSeparateReserve:true};
  const row={source,seal:hash(source)};
- if(!validCast(s,p,row,v.owner,v.stage,v.mana,v.capacity,minute))
+ if(profile.preparedVariation&&body.stamina!==staminaBefore||
+  !validCast(s,p,row,v.owner,v.stage,v.mana,v.capacity,minute))
   throw Error('Original basic Arcane resource expenditure failed replay');
+ if(profile.preparedVariation)body.stamina=source.staminaAfter;
  appendTechnique(p,account,row);
 }
 const prepareSpark=(s,id,choice)=>prepareCast(s,id,choice,'arcane_spark');
