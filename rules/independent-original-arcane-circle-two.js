@@ -34,11 +34,11 @@ function verify(s,p){
   first.source.target!=='circle1')return false;
  const candidate=s.mechanicsVersion===2;
  if(candidate?!H.validSeed(s,p,'arcane',r.candidateHandoff):r.candidateHandoff!==undefined)return false;
- let mana=candidate?r.candidateHandoff.balance:initialMana(),stability=initialStability,progress=0,
+ let mana=candidate?r.candidateHandoff.balance:initialMana(),stability=candidate?(r.candidateHandoff.stability??initialStability):initialStability,progress=0,
   completed=false,prevDay=first.source.day,
   previousEnd=candidate?r.candidateHandoff.minute:first.source.startMinute+first.source.actualMinutes;
  if(candidate&&r.sessions.length&&(r.sessions[0].source?.origin!==ORIGIN||r.sessions[0].source.startMinute!==previousEnd))return false;
- const priorNights=new Set();
+ const priorNights=new Set(),controlHistory=[];
  const body=s.table?.combatants?.['npc_'+p.id];
  if(!body?.npcOrigin?.seal)return false;
  const Offscreen=require('../world/independent-original-power-days'),
@@ -48,6 +48,11 @@ function verify(s,p){
   if(candidate&&q?.origin===H.NIGHT){
    if(row.seal!==hash(q)||!H.validNight(s,p,'arcane',q,previousEnd,priorNights,mana,Build.arcaneProfile(completed?2:1).mana,ORIGINAL_EIGHT_HOUR_MANA_RECOVERY))return false;
    mana=q.after;previousEnd=q.completedMinute;continue;
+  }
+  if(candidate&&q?.origin==='candidate-independent-arcane-structural-control-v1'){
+   const Control=require('./independent-arcane-structural-control'),state={stage:completed?2:1,energy:mana,stability,stages:{},controlOwner:'second',lastDay:prevDay,lastEnd:previousEnd};
+   if(!Control.validEarlier(s,p,row,state,controlHistory))return false;
+   mana=state.energy;stability=state.stability;prevDay=state.lastDay;previousEnd=state.lastEnd;controlHistory.push(row);continue;
   }
   const External=require('./independent-arcane-external-mana');
   if(candidate&&q?.origin!==ORIGIN&&!(q?.origin===External.ORIGIN&&q.purpose===External.PURPOSE))return false;
@@ -158,7 +163,7 @@ function ensureLedger(s,p,minute=null){
  const r={origin:ORIGIN,...(seed?{candidateHandoff:seed}:{}),
   originalFirstCircleSourceHash:p.originalArcaneCore.originalCircleOneSourceHash,
   sessions:[],integrity:0,manaRemaining:seed?.balance??initialMana(),
-  coreStability:initialStability,completed:false,lastAttemptDay:-1};
+  coreStability:seed?.stability??initialStability,completed:false,lastAttemptDay:-1};
  p.originalArcaneCircleTwo=r;
  if(!verify(s,p))throw Error('Original First Circle cannot initialise an unsupported Mana reserve');
  return r;
