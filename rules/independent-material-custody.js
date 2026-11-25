@@ -78,6 +78,7 @@ function authorIdentity(s,id){
  return id===playerId(s)?playerAuthor(s):manuscriptPerson(s,id);
 }
 function playerLearnedManuscript(s,id,mode,minute,seal,designId){
+ if(id==='cultivation_method'&&mode==='composed')return require('./cultivation-methods').historicalPlayer(s,designId,minute,seal);
  if(mode===null){
   if(designId!==undefined)return null;
   const known=id==='qi_strike'?require('./meridian-qi-strike').candidateLearned(s):
@@ -92,6 +93,10 @@ function playerLearnedManuscript(s,id,mode,minute,seal,designId){
   {originalSourceHash:seal,learnedAtMinute:v.learnedAtMinute,...(v.law.properties?{composition:structuredClone(v.law.properties)}:{})}:null;
 }
 function learnedManuscript(s,p,id,mode,minute,seal,historical=false){
+ if(id==='cultivation_method'&&mode==='composed'){
+  const known=require('./cultivation-methods').historicalIndependent(s,p,minute,seal),a=known?.method;
+  return known?{originalSourceHash:seal,learnedAtMinute:known.demonstratedMinute,composition:{system:a.system,target:a.target,order:a.order,name:'Independently demonstrated cultivation routine'}}:null;
+ }
  if(id==='soul_perception'&&mode==='composed')
   return require('./independent-original-higher-architectures').historicalSoulPerception(s,p,minute,seal);
  if(id==='rift_sense'&&mode==='composed')
@@ -475,6 +480,13 @@ function ownedManuscript(s,authorId,ownerId,id,minute=s.world.minutes){
  const a=replay(s,author,minute)?.manuscripts[id];
  return a?.ownerId===ownerId?structuredClone(a):null;
 }
+// Historical method acquisition must stop before future reciprocal pages.
+function historicalOwnedManuscript(s,authorId,ownerId,id,minute){
+ const author=authorIdentity(s,authorId);
+ if(!author||ownerId!==playerId(s)&&!manuscriptPerson(s,ownerId))return null;
+ const a=replay(s,author,minute,true)?.manuscripts[id];
+ return a?.ownerId===ownerId?structuredClone(a):null;
+}
 // Study only uses an exact page already physically acquired before the
 // chosen daily practice. No scan of unrelated power histories: first
 // filter by a real earlier transfer to this learner, then replay its owner.
@@ -484,7 +496,7 @@ function* independentStudyOptions(s,p,id,mode,minute,claimed){
   (claimed.authorId!==playerId(s)&&!/^emergent:person_[0-9]+$/.test(claimed.authorId))))return;
  const people=Realm.peek(s)?.emergentPeople?.people||{};
  const authors=claimed?[authorIdentity(s,claimed.authorId)]:[
-  ...Object.values(people),...(s.player.originalMaterialCustody?[playerAuthor(s)]:[])];
+  ...Object.values(people),...(s.player?.originalMaterialCustody?[playerAuthor(s)]:[])];
  for(const author of authors){
   if(!author||author.actorId===p.actorId||!author.originalMaterialCustody?.rows)continue;
   const rows=author.originalMaterialCustody.rows;
@@ -522,5 +534,5 @@ function manuscriptStatus(s,{authorId,...extra}={}){
    page:x.page,creationSeal:x.creationSeal,...(x.composition?{composition:structuredClone(x.composition)}:{}),noAutomaticLearning:true}))};
 }
 module.exports={ORIGIN,OFFER,POCKET_TRANSFER,MANUSCRIPT_WRITE,MANUSCRIPT_TRANSFER,MANUSCRIPT_READ,
- manuscriptAction,manuscriptGuidance,manuscriptStatus,ownedManuscript,learnedManuscript,independentStudyOptions,independentStudyGuidance,verify,held,offer,canConsume,consume,debitProof,
+ manuscriptAction,manuscriptGuidance,manuscriptStatus,ownedManuscript,historicalOwnedManuscript,learnedManuscript,independentStudyOptions,independentStudyGuidance,verify,held,offer,canConsume,consume,debitProof,
  pocketContents,canMovePocket,movePocket,pocketTransferProof};

@@ -68,7 +68,11 @@ function candidateUsedDay(p){
 // formation and its reserve history through that exact successful study.
 // Keep the full skill timeline for earlier rank reconstruction; never
 // recursively validate a future reciprocal manuscript lesson.
-function verify(s,p,arcaneThrough=null){
+function verify(s,p,arcaneThrough=null,methodThrough=null){
+ // A historical manuscript's author needs the exact successful native
+ // practice prefix, not future reciprocal study or reserve history.
+ const methodSystem=methodThrough===null?null:Object.keys(p?.originalEarlyDisciplinePreparation||{}).find(k=>p.originalEarlyDisciplinePreparation[k].sessions?.some(r=>r.seal===methodThrough&&r.source.origin===ORIGIN&&r.source.check?.success&&r.source.authoredMethod));
+ if(methodThrough!==null&&(s.mechanicsVersion!==2||arcaneThrough!==null||!methodSystem))return false;
  if(arcaneThrough!==null&&(s.mechanicsVersion!==2||typeof arcaneThrough!=='string'||
   !p?.originalEarlyDisciplinePreparation?.arcane?.manaRests?.some(x=>x.seal===arcaneThrough&&
    x.source?.origin==='source-earned-independent-original-basic-arcane-study-v1'&&x.source.learned===true)))return false;
@@ -84,6 +88,7 @@ function verify(s,p,arcaneThrough=null){
   body=condition?Combat.get(s,condition.combatantId):null;
  if(!body?.npcOrigin?.seal)return false;
  for(const [system,r] of Object.entries(entries)){
+  if(methodSystem&&system!==methodSystem)continue;
   const candidate=s.mechanicsVersion===2;
   if(candidate&&!((system==='arcane'&&['core','circle1','circle-one-earned'].includes(r?.target))||(system==='soul'&&['phase1','earned-first-milestone'].includes(r?.target))||(system==='body'&&['cycle1','earned-first-milestone'].includes(r?.target))||(system==='rift'&&['sense','earned-first-milestone'].includes(r?.target))))return false;
   const replayRecord=candidate?{...candidateFields(system),points:0}:null;
@@ -103,9 +108,10 @@ function verify(s,p,arcaneThrough=null){
    otherMilestone=false,
    otherSourceHash=null,otherEffect=null;
   const prior=[];
-  if(candidate){const offscreen=r.sessions.filter(x=>x?.source?.offscreenOpportunity!==undefined).map(x=>x.source);
+  const sessions=methodSystem?r.sessions.slice(0,r.sessions.findIndex(x=>x.seal===methodThrough)+1):r.sessions;
+  if(candidate){const offscreen=sessions.filter(x=>x?.source?.offscreenOpportunity!==undefined).map(x=>x.source);
    if(offscreen.length&&!require('../world/independent-original-power-days').verifyEvidenceBatch(s,p,offscreen))return false;}
-  for(const row of r.sessions){
+  for(const row of sessions){
    const q=row?.source,
     active=trainingSpec(system,system==='arcane'&&ignited?'circle1':spec.target);
    if(candidate&&q)replayRecord.candidateSkill=shared.before(require('./independent-candidate-skills').groups[system],q.startMinute);
@@ -191,7 +197,7 @@ function verify(s,p,arcaneThrough=null){
    if(Core.die(roller,100)!==q.choiceD100||
     q.accepted!==(q.choiceD100<=q.choiceChance))return false;
    if(q.accepted){
-    const authored=q.authoredMethod===undefined?null:candidate&&require('./cultivation-methods').independentSelection(system,active.target,r.sessions.slice(0,r.sessions.indexOf(row)),q.methodNumber);
+    const authored=q.authoredMethod===undefined?null:candidate&&require('./cultivation-methods').selectIndependent(s,p,system,active.target,sessions.slice(0,sessions.indexOf(row)),q.methodNumber,q.startMinute,q.authoredMethod);
     if(q.authoredMethod!==undefined&&(!authored||JSON.stringify(authored)!==JSON.stringify(q.authoredMethod)))return false;
     if(q.day<cooldown||q.actualMinutes!==120||q.staminaCost!==1||
      !Number.isInteger(q.staminaBefore)||q.staminaBefore<1||
@@ -249,7 +255,9 @@ function verify(s,p,arcaneThrough=null){
    if(roller.rngState!==q.rngAfter)return false;
    cooldown=q.cooldownUntil;lastDay=q.day;
    previousEnd=q.startMinute+q.actualMinutes;
+   if(methodSystem&&row.seal===methodThrough)return q.origin===ORIGIN&&q.accepted===true&&q.check.success===true&&!!q.authoredMethod&&previousEnd<=s.world.minutes;
   }
+  if(methodSystem)return false;
   if(candidate&&(JSON.stringify(r.candidateSkill)!==JSON.stringify(replayRecord.candidateSkill)||JSON.stringify(r.successfulMethods)!==JSON.stringify(replayRecord.successfulMethods)||JSON.stringify(r.candidateFacets)!==JSON.stringify(replayRecord.candidateFacets)))return false;
   if(r.sessions.length===0||r.lastAttemptDay!==lastDay||
    r.points!==points||r.cooldownUntil!==cooldown||
@@ -391,7 +399,7 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
   injury=false,spent=0,minutes=5,cooldown=record.cooldownUntil;
  if(accepted){
   methodNumber=Core.die(p,spec.methods.length);
-  authoredMethod=candidate?require('./cultivation-methods').independentSelection(system,spec.target,record.sessions,methodNumber):null;
+  authoredMethod=candidate?require('./cultivation-methods').selectIndependent(s,p,system,spec.target,record.sessions,methodNumber,start):null;
   method=authoredMethod?.method??spec.methods[methodNumber-1];
   const resetAt=candidate?record.sessions.findLastIndex(x=>['backlash','ignited'].includes(x.source.outcome)):-1;
   const prior=record.sessions.slice(resetAt+1).filter(x=>x.source.accepted&&(!candidate||x.source.origin===ORIGIN&&x.source.target===spec.target)).map(row=>({

@@ -296,6 +296,54 @@ scopedArcaneFixture(s,'core');
 const geometry='A single closed triangular return with a balanced central Mana channel';
 const first=earn('circle1',['core-geometry','mana-attunement','formulae'],100,geometry);
 A.equal(s.player.arcane.circles,1);A.equal(s.player.arcane.geometry,geometry);A.equal(s.player.arcane.channels,1);
+ // Real historical Core and Circle I practice supports cross-stage
+ // adaptation; no new rank, Mana or elapsed time from retaining knowledge.
+ {
+  const z=structuredClone(s),M=require('../rules/cultivation-methods'),Custody=require('../rules/independent-material-custody'),actorId=z.player.capabilityProfile.grouped.source.actorId,
+   coreRows=z.table.powerPhysiology.arcane.candidateRites[0].source.preparation,
+   circleRows=z.table.powerPhysiology.arcane.candidateRites[1].source.preparation,
+   shared=coreRows.find(r=>r.source.check.success&&circleRows.some(x=>x.source.check.success&&x.source.method===r.source.method)).source.method;
+  const prior=M.learn(z,{system:'arcane',target:'core',order:[shared],name:'Retained core principle'});
+  const before=z.world.minutes,energy=z.player.mana,rank=z.player.arcane.circles,rng=z.rngState;
+  const next=M.learn(z,{system:'arcane',target:'circle1',order:[shared],name:'Adapted first circle principle',adaptedFrom:prior.id});
+  A.equal(next.route,'adapted');A.equal(z.world.minutes,before);A.equal(z.player.mana,energy);A.equal(z.player.arcane.circles,rank);A.equal(z.rngState,rng);
+  const retained=M.status(z).methods.find(x=>x.id===next.id);A.equal(retained.adaptedFrom,prior.id);
+  const bad=structuredClone(z);bad.table.authoredCultivationMethods[1].source.adaptedFrom='not-earned';bad.table.authoredCultivationMethods[1].seal=require('node:crypto').createHash('sha256').update(JSON.stringify(bad.table.authoredCultivationMethods[1].source)).digest('hex');
+  A.throws(()=>M.status(bad),/cross-stage method adaptation/);
+  if(z.player.stamina<2)U.sleep(z,{hours:8});
+  z.player.inventory.marsh_reed=1;
+  const phrase='The practitioner inscribes the established native circulation and return procedure on a real reed leaf with its limitations.';
+  const write=(seal)=>{C.event(z,'story',z.player.name+' records the actual retained cultivation method.',{origin:Custody.MANUSCRIPT_WRITE,actorId,location:z.world.location,decision:'accepted',techniqueId:M.MANUSCRIPT,variationMode:'composed',designId:next.id,learnedSourceHash:seal,actualWrittenPage:phrase,actualToolsAndReed:phrase,independentAuthorReply:phrase,ownMethodAndVoluntaryWriting:true,noActivePowerOrAutomaticLearning:true});return {actorId,witnessIndex:z.log.length-1};};
+  const badWrite=write('foreign-seal'),snapshot=JSON.stringify(z);A.throws(()=>Custody.manuscriptAction(z,badWrite));A.equal(JSON.stringify(z),snapshot);
+  const start=z.world.minutes,stamina=z.player.stamina,seed=z.rngState,mana=z.player.mana;
+  const written=Custody.manuscriptAction(z,write(next.sourceSeal));A.equal(written.created,true);A.equal(z.world.minutes,start+30);A.equal(z.player.inventory.marsh_reed??0,0);A.equal(z.player.stamina,stamina-1);A.equal(z.player.mana,mana);A.equal(z.rngState,seed);
+  const page=Custody.ownedManuscript(z,actorId,actorId,written.manuscriptId);
+  A.deepEqual(page.composition,{system:'arcane',target:'circle1',order:[shared],name:'Adapted first circle principle'});
+  A.deepEqual(Custody.ownedManuscript(JSON.parse(JSON.stringify(z)),actorId,actorId,written.manuscriptId),page);
+  // Actual finite manuscript handoff; page ownership does not grant the
+  // recipient either Circle anatomy or a demonstrated cultivation method.
+  const Realm=require('../world/simulation'),People=require('../world/emergent-people'),Atlas=require('../world/atlas'),Presence=require('../world/person-presence'),realm=Realm.ensure(z),people=People.ensure(realm),
+   region=Atlas.regions.find(r=>People.siteFor(r.id)===z.world.location),day=Math.floor(z.world.minutes/1440);
+  Object.assign(realm.ecosystems[region.id],{quality:75,pressure:15,water:75,forage:80});Object.assign(realm.countries[region.polity],{prosperity:75,stability:78});
+  const demand=People.sourceDemand(realm,region);A.ok(demand);const recipient=People._debug.make(realm,people,day,demand);recipient.shift=People.shift(recipient,day,realm);
+  A.ok(Presence.resolve(realm,recipient.actorId,z.world.location,day,z.world.minutes%1440)?.presence);
+  z.chatRuntime.scene=z.player.name+' and '+recipient.name+' freely discuss the cultivation page.';
+  C.event(z,'story',z.chatRuntime.scene,{origin:Custody.MANUSCRIPT_TRANSFER,actorId,location:z.world.location,decision:'accepted',manuscriptId:written.manuscriptId,fromId:actorId,toId:recipient.actorId,actualHandoff:phrase,independentOwnerReply:phrase,bothFreelyAgree:true,permanentPhysicalTransfer:true,noCopyOrAutomaticLearning:true});
+  Custody.manuscriptAction(z,{actorId,witnessIndex:z.log.length-1});
+  const actual=z.table.realm.emergentPeople.people[recipient.id],at=z.world.minutes;
+  A.equal(actual.originalEarlyDisciplinePreparation?.arcane,undefined);
+  const pageProof=Custody.independentStudyGuidance(z,actual,M.MANUSCRIPT,'composed',at);A.equal(pageProof.learnedSourceHash,next.sourceSeal);
+  A.equal(M.selectIndependent(z,actual,'arcane','circle1',[],D.KEYS.arcane.focus.indexOf(shared)+1,at),null);
+  // Controlled prior successful native prefix tests the selection/retention
+  // contract against the real physical page. Full native NPC trajectory separate.
+  const source={system:'arcane',target:'circle1',method:shared,accepted:true,check:{success:true}},hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex'),prefix=[{source,seal:hash(source)}];
+  const selected=M.selectIndependent(z,actual,'arcane','circle1',prefix,D.KEYS.arcane.focus.indexOf(shared)+1,at);
+  A.deepEqual(selected.manuscript,pageProof);A.equal(selected.method,shared);
+  const denied=structuredClone(selected);denied.manuscript.transferSeal='forged';
+  A.equal(M.selectIndependent(z,actual,'arcane','circle1',prefix,D.KEYS.arcane.focus.indexOf(shared)+1,at,denied),null);
+  const practiced={...source,authoredMethod:selected},retainedPrefix=[...prefix,{source:practiced,seal:hash(practiced)}];
+  A.equal(M.selectIndependent(z,actual,'arcane','circle1',retainedPrefix,D.KEYS.arcane.focus.indexOf(shared)+1,at).retainedFrom,hash(practiced));
+ }
 const result=P.permanent(s);A.deepEqual(result.earnedEarlyStructures,['core','circle1']);
 scopedArcaneFixture(s,'first');
 A.ok(result.relativePermille.processing>core.relativePermille.processing);

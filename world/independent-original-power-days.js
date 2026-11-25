@@ -189,7 +189,7 @@ function dailyPractice(s,ctx,system){
   startingStamina=body.stamina;
  if(accepted){
   methodNumber=Core.die(p,Early.METHODS[system].length);
-  authoredMethod=candidate?require('../rules/cultivation-methods').independentSelection(system,spec,record.sessions,methodNumber):null;
+  authoredMethod=candidate?require('../rules/cultivation-methods').selectIndependent(s,p,system,spec,record.sessions,methodNumber,minutes):null;
   method=authoredMethod?.method??Early.METHODS[system][methodNumber-1];
   const reset=candidate?record.sessions.findLastIndex(x=>x.source.outcome==='backlash'):-1;
   const prior=record.sessions.slice(reset+1).filter(x=>x.source.origin===Early.ORIGIN&&

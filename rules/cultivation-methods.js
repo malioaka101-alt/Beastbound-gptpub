@@ -5,7 +5,7 @@
 const Crypto=require('node:crypto'),C=require('./core'),D=require('./disciplines');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,ORIGIN='authored-native-cultivation-method-v2',WITNESS='witnessed-authored-cultivation-method-v2';
-const systems=['meridian','arcane','soul','body','rift'];
+const systems=['meridian','arcane','soul','body','rift'],MANUSCRIPT='cultivation_method';
 function identity(s){
  if(s.mechanicsVersion!==2)throw Error('Isolated candidate authored cultivation method required');
  require('./character').candidatePhenotype(s);
@@ -92,10 +92,52 @@ function independentSelection(system,target,history,methodNumber){
  const order=evidence.map(x=>x.focus),id=hash({system,target,order,evidence}),uses=history.filter(r=>r.source?.authoredMethod?.id===id).length;
  return {version:1,id,system,target,order,evidence,method:order[uses%order.length]};
 }
+// New routine selection preserves the old protocol for earlier receipts.
+// A retained routine can replace only a native focus that is itself in
+// the routine; it cannot permanently suppress another needed function.
+function selectIndependent(s,p,system,target,history,methodNumber,minute,claimed){
+ if(claimed?.version===1)return independentSelection(system,target,history,methodNumber);
+ const f=allowed(system,target);
+ if(!int(methodNumber,1,f.length))return null;
+ const seen=new Map();
+ for(const row of history){
+  const q=row.source;if(q.system===system&&q.target===target&&q.accepted===true&&q.check?.success===true&&!seen.has(q.method))seen.set(q.method,row.seal);
+ }
+ function plan(order,extra={}){
+  try{sequence(system,target,order);}catch{return null;}
+  if(f[methodNumber-1]!==order[0]||[...new Set(order)].some(x=>!seen.has(x)))return null;
+  const evidence=[...new Set(order)].map(focus=>({focus,seal:seen.get(focus)})),id=hash({system,target,order,evidence});
+  const uses=history.filter(r=>r.source?.authoredMethod?.id===id).length;
+  return {version:2,id,system,target,order:[...order],evidence,method:order[uses%order.length],...extra};
+ }
+ // Knowledge successfully reconstructed from a formerly held page stays
+ // with the person after its physical ownership changes.
+ if(!claimed||claimed.retainedFrom!==undefined){
+  for(const row of history){
+   const q=row.source,a=q.authoredMethod;
+   if(q.check?.success!==true||a?.version!==2||!a.manuscript||a.system!==system||a.target!==target||claimed&&row.seal!==claimed.retainedFrom)continue;
+   const retained=plan(a.order,{retainedFrom:row.seal});
+   if(retained)return retained;
+  }
+  if(claimed)return null;
+ }
+ if(!claimed||claimed.manuscript!==undefined){
+  const custody=require('./independent-material-custody');
+  for(const page of custody.independentStudyOptions(s,p,MANUSCRIPT,'composed',minute,claimed?.manuscript)){
+   const x=page.composition;
+   if(x?.system!==system||x.target!==target)continue;
+   const guided=plan(x.order,{manuscript:page});
+   if(guided)return guided;
+  }
+  if(claimed)return null;
+ }
+ const routine=independentSelection(system,target,history,1);
+ return routine?plan(routine.order):null;
+}
 function historicalIndependent(s,p,minute,seal){
  if(s.mechanicsVersion!==2||!int(minute,0,s.world.minutes)||!p||typeof seal!=='string')return null;
  const row=Object.values(p.originalEarlyDisciplinePreparation||{}).flatMap(x=>x.sessions||[]).find(x=>x.seal===seal),q=row?.source;
- if(!q?.authoredMethod||!q.check?.success||q.startMinute+q.actualMinutes>minute||!require('./independent-original-discipline-preparation').verify(s,p))return null;
+ if(!q?.authoredMethod||!q.check?.success||q.startMinute+q.actualMinutes>minute||!require('./independent-original-discipline-preparation').verify(s,p,null,seal))return null;
  return {actorId:p.actorId,method:structuredClone(q.authoredMethod),sourceSeal:row.seal,demonstratedMinute:q.startMinute+q.actualMinutes};
 }
 function independentInstruction(s,system,target,order,at,witness,shift){
@@ -111,14 +153,31 @@ function independentInstruction(s,system,target,order,at,witness,shift){
   throw Error('Actual independently demonstrated teacher method required');
  return {teacherId:teacher.actorId,proof,witness:structuredClone(witness),shift:structuredClone(shift)};
 }
-function records(s){
- const actorId=identity(s),rows=s.table?.authoredCultivationMethods||[];
+function manuscriptInstruction(s,system,target,order,minute,authorId,manuscriptId){
+ const actorId=identity(s);
+ if(authorId===actorId)throw Error('A personally authored page is not an independent knowledge source');
+ const page=require('./independent-material-custody').historicalOwnedManuscript(s,authorId,actorId,manuscriptId,minute);
+ if(!page||!page.lastTransferSeal||page.techniqueId!==MANUSCRIPT||page.variationMode!=='composed'||page.composition?.system!==system||page.composition.target!==target||!eq(page.composition.order,order))
+  throw Error('Actual compatible owned cultivation manuscript required');
+ return {authorId,manuscriptId,creationSeal:page.creationSeal,transferSeal:page.lastTransferSeal,learnedSourceHash:page.learnedSourceHash};
+}
+function adaptation(parent,system,target,order){
+ // Only native shared practice principles are carried between adjacent
+ // early stages. A different target always requires new demonstration.
+ const adjacent={meridian:['foundation','awakening'],arcane:['core','circle1'],body:['cycle1','cycle2']}[system];
+ return !!parent&&!!adjacent&&parent.system===system&&parent.target===adjacent[0]&&target===adjacent[1]&&parent.order.some(x=>order.includes(x));
+}
+function records(s,throughSeal=null){
+ const actorId=identity(s),all=s.table?.authoredCultivationMethods||[];
+ const through=throughSeal===null?all.length-1:all.findIndex(r=>r.seal===throughSeal);
+ if(throughSeal!==null&&through<0)throw Error('Exact prior authored method required');
+ const rows=all.slice(0,through+1);
  if(!Array.isArray(rows))throw Error('Invalid authored cultivation knowledge');
  const known=new Map(),cache=new Map();let last=-1;
  for(const row of rows){
   const q=row?.source;
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==actorId||!int(q.learnedMinute,last,s.world.minutes)||typeof q.name!=='string'||q.name.trim()!==q.name||!int(q.name.length,3,100)||
-   !['self-authored','guided-reconstruction','combined','independent-instruction'].includes(q.route)||q.id!==hash({actorId,system:q.system,target:q.target,order:q.order})||known.has(q.id))throw Error('Altered authored cultivation method');
+   !['self-authored','guided-reconstruction','combined','independent-instruction','manuscript-reconstruction','adapted'].includes(q.route)||q.id!==hash({actorId,system:q.system,target:q.target,order:q.order})||known.has(q.id))throw Error('Altered authored cultivation method');
   sequence(q.system,q.target,q.order);
   const distinct=[...new Set(q.order)],key=q.system+'|'+q.target+'|'+q.learnedMinute;
   if(!cache.has(key))cache.set(key,verifiedEvidence(s,q.system,q.target,q.learnedMinute));
@@ -128,7 +187,12 @@ function records(s){
    if(!q.guidance||!eq(q.guidance,guide(s,q.system,q.target,q.order,q.learnedMinute,q.guidance.guideId,q.guidance.witness)))throw Error('Altered method explanation');
   }else if(q.route==='independent-instruction'){
    if(!q.guidance||!eq(q.guidance,independentInstruction(s,q.system,q.target,q.order,q.learnedMinute,q.guidance.witness,q.guidance.shift)))throw Error('Altered independent method instruction');
+  }else if(q.route==='manuscript-reconstruction'){
+   if(!q.guidance||!eq(q.guidance,manuscriptInstruction(s,q.system,q.target,q.order,q.learnedMinute,q.guidance.authorId,q.guidance.manuscriptId)))throw Error('Altered method manuscript proof');
   }else if(q.guidance!==undefined)throw Error('Unexpected method guidance');
+  if(q.route==='adapted'){
+   if(!adaptation(known.get(q.adaptedFrom)?.source,q.system,q.target,q.order))throw Error('Actual compatible cross-stage method adaptation required');
+  }else if(q.adaptedFrom!==undefined)throw Error('Unexpected method predecessor');
   if(q.route==='combined'){
    if(!Array.isArray(q.parents)||q.parents.length!==2||q.parents[0]===q.parents[1])throw Error('Two genuinely learned compatible methods required');
    const parents=q.parents.map(id=>known.get(id)?.source);
@@ -139,11 +203,12 @@ function records(s){
  return known;
 }
 function interleave(a,b){const order=[];for(let i=0;i<Math.max(a.length,b.length);i++){if(i<a.length)order.push(a[i]);if(i<b.length)order.push(b[i]);}return order;}
-function learn(s,{system,target,order,name,parents,guideId,teacherId,witnessIndex,...extra}={}){
+function learn(s,{system,target,order,name,parents,guideId,teacherId,witnessIndex,manuscript,adaptedFrom,...extra}={}){
  if(Object.keys(extra).length||typeof name!=='string'||!int(name.trim().length,3,100)||s.battle||s.encounter||s.table?.activeTacticalPursuit)throw Error('Actual safe authored cultivation knowledge required');
  return C.atomic(s,t=>{
   const actorId=identity(t),known=records(t),minute=t.world.minutes;
   let route='self-authored',guidance;
+  if([parents,guideId,teacherId,manuscript,adaptedFrom].filter(x=>x!==undefined).length>1)throw Error('One actual method development source required');
   if(parents!==undefined){
    if(guideId!==undefined||teacherId!==undefined||witnessIndex!==undefined||order!==undefined||!Array.isArray(parents)||parents.length!==2||parents[0]===parents[1])throw Error('Two genuinely learned compatible methods required');
    const p=parents.map(id=>known.get(id)?.source);
@@ -151,7 +216,13 @@ function learn(s,{system,target,order,name,parents,guideId,teacherId,witnessInde
    order=interleave(p[0].order,p[1].order);route='combined';
   }
   order=sequence(system,target,order);
-  if(teacherId!==undefined){
+  if(manuscript!==undefined){
+   if(!manuscript||typeof manuscript.authorId!=='string'||typeof manuscript.manuscriptId!=='string'||Object.keys(manuscript).length!==2||witnessIndex!==undefined)throw Error('Exact owned method manuscript required');
+   route='manuscript-reconstruction';guidance=manuscriptInstruction(t,system,target,order,minute,manuscript.authorId,manuscript.manuscriptId);
+  }else if(adaptedFrom!==undefined){
+   if(witnessIndex!==undefined||!adaptation(known.get(adaptedFrom)?.source,system,target,order))throw Error('Actual compatible cross-stage method adaptation required');
+   route='adapted';
+  }else if(teacherId!==undefined){
    if(guideId!==undefined||typeof teacherId!=='string')throw Error('One actual method teacher required');
    const witness=t.log?.[witnessIndex],world=require('../world/simulation').peek(t),teacher=world?.emergentPeople?.people?.[teacherId.slice(9)],
     shift=require('../world/person-presence').resolve(world,teacherId,t.world.location,Math.floor(minute/1440),minute%1440)?.presence;
@@ -163,14 +234,20 @@ function learn(s,{system,target,order,name,parents,guideId,teacherId,witnessInde
   if(proof.some(x=>!x.seal))throw Error('Actual demonstrated native method knowledge required; practise the missing function normally');
   const id=hash({actorId,system,target,order});
   if(known.has(id))throw Error('This exact functional method is already learned');
-  const source={origin:ORIGIN,actorId,id,name:name.trim(),system,target,order,route,learnedMinute:minute,evidence:proof,...(parents?{parents:[...parents]}:{}),...(guidance?{guidance}:{})},row={source,seal:hash(source)};
+  const source={origin:ORIGIN,actorId,id,name:name.trim(),system,target,order,route,learnedMinute:minute,evidence:proof,...(parents?{parents:[...parents]}:{}),...(adaptedFrom!==undefined?{adaptedFrom}:{}),...(guidance?{guidance}:{})},row={source,seal:hash(source)};
   (t.table.authoredCultivationMethods||=[]).push(row);records(t);
   return {id,name:source.name,system,target,order,route,sourceSeal:row.seal,elapsedMinutes:0,noAutomaticProgress:true,noAdditionalRoll:true};
  });
 }
+function historicalPlayer(s,id,minute,seal){
+ if(!int(minute,0,s.world.minutes)||typeof id!=='string'||typeof seal!=='string')return null;
+ const row=records(s,seal).get(id),q=row?.source;
+ if(row?.seal!==seal||q.learnedMinute>minute)return null;
+ return {originalSourceHash:seal,learnedAtMinute:q.learnedMinute,composition:{system:q.system,target:q.target,order:[...q.order],name:q.name}};
+}
 function status(s,{system,...extra}={}){
  if(Object.keys(extra).length||system!==undefined&&!systems.includes(system))throw Error('Actual cultivation discipline required');
- return {methods:[...records(s).values()].filter(x=>!system||x.source.system===system).map(({source:q,seal})=>({id:q.id,name:q.name,system:q.system,target:q.target,order:[...q.order],route:q.route,sourceSeal:seal,compatibleNow:targetNow(s,q.system)===q.target})),noPermanentPathLock:true};
+ return {methods:[...records(s).values()].filter(x=>!system||x.source.system===system).map(({source:q,seal})=>({id:q.id,name:q.name,system:q.system,target:q.target,order:[...q.order],route:q.route,sourceSeal:seal,...(q.adaptedFrom?{adaptedFrom:q.adaptedFrom}:{}),compatibleNow:targetNow(s,q.system)===q.target})),noPermanentPathLock:true};
 }
 function practice(s,{id,minutes,focus,gmContext,guidanceId,...extra}={}){
  if(Object.keys(extra).length||!int(minutes,15,480))throw Error('Actual authored method practice duration required');
@@ -208,4 +285,4 @@ function retainDiscarded(s,system,record){
  const seal=hash(source),archive=record.discardedMethodEvidence||=[];
  if(!archive.some(x=>x.seal===seal))archive.push({source,seal});
 }
-module.exports=Object.freeze({WITNESS,learn,status,practice,retainDiscarded,independentSelection,historicalIndependent});
+module.exports=Object.freeze({WITNESS,learn,status,practice,retainDiscarded,independentSelection,selectIndependent,historicalIndependent,historicalPlayer,MANUSCRIPT});

@@ -43,3 +43,14 @@ for(const [system,target,order] of [['arcane','core',['mana-attunement','core-ge
  A.equal(M.independentSelection(system,target,[...history,{source,seal:hash(source)}],1).method,order[1]);
  A.equal(M.independentSelection(system,target,history.slice(0,1),1),null);
 }
+
+// New selection retains the opportunity for every original native focus,
+// including the previously displaced essential mana-attunement draw.
+{
+ const order=['formulae','core-geometry'],history=order.map(method=>{const source={system:'arcane',target:'core',method,accepted:true,check:{success:true}};return {source,seal:hash(source)};});
+ const s=N.createIsolatedCandidate({seed:912433101,slug:'routine_native_coverage',mode:'guided',age:18,path:'undecided',startLocation:'crossing'}).state,p={actorId:'emergent:person_999'};
+ A.equal(M.selectIndependent(s,p,'arcane','core',history,1,s.world.minutes),null);
+ const selected=M.selectIndependent(s,p,'arcane','core',history,3,s.world.minutes);
+ A.equal(selected.version,2);A.equal(selected.method,'formulae');
+ A.deepEqual(M.selectIndependent(s,p,'arcane','core',history,3,s.world.minutes,selected),selected);
+}

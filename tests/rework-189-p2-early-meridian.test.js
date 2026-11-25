@@ -80,6 +80,12 @@ A.ok(f.failed>=1,'fixed trajectory preserves the genuine initially stalled Found
 A.ok(s.player.maxQi>maxBefore);
 const second=P.permanent(s);
 A.deepEqual(second.earnedEarlyStructures,['foundation','awakening']);
+{
+ const z=structuredClone(s),M=require('../rules/cultivation-methods'),before=z.world.minutes,
+  p=M.learn(z,{system:'meridian',target:'foundation',order:['breath','tissue'],name:'Foundation circulation procedure'}),
+  a=M.learn(z,{system:'meridian',target:'awakening',order:['tissue','breath'],name:'Awakening circulation adaptation',adaptedFrom:p.id});
+ A.equal(a.route,'adapted');A.equal(z.world.minutes,before);A.deepEqual(P.permanent(z),second);A.equal(M.status(z).methods.length,2);
+}
 A.ok(second.relativePermille.force>first.relativePermille.force);
 const empty=structuredClone(s);empty.player.qi=0;
 A.deepEqual(P.permanent(empty),second,'lasting anatomy survives an empty reserve');
