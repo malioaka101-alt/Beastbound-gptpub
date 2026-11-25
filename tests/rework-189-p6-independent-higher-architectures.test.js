@@ -786,12 +786,12 @@ test('fresh authorised connected practice earns separate upper application maste
   phrase='Actual bounded observation of the established interface, voluntary local permission, isolation and safe withdrawal.';
  const forms=Object.fromEntries([7,8,9].map(stage=>[stage,rows().find(r=>r.source.stage===stage&&r.source.kind==='form'&&r.source.check?.success)]));
  const owners={7:Astral,8:LocalLaw,9:Network};
- function day(stage,choice='success',withAccess=true,loadProof=false,advancedMode=null){
+ function day(stage,choice='success',withAccess=true,loadProof=false,advancedMode=null,peakCondition=null){
   tomorrow();const day=Math.floor(s.world.minutes/1440),actorId=get().actorId;
   if(withAccess){
    s.world.minutes=day*1440+540;const mod=owners[stage],d={...forms[stage].source.witness.details,origin:mod.WITNESS,actorId,location:'crossing',
     permissionThroughMinute:day*1440+690,voluntaryPersonalObservation:true,explicitVoluntarySitePermission:true,personalManaOnly:true,
-    selfIdentityOnly:true,isolatedFromOthers:true,actualPermissionAndAuthority:phrase,actualSafeWithdrawal:phrase,actualIdentityCountertest:phrase,...(loadProof?{authorisedConnectedControlLoad:2,actualLoadEnvelopeVerified:true,actualLoadEnvelope:phrase,actualLoadVariationCountertest:phrase,actualReturnAtBothLoads:phrase}:{}),...(advancedMode?{authorisedConnectedExercises:[advancedMode],actualCombinedRoleEnvelopeVerified:true,actualCombinedRoleEnvelope:phrase,actualCombinedFailureCountertest:phrase,actualSafeCombinedReturn:phrase,authorisedPlannedInterruption:true,actualInterruptionBoundary:phrase,actualSafeRestartCountertest:phrase}:{})};
+    selfIdentityOnly:true,isolatedFromOthers:true,actualPermissionAndAuthority:phrase,actualSafeWithdrawal:phrase,actualIdentityCountertest:phrase,...(loadProof?{authorisedConnectedControlLoad:2,actualLoadEnvelopeVerified:true,actualLoadEnvelope:phrase,actualLoadVariationCountertest:phrase,actualReturnAtBothLoads:phrase}:{}),...(advancedMode?{authorisedConnectedExercises:[advancedMode],actualCombinedRoleEnvelopeVerified:true,actualCombinedRoleEnvelope:phrase,actualCombinedFailureCountertest:phrase,actualSafeCombinedReturn:phrase,authorisedPlannedInterruption:true,actualInterruptionBoundary:phrase,actualSafeRestartCountertest:phrase}:{}),...(peakCondition?{authorisedConnectedControlLoad:3,actualLoadEnvelopeVerified:true,actualLoadEnvelope:phrase,actualLoadVariationCountertest:phrase,actualReturnAtAllThreeLoads:phrase,authorisedIndependentDesignExperiment:true,actualNovelDesignTestBoundary:phrase,actualCombinedFailureCountertest:phrase,actualSafeCombinedReturn:phrase,authorisedIndependentCondition:peakCondition,actualChangedStructuralCondition:phrase,actualConditionCountertest:phrase,authorisedPlannedInterruption:true,actualSafeRestartCountertest:phrase,actualMeasuredAmbientShift:true,actualAmbientShiftMeasurement:phrase}:{})};
    Core.event(s,'story',phrase,d);A.ok(mod.record(s,{actorId,witnessIndex:s.log.length-1}).opportunitySeal);
   }
   choose(choice);const actor=get(),body=phys(),shift={hash:'shift'};
@@ -804,13 +804,13 @@ test('fresh authorised connected practice earns separate upper application maste
   A.equal(body.stamina,sta-(q.accepted?q.plan.staminaSpent:0));A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);
   A.equal(s.player.mana,99);A.equal(s.rngState,777);A.equal(owner.verify(s,actor,'arcane'),true);A.equal(Control.afterDaily(s,ctx),null);
   if(withAccess&&q.controlProtocol!==Control.ISOLATED_PROTOCOL){
-   A.equal(q.controlProtocol,advancedMode?Control.INTEGRATED_PROTOCOL:loadProof?Control.VARIED_PROTOCOL:Control.CONNECTED_PROTOCOL);A.equal(q.scope.isolatedRehearsal,undefined);
-   A.equal(q.sourceBasis.kind,advancedMode?'fresh-authorised-connected-advanced-control':loadProof?'fresh-authorised-connected-load-variation':'fresh-authorised-connected-baseline');A.equal(q.sourceBasis.noNewSpellTransitRewriteOwnershipOrExternalDraw,true);
-   A.equal(q.exercise.mode,advancedMode??'basic');A.equal(q.exercise.load,loadProof?2:1);if(advancedMode){A.ok(q.plan.command>0);A.equal(q.exercise.interference,advancedMode==='adapted'?'interruption':'baseline');A.equal(q.sourceBasis.advancedAuthorisation.mode,advancedMode);const forged=structuredClone(actor),bad=forged[key].sessions.at(-1);bad.source.sourceBasis.advancedAuthorisation.mode='independent';bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);}else A.equal(q.plan.command,0);
-   if(loadProof){A.equal(q.sourceBasis.loadAuthorisation.maximum,2);const forged=structuredClone(actor),bad=forged[key].sessions.at(-1);bad.source.sourceBasis.loadAuthorisation.maximum=3;bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);}
+   A.equal(q.controlProtocol,peakCondition?Control.INNOVATION_PROTOCOL:advancedMode?Control.INTEGRATED_PROTOCOL:loadProof?Control.VARIED_PROTOCOL:Control.CONNECTED_PROTOCOL);A.equal(q.scope.isolatedRehearsal,undefined);
+   A.equal(q.sourceBasis.kind,peakCondition?'fresh-authorised-connected-independent-design':advancedMode?'fresh-authorised-connected-advanced-control':loadProof?'fresh-authorised-connected-load-variation':'fresh-authorised-connected-baseline');A.equal(q.sourceBasis.noNewSpellTransitRewriteOwnershipOrExternalDraw,true);
+   if(peakCondition){A.equal(q.exercise.load,3);A.equal(q.sourceBasis.innovationAuthorisation.maximum,3);A.equal(q.exercise.mode,peakCondition==='load'?'basic':'independent');A.equal(q.exercise.interference,peakCondition==='load'?'baseline':peakCondition);if(peakCondition!=='load')A.ok(q.sourceBasis.innovationAuthorisation.designSeal);A.ok(q.plan.command>0||peakCondition==='load');const forged=structuredClone(actor),bad=forged[key].sessions.at(-1);bad.source.sourceBasis.innovationAuthorisation.maximum=4;bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);}else{A.equal(q.exercise.mode,advancedMode??'basic');A.equal(q.exercise.load,loadProof?2:1);if(advancedMode){A.ok(q.plan.command>0);A.equal(q.exercise.interference,advancedMode==='adapted'?'interruption':'baseline');A.equal(q.sourceBasis.advancedAuthorisation.mode,advancedMode);const forged=structuredClone(actor),bad=forged[key].sessions.at(-1);bad.source.sourceBasis.advancedAuthorisation.mode='independent';bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);}else A.equal(q.plan.command,0);}
+   if(loadProof&&!peakCondition){A.equal(q.sourceBasis.loadAuthorisation.maximum,2);const forged=structuredClone(actor),bad=forged[key].sessions.at(-1);bad.source.sourceBasis.loadAuthorisation.maximum=3;bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);}
    const bad=structuredClone(actor),row=bad[key].sessions.at(-1);row.source.sourceBasis.access.opportunitySeal='foreign';row.seal=hash(row.source);
    A.equal(owner.verify(s,bad,'arcane'),false);
-  }else A.ok(![Control.CONNECTED_PROTOCOL,Control.VARIED_PROTOCOL,Control.INTEGRATED_PROTOCOL].includes(q.controlProtocol));
+  }else A.ok(![Control.CONNECTED_PROTOCOL,Control.VARIED_PROTOCOL,Control.INTEGRATED_PROTOCOL,Control.INNOVATION_PROTOCOL].includes(q.controlProtocol));
   return q;
  }
  const formed=JSON.stringify(status().stages);
@@ -832,7 +832,15 @@ test('fresh authorised connected practice earns separate upper application maste
   for(let i=0;i<apps.length;i++)A.equal(day(stage,'success',true,true,'integrated').controlProtocol,Control.INTEGRATED_PROTOCOL);
   for(const app of apps){const m=status().scopedMastery.find(m=>m.scope.application===app&&!m.scope.isolatedRehearsal);A.equal(m.degree,7);A.equal(m.stableLoad,2);}
   A.equal(day(stage,'success',true,true,'integrated').controlProtocol,Control.ISOLATED_PROTOCOL);
+  for(let i=0;i<apps.length;i++)A.equal(day(stage,'success',true,false,null,'load').controlProtocol,Control.INNOVATION_PROTOCOL);
+  for(const app of apps){const m=status().scopedMastery.find(m=>m.scope.application===app&&!m.scope.isolatedRehearsal);A.equal(m.degree,7);A.equal(m.stableLoad,3);}
+  const designs=new Map();for(let i=0;i<apps.length;i++){const q=day(stage,'success',true,false,null,'interruption');A.equal(q.controlProtocol,Control.INNOVATION_PROTOCOL);designs.set(q.scope.application,q.sourceBasis.innovationAuthorisation.designSeal);}
+  for(const app of apps)A.equal(status().scopedMastery.find(m=>m.scope.application===app&&!m.scope.isolatedRehearsal).degree,8);
+  A.equal(day(stage,'success',true,false,null,'interruption').controlProtocol,Control.ISOLATED_PROTOCOL);
+  for(let i=0;i<apps.length;i++){const q=day(stage,'success',true,false,null,'ambient-shift');A.equal(q.controlProtocol,Control.INNOVATION_PROTOCOL);A.equal(q.sourceBasis.innovationAuthorisation.designSeal,designs.get(q.scope.application));}
+  for(const app of apps){const m=status().scopedMastery.find(m=>m.scope.application===app&&!m.scope.isolatedRehearsal);A.equal(m.degree,9);A.equal(m.stableLoad,3);}
+  A.equal(day(stage,'success',true,false,null,'ambient-shift').controlProtocol,Control.ISOLATED_PROTOCOL);
  }
  A.equal(JSON.stringify(status().stages),formed);
- console.log('P6 controlled fresh authorised connected Astral, Circuit, Law and World Circuit repeatability, variation, adaptation and integration through VII PASS');
+ console.log('P6 controlled fresh authorised connected Astral, Circuit, Law and World Circuit repeatability, variation, adaptation, integration and exceptional independent design through IX PASS');
 });
