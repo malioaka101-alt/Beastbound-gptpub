@@ -309,6 +309,7 @@ function applicationKind(origin){
  return origin===A.HEAL?'healing':origin===A.MEMORY?'imprint':
   origin===A.FIELD?'pulse':origin===A.REVOKE?'revoke':null;
 }
+const ApplicationMastery=require('./independent-soul-body-application-mastery');
 function applicationPlan(s,p,state,q,history){
  const A=require('./soul-ethical-applications'),d=q.witness?.details,kind=q.kind,
   phase={healing:4,imprint:5,revoke:5,pulse:6}[kind];
@@ -344,7 +345,13 @@ function applicationPlan(s,p,state,q,history){
    d.noOtherIdentityAccess!==true||d.noExternalSoulPower!==true||
    !int(q.candidateSkillRank,0,100))return null;
  }
- return A.applicationSpec(kind,q.plannedMinutes,q.radius,p.mechanicalFoundation.baselineAttributes.wis,q.candidateSkillRank??0);
+ const sp=A.applicationSpec(kind,q.plannedMinutes,q.radius,p.mechanicalFoundation.baselineAttributes.wis,q.candidateSkillRank??0);
+ if(q.masteryProtocol!==undefined){
+  if(s.mechanicsVersion!==2||kind!=='pulse'||q.masteryProtocol!==1)return null;
+  const control=ApplicationMastery.soulControl(history,q);
+  return {...sp,dc:sp.dc-(control?.controlDC??0),masteryControl:control};
+ }
+ return sp;
 }
 function applyApplication(state,q,sp,check){
  if(!q.accepted)return;
@@ -421,7 +428,7 @@ function replay(s,p,system,base){
    const skill=candidate?timeline.before('cultivation',q.minute):null;
    if(candidate?q.candidateSkillRank!==skill.rank:q.candidateSkillRank!==undefined)return null;
    const sp=applicationPlan(s,p,state,q,history),rng={rngState:q.rngBefore};
-   if(!sp||state.energy<sp.reserve||q.staminaBefore<sp.stamina||
+   if(!sp||!eq(q.masteryControl,sp.masteryControl)||state.energy<sp.reserve||q.staminaBefore<sp.stamina||
     (candidate&&q.kind==='revoke'?(q.choice!==null||q.accepted!==true):(q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance))))return null;
    const check=q.accepted&&sp.dc!==null?checkRecord(Core.die(rng,20),sp):null;
    if(candidate&&check){const before=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillBefore,before)||!eq(q.skillAfter,skill))return null;}else if(q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
@@ -665,11 +672,12 @@ function application(s,{actorId,witnessIndex,minutes,id,summary,memoryIndex,radi
  if(kind==='revoke')q.originalImprintSeal=r.sessions.find(x=>x.source.origin===APPLICATION&&
   x.source.kind==='imprint'&&x.source.imprintId===id&&x.source.accepted)?.seal;
  if(candidate){const phase={healing:4,imprint:5,revoke:5,pulse:6}[kind],formation=state.stages[phase];
-  q.formationSeal=formation?.formationSeal;q.identityScope=structuredClone(formation?.identity?.scope);q.candidateSkillRank=require('./independent-candidate-skills').at(p,'soul',start).rank;
+  q.formationSeal=formation?.formationSeal;q.identityScope=structuredClone(formation?.identity?.scope);q.candidateSkillRank=require('./independent-candidate-skills').at(p,'soul',start).rank;if(kind==='pulse')q.masteryProtocol=1;
  }
  const sp=applicationPlan(s,p,state,q,r.sessions);
  if(!sp||state.energy<sp.reserve||body.stamina<sp.stamina||
   start%1440+plannedMinutes>1440)throw Error('Actual original Soul application prerequisites, time and resources required');
+ if(q.masteryProtocol===1)q.masteryControl=sp.masteryControl;
  const rngBefore=p.rngState,chance=Early.chance(p),choice=candidate&&kind==='revoke'?null:Core.die(p,100),accepted=choice===null||choice<=chance,
   staminaBefore=body.stamina;
  let check=null;
@@ -730,7 +738,7 @@ function privateStatus(s,p,system){
  if(!state)throw Error('Original higher architecture source altered');
  const bridgeMastery=s.mechanicsVersion===2&&system==='arcane'?require('./independent-arcane-structural-control').interstitialMastery(s,p,p[keys.arcane].sessions,s.world.minutes):[];
  return {privateToGM:true,system,earnedStage:state.stage,currentEnergy:state.energy,capacity:state.capacity,
-  stability:state.stability,...(s.mechanicsVersion===2&&system==='arcane'?{scopedMastery:require('./independent-arcane-structural-control').allProfiles(p,p[keys.arcane].sessions,s.world.minutes)}:{}),...(s.mechanicsVersion===2?{intermediateStages:system==='arcane'?Depth.intermediates(p,s.world.minutes).map(m=>{const mastery=bridgeMastery.find(x=>x.scope.bridge.name===m.name);return {...m,...(mastery?{mastery}:{})};}):Identity.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
+  stability:state.stability,...(s.mechanicsVersion===2&&system==='arcane'?{scopedMastery:require('./independent-arcane-structural-control').allProfiles(p,p[keys.arcane].sessions,s.world.minutes)}:s.mechanicsVersion===2&&system==='soul'?{scopedMastery:ApplicationMastery.soulProfiles(p[keys.soul].sessions,s.world.minutes)}:{}),...(s.mechanicsVersion===2?{intermediateStages:system==='arcane'?Depth.intermediates(p,s.world.minutes).map(m=>{const mastery=bridgeMastery.find(x=>x.scope.bridge.name===m.name);return {...m,...(mastery?{mastery}:{})};}):Identity.intermediates(p,s.world.minutes)}:{}),...(system==='soul'?{personalApplications:p[keys.soul].sessions.filter(x=>x.source.origin===APPLICATION).map(x=>({kind:x.source.kind,accepted:x.source.accepted,success:x.source.accepted&&(x.source.kind==='revoke'||!!x.source.check?.success),sourceHash:x.seal,minute:x.source.minute,imprintId:x.source.imprintId??null}))}:{}),stages:Object.entries(state.stages).map(([stage,r])=>({
    stage:Number(stage),name:system==='arcane'?Number(stage)===4?'Dynamic Architecture':Arcane.SPEC[stage].name:Soul.SPEC[stage].name,
    points:r.points,strain:r.strain,...(r.architecture?{architecture:structuredClone(r.architecture)}:{}),...(r.identity?{identity:structuredClone(r.identity)}:{}),formed:!!r.formationSeal,sourceHash:r.formationSeal})),noAutomaticArtOrExternalPower:true};
 }

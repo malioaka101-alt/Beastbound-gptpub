@@ -32,4 +32,5 @@ jobs:
           node --check rules/independent-candidate-skills.js
           node --check rules/independent-original-discipline-preparation.js
           node --test --test-name-pattern='Soul|Spirit-Thread' tests/rework-189-p6-independent-higher-architectures.test.js
-          node --test tests/rework-189-p6-independent-higher-body.test.js tests/rework-189-p6-independent-local-rift.test.js
+          node --test tests/rework-189-p6-independent-higher-body.test.js tests/rework-189-p6-independent-local-rift.test.js tests/rework-189-p6-application-mastery.test.js
+          node --check rules/rift-fold-step.js

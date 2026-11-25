@@ -208,6 +208,7 @@ function historicalAdaptive(r,minute){
  if(!win)return null;
  return {formationSeal:win.seal,strain:prior.at(-1).source.after.strain};
 }
+const ApplicationMastery=require('./independent-soul-body-application-mastery');
 function expressionVerify(s,p,r,body){
  const rows=r.expressions,candidate=s.mechanicsVersion===2;if(rows===undefined)return true;
  let timeline=null;try{if(candidate)timeline=require('./independent-candidate-skills').timeline(p);}catch{return false;}
@@ -235,9 +236,13 @@ function expressionVerify(s,p,r,body){
   const roll={rngState:q.rngBefore};
   if(candidate&&q.kind==='release'?(q.choice!==null||q.accepted!==true||q.witness.details.voluntarySelfWithdrawal!==true):q.choice!==Core.die(roll,100)||q.accepted!==(q.choice<=q.chance))return false;
   let check=null,spent=0,injury=false,window=null;
+  if(q.masteryProtocol!==undefined&&(!candidate||q.kind!=='assume'||q.masteryProtocol!==1))return false;
+  const control=q.masteryProtocol===1?ApplicationMastery.bodyControl(history,q):undefined;
+  if(!eq(q.masteryControl,control))return false;
   if(q.kind==='assume'){
    if(q.duration!==q.witness.details.safeMinutes||q.activationSeal!==null)return false;
    const mode=Law.adaptiveSpec(q.duration,p.mechanicalFoundation.baselineAttributes.con,skill?.rank??0,earned.strain);
+   mode.dc-=control?.controlDC??0;
    if(q.staminaBefore<mode.cost)return false;
    if(q.accepted){
     check=checkRecord(Core.die(roll,20),mode);spent=mode.cost;
@@ -279,6 +284,8 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   (kind==='assume'?(old.active||old.cooldownRemaining):!old.active))
   throw Error('Original adaptive expression is active, recovering, unavailable or witness already used');
  const mode=kind==='assume'?Law.adaptiveSpec(minutes,p.mechanicalFoundation.baselineAttributes.con,skill?.rank??0,earned.strain):null;
+ const mastery=candidate&&mode?ApplicationMastery.bodyControl(rows,{kind,earned,site,witness,duration:minutes,minute:start}):undefined;
+ if(mode)mode.dc-=mastery?.controlDC??0;
  if(mode&&body.stamina<mode.cost)throw Error('Actual available Combat Stamina required for measured adaptive duration');
  const rngBefore=p.rngState,chance=Early.chance(p),choice=candidate&&kind==='release'?null:Core.die(p,100),accepted=choice===null||choice<=chance,
   staminaBefore=body.stamina,maxBefore=body.maxStamina,woundsBefore=[...body.wounds];
@@ -298,7 +305,7 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   woundsBefore,woundsAfter:[...body.wounds],activeFrom:window?.activeFrom??null,
   activeUntil:window?.activeUntil??null,cooldownUntil:window?.cooldownUntil??null,
   mentalEffects:Law.ADAPTIVE_MENTAL,noAutomaticResistanceOrAbility:true};
- if(candidate){source.actualMinutes=1;source.candidateSkillRank=skill.rank;if(check){source.skillBefore=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(day/6));source.skillAfter=skill;}}
+ if(candidate){source.actualMinutes=1;source.candidateSkillRank=skill.rank;if(kind==='assume'){source.masteryProtocol=1;source.masteryControl=mastery;}if(check){source.skillBefore=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(day/6));source.skillAfter=skill;}}
  r.expressions=[...rows,{source,seal:hash(source)}];
  E.advance(s,1);World.finalizeTime(s,start);
  if(!verify(s,p))throw Error('Original independent adaptation failed historical replay');
@@ -392,7 +399,7 @@ function maintenance(s,r){
 function privateStatus(s,p){
  if(!verify(s,p))throw Error('Original individual Body physique evidence altered');
  const r=p.originalBodyLivingPhysiques;
- return {privateToGM:true,...(s.mechanicsVersion===2?{intermediateStages:Depth.intermediates(p,s.world.minutes)}:{}),cycles:Object.entries(r?.cycles||{}).map(([k,v])=>({
+ return {privateToGM:true,...(s.mechanicsVersion===2?{intermediateStages:Depth.intermediates(p,s.world.minutes),scopedMastery:ApplicationMastery.bodyProfiles(r?.expressions||[],s.world.minutes)}:{}),cycles:Object.entries(r?.cycles||{}).map(([k,v])=>({
   cycle:Number(k),name:Law.SPEC[k].name,...(v.physiology?{physiology:structuredClone(v.physiology)}:{}),points:v.points,strain:v.strain,completed:v.completed,
   formationSourceHash:v.formationSourceHash,sourceVerifiedCapacityGain:v.completed?Law.SPEC[k].bonus:0,
   individuallyObservedTissues:(v.tissues||[]).map(t=>({id:t.id,tissue:t.tissue,observedFunction:t.realFunction,

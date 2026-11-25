@@ -87,6 +87,23 @@ function higherStageEarnedAt(s,stage,minute){
   !require('./rift-boundary-domain').verify(s)))return false;
  return stage>=4&&stage<=8;
 }
+// Adapt verified original player receipts to the existing local route mastery
+// fold. Old receipts cannot prove wound-free control; advanced reference
+// patterns still require their own player execution and replay implementation.
+const Mastery=require('./scoped-capability-mastery');
+function masteryRow(a,seal,anchorSeal){
+ const d=a.witness.details;
+ return {seal,source:{kind:'fold',anchorSeal,site:a.location,accepted:true,minute:a.minute,actualMinutes:a.minutes,
+  witness:{details:{fromObservedPosition:d.fromObservedPosition,toObservedPosition:d.toObservedPosition,segmentId:d.segmentId??null,measuredDistanceMetres:d.measuredDistanceMetres}},
+  riskAdjustment:a.riskAdjustment,mitigation:Math.max(a.weaveMitigation||0,a.domainMitigation||0),
+  supportSeal:a.domainReceiptSeal||a.weaveReceiptSeal||null,before:{foldStrain:a.strainBefore},after:{foldStrain:a.strainAfter},
+  woundsBefore:a.masteryProtocol===1?a.woundsBefore:['unrecorded'],woundsAfter:a.masteryProtocol===1?a.woundsAfter:['unverified'],check:a.check}};
+}
+function masteryFor(rows,a,anchorSeal){
+ if(a.masteryProtocol!==1||Math.max(a.weaveMitigation||0,a.domainMitigation||0)!==0||
+  !Array.isArray(a.woundsBefore)||a.woundsBefore.some(x=>x!==0))return null;
+ return Mastery.foldControl(rows,masteryRow(a,null,anchorSeal).source);
+}
 function verify(s){
  const r=s.table?.riftFoldSteps;
  if(!r)return !s.player?.rift?.foldProof;
@@ -96,9 +113,13 @@ function verify(s){
   r.anchorProofHash!==digest(s.player?.rift?.anchorProof))
   return false;
  let step=2,prior=null,strain=0;
- const witnesses=new Set();
+ const witnesses=new Set(),masteryRows=[];
  for(const receipt of r.attempts){
   const a=receipt?.source,e=a?.witness,d=e?.details;
+  if(!a||!d)return false;
+  if(a.masteryProtocol!==undefined&&(s.mechanicsVersion!==2||a.masteryProtocol!==1||!Array.isArray(a.woundsBefore)||!Array.isArray(a.woundsAfter)||a.woundsBefore.length!==3||a.woundsAfter.length!==3||!a.woundsBefore.every(x=>integer(x,0,100))||!a.woundsAfter.every(x=>integer(x,0,100))||!a.wounded&&digest(a.woundsBefore)!==digest(a.woundsAfter)))return false;
+  const control=a.masteryProtocol===1?masteryFor(masteryRows,a,r.anchorProofHash):undefined;
+  if(JSON.stringify(control)!==JSON.stringify(a.masteryControl))return false;
   if(receipt?.origin!==SOURCE||receipt.seal!==digest(a)||
    a.origin!==SOURCE||a.kind!=='fold'||
    a.location!=='ruins'||a.anchorId!==Anchor.SITE||
@@ -116,7 +137,7 @@ function verify(s){
    !integer(a.dc,15,35)||
    a.dc!==16+Math.ceil(a.distance/4)+a.riskAdjustment+
     Math.floor(a.strainBefore/12)-
-     Math.max(a.weaveMitigation||0,a.domainMitigation||0)||
+     Math.max(a.weaveMitigation||0,a.domainMitigation||0)-(control?.controlDC??0)||
    ![0,1].includes(a.weaveMitigation||0)||
    (a.weaveMitigation===1&&(
     !a.segmentId||!a.weaveReceiptSeal||
@@ -161,6 +182,7 @@ function verify(s){
    a.positionAfter!==(a.success?a.to:a.from))
    return false;
   witnesses.add(a.witnessHash);
+  if(s.mechanicsVersion===2)masteryRows.push(masteryRow(a,receipt.seal,r.anchorProofHash));
   if(a.success){prior=a.to;step=Math.max(3,a.stepBefore);}
   else if(prior===null)prior=a.from;
   strain=a.strainAfter;
@@ -197,6 +219,7 @@ function status(s){
   recordedAttempts:r?.attempts?.length||0,
   lastConfirmedLocalPosition:r?.currentPosition||null,
   strain:r?.strain||0,
+  ...(s.mechanicsVersion===2?{scopedMastery:Mastery.foldScopes((r?.attempts||[]).map(x=>masteryRow(x.source,x.seal,r.anchorProofHash)),s.world.minutes)}:{}),
   noVaultEntry:true,noRealmTransit:true,
   ...(reason?{reason}:{}),
   note:'A real local Fold Step requires a fresh GM-measured line-of-effect and source-specific original position; no claimed coordinates or safe portal'};
@@ -237,8 +260,13 @@ function fold(s,p={}){
   require('./rift-boundary-domain').support(s,segmentId):
   {mitigation:0,sourceSeal:null};
  // Domain and local weave share the SAME physical frame; never add both.
- const dc=Local.foldSpec(d.measuredDistanceMetres,strain,risk.dcRisk,sourceInt,sourceArcana,weave.mitigation,domain.mitigation).dc;
- const start=s.world.minutes;
+ const start=s.world.minutes,candidate=s.mechanicsVersion===2,anchorSeal=digest(s.player.rift.anchorProof);
+ const woundsBefore=[...s.table.combatants.player.wounds];
+ const probe={masteryProtocol:1,location:s.world.location,minute:start,minutes:5,witness,riskAdjustment:risk.dcRisk,
+  weaveMitigation:weave.mitigation,domainMitigation:domain.mitigation,weaveReceiptSeal:weave.sourceSeal,domainReceiptSeal:domain.sourceSeal,
+  strainBefore:strain,woundsBefore};
+ const control=candidate?masteryFor((r?.attempts||[]).map(x=>masteryRow(x.source,x.seal,anchorSeal)),probe,anchorSeal):undefined;
+ const dc=Local.foldSpec(d.measuredDistanceMetres,strain,risk.dcRisk,sourceInt,sourceArcana,weave.mitigation,domain.mitigation).dc-(control?.controlDC??0);
  const check=C.check(s,{modifier,dc,
   label:'Original measured short Rift Fold Step'});
  const rollEvent=structuredClone(s.log.at(-1)),
@@ -264,7 +292,7 @@ function fold(s,p={}){
   strainAfter:Math.min(100,strain+added),wounded:added>0,
   witness,witnessHash:wHash,check:structuredClone(check),
   rollEvent,rollEventHash:digest(rollEvent),
-  roll:check.roll,success:check.success};
+  roll:check.roll,success:check.success,...(candidate?{masteryProtocol:1,masteryControl:control,woundsBefore,woundsAfter:[...s.table.combatants.player.wounds]}:{})};
  const receipt={origin:SOURCE,source:src,seal:digest(src)};
  const ledger=r||{source:SOURCE,anchorProofHash:digest(s.player.rift.anchorProof),
   attempts:[],formedPositions:[],currentPosition:null,strain:0};
