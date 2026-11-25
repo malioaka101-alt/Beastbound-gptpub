@@ -492,6 +492,82 @@ for(const route of ['independent','capability']){
  last.source.qiAfter++;last.seal=digest(last.source);A.throws(()=>P.permanent(altered),/resource proof differs/);
  A.equal(PC.status(z).profiles.length,2);
  console.log('P6 actual full-Gate and Sea player scoped mastery through IX PASS');
+
+ // Only one of the two original acquisition trajectories needs the full
+ // additional Stage V chain. Use the same source-born 108 Gates and Sea.
+ if(route==='capability'){
+  const WebOwner=require('../rules/meridian-living-anatomy'),WebCap=require('../rules/meridian-web-capability');
+  const seed20=()=>{for(let n=1;n<100000;n++)if(Core.die({rngState:n},20)===20){z.rngState=n;return;}A.fail('No deterministic test seed');};
+  const actorId=z.player.capabilityProfile.grouped.source.actorId;
+  const scene=(origin,details)=>{Core.event(z,'story',prose,{origin,actorId,location:z.world.location,...details});return z.log.length-1;};
+  const routes=[
+   {id:'scoped_lower',segments:[{kind:'extraordinary',number:1}],gates:[1,2]},
+   {id:'scoped_middle',segments:[{kind:'major',number:1}],gates:[2,3]},
+   {id:'scoped_return',segments:[{kind:'minor',number:1}],gates:[3,1]}
+  ];
+  for(const {id,segments,gates:routeGates} of routes){
+   const candidateRoute={name:id,principle:prose,interference:prose,pressureRisk:prose,treatmentPath:prose,load:1,segments,gates:routeGates,dantian:'lower'};
+   const i=scene(WebOwner.MAP,{routeId:id,subject:'original-individual-meridian-anatomy',seaFormationSeal:earnedSea.sourceSeal,candidateRoute,noInventedAnatomyOrAutomaticIntegration:true});
+   A.equal(WebOwner.mapRoute(z,{id,...candidateRoute,witnessIndex:i}).mapped,true);
+   let completed=false;
+   for(let j=0;j<8&&!completed;j++){
+    fund(3,2);seed20();const q=z.player.qi,sta=z.player.stamina,m=z.world.minutes;
+    const out=WebOwner.work(z,{routeId:id,minutes:15});
+    A.equal(out.check.success,true);A.equal(z.player.qi,q-3);A.equal(z.player.stamina,sta-2);A.equal(z.world.minutes,m+15);
+    completed=out.completed;
+   }
+   A.equal(completed,true,'Every mapped route must actually be integrated');
+  }
+  fund(9,3);seed20();
+  const wi=scene(WebOwner.TRANSITION,{routeIds:routes.map(x=>x.id).sort(),seaFormationSeal:earnedSea.sourceSeal,returnFlow:prose,stressResponse:prose,physicalBasis:prose});
+  const beforeWeb=z.player.qi,web=WebOwner.completeWeb(z,{witnessIndex:wi,minutes:30});
+  A.equal(web.formed,true);A.equal(z.player.qi,beforeWeb-9);A.equal(z.player.meridian.stage,5);
+  const earnedWeb=P.permanent(z).earnedWeb,webSeal=earnedWeb.formed.sourceSeal;
+  const legs=[{routeId:'scoped_lower',enterGate:1,exitGate:2},{routeId:'scoped_middle',enterGate:2,exitGate:3},{routeId:'scoped_return',enterGate:3,exitGate:1}];
+  A.equal(WebCap.circuitProof(z,earnedWeb,legs).legs.length,3);
+  const cap=z.player.maxQi,webFlow=z.player.meridian.flow,network=JSON.stringify(z.table.powerPhysiology.meridian.advancedNetwork);
+  const local={routeId:'scoped_lower'},circuit={circuitLegs:legs,actualConnectedReturnObservation:prose,noParallelFlowOrNewPassage:true};
+  function practice(kind,pressure,scope,pattern={},saved=0){
+   const traversals=kind==='circuit'?legs.length:1,cost=(pattern.pressureSequence?.reduce((a,b)=>a+b,0)??pressure)*traversals+1-saved;
+   fund(cost);seed20();const args=witness(kind,pressure,{...scope,...pattern}),q=z.player.qi,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};Core.die(rng,20);
+   const out=Rules.act(z,{system:'meridian',operation:'circulationWork',params:args});
+   A.equal(out.check.success,true);A.equal(out.qiSpent,cost);A.equal(z.player.qi,q-cost);
+   A.equal(z.player.stamina,sta-1);A.equal(z.table.combatants.player.stamina,z.player.stamina);A.equal(z.world.minutes,m+15);A.equal(z.rngState,rng.rngState);
+   A.equal(out.noStageOrTechnique,true);return out.mastery;
+  }
+  // Original Gate and Sea mastery cannot be applied to a newly formed route.
+  for(const [kind,scope] of [['route',local],['circuit',circuit]]){
+   A.equal(practice(kind,1,scope).degree,2);A.equal(practice(kind,2,scope).degree,5);
+   A.equal(practice(kind,2,scope,form([1,2,1]),1).degree,6);
+   A.equal(practice(kind,3,scope,form([1,3,2,3,1])).degree,7);
+   const design=form([1,2,1,3,2,1],true);
+   A.equal(practice(kind,3,scope,design,1).degree,8);
+   A.equal(practice(kind,3,scope,{...design,difficultyContexts:changed},1).degree,9);
+  }
+  const statuses=PC.status(z).profiles;
+  A.equal(statuses.length,4);A.ok(statuses.every(x=>x.degree===9));
+  // Same directed circuit rotated to a different start is one scope,
+  // not a way to create a second independent mastery record.
+  const rotated={...circuit,circuitLegs:[...legs.slice(1),legs[0]]};
+  A.equal(practice('circuit',1,rotated,{},1).degree,9);
+  A.equal(PC.status(z).profiles.length,4);
+  fund(10);
+  const broken=structuredClone(legs);broken[1].exitGate=4;
+  const badCircuit=witness('circuit',1,{...circuit,circuitLegs:broken}),before=JSON.stringify(z);
+  A.throws(()=>PC.work(z,badCircuit),/directed circuit/);A.equal(JSON.stringify(z),before);
+  const dry=structuredClone(z);dry.player.qi=0;
+  const badResource=witness('route',1,local);
+  // Reuse the current valid witness on the otherwise identical dry copy.
+  dry.log=structuredClone(z.log);const dryWithWitness=JSON.stringify(dry);
+  A.throws(()=>PC.work(dry,badResource),/sufficient actual Qi/);A.equal(JSON.stringify(dry),dryWithWitness);
+  A.equal(P.permanent(z).earnedWeb.formed.sourceSeal,webSeal);
+  A.equal(JSON.stringify(z.table.powerPhysiology.meridian.advancedNetwork),network);
+  A.equal(z.player.maxQi,cap);A.equal(z.player.meridian.flow,webFlow);
+  A.equal(JSON.stringify(z.player.meridian.gates),gates);A.equal(JSON.stringify(z.player.meridian.dantianSea),formation);
+  A.equal(JSON.stringify(z.table.meridianTechniques),known);
+  console.log('P6 actual player connected Web and circuit scoped mastery through IX: route, directed return, rotated identity, exact expenditure and atomic rejection PASS');
+ }
+
  }
  console.log('Actual Stage IV original Sea: '+JSON.stringify(earnedSea));
  console.log('P2 authentic Middle and High Gates through all 108: '+JSON.stringify({
