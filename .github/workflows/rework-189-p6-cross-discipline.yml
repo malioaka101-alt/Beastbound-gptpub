@@ -64,6 +64,9 @@ on:
       - rules/technique-architecture.js
       - rules/cultivation-methods.js
       - rules/native-technique-practice.js
+      - world/native-biological-experiments.js
+      - world/wild-lives.js
+      - tests/rework-189-p6-native-biological-experiments.test.js
       - rules/tactical-native-mist.js
       - rules/tactical-native-prism.js
       - rules/tactical-partner-veil.js
@@ -143,6 +146,7 @@ jobs:
           node tests/rework-189-p2-early-arcane.test.js
           node tests/beast-origin-integration.test.js
           node tests/rework-189-p6-native-technique-practice.test.js
+          node tests/rework-189-p6-native-biological-experiments.test.js
           node tests/rework-189-p4-native-cooperation-regression.test.js
           node --check rules/independent-original-origin-research.js
           node --check rules/independent-original-origin-integration.js

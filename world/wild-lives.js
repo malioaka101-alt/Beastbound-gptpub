@@ -836,6 +836,9 @@ function sixday(s,days){
    // A learned *individual* technique may be chosen only by the beast during
    // its authentic independent action, paying its own energy and cooldown.
    Individuality.express(s,b,action,day);
+   // The actual existing private action choice also supplies a biological
+   // experiment opportunity; the new mechanism consumes only its own check.
+   require('./native-biological-experiments').afterLife(s,b,life.history.at(-1),p);
    updated++;
   }
  }
