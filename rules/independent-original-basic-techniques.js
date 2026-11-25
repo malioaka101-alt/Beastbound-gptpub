@@ -59,9 +59,9 @@ function dailyValid(s,p,q){
   Places.location(s,off.privatePhysicalSite)?.biome==='settlement';
 }
 function variationLaw(mode){return require('./creation-design').variantLaw({system:'arcane'},mode);}
-function practical(p,id,roll,penalty,rank=0,mode){
+function practical(p,id,roll,penalty,rank=0,mode,guidance=0){
  const {t}=formula(id),dc=mode===undefined?t.dc:variationLaw(mode).baseDC,
-  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*rank-penalty,
+  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*rank-penalty+guidance,
   margin=roll+modifier+Core.naturalAdjustment(roll)-dc;
  return {roll,modifier,dc,margin,degree:Core.degree(margin),success:margin>=0};
 }
@@ -87,9 +87,11 @@ function verifyRow(s,p,row,owner,stage,mana,capacity,previousEnd,history){
   expected.variationMode!==q.variationMode||expected.baseTechniqueSeal!==q.baseTechniqueSeal)return false;
  const variation=q.variationMode===undefined?null:variationLaw(q.variationMode);
  if(variation?!eq(q.variationLaw,variation):q.variationLaw!==undefined)return false;
+ const guidance=q.manuscriptGuidance===undefined?null:candidate?require('./independent-material-custody').independentStudyGuidance(s,p,q.techniqueId,q.variationMode,q.startMinute,q.manuscriptGuidance):null;
+ if(q.manuscriptGuidance!==undefined&&!guidance)return false;
  const {t}=formula(q.techniqueId),final=candidate||q.studyDay===Self.DAYS,
   skill=candidate?require('./independent-candidate-skills').at(p,'arcane',q.startMinute):null,
-  rng={rngState:q.rngBefore},check=final?practical(p,q.techniqueId,Core.die(rng,20),q.woundPenalty,skill?.rank||0,q.variationMode):null;
+  rng={rngState:q.rngBefore},check=final?practical(p,q.techniqueId,Core.die(rng,20),q.woundPenalty,skill?.rank||0,q.variationMode,guidance?.bonus||0):null;
  if(candidate){if(!eq(q.skillBefore,skill))return false;const after=structuredClone(skill);require('../engine').applySkillPractice(after,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillAfter,after))return false;}
  const cost=final?(variation?.energy??t.energyCost):0,fatigue=(candidate?1:0)+(check?.degree==='severe failure'?1:0);
  return mana>=cost&&q.manaSpent===cost&&q.manaAfter===mana-cost&&
@@ -113,22 +115,23 @@ function afterDaily(s,ctx){
  const {t}=formula(next.techniqueId),variation=next.variationMode===undefined?null:variationLaw(next.variationMode),
   final=candidate||next.studyDay===Self.DAYS,cost=final?(variation?.energy??t.energyCost):0;
  if(v.mana<cost||body.stamina<(candidate?2:1))return null;
+ const guidance=candidate?require('./independent-material-custody').independentStudyGuidance(s,p,next.techniqueId,next.variationMode,start):null;
  const Offscreen=require('../world/independent-original-power-days'),e=Offscreen.opportunityEvidence(ctx,'arcane'),
   rngBefore=p.rngState,staminaBefore=body.stamina,penalty=Combat.penalty(body),woundsBefore=[...body.wounds];
  let check=null;
  if(final){
   const oldLog=s.log.slice();
   try{
-   const actual=Core.check(s,{modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*(skill?.rank||0)-penalty,
+   const actual=Core.check(s,{modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*(skill?.rank||0)-penalty+(guidance?.bonus||0),
     dc:variation?.baseDC??t.dc,label:'Independent original '+next.techniqueId+' practical',independentRngOwner:p,privateDisplay:true});
-   check=practical(p,next.techniqueId,actual.roll,penalty,skill?.rank||0,next.variationMode);
+   check=practical(p,next.techniqueId,actual.roll,penalty,skill?.rank||0,next.variationMode,guidance?.bonus||0);
    if(candidate)body.stamina--;
    if(check.degree==='severe failure')body.stamina=Math.max(0,body.stamina-1);
   }finally{s.log.splice(0,s.log.length,...oldLog);}
  }
  const skillAfter=skill?structuredClone(skill):null;if(skillAfter)require('../engine').applySkillPractice(skillAfter,check.success?2:1,Math.floor(ctx.workDay/6));
  const source={origin:ORIGIN,actorId:p.actorId,system:'arcane',owner:v.owner,stage:v.stage,
-  ...(candidate?{capabilityProtocol:1,skillBefore:skill,skillAfter}:{}),
+  ...(candidate?{capabilityProtocol:1,skillBefore:skill,skillAfter,...(guidance?{manuscriptGuidance:guidance}:{})}:{}),
   individualOriginHash:p.originHash,originalFirstCircleSourceHash:p.originalArcaneCore.originalCircleOneSourceHash,
   originalCombatEntrySeal:body.npcOrigin.seal,originalShiftHash:ctx.originalShiftHash,originalSceneHash:hash(e),offscreenOpportunity:e,
   dailyActivity:structuredClone(ctx.dailyActivity),day:ctx.workDay,startMinute:start,endMinute:end,actualMinutes:120,

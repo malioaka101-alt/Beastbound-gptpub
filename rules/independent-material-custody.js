@@ -65,13 +65,20 @@ function applyPocket(bag,stock,item,m){
 // a second stock account. The form is learned before the page is written.
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const playerId=s=>s.player?.capabilityProfile?.grouped?.source?.actorId;
-function learnedManuscript(s,p,id,mode,minute,seal){
+function learnedManuscript(s,p,id,mode,minute,seal,historical=false){
  const Study=require('./independent-original-basic-techniques');
+ if(historical){
+  const row=Study.rows(p,'early').find(x=>x.seal===seal),q=row?.source;
+  if(!q||q.techniqueId!==id||(q.variationMode??null)!==mode||q.learned!==true||
+   !int(q.endMinute,0,minute)||row.seal!==hash(q)||
+   !require('./independent-original-discipline-preparation').verify(s,p,seal))return null;
+  return {originalSourceHash:seal,learnedAtMinute:q.endMinute};
+ }
  const known=mode!==null?id==='arcane_spark'?Study.privateVariations(s,p).find(x=>x.variationMode===mode&&x.originalSourceHash===seal):null:
   id==='qi_strike'?require('./independent-original-qi-strike').candidateStatus(s,p):Study.privateStatus(s,p).find(x=>x.techniqueId===id);
  return known&&known.originalSourceHash===seal&&int(known.learnedAtMinute,0,minute)?known:null;
 }
-function manuscriptWrite(s,p,q){
+function manuscriptWrite(s,p,q,historical=false){
  const d=q.witness.details,body=s.table?.combatants?.['npc_'+p.id];
  if(s.mechanicsVersion!==2||d.origin!==MANUSCRIPT_WRITE||d.decision!=='accepted'||
   !['arcane_spark','arcane_ward','qi_strike'].includes(d.techniqueId)||
@@ -83,7 +90,7 @@ function manuscriptWrite(s,p,q){
   !int(q.staminaBefore,1,100000)||q.staminaAfter!==q.staminaBefore-1||
   !Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||
   !Presence.historicalEmergentShift(p,q.shift,q.site,q.finishedMinute))return null;
- const known=learnedManuscript(s,p,d.techniqueId,d.variationMode??null,q.minute,d.learnedSourceHash);
+ const known=learnedManuscript(s,p,d.techniqueId,d.variationMode??null,q.minute,d.learnedSourceHash,historical);
  if(!known)return null;
  const id='technique_manuscript_'+hash({actorId:p.actorId,witnessHash:q.witnessHash}).slice(0,24);
  if(q.manuscriptId!==id)return null;
@@ -142,7 +149,7 @@ function manuscriptTransfer(s,p,q,asset){
   !Core.conservedItems({sourceBefore:1,sourceAfter:0,targetBefore:0,targetAfter:1,amount:1}))return null;
  return {...asset,ownerId:d.toId,lastTransferSeal:hash(q)};
 }
-function replay(s,p,asOf=s.world.minutes){
+function replay(s,p,asOf=s.world.minutes,historicalStudy=false){
  const r=p?.originalMaterialCustody;
  if(r===undefined)return {bag:{},pockets:Object.create(null),manuscripts:{}};
  const w=Realm.peek(s);
@@ -152,6 +159,10 @@ function replay(s,p,asOf=s.world.minutes){
  if(!int(asOf,0,s.world.minutes))return null;
  for(const row of r.rows){
   const q=row?.source;
+  // Only the historical learning proof uses a chronological prefix.
+  // Full custody and public status continue to validate every row.
+  if(historicalStudy&&q&&int(q.minute,0,s.world.minutes)&&
+   (q.minute>asOf||((q.kind==='manuscript-write'||q.kind==='manuscript-transfer')&&q.finishedMinute>asOf)))break;
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||
    q.identityOriginHash!==p.originHash||!int(q.minute,last,s.world.minutes)||
    q.day!==Math.floor(q.minute/1440)||
@@ -199,7 +210,7 @@ function replay(s,p,asOf=s.world.minutes){
    }
    last=q.minute;
   }else if(q.kind==='manuscript-write'){
-   const asset=manuscriptWrite(s,p,q),left=stockCount(bag,'marsh_reed')-1;
+   const asset=manuscriptWrite(s,p,q,historicalStudy),left=stockCount(bag,'marsh_reed')-1;
    if(!asset||left<0||manuscripts[asset.id])return null;
    if(left)bag.marsh_reed=left;else delete bag.marsh_reed;
    manuscripts[asset.id]=asset;last=q.finishedMinute;
@@ -425,6 +436,33 @@ function ownedManuscript(s,authorId,ownerId,id,minute=s.world.minutes){
  const a=replay(s,author,minute)?.manuscripts[id];
  return a?.ownerId===ownerId?structuredClone(a):null;
 }
+// Study only uses an exact page already physically acquired before the
+// chosen daily practice. No scan of unrelated power histories: first
+// filter by a real earlier transfer to this learner, then replay its owner.
+function independentStudyGuidance(s,p,id,mode,minute,claimed){
+ if(s.mechanicsVersion!==2||!int(minute,0,s.world.minutes)||!p?.actorId)return null;
+ const people=Realm.peek(s)?.emergentPeople?.people||{};
+ const authors=claimed?[people[claimed.authorId?.slice(9)]]:Object.values(people);
+ for(const author of authors){
+  if(!author||author.actorId===p.actorId||!author.originalMaterialCustody?.rows)continue;
+  const rows=author.originalMaterialCustody.rows;
+  const possible=rows.some(x=>x.source?.kind==='manuscript-transfer'&&x.source.finishedMinute<=minute&&
+   x.source.witness?.details?.toId===p.actorId&&(!claimed||x.source.manuscriptId===claimed.manuscriptId));
+  if(!possible)continue;
+  const actual=replay(s,author,minute,true);
+  if(!actual)continue;
+  const assets=Object.values(actual.manuscripts).filter(a=>a.ownerId===p.actorId&&a.lastTransferSeal&&
+   a.techniqueId===id&&a.variationMode===(mode??null)&&a.createdMinute<minute&&
+   (!claimed||a.id===claimed.manuscriptId));
+  for(const a of assets){
+   const proof={authorId:author.actorId,authorOriginHash:author.originHash,manuscriptId:a.id,
+    creationSeal:a.creationSeal,transferSeal:a.lastTransferSeal,learnedSourceHash:a.learnedSourceHash,
+    techniqueId:id,variationMode:mode??null,bonus:1};
+   if(!claimed||eq(proof,claimed))return proof;
+  }
+ }
+ return null;
+}
 function manuscriptStatus(s,{authorId,...extra}={}){
  if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof authorId!=='string'||!/^emergent:person_[0-9]+$/.test(authorId))
   throw Error('An original witnessed manuscript author identity is required');
@@ -437,5 +475,5 @@ function manuscriptStatus(s,{authorId,...extra}={}){
    page:x.page,creationSeal:x.creationSeal,noAutomaticLearning:true}))};
 }
 module.exports={ORIGIN,OFFER,POCKET_TRANSFER,MANUSCRIPT_WRITE,MANUSCRIPT_TRANSFER,MANUSCRIPT_READ,
- manuscriptAction,manuscriptGuidance,manuscriptStatus,ownedManuscript,verify,held,offer,canConsume,consume,debitProof,
+ manuscriptAction,manuscriptGuidance,manuscriptStatus,ownedManuscript,independentStudyGuidance,verify,held,offer,canConsume,consume,debitProof,
  pocketContents,canMovePocket,movePocket,pocketTransferProof};

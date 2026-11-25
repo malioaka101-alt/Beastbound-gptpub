@@ -64,7 +64,14 @@ function candidateMeridianDay(p){
 function candidateUsedDay(p){
  return Math.max(p.originalEarlyDisciplinePreparation?.soul?.soulRests?.findLast(x=>x.source.origin==='candidate-independent-retained-early-soul-perception-v1')?.source.day??-1,p.originalEarlyDisciplinePreparation?.arcane?.manaRests?.findLast(x=>['candidate-independent-arcane-structural-control-v1','source-earned-independent-original-basic-arcane-study-v1'].includes(x.source.origin))?.source.day??-1,candidateMeridianDay(p),...Object.values(p.originalEarlyDisciplinePreparation||{}).map(r=>r.lastAttemptDay??-1),p.originalArcaneCircleTwo?.lastAttemptDay??-1,p.originalArcaneMatrix?.lastAttemptDay??-1,...['originalArcaneHigherArchitecture','originalSoulHigherArchitecture'].map(k=>p[k]?.sessions?.findLast(x=>['source-earned-independent-original-higher-architecture-v1','candidate-independent-arcane-structural-control-v1','source-earned-independent-soul-ethical-application-v1'].includes(x.source.origin))?.source.day??-1),p.originalSoulHigherArchitecture?.sessions?.findLast(x=>x.source.kind==='perception'&&x.source.offscreenOpportunity!==undefined)?.source.day??-1,p.originalSoulThreadTwo?.lastAttemptDay??-1,p.originalSoulLatticeThree?.lastAttemptDay??-1,p.originalBodyCycleTwo?.lastAttemptDay??-1,p.originalBodyOrganCycleThree?.lastAttemptDay??-1,p.originalBodyNerveSenseFour?.lastAttemptDay??-1,p.originalBodyLivingPhysiques?.lastAttemptDay??-1,p.originalBodyLivingPhysiques?.expressions?.at(-1)?.source?.day??-1,p.originalRiftMeasuredSense?.lastPracticeDay??-1,p.originalRiftExteriorAnchor?.lastPracticeDay??-1,p.originalRiftExteriorAnchor?.applications?.at(-1)?.source?.day??-1,p.originalRiftLocalSpatial?.sessions?.at(-1)?.source?.day??-1,p.originalRiftLocalSpatial?.transfers?.at(-1)?.source?.day??-1,p.originalRiftRealmJourney?.rows?.at(-1)?.source?.day??-1,p.originalRiftBoundaryDomains?.rows?.at(-1)?.source?.day??-1,p.candidateBoundedForceTasks?.at(-1)?.source?.day??-1,p.originalOriginPatternResearch?.lastAttemptDay??-1,p.originalOriginIntegrations?.lastAttemptDay??-1,p.originalHumanEvolution?.rows?.at(-1)?.source?.day??-1,...['originalArcaneCircleTwo','originalArcaneMatrix','originalArcaneHigherArchitecture'].map(k=>p[k]?.sessions?.findLast(x=>(x.source.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&x.source.purpose==='qi-mana-coherence')||x.source.origin==='source-earned-independent-original-basic-arcane-study-v1')?.source.day??-1));
 }
-function verify(s,p){
+// A historical learned-page source only needs the authentic First Circle
+// formation and its reserve history through that exact successful study.
+// Keep the full skill timeline for earlier rank reconstruction; never
+// recursively validate a future reciprocal manuscript lesson.
+function verify(s,p,arcaneThrough=null){
+ if(arcaneThrough!==null&&(s.mechanicsVersion!==2||typeof arcaneThrough!=='string'||
+  !p?.originalEarlyDisciplinePreparation?.arcane?.manaRests?.some(x=>x.seal===arcaneThrough&&
+   x.source?.origin==='source-earned-independent-original-basic-arcane-study-v1'&&x.source.learned===true)))return false;
  if(!p?.originalEarlyDisciplinePreparation)return p?.originalArcaneCore===undefined&&
   p?.originalFirstPowerMilestones===undefined;
  const w=s.table?.realm,entries=p.originalEarlyDisciplinePreparation;
@@ -271,9 +278,14 @@ function verify(s,p){
       noLearnedSpells:true};
     if(circleOne){expected.originalCircleOneSourceHash=circleSourceHash;
      expected.channels=profile.channels;expected.maxComplexity=profile.maxComplexity;}
-    if(candidate){const reserve=require('../world/independent-arcane-night-mana').replay(s,p,r);
-     if(!reserve)return false;expected.currentMana=reserve.currentMana;}
-    if(JSON.stringify(p.originalArcaneCore)!==JSON.stringify(expected))
+    if(candidate){
+     const history=arcaneThrough===null?r:{...r,manaRests:r.manaRests.slice(0,r.manaRests.findIndex(x=>x.seal===arcaneThrough)+1)};
+     const reserve=require('../world/independent-arcane-night-mana').replay(s,p,history);
+     if(!reserve||arcaneThrough!==null&&reserve.currentMana!==history.manaRests.at(-1).source.manaAfter)return false;
+     expected.currentMana=reserve.currentMana;
+    }
+    const recorded=arcaneThrough===null?p.originalArcaneCore:{...p.originalArcaneCore,currentMana:expected.currentMana};
+    if(JSON.stringify(recorded)!==JSON.stringify(expected))
      return false;
    }else if(p.originalArcaneCore!==undefined||candidate&&r.manaRests!==undefined)return false;
   }

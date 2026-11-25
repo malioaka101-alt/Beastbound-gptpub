@@ -487,7 +487,11 @@ test('First Circle technique study pays the original early Mana reserve and surv
  const Custody=load('../rules/independent-material-custody',{'node:crypto':Crypto,'../engine':{...E,advance:(state,n)=>state.world.minutes+=n},
   './core':Core,'./unified':physical,'./world':{finalizeTime:()=>{}},'../world/simulation':realm,
   '../world/emergent-people':{verify:(_w,a)=>identity(a),originalItemGiftChance:People.originalItemGiftChance},'../world/person-presence':available,
-  './independent-original-basic-techniques':Study,'./independent-original-qi-strike':{}},true);
+  './independent-original-basic-techniques':Study,'./independent-original-qi-strike':{},
+  './independent-original-discipline-preparation':{verify:(state,a,seal)=>{
+   const r=a.originalEarlyDisciplinePreparation.arcane,at=r.manaRests.findIndex(x=>x.seal===seal);
+   return at>=0&&!!Night.replay(state,a,{...r,manaRests:r.manaRests.slice(0,at+1)});
+  }}},true);
  const MentorOwned=load('../rules/self-taught-basic-techniques',{'node:crypto':Crypto,'../engine.js':E,'./core':Core,'./build':Build,'./world':{},
   './unified':physical,'./earned-practice':{},'./combat':{},'./independent-material-custody':Custody});
  const observe=(origin,details)=>{t.log.push({type:'story',day:E.day(t),time:E.clock(t),text:'Tarin Reed and the learner observe the actual local physical arrangement and decide freely.',details:{origin,actorId:author.actorId,location:'crossing',...details}});return t.log.length-1;};
@@ -534,8 +538,19 @@ test('First Circle technique study pays the original early Mana reserve and surv
  const acquired=t.world.minutes;
  A.equal(Custody.ownedManuscript(t,author.actorId,recipient.actorId,owned.id).id,owned.id);
  A.equal(Custody.ownedManuscript(t,author.actorId,learner,owned.id),null);
+ const studyProof=Custody.independentStudyGuidance(t,recipient,'arcane_spark','economy',acquired);
+ A.equal(studyProof.bonus,1);A.equal(studyProof.manuscriptId,owned.id);
+ A.equal(Custody.independentStudyGuidance(t,recipient,'arcane_spark','economy',acquired-1),null);
+ A.equal(Custody.independentStudyGuidance(t,recipient,'arcane_ward',null,acquired),null);
+ A.equal(Custody.independentStudyGuidance(t,third,'arcane_spark','economy',acquired),null);
+ A.equal(Custody.independentStudyGuidance(t,recipient,'arcane_spark','economy',acquired,{...studyProof,transferSeal:'forged'}),null);
+ const plain=Study.practical(author,'arcane_spark',10,0,0,'economy'),
+  guidedCheck=Study.practical(author,'arcane_spark',10,0,0,'economy',studyProof.bonus);
+ A.equal(guidedCheck.modifier,plain.modifier+1);A.equal(guidedCheck.dc,plain.dc);
  ix=transferAt(recipient.actorId,third.actorId,[recipient.name,third.name]);A.equal(action(ix).playerNowOwns,false);
  A.equal(Custody.ownedManuscript(t,author.actorId,recipient.actorId,owned.id),null);
+ A.equal(Custody.independentStudyGuidance(t,recipient,'arcane_spark','economy',t.world.minutes),null);
+ A.equal(JSON.stringify(Custody.independentStudyGuidance(t,recipient,'arcane_spark','economy',acquired,studyProof)),JSON.stringify(studyProof));
  A.equal(Custody.ownedManuscript(t,author.actorId,recipient.actorId,owned.id,acquired).id,owned.id);
  A.equal(Custody.ownedManuscript(t,author.actorId,third.actorId,owned.id).creationSeal,owned.creationSeal);
  ix=transferAt(recipient.actorId,learner,[recipient.name]);before=JSON.stringify(t);
