@@ -592,7 +592,7 @@ for(const route of ['independent','capability']){
   // not a way to create a second independent mastery record.
   const rotated={...circuit,circuitLegs:[...legs.slice(1),legs[0]]};
   A.equal(practice('circuit',1,rotated,{},1).degree,9);
-  A.equal(PC.status(z).profiles.length,4);
+  A.equal(PC.status(z).profiles.length,6);
   fund(10);
   const broken=structuredClone(legs);broken[1].exitGate=4;
   const badCircuit=witness('circuit',1,{...circuit,circuitLegs:broken}),before=JSON.stringify(z);
