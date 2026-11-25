@@ -54,6 +54,7 @@ on:
       - 'tests/rework-189-p6-*body*.test.js'
       - tests/rework-189-p6-application-mastery.test.js
       - tests/rework-189-p6-independent-higher-architectures.test.js
+      - tests/rework-189-p6-independent-later-reserve.test.js
       - tests/rift-fold-step.test.js
       - tests/rift-adaptation.test.js
       - tests/rift-boundary-domain.test.js
@@ -84,6 +85,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --check scripts/chat-turn.js
           node tests/rework-189-p2-physical-capability.test.js
+          node --test tests/rework-189-p6-independent-later-reserve.test.js
           node tests/cross-discipline-qi-mana-coherence.test.js
           node --check rules/self-taught-basic-techniques.js
           node --check world/independent-arcane-night-mana.js
