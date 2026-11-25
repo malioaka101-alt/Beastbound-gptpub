@@ -17,31 +17,34 @@ function baseLaw(s,b){
  if(!bio||bio.originHash!==b.groupedPotential.source.biologyHash||!bio.organs.some(x=>x.name===k.organ))return null;
  return {species,form:'Base',organ:k.organ,ability:a.name,effect:a.effect,baseEnergy:a.cost,biologySeal:bio.originHash};
 }
-// Only the exact retained native organ law explicitly precommitted in a
-// real successful same-species self-rite can support cross-form adaptation.
-// Names and descriptive anatomy alone never establish equivalence.
-function evolvedLaw(s,b,base){
- const h=b.evolutionHistory?.at(-1),r=h&&s.table?.evolution?.[b.id+'/'+h.branchId],
-  row=r?.nativeSelfRite?.rows?.at(-1),q=row?.source,f=r?.formProfile,a=f?.abilities?.find(x=>x.name===base.ability);
- if(!h||b.evolutionHistory.length!==1||h.old.species!==base.species||h.old.evolutionStage!=='Base'||
-  b.species!==base.species||h.form!==b.evolutionStage||!r?.evolved||!q?.accepted||
-  !['evolved','evolved with bonus pending'].includes(q.result?.outcome)||q.after.form!==h.form||
-  !f.magicalOrgans.includes(base.organ)||!eq(a?.nativeMechanism,{organ:base.organ,effect:base.effect,baseEnergy:base.baseEnergy,biologySeal:base.biologySeal})||
-  !eq(b.magicalOrgans,f.magicalOrgans)||!eq(b.abilities,f.abilities)||!b.techniques?.includes(base.ability)||
-  !require('../rules/independent-original-native-evolution').verify(s,r,b))return null;
- return {...base,form:h.form,evolution:{branchId:h.branchId,riteSeal:row.seal,completedMinute:q.minute+q.minutes}};
+// Actual historical successful native rites establish anatomical scope.
+// Current usability is separately checked against the present organs.
+function evolvedLaws(s,b,base){
+ const chain=require('../rules/evolution-branch-web').sameSpeciesHistory(s,b);
+ if(!chain||chain[0].history.old.evolutionStage!=='Base'||b.species!==base.species)return [];
+ const out=[];
+ for(const {history:h,record:r,completedMinute} of chain){
+  const row=r.nativeSelfRite?.rows?.at(-1),q=row?.source,f=r.formProfile,a=f.abilities.find(v=>v.name===base.ability);
+  if(r.nativeSelfRite&&!require('../rules/independent-original-native-evolution').verify(s,r,b))return [];
+  const retained=!!q?.accepted&&['evolved','evolved with bonus pending'].includes(q.result?.outcome)&&q.after.form===h.form&&
+   f.magicalOrgans.includes(base.organ)&&eq(a?.nativeMechanism,{organ:base.organ,effect:base.effect,baseEnergy:base.baseEnergy,biologySeal:base.biologySeal});
+  out.push({form:h.form,completedMinute,record:r,law:retained?{...base,form:h.form,evolution:{branchId:h.branchId,riteSeal:row.seal,completedMinute}}:null});
+ }
+ return out;
 }
 function sourceLaw(s,b){
  const base=baseLaw(s,b);
  if(!base||b.species!==base.species||!b.techniques?.includes(base.ability))return null;
- return b.evolutionStage==='Base'?base:evolvedLaw(s,b,base);
+ if(b.evolutionStage==='Base')return base;
+ const last=evolvedLaws(s,b,base).at(-1),f=last?.record.formProfile;
+ return last?.law&&eq(b.magicalOrgans,f.magicalOrgans)&&eq(b.abilities,f.abilities)?last.law:null;
 }
 function historicalLaw(s,b,q){
  const base=baseLaw(s,b);
  if(!base)return null;
  if(eq(q.law,base))return base;
- const evolved=evolvedLaw(s,b,base);
- return evolved&&eq(q.law,evolved)&&q.day*1440>=evolved.evolution.completedMinute?evolved:null;
+ const forms=evolvedLaws(s,b,base),i=forms.findIndex(x=>eq(x.law,q.law));
+ return i>=0&&q.day*1440>=forms[i].completedMinute&&(i===forms.length-1||q.day*1440<forms[i+1].completedMinute)?forms[i].law:null;
 }
 function aptitude(b,law){
  const p=b.groupedPotential.potential,k=routes[law.effect],fields={control:p[k.axis],learning:p.learning,efficiency:p.nativeEfficiency};

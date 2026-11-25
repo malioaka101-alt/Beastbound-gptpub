@@ -130,6 +130,40 @@ for(const [species,{state,id,event}] of Object.entries(specimens)){
  A.equal(animal.individualLife.nativeExperiments.at(-1).source.plan.adaptedFrom,animal.individualLife.nativeExperiments[1].seal);
  A.equal(X.history(z,animal).degree,2);A.equal(X.verify(z,animal),true);
  const altered=structuredClone(z);altered.beasts[id].magicalOrgans=[];A.equal(X.sourceLaw(altered,altered.beasts[id]),null);
+ if(species==='fenfox'){
+  // Two genuine later outcomes: retained organ, then lost organ.
+  // No added calendar training requirement or synthetic form mutation.
+  const evolveAgain=(nextId,nextForm)=>{
+   z.world.minutes=(Math.floor(z.world.minutes/1440)+1)*1440+600;
+   animal.away=false;animal.energy=animal.maxEnergy;animal.mood='relaxed';
+   const previous=animal.evolutionStage,params={...structuredClone(z.beasts[id].evolutionBranchAssessments[branchId].parameters),branchId:nextId,name:nextForm.formName,formProfile:nextForm};
+   Branch.branch(z,{beastId:id,branchId:nextId,source:phrase,incompatibleWith:[],ecology:{regionId,minForage:0,minWater:0,minQuality:0,maxPressure:100,riteEnergy:1,riteCondition:0,basis:phrase},parameters:params});
+   const key=Guard.record(z,{beastId:id,branchId:nextId}).key;
+   C.event(z,'story',phrase,{origin:M.WITNESS,beastId:id,branchId:nextId,location:animal.location,observedIndividualBiology:phrase,noTransformationOrConsent:true});
+   M.enroll(z,{key,witnessIndex:z.log.length-1});
+   C.event(z,'story',animal.name+' '+phrase,{origin:N.WITNESS,beastId:id,branchId:nextId,species,form:previous,targetForm:nextForm.formName,location:animal.location,measuredSapience:0,selfInitiatedOpportunity:true,noExternalHandlerOrCatalyst:true,observedBehaviour:phrase,physiologicalOpportunity:phrase,independentLimit:phrase});
+   for(let n=1;n<100000;n++){const rng={rngState:n};if(Wild._debug.draw(rng)<.42){animal.individualLife.rngState=n;break;}}
+   const out=N.attempt(z,{key,witnessIndex:z.log.length-1});
+   A.ok(out.independentlyAccepted);A.equal(animal.evolutionStage,nextForm.formName);
+   A.equal(M.verify(z,record,animal),true);A.equal(N.verify(z,record,animal),true);A.equal(X.verify(z,animal),true);
+   return P.get(z,key);
+  };
+  const second=evolveAgain('second_retained_form',{...structuredClone(form),formName:'Second retained organ form'});
+  A.equal(Branch.sameSpeciesHistory(z,animal).length,2);A.equal(X.history(z,animal).degree,0);
+  A.equal(X.sourceLaw(z,animal).evolution.branchId,second.branchId);
+  z.world.minutes+=1440;animal.away=true;animal.energy=animal.maxEnergy;
+  const d=Math.floor(z.world.minutes/1440),op={...w,day:d};animal.individualLife.history.push(op);animal.individualLife.lastTickDay=d;
+  for(let n=1;n<100000;n++){const rng={rngState:n};if(C.resolvedCheck(C.die(rng),ap.modifier,15,false).success){animal.individualLife.rngState=n;break;}}
+  A.ok(X.afterLife(z,animal,op,.1)?.outcome.manifested);A.equal(X.history(z,animal).degree,2);
+  const learned=X.history(z,animal).historicalSourceSeals;
+  evolveAgain('replaced_organ_form',{...structuredClone(form),formName:'Replaced organ form',magicalOrgans:['New compatible sensory membrane'],abilities:[]});
+  A.equal(X.sourceLaw(z,animal),null);A.equal(X.history(z,animal).degree,0);
+  A.deepEqual(X.history(z,animal).historicalSourceSeals,learned);
+  A.equal(N.verify(z,second,animal),true);A.equal(animal.techniques.includes(law.ability),false);
+  const saved=JSON.parse(JSON.stringify(z));A.equal(X.verify(saved,saved.beasts[id]),true);
+  saved.beasts[id].evolutionHistory[1].branchWorldSource='foreign';
+  A.equal(X.verify(saved,saved.beasts[id]),false);
+ }
 }
 console.log('Native biological experiments: real original source aptitude, two distinct organ outputs, independent check, failed expenditure, retained restrained use, reload and form boundary PASS (controlled opportunity).');
 

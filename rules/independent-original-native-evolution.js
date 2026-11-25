@@ -201,7 +201,11 @@ function verify(s,r,b){
    const h=b.evolutionHistory?.find(x=>x.branchId===r.branchId);
    if(!h||h.old.species!==z.sourceSpecies||h.old.evolutionStage!==z.sourceStage||
     h.form!==r.formProfile.formName||h.branchWorldSource!==latestAccepted.ecologicalReceipt.seal||
-    b.species!==r.formProfile.species||b.evolutionStage!==h.form||!Branch.ecoVerify(s,b))return false;
+    b.species!==r.formProfile.species||!Branch.ecoVerify(s,b))return false;
+   if(b.evolutionStage!==h.form||s.mechanicsVersion===2&&b.evolutionHistory?.length>1){
+    const chain=Branch.sameSpeciesHistory(s,b);
+    if(!chain?.some(x=>x.record===r&&x.completedMinute===latestAccepted.minute+latestAccepted.minutes))return false;
+   }
   }
   return true;
  }catch{return false;}
@@ -237,6 +241,14 @@ function attempt(s,{key,witnessIndex,...extra}={}){
  const combat=s.table?.combatants?.['beast:'+b.id];
  if(combat&&(combat.status!=='ok'||combat.wounds?.some(x=>x!==0)))
   throw Error('Native transformation requiring wound transfer is not yet supported');
+ // A later same-species self-rite must start from the actual linked
+ // form history, not a renamed or manually substituted current body.
+ if(s.mechanicsVersion===2&&b.evolutionHistory?.length&&r.formProfile.species===b.species){
+  const chain=Branch.sameSpeciesHistory(s,b);
+  if(!chain||chain.some(x=>x.history.old.evolutionStage===r.formProfile.formName||x.history.form===r.formProfile.formName)||
+   chain.some(x=>x.record.nativeSelfRite&&!verify(s,x.record,b)))
+   throw Error('Actual linked prior native form history required before further evolution');
+ }
  const aptitude=P.nativeEvolutionAptitude(s,b),context=Branch.beforeEvent(s,r,b);
  const l=r.nativeSelfRite||{origin:ORIGIN,branchSeal:r.branching.seal,lifeSeal:life.sourceHash,rows:[],head:life.sourceHash};
  const q={origin:ORIGIN,previous:l.head,beastId:b.id,branchSeal:l.branchSeal,lifeSeal:l.lifeSeal,

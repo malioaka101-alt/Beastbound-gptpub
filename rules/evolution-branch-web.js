@@ -175,6 +175,33 @@ function afterEvent(s,r,b,outcome,context){
  // organ, energy, abilities and needs; only append the environmental receipt.
  b.evolutionHistory.at(-1).branchWorldSource=receipt.seal;
 }
+// Resolve the existing committed same-species form chain, not another
+// journal. This structural read never recursively invokes native replay.
+// Each consuming owner still verifies its own actual successful rite.
+function sameSpeciesHistory(s,b){
+ if(s.mechanicsVersion!==2||!Array.isArray(b?.evolutionHistory)||!b.evolutionHistory.length)return null;
+ const rows=[],seen=new Set(),forms=new Set();let form=b.evolutionHistory[0]?.old?.evolutionStage,minute=0;
+ if(typeof form!=='string')return null;
+ forms.add(form);
+ for(const h of b.evolutionHistory){
+  if(!h||seen.has(h.branchId)||h.old?.species!==b.species||h.old.evolutionStage!==form||forms.has(h.form))return null;
+  const r=s.table?.evolution?.[b.id+'/'+h.branchId],a=b.evolutionBranchAssessments?.[h.branchId],receipt=r?.branchAttemptOutcome;
+  let plan;try{plan=validated(a,b);}catch{return null;}
+  const q=plan.source,f=r?.formProfile;
+  if(!r?.evolved||r.beastId!==b.id||r.branchId!==h.branchId||r.branching?.seal!==plan.seal||
+   digest(r.branching.source)!==plan.seal||q.sourceSpecies!==b.species||q.sourceStage!==form||q.minute<minute||
+   !f||digest(f)!==digest(q.parameters.formProfile)||f.species!==b.species||f.formName!==h.form||
+   r.appliedFormSummary?.newForm!==h.form||r.appliedFormSummary?.newSpecies!==b.species||
+   !receipt||receipt.origin!==ECO||receipt.branchId!==h.branchId||receipt.sourceSeal!==plan.seal||
+   !['evolved','evolved with bonus pending'].includes(receipt.attempt)||
+   receipt.seal!==h.branchWorldSource||receipt.seal!==digest(Object.fromEntries(Object.entries(receipt).filter(([k])=>k!=='seal')))||
+   !integer(receipt.worldMinute,q.minute,s.world.minutes)||h.day!==Math.floor(receipt.worldMinute/1440)+1)return null;
+  const completedMinute=receipt.worldMinute+180;
+  if(completedMinute>s.world.minutes)return null;
+  rows.push({history:h,record:r,completedMinute});seen.add(h.branchId);forms.add(h.form);form=h.form;minute=completedMinute;
+ }
+ return form===b.evolutionStage&&b.evolutionEcology?.origin?.branchId===rows.at(-1).history.branchId&&ecoVerify(s,b)?rows:null;
+}
 function ecoVerify(s,b){
  const e=b?.evolutionEcology;
  if(!e)return true;
@@ -259,4 +286,4 @@ function status(s,p={}){
  return {known,notAnEvolutionGrant:true,
   note:'Only personally discovered possibilities are shown, not secret branches, private readiness, unvisited biology or guaranteed transformation'};
 }
-module.exports={ORIGIN,ECO,branch,validated,preRegister,postRegister,beforeEvent,afterEvent,sixday,ecoVerify,observed,status};
+module.exports={ORIGIN,ECO,branch,validated,preRegister,postRegister,beforeEvent,afterEvent,sixday,ecoVerify,sameSpeciesHistory,observed,status};
