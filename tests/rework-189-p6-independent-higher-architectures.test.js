@@ -183,7 +183,7 @@ test('Spirit-Thread Tempering reads the historical actual integrated links and s
 
 
 test('independent IV and V scoped structural control uses actual choices, original Mana and independent mastery',()=>{
- const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,Shared,dailyProofs,Astral,LocalLaw,Network}=fixture('arcane');
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control,Shared,dailyProofs,Field,Astral,LocalLaw,Network}=fixture('arcane');
  const prose='Actual observed bounded response and separate safe return under measured architectural interference.';
  for(const stage of [4,5,6,7,8,9]){
   if(stage>4)tomorrow();
@@ -252,15 +252,23 @@ test('independent IV and V scoped structural control uses actual choices, origin
   const failed=rows().at(-1).source;A.equal(failed.check.success,false);
   const profile=()=>status().scopedMastery.find(x=>x.scope.application===application);
   A.equal(profile().degree,peak.degree);A.equal(profile().stableLoad,0);A.equal(profile().currentlyApplicable,false);
-  for(const load of [1,2]){
+  for(const load of [1,2,3]){
    tomorrow();const day=Math.floor(s.world.minutes/1440),actorId=get().actorId,region=require('../world/lived-places').verifiedSiteRegion('crossing',null);
+   if(stage===5&&load===3){
+    s.world.minutes=day*1440+540;
+    Core.event(s,'story',prose,{origin:Field.WITNESS,actorId,location:'crossing',measuredRadiusMetres:scope.radiusMetres,permissionThroughMinute:day*1440+690,
+     actualLocalSurvey:true,explicitVoluntarySitePermission:true,isolatedFromOthers:true,personalManaOnly:true,
+     actualMeasuredBoundary:prose,actualAmbientReference:prose,actualInterferenceCountertest:prose,actualPermissionAndAuthority:prose,actualSafeWithdrawal:prose,
+     authorisedConnectedControlLoad:3,actualLoadEnvelopeVerified:true,actualLoadEnvelope:prose,actualLoadVariationCountertest:prose,actualReturnAtAllThreeLoads:prose});
+    A.ok(Field.record(s,{actorId,witnessIndex:s.log.length-1}).opportunitySeal);
+   }
    if(stage>=7){
     const mod={7:Astral,8:LocalLaw,9:Network}[stage],formationRow=rows().find(x=>x.source.stage===stage&&x.source.kind==='form'&&x.source.check?.success);
     s.world.minutes=day*1440+540;
     Core.event(s,'story',prose,{...formationRow.source.witness.details,origin:mod.WITNESS,actorId,location:'crossing',permissionThroughMinute:day*1440+690,
      voluntaryPersonalObservation:true,explicitVoluntarySitePermission:true,personalManaOnly:true,selfIdentityOnly:true,isolatedFromOthers:true,
      actualPermissionAndAuthority:prose,actualSafeWithdrawal:prose,actualIdentityCountertest:prose,
-     authorisedConnectedControlLoad:2,actualLoadEnvelopeVerified:true,actualLoadEnvelope:prose,actualLoadVariationCountertest:prose,actualReturnAtBothLoads:prose});
+     authorisedConnectedControlLoad:load===3?3:2,actualLoadEnvelopeVerified:true,actualLoadEnvelope:prose,actualLoadVariationCountertest:prose,actualReturnAtBothLoads:prose,actualReturnAtAllThreeLoads:prose});
     A.ok(mod.record(s,{actorId,witnessIndex:s.log.length-1}).opportunitySeal);
    }
    choose('success');const actor=get(),body=phys(),shift={hash:'shift'};
@@ -269,15 +277,16 @@ test('independent IV and V scoped structural control uses actual choices, origin
    s.world.minutes=(day+1)*1440;
    const reserve=status().currentEnergy,stock=body.stamina,clock=s.world.minutes,log=JSON.stringify(s.log);
    A.ok(Control.afterDaily(s,ctx));const q=rows().at(-1).source;
-   A.equal(q.controlProtocol,Control.RECOVERY_PROTOCOL);A.equal(q.scope.application,application);A.equal(q.exercise.mode,'basic');A.equal(q.exercise.load,load);
+   A.equal(q.controlProtocol,load===3?Control.FULL_RECOVERY_PROTOCOL:Control.RECOVERY_PROTOCOL);A.equal(q.scope.application,application);A.equal(q.exercise.mode,'basic');A.equal(q.exercise.load,load);
    A.equal(q.sourceBasis.adverseMinute,failed.completedMinute);A.equal(q.plan.command,0);
    A.equal(status().currentEnergy,reserve-q.plan.manaSpent);A.equal(body.stamina,stock-q.plan.staminaSpent);
    A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);A.equal(owner.verify(s,actor,'arcane'),true);
    A.equal(Control.afterDaily(s,ctx),null);A.equal(profile().degree,peak.degree);
-   A.equal(profile().currentlyApplicable,load===2);A.equal(profile().stableLoad,load===2?2:0);
+   A.equal(profile().currentlyApplicable,load>=2);A.equal(profile().stableLoad,load>=2?load:0);
+   if(load===3){A.equal(q.sourceBasis.previousStableLoad,3);A.deepEqual(q.sourceBasis.previousControlSeals,peak.controlSeals);A.equal(q.sourceBasis.authorisation?.maximum,stage===5||stage>=7?3:undefined);const tampered=structuredClone(actor),last=tampered.originalArcaneHigherArchitecture.sessions.at(-1);last.source.sourceBasis.previousControlSeals=['foreign'];last.seal=hash(last.source);A.equal(owner.verify(s,tampered,'arcane'),false);}
    const forged=structuredClone(actor),bad=forged.originalArcaneHigherArchitecture.sessions.at(-1);bad.source.sourceBasis.adverseMinute--;bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'arcane'),false);
   }
-  console.log('P6 independent '+application+' scoped control verified through degree '+peak.degree+' and adverse recovery PASS');
+  console.log('P6 independent '+application+' scoped control verified through degree '+peak.degree+' and full adverse load-three recovery PASS');
   }
  }
  A.equal(status().scopedMastery.length,9);A.equal(owner.verify(s,get(),'arcane'),true);
