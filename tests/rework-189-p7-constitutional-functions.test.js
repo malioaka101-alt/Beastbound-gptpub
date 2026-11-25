@@ -149,3 +149,49 @@ console.log('P7 actual source-born Glassroot, Prismatic, Seam and Far-Anchor sco
  A.deepEqual(P.playerProfile(JSON.parse(JSON.stringify(fold))),f);
  A.equal(P.rulesFor(4)['fold-shell-skin'],undefined);
 }
+
+// Catalogue 6: fixed independently derived founder, not live reroll.
+// Exercise the original shared witness and solver (also used by independent
+// local application). This is a controlled scope test, not a natural trajectory.
+{
+ const s=N.createIsolatedCandidate({...opts,slug:'p7_v6_16733',constitutionCatalogueVersion:6}).state,
+  p=P.playerProfile(s),Q=require('../rules/typed-quantity'),L=require('../rules/player-local-physical-application'),
+  Engine=require('../engine'),Physical=require('../rules/physical-capability');
+ A.equal(p.loci.find(x=>x.templateId==='rootward-lineage').expression,'expressed');
+ const force=n=>Q.make('force',BigInt(n)),elapsed=Q.make('elapsed',1000000n),
+  contact={contact:'direct-sole',surface:'firm-rootable-soil',ordinaryContactLimit:force(40),terrainLimit:force(80),
+   observation:'Direct sole contact on firm exposed soil with supported local horizontal transfer.'};
+ A.deepEqual(P.groundedSupport(p,contact),force(50));
+ A.deepEqual(P.groundedSupport(P.playerProfile(prism),contact),force(40));
+ A.deepEqual(P.groundedSupport(p,{...contact,terrainLimit:force(43)}),force(43));
+ A.deepEqual(P.groundedSupport(p,{...contact,contact:'mediated'}),force(40));
+ A.deepEqual(P.groundedSupport(p,{...contact,contact:'detached'}),force(0));
+ A.deepEqual(P.groundedSupport(p,{...contact,surface:'unstable-soil'}),force(40));
+ A.throws(()=>P.groundedSupport(p,{...contact,terrainLimit:Q.make('distance',80n)}),/Incompatible physical input/);
+ A.equal(P.rulesFor(5)['rootward-lineage'],undefined);
+ A.deepEqual(P.playerProfile(JSON.parse(JSON.stringify(s))),p);
+ const actorId=s.player.capabilityProfile.grouped.source.actorId;
+ const event={type:'story',text:'A supported loaded stroke is witnessed on firm exposed soil.',
+  day:Engine.day(s),time:Engine.clock(s),details:{origin:L.ORIGIN,actorId,location:s.world.location,
+   applicationId:'rootward-stroke',localSceneId:'rootward-yard',from:'start',to:'finish',kind:'force',
+   actualEpisodeAndTimeObservation:'A single controlled horizontal stroke is observed for one second.',
+   actualBodyAndSupportObservation:'The actor is supported through direct sole contact on firm soil.',
+   actualSafeCompletionObservation:'The controlled nonliving load remains supported and the path is clear.',
+   unopposedCertainSupportedOperation:true,noNewSkillPowerRewardOrSecondEffect:true,
+   elapsed:Q.make('elapsed',0n),episodeElapsed:elapsed,worldSubMinute:Q.make('elapsed',0n),
+   localExertion:{objectId:'test-load',objectName:'Test load',force:force(45),distance:Q.make('distance',100n),elapsed,
+    loadAndContactObservation:'The known horizontal resistance acts along the controlled stroke.',
+    destinationAndSupportObservation:'The destination and supported path are independently observed.',
+    actualPermissionAndNoOtherBodyAffected:true,singleControlledLoadedStroke:true,noFractureProjectileOrUnresolvedHazard:true,
+    actualConstantAlignedResistance:true,groundedLoadTransfer:contact}}};
+ const before=JSON.stringify(s),t=L.witness(s,event,actorId,s.world.minutes,s.world.location),
+  reference=Physical.intrinsicChannels(Physical.readPlayer(s),t.keys);
+ A.deepEqual(t.groundSupport,force(50));
+ A.equal(Q.compare(reference.model.force,force(45))>=0,true);
+ A.deepEqual(L.solve(t,reference,null).usefulMechanicalWork,Q.make('impact-work',4500n));
+ const unsupported=structuredClone(event);unsupported.details.localExertion.groundedLoadTransfer.contact='mediated';
+ const u=L.witness(s,unsupported,actorId,s.world.minutes,s.world.location);
+ A.throws(()=>L.solve(u,reference,null),/grounded interface/);
+ A.throws(()=>L.solve(t,{model:{force:force(44)}},null),/physical reference insufficient/);
+ A.equal(JSON.stringify(s),before);
+}

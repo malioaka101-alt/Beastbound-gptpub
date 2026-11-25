@@ -27,10 +27,28 @@ const RULES_FOUR=Object.freeze({...RULES_THREE,
 const RULES_FIVE=Object.freeze({...RULES_FOUR,
  'fold-shell-skin':Object.freeze({penetrance:650,structure:'short-shear-tolerant-outer-tissue',supportedChannel:'bounded-local-fold-shear'})
 });
+const RULES_SIX=Object.freeze({...RULES_FIVE,
+ 'rootward-lineage':Object.freeze({penetrance:650,structure:'ground-coupled-load-transfer-tissue',supportedChannel:'bounded-direct-soil-contact'})
+});
 const rulesFor=(version=1)=>{
  if(!C.supportsCatalogue(version))throw Error('Unsupported congenital catalogue version');
- return version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
+ return version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
 };
+// Grounded load is NOT muscle force. A real local contact must supply
+// both ordinary interface capacity and independent terrain capacity.
+// The inherited interface may transfer more force through direct firm
+// rootable soil contact, but cannot strengthen the substrate or the body.
+function groundedSupport(p,input){
+ if(!input||Object.keys(input).sort().join('|')!=='contact|observation|ordinaryContactLimit|surface|terrainLimit'||
+  !['direct-sole','mediated','detached'].includes(input.contact)||
+  !['firm-rootable-soil','other-supported-surface','unstable-soil'].includes(input.surface)||
+  typeof input.observation!=='string'||input.observation.trim().length<25||input.observation.length>900)
+  throw Error('Actual bounded ground-contact and terrain observation required');
+ const contact=quantity(input.ordinaryContactLimit,'force'),terrain=quantity(input.terrainLimit,'force');
+ const active=expressed(p,'rootward-lineage')&&input.contact==='direct-sole'&&input.surface==='firm-rootable-soil';
+ const interfaceLimit=input.contact==='detached'?0n:active?contact*1250n/1000n:contact;
+ return Q.make('force',interfaceLimit<terrain?interfaceLimit:terrain);
+}
 // Short, locally measured exposure only. Severe failure still wounds.
 function foldStrain(p,check,distance,risk){
  if(check.degree!=='severe failure')return 0;
@@ -197,4 +215,4 @@ function metabolicForce(p,{baseline,nutrition=1000,tissue=1000,thermalHeadroom=1
  return {force:Q.make('force',n+bonus),extra:Q.make('force',bonus),
   sustainedWorkStillRequiresActualMetabolicBudget:true};
 }
-module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,foldStrain,playerProfile,actorProfile});
+module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,foldStrain,groundedSupport,playerProfile,actorProfile});

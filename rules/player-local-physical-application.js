@@ -41,6 +41,9 @@ function witness(s,w,actorId,minute,site){
   d.noNewSkillPowerRewardOrSecondEffect!==true||d.elapsed?.kind!=='elapsed'||n(d.elapsed,'elapsed')!==0n)
   throw Error('Actual current local noncombat opportunity with complete observed world-time episode required');
  const duration=episode(d),sustained=d.localSustained!==undefined,journey=d.localJourney!==undefined;
+ const ground=d.localExertion?.groundedLoadTransfer;
+ if(ground!==undefined&&(d.kind!=='force'||sustained||journey||d.localQiAmplification!==undefined))
+  throw Error('Grounded transfer currently requires a single unassisted horizontal force operation');
  if(journey&&d.kind!=='movement')throw Error('Sustained travel belongs to its actual movement operation');
  if(sustained)Sustain().interval(d);
  if(['jump','fall'].includes(d.kind)){
@@ -80,7 +83,10 @@ function witness(s,w,actorId,minute,site){
   n(t.elapsed,'elapsed')<=0n||n(t.elapsed,'elapsed')>duration||(!sustained&&n(t.elapsed,'elapsed')>4000000n)||
   (d.localQiAmplification?!eq(d.playerAction,{force:t.force}):d.playerAction!==undefined))
   throw Error('Actual single safe supported nonliving load displacement required; sustained or hazardous work needs its owner');
+ const groundSupport=ground===undefined?null:require('./congenital-phenotype').groundedSupport(
+  require('./congenital-phenotype').actorProfile(s,actorId),ground);
  return {keys:sustained?['force','endurance']:['force'],sustained,required:{force:t.force},interval:t.elapsed,intent:'local_exertion',
+  ...(groundSupport?{groundSupport}:{}),
   result:{objectId:t.objectId,objectName:t.objectName,from:d.from,to:d.to,distance:t.distance,
    usefulMechanicalWork:vertical?vertical.usefulMechanicalWork:Q.make('impact-work',n(t.force,'force')*n(t.distance,'distance')),...(vertical?{verticalLoad:vertical}:{})}};
 }
@@ -96,6 +102,8 @@ function activeReference(ref,t){
 }
 function solve(t,ref,active){
  const model=active?(active.channel==='movement'?active.amplified:{force:active.amplified}):ref.model;
+ if(t.groundSupport&&Q.compare(t.required.force,t.groundSupport)>0)
+  throw Error('Observed grounded interface or terrain cannot support this load transfer');
  if(Object.keys(t.required).some(k=>Q.compare(t.required[k],model[k])>0))throw Error('Current supported local physical reference insufficient');
  return {...t.result,...(t.ballistic?Vertical().landing(t.ballistic,t.trajectory,ref):{}),operationElapsed:t.interval};
 }
