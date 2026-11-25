@@ -71,7 +71,7 @@ function scope(s,p,state,d,minute,site,history){
  if(layer&&!eq(require('./arcane-higher-circles').astralProof(s,d,minute,p.actorId),layer))return null;
  const Arcane=require('./arcane-higher-circles'),fd=form.source.witness?.details,
   anatomy=stage===6?(form.source.architectureExercise?.protocol==='source-earned-personal-sixth-research-v1'?form.source.architectureExercise.access.anatomy:require('./independent-arcane-tissue-source').proof(s,p,fd,form.source.minute)):null,
-  law=stage===8?Arcane.lawProof(s,fd,form.source.minute,form.source.site,fd.lawRef):null,
+  law=stage===8?(form.source.architectureExercise?.protocol==='source-earned-local-eighth-research-v1'?form.source.architectureExercise.access.law:Arcane.lawProof(s,fd,form.source.minute,form.source.site,fd.lawRef)):null,
   network=stage===9?Arcane.networkProof(s,fd,form.source.minute,form.source.site):null;
  if(anatomy&&(!eq(require('./independent-arcane-tissue-source').proof(s,p,d,minute),anatomy)||d.noNewTraitOrganOrHealing!==true))return null;
  if(law&&(site!==law.site||!eq(Arcane.lawProof(s,d,minute,site,d.lawRef),law)))return null;
@@ -152,10 +152,10 @@ function isolatedScopes(s,p,state,history,q){
   const r=state.stages[stage],row=r?.formationSeal&&history.find(x=>x.seal===r.formationSeal);
   if(state.stage<stage||!row?.source.accepted||!row.source.check?.success||end(row.source)>q.minute||
    row.source.site!==q.site||!r.architecture?.scope)continue;
-  const d=row.source.witness?.details??(stage===7?p.originalArcaneAstralOpportunities?.find(x=>x.seal===row.source.architectureExercise?.access?.opportunitySeal)?.source.witness.details:undefined);
+  const d=row.source.witness?.details??(stage===7?p.originalArcaneAstralOpportunities?.find(x=>x.seal===row.source.architectureExercise?.access?.opportunitySeal)?.source.witness.details:stage===8?p.originalArcaneLawOpportunities?.find(x=>x.seal===row.source.architectureExercise?.access?.opportunitySeal)?.source.witness.details:undefined);
   try{
    const proof=stage===7?formedLayer(s,p,row):
-    stage===8?Arcane.lawProof(s,d,row.source.minute,q.site,d.lawRef):Arcane.networkProof(s,d,row.source.minute,q.site);
+    stage===8?(row.source.architectureExercise?.protocol==='source-earned-local-eighth-research-v1'?row.source.architectureExercise.access.law:Arcane.lawProof(s,d,row.source.minute,q.site,d.lawRef)):Arcane.networkProof(s,d,row.source.minute,q.site);
    // Astral and Law registry origins still have to exist at the exercise
    // minute. Historical network topology is NOT current network status.
    if(stage===7&&!eq(proof,Arcane.astralProof(s,d,q.minute,p.actorId))||
