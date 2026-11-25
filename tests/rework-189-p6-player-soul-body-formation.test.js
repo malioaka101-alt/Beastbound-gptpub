@@ -168,7 +168,7 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
    // without a fabricated separate creation design or new physiology.
    const page=JSON.parse(JSON.stringify(s)),M=require('../rules/independent-material-custody'),actor=page.player.capabilityProfile.grouped.source.actorId;
    rest(page,3);page.player.inventory.marsh_reed=1;
-   const ix=witness(page,M.MANUSCRIPT_WRITE,{actorId:actor,decision:'accepted',techniqueId:'body_adaptive_control',variationMode:'composed',learnedSourceHash:release.seal,actualWrittenPage:phrase,actualToolsAndReed:phrase,independentAuthorReply:phrase,ownMethodAndVoluntaryWriting:true,noActivePowerOrAutomaticLearning:true});
+   C.event(page,'story',page.player.name+' records the safely demonstrated adaptive control method on a physical reed leaf.',{origin:M.MANUSCRIPT_WRITE,location:page.world.location,actorId:actor,decision:'accepted',techniqueId:'body_adaptive_control',variationMode:'composed',learnedSourceHash:release.seal,actualWrittenPage:phrase,actualToolsAndReed:phrase,independentAuthorReply:phrase,ownMethodAndVoluntaryWriting:true,noActivePowerOrAutomaticLearning:true});const ix=page.log.length-1;
    const out=M.manuscriptAction(page,{actorId:actor,witnessIndex:ix});A.equal(out.created,true);
    const owned=M.ownedManuscript(page,actor,actor,out.manuscriptId);
    A.deepEqual(owned.composition,{method});A.equal(owned.learnedSourceHash,release.seal);A.equal(page.player.inventory.marsh_reed||0,0);
