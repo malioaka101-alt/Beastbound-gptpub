@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Qi Contact Assessment
 # Explicit isolated checkpoint only. No campaigns, writes or migration.
-# Assess all six Meridian scopes and original candidate ranking views without generic mastery.
+# Verify original Fourth Circle direct and credited component formation, retaining all earlier regressions.
 on:
   push:
     branches:
