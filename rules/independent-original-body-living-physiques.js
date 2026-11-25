@@ -236,13 +236,15 @@ function expressionVerify(s,p,r,body){
   const roll={rngState:q.rngBefore};
   if(candidate&&q.kind==='release'?(q.choice!==null||q.accepted!==true||q.witness.details.voluntarySelfWithdrawal!==true):q.choice!==Core.die(roll,100)||q.accepted!==(q.choice<=q.chance))return false;
   let check=null,spent=0,injury=false,window=null;
-  if(q.masteryProtocol!==undefined&&(!candidate||q.kind!=='assume'||q.masteryProtocol!==1))return false;
-  const control=q.masteryProtocol===1?ApplicationMastery.bodyControl(history,q):undefined;
-  if(!eq(q.masteryControl,control))return false;
+  if(q.masteryProtocol!==undefined&&(!candidate||q.kind!=='assume'||![1,2].includes(q.masteryProtocol)))return false;
+  const variant=q.masteryProtocol===2?ApplicationMastery.bodyAdaptation(history,q):undefined;
+  if(q.masteryProtocol===2&&!variant)return false;
+  const control=q.masteryProtocol?(variant?null:ApplicationMastery.bodyControl(history,q)):undefined;
+  if(!eq(q.masteryControl,control)||!eq(q.adaptationResolution,variant))return false;
   if(q.kind==='assume'){
    if(q.duration!==q.witness.details.safeMinutes||q.activationSeal!==null)return false;
    const mode=Law.adaptiveSpec(q.duration,p.mechanicalFoundation.baselineAttributes.con,skill?.rank??0,earned.strain);
-   mode.dc-=control?.controlDC??0;
+   mode.dc=mode.dc-(control?.controlDC??0)+(variant?.coordinationDC??0);
    if(q.staminaBefore<mode.cost)return false;
    if(q.accepted){
     check=checkRecord(Core.die(roll,20),mode);spent=mode.cost;
@@ -284,8 +286,12 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   (kind==='assume'?(old.active||old.cooldownRemaining):!old.active))
   throw Error('Original adaptive expression is active, recovering, unavailable or witness already used');
  const mode=kind==='assume'?Law.adaptiveSpec(minutes,p.mechanicalFoundation.baselineAttributes.con,skill?.rank??0,earned.strain):null;
- const mastery=candidate&&mode?ApplicationMastery.bodyControl(rows,{kind,earned,site,witness,duration:minutes,minute:start}):undefined;
- if(mode)mode.dc-=mastery?.controlDC??0;
+ const probe={kind,earned,site,witness,duration:minutes,minute:start};
+ const protocol=candidate&&mode?(witness.details.adaptationFrom===undefined?1:2):undefined;
+ const variant=protocol===2?ApplicationMastery.bodyAdaptation(rows,probe):undefined;
+ if(protocol===2&&!variant)throw Error('Actual earlier stabilised adaptation and changed bounded environment required');
+ const mastery=protocol?(variant?null:ApplicationMastery.bodyControl(rows,probe)):undefined;
+ if(mode)mode.dc=mode.dc-(mastery?.controlDC??0)+(variant?.coordinationDC??0);
  if(mode&&body.stamina<mode.cost)throw Error('Actual available Combat Stamina required for measured adaptive duration');
  const rngBefore=p.rngState,chance=Early.chance(p),choice=candidate&&kind==='release'?null:Core.die(p,100),accepted=choice===null||choice<=chance,
   staminaBefore=body.stamina,maxBefore=body.maxStamina,woundsBefore=[...body.wounds];
@@ -305,7 +311,7 @@ function expression(s,{actorId,witnessIndex,minutes,...extra}={},kind){
   woundsBefore,woundsAfter:[...body.wounds],activeFrom:window?.activeFrom??null,
   activeUntil:window?.activeUntil??null,cooldownUntil:window?.cooldownUntil??null,
   mentalEffects:Law.ADAPTIVE_MENTAL,noAutomaticResistanceOrAbility:true};
- if(candidate){source.actualMinutes=1;source.candidateSkillRank=skill.rank;if(kind==='assume'){source.masteryProtocol=1;source.masteryControl=mastery;}if(check){source.skillBefore=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(day/6));source.skillAfter=skill;}}
+ if(candidate){source.actualMinutes=1;source.candidateSkillRank=skill.rank;if(kind==='assume'){source.masteryProtocol=protocol;source.masteryControl=mastery;if(protocol===2)source.adaptationResolution=variant;}if(check){source.skillBefore=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(day/6));source.skillAfter=skill;}}
  r.expressions=[...rows,{source,seal:hash(source)}];
  E.advance(s,1);World.finalizeTime(s,start);
  if(!verify(s,p))throw Error('Original independent adaptation failed historical replay');

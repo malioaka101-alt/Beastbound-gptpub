@@ -213,6 +213,17 @@ test('candidate Soul self-applications use exact earned formation, reserve, skil
  A.equal(controlled.q.energyBefore-controlled.q.energyAfter,4);
  const badControl=structuredClone(get()),changed=badControl.originalSoulHigherArchitecture.sessions.at(-1);
  changed.source.masteryControl.sourceSeals=['foreign'];changed.seal=hash(changed.source);A.equal(owner.verify(s,badControl,'soul'),false);
+ const adaptationFrom=controlled.q.masteryControl.sourceSeals[0],other='A distinct independently measured source of resistance interferes with the same bounded personal Domain.';
+ tomorrow();tomorrow();choose('success');
+ let trial=witness(Ethics.FIELD,6,{radiusMetres:2,independentCounter:other,personalBoundary:phrase,adaptationFrom:'foreign'});
+ let snapshot=JSON.stringify(s);A.throws(()=>owner.application(s,{...trial,radius:2},'pulse'));A.equal(JSON.stringify(s),snapshot);
+ trial=witness(Ethics.FIELD,6,{radiusMetres:2,independentCounter:other,personalBoundary:phrase,adaptationFrom});
+ const adapted=use('pulse',{...trial,radius:2,minutes:10});A.equal(adapted.result.completed,true);A.equal(adapted.q.adaptationResolution.coordinationDC,1);A.equal(adapted.q.check.dc,18);
+ A.equal(status().scopedMastery.find(x=>x.scope.counter===phrase).degree,6);
+ tomorrow();tomorrow();choose('success');
+ const repeat=use('pulse',{...witness(Ethics.FIELD,6,{radiusMetres:2,independentCounter:other,personalBoundary:phrase,adaptationFrom}),radius:2,minutes:10});
+ A.equal(repeat.q.adaptationResolution.coordinationDC,0);A.equal(repeat.q.check.dc,17);A.equal(repeat.q.energyBefore-repeat.q.energyAfter,4);
+ const badVariant=structuredClone(get()),vr=badVariant.originalSoulHigherArchitecture.sessions.at(-1);vr.source.adaptationResolution.priorVariantSeals=['foreign'];vr.seal=hash(vr.source);A.equal(owner.verify(s,badVariant,'soul'),false);
  tomorrow();choose('success');Core.event(s,'story',phrase,{actorId:get().actorId});const memoryIndex=s.log.length-1;
  args=witness(Ethics.MEMORY,5,{memoryHash:hash(s.log[memoryIndex]),personallyWitnessed:true,selfConsent:phrase,privacyBoundary:phrase});
  const imprint=use('imprint',{...args,id:'personal_imprint',summary:phrase,memoryIndex});A.equal(imprint.result.completed,true);

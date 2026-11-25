@@ -105,9 +105,9 @@ for(;attempts<10;attempts++){
 A.ok(anchor?.formed);A.equal(s.player.rift.step,2);
 
 const Fold=require('../rules/rift-fold-step'),Anchors=Anchor,Realm=require('../world/simulation');
-function observe(s,from,to,metres=4){
+function observe(s,from,to,metres=4,pattern){
  C.event(s,'story','A real local geometric surveyor witnesses the original human Fold Step line-of-effect and the independent physical countertest.',{
-  origin:Fold.WITNESS,location:s.world.location,
+  origin:Fold.WITNESS,location:s.world.location,segmentId:'mastery_exterior_span',...(pattern?{referencePattern:pattern}:{}),
   anchorId:Anchors.SITE,fromObservedPosition:from,
   toObservedPosition:to,measuredDistanceMetres:metres,
   safeRangeMetres:Math.min(12,metres+1),
@@ -123,9 +123,9 @@ const origin='At the surveyed south exterior milestone beside the Riftglass ward
  destination='At the nearby unobstructed north exterior milestone on the same safe public path';
 function chooseStrong(){for(let i=1;i<1024;i++){const seed=(Math.imul(i,2654435761)>>>0)||1,a={rngState:seed};if(C.die(a,20)===20){s.rngState=seed;return;}}A.fail('Controlled fixture seed not found');}
 function pressure(phase){const w=Realm.peek(s);Object.assign(w.mythic.riftglass_vault,{phase,charge:phase==='quiet'?10:95,seal:phase==='quiet'?90:10});w.ecosystems.riftglass.pressure=phase==='quiet'?5:95;}
-function attempt(from,to){chooseStrong();const index=observe(s,from,to,4),before=s.world.minutes,stock=s.player.stamina,rng=s.rngState;
+function attempt(from,to,pattern){chooseStrong();const index=observe(s,from,to,4,pattern),before=s.world.minutes,stock=s.player.stamina,rng=s.rngState;
  const result=Fold.fold(s,{witnessIndex:index});A.equal(result.success,true);A.equal(s.world.minutes,before+5);A.equal(s.player.stamina,stock-2);A.notEqual(s.rngState,rng);A.equal(Fold.verify(s),true);
- const receipt=s.table.riftFoldSteps.attempts.at(-1);A.equal(receipt.source.masteryProtocol,1);return receipt;}
+ const receipt=s.table.riftFoldSteps.attempts.at(-1);A.equal(receipt.source.masteryProtocol,pattern?2:1);return receipt;}
 pressure('quiet');attempt(origin,destination);attempt(destination,origin);
 A.equal(Fold.status(s).scopedMastery[0].degree,3);
 pressure('unstable');attempt(origin,destination);const formed=attempt(destination,origin);
@@ -134,3 +134,22 @@ const controlled=attempt(origin,destination);A.equal(controlled.source.masteryCo
 const bad=structuredClone(s);const row=bad.table.riftFoldSteps.attempts.at(-1);row.source.masteryControl.sourceSeals=['foreign'];row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');A.equal(Fold.verify(bad),false);
 A.equal(s.player.rift.step,3);
 console.log('P6 actual isolated candidate player Fold I–V: original earned Anchor and four real controlled route movements; fifth uses only historical control, original stamina and actual time');
+
+const split={method:'split',markers:['Measured interior standing reference stone'],legMetres:[1,3]},
+ distributed={method:'distributed',markers:['Measured interior standing reference stone','Measured second interior reference stone'],legMetres:[1,1,2]};
+function round(pattern){attempt(origin,destination,pattern);return attempt(destination,origin,pattern);}
+function degree(){return Fold.status(s).scopedMastery[0].degree;}
+attempt(destination,origin);
+chooseStrong();let index=observe(s,origin,destination,4,{...split,legMetres:[1,4]}),snapshot=JSON.stringify(s);
+A.throws(()=>Fold.fold(s,{witnessIndex:index}),/reference pattern/);A.equal(JSON.stringify(s),snapshot);
+round(split);A.equal(degree(),6);
+const Weave=require('../rules/rift-boundary-weaving'),phrase='Actual measured local physical boundary layer and independent bounded pressure countertest of the same public exterior span.';
+C.event(s,'story',phrase,{origin:Weave.WITNESS,boundaryId:'riftglass_wardline',segmentId:'mastery_exterior_span',mode:'reinforce',location:s.world.location,areaSquareMetres:4,supportMinutes:30,originalSpatialFabric:phrase,observedLocalChange:phrase,independentPressureCountertest:phrase,actualEnergyLimit:phrase,crossesBoundary:false,opensPortal:false,globalSealChanged:false});
+chooseStrong();const woven=Weave.weave(s,{witnessIndex:s.log.length-1,minutes:45});A.equal(woven.success,true);
+pressure('unstable');const integrated=round(split);A.equal(degree(),7);A.equal(integrated.source.referenceResolution.ownWeaveSeal,s.player.rift.weaveProof.firstSuccessSeal);
+let tampered=structuredClone(s),changed=tampered.table.riftFoldSteps.attempts.at(-1);changed.source.referenceResolution.ownWeaveSeal='foreign';changed.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(changed.source)).digest('hex');A.equal(Fold.verify(tampered),false);
+const wait=woven.activeUntil-s.world.minutes;E.advance(s,wait);W.finalizeTime(s,woven.activeUntil-wait);pressure('quiet');
+round(distributed);A.equal(degree(),8);
+pressure('unstable');round(distributed);A.equal(degree(),8);
+round(distributed);A.equal(degree(),9);A.equal(s.player.rift.step,4);A.equal(Fold.verify(s),true);A.equal(Weave.verify(s),true);
+console.log('P6 player Fold alternate measured reference execution, own Weave IV integration, distributed innovation and peak replication PASS');

@@ -347,9 +347,11 @@ function applicationPlan(s,p,state,q,history){
  }
  const sp=A.applicationSpec(kind,q.plannedMinutes,q.radius,p.mechanicalFoundation.baselineAttributes.wis,q.candidateSkillRank??0);
  if(q.masteryProtocol!==undefined){
-  if(s.mechanicsVersion!==2||kind!=='pulse'||q.masteryProtocol!==1)return null;
-  const control=ApplicationMastery.soulControl(history,q);
-  return {...sp,dc:sp.dc-(control?.controlDC??0),masteryControl:control};
+  if(s.mechanicsVersion!==2||kind!=='pulse'||![1,2].includes(q.masteryProtocol))return null;
+  const variant=q.masteryProtocol===2?ApplicationMastery.soulAdaptation(history,q):undefined;
+  if(q.masteryProtocol===2&&!variant)return null;
+  const control=variant?null:ApplicationMastery.soulControl(history,q);
+  return {...sp,dc:sp.dc-(control?.controlDC??0)+(variant?.coordinationDC??0),masteryControl:control,adaptationResolution:variant};
  }
  return sp;
 }
@@ -428,7 +430,7 @@ function replay(s,p,system,base){
    const skill=candidate?timeline.before('cultivation',q.minute):null;
    if(candidate?q.candidateSkillRank!==skill.rank:q.candidateSkillRank!==undefined)return null;
    const sp=applicationPlan(s,p,state,q,history),rng={rngState:q.rngBefore};
-   if(!sp||!eq(q.masteryControl,sp.masteryControl)||state.energy<sp.reserve||q.staminaBefore<sp.stamina||
+   if(!sp||!eq(q.masteryControl,sp.masteryControl)||!eq(q.adaptationResolution,sp.adaptationResolution)||state.energy<sp.reserve||q.staminaBefore<sp.stamina||
     (candidate&&q.kind==='revoke'?(q.choice!==null||q.accepted!==true):(q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance))))return null;
    const check=q.accepted&&sp.dc!==null?checkRecord(Core.die(rng,20),sp):null;
    if(candidate&&check){const before=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillBefore,before)||!eq(q.skillAfter,skill))return null;}else if(q.skillBefore!==undefined||q.skillAfter!==undefined)return null;
@@ -672,12 +674,12 @@ function application(s,{actorId,witnessIndex,minutes,id,summary,memoryIndex,radi
  if(kind==='revoke')q.originalImprintSeal=r.sessions.find(x=>x.source.origin===APPLICATION&&
   x.source.kind==='imprint'&&x.source.imprintId===id&&x.source.accepted)?.seal;
  if(candidate){const phase={healing:4,imprint:5,revoke:5,pulse:6}[kind],formation=state.stages[phase];
-  q.formationSeal=formation?.formationSeal;q.identityScope=structuredClone(formation?.identity?.scope);q.candidateSkillRank=require('./independent-candidate-skills').at(p,'soul',start).rank;if(kind==='pulse')q.masteryProtocol=1;
+  q.formationSeal=formation?.formationSeal;q.identityScope=structuredClone(formation?.identity?.scope);q.candidateSkillRank=require('./independent-candidate-skills').at(p,'soul',start).rank;if(kind==='pulse')q.masteryProtocol=witness.details?.adaptationFrom===undefined?1:2;
  }
  const sp=applicationPlan(s,p,state,q,r.sessions);
  if(!sp||state.energy<sp.reserve||body.stamina<sp.stamina||
   start%1440+plannedMinutes>1440)throw Error('Actual original Soul application prerequisites, time and resources required');
- if(q.masteryProtocol===1)q.masteryControl=sp.masteryControl;
+ if(q.masteryProtocol){q.masteryControl=sp.masteryControl;if(q.masteryProtocol===2)q.adaptationResolution=sp.adaptationResolution;}
  const rngBefore=p.rngState,chance=Early.chance(p),choice=candidate&&kind==='revoke'?null:Core.die(p,100),accepted=choice===null||choice<=chance,
   staminaBefore=body.stamina;
  let check=null;

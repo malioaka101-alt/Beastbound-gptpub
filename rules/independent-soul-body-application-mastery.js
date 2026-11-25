@@ -91,11 +91,67 @@ function bodyControl(rows,q){
  const varied=matching&&v.tested.find(x=>x.heldMinutes!==matching.heldMinutes);
  return varied?{scope,degree:v.degree,sourceSeals:[...matching.sourceSeals,...varied.sourceSeals],controlDC:1}:null;
 }
-function profiles(rows,minute,scopeOf,profile){
+// Degree VI transfers an already demonstrated workload to a distinct actual
+// counter/environment at the same site and same earned architecture. The
+// new witness identifies the original receipt, not a caller-selected DC.
+// Source owner replays every accepted or failed attempt before this read.
+function compatibleVariant(a,b,kind){
+ if(!a||!b||a.formationSeal!==b.formationSeal||a.site!==b.site)return false;
+ return kind==='soul'?eq(a.identity,b.identity)&&a.boundary===b.boundary&&a.counter!==b.counter:
+  a.reversionCounter===b.reversionCounter&&a.environment!==b.environment;
+}
+function variantResults(rows,minute,kind){
+ const out=[],scopeOf=kind==='soul'?soulScope:bodyScope;
+ for(const row of rows){
+  const q=row.source,v=q?.adaptationResolution;
+  if(!v||!inPrefix(q,minute)||!q.accepted||!strong(q)||!eq(scopeOf(q),v.targetScope))continue;
+  if(kind==='soul'){
+   if(q.stabilityBefore!==q.stabilityAfter||q.sustainedUntil!==end(q)||q.actualMinutes!==q.plannedMinutes)continue;
+   out.push({originScope:v.originScope,targetScope:v.targetScope,proof:[row.seal],completedMinute:end(q),radius:q.radius,minutes:q.plannedMinutes});
+  }else{
+   const release=rows.find(x=>x.source?.kind==='release'&&x.source.activationSeal===row.seal&&x.source.accepted&&
+    inPrefix(x.source,minute)&&x.source.witness?.details?.voluntarySelfWithdrawal===true);
+   const b=release?.source,held=b?b.minute-q.activeFrom:0;
+   if(!positive(held)||b.minute>=q.activeUntil||b.site!==q.site||b.earned?.formationSeal!==q.earned.formationSeal||
+    !eq(q.woundsBefore,q.woundsAfter)||!eq(b.woundsBefore,b.woundsAfter))continue;
+   out.push({originScope:v.originScope,targetScope:v.targetScope,proof:[row.seal,release.seal],completedMinute:end(b),minutes:held});
+  }
+ }
+ return out;
+}
+function adaptation(rows,q,kind){
+ const requested=q.witness?.details?.adaptationFrom;
+ if(requested===undefined)return null;
+ if(typeof requested!=='string'||!requested)return false;
+ const soul=kind==='soul',scopeOf=soul?soulScope:bodyScope,profile=soul?soulProfile:bodyProfile,control=soul?soulControl:bodyControl;
+ const source=rows.find(x=>x.seal===requested&&x.source.accepted&&x.source.check?.success&&inPrefix(x.source,q.minute)),target=scopeOf(q);
+ const origin=source&&scopeOf(source.source);
+ if(!compatibleVariant(origin,target,kind))return false;
+ const probe={...source.source,minute:q.minute,...(soul?{radius:q.radius,plannedMinutes:q.plannedMinutes}:{duration:q.duration})};
+ const proof=control(rows,probe);
+ if(!proof||!proof.sourceSeals.includes(requested))return false;
+ const targetProfile=profile(rows,target,q.minute);
+ const learned=variantResults(rows,q.minute,kind).find(x=>eq(x.originScope,origin)&&eq(x.targetScope,target)&&
+  (targetProfile.lastAdverse===null||x.completedMinute>targetProfile.lastAdverse)&&
+  x.completedMinute>(profile(rows,origin,q.minute).lastAdverse??-1)&&
+  x.minutes>=(soul?q.plannedMinutes:q.duration)&&(!soul||x.radius>=q.radius));
+ return {originScope:origin,targetScope:target,originSourceSeals:proof.sourceSeals,
+  priorVariantSeals:learned?.proof??[],coordinationDC:learned?0:1};
+}
+const soulAdaptation=(rows,q)=>adaptation(rows,q,'soul'),bodyAdaptation=(rows,q)=>adaptation(rows,q,'body');
+function profiles(rows,minute,scopeOf,profile,kind){
  const scopes=[];
  for(const row of rows){const q=row.source,x=scopeOf(q);if(x&&q.accepted&&inPrefix(q,minute)&&!scopes.some(y=>eq(x,y)))scopes.push(x);}
- return scopes.map(x=>profile(rows,x,minute));
+ const results=variantResults(rows,minute,kind);
+ return scopes.map(x=>{
+  const p=profile(rows,x,minute),variants=results.filter(v=>eq(v.originScope,x)).map(v=>{
+   const target=profile(rows,v.targetScope,minute);
+   return {...v,currentlyApplicable:p.currentlyApplicable&&v.completedMinute>(p.lastAdverse??-1)&&v.completedMinute>(target.lastAdverse??-1)};
+  });
+  if(p.degree>=5&&variants.length){p.degree=6;p.name=DEGREES[6];p.sourceSeals=[...new Set([...p.sourceSeals,...variants.flatMap(v=>v.proof)])];}
+  return {...p,adaptations:variants};
+ });
 }
-module.exports=Object.freeze({soulScope,soulProfile,soulControl,bodyScope,bodyProfile,bodyControl,
- soulProfiles:(rows,minute)=>profiles(rows,minute,soulScope,soulProfile),
- bodyProfiles:(rows,minute)=>profiles(rows,minute,bodyScope,bodyProfile)});
+module.exports=Object.freeze({soulScope,soulProfile,soulControl,bodyScope,bodyProfile,bodyControl,soulAdaptation,bodyAdaptation,
+ soulProfiles:(rows,minute)=>profiles(rows,minute,soulScope,soulProfile,'soul'),
+ bodyProfiles:(rows,minute)=>profiles(rows,minute,bodyScope,bodyProfile,'body')});
