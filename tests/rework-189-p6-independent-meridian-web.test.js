@@ -318,9 +318,9 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
  require.cache[qiPath].exports=QiOwner;
  try{
   const original=structuredClone(z);
-  for(const scenario of ['hit','miss','refusal','approach-hit','approach-refusal','retreat-hit','retreat-refusal','concurrent-hit','concurrent-refusal','early-hit','late-hit','interrupt-hit']){
-  const moving=scenario.startsWith('approach-'),expectedHit=scenario.endsWith('hit'),refused=scenario.endsWith('refusal');
-  const retreating=scenario.startsWith('retreat-');
+  for(const scenario of ['hit','miss','refusal','approach-hit','approach-refusal','retreat-hit','retreat-refusal','joint-motion-hit','joint-motion-refusal','concurrent-hit','concurrent-refusal','early-hit','late-hit','interrupt-hit']){
+  const joint=scenario.startsWith('joint-motion-'),moving=joint||scenario.startsWith('approach-'),expectedHit=scenario.endsWith('hit'),refused=scenario.endsWith('refusal');
+  const retreating=joint||scenario.startsWith('retreat-');
   const concurrent=['concurrent','early','late','interrupt'].some(k=>scenario.startsWith(k+'-')),interrupt=scenario==='interrupt-hit',early=scenario==='early-hit'||interrupt,late=scenario==='late-hit';
   z=structuredClone(interrupt?fragileScene:concurrent?attackScene:retreating?retreatScene:original);
   // Controlled personal seeds select test branches, not a substituted roll.
@@ -350,7 +350,7 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
     currentLocalMotionAndContactSupported:true,noHealingOrRestoredFunctionAssumed:true};
    if(includeNPC)d.independentQiContactOpportunity={actorId:aid,originalPresenceHash:profile.shiftHash,
     originalCombatEntrySeal:profile.originalEntrySeal,learnedTechniqueSource:profile.source,targetId:z.battle.enemyId,
-    actorCentre:Q.add(v.separation,distance(concurrent?1900:retreating?2450:moving?2350:1550)),actorBodyExtent:distance(300),actualClearFarSideContactLine:true,
+    actorCentre:Q.add(v.separation,distance(concurrent?1900:joint?3250:retreating?2450:moving?2350:1550)),actorBodyExtent:distance(300),actualClearFarSideContactLine:true,
     noAssumedConsentOrFutureMovement:true,currentLocalContactObservation:prose,
     ...(moving?{approach:{distance:distance(800),clearPathObservation:prose,footingAndBrakingObservation:prose,unassistedRestToRest:true}}:{}),
     ...(retreating?{movingTargetContact:{actualClearRetreatLaneObservation:prose,contactOnlyAtCompletedTrajectory:true,noEarlyContactOrImpulse:true}}:{}),
@@ -379,12 +379,12 @@ test('Candidate First-Gate Qi Strike is personally demonstrated without the lega
   const cost=refused?0:3,sta=refused?0:moving?2:1;
   A.equal(out.observedIndependentQiContact.accepted,!refused);A.equal(out.observedIndependentQiContact.hit,expectedHit);
   if(moving){const receipt=z.battle.tacticalActions.rows[0].source.result.independentQiContact.source,w=receipt.decision.source.window;
-   A.equal(w.initialClearance.value,'1300');A.equal(w.clearance.value,'500');A.equal(w.approach.elapsed.value,'3000000');
+   A.equal(w.initialClearance.value,joint?'2200':'1300');A.equal(w.clearance.value,joint?'400':'500');A.equal(w.approach.elapsed.value,'3000000');
    A.equal(w.approach.contactAt.value,'4000000');A.deepEqual(receipt.actorCentreAfter,refused?w.actorCentre:w.contactCentre);
    A.equal(out.observedIndependentQiContact.approached,!refused);A.deepEqual(out.observedIndependentQiContact.actualMovement,refused?null:distance(800));
   }
   if(retreating){const row=z.battle.tacticalActions.rows[0].source.result,w=row.independentQiContact.source.decision.source.window;
-   A.equal(w.initialClearance.value,'1400');A.equal(w.clearance.value,'400');A.equal(w.targetMotion.contactAt.value,'4000000');
+   A.equal(w.initialClearance.value,joint?'2200':'1400');A.equal(w.clearance.value,'400');A.equal(w.targetMotion.contactAt.value,'4000000');
    A.deepEqual(row.position.separation,Q.add(base.separation,distance(1000)));A.equal(row.beastCost,1);
    A.equal(out.observedIndependentQiContact.contactAfterOpponentMovement,true);
   }
