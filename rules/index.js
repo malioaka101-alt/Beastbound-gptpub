@@ -288,6 +288,8 @@ function act(s,{system,operation,params={}}={}){
   case 'arcane.npcStructuralControl':return require('./independent-original-higher-architectures').controlWork(s,params);
   case 'arcane.npcNetworkOpportunity':return require('./independent-arcane-network-opportunities').record(s,params);
   case 'arcane.npcLawOpportunity':return require('./independent-arcane-law-opportunities').record(s,params);
+  case 'arcane.lawResearchReference':return require('../world/arcane-law-research-references').record(s,params);
+  case 'arcane.withdrawLawResearchReference':return require('../world/arcane-law-research-references').withdraw(s,params);
   case 'arcane.npcAstralOpportunity':return require('./independent-arcane-astral-opportunities').record(s,params);
   case 'arcane.astralResearchReference':return require('../world/arcane-astral-research-references').record(s,params);
   case 'arcane.withdrawAstralResearchReference':return require('../world/arcane-astral-research-references').withdraw(s,params);
