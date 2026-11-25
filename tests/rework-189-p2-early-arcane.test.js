@@ -713,6 +713,70 @@ const originalCircleCombat=structuredClone(s);
     A.throws(()=>P.permanent(forged9),/Ninth Circle network, check or resource proof/);
     console.log('P6 source-born Ninth Circle World Circuit PASS: existing connected network, bounded coupling, isolation and collapse, adverse repair, exact original formation and no free Mana or effects');
 
+    const Control=require('../rules/arcane-structural-control'),Response=require('../rules/capability-response');
+    const permanent9=P.permanent(z),structure9=JSON.stringify(z.table.arcaneArchitecture.higherCircles),dynamic9=JSON.stringify(z.table.arcaneArchitecture.dynamicFourth);
+    function controlWitness(state,application,load,mode,order,interference='baseline',extra={}){
+     const formed=application==='dynamic'?permanent9.earnedFourth:permanent9.earnedFifth;
+     C.event(state,'story',prose,{origin:Control.WITNESS,actorId:state.player.capabilityProfile.grouped.source.actorId,location:state.world.location,
+      application,formationSeal:formed.sourceSeal,architectureScope:formed.scope,load,mode,controlOrder:order,interference,
+      actualLiveReconfiguration:prose,actualFeedbackIsolation:prose,actualControlledReturn:prose,
+      actualMeasuredBoundary:prose,actualAmbientCounterpressure:prose,actualFieldWithdrawal:prose,
+      measuredRadiusMetres:formed.scope.radiusMetres,actualCountertest:prose,actualLoadBoundary:prose,
+      actualAdaptation:prose,actualConcurrentControl:prose,actualSafeIsolation:prose,actualIndependentDesign:prose,
+      unassisted:true,noNewStructureSpellOrExternalEffect:true,...extra});
+     return {witnessIndex:state.log.length-1};
+    }
+    A.equal(Control.status(z).profiles.length,0);
+    for(const application of ['dynamic','field']){
+     const base=application==='dynamic'?3:5,integrated=application==='dynamic'?[1,2,3,1]:[1,2,3,4,1],
+      independent=application==='dynamic'?[1,3,2,1]:[1,4,3,2,1];
+     const practice=(load,mode,order,interference,degree,die=20)=>{
+      fundDynamic(z,base+load,2,die);
+      const mana=z.player.mana,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};C.die(rng,20);
+      const out=Control.work(z,controlWitness(z,application,load,mode,order,interference));
+      A.equal(out.mastery.degree,degree);A.equal(z.player.mana,mana-out.manaSpent);A.equal(z.player.stamina,sta-2);
+      A.equal(z.world.minutes,m+15);A.equal(z.rngState,rng.rngState);
+      const row=z.table.arcaneArchitecture.candidateStructuralControl.at(-1).source;
+      A.equal(out.manaSpent,Response.cost(base,load,row.plan.score,row.plan.command));
+      A.equal(out.savedMana,base+load-out.manaSpent);A.ok(out.manaSpent>=base);
+      return out;
+     };
+     fundDynamic(z,base+3,2);
+     const wrong=controlWitness(z,application,1,'basic',[1,2,1],'baseline',{formationSeal:'not-the-actual-formation'}),beforeWrong=JSON.stringify(z);
+     A.throws(()=>Control.work(z,wrong),/Earned Arcane scope/);A.equal(JSON.stringify(z),beforeWrong);
+     // First genuinely failed demonstration earns awareness, not reliable control.
+     const low=structuredClone(z);low.player.attributes.int=10;low.player.skills.arcana.rank=0;
+     fundDynamic(low,base+1,2,1);
+     const aware=Control.work(low,controlWitness(low,application,1,'basic',[1,2,1]));
+     A.equal(aware.mastery.degree,1);A.equal(aware.check.success,false);
+     A.ok(low.player.arcane.coreStability<z.player.arcane.coreStability);
+     practice(1,'basic',[1,2,1],'baseline',2);
+     practice(1,'basic',[1,2,1],'baseline',3);
+     practice(3,'basic',[1,2,1],'baseline',5);
+     practice(2,'adapted',[1,2,3,1],'ambient-shift',6);
+     practice(3,'integrated',integrated,'baseline',7);
+     practice(3,'independent',independent,'ambient-shift',8);
+     practice(3,'independent',independent,'interruption',9);
+     const peak=practice(3,'basic',[1,2,1],'baseline',9);
+     A.equal(peak.mastery.currentlyApplicable,true);
+     const lost=structuredClone(z);lost.player.attributes.int=10;lost.player.skills.arcana.rank=0;
+     fundDynamic(lost,base+3,2,1);
+     const adverse=Control.work(lost,controlWitness(lost,application,3,'basic',[1,2,1]));
+     A.equal(adverse.check.success,false);A.equal(adverse.mastery.degree,9);A.equal(adverse.mastery.currentlyApplicable,false);
+     A.deepEqual(P.permanent(z),permanent9);
+     A.equal(JSON.stringify(z.table.arcaneArchitecture.higherCircles),structure9);A.equal(JSON.stringify(z.table.arcaneArchitecture.dynamicFourth),dynamic9);
+     if(application==='dynamic')A.equal(Control.status(z).profiles.length,1);
+     console.log('P6 scoped Arcane '+application+' control degree IX PASS: actual paid varied control, separate history, bounded overhead and adverse applicability');
+    }
+    A.equal(Control.status(z).profiles.length,2);
+    A.ok(require('../rules/rank-depth').status(z).systems.arcane.scopedMastery.every(p=>p.degree===9));
+    A.equal(JSON.stringify(z.table.arcaneTechniques),techniques);
+    const alteredControl=structuredClone(z),lastControl=alteredControl.table.arcaneArchitecture.candidateStructuralControl.at(-1);
+    lastControl.source.manaAfter++;lastControl.seal=hash(lastControl.source);
+    A.throws(()=>P.permanent(alteredControl),/Arcane structural control source, check or resource proof/);
+    console.log('P6 distinct Arcane dynamic and field structural mastery IX with original I–IX architecture and interstitial history retained PASS');
+
+
 
 
 
