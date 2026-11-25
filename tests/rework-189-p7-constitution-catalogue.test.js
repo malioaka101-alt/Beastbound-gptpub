@@ -7,7 +7,7 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
 const templates=O.catalogue(2),old=O.catalogue(1);
 A.equal(templates.length,24);A.equal(new Set(templates.map(t=>t.id)).size,24);
 A.equal(new Set(templates.map(t=>t.locus)).size,24);A.ok(templates.every(t=>t.anatomy&&t.constraint&&t.requiredCopies===1));
-A.equal(old.length,3);A.throws(()=>O.catalogue(3),/Unsupported/);
+A.equal(old.length,3);A.deepEqual(O.catalogue(3),templates);A.throws(()=>O.catalogue(4),/Unsupported/);
 const opts={seed:18973,slug:'p7_constitution_test',mode:'guided',age:24,path:'undecided',startLocation:'crossing'};
 const legacy=N.createIsolatedCandidate(opts).state,s=N.createIsolatedCandidate({...opts,constitutionCatalogueVersion:2}).state;
 A.equal(legacy.player.capabilityProfile.congenitalOrigin.source.catalogueVersion,1);

@@ -80,3 +80,36 @@ for(const [s,id] of [[seam,'seam-listener'],[far,'far-anchor-nerves']]){
  A.equal(s.player.rift.step,id==='seam-listener'?1:2);
 }
 console.log('P7 actual source-born Glassroot, Prismatic, Seam and Far-Anchor scoped tradeoffs; actual paid Rift Sense/Anchor checks and replay PASS');
+
+// Golden, independently calculated founding identities for catalogue 3.
+// No prior character identity is re-rolled or migrated. These exercises
+// are controlled scope inputs to the original shared check law.
+{
+ const v3=(slug,id)=>{const s=N.createIsolatedCandidate({...opts,slug,constitutionCatalogueVersion:3}).state;
+  A.equal(s.table.realm.constitutionCatalogueVersion,3);
+  A.equal(P.playerProfile(s).loci.find(x=>x.templateId===id).expression,'expressed');return s;};
+ const storm=v3('p7_v3_275669','storm-vein-alternation'),echo=v3('p7_v3_353796','echo-lattice-core');
+ const sp=P.playerProfile(storm),ep=P.playerProfile(echo),scope={application:'circuit'},seq={pressure:3,pressureSequence:[1,3,1],unassistedPressureTransitions:true,noAdditionalAnatomyOrExternalOutput:true};
+ A.equal(P.circulationControl(sp,scope,seq),2);A.equal(P.circulationControl(sp,scope,{pressure:3}),-2);
+ A.equal(P.circulationControl(sp,scope,{...seq,pressureSequence:[1,2,3,1]}),0);
+ A.equal(P.circulationControl(sp,{application:'gate'},seq),0);
+ A.equal(P.circulationControl(P.playerProfile(ordinary),scope,seq),0);
+ const e={load:1,mode:'basic',order:['resting-junction','channel-one','resting-junction'],interference:'baseline'},
+  minute=echo.world.minutes,prior=[{seal:'controlled-own-fragment',source:{scope:arcScope,exercise:e,completedMinute:minute-1,started:minute-16,check:{success:true,degree:'success'}}}];
+ const baseline=Arc.plan(echo,arcScope,e,[],minute,20,2,90),current=Arc.plan(echo,arcScope,e,prior,minute,20,2,90);
+ A.equal(current.modifier-baseline.modifier,2);A.equal(current.essentialMana,baseline.essentialMana);A.equal(current.manaSpent,baseline.manaSpent);A.equal(current.staminaSpent,baseline.staminaSpent);
+ A.equal(P.echoControl(ep,arcScope,e,prior,minute+1440),0);
+ A.equal(P.echoControl(ep,arcScope,{...e,interference:'ambient-shift'},prior,minute),0);
+ A.equal(P.echoControl(ep,{...arcScope,formationSeal:'foreign'},e,prior,minute),0);
+ A.equal(P.echoControl(ep,arcScope,e,[...prior,{source:{...prior[0].source,check:{success:false}}}],minute),0);
+ A.equal(P.echoControl(ep,arcScope,e,prior,minute-2),0);
+ A.equal(P.echoControl(P.playerProfile(prism),arcScope,e,prior,minute),0);
+ const saved=JSON.parse(JSON.stringify(echo));A.deepEqual(P.playerProfile(saved),ep);
+ const altered=structuredClone(echo);altered.campaign.constitutionCatalogueVersion=2;
+ A.throws(()=>P.playerProfile(altered),/catalogue|verified/);
+ const People=require('../world/emergent-people'),Atlas=require('../world/atlas'),w=echo.table.realm,roster=People.ensure(w),region=Atlas.regions.find(r=>People.siteFor(r.id)==='crossing');
+ Object.assign(w.ecosystems[region.id],{quality:75,pressure:15,water:75,forage:80});Object.assign(w.countries[region.polity],{prosperity:75,stability:78});
+ const person=People._debug.make(w,roster,Math.floor(echo.world.minutes/1440),People.sourceDemand(w,region));
+ A.equal(person.birthSource.constitutionCatalogueVersion,3);A.equal(People.verify(w,person),true);
+ A.deepEqual(P.actorProfile(echo,person.actorId),person.mechanicalFoundation.congenitalPhenotype);
+}

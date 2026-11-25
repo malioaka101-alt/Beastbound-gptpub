@@ -15,6 +15,13 @@ const RULES=Object.freeze({
  'facet-sight-membrane':Object.freeze({penetrance:600,structure:'mana-sensitive-membrane',supportedChannel:'available-mana-boundary-signal'}),
  'silent-furnace-physique':Object.freeze({penetrance:1000,structure:'restricted-external-conduits-and-metabolic-tissue',supportedChannel:'metabolic-mechanical-work'})
 });
+// Catalogue 3 adds calibrated structures without changing a single
+// previously founded catalogue-1/2 phenotype or inherited locus.
+const RULES_THREE=Object.freeze({...RULES,
+ 'storm-vein-alternation':Object.freeze({penetrance:650,structure:'paired-conductive-pressure-responsive-pathways',supportedChannel:'earned-linked-circulation-transitions'}),
+ 'echo-lattice-core':Object.freeze({penetrance:650,structure:'short-lived-mana-pattern-response-lattice',supportedChannel:'recent-executed-compatible-regulation-pattern'})
+});
+const rulesFor=version=>version===3?RULES_THREE:RULES;
 function expressDraw(id,template){
  for(let retry=0;retry<128;retry++){
   const v=Crypto.createHash('sha256').update(JSON.stringify([DOMAIN,String(id.seed),id.actorId,id.originHash,template,'penetrance',retry])).digest().readUInt32BE(0);
@@ -28,13 +35,13 @@ function derive(id,origin){
   const copies=origin.source.kind==='human-founder-pattern'?
    origin.latentVariant?.locus===t.locus?origin.latentVariant.copies:['ordinary','ordinary']:
    origin.loci[t.locus].copies;
-  const rule=RULES[t.id],eligible=C.eligibility(copies,t.variant,t.requiredCopies);
+  const rule=rulesFor(catalogueVersion)[t.id],eligible=C.eligibility(copies,t.variant,t.requiredCopies);
   // Uncalibrated structures remain latent, not invented adult function.
   const expressed=!!rule&&eligible==='genetically-eligible'&&expressDraw(id,t.id)<rule.penetrance;
   return {templateId:t.id,geneticEligibility:eligible,
    expression:eligible!=='genetically-eligible'?eligible:expressed?'expressed':'dormant',
    structure:expressed?rule.structure:null,
-   ...(catalogueVersion===2?{functionalCalibration:rule?'original-functional-channel':'pending-specific-owner'}:{})};
+   ...(catalogueVersion>=2?{functionalCalibration:rule?'original-functional-channel':'pending-specific-owner'}:{})};
  });
  const source={origin:DOMAIN,kind:origin.source.kind,actorId:id.actorId,
   individualOriginHash:id.originHash,genotypeSeal:origin.seal,calibrationVersion:catalogueVersion};
@@ -61,6 +68,30 @@ function glassrootControl(p,scope,pressure){
  if(![1,2,3].includes(pressure))throw Error('Actual scoped circulation pressure required');
  return pressure===1?2:pressure===3?-2:0;
 }
+// An existing multi-passage circulation exercise can make use of the
+// paired tissue response. It creates no passage, simultaneous flow or
+// extra energy. The original witnessed sequence and anatomy are verified
+// by the circulation owner before this local coefficient is applied.
+function circulationControl(p,scope,details){
+ const base=glassrootControl(p,scope,details.pressure);
+ if(!expressed(p,'storm-vein-alternation')||!['gate-weave','route','circuit','synthesis'].includes(scope?.application))return base;
+ const v=details.pressureSequence;
+ if(details.pressure===3&&v===undefined)return base-2;
+ if(Array.isArray(v)&&v.length>=3&&v[0]===v.at(-1)&&v.every((n,i)=>[1,3].includes(n)&&(!i||n!==v[i-1]))&&
+  details.unassistedPressureTransitions===true&&details.noAdditionalAnatomyOrExternalOutput===true)return base+2;
+ return base;
+}
+function echoControl(p,scope,exercise,rows,minute){
+ if(!expressed(p,'echo-lattice-core')||!['first','dual','matrix','lattice','dynamic'].includes(scope?.application)||
+  exercise.interference!=='baseline'||exercise.compoundLoads)return 0;
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ // Latest own successful compatible fragment only, finite 24-hour
+ // retention, not a learned spell, reserve, or automatic mastery.
+ const last=rows.findLast(row=>eq(row.source.scope,scope)&&row.source.completedMinute<=minute);
+ if(!last||!last.source.check?.success||minute-last.source.completedMinute>1440||
+  !eq(last.source.exercise,exercise))return 0;
+ return 2;
+}
 function prismaticControl(p,scope,exercise){
  if(!expressed(p,'prismatic-core')||!['dual','matrix','lattice'].includes(scope?.application))return 0;
  if(![1,2,3].includes(exercise?.load)||!['basic','adapted','integrated','independent'].includes(exercise.mode))
@@ -83,14 +114,14 @@ function boundaryControl(p,kind,sample){
 // phenotype or player-selected bonus. NPC callers already verify their
 // foundation; PC retrieval validates its stable origin and full profile.
 function playerProfile(s){
- return s?.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion===2?
+ return s?.mechanicsVersion===2&&[2,3].includes(s.campaign?.constitutionCatalogueVersion)?
   require('./character').candidatePhenotype(s):null;
 }
 function actorProfile(s,actorId){
  if(actorId==='player'||actorId===s?.player?.capabilityProfile?.grouped?.source?.actorId)return playerProfile(s);
  if(s?.mechanicsVersion!==2||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))return null;
  const w=s.table?.realm,p=w?.emergentPeople?.people?.[actorId.slice(9)];
- if(p?.birthSource?.constitutionCatalogueVersion!==2)return null;
+ if(![2,3].includes(p?.birthSource?.constitutionCatalogueVersion))return null;
  if(!require('../world/person-mechanical-foundations').verify(w,p))throw Error('Original congenital actor foundation required');
  return p.mechanicalFoundation.congenitalPhenotype;
 }
@@ -139,4 +170,4 @@ function metabolicForce(p,{baseline,nutrition=1000,tissue=1000,thermalHeadroom=1
  return {force:Q.make('force',n+bonus),extra:Q.make('force',bonus),
   sustainedWorkStillRequiresActualMetabolicBudget:true};
 }
-module.exports=Object.freeze({RULES,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,prismaticControl,boundaryControl,playerProfile,actorProfile});
+module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,playerProfile,actorProfile});

@@ -89,7 +89,7 @@ function spec(p,q,token,precision=null,learning=0){
  const ref=q.kind==='sense'&&q.privateProtocol===undefined?support(token,q):null,law=precision?Law.precisionComposition(precision.properties):null,
   dc=q.kind==='orient'?Law.orientationDC(q.pressure):Law.dc(q.pressure);
  return {ref,modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*q.candidateSkillRank+(ref?Law.ORIENTATION_BONUS:0)+
-  (p.birthSource?.constitutionCatalogueVersion===2?require('./congenital-phenotype').boundaryControl(p.mechanicalFoundation.congenitalPhenotype,q.kind,q.pressure):0)+
+  ([2,3].includes(p.birthSource?.constitutionCatalogueVersion)?require('./congenital-phenotype').boundaryControl(p.mechanicalFoundation.congenitalPhenotype,q.kind,q.pressure):0)+
   (precision?.mode==='use'?law.modifierDelta:0)+learning,dc:precision?.mode==='develop'?Math.max(dc,law.baseDC):dc,staminaCost:cost(q.kind)+(law?.extraStamina??0)};
 }
 function replay(s,p,through=null){

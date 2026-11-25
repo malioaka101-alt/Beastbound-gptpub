@@ -30,10 +30,10 @@ function candidateIdentity(s){
   c.startSeed!==s.seed)
   throw Error('A genuine fresh candidate player founding identity is required');
  const catalogueVersion=c.constitutionCatalogueVersion??1;
- if(![1,2].includes(catalogueVersion)||catalogueVersion!==(w.constitutionCatalogueVersion??1))
+ if(![1,2,3].includes(catalogueVersion)||catalogueVersion!==(w.constitutionCatalogueVersion??1))
   throw Error('Original congenital catalogue differs from candidate founding world');
  const originHash=crypto.createHash('sha256').update(JSON.stringify([
-  'beastbound:player-founding:v2',c.slug,String(c.startSeed),...(catalogueVersion===2?['constitution-catalogue-2']:[])])).digest('hex');
+  'beastbound:player-founding:v2',c.slug,String(c.startSeed),...(catalogueVersion>=2?['constitution-catalogue-'+catalogueVersion]:[])])).digest('hex');
  return {seed:w.worldSeed,actorId:'player:'+c.slug,originHash};
 }
 function make(s){
