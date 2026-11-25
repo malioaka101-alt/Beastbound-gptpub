@@ -60,7 +60,7 @@ function higher(p,system,minute){return (p[system==='arcane'?'originalArcaneHigh
 const label=(system,stage)=>system==='arcane'?'circle'+stage:'phase'+stage+'-higher';
 function extendHigher(base,rows,system){let result=base;for(const [i,row] of rows.entries()){const q=row.source,lo=refs[system][i],hi=refs[system][i+1];if(!hi||q.stage!==i+4||q.predecessor!==result.sourceSeal)throw Error('Original higher architecture predecessor required');
  const quality=Math.min(({exceptional:1000,strong:850,success:650})[q.check.degree]||0,q.before.stability*10);if(!quality)throw Error('Actual higher formation quality required');
- const v={...result.relativePermille};for(const [k,j,scale] of [['force',0,1000],['speed',1,125],['impactTolerance',3,1000]])v[k]+=Math.trunc((hi[j]-lo[j])*scale*quality/1000);
+ const v={...result.relativePermille};for(const [k,j,scale] of [['force',0,1000],['speed',1,125],['impactTolerance',3,1000]]){const delta=(hi[j]-lo[j])*scale; if(!Number.isSafeInteger(delta))throw Error('Invalid exact higher physical calibration');v[k]+=Number(BigInt(delta)*BigInt(quality)/1000n);if(!Number.isSafeInteger(v[k]))throw Error('Invalid exact higher physical projection');}
  // Earlier Arcane calibration has a different latency origin. Preserve it, never subtract below zero.
  v.latency=Math.max(1,Math.ceil(v.latency*(1-(1-hi[2]/lo[2])*quality/1000)));
  result={...result,relativePermille:v,sourceSeal:row.seal,earnedEarlyStructures:[...result.earnedEarlyStructures,label(system,q.stage)],laterFormationQuality:quality,laterCalibration:'candidate-D14-higher-four-channel-v1'};}
