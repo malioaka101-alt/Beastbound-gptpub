@@ -631,6 +631,89 @@ const originalCircleCombat=structuredClone(s);
     A.throws(()=>P.permanent(forged8),/Eighth Circle law, check or resource proof/);
     console.log('P6 source-born Eighth Circle Law Interpretation PASS: established law versus conjecture, bounded area and energy, adverse repair and no automatic rewriting');
 
+    // A disposable GM-witnessed small prepared external network, not
+    // an assumption that all existing settlements contain a ley circuit.
+    const topology9={nodes:['anchor-a','anchor-b','anchor-c'],edges:[['anchor-a','anchor-b'],['anchor-a','anchor-c'],['anchor-b','anchor-c']],interfaceNode:'anchor-a'},
+     scope9={channels:Build.arcaneProfile(8).channels,networkId:'network-'+hash({site:z.world.location,topology:topology9}).slice(0,32)},
+     design9='The existing bounded local three-anchor Mana return circuit supports a temporary isolated personal interface, with independent feedback and complete withdrawal.';
+    function networkWitness(state,origin,extra={}){
+     const entry=state.table.arcaneArchitecture.higherCircles?.circles?.[9],id=state.player.capabilityProfile.grouped.source.actorId;
+     C.event(state,'story',prose,{origin,actorId:id,location:state.world.location,
+      circle:9,kind:'network',priorFormationSeal:eighth.earnedEighth.sourceSeal,existingChannels:scope9.channels,
+      architectureScope:scope9,networkTopology:topology9,actualExistingNetwork:true,noAutomaticNetworkControlOrEnergyDraw:true,
+      physicalNetwork:'The actual locally prepared three-anchor external Mana circuit is observed independently of the practitioner.',
+      feedbackIsolation:'The observed local interface isolates feedback before it travels through the existing internal Mana architecture.',
+      networkIsolation:'The actual bounded interface can separate the personal circuit from the external structure.',
+      actualCouplingResponse:'The local Mana response is observed through the existing interface, without drawing an unaccounted reserve.',
+      actualCollapseBoundary:'The independent source is deliberately interrupted within the observed safe limit of the test apparatus.',
+      actualSafeWithdrawal:'The bounded connection is withdrawn and the practitioner remains independent of the external network.',
+      actualAccessAndEnergyLimit:'Access for this exercise and the available personal Mana expenditure are separately established.',
+      countertest:prose,designSeal:entry?.seal??null,measuredResponse:prose,resistance:prose,componentCountertest:prose,
+      examinedFailure:prose,restorativeGeometry:prose,independentCountertest:prose,limitObserved:prose,integrationCountertest:prose,
+      confirmedComponents:['networkCoupling','feedbackIsolation','collapseContainment'],...extra});
+     return {stage:9,witnessIndex:state.log.length-1};
+    }
+    const args9={design:design9,channelModel:prose,interference:prose,safety:prose};
+    for(const extra of [{actualExistingNetwork:false},{noAutomaticNetworkControlOrEnergyDraw:false},{actualCollapseBoundary:''},{actualAccessAndEnergyLimit:''},
+     {networkTopology:{...topology9,edges:[['anchor-a','anchor-b'],['anchor-a','anchor-b'],['anchor-b','anchor-c']]}},
+     {networkTopology:{...topology9,edges:[['anchor-a','anchor-b'],['anchor-b','anchor-c']]}},
+     {networkTopology:{nodes:['anchor-a','anchor-b','anchor-c','anchor-d','anchor-e','anchor-f'],
+      edges:[['anchor-a','anchor-b'],['anchor-a','anchor-c'],['anchor-b','anchor-c'],['anchor-d','anchor-e'],['anchor-d','anchor-f'],['anchor-e','anchor-f']],interfaceNode:'anchor-a'}},
+     {architectureScope:{...scope9,networkId:'network-forged'}}]){
+     const denied=networkWitness(z,Higher.MAP,extra),frozen=JSON.stringify(z);
+     A.throws(()=>Higher.map(z,{...args9,...denied}),/existing local Mana network/);A.equal(JSON.stringify(z),frozen);
+    }
+    const wrong9=networkWitness(z,Higher.MAP,{priorFormationSeal:seventh.earnedSeventh.sourceSeal}),frozen9=JSON.stringify(z);
+    A.throws(()=>Higher.map(z,{...args9,...wrong9}),/original Eighth Circle/);A.equal(JSON.stringify(z),frozen9);
+    const map9=z.world.minutes,mapRng9=z.rngState;
+    A.equal(Higher.map(z,{...args9,...networkWitness(z,Higher.MAP)}).mapped,true);
+    A.equal(z.world.minutes,map9);A.equal(z.rngState,mapRng9);
+    const entry9=()=>z.table.arcaneArchitecture.higherCircles.circles[9];
+    A.deepEqual(entry9().architecture.components,{networkCoupling:0,feedbackIsolation:0,collapseContainment:0});
+    fundDynamic(z,9,2);
+    const changed9=networkWitness(z,Higher.PRACTICE,{architectureComponent:'networkCoupling',networkTopology:{...topology9,interfaceNode:'anchor-b'}}),beforeChanged9=JSON.stringify(z);
+    A.throws(()=>Higher.work(z,{...changed9,minutes:15}),/existing local Mana network/);A.equal(JSON.stringify(z),beforeChanged9);
+    const adverse9=structuredClone(z);adverse9.player.attributes.int=10;adverse9.player.skills.arcana.rank=0;
+    fundDynamic(adverse9,9,2,1);
+    const stability9=adverse9.player.arcane.coreStability;
+    const failed9=Higher.work(adverse9,{...networkWitness(adverse9,Higher.PRACTICE,{architectureComponent:'collapseContainment'}),minutes:15});
+    A.equal(failed9.check.degree,'severe failure');A.equal(failed9.earned,0);A.equal(failed9.strain,3);A.equal(adverse9.player.arcane.coreStability,stability9-3);
+    A.equal(P.permanent(adverse9).earnedNinth,undefined);
+    adverse9.player.attributes.int=30;adverse9.player.skills.arcana.rank=5;
+    fundDynamic(adverse9,2,2);
+    A.equal(Higher.repair(adverse9,{...networkWitness(adverse9,Higher.REPAIR),minutes:15}).strain,1);
+    for(const component of ['networkCoupling','feedbackIsolation','collapseContainment']){
+     for(let k=0;k<8&&entry9().architecture.components[component]<2;k++){
+      fundDynamic(z,9,2);
+      const mana=z.player.mana,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};C.die(rng,20);
+      const work=Higher.work(z,{...networkWitness(z,Higher.PRACTICE,{architectureComponent:component}),minutes:15});
+      A.equal(work.check.success,true);A.equal(z.player.mana,mana-9);A.equal(z.player.stamina,sta-2);A.equal(z.world.minutes,m+15);A.equal(z.rngState,rng.rngState);
+     }
+     A.equal(entry9().architecture.components[component],2);
+    }
+    A.equal(entry9().points,6);A.equal(z.player.arcane.circles,8);
+    fundDynamic(z,13,3);
+    const mana9=z.player.mana,sta9=z.player.stamina,m9=z.world.minutes,rng9={rngState:z.rngState};C.die(rng9,20);
+    const formed9=Higher.complete(z,{...networkWitness(z,Higher.TEST),minutes:30});
+    A.equal(formed9.formed,true);A.equal(z.player.mana,mana9-13);A.equal(z.player.stamina,sta9-3);A.equal(z.world.minutes,m9+30);A.equal(z.rngState,rng9.rngState);
+    A.equal(z.player.arcane.circles,9);A.equal(z.player.maxMana,Build.arcaneProfile(9).mana);
+    const ninth=P.permanent(z);
+    A.ok(ninth.earnedNinth.sourceSeal);A.deepEqual(ninth.earnedNinth.scope,scope9);A.deepEqual(ninth.earnedNinth.network.topology,topology9);
+    A.equal(ninth.earnedNinth.network.noAutomaticNetworkControlOrEnergyDraw,true);
+    A.deepEqual(ninth.earnedEighth,eighth.earnedEighth);A.deepEqual(ninth.astralCircuit,seventh.astralCircuit);A.deepEqual(ninth.fieldMatrix,fifth.fieldMatrix);
+    A.equal(ninth.relativePermille.force,eighth.relativePermille.force+Number(9900000000n*BigInt(ninth.earnedNinth.quality)/1000n));
+    A.equal(ninth.relativePermille.impactTolerance,eighth.relativePermille.impactTolerance+Number(9990000000000n*BigInt(ninth.earnedNinth.quality)/1000n));
+    A.deepEqual(Physical.readPlayer(z).contributions.arcane,ninth);
+    A.equal(JSON.stringify(Higher.originalLaw(z,lawRef)),knownLawBefore);
+    A.equal(JSON.stringify(z.table.arcaneTechniques),techniques);A.equal(JSON.stringify(z.player.soul),priorSoul);A.equal(JSON.stringify(z.player.rift),priorRift);A.equal(z.world.planeId,priorPlane);
+    A.ok(require('../rules/rank-depth').status(z).systems.arcane.additionalMiddleStages.every(b=>b.attained));
+    const dry9=structuredClone(z);dry9.player.mana=0;A.deepEqual(P.permanent(dry9),ninth);
+    const forged9=structuredClone(z),row9=forged9.table.arcaneArchitecture.higherCircles.circles[9].tests[0];
+    row9.source.candidate.manaAfter++;row9.seal=hash(row9.source);
+    A.throws(()=>P.permanent(forged9),/Ninth Circle network, check or resource proof/);
+    console.log('P6 source-born Ninth Circle World Circuit PASS: existing connected network, bounded coupling, isolation and collapse, adverse repair, exact original formation and no free Mana or effects');
+
+
 
 
    }
