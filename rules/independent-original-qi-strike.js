@@ -168,6 +168,47 @@ function candidateContactProfile(s,actorId){
   modifier:Math.floor((wisdom-10)/2)+2*rank,nonlethal:true,privateToGM:true,
   requiresActualTacticalCommit:true,combatReady:false};
 }
+// First supported independent contact opportunity in an existing field
+// encounter: an actually present third human on the far side of the
+// original animal, on a witnessed clear stationary longitudinal line.
+// No action or consent is inferred. Moving targets and human-v-human
+// encounters require their own committed trajectory/participant owner.
+function candidateContactWindow(s,actorId,witnessIndex){
+ const a=candidateContactProfile(s,actorId),f=s.battle,
+  e=s.log?.[witnessIndex],d=e?.details,q=d?.independentQiContactOpportunity,
+  opening=f?.tacticalOpening,E=require('../engine'),Q=require('./typed-quantity'),
+  Clock=require('./shared-world-clock');
+ if(!int(witnessIndex,0)||f?.mode!=='tactical-v2'||!opening||opening.seal!==hash(opening.source)||
+  e?.type!=='story'||e.day!==E.day(s)||e.time!==E.clock(s)||
+  d?.origin!=='gm-witnessed-tactical-mundane-action-v2'||d.openingSeal!==opening.seal||
+  d.beastId!==f.beastId||d.location!==a.site||opening.source.location!==a.site||
+  opening.source.started!==a.minute||d.index!==(f.tacticalActions?.rows?.length??0)+1||
+  !q||q.actorId!==actorId||q.originalPresenceHash!==a.shiftHash||
+  q.originalCombatEntrySeal!==a.originalEntrySeal||q.learnedTechniqueSource!==a.source||
+  q.targetId!==f.enemyId||q.targetId!=='beast:'+f.beastId||
+  q.actualClearFarSideContactLine!==true||q.noAssumedConsentOrFutureMovement!==true||
+  typeof q.currentLocalContactObservation!=='string'||q.currentLocalContactObservation.trim().length<25||
+  q.currentLocalContactObservation.length>900)
+  throw Error('Current source-bound independent stationary contact opportunity required');
+ const pos=require('./encounter').sceneStatus(s).tactical?.actionPosition;
+ if(!pos||pos.ended||pos.aftermath||pos.containment||!eq(d.elapsed,pos.elapsed)||!eq(d.separation,pos.separation))
+  throw Error('Current committed encounter position required');
+ const n=(v,k)=>{if(v?.kind!==k)throw Error('Exact typed independent contact geometry required');return Q.validate(v);};
+ const pe=n(d.playerForwardExtent,'distance'),be=n(d.beastForwardExtent,'distance'),
+  sep=n(pos.separation,'distance'),centre=n(q.actorCentre,'distance'),extent=n(q.actorBodyExtent,'distance');
+ if(pe<=0n||be<=0n||extent<=0n||extent>1500n||sep<pe+be||
+  (pos.extent&&n(pos.extent,'distance')!==pe+be)||centre>45000n||centre<sep+be+extent)
+  throw Error('Independent participant intersects the established encounter body or lies outside the supported lane');
+ const gap=centre-extent-sep-be;
+ if(gap>1000n)throw Error('Independent Qi Strike is outside the original one-metre local contact budget');
+ const end=Q.add(pos.elapsed,Q.make('elapsed','4000000')),
+  interval=Clock.window(opening.source.started,Clock.read(s).carry,pos.elapsed,end);
+ return {actorId,combatantId:a.combatantId,targetId:q.targetId,openingSeal:opening.seal,
+  witnessHash:hash(e),index:d.index,actorCentre:q.actorCentre,actorBodyExtent:q.actorBodyExtent,
+  targetCentre:pos.separation,targetBodyExtent:d.beastForwardExtent,
+  clearance:Q.make('distance',gap),interval,profile:a,privateToGM:true,
+  stationaryOpportunityOnly:true,requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
+}
 function privateStatus(s,p){
  if(s.mechanicsVersion===2){const learned=candidateStatus(s,p);return learned?[learned]:[];}
  if(!available(s,p))return [];
@@ -247,4 +288,4 @@ function recordStrike(s,ctx,roll){
  (r.rests||=[]).push(row);r.energy=energyAfter;
 }
 module.exports={ORIGIN,STRIKE,rows,nextDay,practical,replayStudy,replayStrike,afterDaily,privateStatus,
- profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus,candidateContactProfile};
+ profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus,candidateContactProfile,candidateContactWindow};
