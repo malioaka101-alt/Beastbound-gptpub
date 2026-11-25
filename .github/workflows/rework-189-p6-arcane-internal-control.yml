@@ -1,5 +1,5 @@
 name: Beastbound Candidate P6 Arcane Internal Control
-# Focused native checkpoint: standing field station and original Fifth formation.
+# Focused native checkpoint: standing personal clinical reference and original Sixth formation.
 # No long trajectory duplication or campaign writes.
 on:
   push:
@@ -33,6 +33,7 @@ jobs:
           node --check rules/independent-arcane-structural-control.js
           node --check world/independent-original-power-days.js
           node --check world/arcane-field-research-sites.js
+          node --check world/arcane-personal-clinical-research.js
           node --check rules/independent-arcane-field-opportunities.js
           node --check rules/independent-arcane-tissue-opportunities.js
           node --check rules/independent-arcane-astral-opportunities.js
