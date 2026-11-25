@@ -821,6 +821,7 @@ const originalCircleCombat=structuredClone(s);
     const forged9=structuredClone(z),row9=forged9.table.arcaneArchitecture.higherCircles.circles[9].tests[0];
     row9.source.candidate.manaAfter++;row9.seal=hash(row9.source);
     A.throws(()=>P.permanent(forged9),/Ninth Circle network, check or resource proof/);
+    A.deepEqual(require('../rules/power-overview').read(z).arcane.intermediateStages.map(x=>x.name),['Circle-Lattice Stabilisation','Field-Matrix Coherence','Astral Circuit Synthesis']);
     console.log('P6 source-born Ninth Circle World Circuit PASS: existing connected network, bounded coupling, isolation and collapse, adverse repair, exact original formation and no free Mana or effects');
     scopedArcaneFixture(z,'network');
 

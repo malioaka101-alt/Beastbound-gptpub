@@ -18,7 +18,7 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
  for(let i=0;i<12;i++){rest(s,4,2);choose(s);ix=witness(s,Lattice.PRACTICE,{observedFeedback:phrase,voluntaryStop:phrase});const out=Lattice.practice(s,{witnessIndex:ix,minutes:15});if(out.progress>=out.needed)break;}
  rest(s,6,4);choose(s);ix=witness(s,Lattice.FORM,{independentResponse:phrase,identityBoundaryProof:phrase});const untested=JSON.stringify(s);A.throws(()=>Lattice.complete(s,{witnessIndex:ix,minutes:90}),/same-thread voluntary identity stop/);A.equal(JSON.stringify(s),untested);
  ix=witness(s,Lattice.FORM,{independentResponse:phrase,identityBoundaryProof:phrase,identityStopVerified:true,noOtherIdentityAccess:true,threadSeal:Thread.nativePrefix(s).seal});A.equal(Lattice.complete(s,{witnessIndex:ix,minutes:90}).formed,true);
- const third=Soul.permanent(s);A.equal(third.relativePermille.force,projected.relativePermille.force+7000);projected=third;
+ const third=Soul.permanent(s),formation=s.table.soulArchitecture.lattice.transitions.find(x=>x.source.formed).source;A.equal(third.relativePermille.force,projected.relativePermille.force+70*formation.formationCondition.stability);projected=third;
  A.equal(Lattice.intermediates(s)[0].name,'Spirit-Thread Tempering');A.equal(Lattice.intermediates(s,s.world.minutes-1).length,0);
  for(let phase=4;phase<=7;phase++){
   const sp=High.SPEC[phase],law=Identity.SPEC[phase],scope={selfOrigin:s.player.capabilityProfile.grouped.individualOriginHash,[law.scope]:'native_soul_'+phase,...(phase===6?{rangeMetres:3}:{})};
