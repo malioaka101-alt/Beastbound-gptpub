@@ -93,6 +93,32 @@ function originStep(s,step){
  if(!Object.hasOwn(ORIGIN_STEPS,step))throw Error('Unknown Origin integration step');
  return read(s,ORIGIN_STEPS[step]);
 }
+// Biological compatibility and adaptation depend on correlated traits,
+// not a single aptitude or a sum of independent bonuses. The exact
+// stage owner still supplies all anatomy, rights, risks and resources.
+const BIOLOGICAL_WEIGHTS=Object.freeze(Object.fromEntries(Object.entries({
+ 3:{lineageCompatibility:60,traitIntegration:25,physicalAdaptation:15},
+ 4:{physicalAdaptation:60,traitIntegration:25,evolutionaryPlasticity:15},
+ 5:{traitIntegration:60,physicalAdaptation:25,lineageCompatibility:15},
+ 6:{bloodlineExpression:60,traitIntegration:25,physicalAdaptation:15},
+ 7:{evolutionaryPlasticity:60,physicalAdaptation:25,traitIntegration:15},
+ 8:{bloodlineExpression:60,evolutionaryPlasticity:25,traitIntegration:15},
+ evolution:{evolutionaryPlasticity:50,physicalAdaptation:30,traitIntegration:20}
+}).map(([k,v])=>[k,Object.freeze(v)])));
+function biologicalAptitude(s,stage,actorId='player'){
+ if(s?.mechanicsVersion!==2)throw Error('Isolated grouped biological aptitude required');
+ const weights=BIOLOGICAL_WEIGHTS[stage];
+ if(!weights)throw Error('Original biological operation required');
+ if(actorId==='player')require('./character').candidatePhenotype(s);
+ const fields={};let total=0;
+ for(const [key,weight] of Object.entries(weights)){
+  const a=readForActor(s,key,actorId);
+  if(!a.available)throw Error('Actual original biological potential required');
+  fields[key]=a.score;total+=weight*a.score;
+ }
+ const score=Math.round(total/100);
+ return {protocol:1,kind:'grouped-biological-aptitude',operation:String(stage),fields,score,modifier:bonus(score),noStageCap:true};
+}
 function originAxis(s,axis){
  if(!Object.hasOwn(ORIGIN_AXES,axis))throw Error('Unknown Origin compatibility axis');
  return read(s,ORIGIN_AXES[axis]);
@@ -108,4 +134,4 @@ function matches(s,record,dimension){
   record.rating===expected.rating&&record.noStageCap===true;
 }
 module.exports={BANDS,DIMENSIONS,PRIMARY,METHODS,ORIGIN_STEPS,
- ORIGIN_AXES,bonus,read,readForActor,discipline,originStep,originAxis,matches};
+ ORIGIN_AXES,BIOLOGICAL_WEIGHTS,biologicalAptitude,bonus,read,readForActor,discipline,originStep,originAxis,matches};

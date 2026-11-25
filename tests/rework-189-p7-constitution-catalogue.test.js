@@ -49,3 +49,30 @@ A.throws(()=>H.groupedHumanBirth({...args,source:{...source,constitutionCatalogu
 A.equal(O.verifyFounder(b.o,b.identity,b.g),false);A.equal(O.verifyFounder(b.o,b.identity,b.g,2),true);
 A.equal(P.founder(b.identity,b.g,b.o,2).loci.length,24);
 console.log('P7 24 versioned congenital seeds, native candidate founding, legacy unknown loci and controlled biological inheritance PASS (only implemented functions may express)');
+
+// Genuine original player and independent foundations; the grouped law
+// is private and does not express a dormant congenital organ or award rank.
+{
+ const Potential=require('../rules/potential-mechanics'),I=require('../rules/beast-origin-integration'),Evolution=require('../rules/independent-original-human-evolution');
+ const before=JSON.stringify(s),identityBefore=JSON.stringify(p.mechanicalFoundation);
+ for(const stage of [3,4,5,6,7,8,'evolution']){
+  for(const actor of ['player',p.actorId]){
+   const proof=Potential.biologicalAptitude(s,stage,actor),weights=Potential.BIOLOGICAL_WEIGHTS[stage];
+   A.equal(proof.score,Math.round(Object.entries(weights).reduce((sum,[k,v])=>sum+Potential.readForActor(s,k,actor).score*v,0)/100));
+   A.equal(proof.modifier,Potential.bonus(proof.score));A.equal(proof.noStageCap,true);
+   if(stage!=='evolution'){
+    const baseline=I.stageSpec(stage,1,12,2,0),actual=I.stageSpec(stage,1,12,2,proof.modifier);
+    A.equal(actual.modifier-baseline.modifier,proof.modifier);
+    A.equal(actual.dc,baseline.dc);A.equal(actual.cost,baseline.cost);A.equal(actual.minimum,baseline.minimum);
+   }else{
+    const baseline=Evolution.spec(0,100,12,2),actual=Evolution.spec(0,100,12,2,proof);
+    A.equal(actual.modifier-baseline.modifier,proof.modifier);A.deepEqual(actual.groupedAptitude,proof);A.deepEqual(actual.materials,baseline.materials);
+    A.equal(actual.minutes,baseline.minutes);A.equal(actual.dc,baseline.dc);
+   }
+  }
+ }
+ A.equal(JSON.stringify(s),before);A.equal(JSON.stringify(p.mechanicalFoundation),identityBefore);
+ const bad=structuredClone(s);bad.player.capabilityProfile.congenitalPhenotype.seal='foreign';
+ A.throws(()=>Potential.biologicalAptitude(bad,3),/phenotype is not verified/);
+ A.throws(()=>Potential.biologicalAptitude(legacy,9),/Original biological operation/);
+}

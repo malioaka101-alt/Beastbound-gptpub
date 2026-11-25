@@ -121,7 +121,9 @@ function verifiedRoll(s,a,rule,q){
   a.check.modifier!==a.attributeModifier+2*a.skillRank+
    (a.potentialAptitude?.modifier||0)||
   (a.potentialAptitude!==undefined&&
-   (!a.step||!Potential.matches(s,a.potentialAptitude,Potential.ORIGIN_STEPS[a.step])))||
+   (!a.step||(a.potentialAptitude.kind==='grouped-biological-aptitude'?
+    s.mechanicsVersion!==2||JSON.stringify(a.potentialAptitude)!==JSON.stringify(Potential.biologicalAptitude(s,a.step)):
+    !Potential.matches(s,a.potentialAptitude,Potential.ORIGIN_STEPS[a.step]))))||
   !integer(a.attributeScore,1,30)||!integer(a.skillRank,0,5)||
   a.attributeModifier!==Math.floor((a.attributeScore-10)/2)||
   a.check.naturalBonus!==C.naturalAdjustment(a.roll)||
@@ -326,7 +328,7 @@ function stage(s,p={}){
   'original '+rule.attribute,1,30),
  rank=C.int(ruleResource.skills?.[rule.skill]?.rank??0,
   'original '+rule.skill,0,5),mod=Math.floor((attr-10)/2);
- const aptitude=Potential.originStep(s,step);
+ const aptitude=s.mechanicsVersion===2?Potential.biologicalAptitude(s,step):Potential.originStep(s,step);
  const loadBefore=o.load,rejectionBefore=o.rejectionRisk||0,strainBefore=t?.strain||0;
  Lineage.archive(s,auth.source.witness);
  Lineage.archive(s,observed);
