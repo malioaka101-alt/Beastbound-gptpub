@@ -289,6 +289,8 @@ function act(s,{system,operation,params={}}={}){
   case 'arcane.higherComplete':return require('./arcane-higher-circles').complete(s,params);
   case 'meridian.qiStrikeStudy':return QiStrike.learn(s,params);
   case 'meridian.qiStrikeStatus':return QiStrike.status(s,params);
+  case 'meridian.circulationWork':return require('./meridian-player-circulation').work(s,params);
+  case 'meridian.circulationStatus':return require('./meridian-player-circulation').status(s);
   case 'meridian.npcCirculationWork':return require('./independent-meridian-circulation').work(s,params);
   case 'discipline.practice':return Disciplines.practice(s,params);
   case 'discipline.npcEarlyPreparation':return require('./independent-original-discipline-preparation').practice(s,params);
