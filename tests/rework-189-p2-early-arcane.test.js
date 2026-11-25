@@ -475,6 +475,83 @@ const originalCircleCombat=structuredClone(s);
     A.throws(()=>P.permanent(invalid6),/Sixth Circle tissue, check or resource proof/);
     console.log('P6 source-born Sixth Circle Living Lattice PASS: actual tissue identity, nerve routing, overload and recovery, original one-check formation and retained field architecture');
 
+    // Disposable local spirit-layer interaction fixture. No actual plane
+    // transit, soul advancement or new ability is authored by this test.
+    const Cos=require('../world/cosmology-ledger'),spirit=(Cos.peek(z)||Cos.seed()).planes.spirit,
+     astralScope={channels:Build.arcaneProfile(6).channels,layerId:spirit.id},
+     astralDesign='A bounded architectural return through the locally witnessed spiritual interference layer with the same living identity and a controlled disconnected state.';
+    function astralWitness(state,origin,extra={}){
+     const entry=state.table.arcaneArchitecture.higherCircles?.circles?.[7],id=state.player.capabilityProfile.grouped.source.actorId;
+     C.event(state,'story',prose,{origin,actorId:id,location:state.world.location,
+      circle:7,kind:'astral',priorFormationSeal:sixth.earnedSixth.sourceSeal,existingChannels:astralScope.channels,
+      architectureScope:astralScope,astralLayerOriginHash:spirit.originHash,identityActorId:id,
+      layerMeasurement:'A locally witnessed spiritual echo produces a distinct bounded response to the actual Mana structure.',
+      identityProtection:'The same individual identity is observed to persist independently throughout the bounded test.',
+      actualLocalLayerResponse:prose,actualIdentityBoundary:prose,actualSafeDisconnection:prose,
+      noTransitOrSoulControl:true,noAutomaticAstralEffect:true,
+      countertest:prose,designSeal:entry?.seal??null,measuredResponse:prose,resistance:prose,componentCountertest:prose,
+      examinedFailure:prose,restorativeGeometry:prose,independentCountertest:prose,limitObserved:prose,integrationCountertest:prose,
+      confirmedComponents:['astralLink','identityBoundary','safeDisconnection'],...extra});
+     return {stage:7,witnessIndex:state.log.length-1};
+    }
+    const astralArgs={design:astralDesign,channelModel:prose,interference:prose,safety:prose};
+    for(const extra of [{architectureScope:{...astralScope,layerId:'invented-astral-layer'}},{identityActorId:'other-actor'},{noTransitOrSoulControl:false},{astralLayerOriginHash:'forged'}]){
+     const denied=astralWitness(z,Higher.MAP,extra),frozen=JSON.stringify(z);
+     A.throws(()=>Higher.map(z,{...astralArgs,...denied}),/established spiritual or astral layer/);A.equal(JSON.stringify(z),frozen);
+    }
+    const wrongPrior=astralWitness(z,Higher.MAP,{priorFormationSeal:fifth.earnedFifth.sourceSeal}),oldPrior=JSON.stringify(z);
+    A.throws(()=>Higher.map(z,{...astralArgs,...wrongPrior}),/original Sixth Circle/);A.equal(JSON.stringify(z),oldPrior);
+    const astralMinute=z.world.minutes,astralRng=z.rngState;
+    A.equal(Higher.map(z,{...astralArgs,...astralWitness(z,Higher.MAP)}).mapped,true);
+    A.equal(z.world.minutes,astralMinute);A.equal(z.rngState,astralRng);
+    const astralEntry=()=>z.table.arcaneArchitecture.higherCircles.circles[7];
+    A.deepEqual(astralEntry().architecture.components,{astralLink:0,identityBoundary:0,safeDisconnection:0});
+    A.equal(P.permanent(z).astralCircuit,undefined);
+    const priorSoul=JSON.stringify(z.player.soul),priorRift=JSON.stringify(z.player.rift),priorPlane=z.world.planeId;
+    const adverse7=structuredClone(z);adverse7.player.attributes.int=10;adverse7.player.skills.arcana.rank=0;
+    fundDynamic(adverse7,7,2,1);
+    const stability7=adverse7.player.arcane.coreStability;
+    const failed7=Higher.work(adverse7,{...astralWitness(adverse7,Higher.PRACTICE,{architectureComponent:'safeDisconnection'}),minutes:15});
+    A.equal(failed7.check.degree,'severe failure');A.equal(failed7.earned,0);A.equal(failed7.strain,3);
+    A.equal(adverse7.player.arcane.coreStability,stability7-3);
+    A.equal(P.permanent(adverse7).astralCircuit,undefined);
+    adverse7.player.attributes.int=30;adverse7.player.skills.arcana.rank=5;
+    fundDynamic(adverse7,2,2);
+    A.equal(Higher.repair(adverse7,{...astralWitness(adverse7,Higher.REPAIR),minutes:15}).strain,1);
+    for(const component of ['astralLink','identityBoundary','safeDisconnection']){
+     for(let k=0;k<8&&astralEntry().architecture.components[component]<2;k++){
+      fundDynamic(z,7,2);
+      const mana=z.player.mana,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};C.die(rng,20);
+      const work=Higher.work(z,{...astralWitness(z,Higher.PRACTICE,{architectureComponent:component}),minutes:15});
+      A.equal(work.check.success,true);A.equal(z.player.mana,mana-7);A.equal(z.player.stamina,sta-2);
+      A.equal(z.world.minutes,m+15);A.equal(z.rngState,rng.rngState);
+     }
+     A.equal(astralEntry().architecture.components[component],2);
+    }
+    A.equal(astralEntry().points,6);A.equal(z.player.arcane.circles,6);A.equal(P.permanent(z).astralCircuit,undefined);
+    fundDynamic(z,11,3);
+    const mana7=z.player.mana,sta7=z.player.stamina,m7=z.world.minutes,rng7={rngState:z.rngState};C.die(rng7,20);
+    const formed7=Higher.complete(z,{...astralWitness(z,Higher.TEST),minutes:30});
+    A.equal(formed7.formed,true);A.equal(z.player.mana,mana7-11);A.equal(z.player.stamina,sta7-3);
+    A.equal(z.world.minutes,m7+30);A.equal(z.rngState,rng7.rngState);A.equal(z.player.arcane.circles,7);
+    A.equal(z.player.maxMana,Build.arcaneProfile(7).mana);
+    const seventh=P.permanent(z);
+    A.ok(seventh.earnedSeventh.sourceSeal);A.deepEqual(seventh.earnedSeventh.scope,astralScope);
+    A.equal(seventh.earnedSeventh.layer.layerOriginHash,spirit.originHash);
+    A.equal(seventh.astralCircuit.name,'Astral Circuit Synthesis');A.equal(seventh.astralCircuit.noAutomaticAstralEffect,true);
+    A.deepEqual(seventh.earnedSixth,sixth.earnedSixth);A.deepEqual(seventh.fieldMatrix,fifth.fieldMatrix);
+    A.ok(seventh.relativePermille.force>sixth.relativePermille.force);
+    A.deepEqual(Physical.readPlayer(z).contributions.arcane,seventh);
+    A.equal(JSON.stringify(z.table.arcaneTechniques),techniques);
+    A.equal(JSON.stringify(z.player.soul),priorSoul);A.equal(JSON.stringify(z.player.rift),priorRift);A.equal(z.world.planeId,priorPlane);
+    A.ok(require('../rules/rank-depth').status(z).systems.arcane.additionalMiddleStages.every(b=>b.attained));
+    const dry7=structuredClone(z);dry7.player.mana=0;A.deepEqual(P.permanent(dry7),seventh);
+    const forged7=structuredClone(z),row7=forged7.table.arcaneArchitecture.higherCircles.circles[7].tests[0];
+    row7.source.candidate.manaAfter++;row7.seal=hash(row7.source);
+    A.throws(()=>P.permanent(forged7),/Seventh Circle astral, check or resource proof/);
+    console.log('P6 source-born Seventh Circle Astral Architecture and Astral Circuit Synthesis PASS: established local layer, personal identity, disconnection, adverse recovery and no automatic transit or soul effect');
+
+
    }
 
   }
