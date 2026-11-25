@@ -357,6 +357,43 @@ function replayCandidateContact(s,p,row,owner,energy,priorEnd){
   q.worldRngAfter===scratch.rngState?after:null;
  }catch{return null;}
 }
+function restoreParticipant(s,snapshot){
+ const id=snapshot?.actorId?.slice(9),realm=s.table?.realm,p=realm?.emergentPeople?.people?.[id],
+  key=KEYS[snapshot?.owner],r=p?.[key],body=s.table?.combatants?.['npc_'+id];
+ if(!p||p.actorId!==snapshot.actorId||p.originHash!==snapshot.individualOriginHash||
+  !r||!body||body.npcOrigin?.seal!==snapshot.body?.npcOrigin?.seal||
+  !int(snapshot.rng,1,0xffffffff)||!int(snapshot.restCount,0,r.rests?.length??0)||
+  (snapshot.restCount?r.rests[snapshot.restCount-1]?.seal:null)!==snapshot.restSeal)
+  throw Error('Unverified independent tactical opening participant');
+ const person=structuredClone(p),owner=person[key];
+ owner.energy=structuredClone(snapshot.energy);
+ if(owner.rests!==undefined)owner.rests=owner.rests.slice(0,snapshot.restCount);
+ return {...s,table:{...s.table,realm:{...realm,emergentPeople:{...realm.emergentPeople,
+  people:{...realm.emergentPeople.people,[id]:person}}},combatants:{...s.table.combatants,['npc_'+id]:structuredClone(snapshot.body)}}};
+}
+function sameParticipant(a,b,snapshot){
+ const id=snapshot.actorId.slice(9),key=KEYS[snapshot.owner],
+  left=a.table.realm.emergentPeople.people[id],right=b.table.realm.emergentPeople.people[id];
+ return left.rngState===right.rngState&&eq(left[key],right[key])&&
+  eq(a.table.combatants['npc_'+id],b.table.combatants['npc_'+id]);
+}
+function verifyArchivedContact(s,battle,row,prior){
+ const q=row.source?.result?.independentQiContact,opportunity=row.source?.witness?.details?.independentQiContactOpportunity;
+ if(!q&&!opportunity)return prior;
+ const snap=battle.tacticalActions.initial.independentQiParticipant;
+ if(!q||!opportunity||!snap||q.source.actorId!==snap.actorId||row.source.intent!=='guard')
+  throw Error('Archived independent contact requires its actual participant and event');
+ const id=snap.actorId.slice(9),p=s.table?.realm?.emergentPeople?.people?.[id],
+  before=prior??{energy:snap.energy,rng:snap.rng,stamina:snap.body.stamina,
+   end:{minute:battle.tacticalOpening.source.started,subMinute:battle.tacticalActions.initial.independentQiCarry}};
+ if(!p||!eq(q.source.energyBefore,before.energy)||q.source.decision.source.rngBefore!==before.rng||
+  q.source.actorBefore.stamina!==before.stamina||!eq(q.source.actorBefore.npcOrigin,snap.body.npcOrigin)||
+  !(p[KEYS[snap.owner]]?.rests||[]).some(x=>eq(x,q))||
+  !replayCandidateContact(s,p,q,snap.owner,before.energy,before.end))
+  throw Error('Unverified archived independent contact and expenditure');
+ return {energy:q.source.energyAfter,rng:q.source.rngAfter,stamina:q.source.actorAfterStamina,
+  end:q.source.decision.source.window.interval.end};
+}
 function privateStatus(s,p){
  if(s.mechanicsVersion===2){const learned=candidateStatus(s,p);return learned?[learned]:[];}
  if(!available(s,p))return [];
@@ -436,4 +473,4 @@ function recordStrike(s,ctx,roll){
  (r.rests||=[]).push(row);r.energy=energyAfter;
 }
 module.exports={ORIGIN,STRIKE,rows,nextDay,practical,replayStudy,replayStrike,afterDaily,privateStatus,
- profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus,candidateContactProfile,candidateContactWindow,candidateChoice,verifyCandidateChoice,CANDIDATE_CONTACT,personalSnapshot,resolveCandidateContact,replayCandidateContact};
+ profile,lastEnd,available,prepareStrike,recordStrike,candidateSpecification,candidateStatus,candidateContactProfile,candidateContactWindow,candidateChoice,verifyCandidateChoice,CANDIDATE_CONTACT,personalSnapshot,resolveCandidateContact,replayCandidateContact,restoreParticipant,sameParticipant,verifyArchivedContact};
