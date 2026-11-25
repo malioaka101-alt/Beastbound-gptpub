@@ -119,25 +119,20 @@ function status(s,p={}){
   // Candidate systems deliberately reject generic mastery. Read their own
   // verified owners; never manufacture legacy XP or override the guard.
   const long=candidateScoped?{additionalMiddleStages:Lifepath.BRIDGES[key].map(b=>({...b,attained:false,assessment:'source-specific integration required'})),masteryDegree:null,masteryName:null}:Lifepath.details(s,key);
-  const scoped=s.mechanicsVersion===2&&key==='meridian'?require('./meridian-player-circulation').status(s):null;
-  const arcaneScoped=s.mechanicsVersion===2&&key==='arcane'?require('./arcane-structural-control').status(s):null;
-  const middle=scoped?Lifepath.BRIDGES.meridian.map(b=>{
-   const earned=scoped.interstitials.find(x=>x.name===b.name);
-   return {...b,attained:!!earned,...(earned?{evidence:earned}: {})};
-  }):s.mechanicsVersion===2&&key==='arcane'&&index<=9?Lifepath.BRIDGES.arcane.map(b=>{
-   const root=require('./arcane-early-capability').permanent(s);
-   const earned=[root.circleLattice?.earned,root.fieldMatrix,root.astralCircuit].find(x=>x?.name===b.name);
-   const mastery=arcaneScoped.interstitialMastery.find(x=>x.scope.bridge.name===b.name);
-   return {...b,attained:!!earned,...(earned?{evidence:earned,mastery}: {})};
+  const sourceDepth=candidateScoped?require('./player-structural-depth').read(s,key):null;
+  const middle=sourceDepth?Lifepath.BRIDGES[key].map(b=>{
+   const earned=sourceDepth.intermediateStages.find(x=>x.name===b.name&&x.after===b.after);
+   const mastery=sourceDepth.interstitialMastery?.find(x=>x.scope.bridge.name===b.name);
+   return {...b,attained:!!earned,...(earned?{evidence:earned,...(mastery?{mastery}:{})}: {})};
   }):long.additionalMiddleStages;
   systems[key]={measure:spec.label,earnedStage:index,stageName,
    availableWithinStageDegrees:WITHIN_TIER[key],
    deepMasteryDegrees:Lifepath.DEGREES.slice(1),
    expandedLadderWaypoints:spec.stages.length+Lifepath.BRIDGES[key].length,
    additionalMiddleStages:middle,
-   ...(scoped?{scopedMastery:scoped.profiles,scopedReadiness:scoped.availability}:arcaneScoped?{scopedMastery:arcaneScoped.profiles,supportedMasteryApplications:arcaneScoped.supportedApplications}:{}),
-   withinStageMasteryDegree:scoped||arcaneScoped?null:long.masteryDegree,
-   withinStageDepth:scoped?'Source-specific mastery; see individual anatomical scopes':arcaneScoped?'Source-specific mastery; see individual architectural scopes':long.masteryDegree>0?long.masteryName:
+   ...(sourceDepth?{scopedMastery:sourceDepth.scopedMastery,...(sourceDepth.scopedReadiness?{scopedReadiness:sourceDepth.scopedReadiness}:{}),...(sourceDepth.supportedMasteryApplications?{supportedMasteryApplications:sourceDepth.supportedMasteryApplications}:{})}:{}),
+   withinStageMasteryDegree:sourceDepth?null:long.masteryDegree,
+   withinStageDepth:sourceDepth?'Source-specific mastery; see individual demonstrated scopes':long.masteryDegree>0?long.masteryName:
     'unassessed; system-specific mastery demonstration required',
    completedBreakthroughEvidence:witnessedBreakthrough,
    noAutomaticNewAbilities:true,notUniversalPower:true};

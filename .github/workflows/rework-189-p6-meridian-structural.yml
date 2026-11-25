@@ -1,0 +1,34 @@
+name: Beastbound Candidate P6 Meridian Structural
+# Connected native source chain and calibrated anatomy; full acceptance later.
+on:
+  push:
+    branches:
+      - implementation/189-capability-rework
+    paths:
+      - .github/workflows/rework-189-p6-meridian-structural.yml
+      - rules/meridian-early-capability.js
+      - rules/player-structural-depth.js
+      - tests/rework-189-p2-early-meridian.test.js
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-meridian:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact native connected Meridian chain
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --test tests/rework-189-p6-meridian-intrinsic-reference.test.js
+          node tests/rework-189-p2-early-meridian.test.js

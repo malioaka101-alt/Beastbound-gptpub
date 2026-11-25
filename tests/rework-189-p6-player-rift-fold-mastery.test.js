@@ -229,4 +229,5 @@ const forgedDomain=structuredClone(s),d=forgedDomain.table.realm.riftDomains.att
 A.equal(Domain.verify(s),true);A.equal(Walk.verify(s),true);A.equal(Adapt.verify(s),true);
 A.equal(Fold.verify(s),true);A.equal(Pocket.verify(s),true);
 A.deepEqual([Fold.intermediates(s)[0].name,Pocket.intermediates(s)[0].name,Adapt.intermediates(s)[0].name],['Anchored Fold Stabilisation','Boundary-Space Integration','Realm-Pressure Harmonisation']);
+const ranked=require('../rules/rank-depth').status(s).systems.rift,over=require('../rules/power-overview').read(s).rift;A.equal(ranked.additionalMiddleStages.filter(x=>x.attained).length,3);A.deepEqual(ranked.additionalMiddleStages.map(x=>x.evidence),over.intermediateStages);A.ok(ranked.scopedMastery.some(x=>x.degree===9));A.equal(ranked.withinStageMasteryDegree,null);
 console.log('P6 native isolated player Rift I–VIII plus three intermediates and matched original Domain pressure support PASS');

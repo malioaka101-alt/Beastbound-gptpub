@@ -38,6 +38,7 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
  const frozen=JSON.stringify(s),view=Soul.permanent(s);A.equal(JSON.stringify(s),frozen);A.equal(view.earnedEarlyStructures.length,7);A.ok(view.relativePermille.force>1000000000);
  const empty=structuredClone(s);empty.player.soul.reserve=0;empty.player.soul.stability=40;A.deepEqual(Soul.permanent(empty),view);
  const combined=Physical.readPlayer(s);A.deepEqual(combined.contributions.soul.relativePermille,view.relativePermille);
+ const rank=require('../rules/rank-depth').status(s).systems.soul,over=require('../rules/power-overview').read(s).soul;A.equal(rank.additionalMiddleStages.filter(x=>x.attained).length,3);A.deepEqual(rank.additionalMiddleStages.map(x=>x.evidence),over.intermediateStages);A.equal(rank.withinStageMasteryDegree,null);
  const altered=structuredClone(s),rec=altered.table.soulArchitecture.higher.records[7],receipt=rec.tests.at(-1);receipt.source.formationCondition.stability=1;receipt.seal=hash(receipt.source);rec.transition=structuredClone(receipt);A.equal(High.verify(altered),false);A.throws(()=>Soul.permanent(altered),/higher Soul formation proof/);
  console.log('P6 native isolated Soul I–VII, all three bridges and intrinsic physical projection PASS '+JSON.stringify(view.relativePermille));
 }
@@ -70,5 +71,6 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
  A.equal(s.player.body.cycles.length,7);A.deepEqual(Phys.intermediates(s).map(x=>x.name),['Marrow-Tissue Harmonisation','Sense-Organ Integration','Blood-Essence Consolidation']);
  const frozen=JSON.stringify(s);const view=Body.permanent(s);A.equal(JSON.stringify(s),frozen);A.deepEqual(view.earnedEarlyStructures,s.player.body.cycles);A.ok(view.relativePermille.force>1000000000);const empty=structuredClone(s);empty.player.stamina=0;empty.table.combatants.player.stamina=0;A.deepEqual(Body.permanent(empty),view);
  const bad=structuredClone(s),r=bad.table.bodyRefinement.living.cycles[5].attempts[0];r.source.candidateResponse.adaptationPermille--;r.seal=hash(r.source);A.equal(Phys.verify(bad),false);
+ const rank=require('../rules/rank-depth').status(s).systems.body,over=require('../rules/power-overview').read(s).body;A.equal(rank.additionalMiddleStages.filter(x=>x.attained).length,3);A.deepEqual(rank.additionalMiddleStages.map(x=>x.evidence),over.intermediateStages);A.equal(rank.withinStageMasteryDegree,null);
  console.log('P6 native isolated Body I–VII, paired functional trials, alternative order, three bridges and shared intrinsic projection PASS');
 }

@@ -760,6 +760,11 @@ for(const route of ['independent','capability']){
   A.deepEqual(PC.status(z).interstitials.map(x=>x.after),[3,5,7]);
   const ranked=require('../rules/rank-depth').status(z).systems.meridian;
   A.ok(ranked.additionalMiddleStages.every(x=>x.attained));A.equal(ranked.expandedLadderWaypoints,12);
+  const beforeOverview=JSON.stringify(z),overview=require('../rules/power-overview').read(z).meridian;A.deepEqual(overview.intermediateStages,PC.status(z).interstitials);A.equal(JSON.stringify(z),beforeOverview);
+  A.equal(ranked.earnedStage,domainAllowed?9:7);A.equal(z.player.meridian.gates.length,108);
+  const wrongRite=structuredClone(z),rite=wrongRite.table.powerPhysiology.meridian.candidateRites[1];rite.source.started=rite.source.preparation[0].source.started;rite.seal=digest(rite.source);A.throws(()=>P.permanent(wrongRite),/Meridian preparation receipt|Invalid original Meridian rite/);
+  const full=P.permanent(z);A.equal(full.candidateIntrinsicReference.modelledOnly,true);A.equal(full.candidateIntrinsicReference.independentOfCurrentQi,true);
+  console.log('P6 verified connected Meridian stages '+ranked.earnedStage+'/9 and bridges '+ranked.additionalMiddleStages.filter(x=>x.attained).length+'/3; actual 108 Gates, intrinsic source replay and common progression view PASS');
   A.ok(PC.status(z).profiles.every(x=>x.degree===9));
   A.equal(JSON.stringify(net()),originalNetwork);A.equal(z.player.maxQi,originalCapacity);A.equal(z.player.meridian.flow,originalFlow);
   A.equal(z.player.meridian.stage,originalStage);A.equal(JSON.stringify(z.player.humanEvolution),originalEvolution);

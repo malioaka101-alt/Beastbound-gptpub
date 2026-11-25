@@ -1,12 +1,14 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes recorded formation quality rather than assumed full stability in native Soul projection tests.
+# Includes all original native bridge reporting and named application scopes.
 on:
   push:
     branches:
       - implementation/189-capability-rework
     paths:
       - .github/workflows/rework-189-p6-cross-discipline.yml
+      - rules/player-structural-depth.js
+      - rules/rank-depth.js
   workflow_dispatch:
 permissions:
   contents: read

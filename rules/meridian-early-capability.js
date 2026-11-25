@@ -11,14 +11,14 @@ function checked(check){
  throw Error('Inconsistent original Meridian check receipt');
 }
 function targetLength(target){if(target==='foundation')return 40;if(target==='awakening')return 72;throw Error('Unsupported early Meridian target');}
-function replay(s,target,receipts){
+function replay(s,target,receipts,limit=s.world.minutes){
  const length=targetLength(target),score=R.profile(s,'fineGate').score;
  if(!Array.isArray(receipts)||receipts.length>4096)throw Error('Invalid candidate Meridian preparation evidence');
  let next=0,last=-1;const methods=new Set();
  for(const row of receipts){
   const {source,seal}=row;
   if(!source||seal!==hash(source)||source.target!==target||!['breath','tissue','circulation'].includes(source.method)||
-   !Number.isInteger(source.started)||source.started<last||source.started>s.world.minutes||
+   !Number.isInteger(source.started)||source.started<last||source.started<0||source.started+source.minutes>limit||
    !Number.isInteger(source.minutes)||source.minutes<15||source.minutes>480||
    source.staminaSpent!==Math.ceil(source.minutes/120))
    throw Error('Unverified original Meridian preparation receipt');
@@ -29,7 +29,7 @@ function replay(s,target,receipts){
   if(source.check.success)methods.add(source.method);
   next=response.next;last=source.started+source.minutes;
  }
- return {next,methods:[...methods],ready:next===length*1000};
+ return {next,methods:[...methods],ready:next===length*1000,last};
 }
 function preparation(s,record,target){
  const rows=record.candidateSessions||[];
@@ -148,14 +148,14 @@ function permanent(s){
  const phys=s.table?.powerPhysiology?.meridian,stage=s.player.meridian.stage,rows=phys?.candidateRites||[];
  if(!Array.isArray(rows)||rows.length>2||!Number.isInteger(stage)||stage<0||stage>9||
    rows.length!==Math.min(stage,2))throw Error('Original earned early Meridian rites required');
- const expected=['foundation','awakening'];
+ const expected=['foundation','awakening'];let riteEnd=0;
  for(let i=0;i<rows.length;i++){
   const {source,seal}=rows[i];
   if(!source||seal!==hash(source)||source.target!==expected[i]||
-   !Number.isInteger(source.started)||source.started>s.world.minutes)throw Error('Invalid original Meridian rite');
+   !Number.isInteger(source.started)||source.started<riteEnd||source.started+180>s.world.minutes)throw Error('Invalid original Meridian rite');
   checked(source.check);
-  const p=replay(s,source.target,source.preparation);
-  if(!source.check.success||!p.ready||p.methods.length<2)throw Error('Unverified earned Meridian anatomy');
+  const p=replay(s,source.target,source.preparation,source.started);
+  if(!source.check.success||!p.ready||p.methods.length<2||source.preparation[0].source.started<riteEnd)throw Error('Unverified earned Meridian anatomy');
   if(i===0&&(source.quality!==phys.foundationQuality||
     source.quality!==(source.check.degree==='exceptional'?'Perfect':source.check.degree==='strong'?'Firm':'Sound')))
    throw Error('Foundation structure quality conflicts with original rite');
@@ -163,6 +163,7 @@ function permanent(s){
    throw Error('Original twelve Primary Meridians required');
   const h=s.table.disciplineTraining?.meridian?.history?.find(x=>x.target===source.target);
   if(!h||h.quality!==source.check.degree)throw Error('Missing original Meridian history');
+  riteEnd=source.started+180;
  }
  // Relative to this individual's unrefined body, not a generic adult
  // baseline in SI units. D14's reference ratios; quality scales increments,
@@ -178,6 +179,7 @@ function permanent(s){
   subsequent=phys?.candidateLowerGates||{},
   bandWork=phys?.candidateBandGates||{},
   getRows=number=>number<=36?subsequent[number]:bandWork[number];
+ if(gateRows.length&&(!rows[1]||gateRows[0].source.started<riteEnd))throw Error('Original Gate work requires completed Awakening');
  if(stage>=3){
   if(gates.length<1||gates.length>108||records.length!==gates.length||!g.opened||
    JSON.stringify(gates[0])!==JSON.stringify(g.opened)||
