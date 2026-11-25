@@ -1,0 +1,138 @@
+'use strict';
+// Authored cultivation methods are retained knowledge of actual native
+// procedures. They do not own progress, energy, breakthroughs or dice.
+// Initial integration covers the early native discipline practice owners.
+const Crypto=require('node:crypto'),C=require('./core'),D=require('./disciplines');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,ORIGIN='authored-native-cultivation-method-v2',WITNESS='witnessed-authored-cultivation-method-v2';
+const systems=['meridian','arcane','soul','body','rift'];
+function identity(s){
+ if(s.mechanicsVersion!==2)throw Error('Isolated candidate authored cultivation method required');
+ require('./character').candidatePhenotype(s);
+ return s.player.capabilityProfile.grouped.source.actorId;
+}
+function allowed(system,target){
+ if(!systems.includes(system)||!Object.hasOwn(D.KEYS[system].tracks,target))throw Error('Actual supported native cultivation target required');
+ return system==='body'?(target==='cycle1'?['muscle','tendon','recovery']:['bone','marrow','recovery']):D.KEYS[system].focus;
+}
+function sequence(system,target,order){
+ const f=allowed(system,target);
+ if(!Array.isArray(order)||!int(order.length,1,24)||order.some(x=>!f.includes(x)))throw Error('Cultivation method includes incompatible native practices');
+ return [...order];
+}
+function sourceGroups(s,system){
+ const r=s.table?.disciplineTraining?.[system],rites=s.table?.powerPhysiology?.[system]?.candidateRites||[],groups=[];
+ if(r?.candidateSessions?.length)groups.push({target:r.target,rows:r.candidateSessions,points:r.points});
+ for(const rite of rites){
+  const q=rite.source;if(rite.seal!==hash(q))throw Error('Altered native cultivation rite');
+  if(q.preparation?.length)groups.push({target:q.target,rows:q.preparation,points:q.preparation.at(-1).source.response.next/1000});
+ }
+ for(const group of r?.discardedMethodEvidence||[]){
+  if(group.seal!==hash(group.source))throw Error('Altered discarded cultivation knowledge evidence');
+  const q=group.source;groups.push({target:q.target,rows:q.rows,points:q.rows.at(-1).source.response.next/1000});
+ }
+ return groups;
+}
+// Validate the original native preparation, not a standalone claimed
+// check or a copied numerical method bonus.
+function verifiedEvidence(s,system,target,minute){
+ const owner=require('./'+system+'-early-capability');
+ owner.permanent(s);
+ const found=new Map();
+ for(const g of sourceGroups(s,system)){
+  if(g.target!==target)continue;
+  owner.preparation(s,{candidateSessions:g.rows,points:g.points},target);
+  for(const r of g.rows)if(r.source.check.success&&r.source.started+r.source.minutes<=minute)found.set(r.seal,r.source);
+ }
+ return found;
+}
+function guide(s,system,target,order,at,guideId,witness){
+ const E=require('../engine'),d=witness?.details,clock={world:{minutes:at}};
+ if(witness?.type!=='story'||witness.day!==E.day(clock)||witness.time!==E.clock(clock)||d?.origin!==WITNESS||
+  d.actorId!==s.player.capabilityProfile.grouped.source.actorId||d.system!==system||d.target!==target||
+  !eq(d.order,order)||d.guideId!==guideId||d.decision!=='accepted'||d.noAutomaticLearning!==true||
+  typeof d.actualExplanation!=='string'||d.actualExplanation.trim().length<24)
+  throw Error('Actual voluntary witnessed method explanation required');
+ const theory=D.witnessedTheory(s,system,guideId,at);
+ if(!theory)throw Error('Actual relevant prior theory required');
+ return {guideId,theory,witness:structuredClone(witness)};
+}
+function records(s){
+ const actorId=identity(s),rows=s.table?.authoredCultivationMethods||[];
+ if(!Array.isArray(rows))throw Error('Invalid authored cultivation knowledge');
+ const known=new Map(),cache=new Map();let last=-1;
+ for(const row of rows){
+  const q=row?.source;
+  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==actorId||!int(q.learnedMinute,last,s.world.minutes)||typeof q.name!=='string'||q.name.trim()!==q.name||!int(q.name.length,3,100)||
+   !['self-authored','guided-reconstruction','combined'].includes(q.route)||q.id!==hash({actorId,system:q.system,target:q.target,order:q.order})||known.has(q.id))throw Error('Altered authored cultivation method');
+  sequence(q.system,q.target,q.order);
+  const distinct=[...new Set(q.order)],key=q.system+'|'+q.target+'|'+q.learnedMinute;
+  if(!cache.has(key))cache.set(key,verifiedEvidence(s,q.system,q.target,q.learnedMinute));
+  const evidence=cache.get(key);
+  if(!Array.isArray(q.evidence)||!eq(q.evidence.map(x=>x.focus),distinct)||q.evidence.some(x=>evidence.get(x.seal)?.method!==x.focus))throw Error('Actual demonstrated native method knowledge required');
+  if(q.route==='guided-reconstruction'){
+   if(!q.guidance||!eq(q.guidance,guide(s,q.system,q.target,q.order,q.learnedMinute,q.guidance.guideId,q.guidance.witness)))throw Error('Altered method explanation');
+  }else if(q.guidance!==undefined)throw Error('Unexpected method guidance');
+  if(q.route==='combined'){
+   if(!Array.isArray(q.parents)||q.parents.length!==2||q.parents[0]===q.parents[1])throw Error('Two genuinely learned compatible methods required');
+   const parents=q.parents.map(id=>known.get(id)?.source);
+   if(parents.some(p=>!p||p.system!==q.system||p.target!==q.target)||!eq(q.order,interleave(parents[0].order,parents[1].order)))throw Error('Actual compatible combined method required');
+  }else if(q.parents!==undefined)throw Error('Unexpected combined method source');
+  known.set(q.id,row);last=q.learnedMinute;
+ }
+ return known;
+}
+function interleave(a,b){const order=[];for(let i=0;i<Math.max(a.length,b.length);i++){if(i<a.length)order.push(a[i]);if(i<b.length)order.push(b[i]);}return order;}
+function learn(s,{system,target,order,name,parents,guideId,witnessIndex,...extra}={}){
+ if(Object.keys(extra).length||typeof name!=='string'||!int(name.trim().length,3,100)||s.battle||s.encounter||s.table?.activeTacticalPursuit)throw Error('Actual safe authored cultivation knowledge required');
+ return C.atomic(s,t=>{
+  const actorId=identity(t),known=records(t),minute=t.world.minutes;
+  let route='self-authored',guidance;
+  if(parents!==undefined){
+   if(guideId!==undefined||witnessIndex!==undefined||order!==undefined||!Array.isArray(parents)||parents.length!==2||parents[0]===parents[1])throw Error('Two genuinely learned compatible methods required');
+   const p=parents.map(id=>known.get(id)?.source);
+   if(p.some(x=>!x||x.system!==system||x.target!==target))throw Error('Actual compatible combined method required');
+   order=interleave(p[0].order,p[1].order);route='combined';
+  }
+  order=sequence(system,target,order);
+  if(guideId!==undefined){route='guided-reconstruction';guidance=guide(t,system,target,order,minute,guideId,t.log?.[witnessIndex]);}
+  else if(witnessIndex!==undefined)throw Error('Exact relevant guide required');
+  const evidence=verifiedEvidence(t,system,target,minute),proof=[...new Set(order)].map(focus=>({focus,seal:[...evidence].find(([,x])=>x.method===focus)?.[0]}));
+  if(proof.some(x=>!x.seal))throw Error('Actual demonstrated native method knowledge required; practise the missing function normally');
+  const id=hash({actorId,system,target,order});
+  if(known.has(id))throw Error('This exact functional method is already learned');
+  const source={origin:ORIGIN,actorId,id,name:name.trim(),system,target,order,route,learnedMinute:minute,evidence:proof,...(parents?{parents:[...parents]}:{}),...(guidance?{guidance}:{})},row={source,seal:hash(source)};
+  (t.table.authoredCultivationMethods||=[]).push(row);records(t);
+  return {id,name:source.name,system,target,order,route,sourceSeal:row.seal,elapsedMinutes:0,noAutomaticProgress:true,noAdditionalRoll:true};
+ });
+}
+function status(s,{system,...extra}={}){
+ if(Object.keys(extra).length||system!==undefined&&!systems.includes(system))throw Error('Actual cultivation discipline required');
+ return {methods:[...records(s).values()].filter(x=>!system||x.source.system===system).map(({source:q,seal})=>({id:q.id,name:q.name,system:q.system,target:q.target,order:[...q.order],route:q.route,sourceSeal:seal,compatibleNow:D.currentTarget(s,q.system)===q.target})),noPermanentPathLock:true};
+}
+function practice(s,{id,minutes,focus,gmContext,guidanceId,...extra}={}){
+ if(Object.keys(extra).length||!int(minutes,15,480))throw Error('Actual authored method practice duration required');
+ return C.atomic(s,t=>{
+  const row=records(t).get(id),q=row?.source;
+  if(!q||D.currentTarget(t,q.system)!==q.target)throw Error('Actual compatible learned cultivation method required');
+  const native=t.table?.disciplineTraining?.[q.system]?.candidateSessions||[],
+   count=native.filter(r=>r.source.started>=q.learnedMinute&&q.order.includes(r.source.method)).length;
+  const method=focus??q.order[count%q.order.length];
+  if(!q.order.includes(method))throw Error('Actual learned method does not contain that native practice');
+  const out=D.practice(t,{system:q.system,method,minutes,...(gmContext===undefined?{}:{gmContext}),...(guidanceId===undefined?{}:{guidanceId})});
+  const receipt=t.table.disciplineTraining[q.system].candidateSessions.at(-1);
+  return {...out,authoredMethod:{id,sourceSeal:row.seal,nativePracticeSeal:receipt.seal,method,noExtraProgress:true,noPermanentPathLock:true}};
+ });
+}
+// Genuine backlash may destroy physical preparation without deleting a
+// person's learned method. Retain the original prefix only when knowledge
+// actually references it, once, under the same native evidence owner.
+function retainDiscarded(s,system,record){
+ const rows=record.candidateSessions||[];
+ if(!rows.length||!s.table?.authoredCultivationMethods?.some(r=>r.source.system===system&&r.source.evidence.some(e=>rows.some(x=>x.seal===e.seal))))return;
+ require('./'+system+'-early-capability').preparation(s,record,record.target);
+ const source={target:record.target,rows:structuredClone(rows)};
+ const seal=hash(source),archive=record.discardedMethodEvidence||=[];
+ if(!archive.some(x=>x.seal===seal))archive.push({source,seal});
+}
+module.exports=Object.freeze({WITNESS,learn,status,practice,retainDiscarded});

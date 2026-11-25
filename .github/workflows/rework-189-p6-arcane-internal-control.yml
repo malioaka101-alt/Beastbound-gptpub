@@ -18,6 +18,8 @@ on:
       - world/independent-arcane-night-mana.js
       - rules/independent-original-higher-architectures.js
       - rules/technique-architecture.js
+      - rules/cultivation-methods.js
+      - tests/rework-189-p6-cultivation-methods.test.js
       - tests/rework-189-p6-independent-higher-architectures.test.js
       - tests/rework-189-p6-independent-later-reserve.test.js
       - rules/independent-retained-early-soul-perception.js
@@ -80,5 +82,6 @@ jobs:
           EXPECTED_HEAD: ${{ github.sha }}
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node tests/rework-189-p6-cultivation-methods.test.js
           node tests/rework-189-p2-capability-response.test.js
           node tests/rework-189-p2-early-arcane.test.js

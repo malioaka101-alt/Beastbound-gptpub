@@ -62,6 +62,8 @@ on:
       - 'rules/independent-original-rift-*.js'
       - rules/independent-original-higher-architectures.js
       - rules/technique-architecture.js
+      - rules/cultivation-methods.js
+      - tests/rework-189-p6-cultivation-methods.test.js
       - rules/independent-original-body-living-physiques.js
       - rules/independent-original-body-nerve-sense-four.js
       - rules/independent-body-private-practice.js
@@ -128,6 +130,7 @@ jobs:
           node tests/gm-contextual-dc-adjudication.test.js
           node --check rules/creation-design.js
           node tests/personal-arcane-meridian-combat.test.js
+          node tests/rework-189-p6-cultivation-methods.test.js
           node tests/rework-189-p2-capability-response.test.js
           node tests/rework-189-p2-early-arcane.test.js
           node tests/beast-origin-integration.test.js

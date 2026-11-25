@@ -43,7 +43,7 @@ s.player.attributes.wis=20;s.player.skills.cultivation.rank=5;
 s.table.powerPhysiology={meridian:{foundationQuality:'Firm',primaryMapped:12,gateRecords:[],deviationHistory:[]}};
 const response=R.profile(s,'fineGate'),initial=JSON.stringify(s);
 A.equal(response.score,response.fields.gateStability*500+response.fields.meridianBreadth*300+response.fields.comprehension*200);
-A.throws(()=>D.gatePractice(s,{force:true,minutes:15}),/only unforced first-Gate/);
+A.throws(()=>D.gatePractice(s,{force:true,minutes:15}),/forced-pressure opening needs distinct originally observed injury and failure support/);
 A.equal(JSON.stringify(s),initial);
 const replay=structuredClone(s);
 const time=s.world.minutes,rng=s.rngState;
@@ -62,7 +62,9 @@ A.equal(s.table.powerPhysiology.meridian.gateRecords[0].number,1);
 A.equal(s.player.meridian.stage,3);
 A.equal(Object.hasOwn(s.table.meridianGateTraining,'candidatePreparation'),false);
 const end=JSON.stringify(s);
-A.throws(()=>D.gatePractice(s,{minutes:15}),/only unforced first-Gate/);
+// Later native Lower Gates now exist. The historical one-Gate-only
+// restriction is superseded, but a caller still cannot assert a rite.
+A.throws(()=>D.gatePractice(s,{minutes:15,metMilestone:true}),/milestones come from verified prior anatomy/);
 A.equal(JSON.stringify(s),end);
 A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
 console.log('P2 D04 response PASS: bounded arithmetic, genuine original first Gate check and anatomical opening, no doubled aptitude or additional roll; prior stage II fixture only');

@@ -313,6 +313,9 @@ function act(s,{system,operation,params={}}={}){
   case 'meridian.circulationStatus':return require('./meridian-player-circulation').status(s);
   case 'meridian.npcCirculationWork':return require('./independent-meridian-circulation').work(s,params);
   case 'discipline.practice':return Disciplines.practice(s,params);
+   case 'discipline.methodLearn':return require('./cultivation-methods').learn(s,params);
+   case 'discipline.methodPractice':return require('./cultivation-methods').practice(s,params);
+   case 'discipline.methodStatus':return require('./cultivation-methods').status(s,params);
   case 'discipline.npcEarlyPreparation':return require('./independent-original-discipline-preparation').practice(s,params);
   case 'discipline.npcArcaneCoreIgnition':return require('./independent-original-arcane-core').practice(s,params);
   case 'discipline.npcOriginalFirstMilestone':return require('./independent-original-first-milestones').practice(s,params);
