@@ -111,7 +111,7 @@ function sourceScopes(s,p,state,history,q){
   const Places=require('../world/lived-places'),siteProof=Places.originalSiteProof(s,q.site),
    region=Places.verifiedSiteRegion(q.site,siteProof),d=field.row.source.witness?.details;
   if(region&&region===q.offscreenOpportunity.sourceRegionId&&(!siteProof||siteProof.founding.worldMinute<=q.minute)&&
-   prose(d?.measuredRadius)&&prose(d?.ambientCounter)){
+   (prose(d?.measuredRadius)&&prose(d?.ambientCounter)||field.row.source.architectureExercise?.protocol==='source-earned-authorised-fifth-research-v1')){
    const sourceBasis={kind:'historically-measured-local-boundary',formationSeal:field.row.seal,site:q.site,region,siteProof,
     radiusMetres:field.r.architecture.scope.radiusMetres,noCurrentAmbientMeasurementOrExternalDraw:true};
    out.push({scope:{application:'field',stage:5,formationSeal:field.row.seal,architectureScope:structuredClone(field.r.architecture.scope),site:q.site,aptitude:Shared.DEFINITIONS.field.aptitude},sourceBasis});
