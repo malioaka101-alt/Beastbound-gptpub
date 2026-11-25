@@ -828,11 +828,11 @@ test('First Circle technique study pays the original early Mana reserve and surv
       source:'The original wild animal has an individually witnessed durable body and cautious local response.',
       stats:{toughness:20,defense:12,stamina:20,vigor:2,will:2,offM:0,durM:0,sapience:1,attack:2,damage:4,boxes:[8,4,2]},
       behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,source:'An independently cautious animal may pause, watch or withdraw from the original contact.'},used:false};
-     Provenance.begin(st,{beastId:wild.id});
+     const openingDistance=st.encounter.distanceMetres;Provenance.begin(st,{beastId:wild.id});
      const first=agency.choose(st).plan;st.battle.round++;const second=agency.choose(st).plan;st.battle.round--;
      if(first==='hold'&&second!=='attack'&&!generated)generated=st;
      if(first==='retreat'&&second!=='attack'&&!retreatScene)retreatScene=st;
-     if(first==='attack'&&second!=='attack'&&st.encounter?.distanceMetres===2&&!attackScene)attackScene=st;
+     if(first==='attack'&&second!=='attack'&&openingDistance===2&&!attackScene)attackScene=st;
      if(generated&&retreatScene&&attackScene)break;
     }
     A.ok(generated&&retreatScene&&attackScene,'Actual generated wildlife with hold, retreat or reachable attack and subsequent nonpursuit');
