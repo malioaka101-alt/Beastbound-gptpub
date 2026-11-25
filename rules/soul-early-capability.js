@@ -84,8 +84,27 @@ function earlyProofs(s){
 }
 function permanent(s){
  const {rows,quality}=earlyProofs(s);
- if(s.player.soul.phase>1)throw Error('Original higher Soul projection requires separate verified owner integration');
- return relative(rows,quality);
+ const phase=s.player.soul.phase,base=relative(rows,quality);
+ if(phase<=1)return base;
+ const Thread=require('./soul-threading'),Lattice=require('./soul-resonance-lattice'),High=require('./soul-higher-architecture'),Later=require('./independent-later-physical-projection'),Formation=require('./soul-native-formation-condition');
+ const thread=Thread.nativePrefix(s),proof=s.player.soul.threadProof,root=rows[0];
+ if(!thread||thread.perceptionSeal!==root.seal||Thread.earned(s).phase!==2)throw Error('Actual native Soul Thread physical provenance required');
+ let result=Later.applySecond({...base,sourceSeal:root.seal},'soul',proof.integrity,thread.seal);
+ if(phase===2)return result;
+ const record=s.table.soulArchitecture?.lattice,lattice=record?.transitions?.find(x=>x.source.formed);
+ if(!record||record.source.nativeThreadSeal!==thread.seal||!lattice||!Lattice.verify(s)||record.source.projectionProtocol!==1||!Formation.valid(lattice.source)||
+  lattice.source.minute<thread.completedMinute||lattice.source.minute+lattice.source.minutes>s.world.minutes)throw Error('Actual native Soul Lattice formation condition required');
+ result=Later.applyThird(result,'soul',lattice.source.formationCondition.stability,lattice.seal);
+ let last=lattice.source.minute+lattice.source.minutes;
+ if(phase>=4&&!High.verify(s))throw Error('Actual original higher Soul formation proof required');
+ for(let stage=4;stage<=phase;stage++){
+  const rec=s.table.soulArchitecture.higher.records[stage],row=rec?.transition,q=row?.source;
+  if(!q||rec.source.projectionProtocol!==1||rec.source.predecessor!==result.sourceSeal||rec.source.minute<last||q.minute<last||q.minute+q.minutes>s.world.minutes||!Formation.valid(q,High.SPEC[stage]))throw Error('Actual native higher Soul formation condition required');
+  const quality=Math.min(({exceptional:1000,strong:850,success:650})[q.check.degree]||0,q.formationCondition.stability*10);
+  result=Later.applyHigher(result,'soul',stage,quality,row.seal);last=q.minute+q.minutes;
+ }
+ return {...result,intermediateStages:High.intermediates(s)};
+
 }
 function relative(rows,q){
  const keys=['force','speed','acceleration','latency','impactTolerance','endurance','recovery','processing','sense','senescence'];

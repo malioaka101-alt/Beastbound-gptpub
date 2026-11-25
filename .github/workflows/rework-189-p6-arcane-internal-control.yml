@@ -1,5 +1,5 @@
 name: Beastbound Candidate P6 Arcane Internal Control
-# Focused native checkpoint: standing Network reference, Ninth formation and connected baseline.
+# Focused native checkpoint: standing Network reference, Ninth formation and connected baseline, exact current player chain.
 # No long trajectory duplication or campaign writes.
 on:
   push:
@@ -45,3 +45,22 @@ jobs:
           node --check rules/independent-arcane-tissue-source.js
           node --test tests/rework-189-p6-independent-later-reserve.test.js tests/rework-189-p6-independent-higher-architectures.test.js
 
+
+  native-player:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original native Arcane Core through Ninth Circle and three bridges
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node tests/rework-189-p2-early-arcane.test.js

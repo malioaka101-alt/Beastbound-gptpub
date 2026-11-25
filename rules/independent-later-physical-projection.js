@@ -26,12 +26,17 @@ function extend(base,row,system,priorSeal){
   (isArc?q.integrityAfter!==require('./arcane-shared-original-circle-two').REQUIRED:
    !require('./soul-shared-original-threading').formed(q.linksAfter||{},q.integratedAfter)))
   throw Error('Actual completed later structure and formation integrity required');
+ return applySecond(base,system,quality,row.seal);
+}
+function applySecond(base,system,quality,sourceSeal){
+ const isArc=system==='arcane';
+ if(!['arcane','soul'].includes(system)||!Number.isInteger(quality)||quality<1||quality>100||typeof sourceSeal!=='string')throw Error('Original completed second structure quality required');
  const deltas=isArc?{force:1000,speed:375,latency:-150,impactTolerance:2000}:
   {force:1500,speed:500,latency:-275,impactTolerance:2500};
  const relativePermille={...base.relativePermille};
  for(const [k,d] of Object.entries(deltas))relativePermille[k]+=Math.trunc(d*quality/100);
  return {...base,relativePermille,earnedEarlyStructures:[...base.earnedEarlyStructures,isArc?'circle2':'phase2-threading'],
-  sourceSeal:row.seal,laterFormationQuality:quality,
+  sourceSeal,laterFormationQuality:quality,
   laterCalibration:'candidate-D14-signed-increment-v1'};
 }
 function matrix(p,minute){return p.originalArcaneMatrix?.sessions.find(row=>completed(row,minute)&&row.source.origin==='source-earned-independent-original-arcane-matrix-three-v1'&&row.source.target==='circle3'&&row.source.accepted===true&&row.source.stageBefore===2&&row.source.stageAfter===3);}
@@ -46,12 +51,17 @@ function extendThird(base,row,system){
   (isArc?q.integrityAfter!==require('./arcane-shared-original-matrix').REQUIRED:
    q.mappedAfter!==true||!q.check?.success||!require('./soul-shared-original-resonance-lattice').formationReady(q.pointsAfter,q.strainAfter)||!q.originalFormationCountertestHash))
   throw Error('Actual completed third structure and original predecessor required');
+ return applyThird(base,system,quality,row.seal);
+}
+function applyThird(base,system,quality,sourceSeal){
+ const isArc=system==='arcane',label=isArc?'circle3':'phase3-lattice';
+ if(!['arcane','soul'].includes(system)||!Number.isInteger(quality)||quality<1||quality>100||typeof sourceSeal!=='string')throw Error('Original completed third structure quality required');
  // D14 II->III increments, retaining previous established reference.
  const deltas=isArc?{force:5000,speed:875,latency:-175,impactTolerance:8000}:
   {force:7000,speed:1500,latency:-250,impactTolerance:16000};
  const relativePermille={...base.relativePermille};
  for(const [k,v] of Object.entries(deltas))relativePermille[k]+=Math.trunc(v*quality/100);
- return {...base,relativePermille,earnedEarlyStructures:[...base.earnedEarlyStructures,label],sourceSeal:row.seal,
+ return {...base,relativePermille,earnedEarlyStructures:[...base.earnedEarlyStructures,label],sourceSeal,
   laterFormationQuality:quality,laterCalibration:'candidate-D14-signed-increment-v1'};
 }
 // D14 later four-channel reference; preserve earlier quality and legacy early latency offset.
@@ -60,9 +70,13 @@ function higher(p,system,minute){return (p[system==='arcane'?'originalArcaneHigh
 const label=(system,stage)=>system==='arcane'?'circle'+stage:'phase'+stage+'-higher';
 function extendHigher(base,rows,system){let result=base;for(const [i,row] of rows.entries()){const q=row.source,lo=refs[system][i],hi=refs[system][i+1];if(!hi||q.stage!==i+4||q.predecessor!==result.sourceSeal)throw Error('Original higher architecture predecessor required');
  const quality=Math.min(({exceptional:1000,strong:850,success:650})[q.check.degree]||0,q.before.stability*10);if(!quality)throw Error('Actual higher formation quality required');
+ result=applyHigher(result,system,q.stage,quality,row.seal);}
+ return result;}
+function applyHigher(result,system,stage,quality,sourceSeal){
+ const lo=refs[system]?.[stage-4],hi=refs[system]?.[stage-3];
+ if(!lo||!hi||!Number.isInteger(quality)||quality<1||quality>1000||typeof sourceSeal!=='string')throw Error('Actual original higher formation quality required');
  const v={...result.relativePermille};for(const [k,j,scale] of [['force',0,1000],['speed',1,125],['impactTolerance',3,1000]]){const delta=(hi[j]-lo[j])*scale; if(!Number.isSafeInteger(delta))throw Error('Invalid exact higher physical calibration');v[k]+=Number(BigInt(delta)*BigInt(quality)/1000n);if(!Number.isSafeInteger(v[k]))throw Error('Invalid exact higher physical projection');}
  // Earlier Arcane calibration has a different latency origin. Preserve it, never subtract below zero.
  v.latency=Math.max(1,Math.ceil(v.latency*(1-(1-hi[2]/lo[2])*quality/1000)));
- result={...result,relativePermille:v,sourceSeal:row.seal,earnedEarlyStructures:[...result.earnedEarlyStructures,label(system,q.stage)],laterFormationQuality:quality,laterCalibration:'candidate-D14-higher-four-channel-v1'};}
- return result;}
-module.exports=Object.freeze({arcane,soul,extend,matrix,lattice,extendThird,higher,extendHigher,label});
+ return {...result,relativePermille:v,sourceSeal,earnedEarlyStructures:[...result.earnedEarlyStructures,label(system,stage)],laterFormationQuality:quality,laterCalibration:'candidate-D14-higher-four-channel-v1'};}
+module.exports=Object.freeze({arcane,soul,extend,matrix,lattice,extendThird,higher,extendHigher,label,applySecond,applyThird,applyHigher});

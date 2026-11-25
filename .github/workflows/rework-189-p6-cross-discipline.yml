@@ -1,6 +1,6 @@
 name: Beastbound Candidate P6 Cross-discipline Functions
 # Broad focused package; full integrated acceptance remains P9.
-# Includes three native Soul/Body bridges each, original Body projection parity and complete Rift chain.
+# Includes source-bound native Soul and Body intrinsic projection parity and complete Rift chain.
 on:
   push:
     branches:

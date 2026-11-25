@@ -26,7 +26,7 @@ const SPEC=Object.freeze({
   basis:'An individually observed connected living soul structure with real maintenance and failure thresholds, not resurrection'}
 });
 const Law=require('./higher-architecture-shared-original-law'),Identity=require('./soul-identity-depth'),Response=require('./capability-response');
-const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),Formation=require('./soul-native-formation-condition');
 function individual(s){require('./character').candidatePhenotype(s);return {originHash:s.player.capabilityProfile.grouped.individualOriginHash};}
 const digest=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const integer=(x,lo=0,hi=1000000000)=>Number.isInteger(x)&&x>=lo&&x<=hi;
@@ -98,6 +98,7 @@ function verify(s){
   if(stage===7&&!phrase(x.witness.details?.selfMaintenance,25,900))
    return false;
   const candidate=x.identityProtocol===1;
+  if(x.projectionProtocol!==undefined&&(x.projectionProtocol!==1||!candidate))return false;
   if(x.identityProtocol!==undefined&&!candidate||candidate&&(s.mechanicsVersion!==2||!Identity.valid(stage,'map',x.witness.details,null,individual(s))))return false;
   const person=candidate?individual(s):null,score=candidate?Response.profile(s,'soulThread').score:0,identity=candidate?Identity.initial(stage,x.witness.details,person):null;
   let points=0,strain=0,success=null,last=x.minute;
@@ -142,6 +143,7 @@ function verify(s){
      return false;
     strain=a.strainAfter;
    }else{
+    if(x.projectionProtocol===1&&!Formation.valid(a,settings))return false;
     if(!integer(a.willAtFormation,-10,20)||
      a.pointsAtAttempt!==6||a.strainAtAttempt>2||
      a.reserveSpent!==settings.cost+3||
@@ -216,7 +218,7 @@ function map(s,p={}){
   throw Error('Real distinct original spiritual structure and independent safety countertest must be witnessed');
  const candidate=s.mechanicsVersion===2,person=candidate?individual(s):null;
  if(candidate&&!Identity.valid(p.phase,'map',wit.details,null,person))throw Error('Actual personal identity scope and source boundary required');
- const source={origin:ORIGIN,phase:p.phase,kind:current.kind,...(candidate?{identityProtocol:1}:{}),
+ const source={origin:ORIGIN,phase:p.phase,kind:current.kind,...(candidate?{identityProtocol:1,projectionProtocol:1}:{}),
   predecessor:prev,minute:s.world.minutes,
   design:p.design.trim(),identityBoundary:p.identityBoundary.trim(),
   ethicalLimit:p.ethicalLimit.trim(),interference:p.interference.trim(),
@@ -334,7 +336,7 @@ function complete(s,p={}){
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('The original body lacks actual Soul Reserve or Stamina for final structure formation');
- const before=s.world.minutes,oldReserve=soul.reserve,oldMaxReserve=soul.maxReserve;
+ const before=s.world.minutes,oldReserve=soul.reserve,oldMaxReserve=soul.maxReserve,formationCondition=r.source.projectionProtocol===1?Formation.capture(s):null;
  soul.reserve-=reserveSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:mode.modifier,dc:mode.dc,label:'Phase '+p.phase+' '+current.name+' independent identity and structural proof'});
@@ -349,7 +351,7 @@ function complete(s,p={}){
   capacity={oldReserve,newReserve:soul.reserve,oldMaxReserve,
    newMaxReserve:soul.maxReserve,perceptionRange:soul.perceptionRange};
  }
- const source={origin:ORIGIN,kind:'test',phase:p.phase,minute:before,willAtFormation,
+ const source={origin:ORIGIN,kind:'test',phase:p.phase,minute:before,willAtFormation,...(formationCondition?{formationCondition}:{}),
   minutes,reserveSpent,staminaSpent,witness:wit,witnessHash:digest(wit),
   check:structuredClone(check),checkEvent,checkEventHash:digest(checkEvent),
   roll:check.roll,pointsAtAttempt:r.points,strainAtAttempt:r.strain,

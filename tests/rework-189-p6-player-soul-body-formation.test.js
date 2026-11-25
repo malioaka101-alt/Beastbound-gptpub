@@ -11,28 +11,35 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
  const s=require('./rework-189-p2-early-soul.test').freshNativeSoulOne();
  for(let i=0;i<12&&s.player.soul.phase<2;i++){rest(s,4,2);choose(s);Thread.work(s,{focus:'integrated',minutes:15,approach:phrase});}
  A.equal(s.player.soul.phase,2);A.ok(Thread.nativePrefix(s));A.equal(Lattice.intermediates(s).length,0);
+ const Soul=require('../rules/soul-early-capability'),Physical=require('../rules/physical-capability');let projected=Soul.permanent(s);A.deepEqual(projected.earnedEarlyStructures,['phase1','phase2-threading']);A.ok(projected.relativePermille.force>1500);
  const brokenThread=structuredClone(s);brokenThread.player.soul.threadProof.candidatePerceptionSeal='foreign';A.equal(Thread.nativePrefix(brokenThread),null);
  let ix=witness(s,Lattice.MAP,{observedSelfResonance:phrase,identityCountertest:phrase});
  Lattice.plan(s,{name:'Native original personal lattice',resonancePattern:phrase,identityBoundary:phrase,communicationLimit:phrase,interference:phrase,repairMethod:phrase,witnessIndex:ix});
  for(let i=0;i<12;i++){rest(s,4,2);choose(s);ix=witness(s,Lattice.PRACTICE,{observedFeedback:phrase,voluntaryStop:phrase});const out=Lattice.practice(s,{witnessIndex:ix,minutes:15});if(out.progress>=out.needed)break;}
  rest(s,6,4);choose(s);ix=witness(s,Lattice.FORM,{independentResponse:phrase,identityBoundaryProof:phrase});const untested=JSON.stringify(s);A.throws(()=>Lattice.complete(s,{witnessIndex:ix,minutes:90}),/same-thread voluntary identity stop/);A.equal(JSON.stringify(s),untested);
  ix=witness(s,Lattice.FORM,{independentResponse:phrase,identityBoundaryProof:phrase,identityStopVerified:true,noOtherIdentityAccess:true,threadSeal:Thread.nativePrefix(s).seal});A.equal(Lattice.complete(s,{witnessIndex:ix,minutes:90}).formed,true);
+ const third=Soul.permanent(s);A.equal(third.relativePermille.force,projected.relativePermille.force+7000);projected=third;
  A.equal(Lattice.intermediates(s)[0].name,'Spirit-Thread Tempering');A.equal(Lattice.intermediates(s,s.world.minutes-1).length,0);
  for(let phase=4;phase<=7;phase++){
   const sp=High.SPEC[phase],law=Identity.SPEC[phase],scope={selfOrigin:s.player.capabilityProfile.grouped.individualOriginHash,[law.scope]:'native_soul_'+phase,...(phase===6?{rangeMetres:3}:{})};
   const base={phase,identityScope:scope,noOtherIdentityAccess:true},sources=Object.fromEntries(sp.sources.map(k=>[k,phrase]));
   ix=witness(s,High.MAP,{...base,kind:sp.kind,countertest:phrase,...sources,nonSentient:true,measuredRangeMetres:3,selfMaintenance:phrase});
-  High.map(s,{phase,design:phrase,identityBoundary:phrase,ethicalLimit:phrase,interference:phrase,repairMethod:phrase,witnessIndex:ix});
+  High.map(s,{phase,design:phrase,identityBoundary:phrase,ethicalLimit:phrase,interference:phrase,repairMethod:phrase,witnessIndex:ix});A.deepEqual(Soul.permanent(s),projected);
   rest(s,6,sp.cost);ix=witness(s,High.PRACTICE,{...base,identityOperation:law.steps[1],identityCountertest:phrase,observedResponse:phrase,independentBoundary:phrase});let old=JSON.stringify(s);
   A.throws(()=>High.practice(s,{phase,witnessIndex:ix,minutes:15}),/next self-identity/);A.equal(JSON.stringify(s),old);
   for(const operation of law.steps){rest(s,6,sp.cost);choose(s);ix=witness(s,High.PRACTICE,{...base,identityOperation:operation,identityCountertest:phrase,observedResponse:phrase,independentBoundary:phrase});
    const now=s.world.minutes,reserve=s.player.soul.reserve,out=High.practice(s,{phase,witnessIndex:ix,minutes:15});A.equal(out.capabilityResponse.complete,true);A.equal(s.player.soul.reserve,reserve-sp.cost);A.equal(s.world.minutes,now+15);A.equal(High.verify(s),true);}
   rest(s,8,sp.cost+3);choose(s);ix=witness(s,High.TEST,{...base,confirmedOperations:law.steps,returnToSelfEvidence:phrase,actualFunction:phrase,failureLimit:phrase,identityPreservation:phrase});
   A.equal(High.complete(s,{phase,witnessIndex:ix,minutes:90}).formed,true);A.equal(s.player.soul.phase,phase);A.equal(High.verify(s),true);
+  const next=Soul.permanent(s);A.ok(next.relativePermille.force>projected.relativePermille.force);A.equal(next.sourceSeal,s.table.soulArchitecture.higher.records[phase].transition.seal);projected=next;
  }
  A.deepEqual(High.intermediates(s).map(x=>x.name),['Spirit-Thread Tempering','Inner Pattern Consolidation','Sanctuary Resonance Integration']);
  const bad=structuredClone(s),r=bad.table.soulArchitecture.higher.records[4].attempts[0];r.source.candidateResponse.correction--;r.seal=hash(r.source);A.equal(High.verify(bad),false);
- console.log('P6 native isolated Soul I–VII, ordered identity work, all three bridges PASS');
+ const frozen=JSON.stringify(s),view=Soul.permanent(s);A.equal(JSON.stringify(s),frozen);A.equal(view.earnedEarlyStructures.length,7);A.ok(view.relativePermille.force>1000000000);
+ const empty=structuredClone(s);empty.player.soul.reserve=0;empty.player.soul.stability=40;A.deepEqual(Soul.permanent(empty),view);
+ const combined=Physical.readPlayer(s);A.deepEqual(combined.contributions.soul.relativePermille,view.relativePermille);
+ const altered=structuredClone(s),rec=altered.table.soulArchitecture.higher.records[7],receipt=rec.tests.at(-1);receipt.source.formationCondition.stability=1;receipt.seal=hash(receipt.source);rec.transition=structuredClone(receipt);A.equal(High.verify(altered),false);A.throws(()=>Soul.permanent(altered),/higher Soul formation proof/);
+ console.log('P6 native isolated Soul I–VII, all three bridges and intrinsic physical projection PASS '+JSON.stringify(view.relativePermille));
 }
 {
  const s=require('./rework-189-p2-early-body.test').freshNativeBodyTwo();

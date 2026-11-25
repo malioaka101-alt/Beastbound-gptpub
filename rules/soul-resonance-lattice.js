@@ -6,7 +6,7 @@ const Crypto=require('node:crypto'),E=require('../engine.js'),C=require('./core'
  Build=require('./build'),Thread=require('./soul-threading'),
  W=require('./world'),U=require('./unified'),Combat=require('./combat'),
  Places=require('../world/lived-places');
-const LatticeLaw=require('./soul-shared-original-resonance-lattice');
+const LatticeLaw=require('./soul-shared-original-resonance-lattice'),Formation=require('./soul-native-formation-condition');
 const ORIGIN='earned-personal-soul-resonance-lattice-v1',
  MAP='witnessed-personal-soul-lattice-design-v1',
  PRACTICE='witnessed-personal-soul-resonance-repetition-v1',
@@ -64,6 +64,7 @@ function verify(s){
    x.target==='phase2'&&x.witnessSource===Thread.ORIGIN))
   return false;
  const native=z.nativeThreadSeal!==undefined;
+ if(z.projectionProtocol!==undefined&&(z.projectionProtocol!==1||!native))return false;
  if(native&&(s.mechanicsVersion!==2||Thread.nativePrefix(s)?.seal!==z.nativeThreadSeal))return false;
  let pts=0,strain=0,success=null,last=z.minute;
  const witnessed=new Set(),steps=[
@@ -103,6 +104,7 @@ function verify(s){
    strain=a.strainAfter;
   }else{
    if(native&&(a.witness.details.identityStopVerified!==true||a.witness.details.noOtherIdentityAccess!==true||a.witness.details.threadSeal!==z.nativeThreadSeal))return false;
+   if(z.projectionProtocol===1&&!Formation.valid(a))return false;
    if(a.reserveSpent!==4||!integer(a.willAtFormation,-10,20)||a.pointsAtAttempt!==GOAL||
     a.strainAtAttempt>2||a.formed!==a.check.success)
     return false;
@@ -149,7 +151,7 @@ function plan(s,p={}){
   throw Error('Resonance design requires a real original self-observation, identity boundary and no assertion of another person’s consent');
  const native=s.mechanicsVersion===2?Thread.nativePrefix(s):null;
  if(s.mechanicsVersion===2&&!native)throw Error('Actual native integrated thread provenance required');
- const source={origin:ORIGIN,minute:s.world.minutes,threadHash,...(native?{nativeThreadSeal:native.seal}:{}),
+ const source={origin:ORIGIN,minute:s.world.minutes,threadHash,...(native?{nativeThreadSeal:native.seal,projectionProtocol:1}:{}),
   name:p.name.trim(),resonancePattern:p.resonancePattern.trim(),
   identityBoundary:p.identityBoundary.trim(),
   communicationLimit:p.communicationLimit.trim(),
@@ -261,7 +263,7 @@ function complete(s,p={}){
  if(!integer(so.reserve,reserveSpent,10000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('Soul lattice formation requires actually available Soul reserve and Stamina');
- const at=s.world.minutes,oldReserve=so.reserve,oldMaxReserve=so.maxReserve;
+ const at=s.world.minutes,oldReserve=so.reserve,oldMaxReserve=so.maxReserve,formationCondition=r.source.projectionProtocol===1?Formation.capture(s):null;
  so.reserve-=reserveSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:LatticeLaw.formationModifier(
@@ -280,7 +282,7 @@ function complete(s,p={}){
    oldMaxReserve,newMaxReserve:so.maxReserve,
    perceptionRange:so.perceptionRange};
  }
- const source={origin:ORIGIN,kind:'form',minute:at,minutes,willAtFormation,
+ const source={origin:ORIGIN,kind:'form',minute:at,minutes,willAtFormation,...(formationCondition?{formationCondition}:{}),
   reserveSpent,staminaSpent,witness:wit,witnessHash:hash(wit),
   check:structuredClone(check),checkEvent,checkEventHash:hash(checkEvent),
   roll:check.roll,pointsAtAttempt:r.points,strainAtAttempt:r.strain,
