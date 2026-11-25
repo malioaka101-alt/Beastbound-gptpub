@@ -406,7 +406,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
    }
   }
   A.ok(life);const evidence={independentDailySourceHash:hash(life),privatePhysicalSite:'crossing'};proofs.set(at,evidence);
-  const law=next.variationMode?Study.variationLaw(next.variationMode):null,cost=law?.energy??Study.formula(next.techniqueId).t.energyCost,
+  const law=next.variationMode?require('../rules/creation-design').variantLaw({system:'arcane'},next.variationMode):null,cost=law?.energy??Study.formula(next.techniqueId).t.energyCost,
    before=Skills.at(p,'arcane',begin),after=structuredClone(before);
   let q,rng;for(let seed=1;seed<100000;seed++){
    const random={rngState:seed};const check=Study.practical(p,next.techniqueId,Core.die(random,20),0,before.rank,next.variationMode);
