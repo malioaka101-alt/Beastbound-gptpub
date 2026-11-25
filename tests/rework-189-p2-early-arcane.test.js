@@ -327,7 +327,7 @@ function originalFormula(state,properties){
  A.equal(z.table.arcaneTechniques?.[id],undefined,'No grant of carrier spell');
  const e=Design.earnedPersonal(z,d.id);A.equal(e.techniqueArchitecture.identity.developmentBasis,'formed-architecture');A.equal(e.techniqueArchitecture.mastery,null);A.equal(e.techniqueArchitecture.grade,2);A.equal(e.techniqueArchitecture.complexity,e.candidateVariation.law.formula.complexity);
  A.deepEqual(Design.earnedPersonal(JSON.parse(JSON.stringify(z)),d.id),e);
- const bad=structuredClone(z),row=bad.table.creationDesigns.records[d.id].personalDevelopment.attempts[0];row.source.root.learnedSeal='0'.repeat(64);row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
+ const bad=structuredClone(z),row=bad.table.creationDesigns.records[d.id].personalDevelopment.attempts[0];row.source.root={...row.source.root,learnedSeal:'0'.repeat(64)};row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
  A.throws(()=>Design.earnedPersonal(bad,d.id),/evidence altered/);
  return {state:z,id:d.id,seal:e.candidateVariation.sourceSeal};
 }
