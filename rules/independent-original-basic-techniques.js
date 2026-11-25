@@ -21,8 +21,14 @@ function rows(p,through='higher'){
 function plan(history,day,dailySeed,capability=false){
  const last=history.at(-1)?.source;
  if(last&&last.day>=day)return null;
- if(capability){const choices=IDS.filter(id=>!history.some(x=>x.source.techniqueId===id&&x.source.learned===true));
-  return choices.length&&int(dailySeed,1,4294967295)?{techniqueId:choices[dailySeed%choices.length],studyDay:1}:null;}
+ if(capability){const choices=IDS.filter(id=>!history.some(x=>x.source.techniqueId===id&&x.source.variationMode===undefined&&x.source.learned===true));
+  if(!int(dailySeed,1,4294967295))return null;
+  if(choices.length)return {techniqueId:choices[dailySeed%choices.length],studyDay:1};
+  // Existing daily choice supplies the direction of independent experimentation.
+  // A successful base form is knowledge, not the automatic grant of a variation.
+  const base=history.find(x=>x.source.techniqueId==='arcane_spark'&&x.source.variationMode===undefined&&x.source.learned===true),
+   modes=['precision','impact','economy'].filter(mode=>!history.some(x=>x.source.variationMode===mode&&x.source.learned===true));
+  return base&&modes.length?{techniqueId:'arcane_spark',studyDay:1,variationMode:modes[dailySeed%modes.length],baseTechniqueSeal:base.seal}:null;}
  if(last&&last.studyDay<Self.DAYS)return {techniqueId:last.techniqueId,studyDay:last.studyDay+1};
  const choices=IDS.filter(id=>{
   const prior=history.filter(x=>x.source.techniqueId===id&&x.source.studyDay===Self.DAYS);
@@ -51,10 +57,12 @@ function dailyValid(s,p,q){
   require('../world/independent-original-power-days').verifyStudyEvidence(s,p,q)&&
   Places.location(s,off.privatePhysicalSite)?.biome==='settlement';
 }
-function practical(p,id,roll,penalty,rank=0){
- const {t}=formula(id),modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*rank-penalty,
-  margin=roll+modifier+Core.naturalAdjustment(roll)-t.dc;
- return {roll,modifier,dc:t.dc,margin,degree:Core.degree(margin),success:margin>=0};
+function variationLaw(mode){return require('./creation-design').variantLaw({system:'arcane'},mode);}
+function practical(p,id,roll,penalty,rank=0,mode){
+ const {t}=formula(id),dc=mode===undefined?t.dc:variationLaw(mode).baseDC,
+  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*rank-penalty,
+  margin=roll+modifier+Core.naturalAdjustment(roll)-dc;
+ return {roll,modifier,dc,margin,degree:Core.degree(margin),success:margin>=0};
 }
 function verifyRow(s,p,row,owner,stage,mana,capacity,previousEnd,history){
  const q=row?.source;
@@ -74,12 +82,15 @@ function verifyRow(s,p,row,owner,stage,mana,capacity,previousEnd,history){
  if(candidate?q.capabilityProtocol!==1:q.capabilityProtocol!==undefined)return false;
  if(owner==='early'&&(!candidate||stage!==1||q.completedMinute!==q.endMinute))return false;
  const expected=plan(history,q.day,q.dailyActivity.rngAfter,candidate);
- if(!expected||expected.techniqueId!==q.techniqueId||expected.studyDay!==q.studyDay)return false;
+ if(!expected||expected.techniqueId!==q.techniqueId||expected.studyDay!==q.studyDay||
+  expected.variationMode!==q.variationMode||expected.baseTechniqueSeal!==q.baseTechniqueSeal)return false;
+ const variation=q.variationMode===undefined?null:variationLaw(q.variationMode);
+ if(variation?!eq(q.variationLaw,variation):q.variationLaw!==undefined)return false;
  const {t}=formula(q.techniqueId),final=candidate||q.studyDay===Self.DAYS,
   skill=candidate?require('./independent-candidate-skills').at(p,'arcane',q.startMinute):null,
-  rng={rngState:q.rngBefore},check=final?practical(p,q.techniqueId,Core.die(rng,20),q.woundPenalty,skill?.rank||0):null;
+  rng={rngState:q.rngBefore},check=final?practical(p,q.techniqueId,Core.die(rng,20),q.woundPenalty,skill?.rank||0,q.variationMode):null;
  if(candidate){if(!eq(q.skillBefore,skill))return false;const after=structuredClone(skill);require('../engine').applySkillPractice(after,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillAfter,after))return false;}
- const cost=final?t.energyCost:0,fatigue=(candidate?1:0)+(check?.degree==='severe failure'?1:0);
+ const cost=final?(variation?.energy??t.energyCost):0,fatigue=(candidate?1:0)+(check?.degree==='severe failure'?1:0);
  return mana>=cost&&q.manaSpent===cost&&q.manaAfter===mana-cost&&
   q.staminaAfter===q.staminaBefore-fatigue&&q.rngAfter===rng.rngState&&
   eq(q.check,check)&&q.learned===!!check?.success;
@@ -98,7 +109,8 @@ function afterDaily(s,ctx){
  if(!next||!int(previousEnd,0,start)||account.history.length>=(v.owner==='higher'?960:480)||candidate&&v.owner!=='early'&&!account.history.length)return null;
  const Skills=candidate?require('./independent-candidate-skills'):null,timeline=Skills?.timeline(p),skill=timeline?.before('arcana',start);
  if(candidate&&(!timeline.available(start,end)||timeline.usedDisciplineDay(ctx.workDay)))return null;
- const {t}=formula(next.techniqueId),final=candidate||next.studyDay===Self.DAYS,cost=final?t.energyCost:0;
+ const {t}=formula(next.techniqueId),variation=next.variationMode===undefined?null:variationLaw(next.variationMode),
+  final=candidate||next.studyDay===Self.DAYS,cost=final?(variation?.energy??t.energyCost):0;
  if(v.mana<cost||body.stamina<(candidate?2:1))return null;
  const Offscreen=require('../world/independent-original-power-days'),e=Offscreen.opportunityEvidence(ctx,'arcane'),
   rngBefore=p.rngState,staminaBefore=body.stamina,penalty=Combat.penalty(body),woundsBefore=[...body.wounds];
@@ -107,8 +119,8 @@ function afterDaily(s,ctx){
   const oldLog=s.log.slice();
   try{
    const actual=Core.check(s,{modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+2*(skill?.rank||0)-penalty,
-    dc:t.dc,label:'Independent original '+next.techniqueId+' practical',independentRngOwner:p,privateDisplay:true});
-   check=practical(p,next.techniqueId,actual.roll,penalty,skill?.rank||0);
+    dc:variation?.baseDC??t.dc,label:'Independent original '+next.techniqueId+' practical',independentRngOwner:p,privateDisplay:true});
+   check=practical(p,next.techniqueId,actual.roll,penalty,skill?.rank||0,next.variationMode);
    if(candidate)body.stamina--;
    if(check.degree==='severe failure')body.stamina=Math.max(0,body.stamina-1);
   }finally{s.log.splice(0,s.log.length,...oldLog);}
@@ -120,7 +132,7 @@ function afterDaily(s,ctx){
   originalCombatEntrySeal:body.npcOrigin.seal,originalShiftHash:ctx.originalShiftHash,originalSceneHash:hash(e),offscreenOpportunity:e,
   dailyActivity:structuredClone(ctx.dailyActivity),day:ctx.workDay,startMinute:start,endMinute:end,actualMinutes:120,
   ...(v.owner==='early'?{completedMinute:end}:{}),
-  techniqueId:next.techniqueId,studyDay:next.studyDay,rngBefore,rngAfter:p.rngState,
+  techniqueId:next.techniqueId,studyDay:next.studyDay,...(variation?{variationMode:next.variationMode,baseTechniqueSeal:next.baseTechniqueSeal,variationLaw:variation}:{}),rngBefore,rngAfter:p.rngState,
   manaBefore:v.mana,capacity:v.capacity,manaSpent:cost,manaAfter:v.mana-cost,
   staminaBefore,maxStaminaAtAttempt:body.maxStamina,woundPenalty:penalty,woundsBefore,staminaAfter:body.stamina,
   check,learned:!!check?.success,noAutomaticStageOrSkillRank:true};
@@ -132,14 +144,20 @@ function afterDaily(s,ctx){
   if(!Mana.techniqueAccount(s,p))throw Error('Original technique reserve failed reconciliation');
  }catch(e){if(undo)undo();p.rngState=rngBefore;body.stamina=staminaBefore;throw e;}
  return {kind:'original-basic-technique-study',system:'arcane',techniqueId:next.techniqueId,
-  studyDay:next.studyDay,actualOriginalCheck:final,learned:source.learned,actualManaSpent:cost,originalSourceHash:row.seal,noPlayerKnowledge:true};
+  studyDay:next.studyDay,...(variation?{variationMode:next.variationMode,noAutomaticTacticalExecution:true}:{}),actualOriginalCheck:final,learned:source.learned,actualManaSpent:cost,originalSourceHash:row.seal,noPlayerKnowledge:true};
 }
 function privateStatus(s,p){
  const v=require('./independent-arcane-external-mana').techniqueAccount(s,p)?.v;
  if(!v)return [];
- return rows(p).filter(x=>(x.source.studyDay===Self.DAYS||s.mechanicsVersion===2&&x.source.capabilityProtocol===1)&&x.source.learned).map(x=>({
+ return rows(p).filter(x=>x.source.variationMode===undefined&&(x.source.studyDay===Self.DAYS||s.mechanicsVersion===2&&x.source.capabilityProtocol===1)&&x.source.learned).map(x=>({
   techniqueId:x.source.techniqueId,originalSourceHash:x.seal,learnedAtMinute:x.source.endMinute,
   acquiredAtCircle:x.source.stage,privateToGM:true}));
+}
+function privateVariations(s,p){
+ if(s.mechanicsVersion!==2||!require('./independent-arcane-external-mana').techniqueAccount(s,p))return [];
+ return rows(p).filter(x=>x.source.variationMode!==undefined&&x.source.learned).map(x=>({techniqueId:x.source.techniqueId,
+  variationMode:x.source.variationMode,originalSourceHash:x.seal,baseTechniqueSeal:x.source.baseTechniqueSeal,
+  learnedAtMinute:x.source.endMinute,law:structuredClone(x.source.variationLaw),privateToGM:true,noAutomaticTacticalExecution:true}));
 }
 function profile(s,p,id){
  const learned=privateStatus(s,p).find(x=>x.techniqueId===id),v=require('./independent-arcane-external-mana').techniqueAccount(s,p)?.v;
@@ -153,4 +171,4 @@ function profile(s,p,id){
   ...(id==='arcane_spark'?{damage:form.damage,offM:form.magnitude,nonlethal:true}:{wardSteps:3,wardMagnitude:form.magnitude}),
   noAutomaticCombatAction:true};
 }
-module.exports={ORIGIN,rows,plan,formula,practical,verifyRow,afterDaily,privateStatus,profile};
+module.exports={ORIGIN,rows,plan,formula,practical,verifyRow,afterDaily,privateStatus,privateVariations,profile};
