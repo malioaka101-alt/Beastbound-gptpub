@@ -203,7 +203,8 @@ function status(s){
    usedUnits:Object.values(x.contents).reduce((n,v)=>n+v,0),
    actualContents:{...x.contents},
    expiresAtWorldMinute:x.expiresAt,
-   accessible:now<x.expiresAt&&s.world.location===x.location,
+   accessible:now<x.expiresAt&&s.world.location===x.location&&(s.mechanicsVersion!==2||
+    ((!s.world.planeId||s.world.planeId==='mortal')&&!s.battle&&!s.encounter&&s.table?.combatants?.player?.status==='ok'&&now+5<=x.expiresAt)),
    physicallyTrappedAfterCollapse:now>=x.expiresAt,
    noPortalTransit:true})),
   note:'Finite, source-established human-accessible storage only at the known physical anchor. Unretrieved items remain recorded, not granted back when a temporary structure collapses'};

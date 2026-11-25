@@ -214,6 +214,15 @@ Realm.ensure(s).riftRouteSources||={};Realm.ensure(s).riftRouteSources[routeId]=
 chooseStrong();A.equal(Walk.prepare(s,{routeId,minutes:45}).prepared,true);
 chooseStrong();A.equal(Walk.enter(s,{routeId}).crossed,true);
 let snapshotInside=JSON.stringify(s);A.throws(()=>Adapt.expose(s,{witnessIndex:s.log.length-1,minutes:60}),/physically present/);A.equal(JSON.stringify(s),snapshotInside);
+// Actual foreign arrival, plus a deliberately aliased exterior location in a disposable negative fixture.
+// An identically named location cannot establish presence on the original plane.
+A.equal(Fold.status(s).ready,false);A.ok(Pocket.status(s).pockets.every(x=>!x.accessible));
+const alias=structuredClone(s);alias.world.location='ruins';A.notEqual(alias.world.planeId,'mortal');
+const aliasBefore=JSON.stringify(alias);A.equal(Fold.status(alias).ready,false);A.ok(Pocket.status(alias).pockets.length>0);A.ok(Pocket.status(alias).pockets.every(x=>!x.accessible));
+A.throws(()=>Fold.fold(alias,{witnessIndex:alias.log.length-1}),/stable scene|physical/);
+A.throws(()=>Pocket.build(alias,{witnessIndex:alias.log.length-1,minutes:180}),/physically present/);
+A.throws(()=>Pocket.transfer(alias,{pocketId:Pocket.status(alias).pockets[0].id,direction:'retrieve',item:'moss_crystal',units:1}),/physically present/);
+A.equal(JSON.stringify(alias),aliasBefore);A.equal(JSON.stringify(s),snapshotInside);
 chooseStrong();A.equal(Walk.returnToAnchor(s,{routeId}).returned,true);A.equal(s.player.rift.step,7);
 recoverForTrials(22);work('integrated','surging',120);A.equal(s.player.rift.step,7);
 const support=Adapt.scopedSupport(s,s.world.minutes,3,120);A.ok(support);

@@ -231,7 +231,7 @@ function status(s){
  let ready=false,reason=null;
  try{
   const a=anchor(s);
-  if(s.world?.location!==a.location)
+  if(s.world?.location!==a.location||s.mechanicsVersion===2&&s.world.planeId&&s.world.planeId!=='mortal')
    throw Error('The original reference is not physically at this local scene');
   ready=!s.battle&&!s.encounter&&
    s.table?.combatants?.player?.status==='ok';

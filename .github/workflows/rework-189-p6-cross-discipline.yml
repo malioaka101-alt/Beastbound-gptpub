@@ -9,6 +9,25 @@ on:
       - .github/workflows/rework-189-p6-cross-discipline.yml
       - rules/player-structural-depth.js
       - rules/rank-depth.js
+      - 'rules/rift-*.js'
+      - 'rules/soul-*.js'
+      - 'rules/body-*.js'
+      - 'rules/independent-original-rift-*.js'
+      - rules/independent-original-higher-architectures.js
+      - rules/independent-original-body-living-physiques.js
+      - rules/independent-original-discipline-preparation.js
+      - rules/independent-candidate-skills.js
+      - rules/player-scoped-application-proof.js
+      - 'tests/rework-189-p6-*rift*.test.js'
+      - 'tests/rework-189-p6-*soul*.test.js'
+      - 'tests/rework-189-p6-*body*.test.js'
+      - tests/rework-189-p6-application-mastery.test.js
+      - tests/rework-189-p6-independent-higher-architectures.test.js
+      - tests/rift-fold-step.test.js
+      - tests/rift-adaptation.test.js
+      - tests/rift-boundary-domain.test.js
+      - tests/soul-higher-architecture.test.js
+      - tests/body-living-physiques.test.js
   workflow_dispatch:
 permissions:
   contents: read
