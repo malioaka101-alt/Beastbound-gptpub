@@ -33,9 +33,22 @@ function replayUntil(s,p,rows,index,limit,energy,priorEnd=0,owner=null){
  // original off-screen personal night. Merely advancing time grants none.
  for(;i<rows.length;i++){
   const row=rows[i],q=row?.source;
-  if(!q||row.seal!==hash(q)||!good(q.completedMinute)||
-   (i>0&&q.completedMinute<=rows[i-1]?.source?.completedMinute))
-   return null;
+  if(!q||row.seal!==hash(q)||!good(q.completedMinute))return null;
+  // Exact shared-clock contact intervals may legitimately finish within
+  // the same minute. Keep the old strict ordering for all original rows.
+  if(s.mechanicsVersion===2&&q.origin==='source-earned-independent-tactical-qi-contact-v2'){
+   const Qi=require('../rules/independent-original-qi-strike'),Clock=require('../rules/shared-world-clock'),Q=require('../rules/typed-quantity');
+   const w=q.decision?.source?.window?.interval,prev=rows[i-1]?.source;
+   if(!w||!good(w.end?.minute))return null;
+   if(w.start.minute>=limit)break;
+   if(w.end.minute>limit||w.end.minute===limit&&w.end.subMinute?.value!=='0')return null;
+   const before=prev?.origin===Qi.CANDIDATE_CONTACT?prev.decision.source.window.interval.end:
+    {minute:end,subMinute:Q.make('elapsed','0')};
+   let next;try{next=Qi.replayCandidateContact(s,p,row,owner,now,before);}catch{return null;}
+   if(!next)return null;
+   now=next;end=w.end.minute+(w.end.subMinute.value==='0'?0:1);continue;
+  }
+  if(i>0&&q.completedMinute<=rows[i-1]?.source?.completedMinute)return null;
   if(q.completedMinute>=limit)break;
   if(s.mechanicsVersion===2&&q.origin==='candidate-independent-meridian-scoped-circulation-v1'){
    const next=require('../rules/independent-meridian-circulation').replay(s,p,row,owner,now,end);if(!next)return null;now=next;end=q.completedMinute;continue;
