@@ -104,17 +104,17 @@ function tissueProof(s,d){
   throw Error('Actual existing Arcane tissue and biological overload source required');
  return anatomy;
 }
-function astralProof(s,d,minute){
+function astralProof(s,d,minute,actorId=actor(s)){
  const registry=Cosmology.peek(s)||Cosmology.seed();Cosmology.validate(registry,s);
  const plane=registry.planes[d?.architectureScope?.layerId];
  if(!plane||!['spirit','astral'].includes(plane.category)||plane.recordedMinute>minute||
-  d.astralLayerOriginHash!==plane.originHash||d.identityActorId!==actor(s)||
+  d.astralLayerOriginHash!==plane.originHash||d.identityActorId!==actorId||
   d.noTransitOrSoulControl!==true||d.noAutomaticAstralEffect!==true||
   !prose(d.actualLocalLayerResponse,24,900)||!prose(d.actualIdentityBoundary,24,900)||!prose(d.actualSafeDisconnection,24,900))
   throw Error('Actual established spiritual or astral layer, personal identity and safe disconnection required');
  // This proves bounded architecture at a witnessed local interaction, not
  // a discovered route, automatic portal, remote observation or soul power.
- return {layerId:plane.id,layerOriginHash:plane.originHash,identityActorId:actor(s),noTransitOrSoulControl:true};
+ return {layerId:plane.id,layerOriginHash:plane.originHash,identityActorId:actorId,noTransitOrSoulControl:true};
 }
 function lawProof(s,d,minute,site,ref){
  const law=originalLaw(s,ref),registry=Cosmology.peek(s)||Cosmology.seed();
@@ -608,4 +608,4 @@ function status(s){
   abilityBoundary:'Higher Circles extend real architecture only; each spell, spiritual influence and environmental effect requires a distinct learned source'};
 }
 module.exports={ORIGIN,MAP,PRACTICE,TEST,REPAIR,SPEC,
- map,work,repair,complete,status,verify,originalLaw,candidateReplay,structuralScopeProof};
+ map,work,repair,complete,status,verify,originalLaw,candidateReplay,structuralScopeProof,astralProof};
