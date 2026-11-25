@@ -177,7 +177,7 @@ function status(s){
  const root=Early.permanent(s),history=rows(s),scopes=[];
  for(const r of history)if(!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
  const profiles=scopes.map(a=>Shared.mastery(history,a,s.world.minutes));
- return {profiles,availability:profiles.map(p=>scopeAvailability(s,root,history,p)),interstitials:Shared.interstitials(history,s.world.minutes),noStageOrTechnique:true};
+ return {profiles,availability:profiles.map(p=>scopeAvailability(s,root,history,p)),interstitials:Shared.interstitials(history,s.world.minutes,root.earnedPhysique?.resonance),noStageOrTechnique:true};
 }
 function work(s,{witnessIndex,...extra}={}){
  return C.atomic(s,t=>{
