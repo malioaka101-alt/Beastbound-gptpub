@@ -301,7 +301,7 @@ function riftStatus(s,p={}){
    source:'personally witnessed local boundary-pressure sense'})),
   note:'Rift Sense can interpret a locally measured boundary field. It grants no portal access, hidden vault map, travel step or protected-site permit.'};
 }
-function verifyRiftReading(s,x){
+function verifyRiftReading(s,x,prior){
  try{
   const e=x?.evidence;
   if(x?.readingProtocol!==1||!e||x.origin!=='earned-rift-sense-exterior'||x.location!=='ruins'||x.siteId!==RiftLaw.SITE_ID||
@@ -315,20 +315,30 @@ function verifyRiftReading(s,x){
    digest(e.check.dice)!==digest([e.check.roll])||![0,2].includes(x.orientationBonus))return false;
   if(x.orientationBonus===2?!RiftAnchors.orientationEvidence(s,e.orientation,e.start,x.sourceSnapshotHash):e.orientation!==null)return false;
   const expected=Core.resolvedCheck(e.check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+x.orientationBonus,RiftLaw.dc(e.snapshot),false);
-  return Object.keys(expected).every(k=>e.check[k]===expected[k])&&x.success===expected.success&&x.degree===expected.degree&&x.publicObservation===RiftLaw.observation(e.snapshot,expected.success);
+  if(!Object.keys(expected).every(k=>e.check[k]===expected[k])||x.success!==expected.success||x.degree!==expected.degree||x.publicObservation!==RiftLaw.observation(e.snapshot,expected.success))return false;
+  if(e.comparisonRequest===undefined)return e.comparison===undefined&&x.comparisonObservation===undefined;
+  const plan=RiftLaw.comparisonPlan(prior??riftReadingRows(s,e.start),e.start,e.snapshot,e.comparisonRequest,x.orientationBonus===2?digest(e.orientation):null);
+  return !!plan&&digest(plan)===digest(e.comparison)&&x.comparisonObservation===RiftLaw.comparisonObservation(plan,expected);
  }catch{return false;}
+}
+function riftReadingRows(s,limit=s.world.minutes){
+ const rows=[];
+ for(const x of s.table?.perceptionPractice?.riftAttempts||[]){
+  if(x.worldMinute>limit||!verifyRiftReading(s,x,rows))continue;
+  rows.push({seal:digest(x),minute:x.evidence.start,end:x.worldMinute,at:x.worldMinute,pressure:RiftLaw.risk(x.evidence.snapshot),phase:x.evidence.snapshot.phase,check:x.evidence.check,
+   supportSeal:x.orientationBonus===2?digest(x.evidence.orientation):null,comparison:x.evidence.comparison});
+ }
+ return rows;
 }
 function riftMastery(s){
  if(s.mechanicsVersion!==2||!(s.player?.rift?.step>=1))return [];
  require('./rift-early-capability').permanent(s);
- const rows=(s.table?.perceptionPractice?.riftAttempts||[]).filter(x=>verifyRiftReading(s,x)).map(x=>({
-  seal:digest(x),minute:x.evidence.start,end:x.worldMinute,at:x.worldMinute,pressure:RiftLaw.risk(x.evidence.snapshot),check:x.evidence.check,
-  supportSeal:x.orientationBonus===2?digest(x.evidence.orientation):null
- }));
- return RiftLaw.readingMastery(rows,s.world.minutes);
+ return RiftLaw.readingMastery(riftReadingRows(s),s.world.minutes);
 }
 function senseRift(s,p={}){
- noParams(p);const rift=stageProof(s,'rift',RIFT);scene(s);
+ if(s.mechanicsVersion!==2||p?.comparison===undefined)noParams(p);
+ else if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>k!=='comparison'))throw Error('Only an individual local comparative reading is supported');
+ const rift=stageProof(s,'rift',RIFT);scene(s);
  if(s.mechanicsVersion===2){if(s.world.planeId&&s.world.planeId!=='mortal')throw Error('Actual mortal-plane Riftglass presence is required');require('./rift-early-capability').permanent(s);}
  if(rift.sense?.notTeleportation!==true||
   rift.sense?.requires!=='Nearby anomaly or measured weak boundary')
@@ -350,6 +360,8 @@ function senseRift(s,p={}){
    RiftAnchors.orientationBonus(s,sampleHash);
  const orientationBonus=RiftAnchors.orientationBonus(s,sampleHash);
  const started=s.world.minutes,orientation=orientationBonus?structuredClone(s.table.riftOrientation):null;
+ const comparison=p.comparison===undefined?null:RiftLaw.comparisonPlan(riftReadingRows(s,started),started,pre,p.comparison,orientation?digest(orientation):null);
+ if(p.comparison!==undefined&&!comparison)throw Error('A personally measured comparative reading and distinct actual local disturbance are required');
  Core.event(s,'world','The practitioner studies known exterior boundary pressure at Riftglass Outpost without attempting to enter the sealed vault.',{
   origin:'earned-rift-sense-exterior',siteId:pre.siteId,location,
   boundarySampleHash:sampleHash,minutes:RIFT_MINUTES,
@@ -371,7 +383,7 @@ function senseRift(s,p={}){
   location,siteId:pre.siteId,sourceSnapshotHash:sampleHash,
   success:check.success,degree:check.degree,staminaSpent:RIFT_STAMINA,
   minutes:RIFT_MINUTES,witnessHash,rollHash,publicObservation,
-  orientationBonus,...(s.mechanicsVersion===2?{readingProtocol:1,evidence:{start:started,snapshot:pre,attribute:int,rank,witness,rollEvent,check,orientation}}:{})});
+  orientationBonus,...(comparison?{comparisonObservation:RiftLaw.comparisonObservation(comparison,check)}:{}),...(s.mechanicsVersion===2?{readingProtocol:1,evidence:{start:started,snapshot:pre,attribute:int,rank,witness,rollEvent,check,orientation,...(comparison?{comparisonRequest:structuredClone(p.comparison),comparison}:{})}}:{})});
  // Candidate original owner history must retain the earned reading evidence;
  // the status display remains limited to its eight latest known observations.
  if(s.mechanicsVersion!==2)s.table.perceptionPractice.riftAttempts=s.table.perceptionPractice.riftAttempts.slice(-50);
@@ -382,9 +394,9 @@ function senseRift(s,p={}){
  return {performed:true,discipline:'rift',step:rift.step,
   success:check.success,check,minutes:RIFT_MINUTES,
   staminaSpent:RIFT_STAMINA,publicObservation,
-  orientationBonus,
+  orientationBonus,...(comparison?{comparisonObservation:RiftLaw.comparisonObservation(comparison,check)}:{}),
   noVaultEntry:true,noTeleportation:true,noHiddenRouteRevealed:true};
 }
 module.exports={SOUL_COST,RIFT_STAMINA,SOUL_MINUTES,RIFT_MINUTES,verifyRiftReading,
  ownSoulPerceptionSpec,verifySoulReading,
- soulStatus,perceive:(s,p,id)=>s.mechanicsVersion===2?Core.atomic(s,t=>perceive(t,p,id)):perceive(s,p,id),focusBonus,useFocus,riftStatus,riftMastery,senseRift:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>senseRift(t,p)):senseRift(s,p)};
+ soulStatus,perceive:(s,p,id)=>s.mechanicsVersion===2?Core.atomic(s,t=>perceive(t,p,id)):perceive(s,p,id),focusBonus,useFocus,riftStatus,riftMastery,riftReadingRows,senseRift:(s,p)=>s.mechanicsVersion===2?Core.atomic(s,t=>senseRift(t,p)):senseRift(s,p)};

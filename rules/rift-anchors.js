@@ -312,6 +312,10 @@ function orient(s,params={}){
   expiresMinute:s.world.minutes+60,used:false,
   ...(s.mechanicsVersion===2?{protocol:1,evidence:{start,attribute:attr,rank,pre:env.v,post:updated.v,check,rollEvent,rollHash:digest(rollEvent)}}:{})
  }:null;
+ if(s.mechanicsVersion===2){
+  const evidence={start,attribute:attr,rank,pre:env.v,post:updated.v,check,rollEvent,rollHash:digest(rollEvent)},source={anchorHash:digest(s.player.rift.anchorProof),completedMinute:s.world.minutes,evidence,staminaSpent:cost,token:token?structuredClone(token):null};
+  (s.table.riftOrientationHistory||=[]).push({source,seal:digest(source)});
+ }
  s.table.riftOrientation=token;
  C.event(s,'progress',check.success?
    'The established exterior anchor provides a short-lived verified spatial bearing.':
@@ -344,6 +348,26 @@ function orientationEvidence(s,o,minute,sampleHash){
   return expected.success&&Object.keys(expected).every(k=>e.check[k]===expected[k]);
  }catch{return false;}
 }
+function orientationMastery(s){
+ if(s.mechanicsVersion!==2||s.player?.rift?.step<2)return [];
+ const a=earned(s),L=require('./rift-shared-original-exterior-sense'),readings=require('./first-stage-senses').riftReadingRows(s),rows=[];
+ let last=a.completedMinute;
+ for(const row of s.table.riftOrientationHistory||[]){
+  try{
+   const q=row.source,e=q.evidence,check=e.check;
+   if(row.seal!==digest(q)||q.anchorHash!==digest(s.player.rift.anchorProof)||q.staminaSpent!==L.ORIENTATION_STAMINA||
+    !Number.isSafeInteger(e.start)||e.start<last||q.completedMinute!==e.start+L.ORIENTATION_MINUTES||q.completedMinute>s.world.minutes||
+    e.pre.worldSeed!==Realm.peek(s).worldSeed||e.post.worldSeed!==e.pre.worldSeed||e.pre.day!==Math.floor(e.start/1440)||e.post.day!==Math.floor(q.completedMinute/1440)||
+    !Number.isInteger(e.attribute)||e.attribute<1||e.attribute>30||!Number.isInteger(e.rank)||e.rank<0||e.rank>5||
+    e.rollEvent?.type!=='roll'||digest(e.rollEvent)!==e.rollHash||digest(e.rollEvent.details)!==digest(check)||!Number.isInteger(check.roll)||check.roll<1||check.roll>20||digest(check.dice)!==digest([check.roll]))continue;
+   const expected=C.resolvedCheck(check.roll,Math.floor((e.attribute-10)/2)+2*e.rank,L.orientationDC(e.pre));
+   if(!Object.keys(expected).every(k=>check[k]===expected[k])||expected.success!==!!q.token||q.token&&(!orientationEvidence(s,q.token,q.completedMinute,L.digest(e.post))||digest(q.token.evidence)!==digest(e)))continue;
+   L.risk(e.post);last=q.completedMinute;
+   rows.push({seal:q.token?digest(q.token):row.seal,minute:e.start,end:q.completedMinute,pressure:L.risk(e.pre),check});
+  }catch{}
+ }
+ return L.anchorMastery({seal:digest(s.player.rift.anchorProof),end:a.completedMinute},rows,readings,s.world.minutes);
+}
 // Read-only. The actual Rift Sense action must consume a verified token
 // before rolling, and must check its exact world pressure snapshot itself.
 function orientationBonus(s,currentBoundaryHash){
@@ -366,4 +390,4 @@ function consumeOrientation(s,currentBoundaryHash){
  return bonus;
 }
 module.exports={ORIGIN,SITE,FOCI,AXES,status,mark,orient:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>orient(t,p)):orient(s,p),earned,orientationEvidence,
- orientationBonus,consumeOrientation};
+ orientationBonus,consumeOrientation,orientationMastery};

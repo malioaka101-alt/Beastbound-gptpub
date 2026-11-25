@@ -578,12 +578,12 @@ test('Rift Sense mastery uses actual observation availability, adverse history a
  A.equal(view().noAdditionalNumericalBenefit,true);
 });
 test('Independent original retained Rift Sense earns I–VII with actual personal choices and paid owner operations',()=>{
- const {s,get,phys,choose,event,applications}=fixture(2,true,true),use=k=>event(applications.WITNESS,{kind:k,privateToGM:true,noVaultOrPortal:true});
+ const {s,get,phys,choose,event,applications}=fixture(2,true,true),use=(k,comparison)=>event(applications.WITNESS,{kind:k,privateToGM:true,noVaultOrPortal:true,...(comparison?{comparison}:{})});
  const view=()=>applications.privateStatus(s,get()).scopedMastery[0],initial=phys().stamina;
- function read(phase,orientation=false){
-  s.table.realm.mythic.riftglass_vault.phase=phase;
+ function read(phase,orientation=false,comparison){
+  s.table.realm.mythic.riftglass_vault.phase=phase;if(comparison)s.table.realm.mythic.riftglass_vault.seal=10;
   if(orientation){choose('success');A.equal(applications.orient(s,use('orient')).success,true);}
-  choose('success');const now=s.world.minutes,stock=phys().stamina;A.equal(applications.sense(s,use('sense')).success,true);
+  choose('success');const now=s.world.minutes,stock=phys().stamina;A.equal(applications.sense(s,use('sense',comparison)).success,true);
   A.equal(s.world.minutes,now+12);A.equal(phys().stamina,stock-2);A.equal(applications.verify(s,get()),true);
  }
  read('quiet');A.equal(view().degree,2);
@@ -592,6 +592,21 @@ test('Independent original retained Rift Sense earns I–VII with actual persona
  read('surging');A.equal(view().degree,5);
  read('unstable');A.equal(view().degree,6);
  read('unstable',true);A.equal(view().degree,7);A.equal(view().integrations.length,1);
- A.equal(phys().stamina,initial-11);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
+ A.equal(phys().stamina,initial-11);
+ const design={purpose:'innovation',designId:'individual_comparison',referenceSeal:view().integrations[0].sourceSeal};
+ read('fading',true,design);A.equal(view().degree,8);read('surging',false,{...design,purpose:'countertest',referenceSeal:view().innovations[0].sourceSeal});A.equal(view().degree,9);
+ A.equal(s.rngState,777);A.equal(s.player.stamina,99);
  const bad=structuredClone(get()),r=bad.originalRiftExteriorAnchor.applications.at(-1);r.source.supportSeal='foreign';r.seal=hash(r.source);A.equal(applications.verify(s,bad),false);
+});
+
+
+test('Independent Anchor II bearing I–VII uses real orientation, changed pressure and a single supported reading',()=>{
+ const {s,get,phys,choose,event,applications}=fixture(2,true,true),use=k=>event(applications.WITNESS,{kind:k,privateToGM:true,noVaultOrPortal:true});
+ const view=()=>applications.privateStatus(s,get()).scopedMastery.find(x=>x.scope.application==='local-anchor-bearing'),initial=phys().stamina;
+ A.equal(view().degree,2);
+ for(const [phase,degree] of [['quiet',3],['surging',5],['unstable',6]]){
+  s.table.realm.mythic.riftglass_vault.phase=phase;choose('success');const now=s.world.minutes;A.equal(applications.orient(s,use('orient')).success,true);A.equal(s.world.minutes,now+10);A.equal(view().degree,degree);
+ }
+ choose('success');A.equal(applications.sense(s,use('sense')).success,true);A.equal(view().degree,7);A.equal(view().integrations.length,1);A.equal(phys().stamina,initial-5);
+ A.equal(applications.verify(s,get()),true);A.equal(s.rngState,777);A.equal(s.player.stamina,99);
 });

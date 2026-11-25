@@ -16,7 +16,7 @@ function read(s,system){
    walk=step>=7?require('./rift-realm-walking').status(s):null;
   const Construction=require('./rift-weave-capability'),weaves=weave?.constructionScopes||[],domains=domain?.constructionScopes||[];
   return {intermediateStages:[...(v?.intermediateStages||[]),...(pocket?.intermediateStages||[]),...(step>=6?require('./rift-adaptation').intermediates(s):[])],
-   scopedMastery:[...require('./first-stage-senses').riftMastery(s),...(v?.scopedMastery||[]),...Construction.masteryScopes(weaves),...(pocket?.scopedMastery||[]),...(adapt?require('./rift-adaptation-capability').mastery(s.table?.realm?.riftAdaptation?.attempts||[],s.world.minutes,domain?s.table.realm.riftDomains?.attempts||[]:[]):[]),...(walk?.scopedMastery||[]),...Construction.masteryScopes(domains,'domain')],functionalScopes:{boundaryWeaving:weaves,boundaryDomains:domains,pockets:pocket?.constructionScopes||[],realmWalking:walk?.routeScope||null,
+   scopedMastery:[...require('./first-stage-senses').riftMastery(s),...(step>=2?require('./rift-anchors').orientationMastery(s):[]),...(v?.scopedMastery||[]),...Construction.masteryScopes(weaves),...(pocket?.scopedMastery||[]),...(adapt?require('./rift-adaptation-capability').mastery(s.table?.realm?.riftAdaptation?.attempts||[],s.world.minutes,domain?s.table.realm.riftDomains?.attempts||[]:[]):[]),...(walk?.scopedMastery||[]),...Construction.masteryScopes(domains,'domain')],functionalScopes:{boundaryWeaving:weaves,boundaryDomains:domains,pockets:pocket?.constructionScopes||[],realmWalking:walk?.routeScope||null,
     adaptation:adapt?.functionalExposure?{established:adapt.functionalExposure.formations.length>0,completedExposureCount:adapt.functionalExposure.tested.length}:null}};
  }
  return null;

@@ -353,10 +353,10 @@ const badPrefix=structuredClone(s);delete badPrefix.table.powerPhysiology.rift.c
  const pressureAt=phase=>{const w=Realm.peek(t);Object.assign(w.mythic.riftglass_vault,{phase,charge:phase==='quiet'?10:95,seal:phase==='unstable'?10:80});w.ecosystems.riftglass.pressure=phase==='quiet'?5:95;};
  function strong(){for(let k=1;k<1024;k++){const seed=(Math.imul(k,2654435761)>>>0)||1,a={rngState:seed};if(C.die(a,20)===20){t.rngState=seed;return;}}A.fail('controlled seed not found');}
  function rest(min){for(let k=0;k<4&&t.player.stamina<min;k++){const now=t.world.minutes,id='reading_test_shelter';t.table.sleepShelters||={};t.table.sleepShelters[id]={id,name:'Surveyed dry sheltered exterior camp',location:t.world.location,knownToPlayer:true,safe:true,worldMinute:now,validUntilMinute:now+1440,source:'Controlled GM-witnessed secure dry exterior field shelter.'};U.sleep(t,{hours:8,shelterId:id});A.equal(t.world.minutes,now+480);}A.ok(t.player.stamina>=min);}
- function read(phase,orient=false){
-  rest(3);pressureAt(phase);
+ function read(phase,orient=false,comparison){
+  rest(3);pressureAt(phase);if(phase==='fading'||phase==='surging'&&comparison)Realm.peek(t).mythic.riftglass_vault.seal=10;
   if(orient){strong();A.equal(Anchor.orient(t).success,true);}
-  strong();const start=t.world.minutes,stock=t.player.stamina,out=Sens.senseRift(t);
+  strong();const start=t.world.minutes,stock=t.player.stamina,out=Sens.senseRift(t,comparison?{comparison}:{});
   A.equal(out.success,true);A.equal(out.orientationBonus,orient?2:0);A.equal(t.world.minutes,start+L.READ_MINUTES);
   A.equal(t.player.stamina,Math.min(t.player.maxStamina,stock-L.STAMINA_COST+5*(Math.floor(t.world.minutes/1440)-Math.floor(start/1440))));
   A.equal(Sens.verifyRiftReading(t,t.table.perceptionPractice.riftAttempts.at(-1)),true);
@@ -374,6 +374,25 @@ const badPrefix=structuredClone(s);delete badPrefix.table.powerPhysiology.rift.c
  A.equal(require('../rules/player-structural-depth').read(t,'rift').scopedMastery.find(x=>x.scope.application==='exterior-boundary-reading').degree,7);
  const bad=structuredClone(t);bad.table.perceptionPractice.riftAttempts.at(-1).evidence.orientation.evidence.rollHash='foreign';
  A.equal(Sens.riftMastery(bad)[0].degree,6);
+ const base=senses().integrations[0].sourceSeal,design={purpose:'innovation',designId:'native_comparison',referenceSeal:base};
+ read('fading',true,design);A.equal(senses().degree,8);
+ const peak={...design,purpose:'countertest',referenceSeal:senses().innovations[0].sourceSeal};
+ read('surging',false,peak);A.equal(senses().degree,9);
+ A.equal(t.table.perceptionPractice.riftAttempts.at(-1).comparisonObservation,L.comparisonObservation(peak,{success:true}));
+ const forged=structuredClone(t);forged.table.perceptionPractice.riftAttempts.at(-1).evidence.comparison.referenceSeal='foreign';A.equal(Sens.riftMastery(forged)[0].degree,8);
+ // Separate genuine Anchor workload. Formation is retained; a later
+ // successful bearing under the adapted pressure must be consumed.
+ const a=structuredClone(t),orientations=()=>Anchor.orientationMastery(a)[0];
+ a.table.riftOrientationHistory=[];
+ for(const phase of ['quiet','surging','unstable']){
+  const w=Realm.peek(a);Object.assign(w.mythic.riftglass_vault,{phase,charge:10,seal:80});w.ecosystems.riftglass.pressure=5;
+  if(a.player.stamina<3){const now=a.world.minutes,id='anchor_bearing_shelter';a.table.sleepShelters||={};a.table.sleepShelters[id]={id,name:'Surveyed sheltered exterior camp',location:a.world.location,knownToPlayer:true,safe:true,worldMinute:now,validUntilMinute:now+1440,source:'Controlled GM-witnessed secure dry exterior field shelter.'};U.sleep(a,{hours:8,shelterId:id});}
+  for(let k=1;k<1024;k++){const seed=(Math.imul(k,2654435761)>>>0)||1,z={rngState:seed};if(C.die(z,20)===20){a.rngState=seed;break;}}
+  A.equal(Anchor.orient(a).success,true);
+ }
+ A.equal(orientations().degree,6);
+ for(let k=1;k<1024;k++){const seed=(Math.imul(k,2654435761)>>>0)||1,z={rngState:seed};if(C.die(z,20)===20){a.rngState=seed;break;}}
+ A.equal(Sens.senseRift(a).orientationBonus,2);A.equal(orientations().degree,7);
  A.equal(JSON.stringify(s),baseline);
  console.log('P6 actual native Rift Sense I–VII paid pressure readings and single-use Anchor integration PASS');
 }
