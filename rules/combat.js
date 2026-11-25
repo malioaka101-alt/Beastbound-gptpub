@@ -121,7 +121,7 @@ function confirmedContact(s,c,{kept,total,defense,damage,offM,aspect,charge,call
   wound=harm(s,c,Math.max(0,steps),{nonlethal});
   return {margin,damageTotal,severity:Math.max(0,steps),ward,braced,wound,status:c.status};
 }
-function attackResolved(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null,independentQiChoice=null,independentPairBeast=null,difficultyContext=undefined}={},personalCandidate=null){
+function attackResolved(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null,independentQiChoice=null,independentPairBeast=null,difficultyContext=undefined}={},personalCandidate=null,deferCandidate=false){
   if(arena)throw Error('Arena wards not ported yet: use non-arena combat only');
   const c=get(s,targetId),att=attackerId?get(s,attackerId):null;
   // The wound model calculates private human attributes internally, but
@@ -188,6 +188,12 @@ function attackResolved(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flan
     if(independentSpark)require('./independent-arcane-external-mana').recordSpark(s,independentSpark,kept,penalty(att),manaCost);
     else s.player.mana-=manaCost;
   }
+  const committed={targetId,attackerId,modifier,extra,damage,offM,kept,dice,total,defense,aspect,charge,calledShot,brace,nonlethal,castingDC,manaCost,privateHumanAttacker,privateHumanTarget,pairRng:!!pairRng};
+  if(deferCandidate)return committed;
+  return resolveDirectAttack(s,committed);
+}
+function resolveDirectAttack(s,committed){
+ const {targetId,attackerId,modifier,extra,damage,offM,kept,dice,total,defense,aspect,charge,calledShot,brace,nonlethal,castingDC,manaCost,privateHumanAttacker,privateHumanTarget,pairRng}=committed,c=get(s,targetId),att=attackerId?get(s,attackerId):null;
   if(kept===1 || (kept!==20&&total<defense)){
     const result={hit:false,roll:kept,total,defense,...(castingDC!==null?{manaSpent:manaCost}: {})};
     C.event(s,'roll',privateHumanAttacker||pairRng?
@@ -230,16 +236,25 @@ function attack(s,args){return attackResolved(s,args);}
 // live execution and historical scratch replay use the identical attack
 // check, Ward, brace, magnitude and harm law; only the attack RNG owner
 // differs. The enclosing owner must verify learning, position and choice.
-function candidateQiContact(s,{actorId,targetId,modifier,difficultyContext}={}){
+function candidateQiContact(s,{actorId,targetId,modifier,difficultyContext}={},defer=false){
  const id=typeof actorId==='string'&&/^emergent:person_[0-9]+$/.test(actorId)?actorId.slice(9):null,
   p=id&&s.table?.realm?.emergentPeople?.people?.[id],attackerId='npc_'+id,
-  body=s.table?.combatants?.[attackerId];
+  body=s.table?.combatants?.[attackerId],f=s.battle,
+  participants=f?.tacticalOpening?.source?.participants,
+  field=f?.mode==='tactical-independent-v2'&&Array.isArray(participants)&&
+   participants.some(x=>x.combatantId===attackerId&&x.actorId===actorId)&&
+   participants.some(x=>x.combatantId===targetId&&x.actorId===s.table?.combatants?.[targetId]?.npcOrigin?.actorId)&&
+   attackerId!==targetId;
  if(s.mechanicsVersion!==2||!p||p.actorId!==actorId||body?.npcOrigin?.actorId!==actorId||
   !Number.isInteger(p.rngState)||p.rngState<1||p.rngState>0xffffffff||
-  s.battle?.mode!=='tactical-v2'||s.battle.enemyId!==targetId||targetId!=='beast:'+s.battle.beastId)
+  !(field||!defer&&f?.mode==='tactical-v2'&&f.enemyId===targetId&&targetId==='beast:'+f.beastId))
   throw Error('Original candidate personal Qi contact owner required');
  return attackResolved(s,{attackerId,targetId,modifier,damage:8,offM:0,nonlethal:true,
-  ...(difficultyContext===undefined?{}:{difficultyContext})},p);
+  ...(difficultyContext===undefined?{}:{difficultyContext})},p,defer);
+}
+function applyCandidateQiContact(s,committed){
+ if(s.battle?.mode!=='tactical-independent-v2'||!committed||committed.damage!==8||committed.nonlethal!==true||committed.castingDC!==null||!committed.privateHumanAttacker||!committed.privateHumanTarget)throw Error('Original prepared independent contact required');
+ return resolveDirectAttack(s,committed);
 }
 function contestForce(s,{a,b}={}){
   if(!a||!b)throw Error('Two combatants required');
@@ -412,4 +427,4 @@ function observedCombatant(c){
    c.stamina<c.maxStamina/3?'badly winded':'no obvious wound';
  return {name:c.name,condition};
 }
-module.exports={severity,makeCombatant,penalty,harm,completeCandidateMortal,stabilizeCandidateMortal,completedClinicalDowngrade,completedMotorRehabilitation,completedMotorFollowup,register,get,attack,candidateQiContact,contestForce,newRound,recover,independentRecoveryContext,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};
+module.exports={severity,makeCombatant,penalty,harm,completeCandidateMortal,stabilizeCandidateMortal,completedClinicalDowngrade,completedMotorRehabilitation,completedMotorFollowup,register,get,attack,candidateQiContact,applyCandidateQiContact,contestForce,newRound,recover,independentRecoveryContext,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};
