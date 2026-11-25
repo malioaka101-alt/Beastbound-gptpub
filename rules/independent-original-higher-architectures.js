@@ -165,7 +165,7 @@ function fifthResearch(s,p,state,q,history){
 // A compatible, actually examined individual tissue and repeatable Field
 // regulation are necessary. Never infer tissue compatibility from rank.
 function sixthResearch(s,p,state,q,history){
- if(state.stage!==5||!p.originalArcaneTissueOpportunities?.length)return null;
+ if(state.stage!==5||!p.originalArcaneTissueOpportunities?.length&&!s.table?.realm?.arcanePersonalClinicalResearch?.length)return null;
  const access=require('./independent-arcane-tissue-opportunities').at(s,p,q);
  if(!access)return null;
  const formation=history.find(x=>x.seal===state.stages[5]?.formationSeal),
