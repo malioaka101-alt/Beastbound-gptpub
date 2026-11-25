@@ -86,7 +86,7 @@ const controlRows=history=>history.filter(x=>x.source.origin===ORIGIN&&x.source.
 // bounded load variations, intentional internal interruption/restart and
 // integrated role exercises; only the original resolved check demonstrates
 // performance. No environmental shift, outside witness or invented design.
-const INTERNAL_PROTOCOL='internal-variation-v2',HIGHER_PROTOCOL='earned-internal-architecture-v3',SOURCE_PROTOCOL='earned-local-and-tissue-v4',ISOLATED_PROTOCOL='earned-isolated-rehearsal-v5',CONNECTED_PROTOCOL='authorised-connected-basic-v6',VARIED_PROTOCOL='authorised-connected-variation-v7',INTEGRATED_PROTOCOL='authorised-connected-adaptation-integration-v8',INNOVATION_PROTOCOL='authorised-connected-independent-design-v9',PERSONAL_DESIGN_PROTOCOL='earned-personal-independent-design-v10',FIELD_ADVANCED_PROTOCOL='authorised-field-adaptation-integration-v11',FIELD_DESIGN_PROTOCOL='authorised-field-independent-design-v12';
+const INTERNAL_PROTOCOL='internal-variation-v2',HIGHER_PROTOCOL='earned-internal-architecture-v3',SOURCE_PROTOCOL='earned-local-and-tissue-v4',ISOLATED_PROTOCOL='earned-isolated-rehearsal-v5',CONNECTED_PROTOCOL='authorised-connected-basic-v6',VARIED_PROTOCOL='authorised-connected-variation-v7',INTEGRATED_PROTOCOL='authorised-connected-adaptation-integration-v8',INNOVATION_PROTOCOL='authorised-connected-independent-design-v9',PERSONAL_DESIGN_PROTOCOL='earned-personal-independent-design-v10',FIELD_ADVANCED_PROTOCOL='authorised-field-adaptation-integration-v11',FIELD_DESIGN_PROTOCOL='authorised-field-independent-design-v12',PERSONAL_PEAK_PROTOCOL='authorised-personal-distinct-condition-v13';
 // The already replayed higher prefix supplies formation identity. Only
 // genuinely internal geometry is eligible. Field, tissue, astral, law and
 // network scopes cannot substitute a private drill for their source tests.
@@ -360,6 +360,50 @@ function fieldDesignScopes(s,p,state,history,q,previous){
   [{scope:a,sourceBasis:{underlyingSource:sourceBasis,access,noExternalDrawOrExpandedRadiusOrNewSpell:true}}]:[]);
  return innovationConnectedScopes(s,p,state,history,q,previous,candidates);
 }
+// A field observation is evidence of a real local condition, not proof
+// of its relevance to every personal architecture. Require the original
+// witness to identify the exact individual's formation and design scope.
+function personalPeakScopes(s,p,state,history,q,previous){
+ if(!p.originalArcaneFieldOpportunities?.length)return [];
+ const access=require('./independent-arcane-field-opportunities').at(s,p,q);
+ if(!access)return [];
+ const row=p.originalArcaneFieldOpportunities.find(r=>r.seal===access.opportunitySeal),d=row?.source.witness?.details;
+ if(d?.authorisedPersonalDesignCountertest!==true||d.authorisedConnectedControlLoad!==3||
+  d.actualLoadEnvelopeVerified!==true||!prose(d.actualLoadEnvelope)||!prose(d.actualReturnAtAllThreeLoads)||
+  !prose(d.actualPersonalArchitectureResponse)||!prose(d.actualPersonalIsolationAndReturn)||
+  !prose(d.actualConditionCountertest)||!prose(d.actualChangedStructuralCondition))return [];
+ const condition=d.authorisedIndependentCondition;
+ if(condition==='ambient-shift'){
+  if(d.actualMeasuredAmbientShift!==true||!prose(d.actualAmbientShiftMeasurement))return [];
+ }else if(condition==='interruption'){
+  if(d.authorisedPlannedInterruption!==true||!prose(d.actualSafeRestartCountertest))return [];
+ }else return [];
+ const candidates=state.controlOwner==='matrix'?earlyScopes(p,3,q.minute).map(scope=>({scope})):sourceScopes(s,p,state,history,q);
+ return candidates.flatMap(({scope:a,sourceBasis})=>{
+  if(!['core','first','dual','matrix','dynamic','lattice','living'].includes(a.application)||!eq(d.personalDesignScope,a))return [];
+  // Revalidate the same founder anatomy and exclude accepted recognition
+  // as well as successful transformation checks for this new protocol.
+  if(a.application==='living'&&(p.originalHumanEvolution?.rows||[]).some(r=>end(r.source)<=q.minute&&r.source.kind==='recognition'&&r.source.accepted))return [];
+  const m=Shared.mastery(previous,a,q.minute);
+  if(m.degree!==8||!m.currentlyApplicable||m.stableLoad<3)return [];
+  const rows=previous.filter(r=>eq(r.source.scope,a)&&r.source.completedMinute<=q.minute&&r.source.check?.success&&
+   ['strong','exceptional'].includes(r.source.check.degree)&&r.source.stabilityBefore===r.source.stabilityAfter&&
+   (m.lastAdverse===null||r.source.started>=m.lastAdverse)&&r.source.exercise.mode==='independent'&&r.source.exercise.load===3);
+  const first=rows.find(r=>hash({actorId:p.actorId,scope:a,order:r.source.exercise.order})===d.personalDesignSeal);
+  if(!first)return [];
+  const order=first.source.exercise.order,designSeal=d.personalDesignSeal;
+  // A previously strong result can be repeated to earn the necessary
+  // exceptional evidence. Do not repeat a condition already exceptional.
+  if(rows.some(r=>eq(r.source.exercise.order,order)&&r.source.check.degree==='exceptional'&&r.source.exercise.interference===condition))return [];
+  return [{scope:a,exercise:{mode:'independent',load:3,interference:condition,order:[...order]},
+   sourceBasis:{kind:'fresh-authorised-personal-design-countertest',formationSeal:a.formationSeal,designSeal,access,
+    ...(sourceBasis?{underlyingSource:sourceBasis}:{}),originalDesignReceipt:first.seal,condition,
+    actualPersonalArchitectureResponse:d.actualPersonalArchitectureResponse,actualPersonalIsolationAndReturn:d.actualPersonalIsolationAndReturn,
+    actualConditionCountertest:d.actualConditionCountertest,actualChangedStructuralCondition:d.actualChangedStructuralCondition,
+    ...(condition==='ambient-shift'?{actualAmbientShiftMeasurement:d.actualAmbientShiftMeasurement}:{actualSafeRestartCountertest:d.actualSafeRestartCountertest}),
+    noExternalDrawOrNewSpell:true}}];
+ });
+}
 function internalExercise(previous,a,minute,ceiling=7){
  if(a.isolatedRehearsal){
   if(Shared.mastery(previous,a,minute).degree>=3)return null;
@@ -392,12 +436,12 @@ function plan(s,p,state,q,history,skill){
  const price=(a,e)=>Shared.plan(s,a,e,previous,q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
  if(q.offscreenOpportunity!==undefined){
   if(q.witness!==undefined||q.minute!==q.day*1440+600)return null;
-  const personal=q.controlProtocol===PERSONAL_DESIGN_PROTOCOL;
+  const personalPeak=q.controlProtocol===PERSONAL_PEAK_PROTOCOL,personal=q.controlProtocol===PERSONAL_DESIGN_PROTOCOL||personalPeak;
   const higher=[HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL,INTEGRATED_PROTOCOL,INNOVATION_PROTOCOL,FIELD_ADVANCED_PROTOCOL,FIELD_DESIGN_PROTOCOL].includes(q.controlProtocol);
   if(personal?!(state.controlOwner==='matrix'&&state.stage===3||state.controlOwner===undefined&&state.stage>=3):higher?state.controlOwner!==undefined||state.stage<3:state.controlOwner!=='matrix'||state.stage!==3||
    q.controlProtocol!==undefined&&q.controlProtocol!==INTERNAL_PROTOCOL)return null;
   const fieldDesign=q.controlProtocol===FIELD_DESIGN_PROTOCOL,fieldAdvanced=q.controlProtocol===FIELD_ADVANCED_PROTOCOL,innovation=q.controlProtocol===INNOVATION_PROTOCOL||fieldDesign,advanced=q.controlProtocol===INTEGRATED_PROTOCOL||fieldAdvanced,varied=q.controlProtocol===VARIED_PROTOCOL,connected=q.controlProtocol===CONNECTED_PROTOCOL;
-  const scopes=fieldDesign?fieldDesignScopes(s,p,state,history,q,previous):fieldAdvanced?fieldAdvancedScopes(s,p,state,history,q,previous):personal?personalDesignScopes(s,p,state,history,q,previous):innovation?innovationConnectedScopes(s,p,state,history,q,previous):advanced?advancedConnectedScopes(s,p,state,history,q,previous):varied?variedConnectedScopes(s,p,state,history,q):connected?connectedScopes(s,p,state,history,q):q.controlProtocol===ISOLATED_PROTOCOL?isolatedScopes(s,p,state,history,q):q.controlProtocol===SOURCE_PROTOCOL?sourceScopes(s,p,state,history,q):
+  const scopes=fieldDesign?fieldDesignScopes(s,p,state,history,q,previous):fieldAdvanced?fieldAdvancedScopes(s,p,state,history,q,previous):personalPeak?personalPeakScopes(s,p,state,history,q,previous):personal?personalDesignScopes(s,p,state,history,q,previous):innovation?innovationConnectedScopes(s,p,state,history,q,previous):advanced?advancedConnectedScopes(s,p,state,history,q,previous):varied?variedConnectedScopes(s,p,state,history,q):connected?connectedScopes(s,p,state,history,q):q.controlProtocol===ISOLATED_PROTOCOL?isolatedScopes(s,p,state,history,q):q.controlProtocol===SOURCE_PROTOCOL?sourceScopes(s,p,state,history,q):
    (higher?higherInternalScopes(s,p,state,history,q.minute):earlyScopes(p,state.stage,q.minute)).map(scope=>({scope}));
   const choices=scopes.flatMap(({scope:a,sourceBasis,exercise:novelExercise})=>{
    const degree=Shared.mastery(previous,a,q.minute).degree,roles=Shared.DEFINITIONS[a.application].roles,
@@ -482,7 +526,7 @@ function afterDaily(s,ctx){
  const skill=Skills.at(p,'arcane',minute);
  // Prefer a rare authorised local interface over a routine internal drill.
  // No eligible/affordable connected exercise means the earlier protocol.
- let work=null;if(higher){q.controlProtocol=INNOVATION_PROTOCOL;work=plan(s,p,state,q,history,skill);if(!work){q.controlProtocol=FIELD_DESIGN_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=INTEGRATED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=FIELD_ADVANCED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=VARIED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=CONNECTED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work)q.controlProtocol=ISOLATED_PROTOCOL;}
+ let work=null;q.controlProtocol=PERSONAL_PEAK_PROTOCOL;work=plan(s,p,state,q,history,skill);if(!work)q.controlProtocol=higher?ISOLATED_PROTOCOL:INTERNAL_PROTOCOL;if(higher&&!work){q.controlProtocol=INNOVATION_PROTOCOL;work=plan(s,p,state,q,history,skill);if(!work){q.controlProtocol=FIELD_DESIGN_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=INTEGRATED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=FIELD_ADVANCED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=VARIED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=CONNECTED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work)q.controlProtocol=ISOLATED_PROTOCOL;}
  if(!work)work=plan(s,p,state,q,history,skill);
  if(!work){q.controlProtocol=PERSONAL_DESIGN_PROTOCOL;work=plan(s,p,state,q,history,skill);}
  if(!work||b.stamina<work.plan.staminaSpent)return null;
@@ -519,4 +563,4 @@ function profiles(history,minute){
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
 function interstitialMastery(s,p,history,minute){return bridgeScopes(s,p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
-module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL,INTEGRATED_PROTOCOL,INNOVATION_PROTOCOL,PERSONAL_DESIGN_PROTOCOL,FIELD_ADVANCED_PROTOCOL,FIELD_DESIGN_PROTOCOL};
+module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL,INTEGRATED_PROTOCOL,INNOVATION_PROTOCOL,PERSONAL_DESIGN_PROTOCOL,FIELD_ADVANCED_PROTOCOL,FIELD_DESIGN_PROTOCOL,PERSONAL_PEAK_PROTOCOL};
