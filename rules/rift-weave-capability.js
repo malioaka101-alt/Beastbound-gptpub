@@ -121,7 +121,7 @@ function mastery(h,uses,minute){
   adaptations,integrations,innovations,peaks,noAdditionalNumericalBenefit:true};
 }
 function masteryScopes(profiles,owner='weave'){
- return profiles.map(x=>({scope:{stage:owner==='domain'?8:4,application:owner==='domain'?'boundary-domain-construction':'boundary-weave-construction',boundaryId:'riftglass_wardline',segmentId:x.segmentId,mode:x.mode},...structuredClone(x.mastery)}));
+ return profiles.map(x=>({scope:{stage:owner==='domain'?8:4,application:owner==='domain'?'boundary-domain-construction':'boundary-weave-construction',boundaryId:'riftglass_wardline',segmentId:x.segmentId,mode:x.mode},...structuredClone(x.mastery),noGlobalSpatialControl:true}));
 }
 function profiles(rows,minute,consumers=[],owner='weave'){
  const all=rows.map(layer).filter(x=>x&&x.activeFrom<=minute),keys=[];

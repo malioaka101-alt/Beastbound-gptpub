@@ -36,3 +36,10 @@ test('Domain design uses its own duration, previous construction and exact press
  a.source.witness.details.constructionDesign={...pattern,baseSeal:'foreign'};A.equal(M.design(rows,a.source),false);
  a.source.witness.details.constructionDesign=pattern;a.source.risk=6;A.equal(M.design(rows,a.source),false);
 });
+
+test('Unified Domain projection keeps construction scopes separate and never mutates historical owner evidence',()=>{
+ const rows=[row(0,3),{...row(300,0),seal:'other',source:{...row(300,0).source,witness:{details:{...row(300,0).source.witness.details,segmentId:'other_span'}}}}];
+ const original=M.profiles(rows,500),before=JSON.stringify(original),result=M.masteryScopes(original);
+ A.equal(result.length,2);A.deepEqual(result.map(x=>x.scope.segmentId),['span','other_span']);A.ok(result.every(x=>x.scope.stage===8&&x.noGlobalSpatialControl&&x.degree===2));
+ result[0].sourceSeals.push('not_an_owner_receipt');A.equal(JSON.stringify(original),before);
+});

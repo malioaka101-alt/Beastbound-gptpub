@@ -297,6 +297,7 @@ A.equal(Pocket.verify(s),true);A.equal(Fold.verify(s),true);A.equal(Domain.verif
 const constructionView=Weave.status(s).constructionScopes.find(x=>x.segmentId==='second_native_span');A.ok(constructionView.mastery.degree>=2);A.equal(constructionView.mastery.noAdditionalNumericalBenefit,true);A.equal(Domain.status(s).constructionScopes.every(x=>x.mastery.degree>=1),true);
 console.log('P6 actual native VIII Fold Domain pressure support and original V repeat construction without demotion PASS');
 
+ {
  // Full native construction I–IX on an independent real segment. Actual
  // original rest, expiry, boundary condition and single construction checks.
  const nativeSegment='native_partition_span';
@@ -331,3 +332,56 @@ console.log('P6 actual native VIII Fold Domain pressure support and original V r
  const forged=structuredClone(s),altered=forged.table.realm.boundaryWeaves.attempts.at(-1);altered.source.constructionDesignResolution.baseSeal='foreign';altered.seal=hash(altered.source);
  A.equal(Weave.verify(forged),false);A.throws(()=>require('../rules/player-structural-depth').read(forged,'rift'));
  console.log('P6 native actual original Weave construction I–IX and unified source scoped mastery PASS');
+
+}
+
+{
+// The same actual source-born player has already earned Rift I–VIII,
+// returned from the measured journey, and completed native Weave I–IX.
+// Materials below are explicitly controlled *test* holdings; construction
+// consumes them through the original inventory owner on every attempt.
+// No production acquisition or recovery is manufactured by this test.
+const segment='native_domain_partition_span',budget={moss_crystal:10,ironbloom:5};
+for(const [k,n] of Object.entries(budget))s.player.inventory[k]=n;
+function prepareReserve(){
+ for(let i=0;i<8&&(s.player.mana<18||s.player.stamina<15);i++){
+  const now=s.world.minutes,id='domain_mastery_test_shelter';
+  s.table.sleepShelters||={};
+  s.table.sleepShelters[id]={id,name:'Surveyed dry exterior field shelter',location:s.world.location,knownToPlayer:true,safe:true,worldMinute:now,validUntilMinute:now+1440,source:'Controlled GM-witnessed secure dry exterior camp, subject to actual weather and interruption.'};
+  const beforeMana=s.player.mana,result=U.sleep(s,{hours:8,shelterId:id});
+  A.equal(s.world.minutes,now+480);
+  if(!result.restInterrupted)A.equal(s.player.mana,Math.min(s.player.maxMana,beforeMana+12));
+ }
+ A.ok(s.player.mana>=18&&s.player.stamina>=15,'Original reserve and actual recovery must pay Domain cost');
+}
+let count=0;
+function construct(duration,phase,design){
+ prepareReserve();pressure(phase);if(phase==='surging')Realm.peek(s).mythic.riftglass_vault.seal=80;
+ C.event(s,'story',phrase,{origin:Domain.WITNESS,location:s.world.location,boundaryId:'riftglass_wardline',domainId:'native_partition_domain_'+(++count),segmentId:segment,mode:'reinforce',areaSquareMetres:4,durationMinutes:duration,independentlyMeasuredFramework:phrase,verifiedSourceEnergyPath:phrase,realMetabolicSupport:phrase,countermeasureAndDisruption:phrase,independentRealmPressureLimit:phrase,localAccessRights:phrase,noRealmLawOverride:true,noProtectedBoundaryCrossing:true,noRemoteTravel:true,noUnboundedEffect:true,...(design?{constructionDesign:design}:{})});
+ chooseStrong();const before=s.world.minutes,mana=s.player.mana,stamina=s.player.stamina,goods=Object.fromEntries(Object.keys(budget).map(k=>[k,s.player.inventory[k]||0]));
+ const result=Domain.form(s,{witnessIndex:s.log.length-1});A.equal(result.success,true);A.equal(s.world.minutes,before+120);
+ A.equal(s.player.mana,mana-18);A.equal(s.player.stamina,Math.min(s.player.maxStamina,stamina-13+5*(Math.floor(s.world.minutes/1440)-Math.floor(before/1440))));
+ A.equal(s.player.inventory.moss_crystal||0,goods.moss_crystal-2);A.equal(s.player.inventory.ironbloom||0,goods.ironbloom-1);
+ return s.table.realm.riftDomains.attempts.at(-1);
+}
+function expire(r){const start=s.world.minutes,end=r.source.activeUntil;if(end>start){E.advance(s,end-start);W.finalizeTime(s,start);}}
+const scope=()=>Domain.status(s).constructionScopes.find(x=>x.segmentId===segment).mastery;
+let first=construct(60,'quiet');A.equal(scope().degree,2);expire(first);
+const varied=construct(120,'quiet');A.equal(scope().degree,5);expire(varied);
+const adaptive=construct(120,'surging');A.equal(adaptive.source.riskAdjustment,3);A.equal(scope().degree,6);
+pressure('surging');Realm.peek(s).mythic.riftglass_vault.seal=80;
+const from=s.table.riftFoldSteps.currentPosition,to=from===origin?destination:origin;
+chooseStrong();A.equal(Fold.fold(s,{witnessIndex:observe(s,from,to,4,undefined,segment)}).success,true);
+const supported=s.table.riftFoldSteps.attempts.at(-1);A.equal(supported.source.domainReceiptSeal,adaptive.seal);A.equal(supported.source.domainMitigation,2);A.equal(scope().degree,7);expire(adaptive);
+const design={purpose:'innovation',method:'partitioned-flow',designId:'native_domain_design',baseSeal:adaptive.seal,cells:[{id:'left_cell',area:2},{id:'right_cell',area:2}],independentDesign:'Personally devised bounded Domain with individually measured local flow cells.',countertest:'Actual observed local countertest of separate Domain cell failure and shared flow.'};
+const innovation=construct(60,'surging',design);A.equal(scope().degree,8);expire(innovation);
+const peak=construct(120,'surging',{...design,purpose:'countertest',baseSeal:innovation.seal,countertest:'Actual independent longer duration countertest of the personally devised Domain geometry.'});
+A.equal(peak.source.check.degree,'exceptional');A.equal(scope().degree,9);A.deepEqual(scope().peaks[0].sourceSeals,[adaptive.seal,supported.seal,innovation.seal,peak.seal]);
+A.equal(s.player.inventory.moss_crystal||0,0);A.equal(s.player.inventory.ironbloom||0,0);A.equal(s.player.rift.step,8);
+A.equal(Domain.verify(s),true);A.equal(Fold.verify(s),true);A.equal(Weave.verify(s),true);
+const unified=require('../rules/player-structural-depth').read(s,'rift'),record=unified.scopedMastery.find(x=>x.scope.application==='boundary-domain-construction'&&x.scope.segmentId===segment);
+A.equal(record.degree,9);A.deepEqual(record.peaks,scope().peaks);
+const forged=structuredClone(s),altered=forged.table.realm.riftDomains.attempts.at(-1);altered.source.constructionDesignResolution.cells[0].area++;altered.seal=hash(altered.source);
+A.equal(Domain.verify(forged),false);
+console.log('P6 native actual Domain I–IX with original repeated Mana, material and stamina costs, adapted support and peak countertest PASS');
+}

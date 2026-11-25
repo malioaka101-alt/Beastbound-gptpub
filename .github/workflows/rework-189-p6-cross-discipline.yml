@@ -67,6 +67,7 @@ jobs:
           node --test --test-name-pattern='Soul|Spirit-Thread' tests/rework-189-p6-independent-higher-architectures.test.js
           node --test tests/rework-189-p6-independent-higher-body.test.js tests/rework-189-p6-independent-local-rift.test.js tests/rework-189-p6-application-mastery.test.js
           node --check rules/rift-fold-step.js
+          node --check tests/rework-189-p6-player-rift-fold-mastery.test.js
           node tests/rift-fold-step.test.js
           node tests/rework-189-p6-player-rift-fold-mastery.test.js
           node --check rules/player-scoped-application-proof.js

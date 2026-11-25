@@ -150,6 +150,7 @@ test('Pocket V, Adaptation VI, Realm Walking VII and all three connected interme
  s.table.realm.mythic.riftglass_vault.phase='unstable';choose('success');A.equal(owner.fold(s,witness('fold',right,left)).success,true);A.equal(rows().at(-1).source.riskAdjustment,6);A.equal(rows().at(-1).source.mitigation,0);
  s.table.realm.mythic.riftglass_vault.phase='quiet';s.world.minutes=d.source.minute+238;choose('success');A.equal(owner.fold(s,witness('fold',left,right)).success,true);A.equal(rows().at(-1).source.mitigation,0);A.equal(domain.privateStatus(s,get()).activeDomains.length,0);
  A.equal(domain.privateStatus(s,get()).constructionScopes[0].completed.length,1);
+ const domainMastery=domain.privateStatus(s,get()).scopedMastery[0];A.equal(domainMastery.scope.stage,8);A.equal(domainMastery.scope.application,'boundary-domain-construction');A.equal(domainMastery.degree,2);A.deepEqual(domainMastery.sourceSeals,[d.seal]);
  const tamper=structuredClone(get());tamper.originalArcaneMatrix.sessions.at(-1).source.manaAfter++;A.equal(domain.verify(s,tamper),false);
  A.equal(s.player.stamina,99);A.equal(s.rngState,777);
 });
