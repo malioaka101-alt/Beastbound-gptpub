@@ -152,7 +152,13 @@ function isolatedScopes(s,p,state,history,q){
   const r=state.stages[stage],row=r?.formationSeal&&history.find(x=>x.seal===r.formationSeal);
   if(state.stage<stage||!row?.source.accepted||!row.source.check?.success||end(row.source)>q.minute||
    row.source.site!==q.site||!r.architecture?.scope)continue;
-  const d=row.source.witness?.details??(stage===7?p.originalArcaneAstralOpportunities?.find(x=>x.seal===row.source.architectureExercise?.access?.opportunitySeal)?.source.witness.details:stage===8?p.originalArcaneLawOpportunities?.find(x=>x.seal===row.source.architectureExercise?.access?.opportunitySeal)?.source.witness.details:undefined);
+  const access=row.source.architectureExercise?.access,reference=stage===7?access?.astralReference:stage===8?access?.lawReference:null;
+  // Standing-reference formation has no daily observation row. Recover the
+  // original installation witness by exact seal; the formation prefix has
+  // already verified its historical access, not a current permission.
+  const referenceRows=stage===7?s.table?.realm?.arcaneAstralResearchReferences:stage===8?s.table?.realm?.arcaneLawResearchReferences:null,
+   referenceDetails=reference&&referenceRows?.find(x=>x.seal===reference.referenceSeal&&x.source.actorId===p.actorId)?.source.witness.details;
+  const d=row.source.witness?.details??(stage===7?p.originalArcaneAstralOpportunities?.find(x=>x.seal===access?.opportunitySeal)?.source.witness.details:stage===8?p.originalArcaneLawOpportunities?.find(x=>x.seal===access?.opportunitySeal)?.source.witness.details:undefined)??referenceDetails;
   try{
    const proof=stage===7?formedLayer(s,p,row):
     stage===8?(row.source.architectureExercise?.protocol==='source-earned-local-eighth-research-v1'?row.source.architectureExercise.access.law:Arcane.lawProof(s,d,row.source.minute,q.site,d.lawRef)):(row.source.architectureExercise?.protocol==='source-earned-local-ninth-research-v1'?row.source.architectureExercise.access.network:Arcane.networkProof(s,d,row.source.minute,q.site));
