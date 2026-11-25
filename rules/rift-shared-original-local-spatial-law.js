@@ -68,13 +68,15 @@ function pocketScope(build,moves,minute){
  // withdrawn units. This is a read-only proof, not another stock owner.
  const history=moves.filter(x=>x.pocketSeal===build.sourceSeal&&x.minute+5<=minute&&pocketWindow(build,x.minute))
   .sort((a,b)=>a.minute-b.minute);
- const lots=[],pairs=[],seen=new Set();let last=build.opened,held=0;
+ const lots=[],pairs=[],seen=new Set(),workloads=[];let last=build.opened,held=0,work=null;
  for(const move of history){
   if(typeof move.sourceSeal!=='string'||seen.has(move.sourceSeal)||move.minute<last||
    typeof move.item!=='string'||!Number.isSafeInteger(move.units)||move.units<=0||!['store','retrieve'].includes(move.direction))continue;
   if(move.direction==='store'){
    if(held+move.units>build.capacity)continue;
+   if(held===0)work={sourceSeals:[],items:[],peakUnits:0,storedUnits:0};
    lots.push({storeSeal:move.sourceSeal,item:move.item,units:move.units,remaining:move.units,retrievals:[]});held+=move.units;
+   work.items=[...new Set([...work.items,move.item])];work.storedUnits+=move.units;work.peakUnits=Math.max(work.peakUnits,held);
   }else{
    const available=lots.filter(x=>x.item===move.item&&x.remaining>0);
    if(available.reduce((n,x)=>n+x.remaining,0)<move.units)continue;
@@ -92,9 +94,66 @@ function pocketScope(build,moves,minute){
     }
    }
   }
+  if(work){work.sourceSeals.push(move.sourceSeal);if(held===0){workloads.push({...work,completedMinute:move.minute+5});work=null;}}
   seen.add(move.sourceSeal);last=move.minute+5;
  }
  return {pocketId:build.pocketId,sourceSeal:build.sourceSeal,capacity:build.capacity,
-  completedTransfers:seen.size,completedReturns:pairs,accessWindowAvailable:pocketWindow(build,minute),noLivingStorage:true,noRealmTransit:true};
+  completedTransfers:seen.size,completedReturns:pairs,completedWorkloads:workloads,heldUnits:held,accessWindowAvailable:pocketWindow(build,minute),noLivingStorage:true,noRealmTransit:true};
 }
-module.exports=Object.freeze({pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,pocketWindow,pocketScope,adaptationSpec,walkSpec,walkWindow,walkScope,strainAdded,pocketStrainAdded});
+// Read-only, owner-verified construction and fully returned custody workloads.
+// No extra transfer, reserve, skill progress, or automatic new storage.
+const DEGREES=require('./scoped-capability-mastery').DEGREES;
+function pocketMastery(rows,scopes,minute){
+ const attempts=rows.flatMap(row=>{
+  const q=row?.source,d=q?.witness?.details;
+  if(!q||!['pocket','pocket-construction'].includes(q.kind)||q.accepted===false||!q.check||q.weaveEnvelopeProtocol!==1)return [];
+  const end=q.minute+(q.actualMinutes??q.minutes),segmentId=q.segmentId??d?.segmentId,capacity=q.capacity??d?.capacityUnits,lifetime=q.lifetime??d?.lifetimeHours,supportSeal=q.weaveSourceSeal??q.supportSeal;
+  if(!Number.isSafeInteger(end)||end>minute||typeof segmentId!=='string'||!Number.isSafeInteger(capacity)||capacity<1||capacity>8||!Number.isSafeInteger(lifetime)||lifetime<24||![0,3,6].includes(q.riskAdjustment)||typeof supportSeal!=='string')return [];
+  return [{seal:row.seal,segmentId,capacity,lifetime,supportSeal,end,expires:end+lifetime*60,risk:q.riskAdjustment,success:q.check.success,degree:q.check.degree}];
+ });
+ const keys=[...new Set(attempts.map(x=>x.segmentId))],strong=x=>['strong','exceptional'].includes(x.degree);
+ return keys.map(segmentId=>{
+  const events=[];
+  for(const build of attempts.filter(x=>x.segmentId===segmentId)){
+   events.push({at:build.end,build});
+   if(!build.success)continue;
+   const storage=scopes.find(x=>x.sourceSeal===build.seal);
+   if(!storage)continue;
+   for(const w of storage.completedWorkloads||[])if(w.completedMinute<=minute)events.push({at:w.completedMinute,build,work:w});
+   if(build.expires<=minute&&storage.heldUnits>0)events.push({at:build.expires,build,stranded:true});
+  }
+  events.sort((a,b)=>a.at-b.at||Number(!!a.work)-Number(!!b.work));
+  let degree=0,currentDegree=0,sourceSeals=[],currentSourceSeals=[],completedMinute=null,lastAdverse=null,clean=[],workloads=[],adaptations=[],integrations=[];
+  function raise(n,seals,at){
+   if(n>currentDegree){currentDegree=n;currentSourceSeals=[...new Set([...currentSourceSeals,...seals])];}
+   if(n>degree){degree=n;sourceSeals=[...new Set([...sourceSeals,...seals])];completedMinute=at;}
+  }
+  function adverse(at){lastAdverse=at;clean=[];currentDegree=0;currentSourceSeals=[];}
+  for(const e of events){
+   const b=e.build;
+   if(e.stranded){adverse(e.at);continue;}
+   if(!e.work){raise(1,[b.seal],e.at);if(!b.success)adverse(e.at);else raise(2,[b.seal],e.at);continue;}
+   if(lastAdverse!==null&&b.end<=lastAdverse)continue;
+   const w={...e.work,constructionSeal:b.seal,capacity:b.capacity,risk:b.risk,lifetime:b.lifetime};
+   const seals=[b.seal,...w.sourceSeals],prior=clean.find(x=>x.work.sourceSeals[0]!==w.sourceSeals[0]);
+   const differs=x=>x.work.peakUnits!==w.peakUnits||x.work.items.slice().sort().join('|')!==w.items.slice().sort().join('|')||x.build.capacity!==b.capacity||x.build.lifetime!==b.lifetime;
+   const proof=x=>[x.build.seal,...x.work.sourceSeals,...seals];
+   if(prior)raise(3,proof(prior),e.at);
+   const varied=clean.find(differs);if(varied)raise(4,proof(varied),e.at);
+   const stable=strong(b)&&clean.find(x=>x.build.seal!==b.seal&&strong(x.build)&&differs(x));if(stable)raise(5,proof(stable),e.at);
+   const baseline=strong(b)&&clean.find(x=>strong(x.build)&&x.build.risk<b.risk&&x.build.capacity<=b.capacity&&x.work.peakUnits<=w.peakUnits);
+   if(currentDegree>=5&&baseline){
+    const a={constructionSeal:b.seal,baselineSeal:baseline.build.seal,fromRisk:baseline.build.risk,toRisk:b.risk,sourceSeals:proof(baseline),completedMinute:e.at};
+    adaptations.push(a);raise(6,a.sourceSeals,e.at);
+   }
+   const adapted=adaptations.findLast(x=>x.constructionSeal===b.seal&&x.completedMinute>(lastAdverse??-1)&&x.completedMinute<=e.at);
+   if(currentDegree>=6&&adapted&&w.peakUnits===b.capacity){
+    const v={constructionSeal:b.seal,weaveSourceSeal:b.supportSeal,sourceSeals:[...new Set([b.supportSeal,...adapted.sourceSeals,...seals])],completedMinute:e.at};
+    integrations.push(v);raise(7,v.sourceSeals,e.at);
+   }
+   workloads.push(w);clean.push({build:b,work:w});
+  }
+  return {scope:{stage:5,application:'pocket-construction-and-custody',boundaryId:'riftglass_wardline',segmentId},degree,name:DEGREES[degree],sourceSeals,completedMinute,currentDegree,currentSourceSeals,lastAdverse,completedWorkloads:workloads,adaptations,integrations,noAdditionalNumericalBenefit:true,noLivingStorage:true,noRealmTransit:true};
+ });
+}
+module.exports=Object.freeze({pocketMastery,pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,pocketWindow,pocketScope,adaptationSpec,walkSpec,walkWindow,walkScope,strainAdded,pocketStrainAdded});

@@ -366,14 +366,14 @@ function pocketScopes(l,minute){
 function privateStatus(s,p){
  if(!p?.originalRiftLocalSpatial)return null;
  const state=replay(s,p,proof(s,p));if(!state)throw Error('Original independent spatial source altered');
- const construction=s.mechanicsVersion===2?WeaveCapability.profiles(p.originalRiftLocalSpatial.sessions,s.world.minutes,p.originalRiftLocalSpatial.sessions):[];
+ const construction=s.mechanicsVersion===2?WeaveCapability.profiles(p.originalRiftLocalSpatial.sessions,s.world.minutes,p.originalRiftLocalSpatial.sessions):[],pockets=s.mechanicsVersion===2?pocketScopes(p.originalRiftLocalSpatial,s.world.minutes):[];
  return {privateToGM:true,earnedStep:state.step,localPosition:state.position,
   originalFoldSource:state.firstFold,originalWeaveSource:state.firstWeave,
   foldStrain:state.foldStrain,weaveStrain:state.weaveStrain,
   activeWeaves:state.weaves.filter(x=>x.activeFrom<=s.world.minutes&&s.world.minutes<x.activeUntil),
   ...(state.pockets.length?{constructedPockets:state.pockets.map(x=>({...x,active:x.opened<=s.world.minutes&&s.world.minutes<x.expiresAt,contents:Custody.pocketContents(s,p,x.pocketId),expiredContentsInaccessible:s.world.minutes>=x.expiresAt})),originalPocketSource:state.firstPocket}:{}),
   ...(state.step>=5?{originalAdaptationSource:state.firstAdaptation,observedSpatialPressureExposures:state.adaptationProgress,originalLocalPressureTolerance:state.adaptationProgress===2?1:0,...(s.mechanicsVersion===2?{functionalExposure:Capability.status(p.originalRiftLocalSpatial.sessions.filter(x=>x.source.kind==='adaptation'),s.world.minutes)}:{}),otherRealmImmunity:false}:{}),
-  ...(s.mechanicsVersion===2?{intermediateStages:intermediates(s,p),scopedMastery:[...Mastery.foldScopes(p.originalRiftLocalSpatial.sessions,s.world.minutes),...WeaveCapability.masteryScopes(construction)],constructionScopes:construction,pocketScopes:pocketScopes(p.originalRiftLocalSpatial,s.world.minutes)}:{}),noRealmTransitGlobalSealOrPortal:true};
+  ...(s.mechanicsVersion===2?{intermediateStages:intermediates(s,p),scopedMastery:[...Mastery.foldScopes(p.originalRiftLocalSpatial.sessions,s.world.minutes),...WeaveCapability.masteryScopes(construction),...Law.pocketMastery(p.originalRiftLocalSpatial.sessions,pockets,s.world.minutes)],constructionScopes:construction,pocketScopes:pockets}:{}),noRealmTransitGlobalSealOrPortal:true};
 }
 // Candidate rejection or failed late replay must not leave spent stamina, RNG, or time.
 const run=(s,p,k)=>s.mechanicsVersion===2?Core.atomic(s,t=>work(t,p,k)):work(s,p,k);

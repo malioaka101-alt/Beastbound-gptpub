@@ -128,7 +128,7 @@ test('Pocket V, Adaptation VI, Realm Walking VII and all three connected interme
  choose('success');A.equal(owner.transfer(s,move('store')).transferred,true);A.equal(s.bag.moss_crystal,1);A.equal(s.pocketStock.actual_pocket.moss_crystal,1);
  A.equal(owner.intermediates(s,get()).length,1);choose('success');A.equal(owner.transfer(s,move('retrieve')).transferred,true);
  A.equal(s.bag.moss_crystal,2);A.equal(s.pocketStock.actual_pocket.moss_crystal,0);A.equal(owner.intermediates(s,get())[1].name,'Boundary-Space Integration');
- const pc=owner.privateStatus(s,get()).pocketScopes[0];A.equal(pc.completedReturns.length,1);A.equal(pc.completedTransfers,2);A.equal(pc.sourceSeal,win.seal);A.equal(pc.capacity,4);A.equal(owner.intermediates(s,get(),pc.completedReturns[0].completedMinute-1).length,1);
+ const pc=owner.privateStatus(s,get()).pocketScopes[0];A.equal(pc.completedReturns.length,1);A.equal(pc.completedTransfers,2);A.equal(pc.completedWorkloads.length,1);A.equal(pc.completedWorkloads[0].peakUnits,1);A.equal(pc.heldUnits,0);A.equal(owner.privateStatus(s,get()).scopedMastery.find(x=>x.scope.application==='pocket-construction-and-custody').degree,2);A.equal(pc.sourceSeal,win.seal);A.equal(pc.capacity,4);A.equal(owner.intermediates(s,get(),pc.completedReturns[0].completedMinute-1).length,1);
  const exposure=(focus)=>event(Adapt.WITNESS,{physiologicalExercise:{focus,sameIndividual:true,unassisted:true,verifiedRecoveryBoundary:true},boundaryId:'riftglass_wardline',environment:'spatial-pressure',measuredIndividualHumanResponse:prose,observedEnergyRegulation:prose,actualMetabolicSupply:prose,independentUnaidedBaseline:prose,independentShearCountertest:prose,recoveryObservation:prose,noSpeciesConversion:true,noPortalAccess:true,cannotNegateExtremePressure:true});
  choose('success');A.equal(owner.adaptation(s,exposure('body')).success,true);A.equal(owner.privateStatus(s,get()).earnedStep,5);A.equal(owner.privateStatus(s,get()).originalLocalPressureTolerance,0);
  s.table.realm.mythic.riftglass_vault.phase='surging';choose('success');A.equal(owner.adaptation(s,exposure('integrated')).success,true);A.equal(rows().at(-1).source.adaptationFormation.mechanism,'direct-integrated');A.equal(owner.privateStatus(s,get()).earnedStep,6);s.table.realm.mythic.riftglass_vault.phase='quiet';A.equal(owner.privateStatus(s,get()).originalLocalPressureTolerance,1);A.equal(owner.intermediates(s,get()).length,3);
@@ -393,4 +393,30 @@ test('Independent Domain I–IX conserves paid construction and actual successor
   last.source[field]=history[0].source[field];last.seal=hash(last.source);A.equal(domain.verify(s,bad),false);
  }
  A.equal(s.player.stamina,99);A.equal(s.rngState,777);A.equal(domain.verify(s,get()),true);A.equal(owner.verify(s,get()),true);
+});
+
+test('Pocket mastery derives from conserved complete workloads, varied paid builds and adapted full capacity, not transfer fragments',()=>{
+ const builds=[],moves=[];
+ function build(id,start,capacity,risk,success=true,segmentId='span'){
+  const q={kind:'pocket-construction',minute:start,minutes:180,segmentId,pocketId:id,capacity,lifetime:24,riskAdjustment:risk,weaveEnvelopeProtocol:1,weaveSourceSeal:'weave_'+id,check:{success,degree:success?'exceptional':'failure'}};
+  const r={seal:id,source:q};builds.push(r);return r;
+ }
+ function move(id,minute,direction,units,item='moss_crystal'){
+  const r={sourceSeal:'move_'+moves.length,pocketSeal:id,minute,direction,units,item};moves.push(r);return r;
+ }
+ function view(minute){
+  const scopes=builds.filter(x=>x.source.check.success&&x.source.minute+180<=minute).map(x=>Law.pocketScope({pocketId:x.seal,sourceSeal:x.seal,capacity:x.source.capacity,opened:x.source.minute+180,expiresAt:x.source.minute+180+1440},moves,minute));
+  return Law.pocketMastery(builds,scopes,minute).find(x=>x.scope.segmentId==='span');
+ }
+ build('a',0,2,0);A.equal(view(180).degree,2);
+ move('a',180,'store',2);move('a',185,'retrieve',1);A.equal(view(190).completedWorkloads.length,0);
+ move('a',190,'retrieve',1);A.equal(view(195).completedWorkloads.length,1);A.equal(view(195).degree,2);
+ move('a',195,'store',1);move('a',200,'retrieve',1);A.equal(view(205).degree,4);
+ build('b',210,3,0);move('b',390,'store',3);move('b',395,'retrieve',3);A.equal(view(400).degree,5);
+ build('c',405,3,3);move('c',585,'store',2);move('c',590,'store',1,'ironbloom');move('c',595,'retrieve',2);move('c',600,'retrieve',1,'ironbloom');
+ A.equal(view(604).degree,5);const peak=view(605);A.equal(peak.degree,7);A.equal(peak.integrations[0].constructionSeal,'c');A.ok(peak.integrations[0].sourceSeals.includes('weave_c'));
+ build('foreign',610,8,6,true,'other_span');A.equal(view(790).degree,7);
+ move('c',610,'store',1);A.equal(view(2024).currentDegree,7);A.equal(view(2025).currentDegree,0);A.equal(view(2025).degree,7);
+ build('failed',2100,3,3,false);A.equal(view(2280).degree,7);A.equal(view(2280).currentDegree,0);
+ A.equal(view(2280).noAdditionalNumericalBenefit,true);
 });

@@ -207,7 +207,7 @@ function status(s){
  const r=ledger(s),now=s.world.minutes;
  return {earned:!!s.player?.rift?.pocketProof,step:s.player?.rift?.step||0,
   attempts:r?.attempts.length||0,
-  ...(s.mechanicsVersion===2?{intermediateStages:intermediates(s),constructionScopes:scopes(s)}:{}),
+  ...(s.mechanicsVersion===2?(()=>{const constructionScopes=scopes(s);return {intermediateStages:intermediates(s),constructionScopes,scopedMastery:Local.pocketMastery(r?.attempts||[],constructionScopes,now)};})():{}),
   pockets:Object.values(r?.spaces||{}).map(x=>({
    id:x.id,segmentId:x.segmentId,capacityUnits:x.capacity,
    usedUnits:Object.values(x.contents).reduce((n,v)=>n+v,0),
