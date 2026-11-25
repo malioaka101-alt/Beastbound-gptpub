@@ -237,6 +237,9 @@ A.equal(JSON.stringify(alias),aliasBefore);A.equal(JSON.stringify(s),snapshotIns
 chooseStrong();A.equal(Walk.returnToAnchor(s,{routeId}).returned,true);A.equal(s.player.rift.step,7);
 const walkView=Walk.status(s).routeScope;A.equal(walkView.completedExcursions.length,1);A.equal(Walk.status(s).scopedMastery[0].degree,3);A.equal(Walk.status(s).scopedMastery[0].completedExcursions[0].returnSeal,walkView.completedExcursions[0].returnSeal);A.equal(walkView.entryWindowAvailable,true);A.equal(walkView.returnWindowAvailable,false);
 const walkRows=s.table.realm.riftWalk.attempts;A.equal(walkRows.length,3);A.ok(walkRows.every(x=>x.source.walkProtocol===1));
+const walkEntry=walkRows[1].source;A.equal(walkEntry.walkAdaptationSupportProtocol,1);A.deepEqual(walkEntry.walkAdaptationSupport,require('../rules/rift-adaptation-capability').support(s.table.realm.riftAdaptation.attempts,walkEntry.minute,walkEntry.riskAdjustment,10));
+A.equal(walkEntry.dc,19+walkEntry.riskAdjustment-(walkEntry.walkAdaptationSupport?.controlDC??0));A.equal(walkRows[2].source.walkAdaptationSupport,undefined);
+{const bad=structuredClone(s),r=bad.table.realm.riftWalk.attempts[1];r.source.walkAdaptationSupport={...r.source.walkAdaptationSupport,sourceSeal:'foreign'};r.seal=hash(r.source);A.equal(Walk.verify(bad),false);}
 for(const patch of [a=>{a.minutes=5;},a=>{a.riskSourceHash='foreign';},a=>{a.routeSourceSeal='foreign';},a=>{a.pressureSnapshot.day++;}]){
  const bad=structuredClone(s),r=bad.table.realm.riftWalk.attempts.at(-1);patch(r.source);r.seal=hash(r.source);A.equal(Walk.verify(bad),false);
 }

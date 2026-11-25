@@ -24,12 +24,19 @@ function adaptationSpec(progress,minutes,strain,pressure,attribute,rank){
   modifier:Math.floor((attribute-10)/2)+2*rank,stamina:3+Math.ceil(minutes/90),minutes};
 }
 const pocketStrainAdded=check=>check.degree==='severe failure'?8:0;
-function walkSpec(kind,minutes,risk,attribute,rank){
+function walkSpec(kind,minutes,risk,attribute,rank,localAdaptation=0){
  if(!['prepare','enter','return'].includes(kind))throw Error('Original selected realm action required');
- return {dc:(kind==='enter'?19:18)+risk,
+ return {dc:(kind==='enter'?19:18)+risk-(kind==='enter'&&localAdaptation===1?1:0),
   modifier:Math.floor((attribute-10)/2)+2*rank,stamina:kind==='enter'?5:4,minutes};
 }
 
+// A selected passage begins at the mortal Riftglass exterior. Only a real
+// previously formed local physiological exposure covering the full entry
+// can help that crossing. Never apply exterior adaptation to foreign return.
+function walkEntrySupport(route,rows,kind,minute,risk,minutes){
+ if(kind!=='enter'||route?.boundaryId!=='riftglass_wardline'||minutes!==10)return null;
+ return require('./rift-adaptation-capability').support(rows,minute,risk,minutes);
+}
 // The original strict closing boundary applies to the full operation.
 function walkWindow(q,kind,minute,minutes){
  const duration=kind==='prepare'?Number.isSafeInteger(minutes)&&minutes>=45&&minutes<=240:['enter','return'].includes(kind)&&minutes===10;
@@ -70,7 +77,7 @@ function walkMastery(route,rows,minute){
    walkWindow(route,a.kind,a.minute,d);
  });
  if(!events.length)return [];
- let degree=0,currentDegree=0,completedMinute=null,lastAdverse=null,sourceSeals=[],currentSourceSeals=[],preparation=null,entry=null,clean=[],excursions=[],adaptations=[],last=-1;
+ let degree=0,currentDegree=0,completedMinute=null,lastAdverse=null,sourceSeals=[],currentSourceSeals=[],preparation=null,entry=null,clean=[],excursions=[],adaptations=[],integrations=[],last=-1;
  const seen=new Set(),strong=a=>['strong','exceptional'].includes(a.check.degree),
   riskEqual=(a,b)=>a.entryRisk===b.entryRisk&&a.returnRisk===b.returnRisk,
   higher=(a,b)=>a.entryRisk>=b.entryRisk&&a.returnRisk>=b.returnRisk&&!riskEqual(a,b);
@@ -99,6 +106,7 @@ function walkMastery(route,rows,minute){
    entryRisk:entry.source.riskAdjustment,returnRisk:a.riskAdjustment,
    arrivedMinute:entry.source.minute+(entry.source.actualMinutes??entry.source.minutes),returnedMinute:end,
    strong:strong(entry.source)&&strong(a),sourceSeals:[preparation.seal,entry.seal,row.seal]};
+  const support=entry.source.walkAdaptationSupportProtocol===1?entry.source.walkAdaptationSupport:null;
   const oldDegree=currentDegree;
   raise(3,excursion.sourceSeals,end);
   const varied=clean.find(x=>!riskEqual(x,excursion));
@@ -116,11 +124,24 @@ function walkMastery(route,rows,minute){
     sourceSeals:[...new Set([...baseline.sourceSeals,...excursion.sourceSeals])],completedMinute:end};
    adaptations.push(v);raise(6,v.sourceSeals,end);
   }
+  // Degree VII integrates the exact independently verified local
+  // adaptation debit into the adapted passage, then completes the real
+  // return. Never count a foreign return as locally protected, or a
+  // later unrelated crossing as proof of the earlier adapted excursion.
+  const adapted=adaptations.findLast(x=>x.entrySeal===excursion.entrySeal&&x.returnSeal===excursion.returnSeal);
+  if(currentDegree>=6&&adapted&&support?.controlDC===1&&
+   typeof support.sourceSeal==='string'&&typeof support.formationSeal==='string'&&
+   support.testedRisk>=excursion.entryRisk&&support.testedMinutes>=10){
+   const proof={entrySeal:excursion.entrySeal,returnSeal:excursion.returnSeal,
+    adaptationSeal:support.sourceSeal,formationSeal:support.formationSeal,
+    sourceSeals:[...new Set([...adapted.sourceSeals,support.sourceSeal,support.formationSeal])],completedMinute:end};
+   integrations.push(proof);raise(7,proof.sourceSeals,end);
+  }
   excursions.push(excursion);clean.push(excursion);entry=null;
  }
  return [{scope:{stage:7,application:'selected-realm-traversal',routeId:route.routeId,planeId:route.planeId},
   degree,name:DEGREES[degree],sourceSeals,currentDegree,currentSourceSeals,completedMinute,lastAdverse,
-  completedExcursions:excursions,adaptations,noAdditionalNumericalBenefit:true,noUniversalPortal:true}];
+  completedExcursions:excursions,adaptations,integrations,noAdditionalNumericalBenefit:true,noUniversalPortal:true}];
 }
 // The source owners validate construction, custody, consent and chronology.
  // This read-only common view never moves an item or grants a rank.
@@ -261,4 +282,4 @@ function pocketMastery(rows,scopes,minute){
   return {scope:{stage:5,application:'pocket-construction-and-custody',boundaryId:'riftglass_wardline',segmentId},degree,name:DEGREES[degree],sourceSeals,completedMinute,currentDegree,currentSourceSeals,lastAdverse,completedWorkloads:workloads,adaptations,integrations,innovations,peaks,noAdditionalNumericalBenefit:true,noLivingStorage:true,noRealmTransit:true};
  });
 }
-module.exports=Object.freeze({pocketMastery,pocketDesign,pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,pocketWindow,pocketScope,adaptationSpec,walkSpec,walkWindow,walkScope,walkMastery,strainAdded,pocketStrainAdded});
+module.exports=Object.freeze({pocketMastery,pocketDesign,pressureAdjust,pressureIdentity,foldSpec,weaveSpec,pocketSpec,pocketWindow,pocketScope,adaptationSpec,walkSpec,walkEntrySupport,walkWindow,walkScope,walkMastery,strainAdded,pocketStrainAdded});

@@ -44,3 +44,18 @@ test('Read-only projection leaves original source and passage unchanged',()=>{
  degree(r);A.equal(JSON.stringify({route,r}),before);
  A.deepEqual(L.walkMastery({...route,routeId:'other_route'},r,999),[]);
 });
+
+ test('Actual adapted exterior entry and successful paired return establish scoped integration, not global immunity',()=>{
+ const p=add('prepare',0),low=[add('enter',45),add('return',55)],varied=[add('enter',65,3),add('return',75,3)];
+ const support={formationSeal:'formation',sourceSeal:'tested_adaptation',testedRisk:6,testedMinutes:90,controlDC:1};
+ const e=add('enter',85,6,'strong',{walkAdaptationSupportProtocol:1,walkAdaptationSupport:support}),b=add('return',95,6);
+ const all=[p,...low,...varied,e,b],v=degree(all);
+ A.equal(v.degree,7);A.equal(v.integrations.length,1);A.equal(v.integrations[0].adaptationSeal,support.sourceSeal);A.equal(v.integrations[0].returnSeal,b.seal);
+ A.equal(degree(all,104).degree,5);A.equal(degree([...all.slice(0,-2),add('enter',85,6),b]).degree,6);
+ for(const bad of [{...support,testedRisk:3},{...support,testedMinutes:5},{...support,controlDC:0}])A.equal(degree([...all.slice(0,-2),add('enter',85,6,'strong',{walkAdaptationSupportProtocol:1,walkAdaptationSupport:bad}),b]).degree,6);
+ A.equal(degree([...all,add('enter',105,6),add('return',115,6,'failure')]).currentDegree,0);
+ A.equal(L.walkSpec('enter',10,6,20,3,1).dc,L.walkSpec('enter',10,6,20,3).dc-1);
+ for(const kind of ['prepare','return'])A.deepEqual(L.walkSpec(kind,kind==='prepare'?45:10,6,20,3,1),L.walkSpec(kind,kind==='prepare'?45:10,6,20,3));
+ A.equal(L.walkEntrySupport({...route,boundaryId:'foreign'},[],'enter',85,6,10),null);
+ A.equal(L.walkEntrySupport({...route,boundaryId:'riftglass_wardline'},[],'return',85,6,10),null);
+});

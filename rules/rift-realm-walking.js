@@ -97,7 +97,7 @@ function verify(s){
   return false;
  let q;
  try{q=route(s,t.routeId).q}catch{return false}
- let prep=null,active=null,first=null,last=-1;
+ let prep=null,active=null,first=null,last=-1,adaptationVerified=false;
  for(const receipt of t.attempts){
   const a=receipt?.source;
   if(receipt?.origin!==SOURCE||!a||receipt.seal!==hash(a)||
@@ -111,7 +111,7 @@ function verify(s){
    a.staminaSpent!==(a.kind==='prepare'?4:a.kind==='enter'?5:4)||
    !int(a.attributeScore,1,30)||!int(a.skillRank,0,5)||
    a.modifier!==Math.floor((a.attributeScore-10)/2)+2*a.skillRank||
-   a.dc!==(a.kind==='prepare'?18:a.kind==='enter'?19:18)+a.riskAdjustment||
+   a.dc!==Local.walkSpec(a.kind,a.minutes,a.riskAdjustment,a.attributeScore,a.skillRank,a.walkAdaptationSupport?.controlDC??0).dc||
    !rollValid(a)||a.success!==a.check.success||
    a.wounded!==(a.check.degree==='severe failure')||
    a.woundSeverity!==(a.wounded?2:0))
@@ -120,6 +120,12 @@ function verify(s){
   if(a.walkProtocol!==undefined||a.pressureSnapshot!==undefined||a.routeSourceSeal!==undefined){
    if(s.mechanicsVersion!==2||a.walkProtocol!==1||a.routeSourceSeal!==t.routeSeal)return false;
    try{if(a.pressureSnapshot?.worldSeed!==Realm.peek(s)?.worldSeed||a.pressureSnapshot?.day!==Math.floor(a.minute/1440)||Local.pressureIdentity(a.pressureSnapshot)!==a.riskSourceHash||Local.pressureAdjust(a.pressureSnapshot)!==a.riskAdjustment)return false;}catch{return false;}
+  }
+  if(a.walkAdaptationSupportProtocol!==undefined||a.walkAdaptationSupport!==undefined){
+   if(s.mechanicsVersion!==2||a.kind!=='enter'||a.walkProtocol!==1||a.walkAdaptationSupportProtocol!==1)return false;
+   if(!adaptationVerified){if(!Adapt.verify(s))return false;adaptationVerified=true;}
+   const support=Local.walkEntrySupport(q,s.table?.realm?.riftAdaptation?.attempts||[],a.kind,a.minute,a.riskAdjustment,a.minutes);
+   if(hash(a.walkAdaptationSupport)!==hash(support))return false;
   }
   if(a.kind==='prepare'){
    if(active||prep?.success)return false;
@@ -159,7 +165,8 @@ function check(s,q,kind,minutes,baseDc,cost){
   modifier=Math.floor((attr-10)/2)+2*rank,candidate=s.mechanicsVersion===2,
   snapshot=candidate?Exterior.snapshot(Realm.peek(s),Math.floor(start/1440)):null,
   r=candidate?{risk:Local.pressureAdjust(snapshot),seal:Local.pressureIdentity(snapshot)}:pressure(s),
-  dc=Local.walkSpec(kind,minutes,r.risk,attr,rank).dc;
+  support=candidate&&kind==='enter'?Local.walkEntrySupport(q,s.table?.realm?.riftAdaptation?.attempts||[],kind,start,r.risk,minutes):null,
+  dc=Local.walkSpec(kind,minutes,r.risk,attr,rank,support?.controlDC??0).dc;
  const outcome=C.check(s,{modifier,dc,label:'Real chosen realm passage — '+kind});
  const event=structuredClone(s.log.at(-1)),
   wounded=outcome.degree==='severe failure';
@@ -169,6 +176,7 @@ function check(s,q,kind,minutes,baseDc,cost){
   staminaSpent:cost,attributeScore:attr,skillRank:rank,modifier,
   riskAdjustment:r.risk,riskSourceHash:r.seal,dc,
   ...(candidate?{walkProtocol:1,routeSourceSeal:s.table.realm.riftRouteSources[q.routeId].seal,pressureSnapshot:snapshot}:{}),
+  ...(candidate&&kind==='enter'?{walkAdaptationSupportProtocol:1,walkAdaptationSupport:support}:{}),
   check:structuredClone(outcome),rollEvent:event,
   rollEventHash:hash(event),roll:outcome.roll,success:outcome.success,
   wounded,woundSeverity:wounded?2:0};

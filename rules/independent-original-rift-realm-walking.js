@@ -114,7 +114,13 @@ function replay(s,p){
   }
   const skill=candidate?timeline.before('arcana',a.minute):null,rank=skill?.rank??0;
   if(candidate?(a.candidateSkillRank!==rank||(!a.accepted&&(a.skillBefore!==undefined||a.skillAfter!==undefined))||a.accepted&&!eq(a.skillBefore,skill)):a.candidateSkillRank!==undefined)return null;
-  const rng={rngState:a.rngBefore},sp=Law.walkSpec(a.kind,a.plannedMinutes,a.riskAdjustment,p.mechanicalFoundation.baselineAttributes.int,rank);
+  let support=null;
+  if(a.walkAdaptationSupportProtocol!==undefined||a.walkAdaptationSupport!==undefined){
+   if(!candidate||a.kind!=='enter'||a.walkAdaptationSupportProtocol!==1)return null;
+   support=Law.walkEntrySupport(q,p.originalRiftLocalSpatial.sessions,a.kind,a.minute,a.riskAdjustment,a.plannedMinutes);
+   if(!eq(a.walkAdaptationSupport,support))return null;
+  }
+  const rng={rngState:a.rngBefore},sp=Law.walkSpec(a.kind,a.plannedMinutes,a.riskAdjustment,p.mechanicalFoundation.baselineAttributes.int,rank,support?.controlDC??0);
   if(a.staminaBefore<sp.stamina||a.choice!==Core.die(rng,100)||a.accepted!==(a.choice<=a.chance))return null;
   const check=a.accepted?checkRecord(Core.die(rng,20),sp):null,
    spent=a.accepted?sp.stamina:0,wounded=check?.degree==='severe failure';
@@ -172,7 +178,9 @@ function work(s,{actorId,routeId,witnessIndex,minutes,...extra}={},kind){
  if(r.rows.length>=480||r.rows.some(x=>x.source.witnessHash===a.witnessHash)||
   !witnessValid(p,a,q))throw Error('Fresh private independently witnessed actual individual geometry, rights and matching route required');
  let skill=null;if(candidate){const Skills=require('./independent-candidate-skills');if(!Skills.verifySources(s,p)||!Skills.timeline(p).available(minute,minute+plannedMinutes))throw Error('Original verified unoccupied realm action required');skill=Skills.at(p,'rift',minute);a.candidateSkillRank=skill.rank;}
- const sp=Law.walkSpec(kind,plannedMinutes,riskAdjustment,p.mechanicalFoundation.baselineAttributes.int,skill?.rank??0);
+ const support=candidate&&kind==='enter'?Law.walkEntrySupport(q,p.originalRiftLocalSpatial.sessions,kind,minute,riskAdjustment,plannedMinutes):null;
+ if(candidate&&kind==='enter')Object.assign(a,{walkAdaptationSupportProtocol:1,walkAdaptationSupport:support});
+ const sp=Law.walkSpec(kind,plannedMinutes,riskAdjustment,p.mechanicalFoundation.baselineAttributes.int,skill?.rank??0,support?.controlDC??0);
  if(body.stamina<sp.stamina)throw Error('Actual physical Stamina required for original individual realm action');
  const rngBefore=p.rngState,chance=Early.chance(p),choice=Core.die(p,100),accepted=choice<=chance,
   staminaBefore=body.stamina,maxBefore=body.maxStamina,woundsBefore=[...body.wounds];
