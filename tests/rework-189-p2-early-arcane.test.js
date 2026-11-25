@@ -250,7 +250,7 @@ const originalCircleCombat=structuredClone(s);
   for(let i=0;i<8&&!lattice?.earned;i++){
    prepare(3,2);
    const mana=x.player.mana,sta=x.player.stamina,m=x.world.minutes,rng={rngState:x.rngState};C.die(rng,20);
-   lattice=Rules.act(x,{system:'arcane',operation:'latticeWork',params:witness(x)});
+   lattice=P.latticeWork(x,witness(x));
    A.equal(lattice.check.success,true);A.equal(x.player.mana,mana-3);A.equal(x.player.stamina,sta-2);
    A.equal(x.rngState,rng.rngState);A.equal(x.world.minutes,m+15);
   }
@@ -259,8 +259,8 @@ const originalCircleCombat=structuredClone(s);
   A.equal(JSON.stringify(x.table.arcaneArchitecture),geometryBefore);A.equal(JSON.stringify(x.table.powerPhysiology.arcane.candidateLater),oldRites);
   A.deepEqual(P.permanent(x).relativePermille,initial.relativePermille);
   A.equal(JSON.stringify(x.table.arcaneTechniques),techniques);
-  A.equal(Rules.act(x,{system:'rankings',operation:'detail'}).systems.arcane.additionalMiddleStages[0].attained,true);
-  const status=Rules.act(x,{system:'arcane',operation:'latticeStatus'});A.deepEqual(status.earned,lattice.earned);
+  A.equal(require('../rules/rank-depth').status(x).systems.arcane.additionalMiddleStages[0].attained,true);
+  const status=P.permanent(x).circleLattice;A.deepEqual(status.earned,lattice.earned);
   const repeat=witness(x),beforeRepeat=JSON.stringify(x);
   A.throws(()=>P.latticeWork(x,repeat),/new current three-channel/);A.equal(JSON.stringify(x),beforeRepeat);
   const altered=structuredClone(x),receipt=altered.table.powerPhysiology.arcane.candidateLatticeFeedback.at(-1);
