@@ -400,6 +400,80 @@ const originalCircleCombat=structuredClone(s);
     last.source.candidate.manaAfter++;last.seal=hash(last.source);
     A.throws(()=>P.permanent(tampered),/Fifth Circle field, check or resource proof/);
     console.log('P6 source-born Fifth Circle and Field-Matrix Coherence PASS: distinct measured field components, failure and repair, one paid formation, preserved earlier architecture');
+
+    const tissueScope={channels:Build.arcaneProfile(5).channels,tissueId:'neural-peripheral'},
+     anatomySource={kind:'ordinary',tissueKey:'neural:peripheral'},
+     tissueDesign='Existing peripheral neural pathways support a measured Mana lattice with independently controlled sensory response and a bounded overload limit.';
+    function tissueWitness(state,origin,extra={}){
+     const entry=state.table.arcaneArchitecture.higherCircles?.circles?.[6];
+     C.event(state,'story',prose,{origin,actorId:state.player.capabilityProfile.grouped.source.actorId,location:state.world.location,
+      circle:6,kind:'tissue',priorFormationSeal:fifth.earnedFifth.sourceSeal,existingChannels:tissueScope.channels,
+      architectureScope:tissueScope,anatomySource,existingTissue:'The actual peripheral neural tissue is examined without inventing a magical organ.',
+      nerveResponse:'A real measured sensory and neural response to a bounded individual Mana stimulus is observed.',
+      actualNerveOrSensoryResponse:prose,biologicalOverloadLimit:prose,actualExistingTissueAndManaCompatibility:true,noNewTraitOrganOrExternalConduit:true,
+      countertest:prose,designSeal:entry?.seal??null,measuredResponse:prose,resistance:prose,componentCountertest:prose,
+      examinedFailure:prose,restorativeGeometry:prose,independentCountertest:prose,limitObserved:prose,integrationCountertest:prose,
+      confirmedComponents:['tissueInterface','nerveRouting','overloadControl'],...extra});
+     return {stage:6,witnessIndex:state.log.length-1};
+    }
+    const tissueArgs={design:tissueDesign,channelModel:prose,interference:prose,safety:prose};
+    const invented=tissueWitness(z,Higher.MAP,{anatomySource:{kind:'ordinary',tissueKey:'organ:invented-mana-core'}}),beforeInvented=JSON.stringify(z);
+    A.throws(()=>Higher.map(z,{...tissueArgs,...invented}),/ordinary tissue identity/);A.equal(JSON.stringify(z),beforeInvented);
+    const wrongTissue=tissueWitness(z,Higher.MAP,{architectureScope:{...tissueScope,tissueId:'neural-central'}}),beforeWrongTissue=JSON.stringify(z);
+    A.throws(()=>Higher.map(z,{...tissueArgs,...wrongTissue}),/existing Arcane tissue/);A.equal(JSON.stringify(z),beforeWrongTissue);
+    const unrelated=tissueWitness(z,Higher.MAP,{priorFormationSeal:root.earnedFourth.sourceSeal}),beforeUnrelated=JSON.stringify(z);
+    A.throws(()=>Higher.map(z,{...tissueArgs,...unrelated}),/original Fifth Circle/);A.equal(JSON.stringify(z),beforeUnrelated);
+    const mapMinute=z.world.minutes,mapRng=z.rngState;
+    A.equal(Higher.map(z,{...tissueArgs,...tissueWitness(z,Higher.MAP)}).mapped,true);
+    A.equal(z.world.minutes,mapMinute);A.equal(z.rngState,mapRng);
+    const tissueEntry=()=>z.table.arcaneArchitecture.higherCircles.circles[6];
+    A.deepEqual(tissueEntry().architecture.components,{tissueInterface:0,nerveRouting:0,overloadControl:0});
+    A.equal(P.permanent(z).earnedSixth,undefined);
+    A.deepEqual(P.permanent(z).fieldMatrix,fifth.fieldMatrix);
+    const wrongExercise=tissueWitness(z,Higher.PRACTICE,{architectureComponent:'nerveRouting',anatomySource:{kind:'ordinary',tissueKey:'neural:central'}}),beforeWrongExercise=JSON.stringify(z);
+    A.throws(()=>Higher.work(z,{...wrongExercise,minutes:15}),/existing Arcane tissue/);A.equal(JSON.stringify(z),beforeWrongExercise);
+    // Formation may fail without erasing earlier verified anatomy.
+    const tissueFailure=structuredClone(z);tissueFailure.player.attributes.int=10;tissueFailure.player.skills.arcana.rank=0;
+    fundDynamic(tissueFailure,6,2,1);
+    const stabilityBefore=tissueFailure.player.arcane.coreStability;
+    const tissueFailed=Higher.work(tissueFailure,{...tissueWitness(tissueFailure,Higher.PRACTICE,{architectureComponent:'overloadControl'}),minutes:15});
+    A.equal(tissueFailed.check.degree,'severe failure');A.equal(tissueFailed.earned,0);A.equal(tissueFailed.strain,3);
+    A.equal(tissueFailure.player.arcane.coreStability,stabilityBefore-3);
+    A.equal(P.permanent(tissueFailure).earnedSixth,undefined);A.deepEqual(P.permanent(tissueFailure).fieldMatrix,fifth.fieldMatrix);
+    tissueFailure.player.attributes.int=30;tissueFailure.player.skills.arcana.rank=5;
+    fundDynamic(tissueFailure,2,2);
+    A.equal(Higher.repair(tissueFailure,{...tissueWitness(tissueFailure,Higher.REPAIR),minutes:15}).strain,1);
+    for(const component of ['tissueInterface','nerveRouting','overloadControl']){
+     for(let k=0;k<8&&tissueEntry().architecture.components[component]<2;k++){
+      fundDynamic(z,6,2);
+      const mana=z.player.mana,sta=z.player.stamina,m=z.world.minutes,rng={rngState:z.rngState};C.die(rng,20);
+      const work=Higher.work(z,{...tissueWitness(z,Higher.PRACTICE,{architectureComponent:component}),minutes:15});
+      A.equal(work.check.success,true);A.equal(z.player.mana,mana-6);A.equal(z.player.stamina,sta-2);A.equal(z.world.minutes,m+15);A.equal(z.rngState,rng.rngState);
+     }
+     A.equal(tissueEntry().architecture.components[component],2);
+    }
+    A.equal(tissueEntry().points,6);A.equal(z.player.arcane.circles,5);
+    fundDynamic(z,10,3);
+    const mana6=z.player.mana,sta6=z.player.stamina,m6=z.world.minutes,rng6={rngState:z.rngState};C.die(rng6,20);
+    const lattice6=Higher.complete(z,{...tissueWitness(z,Higher.TEST),minutes:30});
+    A.equal(lattice6.formed,true);A.equal(z.player.mana,mana6-10);A.equal(z.player.stamina,sta6-3);A.equal(z.world.minutes,m6+30);A.equal(z.rngState,rng6.rngState);
+    A.equal(z.player.arcane.circles,6);A.equal(z.player.maxMana,Build.arcaneProfile(6).mana);
+    const sixth=P.permanent(z);
+    A.ok(sixth.earnedSixth.sourceSeal);A.deepEqual(sixth.earnedSixth.scope,tissueScope);
+    A.equal(sixth.earnedSixth.anatomy.tissueKey,anatomySource.tissueKey);
+    A.deepEqual(sixth.fieldMatrix,fifth.fieldMatrix);A.deepEqual(sixth.earnedFifth,fifth.earnedFifth);
+    A.ok(sixth.relativePermille.force>fifth.relativePermille.force);
+    A.deepEqual(Physical.readPlayer(z).contributions.arcane,sixth);
+    A.equal(JSON.stringify(z.table.arcaneTechniques),techniques);
+    const rankedSixth=require('../rules/rank-depth').status(z).systems.arcane.additionalMiddleStages;
+    A.equal(rankedSixth.find(b=>b.name==='Circle-Lattice Stabilisation').attained,true);
+    A.equal(rankedSixth.find(b=>b.name==='Field-Matrix Coherence').attained,true);
+    const dry6=structuredClone(z);dry6.player.mana=0;A.deepEqual(P.permanent(dry6),sixth);
+    const invalid6=structuredClone(z),receipt6=invalid6.table.arcaneArchitecture.higherCircles.circles[6].tests[0];
+    receipt6.source.candidate.manaAfter++;receipt6.seal=hash(receipt6.source);
+    A.throws(()=>P.permanent(invalid6),/Sixth Circle tissue, check or resource proof/);
+    console.log('P6 source-born Sixth Circle Living Lattice PASS: actual tissue identity, nerve routing, overload and recovery, original one-check formation and retained field architecture');
+
    }
 
   }
