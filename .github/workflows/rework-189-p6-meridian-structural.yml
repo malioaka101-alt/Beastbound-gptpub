@@ -7,6 +7,7 @@ on:
     paths:
       - .github/workflows/rework-189-p6-meridian-structural.yml
       - rules/meridian-early-capability.js
+      - rules/creation-design.js
       - rules/player-structural-depth.js
       - tests/rework-189-p2-early-meridian.test.js
       - rules/independent-meridian-circulation.js
