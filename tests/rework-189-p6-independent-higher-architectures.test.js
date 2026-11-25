@@ -1299,3 +1299,30 @@ test('Controlled early Core actual private control uses verified night balance a
  A.equal(EarlyNight.replay(s,p,r).currentMana,p.originalArcaneCore.currentMana);A.equal(Control.afterDaily(s,ctx),null);A.equal(s.world.minutes,minute);A.equal(JSON.stringify(s.log),log);A.equal(s.rngState,777);A.equal(s.player.mana,99);
  A.equal(r.manaRemaining,undefined);A.equal(r.coreStability,undefined);A.equal(r.lastAttemptDay,5);
 });
+
+
+test('Arcane independent compound acquisition and adverse recovery use original personal decisions and paid regulation',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,Control}=fixture('arcane',{intelligence:30});
+ const prose='Actual measured personal distinct load returns, changed channel interference and isolation before safe restoration.';
+ A.equal(act(4,'map').independentlyAccepted,true);
+ for(let k=0;k<12&&status().stages.find(x=>x.stage===4).points<6;k++){tomorrow();A.equal(act(4,'practice').independentlyAccepted,true);}
+ tomorrow();A.equal(act(4,'form').formed,true);
+ const formed=status().stages.find(x=>x.stage===4),application='dynamic',scope=formed.architecture.scope;
+ const witness=(mode,load,order,extra={})=>{Core.event(s,'story',prose,{origin:Control.WITNESS,actorId:get().actorId,location:s.world.location,application,formationSeal:formed.sourceHash,architectureScope:scope,mode,load,controlOrder:order,interference:'ambient-shift',unassisted:true,noNewStructureSpellOrExternalEffect:true,actualCountertest:prose,actualLoadBoundary:prose,actualAdaptation:prose,actualConcurrentControl:prose,actualSafeIsolation:prose,actualIndependentDesign:prose,actualLiveReconfiguration:prose,actualFeedbackIsolation:prose,actualControlledReturn:prose,...extra});return {actorId:get().actorId,witnessIndex:s.log.length-1};};
+ const profile=()=>status().scopedMastery.find(x=>x.scope.application===application),order=[1,2,1,2,3,1],compound={compoundLoads:[1,3],actualDistinctLoadReturns:prose};
+ tomorrow();choose('success');const bad=witness('integrated',3,order,{...compound,compoundLoads:[3,3]}),snap=JSON.stringify(s);A.throws(()=>owner.controlWork(s,bad),/Actual earned independent Arcane scope/);A.equal(JSON.stringify(s),snap);
+ choose('refuse');const prior=status().currentEnergy,stock=phys().stamina,time=s.world.minutes,refusal=owner.controlWork(s,witness('integrated',3,order,compound));A.equal(refusal.independentlyAccepted,false);A.equal(status().currentEnergy,prior);A.equal(phys().stamina,stock);A.equal(s.world.minutes,time+5);A.equal(profile(),undefined);
+ function paid(mode,load,path,extra={},choice='success'){
+  tomorrow();choose(choice);const before=status().currentEnergy,stamina=phys().stamina,minute=s.world.minutes,rng={rngState:get().rngState};Core.die(rng,100);Core.die(rng,20);
+  const result=owner.controlWork(s,witness(mode,load,path,extra)),row=rows().at(-1),q=row.source;
+  A.equal(result.independentlyAccepted,true);A.equal(status().currentEnergy,before-q.plan.manaSpent);A.equal(phys().stamina,stamina-q.plan.staminaSpent);A.equal(s.world.minutes,minute+15);A.equal(get().rngState,rng.rngState);A.equal(owner.verify(s,get(),'arcane'),true);
+  A.equal(q.plan.essentialMana,3);return row;
+ }
+ const direct=paid('integrated',3,order,compound);A.equal(direct.source.check.degree,'exceptional');A.equal(direct.source.plan.overheadMana,4);A.equal(profile().degree,6);A.deepEqual(profile().controlSeals,[direct.seal]);A.equal(profile().stableLoad,3);
+ paid('integrated',3,[1,2,3,1]);A.equal(profile().degree,7);A.equal(profile().currentlyApplicable,true);
+ // A failed original check removes present control, not earned history.
+ const failed=paid('basic',3,[1,2,1],{},'injury');A.equal(failed.source.check.success,false);A.equal(profile().degree,7);A.equal(profile().currentlyApplicable,false);
+ const recovered=paid('integrated',3,[1,3,1,3,2,1],compound);A.equal(recovered.source.check.degree,'exceptional');A.equal(recovered.source.plan.command,0);A.equal(profile().degree,7);A.equal(profile().currentlyApplicable,true);A.deepEqual(profile().controlSeals,[recovered.seal]);
+ const forged=structuredClone(get()),r=forged.originalArcaneHigherArchitecture.sessions.find(x=>x.seal===direct.seal);r.source.exercise.compoundLoads=[3,3];r.seal=hash(r.source);A.equal(owner.verify(s,forged,'arcane'),false);
+ A.equal(status().earnedStage,4);A.equal(s.player.mana,99);A.equal(s.rngState,777);
+});

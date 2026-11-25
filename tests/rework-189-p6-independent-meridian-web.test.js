@@ -295,7 +295,25 @@ test('Scoped Gate and route circulation earns all nine degrees from actual press
  A.equal(profile('sea').degree,9);A.equal(profile('sea').currentlyApplicable,true);
  A.equal(JSON.stringify(get().originalMeridianGates),originalGates);A.equal(r().stage,originalStage);
  A.equal(s.player.qi,99);A.equal(s.rngState,777);A.equal(owner.verify(s,get()),true);
- console.log('P6 scoped Gate, Sea, route and connected circuit mastery through degree IX PASS');
+ // Separate gate within the same independently owned actual anatomy.
+ // No borrowed control from the already mastered Gate 1.
+ // Recover fixture physical condition explicitly, as earlier controlled
+ // scenario did: this is not a resource or healing grant by circulation.
+ if(phys().wounds.some(n=>n>0))phys().wounds=[0,0,0];
+ const gateTwo=()=>Circulation.profiles(get(),s.world.minutes).find(x=>x.scope.application==='gate'&&x.scope.gate===2);
+ A.equal(gateTwo(),undefined);
+ const compound={...form([1,2,1,3,2,1]),gate:2,compoundReturnDemonstration:true,actualDistinctReturnCountertests:prose,difficultyContexts:support};
+ fund(11);for(let seed=1;seed<100000;seed++){const rng={rngState:seed};if(C.die(rng,100)>59){get().rngState=seed;break;}}
+ const refusedMana=energy(),refusedBody=phys().stamina,refusedMinute=s.world.minutes,refused=Circulation.work(s,witness('gate',3,compound));
+ A.equal(refused.independentlyAccepted,false);A.equal(refused.qiSpent,0);A.equal(energy(),refusedMana);A.equal(phys().stamina,refusedBody);A.equal(s.world.minutes,refusedMinute+5);A.equal(gateTwo(),undefined);
+ const direct=act('gate',3,compound);A.equal(direct.source.check.degree,'exceptional');A.equal(direct.source.qiSpent,11);A.equal(gateTwo().degree,6);A.deepEqual(gateTwo().currentSourceSeals,[direct.seal]);
+ A.equal(gateTwo().currentlyApplicable,true);A.equal(gateTwo().verifiedPressure,3);
+ const connected=act('gate',3,{...form([1,3,2,3,1]),gate:2,difficultyContexts:support});
+ A.equal(connected.source.qiSpent,11);A.equal(gateTwo().degree,7);A.equal(gateTwo().integrationSourceSeals.includes(connected.seal),true);
+ const alteredCompound=structuredClone(get()),compoundRow=alteredCompound.originalMeridianWeb.rests.find(x=>x.seal===direct.seal);
+ compoundRow.source.witness.details.pressureSequence[2]=3;compoundRow.source.witnessHash=hash(compoundRow.source.witness);compoundRow.seal=hash(compoundRow.source);A.equal(owner.verify(s,alteredCompound),false);
+ A.equal(r().stage,originalStage);A.equal(s.player.qi,99);A.equal(s.rngState,777);A.equal(owner.verify(s,get()),true);
+ console.log('P6 scoped Gate, Sea, route and connected circuit mastery through degree IX and independent compound acquisition PASS');
 });
 
 test('Distinct earned advanced Meridian structures support scoped internal control without promotion or technique grants',()=>{

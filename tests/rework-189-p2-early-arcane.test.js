@@ -255,6 +255,13 @@ function scopedArcaneFixture(state,application){
   A.equal(last.plan.overheadMana,4);A.equal(t.player.mana,mana-out.manaSpent);
   A.equal(out.manaSpent,Response.cost(base,4,last.plan.score,last.plan.command));
   fund(t,3);const integratedOut=Control.work(t,make(t,'integrated',3,integrated,'ambient-shift'));A.equal(integratedOut.mastery.degree,7);
+  const beforeStatus=JSON.stringify(t),ready=Control.status(t).availability[0];
+  A.equal(ready.historicalMastery,7);A.equal(ready.currentControl,true);A.equal(ready.scopeMatches,true);A.equal(ready.bodyReady,true);A.equal(ready.requiresFreshWitness,true);
+  A.equal(ready.knownExercise.load,3);A.equal(ready.knownExercise.affordable,t.player.mana>=ready.knownExercise.manaRequired&&t.player.stamina>=ready.knownExercise.staminaRequired);
+  A.equal(JSON.stringify(t),beforeStatus);
+  const dry=structuredClone(t);dry.player.mana=0;
+  const dryBefore=JSON.stringify(dry),dryView=Control.status(dry).availability[0];A.equal(dryView.historicalMastery,7);A.equal(dryView.knownExercise.affordable,false);A.equal(JSON.stringify(dry),dryBefore);
+  A.equal(require('../rules/player-structural-depth').read(t,'arcane').scopedReadiness[0].historicalMastery,7);
  }
  practice('basic',1,basic,'baseline',2);practice('basic',1,basic,'baseline',3);
  practice('basic',3,basic,'baseline',5);

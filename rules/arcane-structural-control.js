@@ -186,13 +186,39 @@ function verify(s,root){
  }
  return history;
 }
+// Readiness is separate from historical mastery. Only re-evaluate the
+// exact last source-verified exercise; never infer permission, invent a
+// new disturbance or use its old witness as authorization for a new roll.
+function scopeAvailability(s,root,list,profile){
+ const a=profile.scope,p=s.player,b=s.table?.combatants?.player,minute=s.world.minutes,
+  previous=list.findLast(r=>eq(r.source.scope,a));
+ const bodyReady=!s.battle&&!s.encounter&&!s.table?.activeTacticalPursuit&&!!b&&b.status==='ok'&&
+  Array.isArray(b.wounds)&&b.wounds.every(n=>n===0)&&!b.ward&&!b.candidateMeridianReinforcement&&
+  !p.conditions?.length&&b.stamina===p.stamina&&int(p.arcane.coreStability,45,100),
+  mortalOrSupportedPlane=!s.world.planeId||s.world.planeId==='mortal';
+ let scopeMatches=false,knownExercise=null;
+ if(previous&&mortalOrSupportedPlane){
+  try{
+   const d={...previous.source.witness.details,location:s.world.location},current=scope(s,root,d,minute),e=current&&exercise(d,current);
+   scopeMatches=!!e&&eq(current,a);
+   if(scopeMatches&&bodyReady){
+    const cost=plan(s,current,e,list,minute,p.attributes.int,p.skills.arcana.rank,p.arcane.coreStability);
+    knownExercise={mode:e.mode,load:e.load,...(e.compoundLoads?{compoundLoads:[...e.compoundLoads]}:{}),manaRequired:cost.manaSpent,essentialMana:cost.essentialMana,
+     staminaRequired:cost.staminaSpent,overheadSaved:cost.savedMana,affordable:p.mana>=cost.manaSpent&&p.stamina>=cost.staminaSpent};
+   }
+  }catch{}
+ }
+ return {application:a.application,formationSeal:a.formationSeal,bodyReady,scopeMatches,knownExercise,
+  historicalMastery:profile.degree,currentControl:profile.currentlyApplicable,requiresFreshWitness:true,noSuccessGuaranteed:true};
+}
 function status(s,root=require('./arcane-early-capability').permanent(s)){
  if(s.mechanicsVersion!==2)throw Error('Candidate structural control required');
  const list=verify(s,root),scopes=[];for(const r of list)if(!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);
  const interstitialMastery=['lattice','fieldMatrix','astralCircuit'].flatMap(application=>{
   const a=formation(s,root,application);return a?[mastery(list,bridgeScope(a,application),s.world.minutes)]:[];
  });
- return {profiles:scopes.map(a=>mastery(list,a,s.world.minutes)),interstitialMastery,supportedApplications:Object.keys(DEFINITIONS),noNewStageOrTechnique:true};
+ const profiles=scopes.map(a=>mastery(list,a,s.world.minutes));
+ return {profiles,availability:profiles.map(x=>scopeAvailability(s,root,list,x)),interstitialMastery,supportedApplications:Object.keys(DEFINITIONS),noNewStageOrTechnique:true};
 }
 function work(s,{witnessIndex,...extra}={}){
  return C.atomic(s,t=>{

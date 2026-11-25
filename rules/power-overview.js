@@ -76,7 +76,7 @@ function read(s){
     higherCircles:require('./arcane-higher-circles').status(s)}:{}),
    ...(s.table?.arcaneArchitecture?.formulae?{
     knownFormulae:require('./arcane-spell-grammar').status(s)}:{}),
-   ...(s.mechanicsVersion===2?(()=>{const v=require('./player-structural-depth').read(s,'arcane');return {intermediateStages:v.intermediateStages,scopedMastery:v.scopedMastery,interstitialMastery:v.interstitialMastery,supportedMasteryApplications:v.supportedMasteryApplications};})():{}),
+   ...(s.mechanicsVersion===2?(()=>{const v=require('./player-structural-depth').read(s,'arcane');return {intermediateStages:v.intermediateStages,scopedMastery:v.scopedMastery,scopedReadiness:v.scopedReadiness,interstitialMastery:v.interstitialMastery,supportedMasteryApplications:v.supportedMasteryApplications};})():{}),
    training:verifiedTrain('arcane'),
    note:'A legacy Mana reservoir does not itself prove an ignited Core or a completed Circle'},
   soul:{phase:soul.phase||0,phaseName:phase(SOUL,soul.phase||0),
