@@ -1230,3 +1230,32 @@ test('Soul retained private own perception uses one authoritative reserve, inclu
  A.equal(result.completed,true);A.equal(result.noAdditionalTime,true);A.equal(s.world.minutes,minute);A.equal(status().currentEnergy,24);A.equal(s.rngState,777);A.equal(s.player.soulReserve,99);A.equal(JSON.stringify(get().originalSoulLatticeThree),prior);
  A.equal(owner.verify(s,get(),'soul'),true);A.equal(owner.afterSoulDaily(s,{actor:get(),body:phys(),workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',dailyActivity:{action:'practice',focus:'soul'},condition:{}}),null);
 });
+
+test('Soul independent private formation uses actual mapped Forge and self-derived Sanctuary; Domain needs external evidence',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose,dailyProofs}=fixture('soul');
+ const before=JSON.stringify(get().originalSoulLatticeThree);
+ function daily(choice='success'){
+  tomorrow();choose(choice);const day=Math.floor(s.world.minutes/1440),shift={hash:'shift'},proof={privatePhysicalSite:'crossing',originalShiftProof:shift};
+  dailyProofs.set(day,proof);s.world.minutes=(day+1)*1440;
+  const ctx={actor:get(),body:phys(),workDay:day,site:'crossing',originalShift:shift,originalShiftHash:'shift',dailyActivity:{action:'practice',focus:'soul'},condition:{}};
+  const clock=s.world.minutes,log=JSON.stringify(s.log),energy=status()?.currentEnergy??28,stamina=phys().stamina;
+  const out=owner.afterSoulDaily(s,ctx);A.ok(out);A.equal(s.world.minutes,clock);A.equal(JSON.stringify(s.log),log);
+  A.equal(status().currentEnergy,energy-out.actualReserveSpent);A.equal(phys().stamina,stamina-(out.actualStaminaSpent??0));
+  A.equal(owner.verify(s,get(),'soul'),true);A.equal(owner.afterSoulDaily(s,ctx),null);A.equal(s.rngState,777);return out;
+ }
+ const initial=daily();A.equal(initial.kind,'original-own-soul-perception');A.equal(status().earnedStage,3);
+ tomorrow();A.equal(act(4,'map').independentlyAccepted,true);
+ A.equal(daily('refuse').independentlyAccepted,false);A.equal(status().stages[0].points,0);
+ for(let i=0;i<24&&status().earnedStage<5;i++)daily();
+ A.equal(status().earnedStage,5);A.deepEqual(status().intermediateStages.map(x=>x.name),['Inner Pattern Consolidation','Sanctuary Resonance Integration']);
+ const privateRows=rows().filter(x=>x.source.architectureExercise?.protocol==='source-owned-private-soul-identity-operation-v1');
+ A.ok(privateRows.some(x=>x.source.stage===4&&x.source.kind==='form'&&x.source.check.success));
+ A.ok(privateRows.some(x=>x.source.stage===5&&x.source.kind==='map'&&x.source.accepted));
+ A.ok(privateRows.every(x=>x.source.witness===undefined));
+ const last=privateRows.at(-1),bad=structuredClone(get()),r=bad.originalSoulHigherArchitecture.sessions.find(x=>x.seal===last.seal);r.source.architectureExercise.identityScope.selfOrigin='foreign';r.seal=hash(r.source);A.equal(owner.verify(s,bad,'soul'),false);
+ const blocked=daily();A.equal(blocked.kind,'original-own-soul-perception');A.equal(status().earnedStage,5);
+ tomorrow();A.equal(act(6,'map').independentlyAccepted,true);A.equal(daily().kind,'soul-private-identity-progression');
+ A.equal(status().stages.find(x=>x.stage===6).identity.completed[0],'boundedPresence');
+ A.equal(daily().kind,'original-own-soul-perception');A.equal(status().earnedStage,5);
+ A.equal(JSON.stringify(get().originalSoulLatticeThree),before);
+});
