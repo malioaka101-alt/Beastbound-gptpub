@@ -19,7 +19,8 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   throw Error('One source-authenticated learned basic technique required');
  const charge=d.chargeOperation===undefined?null:require('./meridian-retained-burst').preflight(s,p,d,intent,position.elapsed),
   charging=charge&&charge.mode!=='release',
-  baseAbility=charge?charge.ability:burst?Burst.attackProfile(s):id==='arcane_spark'?require('./arcane-spark').attackProfile(s,id):
+  selected=d.personalVariation===undefined?null:require('./creation-design').tacticalVariationProof(s,d,intent,s.battle.tacticalOpening.source.started),
+  baseAbility=charge?charge.ability:burst?Burst.attackProfile(s):id==='arcane_spark'?(selected?.formula?require('./self-taught-basic-techniques').directKnowledgeProfile(s,id):require('./arcane-spark').attackProfile(s,id)):
   require('./meridian-qi-strike').attackProfile(s,id);
  if(baseAbility.techniqueId!==id||baseAbility.nonlethal!==true||baseAbility.offM!==(burst?magnitude:0)||!prose(baseAbility.source)||
   (id==='arcane_spark'?(baseAbility.manaCost!==2||baseAbility.castingDC!==12||baseAbility.damage!==6):
