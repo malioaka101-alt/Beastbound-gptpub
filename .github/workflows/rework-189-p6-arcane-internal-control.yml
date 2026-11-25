@@ -1,0 +1,31 @@
+name: Beastbound Candidate P6 Arcane Internal Control
+# Focused native checkpoint, no long trajectory duplication or campaign writes.
+on:
+  push:
+    branches:
+      - implementation/189-capability-rework
+    paths:
+      - .github/workflows/rework-189-p6-arcane-internal-control.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  internal-control:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact revision and original independent reserve, control and higher architecture
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --check rules/independent-arcane-structural-control.js
+          node --test tests/rework-189-p6-independent-later-reserve.test.js tests/rework-189-p6-independent-higher-architectures.test.js
