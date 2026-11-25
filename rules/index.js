@@ -287,6 +287,8 @@ function act(s,{system,operation,params={}}={}){
   case 'arcane.formulaRepair':return require('./arcane-spell-grammar').repair(s,params);
   case 'arcane.npcStructuralControl':return require('./independent-original-higher-architectures').controlWork(s,params);
   case 'arcane.npcNetworkOpportunity':return require('./independent-arcane-network-opportunities').record(s,params);
+  case 'arcane.networkResearchReference':return require('../world/arcane-network-research-references').record(s,params);
+  case 'arcane.withdrawNetworkResearchReference':return require('../world/arcane-network-research-references').withdraw(s,params);
   case 'arcane.npcLawOpportunity':return require('./independent-arcane-law-opportunities').record(s,params);
   case 'arcane.lawResearchReference':return require('../world/arcane-law-research-references').record(s,params);
   case 'arcane.withdrawLawResearchReference':return require('../world/arcane-law-research-references').withdraw(s,params);
