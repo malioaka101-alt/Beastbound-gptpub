@@ -31,7 +31,7 @@ function fixture(system,{intelligence=20}={}){
  const deps={'node:crypto':Crypto,'../engine':{...E,advance:(s,min)=>s.world.minutes+=min},'./core':Core,'./build':Build,'./combat':{harm:(_s,c)=>c.wounds[0]++},'./unified':{currentNpcWoundCondition:()=>({})},'./world':{finalizeTime:()=>{}},
  './independent-original-discipline-preparation':{chance:()=>59,candidateUsedDay:p=>Math.max(5,p[key]?.sessions?.findLast(x=>[owner.ORIGIN,'candidate-independent-arcane-structural-control-v1'].includes(x.source.origin))?.source.day??-1)},
  './independent-original-arcane-matrix-three':{ORIGIN:origin,verify:()=>true},'./independent-original-soul-lattice-three':{verify:()=>true},
- './independent-arcane-tissue-source':Tissue,'./arcane-dynamic-architecture':Dynamic,'./arcane-higher-circles':Arcane,'./soul-higher-architecture':Soul,'./higher-architecture-shared-original-law':Law,
+ './independent-arcane-tissue-source':Tissue,'./arcane-dynamic-architecture':Dynamic,'./arcane-higher-circles':Arcane,'./soul-higher-architecture':Soul,'./soul-ethical-applications':require('../rules/soul-ethical-applications'),'./higher-architecture-shared-original-law':Law,
  '../world/simulation':{peek:s=>s.table.realm},'../world/emergent-people':{verify:()=>true},'../world/independent-person-lives':{verifyEntry:()=>true},'../world/person-presence':{resolve:()=>({presence:{hash:'shift'}}),historicalEmergentShift:()=>ctrl.history},'../world/lived-places':{location:()=>({biome:'settlement'})},
  './arcane-architecture-depth':Depth,'./soul-identity-depth':Identity,'./independent-later-reserve-handoff':Night,'./capability-response':R,'./meridian-web-capability':Web,'./independent-candidate-skills':{...Skills,verifySources:(s,p)=>owner.verify(s,p,system)},'../world/independent-original-power-days':{},'./independent-original-basic-techniques':{ORIGIN:'study',rows:()=>[]},'./independent-arcane-external-mana':{ORIGIN:'external'}};
  const dailyProofs=new Map(),offscreen={
@@ -177,6 +177,42 @@ test('Soul ordered self-pattern work cannot substitute foreign identity, skip wi
  A.equal(act(4,'practice').independentlyAccepted,true);tomorrow();tomorrow();A.equal(act(4,'form').formed,true);A.equal(status().intermediateStages[0].name,'Inner Pattern Consolidation');
  const bad=structuredClone(get()),q=bad.originalSoulHigherArchitecture.sessions.find(x=>x.source.candidateResponse?.complete);q.source.candidateResponse.scope.selfOrigin='other';q.seal=hash(q.source);A.equal(owner.verify(s,bad,'soul'),false);
 });
+test('candidate Soul self-applications use exact earned formation, reserve, skill and voluntary withdrawal',()=>{
+ const {s,get,phys,owner,act,tomorrow,status,rows,choose}=fixture('soul',{intelligence:30}),Ethics=require('../rules/soul-ethical-applications');
+ for(let stage=4;stage<=6;stage++){
+  if(stage>4)tomorrow();A.equal(act(stage,'map').independentlyAccepted,true);
+  for(let i=0;i<12&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();A.equal(act(stage,'practice').independentlyAccepted,true);}
+  tomorrow();A.equal(act(stage,'form').formed,true);
+ }
+ const phrase='Actual personal soul response, voluntary self-owned identity and bounded countertest with no external power.';
+ const scope=(phase)=>{const r=status().stages.find(x=>x.stage===phase);return {formationSeal:r.sourceHash,identityScope:r.identity.scope,noOtherIdentityAccess:true,noExternalSoulPower:true};};
+ function witness(origin,phase,details={}){
+  Core.event(s,'story',phrase,{origin,actorId:get().actorId,location:s.world.location,...scope(phase),...details});
+  return {actorId:get().actorId,witnessIndex:s.log.length-1};
+ }
+ function use(kind,args){
+  const before=status().currentEnergy,stock=phys().stamina,clock=s.world.minutes,rng=s.rngState;
+  const result=owner.application(s,args,kind),q=get().originalSoulHigherArchitecture.sessions.at(-1).source;
+  A.equal(q.origin,owner.APPLICATION);A.equal(status().currentEnergy,before-(q.energyBefore-q.energyAfter));
+  A.equal(phys().stamina,stock-(q.staminaBefore-q.staminaAfter));A.equal(s.world.minutes,clock+q.actualMinutes);A.equal(s.rngState,rng);
+  A.equal(owner.verify(s,get(),'soul'),true);return {result,q};
+ }
+ tomorrow();choose('success');let args=witness(Ethics.FIELD,6,{radiusMetres:2,independentCounter:phrase,personalBoundary:phrase,formationSeal:'foreign'}),frozen=JSON.stringify(s);
+ A.throws(()=>owner.application(s,{...args,radius:2},'pulse'));A.equal(JSON.stringify(s),frozen);
+ args=witness(Ethics.FIELD,6,{radiusMetres:2,independentCounter:phrase,personalBoundary:phrase});
+ const pulse=use('pulse',{...args,radius:2});A.equal(pulse.result.completed,true);A.ok(pulse.q.skillAfter);
+ frozen=JSON.stringify(s);A.throws(()=>owner.application(s,{...args,radius:2},'pulse'));A.equal(JSON.stringify(s),frozen);
+ tomorrow();choose('success');Core.event(s,'story',phrase,{actorId:get().actorId});const memoryIndex=s.log.length-1;
+ args=witness(Ethics.MEMORY,5,{memoryHash:hash(s.log[memoryIndex]),personallyWitnessed:true,selfConsent:phrase,privacyBoundary:phrase});
+ const imprint=use('imprint',{...args,id:'personal_imprint',summary:phrase,memoryIndex});A.equal(imprint.result.completed,true);
+ const rng=get().rngState;
+ args=witness(Ethics.REVOKE,5,{imprintId:'personal_imprint',voluntarySelfWithdrawal:true});
+ const revoked=use('revoke',{...args,id:'personal_imprint'});A.equal(revoked.result.completed,true);A.equal(revoked.q.check,null);A.equal(revoked.q.choice,null);A.equal(get().rngState,rng);
+ const forged=structuredClone(get()),bad=forged.originalSoulHigherArchitecture.sessions.find(x=>x.source.origin===owner.APPLICATION&&x.source.kind==='pulse');
+ bad.source.identityScope.selfOrigin='foreign';bad.seal=hash(bad.source);A.equal(owner.verify(s,forged,'soul'),false);
+ console.log('P6 candidate Soul self-owned pulse, imprint and voluntary same-day revocation PASS');
+});
+
 test('Spirit-Thread Tempering reads the historical actual integrated links and safe stop receipt, not mere Phase II title',()=>{
  const thread=row({startMinute:10,actualMinutes:120,accepted:true,completedAfter:true,integratedAfter:true,linksAfter:{mind:2,body:2,resonance:2}});
  const counter=row({startMinute:150,actualMinutes:120,kind:'countertest',accepted:true,check:{success:true},originalThreadSourceHash:thread.seal,formationCountertest:{identityBoundaryStopVerified:true}});
