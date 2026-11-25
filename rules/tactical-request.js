@@ -42,6 +42,7 @@ function revision(s){
   opponentRng:person?.rngState??null,beastAssessment:beast?.combatAssessment??null,beastEnergy:beast?.energy??null,
   companionStates:(s.player.partnerIds||[]).map(id=>({id,individual:s.beasts?.[id]??null,bond:s.table?.bondRecords?.[id]??null})),
   lastSceneEvent:s.log?.at(-1)??null,
+  ...(Object.values(s.table?.creationDesigns?.records||{}).some(x=>x.personalDevelopment?.origin==='candidate-personal-strike-variation-v2')?{personalVariationSources:Object.values(s.table.creationDesigns.records).filter(x=>x.personalDevelopment?.origin==='candidate-personal-strike-variation-v2').map(x=>({id:x.id,sourceHash:x.sourceHash,development:x.personalDevelopment}))}:{}),
   ...(independentQiParticipants.length?{independentQiParticipants}:{}),
   clockCarry:s.table?.tacticalClockCarry??null,lastClosure:s.table?.tacticalEncounterHistory?.at(-1)?.seal??null,
   lastRecovery:s.table?.tacticalWeaponRecoveries?.at(-1)?.seal??null,
