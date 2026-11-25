@@ -5,7 +5,7 @@
 const A=require('node:assert/strict'),E=require('../engine'),P=require('../rules/progress'),
  H=require('../rules/independent-original-human-evolution');
 const phrase='Controlled precommitted viable new anatomy and actual supported capability for a disposable original evolution resolver test.';
-function fixture(candidate,energy=0,hp=12){
+function fixture(candidate,energy=0,hp=12,hidden=false){
  const s=E.newGame({name:'Disposable form continuity',seed:41912,path:'undecided'});
  if(candidate)s.mechanicsVersion=2;
  const b={id:'fox',name:'Test Fox',species:'fenfox',speciesGrade:'Common',individualGrade:'Common',
@@ -14,8 +14,8 @@ function fixture(candidate,energy=0,hp=12){
   location:s.world.location,relationship:'mutual partner'};
  s.beasts.fox=b;s.player.partnerIds=['fox'];
  const ability=name=>({name,effect:'A measured supported form response',cost:'2 Essence',limit:'Requires its actual organ and local supply',source:phrase});
- P.register(s,{beastId:b.id,branchId:'newform',kind:'normal',grade:1,requiredYears:0,potential:5,gradeCeiling:1,
-  documented:true,conditions:[{label:'Actual supported viable anatomical profile',known:true,met:true}],
+ P.register(s,{beastId:b.id,branchId:'newform',kind:hidden?'hidden':'normal',grade:1,requiredYears:0,potential:5,gradeCeiling:1,
+  documented:true,conditions:[{label:'Actual supported viable anatomical profile',known:!hidden,met:!hidden}],
   eventStats:{vigor:20,will:20,basis:phrase},
   formProfile:{species:'fenfox',formName:'New Form',speciesGrade:'Common',individualGrade:'Common',size:'Small',
    anatomy:['Reworked tendon structure','Stable compatible respiratory structure'],magicalOrgans:['Reworked compatible native membrane'],
@@ -34,6 +34,26 @@ for(const energy of [0,7,20]){
 }
 const invalid=fixture(true,0,0),before=JSON.stringify(invalid.s);
 A.throws(()=>execute(invalid),/living current health/);A.equal(JSON.stringify(invalid.s),before);
+// Hidden branch uncertainty never permits a nonviable or actively wounded
+// body to pay catalysts or draw an evolution die. Compare the whole save.
+for(const [change,reason] of [
+ [f=>{f.b.hp=0;},/living current health/],
+ [f=>{f.b.energy=-1;},/current beast energy/],
+ [f=>{f.b.energy=f.b.maxEnergy+1;},/current beast energy/],
+ [f=>{f.s.encounter={beastId:f.b.id};},/during combat/],
+ [f=>{f.s.table.combatants||={};f.s.table.combatants['beast:'+f.b.id]={wounds:[1,0,0],status:'ok'};},/Wounded beast/]
+]){
+ const f=fixture(true,7,12,true);f.s.player.inventory.moss_crystal=1;change(f);
+ const before=JSON.stringify(f.s);
+ A.throws(()=>P.evolutionEvent(f.s,f.r,{source:phrase,beastWilling:true,care:{catalysts:['moss_crystal']}}),reason);
+ A.equal(JSON.stringify(f.s),before);
+}
+// Unknown conditions are still uncertain for a viable, willing beast;
+// the original resolver rolls once, pays the catalyst once and stalls.
+const hidden=fixture(true,7,12,true);hidden.s.player.inventory.moss_crystal=1;
+const hiddenOut=P.evolutionEvent(hidden.s,hidden.r,{source:phrase,beastWilling:true,care:{catalysts:['moss_crystal']}});
+A.equal(hiddenOut.outcome,'stalled');A.equal(hiddenOut.rolls.length,1);
+A.equal(hidden.r.evolved,undefined);A.equal(hidden.b.energy,7);A.equal(hidden.s.player.inventory.moss_crystal,undefined);
 const old=fixture(false,0);execute(old);A.equal(old.b.energy,32);
 A.deepEqual(old.b.techniques,['Old Organ Method','Retained Method','New Method']);
 A.equal(old.b.evolutionHistory[0].formCapabilityProtocol,undefined);
