@@ -53,7 +53,7 @@ function fixture(version=2,advanced=false,domainTrials=false){
  }
  const matrix={verify:matrixVerify,privateStatus:(s,p)=>{if(!matrixVerify(s,p))throw Error('invalid Arcane debit');return {verifiedArcaneCircle:3,currentMana:p.originalArcaneMatrix.manaRemaining,coreStability:100};}};
  Mana=loadOwner('../rules/independent-arcane-external-mana',{'node:crypto':Crypto,'./build':Build,'./rift-boundary-domain':DomainPC,'./independent-original-arcane-matrix-three':matrix});
- applications=loadOwner('../rules/independent-original-rift-anchor-applications',{...deps,'./independent-original-rift-realm-walking':walker,'../world/independent-original-power-days':{opportunityEvidence:ctx=>structuredClone(dailyProofs.get(ctx.workDay)),verifyEvidence:(_s,_p,q)=>q.originalShiftHash===q.offscreenOpportunity.originalShiftProof.hash&&q.originalSceneHash===hash(q.offscreenOpportunity)&&JSON.stringify(q.offscreenOpportunity)===JSON.stringify(dailyProofs.get(q.day))}});
+ applications=loadOwner('../rules/independent-original-rift-anchor-applications',{...deps,'./independent-original-rift-sense-observation':{readingRows:(_s,p)=>structuredClone(p.originalRiftMeasuredSense?.controlledReadings||[])},'./independent-original-rift-realm-walking':walker,'../world/independent-original-power-days':{opportunityEvidence:ctx=>structuredClone(dailyProofs.get(ctx.workDay)),verifyEvidence:(_s,_p,q)=>q.originalShiftHash===q.offscreenOpportunity.originalShiftProof.hash&&q.originalSceneHash===hash(q.offscreenOpportunity)&&JSON.stringify(q.offscreenOpportunity)===JSON.stringify(dailyProofs.get(q.day))}});
  domain=loadOwner('../rules/independent-original-rift-boundary-domain',{...deps,'./rift-boundary-domain':DomainPC,'./independent-original-rift-realm-walking':walker,'./independent-original-rift-local-spatial':owner,'./independent-arcane-external-mana':Mana,'./independent-original-higher-architectures':{usedDay:()=>false}});
  function choose(kind){for(let seed=1;seed<100000;seed++){const z={rngState:seed},c=Core.die(z,100),d=Core.die(z,20);if(kind==='refuse'?c>59:c<=59&&d===(kind==='injury'?1:20)){get().rngState=seed;return;}}throw Error('fixture seed');}
  function witness(kind='fold',from=left,to=right,overrides={}){
@@ -379,6 +379,37 @@ test('Private Rift sensory invention and reuse follow actual practice opportunit
  r.source.precisionComposition.sourceSeal=baseline.seal;r.seal=hash(r.source);A.equal(applications.verify(s,forged),false);
 });
 
+test('Early Rift Sense personal methods use the same application owner and survive actual later Anchor formation',()=>{
+ const {s,get,phys,choose,event,applications,anchor,dailyProofs,shiftFor}=fixture(2,true);
+ // Controlled earlier first reading and later Anchor formation boundary,
+ // just as the existing fixture controls the original formation owner.
+ delete get().originalRiftExteriorAnchor;
+ const reading={seal:'verified-first-reading',minute:6360,end:6372,at:7200,pressure:'contained',phase:'quiet',check:{success:true,degree:'strong'},firstMeasurement:true};
+ get().originalRiftMeasuredSense={successfulReading:{sourceHash:reading.seal,worldMinute:reading.at},controlledReadings:[reading]};
+ get().regionId='riftglass';
+ const use=(kind,properties)=>event(applications.WITNESS,{kind,privateToGM:true,noVaultOrPortal:true,...properties});
+ let before=JSON.stringify(s),args=use('orient');before=JSON.stringify(s);A.throws(()=>applications.orient(s,args),/earned Sense or Anchor/);A.equal(JSON.stringify(s),before);
+ const daily=(phase)=>{const p=get(),day=Math.floor(s.world.minutes/1440)+1,shift=shiftFor(day);
+  s.table.realm.mythic.riftglass_vault.phase=phase;dailyProofs.set(day,{day,sourceRegionId:'riftglass',privatePhysicalSite:'ruins',originalShiftProof:shift});
+  s.world.minutes=(day+1)*1440;choose('success');
+  return applications.afterDaily(s,{actor:p,body:phys(),workDay:day,site:'ruins',originalShift:shift,originalShiftHash:shift.hash,dailyActivity:{action:'practice',focus:'rift'},condition:{}});};
+ A.equal(daily('quiet'),null);
+ const stock=phys().stamina;A.equal(daily('unstable').developed,true);A.equal(phys().stamina,stock-3);
+ const learned=applications.privateStatus(s,get()).learnedPrecision;
+ A.equal(get().originalRiftExteriorAnchor,undefined);A.equal(applications.privateStatus(s,get()).orientationReady,false);
+ A.equal(daily('unstable').activated,true);A.equal(daily('unstable'),null);
+ const early=get().originalRiftMeasuredSense.applications;A.equal(early.length,2);A.equal(early[0].source.senseSeal,reading.seal);A.equal(early[0].source.anchorSeal,null);
+ const formation=structuredClone(anchor),day=Math.floor(s.world.minutes/1440);
+ formation.source.day=day;formation.source.startMinute=day*1440+600;formation.seal=hash(formation.source);
+ get().originalRiftExteriorAnchor={completed:true,attempts:[formation],anchor:{location:'ruins',integrity:80}};
+ s.world.minutes=(day+1)*1440;choose('success');
+ const result=applications.sense(s,use('sense',{precisionComposition:{mode:'use',sourceSeal:learned.originalSourceHash,properties:learned.composition}}));
+ A.equal(result.activated,true);A.equal(get().originalRiftExteriorAnchor.applications.length,1);A.equal(get().originalRiftMeasuredSense.applications.length,2);
+ A.deepEqual(applications.privateStatus(s,get()).learnedPrecision,learned);
+ A.equal(applications.verify(s,get()),true);A.ok(Skills.timeline(get()).usedDisciplineDay(early[0].source.day));
+ const bad=structuredClone(get()),r=bad.originalRiftMeasuredSense.applications[0];r.source.senseSeal='foreign';r.seal=hash(r.source);A.equal(applications.verify(s,bad),false);
+});
+ 
 test('Private retained discipline decisions share one daily slot across Meridian, Soul and Rift without blocking separate witnessed intervals',()=>{
  const p={actorId,originHash:'origin'},day=8,start=day*1440+600,
   make=(origin,kind,minute,identity,offscreen,extra={})=>row({origin,kind,actorId,[identity]:'origin',day,actualMinutes:5,accepted:false,...(identity==='identityOriginHash'?{minute,candidateSkillRank:0}:{startMinute:minute}),...(offscreen?{offscreenOpportunity:{actual:true}}:{}),...extra});

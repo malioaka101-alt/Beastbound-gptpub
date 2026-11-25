@@ -93,6 +93,7 @@ function timeline(p){
  add(p.originalBodyLivingPhysiques?.sessions,'survival','living-physique');
  add(p.originalBodyLivingPhysiques?.expressions,'survival','body-expression');
  add(p.originalRiftMeasuredSense?.attempts,'arcana','sense');
+ add(p.originalRiftMeasuredSense?.applications,'arcana','rift-anchor-application');
  add(p.originalRiftExteriorAnchor?.attempts,'arcana','anchor');
  add(p.originalRiftExteriorAnchor?.applications,'arcana','rift-anchor-application');
  add(p.originalRiftLocalSpatial?.sessions,'arcana','local-rift');

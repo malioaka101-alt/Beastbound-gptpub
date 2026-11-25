@@ -29,6 +29,15 @@ function privateEvidence(s,p,q){
 }
 function normalized(row){const q=row.source;return {seal:row.seal,minute:q.minute,end:q.minute+q.actualMinutes,at:q.sampledMinute??q.minute+q.actualMinutes,pressure:Law.risk(q.pressure),phase:q.pressure.phase,check:q.check,supportSeal:q.supportSeal,comparison:q.comparison,bearingDesign:q.bearingDesign};}
 function initialReadings(s,p){return p.originalRiftMeasuredSense?require('./independent-original-rift-sense-observation').readingRows(s,p):[];}
+// Step I and later Anchor use the same application law and timeline. The
+// first reading remains in its original owner; no migration or extra rank.
+function earlyBase(s,p,prior){
+ const proof=p.originalRiftMeasuredSense?.successfulReading,reading=proof&&prior.find(x=>x.seal===proof.sourceHash&&x.check.success&&x.at===proof.worldMinute);
+ return reading?{seal:reading.seal,end:reading.at,early:true}:null;
+}
+function allRows(p){return [...(p.originalRiftMeasuredSense?.applications||[]),...(p.originalRiftExteriorAnchor?.applications||[])];}
+function currentBase(s,p,prior){return p.originalRiftExteriorAnchor?.completed?base(s,p):earlyBase(s,p,prior);}
+function journal(p,b){return b.early?p.originalRiftMeasuredSense:p.originalRiftExteriorAnchor;}
 const duration=k=>k==='orient'?Law.ORIENTATION_MINUTES:Law.READ_MINUTES,
  cost=k=>k==='orient'?Law.ORIENTATION_STAMINA:Law.STAMINA_COST;
 function support(token,q){return token&&token.completedMinute<=q.minute&&q.minute<=token.completedMinute+Law.ORIENTATION_LIFETIME&&token.sampleHash===q.sampleHash?token.seal:null;}
@@ -70,15 +79,20 @@ function spec(p,q,token,precision=null){
   (precision?.mode==='use'?law.modifierDelta:0),dc:precision?.mode==='develop'?Math.max(dc,law.baseDC):dc,staminaCost:cost(q.kind)+(law?.extraStamina??0)};
 }
 function replay(s,p){
- const rows=p?.originalRiftExteriorAnchor?.applications;
- if(rows===undefined)return {token:null,last:0,readings:[],learned:null};
- const b=base(s,p),body=s.table?.combatants?.['npc_'+p.id],w=Realm.peek(s);
- if(s.mechanicsVersion!==2||!b||!body?.npcOrigin?.seal||!Array.isArray(rows)||!rows.length||rows.length>480)return null;
- const timeline=Skills.timeline(p),seen=new Set(),privateDays=new Set(),readings=[],prior=initialReadings(s,p),orientations=[];let token=null,last=b.end,learned=null;
- for(const row of rows){
-  const q=row?.source,offscreen=q?.offscreenOpportunity!==undefined;
+ const earlyRows=p?.originalRiftMeasuredSense?.applications,laterRows=p?.originalRiftExteriorAnchor?.applications;
+ if(earlyRows===undefined&&laterRows===undefined)return {token:null,last:0,readings:[],learned:null};
+ if([earlyRows,laterRows].some(x=>x!==undefined&&(!Array.isArray(x)||!x.length)))return null;
+ const rows=allRows(p),prior=initialReadings(s,p),early=earlyRows&&earlyBase(s,p,prior),anchor=laterRows||p.originalRiftExteriorAnchor?.completed?base(s,p):null,
+  body=s.table?.combatants?.['npc_'+p.id],w=Realm.peek(s),anchorWin=p.originalRiftExteriorAnchor?.attempts?.find(x=>x.source.completedAfter);
+ if(s.mechanicsVersion!==2||earlyRows&&!early||laterRows&&!anchor||!body?.npcOrigin?.seal||rows.length>480)return null;
+ const timeline=Skills.timeline(p),seen=new Set(),privateDays=new Set(),readings=[],orientations=[];let token=null,last=(early||anchor).end,learned=null;
+ for(const [i,row] of rows.entries()){
+  const q=row?.source,offscreen=q?.offscreenOpportunity!==undefined,isEarly=i<(earlyRows?.length??0),b=isEarly?early:anchor;
+  if(!b||isEarly&&(q?.kind!=='sense'||q.anchorSeal!==null||q.senseSeal!==b.seal||
+   anchorWin&&(q.sampledMinute??q.minute+q.actualMinutes)>anchorWin.source.startMinute)||
+   !isEarly&&(q?.anchorSeal!==b.seal||q?.senseSeal!==undefined)||q?.minute<b.end)return null;
   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||
-   q.foundationSeal!==p.mechanicalFoundation.seal||q.combatSeal!==body.npcOrigin.seal||q.anchorSeal!==b.seal||
+   q.foundationSeal!==p.mechanicalFoundation.seal||q.combatSeal!==body.npcOrigin.seal||
    !['orient','sense'].includes(q.kind)||q.site!=='ruins'||!int(q.minute,last,s.world.minutes)||q.day!==Math.floor(q.minute/1440)||
    q.minute+q.actualMinutes>s.world.minutes||!Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||
    (offscreen?(!privateEvidence(s,p,q)||privateDays.has(q.day)):q.privateProtocol!==undefined||q.sampledMinute!==undefined||!witnessValid(p,q)||q.witnessHash!==hash(q.witness))||
@@ -121,23 +135,23 @@ function work(s,{actorId,witnessIndex,...extra}={},kind){
   s.world.location!=='ruins'||s.world.planeId&&s.world.planeId!=='mortal'||!present?.presence||!Health.currentNpcWoundCondition(s,actorId)||
   body?.npcOrigin?.actorId!==actorId||body.status!=='ok'||body.wounds.some(x=>x!==0)||body.stamina<cost(kind)||s.battle||s.encounter)
   throw Error('Actual present uninjured independent exterior practitioner required');
- const b=base(s,p),state=b&&replay(s,p),timeline=Skills.timeline(p);
- if(!state||minute<b.end||minute<state.last||!Skills.verifySources(s,p)||!timeline.available(minute,minute+duration(kind))||
+ const prior=initialReadings(s,p),b=currentBase(s,p,prior),state=b&&replay(s,p),timeline=Skills.timeline(p);
+ if(!state||b.early&&kind!=='sense'||minute<b.end||minute<state.last||!Skills.verifySources(s,p)||!timeline.available(minute,minute+duration(kind))||
   p.originalRiftRealmJourney&&require('./independent-original-rift-realm-walking').awayDuring(p,minute,minute+duration(kind)))
-  throw Error('Verified earned Anchor and unoccupied mortal-plane interval required');
- const rows=p.originalRiftExteriorAnchor.applications||[],witness=structuredClone(s.log[witnessIndex]),pressure=Law.snapshot(w,day),
+  throw Error('Verified earned Sense or Anchor and unoccupied mortal-plane interval required');
+ const r=journal(p,b),rows=r.applications||[],all=allRows(p),witness=structuredClone(s.log[witnessIndex]),pressure=Law.snapshot(w,day),
  q={origin:ORIGIN,kind,actorId,identityOriginHash:p.originHash,foundationSeal:p.mechanicalFoundation.seal,combatSeal:body.npcOrigin.seal,
- anchorSeal:b.seal,site:'ruins',minute,day,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),pressure,sampleHash:hash(pressure),
+ anchorSeal:b.early?null:b.seal,...(b.early?{senseSeal:b.seal}:{}),site:'ruins',minute,day,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),pressure,sampleHash:hash(pressure),
  candidateSkillRank:timeline.before('arcana',minute).rank,personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),rngBefore:p.rngState,staminaBefore:body.stamina,maxBefore:body.maxStamina,woundsBefore:[...body.wounds]};
- if(rows.length>=480||rows.some(x=>x.source.witnessHash===q.witnessHash)||!witnessValid(p,q))throw Error('Fresh witnessed independent personal spatial use required');
- const precision=precisionPlan(q,[...initialReadings(s,p),...rows.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],state.learned);
+ if(all.length>=480||all.some(x=>x.source.witnessHash===q.witnessHash)||!witnessValid(p,q))throw Error('Fresh witnessed independent personal spatial use required');
+ const precision=precisionPlan(q,[...prior,...all.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],state.learned);
  if(precision===false)throw Error('Actual personally earned Rift sensory composition source and bounded properties required');
  const sp=spec(p,q,state.token,precision);
  if(body.stamina<sp.staminaCost)throw Error('Actual Stamina for this sensory expression required');
  if(precision)q.precisionComposition=precision;
- const request=witness.details?.comparison,plan=request===undefined?null:kind==='sense'?Law.comparisonPlan([...initialReadings(s,p),...rows.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],minute,pressure,request,sp.ref):false;
+ const request=witness.details?.comparison,plan=request===undefined?null:kind==='sense'?Law.comparisonPlan([...prior,...all.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],minute,pressure,request,sp.ref):false;
  if(request!==undefined&&!plan)throw Error('Actual individual comparative reading and distinct local disturbance required');
- const bearingRequest=witness.details?.bearingDesign,bearing=bearingRequest===undefined?null:kind==='orient'?Law.bearingPlan(b,rows.filter(x=>x.source.kind==='orient'&&x.source.accepted).map(normalized),[...initialReadings(s,p),...rows.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],minute,pressure,bearingRequest):false;
+ const bearingRequest=witness.details?.bearingDesign,bearing=bearingRequest===undefined?null:kind==='orient'?Law.bearingPlan(b,all.filter(x=>x.source.kind==='orient'&&x.source.accepted).map(normalized),[...prior,...all.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],minute,pressure,bearingRequest):false;
  if(bearingRequest!==undefined&&!bearing)throw Error('Actual individual integrated bearing and distinct local disturbance required');
  const choice=Core.die(p,100),accepted=choice<=q.chance;
  let check=null;
@@ -149,7 +163,7 @@ function work(s,{actorId,witnessIndex,...extra}={},kind){
  Object.assign(q,{choice,accepted,check,rngAfter:p.rngState,supportSeal:accepted?sp.ref:null,actualMinutes:accepted?duration(kind):5,staminaSpent:accepted?sp.staminaCost:0,staminaAfter:body.stamina,maxAfter:body.maxStamina,woundsAfter:[...body.wounds],observation:accepted&&kind==='sense'?Law.observation(pressure,check.success):null});
  if(plan)Object.assign(q,{comparison:plan,comparisonObservation:accepted?Law.comparisonObservation(plan,check):null});
  if(bearing)q.bearingDesign=bearing;
- rows.push({source:q,seal:hash(q)});p.originalRiftExteriorAnchor.applications=rows;
+ rows.push({source:q,seal:hash(q)});r.applications=rows;
  E.advance(s,q.actualMinutes);World.finalizeTime(s,minute);
  if(!verify(s,p))throw Error('Original independent active Rift application failed replay');
  return {actorId,independentlyAccepted:accepted,success:!!check?.success,elapsedMinutes:q.actualMinutes,privateToGM:true,noVaultOrPortal:true,...(precision?{precisionComposition:precision.properties,developed:precision.mode==='develop'&&!!check?.success,activated:precision.mode==='use'&&accepted,actualStaminaSpent:q.staminaSpent}:{})};
@@ -161,18 +175,23 @@ function afterDaily(s,ctx){
   !body?.npcOrigin?.seal||body.npcOrigin.actorId!==p.actorId||body.status!=='ok'||body.stamina<Law.STAMINA_COST||
   !eq(body.wounds,[0,0,0])||Early.candidateUsedDay(p)>=day||
   p.originalRiftRealmJourney&&require('./independent-original-rift-realm-walking').awayDuring(p,day*1440,(day+1)*1440))return null;
- const b=base(s,p),state=b&&replay(s,p),timeline=Skills.timeline(p);
+ const prior=initialReadings(s,p),b=currentBase(s,p,prior),state=b&&replay(s,p),timeline=Skills.timeline(p);
  if(!state||minute<b.end||minute<state.last||!Skills.verifySources(s,p)||!timeline.available(minute,minute+Law.READ_MINUTES))return null;
- const r=p.originalRiftExteriorAnchor,rows=r.applications||[],Offscreen=require('../world/independent-original-power-days');
- if(rows.length>=480||rows.some(x=>x.source.offscreenOpportunity!==undefined&&x.source.day===day))return null;
+ const r=journal(p,b),rows=r.applications||[],all=allRows(p),Offscreen=require('../world/independent-original-power-days');
+ if(all.length>=480||all.some(x=>x.source.offscreenOpportunity!==undefined&&x.source.day===day))return null;
  const x=Offscreen.opportunityEvidence(ctx,'rift'),h=hash(x),pressure=Law.snapshot(w,day+1),rng={rngState:p.rngState};
  const q={origin:ORIGIN,system:'rift',privateProtocol:2,kind:'sense',actorId:p.actorId,identityOriginHash:p.originHash,
-  foundationSeal:p.mechanicalFoundation.seal,combatSeal:body.npcOrigin.seal,anchorSeal:b.seal,site:'ruins',minute,day,
+  foundationSeal:p.mechanicalFoundation.seal,combatSeal:body.npcOrigin.seal,anchorSeal:b.early?null:b.seal,...(b.early?{senseSeal:b.seal}:{}),site:'ruins',minute,day,
   shift:structuredClone(ctx.originalShift),offscreenOpportunity:x,originalShiftHash:ctx.originalShiftHash,originalSceneHash:h,witnessHash:h,
   sampledMinute:s.world.minutes,pressure,sampleHash:hash(pressure),candidateSkillRank:timeline.before('arcana',minute).rank,
   personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),rngBefore:p.rngState,staminaBefore:body.stamina,maxBefore:body.maxStamina,woundsBefore:[...body.wounds]};
- if(rows.some(v=>v.source.witnessHash===h)||!privateEvidence(s,p,q))return null;
- const precision=precisionPlan(q,[...initialReadings(s,p),...rows.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],state.learned);
+ if(all.some(v=>v.source.witnessHash===h)||!privateEvidence(s,p,q))return null;
+ const precision=precisionPlan(q,[...prior,...all.filter(x=>x.source.kind==='sense'&&x.source.accepted).map(normalized)],state.learned);
+ // Before Anchor formation, only a distinct precision opportunity diverts
+ // a practice day. Repeated attempts in the same disturbance return to
+ // ordinary structural practice instead of starving Anchor development.
+ if(b.early&&(!precision||rows.some(x=>x.source.precisionComposition?.mode===precision.mode&&
+  x.source.pressure.phase===pressure.phase&&Law.risk(x.source.pressure)===Law.risk(pressure))))return null;
  if(precision)q.precisionComposition=precision;
  const sp=spec(p,q,state.token,precision),choice=Core.die(rng,100),accepted=choice<=q.chance,
   check=accepted?Core.resolvedCheck(Core.die(rng,20),sp.modifier,sp.dc,false):null,spent=accepted?sp.staminaCost:0,
@@ -192,7 +211,7 @@ function privateStatus(s,p){
  const state=replay(s,p);if(!state)throw Error('Independent active Rift evidence altered');
  const now=s.world.minutes,token=state.token;
  let ready=false;try{ready=!!support(token,{minute:now,sampleHash:hash(Law.snapshot(Realm.peek(s),Math.floor(now/1440)))})&&!(p.originalRiftRealmJourney&&require('./independent-original-rift-realm-walking').awayAt(p,now));}catch{}
- const all=p.originalRiftExteriorAnchor?.applications||[],rows=[...initialReadings(s,p),...all.filter(x=>x.source.kind==='sense'&&x.source.accepted&&x.source.check).map(normalized)],b=base(s,p);
+ const all=allRows(p),rows=[...initialReadings(s,p),...all.filter(x=>x.source.kind==='sense'&&x.source.accepted&&x.source.check).map(normalized)],b=base(s,p);
  const orientations=all.filter(x=>x.source.kind==='orient'&&x.source.accepted&&x.source.check).map(normalized);
  return {privateToGM:true,orientationReady:ready,completedReadings:state.readings,...(state.learned?{learnedPrecision:state.learned}:{}),scopedMastery:[...Law.readingMastery(rows,now),...Law.anchorMastery(b,orientations,rows,now)],noVaultOrPortal:true};
 }

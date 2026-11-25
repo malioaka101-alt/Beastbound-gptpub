@@ -139,7 +139,7 @@ function privateStatus(s,p){
   originalExteriorSenseMeasured:!!p.originalRiftMeasuredSense?.successfulReading,
   originalReading:p.originalRiftMeasuredSense?.successfulReading?
    structuredClone(p.originalRiftMeasuredSense.successfulReading):null,
-  ...(s.mechanicsVersion===2?{scopedMastery:Law.readingMastery(readingRows(s,p),s.world.minutes)}:{}),
+  ...(s.mechanicsVersion===2?(p.originalRiftMeasuredSense?.applications?{scopedMastery:require('./independent-original-rift-anchor-applications').privateStatus(s,p).scopedMastery.filter(x=>x.scope.stage===1),activeApplications:require('./independent-original-rift-anchor-applications').privateStatus(s,p)}:{scopedMastery:Law.readingMastery(readingRows(s,p),s.world.minutes)}):{}),
   noSpatialAnchorFoldOrVaultAccess:true};
 }
 function afterDaily(s,ctx){
