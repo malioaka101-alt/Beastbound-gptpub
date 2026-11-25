@@ -65,6 +65,32 @@ function applyPocket(bag,stock,item,m){
 // a second stock account. The form is learned before the page is written.
 const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const playerId=s=>s.player?.capabilityProfile?.grouped?.source?.actorId;
+// Same single-author journal shape, but the real player bag remains the
+// source of all stackable material. No NPC stock or second PC inventory.
+function playerAuthor(s){
+ const src=s.player?.capabilityProfile?.grouped?.source;
+ if(s.mechanicsVersion!==2||!src||typeof src.actorId!=='string'||!src.actorId.startsWith('player:'))return null;
+ require('./character').candidatePhenotype(s);
+ return {actorId:src.actorId,originHash:src.individualOriginHash,name:s.player.name,
+  originalMaterialCustody:s.player.originalMaterialCustody,playerAuthor:true};
+}
+function authorIdentity(s,id){
+ return id===playerId(s)?playerAuthor(s):manuscriptPerson(s,id);
+}
+function playerLearnedManuscript(s,id,mode,minute,seal,designId){
+ if(mode===null){
+  if(designId!==undefined)return null;
+  const known=id==='qi_strike'?require('./meridian-qi-strike').candidateLearned(s):
+   require('./self-taught-basic-techniques').directLearned(s,id);
+  return known?.attemptSeal===seal&&int(known.learnedAtMinute,0,minute)?
+   {originalSourceHash:seal,learnedAtMinute:known.learnedAtMinute}:null;
+ }
+ if(typeof designId!=='string'||id!=='arcane_spark')return null;
+ const known=require('./creation-design').earnedPersonal(s,designId),v=known.candidateVariation;
+ return known.system==='arcane'&&known.earnedVariation===true&&known.signatureMode===mode&&
+  v?.sourceSeal===seal&&int(v.learnedAtMinute,0,minute)?
+  {originalSourceHash:seal,learnedAtMinute:v.learnedAtMinute}:null;
+}
 function learnedManuscript(s,p,id,mode,minute,seal,historical=false){
  const Study=require('./independent-original-basic-techniques');
  if(historical){
@@ -79,18 +105,22 @@ function learnedManuscript(s,p,id,mode,minute,seal,historical=false){
  return known&&known.originalSourceHash===seal&&int(known.learnedAtMinute,0,minute)?known:null;
 }
 function manuscriptWrite(s,p,q,historical=false){
- const d=q.witness.details,body=s.table?.combatants?.['npc_'+p.id];
+ const d=q.witness.details,body=s.table?.combatants?.[p.playerAuthor?'player':'npc_'+p.id];
  if(s.mechanicsVersion!==2||d.origin!==MANUSCRIPT_WRITE||d.decision!=='accepted'||
   !['arcane_spark','arcane_ward','qi_strike'].includes(d.techniqueId)||
   ![null,'precision','impact','economy'].includes(d.variationMode??null)||
   !prose(d.actualWrittenPage)||!prose(d.actualToolsAndReed)||!prose(d.independentAuthorReply)||
   d.ownMethodAndVoluntaryWriting!==true||d.noActivePowerOrAutomaticLearning!==true||
   !eq(q.items,{marsh_reed:1})||q.finishedMinute!==q.minute+MANUSCRIPT_MINUTES||
-  q.finishedMinute>s.world.minutes||!body?.npcOrigin||body.npcOrigin.seal!==q.bodySeal||
+  q.finishedMinute>s.world.minutes||
   !int(q.staminaBefore,1,100000)||q.staminaAfter!==q.staminaBefore-1||
-  !Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||
-  !Presence.historicalEmergentShift(p,q.shift,q.site,q.finishedMinute))return null;
- const known=learnedManuscript(s,p,d.techniqueId,d.variationMode??null,q.minute,d.learnedSourceHash,historical);
+  (p.playerAuthor?(!body||q.bodySeal!==p.originHash||!E.LOCATIONS[q.site]||
+   !int(q.playerBefore,1,100000)||q.playerAfter!==q.playerBefore-1):
+   (!body?.npcOrigin||body.npcOrigin.seal!==q.bodySeal||
+    !Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||
+    !Presence.historicalEmergentShift(p,q.shift,q.site,q.finishedMinute))))return null;
+ const known=p.playerAuthor?playerLearnedManuscript(s,d.techniqueId,d.variationMode??null,q.minute,d.learnedSourceHash,d.designId):
+  learnedManuscript(s,p,d.techniqueId,d.variationMode??null,q.minute,d.learnedSourceHash,historical);
  if(!known)return null;
  const id='technique_manuscript_'+hash({actorId:p.actorId,witnessHash:q.witnessHash}).slice(0,24);
  if(q.manuscriptId!==id)return null;
@@ -153,7 +183,7 @@ function replay(s,p,asOf=s.world.minutes,historicalStudy=false){
  const r=p?.originalMaterialCustody;
  if(r===undefined)return {bag:{},pockets:Object.create(null),manuscripts:{}};
  const w=Realm.peek(s);
- if(!w||!People.verify(w,p)||r.origin!==ORIGIN||!Array.isArray(r.rows)||
+ if(!w||(!p.playerAuthor&&!People.verify(w,p))||r.origin!==ORIGIN||!Array.isArray(r.rows)||
   !r.rows.length||r.rows.length>960)return null;
  const bag={},pockets=Object.create(null),manuscripts={},used=new Set(),offerDays=new Set();let last=0;
  if(!int(asOf,0,s.world.minutes))return null;
@@ -171,6 +201,7 @@ function replay(s,p,asOf=s.world.minutes,historicalStudy=false){
     q.witness.details?.actorId!==p.actorId||q.witness.details.location!==q.site||q.witnessHash!==hash(q.witness):
     !witnessValid(q,p))||used.has(q.witnessHash)||
    !eq(q.before,bag)||(q.kind==='manuscript-transfer'?!eq(q.items,{}):!entries(q.items)))return null;
+  if(p.playerAuthor&&!['manuscript-write','manuscript-transfer'].includes(q.kind))return null;
   if(q.kind==='offer'){
    const d=q.witness.details,sh=q.shift,rng={rngState:q.rngBefore},
     offerKey=q.day+'|'+Object.keys(q.items).join('|');
@@ -211,8 +242,8 @@ function replay(s,p,asOf=s.world.minutes,historicalStudy=false){
    last=q.minute;
   }else if(q.kind==='manuscript-write'){
    const asset=manuscriptWrite(s,p,q,historicalStudy),left=stockCount(bag,'marsh_reed')-1;
-   if(!asset||left<0||manuscripts[asset.id])return null;
-   if(left)bag.marsh_reed=left;else delete bag.marsh_reed;
+   if(!asset||(!p.playerAuthor&&left<0)||manuscripts[asset.id])return null;
+   if(!p.playerAuthor){if(left)bag.marsh_reed=left;else delete bag.marsh_reed;}
    manuscripts[asset.id]=asset;last=q.finishedMinute;
   }else if(q.kind==='manuscript-transfer'){
    const asset=manuscriptTransfer(s,p,q,manuscripts[q.manuscriptId]);
@@ -358,28 +389,30 @@ function pocketTransferProof(s,p,seal,pocketSeal,witnessHash,minute){
 // handoff require no second consent check or new magical progression roll.
 function manuscriptAction(s,{actorId,witnessIndex,...extra}={}){
  return Core.atomic(s,t=>{
-  const w=Realm.peek(t),p=typeof actorId==='string'&&/^emergent:person_[0-9]+$/.test(actorId)?w?.emergentPeople?.people?.[actorId.slice(9)]:null,
+  const w=Realm.peek(t),p=authorIdentity(t,actorId),
    minute=t.world.minutes,day=Math.floor(minute/1440),site=t.world.location,
    witness=Number.isInteger(witnessIndex)?structuredClone(t.log?.[witnessIndex]):null,d=witness?.details,
-   present=p&&Presence.resolve(w,actorId,site,day,minute%1440),shift=present?.presence,
-   pc=playerId(t),body=p&&t.table?.combatants?.['npc_'+p.id];
+   present=p&&!p.playerAuthor&&Presence.resolve(w,actorId,site,day,minute%1440),shift=present?.presence,
+   pc=playerId(t),body=p&&t.table?.combatants?.[p.playerAuthor?'player':'npc_'+p.id];
   const isWrite=d?.origin===MANUSCRIPT_WRITE;
-  if(t.mechanicsVersion!==2||Object.keys(extra).length||!p||!pc||!People.verify(w,p)||
+  if(t.mechanicsVersion!==2||Object.keys(extra).length||!p||!pc||(!p.playerAuthor&&!People.verify(w,p))||
    t.battle||t.encounter||t.table?.activeTacticalPursuit||t.table?.combatants?.player?.status!=='ok'||
    ![MANUSCRIPT_WRITE,MANUSCRIPT_TRANSFER].includes(d?.origin)||
    witness.type!=='story'||witness.day!==day+1||witness.time!==E.clock({world:{minutes:minute}})||
    d.actorId!==actorId||d.location!==site||
-   (isWrite&&(p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||!shift||
-    !t.chatRuntime?.scene?.includes(p.name)||p.fatigue>85||
-    U.currentNpcWoundCondition(t,actorId)?.workAndOrdinaryPracticeBlocked||
-    !witnessValid({witness,witnessHash:hash(witness),day,minute,site},p))))
+   (isWrite&&(!witnessValid({witness,witnessHash:hash(witness),day,minute,site},p)||
+    (p.playerAuthor?(!body||body.status!=='ok'||body.wounds?.some(n=>n>0)||
+     t.player.conditions?.length||t.player.stamina!==body.stamina):
+     (p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||!shift||
+      !t.chatRuntime?.scene?.includes(p.name)||p.fatigue>85||
+      U.currentNpcWoundCondition(t,actorId)?.workAndOrdinaryPracticeBlocked)))))
    throw Error('Actual current consenting manuscript author or owner and physical scene required');
   const prev=snapshot(t,p),r=p.originalMaterialCustody||{origin:ORIGIN,rows:[]},
    witnessHash=hash(witness),prior=r.rows.at(-1)?.source,before=prev.bag,after=structuredClone(before),
    writing=d.origin===MANUSCRIPT_WRITE,elapsed=writing?MANUSCRIPT_MINUTES:TRANSFER_MINUTES;
   if(r.rows.length>=960||r.rows.some(x=>x.source.witnessHash===witnessHash)||
    minute<(prior?.finishedMinute??(prior?.kind==='offer'||prior?.kind==='pocket-transfer'?prior.minute+5:prior?.minute??0))||
-   (writing&&!Presence.historicalEmergentShift(p,shift,site,minute+elapsed)))
+   (writing&&!p.playerAuthor&&!Presence.historicalEmergentShift(p,shift,site,minute+elapsed)))
    throw Error('Fresh original manuscript operation within actual availability required');
   const assetBefore=writing?null:prev.manuscripts[d.manuscriptId];
   if(!writing&&(!assetBefore||assetBefore.ownerId!==d.fromId))
@@ -387,20 +420,26 @@ function manuscriptAction(s,{actorId,witnessIndex,...extra}={}){
   const participants=writing?null:liveTransferPeople(t,d,witness,minute,site);
   if(d.decision==='declined')return {accepted:false,transferred:false,created:false,noAutomaticLearning:true};
   const q={origin:ORIGIN,kind:writing?'manuscript-write':'manuscript-transfer',actorId,identityOriginHash:p.originHash,
-   day,minute,site,witness,witnessHash,...(writing?{shift:structuredClone(shift)}:{participants}),items:writing?{marsh_reed:1}:{},before,after,finishedMinute:minute+elapsed};
+   day,minute,site,witness,witnessHash,...(writing?(p.playerAuthor?{}:{shift:structuredClone(shift)}):{participants}),items:writing?{marsh_reed:1}:{},before,after,finishedMinute:minute+elapsed};
   if(writing){
-   if(stockCount(before,'marsh_reed')<1||!body?.npcOrigin||body.status!=='ok'||!int(body.stamina,1,100000))
+   if((!p.playerAuthor&&(stockCount(before,'marsh_reed')<1||!body?.npcOrigin))||!body||body.status!=='ok'||!int(body.stamina,1,100000))
     throw Error('Actual author-owned reed and sufficient bodily energy required');
-   if(--after.marsh_reed===0)delete after.marsh_reed;
+   if(p.playerAuthor){
+    const plan=U.planItems(t,{marsh_reed:-1});q.playerBefore=plan.entries[0].before;q.playerAfter=plan.entries[0].after;
+    U.applyItems(t,plan);
+   }else if(--after.marsh_reed===0)delete after.marsh_reed;
    q.manuscriptId='technique_manuscript_'+hash({actorId,witnessHash}).slice(0,24);
-   q.bodySeal=body.npcOrigin.seal;q.staminaBefore=body.stamina;q.staminaAfter=body.stamina-1;
-   body.stamina=q.staminaAfter;
+   q.bodySeal=p.playerAuthor?p.originHash:body.npcOrigin.seal;q.staminaBefore=body.stamina;q.staminaAfter=body.stamina-1;
+   body.stamina=q.staminaAfter;if(p.playerAuthor)t.player.stamina=body.stamina;
   }else{
    q.manuscriptId=assetBefore.id;q.originalCreationSeal=assetBefore.creationSeal;
   }
-  r.rows.push({source:q,seal:hash(q)});p.originalMaterialCustody=r;
+  r.rows.push({source:q,seal:hash(q)});
+  if(p.playerAuthor)t.player.originalMaterialCustody=r;else p.originalMaterialCustody=r;
+  // Validate the completed inscription before any world tick can consult
+  // the new custody record. The actual clock is advanced exactly once.
   E.advance(t,elapsed);World.finalizeTime(t,minute);
-  const actual=Realm.peek(t)?.emergentPeople?.people?.[p.id],verified=actual&&replay(t,actual),asset=verified?.manuscripts[q.manuscriptId];
+  const actual=authorIdentity(t,actorId),verified=actual&&replay(t,actual),asset=verified?.manuscripts[q.manuscriptId];
   if(!asset)throw Error('Original manuscript ownership or learned source failed replay');
   const owned=asset.ownerId===pc;
   Core.event(t,'story',writing?p.name+' completes one physical written technique page.':'The present owners complete the agreed physical manuscript handoff.',
@@ -419,7 +458,10 @@ function manuscriptGuidance(s,id,mode,minute,reply){
   d.techniqueId!==id||(d.variationMode??null)!==(mode??null)||
   !prose(reply.text)||!prose(d.actualReading)||d.noAutomaticLearningOrRedistribution!==true)
   throw Error('Actual owned manuscript reading of the exact method required');
- const a=replay(s,p,minute)?.manuscripts[d.manuscriptId];
+ const early= p.originalMaterialCustody?.rows?.find(x=>x.source.kind==='manuscript-write'&&x.source.manuscriptId===d.manuscriptId)?.source?.witness?.details?.learnedSourceHash;
+ const prefix=early&&require('./independent-original-basic-techniques').rows(p,'early').some(x=>x.seal===early)?
+  replay(s,p,minute,true):null;
+ const a=(prefix||replay(s,p,minute))?.manuscripts[d.manuscriptId];
  if(!a||a.ownerId!==pc||!a.lastTransferSeal||a.techniqueId!==id||a.variationMode!==(mode??null)||
   a.creationSeal!==d.originalCreationSeal)
   throw Error('The actual manuscript was not owned by this learner at the reading');
@@ -431,7 +473,7 @@ function manuscriptGuidance(s,id,mode,minute,reply){
 // Internal possession lookup for later independent study; no public
 // inventory or private recipient knowledge is disclosed by this helper.
 function ownedManuscript(s,authorId,ownerId,id,minute=s.world.minutes){
- const author=manuscriptPerson(s,authorId);
+ const author=authorIdentity(s,authorId);
  if(!author||ownerId!==playerId(s)&&!manuscriptPerson(s,ownerId))return null;
  const a=replay(s,author,minute)?.manuscripts[id];
  return a?.ownerId===ownerId?structuredClone(a):null;
@@ -441,9 +483,11 @@ function ownedManuscript(s,authorId,ownerId,id,minute=s.world.minutes){
 // filter by a real earlier transfer to this learner, then replay its owner.
 function independentStudyGuidance(s,p,id,mode,minute,claimed){
  if(s.mechanicsVersion!==2||!int(minute,0,s.world.minutes)||!p?.actorId)return null;
- if(claimed!==undefined&&(!claimed||typeof claimed.authorId!=='string'||!/^emergent:person_[0-9]+$/.test(claimed.authorId)))return null;
+ if(claimed!==undefined&&(!claimed||typeof claimed.authorId!=='string'||
+  (claimed.authorId!==playerId(s)&&!/^emergent:person_[0-9]+$/.test(claimed.authorId))))return null;
  const people=Realm.peek(s)?.emergentPeople?.people||{};
- const authors=claimed?[people[claimed.authorId.slice(9)]]:Object.values(people);
+ const authors=claimed?[authorIdentity(s,claimed.authorId)]:[
+  ...Object.values(people),...(s.player.originalMaterialCustody?[playerAuthor(s)]:[])];
  for(const author of authors){
   if(!author||author.actorId===p.actorId||!author.originalMaterialCustody?.rows)continue;
   const rows=author.originalMaterialCustody.rows;
@@ -465,13 +509,14 @@ function independentStudyGuidance(s,p,id,mode,minute,claimed){
  return null;
 }
 function manuscriptStatus(s,{authorId,...extra}={}){
- if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof authorId!=='string'||!/^emergent:person_[0-9]+$/.test(authorId))
+ if(s.mechanicsVersion!==2||Object.keys(extra).length||typeof authorId!=='string'||
+  (authorId!==playerId(s)&&!/^emergent:person_[0-9]+$/.test(authorId)))
   throw Error('An original witnessed manuscript author identity is required');
- const p=Realm.peek(s)?.emergentPeople?.people?.[authorId.slice(9)],pc=playerId(s);
+ const p=authorIdentity(s,authorId),pc=playerId(s);
  if(!p||!pc)return {ownedManuscripts:[]};
  const actual=replay(s,p);
  if(!actual)throw Error('Original manuscript custody source altered');
- return {ownedManuscripts:Object.values(actual.manuscripts).filter(x=>x.ownerId===pc&&x.lastTransferSeal)
+ return {ownedManuscripts:Object.values(actual.manuscripts).filter(x=>x.ownerId===pc&&(p.playerAuthor||x.lastTransferSeal))
   .map(x=>({id:x.id,authorId,authorName:x.authorName,techniqueId:x.techniqueId,variationMode:x.variationMode,
    page:x.page,creationSeal:x.creationSeal,noAutomaticLearning:true}))};
 }

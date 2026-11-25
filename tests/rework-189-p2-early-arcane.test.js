@@ -348,7 +348,35 @@ let candidateSparkVariant=null,candidateSparkEconomy=null;
   const forged=structuredClone(z),receipt=forged.table.creationDesigns.records[d.id].personalDevelopment.attempts[0];receipt.source.energyAfter++;receipt.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(receipt.source)).digest('hex');
   A.throws(()=>Design.earnedPersonal(forged,d.id),/evidence altered/);
   if(mode==='precision')candidateSparkVariant={state:z,id:d.id,seal:learnedVariation.candidateVariation.sourceSeal};
-  if(mode==='economy')candidateSparkEconomy={state:z,id:d.id,seal:learnedVariation.candidateVariation.sourceSeal};
+  if(mode==='economy'){
+   candidateSparkEconomy={state:z,id:d.id,seal:learnedVariation.candidateVariation.sourceSeal};
+   // Native player creation, actual earned design, finite existing reed
+   // inventory, same single physical manuscript owner; no other roll.
+   const pageState=structuredClone(z),M=require('../rules/independent-material-custody'),
+    actorId=pageState.player.capabilityProfile.grouped.source.actorId;
+   const write=(seal,designId=d.id)=>{C.event(pageState,'story',pageState.player.name+' inscribes the actual learned formula with a reed leaf and incision tool.',{
+    origin:M.MANUSCRIPT_WRITE,actorId,location:pageState.world.location,decision:'accepted',techniqueId:'arcane_spark',variationMode:'economy',
+    designId,learnedSourceHash:seal,actualWrittenPage:phrase,actualToolsAndReed:phrase,independentAuthorReply:phrase,
+    ownMethodAndVoluntaryWriting:true,noActivePowerOrAutomaticLearning:true});return {actorId,witnessIndex:pageState.log.length-1};};
+   pageState.player.inventory.marsh_reed=0;
+   let args=write(learnedVariation.candidateVariation.sourceSeal),frozen=JSON.stringify(pageState);
+   A.throws(()=>M.manuscriptAction(pageState,args),/Insufficient genuinely owned marsh_reed/);A.equal(JSON.stringify(pageState),frozen);
+   pageState.player.inventory.marsh_reed=1;
+   args=write('false-learned-seal');frozen=JSON.stringify(pageState);
+   A.throws(()=>M.manuscriptAction(pageState,args),/learned source failed replay/);A.equal(JSON.stringify(pageState),frozen);
+   args=write(learnedVariation.candidateVariation.sourceSeal);
+   const start=pageState.world.minutes,rng=pageState.rngState,energy=pageState.player.mana,stamina=pageState.player.stamina;
+   const made=M.manuscriptAction(pageState,args);A.equal(made.created,true);A.equal(made.playerNowOwns,true);
+   A.equal(pageState.world.minutes,start+30);A.equal(pageState.player.inventory.marsh_reed??0,0);
+   A.equal(pageState.player.mana,energy);A.equal(pageState.player.stamina,stamina-1);A.equal(pageState.rngState,rng);
+   const owned=M.manuscriptStatus(pageState,{authorId:actorId}).ownedManuscripts;
+   A.equal(owned.length,1);A.equal(owned[0].id,made.manuscriptId);A.equal(owned[0].variationMode,'economy');
+   A.equal(M.ownedManuscript(pageState,actorId,actorId,made.manuscriptId).learnedSourceHash,learnedVariation.candidateVariation.sourceSeal);
+   A.equal(M.manuscriptStatus(JSON.parse(JSON.stringify(pageState)),{authorId:actorId}).ownedManuscripts[0].creationSeal,owned[0].creationSeal);
+   const forgedPage=structuredClone(pageState),bad=forgedPage.player.originalMaterialCustody.rows[0];
+   bad.source.playerAfter=1;bad.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(bad.source)).digest('hex');
+   A.throws(()=>M.manuscriptStatus(forgedPage,{authorId:actorId}),/custody source altered/);
+  }
   return learnedVariation.candidateVariation.law;};
  const precision=make('precision'),impact=make('impact'),economy=make('economy');A.equal(precision.modifierDelta,1);A.equal(precision.damageDelta,0);A.equal(impact.modifierDelta,0);A.equal(impact.damageDelta,1);
  A.equal(economy.formula.mana,1);A.equal(economy.formula.castingDC,11);A.equal(economy.damageDelta,-2);A.equal(economy.extraStamina,0);
