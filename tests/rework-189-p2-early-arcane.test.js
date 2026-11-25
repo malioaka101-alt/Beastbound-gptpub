@@ -325,7 +325,30 @@ A.equal(Object.keys(s.table.arcaneTechniques||{}).length,0,'no learned spell by 
   const fake=structuredClone(x),row=fake.table.selfTaughtBasic.candidateAttempts.at(-1);row.source.manaAfter++;row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
   A.throws(()=>owner[profile](fake,id),/history altered/);
  }
- console.log('Actual native First Circle direct Spark and Ward acquisition uses original costs and one check');
+ // The very same genuinely earned First Circle and learned Spark now
+ // support different personal modifications without a Third Circle or
+ // fixed progress track. Do not claim candidate tactical execution yet.
+ const Design=require('../rules/creation-design'),learned=Self.directLearned(x,'arcane_spark');
+ const make=(mode)=>{const z=structuredClone(x);z.player.stamina=z.player.maxStamina;z.table.combatants.player.stamina=z.player.stamina;z.player.mana=Math.max(5,z.player.mana);
+  const d=Design.draft(z,{title:'Personal '+mode+' Spark',purpose:'Modify the actual learned close-range Spark through personal bounded experimentation.',medium:'technique',system:'arcane',function:'strike',magnitude:0,range:'close',area:'single',duration:'instant',novelty:'variant',target:mode});
+  const record=z.table.creationDesigns.records[d.id];
+  const observe=(mode)=>{C.event(z,'story',phrase,{origin:Design.VARIANT_WITNESS,actorId:z.player.capabilityProfile.grouped.source.actorId,location:z.world.location,designId:d.id,designSourceHash:record.sourceHash,learnedSeal:learned.attemptSeal,mode,noLivingTargetOrDamage:true,controlledReturn:true,noSecondTechnique:true,actualModification:phrase,actualCountertest:phrase,actualFailureLimit:phrase});
+   return {id:d.id,witnessIndex:z.log.length-1,minutes:15,approach:'Test the altered strike on a harmless isolated formula and its controlled return.'};};
+  const wrong=observe(mode==='precision'?'impact':'precision'),unchanged=JSON.stringify(z);A.throws(()=>Design.developPersonal(z,wrong),/Current safe/);A.equal(JSON.stringify(z),unchanged);
+  const args=observe(mode);for(let seed=1;seed<100000;seed++){const rng={rngState:seed};if(C.die(rng)===20){z.rngState=seed;break;}}
+  const minute=z.world.minutes,energy=z.player.mana,sta=z.player.stamina,rng={rngState:z.rngState};C.die(rng);
+  const result=Design.developPersonal(z,args);A.equal(result.developed,true);A.equal(result.noProgressTrack,true);A.equal(result.tacticalExecutionAvailable,false);
+  A.equal(z.world.minutes,minute+15);A.equal(z.player.mana,energy-3);A.equal(z.player.stamina,sta-1);A.equal(z.rngState,rng.rngState);A.equal(z.player.arcane.circles,1);
+  const learnedVariation=Design.earnedPersonal(z,d.id);A.equal(learnedVariation.signatureMode,mode);A.equal(learnedVariation.candidateVariation.learnedSeal,learned.attemptSeal);
+  A.equal(Design.personalStatus(z,{id:d.id}).expressions[0].completed,true);
+  A.equal(Design.status(z,{id:d.id}).designs[0].personalExpression.completed,true);
+  const frozen=JSON.stringify(z);A.throws(()=>Design.developPersonal(z,args),/Current safe/);A.equal(JSON.stringify(z),frozen);
+  A.throws(()=>Design.combatPersonal(z,d.id,'cast',Spark.attackProfile(z,'arcane_spark')),/does not match/);
+  const forged=structuredClone(z),receipt=forged.table.creationDesigns.records[d.id].personalDevelopment.attempts[0];receipt.source.energyAfter++;receipt.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(receipt.source)).digest('hex');
+  A.throws(()=>Design.earnedPersonal(forged,d.id),/evidence altered/);
+  return learnedVariation.candidateVariation.law;};
+ const precision=make('precision'),impact=make('impact');A.equal(precision.modifierDelta,1);A.equal(precision.damageDelta,0);A.equal(impact.modifierDelta,0);A.equal(impact.damageDelta,1);
+ console.log('Actual native First Circle direct Spark and Ward acquisition and bounded personal modifications use original costs and one check');
 }
 const Physical=require('../rules/physical-capability');
 const originalCircleCombat=structuredClone(s);
