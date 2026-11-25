@@ -86,7 +86,7 @@ const controlRows=history=>history.filter(x=>x.source.origin===ORIGIN&&x.source.
 // bounded load variations, intentional internal interruption/restart and
 // integrated role exercises; only the original resolved check demonstrates
 // performance. No environmental shift, outside witness or invented design.
-const INTERNAL_PROTOCOL='internal-variation-v2',HIGHER_PROTOCOL='earned-internal-architecture-v3',SOURCE_PROTOCOL='earned-local-and-tissue-v4',ISOLATED_PROTOCOL='earned-isolated-rehearsal-v5',CONNECTED_PROTOCOL='authorised-connected-basic-v6',VARIED_PROTOCOL='authorised-connected-variation-v7',INTEGRATED_PROTOCOL='authorised-connected-adaptation-integration-v8';
+const INTERNAL_PROTOCOL='internal-variation-v2',HIGHER_PROTOCOL='earned-internal-architecture-v3',SOURCE_PROTOCOL='earned-local-and-tissue-v4',ISOLATED_PROTOCOL='earned-isolated-rehearsal-v5',CONNECTED_PROTOCOL='authorised-connected-basic-v6',VARIED_PROTOCOL='authorised-connected-variation-v7',INTEGRATED_PROTOCOL='authorised-connected-adaptation-integration-v8',INNOVATION_PROTOCOL='authorised-connected-independent-design-v9';
 // The already replayed higher prefix supplies formation identity. Only
 // genuinely internal geometry is eligible. Field, tissue, astral, law and
 // network scopes cannot substitute a private drill for their source tests.
@@ -235,6 +235,58 @@ function advancedConnectedScopes(s,p,state,history,q,previous){
   return [{scope:a,sourceBasis}];
  });
 }
+// A load-three experiment is distinct from previously permitted loads.
+// The actor's proposed sequence is derived from their own verified scope,
+// excluding earlier successful integrated orders. The survey authorises
+// a countertest, not its successful outcome or a new spell.
+function innovationConnectedScopes(s,p,state,history,q,previous){
+ return connectedScopes(s,p,state,history,q).flatMap(x=>{
+  const a=x.scope,m=Shared.mastery(previous,a,q.minute),key={7:'originalArcaneAstralOpportunities',8:'originalArcaneLawOpportunities',9:'originalArcaneNetworkOpportunities'}[a.stage],
+   row=p[key]?.find(r=>r.seal===x.sourceBasis.access.opportunitySeal),d=row?.source.witness?.details;
+  if(m.degree<7||m.degree>=9||d?.authorisedConnectedControlLoad!==3||d.actualLoadEnvelopeVerified!==true||
+   !prose(d.actualLoadEnvelope)||!prose(d.actualLoadVariationCountertest)||!prose(d.actualReturnAtAllThreeLoads)||
+   d.authorisedIndependentDesignExperiment!==true||!prose(d.actualNovelDesignTestBoundary)||!prose(d.actualCombinedFailureCountertest)||
+   !prose(d.actualSafeCombinedReturn))return [];
+  const roles=Shared.DEFINITIONS[a.application].roles,prior=previous.filter(r=>eq(r.source.scope,a)&&r.source.completedMinute<=q.minute),
+   successes=prior.filter(r=>r.source.check?.success),clean=successes.filter(r=>(m.lastAdverse===null||r.source.started>=m.lastAdverse)&&
+    ['strong','exceptional'].includes(r.source.check.degree)&&r.source.stabilityBefore===r.source.stabilityAfter);
+  let exercise,designSeal=null;
+  if(!m.currentlyApplicable||m.stableLoad<3){
+   // Establish stable three-load control first, including recovery after
+   // adverse checks. No innovation credit from basic load work.
+   const load=clean.some(r=>r.source.exercise.load===3)?1:3;
+   exercise={mode:'basic',load,interference:'baseline',order:[roles[0],roles[1],roles[0]]};
+  }else{
+   const interference=d.authorisedIndependentCondition;
+   if(!['interruption','ambient-shift'].includes(interference)||!prose(d.actualChangedStructuralCondition)||
+    !prose(d.actualConditionCountertest))return [];
+   if(interference==='interruption'&&(d.authorisedPlannedInterruption!==true||!prose(d.actualSafeRestartCountertest)))return [];
+   if(interference==='ambient-shift'&&(d.actualMeasuredAmbientShift!==true||!prose(d.actualAmbientShiftMeasurement)))return [];
+   const tail=roles.slice(1),permutations=[];
+   for(let i=0;i<tail.length;i++)for(let j=0;j<tail.length;j++)if(j!==i){
+    const order=[roles[0],tail[i],tail[j],...tail.filter((_,k)=>k!==i&&k!==j),roles[0]];
+    if(!successes.some(r=>r.source.exercise.mode==='integrated'&&eq(r.source.exercise.order,order))&&!eq(order,[...order].reverse()))permutations.push(order);
+   }
+   if(!permutations.length)return [];
+   const earlier=clean.find(r=>r.source.exercise.mode==='independent'&&permutations.some(o=>eq(o,r.source.exercise.order)));
+   const designKey=hash({actorId:p.actorId,formationSeal:a.formationSeal,application:a.application});
+   const order=earlier?.source.exercise.order??permutations[parseInt(designKey.slice(0,8),16)%permutations.length];
+   designSeal=hash({actorId:p.actorId,scope:a,order});
+   // A second exceptional result needs a distinct actual condition.
+   if(m.degree===8&&clean.some(r=>r.source.exercise.mode==='independent'&&eq(r.source.exercise.order,order)&&
+    r.source.check.degree==='exceptional')&&!clean.some(r=>r.source.exercise.mode==='independent'&&eq(r.source.exercise.order,order)&&
+    r.source.check.degree==='exceptional'&&r.source.exercise.interference!==interference))return [];
+   exercise={mode:'independent',load:3,interference,order:[...order]};
+  }
+  return [{scope:a,exercise,sourceBasis:{...x.sourceBasis,kind:'fresh-authorised-connected-independent-design',
+   innovationAuthorisation:{opportunitySeal:row.seal,maximum:3,designSeal,actualLoadEnvelope:d.actualLoadEnvelope,
+    actualLoadVariationCountertest:d.actualLoadVariationCountertest,actualReturnAtAllThreeLoads:d.actualReturnAtAllThreeLoads,
+    actualNovelDesignTestBoundary:d.actualNovelDesignTestBoundary,actualCombinedFailureCountertest:d.actualCombinedFailureCountertest,
+    actualSafeCombinedReturn:d.actualSafeCombinedReturn,...(designSeal?{condition:exercise.interference,
+     actualChangedStructuralCondition:d.actualChangedStructuralCondition,actualConditionCountertest:d.actualConditionCountertest,
+     ...(exercise.interference==='interruption'?{actualSafeRestartCountertest:d.actualSafeRestartCountertest}:{actualAmbientShiftMeasurement:d.actualAmbientShiftMeasurement})}:{})}}}];
+ });
+}
 function internalExercise(previous,a,minute,ceiling=7){
  if(a.isolatedRehearsal){
   if(Shared.mastery(previous,a,minute).degree>=3)return null;
@@ -267,16 +319,16 @@ function plan(s,p,state,q,history,skill){
  const price=(a,e)=>Shared.plan(s,a,e,previous,q.minute,p.mechanicalFoundation.baselineAttributes.int,skill.rank,state.stability,p.actorId);
  if(q.offscreenOpportunity!==undefined){
   if(q.witness!==undefined||q.minute!==q.day*1440+600)return null;
-  const higher=[HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL,INTEGRATED_PROTOCOL].includes(q.controlProtocol);
+  const higher=[HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL,INTEGRATED_PROTOCOL,INNOVATION_PROTOCOL].includes(q.controlProtocol);
   if(higher?state.controlOwner!==undefined||state.stage<3:state.controlOwner!=='matrix'||state.stage!==3||
    q.controlProtocol!==undefined&&q.controlProtocol!==INTERNAL_PROTOCOL)return null;
-  const advanced=q.controlProtocol===INTEGRATED_PROTOCOL,varied=q.controlProtocol===VARIED_PROTOCOL,connected=q.controlProtocol===CONNECTED_PROTOCOL;
-  const scopes=advanced?advancedConnectedScopes(s,p,state,history,q,previous):varied?variedConnectedScopes(s,p,state,history,q):connected?connectedScopes(s,p,state,history,q):q.controlProtocol===ISOLATED_PROTOCOL?isolatedScopes(s,p,state,history,q):q.controlProtocol===SOURCE_PROTOCOL?sourceScopes(s,p,state,history,q):
+  const innovation=q.controlProtocol===INNOVATION_PROTOCOL,advanced=q.controlProtocol===INTEGRATED_PROTOCOL,varied=q.controlProtocol===VARIED_PROTOCOL,connected=q.controlProtocol===CONNECTED_PROTOCOL;
+  const scopes=innovation?innovationConnectedScopes(s,p,state,history,q,previous):advanced?advancedConnectedScopes(s,p,state,history,q,previous):varied?variedConnectedScopes(s,p,state,history,q):connected?connectedScopes(s,p,state,history,q):q.controlProtocol===ISOLATED_PROTOCOL?isolatedScopes(s,p,state,history,q):q.controlProtocol===SOURCE_PROTOCOL?sourceScopes(s,p,state,history,q):
    (higher?higherInternalScopes(s,p,state,history,q.minute):earlyScopes(p,state.stage,q.minute)).map(scope=>({scope}));
-  const choices=scopes.flatMap(({scope:a,sourceBasis})=>{
+  const choices=scopes.flatMap(({scope:a,sourceBasis,exercise:novelExercise})=>{
    const degree=Shared.mastery(previous,a,q.minute).degree,roles=Shared.DEFINITIONS[a.application].roles,
     ceiling=advanced?7:varied?5:connected?3:['field','fieldMatrix'].includes(a.application)?5:7,
-    e=higher||q.controlProtocol===INTERNAL_PROTOCOL?internalExercise(previous,a,q.minute,ceiling):
+    e=innovation?novelExercise:higher||q.controlProtocol===INTERNAL_PROTOCOL?internalExercise(previous,a,q.minute,ceiling):
      degree<3?{mode:'basic',load:1,interference:'baseline',order:[roles[0],roles[1],roles[0]]}:null;
    return e&&(!advanced||e.mode===sourceBasis.advancedAuthorisation.mode&&e.load<=sourceBasis.loadAuthorisation.maximum)&&(!varied||degree>=3&&e.mode==='basic'&&e.load<=sourceBasis.loadAuthorisation.maximum)?[{scope:a,exercise:e,plan:price(a,e),degree,...(sourceBasis?{sourceBasis}:{})}]:[];
   }).filter(x=>x.plan.manaSpent<=state.energy).sort((a,b)=>a.degree-b.degree||a.scope.stage-b.scope.stage);
@@ -356,7 +408,7 @@ function afterDaily(s,ctx){
  const skill=Skills.at(p,'arcane',minute);
  // Prefer a rare authorised local interface over a routine internal drill.
  // No eligible/affordable connected exercise means the earlier protocol.
- let work=null;if(higher){q.controlProtocol=INTEGRATED_PROTOCOL;work=plan(s,p,state,q,history,skill);if(!work){q.controlProtocol=VARIED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=CONNECTED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work)q.controlProtocol=ISOLATED_PROTOCOL;}
+ let work=null;if(higher){q.controlProtocol=INNOVATION_PROTOCOL;work=plan(s,p,state,q,history,skill);if(!work){q.controlProtocol=INTEGRATED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=VARIED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work){q.controlProtocol=CONNECTED_PROTOCOL;work=plan(s,p,state,q,history,skill);}if(!work)q.controlProtocol=ISOLATED_PROTOCOL;}
  if(!work)work=plan(s,p,state,q,history,skill);
  if(!work||b.stamina<work.plan.staminaSpent)return null;
  Object.assign(q,work,{candidateSkillRank:skill.rank,rngBefore:p.rngState,personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),staminaBefore:b.stamina});
@@ -392,4 +444,4 @@ function profiles(history,minute){
  return scopes.map(x=>Shared.mastery(rows,x,minute));
 }
 function interstitialMastery(s,p,history,minute){return bridgeScopes(s,p,history,minute).map(a=>Shared.mastery(controlRows(history),a,minute));}
-module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL,INTEGRATED_PROTOCOL};
+module.exports={ORIGIN,WITNESS,plan,witnessed,replay,profiles,interstitialMastery,validEarlier,earlierAccount,earlyScopes,allProfiles,privateStatus,afterDaily,INTERNAL_PROTOCOL,HIGHER_PROTOCOL,SOURCE_PROTOCOL,ISOLATED_PROTOCOL,CONNECTED_PROTOCOL,VARIED_PROTOCOL,INTEGRATED_PROTOCOL,INNOVATION_PROTOCOL};
