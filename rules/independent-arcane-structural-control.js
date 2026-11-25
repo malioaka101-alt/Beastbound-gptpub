@@ -615,10 +615,11 @@ function afterDaily(s,ctx){
  Object.assign(q,{rngAfter:rng.rngState,actualMinutes:q.accepted?15:5,staminaAfter:b.stamina-(q.accepted?work.plan.staminaSpent:0),
   energyAfter:state.energy-(q.accepted?work.plan.manaSpent:0),stabilityAfter:after.stability,localStrain:after.strain,woundsAfter:[...b.wounds]});
  q.completedMinute=minute+q.actualMinutes;
- const oldDay=account.r.lastAttemptDay;
+ const oldDay=account.r.lastAttemptDay,early=state.controlOwner==='early',oldRests=early?account.r.manaRests:undefined,oldMana=early?p.originalArcaneCore.currentMana:undefined;
  history.push({source:q,seal:hash(q)});if(!higher)account.commit(q);p.rngState=q.rngAfter;b.stamina=q.staminaAfter;
  try{if(!Skills.verifySources(s,p))throw Error('Off-screen Arcane control failed original source replay');}
- catch(e){history.pop();if(!higher){account.r.manaRemaining=q.energyBefore;account.r.coreStability=q.stabilityBefore;account.r.lastAttemptDay=oldDay;}p.rngState=q.rngBefore;b.stamina=q.staminaBefore;throw e;}
+ catch(e){history.pop();if(early){if(oldRests===undefined)delete account.r.manaRests;else account.r.manaRests=oldRests;p.originalArcaneCore.currentMana=oldMana;}
+  else if(!higher){account.r.manaRemaining=q.energyBefore;account.r.coreStability=q.stabilityBefore;account.r.lastAttemptDay=oldDay;}p.rngState=q.rngBefore;b.stamina=q.staminaBefore;throw e;}
  return {kind:'arcane-structural-control',system:'arcane',actualOriginalCheck:q.accepted,actualManaSpent:q.energyBefore-q.energyAfter,
   actualStaminaSpent:q.staminaBefore-q.staminaAfter,noNewSpell:true,noPlayerKnowledge:true,noAdditionalTime:true};
 }

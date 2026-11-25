@@ -580,6 +580,13 @@ function afterDaily(s,w,life,activity,day){
  // Meridian uses its OWN Foundation / Stage I source owner. Never route
  // its Qi quality, integrity or stamina through a generic first-milestone.
  if(system==='meridian'){
+  // A fully formed constitution with no actual burden need not repeat
+  // clinical maintenance merely because the individual chose cultivation.
+  // Keep actual burden care first; no second decision if control declined.
+  const advanced=ctx.actor.originalMeridianAdvanced;
+  const controlFirst=s.mechanicsVersion===2&&advanced?.stage===9&&advanced.originalConstitutionBurden===0;
+  const control=controlFirst?require('../rules/independent-meridian-circulation').afterDaily(s,ctx):null;
+  if(control)return control;
   const result=require('./independent-offscreen-meridian').practice(s,ctx);
   // Real verified Meridian breakthroughs have real physical Combat effects.
   // Apply the EXISTING Build.meridianProfile anatomy to this same Combat

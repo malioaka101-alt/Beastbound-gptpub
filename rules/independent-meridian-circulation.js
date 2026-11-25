@@ -14,35 +14,35 @@ const end=q=>q.startMinute+q.actualMinutes;
 // actual route/tissue/environment, and stage-specific working economics.
 // These are bounded internal exercises, not new techniques or Domain effects.
 const ADVANCED=Object.freeze({intent:6,physique:7,resonance:7,domain:8,constitution:9});
-function advancedScope(p,d,minute,owner){
+function advancedScope(p,d,minute,owner,privateMode=false){
  const stage=ADVANCED[d.application],r=p.originalMeridianAdvanced,a=r?.achieved?.[stage],
   form=r?.sessions?.find(x=>x.seal===a?.originalSourceHash),q=form?.source;
  if(owner!=='advanced'||!a||!form||form.seal!==hash(q)||!q.accepted||!q.formed||q.target!==stage||
   q.stageAfter!==stage||a.completedMinute!==end(q)||end(q)>minute||d.advancedFormationSeal!==form.seal||
-  d.gate!==undefined||!prose(d.actualAdvancedControlObservation)||d.noNewStructureOrExternalEffect!==true)return null;
+  d.gate!==undefined||(!privateMode&&!prose(d.actualAdvancedControlObservation))||d.noNewStructureOrExternalEffect!==true)return null;
  const route=p.originalMeridianWeb?.routes?.find(x=>x.originalMapSourceHash===a.originalRouteHash);
  if(!route||d.routeId!==route.id||q.originalRouteHash!==a.originalRouteHash)return null;
  const local=anatomy(p,{application:'route',routeId:route.id,pressure:d.pressure},minute,owner);
  if(!local)return null;
  const extra={};
  if(d.application==='intent'){
-  if(!prose(d.actualIntentContinuityObservation)||d.noSeparateIntentProjection!==true)return null;
+  if((!privateMode&&!prose(d.actualIntentContinuityObservation))||d.noSeparateIntentProjection!==true)return null;
  }else if(d.application==='physique'||d.application==='resonance'){
-  if(d.tissue!==a.originalTissue||!prose(d.actualLivingTissueResponseObservation)||d.noTissueGrowthOrHealing!==true)return null;
+  if(d.tissue!==a.originalTissue||(!privateMode&&!prose(d.actualLivingTissueResponseObservation))||d.noTissueGrowthOrHealing!==true)return null;
   extra.tissue=a.originalTissue;
   if(d.application==='resonance'){
    const x=a.resonance,rr=r.sessions.find(v=>v.seal===x?.sourceSeal),z=rr?.source;
    if(!x||!rr||rr.seal!==hash(z)||!z.accepted||!z.check?.success||z.action!=='resonance'||
     x.completedMinute!==end(z)||end(z)>minute||x.physiqueSeal!==form.seal||x.routeSeal!==a.originalRouteHash||
-    x.tissue!==a.originalTissue||d.resonanceSeal!==x.sourceSeal||!prose(d.actualResonantReturnObservation))return null;
+    x.tissue!==a.originalTissue||d.resonanceSeal!==x.sourceSeal||(!privateMode&&!prose(d.actualResonantReturnObservation)))return null;
    extra.resonanceSeal=x.sourceSeal;
   }
  }else if(d.application==='domain'){
   if(d.location!==a.physicalSite||d.radiusMetres!==a.radiusMetres||d.environmentBiome!==a.environmentalBiome||
-   !prose(d.actualBoundaryStabilityObservation)||d.noPeopleTerritoryOrEnvironmentControlled!==true)return null;
+   (!privateMode&&!prose(d.actualBoundaryStabilityObservation))||d.noPeopleTerritoryOrEnvironmentControlled!==true)return null;
   Object.assign(extra,{physicalSite:a.physicalSite,radiusMetres:a.radiusMetres,environmentalBiome:a.environmentalBiome});
  }else if(d.application==='constitution'){
-  if(d.tissue!==a.originalTissue||!prose(d.actualMetabolicRegulationObservation)||d.noHealingOrImmortalityClaim!==true)return null;
+  if(d.tissue!==a.originalTissue||(!privateMode&&!prose(d.actualMetabolicRegulationObservation))||d.noHealingOrImmortalityClaim!==true)return null;
   extra.tissue=a.originalTissue;
  }
  const law=require('./meridian-shared-original-advanced').law(stage,{kind:'practice',load:route.load,
@@ -94,7 +94,7 @@ function anatomy(p,d,minute,owner,privateMode=false){
  if(!['circuit','synthesis'].includes(d.application)&&d.circuitRouteIds!==undefined)return null;
  if(d.application!=='gate-weave'&&d.weaveGates!==undefined)return null;
  if(d.application!=='sea'&&d.seaFormationSeal!==undefined)return null;
- if(Object.hasOwn(ADVANCED,d.application))return advancedScope(p,d,minute,owner);
+ if(Object.hasOwn(ADVANCED,d.application))return advancedScope(p,d,minute,owner,privateMode);
  if(d.advancedFormationSeal!==undefined||d.resonanceSeal!==undefined)return null;
  const gates=p.originalMeridianGates?.gates||[],sessions=p.originalMeridianGates?.sessions||[];
  const proof=n=>{const g=gates[n-1],row=sessions.find(x=>x.seal===g?.sourceHash);return g&&row&&row.source.gateOpened&&row.source.gateNumber===n&&row.source.openedQuality===g.quality&&end(row.source)<=minute?g:null;};
@@ -239,20 +239,45 @@ function structuralPlan(scope,d,minute,energy,history,privateMode=false){
  return {dc:D.derive(scope.baseDC+d.pressure+(form?form.reversals:0),D.forActor(d,'operation')).dc,qiSpent:baseQi-(control?.overheadSaved??0),staminaSpent:scope.baseStamina??1,control};
 }
 // Proposed private tests, not invented observations. Actual check establishes result.
-function privatePlan(p,owner,minute,energy,history){
+function privatePlan(p,owner,minute,energy,history,site,region,version=1){
  const candidates=[1,37,73].map(gate=>({application:'gate',gate}));
  const sea=p.originalMeridianSea?.attempts?.find(x=>x.source.formed&&x.source.stageAfter===4);
  if(sea)candidates.push({application:'sea',seaFormationSeal:sea.seal,noNewQiOrReserveExpansion:true});
  const web=p.originalMeridianWeb,form=web?.sessions?.find(x=>x.seal===web.originalStageFiveSourceHash);
  for(const r of web?.routes||[])candidates.push({application:'route',routeId:r.id});
  if(form?.source.candidateCircuit?.legs)candidates.push({application:'circuit',circuitRouteIds:form.source.candidateCircuit.legs.map(x=>x.routeId),noParallelFlowOrNewPassage:true});
+ if(version===2){
+  if(owner!=='advanced')return null;
+  candidates.length=0;
+  const r=p.originalMeridianAdvanced;
+  for(const [application,stage] of Object.entries(ADVANCED)){
+   const a=r?.achieved?.[stage],form=r?.sessions?.find(x=>x.seal===a?.originalSourceHash),route=web?.routes?.find(x=>x.originalMapSourceHash===a?.originalRouteHash);
+   if(!a||!form||!route||end(form.source)>minute)continue;
+   const d={application,routeId:route.id,advancedFormationSeal:form.seal,noNewStructureOrExternalEffect:true};
+   if(application==='intent')d.noSeparateIntentProjection=true;
+   if(['physique','resonance'].includes(application)){d.tissue=a.originalTissue;d.noTissueGrowthOrHealing=true;}
+   if(application==='resonance'){if(!a.resonance||a.resonance.completedMinute>minute)continue;d.resonanceSeal=a.resonance.sourceSeal;}
+   if(application==='domain'){
+    // A private boundary exercise is local to the exact earned site and
+    // region. It neither projects a Domain nor invents external resistance.
+    if(site!==a.physicalSite||region!==form.source.offscreenOpportunity?.sourceRegionId)continue;
+    Object.assign(d,{location:site,radiusMetres:a.radiusMetres,environmentBiome:a.environmentalBiome,noPeopleTerritoryOrEnvironmentControlled:true});
+   }
+   if(application==='constitution')Object.assign(d,{tissue:a.originalTissue,noHealingOrImmortalityClaim:true});
+   candidates.push(d);
+  }
+  // Alternate actual earned scopes before repeating one. Preserve all v1
+  // selection history by applying this rule only to the new protocol.
+  const latest=d=>history.findLast(x=>x.source.scope?.application===d.application)?.source.completedMinute??-1;
+  candidates.sort((a,b)=>latest(a)-latest(b));
+ }
  for(const basis of candidates){
   const scope=anatomy(p,{...basis,pressure:1},minute,owner,true);if(!scope)continue;
   const profile=mastery(history,scope,minute);
   if(profile.degree>=7&&profile.currentlyApplicable)continue;
   const prior=history.filter(x=>eq(x.source.scope,scope)&&x.source.accepted),adverse=prior.findLast(x=>!x.source.check?.success)?.source.completedMinute??-1,
    fresh=prior.filter(x=>x.source.startMinute>=adverse&&['strong','exceptional'].includes(x.source.check?.degree)&&!rowPattern(x.source));
-  let exercise={...basis,protocol:'source-owned-private-meridian-circulation-v1',pressure:fresh.some(x=>details(x.source).pressure===1)?2:1,noExternalEffect:true};
+  let exercise={...basis,protocol:version===2?'source-owned-private-meridian-advanced-v2':'source-owned-private-meridian-circulation-v1',pressure:fresh.some(x=>details(x.source).pressure===1)?2:1,noExternalEffect:true};
   if(profile.currentlyApplicable&&profile.degree>=5){
    const sequence=profile.degree===5?[1,2,1]:[1,3,2,1,2,1];
    exercise={...exercise,pressure:Math.max(...sequence),pressureSequence:sequence,unassistedPressureTransitions:true,noAdditionalAnatomyOrExternalOutput:true};
@@ -267,7 +292,8 @@ function privateEvidence(s,p,q,energy,history){
  if(q.system!=='meridian'||q.witness!==undefined||q.startMinute!==q.day*1440+600||s.world.minutes<(q.day+1)*1440||
   !x||x.privatePhysicalSite!==q.site||!eq(x.originalShiftProof,q.shift)||q.originalSceneHash!==hash(x)||q.witnessHash!==q.originalSceneHash||
   !require('../world/independent-original-power-days').verifyEvidence(s,p,q))return false;
- const expected=privatePlan(p,q.owner,q.startMinute,energy,history);
+ const version=q.privateExercise?.protocol==='source-owned-private-meridian-advanced-v2'?2:1;
+ const expected=privatePlan(p,q.owner,q.startMinute,energy,history,q.site,x.sourceRegionId,version);
  return !!expected&&eq(expected.exercise,q.privateExercise)&&eq(expected.scope,q.scope);
 }
 function witnessValid(q,p){
@@ -310,8 +336,9 @@ function afterDaily(s,ctx){
  const [owner,r]=selected,verify=require('../world/independent-meridian-'+owner).verify,history=rows(p);
  const previous=Math.max((r.sessions||r.attempts||[]).at(-1)?.source?.startMinute===undefined?0:end((r.sessions||r.attempts).at(-1).source),r.rests?.at(-1)?.source.completedMinute??0);
  if(previous>minute||(r.rests||[]).length>=480||history.some(x=>x.source.offscreenOpportunity!==undefined&&x.source.day===day)||!verify(s,p)||!Skills.verifySources(s,p))return null;
- const selectedPlan=privatePlan(p,owner,minute,r.energy,history);if(!selectedPlan||b.stamina<selectedPlan.price.staminaSpent)return null;
- const {scope,exercise,price:sp}=selectedPlan,x=Offscreen.opportunityEvidence(ctx,'meridian'),h=hash(x),
+ const x=Offscreen.opportunityEvidence(ctx,'meridian'),h=hash(x);
+ const selectedPlan=privatePlan(p,owner,minute,r.energy,history,ctx.site,x.sourceRegionId,2)??privatePlan(p,owner,minute,r.energy,history);if(!selectedPlan||b.stamina<selectedPlan.price.staminaSpent)return null;
+ const {scope,exercise,price:sp}=selectedPlan,
   skill=Skills.at(p,'meridian',minute),rng={rngState:p.rngState},chance=require('../world/independent-offscreen-meridian').chance(p);
  const q={origin:ORIGIN,system:'meridian',owner,actorId:p.actorId,individualOriginHash:p.originHash,originalCombatEntrySeal:b.npcOrigin.seal,
   site:ctx.site,shift:structuredClone(ctx.originalShift),day,startMinute:minute,offscreenOpportunity:x,originalShiftHash:ctx.originalShiftHash,originalSceneHash:h,witnessHash:h,
