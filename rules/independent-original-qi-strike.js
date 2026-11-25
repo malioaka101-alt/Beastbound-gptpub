@@ -178,30 +178,7 @@ function candidateContactWindow(s,actorId,witnessIndex){
  const pos=require('./encounter').sceneStatus(s).tactical?.actionPosition;
  return contactWindowAt(s,actorId,s.log?.[witnessIndex],pos,(s.battle?.tacticalActions?.rows?.length??0)+1);
 }
-// An actual bounded rest-to-rest approach occupies the first three seconds
-// of the existing four-second interval. The last second is the single
-// learned contact. Use the conservative whole adult age range rather than
-// inventing an exact age or another capability multiplier.
-function approachProof(p,q,minute){
- if(q.approach===undefined)return null;
- const m=q.approach,Q=require('./typed-quantity'),Motion=require('./tactical-intrinsic-motion'),
-  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
- if(!m||Object.keys(m).sort().join('|')!=='clearPathObservation|distance|footingAndBrakingObservation|unassistedRestToRest'||
-  m.distance?.kind!=='distance'||!prose(m.clearPathObservation)||!prose(m.footingAndBrakingObservation)||
-  m.unassistedRestToRest!==true||p.ageBand!=='adult, exact birthday not established')
-  throw Error('Actual supported independent approach required');
- const travel=Q.validate(m.distance);
- if(travel<1n||travel>1000n)throw Error('Bounded independent approach exceeds the current local lane budget');
- const elapsed=Q.make('elapsed','3000000'),required=Motion.demand(m.distance,elapsed),
-  reference=require('./independent-local-physical-application').ageModel(p,{
-   minYears:18,maxYears:120,actualAgeEvidenceObservation:'The original living adult identity supports only the conservative whole adult interval.'
-  },minute);
- if(['speed','acceleration'].some(k=>Q.compare(required[k],reference.model[k])>0))
-  throw Error('Independent approach exceeds the supported individual movement reference');
- return {distance:m.distance,elapsed,required,reference,contactAt:Q.make('elapsed','4000000'),
-  noExtraWorldTime:true,noActivePowerOrImpactInference:true};
-}
-const {targetMotionProof}=require('./tactical-independent-wild-contact');
+const {targetMotionProof,approachProof}=require('./tactical-independent-wild-contact');
 // Existing ordinary contact time is one second. A separately witnessed
 // independent contact may share it, follow it, or precede a two-second
 // beast-only strike. No conversion of Qi into physical impulse.

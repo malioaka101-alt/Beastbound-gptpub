@@ -48,11 +48,11 @@ function candidateContactProfile(s,actorId,mode){
   privateToGM:true,requiresActualTacticalCommit:true,combatReady:false};
 }
 // Bounded far-side contact: stationary hold or completed original retreat.
-// The caster stays stationary. This preflight is read-only, not consent.
+// A bounded unassisted approach may precede contact. Preflight is not consent.
 function candidateWildContactWindow(s,actorId,e,pos,index,enemyAction){
  const d=e?.details,q=d?.independentArcaneContactOpportunity;
  if(!q||d.independentQiContactOpportunity!==undefined||
-  ['approach','concurrentContact'].some(k=>q[k]!==undefined))
+  q.concurrentContact!==undefined)
   throw Error('Actual isolated stationary independent Arcane opportunity required');
  const a=candidateContactProfile(s,actorId,q.preparedVariation);
  return wildWindow(s,actorId,e,pos,index,a,Clock.read(s).carry,enemyAction??(q.movingTargetContact===undefined?null:require('./combat-agency').choose(s).plan));
@@ -60,7 +60,8 @@ function candidateWildContactWindow(s,actorId,e,pos,index,enemyAction){
 function wildWindow(s,actorId,e,pos,index,a,carry,enemyAction){
  const d=e.details,q=d.independentArcaneContactOpportunity,Q=require('./typed-quantity'),
   shared=require('./tactical-independent-wild-contact'),{opening,gap}=shared.geometry(s,actorId,e,pos,index,a,q),
-  motion=shared.targetMotionProof(q,enemyAction,pos.separation),finalGap=gap-(motion?Q.validate(motion.distance):0n);
+  motion=shared.targetMotionProof(q,enemyAction,pos.separation),approach=shared.approachProof(person(s,actorId),q,a.minute),
+  travel=approach?Q.validate(approach.distance):0n,finalGap=gap-travel-(motion?Q.validate(motion.distance):0n);
  // Until the original Arcane wildlife timing owner is integrated, use the
  // same conservative local contact envelope as the existing human field.
  // This is not a new maximum range for Spark or advanced spells.
@@ -71,7 +72,7 @@ function wildWindow(s,actorId,e,pos,index,a,carry,enemyAction){
   witnessHash:hash(e),index:d.index,actorCentre:q.actorCentre,actorBodyExtent:q.actorBodyExtent,
   targetCentre:pos.separation,targetBodyExtent:d.beastForwardExtent,clearance:Q.make('distance',finalGap),
   interval:Clock.window(opening.source.started,carry,pos.elapsed,Q.add(pos.elapsed,Q.make('elapsed','4000000'))),
-  profile:a,privateToGM:true,...(motion?{targetMotion:motion,initialClearance:Q.make('distance',gap)}:{stationaryOpportunityOnly:true}),requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
+  profile:a,privateToGM:true,...(approach?{approach,contactCentre:Q.subtract(q.actorCentre,approach.distance),initialClearance:Q.make('distance',gap),...(motion?{targetMotion:motion}:{})}:motion?{targetMotion:motion,initialClearance:Q.make('distance',gap)}:{stationaryOpportunityOnly:true}),requiresActualIndependentCommitAndTargetTiming:true,combatReady:false};
 }
 function personalSnapshot(s,id,a){
  const p=person(s,id),account=Mana.techniqueAccount(s,p);
@@ -103,6 +104,7 @@ function prepareContact(s,w,op,snapshot,wild){
  if(s.battle?.mode!==(wild?'tactical-v2':'tactical-independent-v2')||!snapshot||!v||v.owner!==a.owner||v.stage!==a.stage||
   snapshot.actorId!==a.actorId||snapshot.individualOriginHash!==p.originHash||snapshot.owner!==a.owner||p.status!=='active'||body.status!=='ok'||target.status!=='ok'||
   body.conditions?.length||!termsMatch(p,a,v.mana,body.stamina)||!int(body.stamina,1)||
+  (w.approach&&(body.wounds.some(n=>n>0)||body.stamina<1+(a.extraStamina||0)))||
   (body.wounds.some(n=>n>0)&&!(typeof op.currentFunctionalObservation==='string'&&op.currentFunctionalObservation.trim().length>=25&&op.noRestoredFunctionAssumed===true))||
   account.history.length>=(v.owner==='higher'?960:480)||account.lastEnd>a.minute||
   !require('./independent-candidate-skills').timeline(p).available(w.interval.start.minute,w.interval.end.minute+1))
@@ -110,12 +112,13 @@ function prepareContact(s,w,op,snapshot,wild){
  const previous=account.history.at(-1)?.source;
  if(previous?.independentField===true&&Clock.comparePoints(previous.decision.source.window.interval.end,w.interval.start)>0)
   throw Error('Overlapping original independent Mana commitment');
- const decision=choice(p,w,behavior,p.rngState),sta=decision.accepted?(a.extraStamina||0):0;
+ const decision=choice(p,w,behavior,p.rngState),sta=decision.accepted?(a.extraStamina||0)+(w.approach?1:0):0;
  const source={origin:Mana.ORIGIN,purpose:Mana.SPARK,independentField:true,...(wild?{wildlifeContact:true}:{}),owner:a.owner,stage:a.stage,actorId:a.actorId,
   identityOriginHash:p.originHash,minute:a.minute,endMinute:a.minute,...(a.owner==='early'?{completedMinute:a.minute}:{}),
   combatSeal:a.originalEntrySeal,learnedSource:a.source,decision:{source:decision,seal:hash(decision)},behavior,
   manaBefore:v.mana,capacity:v.capacity,energyBefore:energy(v),actorBefore:clone(body),targetAtCommit:clone(target),
-  difficultyContext:op.difficultyContext??null,staminaSpent:sta,noSeparateReserve:true};
+  difficultyContext:op.difficultyContext??null,staminaSpent:sta,noSeparateReserve:true,
+  ...(w.approach?{actorCentreAfter:decision.accepted?w.contactCentre:w.actorCentre}:{})};
  return {source,p,body,target,account,window:w,a,actorId:a.actorId};
 }
 function commitPersonalCost(t){
@@ -208,8 +211,9 @@ function replayGroupContact(s,p,row,owner,balance,priorEnd){
    if(w.targetMotion&&(!eq(link.result.position.separation,w.targetMotion.targetCentreAfter)||link.result.decision?.plan!=='retreat'||link.result.beastCost!==1||!eq(link.result.contactAt,w.targetMotion.contactAt)))return null;
   }else{const opening=link.f.tacticalOpening.source.participants.find(x=>x.actorId===p.actorId);
    if(!opening||!eq(opening.profile,a)||!eq(Field.window(link.f,link.event,link.index,a,op),w))return null;}
-  const accepted=q.decision.source.accepted,sta=accepted?(a.extraStamina||0):0,
+  const accepted=q.decision.source.accepted,sta=accepted?(a.extraStamina||0)+(w.approach?1:0):0,
    interrupted=accepted&&(q.checkActorBefore.status!=='ok'||q.checkTargetBefore.status!=='ok');
+  if(w.approach?(!wild||q.actorBefore.wounds.some(n=>n>0)||q.actorBefore.stamina<1+(a.extraStamina||0)||!eq(q.actorCentreAfter,accepted?w.contactCentre:w.actorCentre)||!eq(link.result.contactAt,w.approach.contactAt)):q.actorCentreAfter!==undefined)return null;
   if(q.staminaSpent!==sta||q.actorAfterStamina!==q.actorBefore.stamina-sta||
    (interrupted?q.interruptedBeforeContact!==true:q.interruptedBeforeContact!==undefined)||!int(q.worldRngBefore,1,0xffffffff))return null;
   const copy={actorId:p.actorId,rngState:q.decision.source.rngAfter},

@@ -834,11 +834,13 @@ test('First Circle technique study pays the original early Mana reserve and surv
     }
     A.ok(generated&&retreatScene,'Actual generated wildlife with hold or retreat and subsequent nonpursuit');
     const id='person_1',actorId=people[0].actorId,person=structuredClone(ws.table.realm.emergentPeople.people[id]);
+    person.ageBand='adult, exact birthday not established';
+    person.mechanicalFoundation.physicalBaseline={matureReference:require('../rules/individual-physical-baseline').reference({str:10,dex:10,con:20,int:20,wis:10,cha:10})};
     for(const scene of [generated,retreatScene]){
      scene.table.realm.emergentPeople.people[id]=structuredClone(person);
      scene.table.combatants.npc_person_1=structuredClone(ws.table.combatants.npc_person_1);
     }
-    for(const moving of [false,true])for(const accepted of [true,false]){
+    for(const moving of [false,true])for(const approach of [false,true])for(const accepted of [true,false]){
      const st=structuredClone(moving?retreatScene:generated),live=()=>st.table.realm.emergentPeople.people[id],
       profile=Arc.candidateContactProfile(st,actorId,'economy');
      let selected=false;
@@ -848,7 +850,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
      }
      A.equal(selected,true);
      const mana=live().originalArcaneCore.currentMana,playerMana=st.player.mana,playerQi=st.player.qi,
-      minute=st.world.minutes,worldRng=st.rngState,base=Encounter.sceneStatus(st).tactical,
+      minute=st.world.minutes,worldRng=st.rngState,base=Encounter.sceneStatus(st).tactical,initialSta=st.table.combatants.npc_person_1.stamina,
       exit=Q.add(base.separation,distance(1000)),
       mundane={force:Q.make('force','100'),loadedStroke:distance(20),reachBeyondSurface:distance(500),transferPermille:500,
        individualActionCalibration:phrase,contactSurfaceObservation:phrase,noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,
@@ -865,18 +867,21 @@ test('First Circle technique study pays the original early Mana reserve and surv
        playerFunctionalObservation:phrase,beastFunctionalObservation:phrase,currentLocalMotionAndContactSupported:true,noHealingOrRestoredFunctionAssumed:true};
       if(includeNPC)d.independentArcaneContactOpportunity={actorId,preparedVariation:'economy',
        originalPresenceHash:profile.shiftHash,originalCombatEntrySeal:profile.originalEntrySeal,learnedTechniqueSource:profile.source,
-       targetId:st.battle.enemyId,actorCentre:Q.add(v.separation,distance(moving?2450:1550)),actorBodyExtent:distance(300),
+       targetId:st.battle.enemyId,actorCentre:Q.add(v.separation,distance((moving?2450:1550)+(approach?800:0))),actorBodyExtent:distance(300),
        actualClearFarSideContactLine:true,noAssumedConsentOrFutureMovement:true,currentLocalContactObservation:phrase,
-       ...(moving?{movingTargetContact:{actualClearRetreatLaneObservation:phrase,contactOnlyAtCompletedTrajectory:true,noEarlyContactOrImpulse:true}}:{})};
+       ...(moving?{movingTargetContact:{actualClearRetreatLaneObservation:phrase,contactOnlyAtCompletedTrajectory:true,noEarlyContactOrImpulse:true}}:{}),
+       ...(approach?{approach:{distance:distance(800),clearPathObservation:phrase,footingAndBrakingObservation:phrase,unassistedRestToRest:true}}:{})};
       Core.event(st,'story',phrase,d);return {intent,witnessIndex:st.log.length-1};
      }
      const args=action('guard',true);
      Core.event(st,'story','The original visible local geometry remains unchanged while the observer guards.',{});
-     const req={requestId:'p6-arcane-wild-'+moving+'-'+accepted,expectedRevision:Request.revision(st),operation:'exchange',args};
+     const req={requestId:'p6-arcane-wild-'+moving+'-'+approach+'-'+accepted,expectedRevision:Request.revision(st),operation:'exchange',args};
      const stale=structuredClone(st);stale.table.realm.emergentPeople.people[id].originalArcaneCore.currentMana--;
      const staleBefore=JSON.stringify(stale);A.throws(()=>Request.run(stale,req),/Stale tactical/);A.equal(JSON.stringify(stale),staleBefore);
-     const invalid=structuredClone(st);invalid.log[args.witnessIndex].details.independentArcaneContactOpportunity.actorCentre=Q.add(base.separation,distance(4000));
+     const invalid=structuredClone(st);invalid.log[args.witnessIndex].details.independentArcaneContactOpportunity.actorCentre=Q.add(base.separation,distance(5000));
      const invalidBefore=JSON.stringify(invalid);A.throws(()=>Encounter.exchange(invalid,args),/outside/);A.equal(JSON.stringify(invalid),invalidBefore);
+     if(approach){const invalidMove=structuredClone(st);invalidMove.log[args.witnessIndex].details.independentArcaneContactOpportunity.approach.distance=distance(1001);
+      const before=JSON.stringify(invalidMove);A.throws(()=>Encounter.exchange(invalidMove,args),/approach exceeds/);A.equal(JSON.stringify(invalidMove),before);}
      if(moving){
       const overlap=structuredClone(st);overlap.log[args.witnessIndex].details.independentArcaneContactOpportunity.actorCentre=Q.add(base.separation,distance(1550));
       const before=JSON.stringify(overlap);A.throws(()=>Encounter.exchange(overlap,args),/intersect/);A.equal(JSON.stringify(overlap),before);
@@ -885,9 +890,14 @@ test('First Circle technique study pays the original early Mana reserve and surv
      }
      const out=Request.run(st,req),after=JSON.stringify(st),spent=accepted?1:0;
      if(moving){const r=st.battle.tacticalActions.rows[0].source.result,w=r.independentArcaneContact.source.decision.source.window;
-      A.equal(w.initialClearance.value,'1400');A.equal(w.clearance.value,'400');A.equal(w.targetMotion.contactAt.value,'4000000');A.deepEqual(r.contactAt,w.targetMotion.contactAt);
+      A.equal(w.initialClearance.value,approach?'2200':'1400');A.equal(w.clearance.value,'400');A.equal(w.targetMotion.contactAt.value,'4000000');A.deepEqual(r.contactAt,w.targetMotion.contactAt);
       A.deepEqual(r.position.separation,Q.add(base.separation,distance(1000)));A.equal(r.beastCost,1);
       A.equal(out.observedIndependentArcaneContact.contactAfterOpponentMovement,true);}
+     if(approach){const r=st.battle.tacticalActions.rows[0].source.result,q=r.independentArcaneContact.source,w=q.decision.source.window;
+      A.equal(w.initialClearance.value,moving?'2200':'1300');A.equal(w.clearance.value,moving?'400':'500');A.equal(w.approach.elapsed.value,'3000000');
+      A.deepEqual(r.contactAt,w.approach.contactAt);A.deepEqual(q.actorCentreAfter,accepted?w.contactCentre:w.actorCentre);
+      A.equal(out.observedIndependentArcaneContact.approached,accepted);A.deepEqual(out.observedIndependentArcaneContact.actualMovement,accepted?distance(800):null);}
+     A.equal(st.table.combatants.npc_person_1.stamina,initialSta-(approach&&accepted?1:0));
      A.equal(out.observedIndependentArcaneContact.accepted,accepted);A.equal(out.observedIndependentArcaneContact.hit,accepted);
      A.equal(out.observedIndependentArcaneContact.fizzle,false);
      A.equal(live().originalArcaneCore.currentMana,mana-spent);A.equal(st.player.mana,playerMana);A.equal(st.player.qi,playerQi);
@@ -895,13 +905,13 @@ test('First Circle technique study pays the original early Mana reserve and surv
      A.equal(Night.replay(st,live(),live().originalEarlyDisciplinePreparation.arcane).currentMana,mana-spent);
      A.deepEqual(Request.run(st,req),out);A.equal(JSON.stringify(st),after);
      A.equal(Encounter.sceneStatus(JSON.parse(JSON.stringify(st))).tactical.elapsed.value,'4000000');
-     const leave=action('withdraw',false),closed=Request.run(st,{requestId:'p6-arcane-wild-close-'+moving+'-'+accepted,expectedRevision:Request.revision(st),operation:'exchange',args:leave});
+     const leave=action('withdraw',false),closed=Request.run(st,{requestId:'p6-arcane-wild-close-'+moving+'-'+approach+'-'+accepted,expectedRevision:Request.revision(st),operation:'exchange',args:leave});
      A.equal(closed.ended,true);A.equal(st.battle,null);A.equal(st.world.minutes,minute);A.equal(Actions.clockCarry(st).value,'8000000');
      const reload=JSON.parse(JSON.stringify(st)),rp=reload.table.realm.emergentPeople.people[id];
      A.equal(Night.replay(reload,rp,rp.originalEarlyDisciplinePreparation.arcane).currentMana,mana-spent);
      A.equal(Actions.clockCarry(reload).value,'8000000');A.equal(reload.player.mana,playerMana);A.equal(reload.player.qi,playerQi);
      const final=JSON.stringify(st);A.deepEqual(Request.run(st,req),out);A.equal(JSON.stringify(st),final);
-     console.log('P6 generated wildlife independent Arcane action, request, closure and replay PASS: '+JSON.stringify({moving,accepted,spent,elapsed:'8000000'}));
+     console.log('P6 generated wildlife independent Arcane action, request, closure and replay PASS: '+JSON.stringify({moving,approach,accepted,spent,elapsed:'8000000'}));
     }
    }
    const args=witness(),result=Field.step(state,args);
