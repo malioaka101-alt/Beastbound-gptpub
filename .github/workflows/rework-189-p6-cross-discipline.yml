@@ -12,6 +12,8 @@ on:
       - tests/rework-189-gm-engine-handoff.test.js
       - rules/physical-capability.js
       - rules/self-taught-basic-techniques.js
+      - rules/creation-design.js
+      - tests/personal-arcane-meridian-combat.test.js
       - rules/independent-original-basic-techniques.js
       - rules/independent-arcane-external-mana.js
       - rules/independent-original-arcane-circle-two.js
@@ -92,6 +94,8 @@ jobs:
           node --check rules/independent-original-basic-techniques.js
           node --check rules/independent-arcane-external-mana.js
           node tests/self-taught-basic-techniques.test.js
+          node --check rules/creation-design.js
+          node tests/personal-arcane-meridian-combat.test.js
           node tests/rework-189-p2-early-arcane.test.js
           node tests/beast-origin-integration.test.js
           node --check rules/independent-original-origin-research.js
