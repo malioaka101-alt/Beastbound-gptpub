@@ -236,7 +236,7 @@ function permanent(s){
   intentReference=intent?.formed?require('./meridian-intent-capability').structuralReference(webReference,intent):webReference,
   physiqueReference=physique?.formed?require('./meridian-physique-capability').structuralReference(intentReference,physique):intentReference,
   intrinsicReference=stage>=3&&gates.length>1?require('./meridian-structural-calibration').project({foundation:quality,awakening:q2,gates,sea,web,intent,physique,domain,constitution}):null;
- return {version:2,system:'meridian',earnedEarlyStructures:rows.map(r=>r.source.target),
+ const result={version:2,system:'meridian',earnedEarlyStructures:rows.map(r=>r.source.target),
   relativePermille,absoluteMeasurements:null,earnedGates:stage>=3?structuredClone(gates):[],
   ...(intrinsicReference?{candidateIntrinsicReference:intrinsicReference}:{}),
   ...(sea?{earnedSea:sea,modelledAdvancedStructuralReference:domain?.formed?
@@ -248,5 +248,7 @@ function permanent(s){
   ...(domain?{earnedDomain:domain}:{}),
   ...(constitution?{earnedConstitution:constitution}:{}),
   independentOfCurrentQi:true,notASecondWoundOrResourcePool:true};
+ if(s.table?.meridianStructuralCirculation!==undefined)require('./meridian-player-circulation').verify(s,result);
+ return result;
 }
 module.exports=Object.freeze({preparation,recordPractice,rite,permanent,gateEvidence,gateReceipt,relative});
