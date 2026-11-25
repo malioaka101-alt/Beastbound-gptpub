@@ -64,7 +64,7 @@ function operation(system,stage,origin){
 function advancedArcaneSource(s,p,state,q,history){
  if(![6,7,8,9].includes(q.stage))return true;
  try{
-  const source=x=>{if(x.stage===6&&x.architectureExercise?.protocol==='source-earned-personal-sixth-research-v1')return x.architectureExercise.access.anatomy;const d=x.witness.details;return x.stage===6?require('./independent-arcane-tissue-source').proof(s,p,d,x.minute):x.stage===7?Arcane.astralProof(s,d,x.minute,p.actorId):x.stage===8?Arcane.lawProof(s,d,x.minute,x.site,d.lawRef):Arcane.networkProof(s,d,x.minute,x.site);};
+  const source=x=>{if(x.stage===6&&x.architectureExercise?.protocol==='source-earned-personal-sixth-research-v1')return x.architectureExercise.access.anatomy;if(x.stage===7&&x.architectureExercise?.protocol==='source-earned-local-seventh-research-v1')return x.architectureExercise.access.layer;const d=x.witness.details;return x.stage===6?require('./independent-arcane-tissue-source').proof(s,p,d,x.minute):x.stage===7?Arcane.astralProof(s,d,x.minute,p.actorId):x.stage===8?Arcane.lawProof(s,d,x.minute,x.site,d.lawRef):Arcane.networkProof(s,d,x.minute,x.site);};
   const d=q.witness.details,proof=source(q);
   if(d.priorFormationSeal!==state.predecessor)return false;
   if(q.kind==='map')return true;
@@ -187,11 +187,36 @@ function sixthResearch(s,p,state,q,history){
   ...(kind==='form'?{confirmedComponents:Object.keys(Depth.SPEC[6].components)}:{}),
   noWitnessOrExternalEffect:true};
 }
+// Genuine local observation of the same established layer and self identity.
+// Prior living regulation is capability evidence, not a right to transit.
+function seventhResearch(s,p,state,q,history){
+ if(state.stage!==6||!p.originalArcaneAstralOpportunities?.length)return null;
+ const access=require('./independent-arcane-astral-opportunities').at(s,p,q);
+ if(!access)return null;
+ const formation=history.find(x=>x.seal===state.stages[6]?.formationSeal),
+  m=formation&&require('./independent-arcane-structural-control').allProfiles(p,history,q.minute).find(x=>x.scope.application==='living'&&x.scope.formationSeal===formation.seal&&x.degree>=3);
+ if(!m)return null;
+ const r=state.stages[7],architectureScope={channels:Build.arcaneProfile(6).channels,layerId:access.layer.layerId};
+ if(r){
+  const map=history.find(x=>x.seal===r.mapSeal)?.source;
+  if(!map||!eq(r.architecture?.scope,architectureScope)||map.site!==q.site||
+   !eq(map.architectureExercise?.access?.layer,access.layer))return null;
+ }
+ const kind=!r?'map':r.strain>2?'repair':r.points===6?'form':'practice';
+ if(!eligible('arcane',state,7,kind))return null;
+ const component=kind==='practice'?Object.keys(Depth.SPEC[7].components).find(k=>r.architecture.components[k]<Depth.SPEC[7].components[k]):null;
+ if(kind==='practice'&&!component)return null;
+ return {protocol:'source-earned-local-seventh-research-v1',kind,architectureScope,
+  livingFormationSeal:formation.seal,livingMasterySeals:[...m.sourceSeals],access,
+  ...(component?{architectureComponent:component}:{}),
+  ...(kind==='form'?{confirmedComponents:Object.keys(Depth.SPEC[7].components)}:{}),
+  noWitnessOrExternalEffect:true};
+}
 function privateResearchPlan(s,p,state,q,history){
- return q.stage===4?fourthResearch(s,p,state,q.minute):q.stage===5?fifthResearch(s,p,state,q,history):q.stage===6?sixthResearch(s,p,state,q,history):null;
+ return q.stage===4?fourthResearch(s,p,state,q.minute):q.stage===5?fifthResearch(s,p,state,q,history):q.stage===6?sixthResearch(s,p,state,q,history):q.stage===7?seventhResearch(s,p,state,q,history):null;
 }
 function privateResearchEvidence(s,p,state,q,Offscreen,history){
- return s.mechanicsVersion===2&&q.system==='arcane'&&[4,5,6].includes(q.stage)&&q.witness===undefined&&q.lawHash===null&&
+ return s.mechanicsVersion===2&&q.system==='arcane'&&[4,5,6,7].includes(q.stage)&&q.witness===undefined&&q.lawHash===null&&
  q.minute===q.day*1440+600&&s.world.minutes>=(q.day+1)*1440&&
  q.offscreenOpportunity?.privatePhysicalSite===q.site&&eq(q.offscreenOpportunity.originalShiftProof,q.shift)&&
  q.originalSceneHash===hash(q.offscreenOpportunity)&&q.witnessHash===q.originalSceneHash&&
@@ -483,7 +508,7 @@ function afterDaily(s,ctx){
  if(!Skills.verifySources(s,p))throw Error('Original independent Fourth research sources required');
  const base=prior(s,p,system),state=base&&replay(s,p,system,base),old=p[keys.arcane];
  if(!state||state.lastEnd>minute||state.lastDay>=day||old?.sessions.length>=960)return null;
- const stage=state.stage+1;if(![4,5,6].includes(stage))return null;
+ const stage=state.stage+1;if(![4,5,6,7].includes(stage))return null;
  const x=Offscreen.opportunityEvidence(ctx,system),h=hash(x),
   exercise=privateResearchPlan(s,p,state,{stage,day,minute,site:ctx.site,offscreenOpportunity:x},old?.sessions||[]);
  if(!exercise)return null;
@@ -510,7 +535,7 @@ function afterDaily(s,ctx){
  r.sessions.push({source:q,seal:hash(q)});p[keys.arcane]=r;p.rngState=q.rngAfter;b.stamina=q.staminaAfter;
  try{if(!verify(s,p,system)||!Skills.verifySources(s,p))throw Error('Private higher research failed source replay');}
  catch(e){r.sessions.pop();if(!old)delete p[keys.arcane];p.rngState=q.rngBefore;b.stamina=q.staminaBefore;throw e;}
- return {kind:stage===4?'arcane-fourth-research':stage===5?'arcane-fifth-research':'arcane-sixth-research',system,independentlyAccepted:accepted,actualOriginalCheck:!!check,formed:kind==='form'&&!!check?.success,
+ return {kind:stage===4?'arcane-fourth-research':stage===5?'arcane-fifth-research':stage===6?'arcane-sixth-research':'arcane-seventh-research',system,independentlyAccepted:accepted,actualOriginalCheck:!!check,formed:kind==='form'&&!!check?.success,
   actualManaSpent:q.energySpent,actualStaminaSpent:spent,noAdditionalTime:true,noPlayerKnowledge:true};
 }
 // This operation is an independent opportunity: the actor may decline
