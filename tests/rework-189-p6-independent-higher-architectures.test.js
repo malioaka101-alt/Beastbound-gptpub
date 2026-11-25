@@ -78,10 +78,14 @@ for(const system of ['arcane','soul'])test('candidate '+system+' higher formatio
    for(const extra of [{identityActorId:'player'},{astralLayerOriginHash:'forged'},{noTransitOrSoulControl:false},{priorFormationSeal:'foreign'},{actualSafeDisconnection:''}]){
     const w=witness(7,'map',extra),snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/predecessor/);A.equal(JSON.stringify(s),snap);
    }
-  }if(arc&&stage===8){const w=witness(8,'map',{lawSeal:'false'});const snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/predecessor/);A.equal(JSON.stringify(s),snap);}
+  }if(arc&&stage>=8){
+   const cases=stage===8?[{lawSeal:'false'},{lawAreaRadiusMetres:0},{noLawRewriteOrAutomaticSpell:false},{actualEnergySupplyBoundary:''},{actualLocalCounterexample:''}]:
+    [{actualExistingNetwork:false},{noAutomaticNetworkControlOrEnergyDraw:false},{actualCollapseBoundary:''},{actualAccessAndEnergyLimit:''},{networkTopology:{nodes:['anchor-a','anchor-b','anchor-c'],edges:[['anchor-a','anchor-b'],['anchor-b','anchor-c']],interfaceNode:'anchor-a'}}];
+   for(const extra of cases){const w=witness(stage,'map',extra),snap=JSON.stringify(s);A.throws(()=>owner.work(s,w,system),/predecessor/);A.equal(JSON.stringify(s),snap);}
+  }
    A.equal(act(stage,'map').independentlyAccepted,true);}
-  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();if(!arc)tomorrow();if(arc&&stage===7&&i===0){
-   const bad=witness(7,'practice',{identityActorId:'another-actor'}),snap=JSON.stringify(s);A.throws(()=>owner.work(s,bad,system),/predecessor/);A.equal(JSON.stringify(s),snap);
+  for(let i=0;i<6&&status().stages.find(x=>x.stage===stage).points<6;i++){tomorrow();if(!arc)tomorrow();if(arc&&stage>=7&&i===0){
+   const bad=witness(stage,'practice',stage===7?{identityActorId:'another-actor'}:stage===8?{lawAreaRadiusMetres:5}:{networkTopology:{nodes:['anchor-a','anchor-b','anchor-c'],edges:[['anchor-a','anchor-b'],['anchor-a','anchor-c'],['anchor-b','anchor-c']],interfaceNode:'anchor-b'}}),snap=JSON.stringify(s);A.throws(()=>owner.work(s,bad,system),/predecessor/);A.equal(JSON.stringify(s),snap);
   }const prev=status().currentEnergy;const v=act(stage,'practice'),q=rows().at(-1).source;A.equal(v.independentlyAccepted,true);if(arc)A.equal(q.candidateResponse.totalNext/1000,q.after.points);else A.equal(q.after.points,q.after.identity.completed.length*2);if(arc){A.equal(q.after.architecture.components[q.candidateResponse.component],q.candidateResponse.next/1000);}A.equal(status().currentEnergy,prev-q.energySpent);}
   tomorrow();if(!arc){tomorrow();tomorrow();}const result=act(stage,'form'),last=rows().at(-1);
   A.equal(result.formed,true);A.equal(status().earnedStage,stage);A.equal(Projection.higher(get(),system,last.source.minute+last.source.actualMinutes-1).length,stage-4);
