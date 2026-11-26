@@ -1,0 +1,11 @@
+'use strict';
+const A=require('node:assert/strict'),G=require('../rules/bond-grade');
+const r=(a,b)=>({force:a,durability:b,mobility:0,nativeOutput:0,control:0});
+A.equal(G.measuredGrade(r(1,1)),1);
+A.equal(G.measuredGrade(r(8,8)),4);
+A.equal(G.measuredGrade(r(256,256)),9);
+A.equal(G.measuredGrade(r(8,0)),3);
+A.throws(()=>G.measuredGrade({...r(8,8),level:99}),/Five actual/);
+A.throws(()=>G.measuredGrade(r(-1,8)),/Five actual/);
+A.equal(G.verifyCalibration({world:{minutes:1}},{id:'a'},{}),false);
+console.log('PASS individual capability rubric and missing measurement rejection');
