@@ -4,6 +4,7 @@ name: Beastbound P7 Constitutional Acceptance
 # Batch C: reconcile the original elapsed calendar in Mirror-Thread refusal; retain all native packages.
 # Batch D: complete biological parent pattern replay and prospective cross-catalogue descent; retain all native packages.
 # Batch F: native child care, independent developmental evidence, age and private dossier replay; retain all 14 packages.
+# Batch G: real original personal material provision and independent refusal; retain all 14 packages.
 on:
   pull_request:
     branches: [main]
