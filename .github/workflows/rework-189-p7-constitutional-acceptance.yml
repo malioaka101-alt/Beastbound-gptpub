@@ -2,6 +2,7 @@ name: Beastbound P7 Constitutional Acceptance
 # Independent prospective processes; one failing package must not hide others.
 # No production registry promotion or campaign migration.
 # Batch C: reconcile the original elapsed calendar in Mirror-Thread refusal; retain all native packages.
+# Batch D: complete biological parent pattern replay and prospective cross-catalogue descent; retain all native packages.
 on:
   pull_request:
     branches: [main]
