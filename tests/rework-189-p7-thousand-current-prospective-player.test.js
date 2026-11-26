@@ -287,7 +287,14 @@ A.throws(()=>Qi.candidateLearned(badLesson),/constitutional preparation altered/
   const view=require('../rules/physical-capability').readPlayer(x);
   A.deepEqual(view.unresolvedCompatibility,[]);
   A.equal(view.constitutionalPhysicalCompatibility.phenotypeSeal,phen.seal);
-  A.deepEqual(view.supportedIntrinsicRelative,Early.permanent(x).relativePermille);
+  // At 108 Gates the ordinary single-source advanced reference supersedes
+  // the earlier First-Gate envelope. Check both without granting an
+  // extra constitutional multiplier or modifying either original owner.
+  const owned=Early.permanent(x),Physical=require('../rules/physical-capability');
+  A.deepEqual(view.earlyOverlapEnvelopePermille,Physical.envelope([owned.relativePermille]));
+  A.deepEqual(view.advancedReference,owned.candidateIntrinsicReference);
+  A.deepEqual(view.supportedIntrinsicRelative,owned.candidateIntrinsicReference.relativePermille);
+  A.deepEqual(view.modelledIntrinsic,Physical.scaleIntrinsic(view.modelledBaseline,owned.candidateIntrinsicReference));
   A.equal(view.operationalCapabilities,null);
   const probe=structuredClone(x);require('../rules/combat-provenance').begin(probe,{beastId:wild.id});
   if(Agency.choose(probe).plan!=='hold')continue;
