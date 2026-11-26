@@ -44,7 +44,8 @@ for(let i=0;i<12000000&&(needed.size||!ordinary||!dormantTwin);i++){
  const grouped=G.founder(identity),origin=O.founder(identity,grouped,18),key=origin.latentVariant?.templateId;
  if(category!=='none'&&!needed.has(key)&&!(key==='twin-organ-covenant'&&!dormantTwin))continue;
  const phenotype=P.founder(identity,grouped,origin,18);
- const kind=category==='none'?'ordinary':kinds[key](phenotype)?key:key==='twin-organ-covenant'&&!dormantTwin?'partial-twin':null;
+ const expressed=key&&kinds[key]?.(phenotype);
+ const kind=category==='none'?'ordinary':expressed&&needed.has(key)?key:!expressed&&key==='twin-organ-covenant'&&!dormantTwin?'partial-twin':null;
  if(!kind||kind==='partial-twin'&&phenotype.loci.filter(x=>x.expression==='expressed').length!==1)continue;
  // Counter skips alternate fixture identities, not elapsed world births.
  // Only the selected founding is materialized through the real owner.
