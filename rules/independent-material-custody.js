@@ -17,6 +17,7 @@ const ORIGIN='source-owned-independent-human-material-custody-v1',
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b;
 const stockCount=(bag,item)=>bag[item]||0;
+const Kin=()=>require('./resonant-kin-archive');
 const purposes=Object.freeze({'origin-relic-seeding':'witnessed-human-origin-integration-stage-v1','human-evolution':'witnessed-independent-human-constitutional-clinical-transition-v1','body-upkeep':'witnessed-unique-physique-metabolic-maintenance-v1','rift-pocket-build':'gm-observed-anchored-rift-pocket-v-v1','rift-boundary-domain':'gm-observed-original-spatial-domain-v1'});
 function entries(value){
  if(!value||Object.getPrototypeOf(value)!==Object.prototype)return null;
@@ -182,7 +183,8 @@ function manuscriptTransfer(s,p,q,asset){
    !Presence.historicalEmergentShift(p,q.shift,q.site,q.finishedMinute):
    !transferPeople(s,q))||
   !Core.conservedItems({sourceBefore:1,sourceAfter:0,targetBefore:0,targetAfter:1,amount:1}))return null;
- return {...asset,ownerId:d.toId,lastTransferSeal:hash(q)};
+ const archive=Kin().designate(s,asset,d,q.finishedMinute);
+ return {...asset,ownerId:d.toId,lastTransferSeal:hash(q),...(archive?{kinArchive:archive}:{})};
 }
 function replay(s,p,asOf=s.world.minutes,historicalStudy=false){
  const r=p?.originalMaterialCustody;
@@ -279,6 +281,7 @@ function replay(s,p,asOf=s.world.minutes,historicalStudy=false){
    if(asset.createdMinute>asOf){delete manuscripts[id];continue;}
    const transfer=r.rows.filter(x=>x.source.kind==='manuscript-transfer'&&x.source.manuscriptId===id&&x.source.finishedMinute<=asOf).at(-1);
    manuscripts[id]={...asset,ownerId:transfer?.source.witness.details.toId??p.actorId,lastTransferSeal:transfer?.seal??null};
+   if(manuscripts[id].kinArchive?.preservationMinute>asOf)delete manuscripts[id].kinArchive;
   }
  }
  return {bag,pockets,manuscripts};
@@ -424,6 +427,8 @@ function manuscriptAction(s,{actorId,witnessIndex,...extra}={}){
    throw Error('Only the current actual manuscript owner may transfer the object');
   const participants=writing?null:liveTransferPeople(t,d,witness,minute,site);
   if(d.decision==='declined')return {accepted:false,transferred:false,created:false,noAutomaticLearning:true};
+  if(writing&&d.kinArchive!==undefined)throw Error('Family preservation requires actual voluntary transfer of an already written page');
+  if(!writing&&d.kinArchive!==undefined)Kin().designate(t,assetBefore,d,minute+elapsed,true);
   const q={origin:ORIGIN,kind:writing?'manuscript-write':'manuscript-transfer',actorId,identityOriginHash:p.originHash,
    day,minute,site,witness,witnessHash,...(writing?(p.playerAuthor?{}:{shift:structuredClone(shift)}):{participants}),items:writing?{marsh_reed:1}:{},before,after,finishedMinute:minute+elapsed};
   if(writing){
@@ -450,7 +455,7 @@ function manuscriptAction(s,{actorId,witnessIndex,...extra}={}){
   Core.event(t,'story',writing?p.name+' completes one physical written technique page.':'The present owners complete the agreed physical manuscript handoff.',
    {actorId,manuscriptId:asset.id,created:writing,transferred:!writing,playerNowOwns:owned,noAutomaticLearning:true});
   return {accepted:true,created:writing,transferred:!writing,manuscriptId:asset.id,playerNowOwns:owned,
-   ...(owned?{techniqueId:asset.techniqueId,variationMode:asset.variationMode,...(asset.composition?{composition:asset.composition}:{}),page:asset.page}:{}),
+   ...(owned?{techniqueId:asset.techniqueId,variationMode:asset.variationMode,...(asset.composition?{composition:asset.composition}:{}),page:asset.page,...(asset.kinArchive?{kinArchive:asset.kinArchive}:{})}:{}),
    elapsedMinutes:elapsed,noAutomaticLearning:true,noNewTechniqueOrRank:true};
  });
 }
@@ -467,10 +472,11 @@ function manuscriptGuidance(s,id,mode,minute,reply){
  if(!a||a.ownerId!==pc||!a.lastTransferSeal||a.techniqueId!==id||a.variationMode!==(mode??null)||
   a.creationSeal!==d.originalCreationSeal)
   throw Error('The actual manuscript was not owned by this learner at the reading');
+ const recognition=Kin().recognition(s,a,pc,minute);
  return {teacherId:p.actorId,teacherOriginHash:p.originHash,techniqueId:id,variationMode:mode??null,
   learnedSourceHash:a.learnedSourceHash,learnedAtMinute:a.learnedAtMinute,...(a.composition?{composition:structuredClone(a.composition)}:{}),medium:'owned-manuscript',
   manuscriptId:a.id,creationSeal:a.creationSeal,transferSeal:a.lastTransferSeal,
-  reply:structuredClone(reply),replyHash:hash(reply),bonus:1,noAutomaticLearning:true,noRankOrInheritanceByName:true};
+  reply:structuredClone(reply),replyHash:hash(reply),bonus:1+(recognition?.modifier??0),noAutomaticLearning:true,noRankOrInheritanceByName:true,...(recognition?{kinRecognition:recognition}:{})};
 }
 // Internal possession lookup for later independent study; no public
 // inventory or private recipient knowledge is disclosed by this helper.
@@ -509,9 +515,10 @@ function* independentStudyOptions(s,p,id,mode,minute,claimed){
    a.techniqueId===id&&a.variationMode===(mode??null)&&a.createdMinute<minute&&
    (!claimed||a.id===claimed.manuscriptId));
   for(const a of assets){
+   const recognition=Kin().recognition(s,a,p.actorId,minute);
    const proof={authorId:author.actorId,authorOriginHash:author.originHash,manuscriptId:a.id,
     creationSeal:a.creationSeal,transferSeal:a.lastTransferSeal,learnedSourceHash:a.learnedSourceHash,
-    techniqueId:id,variationMode:mode??null,...(a.composition?{composition:structuredClone(a.composition)}:{}),bonus:1};
+    techniqueId:id,variationMode:mode??null,...(a.composition?{composition:structuredClone(a.composition)}:{}),bonus:1+(recognition?.modifier??0),...(recognition?{kinRecognition:recognition}:{})};
    if(!claimed||eq(proof,claimed))yield proof;
   }
  }
@@ -531,7 +538,7 @@ function manuscriptStatus(s,{authorId,...extra}={}){
  if(!actual)throw Error('Original manuscript custody source altered');
  return {ownedManuscripts:Object.values(actual.manuscripts).filter(x=>x.ownerId===pc&&(p.playerAuthor||x.lastTransferSeal))
   .map(x=>({id:x.id,authorId,authorName:x.authorName,techniqueId:x.techniqueId,variationMode:x.variationMode,
-   page:x.page,creationSeal:x.creationSeal,...(x.composition?{composition:structuredClone(x.composition)}:{}),noAutomaticLearning:true}))};
+   page:x.page,creationSeal:x.creationSeal,...(x.composition?{composition:structuredClone(x.composition)}:{}),...(x.kinArchive?{kinArchive:structuredClone(x.kinArchive)}:{}),noAutomaticLearning:true}))};
 }
 module.exports={ORIGIN,OFFER,POCKET_TRANSFER,MANUSCRIPT_WRITE,MANUSCRIPT_TRANSFER,MANUSCRIPT_READ,
  manuscriptAction,manuscriptGuidance,manuscriptStatus,ownedManuscript,historicalOwnedManuscript,learnedManuscript,independentStudyOptions,independentStudyGuidance,verify,held,offer,canConsume,consume,debitProof,
