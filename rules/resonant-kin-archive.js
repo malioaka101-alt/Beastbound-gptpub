@@ -1,0 +1,35 @@
+'use strict';
+// XVI: inherited pattern recognition and social transmission are
+// independent. The physical manuscript owner owns every access right.
+const P=require('./congenital-phenotype'),Crypto=require('node:crypto');
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+function designate(s,asset,d,minute,live=false){
+ if(d.kinArchive===undefined)return asset.kinArchive??null;
+ const a=d.kinArchive,w=s.table?.realm,h=w?.emergentHouseholds?.households?.[a?.householdId];
+ if(!a||Object.keys(a).sort().join('|')!=='actualPreservationAgreement|householdId|noInheritedKnowledgeOrAccess|voluntaryFamilyPreservation'||
+  !prose(a.actualPreservationAgreement)||a.voluntaryFamilyPreservation!==true||a.noInheritedKnowledgeOrAccess!==true||
+  asset.kinArchive||asset.ownerId!==asset.authorId||d.fromId!==asset.authorId||d.toId===d.fromId||
+  !h||!require('../world/emergent-households').valid(w,h)||h.source.foundedDay*1440>minute||live&&h.status!=='shared'||
+  !h.source.founders.some(f=>f.actorId===d.fromId&&f.originHash===asset.authorOriginHash)||
+  !h.source.founders.some(f=>f.actorId===d.toId)||d.bothFreelyAgree!==true||d.permanentPhysicalTransfer!==true||
+  !asset.learnedSourceHash||!asset.creationSeal)
+  throw Error('Actual voluntary transfer of an earned physical page within a verified family household required');
+ return {version:1,householdId:h.id,householdSourceHash:h.sourceHash,originalAuthorId:asset.authorId,
+  firstCustodianId:d.toId,originalCreationSeal:asset.creationSeal,learnedSourceHash:asset.learnedSourceHash,
+  preservationMinute:minute,agreementHash:hash(a),noInheritedKnowledgeOrAccess:true};
+}
+// Called only after the original custody owner has verified the actual
+// page and historical possession. No surname, blood or family membership
+// creates access. A voluntary recipient outside the family can learn.
+function recognition(s,asset,learnerId,minute){
+ const a=asset?.kinArchive;
+ if(!a||asset.ownerId!==learnerId||!asset.lastTransferSeal||asset.createdMinute>=minute||
+  a.preservationMinute>=minute||a.originalCreationSeal!==asset.creationSeal||a.learnedSourceHash!==asset.learnedSourceHash)
+  return null;
+ const phenotype=P.actorProfile(s,learnerId);
+ if(!P.resonantKinArchive(phenotype))return null;
+ return {version:1,phenotypeSeal:phenotype.seal,archiveSourceHash:hash(a),manuscriptId:asset.id,
+  creationSeal:asset.creationSeal,transferSeal:asset.lastTransferSeal,modifier:1,noAutomaticLearning:true,noAccessByAncestry:true};
+}
+module.exports=Object.freeze({designate,recognition});
