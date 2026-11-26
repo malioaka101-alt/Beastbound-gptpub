@@ -52,6 +52,33 @@ function stageConsequence(step,load,check){
  return {strainAdded:rejection||severe?3:0,riskAdded:rejection?10:severe?5:0,
   loadAdded:step===3&&check.success?load:0};
 }
+// D07's six routes are different sources of the same biological process.
+// A non-extractive imprint is an observed function reproduced through
+// actual own tissue, not an invented donor or a free species ability.
+function compatibleRoute(q,a){
+ const d=a.witness.details,m=a.material,rights=q.rights;
+ if(!rights?.verified)return false;
+ const mode=a.mode;
+ switch(q.route){
+  case 'ancestral':
+   return mode==='self-endogenous'&&m.mode==='endogenous'&&rights.mode==='owned-ancestry';
+  case 'origin-cultivation':
+   return mode==='self-endogenous'&&m.mode==='endogenous'&&['owned-ancestry','authenticated-self-research'].includes(rights.mode);
+  case 'lineage-transfer':
+   return mode==='informed-donation'&&m.mode==='inventory'&&rights.mode==='documented-donation';
+  case 'pattern-imprint':
+   return mode==='informed-donation'&&m.mode==='inventory'&&rights.mode==='documented-donation'||
+    mode==='self-endogenous'&&m.mode==='endogenous'&&rights.mode==='authenticated-self-research'&&
+    d.actualNonExtractiveImprint===true;
+  case 'relic-inheritance':
+   return mode==='licensed-held-relic'&&m.mode==='inventory'&&rights.mode==='licensed-relic';
+  case 'synthetic-trait':
+   return mode==='verified-self-synthesis'&&rights.mode==='authenticated-self-research'&&
+    d.completedIndividualSynthesis===true&&prose(d.observedOriginalSynthesisProcess)&&
+    d.noMaterialCreationByIntegration===true;
+  default:return false;
+ }
+}
 function authorisation(s,id,seal,q,actorId='player'){
  const rec=s.table?.originLineageAuthorisations?.[id],a=rec?.source,
   w=a?.witness,d=w?.details;
@@ -79,9 +106,10 @@ function authorisation(s,id,seal,q,actorId='player'){
     !integer(a.material.quantity,1,20)||d?.item!==a.material.item||
     d?.quantity!==a.material.quantity))||
   (a.mode==='self-endogenous'&&q.route!=='ancestral'&&
-   q.route!=='origin-cultivation')||
+   q.route!=='origin-cultivation'&&!(s.mechanicsVersion===2&&q.route==='pattern-imprint'))||
   (a.mode==='verified-self-synthesis'&&q.route!=='synthetic-trait'&&
-   q.route!=='origin-cultivation'))
+   q.route!=='origin-cultivation')||
+  (s.mechanicsVersion===2&&!compatibleRoute(q,a)))
   throw Error('An independent ethically authenticated, identity-matched source, human ownership or informed donor right is required');
  const observed=q.observation?.details?.actorId,recipient=d?.actorId;
  if(actorId==='player'?((observed!==undefined&&observed!=='player')||(recipient!==undefined&&recipient!=='player')):
@@ -515,6 +543,6 @@ function recordUse(s,checkId,check,baseModifier){
  return {sourceId:a.source.sourceId,staminaSpent:1,
   physicalModifier:1,fromOriginalEarnedHumanLineage:true};
 }
-module.exports={ORIGIN,AUTH,STAGE,CARE,USE,STEPS,RULES,stageSpec,stageResistance,stageConsequence,stageWitness,
+module.exports={ORIGIN,AUTH,STAGE,CARE,USE,STEPS,RULES,stageSpec,stageResistance,stageConsequence,stageWitness,compatibleRoute,
  authorisation,context,verifyRecord,status,stage,care,
  prepareFooting,sceneSupport,recordUse};
