@@ -222,6 +222,51 @@ if(crownAssessment){
   const resumed=JSON.parse(JSON.stringify(s)),rp=Realm.peek(resumed).emergentPeople.people[id.slice(9)];
   A.equal(Skills.verifySources(resumed,rp),true,'Post-delivery serialized actor replay');
   console.log('P7 source-born Hollow-Crown post-delivery ordinary life PASS '+JSON.stringify({elapsedDays:30,stage:later?.state.stage,detachedMana:later?.state.energy}));
+  // Continue that SAME founder into independently selected basic technique
+  // study, then test read-only eligibility at the original local interface.
+  // Do not set a spell, refill reserve, move the actor, or choose a die.
+  const Study=require('../rules/independent-original-basic-techniques'),
+   Mana=require('../rules/independent-arcane-external-mana'),Field=require('../rules/independent-arcane-field');
+  let learningDays=0,eligibility=null,learned=null;
+  for(let i=0;i<180&&!eligibility;i++){
+   const start=s.world.minutes,nextDay=(Math.floor(start/1440)+1)*1440+600;
+   E.advance(s,nextDay-start);World.finalizeTime(s,start);learningDays++;
+   const actor=who(),day=Math.floor(s.world.minutes/1440),body=s.table.combatants['npc_'+actor.id];
+   if(learningDays%30===0)A.equal(Skills.verifySources(s,actor),true);
+   const known=Study.rows(actor).filter(r=>r.source.learned===true&&r.source.variationMode===undefined);
+   const account=Mana.techniqueAccount(s,actor)?.v;
+   if(!account||!known.length||actor.status!=='active'||body?.status!=='ok'||body.stamina<1||
+    !Presence.resolve(Realm.peek(s),id,site,day,600)?.presence)continue;
+   const remaining=Stock.read(s).sites.get(site)?.remaining??0;
+   if(remaining<1)continue;
+   // The original selection law, not a manufactured cheap technique,
+   // determines whether the learned form is currently affordable.
+   learned=known.find(r=>Study.selectCastTerms(Study.rows(actor),r.source.techniqueId,s.world.minutes,
+    account.stage,account.mana+1,true,null)?.source===r.seal);
+   if(!learned)continue;
+   C.event(s,'story',observation,{origin:H.WITNESS,location:site,networkTopology:topology,architectureScope:{networkId},
+    actualExistingNetwork:true,noAutomaticNetworkControlOrEnergyDraw:true,physicalNetwork:observation,feedbackIsolation:observation,networkIsolation:observation,
+    actualCouplingResponse:observation,actualCollapseBoundary:observation,actualSafeWithdrawal:observation,actualAccessAndEnergyLimit:observation,
+    availableAmbientMana:remaining,interfaceDeliveryLimit:3,validThroughMinute:s.world.minutes+60,noInferredReplenishment:true,
+    actualAvailableEnergyObservation:observation,actualInterfaceDeliveryObservation:observation});
+   const window=Stock.observe(s,{witnessIndex:s.log.length-1}).source.window;
+   const current=who(),detail={mode:'draw',windowSeal:window.seal,actualInterfaceResponse:observation,
+    actualSafeWithdrawal:observation,noAmbientStorage:true};
+   const prior=JSON.stringify(s),actual=Study.historicalLearned(s,current,learned.source.techniqueId,null,s.world.minutes,learned.seal);
+   A.equal(actual?.originalSourceHash,learned.seal);
+   const profile=Field.candidateContactProfile(s,id,undefined,learned.seal,detail,learned.source.techniqueId);
+   A.equal(profile.source,learned.seal);A.equal(profile.requiresActualTacticalCommit,true);A.equal(profile.combatReady,false);
+   A.equal(H.npcApplicationAccess(s,current,{stage:profile.stage,minute:s.world.minutes,site,d:detail}).potential,1);
+   A.throws(()=>Field.candidateContactProfile(s,id,undefined,'f'.repeat(64),detail,learned.source.techniqueId),/learned Arcane form/);
+   A.equal(JSON.stringify(s),prior,'Read-only contact preflight cannot spend stock, roll or advance time');
+   eligibility=profile;
+  }
+  A.ok(eligibility,'Actual independent learned basic form and present coupled cast eligibility required: '+JSON.stringify({
+   learningDays,learned:Study.rows(who()).map(r=>({id:r.source.techniqueId,learned:r.source.learned,variation:r.source.variationMode})),
+   remaining:Stock.read(s).sites.get(site)?.remaining}));
+  A.equal(Skills.verifySources(s,who()),true);A.deepEqual(s.player.arcane,playerArcane);A.deepEqual(s.player.skills.arcana,skill);
+  console.log('P7 source-born Hollow-Crown independently learned form and read-only coupled contact eligibility PASS '+JSON.stringify({
+   learningDays,technique:eligibility.techniqueId,learnedAt:eligibility.learnedAtMinute,stage:eligibility.stage,source:eligibility.source}));
   // Explicit CLI mode is the prospective catalogue IX assessment,
   // not the ordinary catalogue mixed Meridian/Arcane trajectory below.
   // The existing default assessment remains unchanged and separately run.
