@@ -64,11 +64,11 @@ function current(s,p){
  }
  if(p?.originalArcaneMatrix){
   const v=require('./independent-original-arcane-matrix-three').privateStatus(s,p);
-  return {owner:'matrix',stage:v.verifiedArcaneCircle,mana:v.currentMana,capacity:require('./arcane-hollow-crown').npcCapacity(s,p,v.verifiedArcaneCircle),stability:v.coreStability};
+  return {owner:'matrix',stage:v.verifiedArcaneCircle,mana:v.currentMana,capacity:(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcCapacity(s,p,v.verifiedArcaneCircle):Build.arcaneProfile(v.verifiedArcaneCircle).mana),stability:v.coreStability};
  }
  if(p?.originalArcaneCircleTwo){
   const v=require('./independent-original-arcane-circle-two').privateStatus(s,p);
-  return {owner:'second',stage:v.verifiedArcaneCircle,mana:v.currentMana,capacity:require('./arcane-hollow-crown').npcCapacity(s,p,v.verifiedArcaneCircle),stability:v.coreStability};
+  return {owner:'second',stage:v.verifiedArcaneCircle,mana:v.currentMana,capacity:(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcCapacity(s,p,v.verifiedArcaneCircle):Build.arcaneProfile(v.verifiedArcaneCircle).mana),stability:v.coreStability};
  }
  return null;
 }
@@ -86,7 +86,7 @@ function techniqueAccount(s,p){
  const r=p.originalEarlyDisciplinePreparation?.arcane;
  if(!r||!require('./independent-original-discipline-preparation').verify(s,p))throw Error('Actual verified independent First Circle required');
  const a=p.originalArcaneCore,history=r.manaRests||[];
- return {v:{owner:'early',stage:1,mana:a.currentMana,capacity:require('./arcane-hollow-crown').npcCapacity(s,p,1)},r,history,lastEnd:Math.max(endOf(r.sessions.at(-1)?.source),endOf(history.at(-1)?.source))};
+ return {v:{owner:'early',stage:1,mana:a.currentMana,capacity:(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcCapacity(s,p,1):Build.arcaneProfile(1).mana)},r,history,lastEnd:Math.max(endOf(r.sessions.at(-1)?.source),endOf(history.at(-1)?.source))};
 }
 function appendTechnique(p,account,row){
  const {v,r,history}=account,early=v.owner==='early',oldRows=r.manaRests,oldMana=early?p.originalArcaneCore.currentMana:r.manaRemaining;

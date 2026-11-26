@@ -54,7 +54,7 @@ function verify(s,p,through=null){
  for(const row of r.sessions){
   const q=row?.source;
   if(candidate&&q?.origin===H.NIGHT){
-   if(row.seal!==hash(q)||!H.validNight(s,p,'arcane',q,previousEnd,nights,mana,require('./arcane-hollow-crown').npcCapacity(s,p,completed?3:2),RESTORED_MANA_PER_ORIGINAL_NIGHT))return false;
+   if(row.seal!==hash(q)||!H.validNight(s,p,'arcane',q,previousEnd,nights,mana,(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcCapacity(s,p,completed?3:2):Build.arcaneProfile(completed?3:2).mana),RESTORED_MANA_PER_ORIGINAL_NIGHT))return false;
    mana=q.after;previousEnd=q.completedMinute;continue;
   }
   if(candidate&&q?.origin==='candidate-independent-arcane-structural-control-v1'){
@@ -65,19 +65,19 @@ function verify(s,p,through=null){
   const External=require('./independent-arcane-external-mana');
   if(candidate&&q?.origin!==ORIGIN&&q?.origin!==Study.ORIGIN&&!(q?.origin===External.ORIGIN&&[External.PURPOSE,External.SPARK,External.WARD,'qi-mana-coherence','qi-mana-ward-calibration'].includes(q.purpose)))return false;
   if(q?.origin===Study.ORIGIN){
-   const stage=completed?3:2,capacity=require('./arcane-hollow-crown').npcCapacity(s,p,stage);
+   const stage=completed?3:2,capacity=(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcCapacity(s,p,stage):Build.arcaneProfile(stage).mana);
    if(!Study.verifyRow(s,p,row,'matrix',stage,mana,capacity,previousEnd,studies))return false;
    studies.push(row);mana=q.manaAfter;previousEnd=q.endMinute;
    if(through===row.seal)return true;
    continue;
   }
   if(q?.origin===External.ORIGIN){
-   const stage=completed?3:2,capacity=require('./arcane-hollow-crown').npcCapacity(s,p,stage);
+   const stage=completed?3:2,capacity=(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcCapacity(s,p,stage):Build.arcaneProfile(stage).mana);
    if(!External.validRow(s,p,row,'matrix',stage,mana,capacity,previousEnd,stability))return false;
    mana=q.manaAfter;previousEnd=q.endMinute;continue;
   }
   if(q?.origin===RECOVERY){
-   const night=q.originalNight,capacity=require('./arcane-hollow-crown').npcCapacity(s,p,completed?3:2);
+   const night=q.originalNight,capacity=(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcCapacity(s,p,completed?3:2):Build.arcaneProfile(completed?3:2).mana);
    if(row.seal!==hash(q)||!night||q.actorId!==p.actorId||
     q.system!=='arcane'||q.originalSecondCircleSourceHash!==secondProof.seal||
     nights.has(night.seal)||q.originalNightSourceHash!==night.seal||
@@ -265,7 +265,7 @@ function afterDaily(s,ctx){
 }
 function afterCandidateNight(s,p,night,sourceKind){
  const r=p.originalArcaneMatrix;if(s.mechanicsVersion!==2||!r||p.originalArcaneHigherArchitecture!==undefined)return null;
- const result=H.recover(s,p,night,sourceKind,{system:'arcane',record:r,balanceKey:'manaRemaining',capacity:require('./arcane-hollow-crown').npcCapacity(s,p,r.completed?3:2),rate:RESTORED_MANA_PER_ORIGINAL_NIGHT,verify});
+ const result=H.recover(s,p,night,sourceKind,{system:'arcane',record:r,balanceKey:'manaRemaining',capacity:(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcCapacity(s,p,r.completed?3:2):Build.arcaneProfile(r.completed?3:2).mana),rate:RESTORED_MANA_PER_ORIGINAL_NIGHT,verify});
  return result?{actualOriginalManaRestored:result.actualRestored,noAdditionalTime:true,noSecondReserve:true}:null;
 }
 function afterNight(s,p,nightRow){
@@ -277,7 +277,7 @@ function afterNight(s,p,nightRow){
  if(!nightRow||!Offscreen.verifyNights(s,p,[nightRow])||
   r.sessions.length>=480||r.sessions.some(x=>x.source?.origin===RECOVERY&&
    x.source.originalNightSourceHash===nightRow.seal))return null;
- const capacity=require('./arcane-hollow-crown').npcCapacity(s,p,r.completed?3:2),
+ const capacity=(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcCapacity(s,p,r.completed?3:2):Build.arcaneProfile(r.completed?3:2).mana),
   before=r.manaRemaining,after=Math.min(capacity,before+RESTORED_MANA_PER_ORIGINAL_NIGHT);
  if(after===before)return null;
  const source={origin:RECOVERY,system:'arcane',actorId:p.actorId,

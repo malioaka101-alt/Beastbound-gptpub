@@ -105,7 +105,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess,candidat
    }else if(q.woundsBefore.some((x,i)=>x!==q.woundsAfter[i]))
     return null;
   }
-  if(JSON.stringify(q.hollowCrownFormation)!==JSON.stringify(ignited?require('./arcane-hollow-crown').npcFormation(s,p,0):undefined))return null;
+  if(JSON.stringify(q.hollowCrownFormation)!==JSON.stringify(ignited?(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcFormation(s,p,0):undefined):undefined))return null;
  if(q.outcome!==expected||q.cooldownUntil!==end)
    return null;
  }
@@ -208,7 +208,7 @@ function practice(s,{actorId,witnessIndex,...untrusted}={}){
   pointsAfter:nextPoints,methodsAfter:{...nextMethods},
   cooldownBefore:beforeCooldown,cooldownUntil:cooldown,
   check,outcome,structuredManaAfter:currentMana,geometryAfter:geometry,
-  ...(['ignited','circle-formed'].includes(outcome)&&require('./arcane-hollow-crown').npcAnatomy(s,p)?{hollowCrownFormation:require('./arcane-hollow-crown').npcFormation(s,p,circle?1:0)}:{}),
+  ...(['ignited','circle-formed'].includes(outcome)&&(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9&&require('./arcane-hollow-crown').npcAnatomy(s,p))?{hollowCrownFormation:(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcFormation(s,p,circle?1:0):undefined)}:{}),
   originalPhysicalBacklash:injury,
   woundsBefore:accepted?bodyWounds:null,
   woundsAfter:accepted?[...c.wounds]:null,
@@ -326,7 +326,7 @@ function replayCircle(s,p,q,roller,{points,methods,cooldown,body,
     return null;
   }
  }
- if(JSON.stringify(q.hollowCrownFormation)!==JSON.stringify(formed?require('./arcane-hollow-crown').npcFormation(s,p,1):undefined))return null;
+ if(JSON.stringify(q.hollowCrownFormation)!==JSON.stringify(formed?(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcFormation(s,p,1):undefined):undefined))return null;
  if(q.outcome!==outcome||q.cooldownUntil!==end||
   q.pointsAfter!==progress||
   JSON.stringify(q.methodsAfter)!==JSON.stringify(methodsAfter)||

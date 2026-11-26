@@ -14,7 +14,7 @@ function seed(s,p,system,minute){
   formationSeal=arc?a?.originalCircleOneSourceHash:a?.originalSourceHash,
   row=r?.sessions?.find(x=>x.seal===formationSeal),q=row?.source,
   rests=(arc?r?.manaRests:r?.soulRests)??[],will=Math.floor((p.mechanicalFoundation?.baselineAttributes?.wis-10)/2),
-  balance=arc?a?.currentMana:a?.soulReserve,capacity=arc?require('./arcane-hollow-crown').npcCapacity(s,p,1):Build.soulProfile(1,{will}).soulReserve;
+  balance=arc?a?.currentMana:a?.soulReserve,capacity=arc?(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcCapacity(s,p,1):Build.arcaneProfile(1).mana):Build.soulProfile(1,{will}).soulReserve;
  if(!q||q.outcome!==(arc?'circle-formed':'breakthrough')||q.target!==(arc?'circle1':'phase1')||
   !good(q.startMinute)||!good(q.actualMinutes)||q.actualMinutes===0||q.startMinute+q.actualMinutes>minute||
   !Array.isArray(rests)||rests.some(x=>!good(x?.source?.completedMinute)||x.source.completedMinute>minute)||
@@ -34,7 +34,7 @@ function thirdSeed(s,p,system,minute){
  const formation=r.sessions.find(x=>arc?x.source?.origin==='source-earned-independent-original-arcane-circle-two-v1'&&x.source.stageAfter===2:
   x.source?.origin==='source-earned-independent-original-soul-threading-phase-two-v1'&&x.source.completedAfter===true);
  const end=q=>q.completedMinute??q.endMinute??(q.startMinute+q.actualMinutes),
-  balance=arc?r.manaRemaining:r.reserveRemaining,capacity=arc?require('./arcane-hollow-crown').npcCapacity(s,p,2):r.maxReserve,
+  balance=arc?r.manaRemaining:r.reserveRemaining,capacity=arc?(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('./arcane-hollow-crown').npcCapacity(s,p,2):Build.arcaneProfile(2).mana):r.maxReserve,
   stability=arc?r.coreStability:r.soulStability;
  if(!formation||r.sessions.some(x=>!good(end(x.source))||end(x.source)>minute)||
   !good(balance)||!good(capacity)||balance>capacity||!good(stability)||stability<1||stability>100)return null;
