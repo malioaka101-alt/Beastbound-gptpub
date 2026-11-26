@@ -137,4 +137,83 @@ function groupedHumanBirth({seed,source,parents,groupedParents,ancestry,constitu
  }
  return result;
 }
-module.exports={PHYSICAL,SYSTEMS,fromBeast,inherit,origin,hash,groupedHumanBirth};
+// Strict replay boundary for the future original human birth owner.
+// The three ancestry maps are ephemeral views of the SAME earlier original
+// birth records. They are not another persisted pedigree or a public action.
+// The owner must still authenticate a real gestation/birth witness and each
+// founder's biological profile. A hash-shaped witness is not such proof.
+// Legacy isolated calibration calls to groupedHumanBirth remain unchanged.
+function recordedHumanSource(source){
+ const validId=v=>typeof v==='string'&&/^[a-zA-Z0-9:_-]{1,160}$/.test(v),
+  seal=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+ if(!source||source.origin!==KIND.human||!validId(source.childId)||
+  Object.hasOwn(source,'beastId')||!seal(source.birthWitnessHash)||
+  !Array.isArray(source.parentIds)||source.parentIds.length!==2||
+  !source.parentIds.every(validId)||new Set(source.parentIds).size!==2||
+  source.parentIds.includes(source.childId)||
+  !Array.isArray(source.sourceHashes)||source.sourceHashes.length!==2||
+  !source.sourceHashes.every(seal))
+  throw Error('A consistent recorded human birth identity and witness reference are required');
+ return source;
+}
+function comparableParent(p){
+ origin(p);
+ return {id:p.id,originSourceHash:p.originSourceHash,
+  physical:Object.fromEntries(PHYSICAL.map(k=>[k,p.physical[k]])),
+  systemAptitude:Object.fromEntries(SYSTEMS.map(k=>[k,p.systemAptitude[k]])),
+  bloodline:{id:p.bloodline.id,strength:p.bloodline.strength,expression:p.bloodline.expression}};
+}
+function parentFromPattern(id,pattern){
+ return comparableParent({id,originSourceHash:pattern.birthSourceHash,
+  physical:pattern.physical,systemAptitude:pattern.systemAptitude,bloodline:pattern.bloodline});
+}
+function replayRecordedHumanBirth(args){
+ const {source,parents,ancestry,constitutionalAncestry,biologicalAncestry}=args??{};
+ recordedHumanSource(source);
+ const maps=[ancestry,constitutionalAncestry,biologicalAncestry];
+ if(maps.some(m=>!(m instanceof Map)||m.size>8192))
+  throw Error('Bounded original grouped, constitutional and biological ancestry evidence required');
+ // Shared historical identities and one replay per ancestor in this call.
+ const active=new Set([source.childId]),seen=new Map(),used=new Set();
+ function checkParent(p){
+  const fact=comparableParent(p),id=fact.id,key=JSON.stringify(fact);
+  if(active.has(id))throw Error('Cyclic recorded human birth ancestry');
+  if(seen.has(id)){
+   if(seen.get(id)!==key)throw Error('Conflicting original biological parent profile');
+   return;
+  }
+  if(active.size>=128||seen.size>=8192)throw Error('Excessive recorded human birth ancestry');
+  const grouped=ancestry.get(id),constitutional=constitutionalAncestry.get(id),bio=biologicalAncestry.get(id);
+  if(maps.some(m=>m.has(id))){
+   if(!grouped||!constitutional||!bio||Object.keys(bio).sort().join('|')!=='parents|source'||
+    !Array.isArray(bio.parents)||bio.parents.length!==2||
+    JSON.stringify(grouped.birth)!==JSON.stringify(bio.source)||
+    !Array.isArray(grouped.parents)||grouped.parents.length!==2||
+    !Array.isArray(constitutional.parents)||constitutional.parents.length!==2)
+    throw Error('All three original ancestry sources must describe the same recorded birth');
+   recordedHumanSource(bio.source);
+   if(bio.source.childId!==id||hash(bio.source)!==fact.originSourceHash)
+    throw Error('Recorded biological ancestor identity or birth source changed');
+   active.add(id);
+   try{
+    bio.parents.forEach(checkParent);
+    const expected=parentFromPattern(id,inherit({kind:'human',source:bio.source,parents:bio.parents}));
+    if(JSON.stringify(expected)!==key)throw Error('Inherited biological parent pattern differs from original birth replay');
+   }finally{active.delete(id);}
+   used.add(id);
+  }
+  seen.set(id,key);
+ }
+ if(!Array.isArray(parents)||parents.length!==2)throw Error('Two original biological parent profiles required');
+ parents.forEach(checkParent);
+ // Never allow an inherited parent to silently be downgraded to a founder
+ // because the caller supplied inconsistent ancestry views.
+ if(maps.some(m=>[...m.keys()].some(id=>!used.has(id))))
+  throw Error('Unrelated or unreconciled ancestry supplied to recorded human birth');
+ return groupedHumanBirth(args);
+}
+function verifyRecordedHumanBirth(record,args){
+ try{return JSON.stringify(record)===JSON.stringify(replayRecordedHumanBirth(args));}
+ catch{return false;}
+}
+module.exports={PHYSICAL,SYSTEMS,fromBeast,inherit,origin,hash,groupedHumanBirth,replayRecordedHumanBirth,verifyRecordedHumanBirth};
