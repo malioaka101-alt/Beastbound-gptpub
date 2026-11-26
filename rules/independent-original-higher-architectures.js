@@ -23,10 +23,10 @@ const keys={arcane:'originalArcaneHigherArchitecture',soul:'originalSoulHigherAr
 function prior(s,p,system){
  if(system==='arcane'){
   const r=p?.originalArcaneMatrix;
-  if(!r?.completed||!Matrix.verify(s,p)||(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9&&require('./arcane-hollow-crown').npcAnatomy(s,p)))return null;
+  if(!r?.completed||!Matrix.verify(s,p))return null;
   const win=r.sessions.find(x=>x.source.origin===Matrix.ORIGIN&&x.source.stageAfter===3);
   if(!win)return null;
-  return {seal:win.seal,energy:r.manaRemaining,capacity:Build.arcaneProfile(3).mana,
+  return {seal:win.seal,energy:r.manaRemaining,capacity:require('./arcane-hollow-crown').npcCapacity(s,p,3),
    stability:r.coreStability,history:r.sessions,stage:3};
  }
  if(system==='soul'){
@@ -312,7 +312,7 @@ function eligible(system,state,stage,kind){
 function snapshot(state,stage){const r=state.stages[stage];return {
  stage:state.stage,energy:state.energy,capacity:state.capacity,stability:state.stability,
  points:r?.points??null,strain:r?.strain??null,...(r?.architecture?{architecture:structuredClone(r.architecture)}:{}),...(r?.identity?{identity:structuredClone(r.identity)}:{})};}
-function advanceState(p,system,state,q,check,seal){
+function advanceState(s,p,system,state,q,check,seal){
  if(!q.accepted)return false;
  if(q.kind==='map'){state.stages[q.stage]={points:0,strain:0,mapSeal:seal,formationSeal:null,...(system==='arcane'&&q.candidateSkillRank!==undefined?{architecture:Depth.initial(q.stage,q.witness?.details??q.architectureExercise,Build.arcaneProfile(q.stage-1).channels)}:{}),...(system==='soul'&&q.candidateSkillRank!==undefined?{identity:Identity.initial(q.stage,q.witness?.details??q.architectureExercise,p)}:{})};return false;}
  const r=state.stages[q.stage],sp=mode(p,system,q.stage,q.kind,q.plannedMinutes,state.stability,q.candidateSkillRank??0);
@@ -322,7 +322,7 @@ function advanceState(p,system,state,q,check,seal){
  r.points=q.candidateResponse?(r.architecture?Depth.apply(r.architecture,q.candidateResponse):r.identity?Identity.apply(q.stage,r.identity,q.candidateResponse):q.candidateResponse.next/1000):changed.points;r.strain=changed.strain;state.stability=changed.stability;
  if(q.kind==='form'&&check.success){
   state.stage=q.stage;r.formationSeal=seal;state.predecessor=seal;
-  const cap=system==='arcane'?Build.arcaneProfile(q.stage).mana:
+  const cap=system==='arcane'?require('./arcane-hollow-crown').npcCapacity(s,p,q.stage):
    Build.soulProfile(q.stage,{will:Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2)}).soulReserve;
   state.capacity=Math.max(state.capacity,cap);
  }
@@ -589,7 +589,7 @@ function replay(s,p,system,base,through=null){
   const check=q.accepted&&q.kind!=='map'?checkRecord(Core.die(rng,20),sp):null;
   if(candidate&&check){const before=structuredClone(skill);E.applySkillPractice(skill,check.success?2:1,Math.floor(q.day/6));if(!eq(q.skillBefore,before)||!eq(q.skillAfter,skill))return null;
    if(q.kind==='practice'&&!eq(q.candidateResponse,correction(s,p,system,q.stage,state.stages[q.stage].points,Core.resolvedCheck(check.roll,sp.modifier,sp.dc),state.stages[q.stage],q.witness?.details??q.architectureExercise)))return null;}
-  const spent=q.accepted?sp.stamina:0,injury=advanceState(p,system,state,q,check,row.seal);
+  const spent=q.accepted?sp.stamina:0,injury=advanceState(s,p,system,state,q,check,row.seal);
   if(!eq(q.check,check)||q.rngAfter!==rng.rngState||q.staminaSpent!==spent||
    q.energySpent!==(q.accepted?sp.energy:0)||q.staminaAfter!==q.staminaBefore-spent||
    !eq(q.woundsAfter,injury?[1,0,0]:[0,0,0])||!eq(q.after,snapshot(state,q.stage))||
@@ -684,7 +684,7 @@ function work(s,{actorId,witnessIndex,minutes,...extra}={},system){
   chance,choice,accepted,check,actualMinutes:accepted?(candidate&&kind==='map'?5:planned):5,staminaBefore,staminaSpent:accepted?sp.stamina:0,
   energySpent:accepted?sp.energy:0,staminaAfter:body.stamina,maxBefore,maxAfter:body.maxStamina,woundsBefore});
  // Receipt seal is referenced only by future actions, never by its own snapshot.
- const injury=advanceState(p,system,state,q,check,null);
+ const injury=advanceState(s,p,system,state,q,check,null);
  if(injury)Combat.harm(s,body,2);
  q.woundsAfter=[...body.wounds];q.after=snapshot(state,stage);
  r.sessions.push({source:q,seal:hash(q)});p[keys[system]]=r;
@@ -728,7 +728,7 @@ function afterDaily(s,ctx,system='arcane'){
   actualMinutes:accepted&&kind!=='map'?planned:5,staminaBefore:b.stamina,staminaSpent:spent,energySpent:accepted?sp.energy:0,
   staminaAfter:b.stamina-spent,maxBefore:b.maxStamina,maxAfter:b.maxStamina,woundsBefore:[...b.wounds]});
  const bodyBefore=system==='soul'?structuredClone(b):null,logBefore=system==='soul'?structuredClone(s.log):null;
- const injury=advanceState(p,system,state,q,check,null);
+ const injury=advanceState(s,p,system,state,q,check,null);
  try{
   b.stamina=q.staminaAfter;
   if(injury)Combat.harm(s,b,2,{privateDisplay:true});
