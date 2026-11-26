@@ -797,7 +797,9 @@ test('First Circle technique study pays the original early Mana reserve and surv
      [defense,attack]=actual;
     A.equal(resolved.observedContacts[0].wardFormed,true);A.equal(defense.purpose,External.WARD);
     A.equal(defense.wardEffect.after.candidateWardExpiresAt.value,'61000000');
-    A.equal(defense.amount,2);A.equal(attack.amount,1);A.equal(attack.attack.wound.result,'Arcane Ward absorbed');
+    A.equal(defense.amount,2);A.equal(attack.amount,1);A.equal(attack.attack.hit,true);
+    A.equal(attack.attack.ward.absorbed,true);A.equal(attack.attack.wound.result,'no effect');
+    A.deepEqual(attack.targetAfter.wounds,attack.targetBefore.wounds);
     A.deepEqual(attack.checkTargetBefore,defense.wardEffect.after);
     const live=defensive.table.realm.emergentPeople.people;
     A.equal(Night.replay(defensive,live.person_2,live.person_2.originalEarlyDisciplinePreparation.arcane).currentMana,initial-2);

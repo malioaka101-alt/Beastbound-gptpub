@@ -109,6 +109,8 @@ function prepareContact(s,w,op,snapshot,wild){
   throw Error('Actual available independent Arcane contact required');
  const ward=a.techniqueId==='arcane_ward';
  if(ward&&(wild||body.ward?.steps>0||w.wardFormedAt===undefined))throw Error('Actual available independent defensive Ward opportunity required');
+ if(ward&&require('./independent-original-cross-coherence').support(p,a.minute).bonus)
+  throw Error('Active independent hybrid Ward support needs its original fractional reconciliation');
  const ambient=op.hollowCrown===undefined?null:{a,w,d:clone(op.hollowCrown),before:v.mana};
  if(ambient)require('./arcane-hollow-crown').npcApplicationFunding(s,p,{...ambient,cost:a.manaCost});
  const previous=account.history.at(-1)?.source;
@@ -147,8 +149,8 @@ function groupCheck(s,t,pending=[]){
   profile:a,...(source.difficultyContext===null?{}:{difficultyContext:source.difficultyContext})}):null;
  if(ward){
   const support=require('./independent-original-cross-coherence').support(t.p,a.minute);
-  source.wardCheck=accepted&&!interrupted?actualWardCheck(s,t.p,a,body,source.difficultyContext,support):null;
   if(support.bonus)throw Error('Active independent hybrid Ward support needs its original fractional reconciliation');
+  source.wardCheck=accepted&&!interrupted?actualWardCheck(s,t.p,a,body,source.difficultyContext,support):null;
  }
  source.rngAfter=t.p.rngState;
  source.amount=accepted?(interrupted?a.manaCost:ward?require('./arcane-ward').applyCast(clone(body),source.wardCheck,a.manaCost).manaSpent:
