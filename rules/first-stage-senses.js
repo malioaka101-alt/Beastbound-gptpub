@@ -153,13 +153,13 @@ function verifyQuietReading(s,x){
  const proof=x.evidence?.quietReading,w=proof?.personWitness;
  if(!proof)return null;
  if(x.nearbyPersonWitnessHash&&!x.nearbyBeastId){
-  const d=w?.details;
-  if(!w||digest(w)!==x.nearbyPersonWitnessHash||w.type!=='story'||d?.location!==x.location||
+  const d=w?.details,start=x.evidence.start,originalMinute=Number.isInteger(w?.day)&&typeof w.time==='string'&&/^Day [0-9]+, [0-2][0-9]:[0-5][0-9]$/.test(w.time)?(w.day-1)*1440+Number(w.time.slice(-5,-3))*60+Number(w.time.slice(-2)):null;
+  if(!Number.isInteger(originalMinute)||originalMinute>start||start-originalMinute>10||Math.floor(originalMinute/1440)!==Math.floor(start/1440)||!w||digest(w)!==x.nearbyPersonWitnessHash||w.type!=='story'||d?.location!==x.location||
    !['source-verified-npc-followup','engine-local-npc-conversation','emergent-person-local-conversation'].includes(d.origin)||
    typeof d.npcId!=='string')return null;
   return quietReading(s,null,{actorId:d.npcId,witness:w});
  }
- if(w!==undefined)return null;
+ if(w!==undefined||x.nearbyBeastId&&x.nearbyPersonWitnessHash)return null;
  return quietReading(s,x.nearbyBeastId,null);
 }
 function soulStatus(s,p={}){
@@ -194,7 +194,10 @@ function perceive(s,p={},personalId){
  // An unmeasured or distant animal cannot be invented inside the actual
  // Soul Perception range. The practitioner can still sense their own pattern.
  const beast=composition?.scope==='self'?null:livingBeast(s,range),
-  person=composition?.scope==='self'?null:personallyWitnessedNearbyPerson(s,range);
+  prospective=candidate&&require('./congenital-origins').supportsCatalogue(s.campaign?.constitutionCatalogueVersion,10),
+  // A single local reading tests one external source; a strong beast
+  // signature must not automatically reveal a different faint person.
+  person=composition?.scope==='self'||prospective&&beast?null:personallyWitnessedNearbyPerson(s,range);
  const attr=Core.int(s.player.attributes.wis,'recorded Wisdom',1,30),
   rank=Core.int(s.player.skills?.cultivation?.rank,'earned Cultivation rank',0,5);
  const verifiedThreads=(()=>{
@@ -205,7 +208,7 @@ function perceive(s,p={},personalId){
  const start=s.world.minutes,location=s.world.location,
   own=ownSoulPerceptionSpec(attr,rank,verifiedThreads),
   dc=beast||person?14:own.dc,
-  quiet=candidate&&require('./congenital-origins').supportsCatalogue(s.campaign?.constitutionCatalogueVersion,10)?quietReading(s,beast,person):null,
+  quiet=prospective?quietReading(s,beast,person):null,
   modifier=own.modifier+precision+(quiet?.modifier??0);
  Core.event(s,'world','The practitioner concentrates on their own established spiritual pattern'+
   (beast?' while a genuinely encountered animal is nearby.':
