@@ -92,14 +92,14 @@ function interstitials(history,minute,resonance=null){
 function anatomy(p,d,minute,owner,privateMode=false){
  if(!d||!int(d.pressure,1,3))return null;
  if(['thousand-current-map','thousand-current-parallel'].includes(d.application)){
-  if(privateMode||!require('./congenital-origins').supportsCatalogue(p.birthSource?.constitutionCatalogueVersion,8)||
+  if(!require('./congenital-origins').supportsCatalogue(p.birthSource?.constitutionCatalogueVersion,8)||
    ['gate','weaveGates','routeId','seaFormationSeal','circuitRouteIds','advancedFormationSeal','resonanceSeal','tissue','radiusMetres','environmentBiome'].some(k=>d[k]!==undefined))return null;
   const gates=p.originalMeridianGates?.gates||[],sessions=p.originalMeridianGates?.sessions||[];
   if(gates.length!==108)return null;
   const proof=n=>{const g=gates[n-1],row=sessions.find(x=>x.seal===g?.sourceHash);
    return g&&row&&row.seal===hash(row.source)&&row.source.gateOpened&&row.source.gateNumber===n&&row.source.openedQuality===g.quality&&end(row.source)<=minute?
     {gate:n,quality:g.quality,sourceSeals:[g.sourceHash],baseDC:G.gateSpec(n).actualDC}:null;};
-  return require('./meridian-thousand-current').scope(p.mechanicalFoundation?.congenitalPhenotype,d,proof);
+  return require('./meridian-thousand-current').scope(p.mechanicalFoundation?.congenitalPhenotype,d,proof,privateMode);
  }
  if(d.branchDemands!==undefined||!['gate','gate-weave','sea','route','circuit','synthesis','qi-strike',...Object.keys(ADVANCED)].includes(d.application))return null;
  if(!['circuit','synthesis'].includes(d.application)&&d.circuitRouteIds!==undefined)return null;
@@ -249,7 +249,7 @@ function plan(p,q,energy,history){
 function structuralPlan(scope,d,minute,energy,history,privateMode=false){
  if(!scope||scope.application!==d?.application||scope.application==='qi-strike'||!int(d.pressure,1,3)||energy.flow<d.pressure)return null;
  if(['thousand-current-map','thousand-current-parallel'].includes(scope.application))
-  return privateMode?null:require('./meridian-thousand-current').plan(scope,d,minute,energy,history);
+  return require('./meridian-thousand-current').plan(scope,d,minute,energy,history,privateMode);
  const form=pattern(d,privateMode);if(form===false)return null;
  const v=mastery(history,scope,minute);if(form&&!form.compound&&(!v.currentlyApplicable||v.degree<5))return null;
  const traversals=['circuit','synthesis'].includes(scope.application)?scope.legs.length:scope.application==='gate-weave'?scope.gates.length:1,
@@ -258,6 +258,44 @@ function structuralPlan(scope,d,minute,energy,history,privateMode=false){
  // remains paid. No effect on other techniques, reserves or gate quality.
  const D=require('./situational-difficulty');
  return {dc:D.derive(scope.baseDC+d.pressure+(form?form.reversals:0),D.forActor(d,'operation')).dc,qiSpent:baseQi-(control?.overheadSaved??0),staminaSpent:scope.baseStamina??1,control};
+}
+// Prospective VIII private discovery uses the original practice interval,
+// choice, reserve and check. A successful real map establishes only the
+// corresponding branch/pressure. No scholarly prerequisite, free
+// mastery, external effect, imaginary witness or additional scheduler.
+function privateThousandPlan(p,owner,minute,energy,history){
+ const version=p.birthSource?.constitutionCatalogueVersion;
+ if(!Number.isInteger(version)||version<8||
+  !require('./congenital-origins').supportsCatalogue(version,8))return null;
+ const T=require('./meridian-thousand-current'),branches=['lower','middle','high'],
+  pairs=[['lower','middle'],['high','lower'],['high','middle']];
+ function candidate(application,names,pressure){
+  const branchDemands=names.map(branch=>({branch,pressure})).sort((a,b)=>a.branch<b.branch?-1:a.branch>b.branch?1:0),
+   exercise={application,branchDemands,pressure,protocol:T.PRIVATE,noNewGateOrReserve:true,noExternalEffect:true},
+   scope=anatomy(p,exercise,minute,owner,true);
+  if(!scope)return null;
+  const price=structuralPlan(scope,exercise,minute,energy,history,true);
+  return price&&price.qiSpent<=energy.currentQi?{scope,exercise,price}:null;
+ }
+ // A bounded set of actual low-pressure and then higher-pressure
+ // opportunities. Existing valid mapping is retained and not ground out.
+ // A failed relevant exercise invalidates only the implicated branches.
+ // After the available local demonstrations, resume other original work.
+ for(const pressure of [1,2]){
+  for(const branch of branches){
+   const x=candidate(T.MAP,[branch],pressure);
+   if(x&&!T.mapped(history,x.scope,x.scope.branches[0],pressure,minute))return x;
+  }
+  for(const pair of pairs){
+   const x=candidate(T.PARALLEL,pair,pressure);
+   if(!x)continue;
+   const demonstrated=history.some(({source:q})=>q.accepted&&q.check?.success&&q.completedMinute<=minute&&
+    eq(q.scope,x.scope)&&eq(details(q).branchDemands,x.exercise.branchDemands)&&
+    eq(q.control?.mappingSeals,x.price.control.mappingSeals));
+   if(!demonstrated)return x;
+  }
+ }
+ return null;
 }
 // Proposed private tests, not invented observations. Actual check establishes result.
 function privatePlan(p,owner,minute,energy,history,site,region,version=1){
@@ -325,6 +363,10 @@ function privateEvidence(s,p,q,energy,history){
  if(study){
   if(require('../world/lived-places').location(s,q.site)?.biome!=='settlement')return false;
   const expected=privateTechniquePlan(p,q.owner,q.startMinute,energy,history);
+  return !!expected&&eq(expected.exercise,q.privateExercise)&&eq(expected.scope,q.scope);
+ }
+ if(q.privateExercise?.protocol==='source-owned-private-thousand-current-v1'){
+  const expected=privateThousandPlan(p,q.owner,q.startMinute,energy,history);
   return !!expected&&eq(expected.exercise,q.privateExercise)&&eq(expected.scope,q.scope);
  }
  const version=q.privateExercise?.protocol==='source-owned-private-meridian-advanced-v2'?2:1;
@@ -408,7 +450,7 @@ function afterDaily(s,ctx){
  const previous=Math.max((r.sessions||r.attempts||[]).at(-1)?.source?.startMinute===undefined?0:end((r.sessions||r.attempts).at(-1).source),r.rests?.at(-1)?.source.completedMinute??0);
  if(previous>minute||(r.rests||[]).length>=480||history.some(x=>x.source.offscreenOpportunity!==undefined&&x.source.day===day)||!verify(s,p)||!Skills.verifySources(s,p))return null;
  const x=Offscreen.opportunityEvidence(ctx,'meridian'),h=hash(x);
- const selectedPlan=study?privateTechniquePlan(p,owner,minute,r.energy,history):(privatePlan(p,owner,minute,r.energy,history,ctx.site,x.sourceRegionId,2)??privatePlan(p,owner,minute,r.energy,history));if(!selectedPlan||b.stamina<selectedPlan.price.staminaSpent)return null;
+ const selectedPlan=study?privateTechniquePlan(p,owner,minute,r.energy,history):(privateThousandPlan(p,owner,minute,r.energy,history)??privatePlan(p,owner,minute,r.energy,history,ctx.site,x.sourceRegionId,2)??privatePlan(p,owner,minute,r.energy,history));if(!selectedPlan||b.stamina<selectedPlan.price.staminaSpent)return null;
  const {scope,exercise,price:sp}=selectedPlan,
   skill=Skills.at(p,'meridian',minute),rng={rngState:p.rngState},chance=require('../world/independent-offscreen-meridian').chance(p);
  const q={origin:ORIGIN,system:'meridian',owner,actorId:p.actorId,individualOriginHash:p.originHash,originalCombatEntrySeal:b.npcOrigin.seal,

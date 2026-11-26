@@ -1,9 +1,9 @@
 'use strict';
 // D08 Thousand-Current staged first functional slice. The congenital
 // anatomy is fixed, distinct from original Gates, Web routes or a reserve.
-// Only original witnessed structural circulation owners call scope/plan.
+// Only original witnessed and source-owned private circulation call scope/plan.
 // No action, RNG, extra time, mutation, or independent resource account here.
-const MAP='thousand-current-map',PARALLEL='thousand-current-parallel';
+const MAP='thousand-current-map',PARALLEL='thousand-current-parallel',PRIVATE='source-owned-private-thousand-current-v1';
 const BRANCHES=Object.freeze({
  lower:Object.freeze({gates:Object.freeze([1,2]),tissue:'lower-paired-return-fibres'}),
  middle:Object.freeze({gates:Object.freeze([37,38]),tissue:'middle-paired-return-fibres'}),
@@ -14,22 +14,28 @@ const int=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max,eq=(a,b)=>JSON.st
  seal=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),
  prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 const applicable=a=>a===MAP||a===PARALLEL;
-function demands(d){
+function demands(d,privateMode=false){
  if(!applicable(d?.application)||!Array.isArray(d.branchDemands)||d.branchDemands.length!==(d.application===MAP?1:LIMITS.parallelBranches)||
   !d.branchDemands.every(x=>x&&Object.keys(x).sort().join('|')==='branch|pressure'&&Object.hasOwn(BRANCHES,x.branch)&&int(x.pressure,1,LIMITS.branchPressure))||
   new Set(d.branchDemands.map(x=>x.branch)).size!==d.branchDemands.length||
   !eq(d.branchDemands.map(x=>x.branch),d.branchDemands.map(x=>x.branch).sort())||
   d.pressure!==Math.max(...d.branchDemands.map(x=>x.pressure))||
   d.pressureSequence!==undefined||d.compoundReturnDemonstration!==undefined||
-  d.noNewGateOrReserve!==true||!prose(d.actualLocalThermalObservation)||d.noExternalEffect!==true||
+  d.noNewGateOrReserve!==true||d.noExternalEffect!==true)return null;
+ if(privateMode){
+  // Proposed internal work from the existing daily activity owner, never
+  // fabricated eyewitness prose, caller-selected result or extra action.
+  if(d.protocol!==PRIVATE||Object.keys(d).sort().join('|')!==
+   'application|branchDemands|noExternalEffect|noNewGateOrReserve|pressure|protocol')return null;
+ }else if(d.protocol===PRIVATE||!prose(d.actualLocalThermalObservation)||
   !prose(d.application===MAP?d.actualBranchMappingObservation:d.actualSimultaneousBranchObservation))return null;
  return d.branchDemands;
 }
 // Scope contains immutable anatomical identity and actual opened endpoint
 // sources. All 108 standard Gates must already be earned; no new Gate or
 // ordinary Web route is constructed by expressing this constitution.
-function scope(phenotype,d,gateProof){
- const loads=demands(d),active=phenotype?.loci?.filter(x=>x.expression==='expressed');
+function scope(phenotype,d,gateProof,privateMode=false){
+ const loads=demands(d,privateMode),active=phenotype?.loci?.filter(x=>x.expression==='expressed');
  if(!loads||phenotype?.source?.calibrationVersion!==8||!seal(phenotype.seal)||
   active?.length!==1||active[0].templateId!=='thousand-current-meridian')return null;
  const final=gateProof(108);
@@ -55,8 +61,8 @@ function mapped(history,scope,branch,pressure,minute){
    !a.branches?.some(x=>eq(x,branch)))continue;
   if(!q.check?.success)return null;
   if(a.application!==MAP)continue;
-  const d=q.witness?.details;
-  if(d?.branchDemands?.[0]?.pressure>=pressure&&seal(row.seal))return row.seal;
+  const d=q.privateExercise??q.witness?.details;
+  if(demands(d,q.privateExercise!==undefined)?.[0]?.pressure>=pressure&&seal(row.seal))return row.seal;
  }
  return null;
 }
@@ -72,15 +78,15 @@ function heatAt(history,phenotypeSeal,minute){
   if(!int(q.startMinute,last,minute)||!int(q.completedMinute,q.startMinute+15,minute)||
    q.completedMinute!==q.startMinute+15)throw Error('Original Thousand-Current heat chronology required');
   const before=Math.max(0,heat-Math.floor((q.startMinute-last)/LIMITS.coolingMinutesPerUnit));
-  const loads=demands(q.witness?.details),add=loads&&loads.reduce((n,x)=>n+x.pressure*x.pressure,0)+(q.scope.application===PARALLEL?2:0);
+  const loads=demands(q.privateExercise??q.witness?.details,q.privateExercise!==undefined),add=loads&&loads.reduce((n,x)=>n+x.pressure*x.pressure,0)+(q.scope.application===PARALLEL?2:0);
   if(!loads||q.control?.heatBefore!==before||q.control?.heatAdded!==add||q.control?.heatAfter!==before+add||before+add>LIMITS.heatLimit)
    throw Error('Original Thousand-Current accounted heat differs');
   heat=before+add;last=q.completedMinute;
  }
  return Math.max(0,heat-Math.floor((minute-last)/LIMITS.coolingMinutesPerUnit));
 }
-function plan(scope,d,minute,energy,history){
- const loads=demands(d);
+function plan(scope,d,minute,energy,history,privateMode=false){
+ const loads=demands(d,privateMode);
  if(!loads||scope?.application!==d.application||!eq(scope.branches?.map(x=>x.branch),loads.map(x=>x.branch))||
   !seal(scope.phenotypeSeal)||!int(minute,0,Number.MAX_SAFE_INTEGER)||!int(energy?.flow,1,100000))return null;
  // Preserve original flow index semantics; compare aggregate concurrent
@@ -97,4 +103,4 @@ function plan(scope,d,minute,energy,history){
   qiSpent:cost,staminaSpent,control:{origin:'candidate-thousand-current-local-return-v1',mappingSeals,aggregatePressure:aggregate,heatBefore,heatAdded,heatAfter:heatBefore+heatAdded,
    noNewGateOrReserve:true,noExtraTurnOrOutput:true}};
 }
-module.exports=Object.freeze({MAP,PARALLEL,BRANCHES,LIMITS,applicable,scope,plan,heatAt});
+module.exports=Object.freeze({MAP,PARALLEL,PRIVATE,BRANCHES,LIMITS,applicable,scope,plan,heatAt,mapped});

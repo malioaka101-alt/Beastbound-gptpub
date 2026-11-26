@@ -905,3 +905,51 @@ test('prospective Thousand-Current independent witnessed return uses actual deci
  A.equal(T.plan(c.q.source.scope,c.q.source.witness.details,s.world.minutes+600,{flow},Circulation.rows(get())),null);
  A.equal(require('../rules/congenital-origins').supportsCatalogue(8),false);
 });
+
+
+test('prospective Thousand-Current independent private discovery uses original daily choice, map and parallel return',()=>{
+ const {s,p,body,ctx,owner,daily,rest,Circulation,choose}=fixture(true,'person_1',false,true),
+  T=require('../rules/meridian-thousand-current');
+ for(let i=0;i<6;i++)daily();rest();A.equal(daily().formed,true);rest();
+ s.table.realm={emergentPeople:{people:{person_1:p}},independentPersonLives:{people:{person_1:{actual:true}}}};
+ const r=p.originalMeridianWeb,stage=r.stage,capacity=r.energy.maxQi,flow=r.energy.flow,
+  gates=JSON.stringify(p.originalMeridianGates),phenotype=p.mechanicalFoundation.congenitalPhenotype,
+  originalPlayer=JSON.stringify(s.player),originalRng=s.rngState;
+ function privateDay(kind='success'){
+  choose(kind);ctx.originalShift={hash:'shift'};ctx.dailyActivity={action:'practice',focus:'meridian'};ctx.condition={};
+  s.world.minutes=(ctx.workDay+1)*1440;
+  const minute=s.world.minutes,qi=r.energy.currentQi,sta=body.stamina,log=JSON.stringify(s.log),
+   rng={rngState:p.rngState};C.die(rng,100);if(kind!=='refuse')C.die(rng,20);
+  const out=Circulation.afterDaily(s,ctx),receipt=Circulation.rows(p).at(-1),q=receipt.source;
+  A.ok(out);A.equal(q.privateExercise.protocol,T.PRIVATE);A.equal(q.witness,undefined);
+  A.equal(q.privateExercise.actualLocalThermalObservation,undefined);
+  A.equal(q.privateExercise.actualBranchMappingObservation,undefined);
+  A.equal(q.privateExercise.actualSimultaneousBranchObservation,undefined);
+  A.equal(out.independentlyAccepted,kind!=='refuse');A.equal(out.actualOriginalCheck,kind!=='refuse');
+  A.equal(out.noAdditionalTime,true);A.equal(out.noPlayerKnowledge,true);
+  A.equal(s.world.minutes,minute);A.equal(JSON.stringify(s.log),log);
+  A.equal(p.rngState,rng.rngState);A.equal(q.rngAfter,rng.rngState);
+  A.equal(r.energy.currentQi,qi-out.actualQiSpent);A.equal(body.stamina,sta-out.actualStaminaSpent);
+  A.equal(r.stage,stage);A.equal(r.energy.maxQi,capacity);A.equal(r.energy.flow,flow);
+  A.equal(JSON.stringify(p.originalMeridianGates),gates);A.equal(JSON.stringify(s.player),originalPlayer);A.equal(s.rngState,originalRng);
+  A.equal(owner.verify(s,p),true);A.equal(Circulation.afterDaily(s,ctx),null);
+  ctx.workDay++;rest();return receipt;
+ }
+ const refusal=privateDay('refuse');A.equal(refusal.source.qiSpent,0);A.equal(refusal.source.staminaAfter,refusal.source.staminaBefore);
+ A.equal(refusal.source.actualMinutes,5);A.equal(refusal.source.check,null);
+ A.equal(T.heatAt(Circulation.rows(p),phenotype.seal,s.world.minutes),0);
+ const a=privateDay(),m=privateDay(),h=privateDay();
+ A.deepEqual([a,m,h].map(x=>x.source.privateExercise.branchDemands),['lower','middle','high'].map(branch=>[{branch,pressure:1}]));
+ for(const x of [a,m,h]){A.equal(x.source.scope.application,T.MAP);A.equal(x.source.qiSpent,2);A.equal(x.source.check.success,true);A.equal(x.source.control.heatAdded,1);}
+ const combined=privateDay(),q=combined.source;
+ A.equal(q.scope.application,T.PARALLEL);A.deepEqual(q.privateExercise.branchDemands,[{branch:'lower',pressure:1},{branch:'middle',pressure:1}]);
+ A.equal(q.qiSpent,4);A.equal(q.staminaBefore-q.staminaAfter,2);A.equal(q.check.success,true);
+ A.deepEqual(q.control.mappingSeals,[a.seal,m.seal]);A.equal(q.control.heatAdded,4);
+ A.equal(Circulation.anatomy(p,q.privateExercise,q.startMinute,'web'),null,'Private proposal cannot be relabelled as witnessed evidence');
+ for(const field of ['branchDemands','protocol']){
+  const forged=structuredClone(p),rr=forged.originalMeridianWeb.rests.find(x=>x.seal===combined.seal);
+  if(field==='branchDemands')rr.source.privateExercise.branchDemands[0].pressure=2;else rr.source.privateExercise.protocol='invented';
+  rr.seal=hash(rr.source);A.equal(owner.verify(s,forged),false);
+ }
+ A.equal(require('../rules/congenital-origins').supportsCatalogue(8),false);
+});
