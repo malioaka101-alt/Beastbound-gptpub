@@ -1,5 +1,6 @@
 'use strict';
-const crownAssessment=process.argv.includes('--hollow-crown');
+const crownFieldAssessment=process.argv.includes('--hollow-crown-field');
+const crownAssessment=crownFieldAssessment||process.argv.includes('--hollow-crown');
 if(crownAssessment){
  // Only this disposable process admits prospective IX. Production registry unchanged.
  const Fs=require('node:fs'),Module=require('node:module'),path=require.resolve('../rules/congenital-origins'),src=Fs.readFileSync(path,'utf8'),anchor='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);';
@@ -81,6 +82,28 @@ function born(){
  const link=Unified.linkWitnessedHuman(s,{npcId:p.actorId,witness:present});
  A.equal(link.created,true);
  const combatant=Combat.get(s,link.id);
+ // The optional joint assessment starts a second genuine resident BEFORE
+ // either develops power. No imported body, forced study or modified dice.
+ // Selection is on pre-training fitness and aptitude alone in this disposable
+ // assessment, not a search through alternative combat outcomes.
+ let peerId=null;
+ if(crownFieldAssessment){
+  const Phenotype=require('../rules/congenital-phenotype');
+  let peer=null;
+  for(let i=0;i<80;i++){
+   const candidate=People._debug.make(w,people,0,demand),a=candidate.mechanicalFoundation.baselineAttributes,
+    aptitude=candidate.mechanicalFoundation.unassessedPotential;
+   if(!H.npcAnatomy(s,candidate)&&a.int>=14&&a.con>=10&&aptitude.manaCoreArchitecture>=5&&
+    Phenotype.externalConduit(candidate.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed){peer=candidate;break;}
+  }
+  A.ok(peer,'A second source-born compatible ordinary resident is needed');
+  peer.shift=People.shift(peer,0,w);peerId=peer.actorId;
+  const witness=peer.name+' is an uninjured, unarmed, unarmoured adult here at '+s.world.location+', with a separately witnessed interest in Arcane practice.';
+  s.chatRuntime.scene=witness;
+  Lives.enroll(s,{actorId:peerId,interests:['arcane'],motivation:'An independent resident pursuing personal Arcane understanding and practical skills',witness});
+  A.equal(Unified.linkWitnessedHuman(s,{npcId:peerId,witness}).created,true);
+  A.equal(peer.originalArcaneCore,undefined);
+ }
  A.equal(!!p.meridianTraining,false);
  A.equal(!!p.originalMeridianLadder,false);
  A.equal(!!p.originalMeridianGates,false);
@@ -96,12 +119,12 @@ function born(){
  A.equal(p.originalOvernightRestDecisions[0].source.accepted,true);
  A.equal(rest.originalSourceBoundQiRestored,0,
   'An unawakened adult has no Meridian Qi to recover');
- return {s,p,combatant};
+ return {s,p,combatant,peerId};
 }
 
 
 const Early=require('../rules/independent-original-discipline-preparation');
-const {s,p,combatant}=born(),skill=structuredClone(s.player.skills.arcana),
+const {s,p,combatant,peerId}=born(),skill=structuredClone(s.player.skills.arcana),
  playerArcane=structuredClone(s.player.arcane),baseStamina=combatant.maxStamina;
 let days=0;
 // Sample exact individual days near First Circle completion, not an
@@ -227,13 +250,18 @@ if(crownAssessment){
   // Do not set a spell, refill reserve, move the actor, or choose a die.
   const Study=require('../rules/independent-original-basic-techniques'),
    Mana=require('../rules/independent-arcane-external-mana'),Field=require('../rules/independent-arcane-field');
-  let learningDays=0,eligibility=null,learned=null;
-  for(let i=0;i<180&&!eligibility;i++){
+  let learningDays=0,eligibility=null,learned=null,peerProfile=null;
+  const Group=require('../rules/tactical-independent-field'),Q=require('../rules/typed-quantity');
+  const getPeer=()=>peerId&&Realm.peek(s).emergentPeople.people[peerId.slice(9)];
+  // No calendar requirement is imposed by the mechanics. The larger
+  // optional joint trajectory is a bounded disposable assessment horizon.
+  for(let i=0;i<(crownFieldAssessment?720:180)&&!eligibility;i++){
    const start=s.world.minutes,nextDay=(Math.floor(start/1440)+1)*1440+600;
    E.advance(s,nextDay-start);World.finalizeTime(s,start);learningDays++;
    const actor=who(),day=Math.floor(s.world.minutes/1440),body=s.table.combatants['npc_'+actor.id];
    if(learningDays%30===0)A.equal(Skills.verifySources(s,actor),true);
-   const known=Study.rows(actor).filter(r=>r.source.learned===true&&r.source.variationMode===undefined);
+   const known=Study.rows(actor).filter(r=>r.source.learned===true&&r.source.variationMode===undefined&&
+    (!crownFieldAssessment||r.source.techniqueId==='arcane_spark'));
    const account=Mana.techniqueAccount(s,actor)?.v;
    if(!account||!known.length||actor.status!=='active'||body?.status!=='ok'||body.stamina<1||
     !Presence.resolve(Realm.peek(s),id,site,day,600)?.presence)continue;
@@ -244,6 +272,19 @@ if(crownAssessment){
    learned=known.find(r=>Study.selectCastTerms(Study.rows(actor),r.source.techniqueId,s.world.minutes,
     account.stage,account.mana+1,true,null)?.source===r.seal);
    if(!learned)continue;
+   if(crownFieldAssessment){
+    const other=getPeer(),otherBody=s.table.combatants['npc_'+other?.id];
+    if(!other||other.status!=='active'||otherBody?.status!=='ok'||otherBody.stamina<1||
+     body.wounds.some(Boolean)||body.conditions?.length||otherBody.wounds.some(Boolean)||otherBody.conditions?.length||
+     !Presence.resolve(Realm.peek(s),peerId,site,day,600)?.presence||
+     !Skills.timeline(actor).available(s.world.minutes,s.world.minutes+1)||
+     !Skills.timeline(other).available(s.world.minutes,s.world.minutes+1))continue;
+    const reserve=Mana.techniqueAccount(s,other)?.v;
+    if(!reserve)continue;
+    const form=Study.selectCastTerms(Study.rows(other),'arcane_spark',s.world.minutes,reserve.stage,reserve.mana,true,null);
+    if(!form)continue;
+    peerProfile=Field.candidateContactProfile(s,peerId,undefined,form.source);
+   }
    C.event(s,'story',observation,{origin:H.WITNESS,location:site,networkTopology:topology,architectureScope:{networkId},
     actualExistingNetwork:true,noAutomaticNetworkControlOrEnergyDraw:true,physicalNetwork:observation,feedbackIsolation:observation,networkIsolation:observation,
     actualCouplingResponse:observation,actualCollapseBoundary:observation,actualSafeWithdrawal:observation,actualAccessAndEnergyLimit:observation,
@@ -273,6 +314,62 @@ if(crownAssessment){
    A.equal(Field.verifyGroupOpeningProfile(reloaded,reloadedActor,profile,openingSnapshot,reloaded.world.minutes,site),true);
    A.throws(()=>Field.candidateContactProfile(s,id,undefined,'f'.repeat(64),detail,learned.source.techniqueId),/learned Arcane form/);
    A.equal(JSON.stringify(s),prior,'Read-only contact preflight cannot spend stock, roll or advance time');
+   if(crownFieldAssessment){
+    // Reacquire both people after Stock.observe's atomic replacement.
+    const other=getPeer();A.equal(Skills.verifySources(s,other),true);
+    peerProfile=Field.candidateContactProfile(s,peerId,undefined,peerProfile.source);
+    const distance=n=>Q.make('distance',String(n)),elapsed=n=>Q.make('elapsed',String(n)),
+     phrase='Two independently living practitioners are present in a controlled local training field, with a clear stationary contact lane and no required attack.',
+     entries=[profile,peerProfile].map((a,j)=>({actorId:a.actorId,techniqueId:a.techniqueId,
+      centre:{x:distance(1000+1200*j),y:distance(1000)},extent:distance(300),
+      originalPresenceHash:a.shiftHash,originalCombatEntrySeal:a.originalEntrySeal,learnedTechniqueSource:a.source,
+      ...(a.hollowCrown?{hollowCrown:a.hollowCrown}:{})}));
+    const stockStart=H.stockCursor(s),beforeMana=Mana.techniqueAccount(s,who()).v.mana,
+     beforePeerMana=Mana.techniqueAccount(s,getPeer()).v.mana,beforePeerRng=getPeer().rngState,
+     startMinute=s.world.minutes,carryBefore=require('../rules/shared-world-clock').read(s).carry;
+    C.event(s,'story',phrase,{origin:Group.ENTRY,location:site,participants:entries,actualConflictObservation:phrase,
+     allParticipantsActuallyPresent:true,noCompelledConsentOrAttack:true,stationaryUnobstructedLocalInterfaces:true});
+    A.equal(Group.begin(s,{witnessIndex:s.log.length-1}).participants.length,2);
+    function action(end=false){
+     const view=Group.status(s);
+     C.event(s,'story',phrase,{origin:Group.WITNESS,location:site,openingSeal:s.battle.tacticalOpening.seal,
+      index:s.battle.rows.length+1,elapsed:view.elapsed,conditionSeal:Group.witnessCondition(s),
+      currentLocalSituationObservation:phrase,noUnresolvedParticipantAction:true,
+      ...(end?{noOngoingUnresolvedContact:true,currentSeparationOrCessationObservation:phrase,noFutureSafetyGuarantee:true}:
+       {stationaryUnobstructedLocalInterfaces:true,opportunities:[{actorId:id,targetActorId:peerId,
+        contactAt:elapsed(1000000),currentLocalContactObservation:phrase,noAssumedConsentOrFutureMovement:true,hollowCrown:detail}]})});
+     return {intent:end?'end_independent':'observe_independent',witnessIndex:s.log.length-1};
+    }
+    const args=action(),result=Group.step(s,args),receipt=s.battle.rows[0].source.result.contacts[0],
+     q=receipt.source,accepted=q.decision.source.accepted,funding=q.hollowCrownFunding;
+    A.equal(result.observedContacts.length,1);A.equal(result.observedContacts[0].accepted,accepted);
+    A.equal(Mana.techniqueAccount(s,getPeer()).v.mana,beforePeerMana);
+    A.equal(getPeer().rngState,beforePeerRng,'No action or roll assigned to the observing peer');
+    A.equal(s.world.minutes,startMinute);A.equal(result.elapsed.value,'4000000');
+    if(accepted){
+     A.ok(funding);A.equal(funding.debit.source.cost,q.amount);
+     A.equal(funding.debit.source.ambientSpent+funding.debit.source.detachedSpent,q.amount);
+     A.equal(Mana.techniqueAccount(s,who()).v.mana,beforeMana-funding.debit.source.detachedSpent);
+     A.equal(Stock.current(s).remaining,remaining-funding.debit.source.ambientSpent);
+     A.equal(H.stockCursor(s).count,stockStart.count+1);
+    }else{
+     A.equal(funding,undefined);A.equal(Mana.techniqueAccount(s,who()).v.mana,beforeMana);
+     A.deepEqual(H.stockCursor(s),stockStart);
+    }
+    A.equal(Group.status(JSON.parse(JSON.stringify(s))).elapsed.value,'4000000');
+    const close=Group.step(s,action(true));A.equal(close.ended,true);
+    const total=Q.validate(carryBefore)+5000000n;
+    A.equal(close.remainingSubMinute.value,(total%60000000n).toString());
+    A.equal(s.world.minutes,startMinute+Number(total/60000000n));
+    A.equal(Skills.verifySources(s,who()),true);A.equal(Skills.verifySources(s,getPeer()),true);
+    A.equal(H.verifyNpcDeliveries(s,who()),true);
+    const reload=JSON.parse(JSON.stringify(s)),rr=Realm.peek(reload).emergentPeople.people[id.slice(9)];
+    A.equal(Skills.verifySources(reload,rr),true);require('../rules/tactical-actions').clockCarry(reload);
+    console.log('P7 source-born independent field original decision and archive '+JSON.stringify({accepted,hit:q.attack?.hit??false,amount:q.amount,ambient:funding?.debit.source.ambientSpent??0}));
+    // Genuine refusal is not failure of the system. It is also not proof
+    // of a paid cast. Continue actual life to another distinct opportunity.
+    if(!accepted)continue;
+   }
    eligibility=profile;
   }
   A.ok(eligibility,'Actual independent learned basic form and present coupled cast eligibility required: '+JSON.stringify({
