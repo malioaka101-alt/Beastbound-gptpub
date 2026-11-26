@@ -7,13 +7,15 @@ const Crypto=require('node:crypto'),Q=require('./typed-quantity'),C=require('./c
  Meal=require('./candidate-meal-support'),U=require('./unified'),W=require('./world');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const Tidal=require('./tidal-marrow');
 const SOURCE='candidate-original-metabolic-stroke-v2',COOL='candidate-original-metabolic-night-v2';
 const ALLOTMENT=120000n,HEAT_LIMIT=60000n,WINDOW=Meal.WINDOW;
 const amount=(n)=>Q.make('impact-work',n);
 function quantity(x,kind){const n=Q.validate(x);if(x.kind!==kind)throw Error('Incompatible metabolic physical units');return n;}
 function actor(s){
  const p=require('./character').candidatePhenotype(s);
- return {id:p.source.actorId,expressed:p.loci.some(x=>x.templateId==='silent-furnace-physique'&&x.expression==='expressed')};
+ const tidal=Tidal.eligible(p),silent=p.loci.some(x=>x.templateId==='silent-furnace-physique'&&x.expression==='expressed');
+ return {id:p.source.actorId,expressed:silent&&!require('./congenital-phenotype').tidalMarrow(p),tidal};
 }
 function budget(s,t,spent,heat){
  const row=(s.table.candidateMeals||[]).findLast(x=>x.source.finished<=t);
@@ -52,24 +54,26 @@ function witness(s,w,id,minute,location){
 function replay(s){
  const a=actor(s);Meal.read(s);
  const rows=s.table.candidateMetabolicWork||[];
- if(!Array.isArray(rows)||rows.length>4096||rows.length&&!a.expressed)
+ if(!Array.isArray(rows)||rows.length>4096||rows.length&&!a.expressed&&!a.tidal)
   throw Error('Invalid original metabolic history');
- const spent=new Map(),ids=new Set();let heat=0n,last=-1;
+ const spent=new Map(),ids=new Set(),bank=a.tidal?Tidal.start(s.table.candidateMeals||[]):null;let heat=0n,last=-1;
  for(const r of rows){
   const x=r?.source;
   if(!x||r.seal!==hash(x)||x.actorId!==a.id||!Number.isInteger(x.started)||x.started<last||
    !Number.isInteger(x.finished)||x.finished>s.world.minutes||
    !Object.hasOwn(E.LOCATIONS,x.location))throw Error('Unverified original metabolic receipt');
+  if(bank)Tidal.advance(bank,x.started);
   if(x.origin===SOURCE){
    const d=witness(s,x.witness,a.id,x.started,x.location),b=budget(s,x.started,spent,heat);
    if(ids.has(d.strokeId)||x.witnessHash!==hash(x.witness)||x.finished!==x.started+1||
     x.mealSeal!==b.mealSeal||!Number.isInteger(x.staminaBefore)||x.staminaBefore<1||
     x.staminaAfter!==x.staminaBefore-1||x.heatBefore!==String(heat))
     throw Error('Inconsistent original metabolic stroke');
-   const expected=solve(b,d.measuredUnrefinedForce,d.resistance,d.distance);
+   if(bank?x.marrowProtocol!==1:x.marrowProtocol!==undefined||d.tidalMarrowLoad!==undefined)throw Error('Original metabolic constitution source differs');
+   const expected=bank?Tidal.solve(bank,heat,b,d):solve(b,d.measuredUnrefinedForce,d.resistance,d.distance);
    if(!eq(expected,x.result))throw Error('Inconsistent original metabolic expenditure');
    const used=quantity(expected.allotmentSpent,'impact-work');
-   spent.set(b.mealSeal,(spent.get(b.mealSeal)||0n)+used);
+   if(bank)Tidal.debit(bank,used);else spent.set(b.mealSeal,(spent.get(b.mealSeal)||0n)+used);
    heat+=quantity(expected.additionalHeat,'impact-work');ids.add(d.strokeId);
   }else if(x.origin===COOL){
    if(!Number.isInteger(x.hours)||x.hours<8||x.hours>12||x.finished!==x.started+x.hours*60||
@@ -79,18 +83,19 @@ function replay(s){
   }else throw Error('Unknown original metabolic receipt');
   last=x.finished;
  }
- return {a,rows,ids,heat,spent,b:budget(s,s.world.minutes,spent,heat)};
+ if(bank)Tidal.advance(bank,s.world.minutes);
+ return {a,rows,ids,heat,spent,bank,b:budget(s,s.world.minutes,spent,heat)};
 }
 function read(s){
- const {a,rows,b}=replay(s);
- return {expressed:a.expressed,mealSeal:b.mealSeal,availableExtraAllotment:amount(a.expressed?b.remaining:0n),
-  accountedAdditionalHeat:amount(b.heat),accountedHeatHeadroom:amount(a.expressed?b.headroom:0n),
+ const {a,rows,b,bank}=replay(s);
+ return {expressed:a.expressed,mealSeal:b.mealSeal,availableExtraAllotment:amount(bank?bank.stored:a.expressed?b.remaining:0n),
+  accountedAdditionalHeat:amount(b.heat),accountedHeatHeadroom:amount(a.expressed||bank?b.headroom:0n),...(bank?{marrow:Tidal.snapshot(bank)}:{}),
   extraWorkOnly:true,actualTotalNutrition:null,actualBodyTemperature:null,
   actualGeneralOutput:null,sourceCount:rows.length};
 }
 function stroke(s,{witnessIndex,...extra}={}){
  const r=replay(s),c=s.table.combatants?.player,minute=s.world.minutes,location=s.world.location;
- if(Object.keys(extra).length||!r.a.expressed||r.rows.length>=4096||s.battle||s.encounter||
+ if(Object.keys(extra).length||(!r.a.expressed&&!r.a.tidal)||r.rows.length>=4096||s.battle||s.encounter||
   !Number.isInteger(witnessIndex)||!c||c.status!=='ok'||c.stamina!==s.player.stamina||c.stamina<1||
   c.wounds.some(n=>n>0)||c.conditions?.length||s.player.conditions?.length||
   s.player.meridian.stage||s.player.arcane.coreIgnited||s.player.arcane.circles||
@@ -100,13 +105,14 @@ function stroke(s,{witnessIndex,...extra}={}){
   throw Error('Fit unrefined expressed constitution and actual original work source required');
  const w=structuredClone(s.log[witnessIndex]),d=witness(s,w,r.a.id,minute,location);
  if(r.ids.has(d.strokeId))throw Error('Original work stroke already resolved');
- const result=solve(r.b,d.measuredUnrefinedForce,d.resistance,d.distance);
+ if(!r.bank&&d.tidalMarrowLoad!==undefined)throw Error('Original expressed Tidal Marrow required');
+ const result=r.bank?Tidal.solve(r.bank,r.heat,r.b,d):solve(r.b,d.measuredUnrefinedForce,d.resistance,d.distance);
  const stamina=s.player.stamina;
  s.player.stamina--;c.stamina=s.player.stamina;
  E.advance(s,1);W.finalizeTime(s,minute);U.sync(s,{source:'legacy'});
  const source={origin:SOURCE,actorId:r.a.id,location,started:minute,finished:s.world.minutes,
   witness:w,witnessHash:hash(w),mealSeal:r.b.mealSeal,staminaBefore:stamina,staminaAfter:s.player.stamina,
-  heatBefore:String(r.heat),result};
+  heatBefore:String(r.heat),result,...(r.bank?{marrowProtocol:1}:{})};
  (s.table.candidateMetabolicWork||=[]).push({source,seal:hash(source)});
  C.event(s,'world','The supported resistive stroke is completed under the measured load.',{
   origin:SOURCE,strokeId:d.strokeId,additionalWork:result.additionalMechanicalWork,noGeneralCombatOutput:true});
@@ -114,7 +120,7 @@ function stroke(s,{witnessIndex,...extra}={}){
 }
 function beforeNight(s,location,hours){
  if(s.mechanicsVersion!==2||E.LOCATIONS[location]?.biome!=='settlement')return null;
- const r=replay(s);if(!r.a.expressed||r.heat===0n)return null;
+ const r=replay(s);if((!r.a.expressed&&!r.a.tidal)||r.heat===0n)return null;
  if(r.rows.length>=4096)throw Error('Original metabolic history requires reconciliation');
  return {origin:COOL,actorId:r.a.id,location,hours,started:s.world.minutes,
   finished:s.world.minutes+hours*60,heatBefore:String(r.heat),heatAfter:'0'};
