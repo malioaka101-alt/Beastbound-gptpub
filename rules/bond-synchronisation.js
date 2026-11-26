@@ -293,8 +293,12 @@ function train(s,p={}){
  if(target>=3&&!r.contract&&!validMedium(s,b))
   throw Error('Energy synchronisation requires a real mutual contract or documented compatible medium');
  const phenotype=require('./congenital-origins').supportsCatalogue(s.campaign?.constitutionCatalogueVersion,4)?require('./congenital-phenotype').playerProfile(s):null;
- const started=s.world.minutes,mirror=Mirror.player(s,proof.event,started,target,b.id,life?.history??[]),decision=choice(s,b,r,proof.digest);
+ const started=s.world.minutes,mirror=Mirror.player(s,proof.event,started,target,b.id,life?.history??[]),body=s.table?.combatants?.player;
+ if(mirror&&(!body||body.status!=='ok'||body.stamina!==s.player.stamina||body.stamina<humanCost))
+  throw Error('Actual current conscious body and reconciled Stamina required for Mirror-Thread contact');
+ const decision=choice(s,b,r,proof.digest);
  s.player.stamina-=humanCost;
+ if(mirror)require('./unified').sync(s,{source:'legacy'});
  // An individual who refuses physical practice cannot be forced to spend
  // their energy or suffer fatigue for a player's rejected proposal.
  if(decision.yes){
@@ -328,6 +332,7 @@ function train(s,p={}){
   s.player.stamina-=feedback.humanStaminaLoss;
   b.needs.fatigue+=feedback.beastFatigueIncrease;
  }
+ if(mirror)require('./unified').sync(s,{source:'legacy'});
  if(focus==='advance')r.syncPoints=Math.min(1000000,r.syncPoints+points);
  else r.syncMasteryPoints=Math.min(1000000,(r.syncMasteryPoints||0)+points);
  append(s,b,r,'exercise',{target,witness:structuredClone(proof.event),
