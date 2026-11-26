@@ -25,7 +25,7 @@ function designate(s,asset,d,minute,live=false){
 function recognition(s,asset,learnerId,minute){
  const a=asset?.kinArchive;
  if(!a||asset.ownerId!==learnerId||!asset.lastTransferSeal||asset.createdMinute>=minute||
-  a.preservationMinute>=minute||a.originalCreationSeal!==asset.creationSeal||a.learnedSourceHash!==asset.learnedSourceHash)
+  a.preservationMinute>minute||a.originalCreationSeal!==asset.creationSeal||a.learnedSourceHash!==asset.learnedSourceHash)
   return null;
  const phenotype=P.actorProfile(s,learnerId);
  if(!P.resonantKinArchive(phenotype))return null;
