@@ -149,6 +149,13 @@ function verifyRows(s,f,historical=false){
   personal=Object.fromEntries(o.participants.map(x=>[x.actorId,{rng:x.snapshot.rng,energy:clone(x.snapshot.energy),
    count:x.snapshot.restCount,last:x.snapshot.restSeal,end:{minute:o.started,subMinute:o.carry}}]));
  let elapsed=ZERO,previous=f.tacticalOpening.seal,worldRng=o.worldRng,ended=false;
+ // An open encounter cannot observe a new ambient window or receive an
+ // unrelated stock mutation. Anchor the existing ordered stock journal to
+ // the opening, and advance it solely by actual paid contacts in each row.
+ const ambientOpenings=o.participants.filter(x=>x.profile.hollowCrown!==undefined).map(x=>x.snapshot.ambientStockCursor),
+  stock=s.table?.[require('../world/hollow-crown-ambient-supply').KEY]??[];
+ let ambientCursor=ambientOpenings[0]??null;
+ if(ambientOpenings.some(x=>!x||!eq(x,ambientCursor)))throw Error('Independent opening ambient stock chronology differs');
  const used=new Set();
  if(!Array.isArray(f.rows)||f.rows.length>MAX||f.round!==f.rows.length+1)throw Error('Invalid independent field chronology');
  for(let i=0;i<f.rows.length;i++){
@@ -170,7 +177,17 @@ function verifyRows(s,f,historical=false){
     !eq(q.actorBefore,map[x.combatantId])||!eq(q.targetAtCommit,map[target.combatantId])||
     !participantReceipt(s,x,rec)||!adapter(x).replayGroupContact(s,actor(s,x.actorId),rec,x.snapshot.owner,a.energy,a.end))
     throw Error('Unverified independent personal decision, cost or contact');
+   if(q.hollowCrownPreflight!==undefined&&(!ambientCursor||!eq(q.hollowCrownPreflight.cursor,ambientCursor)))
+    throw Error('Independent action ambient stock prefix differs from encounter chronology');
    commits.push({q,w,x,target,a,rec});
+  }
+  // All simultaneous maximum reservations use the same pre-action prefix.
+  // Only completed draw receipts advance it; a refused action never does.
+  for(const {q} of commits)if(q.hollowCrownFunding!==undefined){
+   const delivery=ambientCursor&&stock[ambientCursor.count];
+   if(!delivery||delivery.source.kind!=='delivery'||delivery.source.previous!==ambientCursor.previous||
+    !eq(delivery.source.debit,q.hollowCrownFunding.debit))throw Error('Independent paid ambient stock sequence differs');
+   ambientCursor={count:ambientCursor.count+1,previous:delivery.seal};
   }
   for(const t of commits){const {q,x}=t;map[x.combatantId].stamina-=q.staminaSpent;}
   for(const at of ['1000000','2000000']){
@@ -199,6 +216,8 @@ function verifyRows(s,f,historical=false){
   used.add(z.witnessHash);previous=r.seal;
  }
  if(!historical){
+  if(ambientCursor&&!eq(ambientCursor,require('./arcane-hollow-crown').stockCursor(s)))
+   throw Error('Current independent encounter ambient stock chronology differs');
   if(!eq(map,bodies(s,f))||s.rngState!==worldRng)throw Error('Current independent field bodies or RNG differ');
   for(const x of o.participants){const p=actor(s,x.actorId),a=personal[x.actorId];
    if(isArcane(x)){
