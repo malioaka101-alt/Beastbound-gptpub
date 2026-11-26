@@ -124,10 +124,11 @@ function stageWitness(s,index,id,step){
  return structuredClone(w);
 }
 function verifiedRoll(s,a,rule,q){
+ let dc;try{dc=stageResistance(s,rule.dc+Math.min(4,q.integrationLoad),a);}catch{return false;}
  if(!a||a.rollEvent?.type!=='roll'||a.rollEventHash!==hash(a.rollEvent)||
   hash(a.rollEvent.details)!==hash(a.check)||
   !integer(a.roll,1,20)||a.roll!==a.check?.roll||
-  a.check.dc!==stageResistance(s,rule.dc+Math.min(4,q.integrationLoad),a)||
+  a.check.dc!==dc||
   a.check.modifier!==a.attributeModifier+2*a.skillRank+
    (a.potentialAptitude?.modifier||0)||
   (a.potentialAptitude!==undefined&&
