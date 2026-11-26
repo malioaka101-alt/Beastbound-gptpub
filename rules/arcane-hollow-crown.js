@@ -11,7 +11,7 @@ const WITNESS='gm-witnessed-hollow-crown-local-mana-window-v1',
  WINDOW='candidate-hollow-crown-local-network-window-v1',DEBIT='candidate-hollow-crown-direct-delivery-v1';
 const MAX=1000000000;
 function eligible(p){
- return p?.source?.calibrationVersion===9&&hex(p.seal)&&Array.isArray(p.loci)&&
+ return p?.source?.calibrationVersion>=9&&hex(p.seal)&&Array.isArray(p.loci)&&
  eq(p.loci.filter(x=>x.expression==='expressed').map(x=>x.templateId),['hollow-crown-core']);
 }
 // Provisional detached storage calibration against the ordinary earned
@@ -126,7 +126,7 @@ function formedCapacity(p,circles){
 // reduced detached containment. Environmental coupling is separate.
 const FORM='gm-witnessed-hollow-crown-formation-v1';
 function playerAnatomy(s){
- if(s?.mechanicsVersion!==2||s.campaign?.constitutionCatalogueVersion!==9)return null;
+ if(s?.mechanicsVersion!==2||!(s.campaign?.constitutionCatalogueVersion>=9))return null;
  const p=require('./character').candidatePhenotype(s);
  if(!p.loci.some(x=>x.templateId==='hollow-crown-core'&&x.expression==='expressed'))return null;
  if(!eligible(p))throw Error('Mixed Hollow-Crown anatomy requires reconciliation');
@@ -136,7 +136,7 @@ function playerAnatomy(s){
 // reserve baseline, not the player's pre-ignition allowance. Foundation
 // proof and the actual independent rite are still the authorities.
 function npcAnatomy(s,p){
- if(s?.mechanicsVersion!==2||p?.birthSource?.constitutionCatalogueVersion!==9)return null;
+ if(s?.mechanicsVersion!==2||!(p?.birthSource?.constitutionCatalogueVersion>=9))return null;
  const w=require('../world/simulation').peek(s);
  if(!require('../world/person-mechanical-foundations').verify(w,p))throw Error('Original independent Hollow-Crown biological foundation required');
  const phenotype=p.mechanicalFoundation.congenitalPhenotype;
