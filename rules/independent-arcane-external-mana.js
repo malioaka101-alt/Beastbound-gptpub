@@ -125,6 +125,7 @@ function sparkCost(roll,modifier,penalty,manaCost=2,castingDC=12){
  return margin<0&&C.degree(margin)==='setback'?Math.floor(manaCost/2):manaCost;
 }
 function validCast(s,p,row,owner,stage,before,capacity,previousEnd){
+ if(s.mechanicsVersion===2&&require('./congenital-phenotype').voidLoad(p?.mechanicalFoundation?.congenitalPhenotype))return false;
  const q=row.source,C=require('./core'),Study=require('./independent-original-basic-techniques'),
   ward=q.purpose===WARD,id=ward?'arcane_ward':'arcane_spark',
   d=q.decision,body=s.table?.combatants?.['npc_'+p.id];
