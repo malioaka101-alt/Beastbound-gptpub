@@ -669,7 +669,18 @@ test('First Circle technique study pays the original early Mana reserve and surv
   A.equal(Custody.independentStudyGuidance(state,recipient,'arcane_spark','economy',acquiredAt,{...guide,bonus:3}),null);
   const native=Study.practical(author,'arcane_spark',10,0,0,'economy',guide.bonus);
   A.equal(native.modifier,Study.practical(author,'arcane_spark',10,0,0,'economy',1).modifier+1);
+  const supervisedAt=state.world.minutes;
+  function supervised(decision){
+   Core.event(state,'story',recipient.name+' presents the original preserved page for one supervised reading.',{origin:Custody.MANUSCRIPT_READ,medium:'supervised-archive',teacherId:author.actorId,custodianId:recipient.actorId,learnerId:learner,location:'crossing',techniqueId:'arcane_spark',variationMode:'economy',manuscriptId:owned.id,originalCreationSeal:owned.creationSeal,actualReading:phrase,independentCustodianReply:phrase,decision,permissionForThisReading:true,noAutomaticLearningOrRedistribution:true});
+   return state.log.length-1;
+  }
+  let wi=supervised('declined');A.throws(()=>MentorOwned.mentorFromIndex(state,'arcane_spark','economy',supervisedAt,wi),/voluntarily permitted/);
+  wi=supervised('accepted');const supervisedProof=MentorOwned.mentorFromIndex(state,'arcane_spark','economy',supervisedAt,wi);
+  A.equal(supervisedProof.bonus,2);A.equal(supervisedProof.supervision.custodianId,recipient.actorId);
+  A.equal(Custody.manuscriptStatus(state,{authorId:author.actorId}).ownedManuscripts.length,0);
+  A.equal(Custody.ownedManuscript(state,author.actorId,recipient.actorId,owned.id).id,owned.id);
   Custody.manuscriptAction(state,transfer(recipient.actorId,learner,[recipient.name]));
+  A.deepEqual(MentorOwned.replayMentor(state,'arcane_spark','economy',supervisedAt,supervisedProof,'crossing'),supervisedProof);
   A.equal(Custody.independentStudyGuidance(state,recipient,'arcane_spark','economy',state.world.minutes),null);
   A.deepEqual(Custody.independentStudyGuidance(state,recipient,'arcane_spark','economy',acquiredAt,guide),guide);
   Core.event(state,'story',phrase,{origin:Custody.MANUSCRIPT_READ,medium:'owned-manuscript',teacherId:author.actorId,learnerId:learner,location:'crossing',techniqueId:'arcane_spark',variationMode:'economy',manuscriptId:owned.id,originalCreationSeal:owned.creationSeal,actualReading:phrase,noAutomaticLearningOrRedistribution:true});
