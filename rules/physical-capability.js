@@ -124,7 +124,7 @@ function readPlayer(s){
  // multiply any passive reference. Reconcile only the exact verified
  // phenotype with an ordinary body or its sole earned Meridian owner;
  // keep every mixed constitution/discipline/form blocker intact.
- const isolatedReturns=s.campaign?.constitutionCatalogueVersion===8&&
+ const isolatedReturns=s.campaign?.constitutionCatalogueVersion>=8&&
   require('./meridian-thousand-current').anatomyMode(phenotype)==='isolated'&&
   systems.every(k=>k==='meridian');
  // Hollow-Crown changes Mana containment and delivery, not the
