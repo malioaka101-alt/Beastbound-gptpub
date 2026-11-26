@@ -5,7 +5,7 @@
 const E=require('../engine.js'),C=require('./core'),W=require('./world'),
  U=require('./unified'),Combat=require('./combat'),
  Lineage=require('./beast-origin-lineage'),
- Potential=require('./potential-mechanics');
+ Potential=require('./potential-mechanics'),Difficulty=require('./situational-difficulty');
 const ORIGIN='source-earned-human-origin-integration-v1',
  AUTH='gm-attested-origin-material-rights-v1',
  STAGE='witnessed-human-origin-integration-stage-v1',
@@ -36,6 +36,16 @@ function stageSpec(step,load,attribute,rank,aptitude){
  C.int(attribute,'earned attribute',1,30);C.int(rank,'earned skill rank',0,5);
  return {dc:rule.dc+Math.min(4,load),modifier:Math.floor((attribute-10)/2)+2*rank+aptitude,
   cost:rule.cost,minimum:rule.minimum};
+}
+// Shared original source-owned difficulty. The same witnessed operation
+// applies to either actor; no separate biological DC or extra roll.
+function stageResistance(s,base,receipt){
+ if(receipt?.situationalProtocol===undefined)return base;
+ const e=receipt.witness,at=receipt.minute;
+ if(!integer(at,0,s.world.minutes)||e?.day!==E.day({world:{minutes:at}})||
+  e.time!==E.clock({world:{minutes:at}}))
+  throw Error('Fresh original biological context required');
+ return Difficulty.witnessed(base,receipt,s.mechanicsVersion===2);
 }
 function stageConsequence(step,load,check){
  const rejection=step===4&&!check.success,severe=check.degree==='severe failure';
@@ -117,7 +127,7 @@ function verifiedRoll(s,a,rule,q){
  if(!a||a.rollEvent?.type!=='roll'||a.rollEventHash!==hash(a.rollEvent)||
   hash(a.rollEvent.details)!==hash(a.check)||
   !integer(a.roll,1,20)||a.roll!==a.check?.roll||
-  a.check.dc!==rule.dc+Math.min(4,q.integrationLoad)||
+  a.check.dc!==stageResistance(s,rule.dc+Math.min(4,q.integrationLoad),a)||
   a.check.modifier!==a.attributeModifier+2*a.skillRank+
    (a.potentialAptitude?.modifier||0)||
   (a.potentialAptitude!==undefined&&
@@ -330,11 +340,12 @@ function stage(s,p={}){
   'original '+rule.skill,0,5),mod=Math.floor((attr-10)/2);
  const aptitude=s.mechanicsVersion===2?Potential.biologicalAptitude(s,step):Potential.originStep(s,step);
  const loadBefore=o.load,rejectionBefore=o.rejectionRisk||0,strainBefore=t?.strain||0;
- Lineage.archive(s,auth.source.witness);
- Lineage.archive(s,observed);
  const spec=stageSpec(step,q.integrationLoad,attr,rank,aptitude.modifier);
+ const situational=Difficulty.protocol(observed.details,s.mechanicsVersion===2);
+ const dc=stageResistance(s,spec.dc,{...situational,witness:observed,minute:now});
+ Lineage.archive(s,auth.source.witness);Lineage.archive(s,observed);
  const check=C.check(s,{modifier:spec.modifier,
-  dc:spec.dc,
+  dc,
   label:'Human Origin '+STEPS[step]+' — '+q.traitName.slice(0,24)});
  const rollEvent=structuredClone(s.log.at(-1));
  if(plan)U.applyItems(s,plan);
@@ -359,7 +370,7 @@ function stage(s,p={}){
  ruleResource.stamina-=staminaSpent;
  s.table.combatants.player.stamina=ruleResource.stamina;
  const src={origin:ORIGIN,kind:'stage',sourceId:p.sourceId,
-  step,minute:now,minutes,staminaSpent,attributeScore:attr,
+  step,minute:now,minutes,staminaSpent,...situational,attributeScore:attr,
   attributeModifier:mod,skillRank:rank,potentialAptitude:aptitude,
   witness:observed,witnessHash:wHash,check:structuredClone(check),
   rollEvent,rollEventHash:hash(rollEvent),roll:check.roll,success,
@@ -402,13 +413,15 @@ function care(s,p={}){
  const minute=s.world.minutes,attributeScore=C.int(pchar.attributes?.wis,'earned Wis',1,30),
   skillRank=C.int(pchar.skills?.medicine?.rank??0,'earned Medicine',0,5),
   attributeModifier=Math.floor((attributeScore-10)/2);
+ const situational=Difficulty.protocol(w.details,s.mechanicsVersion===2),
+  dc=stageResistance(s,15,{...situational,witness:w,minute});
  Lineage.archive(s,w);
- const check=C.check(s,{modifier:attributeModifier+2*skillRank,dc:15,
+ const check=C.check(s,{modifier:attributeModifier+2*skillRank,dc,
   label:'Observed original lineage pressure care'});
  const event=structuredClone(s.log.at(-1)),before=integr.strain;
  integr.strain=check.success?Math.max(0,integr.strain-2):integr.strain;
  const src={origin:ORIGIN,kind:'care',sourceId:p.sourceId,
-  minute,minutes,staminaSpent,witness:w,witnessHash:h,
+  minute,minutes,staminaSpent,...situational,witness:w,witnessHash:h,
   attributeScore,attributeModifier,skillRank,
   check:structuredClone(check),rollEvent:event,
   rollEventHash:hash(event),roll:check.roll,
@@ -501,6 +514,6 @@ function recordUse(s,checkId,check,baseModifier){
  return {sourceId:a.source.sourceId,staminaSpent:1,
   physicalModifier:1,fromOriginalEarnedHumanLineage:true};
 }
-module.exports={ORIGIN,AUTH,STAGE,CARE,USE,STEPS,RULES,stageSpec,stageConsequence,stageWitness,
+module.exports={ORIGIN,AUTH,STAGE,CARE,USE,STEPS,RULES,stageSpec,stageResistance,stageConsequence,stageWitness,
  authorisation,context,verifyRecord,status,stage,care,
  prepareFooting,sceneSupport,recordUse};
