@@ -45,9 +45,14 @@ const RULES_EIGHT=Object.freeze({...RULES_SEVEN,
 const RULES_NINE=Object.freeze({...RULES_EIGHT,
  'hollow-crown-core':Object.freeze({penetrance:650,structure:'empty-centre-external-concentric-mana-coupling',supportedChannel:'bounded-direct-ambient-network-delivery'})
 });
+// Prospective X retains every earlier expressed channel. Its registration
+// is deliberately separate from this mechanical implementation.
+const RULES_TEN=Object.freeze({...RULES_NINE,
+ 'quiet-horizon-soul':Object.freeze({penetrance:650,structure:'low-emission-sensitive-spiritual-interface',supportedChannel:'faint-local-resonance-and-restrained-outward-output'})
+});
 const rulesFor=(version=1)=>{
  if(!C.supportsCatalogue(version))throw Error('Unsupported congenital catalogue version');
- return version===9?RULES_NINE:version===8?RULES_EIGHT:version===7?RULES_SEVEN:version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
+ return version===10?RULES_TEN:version===9?RULES_NINE:version===8?RULES_EIGHT:version===7?RULES_SEVEN:version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
 };
 // Grounded load is NOT muscle force. A real local contact must supply
 // both ordinary interface capacity and independent terrain capacity.
@@ -76,6 +81,21 @@ function selfStability(p,before,check){
  // is more consequential. Never additional Reserve or other-soul access.
  return check.success?Math.min(100,before+(before>=65?3:2)):
   check.degree==='severe failure'?Math.max(1,before-(before<65?2:1)):before;
+}
+// Native local perception: an ordinary known living signature is not a
+// weak signal merely because the observer has this anatomy. Own subtle
+// impulses and a genuinely present quiet emitter are the bounded inputs.
+function quietHorizon(p){return expressed(p,'quiet-horizon-soul');}
+function soulSensitivity(observer,emitter,scope){
+ if(!['self','nearby','ordinary-nearby'].includes(scope))throw Error('Actual local Soul perception scope required');
+ const weak=scope==='self'||scope==='nearby'&&quietHorizon(emitter);
+ return (weak&&quietHorizon(observer)?2:0)-(scope==='nearby'&&quietHorizon(emitter)?2:0);
+}
+// Broad actively maintained output must overcome low spontaneous emission.
+// The original field range, check, actual reserve and stamina still govern.
+function soulOutputCost(p,radius){
+ if(!Number.isSafeInteger(radius)||radius<1)throw Error('Actual bounded spiritual output radius required');
+ return quietHorizon(p)?Math.ceil(radius/3):0;
 }
 function resonanceControl(p,target){
  // Ordinary coordination/recognition is unaffected. Actual shared energy
@@ -237,4 +257,4 @@ function metabolicForce(p,{baseline,nutrition=1000,tissue=1000,thermalHeadroom=1
  return {force:Q.make('force',n+bonus),extra:Q.make('force',bonus),
   sustainedWorkStillRequiresActualMetabolicBudget:true};
 }
-module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,foldStrain,groundedSupport,rootwardOnly,playerProfile,actorProfile});
+module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,quietHorizon,soulSensitivity,soulOutputCost,foldStrain,groundedSupport,rootwardOnly,playerProfile,actorProfile});
