@@ -81,6 +81,7 @@ function opening(s,f,historical=false){
    w.learnedTechniqueSource!==x.profile.source||
    (w.techniqueId!==undefined&&w.techniqueId!==x.profile.techniqueId)||
    (w.preparedVariation!==undefined&&w.preparedVariation!==x.profile.preparedVariation)||
+   !eq(w.hollowCrown,x.profile.hollowCrown)||
    !adapter(x).verifyGroupOpeningProfile(s,p,x.profile,x.snapshot,o.started,o.location))
    throw Error('Unverified independent participant opening source');
  }
@@ -180,9 +181,9 @@ function begin(s,{witnessIndex,...extra}={}){
   new Set(d.participants.map(x=>x.actorId)).size!==d.participants.length)throw Error('Actual independent encounter participants required');
  const participants=d.participants.map(w=>{
   if(w.techniqueId!==undefined&&!['arcane_spark','qi_strike'].includes(w.techniqueId)||
-   w.preparedVariation!==undefined&&w.techniqueId!=='arcane_spark')throw Error('Actual supported learned independent field technique required');
+   (w.preparedVariation!==undefined||w.hollowCrown!==undefined)&&w.techniqueId!=='arcane_spark')throw Error('Actual supported learned independent field technique required');
   const owner=w.techniqueId==='arcane_spark'?arcane():qi(),
-   profile=owner.candidateContactProfile(trial,w.actorId,w.preparedVariation,w.learnedTechniqueSource),
+   profile=owner.candidateContactProfile(trial,w.actorId,w.preparedVariation,w.learnedTechniqueSource,w.hollowCrown),
    snapshot=owner.personalSnapshot(trial,w.actorId,profile);
   return {actorId:w.actorId,combatantId:profile.combatantId,centre:w.centre,extent:w.extent,profile,snapshot};
  });
@@ -220,13 +221,19 @@ function step(s,{intent,witnessIndex,...extra}={}){
   const pending=ops.map(op=>{
    const x=o.participants.find(v=>v.actorId===op.actorId),owner=adapter(x);
    const a=x?.profile.techniqueId==='arcane_spark'?x.profile:owner.candidateContactProfile(trial,op.actorId);
-   if(!x||!a)throw Error('Actual independent contact required');
+   if(!x||!a||op.hollowCrown!==undefined&&a.techniqueId!=='arcane_spark')throw Error('Actual independent contact required');
    return owner.prepareGroupContact(trial,window(f,event,index,a,op),op,x.snapshot);
   }).sort((a,b)=>Number(n(a.window.contactAt,'elapsed')-n(b.window.contactAt,'elapsed'))||a.actorId.localeCompare(b.actorId));
+  // Reserve the full original costs against one temporary chronological
+  // prefix before any decision or casting check is committed. No new
+  // world stock, reserve or roll; actual payments may be smaller.
+  const maximum=[],actual=[];
+  for(const t of pending)if(t.ambient)maximum.push(arcane().preflightAmbient(trial,t,maximum));
   for(const t of pending)adapter({profile:t.window.profile}).commitPersonalCost(t);
   for(const at of ['1000000','2000000']){
    const batch=pending.filter(t=>t.window.contactAt.value===at);
-   for(const t of batch)adapter({profile:t.window.profile}).groupCheck(trial,t);
+   for(const t of batch){adapter({profile:t.window.profile}).groupCheck(trial,t,actual);
+    if(t.source.hollowCrownFunding)actual.push(t.source.hollowCrownFunding.debit);}
    for(const t of batch)contacts.push(adapter({profile:t.window.profile}).finishGroupContact(trial,t));
   }
  }
@@ -235,7 +242,8 @@ function step(s,{intent,witnessIndex,...extra}={}){
   source={origin:ROW,openingSeal:f.tacticalOpening.seal,index,previous:f.rows.at(-1)?.seal??f.tacticalOpening.seal,
    witness:event,witnessHash:hash(event),intent,result};
  f.rows.push(row(source));f.round++;
- const verified=verifyRows(trial,f),view={...publicView(trial,f,verified),observedContacts:contacts.map(x=>{
+ for(const receipt of contacts)if(receipt.source.hollowCrownFunding)require('./arcane-hollow-crown').commitFunding(trial,receipt.source.hollowCrownFunding);
+ const verified=verifyRows(trial,trial.battle),view={...publicView(trial,f,verified),observedContacts:contacts.map(x=>{
   const q=x.source;return {actorId:q.actorId,targetId:q.decision.source.window.targetId,at:q.decision.source.window.contactAt,
    accepted:q.decision.source.accepted,hit:q.attack?.hit??false,
    ...(q.independentField===true?{techniqueId:'arcane_spark',...(q.attack?.fizzle?{fizzle:true}:{})}:{}),interrupted:q.interruptedBeforeContact===true,effect:q.attack?.wound?.result??null};
