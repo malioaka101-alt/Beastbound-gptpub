@@ -11,7 +11,8 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
  eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  clone=x=>structuredClone(x),DAY=1440,
  CONCEPTION='witnessed-human-gestation-start-v2',BIRTH='witnessed-human-natal-event-v2',
- LOSS='witnessed-human-gestation-ended-v2',MIN_DAYS=270;
+ LOSS='witnessed-human-gestation-ended-v2',MIN_DAYS=270,
+ CARE='witnessed-human-child-care-v2',DEVELOPMENT='witnessed-human-child-development-v2';
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),
  text=x=>typeof x==='string'&&x.trim().length>=20&&x.length<=900,
  exact=(x,fields)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===fields.slice().sort().join('|'),
@@ -96,7 +97,7 @@ function table(w){
 }
 function verifyGestation(w,r){
  const q=r?.source,d=q?.witness?.details;
- if(!exact(r,['source','seal','resolution'])||!exact(q,['origin','worldSeed','catalogueVersion','witness','witnessHash','parents'])||
+ if(!(exact(r,['source','seal','resolution'])||exact(r,['source','seal','resolution','development']))||!exact(q,['origin','worldSeed','catalogueVersion','witness','witnessHash','parents'])||
   q.origin!==CONCEPTION||q.worldSeed!==w.worldSeed||!O.supportsCatalogue(q.catalogueVersion,2)||
   q.catalogueVersion!==w.constitutionCatalogueVersion||r.seal!==hash(q)||
   !conceptionDetails(d)||!stamp(q.witness,d.minute,d.location)||q.witnessHash!==hash(q.witness)||
@@ -151,7 +152,7 @@ function verify(s){
  try{
   const w=realm(s),t=table(w),children=new Set(),events=new Set(),byCarrier=new Map();
   for(const [seal,r] of Object.entries(t.gestations)){
-   if(seal!==r.seal||!verifyGestation(w,r)||!verifyResolution(w,r))return false;
+   if(seal!==r.seal||!verifyGestation(w,r)||!verifyResolution(w,r)||!verifyDevelopment(w,r,s.world.minutes,events))return false;
    const start=r.source.witness.details,finish=r.resolution?.source.witness.details;
    if(start.minute>s.world.minutes||finish?.minute>s.world.minutes)return false;
    for(const key of [r.source.witnessHash,...(r.resolution?[r.resolution.source.witnessHash]:[])]){
@@ -211,13 +212,90 @@ function resolve(s,params={},kind=BIRTH){
  if(!verify(s)){r.resolution=null;w.emergentPeople.counter=previous;throw Error('Natal resolution failed original replay');}
  return {resolved:true,childId:source.birth?.childId??null,bornMinute:source.birth?.bornMinute??null,noAdultScheduler:true,noClockOrRngChange:true};
 }
+// Age is derived from the actual natal instant and original 365-day
+// calendar. Labels describe life/dependency only, never training gates.
+function ageAt(born,at){
+ const ageDays=Math.floor((at-born)/DAY),ageYears=Math.floor(ageDays/365);
+ if(!minute(born)||!minute(at)||at<born)throw Error('Original child age requires elapsed world time');
+ return {ageDays,ageYears,lifeBand:ageDays<28?'newborn':ageYears<1?'infancy':ageYears<3?'early childhood':
+  ageYears<12?'childhood':ageYears<18?'adolescence':'adult age; adult life handoff not established',
+  ordinaryAgeFactors:ageYears<=120?require('../rules/individual-physical-baseline').ageFactors(ageYears):null,
+  ageModelNotMeasuredCapability:true};
+}
+const CARE_AREAS=Object.freeze(['nourishment','warmth-and-shelter','hygiene','rest','comfort','medical-support','supervision']);
+const DEVELOPMENT_AREAS=Object.freeze(['movement','communication','sensory-discrimination','self-regulation','practical-learning']);
+function developmentalDetails(d,b){
+ if(!d||!minute(d.minute)||!site(d.location)||d.location!==b.birthplace||
+  d.childId!==b.childId||!actorId(d.caregiverId)||!text(d.actualChildPresence)||
+  !text(d.caregiverVoluntaryEvidence)||d.minute<b.bornMinute)return false;
+ const common=['origin','minute','location','childId','caregiverId','actualChildPresence','caregiverVoluntaryEvidence'];
+ if(d.origin===CARE)return exact(d,[...common,'area','outcome','actualCareObservation'])&&
+  CARE_AREAS.includes(d.area)&&['supported','unmet','uncertain'].includes(d.outcome)&&text(d.actualCareObservation);
+ if(d.origin===DEVELOPMENT)return exact(d,[...common,'area','outcome','actualChildInitiative','actualTaskObservation','actualSupportAndLimits'])&&
+  DEVELOPMENT_AREAS.includes(d.area)&&['demonstrated','partial','not-demonstrated'].includes(d.outcome)&&
+  text(d.actualChildInitiative)&&text(d.actualTaskObservation)&&text(d.actualSupportAndLimits);
+ return false;
+}
+function verifyDevelopment(w,r,now,events){
+ if(r.development===undefined)return true;
+ const b=r.resolution?.source.birth,rows=r.development;
+ if(!b||!Array.isArray(rows)||!rows.length||rows.length>10000)return false;
+ let previous=r.resolution.seal,prior=b.bornMinute;
+ for(const row of rows){
+  const q=row?.source,d=q?.witness?.details;
+  if(!exact(row,['source','seal'])||!exact(q,['origin','birthSeal','childId','previous','witness','witnessHash','caregiverPresence','age'])||
+   row.seal!==hash(q)||q.birthSeal!==r.resolution.seal||q.childId!==b.childId||
+   q.previous!==previous||!developmentalDetails(d,b)||q.origin!==d.origin||
+   !stamp(q.witness,d.minute,d.location)||q.witnessHash!==hash(q.witness)||
+   events.has(q.witnessHash)||d.minute<prior||d.minute>now||
+   !eq(q.age,ageAt(b.bornMinute,d.minute)))return false;
+  const caregiver=person(w,d.caregiverId).p;
+  if(caregiver.birthSource.day>Math.floor(d.minute/DAY)||
+   !historicalShift(q.caregiverPresence,caregiver,d.minute,d.location))return false;
+  events.add(q.witnessHash);previous=row.seal;prior=d.minute;
+ }
+ return true;
+}
+function recordDevelopment(s,params={},kind){
+ if(!exact(params,['witnessIndex']))throw Error('Child recording accepts only the original witness index');
+ const w=realm(s);if(!verify(s))throw Error('Original natal history failed replay');
+ const e=witness(s,params.witnessIndex,kind),d=e.details,
+  r=Object.values(table(w).gestations).find(x=>x.resolution?.source.birth?.childId===d.childId),
+  b=r?.resolution?.source.birth;
+ if(!b||!developmentalDetails(d,b))throw Error('Actual local child presence, voluntary support and scoped developmental evidence required');
+ const rows=r.development??[];
+ if(rows.some(x=>x.source.witnessHash===hash(e)))throw Error('This child observation is already recorded');
+ const caregiver=person(w,d.caregiverId).p,presence=currentShift(w,caregiver,d.minute,d.location);
+ const source={origin:kind,birthSeal:r.resolution.seal,childId:b.childId,
+  previous:rows.at(-1)?.seal??r.resolution.seal,witness:e,witnessHash:hash(e),
+  caregiverPresence:presence,age:ageAt(b.bornMinute,d.minute)},row={source,seal:hash(source)};
+ const had=Object.hasOwn(r,'development');
+ r.development=[...rows,row];
+ if(!verify(s)){if(had)r.development=rows;else delete r.development;throw Error('Child observation failed original replay');}
+ return {recorded:true,childId:b.childId,observationSeal:row.seal,age:clone(source.age),
+  noClockOrRngChange:true,noAutomaticCapabilityOrResourceChange:true};
+}
+function developmentalView(q,rows,now){
+ const age=ageAt(q.birth.bornMinute,now);
+ // A point observation is not continuous care, a current health certificate
+ // or competence. No automatic adverse outcome is fabricated in gaps.
+ const view=rows.map(r=>({seal:r.seal,minute:r.source.witness.details.minute,
+  age:clone(r.source.age),kind:r.source.origin,area:r.source.witness.details.area,
+  outcome:r.source.witness.details.outcome,caregiverId:r.source.witness.details.caregiverId}));
+ const latest=Object.fromEntries(CARE_AREAS.map(area=>[area,view.findLast(x=>x.kind===CARE&&x.area===area)??null]));
+ return {age,careObservations:latest,developmentalObservations:view.filter(x=>x.kind===DEVELOPMENT),
+  latestObservationMinute:view.at(-1)?.minute??q.birth.bornMinute,
+  currentCareAndHealth:null,currentLocation:null,
+  noContinuousCareOrCurrentConditionInferred:true,noAdultLifeHandoff:true};
+}
 function privateChild(s,id){
  const w=realm(s);if(!verify(s))throw Error('Original natal history failed replay');
  const r=Object.values(table(w).gestations).find(r=>r.resolution?.source.birth?.childId===id);
  if(!r)return null;
  const q=r.resolution.source,ageDays=Math.floor((s.world.minutes-q.birth.bornMinute)/DAY);
  return {privateToGM:true,childId:id,ageDays,birth:clone(q.birth),inheritance:clone(q.child),
-  activePhysicalCapability:null,career:null,learnedTechniques:[],noAssumedPublicKnowledge:true};
+  activePhysicalCapability:null,career:null,learnedTechniques:[],development:developmentalView(q,r.development??[],s.world.minutes),noAssumedPublicKnowledge:true};
 }
-module.exports=Object.freeze({CONCEPTION,BIRTH,LOSS,MIN_DAYS,verify,recordGestation,
- recordBirth:(s,p)=>resolve(s,p,BIRTH),recordEnd:(s,p)=>resolve(s,p,LOSS),privateChild});
+module.exports=Object.freeze({CONCEPTION,BIRTH,LOSS,CARE,DEVELOPMENT,MIN_DAYS,verify,recordGestation,
+ recordBirth:(s,p)=>resolve(s,p,BIRTH),recordEnd:(s,p)=>resolve(s,p,LOSS),
+ recordCare:(s,p)=>recordDevelopment(s,p,CARE),recordDevelopment:(s,p)=>recordDevelopment(s,p,DEVELOPMENT),privateChild});
