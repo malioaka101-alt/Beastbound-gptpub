@@ -5,9 +5,9 @@ const Q=require('./typed-quantity'),P=require('./congenital-phenotype');
 const ALLOTMENT=30000n,WINDOW=360,ASSIMILATION=30,RATE=1000n,HEAT=750n,MAX_MINUTES=30;
 const amount=n=>Q.make('impact-work',n),prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
 function eligible(p){return P.lanternBlood(p)&&p.loci.filter(x=>x.expression==='expressed').length===1;}
-function budget(meals,minute,spent){
+function budget(meals,minute,spent,through=minute){
  const meal=meals.findLast(r=>r.source.finished+ASSIMILATION<=minute);
- const age=meal?minute-meal.source.finished:WINDOW;
+ const age=meal?through-meal.source.finished:WINDOW;
  const cap=ALLOTMENT*BigInt(Math.max(0,WINDOW-age))/BigInt(WINDOW-ASSIMILATION);
  const used=meal?spent.get(meal.seal)||0n:0n;
  return {mealSeal:meal?.seal??null,remaining:cap>used?cap-used:0n};
