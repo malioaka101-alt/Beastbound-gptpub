@@ -96,6 +96,32 @@ A.equal(s.player.meridian.stage,0);A.equal(s.player.meridian.gates.length,0);A.e
  }
  A.ok(counts.expressed>0&&counts.dormant>0&&counts.ordinary>0);A.ok(copies.every(n=>n>0));
  console.log('Prospective VIII source-derived independent adult founder and controlled biparental expression PASS '+JSON.stringify({actor:person.actorId,counts,copies}));
+ // Separate real two-locus inheritance countertest. Use the previously
+ // established Deep-Basin founder in the same prospective VIII registry.
+ const deep=N.createIsolatedCandidate({...opts,slug:'p7_deep_basin_11706'}).state,
+  dp=deep.player.capabilityProfile,did=dp.grouped.source.actorId;
+ A.equal(deep.table.realm.worldSeed,seed);
+ A.equal(dp.congenitalOrigin.latentVariant.templateId,'deep-basin-dantian');
+ A.equal(P.playerProfile(deep).loci.find(x=>x.templateId==='deep-basin-dantian').expression,'expressed');
+ const mixParents=[bio(id,origin.source.individualOriginHash),bio(did,dp.congenitalOrigin.source.individualOriginHash)].sort((a,b)=>a.id.localeCompare(b.id));
+ let mixed=null,mixedCount=0;
+ for(let i=0;i<80;i++){
+  const childId='thousand_deep_controlled_child_'+i,source={origin:'recorded-human-birth-v1',childId,
+   parentIds:mixParents.map(x=>x.id),sourceHashes:mixParents.map(x=>x.originSourceHash),
+   birthWitnessHash:H.hash({childId,day:100}),constitutionCatalogueVersion:8};
+  const args={seed,source,parents:mixParents,groupedParents:[{id,profile:cp.grouped},{id:did,profile:dp.grouped}],
+   constitutionalParents:[{id,record:origin},{id:did,record:dp.congenitalOrigin}]};
+  const result=H.groupedHumanBirth(args);
+  if(T.anatomyMode(result.congenitalPhenotype)==='deep-basin-shared'){mixed??=result;mixedCount++;}
+ }
+ A.ok(mixed,'Two real inherited expressed loci in a controlled biological fixture');
+ const mp=mixed.congenitalPhenotype,proof=n=>({gate:n,quality:'Perfect',sourceSeals:[hash(['controlled branch source',n])],baseDC:13});
+ const local=(branch)=>({...d,branchDemands:[{branch,pressure:1}]});
+ A.equal(T.scope(mp,local('lower'),proof),null);
+ const middle=T.scope(mp,local('middle'),proof),high=T.scope(mp,local('high'),proof);
+ A.equal(middle.anatomyMode,'deep-basin-shared');A.equal(high.anatomyMode,'deep-basin-shared');
+ A.equal(T.scope({...mp,loci:[...mp.loci,{templateId:'glassroot-circulation',expression:'expressed'}]},local('middle'),proof),null);
+ console.log('Prospective VIII actual two-locus controlled inheritance and separated upper/middle anatomy PASS '+JSON.stringify({coexpressed:mixedCount,total:80}));
 }
 
 const obs='Actual tissue-supported paired return branch, bounded local pressure, separate concurrent returns and measured local thermal support are observed.';

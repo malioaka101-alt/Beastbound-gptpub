@@ -9,6 +9,7 @@ function load(path,deps){const m={exports:{}},src=Fs.readFileSync(require.resolv
  Vm.runInThisContext('(function(require,module,exports,structuredClone){'+src+'\n})')(k=>{if(!Object.hasOwn(deps,k))throw Error('Unexpected '+k);return deps[k];},m,m.exports,structuredClone);return m.exports;}
 function fixture(advanced=false,personId='person_1',deep=false,thousand=false){
  if(deep&&thousand)throw Error('Separate controlled congenital boundaries required');
+ const mixed=thousand==='mixed';if(mixed)deep=true;
  const p={id:personId,actorId:'emergent:'+personId,originHash:personId==='person_1'?'origin':'origin-'+personId,personality:'steady',fatigue:0,rngState:1,mechanicalFoundation:{seal:'foundation',baselineAttributes:{wis:20,con:20}}};
  const body={status:'ok',stamina:advanced?100:20,maxStamina:advanced?100:20,wounds:[0,0,0],npcOrigin:{seal:personId==='person_1'?'body':'body-'+personId}};
  const s={mechanicsVersion:2,world:{minutes:113*1440},rngState:777,player:{qi:99},table:{combatants:{['npc_'+personId]:body}},log:[]};
@@ -16,7 +17,7 @@ function fixture(advanced=false,personId='person_1',deep=false,thousand=false){
  // Only the unreleased catalogue/phenotype validation boundary is controlled.
  // Do not register VIII or replace any original circulation, consent or replay law.
  const Origin=require('../rules/congenital-origins'),Phenotype=require('../rules/congenital-phenotype');
- const controlledThousand=thousand?{source:{calibrationVersion:8},loci:[{templateId:'thousand-current-meridian',expression:'expressed'}],seal:hash(['controlled prospective phenotype',p.actorId,8])}:null;
+ const controlledThousand=thousand?{source:{calibrationVersion:8},loci:[{templateId:'thousand-current-meridian',expression:'expressed'},...(mixed?[{templateId:'deep-basin-dantian',expression:'expressed'}]:[])],seal:hash(['controlled prospective phenotype',p.actorId,8,...(mixed?['deep-basin']:[])])}:null;
  if(thousand){p.birthSource={constitutionCatalogueVersion:8};p.mechanicalFoundation.congenitalPhenotype=structuredClone(controlledThousand);}
  const OriginBoundary=thousand?{...Origin,supportsCatalogue:(v,m)=>v===8?m<=8:Origin.supportsCatalogue(v,m)}:Origin;
  const PhenotypeBoundary=thousand?{...Phenotype,actorProfile:(_s,actor)=>{A.equal(actor,p.actorId);return structuredClone(controlledThousand);}}:Phenotype;
@@ -24,6 +25,7 @@ function fixture(advanced=false,personId='person_1',deep=false,thousand=false){
  // The earlier fixture only injected VIII into circulation; Web replay
  // correctly rejected it through the unmodified Sea catalogue guard.
  const Shared=require('../rules/meridian-shared-original-sea'),SharedOwner=(deep||thousand)?load('../rules/meridian-shared-original-sea',{'./build':B,'./meridian-shared-original-gates':G,
+  './meridian-thousand-current':require('../rules/meridian-thousand-current'),
   './congenital-origins':thousand?OriginBoundary:{supportsCatalogue:(v,m)=>v===7&&m===7},
   './congenital-phenotype':thousand?PhenotypeBoundary:{actorProfile:(_s,actor)=>{A.equal(actor,p.actorId);return {source:{calibrationVersion:7},loci:[{templateId:'deep-basin-dantian',expression:'expressed'}]};}}}):Shared;
  const AdvancedLaw=(deep||thousand)?load('../rules/meridian-shared-original-advanced',{'./meridian-shared-original-sea':SharedOwner}):require('../rules/meridian-shared-original-advanced');

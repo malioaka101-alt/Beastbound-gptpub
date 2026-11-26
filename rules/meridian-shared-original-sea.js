@@ -103,8 +103,9 @@ function deepBasinTransfer(input){
   ...(kind==='intake'?{sourceRemaining:input.availableQi-paid}:{})};
 }
 // Immutable identity, never caller-provided genetic flags. Catalogue VII
-// is admitted for fresh isolated candidates only; mixed expressed anatomy
-// still requires physiological reconciliation before claiming this scope.
+// is admitted for fresh isolated candidates only. VIII's exact pair
+// preserves the original lower containment and permits only separated
+// middle/high congenital returns. Other mixed anatomy remains blocked.
 function deepBasinActor(s,actorId='player'){
  if(s?.mechanicsVersion!==2)return false;
  const isPlayer=actorId==='player'||actorId===s.player?.capabilityProfile?.grouped?.source?.actorId,
@@ -119,7 +120,8 @@ function deepBasinActor(s,actorId='player'){
   throw Error('Original verified Deep-Basin constitutional source required');
  const expressed=p.loci.filter(x=>x.expression==='expressed');
  if(!expressed.some(x=>x.templateId==='deep-basin-dantian'))return false;
- if(expressed.length!==1)throw Error('Mixed Deep-Basin anatomy requires original physiological reconciliation');
+ if(expressed.length!==1&&!(version===8&&require('./meridian-thousand-current').anatomyMode(p)==='deep-basin-shared'))
+  throw Error('Mixed Deep-Basin anatomy requires original physiological reconciliation');
  return true;
 }
 function containmentFor(s,actorId,ordinary){

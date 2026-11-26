@@ -957,3 +957,45 @@ test('prospective Thousand-Current independent private discovery uses original d
  }
  A.equal(require('../rules/congenital-origins').supportsCatalogue(8),false);
 });
+
+
+test('prospective VIII mixed Deep-Basin and Thousand-Current use one original reserve and only separated returns',()=>{
+ const {s,p,body,ctx,owner,daily,rest,Circulation,choose}=fixture(true,'person_1',false,'mixed'),
+  T=require('../rules/meridian-thousand-current');
+ // Controlled earlier phenotype/Gates/Sea, actual Web formation, daily
+ // decision, circulation and reserve replay. No source-born trajectory claim.
+ for(let i=0;i<30&&p.originalMeridianWeb?.stage!==5;i++){daily();rest();}
+ A.equal(p.originalMeridianWeb.stage,5);
+ s.table.realm={emergentPeople:{people:{person_1:p}},independentPersonLives:{people:{person_1:{actual:true}}}};
+ const r=p.originalMeridianWeb,capacity=r.energy.maxQi,flow=r.energy.flow,
+  gates=JSON.stringify(p.originalMeridianGates),phen=p.mechanicalFoundation.congenitalPhenotype;
+ A.equal(T.anatomyMode(phen),'deep-basin-shared');A.equal(capacity,564);A.equal(flow,14);
+ const d={application:T.MAP,branchDemands:[{branch:'lower',pressure:1}],pressure:1,protocol:T.PRIVATE,noNewGateOrReserve:true,noExternalEffect:true};
+ A.equal(Circulation.anatomy(p,d,s.world.minutes,'web',true),null);
+ const both={...d,application:T.PARALLEL,branchDemands:[{branch:'high',pressure:1},{branch:'lower',pressure:1}]};
+ A.equal(Circulation.anatomy(p,both,s.world.minutes,'web',true),null);
+ function privateDay(){
+  choose('success');ctx.originalShift={hash:'shift'};ctx.dailyActivity={action:'practice',focus:'meridian'};ctx.condition={};
+  s.world.minutes=(ctx.workDay+1)*1440;const minute=s.world.minutes,qi=r.energy.currentQi,sta=body.stamina,
+   log=JSON.stringify(s.log),rng={rngState:p.rngState};C.die(rng,100);C.die(rng,20);
+  const result=Circulation.afterDaily(s,ctx),q=Circulation.rows(p).at(-1);
+  A.ok(result?.success);A.equal(q.source.scope.anatomyMode,'deep-basin-shared');
+  A.equal(q.source.privateExercise.protocol,T.PRIVATE);A.equal(q.source.witness,undefined);
+  A.equal(r.energy.currentQi,qi-result.actualQiSpent);A.equal(body.stamina,sta-result.actualStaminaSpent);
+  A.equal(p.rngState,rng.rngState);A.equal(s.world.minutes,minute);A.equal(JSON.stringify(s.log),log);
+  A.equal(s.player.qi,99);A.equal(s.rngState,777);A.equal(r.energy.maxQi,capacity);A.equal(r.energy.flow,flow);
+  A.equal(r.stage,5);A.equal(JSON.stringify(p.originalMeridianGates),gates);A.equal(owner.verify(s,p),true);
+  ctx.workDay++;const before=r.energy.currentQi,night=rest();
+  A.equal(night.restoredQi,Math.min(6,capacity-before));A.equal(r.energy.currentQi,before+night.restoredQi);
+  return q;
+ }
+ const middle=privateDay(),high=privateDay(),pair=privateDay();
+ A.deepEqual(middle.source.privateExercise.branchDemands,[{branch:'middle',pressure:1}]);
+ A.deepEqual(high.source.privateExercise.branchDemands,[{branch:'high',pressure:1}]);
+ A.deepEqual(pair.source.privateExercise.branchDemands,[{branch:'high',pressure:1},{branch:'middle',pressure:1}]);
+ A.equal(pair.source.qiSpent,4);A.equal(pair.source.control.thermalLimit,18);
+ A.deepEqual(pair.source.control.mappingSeals,[high.seal,middle.seal]);
+ const bad=structuredClone(p),q=bad.originalMeridianWeb.rests.find(x=>x.seal===pair.seal);
+ q.source.scope.anatomyMode='isolated';q.seal=hash(q.source);A.equal(owner.verify(s,bad),false);
+ A.equal(require('../rules/congenital-origins').supportsCatalogue(8),false);
+});

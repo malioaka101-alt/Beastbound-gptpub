@@ -31,13 +31,23 @@ function demands(d,privateMode=false){
   !prose(d.application===MAP?d.actualBranchMappingObservation:d.actualSimultaneousBranchObservation))return null;
  return d.branchDemands;
 }
+// Exact candidate VIII compatibility: distinct upper/middle return
+// branches may coexist with the enlarged LOWER containment. The lower
+// congenital branch is unresolved because the tissue interfaces overlap.
+// No general mixed-phenotype permission, multiplication or free pathway.
+function anatomyMode(phenotype){
+ if(phenotype?.source?.calibrationVersion!==8||!seal(phenotype.seal)||!Array.isArray(phenotype.loci))return null;
+ const ids=phenotype.loci.filter(x=>x.expression==='expressed').map(x=>x.templateId).sort();
+ if(eq(ids,['thousand-current-meridian']))return 'isolated';
+ if(eq(ids,['deep-basin-dantian','thousand-current-meridian']))return 'deep-basin-shared';
+ return null;
+}
 // Scope contains immutable anatomical identity and actual opened endpoint
 // sources. All 108 standard Gates must already be earned; no new Gate or
 // ordinary Web route is constructed by expressing this constitution.
 function scope(phenotype,d,gateProof,privateMode=false){
- const loads=demands(d,privateMode),active=phenotype?.loci?.filter(x=>x.expression==='expressed');
- if(!loads||phenotype?.source?.calibrationVersion!==8||!seal(phenotype.seal)||
-  active?.length!==1||active[0].templateId!=='thousand-current-meridian')return null;
+ const loads=demands(d,privateMode),mode=anatomyMode(phenotype);
+ if(!loads||!mode||mode==='deep-basin-shared'&&loads.some(x=>x.branch==='lower'))return null;
  const final=gateProof(108);
  if(!final||final.gate!==108||final.quality==='Flawed'||!seal(final.sourceSeals?.[0]))return null;
  const branches=loads.map(({branch})=>{
@@ -49,7 +59,7 @@ function scope(phenotype,d,gateProof,privateMode=false){
  const sources=[phenotype.seal,final.sourceSeals[0],...branches.flatMap(x=>x.gateSeals)];
  if(new Set(sources).size!==sources.length)return null;
  return {application:d.application,branches,phenotypeSeal:phenotype.seal,sourceSeals:sources,
-  baseDC:Math.max(...branches.map(x=>x.baseDC))+(d.application===MAP?2:4)};
+  ...(mode==='deep-basin-shared'?{anatomyMode:mode}:{}),baseDC:Math.max(...branches.map(x=>x.baseDC))+(d.application===MAP?2:4)};
 }
 // Latest accepted failed relevant exercise invalidates that branch's
 // mapping support until a new successful individual map. A refusal never
@@ -114,4 +124,4 @@ function plan(scope,d,minute,energy,history,privateMode=false){
   qiSpent:cost,staminaSpent,control:{origin:'candidate-thousand-current-local-return-v2',mappingSeals,aggregatePressure:aggregate,thermalLimit:limit,heatBefore,heatAdded,heatAfter:heatBefore+heatAdded,
    noNewGateOrReserve:true,noExtraTurnOrOutput:true}};
 }
-module.exports=Object.freeze({MAP,PARALLEL,PRIVATE,BRANCHES,LIMITS,applicable,scope,plan,heatAt,mapped,thermalLimit});
+module.exports=Object.freeze({MAP,PARALLEL,PRIVATE,BRANCHES,LIMITS,applicable,scope,plan,heatAt,mapped,thermalLimit,anatomyMode});
