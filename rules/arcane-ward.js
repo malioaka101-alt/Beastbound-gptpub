@@ -111,7 +111,7 @@ function study(s,p={}){
   wardSteps:STEPS,wardMagnitude:0};
 }
 function profile(s,techniqueId){
- if(s?.mechanicsVersion===2&&require('./congenital-phenotype').voidLoad(require('./character').candidatePhenotype(s)))throw Error('Original Void-Load physiology lacks the ordinary external Mana conduit');
+ if(s?.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=18&&require('./congenital-phenotype').voidLoad(require('./character').candidatePhenotype(s)))throw Error('Original Void-Load physiology lacks the ordinary external Mana conduit');
  if(techniqueId!==ID)throw Error('Only the specifically earned First-Circle Ward may be cast here');
  if(s.table?.arcaneTechniques?.[ID]?.route==='capability')return SelfTech.directProfile(s,ID);
  if(s.table?.arcaneTechniques?.[ID]?.route==='independent')return SelfTech.profile(s,ID);
