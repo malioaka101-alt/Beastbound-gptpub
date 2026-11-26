@@ -8,6 +8,7 @@ const Crypto=require('node:crypto'),E=require('../engine.js'),
  Realm=require('../world/simulation'),Presence=require('../world/person-presence');
 const ORIGIN='voluntary-in-person-material-transfer-v1',WORK=6,DAY=1440;
 const PERSON_SALE='genuine-owner-chosen-funded-personal-material-sale-v1';
+const CHILD_PROVISION='source-owned-voluntary-child-provision-v2';
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const personSeed=(w,id)=>Crypto.createHash('sha256')
  .update(String(w.worldSeed)+'|'+id+'|physical-material-custody-v1')
@@ -33,6 +34,9 @@ function validateAccount(a,id){
      x.actorId!==id||x.item!=='clean_rations'||x.quantity!==1||
      x.hash!==hash(Object.fromEntries(Object.entries(x).filter(([k])=>k!=='hash'))))||
     new Set(a.purchaseReceipts.map(x=>x.purchaseSourceHash)).size!==a.purchaseReceipts.length))||
+  (a.childProvisionReceipts!==undefined&&(!Array.isArray(a.childProvisionReceipts)||a.childProvisionReceipts.length>10000||
+   a.childProvisionReceipts.some(r=>!validChildProvision(r,id))||
+   new Set(a.childProvisionReceipts.map(r=>r.childId+'|'+r.day)).size!==a.childProvisionReceipts.length))||
   Object.entries(a.held).some(([item,quantity])=>
    !Object.hasOwn(E.RESOURCES,item)||!Number.isInteger(quantity)||
     quantity<0||quantity>100000))
@@ -61,7 +65,7 @@ function validateAccount(a,id){
      (record.origin!==ORIGIN&&
       record.origin!=='independent-personal-ration-use-v1'&&
       record.origin!=='genuine-independent-funded-local-ration-purchase-v1'&&
-      record.origin!==PERSON_SALE&&
+      record.origin!==PERSON_SALE&&record.origin!==CHILD_PROVISION&&
       record.origin!=='source-independent-original-visiting-sapient-ration-consumption-v1'&&
       record.origin!=='source-original-visitor-self-applied-light-balm-consumption-v1'))
    throw Error('A recipient’s material history must have authentic provenance');
@@ -141,6 +145,10 @@ function validateAccount(a,id){
     record.noCreatedItemOrMedicalSeverity!==true)
     throw Error('An independent human must consume exactly one originally owned balm for one original Light wound');
    sourceStep('healing_balm',record.heldBefore,record.heldAfter);
+  }else if(record.origin===CHILD_PROVISION){
+   if(!validChildProvision(record,id)||!a.childProvisionReceipts?.some(r=>JSON.stringify(r)===JSON.stringify(record)))
+    throw Error('Child provision must retain original personal material decision and archive');
+   sourceStep(record.item,record.heldBefore,record.remainingOwned);
   }else if(record.origin===PERSON_SALE){
    const q=record.source;
    if(!q||record.sourceHash!==hash(q)||q.origin!==PERSON_SALE||
@@ -246,6 +254,8 @@ function privateHoldingEvidence(w,actorId){
   }else if(record.origin==='source-original-visitor-self-applied-light-balm-consumption-v1'){
    step(record.item,record.heldBefore,record.heldAfter,
     record.hash,record.origin);
+  }else if(record.origin===CHILD_PROVISION){
+   step(record.item,record.heldBefore,record.remainingOwned,record.hash,record.origin);
   }else if(record.origin===PERSON_SALE){
    const q=record.source;
    step(q.item,q.sellerHeldBefore,q.sellerHeldAfter,
@@ -791,6 +801,64 @@ function creditPurchasedRation(w,id,row){
  return r.hash;
 }
 
-module.exports={ORIGIN,ASSET_ORIGIN,PERSON_SALE,offer,purchaseFromPerson,status,sixday,
+// One original personal-material decision per caregiver/child/local day.
+// A ration is spent on preparing/providing food, not proof of ingestion,
+// health, continuous care, affection, duty or a new child inventory.
+function validChildProvision(r,id){
+ if(!r||r.origin!==CHILD_PROVISION||r.actorId!==id||
+  !/^emergent:person_[1-9][0-9]*$/.test(r.childId||'')||r.childId===id||
+  !/^[a-f0-9]{64}$/.test(r.birthSeal||'')||!/^[a-f0-9]{64}$/.test(r.witnessHash||'')||
+  !Number.isSafeInteger(r.worldMinute)||r.worldMinute<0||r.day!==Math.floor(r.worldMinute/DAY)||
+  !Number.isSafeInteger(r.rngBefore)||r.rngBefore<1||r.rngBefore>0xffffffff||
+  !Number.isSafeInteger(r.heldBefore)||r.heldBefore<1||r.heldBefore>100000||
+  r.item!=='clean_rations'||r.chancePermille!==650||
+  r.noIngestionOrHealthInferred!==true)return false;
+ const state={rngState:r.rngBefore},choice=draw(state)<r.chancePermille/1000;
+ const {hash:seal,...q}=r;
+ return seal===hash(q)&&r.rngAfter===state.rngState&&r.accepted===choice&&
+  r.quantity===(choice?1:0)&&r.remainingOwned===r.heldBefore-r.quantity;
+}
+function planChildProvision(w,id,{childId,birthSeal,witnessHash,worldMinute}){
+ const a=w?.materialCustody?.accounts?.[id];
+ if(!a)throw Error('Actual independently owned food required for child provision');
+ validateAccount(a,id);
+ const evidence=privateHoldingEvidence(w,id).verifiedCurrentMaterials.find(r=>r.item==='clean_rations');
+ if(!evidence?.fullAcquisitionChain||evidence.quantity<1)
+  throw Error('Actual independently owned food with acquisition provenance required');
+ const day=Math.floor(worldMinute/DAY);
+ if(a.childProvisionReceipts?.some(r=>r.childId===childId&&r.day===day))
+  throw Error('This caregiver already considered provision for this child today');
+ const before=a.rngState,state={rngState:before},accepted=draw(state)<.65;
+ const q={origin:CHILD_PROVISION,actorId:id,childId,birthSeal,witnessHash,worldMinute,day,
+  item:'clean_rations',heldBefore:evidence.quantity,remainingOwned:evidence.quantity-(accepted?1:0),
+  rngBefore:before,rngAfter:state.rngState,chancePermille:650,accepted,quantity:accepted?1:0,
+  noIngestionOrHealthInferred:true};
+ const row={...q,hash:hash(q)};
+ if(!validChildProvision(row,id))throw Error('Invalid original child provision decision');
+ return row;
+}
+function applyChildProvision(w,id,row){
+ const a=w?.materialCustody?.accounts?.[id];
+ if(!a||!validChildProvision(row,id)||a.rngState!==row.rngBefore||
+  (a.held.clean_rations??0)!==row.heldBefore||
+  a.childProvisionReceipts?.some(r=>r.childId===row.childId&&r.day===row.day))
+  throw Error('Original child provision material plan is stale or invalid');
+ validateAccount(a,id);
+ const old=structuredClone(a);
+ try{
+  a.rngState=row.rngAfter;
+  if(row.remainingOwned)a.held.clean_rations=row.remainingOwned;else delete a.held.clean_rations;
+  a.childProvisionReceipts||=[];a.childProvisionReceipts.push(structuredClone(row));
+  a.history.push(structuredClone(row));if(a.history.length>90)a.history.shift();
+  validateAccount(a,id);
+ }catch(e){w.materialCustody.accounts[id]=old;throw e;}
+}
+function verifyChildProvision(w,id,row){
+ try{
+  const a=w?.materialCustody?.accounts?.[id];validateAccount(a,id);
+  return validChildProvision(row,id)&&a.childProvisionReceipts?.some(r=>JSON.stringify(r)===JSON.stringify(row))===true;
+ }catch{return false;}
+}
+module.exports={ORIGIN,ASSET_ORIGIN,PERSON_SALE,CHILD_PROVISION,planChildProvision,applyChildProvision,verifyChildProvision,offer,purchaseFromPerson,status,sixday,
  attestAsset,assetStatus,verifyAssetAttestations,validateAccount,privateHoldingEvidence,
  SOURCE_PURCHASE,preflightPurchasedRation,creditPurchasedRation};
