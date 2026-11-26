@@ -121,5 +121,28 @@ A.throws(()=>Sync.train(s,{beastId:id,witnessIndex:ix,focus:r.syncStage===3?'ref
 // A real observed refusal stops the exercise before its only check.
 rest(8);ix=opportunity('matched-pattern');b.agencyBoundaries={avoid:['sync_practice'],source:phrase,worldMinute:s.world.minutes};
 const rng=s.rngState,energy=b.energy,out=Sync.train(s,{beastId:id,witnessIndex:ix,focus:r.syncStage===3?'refine':'advance'});
-A.equal(out.beastDeclined,true);A.equal(s.rngState,rng);A.equal(out.beastEnergySpent,0);A.equal(b.energy,energy);
+A.equal(out.beastDeclined,true);A.equal(out.noRoll,true);A.equal(out.beastEnergySpent,0);A.equal(b.energy,energy);
+const declinedRow=r.syncPractice.history.at(-1).source;
+A.equal(declinedRow.roll,null);A.equal(declinedRow.checkEvent,null);
+if(Math.floor((s.world.minutes-out.minutes)/1440)===Math.floor(s.world.minutes/1440))A.equal(s.rngState,rng);
+A.equal(s.table.combatants.player.stamina,s.player.stamina);
+// Deliberately position this disposable fixture before midnight via the
+// original time owner. An actual refusal is still not a pairwork roll;
+// existing daily recovery is neither lost nor counted twice.
+rest(8);
+const E=require('../engine'),World=require('../rules/world'),beforeAdvance=s.world.minutes;
+E.advance(s,(1430-s.world.minutes%1440+1440)%1440);World.finalizeTime(s,beforeAdvance);U.sync(s,{source:'legacy'});
+ix=opportunity('matched-pattern');
+b.agencyBoundaries={avoid:['sync_practice'],source:phrase,worldMinute:s.world.minutes};
+const beforeMidnight=s.world.minutes,beforeStamina=s.player.stamina,beforeEnergy=b.energy;
+const midnightRefusal=Sync.train(s,{beastId:id,witnessIndex:ix,focus:r.syncStage===3?'refine':'advance'});
+A.equal(midnightRefusal.beastDeclined,true);A.equal(midnightRefusal.noRoll,true);
+A.equal(Math.floor(s.world.minutes/1440)-Math.floor(beforeMidnight/1440),1);
+A.equal(s.world.minutes-beforeMidnight,midnightRefusal.minutes);
+A.equal(s.player.stamina,Math.min(s.player.maxStamina,beforeStamina-midnightRefusal.humanStaminaSpent+5));
+A.equal(s.table.combatants.player.stamina,s.player.stamina);
+A.equal(b.energy,beforeEnergy);A.equal(midnightRefusal.beastEnergySpent,0);
+A.equal(r.syncPractice.history.at(-1).source.roll,null);
+A.equal(r.syncPractice.history.at(-1).source.checkEvent,null);
+A.equal(Sync.verify(s,b,r),true);
 console.log('P7 prospective Mirror-Thread source-born native Threading and actual accepted or refused original pair contact, separate human feedback and replay PASS');
