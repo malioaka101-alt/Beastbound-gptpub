@@ -121,6 +121,23 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
  A.equal(cal.check.success,true);A.equal(s.rngState,rng.rngState);A.equal(cal.hollowCrown.couplingDemonstrated,true);
  A.equal(cal.hollowCrown.ambientManaSpent,0);A.equal(s.player.mana,mana-cal.manaSpent);
  A.equal(s.player.stamina,sta-cal.staminaSpent);A.equal(s.world.minutes,start+15);A.equal(Stock.current(s).remaining,3);
+ // Real ordinary personal control between two shared draws must not be
+ // mistaken for a refill or an unexplained change in detached reserve.
+ {
+  const z=structuredClone(s);z.rngState=high;
+  const first=Control.work(z,witness(z,'draw')),afterFirst=z.player.mana;
+  const args=witness(z,'draw');delete z.log[args.witnessIndex].details.hollowCrown;
+  z.rngState=high;const detached=Control.work(z,args),ordinary=z.table.arcaneArchitecture.candidateStructuralControl.at(-1);
+  A.equal(z.player.mana,afterFirst-detached.manaSpent);A.equal(Stock.current(z).remaining,2);
+  z.rngState=high;const last=Control.work(z,witness(z,'draw')),delivery=Stock.current(z).debits.at(-1).source;
+  A.equal(first.hollowCrown.ambientManaSpent,1);A.equal(last.hollowCrown.ambientManaSpent,1);
+  A.deepEqual(delivery.detachedBridge,[{sourceSeal:ordinary.seal,before:afterFirst,after:afterFirst-detached.manaSpent}]);
+  A.equal(z.player.mana,delivery.detachedAfter);A.equal(Stock.current(z).remaining,1);
+  A.deepEqual(P.permanent(JSON.parse(JSON.stringify(z))),P.permanent(z));
+  const bad=structuredClone(z);bad.table.arcaneArchitecture.candidateStructuralControl.splice(-2,1);
+  A.throws(()=>P.permanent(bad),/detached Mana|control source/);
+  console.log('P7 Hollow-Crown actual ordinary detached expenditure between shared draws and reload PASS');
+ }
  // A real original practical formula owner uses the same earned
  // interface and shared pool. Branch only the test fixture, not the world.
  {
