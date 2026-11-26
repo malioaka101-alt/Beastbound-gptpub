@@ -641,10 +641,11 @@ test('First Circle technique study pays the original early Mana reserve and surv
   const i=move(fromId,toId);t.log[i].text=names.join(' and ')+' observe the single physical written page and both freely agree to hand it over.';
   return i;
  };
+ let kinCustody=null;
  // Fork the same real physical page and preserve it within a controlled
  // source household before a separate voluntary transfer to a learner.
  {
-  const state=structuredClone(t),family={id:'household_1',status:'shared',source:{foundedDay:Math.floor(minute/1440),founders:[author,recipient].map(p=>({actorId:p.actorId,originHash:p.originHash}))}};
+  const state=structuredClone(t),family={id:'household_1',status:'shared',lifeHistory:{baseline:'shared',receipts:[]},source:{foundedDay:Math.floor(minute/1440),founders:[author,recipient].map(p=>({id:p.id,actorId:p.actorId,originHash:p.originHash}))}};
   family.sourceHash=hash(family.source);state.campaign={...state.campaign,constitutionCatalogueVersion:16};state.table.realm.emergentHouseholds={households:{household_1:family}};
   const mark={householdId:family.id,actualPreservationAgreement:phrase,voluntaryFamilyPreservation:true,noInheritedKnowledgeOrAccess:true};
   function transfer(from,to,names,archive,decision='accepted'){
@@ -662,6 +663,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
   const held=Custody.ownedManuscript(state,author.actorId,recipient.actorId,owned.id);
   A.equal(held.kinArchive.householdSourceHash,family.sourceHash);
   A.equal(held.kinArchive.originalCreationSeal,owned.creationSeal);
+  kinCustody=structuredClone(state.table.realm);
   A.equal(Custody.historicalOwnedManuscript(state,author.actorId,author.actorId,owned.id,start).kinArchive,undefined);
   const acquiredAt=state.world.minutes,guide=Custody.independentStudyGuidance(state,recipient,'arcane_spark','economy',acquiredAt);
   A.equal(guide.bonus,2);A.equal(guide.kinRecognition.modifier,1);A.equal(guide.kinRecognition.phenotypeSeal,kinPhenotype.seal);
@@ -722,7 +724,8 @@ test('First Circle technique study pays the original early Mana reserve and surv
    completedDay:at,completedMinute:at*1440,structureSeal:newFirst.seal,manaBefore:balance,capacity:cap,
    restoredMana:Math.min(cap-balance,Circle.ORIGINAL_EIGHT_HOUR_MANA_RECOVERY),manaAfter:balance+Math.min(cap-balance,Circle.ORIGINAL_EIGHT_HOUR_MANA_RECOVERY)});
   history.manaRests.push(refill(bookDay,0));
-  function resolveStudy(at,mode){
+  function resolveStudy(at,mode,subject=state){
+   const state=subject,a=state.table.realm.emergentPeople.people.person_2,body=state.table.combatants.npc_person_2,history=a.originalEarlyDisciplinePreparation.arcane;
    state.world.minutes=(at+1)*1440;
    const prior=Study.rows(a),seeded={...daily,actorId:a.actorId,identityHash:a.originHash,day:at+1};
    for(let seed=1;seed<100000;seed++){
@@ -748,6 +751,13 @@ test('First Circle technique study pays the original early Mana reserve and surv
   const basic=resolveStudy(bookDay,'arcane_spark');A.equal(basic.source.manuscriptGuidance,undefined);
   const recovered=refill(bookDay+1,a.originalArcaneCore.currentMana);
   history.manaRests.push(recovered);a.originalArcaneCore.currentMana=recovered.source.manaAfter;
+  const kinFork=structuredClone(state);
+  kinFork.table.realm.emergentHouseholds=kinCustody.emergentHouseholds;
+  kinFork.table.realm.emergentPeople.people.person_1.originalMaterialCustody=kinCustody.emergentPeople.people.person_1.originalMaterialCustody;
+  const kinGuided=resolveStudy(bookDay+1,'economy',kinFork),kinActor=kinFork.table.realm.emergentPeople.people.person_2;
+  A.equal(kinGuided.source.manuscriptGuidance.bonus,2);A.equal(kinGuided.source.manuscriptGuidance.kinRecognition.modifier,1);
+  A.equal(kinGuided.source.check.margin,1);A.equal(kinGuided.source.manaSpent,1);
+  A.equal(Night.replay(kinFork,kinActor,kinActor.originalEarlyDisciplinePreparation.arcane).currentMana,kinActor.originalArcaneCore.currentMana);
   const guided=resolveStudy(bookDay+1,'economy');
   A.equal(guided.source.manuscriptGuidance.manuscriptId,owned.id);
   A.equal(guided.source.check.margin,0);A.equal(guided.source.manaSpent,1);
