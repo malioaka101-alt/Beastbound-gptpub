@@ -39,14 +39,7 @@ function stageSpec(step,load,attribute,rank,aptitude){
 }
 // Shared original source-owned difficulty. The same witnessed operation
 // applies to either actor; no separate biological DC or extra roll.
-function stageResistance(s,base,receipt){
- if(receipt?.situationalProtocol===undefined)return base;
- const e=receipt.witness,at=receipt.minute;
- if(!integer(at,0,s.world.minutes)||e?.day!==E.day({world:{minutes:at}})||
-  e.time!==E.clock({world:{minutes:at}}))
-  throw Error('Fresh original biological context required');
- return Difficulty.witnessed(base,receipt,s.mechanicsVersion===2);
-}
+const stageResistance=Lineage.operationResistance;
 function stageConsequence(step,load,check){
  const rejection=step===4&&!check.success,severe=check.degree==='severe failure';
  return {strainAdded:rejection||severe?3:0,riskAdded:rejection?10:severe?5:0,
