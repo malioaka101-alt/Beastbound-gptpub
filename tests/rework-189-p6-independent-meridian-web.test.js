@@ -1174,7 +1174,7 @@ test('prospective Thousand-Current independent witnessed return uses actual deci
  A.equal(failure.q.source.check.degree,'severe failure');A.equal(failure.result.observableInjury,true);
  A.equal(b().wounds[0],1);A.equal(failure.q.source.control.heatAdded,10);
  A.equal(T.plan(c.q.source.scope,c.q.source.witness.details,s.world.minutes+600,{flow},Circulation.rows(get())),null);
- A.equal(require('../rules/congenital-origins').supportsCatalogue(8),false);
+ A.equal(require('../rules/congenital-origins').supportsCatalogue(8),true);A.equal(require('../rules/congenital-origins').supportsCatalogue(9),false);
 });
 
 
@@ -1222,7 +1222,7 @@ test('prospective Thousand-Current independent private discovery uses original d
   if(field==='branchDemands')rr.source.privateExercise.branchDemands[0].pressure=2;else rr.source.privateExercise.protocol='invented';
   rr.seal=hash(rr.source);A.equal(owner.verify(s,forged),false);
  }
- A.equal(require('../rules/congenital-origins').supportsCatalogue(8),false);
+ A.equal(require('../rules/congenital-origins').supportsCatalogue(8),true);A.equal(require('../rules/congenital-origins').supportsCatalogue(9),false);
 });
 
 
@@ -1264,5 +1264,5 @@ test('prospective VIII mixed Deep-Basin and Thousand-Current use one original re
  A.deepEqual(pair.source.control.mappingSeals,[high.seal,middle.seal]);
  const bad=structuredClone(p),q=bad.originalMeridianWeb.rests.find(x=>x.seal===pair.seal);
  q.source.scope.anatomyMode='isolated';q.seal=hash(q.source);A.equal(owner.verify(s,bad),false);
- A.equal(require('../rules/congenital-origins').supportsCatalogue(8),false);
+ A.equal(require('../rules/congenital-origins').supportsCatalogue(8),true);A.equal(require('../rules/congenital-origins').supportsCatalogue(9),false);
 });

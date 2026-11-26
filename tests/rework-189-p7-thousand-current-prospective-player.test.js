@@ -1,16 +1,8 @@
 'use strict';
-// Dedicated prospective catalogue VIII test only. The original finite
-// registry alone is expanded inside this disposable test process, not
-// in the repository or any live campaign. Real genotype, original
-// character owner, actual checks and source receipts; no fabricated Gate.
-const A=require('node:assert/strict'),Fs=require('node:fs'),Module=require('node:module'),Crypto=require('node:crypto');
-const path=require.resolve('../rules/congenital-origins');
-A.equal(require.cache[path],undefined);
-const src=Fs.readFileSync(path,'utf8'),anchor='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7]);';
-A.equal(src.split(anchor).length,2);
-const m=new Module(path,module);m.filename=path;m.paths=module.paths;require.cache[path]=m;
-try{m._compile(src.replace(anchor,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);'),path);m.loaded=true;}
-catch(e){delete require.cache[path];throw e;}
+// Actual registered isolated catalogue VIII; no test-only registry expansion.
+// Real genotype, original character owner, actual checks and source receipts.
+const A=require('node:assert/strict'),Crypto=require('node:crypto'),O=require('../rules/congenital-origins');
+A.equal(O.supportsCatalogue(8),true);A.equal(O.supportsCatalogue(9),false);
 const N=require('../scripts/new-campaign'),P=require('../rules/congenital-phenotype'),D=require('../rules/disciplines'),
  Early=require('../rules/meridian-early-capability'),U=require('../rules/unified'),C=require('../rules/core'),
  PC=require('../rules/meridian-player-circulation'),T=require('../rules/meridian-thousand-current'),E=require('../engine');
@@ -108,7 +100,7 @@ A.equal(s.player.meridian.stage,0);A.equal(s.player.meridian.gates.length,0);A.e
   }
  }
  A.ok(counts.expressed>0&&counts.dormant>0&&counts.ordinary>0);A.ok(copies.every(n=>n>0));
- console.log('Prospective VIII source-derived independent adult founder and controlled biparental expression PASS '+JSON.stringify({actor:person.actorId,counts,copies}));
+ console.log('Registered VIII source-derived independent adult founder and controlled biparental expression PASS '+JSON.stringify({actor:person.actorId,counts,copies}));
  // Separate actual source-derived parent in the same prospective VIII
  // registry. VII player identity hashes need not be VIII identities.
  const deep=selectFounder('deep-basin-dantian','uncommon'),dp=deep.mechanicalFoundation,did=deep.actorId;
@@ -133,7 +125,7 @@ A.equal(s.player.meridian.stage,0);A.equal(s.player.meridian.gates.length,0);A.e
  const middle=T.scope(mp,local('middle'),proof),high=T.scope(mp,local('high'),proof);
  A.equal(middle.anatomyMode,'deep-basin-shared');A.equal(high.anatomyMode,'deep-basin-shared');
  A.equal(T.scope({...mp,loci:[...mp.loci,{templateId:'glassroot-circulation',expression:'expressed'}]},local('middle'),proof),null);
- console.log('Prospective VIII actual two-locus controlled inheritance and separated upper/middle anatomy PASS '+JSON.stringify({coexpressed:mixedCount,total:80}));
+ console.log('Registered VIII actual two-locus controlled inheritance and separated upper/middle anatomy PASS '+JSON.stringify({coexpressed:mixedCount,total:80}));
 }
 
 const obs='Actual tissue-supported paired return branch, bounded local pressure, separate concurrent returns and measured local thermal support are observed.';
@@ -259,7 +251,7 @@ A.throws(()=>Qi.candidateLearned(badLesson),/constitutional preparation altered/
  const forged=structuredClone(row);forged.source.result.thousandCurrentRouting.source.modifierDelta=3;
  forged.source.result.thousandCurrentRouting.seal=hash(forged.source.result.thousandCurrentRouting.source);forged.seal=hash(forged.source);
  A.throws(()=>M.verifyArchived(c,archived,forged,0,[],before),/modifier or thermal/);
- console.log('Prospective VIII actual learned player one-contact routing and archive countertest PASS');
+ console.log('Registered VIII actual learned player one-contact routing and archive countertest PASS');
 }
  // Full original request/closure using the actual source-born practitioner.
  // The test controls placement in the forest, assessment of the generated
@@ -361,11 +353,11 @@ A.throws(()=>Qi.candidateLearned(badLesson),/constitutional preparation altered/
   A.equal(practice.check.success,true);A.equal(practice.qiSpent,2);A.equal(receipt.source.control.heatBefore,heatBefore+4);A.equal(receipt.source.control.heatAfter,heatBefore+5);
   A.equal(PC.verify(x).length,4);A.equal(Actions.clockCarry(x).value,'8000000');
   A.equal(x.player.qi,qi-7);A.equal(x.world.minutes,started+15);
-  console.log('Prospective VIII actual player tactical request, closure and subsequent structural circulation PASS '+JSON.stringify({hit,qiSpent:5,staminaSpent:2,combatHeat:heatBefore+4,practiceHeat:heatBefore+5,elapsed:'8000000'}));
+  console.log('Registered VIII actual player tactical request, closure and subsequent structural circulation PASS '+JSON.stringify({hit,qiSpent:5,staminaSpent:2,combatHeat:heatBefore+4,practiceHeat:heatBefore+5,elapsed:'8000000'}));
  }
  }
 s.player.attributes.wis=20;
 const fail=act(T.PARALLEL,parallel,low);A.equal(fail.out.check.degree,'severe failure');
 A.equal(fail.row.source.control.heatAdded,10);A.equal(PC.verify(s).length,4);
 A.equal(s.player.meridian.dantianSea,undefined);A.throws(()=>E.exportGame(s),/Unsupported mechanics version/);
-console.log('Prospective source-born Thousand-Current actual 108 Gates, separate maps, concurrent original return, aggregate resources, heat refusal/cooling, severe failure, tamper replay PASS');
+console.log('Registered source-born Thousand-Current actual 108 Gates, separate maps, concurrent original return, aggregate resources, heat refusal/cooling, severe failure, tamper replay PASS');

@@ -259,7 +259,7 @@ const CATALOGUE_TWO=Object.freeze([...Object.entries(TEMPLATES).map(([incidence,
 // One version gate for founding, inheritance and all calibrated consumers.
 // A version must be explicitly registered here; future versions never
 // silently reinterpret the immutable genotype/phenotype of an old actor.
-const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7]);
+const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);
 function supportsCatalogue(version,minimum=1){
  return Number.isInteger(minimum)&&minimum>=1&&CATALOGUE_VERSIONS.includes(version)&&version>=minimum;
 }

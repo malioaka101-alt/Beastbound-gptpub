@@ -48,11 +48,11 @@ for(let n=0;n<=50;n++)for(let q=0;q<=capacity;q+=13){
 }
 // Catalogue version VI remains exactly historical; merely importing the
 // law or registering VII does not create any expressed individual or Qi.
-A.equal(Origin.supportsCatalogue(7),true);A.equal(Origin.supportsCatalogue(8),false);
+A.equal(Origin.supportsCatalogue(7),true);A.equal(Origin.supportsCatalogue(8),true);A.equal(Origin.supportsCatalogue(9),false);
 A.equal(Phenotype.rulesFor(6)['deep-basin-dantian'],undefined);
 A.equal(Sea.profile.length,1);
 A.equal(Law.deepBasinActor({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:6}}),false);
-A.throws(()=>Law.deepBasinActor({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:8}}),/Unsupported Deep-Basin/);
+A.throws(()=>Law.deepBasinActor({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:9}}),/Unsupported Deep-Basin/);
 A.throws(()=>Law.deepBasinActor({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:7}}),/Original isolated candidate player profile required/);
 A.equal(Law.nightRestored({mechanicsVersion:1},'player',12,366),10);
 A.equal(Law.nightRestored({mechanicsVersion:2,campaign:{constitutionCatalogueVersion:6}},'player',364,366),2);

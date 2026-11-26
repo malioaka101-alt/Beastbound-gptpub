@@ -74,7 +74,7 @@ A.equal(T.plan(T.scope(phenotype,stronger,proof),stronger,3000,energy,history),n
 const altered=structuredClone(history);altered[0].source.control.heatAdded=0;
 A.throws(()=>T.heatAt(altered,phenotype.seal,995),/accounted heat differs/);
 A.equal(JSON.stringify(energy),snapshot);A.equal(Shared.structuralPlan(sc,c,995,energy,history,true),null);
-A.equal(O.supportsCatalogue(8),false);A.equal(P.rulesFor(7)['thousand-current-meridian'],undefined);
+A.equal(O.supportsCatalogue(8),true);A.equal(O.supportsCatalogue(9),false);A.equal(P.rulesFor(7)['thousand-current-meridian'],undefined);A.ok(P.rulesFor(8)['thousand-current-meridian']);
 console.log('P7 staged Thousand-Current shared original structural plan PASS: distinct anatomy, prior maps, simultaneous aggregate Qi/Stamina, finite pressure/heat/cooling, refusal, failed mapping invalidation and old catalogue unchanged');
 
 // Controlled thermal and resource projection, not a committed attack.

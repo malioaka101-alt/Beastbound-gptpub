@@ -14,12 +14,12 @@ function fixture(advanced=false,personId='person_1',deep=false,thousand=false){
  const body={status:'ok',stamina:advanced?100:20,maxStamina:advanced?100:20,wounds:[0,0,0],npcOrigin:{seal:personId==='person_1'?'body':'body-'+personId}};
  const s={mechanicsVersion:2,world:{minutes:113*1440},rngState:777,player:{qi:99},table:{combatants:{['npc_'+personId]:body}},log:[]};
  if(deep){p.birthSource={constitutionCatalogueVersion:7};s.table.realm={emergentPeople:{people:{[personId]:p}}};}
- // Only the unreleased catalogue/phenotype validation boundary is controlled.
- // Do not register VIII or replace any original circulation, consent or replay law.
+ // The earlier individual phenotype is controlled in this fixture;
+ // use the actual registered catalogue and original circulation/consent/replay law.
  const Origin=require('../rules/congenital-origins'),Phenotype=require('../rules/congenital-phenotype');
  const controlledThousand=thousand?{source:{calibrationVersion:8},loci:[{templateId:'thousand-current-meridian',expression:'expressed'},...(mixed?[{templateId:'deep-basin-dantian',expression:'expressed'}]:[])],seal:hash(['controlled prospective phenotype',p.actorId,8,...(mixed?['deep-basin']:[])])}:null;
  if(thousand){p.birthSource={constitutionCatalogueVersion:8};p.mechanicalFoundation.congenitalPhenotype=structuredClone(controlledThousand);}
- const OriginBoundary=thousand?{...Origin,supportsCatalogue:(v,m)=>v===8?m<=8:Origin.supportsCatalogue(v,m)}:Origin;
+ const OriginBoundary=Origin;
  const PhenotypeBoundary=thousand?{...Phenotype,actorProfile:(_s,actor)=>{A.equal(actor,p.actorId);return structuredClone(controlledThousand);}}:Phenotype;
  // Every original reserve owner must see the same prospective boundary.
  // The earlier fixture only injected VIII into circulation; Web replay

@@ -35,7 +35,8 @@ const RULES_SIX=Object.freeze({...RULES_FIVE,
 const RULES_SEVEN=Object.freeze({...RULES_SIX,
  'deep-basin-dantian':Object.freeze({penetrance:650,structure:'enlarged-low-leakage-lower-containment-tissue',supportedChannel:'earned-lower-dantian-containment-and-return'})
 });
-// Staged catalogue VIII only. Registry still ends at VII.
+// Catalogue VIII: isolated candidate additional Qi return fibres.
+// Earlier catalogue rules immutable; no live-campaign migration.
 const RULES_EIGHT=Object.freeze({...RULES_SEVEN,
  'thousand-current-meridian':Object.freeze({penetrance:650,structure:'three-tissue-supported-parallel-return-branches',supportedChannel:'mapped-distinct-concurrent-local-circulation'})
 });
