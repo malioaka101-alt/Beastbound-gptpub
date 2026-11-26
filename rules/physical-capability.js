@@ -137,7 +137,9 @@ function readPlayer(s){
  const isolatedTwin=s.campaign?.constitutionCatalogueVersion>=12&&require('./twin-current-maintenance').eligible(phenotype)&&systems.every(k=>k==='meridian');
  if(phenotype.loci.some(x=>x.expression==='expressed')&&!isolatedReturns&&!isolatedCrown&&!isolatedTwin)blockers.push('congenital-anatomy-requires-coupling');
  if((p.origin?.phase??0)>0||p.origin?.stableTraits?.length||p.origin?.candidate)blockers.push('origin-structures-require-coupling');
- if((p.humanEvolution?.stage??0)>0||p.humanEvolution?.traits?.length)blockers.push('evolved-form-requires-source-reconciliation');
+ // A verified recognition is a description of existing anatomy, not an
+ // additional structure. Keep independent mixed/Origin/condition blockers.
+ if(((p.humanEvolution?.stage??0)>0&&p.humanEvolution.recognitions===undefined)||p.humanEvolution?.traits?.length)blockers.push('evolved-form-requires-source-reconciliation');
  if(p.partnerIds?.some(id=>(s.beasts?.[id]?.syncStage??0)>=9))blockers.push('joint-evolution-requires-source-reconciliation');
  // No arbitrary inference from wound severity into specific tissue damage.
  // Current source is aggregate wounds; keep exact observed facts and deny
