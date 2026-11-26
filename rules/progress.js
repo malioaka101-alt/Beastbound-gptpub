@@ -329,5 +329,18 @@ function xpToNext(level,rate='Average'){
  const floor=Math.floor(x);
  return x-floor===.5?(floor%2===0?floor:floor+1):Math.round(x); // Python's ties-to-even
 }
-module.exports={multiplier,maturityAdvance,register,get,status,publicStatus,ripening,patternEcho,eventGate,crucible,recogniseSigns,evolutionCare,evolutionEvent,evolutionTrialSpec,nativeEvolutionAptitude,nativeEvolutionEvent,validateFormProfile,
+// Candidate level advancement uses the original XP curve and actual form cap.
+// Level recognition is not a healing event or an evolution.
+function advanceBeastLevel(s,b){
+ if(s.mechanicsVersion!==2||s.beasts?.[b?.id]!==b)throw Error('Original candidate beast required');
+ C.int(b.level,'beast level',1,200);C.int(b.xp,'earned beast XP',0,1000000000);
+ const cap=b.levelCap??80;C.int(cap,'current form level cap',1,200);
+ const rate=b.growthRate??'Average',threshold=xpToNext(b.level,rate);
+ if(b.level>=cap||b.xp<threshold||b.hp<=0)return {advanced:false,threshold};
+ C.int(b.maxHp,'maximum health',1,999999);C.int(b.hp,'current health',1,b.maxHp);
+ C.int(b.maxEnergy,'maximum energy',1,999999);C.int(b.energy,'current energy',0,b.maxEnergy);
+ b.xp-=threshold;b.level++;
+ return {advanced:true,threshold,level:b.level,noReserveRefill:true};
+}
+module.exports={advanceBeastLevel,multiplier,maturityAdvance,register,get,status,publicStatus,ripening,patternEcho,eventGate,crucible,recogniseSigns,evolutionCare,evolutionEvent,evolutionTrialSpec,nativeEvolutionAptitude,nativeEvolutionEvent,validateFormProfile,
  expectedRate,trainingWeek,breakthrough,trainingPP,addPracticePoints,xpToNext};

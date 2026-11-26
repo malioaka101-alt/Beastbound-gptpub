@@ -1,0 +1,14 @@
+'use strict';
+const A=require('node:assert/strict'),P=require('../rules/progress');
+const b={id:'beast_1',level:80,levelCap:82,xp:800,hp:4,maxHp:20,energy:0,maxEnergy:10,individualGrade:'Common',evolutionStage:'Base'};
+const s={mechanicsVersion:2,beasts:{[b.id]:b}};
+A.equal(P.advanceBeastLevel(s,b).advanced,true);
+A.equal(b.level,81);A.equal(b.xp,0);A.equal(b.hp,4);A.equal(b.energy,0);
+A.equal(b.maxHp,20);A.equal(b.maxEnergy,10);A.equal(b.individualGrade,'Common');
+A.equal(P.advanceBeastLevel(s,b).advanced,false);
+b.growthRate='Fast';b.xp=P.xpToNext(81,'Fast');
+A.equal(P.advanceBeastLevel(s,b).advanced,true);A.equal(b.level,82);
+b.xp=10000;A.equal(P.advanceBeastLevel(s,b).advanced,false);
+A.throws(()=>P.advanceBeastLevel(s,{...b}),/Original candidate/);
+A.throws(()=>P.advanceBeastLevel({...s,mechanicsVersion:1},b),/Original candidate/);
+console.log('PASS candidate beast level recognition and resource conservation');

@@ -395,7 +395,7 @@
     if(k==='origin')return originPractice(s);
     return fail(s,'Practice one of: meridian, arcane, soul, body, rift, origin, beast.');
   }
-  function progressBeast(s,b){const threshold=15+b.level*9+(b.species==='fenfox'?0:4);if(b.xp>=threshold&&b.level<80){b.xp-=threshold;b.level++;b.maxHp+=5;b.hp=clamp(b.hp+5,0,b.maxHp);b.maxEnergy+=3;b.energy+=3;log(s,'progress',`${b.name} develops to species level ${b.level}, independent of human cultivation.`);}}
+  function progressBeast(s,b){if(s.mechanicsVersion===2){const result=require('./rules/progress').advanceBeastLevel(s,b);if(result.advanced)log(s,'progress',`${b.name} develops to species level ${b.level}, independent of human cultivation.`);return;}const threshold=15+b.level*9+(b.species==='fenfox'?0:4);if(b.xp>=threshold&&b.level<80){b.xp-=threshold;b.level++;b.maxHp+=5;b.hp=clamp(b.hp+5,0,b.maxHp);b.maxEnergy+=3;b.energy+=3;log(s,'progress',`${b.name} develops to species level ${b.level}, independent of human cultivation.`);}}
   function evolveHuman(s){
     if(s.battle||s.encounter)return fail(s,'Evolution requires a safe clinical environment, not immediate danger.');
     if(s.world.location!=='academy')return fail(s,'A safe human evolution attempt requires Lumenfall Annex medical supervision.');

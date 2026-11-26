@@ -1,0 +1,19 @@
+name: P7 beast level acceptance
+on:
+  push:
+    branches: [implementation/189-capability-rework]
+    paths: ['.github/workflows/rework-189-p7-beast-level.yml']
+  workflow_dispatch:
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node tests/rework-189-p7-beast-level.test.js
+          node tests/bond-grade.test.js
+          node tests/branching-beast-evolution.test.js
