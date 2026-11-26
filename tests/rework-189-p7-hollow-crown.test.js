@@ -37,6 +37,18 @@ A.equal(H.plan(p,w,rows,input(p,'four',{cost:1,detachedBefore:0})),null);
 A.equal(H.plan(p,w,rows,input(p,'three',{detachedBefore:0})),null);
 A.equal(H.plan(p,w,rows,input(p,'refill',{detachedBefore:6})),null);
 A.equal(H.plan(p,w,[],input(p,'isolated',{connected:false,cost:7})),null);
+// Controlled stock-side bridge only: actual independent owners must
+// reconstruct the referenced personal receipt. Neither stock nor this
+// fixture claims a learned spell or original personal action.
+const independent=phenotype('emergent:person_1'),initial=H.plan(independent,w,[],input(independent,'independent-first',{cost:4}));
+A.equal(initial.source.detachedAfter,5);
+const bridge=[{sourceSeal:hash('ordinary paid independent personal action'),before:5,after:3}];
+A.equal(H.plan(independent,w,[initial],input(independent,'missing-personal-source',{cost:2,detachedBefore:3})),null);
+const bridged=H.plan(independent,w,[initial],input(independent,'independent-next',{cost:2,detachedBefore:3,detachedBridge:bridge}));
+A.ok(bridged);A.equal(bridged.source.detachedAfter,3);A.equal(H.replay(w,[initial,bridged]).remaining,2);
+A.equal(H.plan(independent,w,[initial],input(independent,'refill-bridge',{cost:2,detachedBefore:6,detachedBridge:[{sourceSeal:bridge[0].sourceSeal,before:5,after:6}]})),null);
+const altered=structuredClone(bridged);altered.source.detachedBridge[0].before=4;altered.seal=hash(altered.source);
+A.throws(()=>H.replay(w,[initial,altered]),/continuity differs/);
 const detached=H.plan(p,w,[],input(p,'detached',{connected:false,cost:5}));
 A.equal(detached.source.ambientSpent,0);A.equal(detached.source.detachedAfter,1);
 A.equal(H.plan(p,w,[],input(p,'expired',{minute:minute+16})),null);

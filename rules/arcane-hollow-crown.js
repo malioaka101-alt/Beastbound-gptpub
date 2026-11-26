@@ -65,6 +65,24 @@ function terms(w,before,x){
   ambientAfter:before-ambient,detachedSpent:detached,detachedAfter:x.detachedBefore-detached,
   noAmbientStorage:true,noInferredReplenishment:true};
 }
+// A same-window personal reduction is not an environmental debit.
+// For independent people only, the original personal journal can prove
+// intervening ordinary expenditures. The stock owner checks conservation;
+// the enclosing character owner reconstructs these exact source references.
+function detachedContinuity(prior,x){
+ const bridge=x.detachedBridge;
+ if(!prior)return bridge===undefined;
+ if(prior.detachedCapacity!==x.detachedCapacity||prior.phenotypeSeal!==x.phenotypeSeal)return false;
+ if(bridge===undefined)return prior.detachedAfter===x.detachedBefore;
+ if(!/^emergent:person_[0-9]+$/.test(x.actorId)||!Array.isArray(bridge)||!bridge.length||bridge.length>32)return false;
+ let before=prior.detachedAfter;const seen=new Set();
+ for(const row of bridge){
+  if(!row||!eq(Object.keys(row),['sourceSeal','before','after'])||!hex(row.sourceSeal)||seen.has(row.sourceSeal)||
+   row.before!==before||!int(row.after,0,before))return false;
+  seen.add(row.sourceSeal);before=row.after;
+ }
+ return before===x.detachedBefore&&before<prior.detachedAfter;
+}
 function replay(w,rows){
  const q=verifyWindow(w);
  if(!Array.isArray(rows)||rows.length>4096)throw Error('Bounded shared ambient ledger required');
@@ -73,13 +91,12 @@ function replay(w,rows){
   const s=row?.source;
   if(!s||row.seal!==hash(s)||s.origin!==DEBIT||s.windowSeal!==w.seal||s.minute<last||used.has(s.actionSeal))
    throw Error('Original ambient expenditure chronology or duplicate differs');
-  const {minute,site,actorId,phenotypeSeal,couplingSeal,actionSeal,cost,couplingLimit,detachedCapacity,detachedBefore,connected}=s,
-   expected=terms(w,remaining,{minute,site,actorId,phenotypeSeal,couplingSeal,actionSeal,cost,couplingLimit,detachedCapacity,detachedBefore,connected});
+  const {minute,site,actorId,phenotypeSeal,couplingSeal,actionSeal,cost,couplingLimit,detachedCapacity,detachedBefore,connected,detachedBridge}=s,
+   expected=terms(w,remaining,{minute,site,actorId,phenotypeSeal,couplingSeal,actionSeal,cost,couplingLimit,detachedCapacity,detachedBefore,connected,...(detachedBridge===undefined?{}:{detachedBridge})});
   if(!expected||!eq(expected,s))throw Error('Original direct Mana conservation differs');
-  // This local window admits no personal refill or capacity change.
-  // Other owners must close/reconcile the window before changing them.
+  // Never infer a refill or capacity change from the local stock.
   const prior=actors.get(actorId);
-  if(prior&&(prior.detachedAfter!==detachedBefore||prior.detachedCapacity!==detachedCapacity||prior.phenotypeSeal!==phenotypeSeal))
+  if(!detachedContinuity(prior,s))
    throw Error('Original detached Mana continuity differs');
   actors.set(actorId,s);remaining=s.ambientAfter;last=s.minute;used.add(s.actionSeal);
  }
@@ -88,13 +105,13 @@ function replay(w,rows){
 function plan(p,w,rows,input){
  if(!eligible(p)||p.source.actorId!==input?.actorId)return null;
  const keys=['minute','site','actorId','couplingSeal','actionSeal','cost','couplingLimit','ordinaryCapacity','detachedBefore','connected'];
- if(!input||!eq(Object.keys(input).sort(),[...keys].sort()))return null;
+ if(!input||!eq(Object.keys(input).sort(),[...keys,...(input.detachedBridge===undefined?[]:['detachedBridge'])].sort()))return null;
  const prior=replay(w,rows);
  if(input.minute<prior.last||prior.used.has(input.actionSeal))return null;
  const detached=detachedCapacity(p,input.ordinaryCapacity),old=prior.actors.get(input.actorId);
- if(old&&(old.detachedAfter!==input.detachedBefore||old.detachedCapacity!==detached||old.phenotypeSeal!==p.seal))return null;
- const {minute,site,actorId,couplingSeal,actionSeal,cost,couplingLimit,detachedBefore,connected}=input;
- const source=terms(w,prior.remaining,{minute,site,actorId,phenotypeSeal:p.seal,couplingSeal,actionSeal,cost,couplingLimit,detachedCapacity:detached,detachedBefore,connected});
+ if(!detachedContinuity(old,{...input,detachedCapacity:detached,phenotypeSeal:p.seal}))return null;
+ const {minute,site,actorId,couplingSeal,actionSeal,cost,couplingLimit,detachedBefore,connected,detachedBridge}=input;
+ const source=terms(w,prior.remaining,{minute,site,actorId,phenotypeSeal:p.seal,couplingSeal,actionSeal,cost,couplingLimit,detachedCapacity:detached,detachedBefore,connected,...(detachedBridge===undefined?{}:{detachedBridge})});
  return source?{source,seal:hash(source)}:null;
 }
 // Early and later player detached capacity uses the same original profile.
@@ -217,7 +234,7 @@ function stockPrefix(s,cursor,minute){
  const view={...s,table:{...s.table,[Stock.KEY]:list.slice(0,cursor.count)}};
  Stock.read(view);return view;
 }
-function drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,compatible,preview=false,pending=[]}){
+function drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,compatible,preview=false,pending=[],npc=null,currentSource=null}){
  const q=v.window.source,Stock=require('../world/hollow-crown-ambient-supply');
  const prior=history.findLast(row=>row.source.hollowCrownFunding?.mode==='calibrate'&&
   row.source.hollowCrownFunding.networkId===q.network.networkId&&row.source.completedMinute<=minute&&compatible(row.source.scope));
@@ -232,8 +249,10 @@ function drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,befo
   if(i<0)throw Error('Original Hollow-Crown ambient delivery missing');
   prefix=v.debits.slice(0,i);
  }else if(Stock.current(s)?.window.seal!==v.window.seal)throw Error('Active Hollow-Crown ambient window required');
+ const old=prefix.findLast(r=>r.source.actorId===phenotype.source.actorId)?.source;
+ const bridge=npc&&old&&old.detachedAfter!==before?npcDetachedBridge(npc,old,{minute,actionSeal,before,currentSource}):undefined;
  const debit=plan(phenotype,v.window,prefix,{minute,site:q.network.site,actorId:phenotype.source.actorId,
-  couplingSeal:prior.seal,actionSeal,cost,couplingLimit,ordinaryCapacity:ordinary,detachedBefore:before,connected:true});
+  couplingSeal:prior.seal,actionSeal,cost,couplingLimit,ordinaryCapacity:ordinary,detachedBefore:before,connected:true,...(bridge===undefined?{}:{detachedBridge:bridge})});
  if(!debit)throw Error('Insufficient or unreconciled actual Hollow-Crown Mana');
  if(recorded!==null&&!preview&&!eq(v.debits[prefix.length],debit))throw Error('Original Hollow-Crown ambient delivery differs');
  return {mode:'draw',calibrationSeal:prior.seal,windowSeal:v.window.seal,debit};
@@ -267,6 +286,33 @@ function npcRows(p){
  return [...(p.originalEarlyDisciplinePreparation?.arcane?.manaRests||[]),
   ...(p.originalArcaneCircleTwo?.sessions||[]),...(p.originalArcaneMatrix?.sessions||[])];
 }
+function npcDetachedBridge(p,old,{minute,actionSeal,before,currentSource}){
+ const rows=npcRows(p),from=rows.findIndex(r=>r.source.hollowCrownFunding?.debit?.source?.actionSeal===old.actionSeal),
+  to=rows.findIndex(r=>r.source.hollowCrownFunding?.debit?.source?.actionSeal===actionSeal||
+   r.source.hollowCrownPreflight?.debit?.source?.actionSeal===actionSeal||currentSource&&eq(r.source,currentSource));
+ if(from<0||to>=0&&to<=from||old.actorId!==p.actorId||before>=old.detachedAfter)throw Error('Original independent detached Mana continuity differs');
+ const bridge=[];let balance=old.detachedAfter;
+ for(const r of rows.slice(from+1,to<0?rows.length:to)){
+  const q=r.source;
+  if(q.minute>minute)break;
+  if(r.seal!==hash(q)||q.actorId!==p.actorId||!int(q.minute,old.minute,minute)||q.hollowCrownFunding?.mode==='draw')
+   throw Error('Original independent detached Mana continuity differs');
+  let a,b;
+  if(q.origin==='candidate-independent-arcane-structural-control-v1'){
+   a=q.energyBefore;b=q.energyAfter;
+   if(!int(q.plan?.manaSpent,1,MAX)||b!==a-(q.accepted?q.plan.manaSpent:0)||q.completedMinute>minute)
+    throw Error('Original independent detached Mana control continuity differs');
+  }else if(q.origin==='source-owned-independent-arcane-external-mana-debit-v1'&&
+   ['arcane-spark-combat','arcane-ward-combat'].includes(q.purpose)&&q.capacity===old.detachedCapacity){
+   a=q.manaBefore;b=q.manaAfter;
+   if(!int(q.amount,0,MAX)||b!==a-q.amount)throw Error('Original independent detached Mana application continuity differs');
+  }else throw Error('Original detached Mana change needs its actual resource owner');
+  if(a!==balance||!int(b,0,a))throw Error('Original independent detached Mana continuity differs');
+  bridge.push({sourceSeal:r.seal,before:a,after:b});balance=b;
+ }
+ if(balance!==before||!bridge.length)throw Error('Original independent detached Mana source bridge missing');
+ return bridge;
+}
 function npcControlFunding(s,p,state,q,ctx,{historical=false}={}){
  const d=q.witness?.details?.hollowCrown,recorded=q.hollowCrownFunding;
  if(d===undefined){if(recorded!==undefined)throw Error('Unexpected independent Hollow-Crown funding');return null;}
@@ -297,11 +343,11 @@ function npcControlFunding(s,p,state,q,ctx,{historical=false}={}){
    const view=stockPrefix(s,q.hollowCrownPreflight,minute),prefix=Stock.read(view).windows.get(d.windowSeal);
    if(!prefix)throw Error('Original declined control stock prefix missing');
    const at={...view,world:{...view.world,minutes:minute,location:q.site}};
-   drawFunding(at,{phenotype,history,v:prefix,ordinary,actionSeal,cost,minute,before,recorded:null,compatible:a=>eq(a,scope)});
+   drawFunding(at,{phenotype,history,v:prefix,ordinary,actionSeal,cost,minute,before,recorded:null,compatible:a=>eq(a,scope),npc:p,currentSource:q});
    return null;
   }
   funding=drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,
-   recorded:historical?recorded??null:null,compatible:a=>eq(a,scope)});
+   recorded:historical?recorded??null:null,compatible:a=>eq(a,scope),npc:p,currentSource:historical?q:null});
  }
  if(historical){
   const expected=q.accepted?funding:undefined;
@@ -341,7 +387,7 @@ function npcApplicationFunding(s,p,{a,w,d,cost,before,recorded=null,preview=fals
   throw Error('Original independent Hollow-Crown application interval and reserve required');
  const actionSeal=hash({owner:'source-owned-independent-arcane-external-mana-debit-v1',actorId:p.actorId,
   formationSeal,openingSeal:w.openingSeal,witnessHash:w.witnessHash,index:w.index,source:a.source,interval:w.interval});
- return {...drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute:a.minute,before,recorded,preview,compatible,pending}),interval:w.interval};
+ return {...drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute:a.minute,before,recorded,preview,compatible,pending,npc:p}),interval:w.interval};
 }
 function verifyNpcDeliveries(s,p){
  const phenotype=npcAnatomy(s,p);if(!phenotype)return true;
