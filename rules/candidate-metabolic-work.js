@@ -62,7 +62,10 @@ function replay(s){
   if(!x||r.seal!==hash(x)||x.actorId!==a.id||!Number.isInteger(x.started)||x.started<last||
    !Number.isInteger(x.finished)||x.finished>s.world.minutes||
    !Object.hasOwn(E.LOCATIONS,x.location))throw Error('Unverified original metabolic receipt');
-  if(bank)Tidal.advance(bank,x.started);
+  if(bank){
+   if((s.table.candidateMeals||[]).some(m=>m.source.started<x.finished&&m.source.finished>x.started))throw Error('Original marrow work or cooling overlaps actual ration consumption');
+   Tidal.advance(bank,x.started);
+  }
   if(x.origin===SOURCE){
    const d=witness(s,x.witness,a.id,x.started,x.location),b=budget(s,x.started,spent,heat);
    if(ids.has(d.strokeId)||x.witnessHash!==hash(x.witness)||x.finished!==x.started+1||
@@ -88,12 +91,17 @@ function replay(s){
 }
 function read(s){
  const {a,rows,b,bank}=replay(s);
- return {expressed:a.expressed,mealSeal:b.mealSeal,availableExtraAllotment:amount(bank?bank.stored:a.expressed?b.remaining:0n),
+ return {expressed:a.expressed||a.tidal,...(a.tidal?{constitution:'tidal-marrow'}:{}),mealSeal:b.mealSeal,availableExtraAllotment:amount(bank?bank.stored:a.expressed?b.remaining:0n),
   accountedAdditionalHeat:amount(b.heat),accountedHeatHeadroom:amount(a.expressed||bank?b.headroom:0n),...(bank?{marrow:Tidal.snapshot(bank)}:{}),
   extraWorkOnly:true,actualTotalNutrition:null,actualBodyTemperature:null,
   actualGeneralOutput:null,sourceCount:rows.length};
 }
-function stroke(s,{witnessIndex,...extra}={}){
+function stroke(s,params={}){
+ // Tidal releases are atomic, including midnight crossings and replay.
+ if(actor(s).tidal)return C.atomic(s,t=>strokeOriginal(t,params));
+ return strokeOriginal(s,params);
+}
+function strokeOriginal(s,{witnessIndex,...extra}={}){
  const r=replay(s),c=s.table.combatants?.player,minute=s.world.minutes,location=s.world.location;
  if(Object.keys(extra).length||(!r.a.expressed&&!r.a.tidal)||r.rows.length>=4096||s.battle||s.encounter||
   !Number.isInteger(witnessIndex)||!c||c.status!=='ok'||c.stamina!==s.player.stamina||c.stamina<1||
@@ -103,6 +111,7 @@ function stroke(s,{witnessIndex,...extra}={}){
   s.player.humanEvolution.stage||s.player.humanEvolution.traits?.length||
   s.player.origin?.stableTraits?.length)
   throw Error('Fit unrefined expressed constitution and actual original work source required');
+ if(r.bank&&Math.floor(minute/1440)!==Math.floor((minute+1)/1440))throw Error('Marrow stroke crossing a legacy calendar credit requires original resource reconciliation');
  const w=structuredClone(s.log[witnessIndex]),d=witness(s,w,r.a.id,minute,location);
  if(r.ids.has(d.strokeId))throw Error('Original work stroke already resolved');
  if(!r.bank&&d.tidalMarrowLoad!==undefined)throw Error('Original expressed Tidal Marrow required');
