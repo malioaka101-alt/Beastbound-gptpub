@@ -70,3 +70,26 @@ A.equal(H.advancedEligible(5,[first,second,soul],'trait-b',spent,true),true);
 A.equal(H.advancedEligible(5,[first,second,soul],'trait-b',spent),false);
 A.equal(H.advancedEligible(5,[first,second,soul],'trait-b',new Set(['trait-b']),true),false);
 console.log('P7 shared original candidate beast form transition: no refill, no unsupported current technique, historical knowledge retained; specialized human recognition law contrast PASS');
+
+// Shared eligibility law only; no synthetic actor or rank award.
+// Distinct permanent functions are allowed within one discipline.
+const earlyBody={system:'body',kind:'body-cycle-one',seal:'body-one'},
+ refinedBody={system:'body',kind:'body-cycle-three',seal:'body-three'},
+ nerve={system:'body',kind:'nerve-sense-physique',seal:'body-four'},
+ adaptive={system:'body',kind:'adaptive-physique',seal:'body-six'},
+ perception={system:'soul',kind:'soul-perception',seal:'soul-one'},
+ lattice={system:'soul',kind:'soul-lattice',seal:'soul-three'};
+const fresh=new Set();
+A.equal(H.integratedEligible(0,[earlyBody],earlyBody.seal,fresh),true);
+A.equal(H.integratedEligible(1,[earlyBody],earlyBody.seal,fresh),false);
+A.equal(H.integratedEligible(1,[refinedBody],refinedBody.seal,fresh),true);
+A.equal(H.integratedEligible(2,[refinedBody],refinedBody.seal,fresh),false);
+A.equal(H.integratedEligible(2,[nerve],nerve.seal,fresh),true);
+A.equal(H.integratedEligible(3,[nerve,adaptive],adaptive.seal,fresh),true);
+A.equal(H.integratedEligible(3,[nerve,nerve],nerve.seal,fresh),false);
+A.equal(H.integratedEligible(3,[nerve,earlyBody],nerve.seal,fresh),false);
+A.equal(H.integratedEligible(4,[nerve,perception],nerve.seal,fresh),false);
+A.equal(H.integratedEligible(4,[nerve,lattice],lattice.seal,fresh),true);
+A.equal(H.integratedEligible(5,[adaptive,lattice],adaptive.seal,fresh),true);
+A.equal(H.integratedEligible(5,[adaptive,lattice],adaptive.seal,new Set([adaptive.seal])),false);
+console.log('P7 integrated human form law: seven forms, same-discipline functions, actual developed body and Soul, no compulsory third discipline or repeated primary PASS');
