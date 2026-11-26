@@ -44,6 +44,7 @@ function status(s,p={}){
    note:'Ward learning can be assisted or personally discovered; Circle capacity alone does not teach it'};
 }
 function study(s,p={}){
+ if(s?.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=18&&require('./congenital-phenotype').voidLoad(require('./character').candidatePhenotype(s)))throw Error('Original Void-Load external Mana conduit is absent; practical Ward expression unsupported');
  if(p?.route==='capability')return SelfTech.demonstrate(s,ID,p);
  if(p&&p.route==='independent')return SelfTech.learn(s,ID,p);
  only(p);
