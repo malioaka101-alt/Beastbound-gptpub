@@ -61,10 +61,15 @@ console.log('P7 staged Hollow-Crown actual topology proof and controlled finite 
   const v=Stock.current(z),receipt=H.plan(person,v.window,v.debits,input(person,action,{minute:z.world.minutes,...extra}));
   A.ok(receipt);return Stock.commitPrepared(z,{windowSeal:v.window.seal,debit:receipt,expectedRemaining:v.remaining});
  }
+ const beforeDraw=H.stockCursor(z);
  spend(p,'world-one');A.equal(Stock.current(z).remaining,4);
+ const betweenDraws=H.stockCursor(z);
  const stale=H.plan(p2,window,[],input(p2,'stale-world',{couplingLimit:4}));
  rejected(()=>Stock.commitPrepared(z,{windowSeal:window.seal,debit:stale,expectedRemaining:7}));
  spend(p2,'world-two',{couplingLimit:9});A.equal(Stock.current(z).remaining,0);
+ const originalPrefix=H.stockPrefix(z,beforeDraw,z.world.minutes),middlePrefix=H.stockPrefix(z,betweenDraws,z.world.minutes);
+ A.equal(Stock.current(originalPrefix).remaining,7);A.equal(Stock.current(middlePrefix).remaining,4);
+ A.equal(Stock.current(z).remaining,0);A.throws(()=>H.stockPrefix(z,{...betweenDraws,previous:'0'.repeat(64)},z.world.minutes),/preflight chronology/);
  A.equal(Stock.read(z).actions.size,2);
  rejected(()=>Stock.commitPrepared(z,{windowSeal:window.seal,debit:stale,expectedRemaining:0}));
  // Different interface -> different original networkId but same stock.
@@ -79,6 +84,7 @@ console.log('P7 staged Hollow-Crown actual topology proof and controlled finite 
  // Only the new story observation persists; no stock was committed.
  A.equal(JSON.stringify(z.table[Stock.KEY]),JSON.stringify(JSON.parse(beforeAlias).table[Stock.KEY]));
  E.advance(z,16);A.equal(Stock.current(z),null);
+ A.throws(()=>H.stockPrefix(z,beforeDraw,z.world.minutes),/preflight chronology/);
  A.throws(()=>observeAt('beta',7),/cannot duplicate/);
  const renewal=observeAt('beta',0);
  A.notEqual(renewal.source.window.source.network.networkId,window.source.network.networkId);

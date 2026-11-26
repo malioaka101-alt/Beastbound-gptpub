@@ -329,7 +329,7 @@ function npcApplicationAccess(s,p,{stage,minute,site,d,historical=false}){
  if(!prior?.source.check?.success||prior.source.hollowCrownFunding.phenotypeSeal!==phenotype.seal)
   throw Error('Original independently earned Hollow-Crown application coupling required');
  return {phenotype,history,v,w,formationSeal,compatible,ordinary:require('./build').arcaneProfile(stage).mana,
-  potential:Math.min(w.availableAmbientMana,w.interfaceDeliveryLimit,prior.source.hollowCrownFunding.couplingLimit)};
+  potential:Math.min(v.remaining,w.interfaceDeliveryLimit,prior.source.hollowCrownFunding.couplingLimit)};
 }
 function npcApplicationFunding(s,p,{a,w,d,cost,before,recorded=null,preview=false,pending=[]}){
  const access=npcApplicationAccess(s,p,{stage:a.stage,minute:a.minute,site:a.site,d,historical:recorded!==null}),

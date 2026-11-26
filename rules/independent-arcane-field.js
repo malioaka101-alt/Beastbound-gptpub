@@ -71,7 +71,12 @@ function personalSnapshot(s,id,a){
 function verifyGroupOpeningProfile(s,p,a,snapshot,minute,site){
  try{
   const r=history(p,a.owner),learned=Study.rows(p).find(x=>x.seal===a.source);
-  const potential=a.hollowCrown===undefined?0:require('./arcane-hollow-crown').npcApplicationAccess(s,p,{stage:a.stage,minute,site,d:a.hollowCrown,historical:true}).potential;
+  let potential=0;
+  if(a.hollowCrown!==undefined){
+   const H=require('./arcane-hollow-crown'),prefix=H.stockPrefix(s,snapshot.ambientStockCursor,minute),
+    at={...prefix,world:{...prefix.world,minutes:minute,location:site}};
+   potential=H.npcApplicationAccess(at,p,{stage:a.stage,minute,site,d:a.hollowCrown}).potential;
+  }else if(snapshot.ambientStockCursor!==undefined)return false;
   return !!learned&&a.learnedAtMinute===learned.source.endMinute&&a.learnedAtMinute<=minute&&
    a.actorId===p.actorId&&a.individualOriginHash===p.originHash&&a.combatantId==='npc_'+p.id&&
    a.minute===minute&&a.site===site&&a.shiftHash===a.originalShift.hash&&
@@ -252,7 +257,13 @@ function replayGroupContact(s,p,row,owner,balance,priorEnd){
     if(!q.hollowCrownFunding)return null;
     H.npcApplicationFunding(s,p,{...args,cost:a.manaCost,recorded:q.hollowCrownFunding,preview:true});
     const funding=H.npcApplicationFunding(s,p,{...args,cost:amount,recorded:q.hollowCrownFunding});
-    if(!eq(funding,q.hollowCrownFunding))return null;personal=funding.debit.source.detachedSpent;
+    if(!eq(funding,q.hollowCrownFunding))return null;
+    // The actual stock side follows the same original contact order.
+    const ledger=s.table[require('../world/hollow-crown-ambient-supply').KEY],
+     paidEarlier=contacts.slice(0,idx).filter(x=>x.source.hollowCrownFunding?.mode==='draw').length,
+     actual=ledger?.[pre.cursor.count+paidEarlier];
+    if(actual?.source?.kind!=='delivery'||!eq(actual.source.debit,funding.debit))return null;
+    personal=funding.debit.source.detachedSpent;
    }else{
     if(q.hollowCrownFunding!==undefined)return null;
    }
