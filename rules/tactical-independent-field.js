@@ -52,10 +52,13 @@ function window(f,event,index,profile,op){
   !prose(op.currentLocalContactObservation)||op.noAssumedConsentOrFutureMovement!==true||
   !['1000000','2000000'].includes(op.contactAt?.value)||n(op.contactAt,'elapsed')<1n)
   throw Error('Current actual independently witnessed human contact required');
- // Environmental coupling is part of the original opening profile, not a
- // new resource source which an action witness can silently substitute.
- // An independent participant may still decline the actual cast.
- if(!eq(op.hollowCrown,a.profile.hollowCrown))
+ // An ambient draw may only use the actual interface established at
+ // opening. Fresh observations need not repeat the same prose. An actor
+ // may instead cast detached (the original affordability owner checks it)
+ // or decline; the opening never compels an environmental expenditure.
+ if(op.hollowCrown!==undefined&&(!a.profile.hollowCrown||
+  op.hollowCrown?.mode!==a.profile.hollowCrown.mode||
+  op.hollowCrown?.windowSeal!==a.profile.hollowCrown.windowSeal))
   throw Error('Independent contact ambient interface differs from the witnessed opening');
  if(op.difficultyContext!==undefined)require('./situational-difficulty').validate(op.difficultyContext);
  return {independentField:true,actorId:a.actorId,combatantId:a.combatantId,targetId:b.combatantId,
