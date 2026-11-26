@@ -732,7 +732,17 @@ function gmDossier(w,actorId,s=null){
  }
  if(actorId.startsWith('emergent:')){
   const actor=w?.emergentPeople?.people?.[actorId.slice('emergent:'.length)];
-  if(!actor||actor.actorId!==actorId)return {known:false};
+  if(!actor||actor.actorId!==actorId){
+   // Only the original GM-private view may inspect the natal identity.
+   // Never turn a child into an adult actor or a player-visible person.
+   if(!actor&&s?.table?.realm===w&&w.emergentPeople?.natal){
+    const child=require('./human-generations').privateChild(s,actorId);
+    if(child)return {known:true,kind:'original-native-born-human',actorId,
+     ...child,baselineAttributes:null,profession:null,
+     professionCompetence:null,noFreePowerOrRanks:true};
+   }
+   return {known:false};
+  }
   if(!actor.mechanicalFoundation)return {known:true,actorId,legacy:true,
    earnedEvidence:earnedEvidence(w,actorId,s),
    source:'Older witnessed individual: foundation has not been backfilled',
