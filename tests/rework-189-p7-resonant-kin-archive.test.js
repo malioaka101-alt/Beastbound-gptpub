@@ -45,7 +45,7 @@ for(const k of ['techniques','mastery','manuscripts','archiveRights','learnedMem
 const actorId=p.source.actorId,minute=s.world.minutes,
  page={id:'controlled-verified-page',ownerId:actorId,createdMinute:minute-10,creationSeal:'a'.repeat(64),lastTransferSeal:'b'.repeat(64),learnedSourceHash:'c'.repeat(64)};
 A.equal(Kin.recognition(s,page,actorId,minute),null,'Ordinary page is not automatically an archive');
-const archived={...page,kinArchive:{originalCreationSeal:page.creationSeal,learnedSourceHash:page.learnedSourceHash,preservationMinute:minute-5}};
+const archived={...page,kinArchive:{version:1,noInheritedKnowledgeOrAccess:true,originalCreationSeal:page.creationSeal,learnedSourceHash:page.learnedSourceHash,preservationMinute:minute-5}};
 const rec=Kin.recognition(s,archived,actorId,minute);A.equal(rec.modifier,1);A.equal(rec.phenotypeSeal,p.seal);
 A.equal(Kin.recognition(s,{...archived,ownerId:'other'},actorId,minute),null);
 A.equal(Kin.recognition(s,{...archived,kinArchive:{...archived.kinArchive,preservationMinute:minute+1}},actorId,minute),null);
