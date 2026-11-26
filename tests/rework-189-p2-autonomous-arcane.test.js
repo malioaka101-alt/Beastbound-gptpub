@@ -206,7 +206,27 @@ if(crownAssessment){
  rows.splice(rows.findIndex(r=>r.source.hollowCrownFunding?.mode==='draw'),1);A.equal(Skills.verifySources(bad,bp),false);
  A.deepEqual(s.player.arcane,playerArcane);A.deepEqual(s.player.skills.arcana,skill);
  console.log('P7 actual independent source-born Hollow-Crown original formation, detached recovery, voluntary local calibration and shared stock delivery PASS '+JSON.stringify({offers,delivery}));
-}
+  // Stock.observe/commitPrepared use Core.atomic: successful commits
+  // replace nested state objects. Never verify a stale pre-stock actor
+  // against the new stock journal.
+  A.notEqual(who(),p,'Atomic stock commits replace the original object reference');
+  A.equal(Skills.verifySources(s,p),false,'A stale pre-stock actor has no linked delivery history');
+  const stockBefore=JSON.stringify(s.table[Stock.KEY]),advanceStart=s.world.minutes;
+  E.advance(s,30*1440);World.finalizeTime(s,advanceStart);
+  const continued=who(),later=Control.earlierAccount(s,continued);
+  A.equal(Skills.verifySources(s,continued),true,'Current actor sources after ordinary post-delivery life');
+  A.equal(Power.verifyNights(s,continued),true,'Current actor original nights after ordinary post-delivery life');
+  A.equal(H.verifyNpcDeliveries(s,continued),true,'Original shared delivery remains linked after ordinary life');
+  A.equal(JSON.stringify(s.table[Stock.KEY]),stockBefore,'Ordinary days cannot spend or replenish the observed stock');
+  A.deepEqual(s.player.arcane,playerArcane);A.deepEqual(s.player.skills.arcana,skill);
+  const resumed=JSON.parse(JSON.stringify(s)),rp=Realm.peek(resumed).emergentPeople.people[id.slice(9)];
+  A.equal(Skills.verifySources(resumed,rp),true,'Post-delivery serialized actor replay');
+  console.log('P7 source-born Hollow-Crown post-delivery ordinary life PASS '+JSON.stringify({elapsedDays:30,stage:later?.state.stage,detachedMana:later?.state.energy}));
+  // Explicit CLI mode is the prospective catalogue IX assessment,
+  // not the ordinary catalogue mixed Meridian/Arcane trajectory below.
+  // The existing default assessment remains unchanged and separately run.
+  process.exit(0);
+ }
 
  // Separate natural post-Matrix assessment: all original formations and
  // control opportunities must originate in ordinary personal-life days.
