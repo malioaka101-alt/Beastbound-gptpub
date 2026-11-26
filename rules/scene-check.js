@@ -211,7 +211,7 @@ function performOriginal(s,p={}){
  const modifier=originalModifier+(light?.result.localSightModifier??0);
  // All provenance and actor checks precede dice, time or evidence mutation.
  const check=C.check(s,{modifier,dc:difficulty.dc,label:a.label,risky:a.risky});
- const mundaneRngAfter=mundane?s.rngState:null;
+ const mundaneRngAfter=mundane?s.rngState:null,lightRoll=light?structuredClone(s.log.at(-1)):null;
  if(ruling)a.gmRuling=ruling;
  s.table.sceneCheckEventsUsed||={};
  s.table.sceneCheckEventsUsed[a.eventHash]=id;
@@ -256,7 +256,7 @@ function performOriginal(s,p={}){
  if(mundane)Experience.commit(s,mundane,check,mundaneRngAfter);
  let luminousSupport=null;
  if(light){
-  const scene={eventHash:a.eventHash,baseModifier:originalModifier,dc:difficulty.dc,check:structuredClone(check)};
+  const scene={eventHash:a.eventHash,attribute:score,rank,baseModifier:originalModifier,dc:difficulty.dc,check:structuredClone(check),rollEvent:lightRoll,rollEventHash:digest(lightRoll)};
   a.lanternLight=scene;
   luminousSupport=metabolic.commitLight(s,light,scene);
  }
