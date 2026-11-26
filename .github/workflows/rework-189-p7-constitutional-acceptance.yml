@@ -73,6 +73,8 @@ jobs:
             scripts: "rework-189-p7-twin-organ"
           - package: XVIII
             scripts: "rework-189-p7-void-load"
+          - package: D20-calibration
+            scripts: "rework-189-p7-supreme-calibration"
     name: "Constitution ${{ matrix.package }}"
     steps:
       - uses: actions/checkout@v4
