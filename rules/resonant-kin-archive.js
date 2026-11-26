@@ -28,14 +28,14 @@ function designate(s,asset,d,minute,live=false){
 // Called only after the original custody owner has verified the actual
 // page and historical possession. No surname, blood or family membership
 // creates access. A voluntary recipient outside the family can learn.
-function recognition(s,asset,learnerId,minute){
+function recognition(s,asset,learnerId,minute,supervision=null){
  const a=asset?.kinArchive;
- if(!a||asset.ownerId!==learnerId||!asset.lastTransferSeal||asset.createdMinute>=minute||
+ if(!a||asset.ownerId!==(supervision?.custodianId??learnerId)||!asset.lastTransferSeal||asset.createdMinute>=minute||
   a.preservationMinute>minute||a.originalCreationSeal!==asset.creationSeal||a.learnedSourceHash!==asset.learnedSourceHash)
   return null;
  const phenotype=P.actorProfile(s,learnerId);
  if(!P.resonantKinArchive(phenotype))return null;
  return {version:1,phenotypeSeal:phenotype.seal,archiveSourceHash:hash(a),manuscriptId:asset.id,
-  creationSeal:asset.creationSeal,transferSeal:asset.lastTransferSeal,modifier:1,noAutomaticLearning:true,noAccessByAncestry:true};
+  creationSeal:asset.creationSeal,transferSeal:asset.lastTransferSeal,...(supervision?{supervisionHash:hash(supervision)}:{}),modifier:1,noAutomaticLearning:true,noAccessByAncestry:true};
 }
 module.exports=Object.freeze({designate,recognition});
