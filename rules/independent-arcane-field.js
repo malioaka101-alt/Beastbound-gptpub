@@ -41,7 +41,8 @@ function candidateContactProfile(s,actorId,mode,learnedSource,hollowCrown,techni
  const potential=hollowCrown===undefined?0:require('./arcane-hollow-crown').npcApplicationAccess(s,p,{stage:v.stage,minute,site,d:hollowCrown}).potential;
  const selected=Study.selectCastTerms(Study.rows(p),techniqueId,minute,v.stage,v.mana+potential,true,
   mode===undefined?null:{mode,stamina:b.stamina,...(mode==='composed'&&learnedSource!==undefined?{source:learnedSource}:{})});
- if(!selected||learnedSource!==undefined&&selected.source!==learnedSource)throw Error('Actual learned independent Arcane form and available Mana required');
+ if(!selected)throw Error('Actual learned independent Arcane form and available Mana required');
+ if(learnedSource!==undefined&&selected.source!==learnedSource)throw Error('Current source-bound independent learned Arcane form required');
  const learned=Study.rows(p).find(x=>x.seal===selected.source);
  return {actorId,combatantId,site,minute,shiftHash:shift.hash,originalShift:clone(shift),originalEntrySeal:b.npcOrigin.seal,
   individualOriginHash:p.originHash,techniqueId,learnedAtMinute:learned.source.endMinute,
@@ -147,7 +148,7 @@ function groupCheck(s,t,pending=[]){
  if(ward){
   const support=require('./independent-original-cross-coherence').support(t.p,a.minute);
   source.wardCheck=accepted&&!interrupted?actualWardCheck(s,t.p,a,body,source.difficultyContext,support):null;
-  if(support.bonus)source.wardSupport=support;
+  if(support.bonus)throw Error('Active independent hybrid Ward support needs its original fractional reconciliation');
  }
  source.rngAfter=t.p.rngState;
  source.amount=accepted?(interrupted?a.manaCost:ward?require('./arcane-ward').applyCast(clone(body),source.wardCheck,a.manaCost).manaSpent:
@@ -262,7 +263,7 @@ function replayGroupContact(s,p,row,owner,balance,priorEnd){
   let wardCheck=null,wardEffect=null;
   if(ward){
    const support=require('./independent-original-cross-coherence').support(p,a.minute);
-   if(!eq(q.wardSupport,support.bonus?support:undefined)||q.actorBefore.ward?.steps>0)return null;
+   if(support.bonus||q.wardSupport!==undefined||q.actorBefore.ward?.steps>0)return null;
    wardCheck=accepted&&!interrupted?actualWardCheck(scratch,copy,a,q.checkActorBefore,q.difficultyContext,support):null;
    if(!eq(wardCheck,q.wardCheck))return null;
    const before=clone(q.checkActorBefore),after=clone(before),effect=wardCheck?require('./tactical-ward').formTimed(after,wardCheck,a.manaCost,w.wardFormedAt):null;

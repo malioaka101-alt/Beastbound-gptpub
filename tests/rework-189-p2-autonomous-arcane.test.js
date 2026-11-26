@@ -108,9 +108,10 @@ let days=0;
 // arbitrary 30-day window after formation. Otherwise the real actor may
 // already have spent Mana or declined a legitimate Second Circle attempt.
 let lastReported=0,lastChecked=0;
-while(days<3600&&p.originalArcaneCore?.circles!==1){
+const assessmentHorizon=crownAssessment?5400:3600;
+while(days<assessmentHorizon&&p.originalArcaneCore?.circles!==1){
  const start=s.world.minutes,rec=p.originalEarlyDisciplinePreparation?.arcane;
- const stride=rec?.target==='circle1'&&rec.points>=75?1:Math.min(30,3600-days);
+ const stride=rec?.target==='circle1'&&rec.points>=75?1:Math.min(30,assessmentHorizon-days);
  E.advance(s,stride*1440);World.finalizeTime(s,start);days+=stride;
  if(days-lastChecked>=30||p.originalArcaneCore?.circles===1){
   A.equal(Early.verify(s,p),true);A.equal(Power.verifyNights(s,p),true);
@@ -130,6 +131,7 @@ A.ok(core);A.equal(core.source.structuredManaAfter,Build.arcaneProfile(0).mana);
 A.equal(core.source.originalSourceHash,undefined);
 A.equal(p.originalArcaneCore.originalSourceHash,core.seal);
 console.log('P2 autonomous candidate Arcane Core PASS: '+JSON.stringify({day:core.source.day,degree:core.source.check.degree,capacity:core.source.structuredManaAfter}));
+if(crownAssessment){const H=require('../rules/arcane-hollow-crown');A.deepEqual(core.source.hollowCrownFormation,H.npcFormation(s,p,0));A.equal(core.source.hollowCrownFormation.detachedCapacity,1);console.log('P7 actual independent original Hollow-Crown Core detached anatomy PASS');}
 A.equal(p.originalArcaneCore.circles,1,'Actual candidate independent First Circle required: '+JSON.stringify({days,target:record.target,points:record.points,skill:record.candidateSkill,rows:record.sessions.length}));
 const circle=record.sessions.find(x=>x.source.outcome==='circle-formed');
 A.ok(circle);A.equal(circle.source.originalPriorCoreSourceHash,core.seal);

@@ -681,7 +681,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
    const start=at*1440+600,rank=Skills.at(a,'arcane',start).rank;
    for(let seed=1;seed<100000;seed++){
     const random={rngState:seed},roll=Core.die(random,20);
-    const unguided=Study.practical(a,'arcane_spark',roll,0,rank,mode==='economy'?'economy':undefined);
+    const unguided=Study.practical(a,mode==='arcane_ward'?'arcane_ward':'arcane_spark',roll,0,rank,mode==='economy'?'economy':undefined);
     if(mode==='economy'?unguided.margin===-1:unguided.success){a.rngState=seed;break;}
    }
    const rng=state.rngState,oldLog=JSON.stringify(state.log),before=a.originalArcaneCore.currentMana;
@@ -701,6 +701,11 @@ test('First Circle technique study pays the original early Mana reserve and surv
   const forged={...history,manaRests:history.manaRests.slice(0,-1).concat(row({...guided.source,manuscriptGuidance:null}))};
   A.equal(Night.replay(state,a,forged),null);
   A.equal(Study.privateVariations(state,a)[0].originalSourceHash,guided.seal);
+  const wardNight=refill(bookDay+2,a.originalArcaneCore.currentMana);
+  history.manaRests.push(wardNight);a.originalArcaneCore.currentMana=wardNight.source.manaAfter;
+  const learnedWard=resolveStudy(bookDay+2,'arcane_ward');
+  A.equal(learnedWard.source.techniqueId,'arcane_ward');A.equal(learnedWard.source.learned,true);
+  A.equal(Night.replay(state,a,history).currentMana,a.originalArcaneCore.currentMana);
   // Actual paid forms above and actual original early reserve replay are
   // used inside the real multi-participant field transaction. Formation,
   // daily proof and presence are the explicitly controlled boundaries.
@@ -731,7 +736,8 @@ test('First Circle technique study pays the original early Mana reserve and surv
      return v?{v:{owner:'early',stage:1,mana:v.currentMana,capacity:cap},r,history:r.manaRests,lastEnd:r.manaRests.at(-1)?.source.completedMinute??0}:null;}},
    './shared-world-clock':Clock,'../world/person-presence':fieldPresence,'./unified':physical,
    './congenital-phenotype':require('../rules/congenital-phenotype'),'./independent-candidate-skills':{...Skills,verifySources:(st,p)=>!!Night.replay(st,p,p.originalEarlyDisciplinePreparation.arcane)},
-   './combat-agency':require('../rules/combat-agency'),'./build':Build,'./tactical-independent-field':Field,'./typed-quantity':Q,'./tactical-independent-wild-contact':require('../rules/tactical-independent-wild-contact')});
+   './combat-agency':require('../rules/combat-agency'),'./build':Build,'./tactical-independent-field':Field,'./typed-quantity':Q,'./tactical-independent-wild-contact':require('../rules/tactical-independent-wild-contact'),
+   './arcane-ward':require('../rules/arcane-ward'),'./tactical-ward':require('../rules/tactical-ward'),'./independent-original-cross-coherence':require('../rules/independent-original-cross-coherence')});
   const path=require.resolve('../rules/independent-arcane-field');require(path);const real=require.cache[path].exports;
   require.cache[path].exports=Arc;
   try{
@@ -754,6 +760,55 @@ test('First Circle technique study pays the original early Mana reserve and surv
    }
    A.throws(()=>sharedContact.endpointClearance(distance(10),[{distance:elapsed(5),closing:true}],distance(1000)),/Typed/);
 
+   // Separate actual original application of the newly paid basic Ward.
+   // Earlier formation is still the explicit controlled boundary of this
+   // existing fixture; the study, original choices/checks and field are real.
+   {
+    const defensive=structuredClone(state),mage=defensive.table.realm.emergentPeople.people.person_1,
+     guard=defensive.table.realm.emergentPeople.people.person_2;
+    for(const person of [mage,guard])for(let seed=1;seed<100000;seed++){
+     const rng={rngState:seed};Core.die(rng,100);const accepts=rng.rngState/4294967296<.38,roll=Core.die(rng,20);
+     if(accepts&&roll===20){person.rngState=seed;break;}
+    }
+    const ap=Arc.candidateContactProfile(defensive,mage.actorId,'economy'),
+     wp=Arc.candidateContactProfile(defensive,guard.actorId,undefined,learnedWard.seal,undefined,'arcane_ward'),
+     initial=guard.originalArcaneCore.currentMana,originalMana=mage.originalArcaneCore.currentMana,
+     entry=[ap,wp].map((x,i)=>({actorId:x.actorId,techniqueId:x.techniqueId,...(i===0?{preparedVariation:'economy'}:{}),
+      centre:{x:distance(1000+1200*i),y:distance(1000)},extent:distance(300),originalPresenceHash:x.shiftHash,
+      originalCombatEntrySeal:x.originalEntrySeal,learnedTechniqueSource:x.source}));
+    Core.event(defensive,'story',phrase,{origin:Field.ENTRY,location:'crossing',participants:entry,actualConflictObservation:phrase,
+     allParticipantsActuallyPresent:true,noCompelledConsentOrAttack:true,stationaryUnobstructedLocalInterfaces:true});
+    A.equal(Field.begin(defensive,{witnessIndex:defensive.log.length-1}).participants.length,2);
+    const action=(ending=false,earlyThreat=false)=>{
+     const v=Field.status(defensive),body=defensive.table.combatants['npc_'+guard.id];
+     Core.event(defensive,'story',phrase,{origin:Field.WITNESS,location:'crossing',openingSeal:defensive.battle.tacticalOpening.seal,
+      index:defensive.battle.rows.length+1,elapsed:v.elapsed,conditionSeal:Field.witnessCondition(defensive),
+      currentLocalSituationObservation:phrase,noUnresolvedParticipantAction:true,
+      ...(ending?{noOngoingUnresolvedContact:true,currentSeparationOrCessationObservation:phrase,noFutureSafetyGuarantee:true,
+       ...(body.candidateWardExpiresAt?{wardReleases:[{actorId:guard.actorId,noCompelledRelease:true,actualVoluntaryReleaseObservation:phrase}]}:{})}:
+       {stationaryUnobstructedLocalInterfaces:true,opportunities:entry.map((x,i)=>({actorId:x.actorId,targetActorId:entry[1-i].actorId,
+        contactAt:elapsed(i===1||earlyThreat?1000000:2000000),currentLocalContactObservation:phrase,noAssumedConsentOrFutureMovement:true,
+        ...(i===1?{actualProtectiveFormationObservation:phrase,noTransferToOtherBody:true}:{})}))})});
+     return {intent:ending?'end_independent':'observe_independent',witnessIndex:defensive.log.length-1};
+    };
+    const early=action(false,true),frozen=JSON.stringify(defensive);
+    A.throws(()=>Field.step(defensive,early),/earlier independent protective Ward/);A.equal(JSON.stringify(defensive),frozen);
+    const resolved=Field.step(defensive,action()),actual=defensive.battle.rows[0].source.result.contacts.map(r=>r.source),
+     [defense,attack]=actual;
+    A.equal(resolved.observedContacts[0].wardFormed,true);A.equal(defense.purpose,External.WARD);
+    A.equal(defense.wardEffect.after.candidateWardExpiresAt.value,'61000000');
+    A.equal(defense.amount,2);A.equal(attack.amount,1);A.equal(attack.attack.wound.result,'Arcane Ward absorbed');
+    A.deepEqual(attack.checkTargetBefore,defense.wardEffect.after);
+    const live=defensive.table.realm.emergentPeople.people;
+    A.equal(Night.replay(defensive,live.person_2,live.person_2.originalEarlyDisciplinePreparation.arcane).currentMana,initial-2);
+    A.equal(Night.replay(defensive,live.person_1,live.person_1.originalEarlyDisciplinePreparation.arcane).currentMana,originalMana-1);
+    A.equal(Field.status(JSON.parse(JSON.stringify(defensive))).elapsed.value,'4000000');
+    defensive.table.healthModel=require('../rules/unified').MODEL;
+    const close=Field.step(defensive,action(true));A.equal(close.ended,true);
+    A.equal(defensive.table.combatants.npc_person_2.candidateWardExpiresAt,undefined);
+    A.equal(require('../rules/tactical-actions').clockCarry(JSON.parse(JSON.stringify(defensive))).value,'5000000');
+    console.log('P7 actual paid independent Ward practical, earlier fractional formation, original later Spark absorption and closed field replay PASS (controlled earlier formation/presence)');
+   }
    const participants=people.map((p,i)=>{const profile=Arc.candidateContactProfile(state,p.actorId,'economy');return {
     actorId:p.actorId,techniqueId:'arcane_spark',preparedVariation:'economy',centre:{x:distance(1000+1200*i),y:distance(1000)},
     extent:distance(300),originalPresenceHash:profile.shiftHash,originalCombatEntrySeal:profile.originalEntrySeal,learnedTechniqueSource:profile.source};});
