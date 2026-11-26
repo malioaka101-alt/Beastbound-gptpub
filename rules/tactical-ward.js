@@ -33,7 +33,7 @@ function expireAt(c,elapsed){
 }
 function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision,recordedFunding=null}){
  const cast=intent==='cast_ward',hold=intent==='ward_hold',release=intent==='ward_release';
- if(cast&&require('./congenital-phenotype').voidLoad(require('./congenital-phenotype').playerProfile(s)))throw Error('Original Void-Load external Mana conduit is absent');
+ if(cast&&s.campaign?.constitutionCatalogueVersion>=18&&require('./congenital-phenotype').voidLoad(require('./congenital-phenotype').playerProfile(s)))throw Error('Original Void-Load external Mana conduit is absent');
  if(s.mechanicsVersion!==2||!['cast_ward','ward_hold','ward_release'].includes(intent)||
   !prose(d.currentWardAndContactObservation)||d.verifiedTechniqueId!=='arcane_ward'||
   d.noOtherActivePowerOrArmour!==true||d.contactSchedule!==undefined||
