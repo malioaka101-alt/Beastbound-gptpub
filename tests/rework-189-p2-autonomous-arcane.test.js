@@ -1,4 +1,10 @@
 'use strict';
+const crownAssessment=process.argv.includes('--hollow-crown');
+if(crownAssessment){
+ // Only this disposable process admits prospective IX. Production registry unchanged.
+ const Fs=require('node:fs'),Module=require('node:module'),path=require.resolve('../rules/congenital-origins'),src=Fs.readFileSync(path,'utf8'),anchor='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);';
+ require('node:assert/strict').equal(src.split(anchor).length,2);const m=new Module(path,module);m.filename=path;m.paths=module.paths;require.cache[path]=m;m._compile(src.replace(anchor,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8,9]);'),path);m.loaded=true;
+}
 // No synthetic Core, Circle, Mana, ranks or prior practice. Original independent
 // personal days, real shelter choice, original practice and rite owners only.
 // A long calendar is not a guarantee of attainment.
@@ -15,7 +21,7 @@ const A=require('node:assert/strict'),E=require('../engine.js'),
 function next(n){n>>>=0;n^=n<<13;n^=n>>>17;n^=n<<5;
  return (n>>>0)||0x91e10da5;}
 function born(){
- const s=require('../scripts/new-campaign').createIsolatedCandidate({seed:941011,slug:'candidate_autonomous_arcane',mode:'guided',age:18,path:'undecided'}).state;
+ const s=require('../scripts/new-campaign').createIsolatedCandidate({seed:941011,slug:'candidate_autonomous_arcane',mode:'guided',age:18,path:'undecided',...(crownAssessment?{constitutionCatalogueVersion:9}:{})}).state;
  const w=Realm.ensure(s),people=People.ensure(w);
  const region=Atlas.regions.find(r=>{
   const place=People.siteFor(r.id);
@@ -32,22 +38,37 @@ function born(){
  // The witnessed eight-hour sleep is still independently decided by the
  // original owner; the fixture cannot make a declined night accepted.
  let p=null,best=-Infinity;
- for(let i=0;i<250;i++){
+ // Search distinct possible founding identities, before any training or
+ // life rolls, by original rarity only. Materialize singular candidates
+ // through the original people founder, not by assigning an anatomy.
+ // The counter skips unused alternate fixture identities, not world births.
+ const Crypto=require('node:crypto'),Origins=require('../rules/congenital-origins'),H=require('../rules/arcane-hollow-crown'),
+  digest=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ const template=crownAssessment?People._debug.make(w,people,0,demand).birthSource:null,founderStart=people.counter;
+ for(let i=0;i<(crownAssessment?12000000:250);i++){
+  if(crownAssessment){
+   const id='person_'+(founderStart+i+1),originHash=digest({...template,id});
+   if(Origins.rarity({seed:w.worldSeed,actorId:'emergent:'+id,originHash})!=='singular')continue;
+   people.counter=founderStart+i;
+  }
   const c=People._debug.make(w,people,0,demand);
+  if(crownAssessment&&!H.npcAnatomy(s,c))continue;
   const chance=Math.min(94,
    ({curious:71,steady:82,independent:68,reserved:77})[c.personality]+
    (c.fatigue>=50?9:0));
   const attrs=c.mechanicalFoundation.baselineAttributes,
    potential=c.mechanicalFoundation.unassessedPotential;
-  if(attrs.con>=11&&attrs.int>=15&&
+  if(attrs.con>=(crownAssessment?8:11)&&attrs.int>=(crownAssessment?11:15)&&
     1+Math.floor(next(c.rngState)/4294967296*100)<=chance){
    const score=4*attrs.int+6*potential.manaCoreArchitecture+
     4*potential.physicalAdaptation+4*potential.comprehension+
     (c.personality==='curious'?5:0);
    if(score>best){p=c;best=score;}
+   if(crownAssessment&&attrs.int>=14&&attrs.con>=10)break;
   }
  }
  A.ok(p,'Only a source-born adult with a genuinely independently accepted safe-shelter night qualifies');
+ if(crownAssessment){A.ok(H.npcAnatomy(s,p));A.equal(p.originalArcaneCore,undefined);console.log('P7 actual independent source-born Hollow-Crown founder: '+JSON.stringify({actorId:p.actorId,phenotypeSeal:H.npcAnatomy(s,p).seal,attributes:p.mechanicalFoundation.baselineAttributes}));}
  p.shift=People.shift(p,0,w);
  s.world.location=People.siteFor(p.regionId);
  s.chatRuntime||={};
@@ -127,18 +148,63 @@ const f2=structuredClone(s),fp2=Realm.peek(f2).emergentPeople.people[p.id];
 fp2.originalEarlyDisciplinePreparation.arcane.candidateSkill.xp++;A.equal(Early.verify(f2,fp2),false);
 const recovered=record.manaRests||[];
 A.ok(recovered.length>0,'Actual positive Mana recovery must occur');
-A.equal(p.originalArcaneCore.currentMana,recovered.reduce((n,x)=>n+x.source.restoredMana,0));
+if(crownAssessment){
+ const H=require('../rules/arcane-hollow-crown'),Night=require('../world/independent-arcane-night-mana');
+ A.deepEqual(core.source.hollowCrownFormation,H.npcFormation(s,p,0));A.deepEqual(circle.source.hollowCrownFormation,H.npcFormation(s,p,1));
+ A.equal(Night.replay(s,p,record).maxMana,H.npcCapacity(s,p,1));A.ok(p.originalArcaneCore.currentMana<=H.npcCapacity(s,p,1));
+ A.ok(recovered.filter(x=>x.source.origin===Night.ORIGIN).every(x=>x.source.manaAfter<=x.source.capacity));
+}else A.equal(p.originalArcaneCore.currentMana,recovered.reduce((n,x)=>n+x.source.restoredMana,0));
 A.ok(recovered.some(x=>x.source.completedMinute<=circle.source.startMinute),'Actual Mana before Circle construction required');
 const Physical=require('../rules/physical-capability'),beforeRead=JSON.stringify(s),view=Physical.readNpc(s,p.actorId);
 A.equal(JSON.stringify(s),beforeRead);
 A.deepEqual(view.contributions.arcane.earnedEarlyStructures,['core','circle1']);
 A.equal(view.contributions.arcane.sourceSeal,circle.seal);
 A.equal(view.operationalCapabilities,null);
-const badNight=structuredClone(s),bp=Realm.peek(badNight).emergentPeople.people[p.id],row=bp.originalEarlyDisciplinePreparation.arcane.manaRests[0];
+const badNight=structuredClone(s),bp=Realm.peek(badNight).emergentPeople.people[p.id],row=crownAssessment?bp.originalEarlyDisciplinePreparation.arcane.manaRests.find(x=>x.source.origin===require('../world/independent-arcane-night-mana').ORIGIN):bp.originalEarlyDisciplinePreparation.arcane.manaRests[0];
 row.source.restoredMana++;row.seal=require('node:crypto').createHash('sha256').update(JSON.stringify(row.source)).digest('hex');
 A.equal(Early.verify(badNight,bp),false);
 console.log('P2 autonomous candidate Arcane First Circle PASS: '+JSON.stringify({days,day:circle.source.day,degree:circle.source.check.degree,skill:record.candidateSkill,capacity:p.originalArcaneCore.structuredMana,currentMana:p.originalArcaneCore.currentMana,verifiedPositiveNights:recovered.length,relative:view.contributions.arcane.relativePermille,actualPractices:record.sessions.filter(x=>x.source.origin===Early.ORIGIN&&x.source.accepted).length,noFreeSpell:true}));
 
+if(crownAssessment){
+ const H=require('../rules/arcane-hollow-crown'),Control=require('../rules/independent-arcane-structural-control'),Skills=require('../rules/independent-candidate-skills'),Higher=require('../rules/independent-original-higher-architectures'),Stock=require('../world/hollow-crown-ambient-supply'),C=require('../rules/core'),Presence=require('../world/person-presence');
+ const hash=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x)).digest('hex'),
+  observation='This is an actual local connected Mana network with a finite separately witnessed interface, controlled safe withdrawal and no storage of external Mana.';
+ const id=p.actorId,who=()=>Realm.peek(s).emergentPeople.people[id.slice(9)],site=s.world.location,
+  topology={nodes:['alpha','beta','gamma'],edges:[['alpha','beta'],['alpha','gamma'],['beta','gamma']],interfaceNode:'alpha'},networkId='network-'+hash({site,topology}).slice(0,32);
+ let calibration=null,delivery=null,offers=0;
+ for(let day=0;day<120&&!delivery;day++){
+  const start=s.world.minutes,nextDay=(Math.floor(start/1440)+1)*1440+600;
+  E.advance(s,nextDay-start);World.finalizeTime(s,start);
+  const actor=who(),d=Math.floor(s.world.minutes/1440),body=s.table.combatants['npc_'+actor.id],account=Control.earlierAccount(s,actor);
+  if(!account||account.state.stage<1||account.state.energy<2||body.status!=='ok'||body.wounds.some(Boolean)||body.stamina<1||
+   Early.candidateUsedDay(actor)>=d||!Presence.resolve(Realm.peek(s),id,site,d,600)?.presence)continue;
+  const scope=Control.earlyScopes(actor,account.state.stage,s.world.minutes).find(x=>x.application==='first');if(!scope)continue;
+  const previous=Stock.read(s).sites.get(site),remaining=previous?.remaining??6;
+  C.event(s,'story',observation,{origin:H.WITNESS,location:site,networkTopology:topology,architectureScope:{networkId},
+   actualExistingNetwork:true,noAutomaticNetworkControlOrEnergyDraw:true,physicalNetwork:observation,feedbackIsolation:observation,networkIsolation:observation,
+   actualCouplingResponse:observation,actualCollapseBoundary:observation,actualSafeWithdrawal:observation,actualAccessAndEnergyLimit:observation,
+   availableAmbientMana:remaining,interfaceDeliveryLimit:3,validThroughMinute:s.world.minutes+60,noInferredReplenishment:true,
+   actualAvailableEnergyObservation:observation,actualInterfaceDeliveryObservation:observation});
+  const win=Stock.observe(s,{witnessIndex:s.log.length-1}).source.window,mode=calibration?'draw':'calibrate',before=Control.earlierAccount(s,who()).state.energy;
+  C.event(s,'story',observation,{origin:Control.WITNESS,actorId:id,location:site,application:'first',formationSeal:scope.formationSeal,architectureScope:scope.architectureScope,
+   actualSingleChannelFlow:observation,actualSingleChannelReturn:observation,actualCoreIsolation:observation,noNewStructureSpellOrExternalEffect:true,
+   controlOrder:['resting-channel','outflow','resting-channel'],actualRoleResponses:observation,actualRestorationToBaseline:observation,load:1,mode:'basic',
+   actualCountertest:observation,actualLoadBoundary:observation,unassisted:true,interference:'baseline',
+   hollowCrown:{mode,windowSeal:win.seal,actualInterfaceResponse:observation,actualSafeWithdrawal:observation,noAmbientStorage:true,
+    ...(mode==='calibrate'?{measuredCouplingLimit:1,actualLoadCountertest:observation}:{})}});
+  const request={actorId:id,witnessIndex:s.log.length-1},out=Higher.controlWork(s,request);offers++;
+  A.equal(Skills.verifySources(s,who()),true);
+  if(!out.independentlyAccepted){A.equal(Control.earlierAccount(s,who()).state.energy,before);A.equal(Stock.current(s).remaining,remaining);continue;}
+  if(mode==='calibrate'){A.equal(Stock.current(s).remaining,remaining);if(out.completed)calibration=win.seal;}
+  else{A.equal(out.hollowCrown.ambientManaSpent,1);A.equal(Stock.current(s).remaining,remaining-1);A.equal(Control.earlierAccount(s,who()).state.energy,before-out.hollowCrown.personalManaSpent);delivery=out;}
+ }
+ A.ok(calibration&&delivery,'Actual independent successful paid coupling and later shared stock expenditure required: '+JSON.stringify({offers,calibration,delivery}));
+ const copy=JSON.parse(JSON.stringify(s)),cp=Realm.peek(copy).emergentPeople.people[id.slice(9)];A.equal(Skills.verifySources(copy,cp),true);
+ const bad=structuredClone(copy),bp=Realm.peek(bad).emergentPeople.people[id.slice(9)],hist=[bp.originalEarlyDisciplinePreparation.arcane.manaRests,bp.originalArcaneCircleTwo?.sessions,bp.originalArcaneMatrix?.sessions].filter(Boolean),rows=hist.find(x=>x.some(r=>r.source.hollowCrownFunding?.mode==='draw'));
+ rows.splice(rows.findIndex(r=>r.source.hollowCrownFunding?.mode==='draw'),1);A.equal(Skills.verifySources(bad,bp),false);
+ A.deepEqual(s.player.arcane,playerArcane);A.deepEqual(s.player.skills.arcana,skill);
+ console.log('P7 actual independent source-born Hollow-Crown original formation, detached recovery, voluntary local calibration and shared stock delivery PASS '+JSON.stringify({offers,delivery}));
+}
 
  // Separate natural post-Matrix assessment: all original formations and
  // control opportunities must originate in ordinary personal-life days.

@@ -47,3 +47,5 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - name: Actual independent candidate life, Core ignition and First Circle
         run: node tests/rework-189-p2-autonomous-arcane.test.js
+      - name: Actual independent Hollow-Crown founder, formation, recovery and shared coupling
+        run: node tests/rework-189-p2-autonomous-arcane.test.js --hollow-crown
