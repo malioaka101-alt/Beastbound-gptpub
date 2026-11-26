@@ -118,7 +118,7 @@ function plan(p,w,rows,input){
  // Original ordinary reserve starts at 24 and only grows when the original
  // structural descriptor exceeds it. Capacity is not spendable current Mana.
 function formedCapacity(p,circles){
- if(!int(circles,0,3))throw Error('Later Hollow-Crown reserve integration required');
+ if(!int(circles,0,9))throw Error('Original Hollow-Crown Circle required');
  const ordinary=Math.max(24,require('./build').arcaneProfile(circles).mana);
  return detachedCapacity(p,ordinary);
 }
@@ -176,7 +176,6 @@ function formationReceipt(s,target,proof,before,maximum){
 function verifyFormation(s,rows){
  const p=playerAnatomy(s),a=s.player.arcane,b=s.player;
  if(!p){if(rows.some(r=>r.source.hollowCrownFormation!==undefined))throw Error('Unexpected Hollow-Crown receipt');return null;}
- if(a.circles>3)throw Error('Later Hollow-Crown reserve integration required');
  for(const row of rows){
   const x=row.source,q=x.hollowCrownFormation,w=q?.witness;
   if(!q||!w)throw Error('Original Hollow-Crown formation receipt required');
@@ -187,6 +186,13 @@ function verifyFormation(s,rows){
  const cap=rows.length?formedCapacity(p,a.circles):24;
  if(b.maxMana!==cap||!int(b.mana,0,cap))throw Error('Original Hollow-Crown detached reserve differs');
  return {phenotypeSeal:p.seal,detachedCapacity:cap,formed:rows.length>0,noAutomaticCoupling:true};
+}
+// Determine the original earned architecture at an application minute,
+// not the present-day Circle or a fictional environmental reserve.
+function playerCirclesAt(s,root,minute){
+ const keys=['earnedSecond','earnedMatrix','earnedFourth','earnedFifth','earnedSixth','earnedSeventh','earnedEighth','earnedNinth'];
+ for(let i=keys.length-1;i>=0;i--)if(root[keys[i]]?.completedMinute<=minute)return i+2;
+ return s.table.powerPhysiology.arcane.candidateRites.some(r=>r.source.target==='circle1'&&r.source.started+180<=minute)?1:0;
 }
 // Integrate the existing Arcane control action, not a separate coupling
 // practice ladder. A paid successful personally powered control exercise
@@ -203,8 +209,7 @@ function controlFunding(s,root,scope,w,history,cost,minute,before,recorded=null)
  if(!q||q.network.site!==w.details.location||minute<q.startMinute||minute+15>q.validThroughMinute)
   throw Error('Current Hollow-Crown ambient window must cover the control exercise');
  // The real historical earned architecture determines detached capacity.
- const circles=root.earnedMatrix?.completedMinute<=minute?3:root.earnedSecond?.completedMinute<=minute?2:
-  s.table.powerPhysiology.arcane.candidateRites.some(r=>r.source.target==='circle1'&&r.source.started+180<=minute)?1:0;
+ const circles=playerCirclesAt(s,root,minute);
  const ordinary=Math.max(24,require('./build').arcaneProfile(circles).mana),cap=detachedCapacity(phenotype,ordinary);
  if(!int(before,0,cap))throw Error('Original Hollow-Crown detached control reserve differs');
  const actionSeal=hash({owner:'arcane-structural-control',actorId:phenotype.source.actorId,minute,witnessHash:hash(w),formationSeal:scope.formationSeal});
@@ -270,8 +275,7 @@ function applicationFunding(s,{root,formationSeal,w,history,cost,minute,before,d
  const v=require('../world/hollow-crown-ambient-supply').read(s).windows.get(d.windowSeal),q=v?.window.source;
  if(!q||q.network.site!==w.details.location||minute<q.startMinute||minute+duration>q.validThroughMinute)
   throw Error('Current Hollow-Crown ambient window must cover the application');
- const circles=root.earnedMatrix?.completedMinute<=minute?3:root.earnedSecond?.completedMinute<=minute?2:
-  s.table.powerPhysiology.arcane.candidateRites.some(r=>r.source.target==='circle1'&&r.source.started+180<=minute)?1:0;
+ const circles=playerCirclesAt(s,root,minute);
  const ordinary=Math.max(24,require('./build').arcaneProfile(circles).mana);
  if(circles<1||!int(before,0,detachedCapacity(phenotype,ordinary)))
   throw Error('Original Hollow-Crown detached application reserve differs');
@@ -350,7 +354,7 @@ function playerDetachedBridge(s,phenotype,old,{minute,actionSeal,before,field,in
 // can establish its coupling; no borrowed player calibration.
 function npcRows(p){
  return [...(p.originalEarlyDisciplinePreparation?.arcane?.manaRests||[]),
-  ...(p.originalArcaneCircleTwo?.sessions||[]),...(p.originalArcaneMatrix?.sessions||[])];
+  ...(p.originalArcaneCircleTwo?.sessions||[]),...(p.originalArcaneMatrix?.sessions||[]),...(p.originalArcaneHigherArchitecture?.sessions||[])];
 }
 function npcDetachedBridge(p,old,{minute,actionSeal,before,currentSource}){
  const rows=npcRows(p),from=rows.findIndex(r=>r.source.hollowCrownFunding?.debit?.source?.actionSeal===old.actionSeal),
@@ -384,7 +388,7 @@ function npcControlFunding(s,p,state,q,ctx,{historical=false}={}){
  if(d===undefined){if(recorded!==undefined)throw Error('Unexpected independent Hollow-Crown funding');return null;}
  const phenotype=npcAnatomy(s,p),scope=ctx.scope,minute=q.minute,cost=ctx.plan.manaSpent,before=state.energy,
   ordinary=require('./build').arcaneProfile(state.stage).mana;
- if(!phenotype||!int(state.stage,0,3)||!['core','first','dual','matrix'].includes(scope.application)||
+ if(!phenotype||!int(state.stage,0,9)||!int(scope.stage,0,state.stage)||!require('./arcane-structural-control').DEFINITIONS[scope.application]||
   q.actorId!==p.actorId||q.witness.details.actorId!==p.actorId||q.witness.details.location!==q.site||
   !['calibrate','draw'].includes(d.mode)||!hex(d.windowSeal)||!prose(d.actualInterfaceResponse)||
   !prose(d.actualSafeWithdrawal)||d.noAmbientStorage!==true||!int(cost,1,MAX)||
@@ -426,7 +430,7 @@ function npcControlFunding(s,p,state,q,ctx,{historical=false}={}){
 // actual application still preflights current finite stock and full cost.
 function npcApplicationAccess(s,p,{stage,minute,site,d,historical=false}){
  const phenotype=npcAnatomy(s,p);
- if(!phenotype||!int(stage,1,3)||!d||d.mode!=='draw'||!hex(d.windowSeal)||
+ if(!phenotype||!int(stage,1,9)||!d||d.mode!=='draw'||!hex(d.windowSeal)||
   d.measuredCouplingLimit!==undefined||d.noAmbientStorage!==true||
   !prose(d.actualInterfaceResponse)||!prose(d.actualSafeWithdrawal))
   throw Error('Actual independent Hollow-Crown learned application interface required');
