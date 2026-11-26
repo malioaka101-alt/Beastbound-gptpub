@@ -73,4 +73,78 @@ const end=Natal.recordEnd(s,event(Natal.LOSS,{gestationSeal:g2.gestationSeal,
  actualEndEvidence:'The original gestation has actually ended without a recorded living newborn.'}));
 A.equal(end.childId,null);A.equal(t.counter,priorCounter+1);
 A.equal(Natal.verify(s),true);
+// Same original child, no adult actor or automatically earned ability.
+const care={childId:out.childId,caregiverId:other.actorId,
+ actualChildPresence:'The same original child is directly present and identified in this controlled observation.',
+ caregiverVoluntaryEvidence:'The adult caregiver freely chooses to provide the observed support in this scene.',
+ area:'warmth-and-shelter',outcome:'supported',
+ actualCareObservation:'The adult provides actual warmth and shelter to the child during the observed scene.'};
+attendance(other);
+const careAt=s.world.minutes,preCareRng=s.rngState,preCareFunds=other.funds;
+const ce=event(Natal.CARE,care);
+reject(()=>Natal.recordCare(s,{...ce,chosenHealth:100}),/only/);
+const careReceipt=Natal.recordCare(s,ce);
+A.equal(careReceipt.age.lifeBand,'newborn');A.equal(s.world.minutes,careAt);
+A.equal(s.rngState,preCareRng);A.equal(other.funds,preCareFunds);
+reject(()=>Natal.recordCare(s,ce),/already recorded/);
+const wrong=event(Natal.CARE,{...care,childId:'emergent:person_99999'});
+reject(()=>Natal.recordCare(s,wrong),/scoped developmental/);
+other.shift=null;
+const absent=event(Natal.CARE,{...care,area:'rest'});
+reject(()=>Natal.recordCare(s,absent),/actual local parent presence/);
+attendance(other);
+const uncertain=Natal.recordCare(s,event(Natal.CARE,{...care,area:'nourishment',outcome:'uncertain'}));
+let child=Natal.privateChild(s,out.childId);
+A.equal(child.development.careObservations['warmth-and-shelter'].seal,careReceipt.observationSeal);
+A.equal(child.development.careObservations.nourishment.seal,uncertain.observationSeal);
+A.equal(child.development.currentCareAndHealth,null);
+A.equal(child.development.currentLocation,null);
+A.equal(child.development.careObservations.hygiene,null);
+A.equal(child.development.age.ordinaryAgeFactors,null);
+const inherited=JSON.stringify(child.inheritance);
+// Use the actual original calendar for elapsed age; no claim that all
+// intervening care or individual activity was simulated.
+E.advance(s,3*365*1440);attendance(other);
+const practice={childId:out.childId,caregiverId:other.actorId,
+ actualChildPresence:care.actualChildPresence,caregiverVoluntaryEvidence:care.caregiverVoluntaryEvidence,
+ area:'movement',outcome:'partial',
+ actualChildInitiative:'The child independently initiates the actual observed movement without coercion.',
+ actualTaskObservation:'The child tries to balance across a low stable surface and briefly steadies themself.',
+ actualSupportAndLimits:'The adult remains beside the surface and the child freely stops before crossing it.'};
+const noChoice=event(Natal.DEVELOPMENT,{...practice,actualChildInitiative:''});
+reject(()=>Natal.recordDevelopment(s,noChoice),/scoped developmental/);
+const exercise=Natal.recordDevelopment(s,event(Natal.DEVELOPMENT,practice));
+child=Natal.privateChild(s,out.childId);
+A.equal(child.development.age.ageYears,3);
+A.equal(child.development.age.lifeBand,'childhood');
+A.deepEqual(child.development.age.ordinaryAgeFactors,{load:200,movement:400});
+A.equal(child.development.developmentalObservations[0].seal,exercise.observationSeal);
+A.equal(child.development.developmentalObservations[0].outcome,'partial');
+A.equal(child.development.careObservations['warmth-and-shelter'].minute,careAt);
+A.equal(child.development.currentCareAndHealth,null);
+A.equal(child.activePhysicalCapability,null);A.equal(child.career,null);
+A.equal(JSON.stringify(child.inheritance),inherited);A.deepEqual(child.learnedTechniques,[]);
+const dossier=require('../world/person-mechanical-foundations').gmDossier(w,out.childId,s);
+A.equal(dossier.kind,'original-native-born-human');A.equal(dossier.profession,null);
+A.equal(dossier.privateToGM,true);A.deepEqual(dossier.development,child.development);
+A.equal(require('../world/person-mechanical-foundations').gmDossier(w,out.childId).known,false);
+A.deepEqual(Natal.privateChild(JSON.parse(JSON.stringify(s)),out.childId),child);
+const broken=structuredClone(s),dr=broken.table.realm.emergentPeople.natal.gestations[g.gestationSeal].development.at(-1);
+dr.source.age.ageYears=18;dr.seal=hash(dr.source);
+A.equal(Natal.verify(broken),false);
+const reordered=structuredClone(s),rr=reordered.table.realm.emergentPeople.natal.gestations[g.gestationSeal].development;
+[rr[0],rr[1]]=[rr[1],rr[0]];
+A.equal(Natal.verify(reordered),false);
+const future=structuredClone(s);future.world.minutes=careAt-1;
+A.equal(Natal.verify(future),false);
+const dayBefore=Math.floor(s.world.minutes/1440);
+A.throws(()=>require('../world/simulation').tick(broken,[dayBefore],[]),/natal history/);
+E.advance(s,15*365*1440);
+const mature=Natal.privateChild(s,out.childId);
+A.equal(mature.development.age.ageYears,18);
+A.equal(mature.development.age.lifeBand,'adult age; adult life handoff not established');
+A.equal(t.people[out.childId.slice(9)],undefined);A.equal(mature.career,null);
+A.equal(mature.activePhysicalCapability,null);A.equal(JSON.stringify(mature.inheritance),inherited);
+A.equal(Natal.verify(s),true);
+console.log('P7 childhood source PASS: actual care, uncertainty, self-directed partial observation, age model, original private dossier, no adult scheduler, no free progression, tamper rejection.');
 console.log('P7 witnessed human natal records PASS: original adult founders, voluntary source, original elapsed time, unique newborn identity, actual grouped/genetic inheritance, no adult scheduler, replay and tamper rejection.');
