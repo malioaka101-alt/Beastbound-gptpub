@@ -1137,7 +1137,8 @@ function tick(s,weekDays=[],monthDays=[],chronology=null){
  EcologicalWebs.validate(w);
  // Only candidate worlds with actual recorded natal sources need this check.
  // Existing worlds retain their exact original shape and tick behavior.
- if(w.emergentPeople?.natal!==undefined&&!require('./human-generations').verify(s))
+ if((w.emergentPeople?.natal!==undefined||w.mechanicsVersion===2&&Object.values(w.materialCustody?.accounts||{}).some(a=>a.childProvisionReceipts!==undefined))&&
+  !require('./human-generations').verify(s))
   throw Error('Original human natal history failed world-tick verification');
  const actualClock=s.world.minutes;
  try{
