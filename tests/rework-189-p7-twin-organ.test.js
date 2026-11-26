@@ -42,6 +42,36 @@ A.deepEqual(H.groupedHumanBirth(child.args),child.result);
 for(const k of ['techniques','mastery','manuscripts','archiveRights','learnedMemories'])
  for(const x of [child.result,child.result.congenitalOrigin,child.result.congenitalPhenotype])A.equal(Object.hasOwn(x,k),false);
 
+// A further generation uses the actual previous controlled birth record,
+// not a reconstructed adult founder. An older catalogue parent cannot be
+// given the newly introduced secondary locus by inference.
+const oldIdentity={seed,actorId:'fixture:twin_older_unrelated',originHash:hash('older-unrelated-parent')},
+ oldG=G.founder(oldIdentity),oldO=O.founder(oldIdentity,oldG,8);
+const oldParent={g:oldG,o:oldO,bio:{id:oldIdentity.actorId,originSourceHash:oldIdentity.originHash,
+ physical:Object.fromEntries(H.PHYSICAL.map(k=>[k,50])),systemAptitude:Object.fromEntries(H.SYSTEMS.map(k=>[k,50])),
+ bloodline:{id:'fixture-unrelated-lineage',strength:50,expression:'dormant'}}};
+const bp=child.result.pattern,childId=child.args.source.childId,
+ childParent={g:child.result.groupedPotential,o:child.result.congenitalOrigin,bio:{id:childId,originSourceHash:bp.birthSourceHash,
+ physical:bp.physical,systemAptitude:bp.systemAptitude,bloodline:bp.bloodline}};
+const nextParents=[childParent,oldParent].sort((a,b)=>a.bio.id.localeCompare(b.bio.id)),
+ nextSource={origin:'recorded-human-birth-v1',childId:'organ_grandchild',parentIds:nextParents.map(x=>x.bio.id),
+ sourceHashes:nextParents.map(x=>x.bio.originSourceHash),birthWitnessHash:hash('controlled-grandchild-witness'),constitutionCatalogueVersion:17};
+const nextArgs={seed,source:nextSource,parents:nextParents.map(x=>x.bio),
+ groupedParents:nextParents.map(x=>({id:x.bio.id,profile:x.g})),constitutionalParents:nextParents.map(x=>({id:x.bio.id,record:x.o})),
+ ancestry:new Map([[childId,{birth:child.args.source,parents:child.args.groupedParents.map(x=>x.profile)}]]),
+ constitutionalAncestry:new Map([[childId,{parents:child.args.constitutionalParents.map(x=>x.record)}]]),
+ biologicalAncestry:new Map([[childId,{source:child.args.source,parents:child.args.parents}]])};
+const descendant=H.replayRecordedHumanBirth(nextArgs);
+A.equal(H.verifyRecordedHumanBirth(JSON.parse(JSON.stringify(descendant)),nextArgs),true);
+const inheritedSecondary=descendant.congenitalOrigin.loci['constitution-twin-organ-covenant-sensor'];
+A.equal(inheritedSecondary.copies[nextSource.parentIds.indexOf(oldParent.bio.id)],null);
+A.ok(['ordinary','twin-organ-covenant-sensor'].includes(inheritedSecondary.copies[nextSource.parentIds.indexOf(childId)]));
+const forged=structuredClone(nextArgs.parents),forgedParent=forged.find(x=>x.id===childId);
+forgedParent.bloodline.strength=forgedParent.bloodline.strength===100?0:100;
+A.throws(()=>H.replayRecordedHumanBirth({...nextArgs,parents:forged}),/differs from original birth replay/);
+A.throws(()=>H.replayRecordedHumanBirth({...nextArgs,biologicalAncestry:new Map()}),/same recorded birth/);
+A.equal(O.verifyFounder(oldO,oldIdentity,oldG,8),true);
+
 const Work=require('../rules/candidate-metabolic-work'),Meal=require('../rules/candidate-meal-support'),Time=require('../rules/time-passage'),U=require('../rules/unified'),C=require('../rules/core'),Q=require('../rules/typed-quantity');
 const q=n=>Q.make('impact-work',String(n)),phrase='Both distinct compatible local organs have supported space, shared circulation and measured direct contact return with safe recovery.';
 function witness(id,over={}){
