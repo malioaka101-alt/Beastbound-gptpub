@@ -71,6 +71,9 @@ function readPlayer(s){
    sharedMetabolism:eligible?require('./candidate-metabolic-work').read(s):null,actualSignal:null,actualDetection:null,noPassiveSensingOrReserveGrant:true,
    missing:eligible?['actual-local-contact','separate-organ-space','shared-feedback-limit']:['co-expression-or-mixed-anatomy-reconciliation']};
  }
+ if(P.voidLoad(phenotype))channels.voidLoad={restrictedConduit:'ordinary-external-mana',available:false,
+  isolatedSpatialCompatibility:require('./void-load-constitution').eligible(phenotype),actualAlternateOrgan:null,actualSpatialCapability:null,
+  supportedContext:'earned-local-fold-with-witnessed-mana-conduit-interference',noReserveConversion:true,noAutomaticSpatialPower:true};
  return {version:2,actorId:phenotype.source.actorId,sourcePhenotypeSeal:phenotype.seal,
   expressedTemplates:expressed,channels,conduits:{
    qi:P.externalConduit(phenotype,'ordinary-external-qi').allowed,
