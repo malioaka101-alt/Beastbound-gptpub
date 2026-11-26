@@ -370,7 +370,7 @@ function perceptionComposition(q,history,learned){
  return {mode:request.mode,sourceSeal:request.sourceSeal,properties:law.properties};
 }
 function perceptionSpec(p,rank,composition=null,learning=0){
- const Sense=require('./first-stage-senses'),own=Sense.ownSoulPerceptionSpec(p.mechanicalFoundation.baselineAttributes.wis,rank,true),
+ const Sense=require('./first-stage-senses'),own=Sense.ownSoulPerceptionSpec(p.mechanicalFoundation.baselineAttributes.wis,rank,true,p.mechanicalFoundation.congenitalPhenotype),
   law=composition?Sense.soulPrecisionComposition(composition.properties):null;
  return {dc:composition?.mode==='develop'?Math.max(own.dc,law.baseDC):own.dc,
   modifier:own.modifier+(composition?.mode==='use'?law.modifierDelta:0)+learning,reserve:own.reserveCost+(law?.extraEnergy??0),stamina:law?.extraStamina??0,minutes:own.minutes};
@@ -437,7 +437,7 @@ function applicationPlan(s,p,state,q,history){
    d.noOtherIdentityAccess!==true||d.noExternalSoulPower!==true||
    !int(q.candidateSkillRank,0,100))return null;
  }
- const sp=A.applicationSpec(kind,q.plannedMinutes,q.radius,p.mechanicalFoundation.baselineAttributes.wis,q.candidateSkillRank??0);
+ const sp=A.applicationSpec(kind,q.plannedMinutes,q.radius,p.mechanicalFoundation.baselineAttributes.wis,q.candidateSkillRank??0,s.mechanicsVersion===2?p.mechanicalFoundation.congenitalPhenotype:null);
  if(q.masteryProtocol!==undefined){
   if(s.mechanicsVersion!==2||kind!=='pulse'||![1,2,3].includes(q.masteryProtocol)||q.masteryProtocol===3&&ApplicationMastery.protocol(q.witness)!==3)return null;
   if(ApplicationMastery.variation(q,'soul')===false)return null;
@@ -981,7 +981,7 @@ function soulApplicationReadiness(p,state,profiles,c){
  return profiles.map(v=>({scope:structuredClone(v.scope),historicalMastery:v.degree,currentControl:v.currentlyApplicable,
   sameLocalSite:v.scope.site===c.site,physicalReady:c.physicalReady,present:c.present,personalDayAvailable:c.personalDayAvailable,
   safeNow:c.safeNow,requiresFreshWitness:true,requiresIndependentDecision:true,
-  testedEnvelopes:v.tested.map(x=>{const sp=A.applicationSpec('pulse',x.minutes,x.radius,p.mechanicalFoundation.baselineAttributes.wis,c.rank);
+  testedEnvelopes:v.tested.map(x=>{const sp=A.applicationSpec('pulse',x.minutes,x.radius,p.mechanicalFoundation.baselineAttributes.wis,c.rank,p.mechanicalFoundation.congenitalPhenotype);
    return {radius:x.radius,minutes:x.minutes,...(x.variation?{variation:x.variation}:{}),reserveRequired:sp.reserve,staminaRequired:sp.stamina,
     affordable:c.stamina!==null&&c.energy>=sp.reserve&&c.stamina>=sp.stamina,withinCurrentDay:c.minute%1440+x.minutes<=1440};}),
   noOtherIdentityAccess:true,noSuccessGuaranteed:true}));
