@@ -49,6 +49,12 @@ function readPlayer(s){
    actualForce:null,actualBoneInjuryTolerance:null,noAutomaticRefillOrPassiveForceGrant:true,
    missing:eligible?['actual-local-skeletal-support','actual-compatible-load','general-metabolic-budget']:['mixed-anatomy-reconciliation']};
  }
+ if(expressed.includes('lantern-blood')){
+  const L=require('./lantern-blood'),eligible=L.eligible(phenotype);
+  channels.luminous={isolatedSupportedAnatomy:eligible,substrate:eligible?require('./candidate-metabolic-work').read(s):null,
+   actualOngoingEmission:false,actualDetection:null,privateVisibilityNotInferred:true,
+   missing:eligible?['actual-local-light-path','actual-paid-emission-interval']:['mixed-anatomy-reconciliation']};
+ }
  return {version:2,actorId:phenotype.source.actorId,sourcePhenotypeSeal:phenotype.seal,
   expressedTemplates:expressed,channels,conduits:{
    qi:P.externalConduit(phenotype,'ordinary-external-qi').allowed,
