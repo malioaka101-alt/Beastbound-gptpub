@@ -107,6 +107,14 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
  function reject(z,args,pattern){const before=JSON.stringify(z);A.throws(()=>Control.work(z,args),pattern);A.equal(JSON.stringify(z),before);}
  const fresh=structuredClone(s);reject(fresh,witness(fresh,'draw'),/earlier Hollow-Crown coupling/);
  const unsupported=structuredClone(s);reject(unsupported,witness(unsupported,'calibrate',{measuredCouplingLimit:99}),/measured safe limit/);
+ // A failed original control check is not an earned coupling, even when
+ // the site and observation were otherwise genuine.
+ const failed=structuredClone(s);failed.player.attributes.int=1;failed.player.skills.arcana.rank=0;
+ let low;for(let i=1;i<1000000;i++)if(C.die({rngState:i},20)===1){low=i;break;}A.ok(low);
+ failed.rngState=low;const failedCal=Control.work(failed,witness(failed,'calibrate'));
+ A.equal(failedCal.check.success,false);A.equal(failedCal.hollowCrown.couplingDemonstrated,false);
+ A.equal(Stock.current(failed).remaining,3);
+ reject(failed,witness(failed,'draw'),/earlier Hollow-Crown coupling|safe canonical body/);
  const args=witness(s,'calibrate'),mana=s.player.mana,sta=s.player.stamina;s.rngState=high;
  const rng={rngState:high};C.die(rng,20);
  const cal=Control.work(s,args);
@@ -125,6 +133,8 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
  A.throws(()=>P.permanent(corrupt),/control source|Hollow-Crown/);
  const orphan=structuredClone(s);orphan.table.arcaneArchitecture.candidateStructuralControl.pop();
  A.throws(()=>P.permanent(orphan),/no actual control action/);
+ const removed=structuredClone(s);delete removed.table.arcaneArchitecture.candidateStructuralControl;
+ A.throws(()=>P.permanent(removed),/no actual control action/);
  const forged=structuredClone(s);reject(forged,witness(forged,'draw',{measuredCouplingLimit:3}),/cannot set its own/);
  // The same genuine learned interface cannot draw after expiry.
  const expired=structuredClone(s);E.advance(expired,31);
@@ -133,6 +143,16 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
  A.equal(Stock.current(s).remaining,1);
  const final=Control.work(s,witness(s,'draw'));A.equal(final.hollowCrown.ambientManaSpent,1);
  A.equal(Stock.current(s).remaining,0);A.equal(s.world.minutes,start+60);
+ A.deepEqual(P.permanent(JSON.parse(JSON.stringify(s))),P.permanent(s));
+ // A fresh observation of the same physically drained network does not
+ // refill it. The same actual learned interface can only use personal Mana.
+ E.advance(s,1);const originalWindow=s.table[Stock.KEY][0].source.witness.details;
+ C.event(s,'story',observation,{...originalWindow,availableAmbientMana:0,validThroughMinute:s.world.minutes+15});
+ const empty=Stock.observe(s,{witnessIndex:s.log.length-1}).source.window;
+ const drainedBefore=s.player.mana;s.rngState=high;
+ const drained=Control.work(s,witness(s,'draw',{windowSeal:empty.seal}));
+ A.equal(drained.hollowCrown.ambientManaSpent,0);A.equal(drained.hollowCrown.personalManaSpent,drained.manaSpent);
+ A.equal(s.player.mana,drainedBefore-drained.manaSpent);A.equal(Stock.current(s).remaining,0);
  A.deepEqual(P.permanent(JSON.parse(JSON.stringify(s))),P.permanent(s));
  console.log('P7 Hollow-Crown original paid coupling control and direct joint stock expenditure PASS');
 }
