@@ -37,6 +37,8 @@ on:
       - tests/rework-189-p7-twin-current.test.js
       - tests/rework-189-p7-tidal-marrow.test.js
       - tests/rework-189-p7-lantern-blood.test.js
+      - tests/rework-189-p7-hollow-scale.test.js
+      - rules/hollow-scale-membrane.js
       - rules/lantern-blood.js
       - rules/scene-check.js
       - rules/tidal-marrow.js
@@ -180,6 +182,7 @@ jobs:
           node tests/rework-189-p7-twin-current.test.js
           node tests/rework-189-p7-tidal-marrow.test.js
           node tests/rework-189-p7-lantern-blood.test.js
+          node tests/rework-189-p7-hollow-scale.test.js
           node tests/earned-pair-synchronisation.test.js
           node tests/rework-189-p7-constitutional-functions.test.js
           node tests/rework-189-p7-deep-basin-calibration.test.js
