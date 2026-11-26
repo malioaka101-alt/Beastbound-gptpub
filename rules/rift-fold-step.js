@@ -131,6 +131,8 @@ function verify(s){
   const control=a.masteryProtocol?masteryFor(masteryRows,a,r.anchorProofHash):undefined;
   const reference=referenceFor(s,masteryRows,a,r.anchorProofHash);
   if(reference===false||JSON.stringify(reference)!==JSON.stringify(a.referenceResolution)||JSON.stringify(control)!==JSON.stringify(a.masteryControl))return false;
+  let voidAdjustment;try{voidAdjustment=require('./void-load-constitution').adjustment(require('./congenital-phenotype').playerProfile(s),e,a.minute,s.player.capabilityProfile?.grouped?.source?.actorId);}catch{return false;}
+  if(d.voidLoadInterference!==undefined&&(s.mechanicsVersion!==2||a.voidLoadAdjustment!==voidAdjustment)||d.voidLoadInterference===undefined&&a.voidLoadAdjustment!==undefined)return false;
   if(receipt?.origin!==SOURCE||receipt.seal!==digest(a)||
    a.origin!==SOURCE||a.kind!=='fold'||
    a.location!=='ruins'||a.anchorId!==Anchor.SITE||
@@ -164,7 +166,7 @@ function verify(s){
    ![0,3,6].includes(a.riskAdjustment)||
    !integer(a.sourceInt,1,30)||
    !integer(a.sourceArcana,0,5)||
-   a.modifier!==Math.floor((a.sourceInt-10)/2)+2*a.sourceArcana||
+   a.modifier!==Math.floor((a.sourceInt-10)/2)+2*a.sourceArcana+voidAdjustment||
    !verifyCheck(a)||
    a.success!==a.check.success||
    (a.stepBefore!==step&&!(
@@ -273,7 +275,9 @@ function fold(s,p={}){
   throw Error('An actual human Stamina pool must support the measured local displacement');
  const sourceInt=C.int(s.player.attributes.int,'earned Int',1,30),
   sourceArcana=C.int(s.player.skills.arcana.rank,'earned Arcana skill',0,5),
-  modifier=Math.floor((sourceInt-10)/2)+2*sourceArcana;
+  voidAdjustment=require('./void-load-constitution').adjustment(require('./congenital-phenotype').playerProfile(s),witness,s.world.minutes,s.player.capabilityProfile?.grouped?.source?.actorId),
+  modifier=Math.floor((sourceInt-10)/2)+2*sourceArcana+voidAdjustment;
+ if(d.voidLoadInterference!==undefined&&s.mechanicsVersion!==2)throw Error('Prospective spatial conduit witness requires an isolated candidate');
  const segmentId=d.segmentId||null;
  const weave=segmentId?
   (s.mechanicsVersion===2?require('./rift-boundary-weaving').scopedSupport(s,segmentId,s.world.minutes,5,risk.dcRisk):require('./rift-boundary-weaving').support(s,segmentId)):
@@ -312,7 +316,7 @@ function fold(s,p={}){
   riskSourceHash:risk.identity,segmentId,
   weaveMitigation:weave.mitigation,weaveReceiptSeal:weave.sourceSeal,...(candidate?{weaveEnvelopeProtocol:1,domainEnvelopeProtocol:1}:{}),
   domainMitigation:domain.mitigation,domainReceiptSeal:domain.sourceSeal,
-  sourceInt,sourceArcana,modifier,
+  sourceInt,sourceArcana,modifier,...(d.voidLoadInterference!==undefined?{voidLoadAdjustment:voidAdjustment}:{}),
   stepBefore:prev,stepAfter:s.player.rift.step,
   strainBefore:strain,strainAdded:added,
   strainAfter:Math.min(100,strain+added),wounded:added>0,
