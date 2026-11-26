@@ -74,6 +74,7 @@ function attempt(interference,seed,pattern){
   s.rngState=seed;const result=Sync.train(s,{beastId:id,witnessIndex:ix,focus});
   const row=r.syncPractice.history.findLast(x=>x.source.kind==='exercise');
   A.equal(Sync.verify(s,b,r),true);
+  A.equal(s.table.combatants.player.stamina,s.player.stamina);
   if(result.beastDeclined){A.equal(result.noRoll,true);A.equal(result.beastEnergySpent,0);A.equal(row.source.mirrorThread,undefined);continue;}
   return {result,row};
  }
@@ -84,6 +85,25 @@ rest(8);let ix=opportunity('matched-pattern'),snapshot=JSON.stringify(s);
 A.throws(()=>Sync.train(s,{beastId:id,witnessIndex:ix}),/earlier successful same-scope contact/);A.equal(JSON.stringify(s),snapshot);
 s.player.attributes.dex=30;s.player.skills.beastcraft.rank=5;
 const baseline=attempt('baseline',high);A.equal(baseline.result.check.success,true);A.equal(baseline.row.source.mirrorThread.modifier,0);
+// Controlled independent-receipt boundary: the real NPC owner must
+// still validate the original participants, contract and independent choices.
+{
+ const minute=s.world.minutes,threadSeal=Thread.nativePrefix(s).seal,pairSeal='a'.repeat(64),contractReceipt='b'.repeat(64);
+ function input(at,interference,priorRows=[],extra={}){
+  const w=structuredClone(baseline.row.source.witness);
+  w.day=require('../engine').day({world:{minutes:at}});w.time=require('../engine').clock({world:{minutes:at}});
+  w.details.mirrorThread.interference=interference;
+  return {phenotype:p,witness:w,minute:at,target:3,beastId:id,threadSeal,priorRows,pairSeal,contractReceipt,...extra};
+ }
+ const m=Mirror.prepare(input(minute,'baseline')),q={approach:'sync',minute,law:{minutes:40},mirrorThread:m,humanChoice:{accepted:true},beastChoice:{outcome:'accepted'},check:{success:true}},row={source:q,seal:hash(q)};
+ A.equal(Mirror.prepare(input(minute+40,'matched-pattern',[row])).priorSeal,row.seal);
+ A.throws(()=>Mirror.prepare(input(minute+39,'matched-pattern',[row])),/earlier successful/);
+ A.throws(()=>Mirror.prepare(input(minute+40,'matched-pattern',[row],{contractReceipt:'c'.repeat(64)})),/earlier successful/);
+ const refused={...q,beastChoice:{outcome:'declined'},check:null};
+ A.throws(()=>Mirror.prepare(input(minute+40,'matched-pattern',[{source:refused,seal:hash(refused)}])),/earlier successful/);
+ A.throws(()=>Mirror.prepare(input(minute,'baseline',[],{threadSeal:null})),/actual supported/);
+}
+
 s.player.attributes.dex=8;s.player.skills.beastcraft.rank=0;
 const matched=attempt('matched-pattern',low),q=matched.row.source;
 A.equal(q.mirrorThread.priorSeal,baseline.row.seal);A.equal(q.mirrorThread.modifier,2);A.equal(matched.result.check.success,false);
