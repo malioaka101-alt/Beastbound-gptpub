@@ -193,6 +193,68 @@ const tamper=structuredClone(s),tr=tamper.table.realm.emergentPeople.natal.gesta
 tr.source.material.quantity=1;const {hash:oldSeal,...mb}=tr.source.material;tr.source.material.hash=hash(mb);tr.seal=hash(tr.source);
 A.equal(Natal.verify(tamper),false);
 console.log('P7 actual original child provision PASS: real voluntary gift, single custody choice, accepted expenditure and refusal, no forced ingestion, same-day duplicate guard and cross-owner replay.');
+// A finite original witnessed local care base enables a real offscreen
+// allocation on the existing chronological sixday, without a story event.
+// The initial arrangement and food compatibility are controlled GM facts.
+const World=require('../rules/world');
+const arrangement={childId:out.childId,caregiverId:other.actorId,
+ throughMinute:s.world.minutes+24*1440,
+ actualCareBase:'An established sheltered local preparation and support base serves this particular child.',
+ actualChildSupportContinuity:'The original child has a supported local care base for the explicitly bounded interval.',
+ caregiverVoluntaryDecision:'The adult voluntarily agrees to consider provision for the child at this local base.',
+ childAssentOrAgeAppropriateSupport:'The child agrees to the supported local arrangements in an age-appropriate manner.'};
+const tooLong=event(Natal.DEPENDENCY,{...arrangement,throughMinute:s.world.minutes+31*1440});
+reject(()=>Natal.recordArrangement(s,tooLong),/bounded child support/);
+const agreed=Natal.recordArrangement(s,event(Natal.DEPENDENCY,arrangement));
+A.equal(Natal.privateChild(s,out.childId).dependency.activeSupportArrangement.seal,agreed.arrangementSeal);
+reject(()=>Natal.recordArrangement(s,eventPlaceholder()),/nonoverlapping/);
+function eventPlaceholder(){return {witnessIndex:s.log.length-1};}
+const begin=s.world.minutes,startDay=day();
+const tick=World.calendarTicks(startDay,12,w.calendarAnchor||null).sixdays[0];
+A.ok(tick>startDay);
+const nextRng=x=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)||0x45aef127;};
+let stockSeed;
+for(let i=1;i<10000;i++){
+ const seed=(Math.imul(i,2654435761)>>>0)||1,first=nextRng(seed),second=nextRng(first);
+ if(first/4294967296>=.7&&second/4294967296<.65){stockSeed=seed;break;}
+}
+A.ok(stockSeed);account.rngState=stockSeed;
+// Controlled initial ordinary fatigue ensures this adult rests rather than
+// taking a risky work action on the next original sixday; no forced care.
+other.fatigue=80;
+const beforeIndependent=account.childProvisionReceipts.length;
+World.advance(s,tick-startDay);
+A.equal(s.world.minutes,begin+(tick-startDay)*1440);
+const offscreen=Natal.privateChild(s,out.childId).dependency.originalSixdayProvisions;
+A.equal(offscreen.length,1);A.equal(offscreen[0].day,tick);
+A.equal(offscreen[0].provided,true);A.equal(offscreen[0].rationsSpent,1);
+account=w.materialCustody.accounts[other.actorId];
+A.equal(account.childProvisionReceipts.length,beforeIndependent+1);
+const last=account.childProvisionReceipts.at(-1);
+A.equal(last.remainingOwned,last.heldBefore-1);
+A.equal(account.held.clean_rations??0,last.remainingOwned);
+A.equal(s.log.some(e=>e.details?.origin===Natal.OFFSCREEN),false);
+A.equal(Natal.privateChild(s,out.childId).development.currentCareAndHealth,null);
+A.equal(Natal.privateChild(s,out.childId).development.currentLocation,null);
+A.equal(Natal.verify(JSON.parse(JSON.stringify(s))),true);
+const fakeTick=structuredClone(s),ar=fakeTick.table.realm.emergentPeople.natal.gestations[g.gestationSeal].dependency.at(-1);
+ar.source.day++;ar.seal=hash(ar.source);A.equal(Natal.verify(fakeTick),false);
+const noCalendar=structuredClone(s);noCalendar.table.calendar.sixdays=noCalendar.table.calendar.sixdays.filter(x=>x!==tick);
+A.equal(Natal.verify(noCalendar),false);
+const noArrangement=structuredClone(s);delete noArrangement.table.realm.emergentPeople.natal.gestations[g.gestationSeal].dependency;
+A.equal(Natal.verify(noArrangement),false);
+const copyAtTick=structuredClone(s);copyAtTick.world.minutes=tick*1440;
+const same=JSON.stringify(copyAtTick);
+A.deepEqual(Natal.sixdayCare(copyAtTick,tick),{considered:0,provided:0,privateToGM:true,noIngestionOrHealthInferred:true});
+A.equal(JSON.stringify(copyAtTick),same);
+const ended=Natal.endArrangement(s,event(Natal.WITHDRAW,{childId:out.childId,caregiverId:other.actorId,
+ arrangementSeal:agreed.arrangementSeal,actualEndEvidence:'The original voluntary support arrangement actually ends at this witnessed local meeting.'}));
+A.equal(ended.recorded,true);A.equal(Natal.privateChild(s,out.childId).dependency.activeSupportArrangement,null);
+const nextDay=World.calendarTicks(day(),12,w.calendarAnchor||null).sixdays[0];
+World.advance(s,nextDay-day());
+A.equal(Natal.privateChild(s,out.childId).dependency.originalSixdayProvisions.length,1);
+A.equal(Natal.verify(s),true);
+console.log('P7 original chronological sixday care PASS: finite voluntary support base, actual independent presence and ration ownership, no synthetic witness, one real allocation, duplicate replay and withdrawal.');
 E.advance(s,15*365*1440);
 const mature=Natal.privateChild(s,out.childId);
 A.equal(mature.development.age.ageYears,18);
