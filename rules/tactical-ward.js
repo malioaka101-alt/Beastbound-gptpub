@@ -35,7 +35,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  if(profile&&!variation&&(profile.manaCost!==2||profile.castingDC!==12||profile.wardSteps!==3||
    profile.wardMagnitude!==0||!prose(profile.source)))
    throw Error('Original learned Ward structure changed');
- const payment=cast?require('./arcane-hollow-crown').tacticalPayment(s,d,intent,index,profile.manaCost,recordedFunding):null;
+ const payment=cast&&d.hollowCrown!==undefined?require('./arcane-hollow-crown').tacticalPayment(s,d,intent,index,profile.manaCost,recordedFunding):null;
  const Native=require('./tactical-native-visibility'),native=Native.preflight(s,decision,d);
  const plan=native.chosen?native.action:decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';

@@ -1757,3 +1757,5 @@ Tactical review: historical calibration selection now excludes later calibration
 
 
 Exact cb92c3c3 cross 45807882299 and 1429c4f5 cross 45807778481 both fail before tactical casting at original wilderness sleep guard (no shelter ID). Earlier c2c21b0d Meridian 45807586671 and cross 45807586715 PASS. Repair fixture by real settlement rest before forest journey and original return journey/rest/revisit after local calibration; no bypass of wilderness shelter or finite stock. Combined runtime pending.
+
+Exact 8a44140a cross 45809207618 failed before tactical action at the existing safe-settlement wait guard. Correct disposable future variation to actual settlement waits before journey and observation, not wilderness ordinary-life timeskip. Add actual original formed-architecture one-Mana economy composition (paid practical development), zero-cost original setback, plus actual obstacle contact followed by existing Spark material-surface cast with unchanged measured barrier. Avoid loading ambient owner on ordinary nonambient casts (including existing isolated material-owner test stubs). Full source-born test runtime pending.

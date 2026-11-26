@@ -54,7 +54,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   bContext=D.forActor(d,'opponent'),
   coverBonus=require('./tactical-cover').bonus(s),
   beastDC=D.derive(Math.min(100,p.defense+coverBonus),bContext).dc;
- const payment=id==='arcane_spark'?require('./arcane-hollow-crown').tacticalPayment(s,d,intent,index,ability.manaCost,recordedFunding):null;
+ const payment=id==='arcane_spark'&&d.hollowCrown!==undefined?require('./arcane-hollow-crown').tacticalPayment(s,d,intent,index,ability.manaCost,recordedFunding):null;
  const beforeMana=s.player.mana,beforeQi=s.player.qi,rngBefore=s.rngState;
  p.stamina-=playerCost;b.stamina-=bc;
  // An already committed local animal contact is checked first; a later
@@ -240,7 +240,7 @@ function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physic
   Q.validate(physical.modelledBaseline.speed)<500n||
   Q.validate(physical.modelledBaseline.acceleration)<250n)
   throw Error('Actual independent beast physical response to the material technique cannot be supported');
- const payment=spark?require('./arcane-hollow-crown').tacticalPayment(s,d,intent,index,ability.manaCost,recordedFunding):null;
+ const payment=spark&&d.hollowCrown!==undefined?require('./arcane-hollow-crown').tacticalPayment(s,d,intent,index,ability.manaCost,recordedFunding):null;
  const D=require('./situational-difficulty'),
   dc=D.derive(p.defense,D.forActor(d,'opponent')).dc,
   rng=s.rngState,oldMana=s.player.mana,oldQi=s.player.qi;

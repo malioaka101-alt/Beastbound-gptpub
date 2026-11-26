@@ -200,6 +200,15 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
   {
    const Places=require('../world/lived-places'),World=require('../rules/world'),Encounter=require('../rules/encounter'),Actions=require('../rules/tactical-actions'),Q=require('../rules/typed-quantity'),Agency=require('../rules/combat-agency'),Provenance=require('../rules/combat-provenance'),Request=require('../rules/tactical-request');
    const field=structuredClone(z);
+   // A personally invented one-Mana formula, using the same original
+   // development owner and actual harmless practical test in settlement.
+   U.sleep(field,{hours:8});
+   const economy=Design.draft(field,{...proposal,title:'Crown economy formula'});
+   const ea=modification(field,economy,formation.sourceSeal,win);
+   delete field.log[ea.witnessIndex].details.hollowCrown;
+   field.rngState=high;A.equal(Design.developPersonal(field,ea).developed,true);
+   const eco=Design.earnedPersonal(field,economy.id);
+   A.equal(eco.candidateVariation.law.formula.mana,1);
    U.sleep(field,{hours:8});
    A.equal(Places.travel(field,{destinationId:'forest',minutes:75,journey:observation,uncontested:true}).arrived,true);
    function forestWindow(t){
@@ -211,16 +220,15 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
    A.equal(Control.work(field,witness(field,'calibrate',{windowSeal:firstWin.seal})).check.success,true);
    A.equal(Places.travel(field,{destinationId:'crossing',minutes:75,journey:observation,uncontested:true}).arrived,true);
    U.sleep(field,{hours:8});
-   A.equal(Places.travel(field,{destinationId:'forest',minutes:75,journey:observation,uncontested:true}).arrived,true);
-   const current=forestWindow(field);
-   let ready,preOpening;
+   let current,ready,preOpening,far,farWindow;
    // Separate disposable candidate futures, not rerolls of a live event.
-   for(let seed=1;seed<=256&&!ready;seed++){
+   for(let seed=1;seed<=256&&(!ready||!far);seed++){
     const q=structuredClone(field);q.rngState=(seed*2654435761)>>>0;
     if(seed%17)require('../rules/time-passage').wait(q,{minutes:seed%17});
-    const old=q.world.minutes;if(!E.exploreIsolatedCandidate(q).ok)continue;
+    A.equal(Places.travel(q,{destinationId:'forest',minutes:75,journey:observation,uncontested:true}).arrived,true);
+    const winAtSite=forestWindow(q),old=q.world.minutes;if(!E.exploreIsolatedCandidate(q).ok)continue;
     World.finalizeTime(q,old);U.sync(q,{source:'legacy'});
-    if(q.encounter.distanceMetres!==2||E.SPECIES[q.beasts[q.encounter.beastId].species].intelligence==='sapient')continue;
+    if((q.encounter.distanceMetres!==2&&q.encounter.distanceMetres<5)||E.SPECIES[q.beasts[q.encounter.beastId].species].intelligence==='sapient')continue;
     const animal=q.beasts[q.encounter.beastId],id=animal.id;animal.sapience=1;
     animal.combatAssessment={beastId:id,species:animal.species,evolutionStage:animal.evolutionStage,sapience:1,worldMinute:q.world.minutes,
      source:observation,stats:{toughness:5,defense:12,stamina:8,vigor:1,will:1,offM:0,durM:0,sapience:1,attack:2,damage:4,boxes:[3,2,1]},
@@ -228,14 +236,17 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
     // Controlled pre-opening reserve: insufficient alone, sufficient with
     // the demonstrated one-Mana interface. No temporary reserve credit.
     q.player.mana=1;q.rngState=high;
-    const before=structuredClone(q);Provenance.begin(q,{beastId:id});if(Agency.choose(q).plan==='hold'){ready=q;preOpening=before;}
+    const before=structuredClone(q);Provenance.begin(q,{beastId:id});if(Agency.choose(q).plan==='hold'){
+     if(!ready&&before.encounter.distanceMetres===2){ready=q;preOpening=before;current=winAtSite;}
+     if(!far&&before.encounter.distanceMetres>=5){far=q;farWindow=winAtSite;}
+    }
    }
    A.ok(ready,'Actual source-generated local noncolliding wild encounter required');
    const contact={force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
     individualActionCalibration:observation,contactSurfaceObservation:observation,noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,
     targetTissue:{contactRegion:observation,localCalibration:observation,lightWoundReference:Q.make('impact-work','20000')}};
-   function action(t,intent,ambient=true){
-    const v=Encounter.sceneStatus(t).tactical,o=t.battle.tacticalOpening.source,ward=intent.startsWith('ward_')||intent==='cast_ward',spark=intent==='cast_spark',cast=ward||spark;
+   function action(t,intent,ambient=true,window=current){
+    const v=Encounter.sceneStatus(t).tactical,o=t.battle.tacticalOpening.source,ward=intent.startsWith('ward_')||intent==='cast_ward',spark=['cast_spark','cast_spark_surface'].includes(intent),cast=ward||spark;
     C.event(t,'story',observation,{origin:Actions.WITNESS,actorId:o.actorId,beastId:o.beastId,location:t.world.location,openingSeal:t.battle.tacticalOpening.seal,index:v.actionPosition.steps+1,
      elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(t),
      currentBodyAndLaneObservation:observation,exitBoundaryObservation:observation,restToRestClearLongitudinalLanes:true,supportForBoundedLocalContactWithoutCentreImpulse:true,
@@ -243,7 +254,7 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
      playerForwardExtent:Q.make('distance','500'),beastForwardExtent:Q.make('distance','750'),disengagementSeparation:Q.make('distance','3000'),beastAction:contact,
      ...(spark?{verifiedTechniqueId:'arcane_spark',currentLearnedTechniqueLineObservation:observation,actualLocalTargetAndResistanceObservation:observation,clearSupportedLocalTechniqueLine:true,noInventedLongRangeOrDamageConversion:true}:{}),
      ...(ward?{verifiedTechniqueId:'arcane_ward',currentWardAndContactObservation:observation,noOtherActivePowerOrArmour:true}:{}),
-     ...(ambient&&['cast_spark','cast_ward'].includes(intent)?{hollowCrown:{mode:'draw',windowSeal:current.seal,actualInterfaceResponse:observation,actualSafeWithdrawal:observation,noAmbientStorage:true}}:{})});
+     ...(ambient&&['cast_spark','cast_spark_surface','cast_ward'].includes(intent)?{hollowCrown:{mode:'draw',windowSeal:window.seal,actualInterfaceResponse:observation,actualSafeWithdrawal:observation,noAmbientStorage:true}}:{})});
     return {intent,witnessIndex:t.log.length-1};
    }
    const spark=structuredClone(ready),args=action(spark,'cast_spark'),plain=structuredClone(ready),plainArgs=action(plain,'cast_spark',false),frozenPlain=JSON.stringify(plain);
@@ -270,6 +281,39 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
    A.equal(setback.learnedTechnique.resourceSpent,1);A.equal(setback.hollowCrown.personalManaSpent,0);
    A.equal(setback.hollowCrown.ambientManaSpent,1);A.equal(failed.player.mana,1);A.equal(Stock.current(failed).remaining,5);
    A.deepEqual(P.permanent(JSON.parse(JSON.stringify(failed))),P.permanent(failed));
+   // The actual existing economy formula can fail with zero cost. Its
+   // full-cost preflight is still required and no reserve is minted.
+   const zero=structuredClone(preOpening);zero.player.attributes.int=10;zero.player.skills.arcana.rank=0;
+   zero.player.mana=0;zero.rngState=setbackSeed;Provenance.begin(zero,{beastId:zero.encounter.beastId});
+   const za=action(zero,'cast_spark');zero.log[za.witnessIndex].details.personalVariation={designId:economy.id,sourceSeal:eco.candidateVariation.sourceSeal,actualModifiedDeliveryObservation:observation};
+   const zr=Encounter.exchange(zero,za);
+   A.equal(zr.playerCheck.roll,10);A.equal(zr.learnedTechnique.fizzle,'setback');
+   A.equal(zr.learnedTechnique.resourceSpent,0);A.equal(zr.hollowCrown.ambientManaSpent,0);
+   A.equal(zero.player.mana,0);A.equal(Stock.current(zero).remaining,6);
+   A.equal(Encounter.sceneStatus(JSON.parse(JSON.stringify(zero))).tactical.elapsed.value,'4000000');
+   // Actual original obstacle contact establishes the physical material,
+   // before a later original Spark application can address that surface.
+   A.ok(far,'Actual separated independent animal encounter required');
+   const Material=require('../rules/tactical-material-response'),Super=require('../rules/tactical-supernatural'),
+    material={origin:Material.ORIGIN,site:'forest',observedAtMinute:far.world.minutes,materialSourceId:'crown_copperwood_face',
+     currentSurfaceMaterialObservation:observation,fractureCalibrationObservation:observation,actualIndependentSecondaryStop:true,noOtherBodiesOrFragmentsHit:true,
+     primaryWorkCapacity:Q.make('impact-work','50000'),secondaryWorkCapacity:Q.make('impact-work','50000')};
+   const ma=action(far,'obstructed_advance',false),md=far.log[ma.witnessIndex].details;
+   md.restToRestClearLongitudinalLanes=false;
+   md.obstruction={obstacleObservation:observation,supportAndStopObservation:observation,separateBeastLaneObservation:observation,
+    fixedAnchoredBarrier:true,noReboundOrFurtherBodyMotion:true,noActiveReinforcement:true,fullRemainingBeastLaneClear:true,
+    playerSurfaceTravelToContact:Q.make('distance','500'),contactTime:Q.make('elapsed','2000000'),playerEffectiveMass:Q.make('mass','80000'),
+    absorbedEnergyPermille:{player:0,barrier:1000},playerTissue:{contactRegion:observation,localCalibration:observation,lightWoundReference:Q.make('impact-work','20000')},materialAssessment:material};
+   Encounter.exchange(far,ma);const matBefore=structuredClone(far.battle.tacticalMaterials);
+   const sa=action(far,'cast_spark_surface',true,farWindow),sd=far.log[sa.witnessIndex].details;
+   delete sd.clearSupportedLocalTechniqueLine;
+   sd.materialTechniqueTarget={origin:Super.SURFACE_WITNESS,techniqueId:'arcane_spark',originalMaterialAssessment:material,materialSourceHash:hash(material),
+    targetDistance:Q.make('distance','800'),actuallySameExistingNonlivingFeature:true,currentMaterialAndTechniqueLineObservation:observation,
+    noAutomaticDamageTransferOrFragmentHit:true,noSecondTargetOrReaction:true,sparkLine:{actualUnblockedArcaneLine:true,noMechanicalImpactWorkOrGuaranteedScorch:true}};
+   const sr=Encounter.exchange(far,sa);
+   A.equal(sr.learnedTechnique.resourceSpent,2);A.equal(sr.hollowCrown.ambientManaSpent,1);
+   A.deepEqual(far.battle.tacticalMaterials,matBefore);A.equal(Stock.current(far).remaining,5);
+   A.equal(Encounter.sceneStatus(JSON.parse(JSON.stringify(far))).tactical.elapsed.value,'8000000');
    // Ward retains its original one-minute duration and original cost;
    // after actual release, ordinary physical departure archives the cast.
    const ward=structuredClone(ready),raised=Encounter.exchange(ward,action(ward,'cast_ward'));
