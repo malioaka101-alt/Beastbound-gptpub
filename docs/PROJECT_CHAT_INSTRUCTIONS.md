@@ -112,6 +112,11 @@ When the player writes spoken words for their character, **show those actual wor
 
 ## How to continue foundation development
 
+### Active #189 complexity quarantine — 26 November 2026
+
+Before any development continuation, read [REWORK_189_COMPLEXITY_QUARANTINE.md](REWORK_189_COMPLEXITY_QUARANTINE.md) and [the fast development protocol](REWORK_189_FAST_DEVELOPMENT_PROTOCOL.md). The user explicitly quarantines optional overengineered systems until after #189. Preserve all existing code, records and tests; freeze scoped expansion, not whole runtime owners. Childhood care/dependency micro-simulation is paused; retain birth, heritage, age, upbringing and shared individual development. Do not expand other Q groups unless a demonstrated blocker of the approved roadmap requires a minimal shared-owner fix. Continue required P7/P8, previously approved deferred reworks before P9, final native acceptance and separate migration approval. Research substantial new mechanics first; prefer appropriate abstraction and reuse over scenario-specific implementations. No new quarantine cleanup phase during #189; no live changes. This development-only direction does not alter gameplay.
+
+
 **Development mode is separate from playing a turn.** Read [the original-depth checklist](MASTER_PROMPT_DEPTH_CHECKLIST.md), [the system-connection audit](SYSTEM_CONNECTION_AUDIT.md), [the narrative/mechanics boundary](GM_NARRATIVE_AND_ENGINE_BOUNDARY.md) and the existing implementation **before** proposing code.
 
 1. **Audit first**: identify the actual existing module, canonical state owner, tests and one demonstrated missing **shared** capability. Do not replace generality with a growing list of hardcoded illustrative items, rituals, careers, merchants or organisations.
