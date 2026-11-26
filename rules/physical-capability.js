@@ -119,7 +119,15 @@ function readPlayer(s){
  const ceiling=envelope(Object.values(contributions).map(x=>x.relativePermille));
  const blockers=[];
  if(systems.length>1)blockers.push('overlapping-structures-require-compatibility');
- if(phenotype.loci.some(x=>x.expression==='expressed'))blockers.push('congenital-anatomy-requires-coupling');
+ // The isolated VIII return fibres supplement local Qi routing only.
+ // They neither replace the ordinary musculoskeletal interface nor
+ // multiply any passive reference. Reconcile only the exact verified
+ // phenotype with an ordinary body or its sole earned Meridian owner;
+ // keep every mixed constitution/discipline/form blocker intact.
+ const isolatedReturns=s.campaign?.constitutionCatalogueVersion===8&&
+  require('./meridian-thousand-current').anatomyMode(phenotype)==='isolated'&&
+  systems.every(k=>k==='meridian');
+ if(phenotype.loci.some(x=>x.expression==='expressed')&&!isolatedReturns)blockers.push('congenital-anatomy-requires-coupling');
  if((p.origin?.phase??0)>0||p.origin?.stableTraits?.length||p.origin?.candidate)blockers.push('origin-structures-require-coupling');
  if((p.humanEvolution?.stage??0)>0||p.humanEvolution?.traits?.length)blockers.push('evolved-form-requires-source-reconciliation');
  if(p.partnerIds?.some(id=>(s.beasts?.[id]?.syncStage??0)>=9))blockers.push('joint-evolution-requires-source-reconciliation');
@@ -178,7 +186,9 @@ function readPlayer(s){
   verifiedFunctionalEvidence:{...(forceEvidence?{force:forceEvidence}:{}),...(movementEvidence?{movement:movementEvidence}:{})},
   boundedForceReadiness:boundedForceReadiness(s,c,p,forceEvidence),
   boundedMovementReadiness:boundedMovementReadiness(s,c,p,movementEvidence),
-  congenital,mundaneExperience,remainingEnduranceReference,notAnActualSustainableDuration:true,
+  congenital,...(isolatedReturns?{constitutionalPhysicalCompatibility:{phenotypeSeal:phenotype.seal,
+   mode:'isolated-local-qi-returns',noAdditionalPassivePhysicalMultiplier:true,noUnmappedActiveRouting:true}}:{}),
+  mundaneExperience,remainingEnduranceReference,notAnActualSustainableDuration:true,
   absoluteMeasurements:null,operationalCapabilities:null,operationalBlockers,
   noResourceOrWoundMutation:true,noUniversalStageOrAptitudeMultiplier:true};
 }

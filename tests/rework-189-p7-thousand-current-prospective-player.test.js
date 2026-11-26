@@ -21,6 +21,14 @@ const s=N.createIsolatedCandidate(opts).state,origin=s.player.capabilityProfile.
 A.equal(origin.latentVariant.templateId,'thousand-current-meridian');
 A.equal(phen.loci.find(x=>x.templateId==='thousand-current-meridian').expression,'expressed');
 A.equal(s.player.meridian.stage,0);A.equal(s.player.meridian.gates.length,0);A.equal(s.player.qi,14);A.equal(s.player.maxQi,14);
+{
+ const Physical=require('../rules/physical-capability'),view=Physical.readPlayer(s);
+ A.deepEqual(view.unresolvedCompatibility,[]);
+ A.equal(view.constitutionalPhysicalCompatibility.phenotypeSeal,phen.seal);
+ A.equal(view.constitutionalPhysicalCompatibility.noAdditionalPassivePhysicalMultiplier,true);
+ A.deepEqual(view.modelledIntrinsic,view.modelledBaseline);
+ A.equal(view.operationalCapabilities,null);
+}
 
 // Genuine source-derived independent adult founder. Select a rare test
 // identity by a bounded deterministic hash search, not by editing the
@@ -276,6 +284,11 @@ A.throws(()=>Qi.candidateLearned(badLesson),/constitutional preparation altered/
    stats:{toughness:12,defense:12,stamina:20,vigor:2,will:2,offM:0,durM:0,sapience:1,attack:2,damage:4,boxes:[8,4,2]},
    behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,
     source:'The individually cautious animal may hold or withdraw from the witnessed local contact.'},used:false};
+  const view=require('../rules/physical-capability').readPlayer(x);
+  A.deepEqual(view.unresolvedCompatibility,[]);
+  A.equal(view.constitutionalPhysicalCompatibility.phenotypeSeal,phen.seal);
+  A.deepEqual(view.supportedIntrinsicRelative,Early.permanent(x).relativePermille);
+  A.equal(view.operationalCapabilities,null);
   const probe=structuredClone(x);require('../rules/combat-provenance').begin(probe,{beastId:wild.id});
   if(Agency.choose(probe).plan!=='hold')continue;
   probe.battle.round++;
