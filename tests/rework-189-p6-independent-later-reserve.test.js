@@ -752,6 +752,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
   const recovered=refill(bookDay+1,a.originalArcaneCore.currentMana);
   history.manaRests.push(recovered);a.originalArcaneCore.currentMana=recovered.source.manaAfter;
   const kinFork=structuredClone(state);
+  kinFork.campaign={...kinFork.campaign,constitutionCatalogueVersion:16};
   kinFork.table.realm.emergentHouseholds=kinCustody.emergentHouseholds;
   kinFork.table.realm.emergentPeople.people.person_1.originalMaterialCustody=kinCustody.emergentPeople.people.person_1.originalMaterialCustody;
   const kinGuided=resolveStudy(bookDay+1,'economy',kinFork),kinActor=kinFork.table.realm.emergentPeople.people.person_2;
