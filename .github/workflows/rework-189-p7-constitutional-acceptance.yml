@@ -6,6 +6,7 @@ name: Beastbound P7 Constitutional Acceptance
 # Batch F: native child care, independent developmental evidence, age and private dossier replay; retain all 14 packages.
 # Batch G: real original personal material provision and independent refusal; retain all 14 packages.
 # Batch H: finite voluntary support arrangements and original chronological autonomous sixday provision; retain all 14 packages.
+# Batch I: shared contextual Beast-Origin integration, preserve previous packages.
 on:
   pull_request:
     branches: [main]
@@ -82,6 +83,8 @@ jobs:
             scripts: "rework-189-p7-supreme-calibration"
           - package: witnessed-human-generations
             scripts: "rework-189-p7-human-generations"
+          - package: Origin-context
+            scripts: "rework-189-p7-origin-context beast-origin-integration"
     name: "Constitution ${{ matrix.package }}"
     steps:
       - uses: actions/checkout@v4
