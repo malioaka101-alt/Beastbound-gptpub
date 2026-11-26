@@ -109,7 +109,7 @@ function sourceVerified(s){
    !phrase(a.witness.details?.personalBoundary,24,900)||
    a.sustained!==a.check.success||
    a.sustainedUntil!==(a.sustained?a.minute+a.minutes:null)||
-   a.reserveSpent!==3+Math.ceil(a.radius/3))
+   a.reserveSpent!==applicationSpec('pulse',a.minutes,a.radius,10,0,require('./congenital-phenotype').playerProfile(s)).reserve)
    return false;
   if(a.masteryProtocol!==undefined){
    if(s.mechanicsVersion!==2||!rec.transition||a.formationSeal!==rec.transition.seal||
@@ -117,7 +117,7 @@ function sourceVerified(s){
     a.accepted!==true||a.actualMinutes!==a.minutes||a.plannedMinutes!==a.minutes||a.site!==a.witness.details.location||
     !Proof.eq(a.identityScope,pulseIdentity(rec))||!Proof.int(a.stabilityBefore,1,100)||a.stabilityAfter!==a.stabilityBefore||
     !Proof.int(a.sourceWis,1,30)||!Proof.int(a.sourceRank,0,100)||!Proof.matches(history,a,'soul'))return false;
-   const spec=applicationSpec('pulse',a.minutes,a.radius,a.sourceWis,a.sourceRank);
+   const spec=applicationSpec('pulse',a.minutes,a.radius,a.sourceWis,a.sourceRank,require('./congenital-phenotype').playerProfile(s));
    if(a.staminaSpent!==spec.stamina||!Proof.replay(a,spec.modifier,Proof.dc(spec.dc,a)))return false;
    history.push(row);
   }else if(a.masteryControl!==undefined||a.adaptationResolution!==undefined)return false;
@@ -133,11 +133,11 @@ function ensure(s){
 }
 // Original resource, check and stability arithmetic shared with actual independent
 // practitioners. Individual source evidence and consent remain actor-owned.
-function applicationSpec(kind,minutes,radius,wis,rank){
+function applicationSpec(kind,minutes,radius,wis,rank,phenotype=null){
  const modifier=Math.floor((wis-10)/2)+2*rank;
  if(kind==='healing')return {reserve:2,stamina:1+Math.ceil(minutes/120),dc:16,modifier};
  if(kind==='imprint')return {reserve:2,stamina:2,dc:18,modifier};
- if(kind==='pulse')return {reserve:3+Math.ceil(radius/3),stamina:1+Math.ceil(minutes/20),dc:16+Math.ceil(radius/5),modifier};
+ if(kind==='pulse')return {reserve:3+Math.ceil(radius/3)+require('./congenital-phenotype').soulOutputCost(phenotype,radius),stamina:1+Math.ceil(minutes/20),dc:16+Math.ceil(radius/5),modifier};
  if(kind==='revoke')return {reserve:0,stamina:0,dc:null,modifier};
  throw Error('Unknown original Soul application');
 }
@@ -259,7 +259,7 @@ function pulse(s,p={}){
  const root=s.table.soulArchitecture.ethicalApplications;
  if(root?.pulses?.some(x=>x.source.witnessHash===hash(witness)))
   throw Error('The same original bounded Soul Domain check cannot be repeated');
- const minutes=p.minutes??10,sourceWis=s.player.attributes?.wis??10,sourceRank=s.player.skills?.cultivation?.rank||0,sp=applicationSpec('pulse',minutes,p.radius,sourceWis,sourceRank),
+ const minutes=p.minutes??10,sourceWis=s.player.attributes?.wis??10,sourceRank=s.player.skills?.cultivation?.rank||0,sp=applicationSpec('pulse',minutes,p.radius,sourceWis,sourceRank,require('./congenital-phenotype').playerProfile(s)),
   reserveSpent=sp.reserve,staminaSpent=sp.stamina;
  const candidate=s.mechanicsVersion===2,rec=s.table.soulArchitecture.higher.records[6],start=s.world.minutes;
  const proof=candidate?{accepted:true,actualMinutes:minutes,plannedMinutes:minutes,formationSeal:rec.transition.seal,identityScope:pulseIdentity(rec),site:s.world.location,sourceWis,sourceRank,stabilityBefore:soul.stability,rngBefore:s.rngState}:null;
