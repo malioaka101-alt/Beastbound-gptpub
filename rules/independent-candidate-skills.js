@@ -167,7 +167,7 @@ function verifySources(s,p){
    !require('./independent-original-rift-local-spatial').verify(s,p)||
    !require('./independent-original-rift-realm-walking').verify(s,p)||
    !require('./independent-original-rift-boundary-domain').verify(s,p))return false;
-  if(p.birthSource?.constitutionCatalogueVersion===9&&!require('./arcane-hollow-crown').verifyNpcDeliveries(s,p))return false;
+  if(p.birthSource?.constitutionCatalogueVersion>=9&&!require('./arcane-hollow-crown').verifyNpcDeliveries(s,p))return false;
   return true;
  }catch{return false;}
 }
