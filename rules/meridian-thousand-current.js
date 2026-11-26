@@ -36,7 +36,7 @@ function demands(d,privateMode=false){
 // congenital branch is unresolved because the tissue interfaces overlap.
 // No general mixed-phenotype permission, multiplication or free pathway.
 function anatomyMode(phenotype){
- if(phenotype?.source?.calibrationVersion!==8||!seal(phenotype.seal)||!Array.isArray(phenotype.loci))return null;
+ if(!(phenotype?.source?.calibrationVersion>=8)||!seal(phenotype.seal)||!Array.isArray(phenotype.loci))return null;
  const ids=phenotype.loci.filter(x=>x.expression==='expressed').map(x=>x.templateId).sort();
  if(eq(ids,['thousand-current-meridian']))return 'isolated';
  if(eq(ids,['deep-basin-dantian','thousand-current-meridian']))return 'deep-basin-shared';
