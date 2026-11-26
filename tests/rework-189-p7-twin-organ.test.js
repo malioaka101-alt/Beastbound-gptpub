@@ -1,12 +1,10 @@
 'use strict';
-// Prospective XVII. Original biological founding and birth owners only;
-// controlled source page demonstrates recognition, not a live inheritance
-// or an invented learned method. Actual custody exercised separately.
+// Prospective XVII: source-born co-expression and isolated paid metabolic signal fixture. No production registration.
 const A=require('node:assert/strict'),Fs=require('node:fs'),Crypto=require('node:crypto'),Module=require('node:module');
 const op=require.resolve('../rules/congenital-origins'),src=Fs.readFileSync(op,'utf8'),anchor='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);';
 A.equal(src.split(anchor).length,2);
 const m=new Module(op,module);m.filename=op;m.paths=module.paths;require.cache[op]=m;
-m._compile(src.replace(anchor,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17]);'),op);m.loaded=true;
+m._compile(src.replace(anchor,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]);'),op);m.loaded=true;
 const O=require('../rules/congenital-origins'),G=require('../rules/grouped-potential'),P=require('../rules/congenital-phenotype'),N=require('../scripts/new-campaign'),
  H=require('../world/origin-heredity'),Twin=require('../rules/twin-organ-covenant');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -30,10 +28,10 @@ function parent(identity){
  const g=G.founder(identity),o=O.founder(identity,g,17);
  return {g,o,bio:{id:identity.actorId,originSourceHash:identity.originHash,physical:Object.fromEntries(H.PHYSICAL.map(k=>[k,50])),systemAptitude:Object.fromEntries(H.SYSTEMS.map(k=>[k,50])),bloodline:{id:'fixture-lineage',strength:50,expression:'dormant'}}};
 }
-const parents=[parent(founderIdentity),parent({seed,actorId:'fixture:kin-other',originHash:hash('ordinary-parent')})].sort((a,b)=>a.bio.id.localeCompare(b.bio.id));
+const parents=[parent(founderIdentity),parent({seed,actorId:'fixture:twin-other',originHash:hash('ordinary-parent')})].sort((a,b)=>a.bio.id.localeCompare(b.bio.id));
 let child=null,partial=null;
 for(let i=0;i<200&&(!child||!partial);i++){
- const source={origin:'recorded-human-birth-v1',childId:'kin_child_'+i,parentIds:parents.map(a=>a.bio.id),sourceHashes:parents.map(a=>a.bio.originSourceHash),birthWitnessHash:hash(['kin-child',i]),constitutionCatalogueVersion:17};
+ const source={origin:'recorded-human-birth-v1',childId:'organ_child_'+i,parentIds:parents.map(a=>a.bio.id),sourceHashes:parents.map(a=>a.bio.originSourceHash),birthWitnessHash:hash(['organ-child',i]),constitutionCatalogueVersion:17};
  const args={seed,source,parents:parents.map(a=>a.bio),groupedParents:parents.map(a=>({id:a.bio.id,profile:a.g})),constitutionalParents:parents.map(a=>({id:a.bio.id,record:a.o})),ancestry:new Map(),constitutionalAncestry:new Map()};
  const result=H.groupedHumanBirth(args);
  if(Twin.eligible(result.congenitalPhenotype))child={result,args};
