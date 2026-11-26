@@ -101,6 +101,7 @@ function setup(s,id){
  return {t,a,site,loc,supplies,source:sourceFor(id,site)};
 }
 function learn(s,id,p={}){
+ if(['arcane_spark','arcane_ward'].includes(id)&&s?.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=18&&require('./congenital-phenotype').voidLoad(require('./character').candidatePhenotype(s)))throw Error('Original Void-Load external Mana conduit is absent; practical external casting unsupported');
  shape(p);
  const {t,a,site,loc,supplies,source}=setup(s,id);
  const rank=C.int(s.player.skills?.[t.skill]?.rank,'earned technique study skill rank',0,5),
