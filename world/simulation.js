@@ -1135,6 +1135,10 @@ function tick(s,weekDays=[],monthDays=[],chronology=null){
  // Validate the saved ecological sources once per world advance; never rehash
  // the entire multiyear history for each internal sixday/month transition.
  EcologicalWebs.validate(w);
+ // Only candidate worlds with actual recorded natal sources need this check.
+ // Existing worlds retain their exact original shape and tick behavior.
+ if(w.emergentPeople?.natal!==undefined&&!require('./human-generations').verify(s))
+  throw Error('Original human natal history failed world-tick verification');
  const actualClock=s.world.minutes;
  try{
  for(const day of times){if(day<=w.lastTickDay)continue;
