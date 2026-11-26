@@ -191,7 +191,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
  const localAmplification=d?.localQiAmplification!==undefined;
  const movingUnderWard=['take_cover','leave_cover'].includes(intent)&&
   p.ward?.steps>0&&p.wardSource==='arcane_ward',
-  validDeclaredPower=supernatural||localAmplification?
+  validDeclaredPower=supernatural||localAmplification||d?.twinCurrent!==undefined?
    d?.noUnverifiedActivePowerOrArmour===true:
    movingUnderWard?
     d?.noUnverifiedActivePowerOrArmour===true&&
@@ -1186,7 +1186,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
    reserves:{mana:trial.player.mana,qi:trial.player.qi},
    reinforcementStart:require('./tactical-meridian-reinforcement').snapshot(trial.table.combatants.player),
    activeQiProvenance:require('./meridian-qi-strike').ACTIVE,
-   ...(trial.campaign?.constitutionCatalogueVersion===8?{thousandCurrentBody:require('./meridian-thousand-current-combat').snapshot(trial)}:{}),
+   ...(trial.campaign?.constitutionCatalogueVersion>=8?{thousandCurrentBody:require('./meridian-thousand-current-combat').snapshot(trial)}:{}),
    reactions:reactions(trial),
    wardStart:wardState(trial),coverStart:structuredClone(f.playerCover??null),
    nativeEnergy:trial.beasts[f.beastId].energy,
