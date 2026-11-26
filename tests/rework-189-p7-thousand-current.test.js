@@ -44,6 +44,22 @@ A.equal(T.heatAt(history,phenotype.seal,350),8);
 const failure=attempt(sc,c,350,false);A.equal(failure.sp.control.heatAfter,18);
 A.equal(T.plan(sc,c,965,energy,history),null,'Failed concurrent return invalidates each mapping');
 attempt(sa,a,965);attempt(sb,b,980);A.ok(T.plan(sc,c,995,energy,history));
+// Exercise the third actual branch and asymmetric concurrent pressure.
+// Earlier lower/middle mapping must not confer high-branch support.
+const high=request(T.MAP,[{branch:'high',pressure:1}]),
+ highPair=request(T.PARALLEL,[{branch:'high',pressure:1},{branch:'lower',pressure:2}]),
+ sh=T.scope(phenotype,high,proof),sp=T.scope(phenotype,highPair,proof);
+A.deepEqual(sh.branches[0].gates,[73,74]);
+A.equal(T.plan(sp,highPair,2000,energy,history),null);
+const third=attempt(sh,high,2000);
+const asymmetric=attempt(sp,highPair,2015);
+A.equal(asymmetric.sp.qiSpent,5);
+A.equal(asymmetric.sp.staminaSpent,2);
+A.equal(asymmetric.sp.control.aggregatePressure,3);
+A.equal(asymmetric.sp.control.heatAdded,7);
+A.equal(asymmetric.sp.control.mappingSeals[0],third.row.seal);
+const stronger=request(T.PARALLEL,[{branch:'high',pressure:2},{branch:'lower',pressure:2}]);
+A.equal(T.plan(T.scope(phenotype,stronger,proof),stronger,3000,energy,history),null);
 const altered=structuredClone(history);altered[0].source.control.heatAdded=0;
 A.throws(()=>T.heatAt(altered,phenotype.seal,995),/accounted heat differs/);
 A.equal(JSON.stringify(energy),snapshot);A.equal(Shared.structuralPlan(sc,c,995,energy,history,true),null);
