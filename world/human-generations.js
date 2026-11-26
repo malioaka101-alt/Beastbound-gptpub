@@ -279,9 +279,13 @@ function developmentalView(q,rows,now){
  const age=ageAt(q.birth.bornMinute,now);
  // A point observation is not continuous care, a current health certificate
  // or competence. No automatic adverse outcome is fabricated in gaps.
- const view=rows.map(r=>({seal:r.seal,minute:r.source.witness.details.minute,
-  age:clone(r.source.age),kind:r.source.origin,area:r.source.witness.details.area,
-  outcome:r.source.witness.details.outcome,caregiverId:r.source.witness.details.caregiverId}));
+ const view=rows.map(r=>{
+  const d=r.source.witness.details;
+  return {seal:r.seal,minute:d.minute,age:clone(r.source.age),kind:r.source.origin,area:d.area,
+   outcome:d.outcome,caregiverId:d.caregiverId,observedLocation:d.location,
+   actualObservation:d.origin===CARE?d.actualCareObservation:d.actualTaskObservation,
+   ...(d.origin===DEVELOPMENT?{childInitiative:d.actualChildInitiative,supportAndLimits:d.actualSupportAndLimits}:{})};
+ });
  const latest=Object.fromEntries(CARE_AREAS.map(area=>[area,view.findLast(x=>x.kind===CARE&&x.area===area)??null]));
  return {age,careObservations:latest,developmentalObservations:view.filter(x=>x.kind===DEVELOPMENT),
   latestObservationMinute:view.at(-1)?.minute??q.birth.bornMinute,
