@@ -200,8 +200,8 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
   {
    const Places=require('../world/lived-places'),World=require('../rules/world'),Encounter=require('../rules/encounter'),Actions=require('../rules/tactical-actions'),Q=require('../rules/typed-quantity'),Agency=require('../rules/combat-agency'),Provenance=require('../rules/combat-provenance'),Request=require('../rules/tactical-request');
    const field=structuredClone(z);
-   A.equal(Places.travel(field,{destinationId:'forest',minutes:75,journey:observation,uncontested:true}).arrived,true);
    U.sleep(field,{hours:8});
+   A.equal(Places.travel(field,{destinationId:'forest',minutes:75,journey:observation,uncontested:true}).arrived,true);
    function forestWindow(t){
     const location=t.world.location,networkId='network-'+hash({site:location,topology}).slice(0,32);
     C.event(t,'story',observation,{...s.table[Stock.KEY][0].source.witness.details,location,architectureScope:{networkId},availableAmbientMana:6,interfaceDeliveryLimit:3,validThroughMinute:t.world.minutes+60});
@@ -209,7 +209,9 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
    }
    const firstWin=forestWindow(field);field.rngState=high;
    A.equal(Control.work(field,witness(field,'calibrate',{windowSeal:firstWin.seal})).check.success,true);
+   A.equal(Places.travel(field,{destinationId:'crossing',minutes:75,journey:observation,uncontested:true}).arrived,true);
    U.sleep(field,{hours:8});
+   A.equal(Places.travel(field,{destinationId:'forest',minutes:75,journey:observation,uncontested:true}).arrived,true);
    const current=forestWindow(field);
    let ready,preOpening;
    // Separate disposable candidate futures, not rerolls of a live event.
