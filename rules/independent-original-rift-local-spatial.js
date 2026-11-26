@@ -62,7 +62,7 @@ function mode(p,state,q,prior=[]){
   if(ref===false||ref&&(domain||weave&&patch.activeUntil<q.minute+5))return null;
   const sp=Law.foldSpec(d.measuredDistanceMetres,state.foldStrain,risk,attribute,rank,weave,domain?2:0),mastery=candidate&&mitigation===0?Mastery.foldControl(prior,q):null;
   const v=d.voidLoadInterference;if(v!==undefined&&!candidate)return null;
-  let adjustment;try{adjustment=require('./void-load-constitution').adjustment(p.mechanicalFoundation.congenitalPhenotype,q.witness,q.minute,p.actorId);}catch{return null;}
+  let adjustment=0;try{if(v!==undefined)adjustment=require('./void-load-constitution').adjustment(p.mechanicalFoundation.congenitalPhenotype,q.witness,q.minute,p.actorId);}catch{return null;}
   return {...sp,modifier:sp.modifier+adjustment,dc:sp.dc-(mastery?.controlDC??0)+(ref?.coordinationDC??0),supportSeal,mitigation,...(mastery?{masteryControl:mastery}:{}),...(ref?{referenceResolution:ref}:{})};
  }
  if(d.voidLoadInterference!==undefined)return null;
