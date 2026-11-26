@@ -15,7 +15,7 @@ function active(c,t){
   throw Error('A real active original Arcane Ward is required');
  return Q.validate(c.candidateWardExpiresAt);
 }
-function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision}){
+function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision,recordedFunding=null}){
  const cast=intent==='cast_ward',hold=intent==='ward_hold',release=intent==='ward_release';
  if(s.mechanicsVersion!==2||!['cast_ward','ward_hold','ward_release'].includes(intent)||
   !prose(d.currentWardAndContactObservation)||d.verifiedTechniqueId!=='arcane_ward'||
@@ -30,11 +30,12 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  // All learned anatomy, reserve and original formula prerequisites are
  // checked BEFORE the autonomous opponent's real check consumes any RNG.
  const variation=cast&&d.personalVariation!==undefined?require('./creation-design').wardVariation(s,d):null,
-  profile=cast?(variation?.profile??Ward.profile(s,'arcane_ward')):null,
+  profile=cast?(variation?.profile??(d.hollowCrown!==undefined?require('./self-taught-basic-techniques').directKnowledgeProfile(s,'arcane_ward'):Ward.profile(s,'arcane_ward'))):null,
   duration=variation?BigInt(variation.proof.wardDurationMicroseconds):BigInt(p.ward?.authoredDuration??String(ONE_MIN));
  if(profile&&!variation&&(profile.manaCost!==2||profile.castingDC!==12||profile.wardSteps!==3||
    profile.wardMagnitude!==0||!prose(profile.source)))
    throw Error('Original learned Ward structure changed');
+ const payment=cast?require('./arcane-hollow-crown').tacticalPayment(s,d,intent,index,profile.manaCost,recordedFunding):null;
  const Native=require('./tactical-native-visibility'),native=Native.preflight(s,decision,d);
  const plan=native.chosen?native.action:decision.plan==='hold'?'hold':b.stamina<1?'exhausted':
   decision.plan==='retreat'?'retreat':gap<=ba.reach?'strike':'approach';
@@ -62,7 +63,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   check=C.check(s,{modifier:profile.modifier,dc:profile.castingDC,
    label:'Genuine First-Circle Ward casting',risky:false,difficultyContext:D.forActor(d,'operation')});
   const result=Ward.applyCast(p,check,profile.manaCost);
-  spent=result.manaSpent;backlash=result.backlash;s.player.mana-=spent;
+  spent=result.manaSpent;backlash=result.backlash;if(payment)payment.pay(spent);else s.player.mana-=spent;
   if(check.success){p.candidateWardExpiresAt=Q.make('elapsed',start+duration);if(variation)p.ward.authoredDuration=String(duration);}
  }else if(release)clear(p);
  const player=Combat.harm(s,p,enemy?.success?ba.steps:0,{nonlethal:decision.nonlethal,
@@ -75,14 +76,15 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   hold&&p.candidateWardExpiresAt&&end===Q.validate(p.candidateWardExpiresAt)){
   clear(p);expired=true;
  }
- if(beforeMana-s.player.mana!==spent)throw Error('Actual Ward Mana conservation violated');
+ const funding=payment?.receipt();
+ if(beforeMana-s.player.mana+(funding?.debit.source.ambientSpent??0)!==spent)throw Error('Actual Ward Mana conservation violated');
  H.sync(s);
  const aftermath=p.status!=='ok'||b.status!=='ok'?{
   playerStatus:p.status,opponentCondition:Combat.observedCombatant(b).condition,
   nextResolution:p.status!=='ok'?'incapacity-or-rescue':'opponent-aftermath',
   dangerCleared:false,noAutomaticDeathOrLoot:true,noAutomaticTreatment:true}:null;
  return {intent,decision,enemyAction:plan,
-  ...(coverBlock?{coverMaterialInterception:coverBlock}:{}),
+  ...(funding?{hollowCrownFunding:funding}:{}),...(coverBlock?{coverMaterialInterception:coverBlock}:{}),
   ...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
   wardEvent:{action:intent,cast:check?.success??false,resourceSpent:spent,backlash,
    remainingSteps:p.ward?.steps??0,active:!!p.ward,expired,

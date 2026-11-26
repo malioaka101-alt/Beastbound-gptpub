@@ -55,7 +55,7 @@ function terms(w,before,x){
  const q=verifyWindow(w);
  if(!x||!int(x.minute,q.startMinute,q.validThroughMinute)||x.site!==q.network.site||
   typeof x.actorId!=='string'||!x.actorId||!hex(x.phenotypeSeal)||!hex(x.couplingSeal)||
-  !hex(x.actionSeal)||!int(x.cost,1,MAX)||!int(x.couplingLimit,0,MAX)||
+  !hex(x.actionSeal)||!int(x.cost,0,MAX)||!int(x.couplingLimit,0,MAX)||
   !int(x.detachedCapacity,0,MAX)||!int(x.detachedBefore,0,x.detachedCapacity)||
   !int(before,0,q.availableAmbientMana)||typeof x.connected!=='boolean')return null;
  const ambient=x.connected?Math.min(x.cost,before,q.interfaceDeliveryLimit,x.couplingLimit):0,
@@ -180,7 +180,7 @@ function controlFunding(s,root,scope,w,history,cost,minute,before,recorded=null)
 }
 // All paid applications share this funding law; the actual owner
 // supplies the verified architecture, duration, action identity and cost.
-function drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,compatible}){
+function drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,compatible,preview=false}){
  const q=v.window.source,Stock=require('../world/hollow-crown-ambient-supply');
  const prior=history.findLast(row=>row.source.hollowCrownFunding?.mode==='calibrate'&&
   row.source.hollowCrownFunding.networkId===q.network.networkId&&compatible(row.source.scope));
@@ -198,18 +198,18 @@ function drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,befo
  const debit=plan(phenotype,v.window,prefix,{minute,site:q.network.site,actorId:phenotype.source.actorId,
   couplingSeal:prior.seal,actionSeal,cost,couplingLimit,ordinaryCapacity:ordinary,detachedBefore:before,connected:true});
  if(!debit)throw Error('Insufficient or unreconciled actual Hollow-Crown Mana');
- if(recorded!==null&&!eq(v.debits[prefix.length],debit))throw Error('Original Hollow-Crown ambient delivery differs');
+ if(recorded!==null&&!preview&&!eq(v.debits[prefix.length],debit))throw Error('Original Hollow-Crown ambient delivery differs');
  return {mode:'draw',calibrationSeal:prior.seal,windowSeal:v.window.seal,debit};
 }
 // A local formula demonstration uses the same actual First-Circle
 // interface as its original architecture. No named spell cost overrides.
-function applicationFunding(s,{root,formationSeal,w,history,cost,minute,before,duration,owner,identity,recorded=null}){
+function applicationFunding(s,{root,formationSeal,w,history,cost,minute,before,duration,owner,identity,recorded=null,preview=false}){
  const d=w?.details?.hollowCrown;
  if(d===undefined){if(recorded!==null)throw Error('Unexpected Hollow-Crown application funding');return null;}
  const phenotype=playerAnatomy(s);
  if(!phenotype||!root.hollowCrown?.formed||!d||d.mode!=='draw'||!hex(d.windowSeal)||
   d.measuredCouplingLimit!==undefined||!prose(d.actualInterfaceResponse)||!prose(d.actualSafeWithdrawal)||
-  d.noAmbientStorage!==true||!int(cost,1,MAX)||!int(duration,1,60))
+  d.noAmbientStorage!==true||!int(cost,owner==='candidate-tactical-mundane-action-v2'?0:1,MAX)||!int(duration,1,60))
   throw Error('Actual compatible Hollow-Crown application interface required');
  const v=require('../world/hollow-crown-ambient-supply').read(s).windows.get(d.windowSeal),q=v?.window.source;
  if(!q||q.network.site!==w.details.location||minute<q.startMinute||minute+duration>q.validThroughMinute)
@@ -221,11 +221,87 @@ function applicationFunding(s,{root,formationSeal,w,history,cost,minute,before,d
   throw Error('Original Hollow-Crown detached application reserve differs');
  const actionSeal=hash({owner,identity,actorId:phenotype.source.actorId,minute,witnessHash:hash(w),formationSeal});
  return drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,
-  compatible:a=>a.application==='first'&&a.formationSeal===formationSeal});
+  compatible:a=>a.application==='first'&&a.formationSeal===formationSeal,preview});
 }
 function commitFunding(s,funding){
  if(funding?.mode==='draw')require('../world/hollow-crown-ambient-supply').commitPrepared(s,{
   windowSeal:funding.windowSeal,debit:funding.debit,expectedRemaining:funding.debit.source.ambientBefore});
+}
+// The existing fractional world clock is authoritative. Stock books at
+// the frozen opening minute; the actual action carries its exact interval.
+const TACTICAL='candidate-tactical-mundane-action-v2',CASTS=['cast_spark','cast_spark_surface','cast_ward'];
+function tacticalFunding(s,{f,d,intent,index,carry,cost,before,recorded=null,preview=false,verified}){
+ if(d?.hollowCrown===undefined){if(recorded!==null)throw Error('Unexpected tactical Hollow-Crown funding');return null;}
+ if(!CASTS.includes(intent)||f?.mode!=='tactical-v2'||!int(index,1,32)||
+  d.index!==index||d.openingSeal!==f.tacticalOpening?.seal||d.location!==f.tacticalOpening.source.location)
+  throw Error('Original local Arcane casting interface required');
+ const Q=require('./typed-quantity'),Clock=require('./shared-world-clock'),minute=f.tacticalOpening.source.started,
+  to=Q.add(d.elapsed,Q.make('elapsed','4000000')),interval=Clock.window(minute,carry,d.elapsed,to),
+  duration=interval.end.minute-minute+(Q.validate(interval.end.subMinute)>0n?1:0),
+  {root,history}=verified,first=s.table?.powerPhysiology?.arcane?.candidateRites?.[1];
+ const funding=applicationFunding(s,{root,formationSeal:first?.seal,w:{details:d},history,cost,minute,before,duration,
+  owner:TACTICAL,identity:{openingSeal:f.tacticalOpening.seal,index,intent,interval},recorded,preview});
+ return {...funding,interval};
+}
+function tacticalPayment(s,d,intent,index,maximum,recorded=null){
+ if(d?.hollowCrown===undefined)return null;
+ const f=s.battle,carry=require('./shared-world-clock').read(s).carry,before=s.player.mana,
+  root=require('./arcane-early-capability').permanent(s),verified={root,history:require('./arcane-structural-control').verify(s,root)},
+  args={f,d,intent,index,carry,before,recorded,verified};
+ tacticalFunding(s,{...args,cost:maximum,preview:true});
+ let funding=null;
+ return {pay(cost){
+  if(funding||!int(cost,0,maximum)||s.player.mana!==before)throw Error('Original single tactical Mana expenditure required');
+  funding=tacticalFunding(s,{...args,cost});s.player.mana=funding.debit.source.detachedAfter;
+ },receipt(){if(!funding)throw Error('Missing actual tactical Mana expenditure');return funding;}};
+}
+function tacticalDeliveries(s,root,history){
+ const linked=[],verified={root,history},Q=require('./typed-quantity'),Clock=require('./shared-world-clock');
+ const battles=(s.table.tacticalEncounterHistory??[]).filter(x=>x.source?.battle?.mode==='tactical-v2').map(row=>{
+  if(row.seal!==hash(row.source))throw Error('Original Hollow-Crown encounter archive altered');
+  return {f:row.source.battle,carry:row.source.carryBefore,closed:row.source};
+ });
+ if(s.battle?.mode==='tactical-v2')battles.push({f:s.battle,carry:Clock.read(s).carry});
+ for(const {f,carry,closed} of battles){
+  const j=f.tacticalActions;if(!j?.rows?.some(r=>r.source?.witness?.details?.hollowCrown!==undefined||r.source?.result?.hollowCrownFunding!==undefined))continue;
+  if(j.initialSeal!==hash(j.initial)||f.tacticalOpening.seal!==hash(f.tacticalOpening.source)||!int(j.initial.reserves?.mana,0,MAX))
+   throw Error('Original Hollow-Crown tactical reserve foundation required');
+  let before=j.initial.reserves.mana,previous=j.initialSeal;
+  for(let i=0;i<j.rows.length;i++){
+   const row=j.rows[i],r=row.source,d=r.witness?.details,result=r.result,learned=result?.learnedTechnique,receipt=result?.hollowCrownFunding;
+   if(row.seal!==hash(r)||r.previous!==previous||r.index!==i+1||r.witnessHash!==hash(r.witness)||r.openingSeal!==f.tacticalOpening.seal)
+    throw Error('Original Hollow-Crown tactical action chronology differs');
+   previous=row.seal;
+   if(d?.hollowCrown!==undefined||receipt!==undefined){
+    if(!receipt||!CASTS.includes(r.intent)||learned?.actualResource!=='mana')throw Error('Missing original Hollow-Crown tactical application');
+    const variation=learned.personalVariation,maximum=r.intent==='cast_ward'?(variation?.formula?.mana??2):2+(variation?.extraEnergy??0),
+     check=result.playerAction?.check,attack=result.playerAction?.originalAttack,
+     setback=r.intent==='cast_spark'?attack?.fizzle==='setback':check?.degree==='setback',
+     spent=setback?Math.floor(maximum/2):maximum;
+    if(!int(maximum,1,1000)||!check||!int(check.roll,1,20)||learned.resourceSpent!==spent||
+     (r.intent==='cast_spark'&&attack?.manaSpent!==spent)||
+     (r.intent==='cast_ward'&&result.wardEvent?.resourceSpent!==spent)||
+     (r.intent==='cast_spark_surface'&&result.materialTechniqueContact?.resourceSpent!==spent)||
+     !eq(result.position.elapsed,Q.add(d.elapsed,Q.make('elapsed','4000000'))))
+     throw Error('Original Hollow-Crown tactical casting cost or interval differs');
+    const id=r.intent==='cast_ward'?'arcane_ward':'arcane_spark';
+    if(!variation?.developmentBasis){
+     const item=require('./self-taught-basic-techniques').directLearned(s,id,verified);
+     if(!item||item.learnedAtMinute>f.tacticalOpening.source.started)throw Error('Original learned tactical Arcane source required');
+    }
+    const args={f,d,intent:r.intent,index:i+1,carry,before,recorded:receipt,verified};
+    tacticalFunding(s,{...args,cost:maximum,preview:true});
+    const expected=tacticalFunding(s,{...args,cost:spent});
+    if(!eq(expected,receipt))throw Error('Original Hollow-Crown tactical funding differs');
+    before=expected.debit.source.detachedAfter;linked.push({source:{hollowCrownFunding:expected}});
+   }else if(learned?.actualResource==='mana'){
+    if(!int(learned.resourceSpent,0,before))throw Error('Original tactical personal Mana conservation differs');
+    before-=learned.resourceSpent;
+   }
+  }
+  if(closed&&closed.hollowCrownManaAfter!==before)throw Error('Original archived Hollow-Crown personal Mana endpoint differs');
+ }
+ return linked;
 }
 function verifyControlDeliveries(s,history,root){
  const phenotype=playerAnatomy(s);if(!phenotype)return;
@@ -248,7 +324,7 @@ function verifyControlDeliveries(s,history,root){
   designed.push(...rows);
  }
  const actual=require('../world/hollow-crown-ambient-supply').read(s),linked=new Set();
- for(const r of [...history,...funded,...designed]){
+ for(const r of [...history,...funded,...designed,...tacticalDeliveries(s,root,history)]){
   const funding=r.source.hollowCrownFunding;if(funding?.mode!=='draw')continue;
   const action=funding.debit.source.actionSeal;
   if(linked.has(action))throw Error('Duplicate original Hollow-Crown application ownership');
@@ -259,4 +335,4 @@ function verifyControlDeliveries(s,history,root){
    throw Error('Original Hollow-Crown ambient delivery has no actual control action or application');
  if(linked.size)throw Error('Original Hollow-Crown control or application delivery missing');
 }
-module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,FORM,eligible,detachedCapacity,window,plan,replay,playerAnatomy,formationWitness,formationReceipt,verifyFormation,formedCapacity,controlFunding,applicationFunding,commitFunding,verifyControlDeliveries});
+module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,FORM,eligible,detachedCapacity,window,plan,replay,playerAnatomy,formationWitness,formationReceipt,verifyFormation,formedCapacity,controlFunding,applicationFunding,commitFunding,tacticalPayment,verifyControlDeliveries});

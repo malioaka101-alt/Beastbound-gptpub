@@ -1084,7 +1084,7 @@ function tacticalVariation(s,d,intent,native,body){
  if(!proof)return null;
  const spark=intent==='cast_spark',resource=spark?'mana':'qi',cost=spark?native.manaCost:native.qiCost;
  if(proof.mode==='composed'){const e=earnedPersonal(s,proof.id);assertCompositionCapacity(s,e.characterBasis.source,e.candidateVariation.law);}
- if(native.techniqueId!==proof.techniqueId||!safeInt(s.player[resource],cost+proof.extraEnergy,1000000000)||
+ if(native.techniqueId!==proof.techniqueId||(!(spark&&d.hollowCrown!==undefined)&&!safeInt(s.player[resource],cost+proof.extraEnergy,1000000000))||
   !safeInt(body.stamina,1+proof.extraStamina,1000000000)||s.player.stamina!==body.stamina)
   throw Error('Actual original technique and extra personal variation energy and Stamina required');
  return {proof,profile:{...native,modifier:native.modifier+proof.modifierDelta,damage:native.damage+proof.damageDelta,
@@ -1097,7 +1097,7 @@ function wardVariation(s,d){
  const e=earnedPersonal(s,proof.id);
  assertCompositionCapacity(s,e.characterBasis.source,e.candidateVariation.law);
  const base=proof.developmentBasis==='formed-architecture'?require('./technique-architecture').carrier(s,'arcane_ward',proof):require('./self-taught-basic-techniques').directKnowledgeProfile(s,'arcane_ward');
- if(!proof.wardDurationMicroseconds||!safeInt(s.player.mana,proof.formula.mana,1000000000))
+ if(!proof.wardDurationMicroseconds||(d.hollowCrown===undefined&&!safeInt(s.player.mana,proof.formula.mana,1000000000)))
   throw Error('Actual composed protective field and sufficient Mana required');
  return {proof,profile:{...base,manaCost:proof.formula.mana,castingDC:proof.formula.castingDC}};
 }

@@ -157,7 +157,8 @@ function profile(s,d,actor,physical,weapon=null,amplification=null){
   ...(permanentForceSource?{originalPermanentForceSource:permanentForceSource}:{}),
   ...(localTolerance?{intrinsicToleranceSource:localTolerance.source,targetTissue}:{})};
 }
-function execute(s,position,intent,event,index,previousTiming=null,companion=null){
+function execute(s,position,intent,event,index,previousTiming=null,companion=null,recordedFunding=null){
+ if((event?.details?.hollowCrown!==undefined||recordedFunding!==null)&&!['cast_spark','cast_spark_surface','cast_ward'].includes(intent))throw Error('Hollow-Crown funding belongs to actual Arcane casting');
  if(event?.details?.independentArcaneContactOpportunity!==undefined&&(intent!=='guard'||index!==1||event.details.independentQiContactOpportunity!==undefined))
   throw Error('Independent Arcane wildlife contact requires the first isolated stationary guard interval');
  if(event?.details?.independentQiContactOpportunity!==undefined&&!['guard','strike','weapon_strike'].includes(intent))
@@ -167,12 +168,12 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  // No charge survives a different action. Paid Qi is not refunded.
  if(prior&&event?.details?.chargeOperation===undefined){
   delete p.candidateBurstCharge;
-  const result=executeCore(s,position,intent,event,index,previousTiming,companion);
+  const result=executeCore(s,position,intent,event,index,previousTiming,companion,recordedFunding);
   return {...result,dissipatedBurst:{techniqueId:prior.techniqueId,packetQi:prior.packetQi,reason:'different-action'}};
  }
- return executeCore(s,position,intent,event,index,previousTiming,companion);
+ return executeCore(s,position,intent,event,index,previousTiming,companion,recordedFunding);
 }
-function executeCore(s,position,intent,event,index,previousTiming=null,companion=null){
+function executeCore(s,position,intent,event,index,previousTiming=null,companion=null,recordedFunding=null){
  if(event?.details?.thousandCurrentRouting!==undefined&&intent!=='qi_strike')throw Error('Thousand-Current routing belongs only to one original contact strike');
  if(event?.details?.personalVariation!==undefined&&!['cast_spark','qi_strike','cast_ward'].includes(intent))throw Error('Personal variation is reserved for its original learned action');
  if(intent==='aftermath_observe')return require('./tactical-mortal-time').resolve(s,position,event,index,bodies(s),previousTiming);
@@ -336,14 +337,14 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
  if(['take_cover','leave_cover'].includes(intent))
   return require('./tactical-cover').resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
  if(['cast_ward','ward_hold','ward_release'].includes(intent))
-  return require('./tactical-ward').resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
+  return require('./tactical-ward').resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision,recordedFunding});
  if(reinforcementIntent)
   return require('./tactical-meridian-reinforcement').resolve(s,{
    position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
  if(p.ward)throw Error('Active Ward cannot be silently combined with unrelated attack mechanics');
  if(materialTechniqueIntent)return require('./tactical-supernatural').resolveMaterial(s,{
-  position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
- if(supernatural)return require('./tactical-supernatural').resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision});
+  position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision,recordedFunding});
+ if(supernatural)return require('./tactical-supernatural').resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision,recordedFunding});
  const containmentIntent=['capture','maintain_containment','release_containment'].includes(intent);
  if((hasInjury(p)||hasInjury(b)||pa.steps>2||ba.steps>2)&&(['obstructed_advance'].includes(intent)||containmentIntent))throw Error('Existing specialized movement and control require their own current injury support');
  if(position.containment&&!containmentIntent)throw Error('The existing physical containment must be resolved before an unrelated action');
@@ -524,6 +525,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   ...(aftermath?{aftermath}:{}),objective:ended?'local-disengagement':null,noFuturePursuitGuarantee:true};
 }
 function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
+ ...(r.hollowCrownFunding?{hollowCrown:{ambientManaSpent:r.hollowCrownFunding.debit.source.ambientSpent,personalManaSpent:r.hollowCrownFunding.debit.source.detachedSpent,noAmbientStorage:true}}:{}),
  ...(r.independentArcaneContact?{observedIndependentArcaneContact:{actorId:r.independentArcaneContact.source.actorId,accepted:r.independentArcaneContact.source.decision.source.accepted,hit:r.independentArcaneContact.source.attack?.hit??false,fizzle:!!r.independentArcaneContact.source.attack?.fizzle,...(r.independentArcaneContact.source.decision.source.window.targetMotion?{contactAfterOpponentMovement:true}:{}),...(r.independentArcaneContact.source.decision.source.window.approach?{approached:r.independentArcaneContact.source.decision.source.accepted,actualMovement:r.independentArcaneContact.source.decision.source.accepted?r.independentArcaneContact.source.decision.source.window.approach.distance:null}:{}),effect:r.independentArcaneContact.source.attack?.wound?.result??null}}:{}),
  ...(r.independentQiContact?{observedIndependentQiContact:{actorId:r.independentQiContact.source.actorId,accepted:r.independentQiContact.source.decision.source.accepted,hit:r.independentQiContact.source.attack?.hit??false,effect:r.independentQiContact.source.attack?.wound?.result??null,...(r.independentQiContact.source.interruptedBeforeContact?{interruptedBeforeContact:true}:{}),...(r.independentQiContact.source.decision.source.window.targetMotion?{contactAfterOpponentMovement:true}:{}),...(r.independentQiContact.source.decision.source.window.approach?{approached:r.independentQiContact.source.decision.source.accepted,actualMovement:r.independentQiContact.source.decision.source.accepted?r.independentQiContact.source.decision.source.window.approach.distance:null}: {})}}:{}),
  ...(r.retainedBurst?{observedRetainedBurst:{techniqueId:r.retainedBurst.techniqueId,operation:r.retainedBurst.mode,qiSpent:r.retainedBurst.qiSpent,retainedQi:r.retainedBurst.next?.packetQi??0,releasedQi:r.retainedBurst.released,dissipatedQi:r.retainedBurst.dissipated,interrupted:r.retainedBurst.interrupted}}:{}),...(r.dissipatedBurst?{observedDissipatedBurst:r.dissipatedBurst}:{}),
@@ -646,7 +648,7 @@ function read(s,base,motion){
   const companion=require('./tactical-partner-support').response(scratch,q.witness,i+1,q.intent),
    bystander=require('./tactical-witnessed-human-warning').respond(scratch,q.witness,i+1);
   if(companion?.nativeProtection)require('./tactical-partner-native').commit(scratch,companion.nativeProtection);
-  const resolved=execute(scratch,pos,q.intent,q.witness,i+1,previousTiming,companion);
+  const resolved=execute(scratch,pos,q.intent,q.witness,i+1,previousTiming,companion,q.result?.hollowCrownFunding??null);
   const result={...resolved,...(companion?{partnerResponse:companion}:{}),
    ...(bystander?{humanWarning:bystander}:{})};
   if(!eq(result,q.result))throw Error('Unverified tactical action result or physical consequence');
@@ -726,6 +728,7 @@ function verifyArchivedActionChain(q,s,verifiedPrefix=[]){
   f.tacticalOpening.seal!==hash(f.tacticalOpening.source)||f.tacticalOpening.source.started!==q.started||
   !Array.isArray(j.rows)||!j.rows.length||j.rows.length>MAX)throw Error('Unverified archived original action foundation');
  Practice.verifySources(s,j.initial,f.beastId,q.started);
+ if(j.rows.some(r=>r.source?.witness?.details?.hollowCrown!==undefined||r.source?.result?.hollowCrownFunding!==undefined))require('./arcane-early-capability').permanent(s);
  let previous=j.initialSeal,last=null;
  const materialLedger=structuredClone(j.initial.tacticalMaterialsStart??{});
  // A closed battle may outlive short encounter logs or later ordinary
@@ -1121,7 +1124,7 @@ function finish(s,view){
   objective=view.last.objective,
   source={origin:END,openingSeal:f.tacticalOpening.seal,started:o.started,finished:o.started+split.minutes,
    clockOrdinal:require('./shared-world-clock').read(s).nextOrdinal,elapsed:view.elapsed,carryBefore:carry,carryAfter:split.remainder,battle:structuredClone(f),finalCondition:bodies(s),
-   outcome:objective,...(f.tacticalActions?.initial?.nativeEnergy!==undefined?{nativeEnergyAfter:s.beasts[f.beastId].energy}:{}),...(f.tacticalActions?.initial?.partnerSources?{partnerEnergyAfter:require('./tactical-partner-support').energies(s)}:{}),
+   outcome:objective,...(f.tacticalActions?.rows?.some(r=>r.source.result.hollowCrownFunding)?{hollowCrownManaAfter:s.player.mana}:{}),...(f.tacticalActions?.initial?.nativeEnergy!==undefined?{nativeEnergyAfter:s.beasts[f.beastId].energy}:{}),...(f.tacticalActions?.initial?.partnerSources?{partnerEnergyAfter:require('./tactical-partner-support').energies(s)}:{}),
    ...(f.tacticalActions?.initial?.partnerBodies?{partnerConditionsAfter:
     Object.keys(f.tacticalActions.initial.partnerBodies).map(id=>({beastId:id,
      condition:require('./tactical-partner-interposition').body(s.table.combatants['beast:'+id])}))}:{}),
@@ -1211,6 +1214,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
    ...(bystander?{humanWarning:bystander}:{})},
   source={origin:ORIGIN,openingSeal:f.tacticalOpening.seal,index:j.rows.length+1,previous,witness,witnessHash,intent,result,...(standardBasis?{standardBasis}:{})};
  j.rows.push({source,seal:hash(source)});f.round++;
+ require('./arcane-hollow-crown').commitFunding(trial,result.hollowCrownFunding);
  C.event(trial,'combat','The committed physical actions resolve together in the witnessed interval.',publicResult(result));
  const after=require('./encounter').sceneStatus(trial).tactical;
  const close=result.position.ended?finish(trial,after.actionPosition):null;

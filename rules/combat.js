@@ -121,7 +121,7 @@ function confirmedContact(s,c,{kept,total,defense,damage,offM,aspect,charge,call
   wound=harm(s,c,Math.max(0,steps),{nonlethal});
   return {margin,damageTotal,severity:Math.max(0,steps),ward,braced,wound,status:c.status};
 }
-function attackResolved(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null,independentQiChoice=null,independentPairBeast=null,difficultyContext=undefined}={},personalCandidate=null,deferCandidate=false,fieldCast=false){
+function attackResolved(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flank=false,press=false,charge=false,calledShot=false,activeDefense=false,coverBonus=0,brace='auto',nonlethal=false,castingDC=null,manaCost=null,arena=false,independentSparkChoice=null,independentQiChoice=null,independentPairBeast=null,difficultyContext=undefined}={},personalCandidate=null,deferCandidate=false,fieldCast=false,playerPayment=null){
   if(arena)throw Error('Arena wards not ported yet: use non-arena combat only');
   const c=get(s,targetId),att=attackerId?get(s,attackerId):null;
   // The wound model calculates private human attributes internally, but
@@ -162,7 +162,7 @@ function attackResolved(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flan
       const p=independentSpark.profile;
       if(modifier!==p.modifier||damage!==p.damage||offM!==p.offM||castingDC!==p.castingDC||manaCost!==p.manaCost)
         throw Error('Independent Spark must use the original learned spell profile');
-    }else if(s.player.mana<manaCost)throw Error('Insufficient Mana');
+    }else if(!playerPayment&&s.player.mana<manaCost)throw Error('Insufficient Mana');
   }
   const extra=(flank?2:0)+(press?2:0)+(charge?2:0)-(calledShot?4:0)-(att?penalty(att):0);
   if(att&&(press||charge))att.pressing=true;
@@ -181,6 +181,7 @@ function attackResolved(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flan
     const margin=total+C.naturalAdjustment(kept)-castingDC;
     const fizzle=C.degree(margin),spent=fizzle==='setback'?Math.floor(manaCost/2):manaCost;
     if(independentSpark)require('./independent-arcane-external-mana').recordSpark(s,independentSpark,kept,penalty(att),spent);
+    else if(playerPayment)playerPayment.pay(spent);
     else if(!fieldCast)s.player.mana-=spent;
     const result={hit:false,fizzle,backlash:margin<=-10,manaSpent:spent,roll:kept,total,castingDC,defense};
     if(independentSpark||fieldCast)C.event(s,'roll',att.name+' attempts Arcane Spark; the spell fails to form.',{hit:false,roll:kept,fizzle:true,noPrivateHumanStats:true});
@@ -189,6 +190,7 @@ function attackResolved(s,{targetId,attackerId,modifier,damage,offM=0,adv=0,flan
   }
   if(castingDC!==null){
     if(independentSpark)require('./independent-arcane-external-mana').recordSpark(s,independentSpark,kept,penalty(att),manaCost);
+    else if(playerPayment)playerPayment.pay(manaCost);
     else if(!fieldCast)s.player.mana-=manaCost;
   }
   const committed={targetId,attackerId,modifier,extra,damage,offM,kept,dice,total,defense,aspect,charge,calledShot,brace,nonlethal,castingDC,manaCost,privateHumanAttacker,privateHumanTarget,pairRng:!!pairRng};
@@ -234,6 +236,10 @@ function resolveDirectAttack(s,committed){
   return result;
 }
 function attack(s,args){return attackResolved(s,args);}
+function candidatePlayerArcaneContact(s,args,payment){
+ if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||args.attackerId!=='player'||args.targetId!==s.battle.enemyId||!payment||!Number.isInteger(args.castingDC))throw Error('Original paid player Arcane contact required');
+ return attackResolved(s,args,null,false,false,payment);
+}
 // Internal consequence entry for the already source-verified, paid personal
 // Qi contact owner. No public rule route exposes this calculation. Both
 // live execution and historical scratch replay use the identical attack
@@ -472,4 +478,4 @@ function observedCombatant(c){
    c.stamina<c.maxStamina/3?'badly winded':'no obvious wound';
  return {name:c.name,condition};
 }
-module.exports={severity,makeCombatant,penalty,harm,completeCandidateMortal,stabilizeCandidateMortal,completedClinicalDowngrade,completedMotorRehabilitation,completedMotorFollowup,register,get,attack,candidateQiContact,applyCandidateQiContact,candidateSparkContact,applyCandidateSparkContact,contestForce,newRound,recover,independentRecoveryContext,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};
+module.exports={severity,makeCombatant,penalty,harm,completeCandidateMortal,stabilizeCandidateMortal,completedClinicalDowngrade,completedMotorRehabilitation,completedMotorFollowup,register,get,attack,candidatePlayerArcaneContact,candidateQiContact,applyCandidateQiContact,candidateSparkContact,applyCandidateSparkContact,contestForce,newRound,recover,independentRecoveryContext,rest,completedLightBalm,completedNight,completedWeek,publicCombatant,observedCombatant};

@@ -3,7 +3,7 @@
 // Authored damage uses the original wound law: never infer N, J or maximum.
 const Q=require('./typed-quantity'),C=require('./core'),Combat=require('./combat'),H=require('./unified');
 const T=4000000n,prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
-function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision}){
+function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision,recordedFunding=null}){
  if(s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||
   !prose(d.currentLearnedTechniqueLineObservation)||!prose(d.actualLocalTargetAndResistanceObservation)||
   d.clearSupportedLocalTechniqueLine!==true||d.noInventedLongRangeOrDamageConversion!==true||
@@ -20,7 +20,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  const charge=d.chargeOperation===undefined?null:require('./meridian-retained-burst').preflight(s,p,d,intent,position.elapsed),
   charging=charge&&charge.mode!=='release',
   selected=d.personalVariation===undefined?null:require('./creation-design').tacticalVariationProof(s,d,intent,s.battle.tacticalOpening.source.started),
-  baseAbility=charge?charge.ability:burst?Burst.attackProfile(s):id==='arcane_spark'?(selected?.developmentBasis==='formed-architecture'?require('./technique-architecture').carrier(s,id,selected):selected?.formula?require('./self-taught-basic-techniques').directKnowledgeProfile(s,id):require('./arcane-spark').attackProfile(s,id)):
+  baseAbility=charge?charge.ability:burst?Burst.attackProfile(s):id==='arcane_spark'?(selected?.developmentBasis==='formed-architecture'?require('./technique-architecture').carrier(s,id,selected):selected?.formula||d.hollowCrown!==undefined?require('./self-taught-basic-techniques').directKnowledgeProfile(s,id):require('./arcane-spark').attackProfile(s,id)):
   require('./meridian-qi-strike').attackProfile(s,id);
  if(baseAbility.techniqueId!==id||baseAbility.nonlethal!==true||baseAbility.offM!==(burst?magnitude:0)||!prose(baseAbility.source)||
   (id==='arcane_spark'?(baseAbility.manaCost!==2||baseAbility.castingDC!==12||baseAbility.damage!==6):
@@ -54,6 +54,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   bContext=D.forActor(d,'opponent'),
   coverBonus=require('./tactical-cover').bonus(s),
   beastDC=D.derive(Math.min(100,p.defense+coverBonus),bContext).dc;
+ const payment=id==='arcane_spark'?require('./arcane-hollow-crown').tacticalPayment(s,d,intent,index,ability.manaCost,recordedFunding):null;
  const beforeMana=s.player.mana,beforeQi=s.player.qi,rngBefore=s.rngState;
  p.stamina-=playerCost;b.stamina-=bc;
  // An already committed local animal contact is checked first; a later
@@ -66,16 +67,17 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  const nativeResult=native.chosen?Native.commit(s,native):null;
  if(charge)s.player.qi-=charge.qiSpent;
  else if(id==='qi_strike'||burst)s.player.qi-=ability.qiCost;
- const spell=charging?{hit:false}:Combat.attack(s,{targetId:s.battle.enemyId,attackerId:'player',
+ const attackArgs={targetId:s.battle.enemyId,attackerId:'player',
   modifier:ability.modifier,damage:ability.damage,offM:ability.offM,nonlethal:true,
   ...(id==='arcane_spark'?{castingDC:ability.castingDC,manaCost:ability.manaCost}:{}),
-  ...((nativeResult?native.visibilityContext:pContext)?{difficultyContext:nativeResult?native.visibilityContext:pContext}:{})});
+  ...((nativeResult?native.visibilityContext:pContext)?{difficultyContext:nativeResult?native.visibilityContext:pContext}:{})};
+ const spell=charging?{hit:false}:payment?Combat.candidatePlayerArcaneContact(s,attackArgs,payment):Combat.attack(s,attackArgs),funding=payment?.receipt();
  const hitPlayer=Combat.harm(s,p,beastCheck?.success?ba.steps:0,{
   nonlethal:decision.nonlethal,criticalContext:D.forActor(d,'playerCritical'),
   moraleContext:D.forActor(d,'playerMorale')});
  const hitBeast=spell.hit?(spell.wound??{result:'no effect',status:b.status}):Combat.harm(s,b,0);
  const retainedBurst=charge?require('./meridian-retained-burst').commit(s,p,charge,charging&&beastCheck?.success===true):null;
- const spent=id==='arcane_spark'?beforeMana-s.player.mana:beforeQi-s.player.qi;
+ const spent=id==='arcane_spark'?beforeMana-s.player.mana+(funding?.debit.source.ambientSpent??0):beforeQi-s.player.qi;
  if(!Number.isInteger(spent)||spent<0||spent>(id==='arcane_spark'?ability.manaCost:burst?price:ability.qiCost)||
   (charge&&(spent!==charge.qiSpent||beforeMana!==s.player.mana))||
   (seaPulse&&(spent!==price||s.player.qi!==seaPulse.source.qiAfter||beforeMana!==s.player.mana))||
@@ -89,7 +91,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    dangerCleared:false,noAutomaticDeathOrLoot:true,noAutomaticTreatment:true}:null;
  const condition=c=>({stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
  return {intent,decision,enemyAction,
-  ...(routing?{thousandCurrentRouting:routing}:{}),...(qiPulse?{meridianActiveCirculation:qiPulse}:{}),
+  ...(funding?{hollowCrownFunding:funding}:{}),...(routing?{thousandCurrentRouting:routing}:{}),...(qiPulse?{meridianActiveCirculation:qiPulse}:{}),
   ...(seaPulse?{seaBurstPulse:seaPulse}:{}),...(retainedBurst?{retainedBurst}:{}),
   ...(coverBlock?{coverMaterialInterception:coverBlock}:{}),
   ...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),
@@ -206,7 +208,7 @@ function actualSurface(s,d,id,gap,physical){
  return {id:a.materialSourceId,a,prior,sourceHash:hash,work:input,result,
   ...(bound.source?{structuralForceSource:bound.source}:{})};
 }
-function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision}){
+function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision,recordedFunding=null}){
  const spark=intent==='cast_spark_surface',
   id=spark?'arcane_spark':intent==='qi_strike_surface'?'qi_strike':null;
  if(!id||s.mechanicsVersion!==2||s.battle?.mode!=='tactical-v2'||
@@ -216,7 +218,7 @@ function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physic
   !prose(d.actualLocalTargetAndResistanceObservation)||
   d.noInventedLongRangeOrDamageConversion!==true)
   throw Error('Actual learned current source-backed Arcane or Qi material action required');
- const ability=spark?require('./arcane-spark').attackProfile(s,id):
+ const ability=spark?(d.hollowCrown!==undefined?require('./self-taught-basic-techniques').directKnowledgeProfile(s,id):require('./arcane-spark').attackProfile(s,id)):
   require('./meridian-qi-strike').attackProfile(s,id);
  if(ability.techniqueId!==id||ability.offM!==0||ability.nonlethal!==true||
   !prose(ability.source)||
@@ -238,6 +240,7 @@ function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physic
   Q.validate(physical.modelledBaseline.speed)<500n||
   Q.validate(physical.modelledBaseline.acceleration)<250n)
   throw Error('Actual independent beast physical response to the material technique cannot be supported');
+ const payment=spark?require('./arcane-hollow-crown').tacticalPayment(s,d,intent,index,ability.manaCost,recordedFunding):null;
  const D=require('./situational-difficulty'),
   dc=D.derive(p.defense,D.forActor(d,'opponent')).dc,
   rng=s.rngState,oldMana=s.player.mana,oldQi=s.player.qi;
@@ -254,8 +257,8 @@ function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physic
    label:'Actually learned First-Circle Spark against a real material surface',
    risky:false,difficultyContext:D.forActor(d,'operation')});
   spent=cast.success?2:cast.degree==='setback'?1:2;
-  if(s.player.mana<spent)throw Error('Cannot spend original learned Arcane Mana a second time');
-  s.player.mana-=spent;
+  if(payment)payment.pay(spent);
+  else {if(s.player.mana<spent)throw Error('Cannot spend original learned Arcane Mana a second time');s.player.mana-=spent;}
  }else{
   spent=ability.qiCost;
   if(s.player.qi<spent)throw Error('Actual original Qi was already exhausted');
@@ -268,7 +271,8 @@ function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physic
   criticalContext:D.forActor(d,'playerCritical'),
   moraleContext:D.forActor(d,'playerMorale')}),
   unchangedBeast=Combat.harm(s,b,0);
- if(oldMana-s.player.mana!==(spark?spent:0)||
+ const funding=payment?.receipt();
+ if(oldMana-s.player.mana+(funding?.debit.source.ambientSpent??0)!==(spark?spent:0)||
   oldQi-s.player.qi!==(spark?0:spent)||
   (qiPulse&&(spent!==qiPulse.source.qiCost||
    s.player.qi!==qiPulse.source.qiAfter)))
@@ -284,7 +288,7 @@ function resolveMaterial(s,{position,intent,d,index,extent,separation,gap,physic
   stamina:c.stamina,wounds:[...c.wounds],status:c.status,
   dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
  return {intent,decision,enemyAction:plan,
-  ...(qiPulse?{meridianActiveCirculation:qiPulse}:{}),
+  ...(funding?{hollowCrownFunding:funding}:{}),...(qiPulse?{meridianActiveCirculation:qiPulse}:{}),
   ...(nativeResult?{
    nativeAbility:nativeResult.internal,
    observedNativeAbility:nativeResult.public}:{}),
