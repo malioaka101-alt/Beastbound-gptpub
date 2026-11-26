@@ -3,7 +3,7 @@
 // The elapsed private day, formation and historical skill are mandatory.
 const Crypto=require('node:crypto'),Core=require('./core'),hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const ORIGIN='candidate-independent-retained-early-soul-perception-v1',end=q=>q.completedMinute??q.endMinute??((q.startMinute??q.minute)+q.actualMinutes);
-const spec=(p,rank,phase)=>require('./first-stage-senses').ownSoulPerceptionSpec(p.mechanicalFoundation.baselineAttributes.wis,rank,phase===2);
+const spec=(p,rank,phase)=>require('./first-stage-senses').ownSoulPerceptionSpec(p.mechanicalFoundation.baselineAttributes.wis,rank,phase===2,p.mechanicalFoundation.congenitalPhenotype);
 function validRow(s,p,row,state){
  const q=row?.source,b=s.table?.combatants?.['npc_'+p.id],x=q?.offscreenOpportunity;
  if(!q||s.mechanicsVersion!==2||q.origin!==ORIGIN||row.seal!==hash(q)||q.system!=='soul'||q.kind!=='perception'||
