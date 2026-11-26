@@ -347,7 +347,7 @@ function selectCastTerms(history,id,minute,stage,available,candidate,prepared=nu
  return null;
 }
 function profile(s,p,id){
- if(s.mechanicsVersion===2&&require('./congenital-phenotype').voidLoad(p?.mechanicalFoundation?.congenitalPhenotype))throw Error('Original Void-Load physiology lacks the ordinary external Mana conduit');
+ if(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion>=18&&require('./congenital-phenotype').voidLoad(p?.mechanicalFoundation?.congenitalPhenotype))throw Error('Original Void-Load physiology lacks the ordinary external Mana conduit');
  const v=require('./independent-arcane-external-mana').techniqueAccount(s,p)?.v;
  if(!v)throw Error('No verified originally learned independent Arcane form');
  const readied=s.mechanicsVersion===2&&id==='arcane_spark'?['precision','impact','economy'].filter(mode=>
