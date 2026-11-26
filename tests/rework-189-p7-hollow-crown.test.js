@@ -48,3 +48,48 @@ A.throws(()=>H.replay(w,[one,one]),/duplicate differs/);
 A.throws(()=>H.window(s,{...s.log.at(-1),details:{...d,availableAmbientMana:100}}),/witnessed finite/);
 A.equal(JSON.stringify(s),snapshot);A.equal(O.supportsCatalogue(9),false);A.equal(P.rulesFor(8)['hollow-crown-core'],undefined);
 console.log('P7 staged Hollow-Crown actual topology proof and controlled finite shared direct-delivery conservation PASS');
+
+ // Actual stock-side transaction owner on a cloned isolated world. Actor
+ // phenotype, coupling and action remain controlled boundaries.
+ {
+ const Stock=require('../world/hollow-crown-ambient-supply'),E=require('../engine'),z=structuredClone(s);
+ const entry=Stock.observe(z,{witnessIndex:z.log.length-1}),window=entry.source.window;
+ A.equal(Stock.current(z).remaining,7);
+ const rejected=fn=>{const before=JSON.stringify(z);A.throws(fn,/ambient|Mana/);A.equal(JSON.stringify(z),before);};
+ rejected(()=>Stock.observe(z,{witnessIndex:z.log.length-1}));
+ function spend(person,action,extra={}){
+  const v=Stock.current(z),receipt=H.plan(person,v.window,v.debits,input(person,action,{minute:z.world.minutes,...extra}));
+  A.ok(receipt);return Stock.commitPrepared(z,{windowSeal:v.window.seal,debit:receipt,expectedRemaining:v.remaining});
+ }
+ spend(p,'world-one');A.equal(Stock.current(z).remaining,4);
+ const stale=H.plan(p2,window,[],input(p2,'stale-world',{couplingLimit:4}));
+ rejected(()=>Stock.commitPrepared(z,{windowSeal:window.seal,debit:stale,expectedRemaining:7}));
+ spend(p2,'world-two',{couplingLimit:9});A.equal(Stock.current(z).remaining,0);
+ A.equal(Stock.read(z).actions.size,2);
+ rejected(()=>Stock.commitPrepared(z,{windowSeal:window.seal,debit:stale,expectedRemaining:0}));
+ // Different interface -> different original networkId but same stock.
+ function observeAt(node,amount){
+  const topology={...d.networkTopology,interfaceNode:node};
+  C.event(z,'story',obs,{...d,networkTopology:topology,architectureScope:{networkId:'network-'+hash({site,topology}).slice(0,32)},
+   availableAmbientMana:amount,validThroughMinute:z.world.minutes+15});
+  return Stock.observe(z,{witnessIndex:z.log.length-1});
+ }
+ const beforeAlias=JSON.stringify(z);
+ A.throws(()=>observeAt('beta',7),/cannot duplicate/);
+ // Only the new story observation persists; no stock was committed.
+ A.equal(JSON.stringify(z.table[Stock.KEY]),JSON.stringify(JSON.parse(beforeAlias).table[Stock.KEY]));
+ E.advance(z,16);A.equal(Stock.current(z),null);
+ A.throws(()=>observeAt('beta',7),/cannot duplicate/);
+ const renewal=observeAt('beta',0);
+ A.notEqual(renewal.source.window.source.network.networkId,window.source.network.networkId);
+ A.deepEqual(renewal.source.physical,entry.source.physical);
+ A.equal(renewal.source.previousWindowSeal,window.seal);A.equal(Stock.current(z).remaining,0);
+ const v=Stock.current(z),duplicate=H.plan(p,v.window,v.debits,input(p,'world-one',{minute:z.world.minutes,cost:1,detachedBefore:4}));
+ rejected(()=>Stock.commitPrepared(z,{windowSeal:v.window.seal,debit:duplicate,expectedRemaining:0}));
+ spend(p,'world-three',{cost:1,detachedBefore:4});A.equal(Stock.current(z).remaining,0);
+ const restored=JSON.parse(JSON.stringify(z));A.equal(Stock.current(restored).remaining,0);
+ const forged=structuredClone(z),last=forged.table[Stock.KEY].at(-1);
+ last.source.after=1;last.seal=hash(last.source);A.throws(()=>Stock.read(forged),/ambient/);
+ A.equal(z.player.mana,s.player.mana);A.equal(z.rngState,s.rngState);
+ console.log('P7 Hollow-Crown staged actual shared stock-side transactions PASS: depletion, alias/expiry no refill, stale and duplicate rejection, archive replay');
+ }

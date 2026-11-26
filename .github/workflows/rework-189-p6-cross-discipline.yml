@@ -29,6 +29,7 @@ on:
       - rules/congenital-origins.js
       - rules/congenital-phenotype.js
       - rules/arcane-hollow-crown.js
+      - world/hollow-crown-ambient-supply.js
       - tests/rework-189-p7-hollow-crown.test.js
       - tests/rework-189-p7-constitution-catalogue.test.js
       - tests/rework-189-p7-constitutional-functions.test.js
