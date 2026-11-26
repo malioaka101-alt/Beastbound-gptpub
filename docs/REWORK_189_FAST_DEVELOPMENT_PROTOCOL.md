@@ -65,6 +65,11 @@ test gate with the existing campaign-safe v1 paths.
 Follow the integrated stages and mastery directive in D15 (24 November 2026). Count named intermediate stages within the parent discipline's coverage, show actual dependency/branch placement, and keep stage-scoped mastery and active functions attached to those owners. The 55-entry five-discipline inventory replaces the 40-major-stage-only headline; distinguish implemented, tested and unverified entries. Retain all 36 intermediate stages across the twelve source paths and the nine mastery degrees. Carry this through each remaining batch and the depth/parity review before P6 acceptance.
 
 
+
+## ACTIVE — project-wide complexity quarantine (26 November 2026)
+
+The user directs a project-wide quarantine of overengineered development until AFTER the current #189 rework. Read [the exact-baseline quarantine register](REWORK_189_COMPLEXITY_QUARANTINE.md) on every development resumption. Twelve scoped groups Q01–Q12, not entire runtime modules. Freeze optional childhood/care/biological maintenance, scenario-specific medical/visitor/combat/administrative/economic adapters, duplicate cultivation/mastery/research proof and micro-simulation expansion. Preserve established code and regression/safety/ownership/consent/version integrity. This supersedes the next childhood physiology package. Continue P7 required constitutions/Origin/forms/beasts/Sync, then P8; complete previously approved deferred D15 reworks before P9 exact-head acceptance and separately approved migration. Do not make optional quarantine work an exit criterion, add more micro-systems or start post-rework cleanup now. Only a demonstrable blocker to an approved outcome permits a minimal existing-owner fix with rationale and tests. Research comparable designs before substantial new mechanics, choose appropriate abstraction and stop when the agreed outcome works. Master Prompt §5 explicitly rejects microscopic simulation of every citizen. Existing tests (including H) remain; no live changes.
+
 ## Scope and complexity discipline — 25 November 2026
 
 User direction: ensure Beastbound is not over-engineered. Keep world and
