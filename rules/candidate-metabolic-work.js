@@ -107,7 +107,7 @@ function replay(s){
     x.mealSeal!==b.mealSeal||!Number.isInteger(x.staminaBefore)||x.staminaBefore<1||
     x.staminaAfter!==x.staminaBefore-1+(bank?calendarCredit(x.started,x.staminaBefore,x.maxStamina):0)||x.heatBefore!==String(heat))
     throw Error('Inconsistent original metabolic stroke');
-   if(bank?x.marrowProtocol!==1||x.calendarStaminaCredit!==calendarCredit(x.started,x.staminaBefore,x.maxStamina):x.marrowProtocol!==undefined||x.calendarStaminaCredit!==undefined||x.maxStamina!==undefined||d.tidalMarrowLoad!==undefined)throw Error('Original metabolic constitution source differs');
+   if(bank?x.marrowProtocol!==1||x.marrowMealPrefix!==marrowMealPrefix(s,x.started)||x.calendarStaminaCredit!==calendarCredit(x.started,x.staminaBefore,x.maxStamina):x.marrowProtocol!==undefined||x.marrowMealPrefix!==undefined||x.calendarStaminaCredit!==undefined||x.maxStamina!==undefined||d.tidalMarrowLoad!==undefined)throw Error('Original metabolic constitution source differs');
    const expected=bank?Tidal.solve(bank,heat,b,d):solve(b,d.measuredUnrefinedForce,d.resistance,d.distance);
    if(!eq(expected,x.result))throw Error('Inconsistent original metabolic expenditure');
    const used=quantity(expected.allotmentSpent,'impact-work');
@@ -134,6 +134,10 @@ function read(s){
   extraWorkOnly:true,actualTotalNutrition:null,actualBodyTemperature:null,
   actualGeneralOutput:null,sourceCount:rows.length};
 }
+// A saturated bank can have the same stock after a prior meal is removed.
+// Bind the whole completed ration prefix, including overflow, not just
+// the latest receipt or net balance. Later meals cannot alter this proof.
+function marrowMealPrefix(s,minute){return hash((s.table.candidateMeals||[]).filter(m=>m.source.finished<=minute).map(m=>m.seal));}
 function calendarCredit(minute,before,max){
  if(!Number.isSafeInteger(max)||max<before||max>100000)throw Error('Original marrow Stamina capacity required');
  return Math.floor(minute/1440)===Math.floor((minute+1)/1440)?0:Math.min(5,max-before+1);
@@ -164,7 +168,7 @@ function strokeOriginal(s,{witnessIndex,...extra}={}){
  if(r.bank&&s.player.stamina!==stamina-1+credit)throw Error('Another original Stamina event during marrow work needs reconciliation');
  const source={origin:SOURCE,actorId:r.a.id,location,started:minute,finished:s.world.minutes,
   witness:w,witnessHash:hash(w),mealSeal:r.b.mealSeal,staminaBefore:stamina,staminaAfter:s.player.stamina,
-  heatBefore:String(r.heat),result,...(r.bank?{marrowProtocol:1,maxStamina,calendarStaminaCredit:credit}:{})};
+  heatBefore:String(r.heat),result,...(r.bank?{marrowProtocol:1,marrowMealPrefix:marrowMealPrefix(s,minute),maxStamina,calendarStaminaCredit:credit}:{})};
  (s.table.candidateMetabolicWork||=[]).push({source,seal:hash(source)});
  C.event(s,'world','The supported resistive stroke is completed under the measured load.',{
   origin:SOURCE,strokeId:d.strokeId,additionalWork:result.additionalMechanicalWork,noGeneralCombatOutput:true});
