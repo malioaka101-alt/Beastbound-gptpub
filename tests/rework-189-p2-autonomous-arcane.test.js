@@ -257,6 +257,20 @@ if(crownAssessment){
    const profile=Field.candidateContactProfile(s,id,undefined,learned.seal,detail,learned.source.techniqueId);
    A.equal(profile.source,learned.seal);A.equal(profile.requiresActualTacticalCommit,true);A.equal(profile.combatReady,false);
    A.equal(H.npcApplicationAccess(s,current,{stage:profile.stage,minute:s.world.minutes,site,d:detail}).potential,1);
+   // The original field adapter must be able to reconstruct the real
+   // founder's learned, present, paid source at the recorded stock prefix.
+   // This proves opening eligibility, not the presence of an opponent,
+   // willingness to cast or the result of a future tactical commitment.
+   const openingSnapshot=Field.personalSnapshot(s,id,profile);
+   A.deepEqual(openingSnapshot.ambientStockCursor,H.stockCursor(s));
+   A.equal(Field.verifyGroupOpeningProfile(s,current,profile,openingSnapshot,s.world.minutes,site),true);
+   const badPrefix=structuredClone(openingSnapshot);
+   badPrefix.ambientStockCursor.previous='f'.repeat(64);
+   A.equal(Field.verifyGroupOpeningProfile(s,current,profile,badPrefix,s.world.minutes,site),false);
+   const wrongWindow=structuredClone(profile);wrongWindow.hollowCrown.windowSeal='f'.repeat(64);
+   A.equal(Field.verifyGroupOpeningProfile(s,current,wrongWindow,openingSnapshot,s.world.minutes,site),false);
+   const reloaded=JSON.parse(JSON.stringify(s)),reloadedActor=Realm.peek(reloaded).emergentPeople.people[id.slice(9)];
+   A.equal(Field.verifyGroupOpeningProfile(reloaded,reloadedActor,profile,openingSnapshot,reloaded.world.minutes,site),true);
    A.throws(()=>Field.candidateContactProfile(s,id,undefined,'f'.repeat(64),detail,learned.source.techniqueId),/learned Arcane form/);
    A.equal(JSON.stringify(s),prior,'Read-only contact preflight cannot spend stock, roll or advance time');
    eligibility=profile;
