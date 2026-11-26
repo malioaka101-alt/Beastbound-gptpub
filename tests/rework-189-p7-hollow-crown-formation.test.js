@@ -121,6 +121,38 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
  A.equal(cal.check.success,true);A.equal(s.rngState,rng.rngState);A.equal(cal.hollowCrown.couplingDemonstrated,true);
  A.equal(cal.hollowCrown.ambientManaSpent,0);A.equal(s.player.mana,mana-cal.manaSpent);
  A.equal(s.player.stamina,sta-cal.staminaSpent);A.equal(s.world.minutes,start+15);A.equal(Stock.current(s).remaining,3);
+ // A real original practical formula owner uses the same earned
+ // interface and shared pool. Branch only the test fixture, not the world.
+ {
+  const Self=require('../rules/self-taught-basic-techniques'),z=structuredClone(s);
+  function formula(t,id,extra={}){
+   C.event(t,'story',observation,{origin:Self.WITNESS,actorId:p.source.actorId,location:t.world.location,techniqueId:id,
+    noLivingTargetOrDamage:true,actualUnassistedOrConsentedInstruction:true,controlledReturn:true,
+    actualFormulaObservation:observation,actualBoundedEffect:observation,actualFailureLimit:observation,
+    hollowCrown:{mode:'draw',windowSeal:win.seal,actualInterfaceResponse:observation,actualSafeWithdrawal:observation,noAmbientStorage:true,...extra}});
+   return {route:'capability',witnessIndex:t.log.length-1};
+  }
+  const noCoupling=structuredClone(fresh),noArgs=formula(noCoupling,'arcane_spark'),noState=JSON.stringify(noCoupling);
+  A.throws(()=>Self.demonstrate(noCoupling,'arcane_spark',noArgs),/earlier Hollow-Crown coupling/);
+  A.equal(JSON.stringify(noCoupling),noState);
+  const mana=z.player.mana,stamina=z.player.stamina;z.rngState=high;
+  const learned=require('../rules/arcane-spark').learn(z,formula(z,'arcane_spark'));
+  A.equal(learned.learned,true);A.equal(learned.hollowCrown.ambientManaSpent,1);
+  A.equal(learned.hollowCrown.personalManaSpent,1);A.equal(z.player.mana,mana-1);
+  A.equal(z.player.stamina,stamina-1);A.equal(z.rngState,rng.rngState);A.equal(Stock.current(z).remaining,2);
+  A.equal(Self.directKnowledgeProfile(z,'arcane_spark').manaCost,2);
+  const second=Control.work(z,witness(z,'draw'));A.equal(second.hollowCrown.ambientManaSpent,1);A.equal(Stock.current(z).remaining,1);
+  z.rngState=high;const ward=require('../rules/arcane-ward').study(z,formula(z,'arcane_ward'));
+  A.equal(ward.learned,true);A.equal(ward.hollowCrown.ambientManaSpent,1);A.equal(Stock.current(z).remaining,0);
+  A.equal(z.world.minutes,start+60);A.equal(Self.directKnowledgeProfile(z,'arcane_ward').wardSteps,3);
+  A.deepEqual(P.permanent(JSON.parse(JSON.stringify(z))),P.permanent(z));
+  const bad=structuredClone(z),entry=bad.table.selfTaughtBasic.candidateAttempts[0];
+  entry.source.hollowCrownFunding.calibrationSeal='0'.repeat(64);entry.seal=hash(entry.source);
+  A.throws(()=>P.permanent(bad),/funding altered|Hollow-Crown/);
+  const missing=structuredClone(z);delete missing.table.selfTaughtBasic;
+  A.throws(()=>P.permanent(missing),/no actual control action or application/);
+  console.log('P7 Hollow-Crown actual learned Spark and Ward practical applications share finite stock with structural control PASS');
+ }
  const beforeDraw=s.player.mana;s.rngState=high;
  const draw=Control.work(s,witness(s,'draw'));
  A.equal(draw.check.success,true);A.equal(draw.hollowCrown.ambientManaSpent,1);

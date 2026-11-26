@@ -262,9 +262,9 @@ function permanent(s){
  const base=matrixRoot(s);
  const fourth=require('./arcane-dynamic-architecture').candidateReplay(s,base);
  const root=require('./arcane-higher-circles').candidateReplay(s,fourth);
- if(s.table?.arcaneArchitecture?.candidateStructuralControl!==undefined)require('./arcane-structural-control').verify(s,root);
- else if(root.hollowCrown&&s.table?.candidateHollowCrownAmbientSupply!==undefined)
-  require('./arcane-hollow-crown').verifyControlDeliveries(s,[]);
+ const history=s.table?.arcaneArchitecture?.candidateStructuralControl!==undefined?
+  require('./arcane-structural-control').verify(s,root):[];
+ if(root.hollowCrown)require('./arcane-hollow-crown').verifyControlDeliveries(s,history,root);
  return root;
 }
 // Identical permanent structural response for PC and independently earned NPC rites.

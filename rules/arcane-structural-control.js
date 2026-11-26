@@ -191,7 +191,6 @@ function verify(s,root){
    x.rollHash===hash(x.rollEvent)&&x.rollEvent?.type==='roll'&&eq(x.rollEvent.details,check)&&x.rollEvent.day===x.witness.day&&x.rollEvent.time===x.witness.time);
   history.push(row);seen.add(x.witnessHash);last=x.completedMinute;
  }
- require('./arcane-hollow-crown').verifyControlDeliveries(s,history);
  return history;
 }
 // Readiness is separate from historical mastery. Only re-evaluate the
@@ -255,10 +254,9 @@ function work(s,{witnessIndex,...extra}={}){
   (t.table.arcaneArchitecture.candidateStructuralControl||=[]).push({source:x,seal:hash(x)});
   // Commit shared stock only after the actual original action receipt and
   // personal debit exist, inside the same enclosing atomic transaction.
-  if(funding?.mode==='draw')require('../world/hollow-crown-ambient-supply').commitPrepared(t,{
-   windowSeal:funding.windowSeal,debit:funding.debit,expectedRemaining:funding.debit.source.ambientBefore});
+  H.commitFunding(t,funding);
   E.advance(t,15);require('./world').finalizeTime(t,minute);require('./unified').sync(t,{source:'legacy'});
-  verify(t,root);
+  H.verifyControlDeliveries(t,verify(t,root),root);
   return {check:x.check,manaSpent:sp.manaSpent,staminaSpent:sp.staminaSpent,savedMana:sp.savedMana,minutes:15,mastery:mastery(rows(t),a,t.world.minutes),noNewStageOrTechnique:true,
    ...(funding?{hollowCrown:{mode:funding.mode,personalManaSpent:personal,ambientManaSpent:sp.manaSpent-personal,
     ...(funding.mode==='calibrate'?{couplingDemonstrated:x.check.success}:{}),noAmbientStorage:true}}:{})};
