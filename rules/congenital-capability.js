@@ -65,6 +65,12 @@ function readPlayer(s){
   supportedAcquisition:'actual-preserved-page-with-verified-ownership-or-permitted-supervision',
   conditionalAdditionalLearningModifier:1,actualLearnedMethod:null,actualArchiveRights:null,
   noInheritedLearnedMemoryOrMastery:true,noAutomaticAccess:true};
+ if(expressed.some(x=>x==='twin-organ-covenant'||x==='twin-organ-covenant-sensor')){
+  const T=require('./twin-organ-covenant'),eligible=T.eligible(phenotype);
+  channels.coupledOrgans={outputExpressed:expressed.includes('twin-organ-covenant'),sensorExpressed:expressed.includes('twin-organ-covenant-sensor'),isolatedCompatiblePair:eligible,
+   sharedMetabolism:eligible?require('./candidate-metabolic-work').read(s):null,actualSignal:null,actualDetection:null,noPassiveSensingOrReserveGrant:true,
+   missing:eligible?['actual-local-contact','separate-organ-space','shared-feedback-limit']:['co-expression-or-mixed-anatomy-reconciliation']};
+ }
  return {version:2,actorId:phenotype.source.actorId,sourcePhenotypeSeal:phenotype.seal,
   expressedTemplates:expressed,channels,conduits:{
    qi:P.externalConduit(phenotype,'ordinary-external-qi').allowed,
