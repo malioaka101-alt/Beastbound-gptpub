@@ -455,11 +455,12 @@ function manuscriptAction(s,{actorId,witnessIndex,...extra}={}){
   Core.event(t,'story',writing?p.name+' completes one physical written technique page.':'The present owners complete the agreed physical manuscript handoff.',
    {actorId,manuscriptId:asset.id,created:writing,transferred:!writing,playerNowOwns:owned,noAutomaticLearning:true});
   return {accepted:true,created:writing,transferred:!writing,manuscriptId:asset.id,playerNowOwns:owned,
-   ...(owned?{techniqueId:asset.techniqueId,variationMode:asset.variationMode,...(asset.composition?{composition:asset.composition}:{}),page:asset.page,...(asset.kinArchive?{kinArchive:asset.kinArchive}:{})}:{}),
+   ...(owned?{techniqueId:asset.techniqueId,variationMode:asset.variationMode,...(asset.composition?{composition:asset.composition}:{}),page:asset.page,...(asset.kinArchive?{familyPreserved:true}:{})}:{}),
    elapsedMinutes:elapsed,noAutomaticLearning:true,noNewTechniqueOrRank:true};
  });
 }
-function manuscriptGuidance(s,id,mode,minute,reply){
+function manuscriptGuidance(s,id,mode,minute,reply,retainedShift){
+ if(reply?.details?.medium==='supervised-archive')return supervisedArchiveGuidance(s,id,mode,minute,reply,retainedShift);
  const d=reply?.details,pc=playerId(s),w=Realm.peek(s),
   p=typeof d?.teacherId==='string'&&/^emergent:person_[0-9]+$/.test(d.teacherId)?w?.emergentPeople?.people?.[d.teacherId.slice(9)]:null;
  if(s.mechanicsVersion!==2||!pc||!p||!int(minute,0,s.world.minutes)||reply.type!=='story'||
@@ -477,6 +478,34 @@ function manuscriptGuidance(s,id,mode,minute,reply){
   learnedSourceHash:a.learnedSourceHash,learnedAtMinute:a.learnedAtMinute,...(a.composition?{composition:structuredClone(a.composition)}:{}),medium:'owned-manuscript',
   manuscriptId:a.id,creationSeal:a.creationSeal,transferSeal:a.lastTransferSeal,
   reply:structuredClone(reply),replyHash:hash(reply),bonus:1+(recognition?.modifier??0),noAutomaticLearning:true,noRankOrInheritanceByName:true,...(recognition?{kinRecognition:recognition}:{})};
+}
+// A custodial reading is not a transfer, copy, or personally learned
+// teacher demonstration. Only the exact original page may inform the
+// existing learner's paid attempt.
+function supervisedArchiveGuidance(s,id,mode,minute,reply,retainedShift){
+ const d=reply.details,pc=playerId(s),w=Realm.peek(s),author=manuscriptPerson(s,d.teacherId),custodian=manuscriptPerson(s,d.custodianId);
+ if(s.mechanicsVersion!==2||!pc||!author||!custodian||!int(minute,0,s.world.minutes)||
+  reply.type!=='story'||reply.day!==E.day({world:{minutes:minute}})||reply.time!==E.clock({world:{minutes:minute}})||
+  d.origin!==MANUSCRIPT_READ||d.learnerId!==pc||d.techniqueId!==id||(d.variationMode??null)!==(mode??null)||
+  d.decision!=='accepted'||d.permissionForThisReading!==true||d.noAutomaticLearningOrRedistribution!==true||
+  !prose(reply.text)||!reply.text.includes(custodian.name)||!prose(d.actualReading)||!prose(d.independentCustodianReply)||
+  !E.LOCATIONS[d.location])
+  throw Error('Actual voluntarily permitted supervised archive reading required');
+ const shift=retainedShift??Presence.resolve(w,custodian.actorId,d.location,Math.floor(minute/1440),minute%1440)?.presence;
+ if(!shift||!Presence.historicalEmergentShift(custodian,shift,d.location,minute)||
+  retainedShift===undefined&&(d.location!==s.world.location||custodian.status!=='active'||custodian.fatigue>85||
+   U.currentNpcWoundCondition(s,custodian.actorId)?.workAndOrdinaryPracticeBlocked))
+  throw Error('Actual current archive custodian must be present and available');
+ const a=replay(s,author,minute,true)?.manuscripts[d.manuscriptId];
+ if(!a?.kinArchive||a.ownerId!==custodian.actorId||!a.lastTransferSeal||a.techniqueId!==id||a.variationMode!==(mode??null)||a.creationSeal!==d.originalCreationSeal)
+  throw Error('Actual current archive custodian does not hold this exact preserved page');
+ const supervision={custodianId:custodian.actorId,custodianOriginHash:custodian.originHash,shift:structuredClone(shift),replyHash:hash(reply)};
+ const recognition=Kin().recognition(s,a,pc,minute,supervision);
+ return {teacherId:author.actorId,teacherOriginHash:author.originHash,techniqueId:id,variationMode:mode??null,
+  learnedSourceHash:a.learnedSourceHash,learnedAtMinute:a.learnedAtMinute,...(a.composition?{composition:structuredClone(a.composition)}:{}),
+  medium:'supervised-archive',manuscriptId:a.id,creationSeal:a.creationSeal,transferSeal:a.lastTransferSeal,
+  supervision,shift:structuredClone(shift),reply:structuredClone(reply),replyHash:hash(reply),
+  bonus:1+(recognition?.modifier??0),noAutomaticLearning:true,noRankOrInheritanceByName:true,...(recognition?{kinRecognition:recognition}:{})};
 }
 // Internal possession lookup for later independent study; no public
 // inventory or private recipient knowledge is disclosed by this helper.
@@ -538,7 +567,7 @@ function manuscriptStatus(s,{authorId,...extra}={}){
  if(!actual)throw Error('Original manuscript custody source altered');
  return {ownedManuscripts:Object.values(actual.manuscripts).filter(x=>x.ownerId===pc&&(p.playerAuthor||x.lastTransferSeal))
   .map(x=>({id:x.id,authorId,authorName:x.authorName,techniqueId:x.techniqueId,variationMode:x.variationMode,
-   page:x.page,creationSeal:x.creationSeal,...(x.composition?{composition:structuredClone(x.composition)}:{}),...(x.kinArchive?{kinArchive:structuredClone(x.kinArchive)}:{}),noAutomaticLearning:true}))};
+   page:x.page,creationSeal:x.creationSeal,...(x.composition?{composition:structuredClone(x.composition)}:{}),...(x.kinArchive?{familyPreserved:true}:{}),noAutomaticLearning:true}))};
 }
 module.exports={ORIGIN,OFFER,POCKET_TRANSFER,MANUSCRIPT_WRITE,MANUSCRIPT_TRANSFER,MANUSCRIPT_READ,
  manuscriptAction,manuscriptGuidance,manuscriptStatus,ownedManuscript,historicalOwnedManuscript,learnedManuscript,independentStudyOptions,independentStudyGuidance,verify,held,offer,canConsume,consume,debitProof,
