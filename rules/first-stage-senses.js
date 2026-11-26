@@ -19,9 +19,9 @@ const SOUL='phase1',RIFT='sense';
 // The existing bounded own-Soul Perception check, shared with independent
 // Phase III own-pattern diagnosis. It cannot itself diagnose someone else,
 // repair strain, read a mind or confer a Soul art.
-function ownSoulPerceptionSpec(wis,rank,verifiedThread){
+function ownSoulPerceptionSpec(wis,rank,verifiedThread,phenotype=null){
  return {dc:12,modifier:Math.floor((wis-10)/2)+2*rank+
-  (verifiedThread?2:0),reserveCost:SOUL_COST,minutes:SOUL_MINUTES};
+  (verifiedThread?2:0)+require('./congenital-phenotype').soulSensitivity(phenotype,null,'self'),reserveCost:SOUL_COST,minutes:SOUL_MINUTES};
 }
 // The same bounded personal sensory composition for either author.
 function soulPrecisionComposition(p){
@@ -135,9 +135,32 @@ function personallyWitnessedNearbyPerson(s,range){
    continue;
   // The player knows a conversation happened. The spell senses an actual
   // living presence, not a target they selected or a private person attribute.
-  return {witnessHash:r.eventHash,actorId:r.npcId};
+  return {witnessHash:r.eventHash,actorId:r.npcId,witness:structuredClone(witness)};
  }
  return null;
+}
+// The original nearby witness establishes an actual living source; it
+// does not disclose that person's inherited anatomy to the player. Keep
+// the immutable identity/source in the private original reading evidence.
+function quietReading(s,beast,person){
+ const P=require('./congenital-phenotype'),observer=P.playerProfile(s),
+  emitter=!beast&&person?P.actorProfile(s,person.actorId):null,
+  scope=beast?'ordinary-nearby':person?'nearby':'self';
+ return {modifier:P.soulSensitivity(observer,emitter,scope),
+  ...(person&&!beast?{personWitness:person.witness}:{} )};
+}
+function verifyQuietReading(s,x){
+ const proof=x.evidence?.quietReading,w=proof?.personWitness;
+ if(!proof)return null;
+ if(x.nearbyPersonWitnessHash&&!x.nearbyBeastId){
+  const d=w?.details;
+  if(!w||digest(w)!==x.nearbyPersonWitnessHash||w.type!=='story'||d?.location!==x.location||
+   !['source-verified-npc-followup','engine-local-npc-conversation','emergent-person-local-conversation'].includes(d.origin)||
+   typeof d.npcId!=='string')return null;
+  return quietReading(s,null,{actorId:d.npcId,witness:w});
+ }
+ if(w!==undefined)return null;
+ return quietReading(s,x.nearbyBeastId,null);
 }
 function soulStatus(s,p={}){
  noParams(p);
@@ -181,7 +204,9 @@ function perceive(s,p={},personalId){
  const threadBonus=verifiedThreads?2:0;
  const start=s.world.minutes,location=s.world.location,
   own=ownSoulPerceptionSpec(attr,rank,verifiedThreads),
-  dc=beast||person?14:own.dc,modifier=own.modifier+precision;
+  dc=beast||person?14:own.dc,
+  quiet=candidate&&require('./congenital-origins').supportsCatalogue(s.campaign?.constitutionCatalogueVersion,10)?quietReading(s,beast,person):null,
+  modifier=own.modifier+precision+(quiet?.modifier??0);
  Core.event(s,'world','The practitioner concentrates on their own established spiritual pattern'+
   (beast?' while a genuinely encountered animal is nearby.':
    person?' while a recently spoken-to person remains present.':'.'),{
@@ -212,7 +237,7 @@ function perceive(s,p={},personalId){
   success,degree:check.degree,nearbyBeastId:beast?.id||null,
   encounterHash:beast?.encounterHash||null,
   nearbyPersonWitnessHash:person?.witnessHash||null,witnessIndex,witnessHash,
-  rollIndex,rollHash,used:false,...(candidate?{perceptionProtocol:1,evidence:{start,attribute:attr,rank,check,witness,rollEvent,reserveBefore:available,reserveAfter:available-totalCost,rootSeal:s.table.powerPhysiology.soul.candidateRites[0].seal,threadSeal:verifiedThreads?SoulThreads.nativePrefix(s)?.seal:null,structureSeal:structure.sourceSeal??s.table.powerPhysiology.soul.candidateRites[0].seal}}:{})};
+  rollIndex,rollHash,used:false,...(candidate?{perceptionProtocol:quiet?2:1,evidence:{...(quiet?{quietReading:quiet}:{}),start,attribute:attr,rank,check,witness,rollEvent,reserveBefore:available,reserveAfter:available-totalCost,rootSeal:s.table.powerPhysiology.soul.candidateRites[0].seal,threadSeal:verifiedThreads?SoulThreads.nativePrefix(s)?.seal:null,structureSeal:structure.sourceSeal??s.table.powerPhysiology.soul.candidateRites[0].seal}}:{})};
  s.table||={};s.table.perceptionPractice||={soulAttempts:[],riftAttempts:[]};
  s.table.perceptionPractice.soulAttempts.push(report);
  if(s.mechanicsVersion!==2)s.table.perceptionPractice.soulAttempts=s.table.perceptionPractice.soulAttempts.slice(-50);
@@ -247,7 +272,7 @@ function perceive(s,p={},personalId){
 function verifySoulReading(s,x){
  try{
   const e=x?.evidence,root=require('./soul-early-capability').earlyProofs(s).rows[0];
-  if(x?.perceptionProtocol!==1||!root||!e||e.rootSeal!==root.seal||x.origin!=='earned-bounded-soul-perception'||
+  if(![1,2].includes(x?.perceptionProtocol)||!root||!e||e.rootSeal!==root.seal||x.origin!=='earned-bounded-soul-perception'||
    !Number.isSafeInteger(e.start)||e.start<root.source.started+180||x.worldMinute!==e.start+SOUL_MINUTES||x.worldMinute>s.world.minutes||
    !Number.isInteger(x.phase)||x.phase<1||x.phase>s.player.soul.phase||!Number.isInteger(x.rangeMetres)||x.rangeMetres<10||
    !Number.isInteger(e.reserveBefore)||e.reserveBefore<x.cost||e.reserveAfter!==e.reserveBefore-x.cost||
@@ -270,7 +295,9 @@ function verifySoulReading(s,x){
   const row=x.phase===3?s.table.soulArchitecture?.lattice?.transitions?.find(r=>r.source.formed):x.phase>=4?s.table.soulArchitecture?.higher?.records?.[x.phase]?.transition:null;
   if(x.phase>=3&&(!row||row.source.minute+row.source.minutes>e.start))return false;
   if(e.structureSeal!==(row?.seal??thread?.seal??root.seal))return false;
-  const expected=Core.resolvedCheck(e.check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+x.verifiedThreadConcentrationBonus+precision,x.nearbyBeastId||x.nearbyPersonWitnessHash?14:12,false);
+  const prospective=require('./congenital-origins').supportsCatalogue(s.campaign?.constitutionCatalogueVersion,10),quiet=prospective?verifyQuietReading(s,x):null;
+  if(prospective?(x.perceptionProtocol!==2||!quiet||digest(quiet)!==digest(e.quietReading)):(x.perceptionProtocol!==1||e.quietReading!==undefined))return false;
+  const expected=Core.resolvedCheck(e.check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+x.verifiedThreadConcentrationBonus+precision+(quiet?.modifier??0),x.nearbyBeastId||x.nearbyPersonWitnessHash?14:12,false);
   return Object.keys(expected).every(k=>e.check[k]===expected[k])&&x.success===expected.success&&x.degree===expected.degree;
  }catch{return false;}
 }
