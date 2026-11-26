@@ -781,6 +781,7 @@ function controlWork(s,{actorId,witnessIndex,...extra}={}){
  Object.assign(q,{rngAfter:p.rngState,actualMinutes:q.accepted?15:5,staminaAfter:body.stamina,energyAfter:state.energy-(q.accepted?personal:0),
  stabilityAfter:after.stability,localStrain:after.strain,woundsAfter:[...body.wounds]});
  q.completedMinute=minute+q.actualMinutes;if(q.accepted&&funding)q.hollowCrownFunding=funding;
+ if(!q.accepted&&funding?.mode==='draw')q.hollowCrownPreflight=require('./arcane-hollow-crown').stockCursor(s);
  history.push({source:q,seal:hash(q)});if(account)account.commit(q);
  if(q.accepted&&funding?.mode==='draw')require('./arcane-hollow-crown').commitFunding(s,funding);
  E.advance(s,q.actualMinutes);World.finalizeTime(s,minute);

@@ -648,7 +648,15 @@ function read(s,base,motion){
   const companion=require('./tactical-partner-support').response(scratch,q.witness,i+1,q.intent),
    bystander=require('./tactical-witnessed-human-warning').respond(scratch,q.witness,i+1);
   if(companion?.nativeProtection)require('./tactical-partner-native').commit(scratch,companion.nativeProtection);
+  // The restored independent participant owns only its pre-contact
+  // history. Reconstruct the matching stock prefix for that same first
+  // action, then restore the verified full ledger for subsequent replay.
+  const npcAmbient=q.witness.details?.independentArcaneContactOpportunity?.hollowCrown!==undefined,
+   Stock=npcAmbient?require('../world/hollow-crown-ambient-supply'):null,full=Stock?scratch.table[Stock.KEY]:null;
+  if(Stock){const H=require('./arcane-hollow-crown'),cursor=j.initial.independentArcaneParticipant?.ambientStockCursor;
+   scratch.table[Stock.KEY]=H.stockPrefix(scratch,cursor,scratch.world.minutes).table[Stock.KEY];}
   const resolved=execute(scratch,pos,q.intent,q.witness,i+1,previousTiming,companion,q.result?.hollowCrownFunding??null);
+  if(Stock)scratch.table[Stock.KEY]=full;
   const result={...resolved,...(companion?{partnerResponse:companion}:{}),
    ...(bystander?{humanWarning:bystander}:{})};
   if(!eq(result,q.result))throw Error('Unverified tactical action result or physical consequence');
@@ -1186,7 +1194,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
     .filter(id=>trial.table?.combatants?.['beast:'+id])
     .map(id=>[id,structuredClone(trial.table.combatants['beast:'+id])]))};
   if(witness?.details?.independentArcaneContactOpportunity!==undefined){
-   const A=require('./independent-arcane-field'),op=witness.details.independentArcaneContactOpportunity,a=A.candidateContactProfile(trial,op.actorId,op.preparedVariation,op.learnedTechniqueSource);
+   const A=require('./independent-arcane-field'),op=witness.details.independentArcaneContactOpportunity,a=A.candidateContactProfile(trial,op.actorId,op.preparedVariation,op.learnedTechniqueSource,op.hollowCrown);
    initial.independentArcaneParticipant=A.personalSnapshot(trial,op.actorId,a);
    initial.independentArcaneCarry=require('./shared-world-clock').read(trial).carry;
   }
@@ -1215,6 +1223,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
   source={origin:ORIGIN,openingSeal:f.tacticalOpening.seal,index:j.rows.length+1,previous,witness,witnessHash,intent,result,...(standardBasis?{standardBasis}:{})};
  j.rows.push({source,seal:hash(source)});f.round++;
  require('./arcane-hollow-crown').commitFunding(trial,result.hollowCrownFunding);
+ if(result.independentArcaneContact?.source?.hollowCrownFunding)require('./arcane-hollow-crown').commitFunding(trial,result.independentArcaneContact.source.hollowCrownFunding);
  C.event(trial,'combat','The committed physical actions resolve together in the witnessed interval.',publicResult(result));
  const after=require('./encounter').sceneStatus(trial).tactical;
  const close=result.position.ended?finish(trial,after.actionPosition):null;

@@ -202,6 +202,21 @@ function controlFunding(s,root,scope,w,history,cost,minute,before,recorded=null)
 }
 // All paid applications share this funding law; the actual owner
 // supplies the verified architecture, duration, action identity and cost.
+// Bind a preflight to the existing stock ledger, including refusal.
+// No new stock operation is recorded just for an offered action.
+function stockCursor(s){
+ const list=s.table?.[require('../world/hollow-crown-ambient-supply').KEY]??[];
+ return {count:list.length,previous:list.at(-1)?.seal??null};
+}
+function stockPrefix(s,cursor,minute){
+ const Stock=require('../world/hollow-crown-ambient-supply'),list=s.table?.[Stock.KEY]??[];
+ if(!cursor||!int(cursor.count,1,list.length)||cursor.previous!==list[cursor.count-1]?.seal||
+  list[cursor.count-1].source.minute>minute||
+  (list[cursor.count]&&list[cursor.count].source.minute<minute))
+  throw Error('Original shared ambient preflight chronology differs');
+ const view={...s,table:{...s.table,[Stock.KEY]:list.slice(0,cursor.count)}};
+ Stock.read(view);return view;
+}
 function drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,compatible,preview=false,pending=[]}){
  const q=v.window.source,Stock=require('../world/hollow-crown-ambient-supply');
  const prior=history.findLast(row=>row.source.hollowCrownFunding?.mode==='calibrate'&&
@@ -279,8 +294,10 @@ function npcControlFunding(s,p,state,q,ctx,{historical=false}={}){
   const history=npcRows(p).filter(r=>r.source.actorId===p.actorId&&r.source.accepted===true&&r.source.completedMinute<=minute);
   if(historical&&q.accepted===false){
    if(recorded!==undefined)throw Error('Declined independent control cannot spend Mana');
-   const prior=history.findLast(r=>r.source.hollowCrownFunding?.mode==='calibrate'&&r.source.hollowCrownFunding.networkId===w.network.networkId&&eq(r.source.scope,scope));
-   if(!prior?.source.check?.success||prior.source.hollowCrownFunding.phenotypeSeal!==phenotype.seal)throw Error('Actual prior independent coupling required');
+   const view=stockPrefix(s,q.hollowCrownPreflight,minute),prefix=Stock.read(view).windows.get(d.windowSeal);
+   if(!prefix)throw Error('Original declined control stock prefix missing');
+   const at={...view,world:{...view.world,minutes:minute,location:q.site}};
+   drawFunding(at,{phenotype,history,v:prefix,ordinary,actionSeal,cost,minute,before,recorded:null,compatible:a=>eq(a,scope)});
    return null;
   }
   funding=drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,
@@ -452,4 +469,4 @@ function verifyControlDeliveries(s,history,root){
    throw Error('Original Hollow-Crown ambient delivery has no actual control action or application');
  if(linked.size)throw Error('Original Hollow-Crown control or application delivery missing');
 }
-module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,FORM,eligible,detachedCapacity,window,plan,replay,playerAnatomy,formationWitness,formationReceipt,verifyFormation,formedCapacity,npcAnatomy,npcCapacity,npcFormation,npcControlFunding,npcApplicationAccess,npcApplicationFunding,verifyNpcDeliveries,controlFunding,applicationFunding,commitFunding,tacticalPayment,verifyControlDeliveries});
+module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,FORM,eligible,detachedCapacity,window,plan,replay,playerAnatomy,formationWitness,formationReceipt,verifyFormation,formedCapacity,npcAnatomy,npcCapacity,npcFormation,npcControlFunding,npcApplicationAccess,npcApplicationFunding,stockCursor,stockPrefix,verifyNpcDeliveries,controlFunding,applicationFunding,commitFunding,tacticalPayment,verifyControlDeliveries});

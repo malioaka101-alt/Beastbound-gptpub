@@ -52,9 +52,9 @@ function candidateContactProfile(s,actorId,mode,learnedSource,hollowCrown){
 // A bounded unassisted approach may precede contact. Preflight is not consent.
 function candidateWildContactWindow(s,actorId,e,pos,index,enemyAction){
  const d=e?.details,q=d?.independentArcaneContactOpportunity;
- if(!q||d.independentQiContactOpportunity!==undefined||q.hollowCrown!==undefined)
+ if(!q||d.independentQiContactOpportunity!==undefined)
   throw Error('Actual isolated stationary independent Arcane opportunity required');
- const a=candidateContactProfile(s,actorId,q.preparedVariation,q.learnedTechniqueSource);
+ const a=candidateContactProfile(s,actorId,q.preparedVariation,q.learnedTechniqueSource,q.hollowCrown);
  return wildWindow(s,actorId,e,pos,index,a,Clock.read(s).carry,enemyAction??(q.concurrentContact!==undefined?(require('./combat-agency').choose(s).plan==='attack'?'strike':null):q.movingTargetContact===undefined?null:require('./combat-agency').choose(s).plan));
 }
 function wildWindow(s,actorId,e,pos,index,a,carry,enemyAction){
@@ -65,7 +65,8 @@ function wildWindow(s,actorId,e,pos,index,a,carry,enemyAction){
 function personalSnapshot(s,id,a){
  const p=person(s,id),account=Mana.techniqueAccount(s,p);
  return {actorId:id,individualOriginHash:p.originHash,owner:a.owner,rng:p.rngState,body:clone(s.table.combatants[a.combatantId]),
-  energy:energy(account.v),restCount:account.history.length,restSeal:account.history.at(-1)?.seal??null};
+  energy:energy(account.v),restCount:account.history.length,restSeal:account.history.at(-1)?.seal??null,
+  ...(a.hollowCrown===undefined?{}:{ambientStockCursor:require('./arcane-hollow-crown').stockCursor(s)})};
 }
 function verifyGroupOpeningProfile(s,p,a,snapshot,minute,site){
  try{
@@ -99,8 +100,7 @@ function prepareContact(s,w,op,snapshot,wild){
   !require('./independent-candidate-skills').timeline(p).available(w.interval.start.minute,w.interval.end.minute+1))
   throw Error('Actual available independent Arcane contact required');
  const ambient=op.hollowCrown===undefined?null:{a,w,d:clone(op.hollowCrown),before:v.mana};
- if(ambient){if(wild)throw Error('Independent wildlife ambient application replay integration required');
-  require('./arcane-hollow-crown').npcApplicationFunding(s,p,{...ambient,cost:a.manaCost});}
+ if(ambient)require('./arcane-hollow-crown').npcApplicationFunding(s,p,{...ambient,cost:a.manaCost});
  const previous=account.history.at(-1)?.source;
  if(previous?.independentField===true&&Clock.comparePoints(previous.decision.source.window.interval.end,w.interval.start)>0)
   throw Error('Overlapping original independent Mana commitment');
@@ -121,7 +121,8 @@ function commitPersonalCost(t){
 }
 function preflightAmbient(s,t,pending){
  if(!t.ambient)return null;
- return require('./arcane-hollow-crown').npcApplicationFunding(s,t.p,{...t.ambient,cost:t.a.manaCost,pending}).debit;
+ const H=require('./arcane-hollow-crown'),debit=H.npcApplicationFunding(s,t.p,{...t.ambient,cost:t.a.manaCost,pending}).debit;
+ t.source.hollowCrownPreflight={cursor:H.stockCursor(s),debit};return debit;
 }
 function groupCheck(s,t,pending=[]){
  const {source,body,target,window,a}=t;
@@ -159,6 +160,7 @@ function prepareWildContact(s,event,pos,index,enemyAction){
  if(index!==1||!snap||plan!==(expected==='strike'?'attack':expected)||(enemyAction!==undefined&&enemyAction!==expected))
   throw Error('Actual first independent Arcane wildlife commitment required');
  const w=candidateWildContactWindow(s,q.actorId,event,pos,index,expected),t=prepareContact(s,w,q,snap,true);
+ if(t.ambient)preflightAmbient(s,t,[]);
  commitPersonalCost(t);return t;
 }
 function resolveWildContact(s,event,pos,index,enemyAction){
@@ -237,18 +239,24 @@ function replayGroupContact(s,p,row,owner,balance,priorEnd){
   const amount=accepted?(interrupted?a.manaCost:prepared.fizzle?prepared.manaSpent:a.manaCost):0;
   let personal=amount;
   if(op.hollowCrown!==undefined){
-   if(wild)return null;
-   const H=require('./arcane-hollow-crown'),args={a,w,d:op.hollowCrown,before:balance.currentMana};
+   const H=require('./arcane-hollow-crown'),args={a,w,d:op.hollowCrown,before:balance.currentMana},pre=q.hollowCrownPreflight;
+   if(!pre)return null;
+   const prefix=H.stockPrefix(s,pre.cursor,a.minute),at={...prefix,world:{...prefix.world,minutes:a.minute,location:a.site}};
+   const contacts=wild?[row]:link.f.rows[link.index-1].source.result.contacts,idx=contacts.findIndex(x=>x.seal===row.seal);
+   if(idx<0||wild&&!eq(pre.cursor,link.f.tacticalActions.initial.independentArcaneParticipant.ambientStockCursor))return null;
+   const earlier=contacts.slice(0,idx).filter(x=>x.source.hollowCrownPreflight!==undefined);
+   if(earlier.some(x=>!eq(x.source.hollowCrownPreflight.cursor,pre.cursor)))return null;
+   const maximum=H.npcApplicationFunding(at,p,{...args,cost:a.manaCost,pending:earlier.map(x=>x.source.hollowCrownPreflight.debit)});
+   if(!eq(maximum.debit,pre.debit))return null;
    if(accepted){
     if(!q.hollowCrownFunding)return null;
     H.npcApplicationFunding(s,p,{...args,cost:a.manaCost,recorded:q.hollowCrownFunding,preview:true});
     const funding=H.npcApplicationFunding(s,p,{...args,cost:amount,recorded:q.hollowCrownFunding});
     if(!eq(funding,q.hollowCrownFunding))return null;personal=funding.debit.source.detachedSpent;
    }else{
-    const access=H.npcApplicationAccess(s,p,{stage:a.stage,minute:a.minute,site:a.site,d:op.hollowCrown,historical:true});
-    if(q.hollowCrownFunding!==undefined||balance.currentMana+access.potential<a.manaCost)return null;
+    if(q.hollowCrownFunding!==undefined)return null;
    }
-  }else if(q.hollowCrownFunding!==undefined||balance.currentMana<a.manaCost)return null;
+  }else if(q.hollowCrownFunding!==undefined||q.hollowCrownPreflight!==undefined||balance.currentMana<a.manaCost)return null;
   const after={currentMana:balance.currentMana-personal,capacity:balance.capacity};
   if(q.amount!==amount||q.manaAfter!==after.currentMana||!eq(q.energyAfter,after))return null;
   scratch.table.combatants[w.targetId]=clone(q.targetBefore);
