@@ -11,6 +11,7 @@ name: Beastbound P7 Constitutional Acceptance
 # Batch K: completed trait and human form recognition, preserve existing beast continuity and source regressions.
 # Batch L: integrated original cultivation anatomy and human form law; test existing Body/Soul trajectory.
 # Batch M: separate IX independent formation and field acceptance; retain all prior native packages.
+# Batch N: targeted registration readiness and actual independent genetic founder coverage; do not relaunch the running M matrix.
 on:
   pull_request:
     branches: [main]
@@ -28,6 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       selected: ${{ steps.gate.outputs.selected }}
+      scope: ${{ steps.gate.outputs.scope }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,9 +51,10 @@ jobs:
             selected=true
           fi
           echo "selected=$selected" >> "$GITHUB_OUTPUT"
+          echo "scope=registration-readiness" >> "$GITHUB_OUTPUT"
   prospective:
     needs: batch-gate
-    if: needs.batch-gate.outputs.selected == 'true'
+    if: needs.batch-gate.outputs.selected == 'true' && needs.batch-gate.outputs.scope == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.package == 'IX-independent-field' && 180 || 60 }}
     strategy:
@@ -85,6 +88,8 @@ jobs:
             scripts: "rework-189-p7-twin-organ"
           - package: XVIII
             scripts: "rework-189-p7-void-load"
+          - package: independent-constitutional-founders
+            scripts: "rework-189-p7-independent-constitution-founders"
           - package: D20-calibration
             scripts: "rework-189-p7-supreme-calibration"
           - package: witnessed-human-generations
@@ -130,5 +135,35 @@ jobs:
               failed=1
             fi
             echo "::endgroup::"
+          done
+          exit "$failed"
+
+  registration-readiness:
+    needs: batch-gate
+    if: needs.batch-gate.outputs.selected == 'true' && needs.batch-gate.outputs.scope == 'registration-readiness'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original catalogue and independent founder source boundaries
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          failed=0
+          for script in rework-189-p7-constitution-catalogue rework-189-p7-supreme-calibration rework-189-p7-independent-constitution-founders; do
+            if node "tests/$script.test.js"; then
+              echo "PASS $script $EXPECTED_HEAD"
+            else
+              echo "::error::FAIL $script $EXPECTED_HEAD"
+              failed=1
+            fi
           done
           exit "$failed"
