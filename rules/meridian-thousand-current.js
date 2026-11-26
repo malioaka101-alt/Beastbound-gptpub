@@ -66,6 +66,15 @@ function mapped(history,scope,branch,pressure,minute){
  }
  return null;
 }
+// Candidate physiological headroom is derived from the original actor's
+// actual stamina after paying the proposed exercise, not a witness claim,
+// innate potential, stage or a second resource. This is a local safety
+// calibration, not a temperature, nutrition or systemic thermodynamic law.
+function thermalLimit(staminaBefore,maxStamina,spent){
+ if(!int(maxStamina,1,100000)||!int(staminaBefore,0,maxStamina)||!int(spent,1,2)||staminaBefore<spent)return null;
+ const remaining=staminaBefore-spent;
+ return remaining*2>=maxStamina?18:remaining*4>=maxStamina?12:6;
+}
 // Heat is a provisional dimensionless additional local burden, NOT body
 // temperature, calories or joules. It is derived from accepted original
 // receipts, with bounded cooling over elapsed intervals between exercises.
@@ -79,7 +88,8 @@ function heatAt(history,phenotypeSeal,minute){
    q.completedMinute!==q.startMinute+15)throw Error('Original Thousand-Current heat chronology required');
   const before=Math.max(0,heat-Math.floor((q.startMinute-last)/LIMITS.coolingMinutesPerUnit));
   const loads=demands(q.privateExercise??q.witness?.details,q.privateExercise!==undefined),add=loads&&loads.reduce((n,x)=>n+x.pressure*x.pressure,0)+(q.scope.application===PARALLEL?2:0);
-  if(!loads||q.control?.heatBefore!==before||q.control?.heatAdded!==add||q.control?.heatAfter!==before+add||before+add>LIMITS.heatLimit)
+  const limit=loads&&thermalLimit(q.staminaBefore,q.maxStamina,loads.length);
+  if(!loads||limit===null||q.control?.thermalLimit!==limit||q.control?.heatBefore!==before||q.control?.heatAdded!==add||q.control?.heatAfter!==before+add||before+add>limit)
    throw Error('Original Thousand-Current accounted heat differs');
   heat=before+add;last=q.completedMinute;
  }
@@ -97,10 +107,11 @@ function plan(scope,d,minute,energy,history,privateMode=false){
  const mappingSeals=d.application===PARALLEL?scope.branches.map((b,i)=>mapped(history,scope,b,loads[i].pressure,minute)):[];
  if(mappingSeals.some(x=>!x))return null;
  const heatBefore=heatAt(history,scope.phenotypeSeal,minute),heatAdded=loads.reduce((n,x)=>n+x.pressure*x.pressure,0)+(d.application===PARALLEL?2:0);
- if(heatBefore+heatAdded>LIMITS.heatLimit)return null;
- const cost=aggregate+loads.length,staminaSpent=loads.length;
+ const cost=aggregate+loads.length,staminaSpent=loads.length,
+  limit=thermalLimit(energy.staminaBefore,energy.maxStamina,staminaSpent);
+ if(limit===null||heatBefore+heatAdded>limit)return null;
  return {dc:require('./situational-difficulty').derive(scope.baseDC+aggregate,require('./situational-difficulty').forActor(d,'operation')).dc,
-  qiSpent:cost,staminaSpent,control:{origin:'candidate-thousand-current-local-return-v1',mappingSeals,aggregatePressure:aggregate,heatBefore,heatAdded,heatAfter:heatBefore+heatAdded,
+  qiSpent:cost,staminaSpent,control:{origin:'candidate-thousand-current-local-return-v2',mappingSeals,aggregatePressure:aggregate,thermalLimit:limit,heatBefore,heatAdded,heatAfter:heatBefore+heatAdded,
    noNewGateOrReserve:true,noExtraTurnOrOutput:true}};
 }
-module.exports=Object.freeze({MAP,PARALLEL,PRIVATE,BRANCHES,LIMITS,applicable,scope,plan,heatAt,mapped});
+module.exports=Object.freeze({MAP,PARALLEL,PRIVATE,BRANCHES,LIMITS,applicable,scope,plan,heatAt,mapped,thermalLimit});

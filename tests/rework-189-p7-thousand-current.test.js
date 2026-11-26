@@ -11,7 +11,7 @@ const request=(application,branchDemands)=>({application,branchDemands,pressure:
 const a=request(T.MAP,[{branch:'lower',pressure:2}]),b=request(T.MAP,[{branch:'middle',pressure:2}]),
  c=request(T.PARALLEL,[{branch:'lower',pressure:2},{branch:'middle',pressure:2}]),
  sa=T.scope(phenotype,a,proof),sb=T.scope(phenotype,b,proof),sc=T.scope(phenotype,c,proof),
- energy={flow:10,currentQi:20,maxQi:366},history=[];
+ energy={flow:10,currentQi:20,maxQi:366,staminaBefore:20,maxStamina:20},history=[];
 A.ok(sa&&sb&&sc);A.equal(sc.branches.length,2);A.deepEqual(sc.branches.map(x=>x.gates),[[1,2],[37,38]]);
 A.equal(T.scope({...phenotype,loci:[]},a,proof),null);
 A.equal(T.scope({...phenotype,loci:[...phenotype.loci,{templateId:'glassroot-circulation',expression:'expressed'}]},a,proof),null);
@@ -27,18 +27,23 @@ A.equal(Shared.structuralPlan(sc,c,0,energy,history),null);
 const snapshot=JSON.stringify(energy);
 function attempt(scope,d,start,success=true,accepted=true){
  const sp=Shared.structuralPlan(scope,d,start,energy,history);A.ok(sp);
- const q={scope,witness:{details:d},accepted,check:accepted?{success}:null,startMinute:start,completedMinute:start+(accepted?15:5),control:sp.control};
+ const q={scope,witness:{details:d},accepted,check:accepted?{success}:null,startMinute:start,completedMinute:start+(accepted?15:5),staminaBefore:energy.staminaBefore,maxStamina:energy.maxStamina,control:sp.control};
  const row={source:q,seal:hash(q)};history.push(row);return {sp,row};
 }
 const one=attempt(sa,a,0);A.equal(one.sp.qiSpent,3);A.equal(one.sp.staminaSpent,1);A.equal(one.sp.control.heatAfter,4);
 A.equal(T.plan(sc,c,15,energy,history),null);
 const two=attempt(sb,b,15);A.equal(two.sp.control.heatAfter,8);
 A.equal(T.plan(sc,c,30,{flow:3},history),null);
+A.equal(T.plan(sc,c,30,{...energy,staminaBefore:7},history),null,'Existing thermal burden cannot exceed reduced physiological headroom');
+A.equal(T.thermalLimit(12,20,2),18);A.equal(T.thermalLimit(7,20,2),12);A.equal(T.thermalLimit(6,20,2),6);
+A.equal(T.thermalLimit(1,20,2),null);A.equal(T.thermalLimit(21,20,1),null);
 const combined=attempt(sc,c,30);A.equal(combined.sp.qiSpent,6);A.equal(combined.sp.staminaSpent,2);
 A.deepEqual(combined.sp.control.mappingSeals,[one.row.seal,two.row.seal]);
-A.equal(combined.sp.control.aggregatePressure,4);A.equal(combined.sp.control.heatAfter,18);
+A.equal(combined.sp.control.aggregatePressure,4);A.equal(combined.sp.control.heatAfter,18);A.equal(combined.sp.control.thermalLimit,18);
 A.equal(T.plan(sc,c,45,energy,history),null);
 A.equal(T.heatAt(history,phenotype.seal,345),8);
+A.equal(T.plan(sc,c,345,{...energy,staminaBefore:7},history),null);
+A.equal(T.plan(sc,c,345,{flow:10},history),null,'Actual original condition required');
 const refused=attempt(sc,c,345,true,false);A.equal(refused.sp.control.heatAfter,18);
 A.equal(T.heatAt(history,phenotype.seal,350),8);
 const failure=attempt(sc,c,350,false);A.equal(failure.sp.control.heatAfter,18);

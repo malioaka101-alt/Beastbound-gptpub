@@ -141,7 +141,7 @@ A.equal(Early.permanent(s).earnedGates.length,108);
 A.equal(s.player.meridian.stage,3);
 const gates=JSON.stringify(s.player.meridian.gates),capacity=s.player.maxQi,flow=s.player.meridian.flow;
 A.ok(flow>=4);A.equal(s.player.meridian.dantianSea,undefined);
-fund(20,4);
+fund(20,s.table.combatants.player.maxStamina);
 rejects(T.PARALLEL,parallel);
 rejects(T.MAP,lower,{gate:1});
 function act(application,loads,roll=high){
@@ -164,13 +164,20 @@ A.deepEqual(simultaneous.row.source.control.mappingSeals,[first.row.seal,second.
 A.equal(simultaneous.row.source.control.aggregatePressure,4);A.equal(simultaneous.row.source.control.heatAfter,18);
 rejects(T.PARALLEL,parallel);
 const original=JSON.parse(JSON.stringify(s));A.equal(PC.verify(original).length,3);
-for(const field of ['heatAdded','mappingSeals']){
+for(const field of ['heatAdded','mappingSeals','thermalLimit']){
  const forged=structuredClone(original),row=forged.table.meridianStructuralCirculation.at(-1);
- row.source.control[field]=field==='heatAdded'?0:[];row.seal=hash(row.source);
+ row.source.control[field]=field==='mappingSeals'?[]:0;row.seal=hash(row.source);
  A.throws(()=>PC.verify(forged),/anatomy or resource proof differs/);
 }
 const beforeNight=s.player.qi;U.sleep(s,{hours:8});A.equal(s.player.qi,Math.min(capacity,beforeNight+10));
 A.ok(T.heatAt(PC.verify(s),phen.seal,s.world.minutes)<=2);
+// Controlled condition countertest only: don't claim this stamina loss
+// as a natural action. Both original body views agree, no time or dice.
+const ready=s.player.stamina,body=s.table.combatants.player;
+A.ok(body.maxStamina>=8);s.player.stamina=body.stamina=3;
+rejects(T.PARALLEL,parallel,{thermalLimit:18,maxStamina:3});
+s.player.stamina=s.table.combatants.player.stamina=ready;
+A.equal(PC.verify(s).length,3);
 s.player.attributes.wis=20;
 const fail=act(T.PARALLEL,parallel,low);A.equal(fail.out.check.degree,'severe failure');
 A.equal(fail.row.source.control.heatAdded,10);A.equal(PC.verify(s).length,4);

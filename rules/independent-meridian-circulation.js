@@ -244,7 +244,7 @@ function plan(p,q,energy,history){
   const spec=require('./independent-original-qi-strike').candidateSpecification(),D=require('./situational-difficulty');
   return {dc:D.derive(scope.baseDC,D.forActor(d,'operation')).dc,qiSpent:spec.qiCost,staminaSpent:1,control:null};
  }
- return structuralPlan(scope,d,q.startMinute,energy,history,internal);
+ return structuralPlan(scope,d,q.startMinute,{...energy,staminaBefore:q.staminaBefore,maxStamina:q.maxStamina},history,internal);
 }
 function structuralPlan(scope,d,minute,energy,history,privateMode=false){
  if(!scope||scope.application!==d?.application||scope.application==='qi-strike'||!int(d.pressure,1,3)||energy.flow<d.pressure)return null;
@@ -263,7 +263,7 @@ function structuralPlan(scope,d,minute,energy,history,privateMode=false){
 // choice, reserve and check. A successful real map establishes only the
 // corresponding branch/pressure. No scholarly prerequisite, free
 // mastery, external effect, imaginary witness or additional scheduler.
-function privateThousandPlan(p,owner,minute,energy,history){
+function privateThousandPlan(p,owner,minute,energy,history,body){
  const version=p.birthSource?.constitutionCatalogueVersion;
  if(!Number.isInteger(version)||version<8||
   !require('./congenital-origins').supportsCatalogue(version,8))return null;
@@ -274,7 +274,7 @@ function privateThousandPlan(p,owner,minute,energy,history){
    exercise={application,branchDemands,pressure,protocol:T.PRIVATE,noNewGateOrReserve:true,noExternalEffect:true},
    scope=anatomy(p,exercise,minute,owner,true);
   if(!scope)return null;
-  const price=structuralPlan(scope,exercise,minute,energy,history,true);
+  const price=structuralPlan(scope,exercise,minute,{...energy,staminaBefore:body.staminaBefore,maxStamina:body.maxStamina},history,true);
   return price&&price.qiSpent<=energy.currentQi?{scope,exercise,price}:null;
  }
  // A bounded set of actual low-pressure and then higher-pressure
@@ -366,7 +366,7 @@ function privateEvidence(s,p,q,energy,history){
   return !!expected&&eq(expected.exercise,q.privateExercise)&&eq(expected.scope,q.scope);
  }
  if(q.privateExercise?.protocol==='source-owned-private-thousand-current-v1'){
-  const expected=privateThousandPlan(p,q.owner,q.startMinute,energy,history);
+  const expected=privateThousandPlan(p,q.owner,q.startMinute,energy,history,{staminaBefore:q.staminaBefore,maxStamina:q.maxStamina});
   return !!expected&&eq(expected.exercise,q.privateExercise)&&eq(expected.scope,q.scope);
  }
  const version=q.privateExercise?.protocol==='source-owned-private-meridian-advanced-v2'?2:1;
@@ -450,7 +450,7 @@ function afterDaily(s,ctx){
  const previous=Math.max((r.sessions||r.attempts||[]).at(-1)?.source?.startMinute===undefined?0:end((r.sessions||r.attempts).at(-1).source),r.rests?.at(-1)?.source.completedMinute??0);
  if(previous>minute||(r.rests||[]).length>=480||history.some(x=>x.source.offscreenOpportunity!==undefined&&x.source.day===day)||!verify(s,p)||!Skills.verifySources(s,p))return null;
  const x=Offscreen.opportunityEvidence(ctx,'meridian'),h=hash(x);
- const selectedPlan=study?privateTechniquePlan(p,owner,minute,r.energy,history):(privateThousandPlan(p,owner,minute,r.energy,history)??privatePlan(p,owner,minute,r.energy,history,ctx.site,x.sourceRegionId,2)??privatePlan(p,owner,minute,r.energy,history));if(!selectedPlan||b.stamina<selectedPlan.price.staminaSpent)return null;
+ const selectedPlan=study?privateTechniquePlan(p,owner,minute,r.energy,history):(privateThousandPlan(p,owner,minute,r.energy,history,{staminaBefore:b.stamina,maxStamina:b.maxStamina})??privatePlan(p,owner,minute,r.energy,history,ctx.site,x.sourceRegionId,2)??privatePlan(p,owner,minute,r.energy,history));if(!selectedPlan||b.stamina<selectedPlan.price.staminaSpent)return null;
  const {scope,exercise,price:sp}=selectedPlan,
   skill=Skills.at(p,'meridian',minute),rng={rngState:p.rngState},chance=require('../world/independent-offscreen-meridian').chance(p);
  const q={origin:ORIGIN,system:'meridian',owner,actorId:p.actorId,individualOriginHash:p.originHash,originalCombatEntrySeal:b.npcOrigin.seal,

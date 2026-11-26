@@ -887,9 +887,9 @@ test('prospective Thousand-Current independent witnessed return uses actual deci
  // A prospective actor is not permitted to exercise offscreen by merely
  // relabelling a witness. No registration or natural-life claim in this test.
  A.equal(Circulation.anatomy(get(),s.log.at(-1).details,s.world.minutes,'web',true),null);
- for(const field of ['heatAdded','mappingSeals']){
+ for(const field of ['heatAdded','mappingSeals','thermalLimit']){
   const forged=structuredClone(get()),rr=forged.originalMeridianWeb.rests.at(-1);
-  rr.source.control[field]=field==='heatAdded'?0:[];rr.seal=hash(rr.source);
+  rr.source.control[field]=field==='mappingSeals'?[]:0;rr.seal=hash(rr.source);
   A.equal(owner.verify(s,forged),false);
  }
  const foreign=structuredClone(get());foreign.mechanicalFoundation.congenitalPhenotype.seal=hash('foreign phenotype');
@@ -899,6 +899,10 @@ test('prospective Thousand-Current independent witnessed return uses actual deci
  (get().originalOffscreenCombatNights||=[]).push(night);
  const prior=stock();A.equal(Night.afterNight(s,get(),night).restoredQi,10);A.equal(stock(),prior+10);
  A.equal(T.heatAt(Circulation.rows(get()),phenotype.seal,s.world.minutes),0);
+ // Controlled exhausted body, not a claimed extra exercise.
+ const ready=b().stamina;b().stamina=3;
+ reject(T.PARALLEL,parallel,{thermalLimit:18,maxStamina:3});
+ b().stamina=ready;
  const failure=act(T.PARALLEL,parallel,true,1);A.equal(failure.result.success,false);
  A.equal(failure.q.source.check.degree,'severe failure');A.equal(failure.result.observableInjury,true);
  A.equal(b().wounds[0],1);A.equal(failure.q.source.control.heatAdded,10);
@@ -944,7 +948,7 @@ test('prospective Thousand-Current independent private discovery uses original d
  const combined=privateDay(),q=combined.source;
  A.equal(q.scope.application,T.PARALLEL);A.deepEqual(q.privateExercise.branchDemands,[{branch:'lower',pressure:1},{branch:'middle',pressure:1}]);
  A.equal(q.qiSpent,4);A.equal(q.staminaBefore-q.staminaAfter,2);A.equal(q.check.success,true);
- A.deepEqual(q.control.mappingSeals,[a.seal,m.seal]);A.equal(q.control.heatAdded,4);
+ A.deepEqual(q.control.mappingSeals,[a.seal,m.seal]);A.equal(q.control.heatAdded,4);A.equal(q.control.thermalLimit,18);
  A.equal(Circulation.anatomy(p,q.privateExercise,q.startMinute,'web'),null,'Private proposal cannot be relabelled as witnessed evidence');
  for(const field of ['branchDemands','protocol']){
   const forged=structuredClone(p),rr=forged.originalMeridianWeb.rests.find(x=>x.seal===combined.seal);

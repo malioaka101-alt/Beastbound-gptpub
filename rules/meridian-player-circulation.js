@@ -139,7 +139,7 @@ function scopeAvailability(s,root,history,profile){
  if(anatomyReady&&healthy){
   for(let pressure=1;pressure<=3;pressure++){
    const d=a.application.startsWith('thousand-current-')?{...previous.source.witness.details,pressure,branchDemands:a.branches.map(b=>({branch:b.branch,pressure}))}:{application:a.application,pressure};
-   const plan=Shared.structuralPlan(current,d,minute,{flow:p.meridian.flow},history);
+   const plan=Shared.structuralPlan(current,d,minute,{flow:p.meridian.flow,staminaBefore:p.stamina,maxStamina:s.table.combatants.player.maxStamina},history);
    if(plan)pressureOptions.push({pressure,qiRequired:plan.qiSpent,staminaRequired:plan.staminaSpent,
     affordable:p.qi>=plan.qiSpent&&p.stamina>=plan.staminaSpent});
   }
@@ -157,7 +157,7 @@ function verify(s,root=Early.permanent(s)){
    x.completedMinute!==x.startMinute+15||x.completedMinute>s.world.minutes||x.accepted!==true||
    !witness(s,x.witness,x.startMinute,x.site)||x.witnessHash!==hash(x.witness)||seen.has(x.witnessHash))
    throw Error('Player structural circulation source or chronology differs');
-  const a=scope(s,root,x.witness.details,x.startMinute),sp=Shared.structuralPlan(a,x.witness.details,x.startMinute,{flow:x.flow},history);
+  const a=scope(s,root,x.witness.details,x.startMinute),sp=Shared.structuralPlan(a,x.witness.details,x.startMinute,{flow:x.flow,staminaBefore:x.staminaBefore,maxStamina:x.maxStamina},history);
   if(!a||!eq(a,x.scope)||!sp||!eq(sp.control,x.control)||!int(x.flow,1,100000)||
    !int(x.attribute,1,30)||!int(x.skillBefore?.rank,0,5)||!int(x.skillBefore?.xp,0,10000000)||
    !int(x.rngBefore,1,0xffffffff)||!int(x.qiBefore,sp.qiSpent,100000)||!int(x.staminaBefore,sp.staminaSpent,100000)||
@@ -197,14 +197,15 @@ function work(s,{witnessIndex,...extra}={}){
   if(!witness(t,w,minute,site)||history.length>=480||history.some(x=>x.source.witnessHash===hash(w))||
    minute<(history.at(-1)?.source.completedMinute??0))throw Error('Current unique structural circulation witness required');
   if(!exclusiveScope(w.details))throw Error('One original structural circulation scope required');
-  const a=scope(t,root,w.details,minute),sp=Shared.structuralPlan(a,w.details,minute,{flow:p.meridian.flow},history);
+  const a=scope(t,root,w.details,minute),sp=Shared.structuralPlan(a,w.details,minute,{flow:p.meridian.flow,staminaBefore:b?.stamina,maxStamina:b?.maxStamina},history);
   if(!sp||!bodyReady(t)||!int(b.stamina,sp.staminaSpent,100000)||!int(p.qi,sp.qiSpent,100000))
    throw Error('Bounded measured circulation, earned structure and sufficient actual Qi and Stamina required');
   const x={origin:ORIGIN,actorId:actor(t),site,startMinute:minute,completedMinute:minute+15,accepted:true,
    witness:w,witnessHash:hash(w),scope:a,flow:p.meridian.flow,control:sp.control,
    attribute:C.int(p.attributes[a.attribute??'wis'],'Original structural attribute',1,30),
    skillBefore:structuredClone(p.skills.cultivation),rngBefore:t.rngState,qiBefore:p.qi,qiSpent:sp.qiSpent,
-   staminaBefore:b.stamina,staminaSpent:sp.staminaSpent,woundsBefore:[...b.wounds]};
+   staminaBefore:b.stamina,staminaSpent:sp.staminaSpent,woundsBefore:[...b.wounds],
+   ...(a.application.startsWith('thousand-current-')?{maxStamina:b.maxStamina}:{})};
   p.qi-=sp.qiSpent;b.stamina-=sp.staminaSpent;p.stamina=b.stamina;
   x.check=C.check(t,{modifier:Math.floor((x.attribute-10)/2)+2*x.skillBefore.rank+
    require('./congenital-phenotype').circulationControl(require('./congenital-phenotype').playerProfile(t),a,w.details),dc:sp.dc,label:'Original bounded Meridian structural circulation'});
