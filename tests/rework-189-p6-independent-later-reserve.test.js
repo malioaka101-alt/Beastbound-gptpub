@@ -584,7 +584,14 @@ test('First Circle technique study pays the original early Mana reserve and surv
   shifts=Object.fromEntries([author,recipient,third].map(a=>{const {hash:_,...rest}=sh,src={...rest,actorId:a.actorId,originHash:a.originHash};return [a.actorId,{...src,hash:hash(src)}];})),
   available={resolve:(_w,id)=>({presence:shifts[id]}),historicalEmergentShift:(a,z,site,at)=>identity(a)&&z.hash===shifts[a.actorId]?.hash&&site==='crossing'&&at>=minute&&at<minute+1440},
   realm={peek:state=>state.table.realm},physical={...U,currentNpcWoundCondition:()=>({workAndOrdinaryPracticeBlocked:false})};
- const Custody=load('../rules/independent-material-custody',{'node:crypto':Crypto,'../engine':{...E,advance:(state,n)=>state.world.minutes+=n},
+ // Test-only source boundary for family preservation and expressed recognition.
+ // Original learned author, custody, physical transfers and paid learning
+ // remain the actual owners. Live household formation is tested separately.
+ const kinPhenotype={seal:'controlled-expressed-kin-phenotype',loci:[{templateId:'resonant-kin-archive',expression:'expressed'}]},
+  Kin=load('../rules/resonant-kin-archive',{'node:crypto':Crypto,
+   './congenital-phenotype':{...require('../rules/congenital-phenotype'),actorProfile:(_s,id)=>id===learner||id===recipient.actorId?kinPhenotype:null},
+   '../world/emergent-households':{valid:(_w,h)=>h.sourceHash===hash(h.source)}},true);
+ const Custody=load('../rules/independent-material-custody',{'node:crypto':Crypto,'./resonant-kin-archive':Kin,'../engine':{...E,advance:(state,n)=>state.world.minutes+=n},
   './core':Core,'./unified':physical,'./world':{finalizeTime:()=>{}},'../world/simulation':realm,
   '../world/emergent-people':{verify:(_w,a)=>identity(a),originalItemGiftChance:People.originalItemGiftChance},'../world/person-presence':available,
   './independent-original-basic-techniques':Study,'./independent-original-qi-strike':{},
@@ -634,6 +641,42 @@ test('First Circle technique study pays the original early Mana reserve and surv
   const i=move(fromId,toId);t.log[i].text=names.join(' and ')+' observe the single physical written page and both freely agree to hand it over.';
   return i;
  };
+ // Fork the same real physical page and preserve it within a controlled
+ // source household before a separate voluntary transfer to a learner.
+ {
+  const state=structuredClone(t),family={id:'household_1',status:'shared',source:{foundedDay:Math.floor(minute/1440),founders:[author,recipient].map(p=>({actorId:p.actorId,originHash:p.originHash}))}};
+  family.sourceHash=hash(family.source);state.table.realm.emergentHouseholds={households:{household_1:family}};
+  const mark={householdId:family.id,actualPreservationAgreement:phrase,voluntaryFamilyPreservation:true,noInheritedKnowledgeOrAccess:true};
+  function transfer(from,to,names,archive,decision='accepted'){
+   state.chatRuntime.scene=names.join(' and ')+' meet at the local workshop.';
+   Core.event(state,'story',state.chatRuntime.scene+' The physical manuscript is offered and both individuals decide freely.',{origin:Custody.MANUSCRIPT_TRANSFER,actorId:author.actorId,location:'crossing',decision,manuscriptId:owned.id,fromId:from,toId:to,actualHandoff:phrase,independentOwnerReply:phrase,bothFreelyAgree:true,permanentPhysicalTransfer:true,noCopyOrAutomaticLearning:true,...(archive?{kinArchive:archive}:{})});
+   return {actorId:author.actorId,witnessIndex:state.log.length-1};
+  }
+  let args=transfer(author.actorId,recipient.actorId,[author.name,recipient.name],{...mark,householdId:'unknown_household'});
+  const frozen=JSON.stringify(state);A.throws(()=>Custody.manuscriptAction(state,args),/verified family household/);A.equal(JSON.stringify(state),frozen);
+  args=transfer(author.actorId,recipient.actorId,[author.name,recipient.name],mark,'declined');
+  A.equal(Custody.manuscriptAction(state,args).accepted,false);
+  A.equal(Custody.ownedManuscript(state,author.actorId,author.actorId,owned.id).kinArchive,undefined);
+  const start=state.world.minutes;
+  Custody.manuscriptAction(state,transfer(author.actorId,recipient.actorId,[author.name,recipient.name],mark));
+  const held=Custody.ownedManuscript(state,author.actorId,recipient.actorId,owned.id);
+  A.equal(held.kinArchive.householdSourceHash,family.sourceHash);
+  A.equal(held.kinArchive.originalCreationSeal,owned.creationSeal);
+  A.equal(Custody.historicalOwnedManuscript(state,author.actorId,author.actorId,owned.id,start).kinArchive,undefined);
+  const acquiredAt=state.world.minutes,guide=Custody.independentStudyGuidance(state,recipient,'arcane_spark','economy',acquiredAt);
+  A.equal(guide.bonus,2);A.equal(guide.kinRecognition.modifier,1);A.equal(guide.kinRecognition.phenotypeSeal,kinPhenotype.seal);
+  A.equal(Custody.independentStudyGuidance(state,third,'arcane_spark','economy',acquiredAt),null);
+  A.equal(Custody.independentStudyGuidance(state,recipient,'arcane_spark','economy',acquiredAt,{...guide,bonus:3}),null);
+  const native=Study.practical(author,'arcane_spark',10,0,0,'economy',guide.bonus);
+  A.equal(native.modifier,Study.practical(author,'arcane_spark',10,0,0,'economy',1).modifier+1);
+  Custody.manuscriptAction(state,transfer(recipient.actorId,learner,[recipient.name]));
+  A.equal(Custody.independentStudyGuidance(state,recipient,'arcane_spark','economy',state.world.minutes),null);
+  A.deepEqual(Custody.independentStudyGuidance(state,recipient,'arcane_spark','economy',acquiredAt,guide),guide);
+  Core.event(state,'story',phrase,{origin:Custody.MANUSCRIPT_READ,medium:'owned-manuscript',teacherId:author.actorId,learnerId:learner,location:'crossing',techniqueId:'arcane_spark',variationMode:'economy',manuscriptId:owned.id,originalCreationSeal:owned.creationSeal,actualReading:phrase,noAutomaticLearningOrRedistribution:true});
+  const playerGuide=MentorOwned.mentorFromIndex(state,'arcane_spark','economy',state.world.minutes,state.log.length-1);
+  A.equal(playerGuide.bonus,2);A.equal(playerGuide.noAutomaticLearning,true);
+  A.deepEqual(Custody.manuscriptStatus(JSON.parse(JSON.stringify(state)),{authorId:author.actorId}),Custody.manuscriptStatus(state,{authorId:author.actorId}));
+ }
  ix=transferAt(author.actorId,recipient.actorId,[author.name,recipient.name]);
  A.equal(action(ix).playerNowOwns,false);
  const acquired=t.world.minutes;
