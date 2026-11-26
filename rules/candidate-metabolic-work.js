@@ -58,7 +58,7 @@ function replay(s){
  const rows=s.table.candidateMetabolicWork||[];
  if(!Array.isArray(rows)||rows.length>4096||rows.length&&!a.expressed&&!a.tidal&&!a.lantern&&!a.scale)
   throw Error('Invalid original metabolic history');
- const spent=new Map(),ids=new Set(),lightScenes=new Set(),bank=a.tidal?Tidal.start(s.table.candidateMeals||[]):null;let heat=0n,last=-1;
+ const spent=new Map(),ids=new Set(),lightScenes=new Set(),scaleSinks=new Map(),bank=a.tidal?Tidal.start(s.table.candidateMeals||[]):null;let heat=0n,last=-1;
  for(const r of rows){
   const x=r?.source;
   if(!x||r.seal!==hash(x)||x.actorId!==a.id||!Number.isInteger(x.started)||x.started<last||
@@ -71,13 +71,14 @@ function replay(s){
   if((a.lantern||a.scale)&&(s.table.candidateMeals||[]).some(m=>m.source.started<x.finished&&m.source.finished>x.started))throw Error('Original luminous interval overlaps ration consumption');
   if(x.origin===SCALE){
    if(!a.scale)throw Error('Original expressed Hollow-Scale required');
-   const d=scaleWitness(x.witness,a.id,x.started,x.location),expected=Scale.solve(d,HEAT_LIMIT>heat?HEAT_LIMIT-heat:0n);
+   const d=scaleWitness(x.witness,a.id,x.started,x.location),sink=scaleSink(scaleSinks,d,x.location),expected=Scale.solve(d,HEAT_LIMIT>heat?HEAT_LIMIT-heat:0n,sink.used);
    if(ids.has(d.contactId)||x.witnessHash!==hash(x.witness)||x.finished!==x.started+Scale.MINUTES||x.heatBefore!==String(heat)||
     !Number.isSafeInteger(x.staminaBefore)||x.staminaBefore<Scale.STAMINA||
     x.calendarStaminaCredit!==scaleCalendarCredit(x.started,x.staminaBefore,x.maxStamina)||
     x.staminaAfter!==x.staminaBefore-Scale.STAMINA+x.calendarStaminaCredit||!eq(expected,x.result))
     throw Error('Inconsistent original reversible scale expenditure');
    heat+=Q.validate(expected.additionalHeat);ids.add(d.contactId);
+   scaleSinks.set(d.sinkId,{location:x.location,capacity:d.measuredExternalSinkCapacity.value,used:Q.validate(expected.sinkTotalReceived)});
   }else if(x.origin===LIGHT){
    if(!a.lantern)throw Error('Original expressed Lantern-Blood required');
    const d=lightWitness(x.witness,a.id,x.started,x.location),b=lightBudget(s,x.started,x.finished,spent,heat);
@@ -111,7 +112,7 @@ function replay(s){
  }
  if(a.lantern&&Object.values(s.table.sceneChecks||{}).some(x=>x.lanternLight!==undefined&&!lightScenes.has(x.checkId)))throw Error('Missing paid luminous reading interval');
  if(bank)Tidal.advance(bank,s.world.minutes);
- return {a,rows,ids,heat,spent,bank,b:budget(s,s.world.minutes,spent,heat)};
+ return {a,rows,ids,heat,spent,bank,scaleSinks,b:budget(s,s.world.minutes,spent,heat)};
 }
 function read(s){
  const {a,rows,b,bank,spent,heat}=replay(s),light=a.lantern?lightBudget(s,s.world.minutes,s.world.minutes,spent,heat):null;
@@ -225,6 +226,11 @@ function scaleWitness(w,id,minute,location){
  throw Error('Actual fresh local membrane contact witness required');
  return d;
 }
+function scaleSink(sinks,d,location){
+ const prior=sinks.get(d.sinkId);
+ if(prior&&(prior.location!==location||prior.capacity!==d.measuredExternalSinkCapacity?.value))throw Error('Original external sink capacity or location differs');
+ return prior??{used:0n};
+}
 function scaleCalendarCredit(minute,before,max){
  if(!Number.isSafeInteger(max)||max<before||max>100000)throw Error('Original membrane body capacity required');
  return Math.floor(minute/1440)===Math.floor((minute+Scale.MINUTES)/1440)?0:Math.min(5,max-before+Scale.STAMINA);
@@ -240,7 +246,7 @@ function scale(s,{witnessIndex,...extra}={}){
    throw Error('Actual isolated compatible fit membrane anatomy required');
   const w=structuredClone(t.log[witnessIndex]),d=scaleWitness(w,r.a.id,started,location);
   if(r.ids.has(d.contactId))throw Error('Original membrane contact already resolved');
-  const result=Scale.solve(d,r.b.headroom),staminaBefore=p.stamina,maxStamina=p.maxStamina,calendarStaminaCredit=scaleCalendarCredit(started,staminaBefore,maxStamina);
+  const sink=scaleSink(r.scaleSinks,d,location),result=Scale.solve(d,r.b.headroom,sink.used),staminaBefore=p.stamina,maxStamina=p.maxStamina,calendarStaminaCredit=scaleCalendarCredit(started,staminaBefore,maxStamina);
   p.stamina-=Scale.STAMINA;c.stamina=p.stamina;
   E.advance(t,Scale.MINUTES);W.finalizeTime(t,started);U.sync(t,{source:'legacy'});
   if(t.world.location!==location||t.world.minutes!==started+Scale.MINUTES||p.stamina!==staminaBefore-Scale.STAMINA+calendarStaminaCredit||c.status!=='ok'||c.wounds.some(n=>n>0))throw Error('Actual supported complete local membrane interval differs');
