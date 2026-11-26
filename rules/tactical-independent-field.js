@@ -52,6 +52,11 @@ function window(f,event,index,profile,op){
   !prose(op.currentLocalContactObservation)||op.noAssumedConsentOrFutureMovement!==true||
   !['1000000','2000000'].includes(op.contactAt?.value)||n(op.contactAt,'elapsed')<1n)
   throw Error('Current actual independently witnessed human contact required');
+ // Environmental coupling is part of the original opening profile, not a
+ // new resource source which an action witness can silently substitute.
+ // An independent participant may still decline the actual cast.
+ if(!eq(op.hollowCrown,a.profile.hollowCrown))
+  throw Error('Independent contact ambient interface differs from the witnessed opening');
  if(op.difficultyContext!==undefined)require('./situational-difficulty').validate(op.difficultyContext);
  return {independentField:true,actorId:a.actorId,combatantId:a.combatantId,targetId:b.combatantId,
   openingSeal:f.tacticalOpening.seal,witnessHash:hash(event),index,actorCentre:a.centre,actorExtent:a.extent,
