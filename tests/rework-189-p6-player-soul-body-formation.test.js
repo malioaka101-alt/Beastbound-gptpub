@@ -175,5 +175,41 @@ function rest(s,stamina=8,reserve=0){for(let n=0;(s.player.stamina<stamina||(s.p
   }
  }
  A.equal(bodyView().currentlyApplicable,true);A.equal(s.player.body.cycles.length,7);
+ // Recognize actual already formed Body anatomy from this native trajectory.
+ // No additional clinical/cultivation roll, reserve, time, or passive buff.
+ {
+  const E=require('../engine'),H=require('../rules/independent-original-human-evolution'),Physical=require('../rules/physical-capability');
+  const z=structuredClone(s),sources=H.playerEvidence(z,z.world.minutes,true);
+  const source=kind=>{const r=sources.find(x=>x.kind===kind);A.ok(r,'Actual original '+kind+' required');return r.seal;};
+  const first=source('body-cycle-one'),refined=source('body-cycle-three'),neural=source('nerve-sense-physique'),adaptive=source('adaptive-physique');
+  const plans=[[first],[refined],[neural],[adaptive,neural]];
+  for(let stage=0;stage<plans.length;stage++){
+   if(stage){const start=z.world.minutes;E.advance(z,1);require('../rules/world').finalizeTime(z,start);}
+   const selected=plans[stage],ix=witness(z,H.ADVANCED,{actorId:'player',targetStage:stage+1,
+    anatomySourceSeals:selected,primaryAnatomySourceSeal:selected[0],permanentAnatomy:phrase,demonstratedFunction:phrase,
+    independentClinicalCountertest:phrase,metabolicConsequences:phrase,failureLimit:phrase,
+    observedIntegratedFunction:phrase,noAutomaticRankConversion:true,noCompelledTransformation:true});
+   const snapshot=()=>JSON.stringify({resources:[z.player.stamina,z.player.maxStamina,z.player.health,z.player.maxHealth,z.player.mana,z.player.qi],
+    inventory:z.player.inventory,body:z.player.body,combat:z.table.combatants.player,rng:z.rngState,minute:z.world.minutes,
+    projection:Physical.readPlayer(z).modelledIntrinsic});
+   const before=snapshot(),result=H.recognizePlayer(z,{witnessIndex:ix});
+   A.equal(result.stage,stage+1);A.equal(result.stageName,E.STAGES[stage+1]);A.equal(snapshot(),before);
+   A.equal(H.verifyPlayer(JSON.parse(JSON.stringify(z))),true);
+  }
+  const before=JSON.stringify(z);
+  const bad=structuredClone(z),ix=witness(bad,H.ADVANCED,{actorId:'player',targetStage:5,
+    anatomySourceSeals:[source('evolved-physique'),adaptive],primaryAnatomySourceSeal:source('evolved-physique'),
+    permanentAnatomy:phrase,demonstratedFunction:phrase,independentClinicalCountertest:phrase,
+    metabolicConsequences:phrase,failureLimit:phrase,observedIntegratedFunction:phrase,
+    observedNonBaselineBodySoulProperty:phrase,noAutomaticRankConversion:true,noCompelledTransformation:true});
+  const untouched=JSON.stringify(bad);
+  A.throws(()=>H.recognizePlayer(bad,{witnessIndex:ix}),/previously formed|viable present/);
+  A.equal(JSON.stringify(bad),untouched);A.equal(JSON.stringify(z),before);
+  const invalid=structuredClone(z);invalid.player.humanEvolution.recognitions[3].source.evidence[0].seal='0'.repeat(64);
+  invalid.player.humanEvolution.recognitions[3].seal=hash(invalid.player.humanEvolution.recognitions[3].source);
+  A.throws(()=>Physical.readPlayer(invalid),/recognized permanent human anatomy/);
+  console.log('P7 actual Body-only Awakened through Ascendant recognition: same native anatomy, no extra cost or passive bonus, body-soul boundary retained PASS');
+ }
+
  console.log('P6 native isolated Body I–VII, paired functional trials, alternative application control, three bridges and shared intrinsic projection PASS');
 }
