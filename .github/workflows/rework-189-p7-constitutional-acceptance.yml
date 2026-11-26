@@ -10,6 +10,7 @@ name: Beastbound P7 Constitutional Acceptance
 # Batch J: actual six-route Origin seeding and shared contextual mapping/screening; retain previous packages.
 # Batch K: completed trait and human form recognition, preserve existing beast continuity and source regressions.
 # Batch L: integrated original cultivation anatomy and human form law; test existing Body/Soul trajectory.
+# Batch M: separate IX independent formation and field acceptance; retain all prior native packages.
 on:
   pull_request:
     branches: [main]
@@ -52,7 +53,7 @@ jobs:
     needs: batch-gate
     if: needs.batch-gate.outputs.selected == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: ${{ matrix.package == 'IX-independent-field' && 180 || 60 }}
     strategy:
       fail-fast: false
       max-parallel: 5
@@ -63,6 +64,8 @@ jobs:
           - package: IX
             scripts: "rework-189-p7-hollow-crown rework-189-p7-hollow-crown-formation"
           - package: IX-independent
+            scripts: ""
+          - package: IX-independent-field
             scripts: ""
           - package: X
             scripts: "rework-189-p7-quiet-horizon"
@@ -106,8 +109,10 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           failed=0
-          if [ "$PACKAGE" = IX-independent ]; then
-            for variant in --hollow-crown --hollow-crown-field; do
+          if [ "$PACKAGE" = IX-independent ] || [ "$PACKAGE" = IX-independent-field ]; then
+            variant=--hollow-crown
+            if [ "$PACKAGE" = IX-independent-field ]; then variant=--hollow-crown-field; fi
+            for variant in "$variant"; do
               if node tests/rework-189-p2-autonomous-arcane.test.js "$variant"; then
                 echo "PASS $variant $EXPECTED_HEAD"
               else
