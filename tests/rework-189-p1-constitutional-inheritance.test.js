@@ -3,7 +3,7 @@
 const A=require('node:assert/strict'),Crypto=require('node:crypto'),
  H=require('../world/origin-heredity'),G=require('../rules/grouped-potential'),C=require('../rules/congenital-origins');
 const seed=189;
-const ancestry=new Map(),constitutionalAncestry=new Map();
+const ancestry=new Map(),constitutionalAncestry=new Map(),biologicalAncestry=new Map();
 function founder(i){
  const id='fixture:congenital:'+i,originSourceHash=Crypto.createHash('sha256').update('origin:'+i).digest('hex');
  const identity={seed,actorId:id,originHash:originSourceHash};
@@ -27,6 +27,7 @@ function birth(id,parents){
 function remember(c){
  ancestry.set(c.bio.id,{birth:c.source,parents:c.gParents});
  constitutionalAncestry.set(c.bio.id,{parents:c.cParents});
+ biologicalAncestry.set(c.bio.id,{source:c.source,parents:c.args.parents});
 }
 const a=founder(106),facet=founder(4552),silent=founder(16391),ordinary=founder(0);
 A.equal(a.record.latentVariant.templateId,'iron-reed-tendons');
@@ -77,4 +78,38 @@ A.equal(fallback.record.source.parents.find(x=>x.actorId===ordinary.bio.id).seal
 const noClaim={...fallback.args,constitutionalParents:fallback.args.constitutionalParents.map(p=>p.id===ordinary.bio.id?{...p,record:ordinary.record}:p)};
 A.throws(()=>H.groupedHumanBirth(noClaim),/Unavailable parent/);
 A.throws(()=>H.groupedHumanBirth({...final.args,constitutionalParents:[{id:'adoptive-parent',record:ordinary.record},final.args.constitutionalParents[1]]}),/actual biological parents/);
+// Replay all three ancestry components from the original birth inputs,
+// not merely the grouped/genetic seals. The founder physical values and
+// birth witnesses here remain explicit controlled fixtures.
+const full={...final.args,biologicalAncestry};
+const result=H.replayRecordedHumanBirth(full);
+A.deepEqual(result,H.groupedHumanBirth(final.args));
+A.equal(H.verifyRecordedHumanBirth(JSON.parse(JSON.stringify(result)),full),true);
+A.deepEqual(H.replayRecordedHumanBirth({...full,parents:[...full.parents].reverse()}),result);
+const sourceBefore=JSON.stringify(full.source),parentsBefore=JSON.stringify(full.parents);
+const altered=structuredClone(result);altered.pattern.physical.resilience++;
+A.equal(H.verifyRecordedHumanBirth(altered,full),false);
+const forgedPhenotype=structuredClone(result);forgedPhenotype.congenitalPhenotype.seal='0'.repeat(64);
+A.equal(H.verifyRecordedHumanBirth(forgedPhenotype,full),false);
+const omit=new Map(biologicalAncestry);omit.delete(mixed.bio.id);
+A.throws(()=>H.replayRecordedHumanBirth({...full,biologicalAncestry:omit}),/same recorded birth/);
+const changed=structuredClone(full.parents);
+changed.find(p=>p.id===next.bio.id).physical.resilience=0;
+if(changed.find(p=>p.id===next.bio.id).physical.resilience===next.bio.physical.resilience)changed.find(p=>p.id===next.bio.id).physical.resilience=100;
+A.throws(()=>H.replayRecordedHumanBirth({...full,parents:changed}),/differs from original birth replay/);
+const older=new Map(biologicalAncestry),olderRecord=structuredClone(older.get(next.bio.id));
+const predecessor=olderRecord.parents.find(p=>p.id===mixed.bio.id);
+predecessor.systemAptitude.soul=predecessor.systemAptitude.soul===100?0:100;
+older.set(next.bio.id,olderRecord);
+A.throws(()=>H.replayRecordedHumanBirth({...full,biologicalAncestry:older}),/differs from original birth replay/);
+const swapped=new Map(biologicalAncestry);swapped.set(next.bio.id,{...swapped.get(next.bio.id),source:{...next.source,birthWitnessHash:'f'.repeat(64)}});
+A.throws(()=>H.replayRecordedHumanBirth({...full,biologicalAncestry:swapped}),/same recorded birth/);
+const unrelated=new Map(biologicalAncestry);unrelated.set('unrelated',biologicalAncestry.get(mixed.bio.id));
+A.throws(()=>H.replayRecordedHumanBirth({...full,biologicalAncestry:unrelated}),/Unrelated/);
+A.throws(()=>H.replayRecordedHumanBirth({...full,source:{...full.source,birthWitnessHash:'bad'}}),/birth identity/);
+A.throws(()=>H.replayRecordedHumanBirth({...full,source:{...full.source,childId:full.source.parentIds[0]}}),/birth identity/);
+A.equal(JSON.stringify(full.source),sourceBefore);A.equal(JSON.stringify(full.parents),parentsBefore);
+const unknown=H.replayRecordedHumanBirth({...fallback.args,ancestry:new Map(),constitutionalAncestry:new Map(),biologicalAncestry:new Map()});
+A.ok(Object.values(unknown.congenitalOrigin.loci).every(l=>l.copies.includes(null)));
+console.log('Strict complete birth replay PASS: inherited Origin Pattern, grouped potential, genotype and phenotype; missing, conflicting and forged ancestry rejected; no actual live birth.');
 console.log('P1 constitutional inheritance PASS: 1600 carrier offspring '+JSON.stringify(counts)+'; generic recessive eligibility, two independent loci, three generations, explicit unknown copies and tamper rejection; no phenotype granted');
