@@ -34,6 +34,9 @@ on:
       - tests/rework-189-p7-hollow-crown-formation.test.js
       - tests/rework-189-p7-quiet-horizon.test.js
       - tests/rework-189-p7-mirror-thread.test.js
+      - tests/rework-189-p7-twin-current.test.js
+      - rules/twin-current-maintenance.js
+      - rules/tactical-meridian-reinforcement.js
       - rules/mirror-thread-contact.js
       - rules/bond-synchronisation.js
       - rules/independent-original-bond-interactions.js
@@ -167,6 +170,7 @@ jobs:
           node tests/rework-189-p7-hollow-crown-formation.test.js
           node tests/rework-189-p7-quiet-horizon.test.js
           node tests/rework-189-p7-mirror-thread.test.js
+          node tests/rework-189-p7-twin-current.test.js
           node tests/earned-pair-synchronisation.test.js
           node tests/rework-189-p7-constitutional-functions.test.js
           node tests/rework-189-p7-deep-basin-calibration.test.js
