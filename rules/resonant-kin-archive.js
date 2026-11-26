@@ -13,7 +13,7 @@ function sharedAt(h,minute){
 function designate(s,asset,d,minute,live=false){
  if(d.kinArchive===undefined)return asset.kinArchive??null;
  const a=d.kinArchive,w=s.table?.realm,h=w?.emergentHouseholds?.households?.[a?.householdId];
- if(!a||Object.keys(a).sort().join('|')!=='actualPreservationAgreement|householdId|noInheritedKnowledgeOrAccess|voluntaryFamilyPreservation'||
+ if(s.mechanicsVersion!==2||!(s.campaign?.constitutionCatalogueVersion>=16)||!a||Object.keys(a).sort().join('|')!=='actualPreservationAgreement|householdId|noInheritedKnowledgeOrAccess|voluntaryFamilyPreservation'||
   !prose(a.actualPreservationAgreement)||a.voluntaryFamilyPreservation!==true||a.noInheritedKnowledgeOrAccess!==true||
   asset.kinArchive||asset.ownerId!==asset.authorId||d.fromId!==asset.authorId||d.toId===d.fromId||
   !h||!require('../world/emergent-households').valid(w,h)||h.source.foundedDay*1440>minute||!sharedAt(h,minute)||live&&h.status!=='shared'||
