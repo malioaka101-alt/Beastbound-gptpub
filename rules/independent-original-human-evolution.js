@@ -98,11 +98,19 @@ function advancedEligible(stage,selected,primary,spent,specializedOrigin=false){
  if(stage===5)return physical&&systems.has('soul')&&(systems.size>=3||specializedOrigin);
  return false;
 }
+// Candidate recognition of an already established biological change is
+// not another transformation. Genuine stable Origin anatomy can support
+// early forms as well as later ones, without buying a second catalyst.
+function recognitionEligible(stage,selected,primary,spent,specializedOrigin=false){
+ if(stage>=2)return advancedEligible(stage,selected,primary,spent,specializedOrigin);
+ if(!selected.some(x=>x.seal===primary&&x.system==='origin'&&x.kind==='stable-trait')||spent.has(primary))return false;
+ return stage===0||stage===1&&selected.filter(x=>x.system==='origin'&&x.kind==='stable-trait').length>=2;
+}
 function advancedPlan(s,p,q,spent){
  const w=q.witness,d=w?.details;
  if(w?.type!=='story'||!prose(w.text)||!w.text.includes(p.name)||
   w.day!==q.day+1||w.time!==E.clock({world:{minutes:q.minute}})||
-  d?.origin!==ADVANCED||d.actorId!==p.actorId||d.location!=='academy'||d.targetStage!==q.stageBefore+1||
+  d?.origin!==ADVANCED||d.actorId!==p.actorId||d.location!==(q.recognitionProtocol===1?q.site:'academy')||d.targetStage!==q.stageBefore+1||
   !Array.isArray(d.anatomySourceSeals)||d.anatomySourceSeals.length>6||
   new Set(d.anatomySourceSeals).size!==d.anatomySourceSeals.length||
   !prose(d.permanentAnatomy)||!prose(d.demonstratedFunction)||!prose(d.independentClinicalCountertest)||
@@ -126,7 +134,7 @@ function advancedPlan(s,p,q,spent){
     [...distinct].every(id=>state.stableTraits.includes('human_origin_'+id));
   }
  }
- if(!advancedEligible(q.stageBefore,selected,d.primaryAnatomySourceSeal,spent,specializedOrigin))return null;
+ if(!(q.recognitionProtocol===1?recognitionEligible:advancedEligible)(q.stageBefore,selected,d.primaryAnatomySourceSeal,spent,specializedOrigin))return null;
  if(q.stageBefore>=3&&!prose(d.observedIntegratedFunction))return null;
  if(q.stageBefore>=4&&!prose(d.observedNonBaselineBodySoulProperty))return null;
  if(q.stageBefore===5&&(!prose(d.uniqueConstitution)||!prose(d.irreproducibleIndividualHistory)))return null;
@@ -163,7 +171,7 @@ function replay(s,p,cutoff=Infinity){
   if(q?.minute>=cutoff||q?.minute+q?.actualMinutes>cutoff)break;
   if(!q||q.origin!==ORIGIN||!['transition','recognition'].includes(q.kind)||hash(q)!==row.seal||
    q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||q.combatSeal!==body?.npcOrigin?.seal||
-   q.site!=='academy'||!int(q.minute,endAt+1,s.world.minutes)||!int(q.day,lastDay+1)||
+   (q.recognitionProtocol===undefined?q.site!=='academy':s.mechanicsVersion!==2||q.recognitionProtocol!==1||q.kind!=='recognition'||!E.LOCATIONS[q.site])||!int(q.minute,endAt+1,s.world.minutes)||!int(q.day,lastDay+1)||
    q.day!==Math.floor(q.minute/1440)||q.stageBefore!==state.stage||q.stabilityBefore!==state.stability||
    q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
    !Presence.historicalEmergentShift(p,q.shift,q.site,q.minute)||
@@ -202,7 +210,7 @@ function attempt(s,{actorId,witnessIndex,...extra}={},recognition=false){
   minute=s.world.minutes,day=Math.floor(minute/1440),site=s.world.location,
   present=p&&Presence.resolve(w,actorId,site,day,minute%1440),witness=structuredClone(s.log[witnessIndex]);
  if(!p||!People.verify(w,p)||p.status!=='active'||p.ageBand!=='adult, exact birthday not established'||
-  !present?.presence||site!=='academy'||body?.npcOrigin?.actorId!==actorId||body.status!=='ok'||
+  !present?.presence||(!(recognition&&s.mechanicsVersion===2)?site!=='academy':!E.LOCATIONS[site])||body?.npcOrigin?.actorId!==actorId||body.status!=='ok'||
   body.wounds.some(x=>x!==0)||body.stamina<Math.ceil(body.maxStamina*.75)||s.battle||s.encounter||
   !require('./unified').currentNpcWoundCondition(s,actorId)||
   (require('./independent-original-higher-architectures').usedDay(p,day)||s.mechanicsVersion===2&&Early.candidateUsedDay(p)>=day))throw Error('Safe present recovered adult and unused supervised clinical day required');
@@ -213,12 +221,13 @@ function attempt(s,{actorId,witnessIndex,...extra}={},recognition=false){
   if(!plan||recognition||!state||plan.details.humanTargetStage!==state.stage+1)
    throw Error('Actual current mutually earned Stage VIII evolution plan for this constitutional transition required');
  }
- if(!state||(recognition?!int(state.stage,2,5):state.stage>=2)||l.rows.length>=480||l.rows.some(x=>x.source.witnessHash===hash(witness))||
+ if(!state||(recognition?!int(state.stage,s.mechanicsVersion===2?0:2,5):state.stage>=2)||l.rows.length>=480||l.rows.some(x=>x.source.witnessHash===hash(witness))||
   minute%1440+(recognition?ASSESS_MINUTES:MINUTES)>1080||minute%1440<480)throw Error('Original supported constitutional transition and fresh clinical evidence required');
  const aptitude=s.mechanicsVersion===2&&!recognition?require('./potential-mechanics').biologicalAptitude(s,'evolution',p.actorId):null;
  const law=spec(state.stage,state.stability,p.mechanicalFoundation.baselineAttributes.con,require('./independent-original-civic-practice').rankAt(s,p,'medicine',minute),aptitude),
   q={origin:ORIGIN,kind:recognition?'recognition':'transition',actorId,identityOriginHash:p.originHash,combatSeal:body.npcOrigin.seal,
    site,minute,day,shift:structuredClone(present.presence),stageBefore:state.stage,stabilityBefore:state.stability,
+   ...(recognition&&s.mechanicsVersion===2?{recognitionProtocol:1}:{}),
    evidence:evidence(s,p,minute),witness,witnessHash:hash(witness),law,
    woundsBefore:[...body.wounds],staminaBefore:body.stamina,maxStamina:body.maxStamina,noDuplicateAnatomyOrLegacyHP:true};
  if(recognition){
@@ -254,4 +263,72 @@ function historicalState(s,p,minute){
  const last=priorRows(p.originalHumanEvolution?.rows,minute).at(-1);
  return {...state,sourceSeal:last?.seal??null};
 }
-module.exports={ORIGIN,WITNESS,ADVANCED,MATERIALS,MINUTES,ASSESS_MINUTES,spec,consequence,evidence,permanentEvidence,eligible,advancedEligible,verify,historicalState,attempt,privateStatus};
+// Same permanent trait proof, using the actual PC Origin owner. The
+// private candidate-only entrypoint records existing anatomy; no new
+// action roll, catalyst, healing, passive multiplier or clock advance.
+// Other PC physiological sources and advanced soul recognition remain
+// unsupported until their original historical proofs can be reconciled.
+function playerEvidence(s,minute){
+ const L=require('./beast-origin-lineage');
+ if(!L.verify(s))throw Error('Actual original player Origin history required');
+ const out=[];
+ for(const [id,r] of Object.entries(L.records(s))){
+  const t=r.integration,win=t?.attempts?.find(x=>x.source.step===8&&x.source.success);
+  if(t?.complete&&win&&end({minute:win.source.minute,actualMinutes:win.source.minutes})<=minute)
+   out.push({system:'origin',kind:'stable-trait',seal:win.seal,minute:win.source.minute+win.source.minutes});
+ }
+ return out;
+}
+function playerPlan(s,w,stage,minute,spent){
+ const d=w?.details;
+ if(w?.type!=='story'||!prose(w.text)||w.day!==E.day({world:{minutes:minute}})||
+  w.time!==E.clock({world:{minutes:minute}})||d?.origin!==ADVANCED||d.actorId!=='player'||
+  !E.LOCATIONS[d.location]||d.targetStage!==stage+1||!Array.isArray(d.anatomySourceSeals)||
+  !d.anatomySourceSeals.length||d.anatomySourceSeals.length>6||new Set(d.anatomySourceSeals).size!==d.anatomySourceSeals.length||
+  !prose(d.permanentAnatomy)||!prose(d.demonstratedFunction)||!prose(d.independentClinicalCountertest)||
+  !prose(d.metabolicConsequences)||!prose(d.failureLimit)||d.noAutomaticRankConversion!==true||d.noCompelledTransformation!==true)
+  return null;
+ const available=playerEvidence(s,minute),selected=d.anatomySourceSeals.map(h=>available.find(x=>x.seal===h));
+ if(selected.some(x=>!x))return null;
+ if(stage>=3&&!prose(d.observedIntegratedFunction))return null;
+ return recognitionEligible(stage,selected,d.primaryAnatomySourceSeal,spent,selected.length>=2)?selected:null;
+}
+function verifyPlayer(s){
+ try{
+  if(s.mechanicsVersion!==2)return false;
+  const h=s.player.humanEvolution,rows=h.recognitions;
+  if(rows===undefined)return h.stage===0;
+  if(!Array.isArray(rows)||rows.length!==h.stage||rows.length<1||rows.length>4)return false;
+  let prior=-1;const spent=new Set(),used=new Set(),L=require('./beast-origin-lineage');
+  for(let stage=0;stage<rows.length;stage++){
+   const row=rows[stage],q=row?.source;
+   if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!=='player'||q.stageBefore!==stage||
+    !int(q.minute,prior+1,s.world.minutes)||q.witnessHash!==hash(q.witness)||used.has(q.witnessHash)||
+    !L.witnessed(s,q.witness)||q.noDuplicateAnatomyOrLegacyHP!==true)return false;
+   const selected=playerPlan(s,q.witness,stage,q.minute,spent);
+   if(!selected||!eq(q.evidence,selected))return false;
+   prior=q.minute;spent.add(q.witness.details.primaryAnatomySourceSeal);used.add(q.witnessHash);
+  }
+  return true;
+ }catch{return false;}
+}
+function recognizePlayer(s,params={}){
+ if(s.mechanicsVersion!==2||!params||Object.keys(params).length!==1||!int(params.witnessIndex,0,(s.log?.length||0)-1))
+  throw Error('Isolated candidate and actual witnessed permanent change required');
+ const h=s.player.humanEvolution,c=s.table?.combatants?.player,minute=s.world.minutes,
+  w=structuredClone(s.log[params.witnessIndex]),L=require('./beast-origin-lineage');
+ if(!verifyPlayer(s)||h.stage>=4||h.stability<65||!c||c.status!=='ok'||c.wounds.some(x=>x!==0)||
+  s.battle||s.encounter||s.table?.realm?.riftWalk?.active||s.world.planeId&&s.world.planeId!=='mortal'||
+  w?.details?.location!==s.world.location||h.recognitions?.at(-1)?.source.minute>=minute)
+  throw Error('Actual viable present candidate constitution required');
+ const spent=new Set((h.recognitions||[]).map(x=>x.source.witness.details.primaryAnatomySourceSeal));
+ const evidence=playerPlan(s,w,h.stage,minute,spent);
+ if(!evidence)throw Error('Actual distinct previously formed anatomy and demonstrated permanent function required');
+ const q={origin:ORIGIN,actorId:'player',stageBefore:h.stage,minute,witness:w,witnessHash:hash(w),
+  evidence,noDuplicateAnatomyOrLegacyHP:true};
+ L.archive(s,w);h.recognitions||=[];h.recognitions.push({source:q,seal:hash(q)});h.stage++;
+ if(!verifyPlayer(s))throw Error('Original player constitution recognition failed replay');
+ return {recognizedPreviouslyEarnedConstitution:true,stage:h.stage,stageName:E.STAGES[h.stage],
+  noAutomaticCultivationRank:true,noNewPhysicalCapability:true,noRollOrClockChange:true};
+}
+module.exports={ORIGIN,WITNESS,ADVANCED,MATERIALS,MINUTES,ASSESS_MINUTES,spec,consequence,evidence,permanentEvidence,eligible,advancedEligible,recognitionEligible,verify,historicalState,attempt,privateStatus,verifyPlayer,recognizePlayer};
