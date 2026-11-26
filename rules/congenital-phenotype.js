@@ -70,9 +70,13 @@ const RULES_FOURTEEN=Object.freeze({...RULES_THIRTEEN,
 const RULES_FIFTEEN=Object.freeze({...RULES_FOURTEEN,
  'hollow-scale-membrane':Object.freeze({penetrance:650,structure:'reversible-local-scale-microstructure',supportedChannel:'bounded-thermal-transfer-and-paid-reversion'})
 });
+// Prospective XVI: inherited recognition, never inherited learned content.
+const RULES_SIXTEEN=Object.freeze({...RULES_FIFTEEN,
+ 'resonant-kin-archive':Object.freeze({penetrance:650,structure:'inherited-pattern-recognition-interface',supportedChannel:'actual-family-preserved-pattern-reconstruction'})
+});
 const rulesFor=(version=1)=>{
  if(!C.supportsCatalogue(version))throw Error('Unsupported congenital catalogue version');
- return version===15?RULES_FIFTEEN:version===14?RULES_FOURTEEN:version===13?RULES_THIRTEEN:version===12?RULES_TWELVE:version===11?RULES_ELEVEN:version===10?RULES_TEN:version===9?RULES_NINE:version===8?RULES_EIGHT:version===7?RULES_SEVEN:version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
+ return version===16?RULES_SIXTEEN:version===15?RULES_FIFTEEN:version===14?RULES_FOURTEEN:version===13?RULES_THIRTEEN:version===12?RULES_TWELVE:version===11?RULES_ELEVEN:version===10?RULES_TEN:version===9?RULES_NINE:version===8?RULES_EIGHT:version===7?RULES_SEVEN:version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
 };
 // Grounded load is NOT muscle force. A real local contact must supply
 // both ordinary interface capacity and independent terrain capacity.
@@ -117,6 +121,7 @@ function soulOutputCost(p,radius){
  if(!Number.isSafeInteger(radius)||radius<1)throw Error('Actual bounded spiritual output radius required');
  return quietHorizon(p)?Math.ceil(radius/3):0;
 }
+function resonantKinArchive(p){return expressed(p,'resonant-kin-archive');}
 function hollowScale(p){return expressed(p,'hollow-scale-membrane');}
 function lanternBlood(p){return expressed(p,'lantern-blood');}
 function tidalMarrow(p){return expressed(p,'tidal-marrow');}
@@ -291,4 +296,4 @@ function metabolicForce(p,{baseline,nutrition=1000,tissue=1000,thermalHeadroom=1
  return {force:Q.make('force',n+bonus),extra:Q.make('force',bonus),
   sustainedWorkStillRequiresActualMetabolicBudget:true};
 }
-module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,quietHorizon,soulSensitivity,soulOutputCost,mirrorThread,mirrorThreadControl,twinCurrent,tidalMarrow,lanternBlood,hollowScale,foldStrain,groundedSupport,rootwardOnly,playerProfile,actorProfile});
+module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,quietHorizon,soulSensitivity,soulOutputCost,mirrorThread,mirrorThreadControl,twinCurrent,tidalMarrow,lanternBlood,hollowScale,resonantKinArchive,foldStrain,groundedSupport,rootwardOnly,playerProfile,actorProfile});
