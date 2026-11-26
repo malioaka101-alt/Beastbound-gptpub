@@ -123,7 +123,7 @@ function independentRouting(p,history,window,decision,body,energy,prior=independ
  const phenotype=p.mechanicalFoundation?.congenitalPhenotype,w=window,choice=decision.source;
  // Accepted predatory-threat or actual human-conflict contact. A
  // cautious individual may conserve resources; no forced cooperation.
- if(p.birthSource?.constitutionCatalogueVersion!==8||T.anatomyMode(phenotype)!=='isolated'||!choice.accepted||!(choice.predatoryThreat||w.independentField===true)||
+ if(!(p.birthSource?.constitutionCatalogueVersion>=8)||T.anatomyMode(phenotype)!=='isolated'||!choice.accepted||!(choice.predatoryThreat||w.independentField===true)||
   choice.fatigue>=50||choice.personality==='reserved'||
   body.status!=='ok'||body.wounds.some(n=>n>0)||body.conditions?.length||body.ward||body.lingeringPenalty||
   !int(energy.currentQi,5,100000)||!int(energy.flow,2,100000))return null;
