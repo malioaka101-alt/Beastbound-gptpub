@@ -50,9 +50,13 @@ const RULES_NINE=Object.freeze({...RULES_EIGHT,
 const RULES_TEN=Object.freeze({...RULES_NINE,
  'quiet-horizon-soul':Object.freeze({penetrance:650,structure:'low-emission-sensitive-spiritual-interface',supportedChannel:'faint-local-resonance-and-restrained-outward-output'})
 });
+// Prospective XI extends X; no production registration until acceptance.
+const RULES_ELEVEN=Object.freeze({...RULES_TEN,
+ 'mirror-thread-anatomy':Object.freeze({penetrance:650,structure:'contact-responsive-own-thread-sensing',supportedChannel:'permitted-resonant-contact-self-correction'})
+});
 const rulesFor=(version=1)=>{
  if(!C.supportsCatalogue(version))throw Error('Unsupported congenital catalogue version');
- return version===10?RULES_TEN:version===9?RULES_NINE:version===8?RULES_EIGHT:version===7?RULES_SEVEN:version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
+ return version===11?RULES_ELEVEN:version===10?RULES_TEN:version===9?RULES_NINE:version===8?RULES_EIGHT:version===7?RULES_SEVEN:version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
 };
 // Grounded load is NOT muscle force. A real local contact must supply
 // both ordinary interface capacity and independent terrain capacity.
@@ -96,6 +100,16 @@ function soulSensitivity(observer,emitter,scope){
 function soulOutputCost(p,radius){
  if(!Number.isSafeInteger(radius)||radius<1)throw Error('Actual bounded spiritual output radius required');
  return quietHorizon(p)?Math.ceil(radius/3):0;
+}
+function mirrorThread(p){return expressed(p,'mirror-thread-anatomy');}
+// Only a supported, actually witnessed contact context supplied by the
+// original pair owner may alter self-regulation. No second check or pool.
+function mirrorThreadControl(p,contact){
+ if(!mirrorThread(p)||!contact)return {modifier:0,humanFeedbackDelta:0};
+ if(!['baseline','matched-pattern','unfamiliar-disturbance'].includes(contact.interference))
+  throw Error('Actual Mirror-Thread interference assessment required');
+ return contact.interference==='matched-pattern'&&contact.priorSeal?{modifier:2,humanFeedbackDelta:-1}:
+  contact.interference==='unfamiliar-disturbance'?{modifier:-2,humanFeedbackDelta:1}:{modifier:0,humanFeedbackDelta:0};
 }
 function resonanceControl(p,target){
  // Ordinary coordination/recognition is unaffected. Actual shared energy
@@ -257,4 +271,4 @@ function metabolicForce(p,{baseline,nutrition=1000,tissue=1000,thermalHeadroom=1
  return {force:Q.make('force',n+bonus),extra:Q.make('force',bonus),
   sustainedWorkStillRequiresActualMetabolicBudget:true};
 }
-module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,quietHorizon,soulSensitivity,soulOutputCost,foldStrain,groundedSupport,rootwardOnly,playerProfile,actorProfile});
+module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,quietHorizon,soulSensitivity,soulOutputCost,mirrorThread,mirrorThreadControl,foldStrain,groundedSupport,rootwardOnly,playerProfile,actorProfile});
