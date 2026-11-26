@@ -43,6 +43,12 @@ function readPlayer(s){
    actualForce:null,sustainedWork:null,noCultivationMultiplierStacked:true,
    missing:['actual-nutrition','local-metabolic-tissue-condition','thermal-headroom','general-metabolic-work-budget']};
  }
+ if(expressed.includes('tidal-marrow')){
+  const T=require('./tidal-marrow'),eligible=T.eligible(phenotype);
+  channels.marrow={isolatedSupportedAnatomy:eligible,storage:eligible?require('./candidate-metabolic-work').read(s):null,
+   actualForce:null,actualBoneInjuryTolerance:null,noAutomaticRefillOrPassiveForceGrant:true,
+   missing:eligible?['actual-local-skeletal-support','actual-compatible-load','general-metabolic-budget']:['mixed-anatomy-reconciliation']};
+ }
  return {version:2,actorId:phenotype.source.actorId,sourcePhenotypeSeal:phenotype.seal,
   expressedTemplates:expressed,channels,conduits:{
    qi:P.externalConduit(phenotype,'ordinary-external-qi').allowed,
