@@ -267,6 +267,9 @@ function catalogue(version=1){
  if(!supportsCatalogue(version))throw Error('Unsupported congenital catalogue version');
  return version===1?Object.values(TEMPLATES):CATALOGUE_TWO;
 }
+// XVII adds a genuine second segregating locus, not a 25th design.
+const TWIN_SECOND=Object.freeze({id:'twin-organ-covenant-sensor',locus:'constitution-twin-organ-covenant-sensor',variant:'twin-organ-covenant-sensor',requiredCopies:1});
+function geneticLoci(version){const t=catalogue(version);return version>=17?[...t,TWIN_SECOND]:t;}
 function ambientTemplate(x,incidence,version){
  if(version===1)return TEMPLATES[incidence]||null;
  const options=catalogue(version).filter(t=>t.incidence===incidence);
@@ -304,6 +307,10 @@ function founder(identity,grouped,catalogueVersion=1){
  const record={version:2,source,incidence,latentVariant:template?{
   templateId:template.id,locus:template.locus,copies:['ordinary',template.variant],
   developmentalState:'phenotype-unestablished'}:null};
+ // One rare origin may establish both linked developmental variants;
+ // meiosis subsequently transmits each locus independently. No second
+ // ambient rarity draw and no assumption that either organ expresses.
+ if(catalogueVersion>=17&&template?.id==='twin-organ-covenant')record.secondaryVariant={templateId:TWIN_SECOND.id,locus:TWIN_SECOND.locus,copies:['ordinary',TWIN_SECOND.variant],developmentalState:'phenotype-unestablished'};
  return {...record,seal:hash(record)};
 }
 function verifyFounder(record,identity,grouped,catalogueVersion=1){
@@ -343,7 +350,7 @@ function deriveBirth(x,birth,grouped,gParents,cParents,ctx){
   throw Error('Cyclic or excessive constitutional ancestry');
  if(!Array.isArray(cParents)||cParents.length!==2)
   throw Error('Two constitutional parent records or explicit unavailable evidence required');
- const catalogueVersion=birth.constitutionCatalogueVersion??1,templates=catalogue(catalogueVersion);
+ const catalogueVersion=birth.constitutionCatalogueVersion??1,templates=geneticLoci(catalogueVersion);
  ctx.active.add(x.actorId);
  try{
   const evidence=birth.parentIds.map((id,i)=>{
@@ -375,9 +382,9 @@ function deriveBirth(x,birth,grouped,gParents,cParents,ctx){
   const loci={};
   for(const template of templates){
    const copies=evidence.map((e,i)=>{
-    if(!e.record||!catalogue(e.record.source.catalogueVersion).some(t=>t.locus===template.locus))return null;
+    if(!e.record||!geneticLoci(e.record.source.catalogueVersion).some(t=>t.locus===template.locus))return null;
     const alleles=e.record.source.kind==='human-founder-pattern'?
-     e.record.latentVariant?.locus===template.locus?e.record.latentVariant.copies:['ordinary','ordinary']:
+     e.record.latentVariant?.locus===template.locus?e.record.latentVariant.copies:e.record.secondaryVariant?.locus===template.locus?e.record.secondaryVariant.copies:['ordinary','ordinary']:
      e.record.loci[template.locus].copies;
     return alleles[fixedDraw(x,'transmission:'+template.locus+':'+i,2)];
    });
@@ -395,6 +402,13 @@ function deriveBirth(x,birth,grouped,gParents,cParents,ctx){
     locus.copies[fixedDraw(x,'ambient-copy:'+template.locus,2)]=template.variant;
     locus.eligibility=eligibility(locus.copies,template.variant,template.requiredCopies);
     ambientStatus='new-latent-variant';
+    if(catalogueVersion>=17&&template.id==='twin-organ-covenant'){
+     const second=loci[TWIN_SECOND.locus];
+     if(second.copies.every(c=>c==='ordinary')){
+      second.copies[fixedDraw(x,'ambient-copy:'+TWIN_SECOND.locus,2)]=TWIN_SECOND.variant;
+      second.eligibility=eligibility(second.copies,TWIN_SECOND.variant,1);
+     }
+    }
    }
   }
   const source={origin:DOMAIN,kind:'human-birth-pattern',catalogueVersion,
@@ -409,4 +423,4 @@ function verifyBirth(record,identity,birth,grouped,gParents,cParents,ancestry,co
  try{return JSON.stringify(record)===JSON.stringify(fromBirth(identity,birth,grouped,gParents,cParents,ancestry,constitutionalAncestry));}
  catch{return false;}
 }
-module.exports=Object.freeze({RARITY,TEMPLATES,CATALOGUE_VERSIONS,supportsCatalogue,catalogue,category,rarity,founder,verifyFounder,eligibility,fromBirth,verifyBirth});
+module.exports=Object.freeze({RARITY,TEMPLATES,CATALOGUE_VERSIONS,supportsCatalogue,catalogue,geneticLoci,category,rarity,founder,verifyFounder,eligibility,fromBirth,verifyBirth});
