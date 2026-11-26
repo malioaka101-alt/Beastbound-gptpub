@@ -39,5 +39,40 @@ const copy=JSON.parse(JSON.stringify(s));A.deepEqual(P.permanent(copy),P.permane
 const bad=structuredClone(s),row=bad.table.powerPhysiology.arcane.candidateRites[0];row.source.hollowCrownFormation.dispersedMana++;row.seal=hash(row.source);
 A.throws(()=>P.permanent(bad),/reserve proof differs/);
 const full=structuredClone(s);full.player.maxMana=24;A.throws(()=>P.permanent(full),/detached reserve differs/);
-const before=JSON.stringify(s);A.throws(()=>D.arcaneCircleWork(s,{design:'A genuine later dual channel external concentric geometry',minutes:15}),/Later Hollow-Crown/);A.equal(JSON.stringify(s),before);
 console.log('P7 prospective source-born Hollow-Crown original core and First Circle formation, detached reserve and replay PASS');
+// Actual detached progression through the original later owners. The test
+// uses the prior source-born founder, original checks and controlled seed.
+const Stock=require('../world/hollow-crown-ambient-supply'),Build=require('../rules/build');
+const unchangedStock=JSON.stringify(s.table[Stock.KEY]);
+const dual='Two external concentric channels maintain separate return geometry with controlled isolation of the existing Crown.';
+const matrix='Three external concentric channels form a resonant matrix with individually bounded return geometry and measured feedback isolation.';
+U.sleep(s,{hours:8});A.equal(s.player.mana,6);
+const before2=s.world.minutes;s.rngState=high;
+const r2=D.arcaneCircleWork(s,{design:dual,minutes:15});
+A.equal(r2.constructed,true);A.equal(r2.check.roll,20);A.equal(r2.manaSpent,2);
+A.equal(s.world.minutes,before2+15);A.equal(s.player.mana,4);A.equal(s.player.maxMana,6);
+A.equal(s.player.arcane.structuredMana,Build.arcaneProfile(2).mana);
+A.equal(s.player.arcane.channels,2);A.ok(P.permanent(s).earnedSecond);
+const before3=s.world.minutes;s.rngState=high;
+const r3=D.matrixWork(s,{design:matrix,focus:'integrated',minutes:15});
+A.equal(r3.formed,true);A.equal(r3.check.roll,20);A.equal(r3.manaSpent,4);A.equal(r3.staminaSpent,1);
+A.equal(s.world.minutes,before3+15);A.equal(s.player.mana,0);A.equal(s.player.maxMana,8);
+A.equal(s.player.arcane.structuredMana,Build.arcaneProfile(3).mana);A.equal(s.player.arcane.channels,3);
+A.ok(P.permanent(s).earnedMatrix);A.equal(P.permanent(s).hollowCrown.detachedCapacity,8);
+A.equal(JSON.stringify(s.table[Stock.KEY]),unchangedStock);
+const after3=JSON.parse(JSON.stringify(s));A.deepEqual(P.permanent(after3),P.permanent(s));
+// Alter both archived max and spendable values while resealing; history
+// must still derive its capacity from the actual prior earned architecture.
+const forgedLater=structuredClone(s),later=forgedLater.table.powerPhysiology.arcane.candidateLater[0];
+later.source.maxManaBefore=24;later.source.manaBefore=24;later.source.manaAfter=22;later.seal=hash(later.source);
+A.throws(()=>P.permanent(forgedLater),/resource or formation proof differs/);
+const invalidNight=structuredClone(s);invalidNight.player.maxMana=35;
+const invalidSnapshot=JSON.stringify(invalidNight);A.throws(()=>U.sleep(invalidNight,{hours:8}),/detached reserve differs/);
+A.equal(JSON.stringify(invalidNight),invalidSnapshot);
+const exhausted=structuredClone(s),frozen=JSON.stringify(exhausted);
+A.throws(()=>require('../rules/arcane-dynamic-architecture').map(exhausted,{design:matrix,channelInteraction:matrix,interference:matrix,safety:matrix,witnessIndex:0}),/Later Hollow-Crown/);
+A.equal(JSON.stringify(exhausted),frozen);
+U.sleep(s,{hours:8});A.equal(s.player.mana,8);A.equal(s.player.maxMana,8);
+A.equal(JSON.stringify(s.table[Stock.KEY]),unchangedStock);
+A.deepEqual(P.permanent(JSON.parse(JSON.stringify(s))),P.permanent(s));
+console.log('P7 Hollow-Crown original Circle II/III detached progression, capped actual night recovery and historical capacity rejection PASS');

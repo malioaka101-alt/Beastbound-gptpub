@@ -88,7 +88,8 @@ function laterRecord(s,b,attempt,check,rollEvent,formed){
  rows.push({source,seal:hash(source)});
 }
 function laterReplay(s,base,early){
- const a=s.player.arcane,archive=s.table?.powerPhysiology?.arcane?.candidateLater??[];
+ const a=s.player.arcane,archive=s.table?.powerPhysiology?.arcane?.candidateLater??[],
+  H=require('./arcane-hollow-crown'),hollow=H.playerAnatomy(s);
  if(!Array.isArray(archive)||archive.length>1024)throw Error('Invalid candidate later Arcane archive');
  let target=2,points=0,end=early.at(-1)?.source.started+180||0,predecessor=early.at(-1)?.seal,
   counts={2:0,3:0},earned={};
@@ -99,7 +100,8 @@ function laterReplay(s,base,early){
    x.actorId===s.player.capabilityProfile.grouped.source.actorId&&int(x.started,end,s.world.minutes)&&int(x.minutes,15,480)&&
    x.started+x.minutes<=s.world.minutes&&int(x.attribute,1,30)&&int(x.rank,0,5)&&int(x.rngBefore,1,0xffffffff)&&
    int(x.stabilityBefore,target===2?40:45,100)&&int(x.manaBefore,l.MANA_COST,100000)&&
-   int(x.maxManaBefore,x.manaBefore,100000)&&int(x.staminaBefore,1,100000)&&eq(x.attempt,attempt)&&
+   int(x.maxManaBefore,x.manaBefore,100000)&&(!hollow||x.maxManaBefore===H.formedCapacity(hollow,target-1))&&
+   int(x.staminaBefore,1,100000)&&eq(x.attempt,attempt)&&
    attempt?.startedMinute===x.started&&attempt.location===x.location&&attempt.manaSpent===l.MANA_COST);
   const bonus=x.theory?.bonus??0;
   need(int(bonus,0,4)&&(!x.theory||typeof x.theory==='object'));
@@ -111,7 +113,7 @@ function laterReplay(s,base,early){
    x.rollEvent.day===require('../engine').day({world:{minutes:x.started}})&&x.rollEvent.time===require('../engine').clock({world:{minutes:x.started}})&&
    x.manaAfter===x.manaBefore-l.MANA_COST&&x.stabilityAfter===stability&&
    (check.degree==='severe failure'||x.staminaAfter===x.staminaBefore-stamina)&&
-   x.formed===formed&&x.maxManaAfter===(formed?Math.max(x.maxManaBefore,Build.arcaneProfile(target).mana):x.maxManaBefore)&&
+   x.formed===formed&&x.maxManaAfter===(formed?(hollow?H.formedCapacity(hollow,target):Math.max(x.maxManaBefore,Build.arcaneProfile(target).mana)):x.maxManaBefore)&&
    (target===2?attempt.result===check.degree&&attempt.earnedIntegrity===gained&&attempt.stabilityAfter===stability&&eq(attempt.theoreticalGuidance,x.theory):
     attempt.degree===check.degree&&attempt.roll===roll&&attempt.earned===gained&&attempt.staminaSpent===stamina));
   counts[target]++;points=newPoints;end=x.started+x.minutes;
@@ -141,7 +143,8 @@ function laterReplay(s,base,early){
  if(a.circles>=2){
   const profile=Build.arcaneProfile(a.circles);
   need(a.channels===profile.channels&&a.structuredMana===profile.mana&&a.maxComplexity===profile.maxComplexity&&a.intake===profile.intake&&
-   a.loadTolerance===profile.loadTolerance&&a.preparedCapacity===profile.prepared&&s.player.maxMana>=profile.mana);
+   a.loadTolerance===profile.loadTolerance&&a.preparedCapacity===profile.prepared&&
+   (hollow?s.player.maxMana===H.formedCapacity(hollow,a.circles):s.player.maxMana>=profile.mana));
   if(earned[3])need(a.matrixGeometry===earned[3].formation.matrixGeometry&&a.matrixIntegrity===earned[3].formation.integrity);
  }
  return {...base,...(earned[2]?{earnedSecond:earned[2]}:{}),...(earned[3]?{earnedMatrix:earned[3]}:{}),

@@ -238,6 +238,7 @@ function verify(s){
  return true;
 }
 function prerequisite(s){
+ if(require('./arcane-hollow-crown').playerAnatomy(s))throw Error('Later Hollow-Crown reserve integration required');
  const {a,p,sourceHash}=third(s);
  if(a.circles!==3||a.coreStability<45||s.battle||s.encounter)
   throw Error('An intact, safe and originally earned Third Circle is needed for a fourth-Circle redesign');

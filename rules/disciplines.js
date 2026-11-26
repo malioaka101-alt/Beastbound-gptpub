@@ -179,7 +179,7 @@ function firstArcaneArchitecture(s){
 }
 function arcaneCircleWork(s,params={}){return s.mechanicsVersion===2?C.atomic(s,t=>arcaneCircleWorkOriginal(t,params)):arcaneCircleWorkOriginal(s,params);}
 function arcaneCircleWorkOriginal(s,params={}){
- if(require('./arcane-hollow-crown').playerAnatomy(s))throw Error('Later Hollow-Crown reserve integration required');
+ const H=require('./arcane-hollow-crown'),hollow=H.playerAnatomy(s);
  const circleLaw=require('./arcane-shared-original-circle-two');
  if(!params||typeof params!=='object'||Array.isArray(params)||
   Object.keys(params).some(k=>!['design','minutes','route','guidanceId'].includes(k)))
@@ -243,7 +243,7 @@ function arcaneCircleWorkOriginal(s,params={}){
   a.loadTolerance=next.loadTolerance;
   a.preparedCapacity=next.prepared;
   const oldMaximum=s.player.maxMana;
-  s.player.maxMana=Math.max(oldMaximum,next.mana);
+  s.player.maxMana=hollow?H.formedCapacity(hollow,2):Math.max(oldMaximum,next.mana);
   const witness={stage:'Second Circle — Dual Channeling',number:2,
    priorGeometry:from,integratedDesign:designNote,
    developedFromFirstCircleDay:first.day,completedMinute:startMinute+minutes,
@@ -1305,6 +1305,7 @@ function matrixStatus(s){
 }
 function matrixWork(s,params={}){return s.mechanicsVersion===2?C.atomic(s,t=>matrixWorkOriginal(t,params)):matrixWorkOriginal(s,params);}
 function matrixWorkOriginal(s,params={}){
+ const H=require('./arcane-hollow-crown'),hollow=H.playerAnatomy(s);
  const matrixLaw=require('./arcane-shared-original-matrix');
  if(!params||typeof params!=='object'||Array.isArray(params)||
     Object.keys(params).some(k=>!['design','focus','minutes','guidanceId','route'].includes(k)))
@@ -1362,7 +1363,7 @@ function matrixWorkOriginal(s,params={}){
   a.maxComplexity=next.maxComplexity;a.intake=next.intake;
   a.loadTolerance=next.loadTolerance;a.preparedCapacity=next.prepared;
   a.matrixGeometry=designNote;a.matrixIntegrity=integrity;
-  s.player.maxMana=Math.max(s.player.maxMana,next.mana);
+  s.player.maxMana=hollow?H.formedCapacity(hollow,3):Math.max(s.player.maxMana,next.mana);
   const proof={stage:'Third Circle — Matrix Formation',number:3,
    source:MATRIX_SOURCE,secondCircleHash,
    earnedFromSecondCircleDay:chain.second.day,

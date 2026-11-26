@@ -311,6 +311,10 @@ function sleep(s,params={}){
  const loc=require('../world/lived-places').location(s);
  if(loc?.biome!=='settlement')verifiedShelter(s,shelterId,hours);
  else if(shelterId!==undefined)throw Error('A wilderness shelter ID does not apply to normal settlement sleep');
+ // A formed Hollow-Crown's original earned detached architecture, not a
+ // caller-supplied maximum or environmental window, bounds ordinary rest.
+ const hollow=require('./arcane-hollow-crown').playerAnatomy(s);
+ if(hollow)require('./arcane-early-capability').permanent(s);
  ensurePlayer(s);const c=s.table.combatants.player;
  if(['dying','dead','incapacitated'].includes(c.status))throw Error('A seriously injured person needs treatment, not unattended sleep');
  const before=E.day(s),beforeMinute=s.world.minutes,

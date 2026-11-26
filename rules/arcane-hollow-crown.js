@@ -97,8 +97,16 @@ function plan(p,w,rows,input){
  const source=terms(w,prior.remaining,{minute,site,actorId,phenotypeSeal:p.seal,couplingSeal,actionSeal,cost,couplingLimit,detachedCapacity:detached,detachedBefore,connected});
  return source?{source,seal:hash(source)}:null;
 }
-// Early player formation only. Original pre-ignition allowance remains
-// 24; the actual rite establishes reduced detached containment.
+// Early and later player detached capacity uses the same original profile.
+ // Original ordinary reserve starts at 24 and only grows when the original
+ // structural descriptor exceeds it. Capacity is not spendable current Mana.
+function formedCapacity(p,circles){
+ if(!int(circles,0,3))throw Error('Later Hollow-Crown reserve integration required');
+ const ordinary=Math.max(24,require('./build').arcaneProfile(circles).mana);
+ return detachedCapacity(p,ordinary);
+}
+// Original pre-ignition allowance remains 24; the actual rite establishes
+// reduced detached containment. Environmental coupling is separate.
 const FORM='gm-witnessed-hollow-crown-formation-v1';
 function playerAnatomy(s){
  if(s?.mechanicsVersion!==2||s.campaign?.constitutionCatalogueVersion!==9)return null;
@@ -129,7 +137,7 @@ function formationReceipt(s,target,proof,before,maximum){
 function verifyFormation(s,rows){
  const p=playerAnatomy(s),a=s.player.arcane,b=s.player;
  if(!p){if(rows.some(r=>r.source.hollowCrownFormation!==undefined))throw Error('Unexpected Hollow-Crown receipt');return null;}
- if(a.circles>1)throw Error('Later Hollow-Crown reserve integration required');
+ if(a.circles>3)throw Error('Later Hollow-Crown reserve integration required');
  for(const row of rows){
   const x=row.source,q=x.hollowCrownFormation,w=q?.witness;
   if(!q||!w)throw Error('Original Hollow-Crown formation receipt required');
@@ -137,8 +145,8 @@ function verifyFormation(s,rows){
   const proof=formationWitness(view,x.target,0),expected=formationReceipt(view,x.target,proof,q.manaBefore,q.maxBefore);
   if(!eq(expected,q))throw Error('Original Hollow-Crown formation reserve proof differs');
  }
- const cap=rows.length?detachedCapacity(p,24):24;
+ const cap=rows.length?formedCapacity(p,a.circles):24;
  if(b.maxMana!==cap||!int(b.mana,0,cap))throw Error('Original Hollow-Crown detached reserve differs');
  return {phenotypeSeal:p.seal,detachedCapacity:cap,formed:rows.length>0,noAutomaticCoupling:true};
 }
-module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,FORM,eligible,detachedCapacity,window,plan,replay,playerAnatomy,formationWitness,formationReceipt,verifyFormation});
+module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,FORM,eligible,detachedCapacity,window,plan,replay,playerAnatomy,formationWitness,formationReceipt,verifyFormation,formedCapacity});
