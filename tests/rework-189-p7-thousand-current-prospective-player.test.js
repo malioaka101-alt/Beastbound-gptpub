@@ -37,24 +37,29 @@ A.equal(s.player.meridian.stage,0);A.equal(s.player.meridian.gates.length,0);A.e
  Object.assign(w.ecosystems[region.id],{quality:75,pressure:15,water:75,forage:80});
  Object.assign(w.countries[region.polity],{prosperity:75,stability:78});
  const demand=People.sourceDemand(w,region),probe=People._debug.make(w,structuredClone(ledger),day,demand);
- const initialCounter=ledger.counter,seed=w.worldSeed;let selection=null;
- for(let i=initialCounter+1;i<=initialCounter+2000000;i++){
-  const pid='person_'+i,identity={seed,actorId:'emergent:'+pid,originHash:hash({...probe.birthSource,id:pid})};
-  if(O.rarity(identity)!=='rare')continue;
-  const grouped=G.founder(identity),pattern=O.founder(identity,grouped,8);
-  if(pattern.latentVariant?.templateId!=='thousand-current-meridian')continue;
-  const phenotype=P.founder(identity,grouped,pattern,8);
-  if(phenotype.loci.find(x=>x.templateId==='thousand-current-meridian').expression==='expressed'){
-   selection={counter:i,identity,grouped,pattern,phenotype};break;
+ const seed=w.worldSeed;
+ function selectFounder(template,incidence){
+  const initialCounter=ledger.counter;let selection=null;
+  for(let i=initialCounter+1;i<=initialCounter+2000000;i++){
+   const pid='person_'+i,identity={seed,actorId:'emergent:'+pid,originHash:hash({...probe.birthSource,id:pid})};
+   if(O.rarity(identity)!==incidence)continue;
+   const grouped=G.founder(identity),pattern=O.founder(identity,grouped,8);
+   if(pattern.latentVariant?.templateId!==template)continue;
+   const phenotype=P.founder(identity,grouped,pattern,8);
+   if(phenotype.loci.find(x=>x.templateId===template).expression==='expressed'){
+    selection={counter:i,identity,grouped,pattern,phenotype};break;
+   }
   }
+  A.ok(selection,'Bounded independent test identity selection '+template);
+  ledger.counter=selection.counter-1;
+  const person=People._debug.make(w,ledger,day,demand),foundation=person.mechanicalFoundation;
+  A.equal(person.actorId,selection.identity.actorId);A.equal(person.originHash,selection.identity.originHash);
+  A.equal(People.verify(w,person),true);A.equal(Mechanics.verify(w,person),true);
+  A.deepEqual(foundation.grouped,selection.grouped);A.deepEqual(foundation.congenitalOrigin,selection.pattern);
+  A.deepEqual(P.actorProfile(candidate,person.actorId),selection.phenotype);
+  return person;
  }
- A.ok(selection,'Bounded independent rare test identity selection');
- ledger.counter=selection.counter-1;
- const person=People._debug.make(w,ledger,day,demand),foundation=person.mechanicalFoundation;
- A.equal(person.actorId,selection.identity.actorId);A.equal(person.originHash,selection.identity.originHash);
- A.equal(People.verify(w,person),true);A.equal(Mechanics.verify(w,person),true);
- A.deepEqual(foundation.grouped,selection.grouped);A.deepEqual(foundation.congenitalOrigin,selection.pattern);
- A.deepEqual(P.actorProfile(candidate,person.actorId),selection.phenotype);
+ const person=selectFounder('thousand-current-meridian','rare'),foundation=person.mechanicalFoundation;
  A.equal(Sea.deepBasinActor(candidate,person.actorId),false);
  A.deepEqual(person.practicedDisciplines,[]);A.deepEqual(person.knownTechniques,[]);
  A.equal(person.originalMeridianGates,undefined);A.equal(person.originalMeridianSea,undefined);
@@ -96,13 +101,12 @@ A.equal(s.player.meridian.stage,0);A.equal(s.player.meridian.gates.length,0);A.e
  }
  A.ok(counts.expressed>0&&counts.dormant>0&&counts.ordinary>0);A.ok(copies.every(n=>n>0));
  console.log('Prospective VIII source-derived independent adult founder and controlled biparental expression PASS '+JSON.stringify({actor:person.actorId,counts,copies}));
- // Separate real two-locus inheritance countertest. Use the previously
- // established Deep-Basin founder in the same prospective VIII registry.
- const deep=N.createIsolatedCandidate({...opts,slug:'p7_deep_basin_11706'}).state,
-  dp=deep.player.capabilityProfile,did=dp.grouped.source.actorId;
- A.equal(deep.table.realm.worldSeed,seed);
+ // Separate actual source-derived parent in the same prospective VIII
+ // registry. VII player identity hashes need not be VIII identities.
+ const deep=selectFounder('deep-basin-dantian','uncommon'),dp=deep.mechanicalFoundation,did=deep.actorId;
  A.equal(dp.congenitalOrigin.latentVariant.templateId,'deep-basin-dantian');
- A.equal(P.playerProfile(deep).loci.find(x=>x.templateId==='deep-basin-dantian').expression,'expressed');
+ A.equal(P.actorProfile(candidate,did).loci.find(x=>x.templateId==='deep-basin-dantian').expression,'expressed');
+ A.equal(Sea.deepBasinActor(candidate,did),true);
  const mixParents=[bio(id,origin.source.individualOriginHash),bio(did,dp.congenitalOrigin.source.individualOriginHash)].sort((a,b)=>a.id.localeCompare(b.id));
  let mixed=null,mixedCount=0;
  for(let i=0;i<80;i++){
