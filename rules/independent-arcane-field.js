@@ -77,7 +77,7 @@ function verifyGroupOpeningProfile(s,p,a,snapshot,minute,site){
    snapshot.owner===a.owner&&int(snapshot.rng,1,0xffffffff)&&int(snapshot.restCount,1,r.length)&&
    snapshot.restSeal===r[snapshot.restCount-1].seal&&
    int(snapshot.energy.currentMana,a.manaCost,snapshot.energy.capacity)&&
-   snapshot.energy.capacity===require('./build').arcaneProfile(a.stage).mana&&
+   snapshot.energy.capacity===require('./arcane-hollow-crown').npcCapacity(s,p,a.stage)&&
    termsMatch(p,a,snapshot.energy.currentMana,snapshot.body.stamina)&&
    require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed;
  }catch{return false;}
@@ -185,7 +185,7 @@ function replayGroupContact(s,p,row,owner,balance,priorEnd){
    !int(q.minute,0,s.world.minutes)||Clock.comparePoints(w.interval.start,priorEnd)<0||
    !Presence.historicalEmergentShift(p,a.originalShift,a.site,a.minute)||a.shiftHash!==a.originalShift.hash||
    q.noSeparateReserve!==true||!eq(q.energyBefore,balance)||q.manaBefore!==balance.currentMana||q.capacity!==balance.capacity||
-   q.capacity!==require('./build').arcaneProfile(a.stage).mana||
+   q.capacity!==require('./arcane-hollow-crown').npcCapacity(s,p,a.stage)||
    !termsMatch(p,a,balance.currentMana,q.actorBefore.stamina)||
    q.actorBefore.npcOrigin?.seal!==a.originalEntrySeal||q.actorBefore.status!=='ok'||!int(q.actorBefore.stamina,1,q.actorBefore.maxStamina)||
    !eq(q.behavior,wild?link.f.enemyBehavior:{style:'human-conflict',targetId:w.targetId,nonlethal:true})||

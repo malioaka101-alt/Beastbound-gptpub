@@ -630,7 +630,7 @@ function privateStatus(s,p){
  if(p.originalArcaneHigherArchitecture)return require('./independent-original-higher-architectures').privateStatus(s,p,'arcane');
  const account=earlierAccount(s,p);if(!account)return null;
  const x=account.state;
- return {privateToGM:true,system:'arcane',earnedStage:x.stage,currentEnergy:x.energy,capacity:require('./build').arcaneProfile(x.stage).mana,stability:x.stability,scopedMastery:allProfiles(p,[],s.world.minutes),noAutomaticArtOrExternalPower:true};
+ return {privateToGM:true,system:'arcane',earnedStage:x.stage,currentEnergy:x.energy,capacity:require('./arcane-hollow-crown').npcCapacity(s,p,x.stage),stability:x.stability,scopedMastery:allProfiles(p,[],s.world.minutes),noAutomaticArtOrExternalPower:true};
 }
 function profiles(history,minute){
  const rows=controlRows(history),scopes=[];for(const r of rows)if(r.source.completedMinute<=minute&&!scopes.some(x=>eq(x,r.source.scope)))scopes.push(r.source.scope);

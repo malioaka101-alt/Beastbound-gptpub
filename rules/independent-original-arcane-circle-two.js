@@ -48,7 +48,7 @@ function verify(s,p,through=null){
  for(const row of r.sessions){
   const q=row?.source;
   if(candidate&&q?.origin===H.NIGHT){
-   if(row.seal!==hash(q)||!H.validNight(s,p,'arcane',q,previousEnd,priorNights,mana,Build.arcaneProfile(completed?2:1).mana,ORIGINAL_EIGHT_HOUR_MANA_RECOVERY))return false;
+   if(row.seal!==hash(q)||!H.validNight(s,p,'arcane',q,previousEnd,priorNights,mana,require('./arcane-hollow-crown').npcCapacity(s,p,completed?2:1),ORIGINAL_EIGHT_HOUR_MANA_RECOVERY))return false;
    mana=q.after;previousEnd=q.completedMinute;continue;
   }
   if(candidate&&q?.origin==='candidate-independent-arcane-structural-control-v1'){
@@ -59,21 +59,21 @@ function verify(s,p,through=null){
   const External=require('./independent-arcane-external-mana');
   if(candidate&&q?.origin!==ORIGIN&&q?.origin!==Study.ORIGIN&&!(q?.origin===External.ORIGIN&&[External.PURPOSE,External.SPARK,External.WARD,'qi-mana-coherence','qi-mana-ward-calibration'].includes(q.purpose)))return false;
   if(q?.origin===Study.ORIGIN){
-   const stage=completed?2:1,capacity=Build.arcaneProfile(stage).mana;
+   const stage=completed?2:1,capacity=require('./arcane-hollow-crown').npcCapacity(s,p,stage);
    if(!Study.verifyRow(s,p,row,'second',stage,mana,capacity,previousEnd,studies))return false;
    studies.push(row);mana=q.manaAfter;previousEnd=q.endMinute;
    if(through===row.seal)return true;
    continue;
   }
   if(q?.origin===External.ORIGIN){
-   const stage=completed?2:1,capacity=Build.arcaneProfile(stage).mana;
+   const stage=completed?2:1,capacity=require('./arcane-hollow-crown').npcCapacity(s,p,stage);
    if(!External.validRow(s,p,row,'second',stage,mana,capacity,previousEnd,stability))return false;
    mana=q.manaAfter;previousEnd=q.endMinute;continue;
   }
   if(q?.origin===RECOVERY){
    const originalNight=q.originalNight,
     originalHash=originalNight?.seal;
-   const capacity=Build.arcaneProfile(completed?2:1).mana;
+   const capacity=require('./arcane-hollow-crown').npcCapacity(s,p,completed?2:1);
    if(row.seal!==hash(q)||
     q.actorId!==p.actorId||q.system!=='arcane'||
     q.originalFirstCircleSourceHash!==r.originalFirstCircleSourceHash||
@@ -267,7 +267,7 @@ function afterDaily(s,ctx){
 // claimed location may replenish the recorded energy budget.
 function afterCandidateNight(s,p,night,sourceKind){
  const r=p.originalArcaneCircleTwo;if(s.mechanicsVersion!==2||!r||p.originalArcaneMatrix!==undefined)return null;
- const result=H.recover(s,p,night,sourceKind,{system:'arcane',record:r,balanceKey:'manaRemaining',capacity:Build.arcaneProfile(r.completed?2:1).mana,rate:ORIGINAL_EIGHT_HOUR_MANA_RECOVERY,verify});
+ const result=H.recover(s,p,night,sourceKind,{system:'arcane',record:r,balanceKey:'manaRemaining',capacity:require('./arcane-hollow-crown').npcCapacity(s,p,r.completed?2:1),rate:ORIGINAL_EIGHT_HOUR_MANA_RECOVERY,verify});
  return result?{actualOriginalManaRestored:result.actualRestored,noAdditionalTime:true,noSecondReserve:true}:null;
 }
 function afterNight(s,p,nightRow){
@@ -281,7 +281,7 @@ function afterNight(s,p,nightRow){
  if(!nightRow||!Offscreen.verifyNights(s,p,[nightRow])||
   r.sessions.length>=480||r.sessions.some(x=>x.source?.origin===RECOVERY&&
    x.source.originalNightSourceHash===nightRow.seal))return null;
- const capacity=Build.arcaneProfile(r.completed?2:1).mana,
+ const capacity=require('./arcane-hollow-crown').npcCapacity(s,p,r.completed?2:1),
   before=r.manaRemaining,after=Math.min(capacity,before+ORIGINAL_EIGHT_HOUR_MANA_RECOVERY);
  // A full reservoir gains nothing. The genuine Combat night is already
  // recorded by its owner; do not fill the bounded energy audit with no-op rows.

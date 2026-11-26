@@ -115,6 +115,28 @@ function playerAnatomy(s){
  if(!eligible(p))throw Error('Mixed Hollow-Crown anatomy requires reconciliation');
  return p;
 }
+// Independent people retain their own original ordinary structured
+// reserve baseline, not the player's pre-ignition allowance. Foundation
+// proof and the actual independent rite are still the authorities.
+function npcAnatomy(s,p){
+ if(s?.mechanicsVersion!==2||p?.birthSource?.constitutionCatalogueVersion!==9)return null;
+ const w=require('../world/simulation').peek(s);
+ if(!require('../world/person-mechanical-foundations').verify(w,p))throw Error('Original independent Hollow-Crown biological foundation required');
+ const phenotype=p.mechanicalFoundation.congenitalPhenotype;
+ if(!phenotype.loci.some(x=>x.templateId==='hollow-crown-core'&&x.expression==='expressed'))return null;
+ if(!eligible(phenotype))throw Error('Mixed independent Hollow-Crown anatomy requires reconciliation');
+ return phenotype;
+}
+function npcCapacity(s,p,stage){
+ const ordinary=require('./build').arcaneProfile(stage).mana,phenotype=npcAnatomy(s,p);
+ return phenotype?detachedCapacity(phenotype,ordinary):ordinary;
+}
+function npcFormation(s,p,stage){
+ const phenotype=npcAnatomy(s,p);if(!phenotype)return undefined;
+ const ordinaryCapacity=require('./build').arcaneProfile(stage).mana;
+ return {phenotypeSeal:phenotype.seal,ordinaryCapacity,detachedCapacity:detachedCapacity(phenotype,ordinaryCapacity),
+  geometry:'external-concentric-mana-containment',noAmbientCredit:true,noAutomaticCoupling:true};
+}
 function formationWitness(s,target,index){
  const p=playerAnatomy(s);
  if(!p){if(index!==undefined)throw Error('No expressed Hollow-Crown anatomy');return null;}
@@ -335,4 +357,4 @@ function verifyControlDeliveries(s,history,root){
    throw Error('Original Hollow-Crown ambient delivery has no actual control action or application');
  if(linked.size)throw Error('Original Hollow-Crown control or application delivery missing');
 }
-module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,FORM,eligible,detachedCapacity,window,plan,replay,playerAnatomy,formationWitness,formationReceipt,verifyFormation,formedCapacity,controlFunding,applicationFunding,commitFunding,tacticalPayment,verifyControlDeliveries});
+module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,FORM,eligible,detachedCapacity,window,plan,replay,playerAnatomy,formationWitness,formationReceipt,verifyFormation,formedCapacity,npcAnatomy,npcCapacity,npcFormation,controlFunding,applicationFunding,commitFunding,tacticalPayment,verifyControlDeliveries});

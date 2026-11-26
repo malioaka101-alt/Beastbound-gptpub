@@ -127,7 +127,12 @@ function readPlayer(s){
  const isolatedReturns=s.campaign?.constitutionCatalogueVersion===8&&
   require('./meridian-thousand-current').anatomyMode(phenotype)==='isolated'&&
   systems.every(k=>k==='meridian');
- if(phenotype.loci.some(x=>x.expression==='expressed')&&!isolatedReturns)blockers.push('congenital-anatomy-requires-coupling');
+ // Hollow-Crown changes Mana containment and delivery, not the
+ // ordinary load-bearing body. Only isolated verified IX anatomy with
+ // no unrelated discipline is reconciled; no extra passive multiplier.
+ const isolatedCrown=s.campaign?.constitutionCatalogueVersion===9&&
+  require('./arcane-hollow-crown').eligible(phenotype)&&systems.every(k=>k==='arcane');
+ if(phenotype.loci.some(x=>x.expression==='expressed')&&!isolatedReturns&&!isolatedCrown)blockers.push('congenital-anatomy-requires-coupling');
  if((p.origin?.phase??0)>0||p.origin?.stableTraits?.length||p.origin?.candidate)blockers.push('origin-structures-require-coupling');
  if((p.humanEvolution?.stage??0)>0||p.humanEvolution?.traits?.length)blockers.push('evolved-form-requires-source-reconciliation');
  if(p.partnerIds?.some(id=>(s.beasts?.[id]?.syncStage??0)>=9))blockers.push('joint-evolution-requires-source-reconciliation');
@@ -188,6 +193,7 @@ function readPlayer(s){
   boundedMovementReadiness:boundedMovementReadiness(s,c,p,movementEvidence),
   congenital,...(isolatedReturns?{constitutionalPhysicalCompatibility:{phenotypeSeal:phenotype.seal,
    mode:'isolated-local-qi-returns',noAdditionalPassivePhysicalMultiplier:true,noUnmappedActiveRouting:true}}:{}),
+  ...(isolatedCrown?{constitutionalPhysicalCompatibility:{phenotypeSeal:phenotype.seal,mode:'isolated-external-mana-containment',noAdditionalPassivePhysicalMultiplier:true,noUnmappedActiveRouting:true}}:{}),
   mundaneExperience,remainingEnduranceReference,notAnActualSustainableDuration:true,
   absoluteMeasurements:null,operationalCapabilities:null,operationalBlockers,
   noResourceOrWoundMutation:true,noUniversalStageOrAptitudeMultiplier:true};

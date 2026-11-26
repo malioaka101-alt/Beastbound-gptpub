@@ -23,7 +23,7 @@ const keys={arcane:'originalArcaneHigherArchitecture',soul:'originalSoulHigherAr
 function prior(s,p,system){
  if(system==='arcane'){
   const r=p?.originalArcaneMatrix;
-  if(!r?.completed||!Matrix.verify(s,p))return null;
+  if(!r?.completed||!Matrix.verify(s,p)||require('./arcane-hollow-crown').npcAnatomy(s,p))return null;
   const win=r.sessions.find(x=>x.source.origin===Matrix.ORIGIN&&x.source.stageAfter===3);
   if(!win)return null;
   return {seal:win.seal,energy:r.manaRemaining,capacity:Build.arcaneProfile(3).mana,
