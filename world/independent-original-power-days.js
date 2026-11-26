@@ -329,7 +329,7 @@ function milestone(s,ctx,system){
   woundsAfter:accepted?[...body.wounds]:null,
   ...(isArcane?{
    structuredManaAfter:mana,geometryAfter:geometry,
-   ...(['ignited','circle-formed'].includes(outcome)&&(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9&&require('../rules/arcane-hollow-crown').npcAnatomy(s,p))?{hollowCrownFormation:(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion===9?require('../rules/arcane-hollow-crown').npcFormation(s,p,isCircleOne?1:0):undefined)}:{}),
+   ...(['ignited','circle-formed'].includes(outcome)&&(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion>=9&&require('../rules/arcane-hollow-crown').npcAnatomy(s,p))?{hollowCrownFormation:(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion>=9?require('../rules/arcane-hollow-crown').npcFormation(s,p,isCircleOne?1:0):undefined)}:{}),
    ...(isCircleOne?{channelsAfter:channels,maxComplexityAfter:maxComplexity}:{})
   }:{effect})};
  const seal=Early.hash(source);
