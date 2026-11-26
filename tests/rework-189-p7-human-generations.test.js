@@ -139,6 +139,60 @@ const future=structuredClone(s);future.world.minutes=careAt-1;
 A.equal(Natal.verify(future),false);
 const dayBefore=Math.floor(s.world.minutes/1440);
 A.throws(()=>require('../world/simulation').tick(broken,[dayBefore],[]),/natal history/);
+// Resource-backed care uses actual original gift and personal custody,
+// not a fabricated child inventory. Controlled RNG seeds exercise both
+// independent choices, while only the original owners change balances.
+const H=require('../rules/material-handoffs');
+const provision={childId:out.childId,caregiverId:other.actorId,
+ actualChildPresence:care.actualChildPresence,
+ actualOpportunity:'The child is actually present at a suitable meal preparation opportunity with this independent adult.',
+ actualSuitablePreparation:'An appropriate prepared portion of the existing ration is available for this individual child.'};
+const noFood=event(Natal.PROVISION,provision);
+reject(()=>Natal.recordProvision(s,noFood),/owned food/);
+s.player.inventory.clean_rations=3; // controlled player stock, genuine transfer below
+w.materialCustody??={version:1,accounts:{}};
+w.materialCustody.accounts[other.actorId]={actorId:other.actorId,rngState:1,held:{},history:[],lastOffer:null};
+const gift=H.offer(s,{npcId:other.actorId,item:'clean_rations',quantity:3});
+A.equal(gift.accepted,true);A.equal(s.player.inventory.clean_rations??0,0);
+let account=w.materialCustody.accounts[other.actorId];
+A.equal(account.held.clean_rations,3);
+const rngFor=(accept)=>{
+ for(let i=1;i<10000;i++){
+  let x=(Math.imul(i,2654435761)>>>0)||1,y=x;y^=y<<13;y^=y>>>17;y^=y<<5;
+  if(((y>>>0)/4294967296<.65)===accept)return x;
+ }
+ A.fail('Controlled independent choice seed');
+};
+account.rngState=rngFor(true);
+const originalClock=s.world.minutes,originalPlayerRng=s.rngState,originalWorldRng=w.rngState;
+const fed=Natal.recordProvision(s,event(Natal.PROVISION,provision));
+A.equal(fed.provided,true);A.equal(fed.rationsSpent,1);A.equal(account.held.clean_rations,2);
+A.equal(s.world.minutes,originalClock);A.equal(s.rngState,originalPlayerRng);A.equal(w.rngState,originalWorldRng);
+const retry=event(Natal.PROVISION,{...provision,actualOpportunity:'Another description of the same local day and the same child provision opportunity.'});
+reject(()=>Natal.recordProvision(s,retry),/already considered/);
+E.advance(s,1440);attendance(other);account.rngState=rngFor(false);
+const declined=Natal.recordProvision(s,event(Natal.PROVISION,provision));
+A.equal(declined.provided,false);A.equal(declined.rationsSpent,0);A.equal(account.held.clean_rations,2);
+A.equal(account.childProvisionReceipts.length,2);
+const proof=H.privateHoldingEvidence(w,other.actorId).verifiedCurrentMaterials.find(x=>x.item==='clean_rations');
+A.equal(proof.quantity,2);A.equal(proof.fullAcquisitionChain,true);
+const provisioned=Natal.privateChild(s,out.childId);
+A.equal(provisioned.development.materialProvisionObservations.length,2);
+A.equal(provisioned.development.currentCareAndHealth,null);
+A.equal(provisioned.development.careObservations.nourishment.outcome,'uncertain');
+A.equal(Natal.verify(JSON.parse(JSON.stringify(s))),true);
+const orphan=structuredClone(s);
+orphan.table.realm.emergentPeople.natal.gestations[g.gestationSeal].development.pop();
+A.equal(Natal.verify(orphan),false);
+const missingMaterial=structuredClone(s);
+delete missingMaterial.table.realm.materialCustody.accounts[other.actorId].childProvisionReceipts;
+A.equal(Natal.verify(missingMaterial),false);
+const badStock=structuredClone(s);badStock.table.realm.materialCustody.accounts[other.actorId].held.clean_rations++;
+A.equal(Natal.verify(badStock),false);
+const tamper=structuredClone(s),tr=tamper.table.realm.emergentPeople.natal.gestations[g.gestationSeal].development.at(-1);
+tr.source.material.quantity=1;const {hash:oldSeal,...mb}=tr.source.material;tr.source.material.hash=hash(mb);tr.seal=hash(tr.source);
+A.equal(Natal.verify(tamper),false);
+console.log('P7 actual original child provision PASS: real voluntary gift, single custody choice, accepted expenditure and refusal, no forced ingestion, same-day duplicate guard and cross-owner replay.');
 E.advance(s,15*365*1440);
 const mature=Natal.privateChild(s,out.childId);
 A.equal(mature.development.age.ageYears,18);
