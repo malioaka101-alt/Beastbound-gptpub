@@ -130,7 +130,7 @@ function readPlayer(s){
  // Hollow-Crown changes Mana containment and delivery, not the
  // ordinary load-bearing body. Only isolated verified IX anatomy with
  // no unrelated discipline is reconciled; no extra passive multiplier.
- const isolatedCrown=s.campaign?.constitutionCatalogueVersion===9&&
+ const isolatedCrown=s.campaign?.constitutionCatalogueVersion>=9&&
   require('./arcane-hollow-crown').eligible(phenotype)&&systems.every(k=>k==='arcane');
  if(phenotype.loci.some(x=>x.expression==='expressed')&&!isolatedReturns&&!isolatedCrown)blockers.push('congenital-anatomy-requires-coupling');
  if((p.origin?.phase??0)>0||p.origin?.stableTraits?.length||p.origin?.candidate)blockers.push('origin-structures-require-coupling');
