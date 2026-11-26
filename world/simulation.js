@@ -1182,6 +1182,10 @@ function tick(s,weekDays=[],monthDays=[],chronology=null){
    // A real paid worker can independently purchase a real ration using
    // existing wages. Only source-funded actual sales move goods or Scales.
    require('./independent-local-purchases').sixday(w,day);
+   // Actual calendar-bound dependent care uses current independent presence
+   // and original acquired stock, after ordinary adult life and purchasing.
+   if(chronology&&w.emergentPeople?.natal&&Object.values(w.emergentPeople.natal.gestations).some(r=>r.dependency))
+    require('./human-generations').sixdayCare(s,day);
    OriginRelatives.sixday(w,day);
    // People with genuine overlapping work-shift witnesses may freely meet
    // and share limited ordinary information without automatic teaching.
