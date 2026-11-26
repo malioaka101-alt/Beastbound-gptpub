@@ -101,7 +101,7 @@ function replay(s){
    spent.set(b.mealSeal,(spent.get(b.mealSeal)||0n)+Q.validate(expected.substrateSpent));
    heat+=Q.validate(expected.additionalHeat);ids.add(d.intervalId);
   }else if(x.origin===SOURCE){
-   if(a.lantern||a.scale||a.twin)throw Error('This constitution does not grant an extra mechanical stroke');
+   if(!a.expressed&&!a.tidal)throw Error('This constitution does not grant an extra mechanical stroke');
    const d=witness(s,x.witness,a.id,x.started,x.location),b=budget(s,x.started,spent,heat);
    if(ids.has(d.strokeId)||x.witnessHash!==hash(x.witness)||x.finished!==x.started+1||
     x.mealSeal!==b.mealSeal||!Number.isInteger(x.staminaBefore)||x.staminaBefore<1||
@@ -114,7 +114,7 @@ function replay(s){
    if(bank)Tidal.debit(bank,used);else spent.set(b.mealSeal,(spent.get(b.mealSeal)||0n)+used);
    heat+=quantity(expected.additionalHeat,'impact-work');ids.add(d.strokeId);
   }else if(x.origin===COOL){
-   if(!Number.isInteger(x.hours)||x.hours<8||x.hours>12||x.finished!==x.started+x.hours*60||
+   if(heat===0n||!Number.isInteger(x.hours)||x.hours<8||x.hours>12||x.finished!==x.started+x.hours*60||
     E.LOCATIONS[x.location]?.biome!=='settlement'||x.heatBefore!==String(heat)||x.heatAfter!=='0')
     throw Error('Inconsistent original completed cooling night');
    heat=0n;
