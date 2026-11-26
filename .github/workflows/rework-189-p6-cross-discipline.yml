@@ -36,6 +36,9 @@ on:
       - tests/rework-189-p7-mirror-thread.test.js
       - tests/rework-189-p7-twin-current.test.js
       - tests/rework-189-p7-tidal-marrow.test.js
+      - tests/rework-189-p7-lantern-blood.test.js
+      - rules/lantern-blood.js
+      - rules/scene-check.js
       - rules/tidal-marrow.js
       - rules/candidate-metabolic-work.js
       - rules/candidate-meal-support.js
@@ -176,6 +179,7 @@ jobs:
           node tests/rework-189-p7-mirror-thread.test.js
           node tests/rework-189-p7-twin-current.test.js
           node tests/rework-189-p7-tidal-marrow.test.js
+          node tests/rework-189-p7-lantern-blood.test.js
           node tests/earned-pair-synchronisation.test.js
           node tests/rework-189-p7-constitutional-functions.test.js
           node tests/rework-189-p7-deep-basin-calibration.test.js
