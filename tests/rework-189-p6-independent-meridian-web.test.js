@@ -1119,12 +1119,12 @@ test('prospective Thousand-Current independent witnessed return uses actual deci
   const individual=s.table.realm.emergentPeople.people[personId];individual.mechanicalFoundation.congenitalPhenotype={loci:[]};
   return {p:individual,b:s.table.combatants['npc_'+personId]};
  }
- const a={p:structuredClone(get()),b:structuredClone(phys())},b=learnedOther('person_2'),c=learnedOther('person_3');
+ const constitutional={p:structuredClone(get()),b:structuredClone(phys())},peerTwo=learnedOther('person_2'),peerThree=learnedOther('person_3');
  const qiPath=require.resolve('../rules/independent-original-qi-strike');require(qiPath);const realQi=require.cache[qiPath].exports;
  require.cache[qiPath].exports=QiOwner;
  try{
  for(const scenario of ['duel','group','group-refusal','interrupted-duel']){
-  const interrupt=scenario==='interrupted-duel',people=scenario.startsWith('group')?[a,b,c]:[a,b],z=N.createIsolatedCandidate({seed:789123,slug:'p7_thousand_human_'+scenario.replace('-','_'),mode:'guided',age:25,path:'undecided',startLocation:'forest'}).state;
+  const interrupt=scenario==='interrupted-duel',people=scenario.startsWith('group')?[constitutional,peerTwo,peerThree]:[constitutional,peerTwo],z=N.createIsolatedCandidate({seed:789123,slug:'p7_thousand_human_'+scenario.replace('-','_'),mode:'guided',age:25,path:'undecided',startLocation:'forest'}).state;
   const old=z.world.minutes;E.advance(z,s.world.minutes-old);World.finalizeTime(z,old);H.sync(z,{source:'legacy'});
   const originalPlayer=JSON.stringify(z.table.combatants.player),playerQi=z.player.qi,initialMinute=z.world.minutes,initialWorldRng=z.rngState,
    coords=[[1000,1000],[2200,1000],[1600,2000]],spent={};
