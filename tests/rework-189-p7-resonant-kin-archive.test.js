@@ -12,15 +12,15 @@ const O=require('../rules/congenital-origins'),G=require('../rules/grouped-poten
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const opts={seed:912433101,mode:'guided',homeRegion:'morrowfen_basin',age:18,path:'undecided',startLocation:'crossing',constitutionCatalogueVersion:16};
 const probe=N.createIsolatedCandidate({...opts,slug:'resonant_kin_probe'}).state,seed=probe.table.realm.worldSeed;
-let selected=null,founderIdentity=null;
-for(let i=0;i<250000&&!selected;i++){
+let selected=null,founderIdentity=null,dormant=null;
+for(let i=0;i<250000&&(!selected||!dormant);i++){
  const slug='p7_resonant_kin_'+i,id={seed,actorId:'player:'+slug,originHash:hash(['beastbound:player-founding:v2',slug,String(opts.seed),'constitution-catalogue-16'])};
  if(O.rarity(id)!=='uncommon')continue;
  const g=G.founder(id),o=O.founder(id,g,16);
  if(o.latentVariant?.templateId!=='resonant-kin-archive')continue;
- if(P.resonantKinArchive(P.founder(id,g,o,16))){selected=slug;founderIdentity=id;}
+ if(P.resonantKinArchive(P.founder(id,g,o,16))){if(!selected){selected=slug;founderIdentity=id;}}else dormant??=slug;
 }
-A.ok(selected,'Actual independently drawn expressed Resonant Kin founder');
+A.ok(selected&&dormant,'Actual independently drawn expressed and dormant Resonant Kin founders');
 const s=N.createIsolatedCandidate({...opts,slug:selected}).state,p=P.playerProfile(s);
 A.ok(P.resonantKinArchive(p));A.equal(P.rulesFor(15)['resonant-kin-archive'],undefined);
 A.equal(P.rulesFor(16)['hollow-scale-membrane'],P.rulesFor(15)['hollow-scale-membrane']);
@@ -49,4 +49,7 @@ const archived={...page,kinArchive:{version:1,noInheritedKnowledgeOrAccess:true,
 const rec=Kin.recognition(s,archived,actorId,minute);A.equal(rec.modifier,1);A.equal(rec.phenotypeSeal,p.seal);
 A.equal(Kin.recognition(s,{...archived,ownerId:'other'},actorId,minute),null);
 A.equal(Kin.recognition(s,{...archived,kinArchive:{...archived.kinArchive,preservationMinute:minute+1}},actorId,minute),null);
+const d=N.createIsolatedCandidate({...opts,slug:dormant}).state,dp=P.playerProfile(d);A.equal(P.resonantKinArchive(dp),false);
+A.equal(Kin.recognition(d,{...archived,ownerId:dp.source.actorId},dp.source.actorId,d.world.minutes),null);
+A.deepEqual(Kin.recognition(JSON.parse(JSON.stringify(s)),archived,actorId,minute),rec);
 console.log('P7 prospective Resonant Kin original founding/birth, inherited sense only and bounded recognition PASS');
