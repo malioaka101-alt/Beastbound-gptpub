@@ -903,6 +903,22 @@ test('prospective Thousand-Current independent witnessed return uses actual deci
  const ready=b().stamina;b().stamina=3;
  reject(T.PARALLEL,parallel,{thermalLimit:18,maxStamina:3});
  b().stamina=ready;
+ // Actual original independently accepted technique-learning check;
+ // previous concurrent work was already paid, no second roll or action.
+ select(true);
+ const attemptMinute=s.world.minutes,qi=stock(),sta=b().stamina;
+ const args=witness('qi-strike',[{branch:'lower',pressure:1}],{branchDemands:undefined,gate:1,techniqueId:'qi_strike',
+  noLivingTargetOrDamage:true,actualControlledContactObservation:obs,actualReinforcementObservation:obs,
+  noSustainedReinforcementOrSecondTechnique:true,useThousandCurrentPreparation:true});
+ // JSON-safe witness: omit irrelevant branchDemands entirely.
+ delete s.log[args.witnessIndex].details.branchDemands;
+ const learned=Circulation.work(s,args),lesson=Circulation.rows(get()).at(-1);
+ A.equal(learned.learned,true);A.equal(lesson.source.control.parallelSeal,c.q.seal);
+ A.equal(lesson.source.control.learningBonus,2);A.equal(lesson.source.check.modifier,5+2*lesson.source.candidateSkillRank+2);
+ A.equal(stock(),qi-3);A.equal(b().stamina,sta-1);A.equal(s.world.minutes,attemptMinute+15);
+ A.equal(s.rngState,777);A.equal(s.player.qi,99);A.equal(owner.verify(s,get()),true);
+ const forgedLesson=structuredClone(get()),lr=forgedLesson.originalMeridianWeb.rests.at(-1);
+ lr.source.control.learningBonus=3;lr.seal=hash(lr.source);A.equal(owner.verify(s,forgedLesson),false);
  const failure=act(T.PARALLEL,parallel,true,1);A.equal(failure.result.success,false);
  A.equal(failure.q.source.check.degree,'severe failure');A.equal(failure.result.observableInjury,true);
  A.equal(b().wounds[0],1);A.equal(failure.q.source.control.heatAdded,10);

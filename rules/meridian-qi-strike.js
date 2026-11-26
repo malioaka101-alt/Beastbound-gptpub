@@ -56,6 +56,18 @@ function candidateWitness(w,actor,site,minute){
   d.actualUnassistedOrConsentedInstruction===true&&d.controlledReturn===true&&
   prose(d.actualControlledContactObservation)&&prose(d.actualReinforcementObservation)&&prose(d.actualPressureLimit);
 }
+function constitutionalPreparation(s,w,minute){
+ const requested=w.details?.useThousandCurrentPreparation;
+ if(requested===undefined)return null;
+ if(requested!==true||!require('./congenital-origins').supportsCatalogue(s.campaign?.constitutionCatalogueVersion,8))
+  throw Error('Actual earned Thousand-Current contact preparation required');
+ // The original permanent owner has already replayed the structural
+ // circulation history; explicitly verify it again before use.
+ const history=require('./meridian-player-circulation').verify(s).filter(x=>x.source.completedMinute<=minute),
+  proof=require('./meridian-thousand-current').strikePreparation(require('./congenital-phenotype').playerProfile(s),history,minute);
+ if(!proof)throw Error('Actual earned Thousand-Current contact preparation required');
+ return proof;
+}
 function candidateDC(g,w){
  const D=require('./situational-difficulty');
  return D.derive(SelfTech.TYPES[ID].dc+(g.gate.quality==='Flawed'?2:0),D.forActor(w.details,'operation')).dc;
@@ -89,7 +101,9 @@ function candidateLearned(s){
    throw Error('Candidate Qi Strike demonstration history was altered');
   const theory=x.theory===undefined?null:require('./disciplines').witnessedTheory(s,'meridian',x.theory.sourceId,x.startedMinute),mentor=SelfTech.replayMentor(s,ID,null,x.startedMinute,x.mentor,x.location),school=SelfTech.schoolKnowledge(s,ID,x.witness,x.startedMinute,x.school);
   if(x.theory!==undefined&&!eq(theory,x.theory)||[theory,mentor,school].filter(Boolean).length>1)throw Error('Original Qi Strike learning guidance altered');
-  const rng={rngState:x.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((x.wisdom-10)/2)+2*x.skillBefore.rank+(theory?.bonus||mentor?.bonus||school?.bonus||0),candidateDC(root,x.witness))};
+  const preparation=constitutionalPreparation(s,x.witness,x.startedMinute);
+  if(!eq(x.constitutionalPreparation,preparation??undefined))throw Error('Original Qi Strike constitutional preparation altered');
+  const rng={rngState:x.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((x.wisdom-10)/2)+2*x.skillBefore.rank+(theory?.bonus||mentor?.bonus||school?.bonus||0)+(preparation?.learningBonus??0),candidateDC(root,x.witness))};
   const skill=structuredClone(x.skillBefore);E.applySkillPractice(skill,check.success?2:1,Math.floor(x.startedMinute/8640));
   if(!eq(check,x.check)||x.rngAfter!==rng.rngState||!eq(skill,x.skillAfter)||x.success!==check.success||
    !eq(x.woundsAfter,check.degree==='severe failure'?[1,0,0]:[0,0,0]))
@@ -117,12 +131,13 @@ function demonstrate(s,{route,witnessIndex,guidanceId,mentorWitnessIndex,...extr
    throw Error('Actual uninjured stable circulation, Qi and Stamina required');
   const theory=require('./disciplines').witnessedTheory(t,'meridian',guidanceId,start),mentor=SelfTech.mentorFromIndex(t,ID,null,start,mentorWitnessIndex),school=SelfTech.schoolKnowledge(t,ID,w,start);
   if([theory,mentor,school].filter(Boolean).length>1)throw Error('Use the applicable instruction source without stacking teaching bonuses');
-  const x={origin:CAPABILITY,actorId:actor,location:site,anatomy:root,startedMinute:start,finishedMinute:start+15,...(theory?{theory}:{}),...(mentor?{mentor}:{}),...(school?{school}:{}),
+  const preparation=constitutionalPreparation(t,w,start);
+  const x={origin:CAPABILITY,actorId:actor,location:site,anatomy:root,startedMinute:start,finishedMinute:start+15,...(theory?{theory}:{}),...(mentor?{mentor}:{}),...(school?{school}:{}),...(preparation?{constitutionalPreparation:preparation}:{}),
    witness:w,witnessHash:digest(w),rngBefore:t.rngState,wisdom:C.int(p.attributes.wis,'Wisdom',1,30),
    skillBefore:structuredClone(p.skills.cultivation),stability:p.meridian.stability,flow:p.meridian.flow,
    qiBefore:p.qi,qiSpent:3,staminaBefore:c.stamina,staminaSpent:1,woundsBefore:[...c.wounds]};
   p.qi-=3;c.stamina--;p.stamina=c.stamina;
-  x.check=C.check(t,{modifier:Math.floor((x.wisdom-10)/2)+2*x.skillBefore.rank+(theory?.bonus||mentor?.bonus||school?.bonus||0),dc:candidateDC(root,w),label:'Original First-Gate Qi Strike capability demonstration'});
+  x.check=C.check(t,{modifier:Math.floor((x.wisdom-10)/2)+2*x.skillBefore.rank+(theory?.bonus||mentor?.bonus||school?.bonus||0)+(preparation?.learningBonus??0),dc:candidateDC(root,w),label:'Original First-Gate Qi Strike capability demonstration'});
   x.rollEvent=structuredClone(t.log.at(-1));x.rollHash=digest(x.rollEvent);x.rngAfter=t.rngState;
   const pp=Practice.award(t,{skill:'cultivation',check:x.check,risky:true});
   x.skillAfter=structuredClone(p.skills.cultivation);

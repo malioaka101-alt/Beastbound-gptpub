@@ -208,6 +208,22 @@ A.ok(body.maxStamina>=8);s.player.stamina=body.stamina=3;
 rejects(T.PARALLEL,parallel,{thermalLimit:18,maxStamina:3});
 s.player.stamina=s.table.combatants.player.stamina=ready;
 A.equal(PC.verify(s).length,3);
+// Actual paid original Qi Strike demonstration after earning parallel
+// preparation. No live combat modifier or authored damage is changed.
+const Qi=require('../rules/meridian-qi-strike');
+C.event(s,'story',obs,{origin:Qi.WITNESS,actorId:id,location:s.world.location,techniqueId:'qi_strike',gate:1,
+ noLivingTargetOrDamage:true,noSustainedReinforcementOrSecondTechnique:true,actualUnassistedOrConsentedInstruction:true,
+ controlledReturn:true,actualControlledContactObservation:obs,actualReinforcementObservation:obs,actualPressureLimit:obs,
+ useThousandCurrentPreparation:true});
+const priorQi=s.player.qi,priorSta=s.player.stamina,priorMinute=s.world.minutes,base=Math.floor((s.player.attributes.wis-10)/2)+2*s.player.skills.cultivation.rank;
+s.rngState=high;
+const learned=Qi.learn(s,{route:'capability',witnessIndex:s.log.length-1}),lesson=s.table.meridianQiStrikeStudy.candidateAttempts.at(-1);
+A.equal(learned.learned,true);A.equal(learned.check.modifier,base+2);A.equal(lesson.source.constitutionalPreparation.parallelSeal,simultaneous.row.seal);
+A.equal(s.player.qi,priorQi-3);A.equal(s.player.stamina,priorSta-1);A.equal(s.world.minutes,priorMinute+15);
+A.equal(Qi.attackProfile(s,'qi_strike').modifier,base);A.equal(Qi.attackProfile(s,'qi_strike').damage,8);
+const badLesson=structuredClone(s),badRow=badLesson.table.meridianQiStrikeStudy.candidateAttempts.at(-1);
+badRow.source.constitutionalPreparation.learningBonus=3;badRow.seal=hash(badRow.source);
+A.throws(()=>Qi.candidateLearned(badLesson),/constitutional preparation altered/);
 s.player.attributes.wis=20;
 const fail=act(T.PARALLEL,parallel,low);A.equal(fail.out.check.degree,'severe failure');
 A.equal(fail.row.source.control.heatAdded,10);A.equal(PC.verify(s).length,4);

@@ -41,6 +41,11 @@ const combined=attempt(sc,c,30);A.equal(combined.sp.qiSpent,6);A.equal(combined.
 A.deepEqual(combined.sp.control.mappingSeals,[one.row.seal,two.row.seal]);
 A.equal(combined.sp.control.aggregatePressure,4);A.equal(combined.sp.control.heatAfter,18);A.equal(combined.sp.control.thermalLimit,18);
 A.equal(T.plan(sc,c,45,energy,history),null);
+const prepared=T.strikePreparation(phenotype,history,45);
+A.equal(prepared.learningBonus,2);A.equal(prepared.parallelSeal,combined.row.seal);
+A.deepEqual(prepared.mappingSeals,[one.row.seal,two.row.seal]);
+A.equal(T.strikePreparation(phenotype,history,44),null);
+A.equal(T.strikePreparation({...phenotype,seal:hash('other identity')},history,45),null);
 A.equal(T.heatAt(history,phenotype.seal,345),8);
 A.equal(T.plan(sc,c,345,{...energy,staminaBefore:7},history),null);
 A.equal(T.plan(sc,c,345,{flow:10},history),null,'Actual original condition required');
@@ -48,6 +53,7 @@ const refused=attempt(sc,c,345,true,false);A.equal(refused.sp.control.heatAfter,
 A.equal(T.heatAt(history,phenotype.seal,350),8);
 const failure=attempt(sc,c,350,false);A.equal(failure.sp.control.heatAfter,18);
 A.equal(T.plan(sc,c,965,energy,history),null,'Failed concurrent return invalidates each mapping');
+A.equal(T.strikePreparation(phenotype,history,965),null);
 attempt(sa,a,965);attempt(sb,b,980);A.ok(T.plan(sc,c,995,energy,history));
 // Exercise the third actual branch and asymmetric concurrent pressure.
 // Earlier lower/middle mapping must not confer high-branch support.

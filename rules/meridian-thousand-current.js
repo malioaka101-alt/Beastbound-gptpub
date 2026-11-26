@@ -124,4 +124,27 @@ function plan(scope,d,minute,energy,history,privateMode=false){
   qiSpent:cost,staminaSpent,control:{origin:'candidate-thousand-current-local-return-v2',mappingSeals,aggregatePressure:aggregate,thermalLimit:limit,heatBefore,heatAdded,heatAfter:heatBefore+heatAdded,
    noNewGateOrReserve:true,noExtraTurnOrOutput:true}};
 }
-module.exports=Object.freeze({MAP,PARALLEL,PRIVATE,BRANCHES,LIMITS,applicable,scope,plan,heatAt,mapped,thermalLimit,anatomyMode});
+// Transfer a specific earned coordination skill to a basic technique's
+// learning check. Only the original lower return and another independent
+// return can prepare First-Gate contact. This is prior practice evidence,
+// not concurrent flow during the strike, additional heat, attack bonus,
+// damage, free lesson, granted technique or a second action. No passive
+// bonus from having the phenotype. Caller must supply replayed own rows.
+function strikePreparation(phenotype,history,minute){
+ if(anatomyMode(phenotype)!=='isolated'||!Array.isArray(history)||!int(minute,0,Number.MAX_SAFE_INTEGER))return null;
+ for(const row of history.slice().reverse()){
+  const q=row.source,a=q?.scope;
+  if(!q?.accepted||!q.check?.success||a?.application!==PARALLEL||
+   a.phenotypeSeal!==phenotype.seal||!seal(row.seal)||q.completedMinute>minute||
+   !a.branches?.some(x=>x.branch==='lower'))continue;
+  const loads=demands(q.privateExercise??q.witness?.details,q.privateExercise!==undefined);
+  if(!loads||!eq(a.branches.map(x=>x.branch),loads.map(x=>x.branch)))continue;
+  const sources=a.branches.map((b,i)=>mapped(history,a,b,loads[i].pressure,minute));
+  if(sources.some(x=>!x)||!eq(sources,q.control?.mappingSeals))continue;
+  return {origin:'candidate-thousand-current-first-gate-preparation-v1',phenotypeSeal:phenotype.seal,
+   parallelSeal:row.seal,mappingSeals:sources,completedMinute:q.completedMinute,learningBonus:2,
+   noCurrentParallelFlowOrCombatBonus:true};
+ }
+ return null;
+}
+module.exports=Object.freeze({MAP,PARALLEL,PRIVATE,BRANCHES,LIMITS,applicable,scope,plan,heatAt,mapped,thermalLimit,anatomyMode,strikePreparation});
