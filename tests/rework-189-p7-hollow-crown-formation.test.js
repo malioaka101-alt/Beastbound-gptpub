@@ -76,3 +76,63 @@ U.sleep(s,{hours:8});A.equal(s.player.mana,8);A.equal(s.player.maxMana,8);
 A.equal(JSON.stringify(s.table[Stock.KEY]),unchangedStock);
 A.deepEqual(P.permanent(JSON.parse(JSON.stringify(s))),P.permanent(s));
 console.log('P7 Hollow-Crown original Circle II/III detached progression, capped actual night recovery and historical capacity rejection PASS');
+
+// Original bounded Arcane control is also the actual coupling demonstration
+// and ambient expenditure owner. No additional die or separate training.
+{
+ const Control=require('../rules/arcane-structural-control'),E=require('../engine'),site=s.world.location,start=s.world.minutes;
+ const topology={nodes:['alpha','beta','gamma'],edges:[['alpha','beta'],['alpha','gamma'],['beta','gamma']],interfaceNode:'alpha'};
+ const networkId='network-'+hash({site,topology}).slice(0,32);
+ const observation='Actual local connected Mana network and observed finite interface response, isolation and safe release during original bounded structural control.';
+ C.event(s,'story',observation,{origin:H.WITNESS,location:site,networkTopology:topology,architectureScope:{networkId},
+  actualExistingNetwork:true,noAutomaticNetworkControlOrEnergyDraw:true,physicalNetwork:observation,feedbackIsolation:observation,networkIsolation:observation,
+  actualCouplingResponse:observation,actualCollapseBoundary:observation,actualSafeWithdrawal:observation,actualAccessAndEnergyLimit:observation,
+  availableAmbientMana:3,interfaceDeliveryLimit:3,validThroughMinute:start+60,noInferredReplenishment:true,
+  actualAvailableEnergyObservation:observation,actualInterfaceDeliveryObservation:observation});
+ const win=Stock.observe(s,{witnessIndex:s.log.length-1}).source.window;
+ const root=P.permanent(s),formation=Control.formation(s,root,'first');
+ // A later practitioner can still use their actual original first-circle
+ // control. Its bounded cost is small enough for repeated same-window use.
+ function witness(z,mode,extra={}){
+  C.event(z,'story',observation,{origin:Control.WITNESS,actorId:p.source.actorId,location:z.world.location,
+   application:'first',formationSeal:formation.sourceSeal,architectureScope:formation.scope,
+   actualSingleChannelFlow:observation,actualSingleChannelReturn:observation,actualCoreIsolation:observation,
+   noNewStructureSpellOrExternalEffect:true,controlOrder:['resting-channel','outflow','resting-channel'],
+   actualRoleResponses:observation,actualRestorationToBaseline:observation,load:1,mode:'basic',actualCountertest:observation,
+   actualLoadBoundary:observation,unassisted:true,interference:'baseline',
+   hollowCrown:{mode,windowSeal:win.seal,actualInterfaceResponse:observation,actualSafeWithdrawal:observation,noAmbientStorage:true,
+    ...(mode==='calibrate'?{measuredCouplingLimit:1,actualLoadCountertest:observation}:{}),...extra}});
+  return {witnessIndex:z.log.length-1};
+ }
+ function reject(z,args,pattern){const before=JSON.stringify(z);A.throws(()=>Control.work(z,args),pattern);A.equal(JSON.stringify(z),before);}
+ const fresh=structuredClone(s);reject(fresh,witness(fresh,'draw'),/earlier Hollow-Crown coupling/);
+ const unsupported=structuredClone(s);reject(unsupported,witness(unsupported,'calibrate',{measuredCouplingLimit:99}),/measured safe limit/);
+ const args=witness(s,'calibrate'),mana=s.player.mana,sta=s.player.stamina;s.rngState=high;
+ const rng={rngState:high};C.die(rng,20);
+ const cal=Control.work(s,args);
+ A.equal(cal.check.success,true);A.equal(s.rngState,rng.rngState);A.equal(cal.hollowCrown.couplingDemonstrated,true);
+ A.equal(cal.hollowCrown.ambientManaSpent,0);A.equal(s.player.mana,mana-cal.manaSpent);
+ A.equal(s.player.stamina,sta-cal.staminaSpent);A.equal(s.world.minutes,start+15);A.equal(Stock.current(s).remaining,3);
+ const beforeDraw=s.player.mana;s.rngState=high;
+ const draw=Control.work(s,witness(s,'draw'));
+ A.equal(draw.check.success,true);A.equal(draw.hollowCrown.ambientManaSpent,1);
+ A.equal(draw.hollowCrown.personalManaSpent,draw.manaSpent-1);
+ A.equal(s.player.mana,beforeDraw-draw.hollowCrown.personalManaSpent);A.equal(s.player.maxMana,8);A.equal(Stock.current(s).remaining,2);
+ A.equal(s.world.minutes,start+30);A.equal(s.rngState,rng.rngState);
+ const saved=JSON.parse(JSON.stringify(s));A.deepEqual(P.permanent(saved),P.permanent(s));A.equal(Stock.current(saved).remaining,2);
+ const corrupt=structuredClone(s),entry=corrupt.table.arcaneArchitecture.candidateStructuralControl.at(-1);
+ entry.source.hollowCrownFunding.calibrationSeal='0'.repeat(64);entry.seal=hash(entry.source);
+ A.throws(()=>P.permanent(corrupt),/control source|Hollow-Crown/);
+ const orphan=structuredClone(s);orphan.table.arcaneArchitecture.candidateStructuralControl.pop();
+ A.throws(()=>P.permanent(orphan),/no actual control action/);
+ const forged=structuredClone(s);reject(forged,witness(forged,'draw',{measuredCouplingLimit:3}),/cannot set its own/);
+ // The same genuine learned interface cannot draw after expiry.
+ const expired=structuredClone(s);E.advance(expired,31);
+ reject(expired,witness(expired,'draw'),/window must cover/);
+ const repeat=Control.work(s,witness(s,'draw'));A.equal(repeat.hollowCrown.ambientManaSpent,1);
+ A.equal(Stock.current(s).remaining,1);
+ const final=Control.work(s,witness(s,'draw'));A.equal(final.hollowCrown.ambientManaSpent,1);
+ A.equal(Stock.current(s).remaining,0);A.equal(s.world.minutes,start+60);
+ A.deepEqual(P.permanent(JSON.parse(JSON.stringify(s))),P.permanent(s));
+ console.log('P7 Hollow-Crown original paid coupling control and direct joint stock expenditure PASS');
+}

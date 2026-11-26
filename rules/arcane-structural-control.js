@@ -180,8 +180,10 @@ function verify(s,root){
   const a=scope(s,root,x.witness.details,x.started),e=a&&exercise(x.witness.details,a);
   need(a&&e&&eq(a,x.scope)&&eq(e,x.exercise));
   const p=plan(s,a,e,history,x.started,x.intelligence,x.skillBefore.rank,x.stabilityBefore);
-  need(eq(p,x.plan)&&int(x.manaBefore,p.manaSpent,100000)&&int(x.staminaBefore,p.staminaSpent,100000)&&
-   x.manaAfter===x.manaBefore-p.manaSpent&&x.staminaAfter===x.staminaBefore-p.staminaSpent);
+  const H=require('./arcane-hollow-crown'),funding=H.controlFunding(s,root,a,x.witness,history,p.manaSpent,x.started,x.manaBefore,x.hollowCrownFunding??null),
+   personal=funding?.mode==='draw'?funding.debit.source.detachedSpent:p.manaSpent;
+  need(eq(funding,x.hollowCrownFunding??null)&&eq(p,x.plan)&&int(x.manaBefore,personal,100000)&&int(x.staminaBefore,p.staminaSpent,100000)&&
+   x.manaAfter===x.manaBefore-personal&&x.staminaAfter===x.staminaBefore-p.staminaSpent);
   const rng={rngState:x.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,p.modifier,p.dc)},skill=structuredClone(x.skillBefore);
   E.applySkillPractice(skill,check.success?2:1,Math.floor(x.started/8640));
   const after=Law.arcaneState(a.stage,'practice',0,0,x.stabilityBefore,check);
@@ -189,6 +191,7 @@ function verify(s,root){
    x.rollHash===hash(x.rollEvent)&&x.rollEvent?.type==='roll'&&eq(x.rollEvent.details,check)&&x.rollEvent.day===x.witness.day&&x.rollEvent.time===x.witness.time);
   history.push(row);seen.add(x.witnessHash);last=x.completedMinute;
  }
+ require('./arcane-hollow-crown').verifyControlDeliveries(s,history);
  return history;
 }
 // Readiness is separate from historical mastery. Only re-evaluate the
@@ -235,11 +238,13 @@ function work(s,{witnessIndex,...extra}={}){
   if(!a||!e||!b||b.status!=='ok'||b.wounds.some(n=>n>0)||b.ward||b.candidateMeridianReinforcement||p.conditions?.length||b.stamina!==p.stamina||
    !int(p.arcane.coreStability,45,100))throw Error('Earned Arcane scope, actual bounded control and safe canonical body required');
   const sp=plan(t,a,e,list,minute,p.attributes.int,p.skills.arcana.rank,p.arcane.coreStability);
-  if(p.mana<sp.manaSpent||p.stamina<sp.staminaSpent)throw Error('Insufficient actual Mana or Stamina for structural control');
+  const H=require('./arcane-hollow-crown'),funding=H.controlFunding(t,root,a,w,list,sp.manaSpent,minute,p.mana),
+   personal=funding?.mode==='draw'?funding.debit.source.detachedSpent:sp.manaSpent;
+  if(p.mana<personal||p.stamina<sp.staminaSpent)throw Error('Insufficient actual Mana or Stamina for structural control');
   const x={origin:ORIGIN,actorId:actor(t),started:minute,completedMinute:minute+15,site,witness:w,witnessHash:hash(w),scope:a,exercise:e,plan:sp,
    intelligence:p.attributes.int,skillBefore:structuredClone(p.skills.arcana),rngBefore:t.rngState,stabilityBefore:p.arcane.coreStability,
-   manaBefore:p.mana,staminaBefore:p.stamina};
-  p.mana-=sp.manaSpent;p.stamina-=sp.staminaSpent;b.stamina=p.stamina;
+   manaBefore:p.mana,staminaBefore:p.stamina,...(funding?{hollowCrownFunding:funding}:{})};
+  p.mana-=personal;p.stamina-=sp.staminaSpent;b.stamina=p.stamina;
   x.check=C.check(t,{modifier:sp.modifier,dc:sp.dc,label:'Original bounded Arcane structural control'});
   x.rollEvent=structuredClone(t.log.at(-1));x.rollHash=hash(x.rollEvent);x.rngAfter=t.rngState;
   require('./earned-practice').award(t,{skill:'arcana',check:x.check,risky:true});x.skillAfter=structuredClone(p.skills.arcana);
@@ -248,9 +253,15 @@ function work(s,{witnessIndex,...extra}={}){
   x.manaAfter=p.mana;x.staminaAfter=p.stamina;
   t.table.arcaneArchitecture||={};
   (t.table.arcaneArchitecture.candidateStructuralControl||=[]).push({source:x,seal:hash(x)});
+  // Commit shared stock only after the actual original action receipt and
+  // personal debit exist, inside the same enclosing atomic transaction.
+  if(funding?.mode==='draw')require('../world/hollow-crown-ambient-supply').commitPrepared(t,{
+   windowSeal:funding.windowSeal,debit:funding.debit,expectedRemaining:funding.debit.source.ambientBefore});
   E.advance(t,15);require('./world').finalizeTime(t,minute);require('./unified').sync(t,{source:'legacy'});
   verify(t,root);
-  return {check:x.check,manaSpent:sp.manaSpent,staminaSpent:sp.staminaSpent,savedMana:sp.savedMana,minutes:15,mastery:mastery(rows(t),a,t.world.minutes),noNewStageOrTechnique:true};
+  return {check:x.check,manaSpent:sp.manaSpent,staminaSpent:sp.staminaSpent,savedMana:sp.savedMana,minutes:15,mastery:mastery(rows(t),a,t.world.minutes),noNewStageOrTechnique:true,
+   ...(funding?{hollowCrown:{mode:funding.mode,personalManaSpent:personal,ambientManaSpent:sp.manaSpent-personal,
+    ...(funding.mode==='calibrate'?{couplingDemonstrated:x.check.success}:{}),noAmbientStorage:true}}:{})};
  });
 }
 module.exports=Object.freeze({ORIGIN,WITNESS,DEFINITIONS,formation,scope,exercise,mastery,plan,verify,status,work});
