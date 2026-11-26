@@ -84,10 +84,15 @@ function prepare(s,p={}){
   nextAction:'Resolve the original source-bound checkId once if the GM determines genuine uncertainty'};
 }
 function perform(s,p={}){
+ if(p?.lanternWitnessIndex!==undefined)return C.atomic(s,t=>performOriginal(t,p));
+ return performOriginal(s,p);
+}
+function performOriginal(s,p={}){
  if(!p||typeof p!=='object'||Array.isArray(p)||
-    Object.keys(p).some(k=>!['checkId','gmRuling'].includes(k))||
+    Object.keys(p).some(k=>!['checkId','gmRuling','lanternWitnessIndex'].includes(k))||
     typeof p.checkId!=='string')
   throw Error('A witnessed scene check accepts only its established checkId');
+ if(p.lanternWitnessIndex!==undefined&&(s.mechanicsVersion!==2||p.gmRuling!==undefined||!Number.isInteger(p.lanternWitnessIndex)))throw Error('A luminous reading requires its original single check without duplicate GM visibility adjustment');
  const id=p.checkId;
  if(!/^[a-z0-9][a-z0-9_-]{4,79}$/.test(id))
   throw Error('A valid recorded check identifier is required');
@@ -199,7 +204,11 @@ function perform(s,p={}){
   throw Error('Two different physiological Origin/Body sources cannot stack on one original terrain challenge');
  const Experience=s.mechanicsVersion===2?require('./mundane-physical-experience'):null;
  const mundane=Experience?.preflight(s,a,{ruling,tissueBonus:physiology.bonus,originBonus:humanOrigin.bonus})||null;
- const modifier=baseModifier+physiology.bonus+humanOrigin.bonus+(mundane?.bonus||0);
+ const originalModifier=baseModifier+physiology.bonus+humanOrigin.bonus+(mundane?.bonus||0);
+ const metabolic=p.lanternWitnessIndex===undefined?null:require('./candidate-metabolic-work');
+ if(metabolic&&(physiology.bonus||humanOrigin.bonus||mundane?.bonus))throw Error('Unreconciled combined biological reading support');
+ const light=metabolic?.prepareLight(s,p.lanternWitnessIndex,a)??null;
+ const modifier=originalModifier+(light?.result.localSightModifier??0);
  // All provenance and actor checks precede dice, time or evidence mutation.
  const check=C.check(s,{modifier,dc:difficulty.dc,label:a.label,risky:a.risky});
  const mundaneRngAfter=mundane?s.rngState:null;
@@ -245,8 +254,15 @@ function perform(s,p={}){
  W.finalizeTime(s,old);
  Health.sync(s,{source:'legacy'});
  if(mundane)Experience.commit(s,mundane,check,mundaneRngAfter);
+ let luminousSupport=null;
+ if(light){
+  const scene={eventHash:a.eventHash,baseModifier:originalModifier,dc:difficulty.dc,check:structuredClone(check)};
+  a.lanternLight=scene;
+  luminousSupport=metabolic.commitLight(s,light,scene);
+ }
  return {...check,...practice,verifiedSceneCheck:id,elapsedMinutes:a.minutes,
   difficulty:structuredClone(difficulty),
+  ...(luminousSupport?{luminousSupport}:{}),
   ...(mundane?{mundaneFootingSupport:mundane.bonus}:{}),
   ...(tissueUse?{actualPhysiologicalSupport:tissueUse}:{}),
   ...(humanOriginUse?{actualOriginLineageSupport:humanOriginUse}:{}),
