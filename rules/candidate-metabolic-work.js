@@ -7,7 +7,8 @@ const Crypto=require('node:crypto'),Q=require('./typed-quantity'),C=require('./c
  Meal=require('./candidate-meal-support'),U=require('./unified'),W=require('./world');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const Tidal=require('./tidal-marrow'),Lantern=require('./lantern-blood');
+const Tidal=require('./tidal-marrow'),Lantern=require('./lantern-blood'),Scale=require('./hollow-scale-membrane');
+const SCALE='candidate-original-reversible-scale-contact-v2';
 const LIGHT='candidate-original-luminous-interval-v2';
 const SOURCE='candidate-original-metabolic-stroke-v2',COOL='candidate-original-metabolic-night-v2';
 const ALLOTMENT=120000n,HEAT_LIMIT=60000n,WINDOW=Meal.WINDOW;
@@ -15,8 +16,8 @@ const amount=(n)=>Q.make('impact-work',n);
 function quantity(x,kind){const n=Q.validate(x);if(x.kind!==kind)throw Error('Incompatible metabolic physical units');return n;}
 function actor(s){
  const p=require('./character').candidatePhenotype(s);
- const tidal=Tidal.eligible(p),lantern=Lantern.eligible(p),silent=p.loci.some(x=>x.templateId==='silent-furnace-physique'&&x.expression==='expressed');
- return {id:p.source.actorId,expressed:silent&&!require('./congenital-phenotype').tidalMarrow(p)&&!require('./congenital-phenotype').lanternBlood(p),tidal,lantern};
+ const tidal=Tidal.eligible(p),lantern=Lantern.eligible(p),scale=Scale.eligible(p),silent=p.loci.some(x=>x.templateId==='silent-furnace-physique'&&x.expression==='expressed');
+ return {id:p.source.actorId,expressed:silent&&!require('./congenital-phenotype').tidalMarrow(p)&&!require('./congenital-phenotype').lanternBlood(p)&&!require('./congenital-phenotype').hollowScale(p),tidal,lantern,scale};
 }
 function budget(s,t,spent,heat){
  const row=(s.table.candidateMeals||[]).findLast(x=>x.source.finished<=t);
@@ -55,7 +56,7 @@ function witness(s,w,id,minute,location){
 function replay(s){
  const a=actor(s);Meal.read(s);
  const rows=s.table.candidateMetabolicWork||[];
- if(!Array.isArray(rows)||rows.length>4096||rows.length&&!a.expressed&&!a.tidal&&!a.lantern)
+ if(!Array.isArray(rows)||rows.length>4096||rows.length&&!a.expressed&&!a.tidal&&!a.lantern&&!a.scale)
   throw Error('Invalid original metabolic history');
  const spent=new Map(),ids=new Set(),lightScenes=new Set(),bank=a.tidal?Tidal.start(s.table.candidateMeals||[]):null;let heat=0n,last=-1;
  for(const r of rows){
@@ -67,8 +68,17 @@ function replay(s){
    if((s.table.candidateMeals||[]).some(m=>m.source.started<x.finished&&m.source.finished>x.started))throw Error('Original marrow work or cooling overlaps actual ration consumption');
    Tidal.advance(bank,x.started);
   }
-  if(a.lantern&&(s.table.candidateMeals||[]).some(m=>m.source.started<x.finished&&m.source.finished>x.started))throw Error('Original luminous interval overlaps ration consumption');
-  if(x.origin===LIGHT){
+  if((a.lantern||a.scale)&&(s.table.candidateMeals||[]).some(m=>m.source.started<x.finished&&m.source.finished>x.started))throw Error('Original luminous interval overlaps ration consumption');
+  if(x.origin===SCALE){
+   if(!a.scale)throw Error('Original expressed Hollow-Scale required');
+   const d=scaleWitness(x.witness,a.id,x.started,x.location),expected=Scale.solve(d,HEAT_LIMIT>heat?HEAT_LIMIT-heat:0n);
+   if(ids.has(d.contactId)||x.witnessHash!==hash(x.witness)||x.finished!==x.started+Scale.MINUTES||x.heatBefore!==String(heat)||
+    !Number.isSafeInteger(x.staminaBefore)||x.staminaBefore<Scale.STAMINA||
+    x.calendarStaminaCredit!==scaleCalendarCredit(x.started,x.staminaBefore,x.maxStamina)||
+    x.staminaAfter!==x.staminaBefore-Scale.STAMINA+x.calendarStaminaCredit||!eq(expected,x.result))
+    throw Error('Inconsistent original reversible scale expenditure');
+   heat+=Q.validate(expected.additionalHeat);ids.add(d.contactId);
+  }else if(x.origin===LIGHT){
    if(!a.lantern)throw Error('Original expressed Lantern-Blood required');
    const d=lightWitness(x.witness,a.id,x.started,x.location),b=lightBudget(s,x.started,x.finished,spent,heat);
    if(ids.has(d.intervalId)||x.witnessHash!==hash(x.witness)||x.finished!==x.started+d.minutes||x.mealSeal!==b.mealSeal||x.heatBefore!==String(heat))throw Error('Inconsistent original luminous interval');
@@ -79,7 +89,7 @@ function replay(s){
    spent.set(b.mealSeal,(spent.get(b.mealSeal)||0n)+Q.validate(expected.substrateSpent));
    heat+=Q.validate(expected.additionalHeat);ids.add(d.intervalId);
   }else if(x.origin===SOURCE){
-   if(a.lantern)throw Error('Lantern-Blood does not grant an extra mechanical stroke');
+   if(a.lantern||a.scale)throw Error('This constitution does not grant an extra mechanical stroke');
    const d=witness(s,x.witness,a.id,x.started,x.location),b=budget(s,x.started,spent,heat);
    if(ids.has(d.strokeId)||x.witnessHash!==hash(x.witness)||x.finished!==x.started+1||
     x.mealSeal!==b.mealSeal||!Number.isInteger(x.staminaBefore)||x.staminaBefore<1||
@@ -105,8 +115,9 @@ function replay(s){
 }
 function read(s){
  const {a,rows,b,bank,spent,heat}=replay(s),light=a.lantern?lightBudget(s,s.world.minutes,s.world.minutes,spent,heat):null;
- return {expressed:a.expressed||a.tidal||a.lantern,...(a.tidal?{constitution:'tidal-marrow'}:a.lantern?{constitution:'lantern-blood'}:{}),mealSeal:b.mealSeal,availableExtraAllotment:amount(bank?bank.stored:a.expressed?b.remaining:0n),
-  accountedAdditionalHeat:amount(b.heat),accountedHeatHeadroom:amount(a.expressed||bank||light?b.headroom:0n),...(bank?{marrow:Tidal.snapshot(bank)}:{}),...(light?{luminous:{mealSeal:light.mealSeal,availableSubstrate:amount(light.remaining),maximumSubstrate:amount(Lantern.ALLOTMENT),noStoredActiveLight:true,actualBodyTemperature:null}}:{}),
+ return {expressed:a.expressed||a.tidal||a.lantern||a.scale,...(a.tidal?{constitution:'tidal-marrow'}:a.lantern?{constitution:'lantern-blood'}:a.scale?{constitution:'hollow-scale-membrane'}:{}),mealSeal:b.mealSeal,availableExtraAllotment:amount(bank?bank.stored:a.expressed?b.remaining:0n),
+  accountedAdditionalHeat:amount(b.heat),accountedHeatHeadroom:amount(a.expressed||bank||light||a.scale?b.headroom:0n),...(bank?{marrow:Tidal.snapshot(bank)}:{}),...(light?{luminous:{mealSeal:light.mealSeal,availableSubstrate:amount(light.remaining),maximumSubstrate:amount(Lantern.ALLOTMENT),noStoredActiveLight:true,actualBodyTemperature:null}}:{}),
+  ...(a.scale?{membrane:{microstructure:'resting',retainedHeat:amount(0n),maximumLocalRange:amount(Scale.MAX_LOCAL),actualTemperature:null,noPassiveProtection:true}}:{}),
   extraWorkOnly:true,actualTotalNutrition:null,actualBodyTemperature:null,
   actualGeneralOutput:null,sourceCount:rows.length};
 }
@@ -148,7 +159,7 @@ function strokeOriginal(s,{witnessIndex,...extra}={}){
 }
 function beforeNight(s,location,hours){
  if(s.mechanicsVersion!==2||E.LOCATIONS[location]?.biome!=='settlement')return null;
- const r=replay(s);if((!r.a.expressed&&!r.a.tidal&&!r.a.lantern)||r.heat===0n)return null;
+ const r=replay(s);if((!r.a.expressed&&!r.a.tidal&&!r.a.lantern&&!r.a.scale)||r.heat===0n)return null;
  if(r.rows.length>=4096)throw Error('Original metabolic history requires reconciliation');
  return {origin:COOL,actorId:r.a.id,location,hours,started:s.world.minutes,
   finished:s.world.minutes+hours*60,heatBefore:String(r.heat),heatAfter:'0'};
@@ -207,4 +218,36 @@ function light(s,{witnessIndex,...extra}={}){
   return commitLight(t,source);
  });
 }
-module.exports=Object.freeze({SOURCE,LIGHT,ALLOTMENT,HEAT_LIMIT,solve,read,stroke,light,prepareLight,commitLight,beforeNight,afterNight});
+function scaleWitness(w,id,minute,location){
+ const d=w?.details;
+ if(w?.type!=='story'||typeof w.text!=='string'||w.text.trim().length<25||w.day!==E.day({world:{minutes:minute}})||w.time!==E.clock({world:{minutes:minute}})||
+ d?.origin!==SCALE||d.actorId!==id||d.location!==location||typeof d.contactId!=='string'||!/^scale_[a-z0-9_-]{1,70}$/.test(d.contactId))
+ throw Error('Actual fresh local membrane contact witness required');
+ return d;
+}
+function scaleCalendarCredit(minute,before,max){
+ if(!Number.isSafeInteger(max)||max<before||max>100000)throw Error('Original membrane body capacity required');
+ return Math.floor(minute/1440)===Math.floor((minute+Scale.MINUTES)/1440)?0:Math.min(5,max-before+Scale.STAMINA);
+}
+function scale(s,{witnessIndex,...extra}={}){
+ if(Object.keys(extra).length||!Number.isInteger(witnessIndex))throw Error('Original witnessed membrane contact required');
+ return C.atomic(s,t=>{
+  const r=replay(t),p=t.player,c=t.table.combatants?.player,started=t.world.minutes,location=t.world.location;
+  if(!r.a.scale||r.rows.length>=4096||t.battle||t.encounter||!c||c.status!=='ok'||c.stamina!==p.stamina||
+   c.maxStamina!==p.maxStamina||c.stamina<Scale.STAMINA||c.wounds.some(n=>n>0)||c.conditions?.length||p.conditions?.length||
+   p.meridian.stage||p.arcane.coreIgnited||p.arcane.circles||p.soul.phase||p.body.cycles.length||p.rift.step||
+   p.humanEvolution?.stage||p.humanEvolution?.traits?.length||p.origin?.stableTraits?.length||p.origin?.phase)
+   throw Error('Actual isolated compatible fit membrane anatomy required');
+  const w=structuredClone(t.log[witnessIndex]),d=scaleWitness(w,r.a.id,started,location);
+  if(r.ids.has(d.contactId))throw Error('Original membrane contact already resolved');
+  const result=Scale.solve(d,r.b.headroom),staminaBefore=p.stamina,maxStamina=p.maxStamina,calendarStaminaCredit=scaleCalendarCredit(started,staminaBefore,maxStamina);
+  p.stamina-=Scale.STAMINA;c.stamina=p.stamina;
+  E.advance(t,Scale.MINUTES);W.finalizeTime(t,started);U.sync(t,{source:'legacy'});
+  if(t.world.location!==location||t.world.minutes!==started+Scale.MINUTES||p.stamina!==staminaBefore-Scale.STAMINA+calendarStaminaCredit||c.status!=='ok'||c.wounds.some(n=>n>0))throw Error('Actual supported complete local membrane interval differs');
+  const source={origin:SCALE,actorId:r.a.id,location,started,finished:t.world.minutes,witness:w,witnessHash:hash(w),heatBefore:String(r.heat),staminaBefore,maxStamina,calendarStaminaCredit,staminaAfter:p.stamina,result};
+  (t.table.candidateMetabolicWork||=[]).push({source,seal:hash(source)});
+  C.event(t,'world','The local membrane returns to its resting structure after supported heat transfer.',{origin:SCALE,contactId:d.contactId,transferredToExternalSink:result.transferredToExternalSink,noPassiveProtection:true});
+  return {...result,metabolic:read(t)};
+ });
+}
+module.exports=Object.freeze({SOURCE,LIGHT,SCALE,ALLOTMENT,HEAT_LIMIT,solve,read,stroke,light,scale,prepareLight,commitLight,beforeNight,afterNight});
