@@ -668,7 +668,9 @@ function meridianQi(s){
 function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source===undefined?'independent':'established',guidanceId,hollowCrownWitnessIndex}={}){
  const spec=KEYS[system];if(!spec)throw Error('Unknown discipline');
  if(!['established','independent'].includes(route))throw Error('Choose an actual supported breakthrough approach');
- const self=route==='independent'?independentSite(s,system):null;
+ // This candidate rite is an actual three-hour interval, not a sixday
+ // training absence. Preserve long-session partner care and v1 policy.
+ const self=route==='independent'?independentSite(s,system,{shortSession:s.mechanicsVersion===2}):null;
  if(!self&&!permitted(s,system))throw Error('No established safe rite location');
  if(!self&&(typeof source!=='string'||source.trim().length<18))
   throw Error('A witnessed breakthrough rite and its setting are required');
