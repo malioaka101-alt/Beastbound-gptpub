@@ -61,6 +61,10 @@ function readPlayer(s){
    actualLocalTolerance:null,actualPassiveProtection:null,noAutomaticTransformation:true,
    missing:eligible?['actual-local-scale-material-tolerance','actual-compatible-flex-respiration','actual-heat-sink']:['mixed-anatomy-reconciliation']};
  }
+ if(expressed.includes('resonant-kin-archive'))channels.patternRecognition={
+  supportedAcquisition:'actual-preserved-page-with-verified-ownership-or-permitted-supervision',
+  conditionalAdditionalLearningModifier:1,actualLearnedMethod:null,actualArchiveRights:null,
+  noInheritedLearnedMemoryOrMastery:true,noAutomaticAccess:true};
  return {version:2,actorId:phenotype.source.actorId,sourcePhenotypeSeal:phenotype.seal,
   expressedTemplates:expressed,channels,conduits:{
    qi:P.externalConduit(phenotype,'ordinary-external-qi').allowed,
