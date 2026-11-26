@@ -76,3 +76,22 @@ A.throws(()=>T.heatAt(altered,phenotype.seal,995),/accounted heat differs/);
 A.equal(JSON.stringify(energy),snapshot);A.equal(Shared.structuralPlan(sc,c,995,energy,history,true),null);
 A.equal(O.supportsCatalogue(8),false);A.equal(P.rulesFor(7)['thousand-current-meridian'],undefined);
 console.log('P7 staged Thousand-Current shared original structural plan PASS: distinct anatomy, prior maps, simultaneous aggregate Qi/Stamina, finite pressure/heat/cooling, refusal, failed mapping invalidation and old catalogue unchanged');
+
+// Controlled thermal and resource projection, not a committed attack.
+{
+ const M=require('../rules/meridian-thousand-current-combat'),Q=require('../rules/typed-quantity');
+ const d={thousandCurrentRouting:{supportBranch:'middle',actualParallelDeliveryObservation:obs,noSecondContactOrTechnique:true}},
+  body={flow:10,maxStamina:20,baseModifier:10},h=history.slice(0,3),minute=345,elapsed=Q.make('elapsed',0n),lesson=hash('controlled original lesson');
+ const p=M.plan(phenotype,h,[],minute,[],body,d,elapsed,20,20,lesson);
+ A.equal(p.source.heatBefore,8);A.equal(p.source.heatAfter,12);A.equal(p.source.qiAfter,15);A.equal(p.source.staminaAfter,18);
+ const step={source:{result:{thousandCurrentRouting:p},witness:{details:d}}};step.seal=hash(step.source);
+ const next=M.plan(phenotype,h,[],minute,[step],body,d,Q.make('elapsed',4000000n),15,18,lesson);
+ A.equal(next.source.heatBefore,12);A.equal(next.source.heatAfter,16);
+ A.throws(()=>M.plan(phenotype,h,[],minute,[step,{source:{result:{thousandCurrentRouting:next}}}],body,d,elapsed,10,16,lesson),/thermal headroom/);
+ const enc={source:{started:minute,finished:minute,battle:{tacticalActions:{rows:[step]}}}};enc.seal=hash(enc.source);
+ const episodes=M.episodes([enc],minute);A.equal(T.heatAt(h,phenotype.seal,minute,episodes),12);
+ A.equal(T.heatAt(h,phenotype.seal,minute+30,episodes),11);
+ A.throws(()=>M.plan(phenotype,h,[],minute,[],body,{...d,personalVariation:{}},elapsed,20,20,lesson),/compatible/);
+ A.throws(()=>M.plan(phenotype,h,[],minute,[],body,d,elapsed,4,20,lesson),/sufficient original Qi/);
+ A.throws(()=>M.plan(phenotype,h,[],minute,[],body,d,elapsed,20,4,lesson),/thermal headroom/);
+}

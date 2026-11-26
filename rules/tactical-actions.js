@@ -173,6 +173,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
  return executeCore(s,position,intent,event,index,previousTiming,companion);
 }
 function executeCore(s,position,intent,event,index,previousTiming=null,companion=null){
+ if(event?.details?.thousandCurrentRouting!==undefined&&intent!=='qi_strike')throw Error('Thousand-Current routing belongs only to one original contact strike');
  if(event?.details?.personalVariation!==undefined&&!['cast_spark','qi_strike','cast_ward'].includes(intent))throw Error('Personal variation is reserved for its original learned action');
  if(intent==='aftermath_observe')return require('./tactical-mortal-time').resolve(s,position,event,index,bodies(s),previousTiming);
  if(intent==='aftermath_aid')return require('./tactical-mortal-time').aid(s,position,event,index,bodies(s),previousTiming);
@@ -542,6 +543,7 @@ function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
   separateFromOriginalArcaneWard:true}}:{}),
  ...(r.maintainedMeridian?.intentResponse?{observedIntentResponse:{activatedBeforeContact:r.maintainedMeridian.intentResponse.early,reason:r.maintainedMeridian.intentResponse.reason,noExtraAction:true}}:{}),
  ...(r.seaBurstPulse?(r.intent==='constitution_burst'?{observedConstitutionBurst:{sourceOwnedQiSpent:60,oneOriginalContact:true,integratedTissueDelivery:true,noSustainedPowerOrFreeForce:true}}:r.intent==='physique_burst'?{observedPhysiqueBurst:{sourceOwnedQiSpent:30,oneOriginalContact:true,integratedTissueDelivery:true,noSustainedPowerOrFreeForce:true}}:{observedSeaBurst:{sourceOwnedQiSpent:12,oneOriginalContact:true,noSustainedPowerOrFreeForce:true}}):{}),
+ ...(r.thousandCurrentRouting?{observedThousandCurrentRouting:{additionalQiSpent:r.thousandCurrentRouting.source.extraQi,additionalStaminaSpent:r.thousandCurrentRouting.source.extraStamina,oneContactOnly:true}}:{}),
  ...(r.meridianActiveCirculation?{observedMeridianCirculation:{
   sourceOwnedQiSpent:r.meridianActiveCirculation.source.qiCost,
   singleOriginalLowerGateStrike:true,
@@ -754,7 +756,8 @@ function verifyArchivedActionChain(q,s,verifiedPrefix=[]){
   if(last&&n(r.result.position.elapsed,'elapsed')<=n(last.position.elapsed,'elapsed'))throw Error('Unverified archived elapsed action order');
   if(!require('./tactical-intrinsic-motion').verifyArchived(x,f.tacticalOpening.source.actorId)||!require('./tactical-intrinsic-contact').verifyArchived(x,f.tacticalOpening.source.actorId))throw Error('Unverified archived intrinsic local motion or contact');
   const personalVariation=r.witness.details.personalVariation!==undefined||r.result?.learnedTechnique?.personalVariation!==undefined?require('./creation-design').verifyArchivedVariation(s,x,q.started):null,
-   extraQi=personalVariation&&r.intent==='qi_strike'?personalVariation.extraEnergy:0,
+   routing=r.witness.details.thousandCurrentRouting!==undefined||r.result?.thousandCurrentRouting!==undefined?require('./meridian-thousand-current-combat').verifyArchived(s,q,x,i,verifiedPrefix,remainingQi):null,
+   extraQi=routing?.extraQi??(personalVariation&&r.intent==='qi_strike'?personalVariation.extraEnergy:0),
    qiAction=['qi_strike','qi_strike_surface'].includes(r.intent),
    qiPulse=r.result?.meridianActiveCirculation,
    qiSpent=r.result?.learnedTechnique?.actualResource==='qi'?
@@ -1155,6 +1158,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
   const derived=require('./tactical-standard').derive(trial,pos,intent,f.tacticalActions.rows.length+1,f.tacticalActions.rows,bodies(trial));
   standardBasis=derived.basisSeal;witness=derived.witness;
  }else witness=structuredClone(s.log[witnessIndex]);
+ if(witness?.details?.thousandCurrentRouting!==undefined&&trial.table.tacticalEncounterHistory?.length)clockCarry(trial);
  if(witness?.details?.partnerInterpositionWitness)
   require('./tactical-partner-interposition').prepare(trial,witness,intent);
  if(witness?.details?.threeBodyCollision)
@@ -1165,6 +1169,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
    reserves:{mana:trial.player.mana,qi:trial.player.qi},
    reinforcementStart:require('./tactical-meridian-reinforcement').snapshot(trial.table.combatants.player),
    activeQiProvenance:require('./meridian-qi-strike').ACTIVE,
+   ...(trial.campaign?.constitutionCatalogueVersion===8?{thousandCurrentBody:require('./meridian-thousand-current-combat').snapshot(trial)}:{}),
    reactions:reactions(trial),
    wardStart:wardState(trial),coverStart:structuredClone(f.playerCover??null),
    nativeEnergy:trial.beasts[f.beastId].energy,

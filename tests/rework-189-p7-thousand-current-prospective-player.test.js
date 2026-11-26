@@ -224,6 +224,35 @@ A.equal(Qi.attackProfile(s,'qi_strike').modifier,base);A.equal(Qi.attackProfile(
 const badLesson=structuredClone(s),badRow=badLesson.table.meridianQiStrikeStudy.candidateAttempts.at(-1);
 badRow.source.constitutionalPreparation.learningBonus=3;badRow.seal=hash(badRow.source);
 A.throws(()=>Qi.candidateLearned(badLesson),/constitutional preparation altered/);
+// Actual original contact owner on a controlled battlefield, not a
+// naturally generated or fully committed encounter.
+{
+ const M=require('../rules/meridian-thousand-current-combat'),Q=require('../rules/typed-quantity'),
+  Super=require('../rules/tactical-supernatural'),Combat=require('../rules/combat');
+ const c=structuredClone(s),elapsed=Q.make('elapsed',0n),started=c.world.minutes,actorBody=c.table.combatants.player;
+ c.battle={mode:'tactical-v2',enemyId:'beast:demo',beastId:'demo',round:1,tacticalOpening:{source:{started}}};
+ c.battle.tacticalActions={initial:{thousandCurrentBody:M.snapshot(c),bodies:{player:{status:'ok',wounds:[0,0,0],stamina:actorBody.stamina}}},rows:[]};
+ c.beasts.demo={species:'unmanifested_fixture'};
+ c.table.combatants['beast:demo']=Combat.makeCombatant({name:'Controlled local target',toughness:5,defense:12,stamina:6,sapience:1});
+ const d={verifiedTechniqueId:'qi_strike',elapsed,currentLearnedTechniqueLineObservation:obs,actualLocalTargetAndResistanceObservation:obs,
+  clearSupportedLocalTechniqueLine:true,noInventedLongRangeOrDamageConversion:true,
+  thousandCurrentRouting:{supportBranch:'middle',actualParallelDeliveryObservation:obs,noSecondContactOrTechnique:true}};
+ const before=c.player.qi,sta=actorBody.stamina;c.rngState=high;
+ const hit=Super.resolve(c,{position:{elapsed},intent:'qi_strike',d,index:1,extent:1250n,separation:2000n,gap:750n,
+  physical:{modelledBaseline:{speed:Q.make('speed',1500n),acceleration:Q.make('acceleration',500n)}},
+  p:actorBody,b:c.table.combatants['beast:demo'],ba:{reach:500n,steps:1,work:Q.make('impact-work',1000n),transmitted:Q.make('impact-work',1000n)},decision:{plan:'hold',nonlethal:true}});
+ A.equal(hit.learnedTechnique.hit,true);A.equal(hit.learnedTechnique.resourceSpent,5);
+ A.equal(c.player.qi,before-5);A.equal(c.player.stamina,sta-2);A.equal(hit.playerCost,2);A.equal(hit.learnedTechnique.originalAuthoredDamage,8);
+ A.equal(hit.thousandCurrentRouting.source.heatAdded,4);A.equal(hit.position.elapsed.value,'4000000');
+ const row={source:{intent:'qi_strike',witness:{details:d},result:hit}};row.seal=hash(row.source);
+ c.battle.tacticalActions.rows.push(row);
+ const archived={started,finished:started,battle:c.battle};
+ A.equal(M.verifyArchived(c,archived,row,0,[],before).extraQi,2);
+ const forged=structuredClone(row);forged.source.result.thousandCurrentRouting.source.modifierDelta=3;
+ forged.source.result.thousandCurrentRouting.seal=hash(forged.source.result.thousandCurrentRouting.source);forged.seal=hash(forged.source);
+ A.throws(()=>M.verifyArchived(c,archived,forged,0,[],before),/modifier or thermal/);
+ console.log('Prospective VIII actual learned player one-contact routing and archive countertest PASS');
+}
 s.player.attributes.wis=20;
 const fail=act(T.PARALLEL,parallel,low);A.equal(fail.out.check.degree,'severe failure');
 A.equal(fail.row.source.control.heatAdded,10);A.equal(PC.verify(s).length,4);

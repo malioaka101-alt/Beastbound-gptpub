@@ -15,7 +15,7 @@ function scope(d){
   q.minSeparation?.kind!=='distance'||q.maxSeparation?.kind!=='distance'||
   Q.validate(q.minSeparation)>Q.validate(q.maxSeparation)||Q.validate(q.maxSeparation)>45000n||
   !prose(q.observation)||q.ordinaryContextRemainsApplicable!==true||
-  ['contactSchedule','obstruction','containmentCalibration','nativeMistWitness','nativePrismWitness','verifiedTechniqueId','humanWarningOpportunity','nonhostilityCue','parleyEvidence','localQiAmplification','chargeOperation','preparedBurst','personalVariation'].some(k=>d[k]!==undefined)||
+  ['contactSchedule','obstruction','containmentCalibration','nativeMistWitness','nativePrismWitness','verifiedTechniqueId','humanWarningOpportunity','nonhostilityCue','parleyEvidence','localQiAmplification','chargeOperation','preparedBurst','personalVariation','thousandCurrentRouting'].some(k=>d[k]!==undefined)||
   (d.playerAction?.extendedForceSupport!==undefined&&!(conditionBound&&d.playerAction.extendedForceSupport.advancedMeridianProjection===true))||d.beastAction?.extendedForceSupport!==undefined||
   (d.localMovement!==undefined&&!conditionBound)||(d.beastAction?.targetTissue?.intrinsicLocalTolerance!==undefined&&!conditionBound)||
   d.playerAction?.targetTissue?.fieldInjuryCalibration!==undefined||d.beastAction?.targetTissue?.fieldInjuryCalibration!==undefined||

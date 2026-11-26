@@ -28,7 +28,9 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
   throw Error('Original learned source, resource and wound budget changed');
  if(!burst&&d.preparedBurst!==undefined)throw Error('Prepared burst requires its original learned contact carrier');
  const variation=d.personalVariation===undefined?null:require('./creation-design').tacticalVariation(s,d,intent,baseAbility,p),
-  ability=variation?.profile??baseAbility,extraQi=variation&&id==='qi_strike'?variation.proof.extraEnergy:0,playerCost=1+(variation?.proof.extraStamina??0);
+  routing=d.thousandCurrentRouting===undefined?null:require('./meridian-thousand-current-combat').prepare(s,{intent,d,index,position,p,baseAbility}),
+  ability=routing?{...baseAbility,modifier:baseAbility.modifier+routing.source.modifierDelta,qiCost:baseAbility.qiCost+routing.source.extraQi}:variation?.profile??baseAbility,
+  extraQi=routing?.source.extraQi??(variation&&id==='qi_strike'?variation.proof.extraEnergy:0),playerCost=1+(routing?.source.extraStamina??variation?.proof.extraStamina??0);
  if(variation&&(charge||burst))throw Error('Personal variation cannot be combined with a different retained power');
  const seaPulse=burst&&!charge?Burst.pulse(s,{ability,elapsed:position.elapsed,witness:d,gap}):null;
  const qiPulse=id==='qi_strike'?require('./meridian-qi-strike').tacticalPulse(s,{
@@ -87,7 +89,7 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    dangerCleared:false,noAutomaticDeathOrLoot:true,noAutomaticTreatment:true}:null;
  const condition=c=>({stamina:c.stamina,wounds:[...c.wounds],status:c.status,dyingRounds:c.dyingRounds,moraleChecked:c.moraleChecked});
  return {intent,decision,enemyAction,
-  ...(qiPulse?{meridianActiveCirculation:qiPulse}:{}),
+  ...(routing?{thousandCurrentRouting:routing}:{}),...(qiPulse?{meridianActiveCirculation:qiPulse}:{}),
   ...(seaPulse?{seaBurstPulse:seaPulse}:{}),...(retainedBurst?{retainedBurst}:{}),
   ...(coverBlock?{coverMaterialInterception:coverBlock}:{}),
   ...(nativeResult?{nativeAbility:nativeResult.internal,observedNativeAbility:nativeResult.public}:{}),

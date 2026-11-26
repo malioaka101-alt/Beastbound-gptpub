@@ -7,6 +7,7 @@ on:
     paths:
       - rules/meridian-shared-original-sea.js
       - rules/meridian-thousand-current.js
+      - rules/meridian-thousand-current-combat.js
       - tests/rework-189-p7-thousand-current.test.js
       - tests/rework-189-p7-thousand-current-prospective-player.test.js
       - rules/meridian-player-circulation.js

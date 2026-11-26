@@ -89,11 +89,21 @@ function thermalLimit(staminaBefore,maxStamina,spent){
 // temperature, calories or joules. It is derived from accepted original
 // receipts, with bounded cooling over elapsed intervals between exercises.
 // No independent clock, healing or credit for refusing an exercise.
-function heatAt(history,phenotypeSeal,minute){
+function heatAt(history,phenotypeSeal,minute,combat=[]){
  let heat=0,last=0;
- for(const row of history){
-  const q=row.source;
-  if(!q.accepted||q.scope?.phenotypeSeal!==phenotypeSeal||!applicable(q.scope.application))continue;
+ // Closed encounter heat shares the original local thermal burden.
+ // Conservative candidate: no cooling inside a tactical interval.
+ const episodes=[...history.filter(row=>row.source.accepted&&row.source.scope?.phenotypeSeal===phenotypeSeal&&applicable(row.source.scope.application)).map(row=>({row,start:row.source.startMinute,combat:false})),
+  ...combat.filter(x=>x.phenotypeSeal===phenotypeSeal).map(x=>({row:x,start:x.startMinute,combat:true}))].sort((a,b)=>a.start-b.start||Number(b.combat)-Number(a.combat));
+ for(const item of episodes){
+  if(item.combat){
+   const q=item.row;
+   if(!int(q.startMinute,last,minute)||!int(q.completedMinute,q.startMinute,minute))throw Error('Original Thousand-Current combat heat chronology required');
+   const before=Math.max(0,heat-Math.floor((q.startMinute-last)/LIMITS.coolingMinutesPerUnit));
+   if(before!==q.heatBefore||!int(q.heatAfter,before,LIMITS.heatLimit))throw Error('Original Thousand-Current combat thermal source differs');
+   heat=q.heatAfter;last=q.completedMinute;continue;
+  }
+  const q=item.row.source;
   if(!int(q.startMinute,last,minute)||!int(q.completedMinute,q.startMinute+15,minute)||
    q.completedMinute!==q.startMinute+15)throw Error('Original Thousand-Current heat chronology required');
   const before=Math.max(0,heat-Math.floor((q.startMinute-last)/LIMITS.coolingMinutesPerUnit));
@@ -116,7 +126,7 @@ function plan(scope,d,minute,energy,history,privateMode=false){
  if(aggregate>energy.flow)return null;
  const mappingSeals=d.application===PARALLEL?scope.branches.map((b,i)=>mapped(history,scope,b,loads[i].pressure,minute)):[];
  if(mappingSeals.some(x=>!x))return null;
- const heatBefore=heatAt(history,scope.phenotypeSeal,minute),heatAdded=loads.reduce((n,x)=>n+x.pressure*x.pressure,0)+(d.application===PARALLEL?2:0);
+ const heatBefore=heatAt(history,scope.phenotypeSeal,minute,energy.combatEpisodes??[]),heatAdded=loads.reduce((n,x)=>n+x.pressure*x.pressure,0)+(d.application===PARALLEL?2:0);
  const cost=aggregate+loads.length,staminaSpent=loads.length,
   limit=thermalLimit(energy.staminaBefore,energy.maxStamina,staminaSpent);
  if(limit===null||heatBefore+heatAdded>limit)return null;
@@ -130,13 +140,13 @@ function plan(scope,d,minute,energy,history,privateMode=false){
 // not concurrent flow during the strike, additional heat, attack bonus,
 // damage, free lesson, granted technique or a second action. No passive
 // bonus from having the phenotype. Caller must supply replayed own rows.
-function strikePreparation(phenotype,history,minute){
+function strikePreparation(phenotype,history,minute,supportBranch=null){
  if(anatomyMode(phenotype)!=='isolated'||!Array.isArray(history)||!int(minute,0,Number.MAX_SAFE_INTEGER))return null;
  for(const row of history.slice().reverse()){
   const q=row.source,a=q?.scope;
   if(!q?.accepted||!q.check?.success||a?.application!==PARALLEL||
    a.phenotypeSeal!==phenotype.seal||!seal(row.seal)||q.completedMinute>minute||
-   !a.branches?.some(x=>x.branch==='lower'))continue;
+   !a.branches?.some(x=>x.branch==='lower')||supportBranch!==null&&!a.branches.some(x=>x.branch===supportBranch))continue;
   const loads=demands(q.privateExercise??q.witness?.details,q.privateExercise!==undefined);
   if(!loads||!eq(a.branches.map(x=>x.branch),loads.map(x=>x.branch)))continue;
   const sources=a.branches.map((b,i)=>mapped(history,a,b,loads[i].pressure,minute));
