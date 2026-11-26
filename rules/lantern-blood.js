@@ -12,8 +12,7 @@ function budget(meals,minute,spent,through=minute){
  const used=meal?spent.get(meal.seal)||0n:0n;
  return {mealSeal:meal?.seal??null,remaining:cap>used?cap-used:0n};
 }
-function sight(d){
- const line=d?.localSightline;
+function sightline(line){
  if(!line||Object.keys(line).sort().join('|')!=='distance|opaqueBarrier|surfaceObservation'||
   line.distance?.kind!=='distance'||typeof line.opaqueBarrier!=='boolean'||!prose(line.surfaceObservation))
   throw Error('Actual local Lantern-Blood light path required');
@@ -21,6 +20,7 @@ function sight(d){
  if(distance<=0n)throw Error('Actual positive sightline required');
  return distance<=3000n&&!line.opaqueBarrier;
 }
+function sight(d){return sightline(d?.localSightline);}
 function solve(b,heat,d,minutes){
  if(!Number.isSafeInteger(minutes)||minutes<1||minutes>MAX_MINUTES||
   !['dark','dim','lit'].includes(d.ambientLight)||!['exposed','covered'].includes(d.emissionSurface)||
@@ -33,9 +33,12 @@ function solve(b,heat,d,minutes){
  if(spent>b.remaining||generated>b.headroom)
   throw Error('Actual luminous substrate or thermal headroom insufficient');
  const exposed=d.emissionSurface==='exposed',help=exposed&&clear&&d.ambientLight!=='lit';
+ // A witnessed outward path establishes optical exposure, not what an
+ // independently acting observer notices, believes or chooses to do.
+ const observerPath=d.witnessedOutwardSightline===undefined?null:sightline(d.witnessedOutwardSightline);
  return {substrateSpent:amount(spent),additionalHeat:amount(generated),emittedLight:amount(spent-generated),
   usableLocalIllumination:help,localSightModifier:help?2:0,
-  visibleSignature:exposed,maximumSupportedSightDistance:Q.make('distance',3000n),
+  visibleSignature:exposed,outwardVisibilitySupported:observerPath===null?null:exposed&&observerPath,maximumSupportedSightDistance:Q.make('distance',3000n),
   noHiddenTargetDetection:true,noAutomaticObserverReaction:true};
 }
 module.exports=Object.freeze({ALLOTMENT,WINDOW,ASSIMILATION,RATE,HEAT,MAX_MINUTES,eligible,budget,sight,solve});
