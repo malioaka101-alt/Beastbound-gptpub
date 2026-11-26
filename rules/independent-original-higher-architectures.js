@@ -765,8 +765,11 @@ function controlWork(s,{actorId,witnessIndex,...extra}={}){
  combatSeal:body.npcOrigin.seal,minute,started:minute,day,site,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
  candidateSkillRank:skill.rank,energyBefore:state.energy,stabilityBefore:state.stability,woundsBefore:[...body.wounds]};
  const ctx=Control.plan(s,p,state,q,history,skill);
- if(!ctx||!Control.witnessed(p,q)||state.energy<ctx.plan.manaSpent||body.stamina<ctx.plan.staminaSpent)
+ if(!ctx||!Control.witnessed(p,q)||body.stamina<ctx.plan.staminaSpent)
  throw Error('Actual earned independent Arcane scope and resources required');
+ const funding=witness.details?.hollowCrown===undefined?null:require('./arcane-hollow-crown').npcControlFunding(s,p,state,q,ctx),
+  personal=funding?.mode==='draw'?funding.debit.source.detachedSpent:ctx.plan.manaSpent;
+ if(state.energy<personal)throw Error('Actual earned independent Arcane scope and resources required');
  Object.assign(q,ctx,{rngBefore:p.rngState,personality:p.personality,fatigue:p.fatigue,chance:Early.chance(p),staminaBefore:body.stamina});
  q.choice=Core.die(p,100);q.accepted=q.choice<=q.chance;q.check=null;
  if(q.accepted){
@@ -775,12 +778,16 @@ function controlWork(s,{actorId,witnessIndex,...extra}={}){
   body.stamina-=ctx.plan.staminaSpent;
  }
  const after=q.accepted?Law.arcaneState(ctx.scope.stage,'practice',0,0,state.stability,q.check):{stability:state.stability,strain:0};
- Object.assign(q,{rngAfter:p.rngState,actualMinutes:q.accepted?15:5,staminaAfter:body.stamina,energyAfter:state.energy-(q.accepted?ctx.plan.manaSpent:0),
+ Object.assign(q,{rngAfter:p.rngState,actualMinutes:q.accepted?15:5,staminaAfter:body.stamina,energyAfter:state.energy-(q.accepted?personal:0),
  stabilityAfter:after.stability,localStrain:after.strain,woundsAfter:[...body.wounds]});
- q.completedMinute=minute+q.actualMinutes;history.push({source:q,seal:hash(q)});if(account)account.commit(q);
+ q.completedMinute=minute+q.actualMinutes;if(q.accepted&&funding)q.hollowCrownFunding=funding;
+ history.push({source:q,seal:hash(q)});if(account)account.commit(q);
+ if(q.accepted&&funding?.mode==='draw')require('./arcane-hollow-crown').commitFunding(s,funding);
  E.advance(s,q.actualMinutes);World.finalizeTime(s,minute);
- if(!(higher?verify(s,p,'arcane'):Skills.verifySources(s,p)))throw Error('Original independent Arcane structural control failed replay');
- return {actorId,independentlyAccepted:q.accepted,completed:!!q.check?.success,elapsedMinutes:q.actualMinutes,privateToGM:true,noNewStageOrTechnique:true};
+ const actual=Realm.peek(s).emergentPeople.people[p.id];
+ if(!(higher?verify(s,actual,'arcane'):Skills.verifySources(s,actual)))throw Error('Original independent Arcane structural control failed replay');
+ return {actorId,independentlyAccepted:q.accepted,completed:!!q.check?.success,elapsedMinutes:q.actualMinutes,privateToGM:true,noNewStageOrTechnique:true,
+  ...(q.accepted&&funding?{hollowCrown:{mode:funding.mode,personalManaSpent:personal,ambientManaSpent:ctx.plan.manaSpent-personal,...(funding.mode==='calibrate'?{couplingDemonstrated:!!q.check?.success}:{})}}:{})};
 }
 function application(s,{actorId,witnessIndex,minutes,id,summary,memoryIndex,radius,...extra}={},kind){
  const candidate=s.mechanicsVersion===2;

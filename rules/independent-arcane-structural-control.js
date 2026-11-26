@@ -545,12 +545,15 @@ function replay(s,p,state,q,history,skill,chance){
  if(!ctx||!(q.offscreenOpportunity===undefined?witnessed(p,q):offscreenEvidence(s,p,q))||!eq(ctx.scope,q.scope)||!eq(ctx.exercise,q.exercise)||!eq(ctx.plan,q.plan)||!eq(ctx.sourceBasis,q.sourceBasis)||
  q.candidateSkillRank!==skill.rank||q.energyBefore!==state.energy||q.stabilityBefore!==state.stability||
  q.chance!==chance||q.choice!==C.die(rng,100)||q.accepted!==(q.choice<=chance)||
- !int(q.staminaBefore,ctx.plan.staminaSpent,100000)||state.energy<ctx.plan.manaSpent)return false;
+ !int(q.staminaBefore,ctx.plan.staminaSpent,100000))return false;
+ const funding=q.witness?.details?.hollowCrown!==undefined||q.hollowCrownFunding!==undefined?require('./arcane-hollow-crown').npcControlFunding(s,p,state,q,ctx,{historical:true}):null,
+ personal=funding?.mode==='draw'?funding.debit.source.detachedSpent:ctx.plan.manaSpent;
+ if((q.accepted||q.witness?.details?.hollowCrown===undefined)&&state.energy<personal)return false;
  const sp=ctx.plan,check=q.accepted?C.compactCheckRecord(C.die(rng,20),sp):null,after=q.accepted?Law.arcaneState(ctx.scope.stage,'practice',0,0,state.stability,check):{stability:state.stability,strain:0};
  const next=structuredClone(skill);if(check)E.applySkillPractice(next,check.success?2:1,Math.floor(q.day/6));
  if(!eq(q.check,check)||q.rngAfter!==rng.rngState||q.actualMinutes!==(q.accepted?15:5)||q.completedMinute!==q.minute+q.actualMinutes||
  q.staminaAfter!==q.staminaBefore-(q.accepted?sp.staminaSpent:0)||
- q.energyAfter!==state.energy-(q.accepted?sp.manaSpent:0)||q.stabilityAfter!==after.stability||q.localStrain!==after.strain||
+ q.energyAfter!==state.energy-(q.accepted?personal:0)||q.stabilityAfter!==after.stability||q.localStrain!==after.strain||
  (q.accepted?(!eq(q.skillBefore,skill)||!eq(q.skillAfter,next)):q.skillBefore!==undefined||q.skillAfter!==undefined))return false;
  state.energy=q.energyAfter;state.stability=q.stabilityAfter;return true;
 }

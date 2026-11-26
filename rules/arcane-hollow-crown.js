@@ -245,6 +245,67 @@ function applicationFunding(s,{root,formationSeal,w,history,cost,minute,before,d
  return drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,
   compatible:a=>a.application==='first'&&a.formationSeal===formationSeal,preview});
 }
+// Same physical network and delivery law as the player. Only the
+// independent actor's earned original formation and own control journal
+// can establish its coupling; no borrowed player calibration.
+function npcRows(p){
+ return [...(p.originalEarlyDisciplinePreparation?.arcane?.manaRests||[]),
+  ...(p.originalArcaneCircleTwo?.sessions||[]),...(p.originalArcaneMatrix?.sessions||[])];
+}
+function npcControlFunding(s,p,state,q,ctx,{historical=false}={}){
+ const d=q.witness?.details?.hollowCrown,recorded=q.hollowCrownFunding;
+ if(d===undefined){if(recorded!==undefined)throw Error('Unexpected independent Hollow-Crown funding');return null;}
+ const phenotype=npcAnatomy(s,p),scope=ctx.scope,minute=q.minute,cost=ctx.plan.manaSpent,before=state.energy,
+  ordinary=require('./build').arcaneProfile(state.stage).mana;
+ if(!phenotype||!int(state.stage,0,3)||!['core','first','dual','matrix'].includes(scope.application)||
+  q.actorId!==p.actorId||q.witness.details.actorId!==p.actorId||q.witness.details.location!==q.site||
+  !['calibrate','draw'].includes(d.mode)||!hex(d.windowSeal)||!prose(d.actualInterfaceResponse)||
+  !prose(d.actualSafeWithdrawal)||d.noAmbientStorage!==true||!int(cost,1,MAX)||
+  !int(before,0,detachedCapacity(phenotype,ordinary)))
+  throw Error('Original independent Hollow-Crown interface required');
+ const Stock=require('../world/hollow-crown-ambient-supply'),v=Stock.read(s).windows.get(d.windowSeal),w=v?.window.source;
+ if(!w||w.network.site!==q.site||minute<w.startMinute||minute+15>w.validThroughMinute||
+  !historical&&Stock.current(s,q.site)?.window.seal!==d.windowSeal)
+  throw Error('Current independent Hollow-Crown ambient window must cover control');
+ const actionSeal=hash({owner:q.origin,actorId:p.actorId,minute,witnessHash:q.witnessHash,formationSeal:scope.formationSeal});
+ let funding;
+ if(d.mode==='calibrate'){
+  if(!int(d.measuredCouplingLimit,1,Math.min(cost,w.interfaceDeliveryLimit))||
+   !prose(d.actualLoadCountertest)||before<cost)throw Error('Personally paid independent Hollow-Crown calibration required');
+  funding={mode:'calibrate',windowSeal:d.windowSeal,networkId:w.network.networkId,phenotypeSeal:phenotype.seal,
+   couplingLimit:d.measuredCouplingLimit,actionSeal,noAmbientCredit:true};
+ }else{
+  if(d.measuredCouplingLimit!==undefined)throw Error('Independent draw cannot set its coupling limit');
+  const history=npcRows(p).filter(r=>r.source.actorId===p.actorId&&r.source.accepted===true&&r.source.completedMinute<=minute);
+  if(historical&&q.accepted===false){
+   if(recorded!==undefined)throw Error('Declined independent control cannot spend Mana');
+   const prior=history.findLast(r=>r.source.hollowCrownFunding?.mode==='calibrate'&&r.source.hollowCrownFunding.networkId===w.network.networkId&&eq(r.source.scope,scope));
+   if(!prior?.source.check?.success||prior.source.hollowCrownFunding.phenotypeSeal!==phenotype.seal)throw Error('Actual prior independent coupling required');
+   return null;
+  }
+  funding=drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,
+   recorded:historical?recorded??null:null,compatible:a=>eq(a,scope)});
+ }
+ if(historical){
+  const expected=q.accepted?funding:undefined;
+  if(!eq(expected,recorded))throw Error('Original independent Hollow-Crown funding differs');
+ }
+ return funding;
+}
+function verifyNpcDeliveries(s,p){
+ const phenotype=npcAnatomy(s,p);if(!phenotype)return true;
+ const linked=new Set();
+ for(const r of npcRows(p)){
+  const f=r.source.hollowCrownFunding;
+  if(f?.mode!=='draw')continue;
+  if(!r.source.accepted||r.seal!==hash(r.source)||linked.has(f.debit.source.actionSeal)||
+   f.debit.source.actorId!==p.actorId)return false;
+  linked.add(f.debit.source.actionSeal);
+ }
+ for(const v of require('../world/hollow-crown-ambient-supply').read(s).windows.values())for(const row of v.debits)
+  if(row.source.actorId===p.actorId&&!linked.delete(row.source.actionSeal))return false;
+ return linked.size===0;
+}
 function commitFunding(s,funding){
  if(funding?.mode==='draw')require('../world/hollow-crown-ambient-supply').commitPrepared(s,{
   windowSeal:funding.windowSeal,debit:funding.debit,expectedRemaining:funding.debit.source.ambientBefore});
@@ -357,4 +418,4 @@ function verifyControlDeliveries(s,history,root){
    throw Error('Original Hollow-Crown ambient delivery has no actual control action or application');
  if(linked.size)throw Error('Original Hollow-Crown control or application delivery missing');
 }
-module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,FORM,eligible,detachedCapacity,window,plan,replay,playerAnatomy,formationWitness,formationReceipt,verifyFormation,formedCapacity,npcAnatomy,npcCapacity,npcFormation,controlFunding,applicationFunding,commitFunding,tacticalPayment,verifyControlDeliveries});
+module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,FORM,eligible,detachedCapacity,window,plan,replay,playerAnatomy,formationWitness,formationReceipt,verifyFormation,formedCapacity,npcAnatomy,npcCapacity,npcFormation,npcControlFunding,verifyNpcDeliveries,controlFunding,applicationFunding,commitFunding,tacticalPayment,verifyControlDeliveries});
