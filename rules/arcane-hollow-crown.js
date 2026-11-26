@@ -183,7 +183,7 @@ function controlFunding(s,root,scope,w,history,cost,minute,before,recorded=null)
 function drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,compatible,preview=false}){
  const q=v.window.source,Stock=require('../world/hollow-crown-ambient-supply');
  const prior=history.findLast(row=>row.source.hollowCrownFunding?.mode==='calibrate'&&
-  row.source.hollowCrownFunding.networkId===q.network.networkId&&compatible(row.source.scope));
+  row.source.hollowCrownFunding.networkId===q.network.networkId&&row.source.completedMinute<=minute&&compatible(row.source.scope));
  if(!prior?.source.check.success||prior.source.completedMinute>minute||prior.source.hollowCrownFunding.phenotypeSeal!==phenotype.seal)
   throw Error('Successful earlier Hollow-Crown coupling control at this interface required');
  const couplingLimit=prior.source.hollowCrownFunding.couplingLimit;

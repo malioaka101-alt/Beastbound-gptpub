@@ -211,10 +211,11 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
    A.equal(Control.work(field,witness(field,'calibrate',{windowSeal:firstWin.seal})).check.success,true);
    U.sleep(field,{hours:8});
    const current=forestWindow(field);
-   let ready;
+   let ready,preOpening;
    // Separate disposable candidate futures, not rerolls of a live event.
    for(let seed=1;seed<=256&&!ready;seed++){
     const q=structuredClone(field);q.rngState=(seed*2654435761)>>>0;
+    if(seed%17)require('../rules/time-passage').wait(q,{minutes:seed%17});
     const old=q.world.minutes;if(!E.exploreIsolatedCandidate(q).ok)continue;
     World.finalizeTime(q,old);U.sync(q,{source:'legacy'});
     if(q.encounter.distanceMetres!==2||E.SPECIES[q.beasts[q.encounter.beastId].species].intelligence==='sapient')continue;
@@ -225,7 +226,7 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
     // Controlled pre-opening reserve: insufficient alone, sufficient with
     // the demonstrated one-Mana interface. No temporary reserve credit.
     q.player.mana=1;q.rngState=high;
-    Provenance.begin(q,{beastId:id});if(Agency.choose(q).plan==='hold')ready=q;
+    const before=structuredClone(q);Provenance.begin(q,{beastId:id});if(Agency.choose(q).plan==='hold'){ready=q;preOpening=before;}
    }
    A.ok(ready,'Actual source-generated local noncolliding wild encounter required');
    const contact={force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
@@ -256,6 +257,17 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
    A.equal(Encounter.sceneStatus(JSON.parse(committed)).tactical.elapsed.value,'4000000');
    const corrupt=structuredClone(spark),cr=corrupt.battle.tacticalActions.rows[0];cr.source.result.hollowCrownFunding.interval.end.subMinute=Q.make('elapsed','5000000');cr.seal=hash(cr.source);
    A.throws(()=>P.permanent(corrupt),/tactical funding differs/);
+   // A separate actual pre-opening controlled candidate with a low
+   // learned casting modifier and an original setback roll. Full cost
+   // feasibility still holds, but only the original one-Mana cost is due.
+   const failed=structuredClone(preOpening);failed.player.attributes.int=10;failed.player.skills.arcana.rank=0;
+   let setbackSeed;for(let n=1;n<1000000;n++)if(C.die({rngState:n},20)===10){setbackSeed=n;break;}A.ok(setbackSeed);
+   failed.rngState=setbackSeed;Provenance.begin(failed,{beastId:failed.encounter.beastId});
+   const setback=Encounter.exchange(failed,action(failed,'cast_spark'));
+   A.equal(setback.playerCheck.roll,10);A.equal(setback.learnedTechnique.fizzle,'setback');
+   A.equal(setback.learnedTechnique.resourceSpent,1);A.equal(setback.hollowCrown.personalManaSpent,0);
+   A.equal(setback.hollowCrown.ambientManaSpent,1);A.equal(failed.player.mana,1);A.equal(Stock.current(failed).remaining,5);
+   A.deepEqual(P.permanent(JSON.parse(JSON.stringify(failed))),P.permanent(failed));
    // Ward retains its original one-minute duration and original cost;
    // after actual release, ordinary physical departure archives the cast.
    const ward=structuredClone(ready),raised=Encounter.exchange(ward,action(ward,'cast_ward'));
