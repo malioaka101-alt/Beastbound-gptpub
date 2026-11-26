@@ -194,6 +194,83 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
   A.deepEqual(Design.earnedPersonal(JSON.parse(JSON.stringify(v)),d2.id),Design.earnedPersonal(v,d2.id));
   A.deepEqual(P.permanent(JSON.parse(JSON.stringify(v))),P.permanent(v));
   console.log('P7 Hollow-Crown original learned Spark and Ward practice and personally composed formula applications share finite stock PASS');
+  // Actual source-born practitioner, original terrestrial journey and
+  // source-generated close wild encounter. New site must be calibrated
+  // locally, then reobserved without a stock refill.
+  {
+   const Places=require('../world/lived-places'),World=require('../rules/world'),Encounter=require('../rules/encounter'),Actions=require('../rules/tactical-actions'),Q=require('../rules/typed-quantity'),Agency=require('../rules/combat-agency'),Provenance=require('../rules/combat-provenance'),Request=require('../rules/tactical-request');
+   const field=structuredClone(z);
+   A.equal(Places.travel(field,{destinationId:'forest',minutes:75,journey:observation,uncontested:true}).arrived,true);
+   U.sleep(field,{hours:8});
+   function forestWindow(t){
+    const location=t.world.location,networkId='network-'+hash({site:location,topology}).slice(0,32);
+    C.event(t,'story',observation,{...s.table[Stock.KEY][0].source.witness.details,location,architectureScope:{networkId},availableAmbientMana:6,interfaceDeliveryLimit:3,validThroughMinute:t.world.minutes+60});
+    return Stock.observe(t,{witnessIndex:t.log.length-1}).source.window;
+   }
+   const firstWin=forestWindow(field);field.rngState=high;
+   A.equal(Control.work(field,witness(field,'calibrate',{windowSeal:firstWin.seal})).check.success,true);
+   U.sleep(field,{hours:8});
+   const current=forestWindow(field);
+   let ready;
+   // Separate disposable candidate futures, not rerolls of a live event.
+   for(let seed=1;seed<=256&&!ready;seed++){
+    const q=structuredClone(field);q.rngState=(seed*2654435761)>>>0;
+    const old=q.world.minutes;if(!E.exploreIsolatedCandidate(q).ok)continue;
+    World.finalizeTime(q,old);U.sync(q,{source:'legacy'});
+    if(q.encounter.distanceMetres!==2||E.SPECIES[q.beasts[q.encounter.beastId].species].intelligence==='sapient')continue;
+    const animal=q.beasts[q.encounter.beastId],id=animal.id;animal.sapience=1;
+    animal.combatAssessment={beastId:id,species:animal.species,evolutionStage:animal.evolutionStage,sapience:1,worldMinute:q.world.minutes,
+     source:observation,stats:{toughness:5,defense:12,stamina:8,vigor:1,will:1,offM:0,durM:0,sapience:1,attack:2,damage:4,boxes:[3,2,1]},
+     behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,source:observation},used:false};
+    // Controlled pre-opening reserve: insufficient alone, sufficient with
+    // the demonstrated one-Mana interface. No temporary reserve credit.
+    q.player.mana=1;q.rngState=high;
+    Provenance.begin(q,{beastId:id});if(Agency.choose(q).plan==='hold')ready=q;
+   }
+   A.ok(ready,'Actual source-generated local noncolliding wild encounter required');
+   const contact={force:Q.make('force','100'),loadedStroke:Q.make('distance','20'),reachBeyondSurface:Q.make('distance','500'),transferPermille:500,
+    individualActionCalibration:observation,contactSurfaceObservation:observation,noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,
+    targetTissue:{contactRegion:observation,localCalibration:observation,lightWoundReference:Q.make('impact-work','20000')}};
+   function action(t,intent,ambient=true){
+    const v=Encounter.sceneStatus(t).tactical,o=t.battle.tacticalOpening.source,ward=intent.startsWith('ward_')||intent==='cast_ward',spark=intent==='cast_spark',cast=ward||spark;
+    C.event(t,'story',observation,{origin:Actions.WITNESS,actorId:o.actorId,beastId:o.beastId,location:t.world.location,openingSeal:t.battle.tacticalOpening.seal,index:v.actionPosition.steps+1,
+     elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(t),
+     currentBodyAndLaneObservation:observation,exitBoundaryObservation:observation,restToRestClearLongitudinalLanes:true,supportForBoundedLocalContactWithoutCentreImpulse:true,
+     ...(cast?{noUnverifiedActivePowerOrArmour:true}:{noArmourWardWeaponOrActivePower:true,playerAction:contact}),
+     playerForwardExtent:Q.make('distance','500'),beastForwardExtent:Q.make('distance','750'),disengagementSeparation:Q.make('distance','3000'),beastAction:contact,
+     ...(spark?{verifiedTechniqueId:'arcane_spark',currentLearnedTechniqueLineObservation:observation,actualLocalTargetAndResistanceObservation:observation,clearSupportedLocalTechniqueLine:true,noInventedLongRangeOrDamageConversion:true}:{}),
+     ...(ward?{verifiedTechniqueId:'arcane_ward',currentWardAndContactObservation:observation,noOtherActivePowerOrArmour:true}:{}),
+     ...(ambient&&['cast_spark','cast_ward'].includes(intent)?{hollowCrown:{mode:'draw',windowSeal:current.seal,actualInterfaceResponse:observation,actualSafeWithdrawal:observation,noAmbientStorage:true}}:{})});
+    return {intent,witnessIndex:t.log.length-1};
+   }
+   const spark=structuredClone(ready),args=action(spark,'cast_spark'),plain=structuredClone(ready),plainArgs=action(plain,'cast_spark',false),frozenPlain=JSON.stringify(plain);
+   A.throws(()=>Encounter.exchange(plain,plainArgs),/Mana/);A.equal(JSON.stringify(plain),frozenPlain);
+   const bad=structuredClone(spark);bad.log[args.witnessIndex].details.hollowCrown.windowSeal=firstWin.seal;
+   const badState=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,args),/window must cover/);A.equal(JSON.stringify(bad),badState);
+   const req={requestId:'p7-hollow-crown-spark-001',expectedRevision:Request.revision(spark),operation:'exchange',args};
+   const out=Request.run(spark,req),committed=JSON.stringify(spark);
+   A.equal(out.playerCheck.roll,20);A.equal(out.learnedTechnique.resourceSpent,2);
+   A.deepEqual(out.hollowCrown,{ambientManaSpent:1,personalManaSpent:1,noAmbientStorage:true});
+   A.equal(spark.player.mana,0);A.equal(Stock.current(spark).remaining,5);
+   A.deepEqual(Request.run(spark,req),out);A.equal(JSON.stringify(spark),committed);
+   A.equal(Encounter.sceneStatus(JSON.parse(committed)).tactical.elapsed.value,'4000000');
+   const corrupt=structuredClone(spark),cr=corrupt.battle.tacticalActions.rows[0];cr.source.result.hollowCrownFunding.interval.end.subMinute=Q.make('elapsed','5000000');cr.seal=hash(cr.source);
+   A.throws(()=>P.permanent(corrupt),/tactical funding differs/);
+   // Ward retains its original one-minute duration and original cost;
+   // after actual release, ordinary physical departure archives the cast.
+   const ward=structuredClone(ready),raised=Encounter.exchange(ward,action(ward,'cast_ward'));
+   A.equal(raised.wardEvent.cast,true);A.equal(raised.wardEvent.durationMicroseconds,'60000000');
+   A.equal(raised.hollowCrown.ambientManaSpent,1);A.equal(ward.player.mana,0);A.equal(Stock.current(ward).remaining,5);
+   if(ward.table.combatants.player.ward)Encounter.exchange(ward,action(ward,'ward_release',false));
+   for(let i=0;i<5&&ward.battle;i++)Encounter.exchange(ward,action(ward,'withdraw',false));
+   A.equal(ward.battle,null);
+   const archived=ward.table.tacticalEncounterHistory.at(-1);A.equal(archived.source.hollowCrownManaAfter,0);
+   Actions.clockCarry(ward);A.deepEqual(P.permanent(JSON.parse(JSON.stringify(ward))),P.permanent(ward));
+   const missing=structuredClone(ward);delete missing.table.tacticalEncounterHistory;
+   A.throws(()=>P.permanent(missing),/no actual control action or application/);
+   console.log('P7 Hollow-Crown actual source-born tactical Spark and Ward split expenditure, exact interval, request replay and closed archive PASS');
+  }
+
  }
  const beforeDraw=s.player.mana;s.rngState=high;
  const draw=Control.work(s,witness(s,'draw'));
