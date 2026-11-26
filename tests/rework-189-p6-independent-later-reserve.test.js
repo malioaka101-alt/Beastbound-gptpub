@@ -645,7 +645,7 @@ test('First Circle technique study pays the original early Mana reserve and surv
  // source household before a separate voluntary transfer to a learner.
  {
   const state=structuredClone(t),family={id:'household_1',status:'shared',source:{foundedDay:Math.floor(minute/1440),founders:[author,recipient].map(p=>({actorId:p.actorId,originHash:p.originHash}))}};
-  family.sourceHash=hash(family.source);state.table.realm.emergentHouseholds={households:{household_1:family}};
+  family.sourceHash=hash(family.source);state.campaign={...state.campaign,constitutionCatalogueVersion:16};state.table.realm.emergentHouseholds={households:{household_1:family}};
   const mark={householdId:family.id,actualPreservationAgreement:phrase,voluntaryFamilyPreservation:true,noInheritedKnowledgeOrAccess:true};
   function transfer(from,to,names,archive,decision='accepted'){
    state.chatRuntime.scene=names.join(' and ')+' meet at the local workshop.';
