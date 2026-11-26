@@ -694,7 +694,7 @@ function replayVariant(s,d,p,verified){
   const funding=variantFunding(s,d,law,q.witness,q.startedMinute,q.energyBefore,duration,q.hollowCrownFunding??null,verified),
    personal=funding?.debit.source.detachedSpent??law.energy;
   if(!eq(funding,q.hollowCrownFunding??null)||q.energyBefore<personal||q.energyAfter!==q.energyBefore-personal-(law.resource==='stamina'?law.stamina:0))
-   throw Error('Original personal technique energy funding altered');
+   throw Error('Original personal strike variation evidence altered: energy funding altered');
   if(root.developmentBasis==='formed-architecture')require('./technique-architecture').assertArcaneCapacity(s,root,law,q.startedMinute,false,verified?.root);
   const theory=q.theory===undefined?null:require('./disciplines').witnessedTheory(s,p.system,q.theory.sourceId,q.startedMinute),mentor=require('./self-taught-basic-techniques').replayMentor(s,q.root.techniqueId,q.law.mode,q.startedMinute,q.mentor,q.witness.details.location);
   if(q.theory!==undefined&&!eq(theory,q.theory)||theory&&mentor||law.mode==='composed'&&mentor&&!eq(mentor.composition,law.properties))throw Error('Original personal technique guidance altered');

@@ -385,7 +385,7 @@ function directLearned(s,id,verified){
   const funding=basicFunding(s,id,root,x.witness,x.startedMinute,x.manaBefore,x.hollowCrownFunding??null,verified),
    personal=funding?.debit.source.detachedSpent??2;
   if(!eq(funding,x.hollowCrownFunding??null)||x.manaBefore<personal||x.manaAfter!==x.manaBefore-personal)
-   throw Error('Original Arcane capability demonstration Mana funding altered');
+   throw Error('Original Arcane capability demonstration history altered: Mana funding altered');
   const theory=x.theory===undefined?null:require('./disciplines').witnessedTheory(s,'arcane',x.theory.sourceId,x.startedMinute),mentor=replayMentor(s,id,null,x.startedMinute,x.mentor,x.location),school=schoolKnowledge(s,id,x.witness,x.startedMinute,x.school);
   if(x.theory!==undefined&&!eq(theory,x.theory)||[theory,mentor,school].filter(Boolean).length>1)throw Error('Original Arcane learning guidance altered');
   const rng={rngState:x.rngBefore},roll=C.die(rng),check={dice:[roll],...C.resolvedCheck(roll,Math.floor((x.intelligence-10)/2)+2*x.skillBefore.rank+(theory?.bonus||mentor?.bonus||school?.bonus||0),directDC(id,x.witness))};
