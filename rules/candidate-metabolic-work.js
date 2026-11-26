@@ -7,7 +7,8 @@ const Crypto=require('node:crypto'),Q=require('./typed-quantity'),C=require('./c
  Meal=require('./candidate-meal-support'),U=require('./unified'),W=require('./world');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const Tidal=require('./tidal-marrow'),Lantern=require('./lantern-blood'),Scale=require('./hollow-scale-membrane');
+const Tidal=require('./tidal-marrow'),Lantern=require('./lantern-blood'),Scale=require('./hollow-scale-membrane'),Twin=require('./twin-organ-covenant');
+const TWIN='candidate-original-coupled-organ-signal-v2';
 const SCALE='candidate-original-reversible-scale-contact-v2';
 const LIGHT='candidate-original-luminous-interval-v2';
 const SOURCE='candidate-original-metabolic-stroke-v2',COOL='candidate-original-metabolic-night-v2';
@@ -16,8 +17,8 @@ const amount=(n)=>Q.make('impact-work',n);
 function quantity(x,kind){const n=Q.validate(x);if(x.kind!==kind)throw Error('Incompatible metabolic physical units');return n;}
 function actor(s){
  const p=require('./character').candidatePhenotype(s);
- const tidal=Tidal.eligible(p),lantern=Lantern.eligible(p),scale=Scale.eligible(p),silent=p.loci.some(x=>x.templateId==='silent-furnace-physique'&&x.expression==='expressed');
- return {id:p.source.actorId,expressed:silent&&!require('./congenital-phenotype').tidalMarrow(p)&&!require('./congenital-phenotype').lanternBlood(p)&&!require('./congenital-phenotype').hollowScale(p),tidal,lantern,scale};
+ const tidal=Tidal.eligible(p),lantern=Lantern.eligible(p),scale=Scale.eligible(p),twin=Twin.eligible(p),silent=p.loci.some(x=>x.templateId==='silent-furnace-physique'&&x.expression==='expressed');
+ return {id:p.source.actorId,expressed:silent&&!require('./congenital-phenotype').tidalMarrow(p)&&!require('./congenital-phenotype').lanternBlood(p)&&!require('./congenital-phenotype').hollowScale(p)&&!p.loci.some(x=>x.templateId.startsWith('twin-organ-covenant')&&x.expression==='expressed'),tidal,lantern,scale,twin};
 }
 function budget(s,t,spent,heat){
  const row=(s.table.candidateMeals||[]).findLast(x=>x.source.finished<=t);
@@ -56,7 +57,7 @@ function witness(s,w,id,minute,location){
 function replay(s){
  const a=actor(s);Meal.read(s);
  const rows=s.table.candidateMetabolicWork||[];
- if(!Array.isArray(rows)||rows.length>4096||rows.length&&!a.expressed&&!a.tidal&&!a.lantern&&!a.scale)
+ if(!Array.isArray(rows)||rows.length>4096||rows.length&&!a.expressed&&!a.tidal&&!a.lantern&&!a.scale&&!a.twin)
   throw Error('Invalid original metabolic history');
  const spent=new Map(),ids=new Set(),lightScenes=new Set(),scaleSinks=new Map(),bank=a.tidal?Tidal.start(s.table.candidateMeals||[]):null;let heat=0n,last=-1;
  for(const r of rows){
@@ -68,8 +69,18 @@ function replay(s){
    if((s.table.candidateMeals||[]).some(m=>m.source.started<x.finished&&m.source.finished>x.started))throw Error('Original marrow work or cooling overlaps actual ration consumption');
    Tidal.advance(bank,x.started);
   }
-  if((a.lantern||a.scale)&&(s.table.candidateMeals||[]).some(m=>m.source.started<x.finished&&m.source.finished>x.started))throw Error('Original luminous interval overlaps ration consumption');
-  if(x.origin===SCALE){
+  if((a.lantern||a.scale||a.twin)&&(s.table.candidateMeals||[]).some(m=>m.source.started<x.finished&&m.source.finished>x.started))throw Error('Original luminous interval overlaps ration consumption');
+  if(x.origin===TWIN){
+   if(!a.twin)throw Error('Actual two expressed compatible organ loci required');
+   const d=twinWitness(x.witness,a.id,x.started,x.location),b=twinBudget(s,x.started,x.finished,spent,heat),expected=Twin.solve(b,d);
+   if(ids.has(d.intervalId)||x.witnessHash!==hash(x.witness)||x.finished!==x.started+Twin.MINUTES||x.mealSeal!==b.mealSeal||x.heatBefore!==String(heat)||
+    !Number.isSafeInteger(x.staminaBefore)||x.staminaBefore<1||
+    x.calendarStaminaCredit!==twinCredit(x.started,x.staminaBefore,x.maxStamina)||
+    x.staminaAfter!==x.staminaBefore-1+x.calendarStaminaCredit||!eq(expected,x.result))
+    throw Error('Inconsistent original coupled organ expenditure');
+   spent.set(b.mealSeal,(spent.get(b.mealSeal)||0n)+Q.validate(expected.substrateSpent));
+   heat+=Q.validate(expected.additionalHeat);ids.add(d.intervalId);
+  }else if(x.origin===SCALE){
    if(!a.scale)throw Error('Original expressed Hollow-Scale required');
    const d=scaleWitness(x.witness,a.id,x.started,x.location),sink=scaleSink(scaleSinks,d,x.location),expected=Scale.solve(d,HEAT_LIMIT>heat?HEAT_LIMIT-heat:0n,sink.used);
    if(ids.has(d.contactId)||x.witnessHash!==hash(x.witness)||x.finished!==x.started+Scale.MINUTES||x.heatBefore!==String(heat)||
@@ -90,7 +101,7 @@ function replay(s){
    spent.set(b.mealSeal,(spent.get(b.mealSeal)||0n)+Q.validate(expected.substrateSpent));
    heat+=Q.validate(expected.additionalHeat);ids.add(d.intervalId);
   }else if(x.origin===SOURCE){
-   if(a.lantern||a.scale)throw Error('This constitution does not grant an extra mechanical stroke');
+   if(a.lantern||a.scale||a.twin)throw Error('This constitution does not grant an extra mechanical stroke');
    const d=witness(s,x.witness,a.id,x.started,x.location),b=budget(s,x.started,spent,heat);
    if(ids.has(d.strokeId)||x.witnessHash!==hash(x.witness)||x.finished!==x.started+1||
     x.mealSeal!==b.mealSeal||!Number.isInteger(x.staminaBefore)||x.staminaBefore<1||
@@ -115,10 +126,11 @@ function replay(s){
  return {a,rows,ids,heat,spent,bank,scaleSinks,b:budget(s,s.world.minutes,spent,heat)};
 }
 function read(s){
- const {a,rows,b,bank,spent,heat}=replay(s),light=a.lantern?lightBudget(s,s.world.minutes,s.world.minutes,spent,heat):null;
- return {expressed:a.expressed||a.tidal||a.lantern||a.scale,...(a.tidal?{constitution:'tidal-marrow'}:a.lantern?{constitution:'lantern-blood'}:a.scale?{constitution:'hollow-scale-membrane'}:{}),mealSeal:b.mealSeal,availableExtraAllotment:amount(bank?bank.stored:a.expressed?b.remaining:0n),
-  accountedAdditionalHeat:amount(b.heat),accountedHeatHeadroom:amount(a.expressed||bank||light||a.scale?b.headroom:0n),...(bank?{marrow:Tidal.snapshot(bank)}:{}),...(light?{luminous:{mealSeal:light.mealSeal,availableSubstrate:amount(light.remaining),maximumSubstrate:amount(Lantern.ALLOTMENT),noStoredActiveLight:true,actualBodyTemperature:null}}:{}),
+ const {a,rows,b,bank,spent,heat}=replay(s),light=a.lantern?lightBudget(s,s.world.minutes,s.world.minutes,spent,heat):null,twin=a.twin?twinBudget(s,s.world.minutes,s.world.minutes,spent,heat):null;
+ return {expressed:a.expressed||a.tidal||a.lantern||a.scale||a.twin,...(a.tidal?{constitution:'tidal-marrow'}:a.lantern?{constitution:'lantern-blood'}:a.scale?{constitution:'hollow-scale-membrane'}:a.twin?{constitution:'twin-organ-covenant'}:{}),mealSeal:b.mealSeal,availableExtraAllotment:amount(bank?bank.stored:a.expressed?b.remaining:0n),
+  accountedAdditionalHeat:amount(b.heat),accountedHeatHeadroom:amount(a.expressed||bank||light||a.scale||twin?b.headroom:0n),...(bank?{marrow:Tidal.snapshot(bank)}:{}),...(light?{luminous:{mealSeal:light.mealSeal,availableSubstrate:amount(light.remaining),maximumSubstrate:amount(Lantern.ALLOTMENT),noStoredActiveLight:true,actualBodyTemperature:null}}:{}),
   ...(a.scale?{membrane:{microstructure:'resting',retainedHeat:amount(0n),maximumLocalRange:amount(Scale.MAX_LOCAL),actualTemperature:null,noPassiveProtection:true}}:{}),
+  ...(twin?{coupledOrgans:{mealSeal:twin.mealSeal,availableSharedSubstrate:amount(twin.remaining),actualOngoingSignal:false,actualDetection:null,noPassiveSense:true}}:{}),
   extraWorkOnly:true,actualTotalNutrition:null,actualBodyTemperature:null,
   actualGeneralOutput:null,sourceCount:rows.length};
 }
@@ -160,7 +172,7 @@ function strokeOriginal(s,{witnessIndex,...extra}={}){
 }
 function beforeNight(s,location,hours){
  if(s.mechanicsVersion!==2||E.LOCATIONS[location]?.biome!=='settlement')return null;
- const r=replay(s);if((!r.a.expressed&&!r.a.tidal&&!r.a.lantern&&!r.a.scale)||r.heat===0n)return null;
+ const r=replay(s);if((!r.a.expressed&&!r.a.tidal&&!r.a.lantern&&!r.a.scale&&!r.a.twin)||r.heat===0n)return null;
  if(r.rows.length>=4096)throw Error('Original metabolic history requires reconciliation');
  return {origin:COOL,actorId:r.a.id,location,hours,started:s.world.minutes,
   finished:s.world.minutes+hours*60,heatBefore:String(r.heat),heatAfter:'0'};
@@ -256,4 +268,40 @@ function scale(s,{witnessIndex,...extra}={}){
   return {...result,metabolic:read(t)};
  });
 }
-module.exports=Object.freeze({SOURCE,LIGHT,SCALE,ALLOTMENT,HEAT_LIMIT,solve,read,stroke,light,scale,prepareLight,commitLight,beforeNight,afterNight});
+function twinBudget(s,start,end,spent,heat){
+ return {...Twin.budget(s.table.candidateMeals||[],start,spent,end),headroom:HEAT_LIMIT>heat?HEAT_LIMIT-heat:0n};
+}
+function twinWitness(w,id,minute,location){
+ const d=w?.details;
+ if(w?.type!=='story'||typeof w.text!=='string'||w.text.trim().length<25||w.day!==E.day({world:{minutes:minute}})||w.time!==E.clock({world:{minutes:minute}})||
+  d?.origin!==TWIN||d.actorId!==id||d.location!==location||typeof d.intervalId!=='string'||!/^organ_[a-z0-9_-]{1,70}$/.test(d.intervalId))
+  throw Error('Actual fresh local coupled organ observation required');
+ return d;
+}
+function twinCredit(minute,before,max){
+ if(!Number.isSafeInteger(max)||max<before||max>100000)throw Error('Original organ body capacity required');
+ return Math.floor(minute/1440)===Math.floor((minute+Twin.MINUTES)/1440)?0:Math.min(5,max-before+1);
+}
+function coupled(s,{witnessIndex,...extra}={}){
+ if(Object.keys(extra).length||!Number.isInteger(witnessIndex))throw Error('Original witnessed coupled organ interval required');
+ return C.atomic(s,t=>{
+  const r=replay(t),p=t.player,c=t.table.combatants?.player,started=t.world.minutes,location=t.world.location;
+  if(!r.a.twin||r.rows.length>=4096||t.battle||t.encounter||!c||c.status!=='ok'||c.stamina!==p.stamina||c.maxStamina!==p.maxStamina||
+   c.stamina<1||c.wounds.some(n=>n>0)||c.conditions?.length||p.conditions?.length||p.meridian.stage||p.arcane.coreIgnited||p.arcane.circles||
+   p.soul.phase||p.body.cycles.length||p.rift.step||p.humanEvolution?.stage||p.humanEvolution?.traits?.length||p.origin?.stableTraits?.length||p.origin?.phase)
+   throw Error('Actual isolated compatible co-expressed organ pair required');
+  const w=structuredClone(t.log[witnessIndex]),d=twinWitness(w,r.a.id,started,location);
+  if(r.ids.has(d.intervalId))throw Error('Original coupled interval already resolved');
+  const b=twinBudget(t,started,started+Twin.MINUTES,r.spent,r.heat),result=Twin.solve(b,d);
+  const staminaBefore=p.stamina,maxStamina=p.maxStamina,calendarStaminaCredit=twinCredit(started,staminaBefore,maxStamina);
+  p.stamina--;c.stamina=p.stamina;
+  E.advance(t,Twin.MINUTES);W.finalizeTime(t,started);U.sync(t,{source:'legacy'});
+  if(t.world.location!==location||t.world.minutes!==started+Twin.MINUTES||p.stamina!==staminaBefore-1+calendarStaminaCredit||
+   t.table.combatants.player.status!=='ok'||t.table.combatants.player.wounds.some(n=>n>0))throw Error('Actual completed supported organ interval differs');
+  const source={origin:TWIN,actorId:r.a.id,location,started,finished:t.world.minutes,witness:w,witnessHash:hash(w),mealSeal:b.mealSeal,heatBefore:String(r.heat),staminaBefore,maxStamina,calendarStaminaCredit,staminaAfter:p.stamina,result};
+  (t.table.candidateMetabolicWork||=[]).push({source,seal:hash(source)});
+  C.event(t,'world','The supported local coupled organ signal ceases.',{origin:TWIN,measuredLocalSignalDistinguished:result.measuredLocalSignalDistinguished,noHiddenTargetDetection:true});
+  return {...result,staminaSpent:1,metabolic:read(t)};
+ });
+}
+module.exports=Object.freeze({SOURCE,LIGHT,SCALE,TWIN,ALLOTMENT,HEAT_LIMIT,solve,read,stroke,light,scale,coupled,prepareLight,commitLight,beforeNight,afterNight});
