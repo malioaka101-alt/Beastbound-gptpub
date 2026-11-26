@@ -69,9 +69,47 @@ A.throws(()=>P.permanent(forgedLater),/resource or formation proof differs/);
 const invalidNight=structuredClone(s);invalidNight.player.maxMana=35;
 const invalidSnapshot=JSON.stringify(invalidNight);A.throws(()=>U.sleep(invalidNight,{hours:8}),/detached reserve differs/);
 A.equal(JSON.stringify(invalidNight),invalidSnapshot);
-const exhausted=structuredClone(s),frozen=JSON.stringify(exhausted);
-A.throws(()=>require('../rules/arcane-dynamic-architecture').map(exhausted,{design:matrix,channelInteraction:matrix,interference:matrix,safety:matrix,witnessIndex:0}),/Later Hollow-Crown/);
-A.equal(JSON.stringify(exhausted),frozen);
+// The constitution is not an artificial Circle III ceiling. Original
+// later architecture owners must still earn every structural change;
+// formation changes capacity, never fills the new empty reserve.
+{
+ const z=structuredClone(s),Dynamic=require('../rules/arcane-dynamic-architecture'),
+  scope={channels:3,patternId:'crown_external_dynamic'},root=P.permanent(z);
+ const observation='The existing external concentric three-channel architecture is reconfigured with individually bounded feedback and controlled return.';
+ const frozen=JSON.stringify(z);
+ A.throws(()=>Dynamic.map(z,{design:observation,channelInteraction:observation,interference:observation,safety:observation,witnessIndex:0}),/source witness|physical|original|local/i);
+ A.equal(JSON.stringify(z),frozen);
+ C.event(z,'story',observation,{origin:Dynamic.MAP,actorId:p.source.actorId,location:z.world.location,
+  matrixFormationSeal:root.earnedMatrix.sourceSeal,existingChannels:3,architectureScope:scope,
+  observedChannelResponse:observation,knownCountertest:observation});
+ A.equal(Dynamic.map(z,{design:observation,channelInteraction:observation,interference:observation,safety:observation,witnessIndex:z.log.length-1}).mapped,true);
+ for(const component of ['matrixFeedback','dynamicReconfiguration']){
+  for(let j=0;j<30&&z.table.arcaneArchitecture.dynamicFourth.architecture.components[component]<3;j++){
+   if(z.player.mana<3||z.player.stamina<2)U.sleep(z,{hours:8});
+   const designSeal=z.table.arcaneArchitecture.dynamicFourth.sourceHash;
+   C.event(z,'story',observation,{origin:Dynamic.PRACTICE,actorId:p.source.actorId,location:z.world.location,
+    designSeal,architectureScope:scope,architectureComponent:component,componentCountertest:observation,
+    channelTest:observation,failureLimit:observation});
+   z.rngState=high;A.equal(Dynamic.work(z,{witnessIndex:z.log.length-1,minutes:15}).check.success,true);
+  }
+  A.equal(z.table.arcaneArchitecture.dynamicFourth.architecture.components[component],3);
+ }
+ U.sleep(z,{hours:8});A.equal(z.player.mana,8);
+ C.event(z,'story',observation,{origin:Dynamic.BREAKTHROUGH,actorId:p.source.actorId,location:z.world.location,
+  designSeal:z.table.arcaneArchitecture.dynamicFourth.sourceHash,architectureScope:scope,
+  confirmedComponents:['matrixFeedback','dynamicReconfiguration'],integrationCountertest:observation,
+  changedDuringCasting:observation,interferenceCounter:observation});
+ z.rngState=high;const formed=Dynamic.complete(z,{witnessIndex:z.log.length-1,minutes:30});
+ A.equal(formed.formed,true);A.equal(z.player.arcane.circles,4);A.equal(z.player.maxMana,12);
+ A.equal(z.player.mana,0);A.equal(z.player.arcane.structuredMana,Build.arcaneProfile(4).mana);
+ A.ok(P.permanent(z).earnedFourth);A.equal(P.permanent(z).hollowCrown.detachedCapacity,12);
+ A.equal(JSON.stringify(z.table[Stock.KEY]),unchangedStock);
+ A.deepEqual(P.permanent(JSON.parse(JSON.stringify(z))),P.permanent(z));
+ const bad=structuredClone(z);bad.player.maxMana=Build.arcaneProfile(4).mana;
+ A.throws(()=>P.permanent(bad),/detached reserve differs/);
+ A.deepEqual([4,5,6,7,8,9].map(stage=>H.formedCapacity(p,stage)),[12,16,21,29,39,52]);
+ console.log('P7 Hollow-Crown native Fourth Circle formation and later detached capacity calibration PASS');
+}
 U.sleep(s,{hours:8});A.equal(s.player.mana,8);A.equal(s.player.maxMana,8);
 A.equal(JSON.stringify(s.table[Stock.KEY]),unchangedStock);
 A.deepEqual(P.permanent(JSON.parse(JSON.stringify(s))),P.permanent(s));
