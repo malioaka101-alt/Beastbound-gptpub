@@ -22,6 +22,27 @@ A.equal(s.player.rift.step,0);A.equal(CP.externalConduit(phenotype,'ordinary-ext
 A.equal(CP.externalConduit(phenotype,'ordinary-external-qi').allowed,true);
 A.throws(()=>require('../rules/arcane-spark').attackProfile(s,'arcane_spark'),/external Mana conduit/);
 A.throws(()=>require('../rules/arcane-ward').profile(s,'arcane_ward'),/external Mana conduit/);
+// Actual original hereditary adapter; no biological live-birth event claimed.
+const G=require('../rules/grouped-potential'),H=require('../world/origin-heredity'),hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const seed=s.table.realm.worldSeed,founder={seed,actorId,originHash:hash(['beastbound:player-founding:v2','p7_void_load_1042327','912433101','constitution-catalogue-18'])};
+function parent(identity){
+ const g=G.founder(identity),o=O.founder(identity,g,18);
+ return {g,o,bio:{id:identity.actorId,originSourceHash:identity.originHash,physical:Object.fromEntries(H.PHYSICAL.map(k=>[k,50])),systemAptitude:Object.fromEntries(H.SYSTEMS.map(k=>[k,50])),bloodline:{id:'fixture-lineage',strength:50,expression:'dormant'}}};
+}
+const parents=[parent(founder),parent({seed,actorId:'fixture:void_other',originHash:hash('ordinary-parent')})].sort((a,b)=>a.bio.id.localeCompare(b.bio.id));
+let expressedChild=null,ordinaryChild=null;
+for(let i=0;i<200&&(!expressedChild||!ordinaryChild);i++){
+ const source={origin:'recorded-human-birth-v1',childId:'void_child_'+i,parentIds:parents.map(a=>a.bio.id),sourceHashes:parents.map(a=>a.bio.originSourceHash),birthWitnessHash:hash(['void-child',i]),constitutionCatalogueVersion:18};
+ const args={seed,source,parents:parents.map(a=>a.bio),groupedParents:parents.map(a=>({id:a.bio.id,profile:a.g})),constitutionalParents:parents.map(a=>({id:a.bio.id,record:a.o})),ancestry:new Map(),constitutionalAncestry:new Map()};
+ const result=H.groupedHumanBirth(args);
+ if(V.eligible(result.congenitalPhenotype))expressedChild={result,args};
+ if(!CP.voidLoad(result.congenitalPhenotype)&&CP.externalConduit(result.congenitalPhenotype,'ordinary-external-mana').allowed)ordinaryChild={result,args};
+}
+A.ok(expressedChild&&ordinaryChild);A.deepEqual(H.groupedHumanBirth(expressedChild.args),expressedChild.result);
+A.equal(CP.externalConduit(expressedChild.result.congenitalPhenotype,'ordinary-external-mana').allowed,false);
+for(const k of ['techniques','mastery','rift','mana','qi'])for(const x of [expressedChild.result.congenitalOrigin,expressedChild.result.congenitalPhenotype])A.equal(Object.hasOwn(x,k),false);
+const preStudy=JSON.stringify(s);A.throws(()=>require('../rules/arcane-spark').learn(s),/external Mana conduit/);
+A.throws(()=>require('../rules/arcane-ward').study(s),/external Mana conduit/);A.equal(JSON.stringify(s),preStudy);
 s.player.attributes.int=30;s.player.skills.arcana.rank=5;
 const baseline=P.permanent(s);A.ok(Object.values(baseline.relativePermille).every(x=>x===1000));
 const initial=P.environment(s);A.equal(initial.siteId,'riftglass_vault');
