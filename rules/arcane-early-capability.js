@@ -54,10 +54,10 @@ function recordPractice(record,{target,method,started,minutes,staminaSpent,check
  const source={target,method,started,minutes,staminaSpent,check,response,...(contextualDifficulty?{contextualDifficulty}:{})};
  (record.candidateSessions||=[]).push({source,seal:hash(source)});
 }
-function rite(s,record,{target,check,started,geometry}){
+function rite(s,record,{target,check,started,geometry,hollowCrownFormation}){
  checked(check);
  if(!check.success||!preparation(s,record,target).ready)throw Error('Successful original Arcane rite required');
- const source={target,check,started,geometry,preparation:structuredClone(record.candidateSessions)};
+ const source={target,check,started,geometry,preparation:structuredClone(record.candidateSessions),...(hollowCrownFormation?{hollowCrownFormation}:{})};
  return {source,seal:hash(source)};
 }
 
@@ -251,8 +251,9 @@ function matrixRoot(s){
    (a.circles&&(a.channels!==b.channels||a.maxComplexity!==b.maxComplexity)))
    throw Error('Original Arcane capacity or channels conflict with earned structure');
  }
+ const hollowCrown=require('./arcane-hollow-crown').verifyFormation(s,rows);
  const result=laterReplay(s,relativeFromRites(rows),rows),lattice=latticeReplay(s,result.earnedMatrix);
- return {...result,...(lattice?{circleLattice:lattice}: {})};
+ return {...result,...(lattice?{circleLattice:lattice}: {}),...(hollowCrown?{hollowCrown}: {})};
 }
 function permanent(s){
  const base=matrixRoot(s);

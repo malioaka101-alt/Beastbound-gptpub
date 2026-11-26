@@ -179,6 +179,7 @@ function firstArcaneArchitecture(s){
 }
 function arcaneCircleWork(s,params={}){return s.mechanicsVersion===2?C.atomic(s,t=>arcaneCircleWorkOriginal(t,params)):arcaneCircleWorkOriginal(s,params);}
 function arcaneCircleWorkOriginal(s,params={}){
+ if(require('./arcane-hollow-crown').playerAnatomy(s))throw Error('Later Hollow-Crown reserve integration required');
  const circleLaw=require('./arcane-shared-original-circle-two');
  if(!params||typeof params!=='object'||Array.isArray(params)||
   Object.keys(params).some(k=>!['design','minutes','route','guidanceId'].includes(k)))
@@ -664,7 +665,7 @@ function meridianQi(s){
  if(profile.qi>s.player.maxQi){const diff=profile.qi-s.player.maxQi;s.player.maxQi=profile.qi;if(s.mechanicsVersion!==2)s.player.qi+=diff;}
  return profile;
 }
-function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source===undefined?'independent':'established',guidanceId}={}){
+function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source===undefined?'independent':'established',guidanceId,hollowCrownWitnessIndex}={}){
  const spec=KEYS[system];if(!spec)throw Error('Unknown discipline');
  if(!['established','independent'].includes(route))throw Error('Choose an actual supported breakthrough approach');
  const self=route==='independent'?independentSite(s,system):null;
@@ -680,6 +681,8 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
  if(candidate)Early.permanent(s);
  const spatialSnapshot=candidate&&system==='rift'?Early.environment(s):undefined;
  const record=state(s,system),target=currentTarget(s,system);
+ if(hollowCrownWitnessIndex!==undefined&&!(candidate&&system==='arcane'))throw Error('Only original candidate Hollow-Crown formation accepts this witness');
+ const hollowCrown=candidate&&system==='arcane'?require('./arcane-hollow-crown').formationWitness(s,target,hollowCrownWitnessIndex):null;
  if(record.target!==target)throw Error('Stage changed without reconciling the track');
  if(completed(s)<record.cooldownUntil)throw Error('Breakthrough is still on recovery cooldown');
  const prep=candidate?Early.preparation(s,record,target):null;
@@ -731,9 +734,12 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
    if(candidate){
     const a=s.player.arcane;
     const phys=(s.table.powerPhysiology||={}).arcane||={};
-    (phys.candidateRites||=[]).push(Early.rite(s,record,{target,check,started:riteStarted,geometry:a.geometry}));
-    // Preserve actual reserve; newly constructed architecture is not a recharge.
-    s.player.maxMana=Math.max(s.player.maxMana,a.structuredMana);
+    const receipt=hollowCrown?require('./arcane-hollow-crown').formationReceipt(s,target,hollowCrown,s.player.mana,s.player.maxMana):null;
+    (phys.candidateRites||=[]).push(Early.rite(s,record,{target,check,started:riteStarted,geometry:a.geometry,hollowCrownFormation:receipt}));
+    // Ordinary architecture preserves reserve; unsupported detached stock
+    // disperses without credit to the environment.
+    if(receipt){s.player.maxMana=receipt.maxAfter;s.player.mana=receipt.manaAfter;}
+    else s.player.maxMana=Math.max(s.player.maxMana,a.structuredMana);
    }
   }else if(system==='soul'){
    const will=Math.floor((s.player.attributes.wis-10)/2),profile=Build.soulProfile(1,{will});

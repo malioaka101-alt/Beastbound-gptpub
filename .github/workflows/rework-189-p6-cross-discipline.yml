@@ -31,6 +31,8 @@ on:
       - rules/arcane-hollow-crown.js
       - world/hollow-crown-ambient-supply.js
       - tests/rework-189-p7-hollow-crown.test.js
+      - tests/rework-189-p7-hollow-crown-formation.test.js
+      - rules/arcane-early-capability.js
       - tests/rework-189-p7-constitution-catalogue.test.js
       - tests/rework-189-p7-constitutional-functions.test.js
       - rules/meridian-shared-original-sea.js
@@ -156,6 +158,7 @@ jobs:
           node tests/rework-189-p1-constitutional-inheritance.test.js
           node tests/rework-189-p7-constitution-catalogue.test.js
           node tests/rework-189-p7-hollow-crown.test.js
+          node tests/rework-189-p7-hollow-crown-formation.test.js
           node tests/rework-189-p7-constitutional-functions.test.js
           node tests/rework-189-p7-deep-basin-calibration.test.js
           node tests/rework-189-p7-thousand-current.test.js

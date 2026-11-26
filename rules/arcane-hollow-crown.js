@@ -97,4 +97,48 @@ function plan(p,w,rows,input){
  const source=terms(w,prior.remaining,{minute,site,actorId,phenotypeSeal:p.seal,couplingSeal,actionSeal,cost,couplingLimit,detachedCapacity:detached,detachedBefore,connected});
  return source?{source,seal:hash(source)}:null;
 }
-module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,eligible,detachedCapacity,window,plan,replay});
+// Early player formation only. Original pre-ignition allowance remains
+// 24; the actual rite establishes reduced detached containment.
+const FORM='gm-witnessed-hollow-crown-formation-v1';
+function playerAnatomy(s){
+ if(s?.mechanicsVersion!==2||s.campaign?.constitutionCatalogueVersion!==9)return null;
+ const p=require('./character').candidatePhenotype(s);
+ if(!p.loci.some(x=>x.templateId==='hollow-crown-core'&&x.expression==='expressed'))return null;
+ if(!eligible(p))throw Error('Mixed Hollow-Crown anatomy requires reconciliation');
+ return p;
+}
+function formationWitness(s,target,index){
+ const p=playerAnatomy(s);
+ if(!p){if(index!==undefined)throw Error('No expressed Hollow-Crown anatomy');return null;}
+ const w=s.log[index],d=w?.details,E=require('../engine');
+ if(!int(index,0,s.log.length-1)||!['core','circle1'].includes(target)||w?.type!=='story'||!prose(w.text)||
+  w.day!==E.day(s)||w.time!==E.clock(s)||d?.origin!==FORM||d.actorId!==p.source.actorId||d.location!==s.world.location||d.target!==target||
+  !prose(d.actualExternalConcentricGeometry)||!prose(d.actualDetachedRetention)||!prose(d.actualSafeReleaseObservation)||
+  d.noAmbientEnergyDraw!==true||d.noAutomaticCoupling!==true)
+  throw Error('Actual Hollow-Crown formation and safe release witness required');
+ return {phenotypeSeal:p.seal,witness:structuredClone(w),witnessHash:hash(w)};
+}
+function formationReceipt(s,target,proof,before,maximum){
+ const p=playerAnatomy(s),ordinary=24;
+ if(!p||proof?.phenotypeSeal!==p.seal||!int(before,0,maximum)||maximum!==(target==='core'?ordinary:detachedCapacity(p,ordinary)))
+  throw Error('Original Hollow-Crown detached formation reserve required');
+ const cap=detachedCapacity(p,ordinary);
+ return {...proof,ordinaryCapacity:ordinary,manaBefore:before,maxBefore:maximum,manaAfter:Math.min(before,cap),maxAfter:cap,
+  dispersedMana:Math.max(0,before-cap),noAmbientCredit:true,noAutomaticCoupling:true};
+}
+function verifyFormation(s,rows){
+ const p=playerAnatomy(s),a=s.player.arcane,b=s.player;
+ if(!p){if(rows.some(r=>r.source.hollowCrownFormation!==undefined))throw Error('Unexpected Hollow-Crown receipt');return null;}
+ if(a.circles>1)throw Error('Later Hollow-Crown reserve integration required');
+ for(const row of rows){
+  const x=row.source,q=x.hollowCrownFormation,w=q?.witness;
+  if(!q||!w)throw Error('Original Hollow-Crown formation receipt required');
+  const view={...s,world:{...s.world,minutes:x.started,location:w.details?.location},log:[w]};
+  const proof=formationWitness(view,x.target,0),expected=formationReceipt(view,x.target,proof,q.manaBefore,q.maxBefore);
+  if(!eq(expected,q))throw Error('Original Hollow-Crown formation reserve proof differs');
+ }
+ const cap=rows.length?detachedCapacity(p,24):24;
+ if(b.maxMana!==cap||!int(b.mana,0,cap))throw Error('Original Hollow-Crown detached reserve differs');
+ return {phenotypeSeal:p.seal,detachedCapacity:cap,formed:rows.length>0,noAutomaticCoupling:true};
+}
+module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,FORM,eligible,detachedCapacity,window,plan,replay,playerAnatomy,formationWitness,formationReceipt,verifyFormation});
