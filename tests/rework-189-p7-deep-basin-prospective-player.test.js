@@ -9,8 +9,8 @@ const O=require('../rules/congenital-origins'),G=require('../rules/grouped-poten
  Build=require('../rules/build');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
  opts={seed:912433101,slug:'p7_deep_basin_11706',mode:'guided',homeRegion:'morrowfen_basin',age:18,path:'undecided',startLocation:'crossing',constitutionCatalogueVersion:7};
-A.equal(O.supportsCatalogue(7),true);A.equal(O.supportsCatalogue(8),true);A.equal(O.supportsCatalogue(9),false);
-A.throws(()=>N.create(opts),/isolated development/);A.throws(()=>N.createIsolatedCandidate({...opts,constitutionCatalogueVersion:9}),/isolated development/);
+A.equal(O.supportsCatalogue(7),true);A.equal(O.supportsCatalogue(8),true);A.equal(O.supportsCatalogue(O.CATALOGUE_VERSIONS.at(-1)+1),false);
+A.throws(()=>N.create(opts),/isolated development/);A.throws(()=>N.createIsolatedCandidate({...opts,constitutionCatalogueVersion:O.CATALOGUE_VERSIONS.at(-1)+1}),/isolated development/);
 const s=N.createIsolatedCandidate(opts).state,cp=s.player.capabilityProfile,phen=P.playerProfile(s);
 A.equal(cp.congenitalOrigin.latentVariant.templateId,'deep-basin-dantian');
 A.equal(phen.loci.find(x=>x.templateId==='deep-basin-dantian').expression,'expressed');

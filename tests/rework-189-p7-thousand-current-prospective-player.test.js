@@ -2,7 +2,7 @@
 // Actual registered isolated catalogue VIII; no test-only registry expansion.
 // Real genotype, original character owner, actual checks and source receipts.
 const A=require('node:assert/strict'),Crypto=require('node:crypto'),O=require('../rules/congenital-origins');
-A.equal(O.supportsCatalogue(8),true);A.equal(O.supportsCatalogue(9),false);
+A.equal(O.supportsCatalogue(8),true);A.equal(O.supportsCatalogue(O.CATALOGUE_VERSIONS.at(-1)+1),false);
 const N=require('../scripts/new-campaign'),P=require('../rules/congenital-phenotype'),D=require('../rules/disciplines'),
  Early=require('../rules/meridian-early-capability'),U=require('../rules/unified'),C=require('../rules/core'),
  PC=require('../rules/meridian-player-circulation'),T=require('../rules/meridian-thousand-current'),E=require('../engine');

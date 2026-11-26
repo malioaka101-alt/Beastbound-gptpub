@@ -1,11 +1,8 @@
 'use strict';
 // Isolated prospective XV. Real deterministic founder, real owned
 // rations and native elapsed time; no production registration or migration.
-const A=require('node:assert/strict'),Fs=require('node:fs'),Crypto=require('node:crypto'),Module=require('node:module');
-const op=require.resolve('../rules/congenital-origins'),src=Fs.readFileSync(op,'utf8'),anchor='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);';
-A.equal(src.split(anchor).length,2);
-const m=new Module(op,module);m.filename=op;m.paths=module.paths;require.cache[op]=m;
-m._compile(src.replace(anchor,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]);'),op);m.loaded=true;
+const A=require('node:assert/strict'),Crypto=require('node:crypto');
+require('./helpers/constitutional-catalogue').admitForAssessment(15);
 const O=require('../rules/congenital-origins'),G=require('../rules/grouped-potential'),P=require('../rules/congenital-phenotype'),N=require('../scripts/new-campaign'),
  T=require('../rules/hollow-scale-membrane'),Work=require('../rules/candidate-metabolic-work'),Meal=require('../rules/candidate-meal-support'),
  U=require('../rules/unified'),Time=require('../rules/time-passage'),C=require('../rules/core'),Q=require('../rules/typed-quantity');

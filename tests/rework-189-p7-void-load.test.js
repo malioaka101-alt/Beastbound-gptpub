@@ -1,10 +1,7 @@
 'use strict';
 // Prospective XVIII; only this native regression admits the staged registry.
-const Fs=require('node:fs'),Module=require('node:module'),Crypto=require('node:crypto');
-const op=require.resolve('../rules/congenital-origins'),raw=Fs.readFileSync(op,'utf8'),marker='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);';
-if(raw.split(marker).length!==2)throw Error('Original finite production registry changed');
-const mod=new Module(op,module);mod.filename=op;mod.paths=module.paths;require.cache[op]=mod;
-mod._compile(raw.replace(marker,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]);'),op);mod.loaded=true;
+const Fs=require('node:fs'),Crypto=require('node:crypto');
+require('./helpers/constitutional-catalogue').admitForAssessment(18);
 // Actual original Riftglass exterior from fresh isolated actor, with
 // controlled competent mundane attributes; no earned-skill claim.
 const A=require('node:assert/strict'),N=require('../scripts/new-campaign'),D=require('../rules/disciplines'),

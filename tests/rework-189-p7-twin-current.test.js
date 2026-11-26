@@ -1,11 +1,8 @@
 'use strict';
 // Prospective XII only. Founder selected by immutable SHA256 draw before
 // training, with controlled mundane competence and fixture RNG.
-const A=require('node:assert/strict'),Fs=require('node:fs'),Module=require('node:module'),Crypto=require('node:crypto');
-const op=require.resolve('../rules/congenital-origins'),src=Fs.readFileSync(op,'utf8'),anchor='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);';
-A.equal(src.split(anchor).length,2);
-const m=new Module(op,module);m.filename=op;m.paths=module.paths;require.cache[op]=m;
-m._compile(src.replace(anchor,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8,9,10,11,12]);'),op);m.loaded=true;
+const A=require('node:assert/strict'),Crypto=require('node:crypto');
+require('./helpers/constitutional-catalogue').admitForAssessment(12);
 const N=require('../scripts/new-campaign'),P=require('../rules/congenital-phenotype'),D=require('../rules/disciplines'),
  C=require('../rules/core'),U=require('../rules/unified'),Early=require('../rules/meridian-early-capability'),R=require('../rules/tactical-meridian-reinforcement'),
  Twin=require('../rules/twin-current-maintenance'),Q=require('../rules/typed-quantity'),E=require('../engine'),Sustain=require('../rules/meridian-sustained-reinforcement');

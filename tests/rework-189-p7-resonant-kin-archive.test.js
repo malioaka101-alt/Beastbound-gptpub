@@ -2,11 +2,8 @@
 // Prospective XVI. Original biological founding and birth owners only;
 // controlled source page demonstrates recognition, not a live inheritance
 // or an invented learned method. Actual custody exercised separately.
-const A=require('node:assert/strict'),Fs=require('node:fs'),Crypto=require('node:crypto'),Module=require('node:module');
-const op=require.resolve('../rules/congenital-origins'),src=Fs.readFileSync(op,'utf8'),anchor='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);';
-A.equal(src.split(anchor).length,2);
-const m=new Module(op,module);m.filename=op;m.paths=module.paths;require.cache[op]=m;
-m._compile(src.replace(anchor,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]);'),op);m.loaded=true;
+const A=require('node:assert/strict'),Crypto=require('node:crypto');
+require('./helpers/constitutional-catalogue').admitForAssessment(16);
 const O=require('../rules/congenital-origins'),G=require('../rules/grouped-potential'),P=require('../rules/congenital-phenotype'),N=require('../scripts/new-campaign'),
  H=require('../world/origin-heredity'),Kin=require('../rules/resonant-kin-archive');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');

@@ -24,6 +24,8 @@ A.ok(selected>=850&&selected<=1150,'Broad deterministic distribution sanity chec
 A.ok(Object.values(counts).every(n=>n>=75&&n<=175),'All eight represented without per-template incidence draws');
 A.equal(S.assess(x(1),{...spec,compatibleBirthsPerGeneration:50000000}).scope,'isolated-mathematical-calibration-only');
 A.equal(S.assess(x(1),{...spec,compatibleBirthsPerGeneration:Number.MAX_SAFE_INTEGER}).scope,'isolated-mathematical-calibration-only');
-A.deepEqual(O.CATALOGUE_VERSIONS,[1,2,3,4,5,6,7,8]);A.equal(O.catalogue(8).length,24);
+// Supreme designs must remain outside all currently supported original versions.
+for(const v of O.CATALOGUE_VERSIONS){A.ok(O.geneticLoci(v).every(t=>!all.includes(t.id)));}
+A.equal(O.catalogue(8).length,24);A.equal(O.supportsCatalogue(19),false);
 A.deepEqual(O.RARITY,{none:998000,uncommon:1900,rare:95,singular:5});
 console.log('D20 isolated deterministic calibration PASS: '+JSON.stringify({sample:100000,denominator:100,selected,counts,noActualBirths:true,originalRegistryUnchanged:true}));

@@ -1,11 +1,7 @@
 'use strict';
 const crownFieldAssessment=process.argv.includes('--hollow-crown-field');
 const crownAssessment=crownFieldAssessment||process.argv.includes('--hollow-crown');
-if(crownAssessment){
- // Only this disposable process admits prospective IX. Production registry unchanged.
- const Fs=require('node:fs'),Module=require('node:module'),path=require.resolve('../rules/congenital-origins'),src=Fs.readFileSync(path,'utf8'),anchor='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);';
- require('node:assert/strict').equal(src.split(anchor).length,2);const m=new Module(path,module);m.filename=path;m.paths=module.paths;require.cache[path]=m;m._compile(src.replace(anchor,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8,9]);'),path);m.loaded=true;
-}
+if(crownAssessment)require('./helpers/constitutional-catalogue').admitForAssessment(9);
 // No synthetic Core, Circle, Mana, ranks or prior practice. Original independent
 // personal days, real shelter choice, original practice and rite owners only.
 // A long calendar is not a guarantee of attainment.

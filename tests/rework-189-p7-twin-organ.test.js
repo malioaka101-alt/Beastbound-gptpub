@@ -1,10 +1,7 @@
 'use strict';
 // Prospective XVII: source-born co-expression and isolated paid metabolic signal fixture. No production registration.
-const A=require('node:assert/strict'),Fs=require('node:fs'),Crypto=require('node:crypto'),Module=require('node:module');
-const op=require.resolve('../rules/congenital-origins'),src=Fs.readFileSync(op,'utf8'),anchor='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);';
-A.equal(src.split(anchor).length,2);
-const m=new Module(op,module);m.filename=op;m.paths=module.paths;require.cache[op]=m;
-m._compile(src.replace(anchor,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]);'),op);m.loaded=true;
+const A=require('node:assert/strict'),Crypto=require('node:crypto');
+require('./helpers/constitutional-catalogue').admitForAssessment(17);
 const O=require('../rules/congenital-origins'),G=require('../rules/grouped-potential'),P=require('../rules/congenital-phenotype'),N=require('../scripts/new-campaign'),
  H=require('../world/origin-heredity'),Twin=require('../rules/twin-organ-covenant');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');

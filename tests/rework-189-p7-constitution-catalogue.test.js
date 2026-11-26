@@ -7,15 +7,16 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
 const templates=O.catalogue(2),old=O.catalogue(1);
 A.equal(templates.length,24);A.equal(new Set(templates.map(t=>t.id)).size,24);
 A.equal(new Set(templates.map(t=>t.locus)).size,24);A.ok(templates.every(t=>t.anatomy&&t.constraint&&t.requiredCopies===1));
-A.equal(old.length,3);A.deepEqual(O.catalogue(3),templates);A.deepEqual(O.catalogue(4),templates);A.deepEqual(O.catalogue(5),templates);A.deepEqual(O.catalogue(6),templates);A.deepEqual(O.catalogue(7),templates);A.deepEqual(O.catalogue(8),templates);A.throws(()=>O.catalogue(9),/Unsupported/);
+A.equal(old.length,3);A.deepEqual(O.catalogue(3),templates);A.deepEqual(O.catalogue(4),templates);A.deepEqual(O.catalogue(5),templates);A.deepEqual(O.catalogue(6),templates);A.deepEqual(O.catalogue(7),templates);A.deepEqual(O.catalogue(8),templates);A.throws(()=>O.catalogue(O.CATALOGUE_VERSIONS.at(-1)+1),/Unsupported/);
 // All consumers share this exact finite registry. Historical versions
 // remain valid, and a new number is never accepted merely by comparison.
+// Explicit release expectation: extend this literal only with an actual accepted registration.
 A.deepEqual(O.CATALOGUE_VERSIONS,[1,2,3,4,5,6,7,8]);
-for(const version of [1,2,3,4,5,6,7,8])for(const minimum of [1,2,3,4,5,6,7,8]){
+for(const version of O.CATALOGUE_VERSIONS)for(const minimum of O.CATALOGUE_VERSIONS){
  A.equal(O.supportsCatalogue(version,minimum),version>=minimum);
  A.ok(P.rulesFor(version));
 }
-for(const version of [0,9,99,'7',null,1.5]){
+for(const version of [0,O.CATALOGUE_VERSIONS.at(-1)+1,99,'7',null,1.5]){
  A.equal(O.supportsCatalogue(version),false);
  A.throws(()=>O.catalogue(version),/Unsupported/);
  A.throws(()=>P.rulesFor(version),/Unsupported/);
@@ -26,6 +27,15 @@ A.deepEqual(Object.keys(P.rulesFor(7)).filter(k=>!P.rulesFor(6)[k]),['deep-basin
 A.equal(Object.keys(P.rulesFor(8)).length,14);
 A.deepEqual(Object.keys(P.rulesFor(8)).filter(k=>!P.rulesFor(7)[k]),['thousand-current-meridian']);
 for(const [id,rule] of Object.entries(P.rulesFor(7)))A.deepEqual(P.rulesFor(8)[id],rule);
+// A newly admitted version adds exactly its original calibration and never rewrites a previous version.
+const expectedAdditions=[['hollow-crown-core'],['quiet-horizon-soul'],['mirror-thread-anatomy'],['twin-current-identity'],['tidal-marrow'],['lantern-blood'],['hollow-scale-membrane'],['resonant-kin-archive'],['twin-organ-covenant','twin-organ-covenant-sensor'],['void-load-constitution']];
+for(const v of O.CATALOGUE_VERSIONS.filter(v=>v>=9)){
+ const previous=P.rulesFor(v-1),current=P.rulesFor(v);
+ A.deepEqual(Object.keys(current).filter(k=>!previous[k]),expectedAdditions[v-9]);
+ for(const [id,rule] of Object.entries(previous))A.deepEqual(current[id],rule);
+ A.equal(O.catalogue(v).length,24);A.equal(O.geneticLoci(v).length,v>=17?25:24);
+}
+A.equal(O.supportsCatalogue(19),false);A.throws(()=>P.rulesFor(19),/Unsupported/);
 const opts={seed:18973,slug:'p7_constitution_test',mode:'guided',age:24,path:'undecided',startLocation:'crossing'};
 const legacy=N.createIsolatedCandidate(opts).state,s=N.createIsolatedCandidate({...opts,constitutionCatalogueVersion:2}).state;
 A.equal(legacy.player.capabilityProfile.congenitalOrigin.source.catalogueVersion,1);

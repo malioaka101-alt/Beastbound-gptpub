@@ -1,10 +1,7 @@
 'use strict';
-// Isolated prospective X assessment only; the production registry stays VIII.
-const A=require('node:assert/strict'),Fs=require('node:fs'),Crypto=require('node:crypto'),Module=require('node:module');
-const path=require.resolve('../rules/congenital-origins'),src=Fs.readFileSync(path,'utf8'),anchor='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);';
-A.equal(src.split(anchor).length,2);
-const m=new Module(path,module);m.filename=path;m.paths=module.paths;require.cache[path]=m;
-m._compile(src.replace(anchor,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8,9,10]);'),path);m.loaded=true;
+// Isolated prospective X assessment only; uses the registered version if available.
+const A=require('node:assert/strict'),Crypto=require('node:crypto');
+require('./helpers/constitutional-catalogue').admitForAssessment(10);
 const O=require('../rules/congenital-origins'),G=require('../rules/grouped-potential'),P=require('../rules/congenital-phenotype'),
  N=require('../scripts/new-campaign'),C=require('../rules/core'),D=require('../rules/disciplines'),U=require('../rules/unified'),
  S=require('../rules/first-stage-senses'),Soul=require('../rules/soul-early-capability'),Ethics=require('../rules/soul-ethical-applications');

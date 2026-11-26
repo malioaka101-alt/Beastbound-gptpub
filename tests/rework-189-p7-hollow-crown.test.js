@@ -58,7 +58,7 @@ const forged=structuredClone(rows);forged[1].source.ambientAfter=1;forged[1].sea
 A.throws(()=>H.replay(w,forged),/conservation differs/);
 A.throws(()=>H.replay(w,[one,one]),/duplicate differs/);
 A.throws(()=>H.window(s,{...s.log.at(-1),details:{...d,availableAmbientMana:100}}),/witnessed finite/);
-A.equal(JSON.stringify(s),snapshot);A.equal(O.supportsCatalogue(9),false);A.equal(P.rulesFor(8)['hollow-crown-core'],undefined);
+A.equal(JSON.stringify(s),snapshot);A.equal(O.supportsCatalogue(O.CATALOGUE_VERSIONS.at(-1)+1),false);A.equal(P.rulesFor(8)['hollow-crown-core'],undefined);
 console.log('P7 staged Hollow-Crown actual topology proof and controlled finite shared direct-delivery conservation PASS');
 
  // Actual stock-side transaction owner on a cloned isolated world. Actor

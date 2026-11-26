@@ -1,9 +1,7 @@
 'use strict';
 // Test-only prospective IX registry; genuine deterministic founder.
-const A=require('node:assert/strict'),Fs=require('node:fs'),Crypto=require('node:crypto');
-const path=require.resolve('../rules/congenital-origins'),src=Fs.readFileSync(path,'utf8'),anchor='const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8]);';
-A.equal(src.split(anchor).length,2);const Module=require('node:module'),m=new Module(path,module);m.filename=path;m.paths=module.paths;require.cache[path]=m;
-m._compile(src.replace(anchor,'const CATALOGUE_VERSIONS=Object.freeze([1,2,3,4,5,6,7,8,9]);'),path);m.loaded=true;
+const A=require('node:assert/strict'),Crypto=require('node:crypto');
+require('./helpers/constitutional-catalogue').admitForAssessment(9);
 const N=require('../scripts/new-campaign'),D=require('../rules/disciplines'),P=require('../rules/arcane-early-capability'),H=require('../rules/arcane-hollow-crown'),U=require('../rules/unified'),C=require('../rules/core');
 const opts={seed:912433101,slug:'p7_hollow_crown_12143',mode:'guided',homeRegion:'morrowfen_basin',age:18,path:'undecided',startLocation:'crossing',constitutionCatalogueVersion:9};
 A.throws(()=>N.create(opts),/isolated development/);
