@@ -844,6 +844,8 @@ function applyChildProvision(w,id,row){
   a.childProvisionReceipts?.some(r=>r.childId===row.childId&&r.day===row.day))
   throw Error('Original child provision material plan is stale or invalid');
  validateAccount(a,id);
+ const expected=planChildProvision(w,id,{childId:row.childId,birthSeal:row.birthSeal,witnessHash:row.witnessHash,worldMinute:row.worldMinute});
+ if(JSON.stringify(expected)!==JSON.stringify(row))throw Error('Original provision must match verified acquisition and current decision');
  const old=structuredClone(a);
  try{
   a.rngState=row.rngAfter;
