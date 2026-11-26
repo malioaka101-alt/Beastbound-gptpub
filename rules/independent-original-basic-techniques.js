@@ -164,6 +164,7 @@ function practical(p,id,roll,penalty,rank=0,mode,guidance=0,properties,protocol,
  return {roll,modifier,dc,margin,degree:Core.degree(margin),success:margin>=0};
 }
 function verifyRow(s,p,row,owner,stage,mana,capacity,previousEnd,history){
+ if(s.mechanicsVersion===2&&p?.birthSource?.constitutionCatalogueVersion>=18&&require('./congenital-phenotype').voidLoad(p.mechanicalFoundation?.congenitalPhenotype))return false;
  const q=row?.source;
  if(!q||row.seal!==hash(q)||q.origin!==ORIGIN||q.actorId!==p.actorId||
   q.individualOriginHash!==p.originHash||q.system!=='arcane'||q.owner!==owner||
@@ -207,6 +208,7 @@ function verifyRow(s,p,row,owner,stage,mana,capacity,previousEnd,history){
 }
 function afterDaily(s,ctx){
  const p=ctx.actor,body=ctx.body,candidate=s.mechanicsVersion===2;
+ if(candidate&&p?.birthSource?.constitutionCatalogueVersion>=18&&require('./congenital-phenotype').voidLoad(p.mechanicalFoundation?.congenitalPhenotype))return null;
  if(ctx.dailyActivity.action!=='study'||ctx.dailyActivity.focus!=='arcane'||
   !ctx.life.interests.includes('arcane')||ctx.loc.biome!=='settlement'||
   ctx.condition.workAndOrdinaryPracticeBlocked||p.originalArcaneCore?.circles!==1||
