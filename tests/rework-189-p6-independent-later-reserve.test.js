@@ -1083,7 +1083,19 @@ test('First Circle technique study pays the original early Mana reserve and surv
      console.log('P6 generated wildlife independent Arcane action, request, closure and replay PASS: '+JSON.stringify({mode,moving,approach,accepted,spent,elapsed:'8000000'}));
     }
    }
-   const args=witness(),result=Field.step(state,args);
+   const args=witness();
+   // An ordinary opening did not establish an ambient Crown interface.
+   // A later witness must not inject one before original choice or costs.
+   const unsolicited=structuredClone(state);
+   unsolicited.log[args.witnessIndex].details.opportunities[0].hollowCrown={
+    mode:'draw',windowSeal:'f'.repeat(64),actualInterfaceResponse:phrase,
+    actualSafeWithdrawal:phrase,noAmbientStorage:true};
+   const untouched=JSON.stringify(unsolicited);
+   A.throws(()=>Field.step(unsolicited,args),/ambient interface differs from the witnessed opening/);
+   A.equal(JSON.stringify(unsolicited),untouched);
+   // The existing committed ordinary field continues using its own
+   // original terms; no second preflight or additional decision roll.
+   const result=Field.step(state,args);
    A.equal(result.observedContacts.length,2);A.equal(result.observedContacts[0].accepted,true);A.equal(result.observedContacts[0].hit,true);
    A.equal(result.observedContacts[1].accepted,false);
    const receipts=state.battle.rows[0].source.result.contacts;
