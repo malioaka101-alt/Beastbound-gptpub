@@ -21,6 +21,83 @@ const s=N.createIsolatedCandidate(opts).state,origin=s.player.capabilityProfile.
 A.equal(origin.latentVariant.templateId,'thousand-current-meridian');
 A.equal(phen.loci.find(x=>x.templateId==='thousand-current-meridian').expression,'expressed');
 A.equal(s.player.meridian.stage,0);A.equal(s.player.meridian.gates.length,0);A.equal(s.player.qi,14);A.equal(s.player.maxQi,14);
+
+// Genuine source-derived independent adult founder. Select a rare test
+// identity by a bounded deterministic hash search, not by editing the
+// individual's genotype, physique, potential, ranks or actor RNG.
+// This is a disposable founding fixture, not a natural population history,
+// a full autonomous cultivation trajectory or a witnessed biological birth.
+{
+ const O=require('../rules/congenital-origins'),G=require('../rules/grouped-potential'),
+  H=require('../world/origin-heredity'),People=require('../world/emergent-people'),
+  Atlas=require('../world/atlas'),Mechanics=require('../world/person-mechanical-foundations'),
+  IC=require('../rules/independent-meridian-circulation'),Sea=require('../rules/meridian-shared-original-sea');
+ const candidate=structuredClone(s),w=candidate.table.realm,ledger=People.ensure(w),
+  region=Atlas.regions.find(r=>People.siteFor(r.id)==='crossing'),day=Math.floor(candidate.world.minutes/1440);
+ Object.assign(w.ecosystems[region.id],{quality:75,pressure:15,water:75,forage:80});
+ Object.assign(w.countries[region.polity],{prosperity:75,stability:78});
+ const demand=People.sourceDemand(w,region),probe=People._debug.make(w,structuredClone(ledger),day,demand);
+ const initialCounter=ledger.counter,seed=w.worldSeed;let selection=null;
+ for(let i=initialCounter+1;i<=initialCounter+2000000;i++){
+  const pid='person_'+i,identity={seed,actorId:'emergent:'+pid,originHash:hash({...probe.birthSource,id:pid})};
+  if(O.rarity(identity)!=='rare')continue;
+  const grouped=G.founder(identity),pattern=O.founder(identity,grouped,8);
+  if(pattern.latentVariant?.templateId!=='thousand-current-meridian')continue;
+  const phenotype=P.founder(identity,grouped,pattern,8);
+  if(phenotype.loci.find(x=>x.templateId==='thousand-current-meridian').expression==='expressed'){
+   selection={counter:i,identity,grouped,pattern,phenotype};break;
+  }
+ }
+ A.ok(selection,'Bounded independent rare test identity selection');
+ ledger.counter=selection.counter-1;
+ const person=People._debug.make(w,ledger,day,demand),foundation=person.mechanicalFoundation;
+ A.equal(person.actorId,selection.identity.actorId);A.equal(person.originHash,selection.identity.originHash);
+ A.equal(People.verify(w,person),true);A.equal(Mechanics.verify(w,person),true);
+ A.deepEqual(foundation.grouped,selection.grouped);A.deepEqual(foundation.congenitalOrigin,selection.pattern);
+ A.deepEqual(P.actorProfile(candidate,person.actorId),selection.phenotype);
+ A.equal(Sea.deepBasinActor(candidate,person.actorId),false);
+ A.deepEqual(person.practicedDisciplines,[]);A.deepEqual(person.knownTechniques,[]);
+ A.equal(person.originalMeridianGates,undefined);A.equal(person.originalMeridianSea,undefined);
+ A.equal(person.originalMeridianWeb,undefined);A.equal(person.originalMeridianAdvanced,undefined);
+ const d={application:T.MAP,pressure:1,branchDemands:[{branch:'lower',pressure:1}],
+  noNewGateOrReserve:true,noExternalEffect:true,actualLocalThermalObservation:'Observed ordinary local thermal conditions without claiming an earned passage.',
+  actualBranchMappingObservation:'Observed bodily awareness without any earned branch mapping or opened Gate.'};
+ A.equal(IC.anatomy(person,d,candidate.world.minutes,'gates'),null);
+ A.equal(IC.anatomy(person,d,candidate.world.minutes,'gates',true),null);
+ const bad=structuredClone(candidate),forged=bad.table.realm.emergentPeople.people[person.id];
+ forged.mechanicalFoundation.congenitalPhenotype.loci.find(x=>x.templateId==='thousand-current-meridian').expression='dormant';
+ A.equal(People.verify(bad.table.realm,forged),false);
+ A.throws(()=>P.actorProfile(bad,person.actorId),/Original congenital actor foundation required/);
+ // Controlled biological input with two actual source-derived carrier
+ // founders. The bio fixture is not an assertion of kinship in either world.
+ const cp=s.player.capabilityProfile,bio=(id,originSourceHash)=>({id,originSourceHash,
+  physical:Object.fromEntries(H.PHYSICAL.map(k=>[k,50])),systemAptitude:Object.fromEntries(H.SYSTEMS.map(k=>[k,50])),
+  bloodline:{id:'controlled-thousand-current-lineage',strength:50,expression:'dormant'}});
+ const parents=[bio(id,origin.source.individualOriginHash),bio(person.actorId,person.originHash)].sort((a,b)=>a.id.localeCompare(b.id)),
+  groupedParents=[{id,profile:cp.grouped},{id:person.actorId,profile:foundation.grouped}],
+  constitutionalParents=[{id,record:origin},{id:person.actorId,record:foundation.congenitalOrigin}];
+ const counts={expressed:0,dormant:0,ordinary:0},copies=[0,0,0];
+ for(let i=0;i<80;i++){
+  const childId='thousand_current_controlled_child_'+i,source={origin:'recorded-human-birth-v1',childId,
+   parentIds:parents.map(x=>x.id),sourceHashes:parents.map(x=>x.originSourceHash),
+   birthWitnessHash:H.hash({childId,day:100}),constitutionCatalogueVersion:8},
+   args={seed,source,parents,groupedParents,constitutionalParents},result=H.groupedHumanBirth(args),
+   locus=result.congenitalOrigin.loci[origin.latentVariant.locus],
+   expression=result.congenitalPhenotype.loci.find(x=>x.templateId==='thousand-current-meridian');
+  copies[locus.copies.filter(x=>x!=='ordinary').length]++;
+  A.equal(expression.geneticEligibility,locus.eligibility);
+  A.ok(['ordinary','dormant','expressed'].includes(expression.expression));counts[expression.expression]++;
+  A.equal(result.congenitalOrigin.abilities,undefined);
+  if(i===0){
+   A.deepEqual(H.groupedHumanBirth(args),result);
+   const forged=structuredClone(constitutionalParents);forged[1].record.incidence='forged';
+   A.throws(()=>H.groupedHumanBirth({...args,constitutionalParents:forged}),/Unverified constitutional founder/);
+  }
+ }
+ A.ok(counts.expressed>0&&counts.dormant>0&&counts.ordinary>0);A.ok(copies.every(n=>n>0));
+ console.log('Prospective VIII source-derived independent adult founder and controlled biparental expression PASS '+JSON.stringify({actor:person.actorId,counts,copies}));
+}
+
 const obs='Actual tissue-supported paired return branch, bounded local pressure, separate concurrent returns and measured local thermal support are observed.';
 function witness(application,branchDemands,extra={}){
  C.event(s,'story',obs,{origin:PC.WITNESS,actorId:id,location:s.world.location,application,branchDemands,
