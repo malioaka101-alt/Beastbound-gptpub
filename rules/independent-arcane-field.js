@@ -10,22 +10,23 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
  person=(s,id)=>s.table?.realm?.emergentPeople?.people?.[id.slice(9)],
  history=(p,owner)=>owner==='early'?p.originalEarlyDisciplinePreparation?.arcane?.manaRests||[]:Mana.ledger(p,owner)?.sessions||[],
  energy=(v)=>({currentMana:v.mana,capacity:v.capacity}),
- choice=(p,w,behavior,before,fatigue=p.fatigue)=>({origin:'original-independent-field-spark-choice-v2',window:w,
+ choice=(p,w,behavior,before,fatigue=p.fatigue)=>({origin:w.profile.techniqueId==='arcane_ward'?'original-independent-field-ward-choice-v2':'original-independent-field-spark-choice-v2',window:w,
   individualOriginHash:p.originHash,personality:p.personality,fatigue,opponentBehaviorHash:hash(behavior),
   ...require('./combat-agency').individualStrikeChoice({personality:p.personality,fatigue,predatoryThreat:behavior.style==='predatory',rngBefore:before})});
 function terms(p,a,mana,stamina){
  const prepared=a.preparedVariation===undefined?null:{mode:a.preparedVariation,stamina,...(a.preparedVariation==='composed'?{source:a.source}:{})};
- return Study.castTerms(Study.rows(p),'arcane_spark',a.source,a.minute,a.stage,mana,true,prepared);
+ return Study.castTerms(Study.rows(p),a.techniqueId,a.source,a.minute,a.stage,mana,true,prepared);
 }
 function termsMatch(p,a,mana,stamina){
  const t=terms(p,a,mana,stamina);
- return !!t&&a.manaCost===t.manaCost&&a.damage===t.damage&&a.offM===t.offM&&a.castingDC===t.castingDC&&
-  a.nonlethal===true&&a.variationMode===t.variationMode&&a.preparedVariation===t.preparedVariation&&eq(a.composition,t.composition)&&
+ return !!t&&a.manaCost===t.manaCost&&a.castingDC===t.castingDC&&
+  (a.techniqueId==='arcane_ward'?a.wardSteps===3&&a.wardMagnitude===0&&t.wardSteps===3&&t.wardMagnitude===0&&a.preparedVariation===undefined:
+   a.techniqueId==='arcane_spark'&&a.damage===t.damage&&a.offM===t.offM&&a.nonlethal===true)&&a.variationMode===t.variationMode&&a.preparedVariation===t.preparedVariation&&eq(a.composition,t.composition)&&
   (a.extraStamina||0)===(t.extraStamina||0)&&a.modifier===Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+
    2*require('./independent-candidate-skills').at(p,'arcane',a.minute).rank+(t.modifierDelta||0);
 }
-function candidateContactProfile(s,actorId,mode,learnedSource,hollowCrown){
- if(s.mechanicsVersion!==2||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
+function candidateContactProfile(s,actorId,mode,learnedSource,hollowCrown,techniqueId='arcane_spark'){
+ if(s.mechanicsVersion!==2||!['arcane_spark','arcane_ward'].includes(techniqueId)||techniqueId==='arcane_ward'&&mode!==undefined||typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Actual candidate independent Arcane human required');
  const p=person(s,actorId),combatantId='npc_'+actorId.slice(9),b=s.table.combatants[combatantId],
   minute=s.world.minutes,site=s.world.location;
@@ -38,12 +39,12 @@ function candidateContactProfile(s,actorId,mode,learnedSource,hollowCrown){
   !require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-mana').allowed||
   !require('./independent-candidate-skills').verifySources(s,p))throw Error('Original Arcane history, conduit and presence required');
  const potential=hollowCrown===undefined?0:require('./arcane-hollow-crown').npcApplicationAccess(s,p,{stage:v.stage,minute,site,d:hollowCrown}).potential;
- const selected=Study.selectCastTerms(Study.rows(p),'arcane_spark',minute,v.stage,v.mana+potential,true,
+ const selected=Study.selectCastTerms(Study.rows(p),techniqueId,minute,v.stage,v.mana+potential,true,
   mode===undefined?null:{mode,stamina:b.stamina,...(mode==='composed'&&learnedSource!==undefined?{source:learnedSource}:{})});
- if(!selected)throw Error('Actual learned independent Spark and available Mana required');
+ if(!selected||learnedSource!==undefined&&selected.source!==learnedSource)throw Error('Actual learned independent Arcane form and available Mana required');
  const learned=Study.rows(p).find(x=>x.seal===selected.source);
  return {actorId,combatantId,site,minute,shiftHash:shift.hash,originalShift:clone(shift),originalEntrySeal:b.npcOrigin.seal,
-  individualOriginHash:p.originHash,techniqueId:'arcane_spark',learnedAtMinute:learned.source.endMinute,
+  individualOriginHash:p.originHash,techniqueId,learnedAtMinute:learned.source.endMinute,
   owner:v.owner,stage:v.stage,...selected,...(hollowCrown===undefined?{}:{hollowCrown:clone(hollowCrown)}),modifier:Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)+
    2*require('./independent-candidate-skills').at(p,'arcane',minute).rank+(selected.modifierDelta||0),
   privateToGM:true,requiresActualTacticalCommit:true,combatReady:false};
@@ -72,6 +73,7 @@ function verifyGroupOpeningProfile(s,p,a,snapshot,minute,site){
  try{
   const r=history(p,a.owner),learned=Study.rows(p).find(x=>x.seal===a.source);
   let potential=0;
+  if(a.techniqueId==='arcane_ward'&&snapshot.body.ward?.steps>0)return false;
   if(a.hollowCrown!==undefined){
    const H=require('./arcane-hollow-crown'),prefix=H.stockPrefix(s,snapshot.ambientStockCursor,minute),
     at={...prefix,world:{...prefix.world,minutes:minute,location:site}};
@@ -104,13 +106,15 @@ function prepareContact(s,w,op,snapshot,wild){
   account.history.length>=(v.owner==='higher'?960:480)||account.lastEnd>a.minute||
   !require('./independent-candidate-skills').timeline(p).available(w.interval.start.minute,w.interval.end.minute+1))
   throw Error('Actual available independent Arcane contact required');
+ const ward=a.techniqueId==='arcane_ward';
+ if(ward&&(wild||body.ward?.steps>0||w.wardFormedAt===undefined))throw Error('Actual available independent defensive Ward opportunity required');
  const ambient=op.hollowCrown===undefined?null:{a,w,d:clone(op.hollowCrown),before:v.mana};
  if(ambient)require('./arcane-hollow-crown').npcApplicationFunding(s,p,{...ambient,cost:a.manaCost});
  const previous=account.history.at(-1)?.source;
  if(previous?.independentField===true&&Clock.comparePoints(previous.decision.source.window.interval.end,w.interval.start)>0)
   throw Error('Overlapping original independent Mana commitment');
  const decision=choice(p,w,behavior,p.rngState),sta=decision.accepted?(a.extraStamina||0)+(w.approach?1:0):0;
- const source={origin:Mana.ORIGIN,purpose:Mana.SPARK,independentField:true,...(wild?{wildlifeContact:true}:{}),owner:a.owner,stage:a.stage,actorId:a.actorId,
+ const source={origin:Mana.ORIGIN,purpose:ward?Mana.WARD:Mana.SPARK,independentField:true,...(wild?{wildlifeContact:true}:{}),owner:a.owner,stage:a.stage,actorId:a.actorId,
   identityOriginHash:p.originHash,minute:a.minute,endMinute:a.minute,...(a.owner==='early'?{completedMinute:a.minute}:{}),
   combatSeal:a.originalEntrySeal,learnedSource:a.source,decision:{source:decision,seal:hash(decision)},behavior,
   manaBefore:v.mana,capacity:v.capacity,energyBefore:energy(v),actorBefore:clone(body),targetAtCommit:clone(target),
@@ -129,15 +133,25 @@ function preflightAmbient(s,t,pending){
  const H=require('./arcane-hollow-crown'),debit=H.npcApplicationFunding(s,t.p,{...t.ambient,cost:t.a.manaCost,pending}).debit;
  t.source.hollowCrownPreflight={cursor:H.stockCursor(s),debit};return debit;
 }
+function actualWardCheck(s,p,a,body,context,support){
+ return C.check(s,{modifier:a.modifier+support.bonus,dc:a.castingDC,label:'Independent First-Circle Ward',
+  independentRngOwner:p,privateDisplay:true,...(context===null?{}:{difficultyContext:context})});
+}
 function groupCheck(s,t,pending=[]){
  const {source,body,target,window,a}=t;
  source.checkActorBefore=clone(body);source.checkTargetBefore=clone(target);
- const accepted=source.decision.source.accepted,interrupted=accepted&&(body.status!=='ok'||target.status!=='ok');
+ const ward=a.techniqueId==='arcane_ward',accepted=source.decision.source.accepted,interrupted=accepted&&(body.status!=='ok'||target.status!=='ok');
  if(interrupted)source.interruptedBeforeContact=true;
- source.attackPrepared=accepted&&!interrupted?Combat.candidateSparkContact(s,{actorId:a.actorId,targetId:window.targetId,
+ source.attackPrepared=!ward&&accepted&&!interrupted?Combat.candidateSparkContact(s,{actorId:a.actorId,targetId:window.targetId,
   profile:a,...(source.difficultyContext===null?{}:{difficultyContext:source.difficultyContext})}):null;
+ if(ward){
+  const support=require('./independent-original-cross-coherence').support(t.p,a.minute);
+  source.wardCheck=accepted&&!interrupted?actualWardCheck(s,t.p,a,body,source.difficultyContext,support):null;
+  if(support.bonus)source.wardSupport=support;
+ }
  source.rngAfter=t.p.rngState;
- source.amount=accepted?(interrupted?a.manaCost:source.attackPrepared.fizzle?source.attackPrepared.manaSpent:a.manaCost):0;
+ source.amount=accepted?(interrupted?a.manaCost:ward?require('./arcane-ward').applyCast(clone(body),source.wardCheck,a.manaCost).manaSpent:
+  source.attackPrepared.fizzle?source.attackPrepared.manaSpent:a.manaCost):0;
  if(accepted&&t.ambient){
   source.hollowCrownFunding=require('./arcane-hollow-crown').npcApplicationFunding(s,t.p,{...t.ambient,cost:source.amount,pending});
  }
@@ -147,7 +161,11 @@ function finishGroupContact(s,t){
  const {source,p,account,target}=t;
  source.targetBefore=clone(target);source.worldRngBefore=s.rngState;
  source.attack=source.attackPrepared?Combat.applyCandidateSparkContact(s,source.attackPrepared,t.a):null;
- source.worldRngAfter=s.rngState;source.actorAfterStamina=source.actorBefore.stamina-source.staminaSpent;
+ if(t.a.techniqueId==='arcane_ward'){
+  const before=clone(t.body),effect=source.wardCheck?require('./tactical-ward').formTimed(t.body,source.wardCheck,t.a.manaCost,t.window.wardFormedAt):null;
+  source.wardEffect={before,after:clone(t.body),effect,cast:source.wardCheck?.success===true,noTransferToOtherBody:true};
+ }
+ source.worldRngAfter=s.rngState;source.actorAfterStamina=t.a.techniqueId==='arcane_ward'?t.body.stamina:source.actorBefore.stamina-source.staminaSpent;
  source.targetAfter=clone(target);
  const receipt={source,seal:hash(source)};Mana.appendTechnique(p,account,receipt);return receipt;
 }
@@ -195,8 +213,8 @@ function verifyArchivedWild(s,f,r){
 function replayGroupContact(s,p,row,owner,balance,priorEnd){
  try{
   const q=row.source,w=q.decision.source.window,a=w.profile,Field=require('./tactical-independent-field'),wild=q.wildlifeContact===true,link=wild?linkedWild(s,row):Field.linkedContact(s,row),
-   body=s.table.combatants['npc_'+p.id],r=history(p,owner),index=r.findIndex(x=>x.seal===row.seal);
-  if(!link||index<0||row.seal!==hash(q)||q.origin!==Mana.ORIGIN||q.purpose!==Mana.SPARK||q.independentField!==true||
+   body=s.table.combatants['npc_'+p.id],r=history(p,owner),index=r.findIndex(x=>x.seal===row.seal),ward=a.techniqueId==='arcane_ward';
+  if(!link||index<0||row.seal!==hash(q)||q.origin!==Mana.ORIGIN||q.purpose!==(ward?Mana.WARD:Mana.SPARK)||q.independentField!==true||ward&&wild||
    q.owner!==owner||q.stage!==a.stage||q.actorId!==p.actorId||q.identityOriginHash!==p.originHash||
    a.actorId!==p.actorId||a.individualOriginHash!==p.originHash||a.owner!==owner||q.combatSeal!==body.npcOrigin?.seal||
    q.combatSeal!==a.originalEntrySeal||q.learnedSource!==a.source||q.minute!==a.minute||q.endMinute!==q.minute||
@@ -232,16 +250,26 @@ function replayGroupContact(s,p,row,owner,balance,priorEnd){
   const accepted=q.decision.source.accepted,sta=accepted?(a.extraStamina||0)+(w.approach?1:0):0,
    interrupted=accepted&&(q.checkActorBefore.status!=='ok'||q.checkTargetBefore.status!=='ok');
   if(w.approach?(!wild||q.actorBefore.wounds.some(n=>n>0)||q.actorBefore.stamina<1+(a.extraStamina||0)||!eq(q.actorCentreAfter,accepted?w.contactCentre:w.actorCentre)||!eq(link.result.contactAt,w.approach.contactAt)):q.actorCentreAfter!==undefined)return null;
-  if(q.staminaSpent!==sta||q.actorAfterStamina!==q.actorBefore.stamina-sta||
+  if(q.staminaSpent!==sta||(!ward&&q.actorAfterStamina!==q.actorBefore.stamina-sta)||
    (interrupted?q.interruptedBeforeContact!==true:q.interruptedBeforeContact!==undefined)||!int(q.worldRngBefore,1,0xffffffff))return null;
   const copy={actorId:p.actorId,rngState:q.decision.source.rngAfter},
    scratch={mechanicsVersion:2,world:{minutes:a.minute,location:a.site},log:[],rngState:q.worldRngBefore,player:{},
     battle:wild?{mode:'tactical-v2',enemyId:w.targetId,beastId:link.f.beastId,tacticalActions:{initial:link.f.tacticalActions.initial},tacticalOpening:link.f.tacticalOpening}:{mode:'tactical-independent-v2',tacticalOpening:link.f.tacticalOpening},
     table:{realm:{emergentPeople:{people:{[p.id]:copy}}},combatants:{[a.combatantId]:clone(q.checkActorBefore),[w.targetId]:clone(q.checkTargetBefore)}}};
-  const prepared=accepted&&!interrupted?Combat.candidateSparkContact(scratch,{actorId:p.actorId,targetId:w.targetId,profile:a,
+  const prepared=!ward&&accepted&&!interrupted?Combat.candidateSparkContact(scratch,{actorId:p.actorId,targetId:w.targetId,profile:a,
    ...(q.difficultyContext===null?{}:{difficultyContext:q.difficultyContext})}):null;
   if(!eq(prepared,q.attackPrepared))return null;
-  const amount=accepted?(interrupted?a.manaCost:prepared.fizzle?prepared.manaSpent:a.manaCost):0;
+  let wardCheck=null,wardEffect=null;
+  if(ward){
+   const support=require('./independent-original-cross-coherence').support(p,a.minute);
+   if(!eq(q.wardSupport,support.bonus?support:undefined)||q.actorBefore.ward?.steps>0)return null;
+   wardCheck=accepted&&!interrupted?actualWardCheck(scratch,copy,a,q.checkActorBefore,q.difficultyContext,support):null;
+   if(!eq(wardCheck,q.wardCheck))return null;
+   const before=clone(q.checkActorBefore),after=clone(before),effect=wardCheck?require('./tactical-ward').formTimed(after,wardCheck,a.manaCost,w.wardFormedAt):null;
+   wardEffect={before,after,effect,cast:wardCheck?.success===true,noTransferToOtherBody:true};
+   if(!eq(q.wardEffect,wardEffect)||q.actorAfterStamina!==after.stamina)return null;
+  }else if(q.wardCheck!==undefined||q.wardEffect!==undefined||q.wardSupport!==undefined)return null;
+  const amount=accepted?(interrupted?a.manaCost:ward?wardEffect.effect.manaSpent:prepared.fizzle?prepared.manaSpent:a.manaCost):0;
   let personal=amount;
   if(op.hollowCrown!==undefined){
    const H=require('./arcane-hollow-crown'),args={a,w,d:op.hollowCrown,before:balance.currentMana},pre=q.hollowCrownPreflight;

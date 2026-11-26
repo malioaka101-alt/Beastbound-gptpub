@@ -17,7 +17,7 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
  actor=(s,aid)=>s.table?.realm?.emergentPeople?.people?.[aid.slice(9)],
  qi=()=>require('./independent-original-qi-strike');
 const arcane=()=>require('./independent-arcane-field'),
- adapter=x=>x?.profile?.techniqueId==='arcane_spark'?arcane():qi();
+ isArcane=x=>['arcane_spark','arcane_ward'].includes(x?.profile?.techniqueId),adapter=x=>isArcane(x)?arcane():qi();
 const owners={gates:'originalMeridianGates',sea:'originalMeridianSea',web:'originalMeridianWeb',advanced:'originalMeridianAdvanced'};
 function bodies(s,f=s.battle){return Object.fromEntries(f.tacticalOpening.source.participants.map(x=>[x.combatantId,clone(Combat.get(s,x.combatantId))]));}
 function point(v){const x=n(v?.x,'distance'),y=n(v?.y,'distance');if(x>45000n||y>45000n)throw Error('Participant outside witnessed local field');return {x,y};}
@@ -57,6 +57,7 @@ function window(f,event,index,profile,op){
   openingSeal:f.tacticalOpening.seal,witnessHash:hash(event),index,actorCentre:a.centre,actorExtent:a.extent,
   targetCentre:b.centre,targetExtent:b.extent,geometry:lane(entries,a,b),contactAt:op.contactAt,
   interval:Clock.window(o.started,o.carry,d.elapsed,Q.add(d.elapsed,STEP)),profile,
+  ...(profile.techniqueId==='arcane_ward'?{wardFormedAt:Q.add(d.elapsed,op.contactAt)}:{}),
   privateToGM:true,noForcedAllyOrPlayerRole:true};
 }
 function opening(s,f,historical=false){
@@ -99,14 +100,39 @@ function eventLaw(f,event,index,elapsed,bodyMap,intent){
    d.noFutureSafetyGuarantee!==true)throw Error('Actual observed cessation, not presumed surrender, required');
   return [];
  }
- if(intent!=='observe_independent'||!Array.isArray(d.opportunities)||!d.opportunities.length||
+ if(intent!=='observe_independent'||d.wardReleases!==undefined||!Array.isArray(d.opportunities)||!d.opportunities.length||
   d.opportunities.length>o.participants.length||new Set(d.opportunities.map(x=>x.actorId)).size!==d.opportunities.length||
   d.stationaryUnobstructedLocalInterfaces!==true)throw Error('Actual independent contact opportunities required');
+ // A protective formation must actually precede the threatening contact.
+ // Same-time or earlier incoming contact cannot be retroactively blocked.
+ for(const op of d.opportunities){
+  const x=o.participants.find(x=>x.actorId===op.actorId);
+  if(x?.profile.techniqueId!=='arcane_ward')continue;
+  const incoming=d.opportunities.find(q=>q.actorId===op.targetActorId&&q.targetActorId===op.actorId),
+   threat=o.participants.find(x=>x.actorId===op.targetActorId);
+  if(!incoming||!threat||threat.profile.techniqueId==='arcane_ward'||op.contactAt?.value!=='1000000'||incoming.contactAt?.value!=='2000000'||
+   d.opportunities.some(q=>q.targetActorId===op.actorId&&q.contactAt?.value!=='2000000')||
+   !prose(op.actualProtectiveFormationObservation)||op.noTransferToOtherBody!==true)
+   throw Error('Actual earlier independent protective Ward and later incoming contact required');
+ }
  return d.opportunities;
+}
+function expireWards(bodyMap,elapsed){
+ for(const c of Object.values(bodyMap))if(c.candidateWardExpiresAt!==undefined)require('./tactical-ward').expireAt(c,elapsed);
+}
+function releaseWards(bodyMap,o,event,elapsed){
+ expireWards(bodyMap,elapsed);
+ const active=o.participants.filter(x=>bodyMap[x.combatantId].candidateWardExpiresAt!==undefined);
+ const offered=event.details.wardReleases;
+ if(!active.length){if(offered!==undefined)throw Error('No actual active independent Ward to release');return;}
+ if(!Array.isArray(offered)||offered.length!==active.length||new Set(offered.map(x=>x.actorId)).size!==offered.length||
+  active.some(x=>!offered.some(q=>q.actorId===x.actorId&&q.noCompelledRelease===true&&prose(q.actualVoluntaryReleaseObservation))))
+  throw Error('Actual independently observed Ward release or expiry required before local closure');
+ for(const x of active)require('./tactical-ward').clear(bodyMap[x.combatantId]);
 }
 function participantReceipt(s,x,receipt){
  const p=actor(s,x.actorId);
- if(x.profile.techniqueId==='arcane_spark')return arcane().hasReceipt(p,receipt);
+ if(isArcane(x))return arcane().hasReceipt(p,receipt);
  const owner=p?.[owners[receipt.source.owner]];
  return !!owner&&(owner.rests||[]).some(r=>eq(r,receipt));
 }
@@ -132,7 +158,7 @@ function verifyRows(s,f,historical=false){
    const {op,x}=expected[j],rec=receipts[j],q=rec?.source,w=q?.decision?.source?.window,
     target=o.participants.find(v=>v.actorId===op.targetActorId),a=x&&personal[x.actorId];
    if(!x||!target||!a||!sealed(rec)||q.actorId!==x.actorId||q.decision.source.rngBefore!==a.rng||
-    q.owner!==x.snapshot.owner||(x.profile.techniqueId==='arcane_spark'&&!eq(w.profile,x.profile))||!eq(w,window(f,z.witness,i+1,w.profile,op))||
+    q.owner!==x.snapshot.owner||(isArcane(x)&&!eq(w.profile,x.profile))||!eq(w,window(f,z.witness,i+1,w.profile,op))||
     !eq(q.actorBefore,map[x.combatantId])||!eq(q.targetAtCommit,map[target.combatantId])||
     !participantReceipt(s,x,rec)||!adapter(x).replayGroupContact(s,actor(s,x.actorId),rec,x.snapshot.owner,a.energy,a.end))
     throw Error('Unverified independent personal decision, cost or contact');
@@ -141,6 +167,7 @@ function verifyRows(s,f,historical=false){
   for(const t of commits){const {q,x}=t;map[x.combatantId].stamina-=q.staminaSpent;}
   for(const at of ['1000000','2000000']){
    const batch=commits.filter(t=>t.w.contactAt.value===at);
+   if(ops.length)expireWards(map,Q.add(elapsed,Q.make('elapsed',at)));
    // The entire same-time set sees the same pre-impact bodies.
    for(const {q,x,target} of batch)
     if(!eq(q.checkActorBefore,map[x.combatantId])||!eq(q.checkTargetBefore,map[target.combatantId]))
@@ -148,12 +175,17 @@ function verifyRows(s,f,historical=false){
    for(const {q,w,x,target,a,rec} of batch){
     if(!eq(q.targetBefore,map[target.combatantId])||q.worldRngBefore!==worldRng)
      throw Error('Unverified actual independent effect order');
+    if(x.profile.techniqueId==='arcane_ward'){
+     if(!eq(q.wardEffect.before,map[x.combatantId]))throw Error('Original independent Ward body before formation differs');
+     map[x.combatantId]=clone(q.wardEffect.after);
+    }
     map[target.combatantId]=clone(q.targetAfter);worldRng=q.worldRngAfter;
     a.rng=q.rngAfter;a.energy=clone(q.energyAfter);a.end=w.interval.end;a.count++;a.last=rec.seal;
    }
   }
   ended=z.intent==='end_independent';
   elapsed=Q.add(elapsed,ended?Q.make('elapsed','1000000'):STEP);
+  if(ended)releaseWards(map,o,z.witness,elapsed);else expireWards(map,elapsed);
   if(!eq(result.after,map)||result.rngAfter!==worldRng||!eq(result.elapsed,elapsed)||result.ended!==ended)
    throw Error('Independent encounter endpoint differs from original effects');
   used.add(z.witnessHash);previous=r.seal;
@@ -161,7 +193,7 @@ function verifyRows(s,f,historical=false){
  if(!historical){
   if(!eq(map,bodies(s,f))||s.rngState!==worldRng)throw Error('Current independent field bodies or RNG differ');
   for(const x of o.participants){const p=actor(s,x.actorId),a=personal[x.actorId];
-   if(x.profile.techniqueId==='arcane_spark'){
+   if(isArcane(x)){
     if(!arcane().sameParticipant(s,p,x,a))throw Error('Current independent personal Mana reserve differs');
    }else{
     const r=p[owners[x.snapshot.owner]];
@@ -180,10 +212,10 @@ function begin(s,{witnessIndex,...extra}={}){
  if(d?.origin!==ENTRY||!Array.isArray(d.participants)||d.participants.length<2||d.participants.length>4||
   new Set(d.participants.map(x=>x.actorId)).size!==d.participants.length)throw Error('Actual independent encounter participants required');
  const participants=d.participants.map(w=>{
-  if(w.techniqueId!==undefined&&!['arcane_spark','qi_strike'].includes(w.techniqueId)||
-   (w.preparedVariation!==undefined||w.hollowCrown!==undefined)&&w.techniqueId!=='arcane_spark')throw Error('Actual supported learned independent field technique required');
-  const owner=w.techniqueId==='arcane_spark'?arcane():qi(),
-   profile=owner.candidateContactProfile(trial,w.actorId,w.preparedVariation,w.learnedTechniqueSource,w.hollowCrown),
+  if(w.techniqueId!==undefined&&!['arcane_spark','arcane_ward','qi_strike'].includes(w.techniqueId)||
+   w.preparedVariation!==undefined&&w.techniqueId!=='arcane_spark'||w.hollowCrown!==undefined&&!['arcane_spark','arcane_ward'].includes(w.techniqueId))throw Error('Actual supported learned independent field technique required');
+  const owner=['arcane_spark','arcane_ward'].includes(w.techniqueId)?arcane():qi(),
+   profile=owner.candidateContactProfile(trial,w.actorId,w.preparedVariation,w.learnedTechniqueSource,w.hollowCrown,w.techniqueId),
    snapshot=owner.personalSnapshot(trial,w.actorId,profile);
   return {actorId:w.actorId,combatantId:profile.combatantId,centre:w.centre,extent:w.extent,profile,snapshot};
  });
@@ -220,8 +252,8 @@ function step(s,{intent,witnessIndex,...extra}={}){
  if(ops.length){
   const pending=ops.map(op=>{
    const x=o.participants.find(v=>v.actorId===op.actorId),owner=adapter(x);
-   const a=x?.profile.techniqueId==='arcane_spark'?x.profile:owner.candidateContactProfile(trial,op.actorId);
-   if(!x||!a||op.hollowCrown!==undefined&&a.techniqueId!=='arcane_spark')throw Error('Actual independent contact required');
+   const a=isArcane(x)?x.profile:owner.candidateContactProfile(trial,op.actorId);
+   if(!x||!a||op.hollowCrown!==undefined&&!isArcane(x))throw Error('Actual independent contact required');
    return owner.prepareGroupContact(trial,window(f,event,index,a,op),op,x.snapshot);
   }).sort((a,b)=>Number(n(a.window.contactAt,'elapsed')-n(b.window.contactAt,'elapsed'))||a.actorId.localeCompare(b.actorId));
   // Reserve the full original costs against one temporary chronological
@@ -232,13 +264,16 @@ function step(s,{intent,witnessIndex,...extra}={}){
   for(const t of pending)adapter({profile:t.window.profile}).commitPersonalCost(t);
   for(const at of ['1000000','2000000']){
    const batch=pending.filter(t=>t.window.contactAt.value===at);
+   expireWards(Object.fromEntries(o.participants.map(x=>[x.combatantId,Combat.get(trial,x.combatantId)])),Q.add(prior.elapsed,Q.make('elapsed',at)));
    for(const t of batch){adapter({profile:t.window.profile}).groupCheck(trial,t,actual);
     if(t.source.hollowCrownFunding)actual.push(t.source.hollowCrownFunding.debit);}
    for(const t of batch)contacts.push(adapter({profile:t.window.profile}).finishGroupContact(trial,t));
   }
  }
  const ended=intent==='end_independent',elapsed=Q.add(prior.elapsed,ended?Q.make('elapsed','1000000'):STEP),
-  result={before,after:bodies(trial),contacts,rngBefore,rngAfter:trial.rngState,elapsed,ended},
+  bodyMap=Object.fromEntries(o.participants.map(x=>[x.combatantId,Combat.get(trial,x.combatantId)]));
+ if(ended)releaseWards(bodyMap,o,event,elapsed);else expireWards(bodyMap,elapsed);
+ const result={before,after:bodies(trial),contacts,rngBefore,rngAfter:trial.rngState,elapsed,ended},
   source={origin:ROW,openingSeal:f.tacticalOpening.seal,index,previous:f.rows.at(-1)?.seal??f.tacticalOpening.seal,
    witness:event,witnessHash:hash(event),intent,result};
  f.rows.push(row(source));f.round++;
@@ -246,7 +281,7 @@ function step(s,{intent,witnessIndex,...extra}={}){
  const verified=verifyRows(trial,trial.battle),view={...publicView(trial,f,verified),observedContacts:contacts.map(x=>{
   const q=x.source;return {actorId:q.actorId,targetId:q.decision.source.window.targetId,at:q.decision.source.window.contactAt,
    accepted:q.decision.source.accepted,hit:q.attack?.hit??false,
-   ...(q.independentField===true?{techniqueId:'arcane_spark',...(q.attack?.fizzle?{fizzle:true}:{})}:{}),interrupted:q.interruptedBeforeContact===true,effect:q.attack?.wound?.result??null};
+   ...(q.independentField===true?{techniqueId:q.purpose==='arcane-ward-combat'?'arcane_ward':'arcane_spark',...(q.wardEffect?{wardFormed:q.wardEffect.cast}:{}),...(q.attack?.fizzle?{fizzle:true}:{})}:{}),interrupted:q.interruptedBeforeContact===true,effect:q.attack?.wound?.result??null};
  })};
  C.event(trial,'combat','The independent participants resolve their own committed actions.',view);
  if(ended){

@@ -15,6 +15,22 @@ function active(c,t){
   throw Error('A real active original Arcane Ward is required');
  return Q.validate(c.candidateWardExpiresAt);
 }
+// Shared original Ward effect and exact local expiry. Formation time is
+// supplied by the existing event owner, never a new clock or check.
+function formTimed(c,check,cost,formedAt,duration=ONE_MIN){
+ const at=Q.validate(formedAt);
+ if(formedAt.kind!=='elapsed'||typeof duration!=='bigint'||duration<=0n||c.status!=='ok'||c.ward?.steps>0)
+  throw Error('Actual available timed Arcane Ward required');
+ const effect=Ward.applyCast(c,check,cost);
+ if(check.success)c.candidateWardExpiresAt=Q.make('elapsed',at+duration);
+ return effect;
+}
+function expireAt(c,elapsed){
+ if(c.wardSource!=='arcane_ward'||c.candidateWardExpiresAt===undefined)return false;
+ if(c.candidateWardExpiresAt.kind!=='elapsed'||elapsed.kind!=='elapsed')throw Error('Original exact Ward expiry required');
+ if(c.ward?.steps===0||Q.validate(c.candidateWardExpiresAt)<=Q.validate(elapsed)){clear(c);return true;}
+ return false;
+}
 function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,ba,decision,recordedFunding=null}){
  const cast=intent==='cast_ward',hold=intent==='ward_hold',release=intent==='ward_release';
  if(s.mechanicsVersion!==2||!['cast_ward','ward_hold','ward_release'].includes(intent)||
@@ -62,9 +78,9 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
  if(cast){
   check=C.check(s,{modifier:profile.modifier,dc:profile.castingDC,
    label:'Genuine First-Circle Ward casting',risky:false,difficultyContext:D.forActor(d,'operation')});
-  const result=Ward.applyCast(p,check,profile.manaCost);
+  const result=formTimed(p,check,profile.manaCost,position.elapsed,duration);
   spent=result.manaSpent;backlash=result.backlash;if(payment)payment.pay(spent);else s.player.mana-=spent;
-  if(check.success){p.candidateWardExpiresAt=Q.make('elapsed',start+duration);if(variation)p.ward.authoredDuration=String(duration);}
+  if(check.success&&variation)p.ward.authoredDuration=String(duration);
  }else if(release)clear(p);
  const player=Combat.harm(s,p,enemy?.success?ba.steps:0,{nonlethal:decision.nonlethal,
   criticalContext:D.forActor(d,'playerCritical'),moraleContext:D.forActor(d,'playerMorale')});
@@ -105,4 +121,4 @@ function resolve(s,{position,intent,d,index,extent,separation,gap,physical,p,b,b
    ...(aftermath?{aftermath}:{})},...(aftermath?{aftermath}:{}),
   objective:null,noFuturePursuitGuarantee:true};
 }
-module.exports=Object.freeze({resolve});
+module.exports=Object.freeze({resolve,formTimed,expireAt,clear});
