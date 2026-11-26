@@ -57,7 +57,7 @@ function replay(s){
  const rows=s.table.candidateMetabolicWork||[];
  if(!Array.isArray(rows)||rows.length>4096||rows.length&&!a.expressed&&!a.tidal&&!a.lantern)
   throw Error('Invalid original metabolic history');
- const spent=new Map(),ids=new Set(),bank=a.tidal?Tidal.start(s.table.candidateMeals||[]):null;let heat=0n,last=-1;
+ const spent=new Map(),ids=new Set(),lightScenes=new Set(),bank=a.tidal?Tidal.start(s.table.candidateMeals||[]):null;let heat=0n,last=-1;
  for(const r of rows){
   const x=r?.source;
   if(!x||r.seal!==hash(x)||x.actorId!==a.id||!Number.isInteger(x.started)||x.started<last||
@@ -75,6 +75,7 @@ function replay(s){
    const expected=Lantern.solve(b,heat,d,d.minutes);
    if(!eq(expected,x.result))throw Error('Inconsistent original luminous expenditure');
    verifyLightScene(s,x,d);
+   if(d.sceneCheckId!==null){if(lightScenes.has(d.sceneCheckId))throw Error('Repeated luminous terrain reading');lightScenes.add(d.sceneCheckId);}
    spent.set(b.mealSeal,(spent.get(b.mealSeal)||0n)+Q.validate(expected.substrateSpent));
    heat+=Q.validate(expected.additionalHeat);ids.add(d.intervalId);
   }else if(x.origin===SOURCE){
@@ -98,12 +99,13 @@ function replay(s){
   }else throw Error('Unknown original metabolic receipt');
   last=x.finished;
  }
+ if(a.lantern&&Object.values(s.table.sceneChecks||{}).some(x=>x.lanternLight!==undefined&&!lightScenes.has(x.checkId)))throw Error('Missing paid luminous reading interval');
  if(bank)Tidal.advance(bank,s.world.minutes);
  return {a,rows,ids,heat,spent,bank,b:budget(s,s.world.minutes,spent,heat)};
 }
 function read(s){
  const {a,rows,b,bank,spent,heat}=replay(s),light=a.lantern?lightBudget(s,s.world.minutes,s.world.minutes,spent,heat):null;
- return {expressed:a.expressed||a.tidal||a.lantern,...(a.tidal?{constitution:'tidal-marrow'}:{}),mealSeal:b.mealSeal,availableExtraAllotment:amount(bank?bank.stored:a.expressed?b.remaining:0n),
+ return {expressed:a.expressed||a.tidal||a.lantern,...(a.tidal?{constitution:'tidal-marrow'}:a.lantern?{constitution:'lantern-blood'}:{}),mealSeal:b.mealSeal,availableExtraAllotment:amount(bank?bank.stored:a.expressed?b.remaining:0n),
   accountedAdditionalHeat:amount(b.heat),accountedHeatHeadroom:amount(a.expressed||bank||light?b.headroom:0n),...(bank?{marrow:Tidal.snapshot(bank)}:{}),...(light?{luminous:{mealSeal:light.mealSeal,availableSubstrate:amount(light.remaining),maximumSubstrate:amount(Lantern.ALLOTMENT),noStoredActiveLight:true,actualBodyTemperature:null}}:{}),
   extraWorkOnly:true,actualTotalNutrition:null,actualBodyTemperature:null,
   actualGeneralOutput:null,sourceCount:rows.length};
@@ -185,7 +187,8 @@ function verifyLightScene(s,x,d){
  if(d.sceneCheckId===null){if(x.scene!==undefined)throw Error('Standalone light cannot grant a check');return;}
  const a=s.table?.sceneChecks?.[d.sceneCheckId],v=x.scene;
  if(!a||a.origin!=='engine-local-scene'||a.method!=='reading'||a.used!==true||a.location!==x.location||a.checkedAtMinute!==x.started||a.minutes!==d.minutes||
-  !v||v.eventHash!==a.eventHash||!eq(a.lanternLight,v)||hash(a.observationEvent)!==a.eventHash||!Number.isInteger(v.baseModifier)||
+  !v||v.eventHash!==a.eventHash||!eq(a.lanternLight,v)||hash(a.observationEvent)!==a.eventHash||!Number.isInteger(v.attribute)||v.attribute<1||v.attribute>30||!Number.isInteger(v.rank)||v.rank<0||v.rank>5||v.baseModifier!==Math.floor((v.attribute-10)/2)+2*v.rank||
+  v.rollEvent?.type!=='roll'||v.rollEvent.day!==E.day({world:{minutes:x.started}})||v.rollEvent.time!==E.clock({world:{minutes:x.started}})||v.rollEventHash!==hash(v.rollEvent)||!eq(v.rollEvent.details,v.check)||
   !eq(v.check,{dice:[v.check.roll],...C.resolvedCheck(v.check.roll,v.baseModifier+x.result.localSightModifier,v.dc,false)})||
   v.dc!==a.dc||a.gmRuling!==undefined)throw Error('Original luminous terrain reading proof differs');
 }
