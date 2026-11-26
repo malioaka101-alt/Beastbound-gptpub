@@ -163,6 +163,12 @@ function afterLife(s,b,w,decision,contact){
   ...(contact?{contact:structuredClone(contact)}:{}),...(guide?{guidance:guide}:{})};
  (life.nativeExperiments||=[]).push({source,seal:hash(source)});
  if(!verify(s,b))throw Error('Native experimentation failed original source replay');
+ // A successful paid native expression is actual capability development,
+ // not elapsed-time XP. Demonstrations and failed attempts do not award it.
+ if(check.success&&p.expression!=='demonstration'&&b.hp>0&&Number.isInteger(b.xp)&&Number.isInteger(b.level)){
+  b.xp+=check.degree==='exceptional'?7:check.degree==='strong'?4:2;
+  require('../rules/progress').advanceBeastLevel(s,b);
+ }
  return {privateToGM:true,sourceSeal:hash(source),energySpent:p.energy,outcome:out};
 }
 // Called after the genuine contact and both independent memory entries.
