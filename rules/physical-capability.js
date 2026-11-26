@@ -103,6 +103,8 @@ function boundedMovementReadiness(s,c,p,evidence){
 function readPlayer(s){
  if(s?.mechanicsVersion!==2)throw Error('Isolated candidate physical capability required');
  const phenotype=Character.candidatePhenotype(s),p=s.player,c=s.table?.combatants?.player;
+ if(p.humanEvolution?.recognitions!==undefined&&!require('./independent-original-human-evolution').verifyPlayer(s))
+  throw Error('Original recognized permanent human anatomy history is invalid');
  if(!c||!Array.isArray(c.wounds)||c.wounds.length!==3||c.wounds.some(n=>!Number.isInteger(n)||n<0)||
   !Number.isInteger(c.stamina)||!Number.isInteger(c.maxStamina)||c.maxStamina<0||c.stamina<0||c.stamina>c.maxStamina||
   c.stamina!==p.stamina||c.maxStamina!==p.maxStamina||
