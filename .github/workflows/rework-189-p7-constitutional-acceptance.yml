@@ -8,6 +8,7 @@ name: Beastbound P7 Constitutional Acceptance
 # Batch H: finite voluntary support arrangements and original chronological autonomous sixday provision; retain all 14 packages.
 # Batch I: shared contextual Beast-Origin integration, preserve previous packages.
 # Batch J: actual six-route Origin seeding and shared contextual mapping/screening; retain previous packages.
+# Batch K: completed trait and human form recognition, preserve existing beast continuity and source regressions.
 on:
   pull_request:
     branches: [main]
@@ -85,7 +86,7 @@ jobs:
           - package: witnessed-human-generations
             scripts: "rework-189-p7-human-generations"
           - package: Origin-context
-            scripts: "rework-189-p7-origin-context beast-origin-integration beast-origin-lineage-source-mapping"
+            scripts: "rework-189-p7-origin-context beast-origin-integration beast-origin-lineage-source-mapping rework-189-p7-evolution-continuity"
     name: "Constitution ${{ matrix.package }}"
     steps:
       - uses: actions/checkout@v4
