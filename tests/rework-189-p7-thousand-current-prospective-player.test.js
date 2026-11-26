@@ -253,6 +253,97 @@ A.throws(()=>Qi.candidateLearned(badLesson),/constitutional preparation altered/
  A.throws(()=>M.verifyArchived(c,archived,forged,0,[],before),/modifier or thermal/);
  console.log('Prospective VIII actual learned player one-contact routing and archive countertest PASS');
 }
+ // Full original request/closure using the actual source-born practitioner.
+ // The test controls placement in the forest, assessment of the generated
+ // animal, and RNG branch selection; no forged original encounter geometry,
+ // cultivation, lesson, or constitutional source.
+ {
+ const M=require('../rules/meridian-thousand-current-combat'),Q=require('../rules/typed-quantity'),
+  Encounter=require('../rules/encounter'),Actions=require('../rules/tactical-actions'),
+  Request=require('../rules/tactical-request'),Agency=require('../rules/combat-agency'),
+  World=require('../rules/world'),distance=n=>Q.make('distance',String(n));
+ let candidate=null;
+ for(let i=1;i<=240;i++){
+  const x=structuredClone(s),old=x.world.minutes;
+  x.world.location='forest';x.flags.visited.forest=true;
+  E.advance(x,i%60);x.rngState=(912433101+i*7919)>>>0;
+  A.equal(E.exploreIsolatedCandidate(x).ok,true);
+  if(x.encounter.patientOnly||x.encounter.distanceMetres!==2)continue;
+  World.finalizeTime(x,old);U.sync(x,{source:'legacy'});
+  const wild=x.beasts[x.encounter.beastId];wild.sapience=1;
+  wild.combatAssessment={beastId:wild.id,species:wild.species,evolutionStage:wild.evolutionStage,sapience:1,worldMinute:x.world.minutes,
+   source:'The actual locally encountered animal has an observed durable body and cautious independent response.',
+   stats:{toughness:12,defense:12,stamina:20,vigor:2,will:2,offM:0,durM:0,sapience:1,attack:2,damage:4,boxes:[8,4,2]},
+   behavior:{style:'cautious',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,
+    source:'The individually cautious animal may hold or withdraw from the witnessed local contact.'},used:false};
+  const probe=structuredClone(x);require('../rules/combat-provenance').begin(probe,{beastId:wild.id});
+  if(Agency.choose(probe).plan!=='hold')continue;
+  probe.battle.round++;
+  if(!['hold','retreat'].includes(Agency.choose(probe).plan))continue;
+  candidate=x;break;
+ }
+ A.ok(candidate,'Actual generated reachable cautious encounter and nonpursuit');
+ const mundane={force:Q.make('force','100'),loadedStroke:distance(20),reachBeyondSurface:distance(500),transferPermille:500,
+  individualActionCalibration:obs,contactSurfaceObservation:obs,noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,
+  targetTissue:{contactRegion:obs,localCalibration:obs,lightWoundReference:Q.make('impact-work','20000')}};
+ for(const hit of [true,false]){
+  const x=structuredClone(candidate);
+  // Select actual d20 seed, do not substitute a result.
+  if(hit){for(let seed=1;seed<100000;seed++)if(C.die({rngState:seed},20)===10){x.rngState=seed;break;}}
+  else x.rngState=low;
+  const opening={requestId:'p7-thousand-open-'+hit,operation:'begin-wild',expectedRevision:Request.revision(x),args:{beastId:x.encounter.beastId}};
+  Request.run(x,opening);
+  const started=x.world.minutes,qi=x.player.qi,sta=x.player.stamina,
+   heatBefore=T.heatAt(PC.verify(x),phen.seal,started),openingView=Encounter.sceneStatus(x).tactical,
+   exit=Q.add(openingView.separation,distance(1000));
+  function action(intent){
+   const v=Encounter.sceneStatus(x).tactical,o=x.battle.tacticalOpening.source;
+   const d={origin:Actions.WITNESS,actorId:o.actorId,beastId:o.beastId,location:x.world.location,
+    openingSeal:x.battle.tacticalOpening.seal,index:v.actionPosition.steps+1,elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(x),
+    currentBodyAndLaneObservation:obs,exitBoundaryObservation:obs,restToRestClearLongitudinalLanes:true,
+    supportForBoundedLocalContactWithoutCentreImpulse:true,playerForwardExtent:distance(500),beastForwardExtent:distance(750),
+    disengagementSeparation:exit,beastAction:mundane,
+    ...(intent==='qi_strike'?{noUnverifiedActivePowerOrArmour:true,verifiedTechniqueId:'qi_strike',
+      currentLearnedTechniqueLineObservation:obs,actualLocalTargetAndResistanceObservation:obs,clearSupportedLocalTechniqueLine:true,
+      noInventedLongRangeOrDamageConversion:true,thousandCurrentRouting:{supportBranch:'middle',actualParallelDeliveryObservation:obs,noSecondContactOrTechnique:true}}:
+      {noArmourWardWeaponOrActivePower:true,playerAction:mundane})};
+   if(x.table.combatants[x.battle.enemyId].wounds.some(n=>n>0))d.currentInjuredFunction={
+    playerFunctionalObservation:obs,beastFunctionalObservation:obs,currentLocalMotionAndContactSupported:true,noHealingOrRestoredFunctionAssumed:true};
+   C.event(x,'story',obs,d);return {intent,witnessIndex:x.log.length-1};
+  }
+  const args=action('qi_strike'),req={requestId:'p7-thousand-strike-'+hit,operation:'exchange',expectedRevision:Request.revision(x),args};
+  const stale=structuredClone(x);stale.table.meridianStructuralCirculation[0].source.control.heatAdded++;
+  A.notEqual(Request.revision(stale),req.expectedRevision);
+  const bad=structuredClone(x);bad.log[args.witnessIndex].details.thousandCurrentRouting.supportBranch='high';
+  const frozenBad=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,args),/concurrent control/);A.equal(JSON.stringify(bad),frozenBad);
+  const out=Request.run(x,req),r=x.battle.tacticalActions.rows[0].source.result;
+  A.equal(r.learnedTechnique.hit,hit);A.equal(r.learnedTechnique.resourceSpent,5);A.equal(r.thousandCurrentRouting.source.heatBefore,heatBefore);
+  A.equal(r.thousandCurrentRouting.source.heatAfter,heatBefore+4);
+  A.equal(x.player.qi,qi-5);A.equal(x.player.stamina,sta-2);A.equal(x.world.minutes,started);
+  A.equal(r.position.elapsed.value,'4000000');
+  const frozen=JSON.stringify(x);A.deepEqual(Request.run(x,req),out);A.equal(JSON.stringify(x),frozen);
+  const leave=action('withdraw'),closed=Request.run(x,{requestId:'p7-thousand-leave-'+hit,operation:'exchange',expectedRevision:Request.revision(x),args:leave});
+  A.equal(closed.ended,true);A.equal(x.battle,null);A.equal(Actions.clockCarry(x).value,'8000000');
+  A.equal(x.player.qi,qi-5);A.equal(x.world.minutes,started);
+  const episodes=M.episodes(x.table.tacticalEncounterHistory,x.world.minutes);A.equal(episodes.length,1);
+  A.equal(T.heatAt(PC.verify(x),phen.seal,x.world.minutes,episodes),heatBefore+4);
+  const frozenClosed=JSON.stringify(x);A.deepEqual(Request.run(x,req),out);A.equal(JSON.stringify(x),frozenClosed);
+  const forged=structuredClone(x),archive=forged.table.tacticalEncounterHistory.at(-1),row=archive.source.battle.tacticalActions.rows[0];
+  row.source.result.thousandCurrentRouting.source.modifierDelta++;
+  row.source.result.thousandCurrentRouting.seal=hash(row.source.result.thousandCurrentRouting.source);row.seal=hash(row.source);archive.seal=hash(archive.source);
+  A.throws(()=>Actions.clockCarry(forged),/Unverified|differs/);
+  // The next actual exercise pays its own Qi and inherits the closed
+  // encounter's accumulated heat, without a second battle clock.
+  C.event(x,'story',obs,{origin:PC.WITNESS,actorId:id,location:x.world.location,application:T.MAP,branchDemands:[{branch:'high',pressure:1}],pressure:1,
+   actualCirculationObservation:obs,actualPressureLimit:obs,controlledReturnObservation:obs,controlledReturn:true,noExternalEffect:true,noNewGateOrReserve:true,
+   actualLocalThermalObservation:obs,actualBranchMappingObservation:obs,actualSimultaneousBranchObservation:obs});
+  x.rngState=high;const practice=PC.work(x,{witnessIndex:x.log.length-1}),receipt=x.table.meridianStructuralCirculation.at(-1);
+  A.equal(practice.check.success,true);A.equal(practice.qiSpent,2);A.equal(receipt.source.control.heatBefore,heatBefore+4);A.equal(receipt.source.control.heatAfter,heatBefore+5);
+  A.equal(PC.verify(x).length,4);A.equal(Actions.clockCarry(x).value,'8000000');
+  A.equal(x.player.qi,qi-7);A.equal(x.world.minutes,started+15);
+  console.log('Prospective VIII actual player tactical request, closure and subsequent structural circulation PASS '+JSON.stringify({hit,qiSpent:5,staminaSpent:2,combatHeat:heatBefore+4,practiceHeat:heatBefore+5,elapsed:'8000000'}));
+ }
+ }
 s.player.attributes.wis=20;
 const fail=act(T.PARALLEL,parallel,low);A.equal(fail.out.check.degree,'severe failure');
 A.equal(fail.row.source.control.heatAdded,10);A.equal(PC.verify(s).length,4);

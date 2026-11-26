@@ -1700,3 +1700,7 @@ f8592b9a exact structural 45784341326 all three PASS; independent 139787212111 c
 
 ### P7 group fixture correction
 Exact b06b9d3d structural run 45784804571 native and catalogue PASS; independent 139788770919 16/17 and cross 139788769742 failed the same test fixture ReferenceError (local b before initialization at line 1109), after original approach/movement test execution. Correct shadowed body/peer names; preserve all actual group assertions and original mechanics. New exact runtime required. VIII not admitted, deferred work unchanged.
+
+
+### P7 player Thousand-Current full encounter lifecycle assessment
+3829699c exact structural 45785104662 all three jobs PASS; independent 139789786292 logs confirm 17/17, all eleven prospective wildlife and all four human group scenarios. Cross 45785104664 in progress at checkpoint review. Add actual source-born player full tactical request opening, hit/miss, stale source revision, incompatible support branch atomic refusal, actual withdrawal and archived request retry, altered receipt rejection, and following paid structural practice with closed-combat heat retained. Controlled forest placement, original generated wildlife geometry and controlled RNG branches; prior actual 108 Gates and technique source unchanged. Include scoped catalogue VIII constitutional history, original genotype/phenotype, flow and lesson in request revision; no earlier revision shape changes. Runtime pending; VIII remains unregistered; no thermal growth redesign, main or live changes.

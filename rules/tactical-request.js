@@ -49,6 +49,9 @@ function revision(s){
   lastSceneEvent:s.log?.at(-1)??null,
   ...(Object.values(s.table?.creationDesigns?.records||{}).some(x=>x.personalDevelopment?.origin==='candidate-personal-strike-variation-v2')?{personalVariationSources:Object.values(s.table.creationDesigns.records).filter(x=>x.personalDevelopment?.origin==='candidate-personal-strike-variation-v2').map(x=>({id:x.id,sourceHash:x.sourceHash,development:x.personalDevelopment}))}:{}),
   ...(independentQiParticipants.length?{independentQiParticipants}:{}),
+  // Only prospective VIII depends on this newly scoped constitutional
+  // history. Include actual source content, not just a caller-edited seal.
+  ...(s.campaign?.constitutionCatalogueVersion===8?{thousandCurrentSources:{phenotype:s.player.capabilityProfile?.congenitalPhenotype??null,origin:s.player.capabilityProfile?.congenitalOrigin??null,flow:s.player.meridian?.flow,structural:s.table?.meridianStructuralCirculation??[],lesson:s.table?.meridianQiStrikeStudy??null}}:{}),
   clockCarry:s.table?.tacticalClockCarry??null,lastClosure:s.table?.tacticalEncounterHistory?.at(-1)?.seal??null,
   lastRecovery:s.table?.tacticalWeaponRecoveries?.at(-1)?.seal??null,
   ...(s.table?.meridianIntentGuardResponses?{intentGuardResponses:s.table.meridianIntentGuardResponses}:{}),
