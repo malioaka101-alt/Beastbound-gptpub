@@ -272,12 +272,14 @@ function prepareCandidateContact(s,event,pos,index,actualEnemyAction='hold',inte
  if(previous&&(!eq(previous.actorCentreAfter??previous.decision.source.window.actorCentre,window.actorCentre)||
   !eq(previous.decision.source.window.actorBodyExtent,window.actorBodyExtent)))
   throw Error('Stationary independent participant cannot change its established position');
+ const routing=p.birthSource?.constitutionCatalogueVersion===8?require('./meridian-thousand-current-combat').independentRouting(p,require('./independent-meridian-circulation').rows(p),window,decision,body,r.energy):null;
  const source={origin:CANDIDATE_CONTACT,owner:a.owner,actorId,individualOriginHash:p.originHash,
   gateSource:gate(p).sourceHash,completedMinute:window.interval.end.minute,completedDay:Math.floor(window.interval.end.minute/1440),
   decision,behavior:structuredClone(f.enemyBehavior),energyBefore:structuredClone(r.energy),
   actorBefore:structuredClone(body),targetBefore:structuredClone(target),worldRngBefore:s.rngState,
-  difficultyContext:q.difficultyContext??null,qiSpent:decision.source.accepted?a.qiCost:0,
-  staminaSpent:decision.source.accepted?1+(window.approach?1:0):0,
+  ...(routing?{constitutionalRouting:routing}:{}),
+  difficultyContext:q.difficultyContext??null,qiSpent:decision.source.accepted?a.qiCost+(routing?.extraQi??0):0,
+  staminaSpent:decision.source.accepted?1+(window.approach?1:0)+(routing?.extraStamina??0):0,
   ...(window.approach?{actorCentreAfter:decision.source.accepted?window.contactCentre:window.actorCentre}: {})};
  const commitment={source,r,p,body,target,window,a,q,actorId};commitPersonalCost(commitment);return commitment;
 }
@@ -390,7 +392,7 @@ function finishCandidateContact(s,prepared){
  source.targetBefore=structuredClone(target);source.worldRngBefore=s.rngState;
  const interrupted=!!(window.concurrent&&source.qiSpent&&target.status!=='ok');
  if(interrupted)source.interruptedBeforeContact=true;
- source.attack=source.qiSpent&&!interrupted?Combat.candidateQiContact(s,{actorId,targetId:window.targetId,modifier:a.modifier,
+ source.attack=source.qiSpent&&!interrupted?Combat.candidateQiContact(s,{actorId,targetId:window.targetId,modifier:a.modifier+(source.constitutionalRouting?.modifierDelta??0),
   ...(q.difficultyContext===undefined?{}:{difficultyContext:q.difficultyContext})}):null;
  source.rngAfter=p.rngState;source.worldRngAfter=s.rngState;
  source.actorAfterStamina=body.stamina;source.targetAfter=structuredClone(target);source.energyAfter=structuredClone(r.energy);
@@ -460,10 +462,17 @@ function replayCandidateContact(s,p,row,owner,energy,priorEnd){
  if(!eq(expectedInterval,w.interval))return null;
  if(motion&&(!eq(w.targetMotion,motion)||!eq(link.z.result.position.separation,motion.targetCentreAfter)||link.z.result.decision?.plan!=='retreat'||link.z.result.beastCost!==1))return null;
  if(!motion&&w.targetMotion!==undefined)return null;
- const spend=q.decision.source.accepted?spec.qiCost:0,sta=spend?1+(approach?1:0):0,after={...energy,currentQi:energy.currentQi-spend};
+ let routing=null;
+ if(p.birthSource?.constitutionCatalogueVersion===8){
+  const M=require('./meridian-thousand-current-combat'),all=M.independentContacts(p),i=all.findIndex(x=>x.seal===row.seal);
+  if(i<0)return null;
+  routing=M.independentRouting(p,require('./independent-meridian-circulation').rows(p),w,q.decision,q.actorBefore,energy,all.slice(0,i));
+ }
+ if(!eq(q.constitutionalRouting,routing??undefined))return null;
+ const spend=q.decision.source.accepted?spec.qiCost+(routing?.extraQi??0):0,sta=spend?1+(approach?1:0)+(routing?.extraStamina??0):0,after={...energy,currentQi:energy.currentQi-spend};
  if(energy.currentQi<spec.qiCost||q.qiSpent!==spend||q.staminaSpent!==sta||!eq(q.energyAfter,after)||
   q.actorBefore.npcOrigin?.seal!==a.originalEntrySeal||q.actorBefore.status!=='ok'||
-  !int(q.actorBefore.stamina,approach?2:1,q.actorBefore.maxStamina)||q.actorAfterStamina!==q.actorBefore.stamina-sta||
+  !int(q.actorBefore.stamina,Math.max(approach?2:1,sta),q.actorBefore.maxStamina)||q.actorAfterStamina!==q.actorBefore.stamina-sta||energy.currentQi<spend||
   !int(q.worldRngBefore,1,0xffffffff))return null;
  const copy={actorId:p.actorId,rngState:q.decision.source.rngAfter},
   scratch={mechanicsVersion:2,world:{minutes:a.minute,location:a.site},log:[],rngState:q.worldRngBefore,
@@ -475,7 +484,7 @@ function replayCandidateContact(s,p,row,owner,energy,priorEnd){
  if(concurrent){const seq=link.z.result.independentContactSequence;
   if(!Array.isArray(seq)||!seq.some(x=>x.actor==='independent'&&eq(x.at,concurrent.contactAt)&&x.result===(interrupted?'interrupted before contact':q.attack?.wound?.result??(spend?'miss':'declined'))))return null;
  }
- const attack=spend&&!interrupted?Combat.candidateQiContact(scratch,{actorId:p.actorId,targetId:w.targetId,modifier:a.modifier,
+ const attack=spend&&!interrupted?Combat.candidateQiContact(scratch,{actorId:p.actorId,targetId:w.targetId,modifier:a.modifier+(routing?.modifierDelta??0),
   ...(q.difficultyContext===null?{}:{difficultyContext:q.difficultyContext})}):null;
  return eq(q.attack,attack)&&eq(q.targetAfter,scratch.table.combatants[w.targetId])&&q.rngAfter===copy.rngState&&
   q.worldRngAfter===scratch.rngState?after:null;

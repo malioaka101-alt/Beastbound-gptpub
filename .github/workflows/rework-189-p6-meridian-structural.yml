@@ -30,6 +30,7 @@ on:
       - rules/player-structural-depth.js
       - tests/rework-189-p2-early-meridian.test.js
       - rules/independent-meridian-circulation.js
+      - rules/independent-original-qi-strike.js
       - rules/independent-candidate-skills.js
       - rules/independent-original-discipline-preparation.js
       - world/independent-original-power-days.js

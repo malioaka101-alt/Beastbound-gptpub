@@ -249,7 +249,7 @@ function plan(p,q,energy,history){
   if(requested===true&&!preparation)return null;
   return {dc:D.derive(scope.baseDC,D.forActor(d,'operation')).dc,qiSpent:spec.qiCost,staminaSpent:1,control:preparation||null};
  }
- return structuralPlan(scope,d,q.startMinute,{...energy,staminaBefore:q.staminaBefore,maxStamina:q.maxStamina},history,internal);
+ return structuralPlan(scope,d,q.startMinute,{...energy,staminaBefore:q.staminaBefore,maxStamina:q.maxStamina,...(scope.application.startsWith('thousand-current-')?{combatEpisodes:require('./meridian-thousand-current-combat').independentEpisodes(p,q.startMinute)}:{})},history,internal);
 }
 function structuralPlan(scope,d,minute,energy,history,privateMode=false){
  if(!scope||scope.application!==d?.application||scope.application==='qi-strike'||!int(d.pressure,1,3)||energy.flow<d.pressure)return null;
@@ -279,7 +279,7 @@ function privateThousandPlan(p,owner,minute,energy,history,body){
    exercise={application,branchDemands,pressure,protocol:T.PRIVATE,noNewGateOrReserve:true,noExternalEffect:true},
    scope=anatomy(p,exercise,minute,owner,true);
   if(!scope)return null;
-  const price=structuralPlan(scope,exercise,minute,{...energy,staminaBefore:body.staminaBefore,maxStamina:body.maxStamina},history,true);
+  const price=structuralPlan(scope,exercise,minute,{...energy,staminaBefore:body.staminaBefore,maxStamina:body.maxStamina,combatEpisodes:require('./meridian-thousand-current-combat').independentEpisodes(p,minute)},history,true);
   return price&&price.qiSpent<=energy.currentQi?{scope,exercise,price}:null;
  }
  // A bounded set of actual low-pressure and then higher-pressure

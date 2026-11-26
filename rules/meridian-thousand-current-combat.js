@@ -93,4 +93,53 @@ function verifyArchived(s,q,row,index,prefix,remainingQi){
   throw Error('Archived Thousand-Current original contact resource, modifier or thermal source differs');
  return x;
 }
-module.exports=Object.freeze({ORIGIN,snapshot,episodes,plan,prepare,verifyArchived});
+// Independent use is chosen by the existing personal decision, not a
+// caller requesting the extra modifier. The first bounded stationary
+// adapter uses the same paid two pressure-1 returns and heat law.
+const INDEPENDENT='candidate-thousand-current-independent-contact-v1',
+ CONTACT='source-earned-independent-tactical-qi-contact-v2';
+function independentContacts(p){
+ return ['originalMeridianGates','originalMeridianSea','originalMeridianWeb','originalMeridianAdvanced'].flatMap(k=>(p[k]?.rests??[]).filter(r=>r.source?.origin===CONTACT));
+}
+function independentEpisodes(p,minute,prior=independentContacts(p)){
+ const groups=new Map();
+ for(const row of prior){
+  const q=row.source,v=q.constitutionalRouting,w=q.decision?.source?.window;
+  if(v===undefined||q.completedMinute>minute)continue;
+  if(row.seal!==hash(q)||v.origin!==INDEPENDENT||v.phenotypeSeal!==p.mechanicalFoundation?.congenitalPhenotype?.seal||
+    q.actorId!==p.actorId||v.heatAdded!==4||!int(v.heatBefore,0,18)||v.heatAfter!==v.heatBefore+4||
+    !int(v.thermalLimit,v.heatAfter,18)||!int(w?.profile?.minute,0,minute)||
+    !int(q.completedMinute,w.profile.minute,minute)||!q.decision.source.accepted)
+   throw Error('Original independent Thousand-Current heat source required');
+  const old=groups.get(w.openingSeal);
+  if(old){
+   if(old.heatAfter!==v.heatBefore)throw Error('Independent consecutive contact heat differs');
+   old.heatAfter=v.heatAfter;old.completedMinute=q.completedMinute;
+  }else groups.set(w.openingSeal,{phenotypeSeal:v.phenotypeSeal,startMinute:w.profile.minute,completedMinute:q.completedMinute,heatBefore:v.heatBefore,heatAfter:v.heatAfter});
+ }
+ return [...groups.values()];
+}
+function independentRouting(p,history,window,decision,body,energy,prior=independentContacts(p)){
+ const phenotype=p.mechanicalFoundation?.congenitalPhenotype,w=window,choice=decision.source;
+ // Limited stationary predator-threat policy; refusal, other threats,
+ // fatigue, wound or low reserve fall back to ordinary contact.
+ if(p.birthSource?.constitutionCatalogueVersion!==8||T.anatomyMode(phenotype)!=='isolated'||!choice.accepted||!choice.predatoryThreat||
+  choice.fatigue>=50||choice.personality==='reserved'||w.independentField||w.approach||w.concurrent||w.targetMotion||
+  body.status!=='ok'||body.wounds.some(n=>n>0)||body.conditions?.length||body.ward||body.lingeringPenalty||
+  !int(energy.currentQi,5,100000)||!int(energy.flow,2,100000))return null;
+ const started=w.profile.minute,proof=['middle','high'].map(branch=>({branch,prep:T.strikePreparation(phenotype,history,started,branch)})).find(x=>x.prep);
+ if(!proof)return null;
+ const current=prior.filter(r=>r.source.decision?.source?.window?.openingSeal===w.openingSeal),
+  earlier=prior.filter(r=>r.source.decision?.source?.window?.openingSeal!==w.openingSeal);
+ let heat=T.heatAt(history.filter(r=>r.source.completedMinute<=started),phenotype.seal,started,independentEpisodes(p,started,earlier));
+ for(const row of current){
+  const v=row.source.constitutionalRouting;
+  if(v!==undefined){if(row.seal!==hash(row.source)||v.heatBefore!==heat||v.heatAfter!==heat+4)throw Error('Original independent contact thermal sequence differs');heat=v.heatAfter;}
+ }
+ const limit=T.thermalLimit(body.stamina,body.maxStamina,2);
+ if(limit===null||heat+4>limit)return null;
+ return {origin:INDEPENDENT,phenotypeSeal:phenotype.seal,parallelSeal:proof.prep.parallelSeal,mappingSeals:proof.prep.mappingSeals,
+  supportBranch:proof.branch,learnedSeal:w.profile.source,extraQi:2,extraStamina:1,modifierDelta:2,thermalLimit:limit,heatBefore:heat,heatAdded:4,heatAfter:heat+4,
+  noExtraContactOrRoll:true};
+}
+module.exports=Object.freeze({ORIGIN,snapshot,episodes,plan,prepare,verifyArchived,INDEPENDENT,independentContacts,independentEpisodes,independentRouting});

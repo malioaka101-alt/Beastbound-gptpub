@@ -919,6 +919,49 @@ test('prospective Thousand-Current independent witnessed return uses actual deci
  A.equal(s.rngState,777);A.equal(s.player.qi,99);A.equal(owner.verify(s,get()),true);
  const forgedLesson=structuredClone(get()),lr=forgedLesson.originalMeridianWeb.rests.at(-1);
  lr.source.control.learningBonus=3;lr.seal=hash(lr.source);A.equal(owner.verify(s,forgedLesson),false);
+ // Controlled genuine stationary contact owner; all earlier local maps,
+ // technique, personal reserve and decision are real fixture receipts.
+ {
+  const fight=structuredClone(s),Q=require('../rules/typed-quantity'),Combat=require('../rules/combat'),Agency=require('../rules/combat-agency'),M=require('../rules/meridian-thousand-current-combat'),Qi=f.QiOwner,
+   fp=()=>fight.table.realm.emergentPeople.people.person_1,fr=()=>fp().originalMeridianWeb,fb=()=>fight.table.combatants.npc_person_1,
+   distance=n=>Q.make('distance',String(n)),elapsed=n=>Q.make('elapsed',String(n));
+  fight.table.combatants.npc_person_1={...Combat.makeCombatant({name:'Independent',toughness:10,defense:12,vigor:2,will:2,sapience:3,stamina:b().maxStamina}),...structuredClone(b())};
+  fight.table.combatants['beast:fixture']=Combat.makeCombatant({name:'Stationary beast',toughness:12,defense:18,vigor:2,will:2,sapience:3,stamina:30,boxes:[8,4,2]});
+  const opening=row({started:fight.world.minutes,location:'crossing'});
+  fight.battle={mode:'tactical-v2',beastId:'fixture',enemyId:'beast:fixture',tacticalOpening:opening,round:1,startedAt:require('../engine').clock(fight),enemyBehavior:{style:'predatory',nonlethal:true}};
+  const profile=Qi.candidateContactProfile(fight,p.actorId);
+  let seedFound=false;
+  for(let seed=1;seed<300000;seed++){const z={rngState:seed};C.die(z,100);if(z.rngState/4294967296>=.48)continue;const die=C.die(z,20);if(die===1||die===20||die+profile.modifier+2<18)continue;C.die(z,100);if(z.rngState/4294967296<.48)continue;fp().rngState=seed;seedFound=true;break;}
+  A.equal(seedFound,true);
+  let holdFound=false;for(let seed=1;seed<100000;seed++){fight.seed=seed;let ok=true;for(let round=1;round<=2;round++){fight.battle.round=round;if(Agency.choose(fight).plan!=='hold')ok=false;}if(ok){holdFound=true;break;}}
+  A.equal(holdFound,true);fight.battle.round=1;
+  const initial={independentQiParticipant:Qi.personalSnapshot(fight,p.actorId),independentQiCarry:elapsed(0)};
+  fight.battle.tacticalActions={initial,rows:[]};
+  const stock=fr().energy.currentQi,sta=fb().stamina,wrng=fight.rngState;
+  let pos={separation:distance(3000),extent:distance(700),elapsed:elapsed(0),ended:false};
+  for(let i=1;i<=2;i++){
+   const opportunity={actorId:p.actorId,originalPresenceHash:profile.shiftHash,originalCombatEntrySeal:profile.originalEntrySeal,learnedTechniqueSource:profile.source,targetId:'beast:fixture',actorCentre:distance(4400),actorBodyExtent:distance(300),actualClearFarSideContactLine:true,noAssumedConsentOrFutureMovement:true,currentLocalContactObservation:obs};
+   const ev={type:'story',text:obs,day:require('../engine').day(fight),time:require('../engine').clock(fight),details:{origin:'gm-witnessed-tactical-mundane-action-v2',openingSeal:opening.seal,beastId:'fixture',location:'crossing',index:i,elapsed:pos.elapsed,separation:pos.separation,playerForwardExtent:distance(300),beastForwardExtent:distance(400),independentQiContactOpportunity:opportunity}};
+   const expected={rngState:fp().rngState};C.die(expected,100);if(i===1)C.die(expected,20);
+   const rec=Qi.resolveCandidateContact(fight,ev,pos,i),end=Q.add(pos.elapsed,elapsed(4000000)),z=rec.source;
+   A.equal(z.decision.source.accepted,i===1);A.equal(z.qiSpent,i===1?5:0);A.equal(z.staminaSpent,i===1?2:0);
+   if(i===1){A.equal(z.constitutionalRouting.parallelSeal,c.q.seal);A.equal(z.constitutionalRouting.heatAdded,4);A.equal(z.attack.hit,true);}
+   else {A.equal(z.constitutionalRouting,undefined);A.equal(z.attack,null);}
+   A.equal(fp().rngState,expected.rngState);A.equal(fr().energy.currentQi,stock-5);A.equal(fb().stamina,sta-2);A.equal(fight.rngState,wrng);
+   const source={index:i,openingSeal:opening.seal,intent:'guard',witness:ev,witnessHash:hash(ev),result:{enemyAction:'hold',independentQiContact:rec,position:{elapsed:end}}};
+   fight.battle.tacticalActions.rows.push(row(source));fight.battle.round++;A.equal(owner.verify(fight,fp()),true);pos={...pos,elapsed:end};
+  }
+  const active=fight.battle;fight.table.tacticalEncounterHistory=[row({battle:active,openingSeal:opening.seal})];fight.battle=null;
+  let prev=null;for(const r of active.tacticalActions.rows)prev=Qi.verifyArchivedContact(fight,active,r,prev);
+  A.equal(prev.energy.currentQi,stock-5);A.equal(fight.player.qi,99);
+  const episodes=M.independentEpisodes(fp(),fight.world.minutes);A.equal(episodes.length,1);A.equal(episodes[0].heatAfter,4);
+  A.equal(T.heatAt(Circulation.rows(fp()),phenotype.seal,fight.world.minutes,episodes),4);
+  const original=active.tacticalActions.rows[0].source.result.independentQiContact,edited=structuredClone(original);
+  edited.source.constitutionalRouting.modifierDelta=3;edited.seal=hash(edited.source);
+  const index=fr().rests.findIndex(x=>x.seal===original.seal);fr().rests[index]=edited;active.tacticalActions.rows[0].source.result.independentQiContact=edited;
+  active.tacticalActions.rows[0].seal=hash(active.tacticalActions.rows[0].source);fight.table.tacticalEncounterHistory[0].seal=hash(fight.table.tacticalEncounterHistory[0].source);
+  A.equal(owner.verify(fight,fp()),false);
+ }
  const failure=act(T.PARALLEL,parallel,true,1);A.equal(failure.result.success,false);
  A.equal(failure.q.source.check.degree,'severe failure');A.equal(failure.result.observableInjury,true);
  A.equal(b().wounds[0],1);A.equal(failure.q.source.control.heatAdded,10);
