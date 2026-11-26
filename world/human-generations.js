@@ -57,6 +57,7 @@ function historicalShift(sh,person,at,location){
  const day=Math.floor(at/DAY);
  if(!sh||sh.source!==People.SHIFT||sh.actorId!==person.actorId||sh.npcId!==person.actorId||
   sh.personId!==person.id||sh.originHash!==person.originHash||sh.location!==location||
+  !Number.isSafeInteger(sh.fromDay)||!Number.isSafeInteger(sh.throughDay)||
   sh.fromDay>day||sh.throughDay<day||sh.scheduledAtDay!==sh.fromDay||
   sh.throughDay!==sh.fromDay+5)return false;
  const {hash:seal,...body}=sh;return seal===hash(body);
@@ -87,6 +88,7 @@ function lossDetails(d){
 }
 function table(w){
  const t=w.emergentPeople.natal;
+ if(!Number.isSafeInteger(w.emergentPeople.counter)||w.emergentPeople.counter<0)throw Error('Original person identity counter invalid');
  if(t===undefined)return {version:1,gestations:{}};
  if(!exact(t,['version','gestations'])||t.version!==1||!t.gestations||
   typeof t.gestations!=='object'||Array.isArray(t.gestations))throw Error('Original natal records invalid');
@@ -163,7 +165,9 @@ function verify(s){
   return [...byCarrier.values()].every(rows=>rows.sort((a,b)=>a.start-b.start).every((r,i)=>!i||rows[i-1].end<r.start));
  }catch{return false;}
 }
-function recordGestation(s,{witnessIndex}={}){
+function recordGestation(s,params={}){
+ if(!exact(params,['witnessIndex']))throw Error('Natal recording accepts only the original witness index');
+ const {witnessIndex}=params;
  const w=realm(s);if(!verify(s))throw Error('Original natal history failed replay');
  const e=witness(s,witnessIndex,CONCEPTION),d=e.details,t=table(w);
  if(!conceptionDetails(d))throw Error('Separate voluntary adult reproductive decisions and actual biological evidence required');
@@ -181,7 +185,9 @@ function recordGestation(s,{witnessIndex}={}){
  w.emergentPeople.natal??=t;t.gestations[r.seal]=r;
  return {gestationSeal:r.seal,recorded:true,noClockOrRngChange:true};
 }
-function resolve(s,{witnessIndex}={},kind=BIRTH){
+function resolve(s,params={},kind=BIRTH){
+ if(!exact(params,['witnessIndex']))throw Error('Natal recording accepts only the original witness index');
+ const {witnessIndex}=params;
  const w=realm(s);if(!verify(s))throw Error('Original natal history failed replay');
  const e=witness(s,witnessIndex,kind),d=e.details,t=table(w),r=t.gestations[d.gestationSeal];
  if(!(kind===BIRTH?birthDetails(d):lossDetails(d))||!r||r.resolution)
