@@ -9,7 +9,7 @@ const E=require('../engine'),Core=require('./core'),Combat=require('./combat'),
  Higher=require('./independent-original-higher-architectures'),Realm=require('../world/simulation'),
  People=require('../world/emergent-people'),Lives=require('../world/independent-person-lives'),
  Presence=require('../world/person-presence');
-const Custody=require('./independent-material-custody');
+const Custody=require('./independent-material-custody'),Difficulty=require('./situational-difficulty');
 const ORIGIN='source-earned-independent-original-endogenous-origin-integration-v1',
  hash=Lineage.hash,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b,
@@ -180,6 +180,7 @@ function replay(s,p,cutoff=Infinity){
    !int(a.staminaBefore,1)||!int(a.maxBefore,a.staminaBefore)||a.maxAfter!==a.maxBefore||
    !eq(a.woundsBefore,[0,0,0])||a.noSpeciesAbilityOrAutomaticHumanStage!==true)return null;
   const sp=mode(s,p,base.q,a.step,a.minute,a.law?.groupedAptitude!==undefined),rng={rngState:a.rngBefore};
+  sp.dc=PC.stageResistance(s,sp.dc,a);
   if(!eq(a.law,sp)||!int(a.plannedMinutes,sp.minimum,480)||a.minute%1440<480||
    a.minute%1440+a.plannedMinutes>1080||a.staminaBefore<sp.cost||
    a.choice!==Core.die(rng,100)||a.accepted!==(a.choice<=a.chance))return null;
@@ -236,7 +237,9 @@ function work(s,{actorId,sourceId,witnessIndex,minutes,...extra}={},care=false){
  const a={origin:ORIGIN,actorId,identityOriginHash:p.originHash,foundationSeal:p.mechanicalFoundation.seal,
   combatSeal:body.npcOrigin.seal,sourceId,sourceSeal:base.proof.sourceSeal,authSeal:base.auth.seal,clinicalProof:base.proof,
   step,site,day,minute,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
-  law:sp,plannedMinutes:planned,before:view(state),noSpeciesAbilityOrAutomaticHumanStage:true};
+  law:sp,plannedMinutes:planned,before:view(state),noSpeciesAbilityOrAutomaticHumanStage:true,
+  ...Difficulty.protocol(witness.details,s.mechanicsVersion===2)};
+ sp.dc=PC.stageResistance(s,sp.dc,a);
  const batch=base.relic&&step===3?batchAt(p,base.auth,minute):null;
  if(base.relic&&step===3&&(!batch||!Custody.canConsume(s,p,{[batch.item]:batch.quantity})))
   throw Error('The exact previously accepted licensed material batch is no longer available');
