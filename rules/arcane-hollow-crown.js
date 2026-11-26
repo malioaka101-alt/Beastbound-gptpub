@@ -1,0 +1,100 @@
+'use strict';
+// D08 staged IX Hollow-Crown: pure accounting for bounded direct use of a
+// supported local Mana network. Not yet an installed world stock, personal
+// reserve, formation, spell, or live action. Enclosing owners must supply
+// verified phenotype, actual earned coupling and one shared source ledger.
+const Crypto=require('node:crypto'),hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'),
+ eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),int=(x,a,b)=>Number.isSafeInteger(x)&&x>=a&&x<=b,
+ hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),
+ prose=x=>typeof x==='string'&&x.trim().length>=25&&x.length<=900;
+const WITNESS='gm-witnessed-hollow-crown-local-mana-window-v1',
+ WINDOW='candidate-hollow-crown-local-network-window-v1',DEBIT='candidate-hollow-crown-direct-delivery-v1';
+const MAX=1000000000;
+function eligible(p){
+ return p?.source?.calibrationVersion===9&&hex(p.seal)&&Array.isArray(p.loci)&&
+ eq(p.loci.filter(x=>x.expression==='expressed').map(x=>x.templateId),['hollow-crown-core']);
+}
+// Provisional detached storage calibration against the ordinary earned
+// owner's capacity, never a formation, refill or automatic mutation.
+function detachedCapacity(p,ordinary){
+ if(!eligible(p)||!int(ordinary,0,MAX))throw Error('Exact supported Hollow-Crown anatomy and ordinary capacity required');
+ return ordinary===0?0:Math.max(1,Math.floor(ordinary/4));
+}
+// Reuse the genuine existing topology/site proof. Mere presence of nodes
+// does NOT imply an amount of Mana. A bounded observation supplies a
+// finite available budget and interface delivery; no inferred regeneration.
+function window(s,w){
+ const d=w?.details,minute=s?.world?.minutes,E=require('../engine');
+ if(s?.mechanicsVersion!==2||!int(minute,0,Number.MAX_SAFE_INTEGER)||w?.type!=='story'||
+  w.day!==E.day(s)||w.time!==E.clock(s)||!prose(w.text)||
+  d?.origin!==WITNESS||d.location!==s.world.location||
+  !int(d.availableAmbientMana,0,MAX)||!int(d.interfaceDeliveryLimit,0,MAX)||
+  !int(d.validThroughMinute,minute,minute+60)||d.noInferredReplenishment!==true||
+  !prose(d.actualAvailableEnergyObservation)||!prose(d.actualInterfaceDeliveryObservation)||
+  !s.log?.some(e=>eq(e,w)))throw Error('Current witnessed finite local Mana availability required');
+ const network=require('./arcane-higher-circles').networkProof(s,d,minute,d.location),
+  source={origin:WINDOW,network,startMinute:minute,validThroughMinute:d.validThroughMinute,
+   availableAmbientMana:d.availableAmbientMana,interfaceDeliveryLimit:d.interfaceDeliveryLimit,
+   witnessHash:hash(w),noInferredReplenishment:true};
+ return {source,seal:hash(source)};
+}
+function verifyWindow(w){
+ const q=w?.source;
+ if(!q||w.seal!==hash(q)||q.origin!==WINDOW||!hex(q.witnessHash)||
+  !int(q.startMinute,0,Number.MAX_SAFE_INTEGER)||!int(q.validThroughMinute,q.startMinute,q.startMinute+60)||
+  !int(q.availableAmbientMana,0,MAX)||!int(q.interfaceDeliveryLimit,0,MAX)||q.noInferredReplenishment!==true||
+  typeof q.network?.networkId!=='string'||typeof q.network?.site!=='string')
+  throw Error('Original bounded ambient source window required');
+ return q;
+}
+// Only direct committed expenditure. Ambient supply never enters a
+// detachable reserve and cannot pay more than measured local delivery,
+// the actor's demonstrated coupling or the actual cost. Supply replay
+// requires a shared chronological prefix, not a private stock per actor.
+function terms(w,before,x){
+ const q=verifyWindow(w);
+ if(!x||!int(x.minute,q.startMinute,q.validThroughMinute)||x.site!==q.network.site||
+  typeof x.actorId!=='string'||!x.actorId||!hex(x.phenotypeSeal)||!hex(x.couplingSeal)||
+  !hex(x.actionSeal)||!int(x.cost,1,MAX)||!int(x.couplingLimit,0,MAX)||
+  !int(x.detachedCapacity,0,MAX)||!int(x.detachedBefore,0,x.detachedCapacity)||
+  !int(before,0,q.availableAmbientMana)||typeof x.connected!=='boolean')return null;
+ const ambient=x.connected?Math.min(x.cost,before,q.interfaceDeliveryLimit,x.couplingLimit):0,
+  detached=x.cost-ambient;
+ if(detached>x.detachedBefore)return null;
+ return {origin:DEBIT,windowSeal:w.seal,...x,ambientBefore:before,ambientSpent:ambient,
+  ambientAfter:before-ambient,detachedSpent:detached,detachedAfter:x.detachedBefore-detached,
+  noAmbientStorage:true,noInferredReplenishment:true};
+}
+function replay(w,rows){
+ const q=verifyWindow(w);
+ if(!Array.isArray(rows)||rows.length>4096)throw Error('Bounded shared ambient ledger required');
+ let remaining=q.availableAmbientMana,last=q.startMinute;const used=new Set(),actors=new Map();
+ for(const row of rows){
+  const s=row?.source;
+  if(!s||row.seal!==hash(s)||s.origin!==DEBIT||s.windowSeal!==w.seal||s.minute<last||used.has(s.actionSeal))
+   throw Error('Original ambient expenditure chronology or duplicate differs');
+  const {minute,site,actorId,phenotypeSeal,couplingSeal,actionSeal,cost,couplingLimit,detachedCapacity,detachedBefore,connected}=s,
+   expected=terms(w,remaining,{minute,site,actorId,phenotypeSeal,couplingSeal,actionSeal,cost,couplingLimit,detachedCapacity,detachedBefore,connected});
+  if(!expected||!eq(expected,s))throw Error('Original direct Mana conservation differs');
+  // This local window admits no personal refill or capacity change.
+  // Other owners must close/reconcile the window before changing them.
+  const prior=actors.get(actorId);
+  if(prior&&(prior.detachedAfter!==detachedBefore||prior.detachedCapacity!==detachedCapacity||prior.phenotypeSeal!==phenotypeSeal))
+   throw Error('Original detached Mana continuity differs');
+  actors.set(actorId,s);remaining=s.ambientAfter;last=s.minute;used.add(s.actionSeal);
+ }
+ return {remaining,last,used,actors};
+}
+function plan(p,w,rows,input){
+ if(!eligible(p)||p.source.actorId!==input?.actorId)return null;
+ const keys=['minute','site','actorId','couplingSeal','actionSeal','cost','couplingLimit','ordinaryCapacity','detachedBefore','connected'];
+ if(!input||!eq(Object.keys(input).sort(),[...keys].sort()))return null;
+ const prior=replay(w,rows);
+ if(input.minute<prior.last||prior.used.has(input.actionSeal))return null;
+ const detached=detachedCapacity(p,input.ordinaryCapacity),old=prior.actors.get(input.actorId);
+ if(old&&(old.detachedAfter!==input.detachedBefore||old.detachedCapacity!==detached||old.phenotypeSeal!==p.seal))return null;
+ const {minute,site,actorId,couplingSeal,actionSeal,cost,couplingLimit,detachedBefore,connected}=input;
+ const source=terms(w,prior.remaining,{minute,site,actorId,phenotypeSeal:p.seal,couplingSeal,actionSeal,cost,couplingLimit,detachedCapacity:detached,detachedBefore,connected});
+ return source?{source,seal:hash(source)}:null;
+}
+module.exports=Object.freeze({WITNESS,WINDOW,DEBIT,eligible,detachedCapacity,window,plan,replay});

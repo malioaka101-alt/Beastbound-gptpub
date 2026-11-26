@@ -40,9 +40,14 @@ const RULES_SEVEN=Object.freeze({...RULES_SIX,
 const RULES_EIGHT=Object.freeze({...RULES_SEVEN,
  'thousand-current-meridian':Object.freeze({penetrance:650,structure:'three-tissue-supported-parallel-return-branches',supportedChannel:'mapped-distinct-concurrent-local-circulation'})
 });
+// Staged IX only; finite registry still ends at VIII. Candidate penetrance
+// and functional label become reachable only after the actual owner passes.
+const RULES_NINE=Object.freeze({...RULES_EIGHT,
+ 'hollow-crown-core':Object.freeze({penetrance:650,structure:'empty-centre-external-concentric-mana-coupling',supportedChannel:'bounded-direct-ambient-network-delivery'})
+});
 const rulesFor=(version=1)=>{
  if(!C.supportsCatalogue(version))throw Error('Unsupported congenital catalogue version');
- return version===8?RULES_EIGHT:version===7?RULES_SEVEN:version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
+ return version===9?RULES_NINE:version===8?RULES_EIGHT:version===7?RULES_SEVEN:version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
 };
 // Grounded load is NOT muscle force. A real local contact must supply
 // both ordinary interface capacity and independent terrain capacity.
