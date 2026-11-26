@@ -306,6 +306,10 @@ function train(s,p={}){
   if(energyCost)b.energy-=energyCost;
  }
  E.advance(s,minutes);require('./world').finalizeTime(s,started);
+ // The original calendar may restore Stamina while a proposal elapses.
+ // Reconcile it even on refusal, before the early return (and before any
+ // accepted-contact feedback). This does not add a recovery, roll or tick.
+ if(mirror)require('./unified').sync(s,{source:'legacy'});
  if(!decision.yes){
   append(s,b,r,'exercise',{target,witness:structuredClone(proof.event),
    witnessHash:proof.digest,decision:'declined',choiceBasis:decision.basis,
