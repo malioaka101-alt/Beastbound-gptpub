@@ -243,6 +243,7 @@ function candidateReplay(s,base){
 }
 function replayStage(s,base,r,stage){
  const a=s.player.arcane,need=v=>{if(!v)throw Error(stage===5?'Original candidate Fifth Circle field, check or resource proof differs':stage===6?'Original candidate Sixth Circle tissue, check or resource proof differs':stage===7?'Original candidate Seventh Circle astral, check or resource proof differs':stage===8?'Original candidate Eighth Circle law, check or resource proof differs':'Original candidate Ninth Circle network, check or resource proof differs');};
+ const H=require('./arcane-hollow-crown'),hollow=H.playerAnatomy(s);
  const x=r?.source;
  need(r?.origin===ORIGIN&&x?.origin===ORIGIN&&x.stage===stage&&x.kind===SPEC[stage].kind&&r.seal===hash(x)&&x.witnessHash===hash(x.witness)&&
   prose(x.design,30,900)&&prose(x.channelModel,25,900)&&prose(x.interference,25,900)&&prose(x.safety,25,900)&&
@@ -265,8 +266,8 @@ function replayStage(s,base,r,stage){
   need(eq(check,t.check)&&t.roll===roll&&b.rngAfter===rng.rngState&&eq(skill,b.skillAfter)&&
    t.checkEvent?.type==='roll'&&t.checkEventHash===hash(t.checkEvent)&&eq(t.checkEvent.details,check)&&t.checkEvent.day===t.witness.day&&t.checkEvent.time===t.witness.time&&
    t.manaSpent===law.energy&&t.staminaSpent===law.stamina&&int(b.manaBefore,law.energy,100000)&&int(b.staminaBefore,law.stamina,100000)&&
-   int(b.maxManaBefore,b.manaBefore,100000)&&b.manaAfter===b.manaBefore-law.energy&&b.staminaAfter===b.staminaBefore-law.stamina&&b.stabilityAfter===after.stability&&
-   b.maxManaAfter===(kind==='form'&&check.success?Math.max(b.maxManaBefore,Build.arcaneProfile(stage).mana):b.maxManaBefore));
+   int(b.maxManaBefore,b.manaBefore,100000)&&(!hollow||b.maxManaBefore===H.formedCapacity(hollow,stage-1))&&b.manaAfter===b.manaBefore-law.energy&&b.staminaAfter===b.staminaBefore-law.stamina&&b.stabilityAfter===after.stability&&
+   b.maxManaAfter===(kind==='form'&&check.success?(hollow?H.formedCapacity(hollow,stage):Math.max(b.maxManaBefore,Build.arcaneProfile(stage).mana)):b.maxManaBefore));
   if(kind==='practice'){
    need(strain<5&&prose(d.measuredResponse,24,900)&&prose(d.resistance,24,900));
    const score=Response.profile(s,Depth.aptitude(stage,d.architectureComponent)).score,
@@ -575,7 +576,8 @@ function completeOriginal(s,p={}){
   a.maxComplexity=next.maxComplexity;
   a.preparedCapacity=next.prepared;a.loadTolerance=next.loadTolerance;
   a.higherGeometry=r.source.design;
-  s.player.maxMana=Math.max(oldMax,next.mana);
+  const H=require('./arcane-hollow-crown'),hollow=H.playerAnatomy(s);
+  s.player.maxMana=hollow?H.formedCapacity(hollow,p.stage):Math.max(oldMax,next.mana);
   cap={oldMana,newMana:s.player.mana,oldMax,newMax:s.player.maxMana,
    channels:next.channels,intake:next.intake,prepared:next.prepared,
    complexity:next.maxComplexity};
