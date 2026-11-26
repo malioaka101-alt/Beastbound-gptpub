@@ -332,7 +332,7 @@ function verifyNpcDeliveries(s,p){
  for(const r of npcRows(p)){
   const f=r.source.hollowCrownFunding;
   if(f?.mode!=='draw')continue;
-  if(!r.source.accepted||r.seal!==hash(r.source)||linked.has(f.debit.source.actionSeal)||
+  if(!(r.source.accepted===true||r.source.independentField===true&&r.source.decision?.source?.accepted===true)||r.seal!==hash(r.source)||linked.has(f.debit.source.actionSeal)||
    f.debit.source.actorId!==p.actorId)return false;
   linked.add(f.debit.source.actionSeal);
  }

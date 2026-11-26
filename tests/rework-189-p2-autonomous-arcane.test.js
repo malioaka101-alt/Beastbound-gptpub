@@ -64,7 +64,7 @@ function born(){
     4*potential.physicalAdaptation+4*potential.comprehension+
     (c.personality==='curious'?5:0);
    if(score>best){p=c;best=score;}
-   if(crownAssessment&&attrs.int>=14&&attrs.con>=10)break;
+   if(crownAssessment&&attrs.int>=14&&attrs.con>=10){p=c;break;}
   }
  }
  A.ok(p,'Only a source-born adult with a genuinely independently accepted safe-shelter night qualifies');

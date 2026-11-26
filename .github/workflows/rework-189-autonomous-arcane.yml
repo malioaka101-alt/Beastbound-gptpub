@@ -1,6 +1,11 @@
 name: Beastbound Candidate Autonomous Arcane Assessment
 # Isolated #189 acceptance; no live campaigns, imports or migration.
 on:
+  push:
+    branches: [implementation/189-capability-rework]
+    paths:
+      - .github/workflows/rework-189-autonomous-arcane.yml
+      - tests/rework-189-p2-autonomous-arcane.test.js
   pull_request:
     branches:
       - main
@@ -29,6 +34,8 @@ jobs:
        github.event.pull_request.draft == false &&
        github.event.pull_request.head.repo.full_name == github.repository &&
        github.head_ref == 'implementation/189-capability-rework') ||
+      (github.event_name == 'push' &&
+       github.ref == 'refs/heads/implementation/189-capability-rework') ||
       (github.event_name == 'workflow_dispatch' &&
        github.ref == 'refs/heads/implementation/189-capability-rework')
     runs-on: ubuntu-latest
@@ -46,6 +53,7 @@ jobs:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - name: Actual independent candidate life, Core ignition and First Circle
+        if: github.event_name != 'push'
         run: node tests/rework-189-p2-autonomous-arcane.test.js
       - name: Actual independent Hollow-Crown founder, formation, recovery and shared coupling
         run: node tests/rework-189-p2-autonomous-arcane.test.js --hollow-crown
