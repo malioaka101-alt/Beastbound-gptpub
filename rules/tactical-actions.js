@@ -163,6 +163,7 @@ function execute(s,position,intent,event,index,previousTiming=null,companion=nul
   throw Error('Independent Arcane wildlife contact requires the first isolated stationary guard interval');
  if(event?.details?.independentQiContactOpportunity!==undefined&&!['guard','strike','weapon_strike'].includes(intent))
   throw Error('Independent Qi contact currently requires a stationary guard interval');
+ if(event?.details?.twinCurrent!==undefined&&!['strike','guard'].includes(intent))throw Error('Twin-Current only supports its original bounded primary action');
  if(event?.details?.localJourney!==undefined)throw Error('Sustained travel requires its original noncombat owner');
  const p=s.table.combatants.player,prior=p.candidateBurstCharge;
  // No charge survives a different action. Paid Qi is not refunded.
@@ -251,7 +252,8 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
   throw Error('Intrinsic clear-lane movement must use its actual original independent movement context');
  if(d.intentGuardResponse!==undefined&&(intent!=='reinforce_activate'||weapon||f.playerCover||companion||d.partnerOpportunity!==undefined||d.partnerInterpositionWitness!==undefined||d.physicalCoverInterception!==undefined))
   throw Error('Embodied guard cue requires its own unarmed local activation without other technique or partner');
- if(p.candidateMeridianReinforcement&&!reinforcementIntent)
+ const Twin=require('./twin-current-maintenance'),twin=Twin.prepare(s,p,d,intent,position,companion);
+ if(p.candidateMeridianReinforcement&&!reinforcementIntent&&!twin)
   throw Error('Maintained Meridian focus requires genuine next action upkeep or release; unrelated attack cannot free-stack with active Qi');
  if(['sea_burst','physique_burst','constitution_burst'].includes(intent)&&(weapon||f.playerCover||d.partnerInterpositionWitness!==undefined||d.partnerOpportunity!==undefined||d.physicalCoverInterception!==undefined))
   throw Error('The initial Sea burst adapter supports only the independently learned unarmed local contact without simultaneous cover or partner technique');
@@ -355,7 +357,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
  const intrinsicMotion=d.localMovement!==undefined?require('./tactical-intrinsic-motion').resolve(physical,d,intent,enemyAction,separation,extent,amplification):null;
  const pm=intrinsicMotion?intrinsicMotion.pm:intent==='withdraw'?1000n:intent==='advance'?-1000n:intent==='obstructed_advance'?-500n:0n,
   em=intrinsicMotion?intrinsicMotion.em:enemyAction==='retreat'?1000n:enemyAction==='approach'?-1000n:0n;
- const pc=1,bc=['strike','approach','retreat'].includes(enemyAction)?1:0;
+ const pc=1+(twin?twin.upkeep+twin.coordination:0),bc=['strike','approach','retreat'].includes(enemyAction)?1:0;
  const arcaneOpportunity=d.independentArcaneContactOpportunity!==undefined;
  const arcaneMovingTarget=arcaneOpportunity&&d.independentArcaneContactOpportunity.movingTargetContact!==undefined,
   arcaneConcurrent=arcaneOpportunity&&d.independentArcaneContactOpportunity.concurrentContact!==undefined;
@@ -446,7 +448,7 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
    (intent==='guard'?2:0)),beastContext).dc,
   transmitted:ba.transmitted}):null;
  outcomes={player:Combat.harm(s,p,interposition?
-   (prepared.beast.check?.success?(interposition.playerSeverity??0):0):bs,pHarm),
+   (prepared.beast.check?.success?(interposition.playerSeverity??0):0):bs-Twin.prevented(twin,bs),pHarm),
   beast:Combat.harm(s,b,ps,bHarm)};
  if(interposition){
   const c=interposition.c;
@@ -476,7 +478,10 @@ function executeCore(s,position,intent,event,index,previousTiming=null,companion
  // witnessed local break boundary while the opponent has not committed
  // pursuit. No automatic safety, death, bond, consent or global retreat.
  const ended=!halted&&intent==='withdraw'&&end>=exit&&['hold','retreat'].includes(enemyAction);
+ const twinResult=twin?Twin.finish(twin,prepared.beast.check?.success?ba.steps:0,condition(p),elapsed):null;
+ if(twinResult)require('./tactical-meridian-reinforcement').restore(p,twinResult.afterState);
  return {intent,decision,enemyAction,
+  ...(twinResult?{twinCurrent:twinResult}:{}),
   ...(amplification?{localQiAmplification:amplification,learnedTechnique:{techniqueId:amplification.techniqueId,actualResource:'qi',resourceSpent:amplification.qiSpent,oneLocalPhysicalApplication:true,noWoundMagnitudeConversion:true}}:{}),
   ...(parley?{parley}:{}),
   ...(intent==='signal_nonhostility'?{observedNonhostileSignal:{
@@ -533,6 +538,7 @@ function publicResult(r){return {intent:r.intent,enemyAction:r.enemyAction,
  ...(r.intrinsicMovement?{observedIntrinsicMovement:{direction:r.intrinsicMovement.direction,distance:r.intrinsicMovement.distance,elapsed:r.intrinsicMovement.elapsed,noActivePower:r.localQiAmplification?.channel!=='movement'}}:{}),
  ...(r.intrinsicResponse?{observedIntrinsicResponse:{contactAt:r.intrinsicResponse.contactAt,perceivedCue:true,noExtraAction:true}}:{}),
  ...(r.supportedWork?.playerIntrinsicTolerance&&r.beastAction?.check?.success?{observedIntrinsicResistance:{actualContact:true,playerEffect:r.outcomes.player.result,noActivePower:r.localQiAmplification?.channel!=='impactTolerance'}}:{}),
+ ...(r.twinCurrent?{observedConcurrentMaintenance:{additionalStaminaSpent:r.twinCurrent.upkeep+r.twinCurrent.coordination,actuallyPreventedWoundSteps:r.twinCurrent.preventedSteps,stillConcentrating:!!r.twinCurrent.afterState,noExtraAction:true}}:{}),
  ...(r.maintainedMeridian?{observedMeridianSustainedDefense:{
   action:r.maintainedMeridian.action,
   ...(r.maintainedMeridian.techniqueId==='full_gate_sustained_reinforcement'?
@@ -815,7 +821,7 @@ function verifyArchivedActionChain(q,s,verifiedPrefix=[]){
   }
   if(full?.intentResponse!==undefined||r.witness?.details?.intentGuardResponse!==undefined)
    require('./meridian-intent-response').verifyArchived(s,x,q.started);
-  meridianMaintained=Reinforce.archivedStep(meridianMaintained,x);
+  meridianMaintained=r.witness.details.twinCurrent!==undefined||r.result.twinCurrent!==undefined?require('./twin-current-maintenance').archive(s,meridianMaintained,x,(last?.after??j.initial.bodies).player):Reinforce.archivedStep(meridianMaintained,x);
   if(j.initial.tacticalMaterialsStart!==undefined){
    const observed=r.witness?.details?.physicalCoverInterception,
     block=r.result?.coverMaterialInterception,
