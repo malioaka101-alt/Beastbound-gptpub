@@ -40,8 +40,8 @@ A.throws(()=>S.perceive(s),/earn the first soul/);
 s.player.attributes.wis=30;s.player.skills.cultivation.rank=5;
 let high;for(let i=1;i<1000000;i++)if(C.die({rngState:i},20)===20){high=i;break;}A.ok(high);
 function rest(stamina=4,reserve=0){
- for(let n=0;(s.player.stamina<stamina||s.player.soul.reserve<reserve)&&n<40;n++)U.sleep(s,{hours:8});
- A.ok(s.player.stamina>=stamina&&s.player.soul.reserve>=reserve);
+ for(let n=0;(s.player.stamina<stamina||(s.player.soul.reserve??0)<reserve)&&n<40;n++)U.sleep(s,{hours:8});
+ A.ok(s.player.stamina>=stamina&&(s.player.soul.reserve??0)>=reserve);
 }
 for(let i=0;i<200;i++){
  rest(2);s.rngState=high;D.practice(s,{system:'soul',method:i%2?'resonance':'self-awareness',minutes:15});
