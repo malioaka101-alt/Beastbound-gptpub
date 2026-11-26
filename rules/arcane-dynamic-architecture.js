@@ -81,6 +81,7 @@ function candidateReplay(s,base){
  const a=s.player.arcane,l=s.table?.arcaneArchitecture?.dynamicFourth;
  if(!l){if(a.circles>=4)throw Error('Original candidate Fourth Circle formation missing');return base;}
  const need=v=>{if(!v)throw Error('Original candidate Fourth Circle architecture, check or resource proof differs');};
+ const H=require('./arcane-hollow-crown'),hollow=H.playerAnatomy(s);
  const x=l.source;
  need(base.earnedMatrix&&l.origin===ORIGIN&&x?.origin===ORIGIN&&l.sourceHash===hash(x)&&
   l.thirdHash===hash(base.earnedMatrix.formation)&&x.thirdHash===l.thirdHash&&x.witnessHash===hash(x.witness)&&
@@ -107,8 +108,8 @@ function candidateReplay(s,base){
   need(eq(check,t.check)&&t.roll===roll&&b.rngAfter===rng.rngState&&eq(skill,b.skillAfter)&&
    t.checkEvent?.type==='roll'&&t.checkEventHash===hash(t.checkEvent)&&eq(t.checkEvent.details,check)&&t.checkEvent.day===t.witness.day&&t.checkEvent.time===t.witness.time&&
    t.manaSpent===law.energy&&t.staminaSpent===law.stamina&&i(b.manaBefore,law.energy,100000)&&i(b.staminaBefore,law.stamina,100000)&&
-   i(b.maxManaBefore,b.manaBefore,100000)&&b.manaAfter===b.manaBefore-law.energy&&b.staminaAfter===b.staminaBefore-law.stamina&&b.stabilityAfter===after.stability&&
-   b.maxManaAfter===(kind==='form'&&check.success?Math.max(b.maxManaBefore,Build.arcaneProfile(4).mana):b.maxManaBefore));
+   i(b.maxManaBefore,b.manaBefore,100000)&&(!hollow||b.maxManaBefore===H.formedCapacity(hollow,3))&&b.manaAfter===b.manaBefore-law.energy&&b.staminaAfter===b.staminaBefore-law.stamina&&b.stabilityAfter===after.stability&&
+   b.maxManaAfter===(kind==='form'&&check.success?(hollow?H.formedCapacity(hollow,4):Math.max(b.maxManaBefore,Build.arcaneProfile(4).mana)):b.maxManaBefore));
   if(kind==='practice'){
    need(strain<5&&prose(d.channelTest,20,900)&&prose(d.failureLimit,20,900));
    const score=Response.profile(s,Depth.aptitude(4,d.architectureComponent)).score,
@@ -238,7 +239,6 @@ function verify(s){
  return true;
 }
 function prerequisite(s){
- if(require('./arcane-hollow-crown').playerAnatomy(s))throw Error('Later Hollow-Crown reserve integration required');
  const {a,p,sourceHash}=third(s);
  if(a.circles!==3||a.coreStability<45||s.battle||s.encounter)
   throw Error('An intact, safe and originally earned Third Circle is needed for a fourth-Circle redesign');
@@ -374,7 +374,8 @@ function completeOriginal(s,p={}){
   a.maxComplexity=profile.maxComplexity;a.intake=profile.intake;
   a.loadTolerance=profile.loadTolerance;
   a.preparedCapacity=profile.prepared;a.dynamicGeometry=l.source.design;
-  s.player.maxMana=Math.max(oldMax,profile.mana);
+  const H=require('./arcane-hollow-crown'),hollow=H.playerAnatomy(s);
+  s.player.maxMana=hollow?H.formedCapacity(hollow,4):Math.max(oldMax,profile.mana);
   capacity={oldMana,newMana:s.player.mana,oldMax,newMax:s.player.maxMana,
    channels:profile.channels,maxComplexity:profile.maxComplexity};
  }
