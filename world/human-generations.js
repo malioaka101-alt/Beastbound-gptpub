@@ -12,7 +12,8 @@ const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex'
  clone=x=>structuredClone(x),DAY=1440,
  CONCEPTION='witnessed-human-gestation-start-v2',BIRTH='witnessed-human-natal-event-v2',
  LOSS='witnessed-human-gestation-ended-v2',MIN_DAYS=270,
- CARE='witnessed-human-child-care-v2',DEVELOPMENT='witnessed-human-child-development-v2';
+ CARE='witnessed-human-child-care-v2',DEVELOPMENT='witnessed-human-child-development-v2',
+ PROVISION='witnessed-child-food-provision-opportunity-v2';
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),
  text=x=>typeof x==='string'&&x.trim().length>=20&&x.length<=900,
  exact=(x,fields)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===fields.slice().sort().join('|'),
@@ -150,9 +151,9 @@ function verifyResolution(w,r){
 }
 function verify(s){
  try{
-  const w=realm(s),t=table(w),children=new Set(),events=new Set(),byCarrier=new Map();
+  const w=realm(s),t=table(w),children=new Set(),events=new Set(),byCarrier=new Map(),materialProofs=new Set();
   for(const [seal,r] of Object.entries(t.gestations)){
-   if(seal!==r.seal||!verifyGestation(w,r)||!verifyResolution(w,r)||!verifyDevelopment(w,r,s.world.minutes,events))return false;
+   if(seal!==r.seal||!verifyGestation(w,r)||!verifyResolution(w,r)||!verifyDevelopment(w,r,s.world.minutes,events,materialProofs))return false;
    const start=r.source.witness.details,finish=r.resolution?.source.witness.details;
    if(start.minute>s.world.minutes||finish?.minute>s.world.minutes)return false;
    for(const key of [r.source.witnessHash,...(r.resolution?[r.resolution.source.witnessHash]:[])]){
@@ -163,6 +164,8 @@ function verify(s){
    const rows=byCarrier.get(start.gestationalParentId)||[];
    rows.push({start:start.minute,end:finish?.minute??Infinity});byCarrier.set(start.gestationalParentId,rows);
   }
+  for(const a of Object.values(w.materialCustody?.accounts||{}))
+   for(const row of a.childProvisionReceipts||[])if(!materialProofs.has(row.hash))return false;
   return [...byCarrier.values()].every(rows=>rows.sort((a,b)=>a.start-b.start).every((r,i)=>!i||rows[i-1].end<r.start));
  }catch{return false;}
 }
@@ -227,7 +230,13 @@ const DEVELOPMENT_AREAS=Object.freeze(['movement','communication','sensory-discr
 function developmentalDetails(d,b){
  if(!d||!minute(d.minute)||!site(d.location)||d.location!==b.birthplace||
   d.childId!==b.childId||!actorId(d.caregiverId)||!text(d.actualChildPresence)||
-  !text(d.caregiverVoluntaryEvidence)||d.minute<b.bornMinute)return false;
+  d.minute<b.bornMinute)return false;
+ if(d.origin===PROVISION){
+  const age=ageAt(b.bornMinute,d.minute);
+  return age.ageYears>=3&&age.ageYears<18&&exact(d,['origin','minute','location','childId','caregiverId','actualChildPresence','actualOpportunity','actualSuitablePreparation'])&&
+   text(d.actualOpportunity)&&text(d.actualSuitablePreparation);
+ }
+ if(!text(d.caregiverVoluntaryEvidence))return false;
  const common=['origin','minute','location','childId','caregiverId','actualChildPresence','caregiverVoluntaryEvidence'];
  if(d.origin===CARE)return exact(d,[...common,'area','outcome','actualCareObservation'])&&
   CARE_AREAS.includes(d.area)&&['supported','unmet','uncertain'].includes(d.outcome)&&text(d.actualCareObservation);
@@ -236,14 +245,14 @@ function developmentalDetails(d,b){
   text(d.actualChildInitiative)&&text(d.actualTaskObservation)&&text(d.actualSupportAndLimits);
  return false;
 }
-function verifyDevelopment(w,r,now,events){
+function verifyDevelopment(w,r,now,events,materialProofs){
  if(r.development===undefined)return true;
  const b=r.resolution?.source.birth,rows=r.development;
  if(!b||!Array.isArray(rows)||!rows.length||rows.length>10000)return false;
  let previous=r.resolution.seal,prior=b.bornMinute;
  for(const row of rows){
   const q=row?.source,d=q?.witness?.details;
-  if(!exact(row,['source','seal'])||!exact(q,['origin','birthSeal','childId','previous','witness','witnessHash','caregiverPresence','age'])||
+  if(!exact(row,['source','seal'])||!exact(q,['origin','birthSeal','childId','previous','witness','witnessHash','caregiverPresence','age',...(q?.origin===PROVISION?['material']:[])])||
    row.seal!==hash(q)||q.birthSeal!==r.resolution.seal||q.childId!==b.childId||
    q.previous!==previous||!developmentalDetails(d,b)||q.origin!==d.origin||
    !stamp(q.witness,d.minute,d.location)||q.witnessHash!==hash(q.witness)||
@@ -252,6 +261,12 @@ function verifyDevelopment(w,r,now,events){
   const caregiver=person(w,d.caregiverId).p;
   if(caregiver.birthSource.day>Math.floor(d.minute/DAY)||
    !historicalShift(q.caregiverPresence,caregiver,d.minute,d.location))return false;
+  if(q.origin===PROVISION){
+   const m=q.material;
+   if(m?.childId!==b.childId||m.birthSeal!==r.resolution.seal||m.witnessHash!==q.witnessHash||m.worldMinute!==d.minute||
+    materialProofs.has(m.hash)||!require('../rules/material-handoffs').verifyChildProvision(w,caregiver.actorId,m))return false;
+   materialProofs.add(m.hash);
+  }
   events.add(q.witnessHash);previous=row.seal;prior=d.minute;
  }
  return true;
@@ -268,12 +283,31 @@ function recordDevelopment(s,params={},kind){
  const caregiver=person(w,d.caregiverId).p,presence=currentShift(w,caregiver,d.minute,d.location);
  const source={origin:kind,birthSeal:r.resolution.seal,childId:b.childId,
   previous:rows.at(-1)?.seal??r.resolution.seal,witness:e,witnessHash:hash(e),
-  caregiverPresence:presence,age:ageAt(b.bornMinute,d.minute)},row={source,seal:hash(source)};
- const had=Object.hasOwn(r,'development');
- r.development=[...rows,row];
- if(!verify(s)){if(had)r.development=rows;else delete r.development;throw Error('Child observation failed original replay');}
+  caregiverPresence:presence,age:ageAt(b.bornMinute,d.minute)};
+ const had=Object.hasOwn(r,'development'),H=require('../rules/material-handoffs');
+ let priorAccount;
+ if(kind===PROVISION){
+  const condition=require('../rules/unified').currentNpcWoundCondition(s,caregiver.actorId);
+  if(condition?.workAndOrdinaryPracticeBlocked||condition?.terminal)
+   throw Error('Actual caregiver must be physically capable of providing food');
+  source.material=H.planChildProvision(w,caregiver.actorId,{childId:b.childId,birthSeal:r.resolution.seal,
+   witnessHash:source.witnessHash,worldMinute:d.minute});
+  priorAccount=clone(w.materialCustody.accounts[caregiver.actorId]);
+ }
+ const row={source,seal:hash(source)};
+ try{
+  if(kind===PROVISION)H.applyChildProvision(w,caregiver.actorId,source.material);
+  r.development=[...rows,row];
+  if(!verify(s))throw Error('Child observation failed original replay');
+ }catch(e){
+  if(had)r.development=rows;else delete r.development;
+  if(priorAccount)w.materialCustody.accounts[caregiver.actorId]=priorAccount;
+  throw e;
+ }
  return {recorded:true,childId:b.childId,observationSeal:row.seal,age:clone(source.age),
-  noClockOrRngChange:true,noAutomaticCapabilityOrResourceChange:true};
+  ...(kind===PROVISION?{provided:source.material.accepted,rationsSpent:source.material.quantity,
+    noIngestionOrHealthInferred:true,noWorldOrPlayerRngOrClockChange:true}:
+   {noClockOrRngChange:true,noAutomaticCapabilityOrResourceChange:true})};
 }
 function developmentalView(q,rows,now){
  const age=ageAt(q.birth.bornMinute,now);
@@ -282,12 +316,14 @@ function developmentalView(q,rows,now){
  const view=rows.map(r=>{
   const d=r.source.witness.details;
   return {seal:r.seal,minute:d.minute,age:clone(r.source.age),kind:r.source.origin,area:d.area,
-   outcome:d.outcome,caregiverId:d.caregiverId,observedLocation:d.location,
-   actualObservation:d.origin===CARE?d.actualCareObservation:d.actualTaskObservation,
+   outcome:d.origin===PROVISION?(r.source.material.accepted?'provided':'declined'):d.outcome,caregiverId:d.caregiverId,observedLocation:d.location,
+   actualObservation:d.origin===CARE?d.actualCareObservation:d.origin===PROVISION?d.actualOpportunity:d.actualTaskObservation,
+   ...(d.origin===PROVISION?{rationsSpent:r.source.material.quantity,suitablePreparation:d.actualSuitablePreparation,noIngestionOrHealthInferred:true}:{}),
    ...(d.origin===DEVELOPMENT?{childInitiative:d.actualChildInitiative,supportAndLimits:d.actualSupportAndLimits}:{})};
  });
  const latest=Object.fromEntries(CARE_AREAS.map(area=>[area,view.findLast(x=>x.kind===CARE&&x.area===area)??null]));
  return {age,careObservations:latest,developmentalObservations:view.filter(x=>x.kind===DEVELOPMENT),
+  ...(view.some(x=>x.kind===PROVISION)?{materialProvisionObservations:view.filter(x=>x.kind===PROVISION)}:{}),
   latestObservationMinute:view.at(-1)?.minute??q.birth.bornMinute,
   currentCareAndHealth:null,currentLocation:null,
   noContinuousCareOrCurrentConditionInferred:true,noAdultLifeHandoff:true};
@@ -300,6 +336,7 @@ function privateChild(s,id){
  return {privateToGM:true,childId:id,ageDays,birth:clone(q.birth),inheritance:clone(q.child),
   activePhysicalCapability:null,career:null,learnedTechniques:[],development:developmentalView(q,r.development??[],s.world.minutes),noAssumedPublicKnowledge:true};
 }
-module.exports=Object.freeze({CONCEPTION,BIRTH,LOSS,CARE,DEVELOPMENT,MIN_DAYS,verify,recordGestation,
+module.exports=Object.freeze({CONCEPTION,BIRTH,LOSS,CARE,DEVELOPMENT,PROVISION,MIN_DAYS,verify,recordGestation,
  recordBirth:(s,p)=>resolve(s,p,BIRTH),recordEnd:(s,p)=>resolve(s,p,LOSS),
- recordCare:(s,p)=>recordDevelopment(s,p,CARE),recordDevelopment:(s,p)=>recordDevelopment(s,p,DEVELOPMENT),privateChild});
+ recordCare:(s,p)=>recordDevelopment(s,p,CARE),recordDevelopment:(s,p)=>recordDevelopment(s,p,DEVELOPMENT),
+ recordProvision:(s,p)=>recordDevelopment(s,p,PROVISION),privateChild});
