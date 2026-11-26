@@ -151,7 +151,49 @@ console.log('P7 Hollow-Crown original Circle II/III detached progression, capped
   A.throws(()=>P.permanent(bad),/funding altered|Hollow-Crown/);
   const missing=structuredClone(z);delete missing.table.selfTaughtBasic;
   A.throws(()=>P.permanent(missing),/no actual control action or application/);
-  console.log('P7 Hollow-Crown actual learned Spark and Ward practical applications share finite stock with structural control PASS');
+  // Independent test branch from the actual successful calibration:
+  // original formed-architecture formula development does not need a
+  // named carrier; then a learned formula can be refined in a later
+  // measured window without environmental regeneration.
+  const Design=require('../rules/creation-design'),v=structuredClone(s),
+   properties={damage:4,precision:false};
+  const proposal={title:'Original Crown Needle',purpose:observation,medium:'technique',system:'arcane',function:'strike',magnitude:0,range:'close',area:'single',duration:'instant',novelty:'novel',developmentBasis:'formed-architecture',strikeProperties:properties};
+  const d=Design.draft(v,proposal),record=v.table.creationDesigns.records[d.id];
+  function modification(t,d,seal,window,props=properties){
+   C.event(t,'story',observation,{origin:Design.VARIANT_WITNESS,actorId:p.source.actorId,location:t.world.location,designId:d.id,designSourceHash:t.table.creationDesigns.records[d.id].sourceHash,learnedSeal:seal,mode:'composed',
+    strikeProperties:props,actualPracticeMinutes:7,noLivingTargetOrDamage:true,controlledReturn:true,noSecondTechnique:true,
+    actualModification:observation,actualCountertest:observation,actualFailureLimit:observation,
+    hollowCrown:{mode:'draw',windowSeal:window.seal,actualInterfaceResponse:observation,actualSafeWithdrawal:observation,noAmbientStorage:true}});
+   return {id:d.id,witnessIndex:t.log.length-1,minutes:7,approach:observation};
+  }
+  const vMana=v.player.mana;v.rngState=high;
+  const invented=Design.developPersonal(v,modification(v,d,formation.sourceSeal,win));
+  A.equal(invented.developed,true);A.equal(invented.hollowCrown.ambientManaSpent,1);
+  A.equal(v.player.mana,vMana-invented.hollowCrown.personalManaSpent);A.equal(Stock.current(v).remaining,2);
+  A.equal(v.table.arcaneTechniques?.arcane_spark,undefined);
+  A.equal(Design.earnedPersonal(v,d.id).candidateVariation.law.properties.damage,4);
+  const missingDesign=structuredClone(v);delete missingDesign.table.creationDesigns.records[d.id];
+  A.throws(()=>P.permanent(missingDesign),/no actual control action or application/);
+  const alteredDesign=structuredClone(v),dr=alteredDesign.table.creationDesigns.records[d.id].personalDevelopment.attempts[0];
+  dr.source.hollowCrownFunding.calibrationSeal='0'.repeat(64);dr.seal=hash(dr.source);
+  A.throws(()=>P.permanent(alteredDesign),/funding altered|Hollow-Crown/);
+  // The learned route really consumes its known technique. Its existing
+  // paid draft takes 35 minutes; wait until a fresh observed stock window
+  // rather than silently extending an expired one.
+  v.rngState=high;const learnedV=Self.demonstrate(v,'arcane_spark',formula(v,'arcane_spark'));
+  A.equal(learnedV.learned,true);A.equal(Stock.current(v).remaining,1);
+  const learnedSeal=Self.directLearned(v,'arcane_spark').attemptSeal;
+  const learnedProposal={...proposal,title:'Personal Crown Needle',target:'composed'};delete learnedProposal.developmentBasis;
+  const d2=Design.draft(v,learnedProposal);
+  A.equal(Stock.current(v),null);
+  const existing=v.table[Stock.KEY][0].source.witness.details;
+  C.event(v,'story',observation,{...existing,availableAmbientMana:1,validThroughMinute:v.world.minutes+15});
+  const w2=Stock.observe(v,{witnessIndex:v.log.length-1}).source.window;
+  v.rngState=high;const adapted=Design.developPersonal(v,modification(v,d2,learnedSeal,w2));
+  A.equal(adapted.developed,true);A.equal(adapted.hollowCrown.ambientManaSpent,1);A.equal(Stock.current(v).remaining,0);
+  A.deepEqual(Design.earnedPersonal(JSON.parse(JSON.stringify(v)),d2.id),Design.earnedPersonal(v,d2.id));
+  A.deepEqual(P.permanent(JSON.parse(JSON.stringify(v))),P.permanent(v));
+  console.log('P7 Hollow-Crown original learned Spark and Ward practice and personally composed formula applications share finite stock PASS');
  }
  const beforeDraw=s.player.mana;s.rngState=high;
  const draw=Control.work(s,witness(s,'draw'));

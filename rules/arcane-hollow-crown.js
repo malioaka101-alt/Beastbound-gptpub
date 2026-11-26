@@ -238,8 +238,17 @@ function verifyControlDeliveries(s,history,root){
   if(!['arcane_spark','arcane_ward'].includes(id))throw Error('Unknown original Hollow-Crown application owner');
   require('./self-taught-basic-techniques').directLearned(s,id,{root,history});
  }
+ const designed=[];
+ for(const [id,d] of Object.entries(s.table?.creationDesigns?.records??{})){
+  const attempts=d?.personalDevelopment?.attempts;
+  if(!Array.isArray(attempts))continue;
+  const rows=attempts.filter(r=>r.source?.hollowCrownFunding!==undefined||r.source?.witness?.details?.hollowCrown!==undefined);
+  if(!rows.length)continue;
+  require('./creation-design').verifyFundedVariant(s,id,{root,history});
+  designed.push(...rows);
+ }
  const actual=require('../world/hollow-crown-ambient-supply').read(s),linked=new Set();
- for(const r of [...history,...funded]){
+ for(const r of [...history,...funded,...designed]){
   const funding=r.source.hollowCrownFunding;if(funding?.mode!=='draw')continue;
   const action=funding.debit.source.actionSeal;
   if(linked.has(action))throw Error('Duplicate original Hollow-Crown application ownership');

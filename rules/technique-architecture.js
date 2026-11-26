@@ -27,15 +27,15 @@ function localFormLaw(root,mode,properties){
    extraEnergy:energy-base,modifierDelta:properties.precision?1:0,damageDelta:properties.damage-original.damage,extraStamina:properties.precision?1:0,
    properties:{...properties},...(arc?{formula}:{}),classification:{family:'offensive',delivery:'local-single-contact',effectMagnitude:0,effectGrade:B.effectGrade(0),notAProgressionRank:true}};
 }
-function arcaneRoot(s,id){
+function arcaneRoot(s,id,verifiedRoot){
  if(s.mechanicsVersion!==2||!['arcane_spark','arcane_ward'].includes(id))throw Error('Actual candidate local Arcane effect owner required');
- const p=require('./arcane-early-capability').permanent(s),first=s.table?.powerPhysiology?.arcane?.candidateRites?.[1];
+ const p=verifiedRoot??require('./arcane-early-capability').permanent(s),first=s.table?.powerPhysiology?.arcane?.candidateRites?.[1];
  if(!p.earnedEarlyStructures.includes('circle1')||first?.source.target!=='circle1')throw Error('Actual formed First Circle architecture required');
  return {techniqueId:id,learnedSeal:first.seal,learnedMinute:first.source.started+180,system:'arcane',developmentBasis:'formed-architecture'};
 }
-function assertArcaneCapacity(s,root,law,minute,live){
- if(!eq(root,arcaneRoot(s,root.techniqueId))||!safeInt(minute,root.learnedMinute,s.world.minutes))throw Error('Original formed architecture and chronology required');
- const p=require('./arcane-early-capability').permanent(s),history=[{completedMinute:root.learnedMinute},...['earnedSecond','earnedMatrix','earnedFourth','earnedFifth','earnedSixth','earnedSeventh','earnedEighth','earnedNinth'].map(k=>p[k])];
+function assertArcaneCapacity(s,root,law,minute,live,verifiedRoot){
+ if(!eq(root,arcaneRoot(s,root.techniqueId,verifiedRoot))||!safeInt(minute,root.learnedMinute,s.world.minutes))throw Error('Original formed architecture and chronology required');
+ const p=verifiedRoot??require('./arcane-early-capability').permanent(s),history=[{completedMinute:root.learnedMinute},...['earnedSecond','earnedMatrix','earnedFourth','earnedFifth','earnedSixth','earnedSeventh','earnedEighth','earnedNinth'].map(k=>p[k])];
  let stage=0;
  for(const f of history){if(!f||f.completedMinute>minute)break;stage++;}
  if(!require('./creation-design').arcaneCompositionFits(stage,law))throw Error('Actual historical Circle capability cannot support original formula');
