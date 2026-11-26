@@ -1010,7 +1010,7 @@ test('prospective Thousand-Current independent witnessed return uses actual deci
  require.cache[qiPath].exports=QiOwner;
  try{
   const original=structuredClone(z);
-  for(const scenario of ['retreat-hit','retreat-refusal','concurrent-hit','concurrent-refusal','early-hit','late-hit','interrupt-hit']){
+  for(const scenario of ['approach-hit','approach-refusal','joint-motion-hit','joint-motion-refusal','retreat-hit','retreat-refusal','concurrent-hit','concurrent-refusal','early-hit','late-hit','interrupt-hit']){
   const joint=scenario.startsWith('joint-motion-'),moving=joint||scenario.startsWith('approach-'),expectedHit=scenario.endsWith('hit'),refused=scenario.endsWith('refusal');
   const retreating=joint||scenario.startsWith('retreat-');
   const concurrent=['concurrent','early','late','interrupt'].some(k=>scenario.startsWith(k+'-')),interrupt=scenario==='interrupt-hit',early=scenario==='early-hit'||interrupt,late=scenario==='late-hit';
@@ -1068,7 +1068,7 @@ test('prospective Thousand-Current independent witnessed return uses actual deci
    const far=JSON.stringify(distant);A.throws(()=>Encounter.exchange(distant,args),/outside/);A.equal(JSON.stringify(distant),far);
   }
   const out=Request.run(z,request),after=JSON.stringify(z);
-  const cost=refused?0:5,sta=refused?0:2;
+  const cost=refused?0:5,sta=refused?0:moving?3:2;
   const personal=z.battle.tacticalActions.rows[0].source.result.independentQiContact.source;
   A.equal(personal.constitutionalRouting?.heatAdded,refused?undefined:4);A.equal(personal.constitutionalRouting?.parallelSeal,refused?undefined:c.q.seal);
   A.equal(out.observedIndependentQiContact.accepted,!refused);A.equal(out.observedIndependentQiContact.hit,expectedHit);
@@ -1102,6 +1102,72 @@ test('prospective Thousand-Current independent witnessed return uses actual deci
   const final=JSON.stringify(z);A.deepEqual(Request.run(z,request),out);A.equal(JSON.stringify(z),final);
   console.log('P7 Thousand-Current generated wildlife actual independent contact request and closure PASS: '+JSON.stringify({scenario,hit:out.observedIndependentQiContact.hit,qiSpent:cost,staminaSpent:sta,elapsed:'8000000',noDoubleRequest:true}));
   }
+ }finally{require.cache[qiPath].exports=realQi;}
+ }
+ // Prospective VIII in actual human-only group owner; ordinary peers retain independent costs.
+ {
+ const prose=obs,phys=b,QiOwner=f.QiOwner,Q=require('../rules/typed-quantity'),distance=n=>Q.make('distance',String(n)),elapsed=n=>Q.make('elapsed',String(n));
+ const Field=require('../rules/tactical-independent-field'),Request=require('../rules/tactical-request'),Encounter=require('../rules/encounter'),Actions=require('../rules/tactical-actions'),
+  Combat=require('../rules/combat'),N=require('../scripts/new-campaign'),E=require('../engine'),World=require('../rules/world'),H=require('../rules/unified');
+ function learnedOther(personId){
+  const f=fixture(true,personId),{p,s,body,daily,rest,choose,Circulation}=f;
+  for(let i=0;i<6;i++)daily();rest();A.equal(daily().formed,true);rest();
+  p.status='active';p.ageBand='adult, exact birthday not established';body.npcOrigin.actorId=p.actorId;s.world.location='crossing';
+  s.table.realm={emergentPeople:{people:{[personId]:p}},independentPersonLives:{people:{[personId]:{actual:true}}}};
+  choose('success');C.event(s,'story',prose,{origin:Circulation.WITNESS,actorId:p.actorId,location:'crossing',application:'qi-strike',pressure:1,gate:1,techniqueId:'qi_strike',actualCirculationObservation:prose,actualPressureLimit:prose,controlledReturnObservation:prose,controlledReturn:true,noExternalEffect:true,noLivingTargetOrDamage:true,actualControlledContactObservation:prose,actualReinforcementObservation:prose,noSustainedReinforcementOrSecondTechnique:true});
+  A.equal(Circulation.work(s,{actorId:p.actorId,witnessIndex:s.log.length-1}).learned,true);
+  const individual=s.table.realm.emergentPeople.people[personId];individual.mechanicalFoundation.congenitalPhenotype={loci:[]};
+  return {p:individual,b:s.table.combatants['npc_'+personId]};
+ }
+ const a={p:structuredClone(get()),b:structuredClone(phys())},b=learnedOther('person_2'),c=learnedOther('person_3');
+ const qiPath=require.resolve('../rules/independent-original-qi-strike');require(qiPath);const realQi=require.cache[qiPath].exports;
+ require.cache[qiPath].exports=QiOwner;
+ try{
+ for(const scenario of ['duel','group','group-refusal','interrupted-duel']){
+  const interrupt=scenario==='interrupted-duel',people=scenario.startsWith('group')?[a,b,c]:[a,b],z=N.createIsolatedCandidate({seed:789123,slug:'p7_thousand_human_'+scenario.replace('-','_'),mode:'guided',age:25,path:'undecided',startLocation:'forest'}).state;
+  const old=z.world.minutes;E.advance(z,s.world.minutes-old);World.finalizeTime(z,old);H.sync(z,{source:'legacy'});
+  const originalPlayer=JSON.stringify(z.table.combatants.player),playerQi=z.player.qi,initialMinute=z.world.minutes,initialWorldRng=z.rngState,
+   coords=[[1000,1000],[2200,1000],[1600,2000]],spent={};
+  for(let i=0;i<people.length;i++){
+   const t=people[i],p=structuredClone(t.p),id=p.id;
+   z.table.realm.emergentPeople.people[id]=p;
+   z.table.combatants['npc_'+id]={...Combat.makeCombatant({name:'Human '+i,toughness:interrupt&&i===1?0:8,defense:12,vigor:interrupt&&i===1?-10:2,will:2,sapience:3,stamina:t.b.maxStamina,boxes:interrupt&&i===1?[1,1,1]:[8,4,2]}),...structuredClone(t.b)};
+   const actor=z.table.combatants['npc_'+id];spent[id]={qi:p.originalMeridianWeb.energy.currentQi,sta:actor.stamina};
+   const profile=QiOwner.candidateContactProfile(z,p.actorId);
+   for(let seed=1;seed<100000;seed++){const rng={rngState:seed};C.die(rng,100);const accepted=rng.rngState/4294967296<.38,roll=C.die(rng,20),margin=roll+profile.modifier+(i===0?2:0)-12;
+    if(scenario==='group-refusal'&&i===2?!accepted:accepted&&(interrupt&&i===0?roll===20:roll>1&&roll<20&&margin>=5&&margin<=9)){p.rngState=seed;break;}}
+  }
+  const entry=people.map((t,i)=>{const p=QiOwner.candidateContactProfile(z,t.p.actorId);return {actorId:p.actorId,centre:{x:distance(coords[i][0]),y:distance(coords[i][1])},extent:distance(300),originalPresenceHash:p.shiftHash,originalCombatEntrySeal:p.originalEntrySeal,learnedTechniqueSource:p.source};});
+  C.event(z,'story',prose,{origin:Field.ENTRY,location:z.world.location,participants:entry,actualConflictObservation:prose,allParticipantsActuallyPresent:true,noCompelledConsentOrAttack:true,stationaryUnobstructedLocalInterfaces:true});
+  const request={requestId:'human-open-'+scenario,operation:'begin-independent',expectedRevision:Request.revision(z),args:{witnessIndex:z.log.length-1}};
+  const opened=Request.run(z,request);A.equal(opened.noPlayerParticipation,true);A.equal(opened.participants.length,people.length);
+  const opportunity=(i)=>({actorId:entry[i].actorId,targetActorId:entry[(i+1)%entry.length].actorId,contactAt:elapsed(interrupt&&i===1?2000000:1000000),currentLocalContactObservation:prose,noAssumedConsentOrFutureMovement:true});
+  const witness=(ending=false)=>{const view=Encounter.sceneStatus(z);C.event(z,'story',prose,{origin:Field.WITNESS,location:z.world.location,openingSeal:z.battle.tacticalOpening.seal,index:z.battle.rows.length+1,elapsed:view.elapsed,conditionSeal:Field.witnessCondition(z),currentLocalSituationObservation:prose,noUnresolvedParticipantAction:true,...(ending?{noOngoingUnresolvedContact:true,currentSeparationOrCessationObservation:prose,noFutureSafetyGuarantee:true}:{stationaryUnobstructedLocalInterfaces:true,opportunities:entry.map((_,i)=>opportunity(i))})});return {intent:ending?'end_independent':'observe_independent',witnessIndex:z.log.length-1};};
+  const args=witness(),req={requestId:'human-contact-'+scenario,operation:'exchange',expectedRevision:Request.revision(z),args};
+  const bad=structuredClone(z);bad.log[args.witnessIndex].details.opportunities[0].targetActorId='emergent:person_99';
+  const badState=JSON.stringify(bad);A.throws(()=>Encounter.exchange(bad,args),/contact required/);A.equal(JSON.stringify(bad),badState);
+  const out=Request.run(z,req),frozen=JSON.stringify(z);A.equal(out.observedContacts.length,people.length);
+  A.equal(out.observedContacts.filter(x=>x.accepted).length,scenario==='group-refusal'?2:people.length);A.equal(out.observedContacts.filter(x=>x.hit).length,interrupt?1:scenario==='group-refusal'?2:people.length);
+  if(interrupt){A.equal(out.observedContacts[1].interrupted,true);A.equal(z.table.combatants.npc_person_2.status,'knocked_out');}
+  for(const t of people){const id=t.p.id,p=z.table.realm.emergentPeople.people[id];const refused=scenario==='group-refusal'&&id==='person_3';const routed=id==='person_1'&&!refused;A.equal(p.originalMeridianWeb.energy.currentQi,spent[id].qi-(refused?0:routed?5:3));
+   const contact=z.battle.rows[0].source.result.contacts.find(x=>x.source.actorId===p.actorId).source;
+   A.equal(contact.constitutionalRouting?.heatAdded,routed?4:undefined);
+   A.equal(owner.verify(z,p),true);const incoming=z.battle.rows[0].source.result.contacts.find(x=>x.source.decision.source.window.targetId==='npc_'+id)?.source.attack;
+   const brace=interrupt&&id==='person_2'?3:0;A.equal(incoming?.braced??false,brace>0);
+   A.equal(z.table.combatants['npc_'+id].stamina,spent[id].sta-(refused?0:routed?2:1)-brace);}
+  A.equal(JSON.stringify(z.table.combatants.player),originalPlayer);A.equal(z.player.qi,playerQi);
+  if(!interrupt)A.equal(z.rngState,initialWorldRng);
+  A.equal(z.world.minutes,initialMinute);A.equal(out.elapsed.value,'4000000');
+  A.deepEqual(Request.run(z,req),out);A.equal(JSON.stringify(z),frozen);
+  const closeArgs=witness(true),closed=Request.run(z,{requestId:'human-close-'+scenario,operation:'exchange',expectedRevision:Request.revision(z),args:closeArgs});
+  A.equal(closed.ended,true);A.equal(z.battle,null);A.equal(Actions.clockCarry(z).value,'5000000');
+  A.equal(z.world.minutes,initialMinute);for(const t of people)A.equal(owner.verify(z,z.table.realm.emergentPeople.people[t.p.id]),true);
+  const heat=require('../rules/meridian-thousand-current-combat').independentEpisodes(z.table.realm.emergentPeople.people.person_1,z.world.minutes);
+  A.equal(heat.length,1);A.equal(heat[0].heatAfter,4);
+  const archived=JSON.stringify(z);A.deepEqual(Request.run(z,req),out);A.equal(JSON.stringify(z),archived);
+  const altered=structuredClone(z),archive=altered.table.tacticalEncounterHistory.at(-1),contact=archive.source.battle.rows[0].source.result.contacts[0];contact.source.energyAfter.currentQi++;contact.seal=hash(contact.source);archive.source.battle.rows[0].seal=hash(archive.source.battle.rows[0].source);archive.seal=hash(archive.source);A.throws(()=>Actions.clockCarry(altered),/Unverified/);
+  console.log('P7 Thousand-Current actual human-only tactical transaction PASS: '+JSON.stringify({scenario,participants:people.length,hits:out.observedContacts.filter(x=>x.hit).length,interrupted:out.observedContacts.filter(x=>x.interrupted).length,elapsed:closed.elapsed.value}));
+ }
  }finally{require.cache[qiPath].exports=realQi;}
  }
  const failure=act(T.PARALLEL,parallel,true,1);A.equal(failure.result.success,false);

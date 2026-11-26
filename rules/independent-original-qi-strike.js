@@ -306,10 +306,12 @@ function prepareGroupContact(s,window,opportunity,snapshot){
  const prior=r.rests?.at(-1)?.source;
  if(prior?.origin===CANDIDATE_CONTACT?Clock.comparePoints(prior.decision.source.window.interval.end,window.interval.start)>0:lastEnd(r)>window.interval.start.minute)
   throw Error('Overlapping original independent Qi commitment');
+ const routing=p.birthSource?.constitutionCatalogueVersion===8?require('./meridian-thousand-current-combat').independentRouting(p,require('./independent-meridian-circulation').rows(p),window,decision,body,r.energy):null;
  const source={origin:CANDIDATE_CONTACT,owner:a.owner,actorId,individualOriginHash:p.originHash,gateSource:gate(p).sourceHash,
   completedMinute:window.interval.end.minute,completedDay:Math.floor(window.interval.end.minute/1440),decision,behavior,
+  ...(routing?{constitutionalRouting:routing}:{}),
   energyBefore:structuredClone(r.energy),actorBefore:structuredClone(body),targetAtCommit:structuredClone(target),
-  difficultyContext:opportunity.difficultyContext??null,qiSpent:decision.source.accepted?a.qiCost:0,staminaSpent:decision.source.accepted?1:0};
+  difficultyContext:opportunity.difficultyContext??null,qiSpent:decision.source.accepted?a.qiCost+(routing?.extraQi??0):0,staminaSpent:decision.source.accepted?1+(routing?.extraStamina??0):0};
  return {source,r,p,body,target,window,a,q:opportunity,actorId};
 }
 function groupCheck(s,t){
@@ -317,7 +319,7 @@ function groupCheck(s,t){
  source.checkActorBefore=structuredClone(body);source.checkTargetBefore=structuredClone(target);
  const interrupted=!!(source.qiSpent&&(body.status!=='ok'||target.status!=='ok'));
  if(interrupted)source.interruptedBeforeContact=true;
- source.attackPrepared=source.qiSpent&&!interrupted?Combat.candidateQiContact(s,{actorId,targetId:window.targetId,modifier:a.modifier,
+ source.attackPrepared=source.qiSpent&&!interrupted?Combat.candidateQiContact(s,{actorId,targetId:window.targetId,modifier:a.modifier+(source.constitutionalRouting?.modifierDelta??0),
   ...(q.difficultyContext===undefined?{}:{difficultyContext:q.difficultyContext})},true):null;
  source.rngAfter=t.p.rngState;
 }
@@ -365,10 +367,17 @@ function replayGroupContact(s,p,row,owner,energy,priorEnd){
   !require('./congenital-phenotype').externalConduit(p.mechanicalFoundation.congenitalPhenotype,'ordinary-external-qi').allowed)return null;
  const op=link.event.details.opportunities.find(x=>x.actorId===p.actorId);
  if(!op||!eq(Field.window(link.f,link.event,link.index,a,op),w)||!eq(q.difficultyContext,op.difficultyContext??null))return null;
- const spend=q.decision.source.accepted?spec.qiCost:0,sta=spend?1:0,after={...energy,currentQi:energy.currentQi-spend};
+ let routing=null;
+ if(p.birthSource?.constitutionCatalogueVersion===8){
+  const M=require('./meridian-thousand-current-combat'),all=M.independentContacts(p),i=all.findIndex(x=>x.seal===row.seal);
+  if(i<0)return null;
+  routing=M.independentRouting(p,require('./independent-meridian-circulation').rows(p),w,q.decision,q.actorBefore,energy,all.slice(0,i));
+ }
+ if(!eq(q.constitutionalRouting,routing??undefined))return null;
+ const spend=q.decision.source.accepted?spec.qiCost+(routing?.extraQi??0):0,sta=spend?1+(routing?.extraStamina??0):0,after={...energy,currentQi:energy.currentQi-spend};
  if(energy.currentQi<spec.qiCost||q.qiSpent!==spend||q.staminaSpent!==sta||!eq(q.energyAfter,after)||
   q.actorBefore.npcOrigin?.seal!==a.originalEntrySeal||q.actorBefore.status!=='ok'||
-  !int(q.actorBefore.stamina,1,q.actorBefore.maxStamina)||q.actorAfterStamina!==q.actorBefore.stamina-sta||
+  !int(q.actorBefore.stamina,Math.max(1,sta),q.actorBefore.maxStamina)||q.actorAfterStamina!==q.actorBefore.stamina-sta||energy.currentQi<spend||
   !int(q.worldRngBefore,1,0xffffffff))return null;
  const copy={actorId:p.actorId,rngState:q.decision.source.rngAfter},
   scratch={mechanicsVersion:2,world:{minutes:a.minute,location:a.site},log:[],rngState:q.worldRngBefore,player:{},
@@ -376,7 +385,7 @@ function replayGroupContact(s,p,row,owner,energy,priorEnd){
    table:{realm:{emergentPeople:{people:{[p.id]:copy}}},combatants:{[a.combatantId]:structuredClone(q.checkActorBefore),[w.targetId]:structuredClone(q.checkTargetBefore)}}};
  const interrupted=!!(spend&&(q.checkActorBefore.status!=='ok'||q.checkTargetBefore.status!=='ok'));
  if(interrupted?q.interruptedBeforeContact!==true:q.interruptedBeforeContact!==undefined)return null;
- const prepared=spend&&!interrupted?Combat.candidateQiContact(scratch,{actorId:p.actorId,targetId:w.targetId,modifier:a.modifier,
+ const prepared=spend&&!interrupted?Combat.candidateQiContact(scratch,{actorId:p.actorId,targetId:w.targetId,modifier:a.modifier+(routing?.modifierDelta??0),
   ...(q.difficultyContext===null?{}:{difficultyContext:q.difficultyContext})},true):null;
  if(!eq(prepared,q.attackPrepared))return null;
  scratch.table.combatants[w.targetId]=structuredClone(q.targetBefore);

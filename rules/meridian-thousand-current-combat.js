@@ -121,10 +121,10 @@ function independentEpisodes(p,minute,prior=independentContacts(p)){
 }
 function independentRouting(p,history,window,decision,body,energy,prior=independentContacts(p)){
  const phenotype=p.mechanicalFoundation?.congenitalPhenotype,w=window,choice=decision.source;
- // Limited predator-threat policy; refusal, other threats,
- // fatigue, wound or low reserve fall back to ordinary contact.
- if(p.birthSource?.constitutionCatalogueVersion!==8||T.anatomyMode(phenotype)!=='isolated'||!choice.accepted||!choice.predatoryThreat||
-  choice.fatigue>=50||choice.personality==='reserved'||w.independentField||w.approach||
+ // Accepted predatory-threat or actual human-conflict contact. A
+ // cautious individual may conserve resources; no forced cooperation.
+ if(p.birthSource?.constitutionCatalogueVersion!==8||T.anatomyMode(phenotype)!=='isolated'||!choice.accepted||!(choice.predatoryThreat||w.independentField===true)||
+  choice.fatigue>=50||choice.personality==='reserved'||
   body.status!=='ok'||body.wounds.some(n=>n>0)||body.conditions?.length||body.ward||body.lingeringPenalty||
   !int(energy.currentQi,5,100000)||!int(energy.flow,2,100000))return null;
  const started=w.profile.minute,proof=['middle','high'].map(branch=>({branch,prep:T.strikePreparation(phenotype,history,started,branch)})).find(x=>x.prep);
@@ -136,7 +136,9 @@ function independentRouting(p,history,window,decision,body,energy,prior=independ
   const v=row.source.constitutionalRouting;
   if(v!==undefined){if(row.seal!==hash(row.source)||v.heatBefore!==heat||v.heatAfter!==heat+4)throw Error('Original independent contact thermal sequence differs');heat=v.heatAfter;}
  }
- const limit=T.thermalLimit(body.stamina,body.maxStamina,2);
+ // Ordinary approach already costs one Stamina; assess thermal
+ // headroom after the entire committed expense, not just circulation.
+ const limit=T.thermalLimit(body.stamina-(w.approach?1:0),body.maxStamina,2);
  if(limit===null||heat+4>limit)return null;
  return {origin:INDEPENDENT,phenotypeSeal:phenotype.seal,parallelSeal:proof.prep.parallelSeal,mappingSeals:proof.prep.mappingSeals,
   supportBranch:proof.branch,learnedSeal:w.profile.source,extraQi:2,extraStamina:1,modifierDelta:2,thermalLimit:limit,heatBefore:heat,heatAdded:4,heatAfter:heat+4,
