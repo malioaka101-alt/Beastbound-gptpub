@@ -183,7 +183,7 @@ function manuscriptTransfer(s,p,q,asset){
    !Presence.historicalEmergentShift(p,q.shift,q.site,q.finishedMinute):
    !transferPeople(s,q))||
   !Core.conservedItems({sourceBefore:1,sourceAfter:0,targetBefore:0,targetAfter:1,amount:1}))return null;
- const archive=Kin().designate(s,asset,d,q.finishedMinute);
+ const archive=d.kinArchive!==undefined?Kin().designate(s,asset,d,q.finishedMinute):asset.kinArchive;
  return {...asset,ownerId:d.toId,lastTransferSeal:hash(q),...(archive?{kinArchive:archive}:{})};
 }
 function replay(s,p,asOf=s.world.minutes,historicalStudy=false){
@@ -472,7 +472,7 @@ function manuscriptGuidance(s,id,mode,minute,reply){
  if(!a||a.ownerId!==pc||!a.lastTransferSeal||a.techniqueId!==id||a.variationMode!==(mode??null)||
   a.creationSeal!==d.originalCreationSeal)
   throw Error('The actual manuscript was not owned by this learner at the reading');
- const recognition=Kin().recognition(s,a,pc,minute);
+ const recognition=a.kinArchive?Kin().recognition(s,a,pc,minute):null;
  return {teacherId:p.actorId,teacherOriginHash:p.originHash,techniqueId:id,variationMode:mode??null,
   learnedSourceHash:a.learnedSourceHash,learnedAtMinute:a.learnedAtMinute,...(a.composition?{composition:structuredClone(a.composition)}:{}),medium:'owned-manuscript',
   manuscriptId:a.id,creationSeal:a.creationSeal,transferSeal:a.lastTransferSeal,
@@ -515,7 +515,7 @@ function* independentStudyOptions(s,p,id,mode,minute,claimed){
    a.techniqueId===id&&a.variationMode===(mode??null)&&a.createdMinute<minute&&
    (!claimed||a.id===claimed.manuscriptId));
   for(const a of assets){
-   const recognition=Kin().recognition(s,a,p.actorId,minute);
+   const recognition=a.kinArchive?Kin().recognition(s,a,p.actorId,minute):null;
    const proof={authorId:author.actorId,authorOriginHash:author.originHash,manuscriptId:a.id,
     creationSeal:a.creationSeal,transferSeal:a.lastTransferSeal,learnedSourceHash:a.learnedSourceHash,
     techniqueId:id,variationMode:mode??null,...(a.composition?{composition:structuredClone(a.composition)}:{}),bonus:1+(recognition?.modifier??0),...(recognition?{kinRecognition:recognition}:{})};
