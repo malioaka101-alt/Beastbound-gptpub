@@ -40,6 +40,8 @@ on:
       - tests/rework-189-p7-hollow-scale.test.js
       - tests/rework-189-p7-resonant-kin-archive.test.js
       - tests/rework-189-p7-twin-organ.test.js
+      - tests/rework-189-p7-void-load.test.js
+      - rules/void-load-constitution.js
       - rules/twin-organ-covenant.js
       - rules/resonant-kin-archive.js
       - rules/independent-material-custody.js
@@ -190,6 +192,7 @@ jobs:
           node tests/rework-189-p7-hollow-scale.test.js
           node tests/rework-189-p7-resonant-kin-archive.test.js
           node tests/rework-189-p7-twin-organ.test.js
+          node tests/rework-189-p7-void-load.test.js
           node tests/earned-pair-synchronisation.test.js
           node tests/rework-189-p7-constitutional-functions.test.js
           node tests/rework-189-p7-deep-basin-calibration.test.js
