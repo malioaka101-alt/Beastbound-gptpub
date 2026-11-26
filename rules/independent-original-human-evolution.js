@@ -61,7 +61,7 @@ function evidence(s,p,minute){
 }
 // Recognition is of an already paid permanent change, not an extra generic
 // cultivation roll. Sources are selected by witnessed actual function.
-function permanentEvidence(s,p,minute){
+function permanentEvidence(s,p,minute,integrated=false){
  const out=[],add=(system,kind,row)=>{
   if(row&&int(end(row.source),0,minute))out.push({system,kind,seal:row.seal,minute:end(row.source)});
  };
@@ -70,10 +70,15 @@ function permanentEvidence(s,p,minute){
   for(const r of lineage.rows.filter(x=>x.source.step===8&&x.source.check?.success))add('origin','stable-trait',r);
  const body=p.originalBodyLivingPhysiques;
  if(body&&require('./independent-original-body-living-physiques').verify(s,p))
-  for(const r of body.sessions.filter(x=>x.source.kind==='form'&&x.source.check?.success&&x.source.cycle===7))add('body','evolved-physique',r);
+  for(const r of body.sessions.filter(x=>x.source.kind==='form'&&x.source.check?.success&&(x.source.cycle===7||integrated&&[5,6].includes(x.source.cycle))))
+   add('body',({5:'blood-essence-physique',6:'adaptive-physique',7:'evolved-physique'})[r.source.cycle],r);
+ const nerve=p.originalBodyNerveSenseFour;
+ if(integrated&&nerve?.completionSourceHash&&require('./independent-original-body-nerve-sense-four').verify(s,p))
+  add('body','nerve-sense-physique',nerve.sessions.find(x=>x.seal===nerve.completionSourceHash));
  const meridian=p.originalMeridianAdvanced;
  if(meridian&&require('../world/independent-meridian-advanced').verify(s,p))
-  for(const r of meridian.sessions.filter(x=>x.source.target===9&&x.source.formed))add('meridian','transcendent-constitution',r);
+  for(const r of meridian.sessions.filter(x=>x.source.formed&&(x.source.target===9||integrated&&x.source.target===7)))
+   add('meridian',r.source.target===9?'transcendent-constitution':'meridian-physique',r);
  const rift=p.originalRiftLocalSpatial;
  if(rift&&require('./independent-original-rift-local-spatial').verify(s,p)){
   const wins=priorRows(rift.sessions,minute).filter(x=>x.source.kind==='adaptation'&&x.source.check?.success);
@@ -83,9 +88,12 @@ function permanentEvidence(s,p,minute){
  for(const [system,key,stage] of [['arcane','originalArcaneHigherArchitecture',9],['soul','originalSoulHigherArchitecture',7]]){
   const r=p[key];
   if(r&&higher.verify(s,p,system))
-   for(const row of r.sessions.filter(x=>x.source.kind==='form'&&x.source.stage===stage&&x.source.check?.success))
-    add(system,system==='soul'?'living-soul-architecture':'living-arcane-architecture',row);
+   for(const row of r.sessions.filter(x=>x.source.kind==='form'&&x.source.check?.success&&(x.source.stage===stage||integrated&&(system==='soul'&&[4,5,6].includes(x.source.stage)||system==='arcane'&&x.source.stage===6))))
+    add(system,system==='soul'?(row.source.stage===7?'living-soul-architecture':'higher-soul-architecture'):(row.source.stage===9?'living-arcane-architecture':'living-arcane-tissue'),row);
  }
+ const lattice=p.originalSoulLatticeThree;
+ if(integrated&&lattice?.originalFormationSourceHash&&require('./independent-original-soul-lattice-three').verify(s,p))
+  add('soul','soul-lattice',lattice.sessions.find(x=>x.seal===lattice.originalFormationSourceHash));
  return out;
 }
 function advancedEligible(stage,selected,primary,spent,specializedOrigin=false){
@@ -126,11 +134,11 @@ function integratedEligible(stage,selected,primary,spent){
  // achieved through rank totals or reusing the same primary structure.
  if(stage===3)return major.length>=2&&body.length>=1&&major.some(x=>x.seal===primary);
  if(stage===4)return body.length>=1&&soul.length>=1&&major.some(x=>x.seal===primary);
- if(stage===5)return major.length>=3&&body.length>=1&&soul.length>=1&&major.some(x=>x.seal===primary);
+ if(stage===5)return body.length>=1&&soul.length>=1&&major.some(x=>x.seal===primary); // distinct primary and unique sustained history, not a third mandatory discipline
  return false;
 }
 function candidateNpcEvidence(s,p,minute){
- const out=permanentEvidence(s,p,minute);
+ const out=permanentEvidence(s,p,minute,true);
  const add=(system,kind,seal,at)=>{
   if(typeof seal==='string'&&/^[a-f0-9]{64}$/.test(seal)&&int(at,0,minute)&&!out.some(x=>x.seal===seal))
    out.push({system,kind,seal,minute:at});
@@ -314,8 +322,8 @@ function historicalState(s,p,minute){
 // Same permanent trait proof, using the actual PC Origin owner. The
 // private candidate-only entrypoint records existing anatomy; no new
 // action roll, catalyst, healing, passive multiplier or clock advance.
-// Other PC physiological sources and advanced soul recognition remain
-// unsupported until their original historical proofs can be reconciled.
+// Candidate protocol 2 additionally reads the existing cultivation owners.
+// Rift later anatomy and other unsupported combinations remain bounded.
 function playerEvidence(s,minute,integrated=false){
  const L=require('./beast-origin-lineage');
  if(!L.verify(s))throw Error('Actual original player Origin history required');
