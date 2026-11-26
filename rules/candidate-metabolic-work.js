@@ -70,9 +70,9 @@ function replay(s){
    const d=witness(s,x.witness,a.id,x.started,x.location),b=budget(s,x.started,spent,heat);
    if(ids.has(d.strokeId)||x.witnessHash!==hash(x.witness)||x.finished!==x.started+1||
     x.mealSeal!==b.mealSeal||!Number.isInteger(x.staminaBefore)||x.staminaBefore<1||
-    x.staminaAfter!==x.staminaBefore-1||x.heatBefore!==String(heat))
+    x.staminaAfter!==x.staminaBefore-1+(bank?calendarCredit(x.started,x.staminaBefore,x.maxStamina):0)||x.heatBefore!==String(heat))
     throw Error('Inconsistent original metabolic stroke');
-   if(bank?x.marrowProtocol!==1:x.marrowProtocol!==undefined||d.tidalMarrowLoad!==undefined)throw Error('Original metabolic constitution source differs');
+   if(bank?x.marrowProtocol!==1||x.calendarStaminaCredit!==calendarCredit(x.started,x.staminaBefore,x.maxStamina):x.marrowProtocol!==undefined||x.calendarStaminaCredit!==undefined||x.maxStamina!==undefined||d.tidalMarrowLoad!==undefined)throw Error('Original metabolic constitution source differs');
    const expected=bank?Tidal.solve(bank,heat,b,d):solve(b,d.measuredUnrefinedForce,d.resistance,d.distance);
    if(!eq(expected,x.result))throw Error('Inconsistent original metabolic expenditure');
    const used=quantity(expected.allotmentSpent,'impact-work');
@@ -96,6 +96,10 @@ function read(s){
   extraWorkOnly:true,actualTotalNutrition:null,actualBodyTemperature:null,
   actualGeneralOutput:null,sourceCount:rows.length};
 }
+function calendarCredit(minute,before,max){
+ if(!Number.isSafeInteger(max)||max<before||max>100000)throw Error('Original marrow Stamina capacity required');
+ return Math.floor(minute/1440)===Math.floor((minute+1)/1440)?0:Math.min(5,max-before+1);
+}
 function stroke(s,params={}){
  // Tidal releases are atomic, including midnight crossings and replay.
  if(actor(s).tidal)return C.atomic(s,t=>strokeOriginal(t,params));
@@ -111,17 +115,18 @@ function strokeOriginal(s,{witnessIndex,...extra}={}){
   s.player.humanEvolution.stage||s.player.humanEvolution.traits?.length||
   s.player.origin?.stableTraits?.length)
   throw Error('Fit unrefined expressed constitution and actual original work source required');
- if(r.bank&&Math.floor(minute/1440)!==Math.floor((minute+1)/1440))throw Error('Marrow stroke crossing a legacy calendar credit requires original resource reconciliation');
  const w=structuredClone(s.log[witnessIndex]),d=witness(s,w,r.a.id,minute,location);
  if(r.ids.has(d.strokeId))throw Error('Original work stroke already resolved');
  if(!r.bank&&d.tidalMarrowLoad!==undefined)throw Error('Original expressed Tidal Marrow required');
  const result=r.bank?Tidal.solve(r.bank,r.heat,r.b,d):solve(r.b,d.measuredUnrefinedForce,d.resistance,d.distance);
- const stamina=s.player.stamina;
+ const stamina=s.player.stamina,maxStamina=s.player.maxStamina,credit=r.bank?calendarCredit(minute,stamina,maxStamina):0;
+ if(r.bank&&c.maxStamina!==maxStamina)throw Error('Original marrow body capacity must be reconciled');
  s.player.stamina--;c.stamina=s.player.stamina;
  E.advance(s,1);W.finalizeTime(s,minute);U.sync(s,{source:'legacy'});
+ if(r.bank&&s.player.stamina!==stamina-1+credit)throw Error('Another original Stamina event during marrow work needs reconciliation');
  const source={origin:SOURCE,actorId:r.a.id,location,started:minute,finished:s.world.minutes,
   witness:w,witnessHash:hash(w),mealSeal:r.b.mealSeal,staminaBefore:stamina,staminaAfter:s.player.stamina,
-  heatBefore:String(r.heat),result,...(r.bank?{marrowProtocol:1}:{})};
+  heatBefore:String(r.heat),result,...(r.bank?{marrowProtocol:1,maxStamina,calendarStaminaCredit:credit}:{})};
  (s.table.candidateMetabolicWork||=[]).push({source,seal:hash(source)});
  C.event(s,'world','The supported resistive stroke is completed under the measured load.',{
   origin:SOURCE,strokeId:d.strokeId,additionalWork:result.additionalMechanicalWork,noGeneralCombatOutput:true});
