@@ -6,6 +6,7 @@ const E=require('../engine'),Core=require('./core'),Lineage=require('./beast-ori
  Higher=require('./independent-original-higher-architectures'),Health=require('./unified'),
  World=require('./world'),Realm=require('../world/simulation'),People=require('../world/emergent-people'),
  Lives=require('../world/independent-person-lives'),Presence=require('../world/person-presence');
+const Difficulty=require('./situational-difficulty');
 const ORIGIN='source-earned-independent-exact-origin-pattern-map-v1',
  SCREEN='source-earned-independent-exact-origin-compatibility-v1',
  hash=Lineage.hash,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
@@ -134,6 +135,7 @@ function replay(s,p,cutoff=Infinity){
    if(annotation)spec.modifier+=annotation.bonus;
   }
   if(screen&&q.annotationStudy!==undefined)return null;
+  spec.dc=Lineage.operationResistance(s,spec.dc,q);
   const rng={rngState:q.rngBefore};
   if(q.staminaBefore<spec.stamina||q.choice!==Core.die(rng,100)||q.accepted!==(q.choice<=q.chance))return null;
   const check=q.accepted?checkRecord(Core.die(rng,20),spec):null,
@@ -192,6 +194,8 @@ function work(s,{actorId,sourceId,witnessIndex,minutes=90,axis=null,...extra}={}
   r.sessions.some(x=>x.source.witnessHash===witnessHash)||minute<info.q.minute||
   minute%1440<480||minute%1440+minutes>1080||body.stamina<spec.stamina)
   throw Error('A fresh paid independent mapping session and unused personal discipline day are required');
+ const situational=Difficulty.protocol(wit.details,s.mechanicsVersion===2);
+ spec.dc=Lineage.operationResistance(s,spec.dc,{...situational,witness:wit,minute});
  Lineage.archive(s,info.q.observation);Lineage.archive(s,wit);
  const rngBefore=p.rngState,chance=Early.chance(p),choice=Core.die(p,100),accepted=choice<=chance,
   staminaBefore=body.stamina,maxBefore=body.maxStamina;
@@ -204,7 +208,7 @@ function work(s,{actorId,sourceId,witnessIndex,minutes=90,axis=null,...extra}={}
  }
  const q={origin:screen?SCREEN:ORIGIN,actorId,actorOriginHash:p.originHash,foundationSeal:p.mechanicalFoundation.seal,
   combatSeal:body.npcOrigin.seal,sourceId,sourceSeal:info.z.seal,minute,day,site,
-  shift:structuredClone(present.presence),witness:wit,witnessHash,plannedMinutes:minutes,
+  shift:structuredClone(present.presence),witness:wit,witnessHash,plannedMinutes:minutes,...situational,
   actualMinutes:accepted?minutes:5,rngBefore,rngAfter:p.rngState,personality:p.personality,
   fatigue:p.fatigue,chance,choice,accepted,check,
   ...(annotation?{annotationStudy:annotation}:{}),aptitude:screen?clinicalLaw.aptitude:p.mechanicalFoundation.unassessedPotential.bloodlineExpression,
