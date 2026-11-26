@@ -131,7 +131,7 @@ function verify(s){
   const control=a.masteryProtocol?masteryFor(masteryRows,a,r.anchorProofHash):undefined;
   const reference=referenceFor(s,masteryRows,a,r.anchorProofHash);
   if(reference===false||JSON.stringify(reference)!==JSON.stringify(a.referenceResolution)||JSON.stringify(control)!==JSON.stringify(a.masteryControl))return false;
-  let voidAdjustment;try{voidAdjustment=require('./void-load-constitution').adjustment(require('./congenital-phenotype').playerProfile(s),e,a.minute,s.player.capabilityProfile?.grouped?.source?.actorId);}catch{return false;}
+  let voidAdjustment=0;try{if(d.voidLoadInterference!==undefined)voidAdjustment=require('./void-load-constitution').adjustment(require('./congenital-phenotype').playerProfile(s),e,a.minute,s.player.capabilityProfile?.grouped?.source?.actorId);}catch{return false;}
   if(d.voidLoadInterference!==undefined&&(s.mechanicsVersion!==2||a.voidLoadAdjustment!==voidAdjustment)||d.voidLoadInterference===undefined&&a.voidLoadAdjustment!==undefined)return false;
   if(receipt?.origin!==SOURCE||receipt.seal!==digest(a)||
    a.origin!==SOURCE||a.kind!=='fold'||
@@ -275,7 +275,7 @@ function fold(s,p={}){
   throw Error('An actual human Stamina pool must support the measured local displacement');
  const sourceInt=C.int(s.player.attributes.int,'earned Int',1,30),
   sourceArcana=C.int(s.player.skills.arcana.rank,'earned Arcana skill',0,5),
-  voidAdjustment=require('./void-load-constitution').adjustment(require('./congenital-phenotype').playerProfile(s),witness,s.world.minutes,s.player.capabilityProfile?.grouped?.source?.actorId),
+  voidAdjustment=d.voidLoadInterference===undefined?0:require('./void-load-constitution').adjustment(require('./congenital-phenotype').playerProfile(s),witness,s.world.minutes,s.player.capabilityProfile?.grouped?.source?.actorId),
   modifier=Math.floor((sourceInt-10)/2)+2*sourceArcana+voidAdjustment;
  if(d.voidLoadInterference!==undefined&&s.mechanicsVersion!==2)throw Error('Prospective spatial conduit witness requires an isolated candidate');
  const segmentId=d.segmentId||null;
