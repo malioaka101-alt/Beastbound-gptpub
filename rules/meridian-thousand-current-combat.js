@@ -94,8 +94,8 @@ function verifyArchived(s,q,row,index,prefix,remainingQi){
  return x;
 }
 // Independent use is chosen by the existing personal decision, not a
-// caller requesting the extra modifier. The first bounded stationary
-// adapter uses the same paid two pressure-1 returns and heat law.
+// caller requesting the extra modifier. The existing stationary, moving
+// target and concurrent contact owners use the same paid two returns.
 const INDEPENDENT='candidate-thousand-current-independent-contact-v1',
  CONTACT='source-earned-independent-tactical-qi-contact-v2';
 function independentContacts(p){
@@ -121,10 +121,10 @@ function independentEpisodes(p,minute,prior=independentContacts(p)){
 }
 function independentRouting(p,history,window,decision,body,energy,prior=independentContacts(p)){
  const phenotype=p.mechanicalFoundation?.congenitalPhenotype,w=window,choice=decision.source;
- // Limited stationary predator-threat policy; refusal, other threats,
+ // Limited predator-threat policy; refusal, other threats,
  // fatigue, wound or low reserve fall back to ordinary contact.
  if(p.birthSource?.constitutionCatalogueVersion!==8||T.anatomyMode(phenotype)!=='isolated'||!choice.accepted||!choice.predatoryThreat||
-  choice.fatigue>=50||choice.personality==='reserved'||w.independentField||w.approach||w.concurrent||w.targetMotion||
+  choice.fatigue>=50||choice.personality==='reserved'||w.independentField||w.approach||
   body.status!=='ok'||body.wounds.some(n=>n>0)||body.conditions?.length||body.ward||body.lingeringPenalty||
   !int(energy.currentQi,5,100000)||!int(energy.flow,2,100000))return null;
  const started=w.profile.minute,proof=['middle','high'].map(branch=>({branch,prep:T.strikePreparation(phenotype,history,started,branch)})).find(x=>x.prep);

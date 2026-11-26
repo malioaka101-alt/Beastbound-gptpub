@@ -962,6 +962,148 @@ test('prospective Thousand-Current independent witnessed return uses actual deci
   active.tacticalActions.rows[0].seal=hash(active.tacticalActions.rows[0].source);fight.table.tacticalEncounterHistory[0].seal=hash(fight.table.tacticalEncounterHistory[0].source);
   A.equal(owner.verify(fight,fp()),false);
  }
+ // Prospective VIII: generated wildlife and actual exchange/request/closure.
+ // Earlier independent anatomy and presence remain controlled fixture boundaries.
+ {
+ const prose=obs,phys=b,QiOwner=f.QiOwner,Q=require('../rules/typed-quantity'),distance=n=>Q.make('distance',String(n)),elapsed=n=>Q.make('elapsed',String(n));
+ const N=require('../scripts/new-campaign'),E=require('../engine'),World=require('../rules/world'),H=require('../rules/unified'),
+  Encounter=require('../rules/encounter'),Actions=require('../rules/tactical-actions'),Request=require('../rules/tactical-request'),
+  Provenance=require('../rules/combat-provenance'),Agency=require('../rules/combat-agency'),Combat=require('../rules/combat'),
+  Physical=require('../rules/physical-capability');
+ let z=null,retreatScene=null,attackScene=null,fragileScene=null;
+ for(let seed=941101;seed<942101;seed++){
+  const x=N.createIsolatedCandidate({seed,slug:'p7_thousand_contact_'+seed,mode:'guided',age:25,path:'undecided',startLocation:'forest'}).state;
+  // Advance the genuine world before installing the explicitly controlled
+  // earlier independent-person source, never overwrite a live campaign.
+  const old=x.world.minutes;E.advance(x,s.world.minutes-old);World.finalizeTime(x,old);H.sync(x,{source:'legacy'});
+  const previous=x.world.minutes;A.equal(E.exploreIsolatedCandidate(x).ok,true);World.finalizeTime(x,previous);H.sync(x,{source:'legacy'});
+  if(x.encounter.patientOnly||x.encounter.distanceMetres>10||Physical.readPlayer(x).unresolvedCompatibility.length)continue;
+  const wild=x.beasts[x.encounter.beastId];wild.sapience=1;
+  wild.combatAssessment={beastId:wild.id,species:wild.species,evolutionStage:wild.evolutionStage,sapience:1,worldMinute:x.world.minutes,
+   source:'The original wild animal has an individually witnessed durable body and cautious local response.',
+   stats:{toughness:8,defense:12,stamina:20,vigor:2,will:2,offM:0,durM:0,sapience:1,attack:2,damage:4,boxes:[8,4,2]},
+   behavior:{style:'predatory',nonlethal:true,canCommunicate:false,withdrawalDC:12,parleyDC:20,source:'An independently predatory animal may attack, pause, or withdraw from the observed local contact.'},used:false};
+  const unopened=structuredClone(x);Provenance.begin(x,{beastId:wild.id});
+  const firstPlan=Agency.choose(x).plan;
+  if(!['hold','retreat','attack'].includes(firstPlan))continue;
+  x.battle.round++;const next=Agency.choose(x).plan;x.battle.round--;
+  if(next==='attack')continue;
+  if(firstPlan==='hold'&&!z)z=x;
+  if(firstPlan==='retreat'&&!retreatScene)retreatScene=x;
+  if(firstPlan==='attack'&&unopened.encounter.distanceMetres===2&&!attackScene){
+   attackScene=x;const a=unopened.beasts[wild.id].combatAssessment.stats;a.toughness=0;a.vigor=-10;a.boxes=[1,1,1];
+   Provenance.begin(unopened,{beastId:wild.id});fragileScene=unopened;
+  }
+  if(z&&retreatScene&&attackScene)break;
+ }
+ A.ok(z&&retreatScene&&attackScene&&fragileScene,'Generated wild encounters with actual hold or retreat then independent nonpursuit');
+ const actor=structuredClone(get()),id=actor.id,aid=actor.actorId;
+ actor.mechanicalFoundation.physicalBaseline={matureReference:require('../rules/individual-physical-baseline').reference({str:10,dex:10,con:20,int:10,wis:20,cha:10})};
+ // The controlled original Web owner and actual learned source are retained
+ // exactly. No claim that a natural prior anatomy or presence was generated.
+ for(const scene of [z,retreatScene,attackScene,fragileScene]){
+ scene.table.realm.emergentPeople.people[id]=structuredClone(actor);
+ scene.table.combatants['npc_'+id]={...Combat.makeCombatant({name:'Independent',toughness:10,defense:12,vigor:2,will:2,sapience:3,stamina:phys().maxStamina}),...structuredClone(phys())};
+ }
+ const live=()=>z.table.realm.emergentPeople.people[id],reserve=()=>live().originalMeridianWeb.energy.currentQi,body=()=>z.table.combatants['npc_'+id];
+ const qiPath=require.resolve('../rules/independent-original-qi-strike');require(qiPath);const realQi=require.cache[qiPath].exports;
+ require.cache[qiPath].exports=QiOwner;
+ try{
+  const original=structuredClone(z);
+  for(const scenario of ['retreat-hit','retreat-refusal','concurrent-hit','concurrent-refusal','early-hit','late-hit','interrupt-hit']){
+  const joint=scenario.startsWith('joint-motion-'),moving=joint||scenario.startsWith('approach-'),expectedHit=scenario.endsWith('hit'),refused=scenario.endsWith('refusal');
+  const retreating=joint||scenario.startsWith('retreat-');
+  const concurrent=['concurrent','early','late','interrupt'].some(k=>scenario.startsWith(k+'-')),interrupt=scenario==='interrupt-hit',early=scenario==='early-hit'||interrupt,late=scenario==='late-hit';
+  z=structuredClone(interrupt?fragileScene:concurrent?attackScene:retreating?retreatScene:original);
+  // Controlled personal seeds select test branches, not a substituted roll.
+  const profile=QiOwner.candidateContactProfile(z,aid);
+  let selected=false;
+  for(let seed=1;seed<100000;seed++){
+   const rng={rngState:seed};C.die(rng,100);const accepted=rng.rngState/4294967296<.48,roll=C.die(rng,20),margin=roll+profile.modifier+2-12;
+   const matches=refused?!accepted:accepted&&(interrupt?roll===20:expectedHit?roll>1&&roll<20&&margin>=5&&margin<=9:roll===1||roll!==20&&margin<0);
+   if(matches){live().rngState=seed;selected=true;break;}
+  }
+  A.equal(selected,true);
+  const initialQi=reserve(),initialSta=body().stamina,playerQi=z.player.qi,
+   started=z.world.minutes,worldRng=z.rngState,base=Encounter.sceneStatus(z).tactical;
+  const mundane={force:Q.make('force','100'),loadedStroke:distance(20),reachBeyondSurface:distance(500),transferPermille:500,
+   individualActionCalibration:prose,contactSurfaceObservation:prose,noWeaponOrActivePower:true,supportedNoBodyDisplacement:true,
+   targetTissue:{contactRegion:prose,localCalibration:prose,lightWoundReference:Q.make('impact-work','20000')}};
+  const exit=Q.add(base.separation,distance(1000));
+  function action(intent,includeNPC){
+   const v=Encounter.sceneStatus(z).tactical,o=z.battle.tacticalOpening.source;
+   const d={origin:Actions.WITNESS,actorId:o.actorId,beastId:o.beastId,location:z.world.location,
+    openingSeal:z.battle.tacticalOpening.seal,index:v.actionPosition.steps+1,elapsed:v.elapsed,separation:v.separation,conditionSeal:Actions.witnessCondition(z),
+    currentBodyAndLaneObservation:prose,exitBoundaryObservation:prose,restToRestClearLongitudinalLanes:true,
+    supportForBoundedLocalContactWithoutCentreImpulse:true,noArmourWardWeaponOrActivePower:true,
+    playerForwardExtent:distance(500),beastForwardExtent:distance(concurrent?1100:750),disengagementSeparation:exit,playerAction:mundane,beastAction:mundane};
+   if(z.table.combatants[z.battle.enemyId].wounds.some(n=>n>0))d.currentInjuredFunction={
+    playerFunctionalObservation:prose,beastFunctionalObservation:prose,
+    currentLocalMotionAndContactSupported:true,noHealingOrRestoredFunctionAssumed:true};
+   if(includeNPC)d.independentQiContactOpportunity={actorId:aid,originalPresenceHash:profile.shiftHash,
+    originalCombatEntrySeal:profile.originalEntrySeal,learnedTechniqueSource:profile.source,targetId:z.battle.enemyId,
+    actorCentre:Q.add(v.separation,distance(concurrent?1900:joint?3250:retreating?2450:moving?2350:1550)),actorBodyExtent:distance(300),actualClearFarSideContactLine:true,
+    noAssumedConsentOrFutureMovement:true,currentLocalContactObservation:prose,
+    ...(moving?{approach:{distance:distance(800),clearPathObservation:prose,footingAndBrakingObservation:prose,unassistedRestToRest:true}}:{}),
+    ...(retreating?{movingTargetContact:{actualClearRetreatLaneObservation:prose,contactOnlyAtCompletedTrajectory:true,noEarlyContactOrImpulse:true}}:{}),
+    ...(concurrent?{concurrentContact:{contactAt:elapsed(late?2000000:1000000),ordinaryContactAt:elapsed(early?2000000:1000000),bothCommittedBeforeContact:true,stationarySeparateInterfaces:true,currentTimingObservation:prose}}:{})};
+   C.event(z,'story',prose,d);return {intent,witnessIndex:z.log.length-1};
+  }
+  const args=action(concurrent&&!early&&!late?'strike':'guard',true);
+  C.event(z,'story','The independently visible local situation remains unchanged as the player guards.',{});
+  const request={requestId:'p7-thousand-contact-'+scenario,expectedRevision:Request.revision(z),operation:'exchange',args};
+  // A changed personal RNG invalidates an as-yet uncommitted request.
+  const changed=structuredClone(z);changed.table.realm.emergentPeople.people[id].rngState++;
+  const snapshot=JSON.stringify(changed);A.throws(()=>Request.run(changed,request),/Stale tactical/);A.equal(JSON.stringify(changed),snapshot);
+  if(moving){
+   const invalid=structuredClone(z);invalid.log[args.witnessIndex].details.independentQiContactOpportunity.approach.distance=distance(9999);
+   const before=JSON.stringify(invalid);A.throws(()=>Encounter.exchange(invalid,args),/approach exceeds/);A.equal(JSON.stringify(invalid),before);
+   const overlap=structuredClone(z);overlap.log[args.witnessIndex].details.independentQiContactOpportunity.actorCentre=Q.add(base.separation,distance(1300));
+   const beforeOverlap=JSON.stringify(overlap);A.throws(()=>Encounter.exchange(overlap,args),/intersect/);A.equal(JSON.stringify(overlap),beforeOverlap);
+  }
+  if(retreating){
+   const invalid=structuredClone(z);invalid.log[args.witnessIndex].details.independentQiContactOpportunity.actorCentre=Q.add(base.separation,distance(1550));
+   const before=JSON.stringify(invalid);A.throws(()=>Encounter.exchange(invalid,args),/intersect/);A.equal(JSON.stringify(invalid),before);
+   const distant=structuredClone(z);distant.log[args.witnessIndex].details.independentQiContactOpportunity.actorCentre=Q.add(base.separation,distance(4050));
+   const far=JSON.stringify(distant);A.throws(()=>Encounter.exchange(distant,args),/outside/);A.equal(JSON.stringify(distant),far);
+  }
+  const out=Request.run(z,request),after=JSON.stringify(z);
+  const cost=refused?0:5,sta=refused?0:2;
+  const personal=z.battle.tacticalActions.rows[0].source.result.independentQiContact.source;
+  A.equal(personal.constitutionalRouting?.heatAdded,refused?undefined:4);A.equal(personal.constitutionalRouting?.parallelSeal,refused?undefined:c.q.seal);
+  A.equal(out.observedIndependentQiContact.accepted,!refused);A.equal(out.observedIndependentQiContact.hit,expectedHit);
+  if(moving){const receipt=z.battle.tacticalActions.rows[0].source.result.independentQiContact.source,w=receipt.decision.source.window;
+   A.equal(w.initialClearance.value,joint?'2200':'1300');A.equal(w.clearance.value,joint?'400':'500');A.equal(w.approach.elapsed.value,'3000000');
+   A.equal(w.approach.contactAt.value,'4000000');A.deepEqual(receipt.actorCentreAfter,refused?w.actorCentre:w.contactCentre);
+   A.equal(out.observedIndependentQiContact.approached,!refused);A.deepEqual(out.observedIndependentQiContact.actualMovement,refused?null:distance(800));
+  }
+  if(retreating){const row=z.battle.tacticalActions.rows[0].source.result,w=row.independentQiContact.source.decision.source.window;
+   A.equal(w.initialClearance.value,joint?'2200':'1400');A.equal(w.clearance.value,'400');A.equal(w.targetMotion.contactAt.value,'4000000');
+   A.deepEqual(row.position.separation,Q.add(base.separation,distance(1000)));A.equal(row.beastCost,1);
+   A.equal(out.observedIndependentQiContact.contactAfterOpponentMovement,true);
+  }
+  A.equal(reserve(),initialQi-cost);A.equal(body().stamina,initialSta-sta);
+  if(interrupt){A.equal(z.table.combatants[z.battle.enemyId].status,'knocked_out');A.equal(out.interrupted.actor,'beast');A.equal(out.opponentReached,true);A.equal(z.battle.tacticalActions.rows[0].source.result.beastAction.check,null);}
+  else A.equal(z.table.combatants[z.battle.enemyId].wounds[0],expectedHit?1:0);
+  if(concurrent){const row=z.battle.tacticalActions.rows[0].source.result,seq=row.independentContactSequence;
+   A.equal(seq.find(x=>x.actor==='independent').at.value,late?'2000000':'1000000');
+   A.equal(seq.find(x=>x.actor==='beast').at.value,early?'2000000':'1000000');
+   A.equal(row.simultaneousDefenseOrder,early||late?null:'independent-then-ordinary');
+   A.equal(owner.verify(z,live()),true);
+  }
+  A.equal(z.player.qi,playerQi);if(!concurrent)A.equal(z.rngState,worldRng);A.equal(z.world.minutes,started);
+  A.equal(out.tactical.elapsed.value,'4000000');A.deepEqual(Request.run(z,request),out);A.equal(JSON.stringify(z),after);
+  if(interrupt){console.log('P7 Thousand-Current generated earlier incapacity interruption PASS');continue;}
+  const leave=action('withdraw',false),closed=Request.run(z,{requestId:'p7-thousand-close-'+scenario,expectedRevision:Request.revision(z),operation:'exchange',args:leave});
+  A.equal(closed.ended,true);A.equal(z.battle,null);A.equal(Actions.clockCarry(z).value,'8000000');
+  A.equal(z.world.minutes,started);A.equal(reserve(),initialQi-cost);A.equal(owner.verify(z,live()),true);
+  const M=require('../rules/meridian-thousand-current-combat'),heat=M.independentEpisodes(live(),z.world.minutes);
+  A.equal(heat.length,refused?0:1);if(!refused)A.equal(heat[0].heatAfter,4);
+  const final=JSON.stringify(z);A.deepEqual(Request.run(z,request),out);A.equal(JSON.stringify(z),final);
+  console.log('P7 Thousand-Current generated wildlife actual independent contact request and closure PASS: '+JSON.stringify({scenario,hit:out.observedIndependentQiContact.hit,qiSpent:cost,staminaSpent:sta,elapsed:'8000000',noDoubleRequest:true}));
+  }
+ }finally{require.cache[qiPath].exports=realQi;}
+ }
  const failure=act(T.PARALLEL,parallel,true,1);A.equal(failure.result.success,false);
  A.equal(failure.q.source.check.degree,'severe failure');A.equal(failure.result.observableInjury,true);
  A.equal(b().wounds[0],1);A.equal(failure.q.source.control.heatAdded,10);
