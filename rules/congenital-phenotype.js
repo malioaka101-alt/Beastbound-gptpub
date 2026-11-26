@@ -74,9 +74,13 @@ const RULES_FIFTEEN=Object.freeze({...RULES_FOURTEEN,
 const RULES_SIXTEEN=Object.freeze({...RULES_FIFTEEN,
  'resonant-kin-archive':Object.freeze({penetrance:650,structure:'inherited-pattern-recognition-interface',supportedChannel:'actual-family-preserved-pattern-reconstruction'})
 });
+const RULES_SEVENTEEN=Object.freeze({...RULES_SIXTEEN,
+ 'twin-organ-covenant':Object.freeze({penetrance:650,structure:'metabolic-output-organ',supportedChannel:'coupled-local-biological-output'}),
+ 'twin-organ-covenant-sensor':Object.freeze({penetrance:650,structure:'complementary-feedback-sensory-organ',supportedChannel:'coupled-local-signal-regulation'})
+});
 const rulesFor=(version=1)=>{
  if(!C.supportsCatalogue(version))throw Error('Unsupported congenital catalogue version');
- return version===16?RULES_SIXTEEN:version===15?RULES_FIFTEEN:version===14?RULES_FOURTEEN:version===13?RULES_THIRTEEN:version===12?RULES_TWELVE:version===11?RULES_ELEVEN:version===10?RULES_TEN:version===9?RULES_NINE:version===8?RULES_EIGHT:version===7?RULES_SEVEN:version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
+ return version===17?RULES_SEVENTEEN:version===16?RULES_SIXTEEN:version===15?RULES_FIFTEEN:version===14?RULES_FOURTEEN:version===13?RULES_THIRTEEN:version===12?RULES_TWELVE:version===11?RULES_ELEVEN:version===10?RULES_TEN:version===9?RULES_NINE:version===8?RULES_EIGHT:version===7?RULES_SEVEN:version===6?RULES_SIX:version===5?RULES_FIVE:version===4?RULES_FOUR:version===3?RULES_THREE:RULES;
 };
 // Grounded load is NOT muscle force. A real local contact must supply
 // both ordinary interface capacity and independent terrain capacity.
@@ -121,6 +125,7 @@ function soulOutputCost(p,radius){
  if(!Number.isSafeInteger(radius)||radius<1)throw Error('Actual bounded spiritual output radius required');
  return quietHorizon(p)?Math.ceil(radius/3):0;
 }
+function twinOrgan(p){return expressed(p,'twin-organ-covenant')&&expressed(p,'twin-organ-covenant-sensor');}
 function resonantKinArchive(p){return expressed(p,'resonant-kin-archive');}
 function hollowScale(p){return expressed(p,'hollow-scale-membrane');}
 function lanternBlood(p){return expressed(p,'lantern-blood');}
@@ -150,9 +155,9 @@ function expressDraw(id,template){
 }
 function derive(id,origin){
  const catalogueVersion=origin.source.catalogueVersion,
-  loci=C.catalogue(catalogueVersion).map(t=>{
+  loci=C.geneticLoci(catalogueVersion).map(t=>{
   const copies=origin.source.kind==='human-founder-pattern'?
-   origin.latentVariant?.locus===t.locus?origin.latentVariant.copies:['ordinary','ordinary']:
+   origin.latentVariant?.locus===t.locus?origin.latentVariant.copies:origin.secondaryVariant?.locus===t.locus?origin.secondaryVariant.copies:['ordinary','ordinary']:
    origin.loci[t.locus].copies;
   const rule=rulesFor(catalogueVersion)[t.id],eligible=C.eligibility(copies,t.variant,t.requiredCopies);
   // Uncalibrated structures remain latent, not invented adult function.
@@ -296,4 +301,4 @@ function metabolicForce(p,{baseline,nutrition=1000,tissue=1000,thermalHeadroom=1
  return {force:Q.make('force',n+bonus),extra:Q.make('force',bonus),
   sustainedWorkStillRequiresActualMetabolicBudget:true};
 }
-module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,quietHorizon,soulSensitivity,soulOutputCost,mirrorThread,mirrorThreadControl,twinCurrent,tidalMarrow,lanternBlood,hollowScale,resonantKinArchive,foldStrain,groundedSupport,rootwardOnly,playerProfile,actorProfile});
+module.exports=Object.freeze({RULES,rulesFor,founder,birth,tendonCapture,manaBoundary,externalConduit,metabolicForce,glassrootControl,circulationControl,echoControl,prismaticControl,boundaryControl,selfStability,resonanceControl,quietHorizon,soulSensitivity,soulOutputCost,mirrorThread,mirrorThreadControl,twinCurrent,tidalMarrow,lanternBlood,hollowScale,resonantKinArchive,twinOrgan,foldStrain,groundedSupport,rootwardOnly,playerProfile,actorProfile});
