@@ -1,0 +1,72 @@
+name: Beastbound P7 Constitutional Acceptance
+# Independent prospective processes; one failing package must not hide others.
+# No production registry promotion or campaign migration.
+on:
+  push:
+    branches:
+      - implementation/189-capability-rework
+    paths:
+      - .github/workflows/rework-189-p7-constitutional-acceptance.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prospective:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - package: registered-regression
+            scripts: "rework-189-p1-congenital-origin rework-189-p1-congenital-phenotype rework-189-p1-constitutional-inheritance rework-189-p7-constitution-catalogue rework-189-p7-constitutional-functions rework-189-p7-deep-basin-calibration rework-189-p7-thousand-current"
+          - package: IX
+            scripts: "rework-189-p7-hollow-crown rework-189-p7-hollow-crown-formation"
+          - package: X
+            scripts: "rework-189-p7-quiet-horizon"
+          - package: XI
+            scripts: "rework-189-p7-mirror-thread"
+          - package: XII
+            scripts: "rework-189-p7-twin-current"
+          - package: XIII
+            scripts: "rework-189-p7-tidal-marrow"
+          - package: XIV
+            scripts: "rework-189-p7-lantern-blood"
+          - package: XV
+            scripts: "rework-189-p7-hollow-scale"
+          - package: XVI
+            scripts: "rework-189-p7-resonant-kin-archive"
+          - package: XVII
+            scripts: "rework-189-p7-twin-organ"
+          - package: XVIII
+            scripts: "rework-189-p7-void-load"
+    name: "Constitution ${{ matrix.package }}"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Execute every original test in a fresh native process
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+          TESTS: ${{ matrix.scripts }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          failed=0
+          for script in $TESTS; do
+            echo "::group::$script"
+            if node "tests/$script.test.js"; then
+              echo "PASS $script $EXPECTED_HEAD"
+            else
+              echo "::error::FAIL $script $EXPECTED_HEAD"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
