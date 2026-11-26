@@ -66,7 +66,7 @@ function terms(w,before,x){
   noAmbientStorage:true,noInferredReplenishment:true};
 }
 // A same-window personal reduction is not an environmental debit.
-// For independent people only, the original personal journal can prove
+// The original character action journal can prove
 // intervening ordinary expenditures. The stock owner checks conservation;
 // the enclosing character owner reconstructs these exact source references.
 function detachedContinuity(prior,x){
@@ -74,7 +74,7 @@ function detachedContinuity(prior,x){
  if(!prior)return bridge===undefined;
  if(prior.detachedCapacity!==x.detachedCapacity||prior.phenotypeSeal!==x.phenotypeSeal)return false;
  if(bridge===undefined)return prior.detachedAfter===x.detachedBefore;
- if(!/^emergent:person_[0-9]+$/.test(x.actorId)||!Array.isArray(bridge)||!bridge.length||bridge.length>32)return false;
+ if(!/^(?:emergent:person_[0-9]+|player:.+)$/.test(x.actorId)||!Array.isArray(bridge)||!bridge.length||bridge.length>32)return false;
  let before=prior.detachedAfter;const seen=new Set();
  for(const row of bridge){
   if(!row||!eq(Object.keys(row),['sourceSeal','before','after'])||!hex(row.sourceSeal)||seen.has(row.sourceSeal)||
@@ -215,7 +215,7 @@ function controlFunding(s,root,scope,w,history,cost,minute,before,recorded=null)
    couplingLimit:d.measuredCouplingLimit,actionSeal,noAmbientCredit:true};
  }
  if(d.measuredCouplingLimit!==undefined)throw Error('Hollow-Crown draw cannot set its own coupling limit');
- return drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,compatible:a=>eq(a,scope)});
+ return drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,compatible:a=>eq(a,scope),player:{minute}});
 }
 // All paid applications share this funding law; the actual owner
 // supplies the verified architecture, duration, action identity and cost.
@@ -234,7 +234,7 @@ function stockPrefix(s,cursor,minute){
  const view={...s,table:{...s.table,[Stock.KEY]:list.slice(0,cursor.count)}};
  Stock.read(view);return view;
 }
-function drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,compatible,preview=false,pending=[],npc=null,currentSource=null}){
+function drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,compatible,preview=false,pending=[],npc=null,currentSource=null,player=null}){
  const q=v.window.source,Stock=require('../world/hollow-crown-ambient-supply');
  const prior=history.findLast(row=>row.source.hollowCrownFunding?.mode==='calibrate'&&
   row.source.hollowCrownFunding.networkId===q.network.networkId&&row.source.completedMinute<=minute&&compatible(row.source.scope));
@@ -250,7 +250,7 @@ function drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,befo
   prefix=v.debits.slice(0,i);
  }else if(Stock.current(s)?.window.seal!==v.window.seal)throw Error('Active Hollow-Crown ambient window required');
  const old=prefix.findLast(r=>r.source.actorId===phenotype.source.actorId)?.source;
- const bridge=npc&&old&&old.detachedAfter!==before?npcDetachedBridge(npc,old,{minute,actionSeal,before,currentSource}):undefined;
+ const bridge=old&&old.detachedAfter!==before?(npc?npcDetachedBridge(npc,old,{minute,actionSeal,before,currentSource}):player?playerDetachedBridge(s,phenotype,old,{...player,actionSeal,before}):undefined):undefined;
  const debit=plan(phenotype,v.window,prefix,{minute,site:q.network.site,actorId:phenotype.source.actorId,
   couplingSeal:prior.seal,actionSeal,cost,couplingLimit,ordinaryCapacity:ordinary,detachedBefore:before,connected:true,...(bridge===undefined?{}:{detachedBridge:bridge})});
  if(!debit)throw Error('Insufficient or unreconciled actual Hollow-Crown Mana');
@@ -259,7 +259,7 @@ function drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,befo
 }
 // A local formula demonstration uses the same actual First-Circle
 // interface as its original architecture. No named spell cost overrides.
-function applicationFunding(s,{root,formationSeal,w,history,cost,minute,before,duration,owner,identity,recorded=null,preview=false}){
+function applicationFunding(s,{root,formationSeal,w,history,cost,minute,before,duration,owner,identity,recorded=null,preview=false,field=null}){
  const d=w?.details?.hollowCrown;
  if(d===undefined){if(recorded!==null)throw Error('Unexpected Hollow-Crown application funding');return null;}
  const phenotype=playerAnatomy(s);
@@ -277,7 +277,73 @@ function applicationFunding(s,{root,formationSeal,w,history,cost,minute,before,d
   throw Error('Original Hollow-Crown detached application reserve differs');
  const actionSeal=hash({owner,identity,actorId:phenotype.source.actorId,minute,witnessHash:hash(w),formationSeal});
  return drawFunding(s,{phenotype,history,v,ordinary,actionSeal,cost,minute,before,recorded,
-  compatible:a=>a.application==='first'&&a.formationSeal===formationSeal,preview});
+  compatible:a=>a.application==='first'&&a.formationSeal===formationSeal,preview,player:{minute,field,index:identity?.index}});
+}
+// The ordinary player owners already record exact before/after and elapsed
+// values. Reuse them to bridge a real detached expenditure between draws.
+// No refill is inferred; an unowned balance change remains unsupported.
+// Combat has its own fractional order, so only bridge within that original
+// encounter here. Different encounter boundaries require their clock owner.
+function playerOrdinaryRows(s,phenotype){
+ const actor=phenotype.source.actorId,rows=[];
+ function add(r,start,end,before,after,cost){
+  const q=r?.source;
+  if(Number.isSafeInteger(end)&&end>s.world.minutes)return;
+  if(!q||q.actorId!==actor||r.seal!==hash(q)||!int(start,0,s.world.minutes)||
+   !int(end,start+1,s.world.minutes)||!int(cost,0,MAX)||!int(before,cost,MAX)||after!==before-cost)
+   throw Error('Original player detached Mana source differs');
+  rows.push({seal:r.seal,start,end,before,after,funding:q.hollowCrownFunding});
+ }
+ for(const r of s.table?.arcaneArchitecture?.candidateStructuralControl??[]){
+  const q=r.source;add(r,q.started,q.completedMinute,q.manaBefore,q.manaAfter,q.hollowCrownFunding?.debit?.source.detachedSpent??q.plan.manaSpent);
+ }
+ for(const r of s.table?.selfTaughtBasic?.candidateAttempts??[]){
+  const q=r.source;add(r,q.startedMinute,q.finishedMinute,q.manaBefore,q.manaAfter,q.hollowCrownFunding?.debit?.source.detachedSpent??q.manaSpent);
+ }
+ for(const d of Object.values(s.table?.creationDesigns?.records??{})){
+  if(d.proposal?.system!=='arcane')continue;
+  for(const r of d.personalDevelopment?.attempts??[]){
+   const q=r.source;if(q.law?.resource!=='mana')continue;
+   add(r,q.startedMinute,q.finishedMinute,q.energyBefore,q.energyAfter,q.hollowCrownFunding?.debit?.source.detachedSpent??q.law.energy);
+  }
+ }
+ return rows;
+}
+function playerDetachedBridge(s,phenotype,old,{minute,actionSeal,before,field,index}){
+ let balance=old.detachedAfter,bridge=[];
+ if(before>=balance||old.actorId!==phenotype.source.actorId)throw Error('Original player detached Mana continuity differs');
+ function append(seal,a,b){
+  if(a!==balance||!int(b,0,a)||!hex(seal))throw Error('Original player detached Mana continuity differs');
+  if(b!==a)bridge.push({sourceSeal:seal,before:a,after:b});balance=b;
+ }
+ if(field){
+  const j=field.tacticalActions,rows=j?.rows??[],from=rows.findIndex(r=>r.source.result?.hollowCrownFunding?.debit?.source.actionSeal===old.actionSeal);
+  if(from<0||!int(index,from+2,32)||j.initialSeal!==hash(j.initial))throw Error('Original same-encounter detached Mana source required');
+  let previous=rows[from].seal;
+  for(const r of rows.slice(from+1,index-1)){
+   const q=r.source,learned=q.result?.learnedTechnique;
+   if(r.seal!==hash(q)||q.previous!==previous||q.openingSeal!==field.tacticalOpening.seal||q.result?.hollowCrownFunding!==undefined)
+    throw Error('Original tactical detached Mana chronology differs');
+   previous=r.seal;
+   if(learned?.actualResource==='mana'){
+    if(!int(learned.resourceSpent,0,balance))throw Error('Original tactical detached Mana cost differs');
+    append(r.seal,balance,balance-learned.resourceSpent);
+   }
+  }
+ }else{
+  // Only finished ordinary source rows are candidates; later entries in
+  // historical replay are excluded by the actual original interval.
+  const rows=playerOrdinaryRows(s,phenotype).filter(x=>x.end<=minute).sort((a,b)=>a.start-b.start||a.end-b.end),
+   from=rows.findIndex(x=>x.funding?.debit?.source.actionSeal===old.actionSeal);
+  if(from<0)throw Error('Original ordinary player detached Mana source required');
+  let end=rows[from].end;
+  for(const x of rows.slice(from+1)){
+   if(x.start<end||x.funding?.mode==='draw')throw Error('Original ordinary player detached Mana chronology differs');
+   append(x.seal,x.before,x.after);end=x.end;
+  }
+ }
+ if(balance!==before||!bridge.length)throw Error('Original player detached Mana source bridge missing');
+ return bridge;
 }
 // Same physical network and delivery law as the player. Only the
 // independent actor's earned original formation and own control journal
@@ -420,7 +486,7 @@ function tacticalFunding(s,{f,d,intent,index,carry,cost,before,recorded=null,pre
   duration=interval.end.minute-minute+(Q.validate(interval.end.subMinute)>0n?1:0),
   {root,history}=verified,first=s.table?.powerPhysiology?.arcane?.candidateRites?.[1];
  const funding=applicationFunding(s,{root,formationSeal:first?.seal,w:{details:d},history,cost,minute,before,duration,
-  owner:TACTICAL,identity:{openingSeal:f.tacticalOpening.seal,index,intent,interval},recorded,preview});
+  owner:TACTICAL,identity:{openingSeal:f.tacticalOpening.seal,index,intent,interval},recorded,preview,field:f});
  return {...funding,interval};
 }
 function tacticalPayment(s,d,intent,index,maximum,recorded=null){
@@ -488,9 +554,15 @@ function verifyControlDeliveries(s,history,root){
  const attempts=s.table?.selfTaughtBasic?.candidateAttempts??[];
  if(!Array.isArray(attempts))throw Error('Original Hollow-Crown application history required');
  const funded=attempts.filter(r=>r.source?.hollowCrownFunding!==undefined||r.source?.witness?.details?.hollowCrown!==undefined);
+ const stock=require('../world/hollow-crown-ambient-supply').read(s),bridgeSeals=new Set();
+ for(const v of stock.windows.values())for(const r of v.debits)if(r.source.actorId===phenotype.source.actorId)
+  for(const x of r.source.detachedBridge??[])bridgeSeals.add(x.sourceSeal);
+ // Verify referenced ordinary owners as well as funded actions. Structural
+ // control history is already verified; tactical rows use original action
+ // replay and its sealed combat archive, not a second resource journal.
  // Reuse the actual technique replay, supplied an already verified
  // permanent root and control history to avoid recursive replay.
- for(const id of new Set(funded.map(r=>r.source.techniqueId))){
+ for(const id of new Set(attempts.filter(r=>funded.includes(r)||bridgeSeals.has(r.seal)).map(r=>r.source.techniqueId))){
   if(!['arcane_spark','arcane_ward'].includes(id))throw Error('Unknown original Hollow-Crown application owner');
   require('./self-taught-basic-techniques').directLearned(s,id,{root,history});
  }
@@ -499,11 +571,11 @@ function verifyControlDeliveries(s,history,root){
   const attempts=d?.personalDevelopment?.attempts;
   if(!Array.isArray(attempts))continue;
   const rows=attempts.filter(r=>r.source?.hollowCrownFunding!==undefined||r.source?.witness?.details?.hollowCrown!==undefined);
-  if(!rows.length)continue;
+  if(!rows.length&&!attempts.some(r=>bridgeSeals.has(r.seal)))continue;
   require('./creation-design').verifyFundedVariant(s,id,{root,history});
   designed.push(...rows);
  }
- const actual=require('../world/hollow-crown-ambient-supply').read(s),linked=new Set();
+ const actual=stock,linked=new Set();
  for(const r of [...history,...funded,...designed,...tacticalDeliveries(s,root,history)]){
   const funding=r.source.hollowCrownFunding;if(funding?.mode!=='draw')continue;
   const action=funding.debit.source.actionSeal;
