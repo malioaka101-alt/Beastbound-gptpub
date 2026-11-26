@@ -164,5 +164,47 @@ for(const [route,rights,mode,material,details] of cases){
  if(route==='pattern-imprint'){
   A.equal(require('../rules/independent-original-origin-integration').materialRoute(source,{source:a}),'endogenous');
  }
+ if(route==='ancestral'){
+  const H=require('../rules/independent-original-human-evolution');
+  const form=()=>({
+   actorId:'player',targetStage:z.player.humanEvolution.stage+1,
+   anatomySourceSeals:[],primaryAnatomySourceSeal:'not-yet-earned',
+   permanentAnatomy:phrase,demonstratedFunction:phrase,independentClinicalCountertest:phrase,
+   metabolicConsequences:phrase,failureLimit:phrase,noAutomaticRankConversion:true,noCompelledTransformation:true
+  });
+  const observeForm=details=>event(z,H.ADVANCED,details);
+  const beforeSeeded=observeForm(form()),initial=JSON.stringify(z);
+  A.throws(()=>H.recognizePlayer(z,{witnessIndex:beforeSeeded}),/previously formed/);
+  A.equal(JSON.stringify(z),initial);
+  const World=require('../rules/world');
+  const start=z.world.minutes;E.advance(z,60);World.finalizeTime(z,start);
+  for(const step of [4,5,6,7,8]){
+   if(z.player.stamina<I.RULES[step].cost)U.sleep(z,{hours:8});
+   z.rngState=high;
+   const out=I.stage(z,{sourceId:id,witnessIndex:event(z,I.STAGE,{step}),minutes:I.RULES[step].minimum});
+   A.equal(out.succeeded,true);A.equal(L.verify(z),true);
+  }
+  A.equal(z.player.humanEvolution.stage,0);
+  const seal=L.records(z)[id].integration.attempts.find(x=>x.source.step===8&&x.source.success).seal;
+  const observed={...form(),anatomySourceSeals:[seal],primaryAnatomySourceSeal:seal};
+  A.notEqual(z.world.location,'academy');
+  const wi=observeForm(observed),resources=JSON.stringify({stamina:z.player.stamina,maxStamina:z.player.maxStamina,
+   health:z.player.health,maxHealth:z.player.maxHealth,inventory:z.player.inventory,origin:z.player.origin,
+   mana:z.player.mana,qi:z.player.qi,rng:z.rngState,minute:z.world.minutes});
+  const out=H.recognizePlayer(z,{witnessIndex:wi});
+  A.equal(out.stage,1);A.equal(out.stageName,E.STAGES[1]);A.equal(H.verifyPlayer(z),true);
+  A.equal(JSON.stringify({stamina:z.player.stamina,maxStamina:z.player.maxStamina,
+   health:z.player.health,maxHealth:z.player.maxHealth,inventory:z.player.inventory,origin:z.player.origin,
+   mana:z.player.mana,qi:z.player.qi,rng:z.rngState,minute:z.world.minutes}),resources);
+  const copy=JSON.parse(JSON.stringify(z));A.equal(H.verifyPlayer(copy),true);
+  copy.player.humanEvolution.stage++;A.equal(H.verifyPlayer(copy),false);
+  const altered=structuredClone(z),row=altered.player.humanEvolution.recognitions[0];
+  row.source.evidence[0].seal='f'.repeat(64);row.seal=hash(row.source);A.equal(H.verifyPlayer(altered),false);
+  const now=z.world.minutes;E.advance(z,1);World.finalizeTime(z,now);
+  const repeat=observeForm({...observed,targetStage:2}),before=JSON.stringify(z);
+  A.throws(()=>H.recognizePlayer(z,{witnessIndex:repeat}),/distinct previously formed/);
+  A.equal(JSON.stringify(z),before);
+  console.log('P7 actual permanent Origin anatomy supports first human form at original local site, without second roll, material, time or physical buff PASS');
+ }
  console.log('P7 source route actual seed and contextual map/screen: '+route+' PASS');
 }
