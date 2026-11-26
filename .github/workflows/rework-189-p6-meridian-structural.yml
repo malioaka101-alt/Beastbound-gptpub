@@ -33,6 +33,7 @@ on:
       - rules/independent-original-discipline-preparation.js
       - world/independent-original-power-days.js
       - tests/rework-189-p6-independent-meridian-web.test.js
+      - tests/rework-189-meridian-controlled-fixture.js
       - tests/rework-189-p6-independent-meridian-sea.test.js
   workflow_dispatch:
 permissions:
