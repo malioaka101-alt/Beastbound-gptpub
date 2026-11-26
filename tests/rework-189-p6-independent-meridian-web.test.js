@@ -832,3 +832,76 @@ test('prospective Deep-Basin witnessed Sea failed return charges only actual bou
  const missing=structuredClone(get()),mm=missing.originalMeridianWeb.rests.at(-1);delete mm.source.containmentLeak;mm.seal=hash(mm.source);A.equal(owner.verify(s,missing),false);
  A.equal(s.rngState,777);A.equal(s.player.qi,99);
 });
+
+
+test('prospective Thousand-Current independent witnessed return uses actual decision, paid check, heat and replay',()=>{
+ const f=fixture(true,'person_1',false,true),{s,p,body,owner,daily,rest,Circulation,Night}=f,
+  T=require('../rules/meridian-thousand-current');
+ for(let i=0;i<6;i++)daily();rest();A.equal(daily().formed,true);rest();
+ p.status='active';p.ageBand='adult, exact birthday not established';body.npcOrigin.actorId=p.actorId;s.world.location='crossing';
+ s.table.realm={emergentPeople:{people:{person_1:p}},independentPersonLives:{people:{person_1:{actual:true}}}};
+ const get=()=>s.table.realm.emergentPeople.people.person_1,b=()=>s.table.combatants.npc_person_1,
+  active=()=>get().originalMeridianWeb,stock=()=>active().energy.currentQi;
+ const phenotype=get().mechanicalFoundation.congenitalPhenotype,
+  gates=JSON.stringify(get().originalMeridianGates),stage=active().stage,capacity=active().energy.maxQi,flow=active().energy.flow,
+  lower=[{branch:'lower',pressure:2}],middle=[{branch:'middle',pressure:2}],parallel=[...lower,...middle];
+ const obs='Witnessed local paired return fibres, measured pressure, controlled circulation and local thermal support.';
+ function witness(application,branchDemands,extra={}){
+  C.event(s,'story',obs,{origin:Circulation.WITNESS,actorId:p.actorId,location:'crossing',application,branchDemands,
+   pressure:Math.max(...branchDemands.map(x=>x.pressure)),actualCirculationObservation:obs,actualPressureLimit:obs,
+   controlledReturnObservation:obs,controlledReturn:true,noExternalEffect:true,noNewGateOrReserve:true,
+   actualLocalThermalObservation:obs,actualBranchMappingObservation:obs,actualSimultaneousBranchObservation:obs,...extra});
+  return {actorId:p.actorId,witnessIndex:s.log.length-1};
+ }
+ function reject(application,loads,extra={}){
+  const args=witness(application,loads,extra),before=JSON.stringify(s);
+  A.throws(()=>Circulation.work(s,args),/Bounded measured circulation/);A.equal(JSON.stringify(s),before);
+ }
+ function select(accept,roll=20){
+  for(let seed=1;seed<100000;seed++){
+   const rng={rngState:seed},decision=C.die(rng,100),die=C.die(rng,20);
+   if(accept?decision<=59&&die===roll:decision>59){get().rngState=seed;return;}
+  }throw Error('Controlled independent test seed missing');
+ }
+ function act(application,loads,accept=true,roll=20){
+  select(accept,roll);const before=stock(),sta=b().stamina,minute=s.world.minutes,
+   rng={rngState:get().rngState};C.die(rng,100);if(accept)C.die(rng,20);
+  const result=Circulation.work(s,witness(application,loads)),q=Circulation.rows(get()).at(-1);
+  A.equal(result.independentlyAccepted,accept);A.equal(q.source.rngAfter,rng.rngState);
+  A.equal(get().rngState,rng.rngState);A.equal(s.rngState,777);A.equal(s.player.qi,99);
+  A.equal(s.world.minutes,minute+(accept?15:5));A.equal(stock(),before-result.qiSpent);
+  A.equal(b().stamina,sta-(accept?loads.length:0));A.equal(q.source.check===null,!accept);
+  A.equal(active().energy.maxQi,capacity);A.equal(active().energy.flow,flow);
+  A.equal(active().stage,stage);A.equal(JSON.stringify(get().originalMeridianGates),gates);
+  A.equal(owner.verify(s,get()),true);return {result,q};
+ }
+ reject(T.PARALLEL,parallel);reject(T.MAP,lower,{gate:1});
+ const refusal=act(T.MAP,lower,false);A.equal(refusal.result.qiSpent,0);
+ A.equal(T.heatAt(Circulation.rows(get()),phenotype.seal,s.world.minutes),0);
+ const a=act(T.MAP,lower);A.equal(a.result.success,true);A.equal(a.result.qiSpent,3);
+ A.equal(a.q.source.control.heatAfter,4);reject(T.PARALLEL,parallel);
+ const m=act(T.MAP,middle);A.equal(m.result.success,true);A.equal(m.q.source.control.heatAfter,8);
+ const c=act(T.PARALLEL,parallel);A.equal(c.result.success,true);A.equal(c.result.qiSpent,6);
+ A.deepEqual(c.q.source.control.mappingSeals,[a.q.seal,m.q.seal]);A.equal(c.q.source.control.heatAfter,18);
+ reject(T.PARALLEL,parallel);
+ // A prospective actor is not permitted to exercise offscreen by merely
+ // relabelling a witness. No registration or natural-life claim in this test.
+ A.equal(Circulation.anatomy(get(),s.log.at(-1).details,s.world.minutes,'web',true),null);
+ for(const field of ['heatAdded','mappingSeals']){
+  const forged=structuredClone(get()),rr=forged.originalMeridianWeb.rests.at(-1);
+  rr.source.control[field]=field==='heatAdded'?0:[];rr.seal=hash(rr.source);
+  A.equal(owner.verify(s,forged),false);
+ }
+ const foreign=structuredClone(get());foreign.mechanicalFoundation.congenitalPhenotype.seal=hash('foreign phenotype');
+ A.equal(owner.verify(s,foreign),false);
+ const day=Math.floor(s.world.minutes/1440)+1;s.world.minutes=day*1440;
+ const night=row({actorId:p.actorId,completedDay:day,endMinute:s.world.minutes,noAdditionalPlayerTimeOrFreePower:true});
+ (get().originalOffscreenCombatNights||=[]).push(night);
+ const prior=stock();A.equal(Night.afterNight(s,get(),night).restoredQi,10);A.equal(stock(),prior+10);
+ A.equal(T.heatAt(Circulation.rows(get()),phenotype.seal,s.world.minutes),0);
+ const failure=act(T.PARALLEL,parallel,true,1);A.equal(failure.result.success,false);
+ A.equal(failure.q.source.check.degree,'severe failure');A.equal(failure.result.observableInjury,true);
+ A.equal(b().wounds[0],1);A.equal(failure.q.source.control.heatAdded,10);
+ A.equal(T.plan(c.q.source.scope,c.q.source.witness.details,s.world.minutes+600,{flow},Circulation.rows(get())),null);
+ A.equal(require('../rules/congenital-origins').supportsCatalogue(8),false);
+});
