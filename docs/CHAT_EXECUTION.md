@@ -1,5 +1,8 @@
 # Beastbound ChatGPT Project execution — technical specification
 
+**Operating restriction — 16 December 2026 (supersedes earlier execution instructions):** GitHub is source control, development collaboration and finite CI/CD for software development only. Live RPG turns, campaign generation, gameplay simulation and checkpoint processing must never execute on GitHub Actions. Do not dispatch, rerun, restore or trigger retired gameplay workflows, submit new gameplay requests for Actions, or poll for their results. Use the verified local Node runner with complete current source and the current save; if no compliant runtime is available, preserve the last verified state and report the blocker. Historical workflow examples are evidence only, not operating procedures. Keep Actions disabled pending completion of the compliance audit. Do not change existing campaign saves during remediation.
+
+
 **Narrative is the GM's work.** This is solely the technical execution contract. The GM authors living scenes and responds to unrestricted player intent; code supplies bounded mechanical outcomes and save truth, not a script. See `docs/GM_NARRATIVE_AND_ENGINE_BOUNDARY.md` and the authoritative Master Prompt. Never narrate unreturned roll results or invent off-screen NPC replies.
 
 **Current status (8 November 2026):** The user explicitly ended the Aerin trial. No active campaign exists in the current tree. The former `saves/aerin_marsh.json` and its `requests/aerin_marsh/` / `results/aerin_marsh/` files were removed; references below to those paths describe the historical example, **not** an active game. A new campaign will require an explicit new-game request, a separately generated save and its own date/identity. Do not resume Ivar or development fixtures by default.
@@ -13,19 +16,19 @@
 
 - Read: GitHub connector loads the active `saves/aerin_marsh.json` (unless a different campaign is named), `docs/PROJECT_CHAT_INSTRUCTIONS.md`, `reference/Beastbound_Table_Rules.md`, and any required rules. The Table Rules are a supplementary digest; the original source files win if they conflict.
 - Live code available: run `node scripts/chat-turn.js saves/aerin_marsh.json request.json` in the chat's code-execution environment, then push the updated JSON with an existing blob SHA guard through the GitHub connector.
-- Live code **not** available: commit a unique JSON request in the **public active repository** at `requests/aerin_marsh/<unique_id>.json`. The legacy-named `Private Beastbound Chat Turns` GitHub Actions workflow uses the same engine and commits `results/aerin_marsh/<unique_id>.json` and `saves/aerin_marsh.json`. Retrieve the **committed** result before narrating any mechanical outcome. Job queuing, failure or GitHub execution limits may still delay or prevent delivery.
+- Live verified code **not** available: stop consequential gameplay at the last verified checkpoint. Do not submit requests to GitHub Actions.
 - No tool call needed for inconsequential dialogue. Use `checkpoint` before changing chats or after ~12–15 turns to preserve the pickup point and factual notes.
 - Read the current saved file just before scheduling a turn. Request `expectedHash` is optional but recommended; it is the SHA-256 digest of the *raw* save bytes, not the GitHub blob SHA.
 
 ## Example request (non-destructive)
 
-For an explicitly requested, non-destructive live status turn, save the following illustrative JSON to `requests/aerin_marsh/resume_0001.json` on **main** (only if that ID does not already exist):
+Historical example only (retired Actions route; do not submit this file): the old non-destructive status request used the following illustrative JSON:
 
 ```json
 {"id":"resume_0001","campaign":"aerin_marsh","mode":"status"}
 ```
 
-When successfully processed, the workflow commits the corresponding result without changing Aerin's character state. Until the result file is confirmed, do not claim that a new result or save was produced.
+Historically, the retired workflow committed a status result. The example does not establish a new result and must not be dispatched.
 
 ## Action examples: safe and source-grounded
 
@@ -68,7 +71,7 @@ See `docs/UNIFIED_CHAT_RUNNER.md` for v0.7 supported wound combat, safe sleep, h
 - Show **only actually recorded** Soul Reserve, Qi, Mana, health, inventory and time; do not fabricate numerical pools or infer private actor attributes. Use the established civil calendar only when a real dated anchor exists; otherwise display the current Day N and recorded clock.
 - Saved data and engine scripts stay in the **public active GitHub repository**. Never commit passwords, genuinely private personal details or other sensitive secrets there. The user-facing game remains in the ChatGPT Project; public code and saves do not imply public gameplay.
 - The existing engine is a partial **JavaScript implementation**. The original `bb_*.py` source modules were supplied in chat as **behavioural references**, not to be copied. The `turn.py` CLI and `bb_bench.py` benchmark module were not supplied. Several mechanics are now independently implemented in `rules/` and compared against reference vectors; clean old HP saves now support a tested, reversible-in-history wound migration in **Project chat**; injured old saves require explicit adjudication, never a guessed conversion. Legacy browser/HP actions are not yet unified.
-- GitHub Actions jobs can fail, be delayed or exhaust included minutes. The local Node runner remains the fallback where the project code is available; do not imply automatic seamless execution.
+- GitHub Actions is limited to software development CI/CD. Live gameplay requires verified local Node execution; if unavailable, report the blocker.
 
 ## Playing style
 
