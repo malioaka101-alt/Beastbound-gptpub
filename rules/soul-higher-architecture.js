@@ -25,7 +25,9 @@ const SPEC=Object.freeze({
   sources:['sustainedFeedback','maintenanceFailure'],
   basis:'An individually observed connected living soul structure with real maintenance and failure thresholds, not resurrection'}
 });
-const Law=require('./higher-architecture-shared-original-law');
+const Law=require('./higher-architecture-shared-original-law'),Identity=require('./soul-identity-depth'),Response=require('./capability-response');
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),Formation=require('./soul-native-formation-condition');
+function individual(s){require('./character').candidatePhenotype(s);return {originHash:s.player.capabilityProfile.grouped.individualOriginHash};}
 const digest=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const integer=(x,lo=0,hi=1000000000)=>Number.isInteger(x)&&x>=lo&&x<=hi;
 const phrase=(x,lo=12,hi=900)=>typeof x==='string'&&x.trim().length>=lo&&x.trim().length<=hi;
@@ -95,6 +97,10 @@ function verify(s){
    return false;
   if(stage===7&&!phrase(x.witness.details?.selfMaintenance,25,900))
    return false;
+  const candidate=x.identityProtocol===1;
+  if(x.projectionProtocol!==undefined&&(x.projectionProtocol!==1||!candidate))return false;
+  if(x.identityProtocol!==undefined&&!candidate||candidate&&(s.mechanicsVersion!==2||!Identity.valid(stage,'map',x.witness.details,null,individual(s))))return false;
+  const person=candidate?individual(s):null,score=candidate?Response.profile(s,'soulThread').score:0,identity=candidate?Identity.initial(stage,x.witness.details,person):null;
   let points=0,strain=0,success=null,last=x.minute;
   const seen=new Set(),steps=[
    ...rec.attempts.map(t=>({kind:'practice',t})),
@@ -117,10 +123,17 @@ function verify(s){
     seen.has(a.witnessHash))
     return false;
    seen.add(a.witnessHash);
+   if(candidate){
+    const k=kind==='test'?'form':kind;
+    if(!Identity.valid(stage,k,a.witness.details,identity,person))return false;
+    if(kind==='practice'){const change=Identity.response(stage,identity,a.witness.details,a.check,score,Response.correction);if(!eq(a.candidateResponse,change))return false;}
+    else if(a.candidateResponse!==undefined)return false;
+   }else if(a.candidateResponse!==undefined)return false;
    if(kind==='practice'){
+    const next=candidate?Identity.apply(stage,identity,a.candidateResponse):Math.min(6,points+(a.check.success?a.check.progress:0));
     if(success||a.reserveSpent!==settings.cost||
-     a.earned!==(a.check.success?a.check.progress:0)||
-     a.points!==Math.min(6,points+a.earned)||
+     a.earned!==(candidate?next-points:a.check.success?a.check.progress:0)||
+     a.points!==next||
      a.strainAdded!==(a.check.degree==='severe failure'?3:0))
      return false;
     points=a.points;strain=Math.min(100,strain+a.strainAdded);
@@ -130,6 +143,7 @@ function verify(s){
      return false;
     strain=a.strainAfter;
    }else{
+    if(x.projectionProtocol===1&&!Formation.valid(a,settings))return false;
     if(!integer(a.willAtFormation,-10,20)||
      a.pointsAtAttempt!==6||a.strainAtAttempt>2||
      a.reserveSpent!==settings.cost+3||
@@ -149,6 +163,7 @@ function verify(s){
    }
    last=a.minute+a.minutes;
   }
+  if(candidate?!eq(rec.identity,identity):rec.identity!==undefined)return false;
   if(rec.points!==points||rec.strain!==strain||
    !!rec.transition!==!!success||
    (rec.transition&&(rec.transition.seal!==success.seal||
@@ -201,7 +216,9 @@ function map(s,p={}){
   (p.phase===6&&!integer(wit.details.measuredRangeMetres,1,100000))||
   (p.phase===7&&!phrase(wit.details.selfMaintenance,25,900)))
   throw Error('Real distinct original spiritual structure and independent safety countertest must be witnessed');
- const source={origin:ORIGIN,phase:p.phase,kind:current.kind,
+ const candidate=s.mechanicsVersion===2,person=candidate?individual(s):null;
+ if(candidate&&!Identity.valid(p.phase,'map',wit.details,null,person))throw Error('Actual personal identity scope and source boundary required');
+ const source={origin:ORIGIN,phase:p.phase,kind:current.kind,...(candidate?{identityProtocol:1,projectionProtocol:1}:{}),
   predecessor:prev,minute:s.world.minutes,
   design:p.design.trim(),identityBoundary:p.identityBoundary.trim(),
   ethicalLimit:p.ethicalLimit.trim(),interference:p.interference.trim(),
@@ -210,7 +227,7 @@ function map(s,p={}){
   witness:wit,witnessHash:digest(wit),noAutomaticExternalEffect:true};
  root.higher||={origin:ORIGIN,records:{}};
  root.higher.records[p.phase]={origin:ORIGIN,source,seal:digest(source),
-  points:0,strain:0,attempts:[],repairs:[],tests:[],transition:null};
+  points:0,strain:0,attempts:[],repairs:[],tests:[],transition:null,...(candidate?{identity:Identity.initial(p.phase,wit.details,person)}:{})};
  return {mapped:true,phase:p.phase,name:current.name,notYetEarned:true,
   noSentientSoulOrOtherPersonControl:true};
 }
@@ -229,6 +246,9 @@ function practice(s,p={}){
   throw Error('A separately observed self-response and independent identity boundary are required');
  if(r.attempts.some(x=>x.source.witnessHash===digest(wit)))
   throw Error('The same individual spiritual exercise cannot be rerolled');
+ const candidate=r.source.identityProtocol===1;
+ if(candidate&&!Identity.valid(p.phase,'practice',wit.details,r.identity,individual(s)))throw Error('Actual next self-identity operation and same personal scope required');
+ const score=candidate?Response.profile(s,'soulThread').score:0;
  const minutes=p.minutes??60,mode=Law.soulHigher(current,'practice',minutes,s.player.attributes.wis??10,s.player.skills?.cultivation?.rank||0,soul.stability),reserveSpent=mode.energy,staminaSpent=mode.stamina;
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
@@ -238,9 +258,10 @@ function practice(s,p={}){
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:mode.modifier,dc:mode.dc,label:'Original Soul '+current.name+' structure practice'});
  const checkEvent=structuredClone(s.log.at(-1));
- const earned=check.success?check.progress:0,
-  strainAdded=check.degree==='severe failure'?3:0;
- r.points=Math.min(6,r.points+earned);
+ const change=candidate?Identity.response(p.phase,r.identity,wit.details,check,score,Response.correction):null,
+  next=candidate?Identity.apply(p.phase,r.identity,change):Math.min(6,r.points+(check.success?check.progress:0)),
+  earned=candidate?next-r.points:check.success?check.progress:0,strainAdded=check.degree==='severe failure'?3:0;
+ r.points=next;
  r.strain=Math.min(100,r.strain+strainAdded);
  if(strainAdded){
   soul.stability=Math.max(1,soul.stability-3);
@@ -251,12 +272,12 @@ function practice(s,p={}){
   minute:before,minutes,reserveSpent,staminaSpent,
   witness:wit,witnessHash:digest(wit),check:structuredClone(check),
   checkEvent,checkEventHash:digest(checkEvent),
-  roll:check.roll,earned,points:r.points,strainAdded};
+  roll:check.roll,earned,points:r.points,strainAdded,...(candidate?{candidateResponse:change}:{})};
  r.attempts.push({origin:ORIGIN,source,seal:digest(source)});
  E.advance(s,minutes);W.finalizeTime(s,before);U.sync(s,{source:'legacy'});
  if(!verify(s))throw Error('Original higher Soul stage receipts cannot be verified');
  return {practised:true,phase:p.phase,check,earned,
-  points:r.points,needed:6,strain:r.strain,reserveSpent,staminaSpent,minutes,
+  points:r.points,needed:6,strain:r.strain,reserveSpent,staminaSpent,minutes,...(candidate?{identity:structuredClone(r.identity),capabilityResponse:change}:{}),
   noAutomaticMindreadingBindingOrMedicalPower:true};
 }
 function repair(s,p={}){
@@ -273,6 +294,7 @@ function repair(s,p={}){
   throw Error('A real independent diagnosis and recovery plan must be observed');
  if(r.repairs.some(x=>x.source.witnessHash===digest(wit)))
   throw Error('This original spiritual repair was already attempted');
+ if(r.source.identityProtocol===1&&!Identity.valid(p.phase,'repair',wit.details,r.identity,individual(s)))throw Error('Actual same identity and return-to-self recovery required');
  const minutes=p.minutes??60,mode=Law.soulHigher(SPEC[p.phase],'repair',minutes,s.player.attributes.wis??10,s.player.skills?.cultivation?.rank||0,soul.stability),reserveSpent=mode.energy,staminaSpent=mode.stamina;
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
@@ -309,11 +331,12 @@ function complete(s,p={}){
   throw Error('Distinct original functioning Soul structure, actual counterexample and retained identity must be witnessed');
  if(r.tests.some(x=>x.source.witnessHash===digest(wit)))
   throw Error('One original Soul formation source cannot be rolled twice');
+ if(r.source.identityProtocol===1&&!Identity.valid(p.phase,'form',wit.details,r.identity,individual(s)))throw Error('Actual completed ordered identity operations and safe return required');
  const minutes=p.minutes??90,mode=Law.soulHigher(current,'form',minutes,s.player.attributes.wis??10,s.player.skills?.cultivation?.rank||0,soul.stability),reserveSpent=mode.energy,staminaSpent=mode.stamina;
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('The original body lacks actual Soul Reserve or Stamina for final structure formation');
- const before=s.world.minutes,oldReserve=soul.reserve,oldMaxReserve=soul.maxReserve;
+ const before=s.world.minutes,oldReserve=soul.reserve,oldMaxReserve=soul.maxReserve,formationCondition=r.source.projectionProtocol===1?Formation.capture(s):null;
  soul.reserve-=reserveSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:mode.modifier,dc:mode.dc,label:'Phase '+p.phase+' '+current.name+' independent identity and structural proof'});
@@ -328,7 +351,7 @@ function complete(s,p={}){
   capacity={oldReserve,newReserve:soul.reserve,oldMaxReserve,
    newMaxReserve:soul.maxReserve,perceptionRange:soul.perceptionRange};
  }
- const source={origin:ORIGIN,kind:'test',phase:p.phase,minute:before,willAtFormation,
+ const source={origin:ORIGIN,kind:'test',phase:p.phase,minute:before,willAtFormation,...(formationCondition?{formationCondition}:{}),
   minutes,reserveSpent,staminaSpent,witness:wit,witnessHash:digest(wit),
   check:structuredClone(check),checkEvent,checkEventHash:digest(checkEvent),
   roll:check.roll,pointsAtAttempt:r.points,strainAtAttempt:r.strain,
@@ -341,17 +364,46 @@ function complete(s,p={}){
   check,reserveSpent,staminaSpent,minutes,capacity,
   noAutomaticSoulCraftMindReadingOrResurrection:true};
 }
+function intermediates(s,minute=s.world.minutes){
+ if(s.mechanicsVersion!==2||(s.player.soul.phase||0)<3)return [];
+ if(!verify(s))throw Error('Original higher Soul intermediate proof failed');
+ const out=Lattice.intermediates(s,minute);
+ for(const [stage,name] of [[4,'Inner Pattern Consolidation'],[5,'Sanctuary Resonance Integration']]){
+  const r=s.table.soulArchitecture.higher?.records?.[stage],form=r?.transition;
+  if(!form||r.source.identityProtocol!==1||form.source.minute+form.source.minutes>minute||!Identity.ready(stage,r.identity))continue;
+  const work=r.attempts.filter(x=>x.source.candidateResponse?.complete&&x.source.minute+x.source.minutes<=form.source.minute);
+  if(eq(work.map(x=>x.source.candidateResponse.operation),Identity.SPEC[stage].steps))out.push({name,after:stage,completedMinute:form.source.minute+form.source.minutes,sourceSeals:[...work.map(x=>x.seal),form.seal],scope:structuredClone(r.identity.scope),noOtherIdentityAccess:true});
+ }
+ return out;
+}
+// Read-only current formation view. The preview uses the original
+// source owner's shortest bounded session and does not authorize work.
+function formationReadiness(s,r){
+ const phase=r.source.phase,formed=!!r.transition,identity=r.identity;
+ if(!identity)return null;
+ if(formed)return {formed:true,scope:structuredClone(identity.scope),completedOperations:[...identity.completed],nextOperation:null};
+ const action=r.strain>=5||s.player.soul.stability<40?'repair':Identity.ready(phase,identity)?'form':'practice',
+  minutes=action==='form'?30:15;
+ let safeNow=false;
+ try{prerequisite(s,phase,{care:action==='repair'});safeNow=true;}catch{}
+ const mode=Law.soulHigher(SPEC[phase],action,minutes,s.player.attributes.wis??10,s.player.skills?.cultivation?.rank||0,s.player.soul.stability);
+ return {formed:false,scope:structuredClone(identity.scope),completedOperations:[...identity.completed],
+  remainingMismatch:identity.remainingMismatch,nextOperation:Identity.SPEC[phase].steps[identity.completed.length]??null,
+  action,previewMinutes:minutes,safeNow,reserveRequired:mode.energy,staminaRequired:mode.stamina,
+  affordable:s.player.soul.reserve>=mode.energy&&s.player.stamina>=mode.stamina,requiresFreshWitness:true,noSuccessGuaranteed:true};
+}
 function status(s){
  const phase=s.player?.soul?.phase||0;
  if(phase<3)return {phase,available:false,
   note:'Genuinely earned Phase III Resonance Lattice must precede advanced Soul structures'};
  if(!verify(s))throw Error('Source-verified higher Soul architecture was altered');
  return {phase,next:phase<7?phase+1:null,
+  ...(s.mechanicsVersion===2?{intermediateStages:intermediates(s)}:{}),
   stages:Object.values(s.table?.soulArchitecture?.higher?.records||{})
    .map(x=>({phase:x.source.phase,name:SPEC[x.source.phase].name,
     points:x.points,required:6,strain:x.strain,formed:!!x.transition,
-    identityBoundary:x.source.identityBoundary})),
+    identityBoundary:x.source.identityBoundary,...(x.identity?{identity:structuredClone(x.identity),...(s.mechanicsVersion===2?{formationReadiness:formationReadiness(s,x),individualApproaches:x.attempts.filter(a=>a.source.candidateResponse?.complete&&a.source.candidateResponse.individualApproach).map(a=>({operation:a.source.candidateResponse.operation,method:a.source.candidateResponse.individualApproach.method,completedMinute:a.source.minute+a.source.minutes}))}:{})}:{})})),
   noAutomaticMindreadingForcedSoulBindingOrResurrection:true};
 }
 module.exports={ORIGIN,MAP,PRACTICE,TEST,REPAIR,SPEC,
- map,practice,repair,complete,status,verify};
+ map:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>map(t,p)):map(s,p),practice:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>practice(t,p)):practice(s,p),repair:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>repair(t,p)):repair(s,p),complete:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>complete(t,p)):complete(s,p),status,verify,intermediates};

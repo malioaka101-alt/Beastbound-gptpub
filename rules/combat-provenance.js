@@ -36,6 +36,7 @@ function assessed(s,id,{allowUsed=false}={}){
  ].includes(k)))
   throw Error('Unverified extra combat profile overrides are not permitted');
  const behavior=Agency.verify(a);
+ if(a.nativeTechnique!==undefined)require('./tactical-native-visibility').assess(s,b,a);
  // Sapience 0–2 is not a spoken-language channel. A bare caller-supplied
  // canCommunicate flag is not evidence of a trained gesture vocabulary or
  // mutually understood signals. Keep parley fail-closed until an independently
@@ -45,11 +46,30 @@ function assessed(s,id,{allowUsed=false}={}){
  return {b,a,stats,behavior};
 }
 function begin(s,p={}){
+ // A genuinely observed returning pursuer is the SAME original wounded
+ // individual; the separate v2 pursuit source is the only lawful path
+ // that reuses an already consumed original combat assessment.
+ if(s.mechanicsVersion===2&&s.table?.activeTacticalPursuit&&p?.witnessIndex!==undefined)
+  return require('./tactical-pursuit').reengage(s,p);
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!ALLOWED.includes(k)))
   throw Error('Combat begin accepts only an encountered beastId; combat stats must be independently pre-established');
  const id=p.beastId;
  if(typeof id!=='string'||!s.beasts?.[id]||s.encounter?.beastId!==id||s.battle)
   throw Error('A current unengaged, known beast encounter is required');
+ // Candidate-only staged entry: validate and initialize the original
+ // wound bodies on an isolated transaction. Rejection never consumes an
+ // assessment or leaves behind half of an encounter. The ordinary v1
+ // path below retains its exact original call order and fields.
+ if(s.mechanicsVersion===2){
+  if(s.encounter?.patientOnly)
+   throw Error('Finding a motionless individual wild patient is not an original combat invitation; actual medical and physical intervention need their own source');
+  const trial=structuredClone(s),{a,stats,behavior}=assessed(trial,id);
+  const result=Encounter.begin(trial,{beastId:id,...stats,source:a.source.trim()});
+  trial.battle.enemyBehavior=behavior;a.used=true;a.usedAtMinute=trial.world.minutes;
+  Encounter.sceneStatus(trial);
+  Object.assign(s,trial);
+  return {...result,verifiedIndividualProfile:true,independentEnemyBehavior:true};
+ }
  const {a,stats,behavior}=assessed(s,id);
  const result=Encounter.begin(s,{beastId:id,...stats,source:a.source.trim()});
  s.battle.enemyBehavior=behavior;

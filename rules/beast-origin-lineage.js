@@ -4,7 +4,7 @@
 // GM-authored source registry entries are not created by player rule calls.
 const Crypto=require('node:crypto'),E=require('../engine.js'),
  C=require('./core'),W=require('./world'),U=require('./unified'),
- Potential=require('./potential-mechanics');
+ Potential=require('./potential-mechanics'),Difficulty=require('./situational-difficulty');
 const ORIGIN='earned-individual-lineage-evidence-v1',
  SOURCE='gm-attested-specific-origin-pattern-source-v1',
  MAP='witnessed-specific-origin-trait-mapping-v1',
@@ -101,6 +101,19 @@ function mappingSpec(load,minutes,intelligence,researchRank,aptitudeModifier){
  return {dc:15+Math.min(4,load),stamina:Math.ceil(minutes/120),
   modifier:Math.floor((intelligence-10)/2)+2*researchRank+aptitudeModifier};
 }
+// Same operation resistance for map, screen, integration and both actors.
+// Existing unmarked receipts keep their original resolution.
+function operationResistance(s,base,receipt){
+ if(receipt?.situationalProtocol===undefined)return base;
+ const e=receipt.witness,at=receipt.minute;
+ if(!integer(at,0,s.world.minutes)||e?.day!==E.day({world:{minutes:at}})||
+  e.time!==E.clock({world:{minutes:at}}))
+  throw Error('Fresh original biological context required');
+ return Difficulty.witnessed(base,receipt,s.mechanicsVersion===2);
+}
+function resistanceMatches(s,base,b){
+ try{return b.check.dc===operationResistance(s,base,b);}catch{return false;}
+}
 function records(s){return s.table?.originLineageStudies||{}}
 function checkIntegrity(c){
  if(!c||c.rollEvent?.type!=='roll'||c.rollEventHash!==hash(c.rollEvent)||
@@ -137,7 +150,7 @@ function verify(s){
     !checkIntegrity(b)||
     (b.potentialAptitude!==undefined&&
      !Potential.matches(s,b.potentialAptitude,'bloodlineExpression'))||
-    b.check.dc!==15+Math.min(4,z.q.integrationLoad)||
+    !resistanceMatches(s,15+Math.min(4,z.q.integrationLoad),b)||
     !b.witness||b.witnessHash!==hash(b.witness)||
     b.witness.details?.origin!==MAP||
     b.witness.details?.sourceId!==sourceId||
@@ -175,6 +188,7 @@ function verify(s){
      b.witness.details?.axis!==axis||
      !witnessed(s,b.witness)||
      !Array.isArray(b.risks)||b.risks.some(x=>!phrase(x,8))||
+     (b.situationalProtocol!==undefined&&!resistanceMatches(s,15+Math.min(4,z.q.integrationLoad)+Math.min(3,b.risks.length),b))||
      !['promising','caution','inconclusive'].includes(b.result)||
      b.result!==(b.check.success?
       b.risks.length?'caution':'promising':'inconclusive')||
@@ -205,11 +219,13 @@ function map(s,p={}){
  if(!integer(s.player.stamina,staminaSpent,100000))
   throw Error('Actual physical stamina is needed to study this lineage');
  const start=s.world.minutes,annotation=require('./social-fabric').mappingAnnotation(s,null,seen,start);
- archive(s,q.observation);archive(s,seen);
  const aptitude=Potential.read(s,'bloodlineExpression'),
   mappingBasis={intelligence:s.player.attributes.int,researchRank:s.player.skills?.research?.rank??0},
   mode=mappingSpec(q.integrationLoad,minutes,mappingBasis.intelligence,mappingBasis.researchRank,aptitude.modifier);
  if(annotation)mode.modifier+=annotation.bonus;
+ const situational=Difficulty.protocol(seen.details,s.mechanicsVersion===2);
+ mode.dc=operationResistance(s,mode.dc,{...situational,witness:seen,minute:start});
+ archive(s,q.observation);archive(s,seen);
  const check=C.check(s,{modifier:mode.modifier,
   dc:mode.dc,
   label:'Individual Origin Pattern mapping: '+q.traitName.slice(0,40)});
@@ -218,7 +234,7 @@ function map(s,p={}){
   mapping:[],progress:0,complete:false,screens:{},results:{}};
  r.progress=Math.min(3,r.progress+earned);r.complete=r.progress>=3;
  const src={origin:ORIGIN,kind:'map',sourceId:p.sourceId,minute:start,minutes,
-  staminaSpent,witness:seen,witnessHash:wHash,potentialAptitude:aptitude,
+  staminaSpent,...situational,witness:seen,witnessHash:wHash,potentialAptitude:aptitude,
   ...(annotation?{annotationStudy:annotation,mappingBasis}:{}),
   check:structuredClone(check),rollEvent:event,rollEventHash:hash(event),
   roll:check.roll,earned,progressAfter:r.progress};
@@ -276,17 +292,19 @@ function screen(s,p={}){
  const minutes=p.minutes??90,staminaSpent=Math.ceil(minutes/120);
  if(!integer(pchar.stamina,staminaSpent,100000))
   throw Error('Actual stamina is needed for lineage compatibility measurement');
- archive(s,q.observation);archive(s,seen);
  const method=METHODS[p.axis],start=s.world.minutes,
   aptitude=Potential.originAxis(s,p.axis);
  const mode=screeningSpec(q.integrationLoad,minutes,pchar.attributes[method[0]],pchar.skills?.[method[1]]?.rank??0,aptitude.modifier,risk);
+ const situational=Difficulty.protocol(seen.details,s.mechanicsVersion===2);
+ mode.dc=operationResistance(s,mode.dc,{...situational,witness:seen,minute:start});
+ archive(s,q.observation);archive(s,seen);
  const check=C.check(s,{modifier:mode.modifier,
   dc:mode.dc,
   label:'Original individual Origin '+p.axis+' compatibility'});
  const rollEvent=structuredClone(s.log.at(-1));
  const result=screenResult(check,risk);
  const src={origin:ORIGIN,kind:'screen',axis:p.axis,
-  sourceId:p.sourceId,minute:start,minutes,staminaSpent,witness:seen,
+  sourceId:p.sourceId,minute:start,minutes,staminaSpent,...situational,witness:seen,
   witnessHash:wHash,potentialAptitude:aptitude,
   check:structuredClone(check),rollEvent,
   rollEventHash:hash(rollEvent),roll:check.roll,risks:risk,result};
@@ -316,5 +334,5 @@ function status(s){
   noAutomaticOriginTraitOrHumanEvolution:true};
 }
 module.exports={ORIGIN,SOURCE,MAP,SCREEN,ROUTES,AXES,
- hash,gmSource,witness,records,checkIntegrity,witnessed,archive,mappingSpec,METHODS,screeningRisks,screeningSpec,screenResult,
+ hash,gmSource,witness,records,checkIntegrity,witnessed,archive,mappingSpec,operationResistance,METHODS,screeningRisks,screeningSpec,screenResult,
  map,screen,status,verify};

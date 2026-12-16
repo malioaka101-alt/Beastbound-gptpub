@@ -115,14 +115,24 @@ function status(s,p={}){
   const history=s.table?.disciplineTraining?.[key]?.history||[],
    witnessedBreakthrough=Array.isArray(history)&&history.some(x=>
     x&&typeof x.change==='string'&&x.change.length>10);
-  const long=Lifepath.details(s,key);
+  const candidateScoped=s.mechanicsVersion===2&&['meridian','arcane','soul','body','rift'].includes(key);
+  // Candidate systems deliberately reject generic mastery. Read their own
+  // verified owners; never manufacture legacy XP or override the guard.
+  const long=candidateScoped?{additionalMiddleStages:Lifepath.BRIDGES[key].map(b=>({...b,attained:false,assessment:'source-specific integration required'})),masteryDegree:null,masteryName:null}:Lifepath.details(s,key);
+  const sourceDepth=candidateScoped?require('./player-structural-depth').read(s,key):null;
+  const middle=sourceDepth?Lifepath.BRIDGES[key].map(b=>{
+   const earned=sourceDepth.intermediateStages.find(x=>x.name===b.name&&x.after===b.after);
+   const mastery=sourceDepth.interstitialMastery?.find(x=>x.scope.bridge.name===b.name);
+   return {...b,attained:!!earned,...(earned?{evidence:earned,...(mastery?{mastery}:{})}: {})};
+  }):long.additionalMiddleStages;
   systems[key]={measure:spec.label,earnedStage:index,stageName,
    availableWithinStageDegrees:WITHIN_TIER[key],
    deepMasteryDegrees:Lifepath.DEGREES.slice(1),
    expandedLadderWaypoints:spec.stages.length+Lifepath.BRIDGES[key].length,
-   additionalMiddleStages:long.additionalMiddleStages,
-   withinStageMasteryDegree:long.masteryDegree,
-   withinStageDepth:long.masteryDegree>0?long.masteryName:
+   additionalMiddleStages:middle,
+   ...(sourceDepth?{scopedMastery:sourceDepth.scopedMastery,...(sourceDepth.scopedReadiness?{scopedReadiness:sourceDepth.scopedReadiness}:{}),...(sourceDepth.supportedMasteryApplications?{supportedMasteryApplications:sourceDepth.supportedMasteryApplications}:{}),...(sourceDepth.functionalScopes?{functionalScopes:sourceDepth.functionalScopes}:{})}:{}),
+   withinStageMasteryDegree:sourceDepth?null:long.masteryDegree,
+   withinStageDepth:sourceDepth?'Source-specific mastery; see individual demonstrated scopes':long.masteryDegree>0?long.masteryName:
     'unassessed; system-specific mastery demonstration required',
    completedBreakthroughEvidence:witnessedBreakthrough,
    noAutomaticNewAbilities:true,notUniversalPower:true};

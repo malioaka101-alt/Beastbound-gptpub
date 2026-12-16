@@ -291,6 +291,18 @@
        previouslyWitnessed:true}:{})});
     return success(s);
   }
+  // Isolated #189 source-owner fixture route. Generates an actual local
+  // encounter using the existing ecology, clock and RNG, not a supplied
+  // beast or separation. The caller finalizes time and canonical health
+  // as with other isolated source-owner actions. Live dispatch stays v1.
+  function exploreIsolatedCandidate(s){
+    if(s?.mechanicsVersion!==2||!s.player?.capabilityProfile||
+      s.battle||s.encounter||!LOCATIONS[s.world.location]?.spawns.length||
+      s.table?.realm?.riftWalk?.active||(s.world.planeId&&s.world.planeId!=='mortal')||
+      s.table?.combatants?.player?.status!=='ok')
+      throw Error('An able isolated candidate at an actual wildlife habitat is required');
+    return explore(s);
+  }
   function forage(s){
     if(s.encounter||s.battle)return fail(s,'Finish the active encounter first.');
     const biome=LOCATIONS[s.world.location].biome;if(biome==='settlement')return fail(s,'Foraging is not permitted in town without an assigned plot.');
@@ -383,7 +395,7 @@
     if(k==='origin')return originPractice(s);
     return fail(s,'Practice one of: meridian, arcane, soul, body, rift, origin, beast.');
   }
-  function progressBeast(s,b){const threshold=15+b.level*9+(b.species==='fenfox'?0:4);if(b.xp>=threshold&&b.level<80){b.xp-=threshold;b.level++;b.maxHp+=5;b.hp=clamp(b.hp+5,0,b.maxHp);b.maxEnergy+=3;b.energy+=3;log(s,'progress',`${b.name} develops to species level ${b.level}, independent of human cultivation.`);}}
+  function progressBeast(s,b){if(s.mechanicsVersion===2){const result=require('./rules/progress').advanceBeastLevel(s,b);if(result.advanced)log(s,'progress',`${b.name} develops to species level ${b.level}, independent of human cultivation.`);return;}const threshold=15+b.level*9+(b.species==='fenfox'?0:4);if(b.xp>=threshold&&b.level<80){b.xp-=threshold;b.level++;b.maxHp+=5;b.hp=clamp(b.hp+5,0,b.maxHp);b.maxEnergy+=3;b.energy+=3;log(s,'progress',`${b.name} develops to species level ${b.level}, independent of human cultivation.`);}}
   function evolveHuman(s){
     if(s.battle||s.encounter)return fail(s,'Evolution requires a safe clinical environment, not immediate danger.');
     if(s.world.location!=='academy')return fail(s,'A safe human evolution attempt requires Lumenfall Annex medical supervision.');
@@ -507,6 +519,7 @@
   function status(s){return {time:clock(s),location:localPlace(s).name,player:copy(s.player),partners:s.player.partnerIds.map(x=>copy(s.beasts[x])),encounter:s.encounter?copy(s.beasts[s.encounter.beastId]):null,battle:s.battle?copy(s.battle):null,quests:copy(s.quests),world:copy(s.world)};}
   function help(s){return success(s,'Commands: branches, ripening, pattern echo, research, research start Title | kind | Grade | novelty, research survey <id>, research week <id>, research fieldwork <id>, research hypothesis <id> | claim, research proof <id>, research validate <id>, knows <NPC>, hud, recap; plus look, travel <place>, explore, observe, approach, offer food, invite, leave, forage, talk <person>, guild, quest accept <id>, quest submit <id>, train meridian|arcane|soul|body|rift|origin|beast, buy <item>, craft field_poultice, competitions, compete <id>, rest, heal, evolve, evolve human, attack, defend, soothe, retreat, qi strike, arcane spark, status, inventory, help.');}
   function dispatch(s,phrase){
+    verifyMechanicsVersion(s);
     if(!s||s.schemaVersion!==1)throw Error('Invalid or unsupported save state.');
     // Foreign-plane physical presence is separate from the retained mortal
     // anchor coordinate. Never let legacy commands act at that old site.
@@ -562,13 +575,20 @@
     if(['attack','defend','soothe','retreat','qi strike','arcane spark'].includes(x))return playerCombat(s,x);
     return fail(s,`I could not map “${raw}” to an engine action. This offline client supports explicit commands; for unrestricted natural-language roleplay, use the project chat narrator with the same canon.`);
   }
+  // #189 P0: the save schema and mechanical rules are separate. Legacy absence means v1.
+  // V2 is deliberately not playable until authentic adapters and migration are approved.
+  function verifyMechanicsVersion(s){
+    if(s&&Object.hasOwn(s,'mechanicsVersion')&&s.mechanicsVersion!==1)
+      throw Error('Unsupported mechanics version; no automatic campaign migration.');
+  }
   function verify(s){
+    verifyMechanicsVersion(s);
     if(!s||s.schemaVersion!==1||!s.player||!s.world||!s.beasts)throw Error('Invalid save data.');
     if(s.player.meridian.gates.length>108||s.player.arcane.circles>9||s.player.origin.load>s.player.origin.capacity)throw Error('Save data violates progression constraints.');
     if(!localPlace(s))throw Error('Save location is invalid.');
     return true;
   }
-  function exportGame(s){integrateState(s);verify(s);return JSON.stringify(s,null,2);}
+  function exportGame(s){verifyMechanicsVersion(s);integrateState(s);verify(s);return JSON.stringify(s,null,2);}
   function importGame(json){const s=typeof json==='string'?JSON.parse(json):copy(json);verify(s);return integrateState(s);}
   function proceduralSpecies(seedKey){
     // Provisional, reproducible ecology-consistent field taxa, not instant fully researched beasts.
@@ -928,5 +948,5 @@
       'CURRENT: '+(s.flags.openingHook||'No opening hook')].join('\n');
   }
 
-  return {VERSION,HUMAN_ORIGIN_BASELINE,MERIDIAN_STAGES,SYNCHRONISATION,SOUL_PHASES,BODY_CYCLES,RIFT_STEPS,STAGES,SPECIES,LOCATIONS,RESOURCES,QUESTS,COMPETITIONS,NPCS,RESEARCH_KINDS,RESEARCH_NOVELTY,newGame,randomCharacter,dispatch,status,clock,day,advance,skillGain,applySkillPractice,exportGame,importGame,check,proceduralSpecies,money,coreHud,recap,branchesFor,integrateState};
+  return {VERSION,verifyMechanicsVersion,exploreIsolatedCandidate,HUMAN_ORIGIN_BASELINE,MERIDIAN_STAGES,SYNCHRONISATION,SOUL_PHASES,BODY_CYCLES,RIFT_STEPS,STAGES,SPECIES,LOCATIONS,RESOURCES,QUESTS,COMPETITIONS,NPCS,RESEARCH_KINDS,RESEARCH_NOVELTY,newGame,randomCharacter,dispatch,status,clock,day,advance,skillGain,applySkillPractice,exportGame,importGame,check,proceduralSpecies,money,coreHud,recap,branchesFor,integrateState};
 });

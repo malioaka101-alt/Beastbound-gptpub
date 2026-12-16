@@ -591,6 +591,11 @@ function initial(s,startingDay=0){
   calendarAnchor:null,ticks:{sixdays:0,months:0},countries:{},institutions:{},routes:{},ecosystems:{},diplomacy:{},notables:N.seedNotables(),houses:Houses.seed(),governance:Gov.seed(),
   market:{},mythic:Mythic.seed(),speciesBiology:B.bioDefaultSeed(),cosmology:Cosmology.seed(),causalHistory:CausalHistory.seed(),chronicle:[],sealedChronicle:[],knownSights:[],orders:[],counters:{wars:0,peaceTreaties:0,changesOfGovernment:0,closures:0,reopenings:0,ecosystemWarnings:0},
   publicKnowledge:{notes:[]}};
+ // Only a fresh non-playable candidate world opts into new actor origins.
+ if(s.mechanicsVersion===2){
+  w.mechanicsVersion=2;
+  if(require('../rules/congenital-origins').supportsCatalogue(s.campaign?.constitutionCatalogueVersion,2))w.constitutionCatalogueVersion=s.campaign.constitutionCatalogueVersion;
+ }
  for(const p of A.polities){w.countries[p.id]={...p.initial,regime:p.government,rulerTenure:0,stressMonths:0,cycle:0,warExhaustion:0};
   w.market[p.id]={grain:1,feed:1,materials:1,medicine:1,vael:1};}
  for(const ins of A.institutions)w.institutions[ins.id]={...ins.initial,status:'active',members:25+((B.hash(ins.id))%150),lastChange:0};
@@ -1130,6 +1135,11 @@ function tick(s,weekDays=[],monthDays=[],chronology=null){
  // Validate the saved ecological sources once per world advance; never rehash
  // the entire multiyear history for each internal sixday/month transition.
  EcologicalWebs.validate(w);
+ // Only candidate worlds with actual recorded natal sources need this check.
+ // Existing worlds retain their exact original shape and tick behavior.
+ if((w.emergentPeople?.natal!==undefined||w.mechanicsVersion===2&&Object.values(w.materialCustody?.accounts||{}).some(a=>a.childProvisionReceipts!==undefined))&&
+  !require('./human-generations').verify(s))
+  throw Error('Original human natal history failed world-tick verification');
  const actualClock=s.world.minutes;
  try{
  for(const day of times){if(day<=w.lastTickDay)continue;
@@ -1172,6 +1182,10 @@ function tick(s,weekDays=[],monthDays=[],chronology=null){
    // A real paid worker can independently purchase a real ration using
    // existing wages. Only source-funded actual sales move goods or Scales.
    require('./independent-local-purchases').sixday(w,day);
+   // Actual calendar-bound dependent care uses current independent presence
+   // and original acquired stock, after ordinary adult life and purchasing.
+   if(chronology&&w.emergentPeople?.natal&&Object.values(w.emergentPeople.natal.gestations).some(r=>r.dependency))
+    require('./human-generations').sixdayCare(s,day);
    OriginRelatives.sixday(w,day);
    // People with genuine overlapping work-shift witnesses may freely meet
    // and share limited ordinary information without automatic teaching.

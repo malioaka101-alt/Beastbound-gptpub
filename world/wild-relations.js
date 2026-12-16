@@ -105,6 +105,7 @@ function contact(s,w,day,a,b){
    sourceKey:key});
   if(m.length>24)m.shift();
  }
+ require('./native-biological-experiments').afterContact(s,a,b,report);
  return true;
 }
 function sixday(s,day){

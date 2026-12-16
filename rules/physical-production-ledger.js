@@ -31,6 +31,8 @@ function fieldSource(s,index,originalReceiptHash=null){
   h.originalWorkbench.details?.origin!=='verified-common-poultice-workbench'||
   h.originalWorkbench.details.location!==h.site||
   h.originalWorkbench.details.output!=='healing_balm'||
+  (h.originalWorkbench.details.contextualDifficulty===undefined?h.check?.dc!==12:
+   s.mechanicsVersion!==2||h.originalWorkbench.details.contextualDifficulty.baseDC!==12)||
   h.originalRoll.type!=='roll'||
   h.originalRoll.details?.success!==h.success||
   h.originalRoll.details?.roll!==h.check?.roll||

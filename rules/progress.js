@@ -133,26 +133,45 @@ function applyForm(s,r,b){
   maxHp:b.maxHp,maxEnergy:b.maxEnergy,level:b.level,techniques:[...(b.techniques||[])]};
  b.species=f.species;b.speciesGrade=f.speciesGrade;b.individualGrade=f.individualGrade;b.evolutionStage=f.formName;
  b.evolutionGrade=r.grade;b.size=f.size;b.anatomy=[...f.anatomy];b.magicalOrgans=[...f.magicalOrgans];
- b.abilities=f.abilities.map(a=>({...a}));b.techniques=[...new Set([...(b.techniques||[]),...f.abilities.map(a=>a.name)])];
+ b.abilities=f.abilities.map(a=>({...a}));
+ // Candidate: the precommitted viable new anatomy must actually support
+ // the listed currently usable abilities. The earlier learned technique
+ // names remain in the original evolution history, not a free current
+ // ability grant after an organ has been replaced.
+ b.techniques=[...new Set([...(s.mechanicsVersion===2?[]:(b.techniques||[])),...f.abilities.map(a=>a.name)])];
  b.evolutionNeeds={...f.needs};b.levelCap=f.levelCap;
- b.maxHp=f.maxHp;b.hp=Math.min(f.maxHp,b.hp||f.maxHp);b.maxEnergy=f.maxEnergy;b.energy=Math.min(f.maxEnergy,b.energy||f.maxEnergy);
+ b.maxHp=f.maxHp;b.hp=Math.min(f.maxHp,s.mechanicsVersion===2?b.hp:b.hp||f.maxHp);
+ b.maxEnergy=f.maxEnergy;b.energy=Math.min(f.maxEnergy,s.mechanicsVersion===2?b.energy:b.energy||f.maxEnergy);
  if(wound){
   // An uninjured wound-profile remains authoritative; new combatant properties
   // (Magnitude/armour/boxes) need a new sourced stat profile before next combat.
   delete s.table.combatants['beast:'+b.id];delete b.combatId;delete b.combatModel;
  }
- (b.evolutionHistory ||= []).push({branchId:r.branchId,day:E.day(s),old,form:f.formName,status:'fully documented form applied'});
+ (b.evolutionHistory ||= []).push({branchId:r.branchId,day:E.day(s),old,form:f.formName,status:'fully documented form applied',
+  ...(s.mechanicsVersion===2?{formCapabilityProtocol:2,usableTechniqueNames:[...b.techniques],historicalKnowledgeNotCurrentUsability:true}:{})});
  r.evolved=true;r.needsVerifiedFormProfile=false;r.years=Math.min(r.years,r.requiredYears);
  return {old,newForm:f.formName,newSpecies:f.species,abilities:f.abilities.map(a=>a.name),needs:f.needs};
 }
 // Shared original trial law. A source-owner establishes actual consent,
 // measured anatomy and access before entering this resolver.
-function evolutionTrialSpec(r,careBonus=0){
+// Isolated candidate: replace the old branch potential contribution with
+// the original individual's verified biological adaptation aptitude on
+// both assisted and self-directed evolution.
+// Eligibility, consent, maturity, ecology and actual form remain separate.
+function nativeEvolutionAptitude(s,b){
+ if(s.mechanicsVersion!==2||b?.individualLife?.source?.potentialVersion!==2)return null;
+ const G=require('../world/beast-grouped-potential');
+ if(!G.verify(s,b))throw Error('Actual original grouped biological potential required');
+ const p=b.groupedPotential.potential,fields={patternPlasticity:p.patternPlasticity,organIntegration:p.organIntegration,lineageExpression:p.lineageExpression};
+ const score=Math.round((5*fields.patternPlasticity+3*fields.organIntegration+2*fields.lineageExpression)/10);
+ return {version:1,fields,score,modifier:require('./potential-mechanics').bonus(score),potentialSeal:b.groupedPotential.seal,noStageCap:true};
+}
+function evolutionTrialSpec(r,careBonus=0,nativeAptitude=null){
  const gate=status(r),verified=r.eventStats,
  kindBonus=r.kind==='hidden'&&r.documented?2:r.kind==='rare'?2:['hidden','legendary'].includes(r.kind)?4:0;
  return {dc:10+2*r.grade+kindBonus+2*gate.knownUnmet+gate.potentialStrain,
   trials:r.grade<=3?1:r.grade<=6?3:5,needed:r.grade<=3?1:r.grade<=6?2:3,
-  modifier:verified.vigor+verified.will+(r.potential-3)+careBonus};
+  modifier:verified.vigor+verified.will+(nativeAptitude?.modifier??(r.potential-3))+careBonus};
 }
 function evolutionEvent(s,r,params={}){
  return resolveEvolution(s,r,params,null);
@@ -186,14 +205,28 @@ function resolveEvolution(s,r,{vigor,will,source,beastWilling=false,guardianCons
  if(!verified||typeof verified.basis!=='string')throw Error('Evolution requires a precommitted, sourced Vigor/Will record');
  C.int(verified.vigor,'evolution Vigor modifier',-10,20);C.int(verified.will,'evolution Will modifier',-10,20);
  const gate=status(r);
- if(!gate.unknownUnmet){
-  validateFormProfile(r.formProfile,r.grade); // before catalysts, RNG or costs
+ // Candidate physical preflight applies even to unknown branches that
+ // may stall or twist. Hidden requirements cannot bypass basic viability
+ // or open-combat/wound boundaries before catalysts or the original die.
+ if(s.mechanicsVersion===2){
+  C.int(b.maxHp,'original maximum health',1,999999);C.int(b.hp,'living current health',1,b.maxHp);
+  C.int(b.maxEnergy,'original maximum energy',1,999999);C.int(b.energy,'current beast energy',0,b.maxEnergy);
   if(s.encounter?.beastId===b.id||s.battle?.enemyId===b.id)throw Error('Evolution cannot resolve during combat');
   const c=s.table?.combatants?.['beast:'+b.id];
   if(c&&(c.wounds?.some(v=>v>0)||c.status!=='ok'))throw Error('Wounded beast requires a pre-established form and wound transfer plan');
  }
- const careBonus=life?0:evolutionCare(s,b,care);
- const {dc,trials,needed,modifier:bonus}=evolutionTrialSpec(r,careBonus);
+ if(!gate.unknownUnmet){
+  validateFormProfile(r.formProfile,r.grade); // before catalysts, RNG or costs
+  if(s.mechanicsVersion!==2){
+   if(s.encounter?.beastId===b.id||s.battle?.enemyId===b.id)throw Error('Evolution cannot resolve during combat');
+   const c=s.table?.combatants?.['beast:'+b.id];
+   if(c&&(c.wounds?.some(v=>v>0)||c.status!=='ok'))throw Error('Wounded beast requires a pre-established form and wound transfer plan');
+  }
+ }
+ // Authenticate the immutable individual before any catalyst is consumed.
+ // Handler care and native aptitude are separate, not two potential bonuses.
+ const aptitude=nativeEvolutionAptitude(s,b),careBonus=life?0:evolutionCare(s,b,care);
+ const {dc,trials,needed,modifier:bonus}=evolutionTrialSpec(r,careBonus,aptitude);
  const results=[];
  for(let i=0;i<trials;i++)results.push(C.check(s,{modifier:bonus,dc,label:`${b.name} Evolution ${i+1}/${trials}`,...(life?{independentRngOwner:life,privateDisplay:true}:{})}));
  const successes=results.filter(x=>x.success).length, severe=results.some(x=>x.degree==='severe failure');
@@ -215,7 +248,8 @@ function resolveEvolution(s,r,{vigor,will,source,beastWilling=false,guardianCons
   if(roll>=17)r.pendingTransformation=condition+' — resolve injury/form using verified wound profile';
  }
  r.lastEvent={outcome,day:E.day(s),dc,trials,needed,successes,
-  potentialStrain:gate.potentialStrain,source:source.trim().slice(0,180),complication};
+  potentialStrain:gate.potentialStrain,source:source.trim().slice(0,180),complication,
+  ...(aptitude?{evolutionAptitude:aptitude,actualCareBonus:careBonus}: {})};
  if(!life)C.event(s,'progress',`${b.name}: evolutionary transformation ${outcome}.`,{beastId:b.id,branchId:r.branchId,dc,successes,needed,outcome,complication});
  return {outcome,dc,successes,needed,rolls:results.map(x=>({roll:x.roll,total:x.total,degree:x.degree})),
   complication,confirmedForm:r.evolved?b.evolutionStage:null,formChange:r.evolved?r.appliedFormSummary:null,requiresFormProfile:false,
@@ -295,5 +329,18 @@ function xpToNext(level,rate='Average'){
  const floor=Math.floor(x);
  return x-floor===.5?(floor%2===0?floor:floor+1):Math.round(x); // Python's ties-to-even
 }
-module.exports={multiplier,maturityAdvance,register,get,status,publicStatus,ripening,patternEcho,eventGate,crucible,recogniseSigns,evolutionCare,evolutionEvent,evolutionTrialSpec,nativeEvolutionEvent,validateFormProfile,
+// Candidate level advancement uses the original XP curve and actual form cap.
+// Level recognition is not a healing event or an evolution.
+function advanceBeastLevel(s,b){
+ if(s.mechanicsVersion!==2||s.beasts?.[b?.id]!==b)throw Error('Original candidate beast required');
+ C.int(b.level,'beast level',1,200);C.int(b.xp,'earned beast XP',0,1000000000);
+ const cap=b.levelCap??80;C.int(cap,'current form level cap',1,200);
+ const rate=b.growthRate??'Average',threshold=xpToNext(b.level,rate);
+ if(b.level>=cap||b.xp<threshold||b.hp<=0)return {advanced:false,threshold};
+ C.int(b.maxHp,'maximum health',1,999999);C.int(b.hp,'current health',1,b.maxHp);
+ C.int(b.maxEnergy,'maximum energy',1,999999);C.int(b.energy,'current energy',0,b.maxEnergy);
+ b.xp-=threshold;b.level++;
+ return {advanced:true,threshold,level:b.level,noReserveRefill:true};
+}
+module.exports={advanceBeastLevel,multiplier,maturityAdvance,register,get,status,publicStatus,ripening,patternEcho,eventGate,crucible,recogniseSigns,evolutionCare,evolutionEvent,evolutionTrialSpec,nativeEvolutionAptitude,nativeEvolutionEvent,validateFormProfile,
  expectedRate,trainingWeek,breakthrough,trainingPP,addPracticePoints,xpToNext};

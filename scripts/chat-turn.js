@@ -6,6 +6,7 @@ const Health=Rules.unified, Core=Rules.core;
 const PersonPresence=require('../world/person-presence');
 const LivedPlaces=require('../world/lived-places');
 const Preflight=require('./turn-preflight'),Pickup=require('./turn-scene');
+const GmHandoff=require('./gm-engine-handoff');
 const Sequence=require('./turn-sequence');
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const legalId=x=>typeof x==='string' && /^[a-z0-9][a-z0-9_-]{4,79}$/.test(x);
@@ -374,6 +375,7 @@ function execute(savePath, req) {
  const requestHash=hash(JSON.stringify(req));
  if(runtime.applied?.[req.id]){
    const previous=runtime.applied[req.id];
+   E.verifyMechanicsVersion(previous);
    if(previous.hash && previous.hash!==requestHash)return {id:req.id,ok:false,applied:false,error:'Turn ID already used for a different request',revision:runtime.revision,stateHash:preHash};
    // If a runner saved the turn but stopped before writing results/<id>.json,
    // recover its original committed mechanical outcome. Never execute it again.
@@ -407,7 +409,7 @@ function execute(savePath, req) {
  if(req.mode==='status')return {id:req.id,ok:true,applied:false,revision:runtime.revision,stateHash:preHash,panel:P.core(s),hud:P.hudData(s),recap:recap(s)};
  const consciousness=s.table?.combatants?.player?.status;
  if(['incapacitated','knocked_out','rehabilitating','dying','dead'].includes(consciousness)){
-   const passive=new Set(['health.status','health.clinicStatus','health.rescueStatus','health.criticalStatus','health.physicianRescue','health.criticalCare','health.criticalRehab','combat.status','combat.sceneStatus']);
+   const passive=new Set(['health.status','world.pursuitStatus','world.woundedWildStatus','health.companionFollowupStatus','health.companionRehabilitationStatus','health.companionSpecialistCourseStatus','health.companionSpecialistStatus','health.severeTransportStatus','health.companionEvacuationStatus','health.companionJourneyStatus','health.companionReturnStatus','health.companionCareStatus','health.clinicStatus','health.rescueStatus','health.criticalStatus','health.physicianRescue','health.criticalCare','health.criticalRehab','combat.status','combat.sceneStatus']);
    if(['act','check'].includes(req.mode)||
       (req.mode==='rule'&&!passive.has(req.system+'.'+req.operation)))
      throw Error('The player is '+consciousness+
@@ -420,6 +422,7 @@ function execute(savePath, req) {
  if(req.mode==='rule'&&['research.designPlansStatus',
    'world.localResearchStatus','world.localInnovationsStatus',
    'world.localHouseholdsStatus','world.startingWorld',
+   
    'social.householdWorkDifficulty','discipline.practiceDifficulty'].includes(req.system+'.'+req.operation)){
    const viewed=Rules.act(s,req);
    return {id:req.id,ok:true,applied:false,revision:runtime.revision,
@@ -437,7 +440,23 @@ function execute(savePath, req) {
    stateHash:preHash,output:reading,message:reading.message,panel:P.core(E.importGame(saved)),hud:P.hudData(E.importGame(saved)),
    recap:recap(s)};
  }
+ // Do not feed a natural candidate tactical intention into older HP-era
+ // combat handlers or roll before the GM has witnessed its actual source.
+ if(req.mode==='act'&&s.mechanicsVersion===2&&s.battle?.mode==='tactical-v2'&&
+  typeof req.action==='string'&&
+  /^(?:(?:attack|strike|hit)(?:\s|$)|defend$|guard$|block$|defend myself$|retreat$|withdraw$|flee$|try to retreat$|take cover$|seek cover$|move into cover$|recover in combat$|catch my breath in combat$|parley$|attempt to parley$)/i.test(req.action.trim())){
+  const pending=unresolvedSceneIntent(s,req.action.trim());
+  pending.gmAdjudication.originalOwner='combat.exchange';
+  pending.gmAdjudication.next='Resolve through a single actually witnessed original tactical action; no selected die or outcome';
+  return {id:req.id,ok:true,applied:false,revision:runtime.revision,
+   stateHash:preHash,output:pending,message:pending.message,
+   panel:P.core(E.importGame(saved)),hud:P.hudData(E.importGame(saved)),
+   recap:recap(s)};
+ }
  const oldRng=s.rngState, oldMinutes=s.world.minutes, oldLog=s.log.length;
+ // Reuse the already loaded candidate save and one actual committed result.
+ // Do not request a second status fetch, die or extra narrative time tick.
+ const gmBefore=s.mechanicsVersion===2?GmHandoff.snapshot(s):null;
  const before=JSON.stringify(s);
  let response={},ok=true;
  if(req.mode==='act'){
@@ -806,7 +825,8 @@ function execute(savePath, req) {
    // neither requesting historic context nor inspecting one's own earned
    // physique/practice is itself a new player action or storytelling.
    response.rules=Rules.act(s,req);
-   if(['research.status','evolution.status','evolution.eligibility','evolution.branchWebStatus','origin.researchStatus','bond.consent','bond.consentStatus','bond.gradeStatus','combat.status','combat.sceneStatus','gear.offers','gear.status','bond.status','bond.socialStatus','bond.evidenceStatus','bond.careStatus','bond.syncReadiness','bond.syncExperienceStatus','health.status','health.clinicStatus','health.rescueStatus','health.criticalStatus','health.shelterStatus','character.status','discipline.status','power.status','body.nerveStatus','body.physiqueStatus','soul.perceptionStatus','soul.threadStatus','soul.latticeStatus','soul.higherStatus','soul.ethicalStatus','rift.senseStatus','arcane.sparkStatus','arcane.wardStatus','arcane.dualChannelStatus','arcane.dynamicStatus','arcane.formulaStatus','arcane.higherStatus','meridian.qiStrikeStatus','meridian.livingWebStatus','meridian.intentStatus','meridian.physiqueStatus','meridian.domainStatus','meridian.constitutionStatus','world.agendaStatus','world.placeStatus','world.settlementStatus','world.gmComplianceStatus','world.gmSceneAudit','world.cosmologyStatus','world.cosmologyBoundaryStatus','world.historyStatus','world.realmStatus','world.governmentStatus','world.realmOverview','world.atlas','world.heritage','world.culturalPracticeStatus','world.calendar','world.news','world.foreignCourierHistory','world.market','world.species','world.speciesBiologyStatus','world.speciesBiologyAge','world.speciesBiologyFit','world.ecologyStatus','world.beastCivicStatus','world.beastIndividualStatus','world.habitatSurveyStatus','world.plantingStatus','competition.status','npc.status','social.status','social.groupsStatus','social.groupTreasuryStatus','social.groupSiteWorkStatus','social.groupResponsibilitiesStatus','social.groupRoleWorkStatus','social.groupMembersStatus','social.groupTasksStatus','social.localPeopleStatus','social.witnessedPeopleStatus','social.independentLifeStatus','social.witnessedPersonDutiesStatus','social.metPeopleStatus','social.originRelativesStatus','social.materialHandoffsStatus','social.witnessedPersonWorkStatus','social.assistedWorkStatus','social.localWorkOffersStatus','social.householdWorkStatus','opportunity.status','social.sapientBeastMemoriesStatus','social.petitionStatus','social.hearingStatus','social.mediationStatus','craft.status','creation.evaluate','creation.materialStatus','creation.status','creation.personalStatus','creation.aspectStatus','creation.prototypeStatus','rankings.detail','world.wildBehaviourStatus','world.wildMemoriesStatus','world.gmWildStatus','world.sceneContinuityStatus','world.sightingStatus','world.professionals','world.initiativesStatus','world.tradeRouteHistory','world.bilateralContactHistory','world.diffusionStatus','world.ambitionsStatus','world.peersStatus','world.familyMembersStatus','world.mythic'].includes(req.system+'.'+req.operation))return {id:req.id,ok:true,applied:false,revision:runtime.revision,stateHash:preHash,output:response,panel:P.core(E.importGame(saved)),hud:P.hudData(E.importGame(saved))};
+   if(s.mechanicsVersion===2&&['rift.anchorStatus','rift.foldStatus','rift.weaveStatus','rift.pocketStatus','rift.adaptationStatus','rift.realmStatus','rift.domainStatus','body.organStatus','arcane.matrixStatus','meridian.seaStatus'].includes(req.system+'.'+req.operation))return {id:req.id,ok:true,applied:false,revision:runtime.revision,stateHash:preHash,output:response,panel:P.core(E.importGame(saved)),hud:P.hudData(E.importGame(saved))};
+   if(['research.status','evolution.status','evolution.eligibility','evolution.branchWebStatus','origin.researchStatus','bond.consent','bond.consentStatus','bond.gradeStatus','combat.status','combat.sceneStatus','gear.offers','gear.status','bond.status','bond.socialStatus','bond.evidenceStatus','bond.careStatus','bond.syncReadiness','bond.syncExperienceStatus','health.status','world.pursuitStatus','world.woundedWildStatus','health.companionFollowupStatus','health.companionRehabilitationStatus','health.companionSpecialistCourseStatus','health.companionSpecialistStatus','health.severeTransportStatus','health.companionEvacuationStatus','health.companionJourneyStatus','health.companionReturnStatus','health.companionCareStatus','health.clinicStatus','health.rescueStatus','health.criticalStatus','health.shelterStatus','character.status','discipline.status','power.status','body.nerveStatus','body.physiqueStatus','soul.perceptionStatus','soul.threadStatus','soul.latticeStatus','soul.higherStatus','soul.ethicalStatus','rift.senseStatus','arcane.sparkStatus','arcane.wardStatus','arcane.dualChannelStatus','arcane.dynamicStatus','arcane.latticeStatus','arcane.structuralControlStatus','arcane.formulaStatus','arcane.higherStatus','meridian.qiStrikeStatus','meridian.livingWebStatus','meridian.intentStatus','meridian.physiqueStatus','meridian.circulationStatus','meridian.domainStatus','meridian.constitutionStatus','world.agendaStatus','world.placeStatus','world.settlementStatus','world.gmComplianceStatus','world.gmSceneAudit','world.cosmologyStatus','world.cosmologyBoundaryStatus','world.historyStatus','world.realmStatus','world.governmentStatus','world.realmOverview','world.atlas','world.heritage','world.culturalPracticeStatus','world.calendar','world.news','world.foreignCourierHistory','world.market','world.species','world.speciesBiologyStatus','world.speciesBiologyAge','world.speciesBiologyFit','world.ecologyStatus','world.beastCivicStatus','world.beastIndividualStatus','world.habitatSurveyStatus','world.plantingStatus','competition.status','npc.status','social.status','social.groupsStatus','social.groupTreasuryStatus','social.groupSiteWorkStatus','social.groupResponsibilitiesStatus','social.groupRoleWorkStatus','social.groupMembersStatus','social.groupTasksStatus','social.localPeopleStatus','social.witnessedPeopleStatus','social.independentLifeStatus','social.witnessedPersonDutiesStatus','social.metPeopleStatus','social.originRelativesStatus','social.materialHandoffsStatus','social.witnessedPersonWorkStatus','social.assistedWorkStatus','social.localWorkOffersStatus','social.householdWorkStatus','opportunity.status','social.sapientBeastMemoriesStatus','social.petitionStatus','social.hearingStatus','social.mediationStatus','craft.status','creation.evaluate','creation.materialStatus','creation.status','creation.personalStatus','creation.aspectStatus','creation.prototypeStatus','rankings.detail','world.wildBehaviourStatus','world.wildMemoriesStatus','world.gmWildStatus','world.sceneContinuityStatus','world.sightingStatus','world.professionals','world.initiativesStatus','world.tradeRouteHistory','world.bilateralContactHistory','world.diffusionStatus','world.ambitionsStatus','world.peersStatus','world.familyMembersStatus','world.mythic'].includes(req.system+'.'+req.operation))return {id:req.id,ok:true,applied:false,revision:runtime.revision,stateHash:preHash,output:response,panel:P.core(E.importGame(saved)),hud:P.hudData(E.importGame(saved))};
  } else if(req.mode==='check'){
    // The processor's validated campaign field addresses the save; it is not
    // a caller-selected check attribute, DC, modifier or rolled outcome.
@@ -838,6 +858,18 @@ function execute(savePath, req) {
  // Reject conflicting legacy HP mutations BEFORE a save can be written.
  Health.validate(s);
  const changed=(ok || s.rngState!==oldRng || s.world.minutes!==oldMinutes) && JSON.stringify(s)!==before;
+ if(changed&&gmBefore&&['act','rule','check'].includes(req.mode)){
+  // This is player-visible state Deltas only; the GM chooses the language,
+  // significance and independently motivated response from actual canon.
+  // The original rule's response remains authoritative for details not
+  // represented by these shared visible summaries.
+  response.gmHandoff=GmHandoff.between(gmBefore,GmHandoff.snapshot(s),{
+   mode:req.mode,
+   sourceOwner:req.mode==='rule'?req.system+'.'+req.operation:
+    req.mode==='check'?'core.check':null,
+   originalRuleResult:req.mode==='rule'?response.rules:null
+  });
+ }
 
  if(!changed)return {id:req.id,ok,applied:false,revision:runtime.revision,message:response.message,output:response,stateHash:preHash,panel:P.core(E.importGame(saved)),hud:P.hudData(E.importGame(saved))};
  runtime.applied ||= {};
@@ -850,7 +882,7 @@ function execute(savePath, req) {
  const receipt={ok,clock:E.clock(s),output:response,events,
   ...(response.message!==undefined?{message:response.message}:{})};
  runtime.applied[req.id]={revision:runtime.revision,mode:req.mode,
-  hash:requestHash,receipt};
+  hash:requestHash,receipt,...(s.mechanicsVersion===1?{mechanicsVersion:1}:{})};
  const next=E.exportGame(s)+'\n';
  const tmp=savePath+'.tmp-'+process.pid;
  try{fs.writeFileSync(tmp,next,{flag:'wx'});fs.renameSync(tmp,savePath);}finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp);}

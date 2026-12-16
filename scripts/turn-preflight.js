@@ -27,6 +27,8 @@ function validate(req){
   throw Error('Invalid stable turn id');
  if(!['act','check','checkpoint','status','rule','sequence'].includes(req.mode))
   throw Error('Unsupported mode');
+ if(Object.hasOwn(req,'mechanicsVersion')||Object.hasOwn(req,'schemaVersion'))
+  throw Error('A turn cannot select or migrate its mechanical version');
  scene(req);
  if(req.mode==='status' && (req.scene!==undefined||req.summary!==undefined))
   throw Error('Read-only status cannot change the pickup scene');

@@ -99,8 +99,8 @@ function snapshot(b){
 function gateAt(r,years){
  return P.status({...r,years,blocked:false});
 }
-function resultFrom(r,years,rng){
- const synthetic={...r,years,blocked:false},sp=P.evolutionTrialSpec(synthetic,0),
+function resultFrom(r,years,rng,aptitude=null){
+ const synthetic={...r,years,blocked:false},sp=P.evolutionTrialSpec(synthetic,0,aptitude),
   gate=gateAt(r,years),rolls=[];
  for(let i=0;i<sp.trials;i++){
   const roll=C.die(rng),total=roll+sp.modifier+C.naturalAdjustment(roll);
@@ -162,7 +162,12 @@ function verify(s,r,b){
     const choice=Wild._debug.draw(rng);
     if(q.personChoice!==undefined||q.choice!==choice||q.accepted!==(choice<CHANCE&&(q.sapience!==2||q.guardian.decision.accepted)))return false;
    }
-   const result=q.accepted?resultFrom(r,q.years,rng):null;
+   let aptitude=null;
+   if(q.evolutionAptitude!==undefined){
+    aptitude=P.nativeEvolutionAptitude(s,b);
+    if(!aptitude||!eq(aptitude,q.evolutionAptitude))return false;
+   }
+   const result=q.accepted?resultFrom(r,q.years,rng,aptitude):null;
    if(q.rngAfter!==rng.rngState||!eq(q.result,result)||
     q.minutes!==(q.accepted?180:5)||q.minute+q.minutes>s.world.minutes)return false;
    const expected={...q.before};
@@ -190,12 +195,17 @@ function verify(s,r,b){
   }
   if(l.head!==head||!!r.evolved!==formed)return false;
   if(latestAccepted&&(!eq(r.branchAttemptOutcome,latestAccepted.ecologicalReceipt)||
-    r.lastEvent?.outcome!==latestAccepted.result.outcome||!eq(r.lastEvent?.complication,latestAccepted.result.complication)))return false;
+    r.lastEvent?.outcome!==latestAccepted.result.outcome||!eq(r.lastEvent?.complication,latestAccepted.result.complication)||
+    (latestAccepted.evolutionAptitude!==undefined&&(!eq(r.lastEvent?.evolutionAptitude,latestAccepted.evolutionAptitude)||r.lastEvent?.actualCareBonus!==0))))return false;
   if(formed){
    const h=b.evolutionHistory?.find(x=>x.branchId===r.branchId);
    if(!h||h.old.species!==z.sourceSpecies||h.old.evolutionStage!==z.sourceStage||
     h.form!==r.formProfile.formName||h.branchWorldSource!==latestAccepted.ecologicalReceipt.seal||
-    b.species!==r.formProfile.species||b.evolutionStage!==h.form||!Branch.ecoVerify(s,b))return false;
+    b.species!==r.formProfile.species||!Branch.ecoVerify(s,b))return false;
+   if(b.evolutionStage!==h.form||s.mechanicsVersion===2&&b.evolutionHistory?.length>1){
+    const chain=Branch.sameSpeciesHistory(s,b);
+    if(!chain?.some(x=>x.record===r&&x.completedMinute===latestAccepted.minute+latestAccepted.minutes))return false;
+   }
   }
   return true;
  }catch{return false;}
@@ -231,12 +241,21 @@ function attempt(s,{key,witnessIndex,...extra}={}){
  const combat=s.table?.combatants?.['beast:'+b.id];
  if(combat&&(combat.status!=='ok'||combat.wounds?.some(x=>x!==0)))
   throw Error('Native transformation requiring wound transfer is not yet supported');
- const context=Branch.beforeEvent(s,r,b);
+ // A later same-species self-rite must start from the actual linked
+ // form history, not a renamed or manually substituted current body.
+ if(s.mechanicsVersion===2&&b.evolutionHistory?.length&&r.formProfile.species===b.species){
+  const chain=Branch.sameSpeciesHistory(s,b);
+  if(!chain||chain.some(x=>x.history.old.evolutionStage===r.formProfile.formName||x.history.form===r.formProfile.formName)||
+   chain.some(x=>x.record.nativeSelfRite&&!verify(s,x.record,b)))
+   throw Error('Actual linked prior native form history required before further evolution');
+ }
+ const aptitude=P.nativeEvolutionAptitude(s,b),context=Branch.beforeEvent(s,r,b);
  const l=r.nativeSelfRite||{origin:ORIGIN,branchSeal:r.branching.seal,lifeSeal:life.sourceHash,rows:[],head:life.sourceHash};
  const q={origin:ORIGIN,previous:l.head,beastId:b.id,branchSeal:l.branchSeal,lifeSeal:l.lifeSeal,
   minute,location:b.location,species:b.species,formBefore:b.evolutionStage,sapience:b.sapience,
   witness,witnessHash:hash(witness),years:r.years,ecology:structuredClone(context.ecologicalSnapshot),
   before:snapshot(b),chance:sapient?null:CHANCE,noHumanConsentOrResources:b.sapience!==2,
+  ...(aptitude?{evolutionAptitude:aptitude}:{}),
   ...(b.sapience===2?{noHumanResourcePayment:true}:{})};
  if(l.rows.length>=480||l.rows.some(x=>x.source.witnessHash===q.witnessHash)||!witnessValid(witness,b,r,q))
   throw Error('Fresh actual individually observed voluntary native self-rite opportunity required');

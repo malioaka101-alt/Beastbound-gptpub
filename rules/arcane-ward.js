@@ -31,6 +31,7 @@ function budget(s){
 function status(s,p={}){
  only(p);
  const r=s.table?.arcaneTechniques?.[ID],spec=B.spellCost(FORM);
+ if(r?.route==='capability')SelfTech.directLearned(s,ID);
  return {techniqueId:ID,known:!!r,minimumCircle:1,
    manaCost:spec.mana,castingDC:spec.castingDC,
    wardSteps:STEPS,wardMagnitude:0,duration:'one combat exchange (one in-world minute)',
@@ -39,9 +40,12 @@ function status(s,p={}){
    activeInCombat:!!s.battle&&s.table?.combatants?.player?.ward?.steps>0,
    alternateRoute:'independent',independentStudyDays:12,independentFeeTalons:0,
    independentStudyDC:14,
+   ...(s.mechanicsVersion===2?{capabilityRoute:'capability',capabilityPracticeMinutes:15,capabilityPracticeMana:2,capabilityPracticeStamina:1}:{}),
    note:'Ward learning can be assisted or personally discovered; Circle capacity alone does not teach it'};
 }
 function study(s,p={}){
+ if(s?.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=18&&require('./congenital-phenotype').voidLoad(require('./character').candidatePhenotype(s)))throw Error('Original Void-Load external Mana conduit is absent; practical Ward expression unsupported');
+ if(p?.route==='capability')return SelfTech.demonstrate(s,ID,p);
  if(p&&p.route==='independent')return SelfTech.learn(s,ID,p);
  only(p);
  const spec=budget(s);
@@ -108,7 +112,9 @@ function study(s,p={}){
   wardSteps:STEPS,wardMagnitude:0};
 }
 function profile(s,techniqueId){
+ if(s?.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=18&&require('./congenital-phenotype').voidLoad(require('./character').candidatePhenotype(s)))throw Error('Original Void-Load physiology lacks the ordinary external Mana conduit');
  if(techniqueId!==ID)throw Error('Only the specifically earned First-Circle Ward may be cast here');
+ if(s.table?.arcaneTechniques?.[ID]?.route==='capability')return SelfTech.directProfile(s,ID);
  if(s.table?.arcaneTechniques?.[ID]?.route==='independent')return SelfTech.profile(s,ID);
  const spec=budget(s),r=s.table?.arcaneTechniques?.[ID];
  if(!r||r.techniqueId!==ID||r.kind!=='learned-first-circle-defensive-ward'||
@@ -154,7 +160,8 @@ function applyCast(combatant,check,manaCost){
 function cast(s,combatant,verified){
  if(!verified||verified.techniqueId!==ID||
    !(verified.source===SOURCE||
-    (verified.route==='independent'&&SelfTech.sourceValid(ID,verified.source))))
+    (verified.route==='independent'&&SelfTech.sourceValid(ID,verified.source))||
+    (verified.route==='capability'&&s.mechanicsVersion===2&&JSON.stringify(verified)===JSON.stringify(SelfTech.directProfile(s,ID)))))
   throw Error('Cannot introduce an unverified defensive spell');
  if(combatant.status!=='ok')throw Error('An incapacitated caster cannot raise a Ward');
  if(combatant.ward?.steps>0)

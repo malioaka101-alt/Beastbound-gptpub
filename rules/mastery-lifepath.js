@@ -154,7 +154,7 @@ function derived(s,path,skill){
   attribute=field?.attribute||sp.attribute,
   attr=C.int(s.player?.attributes?.[attribute],attribute,1,30);
  const profile=s.player?.capabilityProfile||Char.make(s);
- Char.validate(profile);
+ Char.validate(profile,s);
  const potentialKey=path==='profession'?(field?.potential||'techniqueCreativity'):
   path==='specialist'?'techniqueCreativity':
   path==='arcane'?'manaCoreArchitecture':
@@ -202,7 +202,11 @@ function depth(rec){
  const breadth=varieties>=4?9:varieties>=3?7:varieties>=2?4:2;
  return Math.min(raw,breadth);
 }
+// The original v1 journal remains historical. Candidate discipline mastery
+// is read at its actual specialised owner, not awarded through this bar.
+const candidateDisciplines=['meridian','arcane','soul','body','rift'];
 function current(s,path,skill){
+ if(s?.mechanicsVersion===2&&candidateDisciplines.includes(path))throw Error('Candidate mastery belongs to the actual scoped discipline owner');
  const v=derived(s,path,skill),id=key(path,skill,v.stage.value),
   rec=s.table?.lifelongMastery?.[id];
  verify(s,rec,path,skill,v.stage.value);
@@ -234,6 +238,7 @@ function details(s,path,skill){
   note:'Progress comes from the calibre and diversity of the work and individual aptitude, not elapsed calendar days. Time only records the real duration of chosen activity; no minimum days, years or age are required.'};
 }
 function validateAction(s,p){
+ if(s?.mechanicsVersion===2&&candidateDisciplines.includes(p?.path))throw Error('Candidate mastery belongs to the actual scoped discipline owner');
  if(!p||typeof p!=='object'||Array.isArray(p)||
   Object.keys(p).some(k=>!['path','skill','focus','days','minutes'].includes(k))||
   !Object.hasOwn(SPEC,p.path)||
@@ -340,6 +345,7 @@ function practice(s,p={}){
   noAutomaticLicence:true};
 }
 function bridge(s,p={}){
+ if(s?.mechanicsVersion===2&&candidateDisciplines.includes(p?.path))throw Error('Candidate intermediate stages belong to the actual discipline owner, not Peak Mastery');
  if(!p||typeof p!=='object'||Array.isArray(p)||
   Object.keys(p).some(k=>!['path','skill'].includes(k))||
   !Object.hasOwn(SPEC,p.path))throw Error('Bridge advancement accepts only an actual path and verified personal subject');

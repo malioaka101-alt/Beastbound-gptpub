@@ -26,6 +26,9 @@ const witness=(q)=>hash({origin:ORIGIN,
  originalShiftHash:q.originalShiftHash,
  sampleHash:q.sampleHash,
  originalSurvivalRoll:q.check?.roll});
+const Candidate=require('../engine');
+const initialSkill=()=>({rank:0,xp:0});
+const travelCost=known=>known?1:Wilderness.STAMINA;
 function costWeather(weather){
  return Wilderness.SITES.ruins.dc+Wilderness.weatherPenalty(weather);
 }
@@ -39,22 +42,25 @@ function verify(s,p){
   !Array.isArray(record.attempts)||record.attempts.length<1||
   record.attempts.length>480||
   !life||!Lives.verifyEntry(world,life)||!body?.npcOrigin?.seal||
-  !Sense.verify(s,p)||!reading?.sourceHash||
+  (s.mechanicsVersion!==2&&(!Sense.verify(s,p)||!reading?.sourceHash))||
   !p.mechanicalFoundation?.baselineAttributes||
   !Number.isInteger(world?.worldSeed))return false;
- let previous=-1;
+ const candidate=s.mechanicsVersion===2;
+ let earnedSkill=initialSkill(),known=null,previous=-1;
+ let shared=null;try{shared=candidate?require('./independent-candidate-skills').timeline(p):null;}catch{return false;}
  for(const row of record.attempts){
   const q=row?.source,sh=q?.originalShiftProof,
    daily=q?.originalIndependentRestDay;
+  if(candidate&&q)earnedSkill=shared.before('survival',q.startMinute);
   if(!q||row.seal!==hash(q)||
    q.origin!==ORIGIN||q.actorId!==p.actorId||
    q.individualOriginHash!==p.originHash||
    q.originalFoundationSeal!==p.mechanicalFoundation.seal||
    q.originalCombatEntrySeal!==body.npcOrigin.seal||
-   q.originalReadingSourceHash!==reading.sourceHash||
+   (s.mechanicsVersion===2?(q.originalReadingSourceHash!==null||q.candidateOrdinarySurvivalSurvey!==true):q.originalReadingSourceHash!==reading.sourceHash)||
    q.site!==LOCATION||q.regionId!==REGION||
    !Number.isInteger(q.day)||q.day<=previous||
-   q.day<=reading.day||
+   (s.mechanicsVersion!==2&&q.day<=reading.day)||
    q.startMinute!==q.day*1440+SCOUT_AT||
    q.scoutEndMinute!==q.startMinute+Wilderness.MINUTES||
    q.nightStartMinute!==q.day*1440+REST_AT||
@@ -72,12 +78,13 @@ function verify(s,p){
    q.originalIndependentDailySourceHash!==hash(daily)||
    !Number.isInteger(q.rngBefore)||q.rngBefore<1||
    q.scoutMinutes!==Wilderness.MINUTES||
-   q.scoutStaminaSpent!==Wilderness.STAMINA||
+   q.scoutStaminaSpent!==(candidate?travelCost(known):Wilderness.STAMINA)||
    !Number.isInteger(q.staminaBefore)||
-   q.staminaBefore<Wilderness.STAMINA||
+   q.staminaBefore<q.scoutStaminaSpent||
+   candidate&&(q.candidatePriorTerrainSurveyHash!==(known?.seal||null)||JSON.stringify(q.candidateSurvivalSkillBefore)!==JSON.stringify(earnedSkill))||
    !Number.isInteger(q.maxStaminaAtDecision)||
    q.staminaBefore>q.maxStaminaAtDecision||
-   q.staminaAfterSurvey!==q.staminaBefore-Wilderness.STAMINA||
+   q.staminaAfterSurvey!==q.staminaBefore-q.scoutStaminaSpent||
    JSON.stringify(q.woundsBefore)!==JSON.stringify(q.woundsAfterSurvey)||
    !Array.isArray(q.woundsBefore)||q.woundsBefore.length!==3||
    !q.scoutingLocationSafeToAttempt||
@@ -101,7 +108,7 @@ function verify(s,p){
   if(typeof q.weather!=='string'||q.weather.length>120||
    q.dc!==costWeather(q.weather)||
    q.modifier!==Math.floor(
-    (p.mechanicalFoundation.baselineAttributes.wis-10)/2))
+    (p.mechanicalFoundation.baselineAttributes.wis-10)/2)-(candidate?-2*earnedSkill.rank:0))
    return false;
   const roller={rngState:q.rngBefore},
    roll=Core.die(roller,20),
@@ -115,6 +122,11 @@ function verify(s,p){
    q.validUntilMinute!==(success?
      q.scoutEndMinute+DURATION:null))
    return false;
+  if(candidate){Candidate.applySkillPractice(earnedSkill,success?2:1,Math.floor(q.day/6));
+   if(JSON.stringify(q.candidateSurvivalSkillAfter)!==JSON.stringify(earnedSkill))return false;
+   // Traversing the exterior teaches the approach even when no safe shelter is found.
+   // Familiarity never certifies the windbreak or replaces a fresh safety check.
+   known=row;}
   if(success){
    const choice=q.nightChoice;
    if(!choice||q.nightChoiceHash!==hash(choice)||
@@ -136,7 +148,7 @@ function verify(s,p){
    return false;
   previous=q.day;
  }
- return true;
+ return !candidate||JSON.stringify(record.candidateSurvivalSkill)===JSON.stringify(earnedSkill);
 }
 function verifiedNight(s,p,proof){
  const r=p?.originalRiftglassFieldRest,
@@ -153,13 +165,20 @@ function verifiedNight(s,p,proof){
   q.validUntilMinute>=proof.endMinute;
 }
 function propose(s,ctx){
- const p=ctx.actor,body=ctx.body,world=s.table?.realm,
+ const p=ctx.actor,body=ctx.body,world=s.table?.realm,candidate=s.mechanicsVersion===2,
   reading=p?.originalRiftMeasuredSense?.successfulReading;
- if(!reading||!Sense.verify(s,p)||!verify(s,p)||
+ const known=candidate?p.originalRiftglassFieldRest?.attempts.at(-1):null;
+ const cost=candidate?travelCost(known):Wilderness.STAMINA;
+ const skill=candidate?require('./independent-candidate-skills').at(p,'survival',ctx.workDay*1440+SCOUT_AT):null;
+ const beforeSkill=candidate?structuredClone(skill):null;
+ // Ordinary survival need not require magical perception in candidate
+ // mechanics. No unearned reading: same site, actual Survival check,
+ // full physical cost and separate consent. Original v1 stays unchanged.
+ if((s.mechanicsVersion!==2&&(!reading||!Sense.verify(s,p)))||!verify(s,p)||
   ctx.site!==LOCATION||p.regionId!==REGION||
   ctx.dailyActivity?.action!=='rest'||
-  body.status!=='ok'||body.stamina<Wilderness.STAMINA||
-  ctx.workDay<=reading.day||
+  body.status!=='ok'||body.stamina<cost||
+  (s.mechanicsVersion!==2&&ctx.workDay<=reading.day)||
   p.originalRiftglassFieldRest?.attempts?.some(x=>
    x.source.day===ctx.workDay)||
   (p.originalRiftglassFieldRest?.attempts.length||0)>=480||
@@ -169,7 +188,7 @@ function propose(s,ctx){
   weather=String(s.world.weather||'Fair').slice(0,120),
   snapshot=SenseLaw.snapshot(world,ctx.workDay+1),
   dc=costWeather(weather),
-  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2),
+  modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2)+(candidate?2*skill.rank:0),
   previousLog=s.log.slice();
  let check;
  try{
@@ -179,12 +198,14 @@ function propose(s,ctx){
  }finally{s.log.splice(0,s.log.length,...previousLog);}
  // Exactly the ORIGINAL Wilderness-Camp physical survey cost, regardless
  // of whether the real player's original Survival rule succeeds.
- body.stamina-=Wilderness.STAMINA;
+ body.stamina-=cost;
+ if(candidate)Candidate.applySkillPractice(skill,check.success?2:1,Math.floor(ctx.workDay/6));
  const q={origin:ORIGIN,actorId:p.actorId,
   individualOriginHash:p.originHash,
   originalFoundationSeal:p.mechanicalFoundation.seal,
   originalCombatEntrySeal:body.npcOrigin.seal,
-  originalReadingSourceHash:reading.sourceHash,
+  originalReadingSourceHash:s.mechanicsVersion===2?null:reading.sourceHash,
+  ...(s.mechanicsVersion===2?{candidateOrdinarySurvivalSurvey:true}:{}),
   regionId:REGION,site:LOCATION,day:ctx.workDay,
   startMinute:ctx.workDay*1440+SCOUT_AT,
   scoutEndMinute:ctx.workDay*1440+SCOUT_AT+Wilderness.MINUTES,
@@ -197,7 +218,8 @@ function propose(s,ctx){
   snapshot,sampleHash:SenseLaw.digest(snapshot),weather,
   dc,modifier,rngBefore:initialRng,rngAfter:null,
   scoutMinutes:Wilderness.MINUTES,
-  scoutStaminaSpent:Wilderness.STAMINA,
+  scoutStaminaSpent:cost,
+  ...(candidate?{candidatePriorTerrainSurveyHash:known?.seal||null,candidateSurvivalSkillBefore:beforeSkill,candidateSurvivalSkillAfter:structuredClone(skill)}:{}),
   staminaBefore:current,maxStaminaAtDecision:body.maxStamina,
   staminaAfterSurvey:body.stamina,
   woundsBefore:wounds,woundsAfterSurvey:[...body.wounds],
@@ -224,13 +246,14 @@ function propose(s,ctx){
  const row={source:q,seal:hash(q)};
  p.originalRiftglassFieldRest||={origin:ORIGIN,attempts:[]};
  p.originalRiftglassFieldRest.attempts.push(row);
+ if(candidate)p.originalRiftglassFieldRest.candidateSurvivalSkill=skill;
  if(!verify(s,p))
   throw Error('Actual personally surveyed Riftglass shelter or sleep choice failed replay');
  return {accepted:q.nightAccepted,originalSurveySourceHash:row.seal,
   originalNightChoiceSourceHash:q.nightChoiceHash,
   surveySucceeded:q.shelterSurveySucceeded,
   actualOriginalSurvivalDC:dc,
-  originalSurveyStaminaSpent:Wilderness.STAMINA,
+  originalSurveyStaminaSpent:cost,
   noUnverifiedNightOrFutureRiftProgress:true};
 }
 function privateStatus(s,p){
@@ -249,6 +272,7 @@ function privateStatus(s,p){
   verifiedOriginalCombatNightStaminaRestored:nights.reduce((sum,x)=>
    sum+x.source.after.stamina-x.source.before.stamina,0),
   originalSurveyStaminaCost:Wilderness.STAMINA,
+  ...(s.mechanicsVersion===2?{knownTerrainResurveyStaminaCost:1,originalCandidateSurvivalSkill:structuredClone(p.originalRiftglassFieldRest?.candidateSurvivalSkill||initialSkill()),freshSafetyCheckRequired:true}:{}),
   originalSurveyMinutes:Wilderness.MINUTES,
   originalRiftglassSurvivalBaseDC:Wilderness.SITES.ruins.dc,
   temporaryRefugeNotPermanentHousing:true,

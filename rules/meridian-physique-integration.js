@@ -26,6 +26,7 @@ function scene(s,index,origin,id,routeId){
  return structuredClone(e);
 }
 function premise(s){
+ if(s.mechanicsVersion===2)require('./meridian-early-capability').permanent(s);
  const net=s.table?.powerPhysiology?.meridian?.advancedNetwork,m=s.player?.meridian;
  if(m?.stage!==6||!net||!Net.verify(s)||!Intent.verify(s)||
   !net.intentTests?.some(x=>x.source?.formed))
@@ -48,15 +49,18 @@ function profile(s,stage){
   source=s.table.powerPhysiology.meridian.advancedNetwork.transitions
    .find(x=>x.source?.formed);
  if(!source)throw Error('Original Stage V Meridian network source is missing');
- return Build.meridianProfile(stage,{meridians:12,
+ const ordinary=Build.meridianProfile(stage,{meridians:12,
   gatesP:record.filter(x=>x.quality==='Perfect').length,
   gatesS:record.filter(x=>x.quality==='Sound').length,
   gatesF:record.filter(x=>x.quality==='Flawed').length,
   seaRings:s.player.meridian.dantianSea.rings,
   extraordinary:source.source.extraordinary,
   webComplete:true,intentDepth:1});
+ return s.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=7?
+  require('./meridian-shared-original-sea').containmentFor(s,'player',ordinary):ordinary;
 }
 function verifySource(s){
+ if(s.mechanicsVersion===2){try{require('./meridian-early-capability').permanent(s);return true;}catch{return false;}}
  const net=s.table?.powerPhysiology?.meridian?.advancedNetwork,
   maps=net?.tissueInterfaces,tests=net?.tissueTests;
  if(!maps&&!tests)return (s.player?.meridian?.stage||0)<7;
@@ -140,7 +144,8 @@ function verifySource(s){
  return true;
 }
 function verify(s){return Net.verify(s)&&Intent.verify(s)&&verifySource(s);}
-function register(s,p={}){
+function register(s,p={}){if(s.mechanicsVersion===2)return C.atomic(s,t=>registerOriginal(t,p));return registerOriginal(s,p);}
+function registerOriginal(s,p={}){
  if(!keys(p,['id','routeId','intentId','tissue','existingAnatomy',
   'organResponse','adaptationMethod','metabolicCost','injuryRisk','limit','witnessIndex'])||
   !ID(p.id)||!ID(p.routeId)||!ID(p.intentId)||!P(p.tissue,4,180)||
@@ -156,6 +161,8 @@ function register(s,p={}){
   throw Error('The independently examined ordinary living tissue cannot be invented into a rare lineage organ');
  if(net.tissueInterfaces?.[p.id])
   throw Error('This existing individual tissue interface is already recorded');
+ const candidate=s.mechanicsVersion===2,original=candidate?require('./meridian-early-capability').permanent(s):null,
+  cap=candidate?require('./meridian-physique-capability'):null;
  const source={origin:SOURCE,id:p.id,routeId:r.id,
   routeHash:r.seal,intentId:p.intentId,
   intentHash:net.intentForms[p.intentId].seal,
@@ -164,13 +171,16 @@ function register(s,p={}){
   adaptationMethod:p.adaptationMethod.trim(),
   metabolicCost:p.metabolicCost.trim(),injuryRisk:p.injuryRisk.trim(),
   limit:p.limit.trim(),witness,witnessHash:H(witness),
-  noSpecialLineageOrganGranted:true};
+  noSpecialLineageOrganGranted:true,...(candidate?{candidateRoot:cap.root(s,original.earnedWeb,original.earnedIntent,r.id,p.intentId,s.world.minutes,witness.details.anatomySource)}:{})};
+ if(candidate)cap.mapProof(s,original.earnedWeb,original.earnedIntent,source);
  const x={origin:SOURCE,id:p.id,source,seal:H(source),points:0,attempts:[]};
  if(!net.tissueInterfaces){net.tissueInterfaces={};net.tissueTests=[];}
  net.tissueInterfaces[p.id]=x;
+ if(candidate)require('./meridian-early-capability').permanent(s);
  return {registered:true,id:p.id,noCreatedOrganOrAbility:true};
 }
-function work(s,p={}){
+function work(s,p={}){if(s.mechanicsVersion===2)return C.atomic(s,t=>workOriginal(t,p));return workOriginal(s,p);}
+function workOriginal(s,p={}){
  if(!keys(p,['id','witnessIndex','minutes'])||!ID(p.id)||
   !I(p.minutes??60,15,480))
   throw Error('Physique interface practice requires one earned tissue, a genuine scene and time');
@@ -191,31 +201,41 @@ function work(s,p={}){
   qiCost=law.qiSpent,staminaCost=law.staminaSpent;
  if(!I(s.player.qi,qiCost,100000)||!I(s.player.stamina,staminaCost,100000))
   throw Error('Actual physical and Qi reserves cannot support tissue adaptation');
- const start=s.world.minutes;
+ const start=s.world.minutes,candidate=s.mechanicsVersion===2,Web=candidate?require('./meridian-web-capability'):null,
+  proof=candidate?{...Web.snapshot(s,'cultivation'),constitution:s.player.attributes.con}:null,
+  original=candidate?require('./meridian-early-capability').permanent(s):null,
+  root=candidate?require('./meridian-physique-capability').root(s,original.earnedWeb,original.earnedIntent,r.id,x.source.intentId,start,x.source.witness.details.anatomySource):null;
+ if(candidate&&(!Web.witness(s,witness,PRACTICE,start,s.world.location)||witness.details.interfaceSeal!==x.seal||witness.details.noNewTraitOrganOrExternalConduit!==true||s.table.combatants.player.wounds.some(n=>n>0)||s.player.conditions?.length))throw Error('Current healthy source-bound tissue adaptation and welfare witness required');
  s.player.qi-=qiCost;s.player.stamina-=staminaCost;
+ if(candidate)s.table.combatants.player.stamina=s.player.stamina;
  const modifier=Math.floor((s.player.attributes.con-10)/2)+
   2*(s.player.skills?.cultivation?.rank||0)+
   Math.floor(m.stability/30)-1;
  const check=C.check(s,{modifier,dc:17+r.source.load,
   label:'Living physique–meridian tissue integration'});
  const rollEvent=structuredClone(s.log.at(-1)),
-  earned=check.success?check.progress:0,
+  score=candidate?require('./capability-response').profile(s,'tissue').score:null,
+  delta=candidate?Web.response(Math.round(x.points*1000),TARGET,check,score):null,
+  earned=candidate?delta.correction/1000:check.success?check.progress:0,
   stabilityLoss=check.degree==='severe failure'?2:0;
  if(stabilityLoss)m.stability=Math.max(1,m.stability-stabilityLoss);
- x.points=Math.min(TARGET,x.points+earned);
+ x.points=candidate?delta.next/1000:Math.min(TARGET,x.points+earned);
  const source={origin:SOURCE,id:x.id,routeId:r.id,minute:start,minutes,
   qiSpent:qiCost,staminaSpent:staminaCost,
   witness,witnessHash,roll:check.roll,
   check:structuredClone(check),rollEvent,rollEventHash:H(rollEvent),
-  earned,progress:x.points,stabilityLoss};
- x.attempts.push({origin:SOURCE,source,seal:H(source)});
+  earned,progress:x.points,stabilityLoss,...(candidate?{candidate:{...Web.finish(s,proof),root,interfaceSeal:x.seal,score,response:delta}}:{})};
+ const receipt={origin:SOURCE,source,seal:H(source)};x.attempts.push(receipt);
+ if(candidate){if(stabilityLoss)(s.table.powerPhysiology.meridian.deviationHistory||=[]).push({origin:SOURCE,interfaceId:x.id,minute:start,stabilityLoss,receiptHash:receipt.seal});
+  require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});}
  E.advance(s,minutes);require('./world').finalizeTime(s,start);
  if(!verify(s))throw Error('Original earned tissue adaptation changed after resolution');
  return {trained:true,id:x.id,check,earned,points:x.points,
   needed:TARGET,qiSpent:qiCost,staminaSpent:staminaCost,
   stabilityLoss,minutes,noInstantPhysiqueOrOriginTrait:true};
 }
-function finish(s,p={}){
+function finish(s,p={}){if(s.mechanicsVersion===2)return C.atomic(s,t=>finishOriginal(t,p));return finishOriginal(s,p);}
+function finishOriginal(s,p={}){
  if(!keys(p,['id','witnessIndex','minutes'])||!ID(p.id)||
   !I(p.minutes??90,30,480))
   throw Error('Actual whole-body physique integration requires a prepared interface and witnessed physical countertest');
@@ -237,8 +257,13 @@ function finish(s,p={}){
   qiCost=law.qiSpent,staminaCost=law.staminaSpent;
  if(!I(s.player.qi,qiCost,100000)||!I(s.player.stamina,staminaCost,100000))
   throw Error('Earned integration needs real available body and Meridian energy');
- const start=s.world.minutes,oldQi=s.player.qi,oldMax=s.player.maxQi;
+ const start=s.world.minutes,oldQi=s.player.qi,oldMax=s.player.maxQi,candidate=s.mechanicsVersion===2,
+  Web=candidate?require('./meridian-web-capability'):null,proof=candidate?{...Web.snapshot(s,'cultivation'),constitution:s.player.attributes.con}:null,
+  original=candidate?require('./meridian-early-capability').permanent(s):null,
+  root=candidate?require('./meridian-physique-capability').root(s,original.earnedWeb,original.earnedIntent,route.id,x.source.intentId,start,x.source.witness.details.anatomySource):null;
+ if(candidate&&(!Web.witness(s,witness,EMBODY,start,s.world.location)||witness.details.interfaceSeal!==x.seal||witness.details.noNewTraitOrganOrExternalConduit!==true||witness.details.actualSustainedWholeBodyReturnFlow!==true||s.table.combatants.player.wounds.some(n=>n>0)||s.player.conditions?.length))throw Error('Current healthy source-bound whole-body return-flow countertest required');
  s.player.qi-=qiCost;s.player.stamina-=staminaCost;
+ if(candidate)s.table.combatants.player.stamina=s.player.stamina;
  const modifier=Math.floor((s.player.attributes.con-10)/2)+
    2*(s.player.skills?.cultivation?.rank||0)+Math.floor(m.stability/30)-1;
  const check=C.check(s,{modifier,dc:21+route.source.load,
@@ -259,8 +284,9 @@ function finish(s,p={}){
   witness,witnessHash,qiSpent:qiCost,staminaSpent:staminaCost,
   check:structuredClone(check),roll:check.roll,
   rollEvent,rollEventHash:H(rollEvent),pointsAtAttempt:x.points,
-  formed:check.success,capacity};
+  formed:check.success,capacity,...(candidate?{candidate:{...Web.finish(s,proof),root,interfaceSeal:x.seal}}:{})};
  net.tissueTests.push({origin:SOURCE,source,seal:H(source)});
+ if(candidate)require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});
  E.advance(s,minutes);require('./world').finalizeTime(s,start);
  if(!verify(s))throw Error('Stage VII anatomical or energy capacity source failed verification');
  return {attempted:true,formed:check.success,check,
@@ -279,6 +305,8 @@ function status(s){
    id:x.id,tissue:x.source.tissue,points:x.points,required:TARGET,
    physicalLimit:x.source.limit})),
   integrated:stage>=7,
+  ...(s.mechanicsVersion===2&&stage>=7?{constitutionalResonance:require('./meridian-early-capability').permanent(s).earnedPhysique?.resonance??null}:{}),
+  ...(s.mechanicsVersion===2&&stage>=7&&(s.table.meridianPhysiqueSustainedPractice||s.table.meridianPhysiqueBurstPractice||s.table.meridianPhysiqueSustainedReinforcement||s.table.meridianPhysiqueBurst)?{learnedTissueTechniques:[require('./meridian-sustained-reinforcement').physique.learned(s),require('./meridian-sustained-reinforcement').physiqueBurst.learned(s)].filter(Boolean).map(x=>x.id)}:{}),
   noNewBiologicalLineageOrAutomaticTechnique:true};
 }
 module.exports={SOURCE,OBSERVE,PRACTICE,EMBODY,register,work,finish,

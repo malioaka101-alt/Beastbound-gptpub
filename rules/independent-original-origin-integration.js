@@ -9,7 +9,7 @@ const E=require('../engine'),Core=require('./core'),Combat=require('./combat'),
  Higher=require('./independent-original-higher-architectures'),Realm=require('../world/simulation'),
  People=require('../world/emergent-people'),Lives=require('../world/independent-person-lives'),
  Presence=require('../world/person-presence');
-const Custody=require('./independent-material-custody');
+const Custody=require('./independent-material-custody'),Difficulty=require('./situational-difficulty');
 const ORIGIN='source-earned-independent-original-endogenous-origin-integration-v1',
  hash=Lineage.hash,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),
  int=(v,a=0,b=1000000000)=>Number.isInteger(v)&&v>=a&&v<=b,
@@ -59,14 +59,15 @@ function view(state){
  return {next:state.next,capacity:state.capacity,load:state.load,rejectionRisk:state.rejectionRisk,
  strain:state.strain,candidate:state.candidate,stableTraits:[...state.stableTraits],seededAt:state.seededAt};
 }
-function mode(s,p,q,step,minute){
+function mode(s,p,q,step,minute,grouped=false){
  const rule=step==='care'?{attribute:'wis',skill:'medicine'}:PC.RULES[step],
   dimension=step==='care'?null:Potential.ORIGIN_STEPS[step],
-  aptitude=dimension===null?0:Potential.bonus(p.mechanicalFoundation.unassessedPotential[dimension]),
+  proof=dimension!==null&&grouped?Potential.biologicalAptitude(s,step,p.actorId):null,
+  aptitude=dimension===null?0:proof?proof.modifier:Potential.bonus(p.mechanicalFoundation.unassessedPotential[dimension]),
   attr=p.mechanicalFoundation.baselineAttributes[rule.attribute],
   rank=require('./independent-original-civic-practice').rankAt(s,p,rule.skill,minute);
  if(rank===null)throw Error('Original independent skill history altered');
- return {dimension,aptitude,...(step==='care'?
+ return {dimension,aptitude,...(proof?{groupedAptitude:proof}:{}),...(step==='care'?
   {dc:15,modifier:Math.floor((attr-10)/2)+2*rank,cost:2,minimum:45}:
   PC.stageSpec(step,q.integrationLoad,attr,rank,aptitude))};
 }
@@ -178,7 +179,8 @@ function replay(s,p,cutoff=Infinity){
    a.chance!==Early.chance({personality:a.personality,fatigue:a.fatigue})||
    !int(a.staminaBefore,1)||!int(a.maxBefore,a.staminaBefore)||a.maxAfter!==a.maxBefore||
    !eq(a.woundsBefore,[0,0,0])||a.noSpeciesAbilityOrAutomaticHumanStage!==true)return null;
-  const sp=mode(s,p,base.q,a.step,a.minute),rng={rngState:a.rngBefore};
+  const sp=mode(s,p,base.q,a.step,a.minute,a.law?.groupedAptitude!==undefined),rng={rngState:a.rngBefore};
+  sp.dc=PC.stageResistance(s,sp.dc,a);
   if(!eq(a.law,sp)||!int(a.plannedMinutes,sp.minimum,480)||a.minute%1440<480||
    a.minute%1440+a.plannedMinutes>1080||a.staminaBefore<sp.cost||
    a.choice!==Core.die(rng,100)||a.accepted!==(a.choice<=a.chance))return null;
@@ -229,18 +231,20 @@ function work(s,{actorId,sourceId,witnessIndex,minutes,...extra}={},care=false){
  const step=care?'care':state.next;
  if(!allowed(state,step,minute,base.q.integrationLoad))
   throw Error('Original next biological stage, occupied capacity, rejection window or care prerequisite not satisfied');
- const sp=mode(s,p,base.q,step,minute),planned=minutes??(care?60:Math.max(90,sp.minimum)),
+ const sp=mode(s,p,base.q,step,minute,s.mechanicsVersion===2),planned=minutes??(care?60:Math.max(90,sp.minimum)),
   l=old||{origin:ORIGIN,sourceId,sourceSeal:base.proof.sourceSeal,authSeal:base.auth.seal,
    clinicalProof:base.proof,rows:[],lastAttemptDay:-1};
  const a={origin:ORIGIN,actorId,identityOriginHash:p.originHash,foundationSeal:p.mechanicalFoundation.seal,
   combatSeal:body.npcOrigin.seal,sourceId,sourceSeal:base.proof.sourceSeal,authSeal:base.auth.seal,clinicalProof:base.proof,
   step,site,day,minute,shift:structuredClone(present.presence),witness,witnessHash:hash(witness),
-  law:sp,plannedMinutes:planned,before:view(state),noSpeciesAbilityOrAutomaticHumanStage:true};
+  law:sp,plannedMinutes:planned,before:view(state),noSpeciesAbilityOrAutomaticHumanStage:true,
+  ...Difficulty.protocol(witness.details,s.mechanicsVersion===2)};
+ sp.dc=PC.stageResistance(s,sp.dc,a);
  const batch=base.relic&&step===3?batchAt(p,base.auth,minute):null;
  if(base.relic&&step===3&&(!batch||!Custody.canConsume(s,p,{[batch.item]:batch.quantity})))
   throw Error('The exact previously accepted licensed material batch is no longer available');
  if(!witnessValid(s,p,a,base)||!int(planned,sp.minimum,480)||minute<state.lastEnd||state.lastDay>=day||
-  Higher.usedDay(p,day)||minute%1440<480||minute%1440+planned>1080||body.stamina<sp.cost||
+  Higher.usedDay(p,day)||s.mechanicsVersion===2&&Early.candidateUsedDay(p)>=day||minute%1440<480||minute%1440+planned>1080||body.stamina<sp.cost||
   l.rows.length>=480||l.rows.some(x=>x.source.witnessHash===a.witnessHash))
   throw Error('Fresh paid original biological evidence and safe unused personal discipline day required');
  Lineage.archive(s,base.auth.source.witness);Lineage.archive(s,witness);

@@ -1,0 +1,243 @@
+name: Beastbound Candidate P6 Cross-discipline Functions
+# Broad focused package; full integrated acceptance remains P9.
+# Includes Rift IV and VIII construction envelopes, full Fold support and native daily recovery boundary.
+on:
+  push:
+    branches:
+      - implementation/189-capability-rework
+    paths:
+      - .github/workflows/rework-189-p6-cross-discipline.yml
+      - scripts/gm-engine-handoff.js
+      - rules/gm-contextual-dc.js
+      - rules/situational-difficulty.js
+      - tests/gm-contextual-dc-adjudication.test.js
+      - scripts/chat-turn.js
+      - tests/rework-189-gm-engine-handoff.test.js
+      - rules/physical-capability.js
+      - rules/self-taught-basic-techniques.js
+      - rules/independent-material-custody.js
+      - rules/creation-design.js
+      - rules/disciplines.js
+      - rules/tactical-supernatural.js
+      - rules/tactical-actions.js
+      - rules/tactical-request.js
+      - rules/tactical-standard.js
+      - tests/personal-arcane-meridian-combat.test.js
+      - rules/independent-original-basic-techniques.js
+      - rules/independent-arcane-external-mana.js
+      - rules/independent-arcane-field.js
+      - rules/congenital-origins.js
+      - rules/congenital-phenotype.js
+      - rules/arcane-hollow-crown.js
+      - world/hollow-crown-ambient-supply.js
+      - tests/rework-189-p7-hollow-crown.test.js
+      - tests/rework-189-p7-hollow-crown-formation.test.js
+      - tests/rework-189-p7-quiet-horizon.test.js
+      - tests/rework-189-p7-mirror-thread.test.js
+      - tests/rework-189-p7-twin-current.test.js
+      - tests/rework-189-p7-tidal-marrow.test.js
+      - tests/rework-189-p7-lantern-blood.test.js
+      - tests/rework-189-p7-hollow-scale.test.js
+      - tests/rework-189-p7-resonant-kin-archive.test.js
+      - tests/rework-189-p7-twin-organ.test.js
+      - tests/rework-189-p7-void-load.test.js
+      - rules/void-load-constitution.js
+      - rules/twin-organ-covenant.js
+      - rules/resonant-kin-archive.js
+      - rules/independent-material-custody.js
+      - rules/hollow-scale-membrane.js
+      - rules/lantern-blood.js
+      - rules/scene-check.js
+      - rules/tidal-marrow.js
+      - rules/candidate-metabolic-work.js
+      - rules/candidate-meal-support.js
+      - rules/twin-current-maintenance.js
+      - rules/tactical-meridian-reinforcement.js
+      - rules/mirror-thread-contact.js
+      - rules/bond-synchronisation.js
+      - rules/independent-original-bond-interactions.js
+      - rules/independent-retained-early-soul-perception.js
+      - rules/arcane-early-capability.js
+      - tests/rework-189-p7-constitution-catalogue.test.js
+      - tests/rework-189-p7-constitutional-functions.test.js
+      - rules/meridian-shared-original-sea.js
+      - tests/rework-189-p7-deep-basin-calibration.test.js
+      - rules/meridian-thousand-current.js
+      - tests/rework-189-p7-thousand-current.test.js
+      - tests/rework-189-p6-independent-meridian-sea.test.js
+      - world/independent-meridian-sea.js
+      - world/independent-meridian-night-qi.js
+      - rules/meridian-sea-capability.js
+      - 'rules/meridian-*.js'
+      - world/independent-meridian-web.js
+      - world/independent-meridian-advanced.js
+      - rules/unified.js
+      - rules/progress.js
+      - rules/independent-original-human-evolution.js
+      - tests/rework-189-p7-evolution-continuity.test.js
+      - rules/tactical-independent-field.js
+      - rules/combat.js
+      - tests/rework-189-p6-independent-meridian-web.test.js
+      - rules/independent-original-arcane-circle-two.js
+      - rules/independent-original-arcane-matrix-three.js
+      - rules/arcane-spark.js
+      - rules/arcane-ward.js
+      - tests/rework-189-p2-early-arcane.test.js
+      - rules/cross-discipline-coherence.js
+      - rules/independent-original-cross-coherence.js
+      - tests/cross-discipline-qi-mana-coherence.test.js
+      - rules/passive-structural-compatibility.js
+      - rules/player-bounded-physical-task.js
+      - rules/independent-original-origin-research.js
+      - rules/independent-original-origin-integration.js
+      - rules/independent-original-human-evolution.js
+      - tests/rework-189-p2-physical-capability.test.js
+      - rules/player-structural-depth.js
+      - rules/first-stage-senses.js
+      - rules/index.js
+      - rules/power-overview.js
+      - rules/rank-depth.js
+      - 'rules/rift-*.js'
+      - rules/independent-meridian-circulation.js
+      - 'rules/soul-*.js'
+      - 'rules/body-*.js'
+      - 'rules/independent-original-rift-*.js'
+      - rules/independent-original-higher-architectures.js
+      - rules/technique-architecture.js
+      - rules/authored-technique-mastery.js
+      - rules/first-stage-senses.js
+      - rules/personal-aspect.js
+      - rules/cultivation-methods.js
+      - rules/native-technique-practice.js
+      - world/native-biological-experiments.js
+      - world/wild-lives.js
+      - tests/rework-189-p6-native-biological-experiments.test.js
+      - rules/tactical-native-mist.js
+      - rules/tactical-native-prism.js
+      - rules/tactical-partner-veil.js
+      - rules/tactical-partner-prism.js
+      - rules/tactical-partner-support.js
+      - tests/rework-189-p6-native-technique-practice.test.js
+      - tests/rework-189-p4-native-cooperation-regression.test.js
+      - tests/rework-189-p6-cultivation-methods.test.js
+      - rules/independent-original-body-living-physiques.js
+      - rules/independent-original-body-nerve-sense-four.js
+      - rules/independent-body-private-practice.js
+      - rules/independent-arcane-external-mana.js
+      - rules/independent-later-reserve-handoff.js
+      - rules/independent-original-discipline-preparation.js
+      - rules/independent-candidate-skills.js
+      - world/independent-original-power-days.js
+      - world/independent-arcane-night-mana.js
+      - rules/player-scoped-application-proof.js
+      - 'tests/rework-189-p6-*rift*.test.js'
+      - 'tests/rework-189-p6-*soul*.test.js'
+      - 'tests/rework-189-p6-*body*.test.js'
+      - tests/rework-189-p6-application-mastery.test.js
+      - tests/rework-189-p6-independent-higher-architectures.test.js
+      - tests/rework-189-p6-independent-later-reserve.test.js
+      - tests/rework-189-meridian-controlled-fixture.js
+      - rules/player-local-physical-application.js
+      - rules/independent-local-physical-application.js
+      - tests/rework-189-p6-independent-local-movement.test.js
+      - tests/rift-fold-step.test.js
+      - tests/rift-adaptation.test.js
+      - tests/rift-boundary-domain.test.js
+      - tests/rift-realm-walking.test.js
+      - tests/rift-pocket-architecture.test.js
+      - tests/soul-higher-architecture.test.js
+      - tests/body-living-physiques.test.js
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cross-discipline:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate revision and functional regressions
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --check scripts/chat-turn.js
+          node tests/rework-189-p2-physical-capability.test.js
+          node --test tests/rework-189-p6-independent-later-reserve.test.js
+          node tests/cross-discipline-qi-mana-coherence.test.js
+          node --check rules/self-taught-basic-techniques.js
+          node --check rules/independent-material-custody.js
+          node --check world/independent-arcane-night-mana.js
+          node --check rules/independent-original-basic-techniques.js
+          node --check rules/independent-arcane-external-mana.js
+          node --check rules/independent-arcane-field.js
+          node tests/rework-189-p1-congenital-origin.test.js
+          node tests/rework-189-p1-congenital-phenotype.test.js
+          node tests/rework-189-p1-constitutional-inheritance.test.js
+          node tests/rework-189-p7-constitution-catalogue.test.js
+          node tests/rework-189-p7-hollow-crown.test.js
+          node tests/rework-189-p7-hollow-crown-formation.test.js
+          node tests/rework-189-p7-quiet-horizon.test.js
+          node tests/rework-189-p7-mirror-thread.test.js
+          node tests/rework-189-p7-twin-current.test.js
+          node tests/rework-189-p7-tidal-marrow.test.js
+          node tests/rework-189-p7-lantern-blood.test.js
+          node tests/rework-189-p7-hollow-scale.test.js
+          node tests/rework-189-p7-resonant-kin-archive.test.js
+          node tests/rework-189-p7-twin-organ.test.js
+          node tests/rework-189-p7-void-load.test.js
+          node tests/earned-pair-synchronisation.test.js
+          node tests/rework-189-p7-constitutional-functions.test.js
+          node tests/rework-189-p7-deep-basin-calibration.test.js
+          node tests/rework-189-p7-thousand-current.test.js
+          node --test tests/rework-189-p6-independent-meridian-sea.test.js
+          node --test tests/rework-189-p6-independent-local-movement.test.js
+          node tests/rework-189-p7-evolution-continuity.test.js
+          node --test tests/rework-189-p6-independent-meridian-web.test.js
+          node tests/self-taught-basic-techniques.test.js
+          node tests/contextual-theory-guidance.test.js
+          node tests/gm-contextual-dc-adjudication.test.js
+          node --check rules/creation-design.js
+          node tests/personal-arcane-meridian-combat.test.js
+          node tests/rework-189-p6-cultivation-methods.test.js
+          node tests/rework-189-p2-capability-response.test.js
+          node tests/rework-189-p2-early-arcane.test.js
+          node tests/beast-origin-integration.test.js
+          node tests/rework-189-p6-native-technique-practice.test.js
+          node tests/rework-189-p6-native-biological-experiments.test.js
+          node tests/rework-189-p4-native-cooperation-regression.test.js
+          node --check rules/independent-original-origin-research.js
+          node --check rules/independent-original-origin-integration.js
+          node --check rules/independent-original-human-evolution.js
+          node --test tests/rework-189-gm-engine-handoff.test.js
+          node --check world/independent-original-power-days.js
+          node --check rules/independent-original-rift-anchor-applications.js
+          node --check rules/independent-original-higher-architectures.js
+          node --check rules/independent-original-body-living-physiques.js
+          node --check rules/independent-candidate-skills.js
+          node --check rules/independent-original-discipline-preparation.js
+          node --test --test-name-pattern='Soul|Spirit-Thread' tests/rework-189-p6-independent-higher-architectures.test.js
+          node --test tests/rework-189-p6-independent-higher-body.test.js tests/rework-189-p6-independent-local-rift.test.js tests/rework-189-p6-application-mastery.test.js
+          node --check rules/rift-fold-step.js
+          node --check tests/rework-189-p6-player-rift-fold-mastery.test.js
+          node tests/rift-fold-step.test.js
+          node tests/rework-189-p6-player-rift-fold-mastery.test.js
+          node --check rules/player-scoped-application-proof.js
+          node tests/soul-higher-architecture.test.js
+          node tests/body-living-physiques.test.js
+          node --test tests/rework-189-p6-rift-adaptation-capability.test.js
+          node tests/rift-adaptation.test.js
+          node tests/rift-boundary-domain.test.js
+          node tests/rift-realm-walking.test.js
+          node tests/rift-pocket-architecture.test.js
+          node tests/rework-189-p6-player-soul-body-formation.test.js
+          node --test tests/rework-189-p6-rift-weave-capability.test.js
+          node --test tests/rework-189-p6-rift-domain-capability.test.js
+          node --test tests/rework-189-p6-rift-walk-capability.test.js

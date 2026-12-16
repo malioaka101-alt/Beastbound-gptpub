@@ -29,15 +29,40 @@ G.registerMemberConsentAdapter(ORIGIN,(e,m,ev)=>{
   const {hash:originalHash,...body}=shift;
   return originalHash===People.hash(body);
  };
+ // V1 maintains exactly its original consent receipt. Candidate v2 uses
+ // the same original membership source owner, but only after a separately
+ // GM-witnessed individual answer, without a second probabilistic dialogue.
+ const gmV2=d?.origin==='witnessed-independent-group-membership-v2',
+  response=d?.originalGmResponse,rs=response?.details,
+  signedReply=gmV2&&
+   response?.type==='story'&&
+   typeof response.text==='string'&&response.text.trim().length>=12&&
+   response.text.length<=900&&
+   G.hash(response)===d.originalGmResponseHash&&
+   response.day===ev?.day&&response.time===ev?.time&&
+   rs?.origin==='gm-witnessed-independent-group-response-v2'&&
+   rs.groupId===d.groupId&&rs.groupOriginHash===d.groupOriginHash&&
+   rs.actorId===d.actorId&&rs.npcId===d.npcId&&
+   rs.proposal===d.proposal&&rs.decision==='accepted'&&
+   rs.location===d.location&&rs.originalShiftHash===(d.presence?.hash??null)&&
+   Number.isInteger(rs.worldMinute)&&rs.worldMinute>=0&&
+   Math.floor(rs.worldMinute/1440)===d.day&&
+   rs.independentlyResponded===true&&
+   rs.notCompelledByPlayerOrEngine===true&&
+   rs.noEngineConsentOrWillingnessRoll===true&&
+   d.response===response.text&&d.noAdditionalNpcConsentRoll===true&&
+   d.noCannedDialogue===true&&d.noArtificialConversationTime===true;
  return ev?.type==='story'&&
-  d?.origin==='witnessed-independent-group-membership'&&
+  (gmV2?signedReply:
+   d?.origin==='witnessed-independent-group-membership')&&
   d?.decision==='accepted'&&d?.personallyConsenting===true&&
   d?.groupId===e.id&&d?.groupOriginHash===e.originHash&&
   d?.founder===e.founder.name&&d?.npcName===m.name&&
   d?.actorId===m.actorId&&m.actorId===(scheduled?d?.npcId:'npc:'+d?.npcId)&&
   (scheduled?checkScheduled():d?.location===npc?.location)&&
   d?.npcName===m.name&&(!npc||d?.npcName===npc.name)&&
-  d?.minutes===18&&d?.membershipScope==='nonexclusive voluntary membership'&&
+  d?.minutes===(gmV2?0:18)&&
+  d?.membershipScope==='nonexclusive voluntary membership'&&
   Number.isInteger(d?.day)&&d.day>=e.foundedDay&&
   typeof d?.proposal==='string'&&d.proposal.trim().length>=10&&
   d?.inheritedPowerGranted===false&&d?.formalOfficeGranted===false;

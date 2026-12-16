@@ -50,13 +50,19 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
   hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
  const w=Realm.peek(s),p=w.emergentPeople?.people?.[npcId.slice('emergent:'.length)];
  if(!p||p.actorId!==npcId||!People.verify(w,p)||
-  p.birthSource?.mechanicalFoundationVersion!==1||
+  p.birthSource?.mechanicalFoundationVersion!==(s.mechanicsVersion===2?2:1)||
   !Mechanics.verify(w,p))
   throw Error('Original source-sealed living adult physical foundation required');
- if(p.ageBand!=='adult, exact birthday not established'||
+ // Unknown GM-authored age stays unknown. Candidate-only adulthood may be
+ // proven by a same-minute typed physical witness; age is NOT inferred from
+ // profession, name, player assertion or a legacy descriptive shortcut.
+ if(!['adult, exact birthday not established','not established'].includes(p.ageBand)||
   p.status!=='active'||
-  (p.career?.safetyIncidents?.length||0)>0)
-  throw Error('Unresolved age, current recovery or workplace injury cannot be converted into uninjured combat condition');
+  (s.mechanicsVersion!==2&&(p.career?.safetyIncidents?.length||0)>0))
+  throw Error('Unresolved age, current recovery or original v1 workplace injury cannot be converted into uninjured combat condition');
+ // Candidate v2: a prior witnessed safety event is not itself a current
+ // wound. Require the original same-minute healthy physical witness below;
+ // recovering people remain ineligible. V1 keeps its exact old restriction.
  if(p.knownTechniques?.length||p.practicedDisciplines?.length)
   throw Error('Legacy technique or power entries require original source adjudication');
  const day=Math.floor(s.world.minutes/1440),minute=s.world.minutes%1440,
@@ -101,6 +107,12 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
   /unarmoured/i.test(witness);
  if(!observed&&!legacy)
   throw Error('A current original scene or GM-attested physical baseline must establish this actual adult has no present wounds, weapon or armour; narrative keywords alone are not required');
+ const adultByFoundation=p.ageBand==='adult, exact birthday not established',
+  adultByTypedWitness=s.mechanicsVersion===2&&
+   p.origin===People.GM_ORIGIN&&p.ageBand==='not established'&&
+   observed?.details?.actuallyEstablishedAdult===true;
+ if(!adultByFoundation&&!adultByTypedWitness)
+  throw Error('An actual adult physical body requires an established adult source; GM profession or appearance alone cannot manufacture age');
  if(s.battle||s.encounter)
   throw Error('Cannot introduce a clean NPC wound state during an unresolved encounter');
  const foundation=p.mechanicalFoundation.baselineAttributes,
@@ -130,6 +142,7 @@ function linkWitnessedHuman(s,{npcId,witness,...extras}={}){
   sceneWitnessHash:hash(witness),
   ...(observed?{originalTypedPhysicalWitnessHash:hash(observed)}:{}),
   size:'Medium',
+  ...(adultByTypedWitness?{originalTypedWitnessAdult:true}:{}),
   originalUnarmouredHumanBaseline:true,
   noInferredCombatRankTechniqueOrEquipment:true,
   occupationalFatigueNotConvertedIntoWoundDamage:true};
@@ -245,6 +258,9 @@ function status(s){
 }
 const SHELTER_LIFETIME=6*1440;
 function verifiedShelter(s,id,hours){
+ if(s.mechanicsVersion===2&&
+  (s.table?.activeTacticalPursuit||s.battle||s.encounter))
+  throw Error('A previously surveyed camp is not protected from the currently unresolved individual opponent or actual conflict');
  if(typeof id!=='string'||!/^[a-z][a-z0-9_-]{3,60}$/.test(id))
   throw Error('Wild-country sleep requires an existing source-recorded shelter ID');
  const site=s.table?.sleepShelters?.[id],now=s.world.minutes;
@@ -265,8 +281,12 @@ function verifiedShelter(s,id,hours){
  return site;
 }
 function shelterStatus(s){
- const loc=require('../world/lived-places').location(s);
- if(loc?.biome==='settlement')return {settlementShelter:true,available:[]};
+ const loc=require('../world/lived-places').location(s),
+  presentThreat=!!(s.mechanicsVersion===2&&
+   (s.table?.activeTacticalPursuit||s.encounter||s.battle));
+ if(loc?.biome==='settlement')return {settlementShelter:true,available:[],
+  ...(s.mechanicsVersion===2?{presentThreat,restCanBegin:!presentThreat,
+   noGuaranteedFutureSafety:true}:{})};
  const found=[];
  for(const [id,site] of Object.entries(s.table?.sleepShelters||{})){
   try{
@@ -274,7 +294,9 @@ function shelterStatus(s){
    found.push({shelterId:id,name:verified.name,validUntilMinute:verified.validUntilMinute});
   }catch{}
  }
- return {settlementShelter:false,available:found.slice(0,20)};
+ return {settlementShelter:false,available:found.slice(0,20),
+  ...(s.mechanicsVersion===2?{presentThreat,restCanBegin:!presentThreat&&found.length>0,
+   noGuaranteedFutureSafety:true}:{})};
 }
 function sleep(s,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
@@ -283,20 +305,64 @@ function sleep(s,params={}){
  const {hours=8,shelterId}=params;
  // Only a full night unlocks night-scale resources, wound recovery and
  // another genuine encounter Recover use. Short rests need separate rules.
- C.int(hours,'sleep hours',8,12);if(s.battle||s.encounter)throw Error('Cannot sleep during an unresolved encounter');
+ C.int(hours,'sleep hours',8,12);if(s.battle||s.encounter||
+  s.mechanicsVersion===2&&s.table?.activeTacticalPursuit)
+  throw Error('Cannot complete an overnight rest while an actual wild opponent remains in pursuit or combat');
  const loc=require('../world/lived-places').location(s);
  if(loc?.biome!=='settlement')verifiedShelter(s,shelterId,hours);
  else if(shelterId!==undefined)throw Error('A wilderness shelter ID does not apply to normal settlement sleep');
+ // A formed Hollow-Crown's original earned detached architecture, not a
+ // caller-supplied maximum or environmental window, bounds ordinary rest.
+ const hollow=require('./arcane-hollow-crown').playerAnatomy(s);
+ if(hollow)require('./arcane-early-capability').permanent(s);
  ensurePlayer(s);const c=s.table.combatants.player;
  if(['dying','dead','incapacitated'].includes(c.status))throw Error('A seriously injured person needs treatment, not unattended sleep');
- const before=E.day(s),beforeMinute=s.world.minutes;
+ const before=E.day(s),beforeMinute=s.world.minutes,
+  startingWeather=s.world.weather,originalRestStamina=s.player.stamina;
+ if(s.mechanicsVersion===2&&c.stamina!==originalRestStamina)
+  throw Error('Candidate night requires the original synchronized physical and wound-model Stamina');
+ const metabolic=s.mechanicsVersion===2?require('./candidate-metabolic-work'):null;
+ const cooling=metabolic?.beforeNight(s,s.world.location,hours);
  E.advance(s,hours*60);
  // Overnight recovery also advances independent world ticks, ecology and
  // organisations; the older rest path skipped this important causal step.
  require('./world').finalizeTime(s,beforeMinute);
+ // The full time really passed. New witnessed storm or ongoing original
+ // danger can defeat the completed-night condition, not erase the world
+ // clock or grant the night healing anyway.
+ if(s.mechanicsVersion===2&&loc?.biome!=='settlement'&&(
+  s.battle||s.encounter||s.table?.activeTacticalPursuit||
+  (/storm|gale|flood|downpour|blizzard|whiteout/i.test(String(s.world.weather||''))&&
+   s.world.weather!==startingWeather))){
+  // Engine.daily retains the old v1 +5 Stamina for each midnight.
+  // A v2 *failed* restorative night cannot hide that as free recovery.
+  // Reject unrelated source events rather than erasing an actual cost.
+  const elapsedMidnights=E.day(s)-before,
+   pureCalendar=Math.min(s.player.maxStamina,originalRestStamina+5*elapsedMidnights);
+  if(!Number.isInteger(elapsedMidnights)||elapsedMidnights<0||elapsedMidnights>1||
+   s.player.stamina!==pureCalendar||c.stamina!==originalRestStamina)
+   throw Error('Another actual Stamina event during interrupted rest requires its own original source');
+  s.player.stamina=originalRestStamina;
+  sync(s,{source:'wounds'});
+  C.event(s,'world','The original night interval passes, but newly established severe weather or nearby hostility prevents an uninterrupted restorative wilderness night.',{
+   origin:'v2-original-shelter-night-interruption',
+   actualMinutesElapsed:hours*60,sourceLocation:s.world.location,
+   witnessedWeatherBefore:startingWeather,witnessedWeatherAfter:s.world.weather,
+   calendarStaminaCreditCancelled:pureCalendar-originalRestStamina,
+   originalStaminaPreserved:originalRestStamina,
+   noInventedDamageOrAttacker:true,noFullNightRecovery:true});
+  if(cooling)metabolic.afterNight(s,cooling);
+  return {restInterrupted:true,elapsedMinutes:hours*60,
+   actualWorldTicks:true,noFullNightRecovery:true,
+   calendarStaminaCreditCancelled:pureCalendar-originalRestStamina,
+   noFreeWoundHealingOrResourceRefill:true,
+   noFutureSafetyGuaranteed:true};
+ }
  // Rest restores exertion and energy, but does not magically erase Serious/Critical injuries.
  Combat.completedNight(s,'player');s.player.stamina=c.stamina;
- s.player.qi=Math.min(s.player.maxQi,s.player.qi+10);
+ s.player.qi=s.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=7?
+  s.player.qi+require('./meridian-shared-original-sea').nightRestored(s,'player',s.player.qi,s.player.maxQi,10):
+  Math.min(s.player.maxQi,s.player.qi+10);
  s.player.mana=Math.min(s.player.maxMana,s.player.mana+12);
  // The genuine Phase I Soul reservoir recovers slowly through real night
  // rest. An unawakened soul receives no free supernatural reservoir.
@@ -308,8 +374,10 @@ function sleep(s,params={}){
     s.player.soul.reserve<=s.player.soul.maxReserve)
    s.player.soul.reserve=Math.min(s.player.soul.maxReserve,
     s.player.soul.reserve+3);
+ if(cooling)metabolic.afterNight(s,cooling);
  // Combat.completedNight above heals exactly one original Light wound.
- return {sleptHours:hours,dayBefore:before,dayAfter:E.day(s),wounds:[...c.wounds],stamina:c.stamina,qi:s.player.qi,mana:s.player.mana};
+ return {sleptHours:hours,dayBefore:before,dayAfter:E.day(s),wounds:[...c.wounds],stamina:c.stamina,qi:s.player.qi,mana:s.player.mana,
+  ...(s.mechanicsVersion===2?{restInterrupted:false,noFutureSafetyGuaranteed:true}:{})};
 }
 // The existing Combat owner applies an actual completed night; a separate
 // NPC energy pool or an invented off-screen overnight interval is forbidden.
@@ -460,6 +528,10 @@ function witnessedNpcNightSleep(s,{actorId,witness,...extras}={},originalVisitor
  const restoredQi=response.source.accepted?
   (require('../world/independent-meridian-night-qi').
     afterWitnessedNight(s,p,p.originalOvernightRestDecisions.at(-1))?.restoredQi||0):0;
+ const restoredMana=s.mechanicsVersion===2&&response.source.accepted?
+  (require('../world/independent-arcane-night-mana').afterWitnessedNight(s,p,p.originalOvernightRestDecisions.at(-1))?.actualOriginalManaRestored||0):0;
+ const restoredSoul=s.mechanicsVersion===2&&response.source.accepted?
+  (require('../world/independent-soul-night-reserve').afterWitnessedNight(s,p,p.originalOvernightRestDecisions.at(-1))?.originalSoulReserveRestored||0):0;
  if(!verifyNpcNightHistory(s,actorId))
   throw Error('Original eight-hour completion evidence is invalid');
  C.event(s,'injury',response.source.accepted?
@@ -468,7 +540,8 @@ function witnessedNpcNightSleep(s,{actorId,witness,...extras}={},originalVisitor
    origin:'original-independent-human-witnessed-night-sleep-v1',
    actorId,accepted:response.source.accepted,
    sourceHash:response.sourceHash,
-   onlyOriginalCombatRecovery:restoredQi===0,
+   onlyOriginalCombatRecovery:restoredQi===0&&restoredMana===0&&restoredSoul===0,
+   ...(s.mechanicsVersion===2?{originalSourceBoundManaRestored:restoredMana,originalSourceBoundSoulRestored:restoredSoul}:{}),
    originalSourceBoundQiRestored:restoredQi,
    privateToGM:!!originalVisitor,
    noSupernaturalPowerGranted:true});
@@ -476,6 +549,7 @@ function witnessedNpcNightSleep(s,{actorId,witness,...extras}={},originalVisitor
   elapsedMinutes:minutes,completedOriginalNight:response.source.accepted,
   observedPhysicalState:Combat.observedCombatant(c),
   originalSourceBoundQiRestored:restoredQi,
+  ...(s.mechanicsVersion===2?{originalSourceBoundManaRestored:restoredMana,originalSourceBoundSoulRestored:restoredSoul}:{}),
   noNewHealthOrPowerSystem:true};
 }
 function balm(s){
@@ -483,8 +557,8 @@ function balm(s){
  ensurePlayer(s);const c=s.table.combatants.player;
  if(!s.player.inventory?.healing_balm)throw Error('No healing balm in the bag');
  if(c.wounds[0]===0)throw Error('No Light wound that this balm can treat; advanced injuries require proper medical care');
- applyItems(s,planItems(s,{healing_balm:-1}));
- E.advance(s,10);Combat.completedLightBalm(s,'player');
+ require('./medical-light-balm').apply(s,{combatantId:'player'});
+ E.advance(s,10);
  C.event(s,'injury','A healing balm treats one Light wound, without restoring old HP.',{remaining:[...c.wounds]});
  return {treated:'Light wound',wounds:[...c.wounds],used:'healing_balm'};
 }

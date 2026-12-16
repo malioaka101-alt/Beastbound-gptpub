@@ -37,6 +37,28 @@ try{
  A.equal(E.importGame(FS.readFileSync(out,'utf8')).chatRuntime.scene,request.scene);
  A.throws(()=>Local.main(['--save',save,'--request',draft,'--out',out,
   '--source-head',head,'--save-blob',blob,'--save-sha256',hash]),/fresh path/);
+ // A separate disposable archive fixture is authenticated against a tree
+ // independently produced by Git, not a tree asserted by the runner itself.
+ const archive=Path.join(dir,'archive');
+ FS.cpSync(root,archive,{recursive:true,filter:src=>Path.basename(src)!=='.git'});
+ const ag=(...args)=>CP.execFileSync('git',args,{cwd:archive,encoding:'utf8'}).trim();
+ ag('init','--quiet');ag('add','-f','-A');const tree=ag('write-tree');
+ FS.rmSync(Path.join(archive,'.git'),{recursive:true,force:true});
+ const archiveSave=Path.join(archive,'saves',Path.basename(save));
+ const archiveProof={...proof,root:archive,savePath:archiveSave,sourceTree:tree};
+ A.equal(Local.verify(archiveProof).verifiedTree,tree);
+ A.throws(()=>Local.verify({...archiveProof,sourceTree:'0'.repeat(40)}),/archive tree differs/);
+ const extra=Path.join(archive,'unexpected.local.json');FS.writeFileSync(extra,'{}');
+ A.throws(()=>Local.verify(archiveProof),/archive tree differs/);
+ FS.rmSync(extra);
+ const archiveDraft=Path.join(dir,'archive-draft.json'),archiveOut=Path.join(dir,'archive-candidate.json');
+ FS.writeFileSync(archiveDraft,JSON.stringify({...request,id:'archive_verified_work_903118'}));
+ const run=CP.execFileSync(process.execPath,[Path.join(archive,'scripts/verified-local-turn.js'),
+  '--save',archiveSave,'--request',archiveDraft,'--out',archiveOut,'--source-head',head,
+  '--source-tree',tree,'--save-blob',blob,'--save-sha256',hash],{cwd:archive,encoding:'utf8'});
+ A.equal(JSON.parse(run).applied,true);
+ A.equal(E.importGame(FS.readFileSync(archiveOut,'utf8')).world.minutes,game.world.minutes+12);
+ A.equal(FS.readFileSync(archiveSave,'utf8'),original);
  const old=Prepare.prepare(save,draft);
  A.equal(old.expectedHash,hash);
  FS.writeFileSync(draft,JSON.stringify({...request,expectedHash:'0'.repeat(64)}));

@@ -45,6 +45,7 @@ function prior(s){
   if(!t||t.day!==records[n-1].day||t.quality!==records[n-1].quality||
    !prose(t.source,16,700))throw Error('Original Gate band transition proof missing');
  }
+ if(s.mechanicsVersion===2)require('./meridian-early-capability').permanent(s);
  return {m,phys,sea};
 }
 function sourceEvent(s,index,origin){
@@ -122,6 +123,7 @@ function checkRoute(r){
  return true;
 }
 function verify(s){
+ if(s.mechanicsVersion===2){try{require('./meridian-early-capability').permanent(s);return true;}catch{return false;}}
  const net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  if(!net)return true;
  try{prior(s);}catch{return false;}
@@ -232,7 +234,8 @@ function available(s,{forCare=false}={}){
  if(!forCare&&s.player.meridian.stability<35)
   throw Error('Unstable meridians need clinical recovery before high-pressure practice');
 }
-function mapRoute(s,p={}){
+function mapRoute(s,p={}){if(s.mechanicsVersion===2)return C.atomic(s,t=>mapOriginal(t,p));return mapOriginal(s,p);}
+function mapOriginal(s,p={}){
  if(!keep(p,['id','name','principle','interference','pressureRisk',
    'treatmentPath','load','segments','gates','dantian','witnessIndex'])||
   !ident(p.id)||!prose(p.name,3,160)||!prose(p.principle)||
@@ -255,6 +258,8 @@ function mapRoute(s,p={}){
   load:p.load,segments:structuredClone(p.segments),gates:[...p.gates],
   dantian:p.dantian,witness:structuredClone(event),
   witnessHash:hash(event),createdMinute:s.world.minutes};
+ if(s.mechanicsVersion===2){available(s);const sea=require('./meridian-early-capability').permanent(s).earnedSea;
+  require('./meridian-web-capability').mapProof(s,draft,sea);}
  const required=WebLaw.required(draft.segments.length,draft.load);
  const route={id:p.id,origin:ORIGIN,source:draft,seal:hash(draft),
   integrity:0,required,attempts:[],injuries:[],care:[]};
@@ -267,11 +272,13 @@ function mapRoute(s,p={}){
  if(draft.segments.some(x=>occupied.has(x.kind+':'+x.number)))
   throw Error('One real channel segment cannot be allocated to conflicting routes');
  ensure(s).routes[p.id]=route;
+ if(s.mechanicsVersion===2)require('./meridian-early-capability').permanent(s);
  return {mapped:true,id:p.id,segments:draft.segments.length,
   pressureLoad:p.load,requiredIntegrity:required,
   sourceBased:true,noGateOpenedOrStageAwarded:true};
 }
-function work(s,p={}){
+function work(s,p={}){if(s.mechanicsVersion===2)return C.atomic(s,t=>workOriginal(t,p));return workOriginal(s,p);}
+function workOriginal(s,p={}){
  if(!keep(p,['routeId','minutes','approach'])||!ident(p.routeId)||
    !integer(p.minutes??120,15,480)||
    (p.approach!==undefined&&!prose(p.approach,8,400)))
@@ -281,6 +288,7 @@ function work(s,p={}){
  if(!route||!verify(s)||s.player.meridian.stage<4)
   throw Error('Real source-mapped Stage IV anatomy is required before web integration work');
  available(s);
+ if(s.mechanicsVersion===2&&pending(route).length)throw Error('Actual unresolved route pressure deviation needs original clinical recovery');
  if(route.integrity>=route.required)
   throw Error('This individually mapped circuit is already structurally integrated');
  const minutes=p.minutes??120,n=route.source.segments.length,
@@ -292,7 +300,8 @@ function work(s,p={}){
  if(!integer(s.player.qi,qiCost,100000)||
     !integer(s.player.stamina,staminaCost,100000))
   throw Error('Actual available Qi and Stamina cannot support the route pressure');
- const previous=s.world.minutes;
+ const previous=s.world.minutes,candidate=s.mechanicsVersion===2,Web=candidate?require('./meridian-web-capability'):null,
+  proof=candidate?Web.snapshot(s,'cultivation'):null;
  s.player.qi-=qiCost;s.player.stamina-=staminaCost;
  if(s.table?.combatants?.player)
   s.table.combatants.player.stamina=s.player.stamina;
@@ -301,8 +310,10 @@ function work(s,p={}){
     pressure.modifierPurity,
    dc=pressure.dc;
  const check=C.check(s,{modifier,dc,label:'Stage V living circuit '+route.source.name});
- const earned=check.success?C.progress(check.degree):0;
- route.integrity=Math.min(route.required,route.integrity+earned);
+ const score=candidate?require('./capability-response').profile(s,'fineGate').score:null,
+  delta=candidate?Web.response(Math.round(route.integrity*1000),route.required,check,score):null,
+  earned=candidate?delta.correction/1000:check.success?C.progress(check.degree):0;
+ route.integrity=candidate?delta.next/1000:Math.min(route.required,route.integrity+earned);
  let setback=null;
  if(check.degree==='severe failure'){
   const loss=1+Math.ceil(route.source.load/3);
@@ -324,9 +335,11 @@ function work(s,p={}){
  const source={origin:ORIGIN,routeId:route.id,startedMinute:previous,
   minutes,approach:p.approach?.trim()||null,qiSpent:qiCost,staminaSpent:staminaCost,
   roll:check.roll,check:structuredClone(check),earned,
-  newIntegrity:route.integrity,setback,checkEventHash:hash(s.log.at(-1))};
+  newIntegrity:route.integrity,setback,checkEventHash:hash(s.log.at(-1)),
+  ...(candidate?{candidate:{...Web.finish(s,proof),score,response:delta},checkEvent:structuredClone(s.log.at(-1))}:{})};
  const result={origin:ORIGIN,routeId:route.id,source,seal:hash(source)};
  route.attempts.push(result);
+ if(candidate)require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});
  E.advance(s,minutes);require('./world').finalizeTime(s,previous);
  if(!verify(s))throw Error('Meridian work source cannot be reconciled after real-world time');
  return {routeId:route.id,check,earned,
@@ -335,7 +348,8 @@ function work(s,p={}){
   qiSpent:qiCost,staminaSpent:staminaCost,minutes,setback,
   noAutomaticTechniqueOrEvolution:true};
 }
-function treat(s,p={}){
+function treat(s,p={}){if(s.mechanicsVersion===2)return C.atomic(s,t=>treatOriginal(t,p));return treatOriginal(s,p);}
+function treatOriginal(s,p={}){
  if(!keep(p,['routeId','witnessIndex','minutes'])||
   !ident(p.routeId)||!integer(p.minutes??120,15,480))
   throw Error('A specific mapped circulation injury, witnessed care scene and real treatment time are required');
@@ -360,8 +374,11 @@ function treat(s,p={}){
   staminaCost=clinical.staminaSpent;
  if(!integer(s.player.stamina,staminaCost,100000))
   throw Error('Clinical pressure recovery needs actual available Stamina');
- const before=s.world.minutes;
+ const before=s.world.minutes,candidate=s.mechanicsVersion===2,Web=candidate?require('./meridian-web-capability'):null,
+  proof=candidate?Web.snapshot(s,'medicine'):null;
+ if(candidate&&(!Web.witness(s,witness,TREAT,before,s.world.location)||witness.details.actualConsentedOrSelfCare!==true))throw Error('Actual same-scene consented or self-directed clinical care required');
  s.player.stamina-=staminaCost;
+ if(candidate)s.table.combatants.player.stamina=s.player.stamina;
  const modifier=Math.floor((s.player.attributes.wis-10)/2)+
    clinical.medicineBonus;
  const check=C.check(s,{modifier,dc:clinical.dc,
@@ -373,8 +390,9 @@ function treat(s,p={}){
   startedMinute:before,minutes,staminaSpent:staminaCost,
   witness:structuredClone(witness),witnessHash,
   roll:check.roll,check:structuredClone(check),
-  stabilityRecovered:restored,originalCheckHash:hash(s.log.at(-1))};
+  stabilityRecovered:restored,originalCheckHash:hash(s.log.at(-1)),...(candidate?{candidate:Web.finish(s,proof),checkEvent:structuredClone(s.log.at(-1))}:{})};
  route.care.push({origin:TREAT,source,seal:hash(source)});
+ if(candidate)require('./earned-practice').award(s,{skill:'medicine',check,risky:true});
  E.advance(s,minutes);require('./world').finalizeTime(s,before);
  if(!verify(s))throw Error('Meridian clinical injury or treatment receipt changed');
  return {careAttempted:true,routeId:route.id,check,
@@ -442,12 +460,15 @@ function meridianProfile(s,stage,extraordinary){
   perfect=gates.filter(x=>x.quality==='Perfect').length,
   sound=gates.filter(x=>x.quality==='Sound').length,
   flawed=gates.filter(x=>x.quality==='Flawed').length;
- return Build.meridianProfile(stage,{meridians:12,gatesP:perfect,
+ const ordinary=Build.meridianProfile(stage,{meridians:12,gatesP:perfect,
   gatesS:sound,gatesF:flawed,
   seaRings:s.player.meridian.dantianSea.rings,
   extraordinary,webComplete:stage>=5});
+ return s.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=7?
+  require('./meridian-shared-original-sea').containmentFor(s,'player',ordinary):ordinary;
 }
-function completeWeb(s,p={}){
+function completeWeb(s,p={}){if(s.mechanicsVersion===2)return C.atomic(s,t=>completeOriginal(t,p));return completeOriginal(s,p);}
+function completeOriginal(s,p={}){
  if(!keep(p,['witnessIndex','minutes'])||!integer(p.minutes??90,30,480))
   throw Error('Stage V functional integration requires a real prior witnessed web test and physical practice time');
  if(s.player?.meridian?.stage!==4)
@@ -472,7 +493,10 @@ function completeWeb(s,p={}){
  if(!integer(s.player.qi,qiCost,100000)||
     !integer(s.player.stamina,staminaCost,100000))
   throw Error('The real pair of Qi and Stamina reservoirs cannot sustain a living network test');
- const before=s.world.minutes,oldQi=s.player.qi,oldMax=s.player.maxQi;
+ const before=s.world.minutes,oldQi=s.player.qi,oldMax=s.player.maxQi,candidate=s.mechanicsVersion===2,
+  Web=candidate?require('./meridian-web-capability'):null,proof=candidate?Web.snapshot(s,'cultivation'):null;
+ if(candidate&&(!Web.witness(s,witness,TRANSITION,before,s.world.location)||d.seaFormationSeal!==require('./meridian-early-capability').permanent(s).earnedSea.sourceSeal))
+  throw Error('Current personally witnessed Sea-linked integration required');
  s.player.qi-=qiCost;s.player.stamina-=staminaCost;
  if(s.table?.combatants?.player)
   s.table.combatants.player.stamina=s.player.stamina;
@@ -500,12 +524,13 @@ function completeWeb(s,p={}){
   minutes,qiSpent:qiCost,staminaSpent:staminaCost,
   roll:check.roll,check:structuredClone(check),checkEvent,
   checkEventHash:hash(checkEvent),formed:newlyFormed,
-  capacity:newCapacity,stageBefore:4,stageAfter:s.player.meridian.stage};
+  capacity:newCapacity,stageBefore:4,stageAfter:s.player.meridian.stage,...(candidate?{candidate:Web.finish(s,proof)}:{})};
  const receipt={origin:ORIGIN,source,seal:hash(source)};
  net.integrationAttempts.push(receipt);
  if(newlyFormed){
   net.transitions.push({origin:ORIGIN,source,seal:hash(source)});
  }
+ if(candidate)require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});
  E.advance(s,minutes);require('./world').finalizeTime(s,before);
  if(!verify(s))throw Error('Stage V anatomical completion or capacity ledger failed source verification');
  return {attempted:true,formed:newlyFormed,
@@ -519,6 +544,7 @@ function status(s){
  const m=s.player?.meridian;
  if(!m||m.stage<4)return {stage:m?.stage||0,
   available:false,note:'A genuinely formed Stage IV Dantian Sea is needed'};
+ const candidate=s.mechanicsVersion===2?require('./meridian-early-capability').permanent(s).earnedWeb:null;
  const evidence=coverage(s);
  const net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  return {stage:m.stage,available:true,
@@ -527,6 +553,8 @@ function status(s){
    integrity:r.integrity,required:r.required,
    pressureLoad:r.source.load,unrecoveredDeviations:pending(r).length})),
   coverage:evidence,realIndividualAnatomy:true,
+  ...(candidate?.formed?{connectedCoverage:candidate.connectedCoverage,connectedRouteIds:candidate.connectedRouteIds,
+   healthyGateConnections:candidate.healthyGateConnections,noSafeBypassInferred:true}:{}),
   note:'Mapped channels and earned physical integration are distinct; a route name does not produce an ability, Dantian Sea ring, Stage or Qi. Later Stage VI–IX anatomy needs separate original evidence and mechanical adapters'};
 }
 module.exports={ORIGIN,MAP,TREAT,TRANSITION,prior,verify,mapRoute,work,treat,completeWeb,spanning,coverage,status};

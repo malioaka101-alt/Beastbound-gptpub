@@ -9,7 +9,7 @@ const Crypto=require('node:crypto'),E=require('../engine.js'),
  Realm=require('../world/simulation');
 const SOURCE='earned-local-boundary-weaving-iv-v1',
  WITNESS='gm-observed-local-spatial-boundary-weave-v1';
-const Local=require('./rift-shared-original-local-spatial-law'),Exterior=require('./rift-shared-original-exterior-sense');
+const Local=require('./rift-shared-original-local-spatial-law'),Exterior=require('./rift-shared-original-exterior-sense'),Capability=require('./rift-weave-capability');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const int=(n,a=0,b=1000000000)=>Number.isInteger(n)&&n>=a&&n<=b;
 const slug=s=>typeof s==='string'&&/^[a-z][a-z0-9_-]{3,65}$/.test(s);
@@ -22,7 +22,7 @@ function current(s){
 }
 function location(s){
  const c=s.table?.combatants?.player;
- if(s.world?.location!=='ruins'||s.battle||s.encounter||c?.status!=='ok')
+ if(s.world?.location!=='ruins'||s.battle||s.encounter||c?.status!=='ok'||s.mechanicsVersion===2&&s.world.planeId&&s.world.planeId!=='mortal')
   throw Error('An actual stable Riftglass exterior site is required for a measured local weave');
  const cosm=Cosmos.peek(s)||Cosmos.seed();
  Cosmos.validate(cosm,s);
@@ -40,7 +40,7 @@ function pressure(s){
   !['quiet','fading','surging','unstable'].includes(m.phase))
   throw Error('Existing independently changing Riftglass pressure is required');
  const snapshot=Exterior.snapshot(world,Math.floor(s.world.minutes/1440));
- return {danger:Local.pressureAdjust(snapshot),sourceHash:Local.pressureIdentity(snapshot)};
+ return {danger:Local.pressureAdjust(snapshot),sourceHash:Local.pressureIdentity(snapshot),snapshot};
 }
 function observed(s,index){
  if(!int(index,0,(s.log?.length||0)-1))
@@ -84,9 +84,14 @@ function verify(s){
   return false;
  let strain=0,step=3,first=null,last=-1;
  const used=new Set();
- const occupied=new Map();
+ const occupied=new Map(),history=[];
  for(const item of r.attempts){
   const a=item?.source,d=a?.witness?.details;
+  if(!a||!require('./functional-technique-composition').verify(s,'rift_weave',a,a.startMinute))return false;
+  const scoped=a.weaveEnvelopeProtocol===1,control=scoped?Capability.control(history,a):null;
+  if(a.constructionDesignProtocol!==undefined){const design=Capability.design(history,a);if(!scoped||s.mechanicsVersion!==2||a.constructionDesignProtocol!==1||!design||JSON.stringify(design)!==JSON.stringify(a.constructionDesignResolution))return false;}
+  else if(a.constructionDesignResolution!==undefined)return false;
+  if(a.weaveEnvelopeProtocol!==undefined&&(!scoped||s.mechanicsVersion!==2)||scoped&&(!a.pressureSnapshot||Local.pressureIdentity(a.pressureSnapshot)!==a.riskSourceHash||Local.pressureAdjust(a.pressureSnapshot)!==a.riskAdjustment||a.pressureSnapshot.day!==Math.floor(a.startMinute/1440)||JSON.stringify(control)!==JSON.stringify(a.weaveControl)))return false;
   if(item?.origin!==SOURCE||item.seal!==hash(a)||
    a.origin!==SOURCE||a.kind!=='boundary-weave'||
    a.boundaryId!=='riftglass_wardline'||
@@ -101,7 +106,7 @@ function verify(s){
    a.modifier!==Math.floor((a.attributeScore-10)/2)+2*a.skillRank||
    ![0,3,6].includes(a.riskAdjustment)||
    a.dc!==18+Math.ceil(a.area/4)+a.riskAdjustment+
-    Math.floor(strain/12)||
+    Math.floor(strain/12)-(control?.controlDC??0)||
    !validCheck(a)||a.success!==a.check.success||
    a.strainBefore!==strain||
    a.strainAdded!==(a.check.degree==='severe failure'?6:0)||
@@ -133,7 +138,7 @@ function verify(s){
    if(!first)first=item.seal;
   }
   strain=a.strainAfter;step=a.stepAfter;
-  last=a.startMinute+a.minutes;
+  last=a.startMinute+a.minutes;history.push(item);
  }
  if(strain!==r.strain||
   !!first!==!!s.player.rift.weaveProof||
@@ -145,13 +150,18 @@ function verify(s){
 }
 function status(s){
  if(!verify(s))throw Error('Original recorded local Boundary Weaving evidence is inconsistent');
- const r=current(s),now=s.world.minutes;
+ const r=current(s),now=s.world.minutes,consumers=[];
+ if(s.mechanicsVersion===2&&r){
+  if(s.table?.riftFoldSteps&&Fold.verify(s))consumers.push(...s.table.riftFoldSteps.attempts);
+  if(s.table?.realm?.riftPockets&&require('./rift-pocket-architecture').verify(s))consumers.push(...s.table.realm.riftPockets.attempts);
+ }
  return {step:s.player.rift.step,earned:!!s.player.rift.weaveProof,
   originalAttempts:r?.attempts.length||0,strain:r?.strain||0,
+  ...(s.mechanicsVersion===2?{constructionScopes:Capability.profiles(r?.attempts||[],now,consumers)}:{}),
   localLayers:(r?.attempts||[]).filter(x=>x.source.success)
    .map(x=>x.source).filter(x=>x.activeUntil>now).map(x=>({
     segmentId:x.segmentId,mode:x.mode,
-    expiresAtWorldMinute:x.activeUntil,areaSquareMetres:x.area,
+    expiresAtWorldMinute:x.activeUntil,areaSquareMetres:x.area,...(s.mechanicsVersion===2?{testedPressureAdjustment:x.riskAdjustment}:{}),
     noPassage:true})),
   note:'Temporary independently witnessed boundary microstructures; no sealed-site entry, global pressure override or realm transit'};
 }
@@ -166,6 +176,10 @@ function supportProof(s,seal,segmentId,minute){
  const x=r.attempts.find(y=>y.seal===seal)?.source;
  return !!(x?.success&&x.mode==='reinforce'&&x.segmentId===segmentId&&
   int(minute,x.activeFrom,x.activeUntil-1));
+}
+function scopedSupport(s,segmentId,minute,minutes,risk){
+ if(s.mechanicsVersion!==2||!verify(s))return {mitigation:0,sourceSeal:null};
+ return Capability.support(current(s)?.attempts||[],segmentId,minute,minutes,risk);
 }
 function support(s,segmentId){
  if(!slug(segmentId)||!verify(s))return {mitigation:0,sourceSeal:null};
@@ -207,7 +221,11 @@ function weave(s,p={}){
    'earned Intelligence',1,30),
   skillRank=C.int(s.player.skills.arcana.rank,'earned Arcana',0,5),
   modifier=Math.floor((attributeScore-10)/2)+2*skillRank,
-  dc=Local.weaveSpec(d.areaSquareMetres,time,strain,risk.danger,attributeScore,skillRank).dc;
+  candidate=s.mechanicsVersion===2,control=candidate?Capability.control(existing?.attempts||[],{startMinute:now,witness,riskAdjustment:risk.danger}):null,
+  dc=Local.weaveSpec(d.areaSquareMetres,time,strain,risk.danger,attributeScore,skillRank).dc-(control?.controlDC??0);
+ const design=candidate?Capability.design(existing?.attempts||[],{startMinute:now,witness,riskAdjustment:risk.danger}):null;
+ if(design===false)throw Error('Actual bounded personal construction design and prior measured source required');
+ const functional=require('./functional-technique-composition').match(s,'rift_weave',{witness,mode:d.mode,area:d.areaSquareMetres,duration:d.supportMinutes},now);
  const c=C.check(s,{modifier,dc,label:'Genuinely witnessed local Rift Boundary Weaving IV'});
  const rollEvent=structuredClone(s.log.at(-1)),
   strainAdded=Local.strainAdded(c);
@@ -222,13 +240,14 @@ function weave(s,p={}){
   staminaSpent:cost,riskAdjustment:risk.danger,riskSourceHash:risk.sourceHash,
   attributeScore,skillRank,modifier,dc,roll:c.roll,
   check:structuredClone(c),rollEvent,rollEventHash:hash(rollEvent),
-  success:c.success,stepBefore,stepAfter:s.player.rift.step,
+  success:c.success,stepBefore:candidate?Math.min(4,stepBefore):stepBefore,stepAfter:candidate?Math.min(4,s.player.rift.step):s.player.rift.step,
+  ...(candidate?{weaveEnvelopeProtocol:1,pressureSnapshot:risk.snapshot,weaveControl:control,...(design?{constructionDesignProtocol:1,constructionDesignResolution:design}:{})}:{}),
   strainBefore:strain,strainAdded,
   strainAfter:Math.min(100,strain+strainAdded),
   wounded:strainAdded>0,
   activeFrom:c.success?now+time:null,
   activeUntil:c.success?now+time+d.supportMinutes:null,
-  witness,witnessHash:hashWitness};
+  witness,witnessHash:hashWitness,...(functional?{personalFunctionalComposition:functional}:{})};
  const receipt={origin:SOURCE,source:src,seal:hash(src)};
  const ledger=existing||{origin:SOURCE,
   anchorHash:hash(s.player.rift.anchorProof),
@@ -244,6 +263,6 @@ function weave(s,p={}){
   segmentId:d.segmentId,activeUntil:src.activeUntil,
   strength:c.success?'source-verified local spatial microstructure':null,
   staminaSpent:cost,minutes:time,wounded:strainAdded>0,
-  currentStep:s.player.rift.step,noPortalOpened:true,noGlobalWorldSealChanged:true};
+  currentStep:s.player.rift.step,...(functional?{personalFunctionalComposition:functional}:{}),noPortalOpened:true,noGlobalWorldSealChanged:true};
 }
-module.exports={SOURCE,WITNESS,status,weave,verify,support,supportProof,earnedAt,observed};
+module.exports={SOURCE,WITNESS,status,weave:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>weave(t,p)):weave(s,p),verify,support,scopedSupport,supportProof,earnedAt,observed};

@@ -109,3 +109,7 @@ Illustrative format only (not a playable campaign command):
 ~~~
 
 This adapter is not a universal story planner. Genuine new-world actions, NPC contracts, beast encounters, advanced training, and novel research continue using their own supported source or remain unresolved. Use the saved civil weekday label (Dawnday, Rootday, Forgeday, Wayday, Marketday, Hearthday, or Concord Day during the intercalary festival) in the approved HUD instead of relative Day N when the calendar already provides an anchored weekday.
+
+## Standing development/play contract (22 November 2026)
+
+For the isolated #189 rework, follow the new standing rework-wide GM/engine contract in [GM Narrative and Engine Boundary](GM_NARRATIVE_AND_ENGINE_BOUNDARY.md) and [GM Contextual Difficulty](GM_CONTEXTUAL_DIFFICULTY.md). Dynamic difficulty is **universal across all uncertain resolution domains** and the GM remains the world creator/interpreter, character actor, fair arbiter and continuity manager. Not a scripted menu or code-only dialogue. Owner-specific contextual integration and actual regression evidence are mandatory; keep legacy v1 behavior until authorized migration. No repeated physics paperwork, no invented results, no source-less NPC consent or knowledge, no unnecessary tools for ordinary dialogue.

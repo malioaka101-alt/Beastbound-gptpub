@@ -1,0 +1,73 @@
+name: Beastbound Candidate P4 GM-First Source and Compatibility Check
+
+on:
+  push:
+    branches:
+      - implementation/189-capability-rework
+    paths:
+      # The draft is batched: rerun at meaningful test/protocol checkpoints,
+      # not after each intermediate source edit.
+      - .github/workflows/rework-189-p4-patient-chain.yml
+      - tests/rework-189-gm-first-generalisation.test.js
+      - tests/rework-189-gm-first-movement-custody.test.js
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  p4-patient-listener-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax of source and tests
+        run: |
+          node --check world/emergent-people.js
+          node --check world/wild-lives.js
+          node --check tests/rework-189-p4-wild-range-source.test.js
+          node --check tests/rework-189-p4-wildlife-field-professional-provenance.test.js
+          node --check world/person-careers.js
+          node --check tests/rework-189-p4-original-wildlife-range-chronology.test.js
+          node --check rules/tactical-wild-patient-report.js
+          node --check rules/tactical-wild-patient-support.js
+          node --check rules/gm-contextual-dc.js
+          node --check rules/tactical-wild-patient-aid-journey.js
+          node --check rules/tactical-wild-patient-aid-continuation.js
+          node --check rules/tactical-wild-patient-clinician-inquiry.js
+          node --check rules/tactical-wild-patient-field-contact.js
+          node --check rules/independent-person-travel.js
+          node --check rules/medical-light-balm.js
+          node --check rules/combat.js
+          node --check rules/tactical-companion-specialist.js
+          node --check rules/tactical-companion-specialist-course.js
+          node --check rules/tactical-companion-rehabilitation.js
+          node --check rules/tactical-companion-followup.js
+          node --check rules/physical-journey-custody.js
+          node --check rules/tactical-companion-journey.js
+          node --check rules/tactical-severe-transport.js
+          node --check rules/tactical-companion-evacuation.js
+          node --check rules/tactical-partner-retrieval.js
+          node --check rules/tactical-partner-support.js
+          node --check tests/rework-189-gm-first-movement-custody.test.js
+          node --check rules/tactical-companion-care.js
+          node --check tests/rework-189-gm-first-generalisation.test.js
+          node --check scripts/chat-turn.js
+          node --check rules/npc-conversations.js
+          node --check rules/index.js
+          node --check rules/unified.js
+          node --check world/person-presence.js
+          node --check tests/rework-189-p4-original-patient-person-support-chain.test.js
+          node --check tests/rework-189-p4-patient-aid-source-guards.test.js
+      - name: Actual candidate patient/report/support source tests
+        run: |
+          node tests/living-independent-original-light-balm-parity.test.js
+          node tests/clinic-original-treatment-course-source.test.js
+          node tests/clinic-and-defeat.test.js
+          node tests/physician-rescue.test.js
+          node tests/living-original-terrestrial-travel-law.test.js
+          node tests/voluntary-beast-social-arrangements.test.js
+          node --test tests/rework-189-gm-first-movement-custody.test.js tests/rework-189-gm-first-generalisation.test.js tests/rework-189-p4-independent-patient-support.test.js tests/rework-189-p4-independent-person-wild-patient-report.test.js tests/rework-189-p4-original-patient-person-support-chain.test.js tests/rework-189-p4-patient-aid-source-guards.test.js tests/rework-189-p4-original-wildlife-range-chronology.test.js tests/rework-189-p4-wild-range-source.test.js tests/rework-189-p4-wildlife-field-professional-provenance.test.js

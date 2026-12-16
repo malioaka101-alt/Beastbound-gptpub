@@ -31,6 +31,7 @@ function scene(s,index,origin,id,routeId){
  return structuredClone(e);
 }
 function prerequisite(s,stage=7){
+ if(s.mechanicsVersion===2)require('./meridian-early-capability').permanent(s);
  const m=s.player?.meridian,net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  if(m?.stage!==stage||!net||!Net.verify(s)||!Phys.verify(s)||
   !net.tissueTests?.some(x=>x.source?.formed))
@@ -52,15 +53,18 @@ function profile(s,stage){
  const gates=s.table.powerPhysiology.meridian.gateRecords,
   formation=s.table.powerPhysiology.meridian.advancedNetwork.transitions.find(x=>x.source?.formed);
  if(!formation)throw Error('No real Stage V network circulation to sustain the domain');
- return Build.meridianProfile(stage,{meridians:12,
+ const ordinary=Build.meridianProfile(stage,{meridians:12,
   gatesP:gates.filter(x=>x.quality==='Perfect').length,
   gatesS:gates.filter(x=>x.quality==='Sound').length,
   gatesF:gates.filter(x=>x.quality==='Flawed').length,
   seaRings:s.player.meridian.dantianSea.rings,
   extraordinary:formation.source.extraordinary,
   webComplete:true,intentDepth:1});
+ return s.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=7?
+  require('./meridian-shared-original-sea').containmentFor(s,'player',ordinary):ordinary;
 }
 function verifySource(s){
+ if(s.mechanicsVersion===2){try{require('./meridian-early-capability').permanent(s);return true;}catch{return false;}}
  const net=s.table?.powerPhysiology?.meridian?.advancedNetwork,
   maps=net?.domainPlans,tests=net?.domainTests,pulses=net?.domainPulses;
  if(!maps&&!tests&&!pulses)return (s.player?.meridian?.stage||0)<8;
@@ -166,7 +170,8 @@ function verifySource(s){
  return true;
 }
 function verify(s){return Net.verify(s)&&verifySource(s);}
-function map(s,p={}){
+function map(s,p={}){return s.mechanicsVersion===2?C.atomic(s,t=>mapOriginal(t,p)):mapOriginal(s,p);}
+function mapOriginal(s,p={}){
  if(!only(p,['id','tissueId','routeId','name','principle','environment',
   'counter','collapse','limit','radius','witnessIndex'])||
   !ID(p.id)||!ID(p.tissueId)||!ID(p.routeId)||
@@ -182,21 +187,36 @@ function map(s,p={}){
   p.radius>Math.max(2,Math.floor(m.flow*m.stability/20)))
   throw Error('Range must come from physically measured and locally supported bounded Qi circulation');
  if(net.domainPlans?.[p.id])throw Error('That original bounded domain blueprint is already recorded');
+ const candidate=s.mechanicsVersion===2,original=candidate?require('./meridian-early-capability').permanent(s):null,
+  cap=candidate?require('./meridian-domain-capability'):null;
  const source={origin:SOURCE,id:p.id,tissueId:t.id,tissueHash:t.seal,
   routeId:r.id,routeHash:r.seal,name:p.name.trim(),
   principle:p.principle.trim(),environment:p.environment.trim(),
   counter:p.counter.trim(),collapse:p.collapse.trim(),limit:p.limit.trim(),
   radius:p.radius,location:s.world.location,biome:place.biome,
   witness,witnessHash:H(witness),minute:s.world.minutes,
-  noControlOfOtherBeings:true};
+  noControlOfOtherBeings:true,...(candidate?{candidate:{root:cap.root(s,original.earnedWeb,original.earnedPhysique,r.id,t.id,s.world.minutes),environment:cap.environment(s,s.world.location),flow:m.flow,stability:m.stability}}:{})};
+ if(candidate)cap.mapProof(s,original.earnedWeb,original.earnedPhysique,source);
  const item={origin:SOURCE,id:p.id,source,seal:H(source),
   points:0,attempts:[]};
  if(!net.domainPlans){net.domainPlans={};net.domainTests=[];net.domainPulses=[];}
  net.domainPlans[p.id]=item;
+ if(candidate)require('./meridian-early-capability').permanent(s);
  return {mapped:true,id:p.id,radiusMetres:p.radius,active:false,
   noWorldOrPersonControl:true};
 }
-function practice(s,p={}){
+function currentProof(s,plan,witness,origin){
+ const cap=require('./meridian-domain-capability'),Web=require('./meridian-web-capability'),original=require('./meridian-early-capability').permanent(s),
+  root=cap.root(s,original.earnedWeb,original.earnedPhysique,plan.source.routeId,plan.source.tissueId,s.world.minutes),
+  environment=cap.environment(s,s.world.location),b=Web.snapshot(s,'cultivation'),d=witness.details;
+ if(s.player.meridian.stability<55||s.player.conditions?.length||s.table.combatants.player.wounds.some(n=>n>0)||
+  !Web.witness(s,witness,origin,s.world.minutes,s.world.location)||d.planSeal!==plan.seal||d.domainRootHash!==H(root)||d.biome!==environment.biome||
+  d.radiusMetres!==plan.source.radius||d.noControlOfOtherBeingsOrAutomaticDamage!==true||plan.source.radius>cap.radiusLimit(s.player.meridian.flow,s.player.meridian.stability)||
+  origin!==PULSE&&s.world.location!==plan.source.location)throw Error('Actual current healthy local environmental support and measured boundary required');
+ return {Web,b,root,environment,original};
+}
+function practice(s,p={}){return s.mechanicsVersion===2?C.atomic(s,t=>practiceOriginal(t,p)):practiceOriginal(s,p);}
+function practiceOriginal(s,p={}){
  if(!only(p,['id','witnessIndex','minutes'])||!ID(p.id)||
   !I(p.minutes??45,15,480))
   throw Error('Domain work needs witnessed physical pressure practice and real time');
@@ -220,29 +240,35 @@ function practice(s,p={}){
  if(!I(s.player.qi,qiSpent,100000)||
   !I(s.player.stamina,staminaSpent,100000))
   throw Error('The observed domain exercise requires actual Qi and Stamina');
- const before=s.world.minutes;
+ const before=s.world.minutes,candidate=s.mechanicsVersion===2,proofSource=candidate?currentProof(s,plan,witness,PRACTICE):null;
  s.player.qi-=qiSpent;s.player.stamina-=staminaSpent;
+ if(candidate)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:Math.floor((s.player.attributes.wis-10)/2)+
   2*(s.player.skills?.cultivation?.rank||0)+Math.floor(m.stability/30)-1,
   dc:17+Math.ceil(plan.source.radius/5),label:'Bounded environmental Meridian domain practice'});
  const rollEvent=structuredClone(s.log.at(-1));
- const earned=check.success?check.progress:0,
+ const score=candidate?require('./capability-response').profile(s,'fineGate').score:null,
+  delta=candidate?proofSource.Web.response(Math.round(plan.points*1000),NEED,check,score):null,
+  earned=candidate?delta.correction/1000:check.success?check.progress:0,
   backlash=check.degree==='severe failure'?2:0;
  if(backlash)m.stability=Math.max(1,m.stability-backlash);
- plan.points=Math.min(NEED,plan.points+earned);
+ plan.points=candidate?delta.next/1000:Math.min(NEED,plan.points+earned);
  const source={origin:SOURCE,id:plan.id,routeId:plan.source.routeId,
   minute:before,minutes,qiSpent,staminaSpent,
   witness,witnessHash:proof,roll:check.roll,check:structuredClone(check),
   rollEvent,rollEventHash:H(rollEvent),
-  earned,progress:plan.points,backlash};
- plan.attempts.push({origin:SOURCE,source,seal:H(source)});
+  earned,progress:plan.points,backlash,...(candidate?{candidate:{...proofSource.Web.finish(s,proofSource.b),root:proofSource.root,environment:proofSource.environment,planSeal:plan.seal,score,response:delta}}:{})};
+ const receipt={origin:SOURCE,source,seal:H(source)};plan.attempts.push(receipt);
+ if(candidate){if(backlash)(s.table.powerPhysiology.meridian.deviationHistory||=[]).push({origin:SOURCE,domainId:plan.id,minute:before,stabilityLoss:backlash,receiptHash:receipt.seal});
+  require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});}
  E.advance(s,minutes);require('./world').finalizeTime(s,before);
  if(!verify(s))throw Error('Domain practice source or original result was altered');
  return {practised:true,check,points:plan.points,needed:NEED,
   qiSpent,staminaSpent,backlash,minutes,
   noPeopleOrCombatControl:true};
 }
-function form(s,p={}){
+function form(s,p={}){return s.mechanicsVersion===2?C.atomic(s,t=>formOriginal(t,p)):formOriginal(s,p);}
+function formOriginal(s,p={}){
  if(!only(p,['id','witnessIndex','minutes'])||!ID(p.id)||
   !I(p.minutes??90,30,480))
   throw Error('A separate witnessed local formation challenge is required');
@@ -262,8 +288,9 @@ function form(s,p={}){
   qiSpent=law.qiSpent,staminaSpent=law.staminaSpent;
  if(!I(s.player.qi,qiSpent,100000)||!I(s.player.stamina,staminaSpent,100000))
   throw Error('Real energy and tissue recovery are insufficient for domain formation');
- const before=s.world.minutes,oldQi=s.player.qi,oldMax=s.player.maxQi;
+ const before=s.world.minutes,oldQi=s.player.qi,oldMax=s.player.maxQi,candidate=s.mechanicsVersion===2,proofSource=candidate?currentProof(s,plan,witness,FORM):null;
  s.player.qi-=qiSpent;s.player.stamina-=staminaSpent;
+ if(candidate)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:Math.floor((s.player.attributes.wis-10)/2)+
   2*(s.player.skills?.cultivation?.rank||0)+Math.floor(m.stability/30)-1,
   dc:20+Math.ceil(plan.source.radius/5),label:'Stage VIII bounded Living Domain formation'});
@@ -282,15 +309,17 @@ function form(s,p={}){
   witness,witnessHash:H(witness),qiSpent,staminaSpent,
   roll:check.roll,check:structuredClone(check),rollEvent,
   rollEventHash:H(rollEvent),formed:check.success,
-  pointsAtAttempt:plan.points,capacity};
+  pointsAtAttempt:plan.points,capacity,...(candidate?{candidate:{...proofSource.Web.finish(s,proofSource.b),root:proofSource.root,environment:proofSource.environment,planSeal:plan.seal}}:{})};
  net.domainTests.push({origin:SOURCE,source,seal:H(source)});
+ if(candidate)require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});
  E.advance(s,minutes);require('./world').finalizeTime(s,before);
  if(!verify(s))throw Error('Stage VIII original domain formation source or capacity changed');
  return {attempted:true,formed:check.success,check,
   stage:s.player.meridian.stage,qiSpent,staminaSpent,minutes,
   capacity,domainScope:'bounded local personal circulation; no other beings controlled'};
 }
-function pulse(s,p={}){
+function pulse(s,p={}){return s.mechanicsVersion===2?C.atomic(s,t=>pulseOriginal(t,p)):pulseOriginal(s,p);}
+function pulseOriginal(s,p={}){
  if(!only(p,['id','witnessIndex','minutes'])||!ID(p.id)||
   !I(p.minutes??10,5,60))
   throw Error('Domain maintenance needs a witnessed local environment and bounded duration');
@@ -317,8 +346,9 @@ function pulse(s,p={}){
   staminaSpent=1+Math.ceil(minutes/20);
  if(!I(s.player.qi,qiSpent,100000)||!I(s.player.stamina,staminaSpent,100000))
   throw Error('This living field cannot maintain itself without Qi and body effort');
- const before=s.world.minutes;
+ const before=s.world.minutes,candidate=s.mechanicsVersion===2,proofSource=candidate?currentProof(s,plan,witness,PULSE):null;
  s.player.qi-=qiSpent;s.player.stamina-=staminaSpent;
+ if(candidate)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:Math.floor((s.player.attributes.wis-10)/2)+
   2*(s.player.skills?.cultivation?.rank||0),
   dc:16+Math.ceil(plan.source.radius/5),
@@ -329,13 +359,14 @@ function pulse(s,p={}){
   witness,witnessHash:wHash,roll:check.roll,check:structuredClone(check),
   rollEvent,rollEventHash:H(rollEvent),sustained:check.success,
   sustainedUntil:check.success?before+minutes:null,
-  radius:plan.source.radius,location:s.world.location,biome:place.biome};
+  radius:plan.source.radius,location:s.world.location,biome:place.biome,...(candidate?{routeId:plan.source.routeId,candidate:{...proofSource.Web.finish(s,proofSource.b),root:proofSource.root,environment:proofSource.environment,planSeal:plan.seal,formationSeal:proofSource.original.earnedDomain.formed.sourceSeal}}:{})};
  net.domainPulses.push({origin:SOURCE,source,seal:H(source)});
+ if(candidate)require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});
  E.advance(s,minutes);require('./world').finalizeTime(s,before);
  if(!verify(s))throw Error('Independent environment counter and actual domain cost verification failed');
  return {attempted:true,sustained:check.success,collapsed:!check.success,
   check,minutes,qiSpent,staminaSpent,radiusMetres:plan.source.radius,
-  limitedEffect:'Only personally measured Qi-flow coordination, not area ownership, automatic damage or NPC control'};
+  ...(candidate?{active:false,endedMinute:before+minutes}:{}),limitedEffect:'Only personally measured Qi-flow coordination, not area ownership, automatic damage or NPC control'};
 }
 function status(s){
  const stage=s.player?.meridian?.stage||0;
@@ -347,7 +378,7 @@ function status(s){
    id:d.id,name:d.source.name,radiusMetres:d.source.radius,
    biome:d.source.biome,local:d.source.location===s.world.location,
    points:d.points,needed:NEED,limit:d.source.limit})),
-  formed:stage>=8,noControlOfOtherPeopleOrRealms:true};
+  formed:stage>=8,...(s.mechanicsVersion===2?{lastPulse:require('./meridian-early-capability').permanent(s).earnedDomain?.lastPulse??null,active:false}:{}),noControlOfOtherPeopleOrRealms:true};
 }
 module.exports={SOURCE,MAP,PRACTICE,FORM,PULSE,
  map,practice,form,pulse,status,verify,verifySource};

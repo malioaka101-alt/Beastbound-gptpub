@@ -1,0 +1,104 @@
+name: Beastbound Candidate P6 Meridian Structural
+# Connected native source chain and calibrated anatomy; full acceptance later.
+on:
+  push:
+    branches:
+      - implementation/189-capability-rework
+    paths:
+      - rules/meridian-shared-original-sea.js
+      - rules/meridian-thousand-current.js
+      - rules/meridian-thousand-current-combat.js
+      - rules/physical-capability.js
+      - tests/rework-189-p7-thousand-current.test.js
+      - tests/rework-189-p7-thousand-current-prospective-player.test.js
+      - rules/meridian-player-circulation.js
+      - rules/congenital-origins.js
+      - rules/congenital-phenotype.js
+      - tests/rework-189-p7-deep-basin-prospective-player.test.js
+      - rules/meridian-shared-original-advanced.js
+      - 'rules/meridian-*-capability.js'
+      - world/independent-meridian-advanced.js
+      - world/independent-meridian-web.js
+      - .github/workflows/rework-189-p6-meridian-structural.yml
+      - rules/meridian-early-capability.js
+      - rules/meridian-qi-strike.js
+      - rules/creation-design.js
+      - rules/disciplines.js
+      - rules/tactical-supernatural.js
+      - rules/tactical-actions.js
+      - rules/tactical-request.js
+      - rules/tactical-standard.js
+      - rules/player-structural-depth.js
+      - tests/rework-189-p2-early-meridian.test.js
+      - rules/independent-meridian-circulation.js
+      - rules/independent-original-qi-strike.js
+      - rules/independent-candidate-skills.js
+      - rules/independent-original-discipline-preparation.js
+      - world/independent-original-power-days.js
+      - tests/rework-189-p6-independent-meridian-web.test.js
+      - tests/rework-189-meridian-controlled-fixture.js
+      - tests/rework-189-p6-independent-meridian-sea.test.js
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-meridian:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact native connected Meridian chain
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --test tests/rework-189-p6-meridian-intrinsic-reference.test.js
+          node tests/rework-189-p2-early-meridian.test.js
+
+  independent-meridian:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact independent Sea, Web, higher formation and scoped circulation
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --check rules/independent-meridian-circulation.js
+          node --test tests/rework-189-p6-independent-meridian-sea.test.js tests/rework-189-p6-independent-meridian-web.test.js
+
+  catalogue-vii-deep-basin:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact isolated registered catalogue VII founding and player chain
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node tests/rework-189-p7-deep-basin-prospective-player.test.js
+          node tests/rework-189-p7-thousand-current.test.js
+          node tests/rework-189-p7-thousand-current-prospective-player.test.js

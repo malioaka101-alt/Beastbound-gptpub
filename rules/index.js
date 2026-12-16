@@ -180,6 +180,7 @@ function knownPersonContext(s,p={}){
   note:'Only prior player-witnessed exchanges and currently visible identity. Culture and occupation do not determine beliefs, hidden motives, trust or consent. An accepted item is not an agreement; an old work offer is not a new promise.'};
 }
 function act(s,{system,operation,params={}}={}){
+ E.verifyMechanicsVersion(s);
  if(!params||typeof params!=='object'||Array.isArray(params))throw Error('Invalid rule parameters');
  // In a truly entered foreign plane the mortal world.location is only the
  // retained return anchor. It is NOT permission to trade, travel, sleep,
@@ -270,6 +271,10 @@ function act(s,{system,operation,params={}}={}){
   case 'arcane.circleWork':return Disciplines.arcaneCircleWork(s,params);
   case 'arcane.matrixStatus':return Disciplines.matrixStatus(s);
   case 'arcane.matrixWork':return Disciplines.matrixWork(s,params);
+  case 'arcane.structuralControl':return require('./arcane-structural-control').work(s,params);
+  case 'arcane.structuralControlStatus':return require('./arcane-structural-control').status(s);
+  case 'arcane.latticeWork':return require('./arcane-early-capability').latticeWork(s,params);
+  case 'arcane.latticeStatus':return require('./arcane-early-capability').permanent(s).circleLattice??{points:0,required:3,earned:null,noNewCircleOrSpell:true};
   case 'arcane.dynamicStatus':return require('./arcane-dynamic-architecture').status(s);
   case 'arcane.dynamicMap':return require('./arcane-dynamic-architecture').map(s,params);
   case 'arcane.dynamicWork':return require('./arcane-dynamic-architecture').work(s,params);
@@ -280,6 +285,22 @@ function act(s,{system,operation,params={}}={}){
   case 'arcane.formulaLearn':return require('./arcane-spell-grammar').learn(s,params);
   case 'arcane.formulaCast':return require('./arcane-spell-grammar').cast(s,params);
   case 'arcane.formulaRepair':return require('./arcane-spell-grammar').repair(s,params);
+  case 'arcane.npcStructuralControl':return require('./independent-original-higher-architectures').controlWork(s,params);
+  case 'arcane.npcNetworkOpportunity':return require('./independent-arcane-network-opportunities').record(s,params);
+  case 'arcane.networkResearchReference':return require('../world/arcane-network-research-references').record(s,params);
+  case 'arcane.withdrawNetworkResearchReference':return require('../world/arcane-network-research-references').withdraw(s,params);
+  case 'arcane.npcLawOpportunity':return require('./independent-arcane-law-opportunities').record(s,params);
+  case 'arcane.lawResearchReference':return require('../world/arcane-law-research-references').record(s,params);
+  case 'arcane.withdrawLawResearchReference':return require('../world/arcane-law-research-references').withdraw(s,params);
+  case 'arcane.npcAstralOpportunity':return require('./independent-arcane-astral-opportunities').record(s,params);
+  case 'arcane.astralResearchReference':return require('../world/arcane-astral-research-references').record(s,params);
+  case 'arcane.withdrawAstralResearchReference':return require('../world/arcane-astral-research-references').withdraw(s,params);
+  case 'arcane.npcTissueOpportunity':return require('./independent-arcane-tissue-opportunities').record(s,params);
+  case 'arcane.personalClinicalResearch':return require('../world/arcane-personal-clinical-research').record(s,params);
+  case 'arcane.withdrawPersonalClinicalResearch':return require('../world/arcane-personal-clinical-research').withdraw(s,params);
+  case 'arcane.npcFieldOpportunity':return require('./independent-arcane-field-opportunities').record(s,params);
+  case 'arcane.fieldResearchStation':return require('../world/arcane-field-research-sites').record(s,params);
+  case 'arcane.withdrawFieldResearchStation':return require('../world/arcane-field-research-sites').withdraw(s,params);
   case 'arcane.npcHigherWork':return require('./independent-original-higher-architectures').work(s,params,'arcane');
   case 'arcane.higherStatus':return require('./arcane-higher-circles').status(s);
   case 'arcane.higherMap':return require('./arcane-higher-circles').map(s,params);
@@ -288,7 +309,13 @@ function act(s,{system,operation,params={}}={}){
   case 'arcane.higherComplete':return require('./arcane-higher-circles').complete(s,params);
   case 'meridian.qiStrikeStudy':return QiStrike.learn(s,params);
   case 'meridian.qiStrikeStatus':return QiStrike.status(s,params);
+  case 'meridian.circulationWork':return require('./meridian-player-circulation').work(s,params);
+  case 'meridian.circulationStatus':return require('./meridian-player-circulation').status(s);
+  case 'meridian.npcCirculationWork':return require('./independent-meridian-circulation').work(s,params);
   case 'discipline.practice':return Disciplines.practice(s,params);
+   case 'discipline.methodLearn':return require('./cultivation-methods').learn(s,params);
+   case 'discipline.methodPractice':return require('./cultivation-methods').practice(s,params);
+   case 'discipline.methodStatus':return require('./cultivation-methods').status(s,params);
   case 'discipline.npcEarlyPreparation':return require('./independent-original-discipline-preparation').practice(s,params);
   case 'discipline.npcArcaneCoreIgnition':return require('./independent-original-arcane-core').practice(s,params);
   case 'discipline.npcOriginalFirstMilestone':return require('./independent-original-first-milestones').practice(s,params);
@@ -338,6 +365,7 @@ function act(s,{system,operation,params={}}={}){
   case 'meridian.physiqueMap':return require('./meridian-physique-integration').register(s,params);
   case 'meridian.physiqueWork':return require('./meridian-physique-integration').work(s,params);
   case 'meridian.physiqueComplete':return require('./meridian-physique-integration').finish(s,params);
+  case 'meridian.physiqueResonance':return require('./meridian-physique-capability').resonanceWork(s,params);
   case 'meridian.domainStatus':return require('./meridian-living-domain').status(s);
   case 'meridian.domainMap':return require('./meridian-living-domain').map(s,params);
   case 'meridian.domainPractice':return require('./meridian-living-domain').practice(s,params);
@@ -377,6 +405,31 @@ function act(s,{system,operation,params={}}={}){
   case 'health.migrateLegacy':return LegacyInjury.migrate(s,params);
   case 'health.linkBeast':throw Error('Beast combatant measurements must come from the current saved individual combat assessment via combat.begin');
   case 'health.status':return Unified.status(s);
+  case 'world.pursuitStatus':return require('./tactical-pursuit').status(s);
+  case 'world.woundedWildStatus':return require('./tactical-wildlife-condition').publicLocal(s,params);
+  // Earlier P4 patient-case readers and writers are archival only.
+  // General GM mechanics, not a closed medical-referral story graph,
+  // support any future grounded situation.
+  case 'world.pursuitObserve':return require('./tactical-pursuit').observe(s,params);
+  case 'world.pursuitRoute':return require('./tactical-pursuit').route(s,params);
+  case 'health.companionFollowupStatus':return require('./tactical-companion-followup').status(s,params);
+  case 'health.companionFollowup':return require('./tactical-companion-followup').followup(s,params);
+  case 'health.companionRehabilitationStatus':return require('./tactical-companion-rehabilitation').status(s,params);
+  case 'health.companionRehabilitate':return require('./tactical-companion-rehabilitation').complete(s,params);
+  case 'health.companionSpecialistCourseStatus':return require('./tactical-companion-specialist-course').status(s,params);
+  case 'health.companionSpecialistCourse':return require('./tactical-companion-specialist-course').complete(s,params);
+  case 'health.companionSpecialistStatus':return require('./tactical-companion-specialist').status(s,params);
+  case 'health.companionSpecialistConsult':return require('./tactical-companion-specialist').consult(s,params);
+  case 'health.severeTransportStatus':return require('./tactical-severe-transport').status(s,params);
+  case 'health.severeTransport':return require('./tactical-severe-transport').transport(s,params);
+  case 'health.companionEvacuationStatus':return require('./tactical-companion-evacuation').status(s,params);
+  case 'health.companionEvacuate':return require('./tactical-companion-evacuation').rescue(s,params);
+  case 'health.companionJourneyStatus':return require('./tactical-companion-journey').status(s,params);
+  case 'health.companionJourney':return require('./tactical-companion-journey').travel(s,params);
+  case 'health.companionReturnStatus':return require('./tactical-partner-retrieval').status(s,params);
+  case 'health.companionReturn':return require('./tactical-partner-retrieval').escort(s,params);
+  case 'health.companionCareStatus':return require('./tactical-companion-care').status(s,params);
+  case 'health.companionLightBalm':return require('./tactical-companion-care').treat(s,params);
   case 'health.clinicIntake':return ClinicCare.intake(s,params);
   case 'health.clinicRecover':return ClinicCare.recover(s,params);
   case 'health.clinicStatus':return ClinicCare.status(s,params);
@@ -414,6 +467,8 @@ function act(s,{system,operation,params={}}={}){
   case 'craft.status':return FieldCrafting.status(s,params);
   case 'craft.productionHistory':return require('./physical-production-ledger').status(s,params);
   case 'material.offerToPerson':return require('./independent-material-custody').offer(s,params);
+   case 'material.manuscriptAction':return require('./independent-material-custody').manuscriptAction(s,params);
+   case 'material.manuscriptStatus':return require('./independent-material-custody').manuscriptStatus(s,params);
   case 'gear.offers':return Equipment.offers(s,params);
   case 'gear.inquire':return Equipment.inquire(s,params);
   case 'gear.purchase':return Equipment.purchase(s,params);
@@ -440,6 +495,7 @@ function act(s,{system,operation,params={}}={}){
   case 'soul.latticePractice':return require('./soul-resonance-lattice').practice(s,params);
   case 'soul.latticeRepair':return require('./soul-resonance-lattice').repair(s,params);
   case 'soul.latticeComplete':return require('./soul-resonance-lattice').complete(s,params);
+  case 'soul.npcPerceive':return require('./independent-original-higher-architectures').perceive(s,params);
   case 'soul.npcHigherWork':return require('./independent-original-higher-architectures').work(s,params,'soul');
   case 'soul.npcSelfStabilize':return require('./independent-original-higher-architectures').application(s,params,'healing');
   case 'soul.npcSelfImprint':return require('./independent-original-higher-architectures').application(s,params,'imprint');
@@ -461,6 +517,8 @@ function act(s,{system,operation,params={}}={}){
   case 'rift.anchorStatus':return RiftAnchors.status(s);
   case 'rift.anchorWork':return RiftAnchors.mark(s,params);
   case 'rift.orient':return RiftAnchors.orient(s,params);
+  case 'rift.npcOrient':return require('./independent-original-rift-anchor-applications').orient(s,params);
+  case 'rift.npcSense':return require('./independent-original-rift-anchor-applications').sense(s,params);
   case 'rift.npcFoldStep':return require('./independent-original-rift-local-spatial').fold(s,params);
   case 'rift.npcWeaveBoundary':return require('./independent-original-rift-local-spatial').weave(s,params);
   case 'rift.foldStatus':return require('./rift-fold-step').status(s);
@@ -657,13 +715,22 @@ function act(s,{system,operation,params={}}={}){
   case 'social.meetSapientBeast':return SapientBeasts.meet(s,params);
   case 'social.sapientBeastMemoriesStatus':return SapientBeasts.witnessedStatus(s,params);
   case 'social.introduceWitnessedPerson':return EmergentPeople.registerGM(s,params);
+  // General original mechanical travel for any already GM-established
+  // independent person's motive; code never decides willingness to go.
+  case 'social.recordIndependentPersonJourney':return require('./independent-person-travel').depart(s,params);
   case 'social.establishIndependentLife':return IndependentLives.enroll(s,params);
   case 'social.independentLifeStatus':return IndependentLives.status(s,params);
   case 'social.authorWitnessedPersonDuty':return EmergentPeople.authorWitnessedDuty(s,params);
   case 'social.retireWitnessedPersonDuty':return EmergentPeople.retireWitnessedDuty(s,params);
   case 'social.witnessedPersonDutiesStatus':return EmergentPeople.witnessedDutyStatus(s,params);
   case 'social.witnessedPeopleStatus':return EmergentPeople.gmStatus(s,params);
-  case 'social.speakLocalPerson':return EmergentPeople.meet(s,params);
+  case 'social.speakLocalPerson':
+   // Existing v1 compatibility must remain exactly intact. Candidate v2
+   // ordinary dialogue belongs to the GM using already known context;
+   // do not roll a special canned conversation/personality response.
+   if(s.mechanicsVersion===2)
+    throw Error('Ordinary NPC dialogue is GM-authored; use original mechanical owners only when an actual consequential effect is required');
+   return EmergentPeople.meet(s,params);
   case 'social.metPeopleStatus':{
    if(!params||typeof params!=='object'||Array.isArray(params)||
     Object.keys(params).length)throw Error('Personal emergent meetings status is read-only and accepts no remote private facts');

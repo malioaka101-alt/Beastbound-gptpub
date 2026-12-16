@@ -331,6 +331,17 @@ function finish(s,p={}){
   staminaSpent,minutes,capacity,cycle:'Nerve-Sense Cycle',
   noAutomaticCombatReactionsOrNewBeastSense:true};
 }
+function intermediates(s,minute=s.world.minutes){
+ const proof=s.player?.body?.organAdaptation,r=s.table?.bodyRefinement?.neural,form=r?.transition;
+ if(s.mechanicsVersion!==2||!proof?.candidateEarlySeals||!form)return [];
+ D.organEarned(s);
+ if(!verify(s))throw Error('Original neural integration proof failed');
+ if(form.source.minute+form.source.minutes>minute||r.source.minute<proof.completedMinute||r.source.organHash!==hash(proof))return [];
+ const integrated=r.attempts.filter(x=>x.source.focus==='integrated'&&x.source.check.success&&x.source.minute>=proof.completedMinute&&x.source.minute+x.source.minutes<=form.source.minute);
+ if(!integrated.length||!r.integrated||!Object.values(r.progress).every(x=>x===2))return [];
+ return [{name:'Sense-Organ Integration',after:4,completedMinute:form.source.minute+form.source.minutes,sourceSeals:[hash(proof),...integrated.map(x=>x.seal),form.seal],
+ scope:{regions:Object.keys(r.progress),organSupport:structuredClone(proof.systems)},noFreeReaction:true}];
+}
 function status(s){
  const rec=s.table?.bodyRefinement?.neural;
  if(rec&&!verify(s))throw Error('Recorded advanced neural anatomy or original earned receipts are inconsistent');
@@ -341,7 +352,7 @@ function status(s){
  }
  return {ready:!rec.transition,mapped:true,completed:!!rec.transition,
   systems:structuredClone(rec.progress),integrated:rec.integrated,
-  strain:rec.strain,staminaRecoveryRequired:true,
+  strain:rec.strain,staminaRecoveryRequired:true,...(s.mechanicsVersion===2?{intermediateStages:intermediates(s)}:{}),
   noFreeBeastSensesOrMindreading:true};
 }
-module.exports={SOURCE,MAP,PRACTICE,FORM,REPAIR,map,extend,practice,repair,finish,status,verify};
+module.exports={SOURCE,MAP,PRACTICE,FORM,REPAIR,map,extend,practice,repair,finish,status,verify,intermediates};

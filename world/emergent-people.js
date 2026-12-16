@@ -14,6 +14,250 @@ function draw(t){
  t.rngState=(x>>>0)||0x91e10da5;
  return t.rngState/4294967296;
 }
+// A personally present, autonomous individual may respond to a real
+// spoken wildlife-patient report. This is the SAME person's persisted
+// life RNG, never a fresh player check or an automatic promise of help.
+// Natural-language GM personality descriptions remain intact. The limited
+// response calibration buckets are not compulsory character identities.
+function patientResponseStyle(p){
+ if(!p||typeof p.personality!=='string'||!p.personality.trim())
+  throw Error('An existing individual personality source is required');
+ return ['curious','steady','independent','reserved'].includes(p.personality)?
+  p.personality:'individual';
+}
+function patientReportBase(style){
+ return {curious:.62,steady:.71,independent:.43,reserved:.35,individual:.50}[style];
+}
+function patientSupportBase(style){
+ return {curious:.48,steady:.64,independent:.34,reserved:.27,individual:.46}[style];
+}
+const WILD_PATIENT_REPORT='independent-person-witnessed-wild-patient-report-v2';
+function verifyWildPatientReportChoice(q){
+ if(!q||q.origin!==WILD_PATIENT_REPORT||
+  !/^[0-9a-f]{64}$/.test(q.personOriginHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.reportHash||'')||
+  !Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  !Number.isInteger(q.rngAfter)||q.rngAfter!==nextRng(q.rngBefore)||
+  !['curious','steady','independent','reserved','individual'].includes(q.personality)||
+  !['active','recovering','relocated'].includes(q.status)||
+  !Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100||
+  typeof q.acknowledged!=='boolean'||
+  q.actualSpokenReportHeard!==true||
+  q.noMedicalCommitmentOrProfessionInferred!==true||
+  q.noAutomaticTravelTreatmentOrRecruitedAid!==true)
+  return false;
+ const base=patientReportBase(q.personality),
+  probability=Math.max(.06,Math.min(.78,base-q.fatigue/330));
+ return q.acknowledged===(q.status==='active'&&q.fatigue<=85&&
+  q.rngAfter/4294967296<probability);
+}
+function considerWildPatientReport(w,p,reportHash){
+ if(!/^[0-9a-f]{64}$/.test(reportHash||'')||!verify(w,p)||
+  !Number.isInteger(p.rngState)||p.rngState<1)
+  throw Error('An actual source-owned individual and reported patient encounter required');
+ const rngBefore=p.rngState,personality=patientResponseStyle(p),
+  fatigue=p.fatigue,status=p.status;
+ draw(p);
+ const q={origin:WILD_PATIENT_REPORT,personOriginHash:p.originHash,
+  reportHash,rngBefore,rngAfter:p.rngState,
+  personality,fatigue,status,acknowledged:false,
+  actualSpokenReportHeard:true,
+  noMedicalCommitmentOrProfessionInferred:true,
+  noAutomaticTravelTreatmentOrRecruitedAid:true};
+ const base=patientReportBase(personality),
+  probability=Math.max(.06,Math.min(.78,base-fatigue/330));
+ q.acknowledged=status==='active'&&fatigue<=85&&
+  p.rngState/4294967296<probability;
+ if(!verifyWildPatientReportChoice(q))
+  throw Error('Person report choice does not replay from original individual source');
+ return {acknowledged:q.acknowledged,source:q};
+}
+
+// A request for practical help is a NEW independent decision, never a
+// reinterpretation of acknowledging an earlier report. Even a willing answer
+// means interest in seeking assistance, not a clinician or a completed rescue.
+const WILD_PATIENT_SUPPORT='independent-person-voluntary-wild-patient-support-v2';
+function verifyWildPatientSupportChoice(q){
+ if(!q||q.origin!==WILD_PATIENT_SUPPORT||
+  !/^[0-9a-f]{64}$/.test(q.personOriginHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.requestHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.originalReportSeal||'')||
+  !Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  !Number.isInteger(q.rngAfter)||q.rngAfter!==nextRng(q.rngBefore)||
+  !['curious','steady','independent','reserved','individual'].includes(q.personality)||
+  !['active','recovering','relocated'].includes(q.status)||
+  !Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100||
+  typeof q.priorAcknowledgment!=='boolean'||
+  typeof q.willingToSeekAssistance!=='boolean'||
+  q.requestedAction!=='seek-qualified-local-assistance'||
+  q.priorReportActuallyHeard!==true||
+  q.noClinicianSkillOrFutureServiceInferred!==true||
+  q.noPatientMovementMedicalAidOrForcedLabour!==true)
+  return false;
+ const base=patientSupportBase(q.personality);
+ const chance=Math.max(.04,Math.min(.71,base+
+  (q.priorAcknowledgment?.07:0)-q.fatigue/250));
+ return q.willingToSeekAssistance===(q.status==='active'&&q.fatigue<=75&&
+  q.rngAfter/4294967296<chance);
+}
+function considerWildPatientSupport(w,p,requestHash,originalReportSeal,priorAcknowledgment){
+ if(!/^[0-9a-f]{64}$/.test(requestHash||'')||
+  !/^[0-9a-f]{64}$/.test(originalReportSeal||'')||
+  typeof priorAcknowledgment!=='boolean'||!verify(w,p)||
+  !Number.isInteger(p.rngState)||p.rngState<1)
+  throw Error('Actual person, historical heard report and current request are required');
+ const rngBefore=p.rngState,personality=patientResponseStyle(p),
+  fatigue=p.fatigue,status=p.status;
+ draw(p);
+ const q={origin:WILD_PATIENT_SUPPORT,personOriginHash:p.originHash,
+  requestHash,originalReportSeal,rngBefore,rngAfter:p.rngState,
+  personality,fatigue,status,priorAcknowledgment,
+  requestedAction:'seek-qualified-local-assistance',
+  willingToSeekAssistance:false,priorReportActuallyHeard:true,
+  noClinicianSkillOrFutureServiceInferred:true,
+  noPatientMovementMedicalAidOrForcedLabour:true};
+ const base=patientSupportBase(personality);
+ const chance=Math.max(.04,Math.min(.71,base+
+  (priorAcknowledgment?.07:0)-fatigue/250));
+ q.willingToSeekAssistance=status==='active'&&fatigue<=75&&
+  p.rngState/4294967296<chance;
+ if(!verifyWildPatientSupportChoice(q))
+  throw Error('Independent patient assistance decision failed source replay');
+ return {willingToSeekAssistance:q.willingToSeekAssistance,source:q};
+}
+
+// A previously willing listener may STILL independently decline a real
+// physical aid-seeking journey. This is another one-time decision, using
+// their own original life RNG; it never appoints a medical provider.
+const WILD_PATIENT_DEPARTURE='independent-person-wild-patient-aid-departure-v2';
+function patientDepartureChance(style,fatigue){
+ const base={curious:.66,steady:.73,independent:.48,reserved:.37,individual:.55}[style];
+ return Math.max(.05,Math.min(.82,base-fatigue/280));
+}
+function verifyWildPatientAidDepartureChoice(q){
+ if(!q||q.origin!==WILD_PATIENT_DEPARTURE||
+  !/^[0-9a-f]{64}$/.test(q.personOriginHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.supportSeal||'')||
+  !/^[0-9a-f]{64}$/.test(q.witnessHash||'')||
+  !Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  q.rngAfter!==nextRng(q.rngBefore)||
+  !['curious','steady','independent','reserved','individual'].includes(q.personality)||
+  !['active','recovering','relocated'].includes(q.status)||
+  !Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100||
+  q.priorWillingness!==true||typeof q.departed!=='boolean'||
+  q.notRecruitedOrGuaranteedTreatment!==true||
+  q.noMedicalProviderOrAnimalHandlingInferred!==true)return false;
+ const chance=patientDepartureChance(q.personality,q.fatigue);
+ return q.departed===(q.status==='active'&&q.fatigue<70&&
+  q.rngAfter/4294967296<chance);
+}
+function considerWildPatientAidDeparture(w,p,supportSeal,witnessHash){
+ if(!verify(w,p)||!/^([0-9a-f]{64})$/.test(supportSeal||'')||
+  !/^([0-9a-f]{64})$/.test(witnessHash||''))
+  throw Error('Genuine original person, willing-support receipt and physical departure witness required');
+ const before=p.rngState,style=patientResponseStyle(p),fatigue=p.fatigue,status=p.status;
+ draw(p);
+ const q={origin:WILD_PATIENT_DEPARTURE,personOriginHash:p.originHash,
+  supportSeal,witnessHash,rngBefore:before,rngAfter:p.rngState,
+  personality:style,status,fatigue,priorWillingness:true,
+  departed:status==='active'&&fatigue<70&&
+   p.rngState/4294967296<patientDepartureChance(style,fatigue),
+  notRecruitedOrGuaranteedTreatment:true,
+  noMedicalProviderOrAnimalHandlingInferred:true};
+ if(!verifyWildPatientAidDepartureChoice(q))
+  throw Error('The original independent person departure decision cannot replay');
+ return {departed:q.departed,source:q};
+}
+
+// A genuine witnessed local field practitioner remains a person. Their
+// noncontact observation answer is a new individual choice, not a clinical
+// licence, a mandatory dispatch or a second roll of the player's dice.
+const WILD_PATIENT_FIELD_REPLY='independent-wild-patient-field-observer-reply-v2';
+function verifyWildPatientFieldReplyChoice(q){
+ if(!q||q.origin!==WILD_PATIENT_FIELD_REPLY||
+  !/^[0-9a-f]{64}$/.test(q.responderOriginHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.requestHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.originalAttestationSeal||'')||
+  !Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  q.rngAfter!==nextRng(q.rngBefore)||
+  !['curious','steady','independent','reserved','individual'].includes(q.personality)||
+  !['active','recovering','relocated'].includes(q.status)||
+  !Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100||
+  typeof q.willingToShareObservations!=='boolean'||
+  q.actualScopedNoncontactFieldworkVerified!==true||
+  q.noWildlifeEmergencyLicenceTreatmentTransportOrDispatch!==true)
+  return false;
+ const base={curious:.68,steady:.65,independent:.43,reserved:.33,individual:.54}[q.personality],
+  probability=Math.max(.06,Math.min(.80,base-q.fatigue/330));
+ return q.willingToShareObservations===(q.status==='active'&&q.fatigue<75&&
+  q.rngAfter/4294967296<probability);
+}
+function considerWildPatientFieldReply(w,p,requestHash,originalAttestationSeal){
+ if(!verify(w,p)||!/^([0-9a-f]{64})$/.test(requestHash||'')||
+  !/^([0-9a-f]{64})$/.test(originalAttestationSeal||''))
+  throw Error('The actual source-owned field practitioner and earned attestation are required');
+ const rngBefore=p.rngState,personality=patientResponseStyle(p),
+  fatigue=p.fatigue,status=p.status;
+ draw(p);
+ const base={curious:.68,steady:.65,independent:.43,reserved:.33,individual:.54}[personality],
+  probability=Math.max(.06,Math.min(.80,base-fatigue/330));
+ const q={origin:WILD_PATIENT_FIELD_REPLY,responderOriginHash:p.originHash,
+  requestHash,originalAttestationSeal,rngBefore,rngAfter:p.rngState,
+  personality,status,fatigue,
+  willingToShareObservations:status==='active'&&fatigue<75&&
+   p.rngState/4294967296<probability,
+  actualScopedNoncontactFieldworkVerified:true,
+  noWildlifeEmergencyLicenceTreatmentTransportOrDispatch:true};
+ if(!verifyWildPatientFieldReplyChoice(q))
+  throw Error('Original independent field observer reply failed source replay');
+ return {willingToShareObservations:q.willingToShareObservations,source:q};
+}
+
+// A second existing linked leg is NOT covered by agreeing to the first.
+// An already arrived, genuinely active individual makes a separate choice.
+// No new power, human Stamina or medical expertise is issued by this choice.
+const WILD_PATIENT_CONTINUATION='individual-aid-seeking-next-original-terrestrial-leg-v2';
+function continuationProbability(style,fatigue){
+ const base={curious:.61,steady:.70,independent:.43,reserved:.31,individual:.51}[style];
+ return Math.max(.04,Math.min(.78,base-fatigue/280));
+}
+function verifyWildPatientAidContinuationChoice(q){
+ if(!q||q.origin!==WILD_PATIENT_CONTINUATION||
+  !/^[0-9a-f]{64}$/.test(q.personOriginHash||'')||
+  !/^[0-9a-f]{64}$/.test(q.originalFirstLegSeal||'')||
+  !/^[0-9a-f]{64}$/.test(q.originalPresenceHash||'')||
+  !Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  q.rngAfter!==nextRng(q.rngBefore)||
+  !['curious','steady','independent','reserved','individual'].includes(q.personality)||
+  !['active','recovering','relocated'].includes(q.status)||
+  !Number.isInteger(q.fatigue)||q.fatigue<0||q.fatigue>100||
+  typeof q.departed!=='boolean'||q.noAppointedClinicianOrRescue!==true||
+  q.separateIndependentChoice===true&&q.firstLegAlreadyArrived!==true)
+  return false;
+ if(q.separateIndependentChoice!==true||q.firstLegAlreadyArrived!==true)
+  return false;
+ return q.departed===(q.status==='active'&&q.fatigue<70&&
+  q.rngAfter/4294967296<continuationProbability(q.personality,q.fatigue));
+}
+function considerWildPatientAidContinuation(w,p,originalFirstLegSeal,originalPresenceHash){
+ if(!verify(w,p)||!/^([0-9a-f]{64})$/.test(originalFirstLegSeal||'')||
+  !/^([0-9a-f]{64})$/.test(originalPresenceHash||''))
+  throw Error('Real independent person, first actually arrived leg and original visitor shift required');
+ const rngBefore=p.rngState,personality=patientResponseStyle(p),
+  fatigue=p.fatigue,status=p.status;
+ draw(p);
+ const q={origin:WILD_PATIENT_CONTINUATION,personOriginHash:p.originHash,
+  originalFirstLegSeal,originalPresenceHash,rngBefore,rngAfter:p.rngState,
+  personality,status,fatigue,separateIndependentChoice:true,
+  firstLegAlreadyArrived:true,
+  departed:status==='active'&&fatigue<70&&
+   p.rngState/4294967296<continuationProbability(personality,fatigue),
+  noAppointedClinicianOrRescue:true};
+ if(!verifyWildPatientAidContinuationChoice(q))
+  throw Error('Independent next-leg willingness did not replay');
+ return {departed:q.departed,source:q};
+}
+
 // Reuse the SAME independently living person's RNG and actual conditions
 // when a verified local public invitation asks whether they are interested.
 // This is NOT entry consent, future attendance, service, sponsorship or
@@ -90,7 +334,7 @@ function considerPublicEventEntry(w,p,eventAdmissionHash){
  if(!/^[a-f0-9]{64}$/.test(eventAdmissionHash||'')||
   !verify(w,p)||!Number.isInteger(p.rngState)||p.rngState<1)
   throw Error('Only a verified independent present person and real public entry terms may be considered');
- const rngBefore=p.rngState,personality=p.personality,
+ const rngBefore=p.rngState,personality=patientResponseStyle(p),
   fatigue=p.fatigue,status=p.status;
  draw(p);
  const base=personality==='curious'?.64:
@@ -105,6 +349,45 @@ function considerPublicEventEntry(w,p,eventAdmissionHash){
  if(!verifyPublicEventEntryChoice(q))
   throw Error('The independent person event entry choice cannot be verified');
  return {consentsToEnter:q.consentsToEnter,source:q};
+}
+// Isolated v2 sports choices belong to the same living individual's RNG.
+const PHYSICAL_CONTEST='independent-physical-contest-action-v2';
+function physicalContestAction(context,rng,fatigue,status){
+ if(status!=='active'||context.stamina<=1||fatigue>=76)return 'surrender';
+ const x=rng/4294967296;
+ if(context.kind==='disarm')return context.gapMillimetres>0?(x<.80?'advance':'guard'):(x<.78?'disarm':x<.92?'guard':'yield');
+ if(context.kind==='pin'){
+  if(context.holder==='player')return x<.92?'escape':'surrender';
+  if(context.holder==='opponent')return x<.90?'maintain':'release';
+  if(context.gapMillimetres>0)return x<.80?'advance':'guard';
+  return x<.65?'grapple':x<.87?'guard':'yield';
+ }
+ if(context.gapMillimetres>500)return x<.72?'advance':x<.90?'guard':'yield';
+ return x<.57?(context.kind==='ring-out'?'shove':'touch'):x<.80?'guard':x<.95?'yield':'advance';
+}
+function validPhysicalContestContext(c){
+ return !!(c&&Object.keys(c).sort().join('|')==='entrySeal|gapMillimetres|holder|kind|round|stamina'&&
+  /^[a-f0-9]{64}$/.test(c.entrySeal||'')&&['ring-out','first-touch','points','pin','disarm'].includes(c.kind)&&['none','player','opponent'].includes(c.holder)&&
+  (c.kind==='pin'||c.holder==='none')&&
+  Number.isInteger(c.round)&&c.round>=1&&c.round<=12&&Number.isInteger(c.gapMillimetres)&&c.gapMillimetres>=0&&
+  Number.isInteger(c.stamina)&&c.stamina>=0);
+}
+function verifyPhysicalContestChoice(q){
+ return !!(q&&q.origin===PHYSICAL_CONTEST&&/^[a-f0-9]{64}$/.test(q.personOriginHash||'')&&
+  validPhysicalContestContext(q.context)&&Number.isInteger(q.rngBefore)&&q.rngBefore>0&&q.rngBefore<=0xffffffff&&
+  q.rngAfter===nextRng(q.rngBefore)&&Number.isFinite(q.fatigue)&&q.fatigue>=0&&q.fatigue<=100&&
+  ['active','recovering','relocated'].includes(q.status)&&
+  q.action===physicalContestAction(q.context,q.rngAfter,q.fatigue,q.status)&&q.noCompulsoryParticipation===true);
+}
+function considerPhysicalContestAction(w,p,context){
+ if(w.mechanicsVersion!==2||!verify(w,p)||!validPhysicalContestContext(context))
+  throw Error('Original independent contest participant and actual tactical context required');
+ const rngBefore=p.rngState;draw(p);
+ const source={origin:PHYSICAL_CONTEST,personOriginHash:p.originHash,context:structuredClone(context),
+  rngBefore,rngAfter:p.rngState,fatigue:p.fatigue,status:p.status,
+  action:physicalContestAction(context,p.rngState,p.fatigue,p.status),noCompulsoryParticipation:true};
+ if(!verifyPhysicalContestChoice(source))throw Error('Original independent physical contest choice cannot be reconstructed');
+ return source;
 }
 // A professional does not become an event judge by being nearby or by
 // possessing a career label. A real qualified peer can freely refuse even
@@ -243,7 +526,12 @@ function verify(w,p){
   p.actorId!=='emergent:'+p.id||p.originHash!==hash(p.birthSource)||
   p.birthSource?.origin!==p.origin||p.birthSource?.id!==p.id||
   !gmFounding(w,p)||
-  (p.birthSource?.mechanicalFoundationVersion===1&&!Mechanics.verify(w,p))||
+  (p.birthSource?.mechanicalFoundationVersion!==undefined&&
+   ![1,2].includes(p.birthSource.mechanicalFoundationVersion))||
+  (p.birthSource?.mechanicalFoundationVersion===2&&w.mechanicsVersion!==2)||
+  (p.birthSource?.constitutionCatalogueVersion!==undefined&&
+   (!require('../rules/congenital-origins').supportsCatalogue(p.birthSource.constitutionCatalogueVersion,2)||p.birthSource.mechanicalFoundationVersion!==2||w.constitutionCatalogueVersion!==p.birthSource.constitutionCatalogueVersion))||
+  ([1,2].includes(p.birthSource?.mechanicalFoundationVersion)&&!Mechanics.verify(w,p))||
   !Atlas.R[p.birthSource.regionId]||!Atlas.P[p.birthSource.polity]||
   Atlas.R[p.birthSource.regionId].polity!==p.birthSource.polity||
   !Number.isInteger(p.birthSource.day)||p.birthSource.day<0||
@@ -259,6 +547,13 @@ function verify(w,p){
   !Number.isInteger(p.rngState)||p.rngState<1||
   !Careers.verify(p)||
   !require('../rules/independent-sapient-terrestrial-journey').structure(p)||
+  (w.mechanicsVersion===2&&(
+   (p.originalWildPatientAidJourneys!==undefined&&
+    !require('../rules/tactical-wild-patient-aid-journey').structure(p))||
+   (p.originalWildPatientFieldContact!==undefined||
+    p.originalWildPatientFieldContacts!==undefined)&&
+    !require('../rules/tactical-wild-patient-field-contact').structure(p)||
+   !require('../rules/independent-person-travel').structure(p)))||
   typeof p.profession!=='string'||p.profession.length<5||
   typeof p.purpose!=='string'||p.purpose.length<15)return false;
  return true;
@@ -270,7 +565,8 @@ function make(w,t,day,d){
   day,need:d.kind,demandEvidenceHash:hash(d),
   initialProfession:work.profession,localGoods:d.evidence.regionalGoods,
   language,nonAssumedKinship:true,noInheritedRanks:true,
-  mechanicalFoundationVersion:1};
+  mechanicalFoundationVersion:w.mechanicsVersion===2?2:1,
+  ...(w.mechanicsVersion===2&&require('../rules/congenital-origins').supportsCatalogue(w.constitutionCatalogueVersion,2)?{constitutionCatalogueVersion:w.constitutionCatalogueVersion}:{})};
  const personalSeed=(Crypto.createHash('sha256').update(
   w.worldSeed+'|'+id+'|'+hash(origin)+'|life-v1').digest().readUInt32BE(0))||0x91e10da5;
  const p={id,actorId:'emergent:'+id,origin:ORIGIN,
@@ -394,7 +690,8 @@ function registerGM(s,p={}){
   personality:p.personality.trim(),background:p.background.trim(),
   witness:p.witness.trim(),language,need:'gm-witnessed-occupation',
   nonAssumedKinship:true,nonAssumedConsent:true,
-  noInventedFundsOrRanks:true,mechanicalFoundationVersion:1};
+  noInventedFundsOrRanks:true,mechanicalFoundationVersion:w.mechanicsVersion===2?2:1,
+   ...(w.mechanicsVersion===2&&require('../rules/congenital-origins').supportsCatalogue(w.constitutionCatalogueVersion,2)?{constitutionCatalogueVersion:w.constitutionCatalogueVersion}:{})};
  const sourceHash=hash(b);
  const rngState=Crypto.createHash('sha256')
   .update(w.worldSeed+'|'+id+'|'+sourceHash+'|life-v1').digest().readUInt32BE(0)||0x91e10da5;
@@ -550,6 +847,21 @@ function presence(w,id,location,day,minute){
  const visitor=require('../rules/independent-sapient-terrestrial-journey'),
   queryMinute=minute===undefined?day*1440:day*1440+minute,
   visiting=visitor.position(p,queryMinute);
+ const generalTravel=require('../rules/independent-person-travel'),
+  routePosition=w.mechanicsVersion===2?generalTravel.position(p,queryMinute):null;
+ if(routePosition?.invalid||routePosition?.inTransit)return null;
+ if(routePosition?.arrived){
+  if(routePosition.location!==location)return null;
+  return generalTravel.arrivalPresence(p,queryMinute,location);
+ }
+ const patientAid=require('../rules/tactical-wild-patient-aid-journey'),
+  aidPosition=w.mechanicsVersion===2&&p.originalWildPatientAidJourneys?
+   patientAid.position(p,queryMinute):null;
+ if(aidPosition?.invalid||aidPosition?.inTransit)return null;
+ if(aidPosition?.arrived){
+  if(aidPosition.location!==location)return null;
+  return patientAid.arrivalPresence(p,queryMinute,location);
+ }
  if(visiting?.invalid||visiting?.inTransit)return null;
  if(visiting?.arrived){
   if(visiting.location!==location)return null;
@@ -583,6 +895,26 @@ function presence(w,id,location,day,minute){
 function live(w,p,day,s=null){
  if(!verify(w,p))throw Error('Unverified independent person cannot act');
  if(p.lastTickDay>=day)return;
+ // A general original journey never creates invisible home-shift earnings.
+ // This applies regardless of why the individual chose to travel.
+ if(w.mechanicsVersion===2&&
+  require('../rules/independent-person-travel').awayFromHome(p,day*1440)){
+  p.lastTickDay=day;p.shift=shift(p,day,w);
+  p.history.push({day,type:'independent-life',
+   choice:'verified-person-route-no-assumed-home-work-or-return',observed:false});
+  if(p.history.length>24)p.history.shift();
+  return;
+ }
+ // A historical patient-aid departure never creates invisible home-shift earnings or
+ // unobserved teleportation back to the original workplace.
+ if(w.mechanicsVersion===2&&p.originalWildPatientAidJourneys&&
+  require('../rules/tactical-wild-patient-aid-journey').awayFromHome(p,day*1440)){
+  p.lastTickDay=day;p.shift=shift(p,day,w);
+  p.history.push({day,type:'independent-life',
+   choice:'patient-aid-journey-no-assumed-home-work-or-return',observed:false});
+  if(p.history.length>24)p.history.shift();
+  return;
+ }
  if(require('../rules/independent-sapient-terrestrial-journey').awayDuring(p,p.lastTickDay*1440,day*1440)){
   p.lastTickDay=day;p.shift=shift(p,day,w);
   p.history.push({day,type:'independent-life',choice:'verified-independent-terrestrial-visitor-absence-from-home-work',regionId:p.regionId,observed:false});
@@ -608,7 +940,17 @@ function live(w,p,day,s=null){
  if(combatBlocked){
   // Only the ORIGINAL clinical/wound owner can clear injuries. Existing
   // normal rest may ease ordinary fatigue but cannot heal wound boxes.
-  if(!combatCondition.terminal)p.fatigue=clamp(p.fatigue-20);
+  if(!combatCondition.terminal){
+   p.fatigue=clamp(p.fatigue-20);
+   // Independent occupational recovery and canonical wounds are distinct.
+   // In v2 a completed sixday may finish the original fatigue recovery
+   // even while a wound STILL prohibits every job/practice. Otherwise
+   // recovering status blocks the actual personal-room sleep owner forever.
+   // This does not restore Stamina, clear a wound, issue a working shift,
+   // simulate travel or draw another die. V1 history stays unchanged.
+   if(s.mechanicsVersion===2&&p.status==='recovering'&&p.fatigue<=55)
+    p.status='active';
+  }
   choice=combatCondition.terminal?'original-combat-death-no-activity':
    'rest-from-original-combat-condition';
  }else if(p.status==='recovering'){
@@ -821,6 +1163,7 @@ function chooseOriginalArmedBeastStrike(s,actorId,techniqueId=null){
    physicalEntrySeal:human.npcOrigin.seal,
    originalPaidWeaponSourceHash:source?.originalSourceHash??null,
    ...(spell?{techniqueId,originalTechniqueSourceHash:spell.source,
+    ...(spell.preparedVariation?{preparedVariation:spell.preparedVariation,staminaAtChoice:human.stamina}:{}),
     personality:p.personality,fatigue:p.fatigue,predatoryThreat:f.enemyBehavior.style==='predatory',
     ...(ward?{protectiveInterposition:true}:{})}:{}),
    beastId:f.beastId,battleStartedAt:f.startedAt,round:f.round,
@@ -1065,7 +1408,76 @@ function meet(s,params={}){
   minutes:duration,noAutomaticTeaching:true,noContract:true,
   noCompulsoryFees:true,noInheritedStatus:true};
 }
+// Candidate v2: ordinary consent to show/work is GM portrayal. Only the
+// actual performed task is mechanical and may need an original Career.work
+// check. No dice, time charge or profession menu simply for asking.
+const GM_WORK_OBSERVATION='gm-witnessed-independent-professional-work-v2';
+function witnessOriginalLocalWork(s,params={}){
+ if(s?.mechanicsVersion!==2||!params||typeof params!=='object'||
+  Array.isArray(params)||Object.keys(params).sort().join('|')!=='npcId|witnessIndex'||
+  typeof params.npcId!=='string'||!Number.isInteger(params.witnessIndex)||
+  params.witnessIndex<0||s.encounter||s.battle)
+  throw Error('Original current GM-witnessed person work, not a chosen demonstration or success, required');
+ const old=s.world.minutes,day=Math.floor(old/DAY),
+  w=require('./simulation').peek(s),
+  p=w?.emergentPeople?.people?.[params.npcId.slice('emergent:'.length)],
+  sh=presence(w,params.npcId,s.world.location,day),
+  present=p&&require('./person-presence').resolve(w,p.actorId,s.world.location,day,old%DAY),
+  witness=s.log?.[params.witnessIndex],d=witness?.details;
+ if(!p||!verify(w,p)||p.status!=='active'||p.actorId!==params.npcId||
+  !sh||!present?.presence||
+  require('../rules/unified').currentNpcWoundCondition(s,p.actorId)?.workAndOrdinaryPracticeBlocked||
+  p.fatigue>85)
+  throw Error('The actually working independent person must be genuinely present and physically capable');
+ if(witness?.type!=='story'||typeof witness.text!=='string'||
+  witness.text.trim().length<30||witness.day!==Engine.day(s)||
+  witness.time!==Engine.clock(s)||
+  d?.origin!==GM_WORK_OBSERVATION||d.actorId!==p.actorId||
+  d.personOriginHash!==p.originHash||d.shiftHash!==sh.hash||
+  d.location!==s.world.location||d.worldMinute!==old||
+  d.independentlyChoseToWork!==true||d.notCompelledByPlayerOrEngine!==true||
+  d.noAutomaticWageOrQualification!==true)
+  throw Error('Only an actually witnessed independently chosen professional work attempt may resolve original mechanics');
+ const original=structuredClone(s),trial=structuredClone(s),
+  world=require('./simulation').peek(trial),
+  person=world.emergentPeople.people[p.id],
+  result=Careers.work(world,person,day,'locally-witnessed-duty'),
+  publicWork=Careers.publicWitness(result);
+ const Time=require('../rules/world'),U=require('../rules/unified'),
+  Core=require('../rules/core'),minutes=30;
+ Engine.advance(trial,minutes);Time.finalizeTime(trial,old);U.sync(trial,{source:'legacy'});
+ const source={origin:GM_WORK_OBSERVATION,actorId:person.actorId,
+  personOriginHash:person.originHash,originalWitnessHash:hash(witness),
+  originalWorkHash:result.receiptHash,
+  location:s.world.location,minuteBefore:old,minuteAfter:trial.world.minutes,
+  originalWorkSucceeded:result.success,
+  noWillingnessRollOrPlayerSkillAward:true,noWageOrLicence:true};
+ Core.event(trial,'story','The independent worker completes an actual observed work attempt; its outcome is recorded through the original profession mechanics.',{
+  ...source,noInstantPromotionOrJobAssigned:true});
+ trial.table||={};trial.table.personWorkWitnesses||={records:[]};
+ trial.table.personWorkWitnesses.records.push({
+  npcId:person.actorId,name:person.name,profession:person.profession,
+  day,site:s.world.location,observed:publicWork,
+  witnessHash:hash(trial.log.at(-1)),personOriginHash:person.originHash,
+  actualLocalPresence:sh.hash});
+ if(trial.table.personWorkWitnesses.records.length>100)
+  trial.table.personWorkWitnesses.records.shift();
+ person.history.push({day,type:'gm-witnessed-independent-professional-work',
+  outcome:result.success?'completed':'attempted',observedWorkHash:result.receiptHash,
+  location:s.world.location,originalWitnessHash:hash(witness)});
+ if(person.history.length>24)person.history.shift();
+ if(trial.rngState!==original.rngState||
+  trial.world.minutes!==old+minutes||
+  !verify(world,person)||!Careers.verify(person))
+  throw Error('Original professional work source or independent actor dice cannot be conserved');
+ Object.assign(s,trial);
+ return {witnessed:true,actorId:person.actorId,
+  originalWorkResult:publicWork,minutes,
+  originalWorkReceiptHash:result.receiptHash,
+  noWorkerWillingnessDie:true,noAutomaticLicenceWageOrPromotion:true};
+}
 function observeLocalWork(s,params={}){
+ if(s?.mechanicsVersion===2)return witnessOriginalLocalWork(s,params);
  if(!params||typeof params!=='object'||Array.isArray(params)||
   Object.keys(params).join('|')!=='npcId'||
   typeof params.npcId!=='string')
@@ -1139,7 +1551,77 @@ function witnessedWorkStatus(s,params={}){
 }
 // A witnessed proposal is an offer to work together, not employment by fiat.
 // A genuine person can accept or refuse, and either side can later stop.
+// Candidate-v2 general GM-first professional cooperation receipt.
+// The GM has already portrayed the worker's *own* acceptance/refusal in
+// normal freeform dialogue. Code records ONLY a formal work-agreement
+// source where later original assisted work actually requires the proof.
+// No NPC personality keyword, response lottery, automatic wage, teacher,
+// salary, promotion, professional qualification, or extra dialogue clock.
+const GM_WORK_AGREEMENT='gm-witnessed-independent-local-work-agreement-v2';
+function witnessLocalWorkAgreement(s,params={}){
+ if(s?.mechanicsVersion!==2||!params||typeof params!=='object'||
+  Array.isArray(params)||
+  Object.keys(params).sort().join('|')!=='npcId|purpose|witnessIndex'||
+  typeof params.npcId!=='string'||typeof params.purpose!=='string'||
+  params.purpose.trim().length<10||params.purpose.length>240||
+  !Number.isInteger(params.witnessIndex)||params.witnessIndex<0||
+  s.battle||s.encounter||
+  (s.table?.combatants?.player?.status&&s.table.combatants.player.status!=='ok'))
+  throw Error('Real independently witnessed local work agreement, never a chosen NPC response, required');
+ const minute=s.world.minutes,day=Math.floor(minute/DAY),
+  w=require('./simulation').peek(s),
+  person=w?.emergentPeople?.people?.[params.npcId.slice('emergent:'.length)],
+  shift=presence(w,params.npcId,s.world.location,day),
+  event=s.log?.[params.witnessIndex],d=event?.details,
+  purpose=params.purpose.trim();
+ if(!person||person.actorId!==params.npcId||
+  !verify(w,person)||person.status!=='active'||
+  !shift||!require('./person-presence').resolve(w,person.actorId,s.world.location,day,minute%DAY)?.presence||
+  require('../rules/unified').currentNpcWoundCondition(s,person.actorId)?.workAndOrdinaryPracticeBlocked)
+  throw Error('A real healthy independent worker must already be physically present');
+ if(event?.type!=='story'||typeof event.text!=='string'||
+  event.text.trim().length<30||event.day!==Engine.day(s)||
+  event.time!==Engine.clock(s)||
+  d?.origin!==GM_WORK_AGREEMENT||d.actorId!==person.actorId||
+  d.personOriginHash!==person.originHash||d.shiftHash!==shift.hash||
+  d.location!==s.world.location||d.worldMinute!==minute||
+  d.purpose!==purpose||typeof d.acceptedIndependently!=='boolean'||
+  d.notCompelledByPlayerOrEngine!==true||d.noAutomaticWageOrJob!==true)
+  throw Error('Only the GM-established individual response in the current real scene can authorize a work agreement');
+ const ledger=s.table?.localWorkProposals;
+ if(ledger&&(!ledger.records||!ledger.byShift||
+  typeof ledger.records!=='object'||Array.isArray(ledger.records)||
+  typeof ledger.byShift!=='object'||Array.isArray(ledger.byShift)))
+  throw Error('Original witnessed work agreement history must be intact');
+ const key=person.id+'|'+shift.hash+'|'+hash(purpose.toLowerCase()),
+  existing=Object.values(ledger?.records||{}).filter(x=>
+   x.npcId===person.actorId&&x.shiftHash===shift.hash),
+  id='work_offer_'+person.id+'_'+minute+'_'+params.witnessIndex;
+ if(ledger?.byShift?.[key]||ledger?.records?.[id]||
+  existing.some(x=>x.state==='accepted'))
+  throw Error('An actually established same-shift agreement cannot be silently rerolled or overwritten');
+ const accepted=d.acceptedIndependently;
+ const record={id,npcId:person.actorId,personId:person.id,
+  name:person.name,personOriginHash:person.originHash,
+  shiftHash:shift.hash,day,location:s.world.location,purpose,
+  accepted,state:accepted?'accepted':'declined',
+  eventHash:hash(event),createdAtMinute:minute,
+  fulfilledAtMinute:null,workReceiptHash:null};
+ s.table||={};
+ s.table.localWorkProposals||={records:{},byShift:{}};
+ s.table.localWorkProposals.records[id]=record;
+ s.table.localWorkProposals.byShift[key]=id;
+ person.history.push({day,type:'gm-witnessed-independent-work-agreement',
+  outcome:record.state,location:s.world.location,offerId:id,
+  eventHash:record.eventHash});
+ if(person.history.length>24)person.history.shift();
+ return {privateToGM:true,recorded:true,offerId:id,actorId:person.actorId,
+  independentlyAccepted:accepted,originalWitnessHash:record.eventHash,
+  elapsedMinutes:0,workerDecisionRngSpent:0,
+  noAutomaticWageLicenceSkillOrFurtherCooperation:true};
+}
 function proposeLocalWork(s,params={}){
+ if(s?.mechanicsVersion===2)return witnessLocalWorkAgreement(s,params);
  if(!params||typeof params!=='object'||Array.isArray(params)||
     Object.keys(params).sort().join('|')!=='npcId|purpose'||
     typeof params.npcId!=='string'||typeof params.purpose!=='string'||
@@ -1214,15 +1696,24 @@ function currentOffer(s,id,npcId){
  if(!rec||rec.id!==id||rec.npcId!==npcId||
     rec.state!=='accepted'||rec.accepted!==true)
   throw Error('A still-accepted, genuinely witnessed work offer is required');
- const ev=s.log.find(e=>e.details?.origin==='locally-witnessed-voluntary-work-offer-v1'&&
-   e.details.offerId===id);
+ const ev=s.log.find(e=>
+  (e.details?.origin==='locally-witnessed-voluntary-work-offer-v1'||
+   e.details?.origin===GM_WORK_AGREEMENT)&&
+  (e.details?.offerId===id||
+   e.details?.origin===GM_WORK_AGREEMENT&&hash(e)===rec.eventHash));
  if(!ev||hash(ev)!==rec.eventHash||
-    ev.details.npcId!==rec.npcId||
+    (ev.details.origin===GM_WORK_AGREEMENT?
+     (ev.details.actorId!==rec.npcId||
+      ev.details.worldMinute!==rec.createdAtMinute||
+      ev.details.acceptedIndependently!==true||
+      ev.details.notCompelledByPlayerOrEngine!==true||
+      ev.details.noAutomaticWageOrJob!==true):
+     ev.details.npcId!==rec.npcId||ev.details.day!==rec.day||
+      ev.details.accepted!==true)||
     ev.details.personOriginHash!==rec.personOriginHash||
     ev.details.shiftHash!==rec.shiftHash||
     ev.details.location!==rec.location||
-    ev.details.day!==rec.day||ev.details.purpose!==rec.purpose||
-    ev.details.accepted!==true||
+    ev.details.purpose!==rec.purpose||
     !Number.isInteger(rec.createdAtMinute)||rec.createdAtMinute>s.world.minutes)
   throw Error('This work agreement lacks its original independent acceptance witness');
  return rec;
@@ -1266,12 +1757,19 @@ function localWorkOffersStatus(s,params={}){
 
 // Actual local cooperative work, not automatic employment or payment.
 // The worker decides independently whether to accept a practical helper.
-function assistLocalWork(s,params={}){
+function assistLocalWorkCore(s,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
     Object.keys(params).some(k=>!['npcId','offerId'].includes(k))||
     typeof params.npcId!=='string'||
     (params.offerId!==undefined&&typeof params.offerId!=='string'))
   throw Error('Work assistance names only a real present person and optionally their witnessed offer, never consent, pay, skill, DC or outcome');
+ // The GM's ordinary narrative cooperation needs no source call. If the
+ // group attempts actual work with effects, never draw a worker-consent
+ // lottery merely because a specific original job adapter has no result.
+ if(s.mechanicsVersion===2&&params.offerId===undefined)
+  throw Error('Candidate cooperative work needs the real GM-established independent work agreement, not an automatic NPC consent roll');
+ const verifiedAgreement=s.mechanicsVersion===2?
+  currentOffer(s,params.offerId,params.npcId):null;
  if(s.encounter||s.battle||
     (s.table?.combatants?.player?.status&&s.table.combatants.player.status!=='ok'))
   throw Error('Immediate danger or incapacity prevents ordinary cooperative work');
@@ -1289,11 +1787,33 @@ function assistLocalWork(s,params={}){
  if(s.table?.localWorkAssistance?.lastByDay?.[p.id]===day)
   throw Error('The same task and shift have already received a work-help attempt; a distinct real task needs its own scene');
  const need=p.birthSource.need,
-  skill=need==='habitat-care'||need==='local-provisioning'?'survival':
+  baselineSkill=need==='habitat-care'||need==='local-provisioning'?'survival':
     need==='community-relief'?'diplomacy':
-    need==='livelihood-work'?'crafting':null,
-  attribute=skill==='survival'?'wis':skill==='diplomacy'?'cha':'int';
- if(!skill)throw Error('The independently established type of local work is not supported');
+    need==='livelihood-work'?'crafting':null;
+ const gmEvent=verifiedAgreement&&s.mechanicsVersion===2?
+  s.log.find(e=>hash(e)===verifiedAgreement.eventHash):null,
+  actualIntent=gmEvent?.details,
+  selectedDutyId=s.mechanicsVersion===2?actualIntent?.actualWorkDutyId:null,
+  skill=s.mechanicsVersion===2?actualIntent?.playerSkill:baselineSkill,
+  attribute=s.mechanicsVersion===2?actualIntent?.playerAttribute:
+   baselineSkill==='survival'?'wis':baselineSkill==='diplomacy'?'cha':'int',
+  taskLabel=s.mechanicsVersion===2?actualIntent?.skillApproach:
+   need.replace(/-/g,' '),
+  timeCost=s.mechanicsVersion===2?actualIntent?.estimatedWorkMinutes:40;
+ if(s.mechanicsVersion===2){
+  const duty=p.career?.authoredDuties?.find(d=>d.id===selectedDutyId);
+  if(!gmEvent||actualIntent.origin!==GM_WORK_AGREEMENT||
+   typeof selectedDutyId!=='string'||!duty||
+   duty.status!=='available'||duty.regionId!==p.regionId||
+   typeof skill!=='string'||!Object.hasOwn(s.player.skills||{},skill)||
+   typeof attribute!=='string'||
+   !['str','dex','con','int','wis','cha'].includes(attribute)||
+   typeof taskLabel!=='string'||taskLabel.trim().length<18||
+   taskLabel.length>280||
+   !Number.isInteger(timeCost)||timeCost<1||timeCost>240||
+   s.world.minutes%DAY+timeCost>DAY)
+   throw Error('The GM-agreed work needs an actual originally authorised duty, established character skill/approach and physically plausible time; no fixed job menu substitutes');
+ }else if(!skill)throw Error('The independently established type of local work is not supported');
  const C=require('../rules/core'),Time=require('../rules/world'),
   U=require('../rules/unified'),Practice=require('../rules/earned-practice');
  const sta=C.int(s.player.stamina,'current work Stamina',0,10000),
@@ -1306,23 +1826,23 @@ function assistLocalWork(s,params={}){
  const score=C.int(s.player.attributes?.[attribute],'actual '+attribute,1,30),
   rank=C.int(s.player.skills?.[skill]?.rank,'earned '+skill+' skill',0,5);
  if(!Careers.verify(p))throw Error('Independent worker career must be genuine');
- const offer=params.offerId===undefined?null:currentOffer(s,params.offerId,p.actorId);
+ const offer=verifiedAgreement||(params.offerId===undefined?null:currentOffer(s,params.offerId,p.actorId));
  if(offer&&(offer.day!==day||offer.location!==s.world.location||
     offer.shiftHash!==shift.hash||offer.personOriginHash!==p.originHash))
   throw Error('The accepted offer is no longer supported by the same genuine present shift');
  const agrees=offer? p.fatigue<=75:
     p.fatigue<=75&&draw(p)<
     (p.personality==='independent'?.51:p.personality==='reserved'?.58:.74);
- const duration=agrees?40:5;
+ const duration=agrees?timeCost:5;
  let check=null,observed=null,practice=null,workReceiptHash=null,support=0;
  if(agrees){
   const difficulty=12+(eco.pressure>69?3:eco.quality<38?2:0)+
     (eco.water<40||eco.forage<40?2:0)+(host.stability<40?2:0);
   check=C.check(s,{modifier:Math.floor((score-10)/2)+2*rank,
-   dc:difficulty,label:'Assist '+p.name+' with real '+need.replace(/-/g,' ')+' work'});
+   dc:difficulty,label:'Assist '+p.name+' with real '+taskLabel+' work'});
   const proof={skill,degree:check.degree,success:check.success,
    rollEventHash:hash(s.log.at(-1))};
-  const result=Careers.work(w,p,day,'locally-assisted-duty',proof);
+  const result=Careers.work(w,p,day,'locally-assisted-duty',proof,null,selectedDutyId);
   support=result.assistanceBonus;
   observed=Careers.publicWitness(result);
   workReceiptHash=result.receiptHash;
@@ -1370,6 +1890,13 @@ function assistLocalWork(s,params={}){
   noUncontractedPay:true,noAutomaticRankOrContract:true,
   noControlOfIndependentWorker:true};
 }
+function assistLocalWork(s,params={}){
+ // Only the isolated candidate adopts the GM-source original transaction.
+ // Existing live v1 worker-response/professional receipts remain unchanged.
+ if(s?.mechanicsVersion===2)
+  return require('../rules/core').atomic(s,trial=>assistLocalWorkCore(trial,params));
+ return assistLocalWorkCore(s,params);
+}
 function assistanceStatus(s,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
     Object.keys(params).some(k=>k!=='npcId')||
@@ -1387,7 +1914,8 @@ function assistanceStatus(s,params={}){
   note:'Only work personally attempted is shown; signed employment, private aptitude, wages and hidden competence cannot be invented.'};
 }
 
-module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
- presence,sixday,heardStatus,meet,observeLocalWork,witnessedWorkStatus,
- proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
+module.exports={ORIGIN,GM_ORIGIN,SHIFT,originalItemGiftChance:giftChance,considerOriginalOvernightSleep,verifyOriginalNightChoice,chooseOriginalArmedBeastStrike,chooseEmergencyInterposition,considerOriginalWeaponGift,verifyOriginalWeaponGiftChoice,registerGM,authorWitnessedDuty,retireWitnessedDuty,witnessedDutyStatus,gmStatus,considerPublicInvitation,verifyPublicInvitationChoice,
+ considerWildPatientReport,verifyWildPatientReportChoice,considerWildPatientSupport,verifyWildPatientSupportChoice,patientResponseStyle,considerWildPatientAidDeparture,verifyWildPatientAidDepartureChoice,considerWildPatientAidContinuation,verifyWildPatientAidContinuationChoice,considerWildPatientFieldReply,verifyWildPatientFieldReplyChoice,considerPublicEventEntry,verifyPublicEventEntryChoice,considerPhysicalContestAction,verifyPhysicalContestChoice,considerPublicWorkReview,verifyPublicWorkReviewChoice,seed,ensure,sourceDemand,verify,siteFor,shift,
+ presence,sixday,heardStatus,meet,GM_WORK_OBSERVATION,witnessOriginalLocalWork,observeLocalWork,witnessedWorkStatus,
+ GM_WORK_AGREEMENT,witnessLocalWorkAgreement,proposeLocalWork,withdrawLocalWork,localWorkOffersStatus,
  assistLocalWork,assistanceStatus,_debug:{draw,role,make,live,name,hash}};

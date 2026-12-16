@@ -62,7 +62,8 @@ function status(s,p={}){
   knownResult:'One standard healing balm only after an honest successful Crafting check'};
 }
 function craft(s,p={}){
- only(p);
+ if(s.mechanicsVersion!==2||p.gmContext===undefined)only(p);
+ else if(!p||Object.keys(p).some(k=>k!=='gmContext')||p.gmContext?.version!==2)throw Error('Only original candidate contextual crafting assessment is supported');
  const loc=scene(s),day=Math.floor(s.world.minutes/DAY);
  if(!Production.verify(s))throw Error('Prior genuine production work history needs reconciliation before crafting');
  const previousAttempts=craftCount(s,day);
@@ -86,7 +87,7 @@ function craft(s,p={}){
   'A clean Lumenfall laboratory bench and the known reed-and-rations poultice recipe are prepared.':
   'A clean Morrowfen Crossing infirmary work surface is prepared for the known reed-and-rations poultice.';
  const work=Work.plan(s,{inputs:{marsh_reed:2,clean_rations:1},
-  stamina:STAMINA,minimumRemaining:2,minutes:MINUTES,dc:DC,
+  stamina:STAMINA,minimumRemaining:2,minutes:MINUTES,dc:DC,...(p.gmContext!==undefined?{gmContext:p.gmContext}:{}),
   modifier:Math.floor((int-10)/2)+2*rank,
   label:academy?'Field poultice preparation at Lumenfall teaching laboratory':
    'Field poultice preparation at Morrowfen Crossing infirmary',

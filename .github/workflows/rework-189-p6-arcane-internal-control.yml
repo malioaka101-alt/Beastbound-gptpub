@@ -1,0 +1,90 @@
+name: Beastbound Candidate P6 Arcane Internal Control
+# Exact native and independent Arcane assessment, updated shared owner loader and reporting.
+# No long trajectory duplication or campaign writes.
+on:
+  push:
+    branches:
+      - implementation/189-capability-rework
+    paths:
+      - .github/workflows/rework-189-p6-arcane-internal-control.yml
+      - tests/rework-189-p2-early-arcane.test.js
+      - rules/power-overview.js
+      - rules/arcane-structural-control.js
+      - rules/arcane-early-capability.js
+      - rules/arcane-dynamic-architecture.js
+      - rules/arcane-higher-circles.js
+      - rules/independent-later-physical-projection.js
+      - rules/independent-arcane-structural-control.js
+      - world/independent-arcane-night-mana.js
+      - rules/independent-original-higher-architectures.js
+      - rules/technique-architecture.js
+      - rules/authored-technique-mastery.js
+      - rules/first-stage-senses.js
+      - rules/personal-aspect.js
+      - rules/cultivation-methods.js
+      - tests/rework-189-p6-cultivation-methods.test.js
+      - tests/rework-189-p6-independent-higher-architectures.test.js
+      - tests/rework-189-p6-independent-later-reserve.test.js
+      - rules/independent-retained-early-soul-perception.js
+      - rules/independent-original-soul-thread-two.js
+      - rules/independent-original-soul-lattice-three.js
+      - world/independent-soul-night-reserve.js
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  internal-control:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact revision and original independent reserve, control and higher architecture
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --check rules/independent-arcane-structural-control.js
+          node --check rules/independent-original-higher-architectures.js
+          node --check rules/independent-arcane-structural-control.js
+          node --check world/independent-original-power-days.js
+          node --check world/arcane-field-research-sites.js
+          node --check world/arcane-personal-clinical-research.js
+          node --check world/arcane-astral-research-references.js
+          node --check world/arcane-law-research-references.js
+          node --check world/arcane-network-research-references.js
+          node --check rules/independent-arcane-field-opportunities.js
+          node --check rules/independent-arcane-tissue-opportunities.js
+          node --check rules/independent-arcane-astral-opportunities.js
+          node --check rules/independent-arcane-law-opportunities.js
+          node --check rules/independent-arcane-network-opportunities.js
+          node --check rules/independent-arcane-tissue-source.js
+          node --test tests/rework-189-p6-independent-later-reserve.test.js tests/rework-189-p6-independent-higher-architectures.test.js
+
+
+  native-player:
+    if: github.ref == 'refs/heads/implementation/189-capability-rework'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original native Arcane Core through Ninth Circle and three bridges
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node tests/rework-189-p6-cultivation-methods.test.js
+          node tests/rework-189-p2-capability-response.test.js
+          node tests/rework-189-p2-early-arcane.test.js

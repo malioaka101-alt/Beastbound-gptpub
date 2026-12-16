@@ -34,6 +34,8 @@ function original(s,phase){
   throw Error('This Soul application requires an earned safe original self-architecture and a conscious present practitioner');
  return s.player.soul;
 }
+const Proof=require('./player-scoped-application-proof');
+function pulseIdentity(rec){return {mapSeal:rec.seal,identityBoundary:rec.source.identityBoundary};}
 function sourceVerified(s){
  const t=s.table?.soulArchitecture?.ethicalApplications;
  if(!t)return true;
@@ -58,13 +60,12 @@ function sourceVerified(s){
  }
  for(const row of t.healing){
   const a=row?.source;
-  if(!checkRoll(row,'healing')||
+  if(!checkRoll(row,'healing')||!require('./functional-technique-composition').verify(s,'soul_stabilize',a,a.minute)||
    a.witness.details?.origin!==HEAL||
    a.witness.details?.injuryBefore!==a.before||
    !integer(a.before,1,99)||!integer(a.after,1,100)||
    a.reserveSpent!==2||
-   a.after!==(a.check.success?Math.min(100,a.before+2):
-    a.check.degree==='severe failure'?Math.max(1,a.before-1):a.before)||
+   a.after!==stabilized(a.before,a.check,require('./congenital-phenotype').playerProfile(s))||
    !phrase(a.witness.details?.observedInjury,24,900)||
    !phrase(a.witness.details?.treatmentLimit,24,900))
    return false;
@@ -96,9 +97,10 @@ function sourceVerified(s){
    row.active!==(row.formed&&revocations.length===0))
    return false;
  }
+ const history=[];let lastEnd=0;
  for(const row of t.pulses){
-  const a=row?.source,d=s.table?.soulArchitecture?.higher?.records?.[6]?.source;
-  if(!checkRoll(row,'pulse')||
+  const a=row?.source,rec=s.table?.soulArchitecture?.higher?.records?.[6],d=rec?.source;
+  if(!checkRoll(row,'pulse')||!require('./functional-technique-composition').verify(s,'soul_pulse',a,a.minute)||
    a.witness.details?.origin!==FIELD||
    !d||a.sourceDomainHash!==hash(d)||
    !integer(a.radius,1,d.measuredRangeMetres)||
@@ -107,8 +109,19 @@ function sourceVerified(s){
    !phrase(a.witness.details?.personalBoundary,24,900)||
    a.sustained!==a.check.success||
    a.sustainedUntil!==(a.sustained?a.minute+a.minutes:null)||
-   a.reserveSpent!==3+Math.ceil(a.radius/3))
+   a.reserveSpent!==applicationSpec('pulse',a.minutes,a.radius,10,0,require('./congenital-phenotype').playerProfile(s)).reserve)
    return false;
+  if(a.masteryProtocol!==undefined){
+   if(s.mechanicsVersion!==2||!rec.transition||a.formationSeal!==rec.transition.seal||
+    a.minute<Math.max(lastEnd,rec.transition.source.minute+rec.transition.source.minutes)||a.minute+a.minutes>s.world.minutes||
+    a.accepted!==true||a.actualMinutes!==a.minutes||a.plannedMinutes!==a.minutes||a.site!==a.witness.details.location||
+    !Proof.eq(a.identityScope,pulseIdentity(rec))||!Proof.int(a.stabilityBefore,1,100)||a.stabilityAfter!==a.stabilityBefore||
+    !Proof.int(a.sourceWis,1,30)||!Proof.int(a.sourceRank,0,100)||!Proof.matches(history,a,'soul'))return false;
+   const spec=applicationSpec('pulse',a.minutes,a.radius,a.sourceWis,a.sourceRank,require('./congenital-phenotype').playerProfile(s));
+   if(a.staminaSpent!==spec.stamina||!Proof.replay(a,spec.modifier,Proof.dc(spec.dc,a)))return false;
+   history.push(row);
+  }else if(a.masteryControl!==undefined||a.adaptationResolution!==undefined)return false;
+  lastEnd=Math.max(lastEnd,a.minute+a.minutes);
  }
  return true;
 }
@@ -120,16 +133,16 @@ function ensure(s){
 }
 // Original resource, check and stability arithmetic shared with actual independent
 // practitioners. Individual source evidence and consent remain actor-owned.
-function applicationSpec(kind,minutes,radius,wis,rank){
+function applicationSpec(kind,minutes,radius,wis,rank,phenotype=null){
  const modifier=Math.floor((wis-10)/2)+2*rank;
  if(kind==='healing')return {reserve:2,stamina:1+Math.ceil(minutes/120),dc:16,modifier};
  if(kind==='imprint')return {reserve:2,stamina:2,dc:18,modifier};
- if(kind==='pulse')return {reserve:3+Math.ceil(radius/3),stamina:1+Math.ceil(minutes/20),dc:16+Math.ceil(radius/5),modifier};
+ if(kind==='pulse')return {reserve:3+Math.ceil(radius/3)+require('./congenital-phenotype').soulOutputCost(phenotype,radius),stamina:1+Math.ceil(minutes/20),dc:16+Math.ceil(radius/5),modifier};
  if(kind==='revoke')return {reserve:0,stamina:0,dc:null,modifier};
  throw Error('Unknown original Soul application');
 }
-const stabilized=(before,check)=>check.success?Math.min(100,before+2):
- check.degree==='severe failure'?Math.max(1,before-1):before;
+const stabilized=(before,check,phenotype=null)=>require('./congenital-phenotype').selfStability(phenotype,before,check)??
+ (check.success?Math.min(100,before+2):check.degree==='severe failure'?Math.max(1,before-1):before);
 function stabilize(s,p={}){
  if(!only(p,['witnessIndex','minutes'])||!integer(p.minutes??60,15,480))
   throw Error('Personal spiritual rehabilitation needs a real witnessed injury and treatment time');
@@ -150,22 +163,22 @@ function stabilize(s,p={}){
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('Real Soul Reserve and Stamina are needed for rehabilitation');
- const before=s.world.minutes,prior=soul.stability;
+ const before=s.world.minutes,prior=soul.stability,functional=require('./functional-technique-composition').match(s,'soul_stabilize',{witness,minutes,before:prior},before);
  soul.reserve-=reserveSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:sp.modifier,
   dc:sp.dc,label:'Clinically witnessed personal Soul resonance stabilisation'});
  const checkEvent=structuredClone(s.log.at(-1));
- soul.stability=stabilized(prior,check);
+ soul.stability=stabilized(prior,check,require('./congenital-phenotype').playerProfile(s));
  const source={origin:ORIGIN,kind:'healing',minute:before,minutes,
   reserveSpent,staminaSpent,witness,witnessHash:hash(witness),
   roll:check.roll,check:structuredClone(check),checkEvent,
-  checkEventHash:hash(checkEvent),before:prior,after:soul.stability};
+  checkEventHash:hash(checkEvent),before:prior,after:soul.stability,...(functional?{personalFunctionalComposition:functional}:{})};
  ensure(s).healing.push({origin:ORIGIN,source,seal:hash(source)});
  E.advance(s,minutes);W.finalizeTime(s,before);U.sync(s,{source:'legacy'});
  if(!sourceVerified(s))throw Error('Soul therapy cannot be reconciled to the real injury and original check');
  return {attempted:true,check,stabilityBefore:prior,stabilityAfter:soul.stability,
-  reserveSpent,staminaSpent,minutes,
+  reserveSpent,staminaSpent,minutes,...(functional?{personalFunctionalComposition:functional}:{}),
   noResurrectionMemoryEditingOrOtherSoulChange:true};
 }
 function imprint(s,p={}){
@@ -246,12 +259,17 @@ function pulse(s,p={}){
  const root=s.table.soulArchitecture.ethicalApplications;
  if(root?.pulses?.some(x=>x.source.witnessHash===hash(witness)))
   throw Error('The same original bounded Soul Domain check cannot be repeated');
- const minutes=p.minutes??10,sp=applicationSpec('pulse',minutes,p.radius,s.player.attributes?.wis??10,s.player.skills?.cultivation?.rank||0),
+ const minutes=p.minutes??10,sourceWis=s.player.attributes?.wis??10,sourceRank=s.player.skills?.cultivation?.rank||0,sp=applicationSpec('pulse',minutes,p.radius,sourceWis,sourceRank,require('./congenital-phenotype').playerProfile(s)),
   reserveSpent=sp.reserve,staminaSpent=sp.stamina;
+ const candidate=s.mechanicsVersion===2,rec=s.table.soulArchitecture.higher.records[6],start=s.world.minutes;
+ const proof=candidate?{accepted:true,actualMinutes:minutes,plannedMinutes:minutes,formationSeal:rec.transition.seal,identityScope:pulseIdentity(rec),site:s.world.location,sourceWis,sourceRank,stabilityBefore:soul.stability,rngBefore:s.rngState}:null;
+ const resolution=candidate?Proof.resolution(Proof.prefix(root?.pulses||[],start),{...proof,kind:'pulse',minute:start,radius:p.radius,witness},'soul'):null;
+ if(candidate&&!resolution)throw Error('Actual earlier stabilised Soul Domain and changed bounded resistance required');
+ if(candidate)sp.dc=Proof.dc(sp.dc,resolution);
  if(!integer(soul.reserve,reserveSpent,100000)||
   !integer(s.player.stamina,staminaSpent,100000))
   throw Error('Actual Soul Reserve and Stamina cannot sustain the witnessed spiritual field');
- const before=s.world.minutes;
+ const before=s.world.minutes,functional=require('./functional-technique-composition').match(s,'soul_pulse',{witness,minutes,radius:p.radius},before);
  soul.reserve-=reserveSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:sp.modifier,dc:sp.dc,
@@ -261,12 +279,12 @@ function pulse(s,p={}){
   radius:p.radius,sourceDomainHash:hash(sourceDomain),reserveSpent,
   staminaSpent,witness,witnessHash:hash(witness),check:structuredClone(check),
   checkEvent,checkEventHash:hash(checkEvent),roll:check.roll,
-  sustained:check.success,sustainedUntil:check.success?before+minutes:null};
+  sustained:check.success,sustainedUntil:check.success?before+minutes:null,...(functional?{personalFunctionalComposition:functional}:{}),...(candidate?{...proof,...resolution,stabilityAfter:soul.stability,rngAfter:s.rngState}:{})};
  ensure(s).pulses.push({origin:ORIGIN,source,seal:hash(source)});
  E.advance(s,minutes);W.finalizeTime(s,before);U.sync(s,{source:'legacy'});
  if(!sourceVerified(s))throw Error('Soul Domain pulse has no verified physical or environmental support');
  return {attempted:true,sustained:check.success,collapsed:!check.success,
-  check,radiusMetres:p.radius,minutes,reserveSpent,staminaSpent,
+  check,radiusMetres:p.radius,minutes,reserveSpent,staminaSpent,...(functional?{personalFunctionalComposition:functional}:{}),
   noAutomaticMindReadingNpcControlOrTerritoryClaim:true};
 }
 function status(s){
@@ -282,7 +300,8 @@ function status(s){
    revocableBySelf:true})),
   priorSelfHealingAttempts:root?.healing?.length||0,
   priorBoundedDomainAttempts:root?.pulses?.length||0,
+  ...(s.mechanicsVersion===2?{scopedMastery:Proof.M.soulProfiles(Proof.prefix(root?.pulses||[],s.world.minutes),s.world.minutes)}:{}),
   noOtherPersonsMemoryOrSoulAccess:true};
 }
 module.exports={ORIGIN,HEAL,MEMORY,FIELD,REVOKE,
- stabilize,imprint,revoke,pulse,status,verify:sourceVerified,applicationSpec,stabilized};
+ stabilize,imprint,revoke,pulse:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>pulse(t,p)):pulse(s,p),status,verify:sourceVerified,applicationSpec,stabilized};

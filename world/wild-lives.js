@@ -16,6 +16,122 @@ function noParams(p){
  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length)
   throw Error('Wild-beast behaviour is independently determined; no caller-selected creature, mood, chance, movement, reward or event is accepted');
 }
+// The original player search, not a guessed patient location or a second
+// creature RNG, is the immutable local sighting source. Preserve the
+// encounter event beyond rotating short story logs while this ONE
+// individual remains actually observed here. No new global registry.
+function verifiedImmobilePatientEncounter(s,b,encounter,loc){
+ const life=b?.individualLife,seal=encounter?.patientWitnessSeal,
+  record=life?.returnEncounters?.find(x=>x.patientOnly===true&&
+   x.encounterHash===seal),ev=record?.originalEncounterEvent,
+  check=life?.searchAttempts?.find(x=>x.patientOnly===true&&
+   x.worldMinute===record?.worldMinute&&
+   x.searchWitnessHash===record?.searchWitnessHash&&
+   x.checkRollHash===record?.checkRollHash);
+ if(s?.mechanicsVersion!==2||!b||!loc||
+  !E.SPECIES[b.species]||E.SPECIES[b.species].intelligence==='sapient'||
+  (Number.isInteger(b.sapience)&&b.sapience>=3)||
+  !record||!ev||!check||
+  record.origin!=='genuine-reencounter'||record.beastId!==b.id||
+  record.location!==s.world.location||
+  record.originalSourceHash!==life.sourceHash||
+  record.worldMinute>s.world.minutes||
+  record.encounterHash!==hash(ev)||
+  check.beastId!==b.id||check.site!==record.location||check.found!==true||
+  encounter.beastId!==b.id||encounter.threat!==false||
+  encounter.distanceMetres!==undefined||
+  ev.type!=='encounter'||ev.details?.origin!==SOURCE||
+  ev.details.beastId!==b.id||ev.details.species!==b.species||
+  ev.details.location!==record.location||
+  ev.details.patientOnly!==true||
+  ev.details.originalSearchWitnessHash!==record.searchWitnessHash||
+  ev.details.originalPlayerCheckHash!==record.checkRollHash||
+  ev.details.noMedicalAidOrConsentEstablished!==true||
+  ev.text!=='You find a wild '+E.SPECIES[b.species].name+
+   ' near '+loc.name+'. It appears '+ev.details.mood+
+   '. It has not agreed to approach or partner with you.')
+  throw Error('Immobile wild patient lacks the original successful local search receipt');
+ return ev;
+}
+
+// Candidate v2: the first sighting is a witness of identity and INITIAL
+// separation, not an immutable command that a free animal never moves.
+// The SAME original animal's own watch RNG owns any later measured change.
+// A sealed replay chain refuses invented/selected positions or missing
+// witnessed routine events. V1 remains governed by its unmodified distance.
+const RANGE='original-independent-wild-range-reposition-v2';
+function nextWildRng(before){
+ if(!Number.isInteger(before)||before<1||before>0xffffffff)return null;
+ let x=before>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;
+ return (x>>>0)||0x91e10da5;
+}
+function replayWatchAction(q){
+ if(!q||!Number.isInteger(q.rngBefore)||q.rngBefore<1||
+  q.rngAfter!==nextWildRng(q.rngBefore)||
+  !['independent','curious','reserved','affiliative'].includes(q.disposition)||
+  ['stressed','hungry','tired','forageAvailable'].some(k=>typeof q[k]!=='boolean'))
+  return false;
+ const pick=q.rngAfter/4294967296;
+ let action;
+ if(q.stressed&&pick<.50)action='withdraw';
+ else if(q.hungry&&q.forageAvailable&&pick<.92)action='forage';
+ else if(q.tired&&pick<.85)action='rest';
+ else if(pick<(.13+(q.disposition==='independent'?.12:0)))action='withdraw';
+ else if(q.forageAvailable&&pick<.48)action='forage';
+ else if(pick<.72)action='rest';
+ else if(pick<.87)action='reposition';
+ else action='survey';
+ return action==='reposition';
+}
+function replayMeasuredWildRange(s,b,ev,encounter){
+ const rows=encounter?.originalRangeRepositions;
+ if(!Array.isArray(rows)||!rows.length||rows.length>18||
+  s.mechanicsVersion!==2)return false;
+ const life=b?.individualLife,observed=life?.witnessed;
+ if(!life||!Array.isArray(observed)||
+  life.sourceHash!==hash(life.source))return false;
+ let distance=ev.details.distanceMetres,prior=null,at=-1;
+ for(const row of rows){
+  const q=row?.source,priorSeal=prior?.seal||null,
+   matches=x=>x?.type==='witnessed-wildlife-routine'&&
+    x.beastId===b.id&&x.originalEncounterHash===life.source.witnessHash&&
+    x.worldMinute===q?.worldMinute&&x.action==='reposition'&&
+    x.rangeRepositionSeal===row?.seal&&
+    x.distanceBeforeMetres===q?.distanceBeforeMetres&&
+    x.distanceAfterMetres===q?.distanceAfterMetres,
+   archived=row?.originalObservation,
+   living=observed.find(matches),
+   matching=living||archived;
+  if(!matches(archived)||living&&hash(living)!==hash(archived))
+   return false;
+  if(!q||row.seal!==hash(q)||q.origin!==RANGE||
+   q.beastId!==b.id||q.species!==b.species||
+   q.location!==s.world.location||
+   q.originalEncounterHash!==hash(ev)||
+   q.individualLifeSourceHash!==life.sourceHash||
+   q.previousRangeSeal!==priorSeal||
+   !Number.isInteger(q.worldMinute)||q.worldMinute<=at||
+   q.worldMinute>s.world.minutes||
+   !Number.isInteger(q.distanceBeforeMetres)||
+   q.distanceBeforeMetres!==distance||
+   !Number.isInteger(q.distanceAfterMetres)||
+   q.distanceAfterMetres!==Math.min(24,distance+3)||
+   q.noCompelledAnimalMotion!==true||
+   q.noHumanOrPlayerRollOrProximityAward!==true||
+   !replayWatchAction(q)||!matching)
+   return false;
+  const matchingEvent=(s.log||[]).filter(e=>
+   e.type==='beast'&&e.details?.origin==='witnessed-wildlife-routine'&&
+   e.details.beastId===b.id&&e.details.action==='reposition'&&
+   e.details.rangeRepositionSeal===row.seal&&
+   e.details.observedAtMinute===q.worldMinute);
+  if(matchingEvent.length&&matchingEvent.some(e=>
+   e.details.evidenceHash!==hash(matching)))return false;
+  distance=q.distanceAfterMetres;prior=row;at=q.worldMinute;
+ }
+ return encounter.distanceMetres===distance;
+}
+
 function originalEncounter(s,{safetyAction=false}={}){
  const encounter=s.encounter,b=s.beasts?.[encounter?.beastId],
   loc=E.LOCATIONS[s.world?.location];
@@ -40,14 +156,19 @@ function originalEncounter(s,{safetyAction=false}={}){
   x.text==='You find a wild '+E.SPECIES[b.species].name+
    ' near '+loc.name+'. It appears '+x.details.mood+
    '. It has not agreed to approach or partner with you.');
- const ev=matches.at(-1);
+ const ev=encounter.patientOnly===true?
+  verifiedImmobilePatientEncounter(s,b,encounter,loc):matches.at(-1);
  if(!ev)throw Error('Only an original engine-witnessed wildlife meeting can establish this individual');
  const distance=ev.details.distanceMetres;
- if(distance!==undefined&&(!Number.isInteger(distance)||distance<2||distance>17||
-   encounter.distanceMetres!==distance))
-  throw Error('An actual independently generated distance must match the original encounter');
+ if(distance!==undefined&&(!Number.isInteger(distance)||distance<2||distance>17))
+  throw Error('An actual independently generated initial distance must be genuine');
  if(ev.details.distanceMetres===undefined&&encounter.distanceMetres!==undefined)
   throw Error('The animal has no verified original distance measurement');
+ const changed=encounter.distanceMetres!==distance,
+  hasMovement=encounter.originalRangeRepositions!==undefined;
+ if((changed||hasMovement)&&
+  !replayMeasuredWildRange(s,b,ev,encounter))
+  throw Error('The animal current distance requires its own replayable witnessed reposition chronology');
  if(!b.needs||!Number.isFinite(b.needs.hunger)||
   !Number.isFinite(b.needs.fatigue)||
   b.needs.hunger<0||b.needs.hunger>100||
@@ -101,12 +222,19 @@ function ensure(s,b,ev){
    !Array.isArray(life.history)||!Array.isArray(life.witnessed)||
    !Number.isInteger(life.lastWatchMinute))
    throw Error('Unverified individual animal life ledger');
+  if(src.potentialVersion===2){
+   if(!require('./beast-grouped-potential').verify(s,b))
+    throw Error('Original grouped native potential failed verification');
+  }else if(src.potentialVersion!==undefined||b.groupedPotential!==undefined)
+   throw Error('Unsupported or unsourced grouped native potential');
   return life;
  }
  if(!ev)throw Error('An individual life requires an original encounter');
  const src={origin:SOURCE,beastId:b.id,species:b.species,
   firstSeenAt:s.world.location,witnessHash:hash(ev),
-  initialDay:Math.floor(s.world.minutes/DAY)};
+  initialDay:Math.floor(s.world.minutes/DAY),
+  ...(s.mechanicsVersion===2&&s.table?.realm?.mechanicsVersion===2&&
+   require('./beast-grouped-potential').supported(b.species)?{potentialVersion:2}:{})};
  const digest=Crypto.createHash('sha256').update(
   String(s.seed)+'|'+b.id+'|'+src.witnessHash+'|independent-wildlife-v1').digest();
  const seed=digest.readUInt32BE(0)||0x91e10da5;
@@ -114,7 +242,14 @@ function ensure(s,b,ev){
   source:src,sourceHash:hash(src),rngState:seed,
   lastTickDay:Math.floor(s.world.minutes/DAY),lastWatchMinute:-INTERVAL,
   history:[],witnessed:[]};
- b.individualLife=life;return life;
+ if(src.potentialVersion===2){
+  // This is the first individual identity witness, not a second potential roll
+  // at each sighting. Candidate calculation never replaces any v1 fields.
+  const draft={...b,individualLife:life};
+  const grouped=require('./beast-grouped-potential').founder(s,draft);
+  b.individualLife=life;b.groupedPotential=grouped;
+ }else b.individualLife=life;
+ return life;
 }
 function draw(life){
  let x=life.rngState>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;
@@ -137,12 +272,22 @@ function watch(s,p={}){
   return require('./gm-wild-individuals').watch(s,p);
  noParams(p);
  const {b,ev,encounter}=originalEncounter(s);
+ const injury=require('../rules/tactical-wildlife-condition').read(s,b);
+ if(injury&&!injury.canPerformGenericHealthyRoutine)
+  throw Error('Original canonical wild animal injury requires actual individual patient activity, not generic healthy foraging');
  const w=require('./simulation').ensure(s),eco=biome(w,s.world.location);
  const past=b.individualLife;
  // Refuse a repeated equivalent watch BEFORE seeding, rolling or advancing.
  if(past&&s.world.minutes-past.lastWatchMinute<INTERVAL)
   throw Error('The animal needs a real interval before another distinct behaviour observation');
+ // Preserve source honesty if a single long-running local encounter has
+ // exhausted the bounded original range witness archive. Block BEFORE
+ // any fresh animal draw or side effects rather than mutate and throw.
+ if(s.mechanicsVersion===2&&
+  encounter.originalRangeRepositions?.length>=18)
+  throw Error('A further range observation requires a fresh original local encounter witness; never reuse an expired movement archive');
  const profile=Agency.profile(s,b),life=ensure(s,b,ev);
+ const animalRngBefore=life.rngState;
  const pick=draw(life),stressed=eco.pressure>73||eco.quality<30,
   hungry=b.needs.hunger>=50,tired=b.needs.fatigue>=50,
   forageAvailable=eco.forage>=30&&eco.water>=25;
@@ -172,14 +317,46 @@ function watch(s,p={}){
   b.needs.fatigue=clamp(b.needs.fatigue-12);
  }else if(action==='reposition'){
   const before=encounter.distanceMetres;
-  if(Number.isInteger(before))encounter.distanceMetres=Math.min(24,before+3);
+  if(Number.isInteger(before)){
+   // In the current candidate only, preserve the animal's *actual*
+   // independently drawn range action and original encounter provenance.
+   // A wider missing-distance original animal remains at unknown range.
+   if(s.mechanicsVersion===2){
+    const existing=encounter.originalRangeRepositions||[],
+     prior=existing.at(-1),distanceAfterMetres=Math.min(24,before+3),
+     source={origin:RANGE,beastId:b.id,species:b.species,
+      location:at,originalEncounterHash:hash(ev),
+      individualLifeSourceHash:life.sourceHash,
+      worldMinute:old,distanceBeforeMetres:before,
+      distanceAfterMetres,previousRangeSeal:prior?.seal||null,
+      rngBefore:animalRngBefore,rngAfter:life.rngState,
+      disposition:profile.disposition,
+      stressed,hungry,tired,forageAvailable,
+      noCompelledAnimalMotion:true,
+      noHumanOrPlayerRollOrProximityAward:true},
+     entry={source,seal:hash(source)};
+    if(!replayWatchAction(source)||existing.length>=18)
+     throw Error('The real animal range cannot outlive its original witnessed movement provenance');
+    encounter.originalRangeRepositions=[...existing,entry];
+   }
+   encounter.distanceMetres=Math.min(24,before+3);
+  }
   description='The animal deliberately shifts farther away and keeps its own space.';
  }else description='The animal pauses to survey its surroundings, without offering contact.';
  life.lastWatchMinute=old;
+ const range=action==='reposition'&&s.mechanicsVersion===2?
+  encounter.originalRangeRepositions?.at(-1):null;
  const observed={type:'witnessed-wildlife-routine',day:Math.floor(old/DAY),
   worldMinute:old,location:at,action,description,beastId:b.id,
   originalEncounterHash:life.source.witnessHash,
+  ...(range?{rangeRepositionSeal:range.seal,
+   distanceBeforeMetres:range.source.distanceBeforeMetres,
+   distanceAfterMetres:range.source.distanceAfterMetres}:{}),
   noAssumedAffection:true,noBondAward:true};
+ // Preserve an exact private observation alongside the sealed range
+ // choice so the actual first movement remains replayable if the original
+ // individual's ordinary 18-item recent-witness window later rotates.
+ if(range)range.originalObservation=structuredClone(observed);
  life.witnessed.push(observed);if(life.witnessed.length>18)life.witnessed.shift();
  memory(life,{type:'observed',day:observed.day,location:at,
   action,observed:true,sourceHash:hash(observed)});
@@ -188,7 +365,10 @@ function watch(s,p={}){
    before:hungerBefore,after:b.needs.hunger});
  C.event(s,'beast',description,{origin:'witnessed-wildlife-routine',
   beastId:b.id,action,observedAtMinute:old,encounterHash:life.source.witnessHash,
-  evidenceHash:hash(observed),left:action==='withdraw'});
+  evidenceHash:hash(observed),left:action==='withdraw',
+  ...(range?{rangeRepositionSeal:range.seal,
+   distanceBeforeMetres:range.source.distanceBeforeMetres,
+   distanceAfterMetres:range.source.distanceAfterMetres}: {})});
  E.advance(s,WATCH_MINUTES);
  const W=require('../rules/world'),U=require('../rules/unified');
  W.finalizeTime(s,old);U.sync(s,{source:'legacy'});
@@ -203,6 +383,14 @@ function watch(s,p={}){
 // already source-supported diet mapping; an offer is never a tame action.
 const OFFER_MINUTES=8;
 function offerFood(s,p={}){
+ // One natural GM/player intention: offer food. The original individual's
+ // condition determines which original sourced welfare law is applicable.
+ // A separately named 'feed wounded fox' player operation is unnecessary.
+ if(s?.mechanicsVersion===2&&s.encounter?.beastId&&
+  s.beasts?.[s.encounter.beastId]&&
+  require('../rules/tactical-wildlife-condition').read(
+   s,s.beasts[s.encounter.beastId])?.actualWoundsPresent)
+  return offerWoundedWildFood(s,p);
  if(!p||typeof p!=='object'||Array.isArray(p)||
     Object.keys(p).length!==1||typeof p.item!=='string')
   throw Error('Wild feeding accepts exactly one genuinely owned food item, not chosen behaviour, trust, skill, species or quantity');
@@ -221,7 +409,10 @@ function offerFood(s,p={}){
   throw Error('An incapacitated person cannot offer food to a wild animal');
  if((b.injuries||[]).length||
     (Array.isArray(b.conditions)&&b.conditions.length)||
-    b.condition<50)
+    b.condition<50||
+    require('../rules/tactical-wildlife-condition').read(s,b)?.actualWoundsPresent||
+    require('../rules/tactical-wildlife-condition').read(s,b)?.terminal||
+    require('../rules/tactical-wildlife-condition').read(s,b)?.immobile)
   throw Error('An injured or unwell wild animal needs separate veterinary judgement, not generic hand-feeding');
  const w=require('./simulation').ensure(s),eco=biome(w,s.world.location);
  const profile=Agency.profile(s,b),originalHash=hash(ev);
@@ -293,13 +484,147 @@ function offerFood(s,p={}){
   hiddenNeedsNotDisplayed:true};
 }
 
+// Candidate v2: a lightly wounded but actually mobile individual
+// may independently take safe original food without accepting touching,
+// restraint, partnership or an unsupported veterinary procedure.
+// Distressed, serious, critical and immobile patients still need their
+// own specialist care and safe actual site evidence.
+const WOUNDED_FOOD='source-owned-mobile-wounded-wild-food-v2';
+function offerWoundedWildFood(s,p={}){
+ if(!p||typeof p!=='object'||Array.isArray(p)||
+  Object.keys(p).length!==1||typeof p.item!=='string')
+  throw Error('One original carried species-compatible food item is required, not a chosen animal response');
+ if(s.mechanicsVersion!==2)
+  throw Error('Wounded-wildlife feeding is an isolated v2 original adaptation');
+ const {b,ev,encounter}=originalEncounter(s),
+  Body=require('../rules/tactical-wildlife-condition'),
+  condition=Body.read(s,b),c=s.table?.combatants?.['beast:'+b.id];
+ if(!condition||!condition.actualWoundsPresent||
+  !condition.canOriginalLivingEncounter||condition.immobile||
+  condition.terminal||c.status!=='ok'||
+  c.stamina<1||c.wounds[1]>0||c.wounds[2]>0||
+  !c.wounds[0]||
+  (b.injuries||[]).length||(b.conditions||[]).length||
+  b.condition<50||
+  encounter.threat===true||
+  /terrified|panicked|hostile|fleeing|desperate/i.test(String(b.mood||'')))
+  throw Error('Only a source-wounded, independently mobile, safely observed Light-wound animal can choose this non-contact food');
+ const a=require('../rules/combat-provenance').assessed(s,b.id,{allowUsed:true});
+ if(a.a.used!==true||a.stats.sapience>2)
+  throw Error('An original nonsapient individually assessed wild patient is required');
+ if(encounter.woundedFoodOffer!==undefined){
+  const old=encounter.woundedFoodOffer;
+  if(old?.origin!==WOUNDED_FOOD||old.beastId!==b.id||
+   old.encounterHash!==hash(ev)||old.seal!==hash(old.source))
+   throw Error('Original wounded food choice cannot be overwritten or rerolled');
+  return {offered:false,repeated:true,beastId:b.id,
+   originalResponse:old.source.response,foodConsumed:0,elapsedMinutes:0,
+   noExtraAnimalChoice:true,noTreatmentOrConsent:true};
+ }
+ const item=p.item,diet=E.SPECIES[b.species]?.diet,
+  allowed=require('../rules/bond-care').FEED_BY_DIET;
+ if(!Array.isArray(allowed[diet])||!allowed[diet].includes(item)||
+  !Object.hasOwn(E.RESOURCES,item))
+  throw Error('Only the existing verified species diet permits noncontact food');
+ const inventory=require('../rules/unified'),count=C.int(
+  s.player.inventory?.[item]??0,'actual carried suitable food',0,100000);
+ if(count<1)throw Error('An actual carried food portion is required');
+ const plan=inventory.planItems(s,{[item]:-1}),
+  world=require('./simulation').ensure(s),eco=biome(world,s.world.location),
+  life=ensure(s,b,ev),disposition=Agency.profile(s,b).disposition,
+  hunger=C.int(b.needs.hunger,'original wild hunger',0,100),
+  fatigue=C.int(b.needs.fatigue,'original wild fatigue',0,100),
+  starting=s.world.minutes,seed=s.rngState,
+  choice=draw(life);
+ // Light injury makes self-protection more important; hunger, real
+ // individual temperament and local ecological pressure remain causal.
+ const base=hunger>=55?.54:hunger>=25?.34:.16,
+  nature=disposition==='affiliative'?.12:
+   disposition==='curious'?.07:
+   disposition==='reserved'?-.12:-.18,
+  chance=clamp(base+nature-(eco.pressure>74?.13:0)-
+   (fatigue>65?.11:0),.02,.70);
+ const response=choice<chance?'eaten':choice>.92?'departed':'ignored',
+  before=b.needs.hunger;
+ if(response==='eaten'){
+  inventory.applyItems(s,plan);
+  b.needs.hunger=clamp(before-12);
+ }
+ Agency.remember(s,b);
+ const originalWounds=[...c.wounds],source={origin:WOUNDED_FOOD,beastId:b.id,item,
+  encounterHash:hash(ev),originalWoundBodyHash:hash({
+   wounds:c.wounds,status:c.status,stamina:c.stamina}),
+  worldMinute:starting,individualLifeSourceHash:life.sourceHash,
+  independentResponse:response,response,
+  consumed:response==='eaten'?1:0,
+  animalHungerBefore:before,animalHungerAfter:b.needs.hunger,
+  noWoundTreatmentOrContact:true,noBondOrAutomaticTrust:true};
+ const rec={origin:WOUNDED_FOOD,beastId:b.id,encounterHash:source.encounterHash,
+  source,seal:hash(source)};
+ life.witnessed.push({origin:WOUNDED_FOOD,beastId:b.id,
+  worldMinute:starting,day:Math.floor(starting/DAY),
+  location:s.world.location,response,
+  description:response==='eaten'?
+   'The animal independently ate safe food without agreeing to contact.':
+   response==='departed'?
+    'The animal freely moved away from the offering.':
+    'The animal did not take the offered food.',
+  sourceHash:rec.seal,observed:true});
+ if(life.witnessed.length>18)life.witnessed.shift();
+ memory(life,{type:'personally-witnessed-wounded-wild-food',
+  day:Math.floor(starting/DAY),location:s.world.location,
+  observed:true,response,sourceHash:rec.seal});
+ if(response==='departed'){b.away=true;s.encounter=null;}
+ else encounter.woundedFoodOffer=rec;
+ const text=response==='eaten'?
+  'The wounded animal chooses to eat one food portion from a respectful distance, with no medical cure or partnership.':
+  response==='departed'?
+   'The animal independently moves away from the food; its wound remains unaltered.':
+   'The animal declines the food; the portion remains in the player’s possession.';
+ C.event(s,'beast',text,{
+  origin:WOUNDED_FOOD,beastId:b.id,item,response,
+  sourceSeal:rec.seal,foodConsumed:source.consumed,
+  noTreatmentOrApproach:true,noConsentOrBond:true});
+ E.advance(s,OFFER_MINUTES);
+ require('../rules/world').finalizeTime(s,starting);
+ require('../rules/unified').sync(s,{source:'legacy'});
+ if(seed!==s.rngState&&Math.floor(starting/DAY)===Math.floor(s.world.minutes/DAY))
+  throw Error('The animal independent response must not spend the player’s combat die');
+ if(!Array.isArray(c.wounds)||hash(c.wounds)!==hash(originalWounds))
+  throw Error('Original patient wounds are not a food-offer treatment');
+ return {offered:true,beastId:b.id,accepted:response==='eaten',
+  response,foodConsumed:source.consumed,elapsedMinutes:OFFER_MINUTES,
+  originalWoundRemains:true,independentAnimalDecision:true,
+  noPlayerSkillRoll:true,noHealingOrBondOrContact:true};
+}
+
+// Only the original canonical bodily condition determines whether
+// departure is physically possible. Free animals may still choose their
+// response; terminal or immobile bodies cannot receive a forged RNG
+// retreat or a speculative sign of consent.
+function sourcedSpaceResponse(injury,choice,willingness,threat){
+ if(injury?.terminal||injury?.immobile){
+  if(choice!==null)throw Error('An incapacitated wild individual makes no locomotor choice');
+  return injury.terminal?'unresponsive':'unable_to_move';
+ }
+ if(typeof choice!=='number'||choice<0||choice>=1||
+  !Number.isFinite(willingness)||willingness<0||willingness>1)
+  throw Error('Independent living-beast choice and sourced willingness required');
+ if(injury&&!injury.canOriginalHabitatRelocate)
+  return threat&&choice<willingness?'eased':'hold';
+ return choice<willingness*.45?'withdraw':
+  threat&&choice<willingness?'eased':'hold';
+}
+
 // Giving a genuine wild animal room needs no shared spoken language.
 function giveSpace(s,p={}){
  noParams(p);
  const {b,ev,encounter}=originalEncounter(s,{safetyAction:true});
- const encounterHash=hash(ev),earlier=encounter.yieldSpace;
+ const encounterHash=hash(ev),earlier=encounter.yieldSpace,
+  injury=require('../rules/tactical-wildlife-condition').read(s,b);
  if(earlier&&(!earlier||earlier.encounterHash!==encounterHash||
-    !['hold','eased'].includes(earlier.response)||
+    !['hold','eased',...(s.mechanicsVersion===2?
+     ['unresponsive','unable_to_move']:[])].includes(earlier.response)||
     !Number.isInteger(earlier.worldMinute)||earlier.worldMinute>s.world.minutes))
   throw Error('The previous visible animal response has invalid provenance');
  const old=s.world.minutes;
@@ -315,9 +640,12 @@ function giveSpace(s,p={}){
   if(/hostile|panicked|territorial|desperate/i.test(String(b.mood||'')))
    willingness-=.13;
   willingness=clamp(willingness,.06,.78);
-  const choice=draw(life);
-  response=choice<willingness*.45?'withdraw':
-   (encounter.threat===true&&choice<willingness?'eased':'hold');
+  // A truly immobile/dead individual does not move or take a new animal
+  // choice merely because the player has stepped back.
+  const inert=!!injury&&(injury.terminal||injury.immobile),
+   choice=inert?null:draw(life);
+  response=sourcedSpaceResponse(injury,choice,willingness,
+   encounter.threat===true);
   memory(life,{type:'personally-witnessed-space-giving',day:Math.floor(old/DAY),
    location:s.world.location,worldMinute:old,encounterHash,response,observed:true});
   if(response==='withdraw'){
@@ -329,6 +657,10 @@ function giveSpace(s,p={}){
  }
  const message=!firstResponse?
   'You continue to give the animal room; repeating the gesture establishes no new reaction.':
+  response==='unresponsive'?
+   'The animal does not respond to the space given; no new bodily recovery or permission is inferred.':
+  response==='unable_to_move'?
+   'The injured animal remains where it is. Giving space cannot make it move or establish what it wants.':
   response==='withdraw'?
    'The wild animal chooses to move away under its own power.':
   response==='eased'?
@@ -336,6 +668,11 @@ function giveSpace(s,p={}){
    'The animal holds its ground or warning; no acceptance is implied.';
  C.event(s,'beast',message,{origin:'witnessed-nonverbal-space-giving',
   beastId:b.id,encounterHash,response,firstResponse,
+  ...(s.mechanicsVersion===2?{
+   independentChoiceOnlyWhenMobile:!(injury?.terminal||injury?.immobile),
+   noNewInjuryOrTreatment:true,
+   noVoluntaryMovementAttributedToImmobileBody:true
+  }:{}),
   noLanguageAssumed:true,noPartnership:true});
  E.advance(s,SIGNAL_MINUTES);
  const W=require('../rules/world'),U=require('../rules/unified');
@@ -343,7 +680,11 @@ function giveSpace(s,p={}){
  return {gesture:'give_space',beastId:b.id,response,
   firstResponse,minutes:SIGNAL_MINUTES,message,
   encounterContinues:!!s.encounter&&s.encounter.beastId===b.id,
-  noAssumedConsent:true,noCombatOutcome:true,noFreeReward:true};
+  noAssumedConsent:true,noCombatOutcome:true,noFreeReward:true,
+  ...(s.mechanicsVersion===2?{
+   noRetreatAttributedToIncapacitatedAnimal:true,
+   noWoundTreatmentOrAnimalAgreement:true
+  }:{})};
 }
 function status(s,p={}){
  noParams(p);
@@ -351,12 +692,27 @@ function status(s,p={}){
  if(!b)return {activeEncounter:false,visibleBehaviour:null,
   note:'A currently present witnessed animal is required; remote animal locations and hidden routines are not displayed.'};
  const proof=originalEncounter(s,{safetyAction:true});
- const last=proof.b.individualLife?.witnessed?.at(-1);
+ const witnessed=proof.b.individualLife?.witnessed||[],
+  last=[...witnessed].reverse().find(x=>x?.type==='witnessed-wildlife-routine'&&
+   x.location===s.world.location&&Number.isInteger(x.day)&&
+   typeof x.description==='string'&&x.description.trim());
+ const wounded=s.encounter?.woundedFoodOffer;
+ if(wounded&&(wounded.origin!==WOUNDED_FOOD||
+  wounded.beastId!==proof.b.id||
+  wounded.encounterHash!==hash(proof.ev)||
+  !wounded.source||wounded.seal!==hash(wounded.source)||
+  wounded.source.encounterHash!==wounded.encounterHash||
+  !['eaten','ignored','departed'].includes(wounded.source.response)))
+  throw Error('Wounded wild-animal offering is missing its original witnessed independent decision');
  return {activeEncounter:true,beastId:id,
+  ...(s.mechanicsVersion===2?{
+   witnessedPatientOnly:s.encounter.patientOnly===true,
+   noMedicalTreatmentOrImpliedConsent:true
+  }:{}),
   knownDistanceMetres:Number.isInteger(s.encounter?.distanceMetres)?
    s.encounter.distanceMetres:null,
-  lastObservedActivity:last&&last.location===s.world.location?
-   {description:last.description,day:last.day+1}:null,
+  lastObservedActivity:last?{description:last.description,day:last.day+1}:null,
+  lastObservedWoundedFoodResponse:wounded?.source?.response??null,
   lastSpaceGivingResponse:s.encounter?.yieldSpace?.response||null,
   note:'Only visible behaviour is shown. Hidden temperament, private needs, offscreen movements and evolution conditions are not readable.'};
 }
@@ -392,6 +748,32 @@ function sixday(s,days){
    // histories are GM-only; no magical trail or instant public report.
    ensure(s,b,null);
    if(day<=life.lastTickDay)continue;
+   const actualInjury=require('../rules/tactical-wildlife-condition').read(s,b);
+   if(actualInjury&&(!actualInjury.canOriginalHabitatRelocate)){
+    const originalDay=life.source?.initialDay;
+    if(!Number.isInteger(originalDay)||originalDay>day||originalDay<0)
+     throw Error('Original injured wild individual lacks a valid life-history day');
+    if(life.source.origin==='independent-mammal-birth-v1')
+     life.daysSinceBirth=day-originalDay;
+    else life.daysSinceFirstWitness=day-originalDay;
+    const previousLifeDay=life.lastTickDay;
+    if(!actualInjury.terminal){
+     b.needs.hunger=clamp(b.needs.hunger+4);
+     b.needs.fatigue=clamp(b.needs.fatigue+3);
+    }
+    b.away=true;life.lastTickDay=day;
+    memory(life,{type:'offscreen-sixday',day,
+     action:actualInjury.terminal?'original-combat-terminal-no-living-routine':
+      actualInjury.immobile?'original-wound-immobile-in-habitat':
+       'original-serious-wound-local-shelter-only',
+     fromLocation:b.location,location:b.location,
+     originalCanonicalWoundCondition:true,observed:false});
+    require('../rules/independent-original-beast-maturity').afterLife(s,b,
+     previousLifeDay,life.history.at(-1));
+    // No free navigation credit, hunting success, bodily cure, spell,
+    // reproduction or fight simply for the passage of days.
+    updated++;continue;
+   }
    const loc=E.LOCATIONS[b.location],eco=loc&&biome(w,b.location);
    if(!loc||!loc.spawns?.includes(b.species)){
     life.lastTickDay=day;continue;
@@ -454,6 +836,9 @@ function sixday(s,days){
    // A learned *individual* technique may be chosen only by the beast during
    // its authentic independent action, paying its own energy and cooldown.
    Individuality.express(s,b,action,day);
+   // The actual existing private action choice also supplies a biological
+   // experiment opportunity; the new mechanism consumes only its own check.
+   require('./native-biological-experiments').afterLife(s,b,life.history.at(-1),p);
    updated++;
   }
  }
@@ -509,6 +894,24 @@ function memories(s,p={}){
  return {knownIndividuals:seen.slice(-30),
   note:'These are the player\'s recorded historical meetings, not current whereabouts, guaranteed survival, friendship, species identification or available targets.'};
 }
+// This is an *actual patient sighting* derived from the player's own
+// one real search check and the same already measured individual's
+// canonical wound body. An unconscious animal cannot choose to hide
+// or roll a second willingness die, but remains subject to actual
+// search time, field difficulty, and being physically at THIS site.
+function possibleImmobilePatient(s,b,loc,body,gm=false){
+ return !!(s?.mechanicsVersion===2&&!gm&&b&&
+  body?.immobile===true&&!body.terminal&&
+  ['incapacitated','knocked_out'].includes(body.canonicalCondition)&&
+  b.location===s.world?.location&&
+  loc?.spawns?.includes(b.species)&&b.owner==null&&
+  b.relationship==='wild'&&!s.player?.partnerIds?.includes(b.id)&&
+  Number.isInteger(b.sapience)&&b.sapience<=2&&
+  E.SPECIES[b.species]?.intelligence!=='sapient'&&
+  !['captured','forced','coerced','imprisoned'].includes(
+   String(b.relationship).toLowerCase()));
+}
+
 function track(s,p={}){
  if(p?.beastId&&s.beasts?.[p.beastId]?.generatedWild)
   return require('./generated-wildlife').track(s,p);
@@ -575,7 +978,11 @@ function track(s,p={}){
   (eco.pressure>75?0.12:0)-
   (b.needs?.hunger>=65?0.10:0)-
   (b.needs?.fatigue>=65?0.10:0),0.12,0.72);
- const independentlyPresent=b.location===site&&
+ const originalBody=require('../rules/tactical-wildlife-condition').read(s,b);
+ const discoveredPatient=check.success&&
+  possibleImmobilePatient(s,b,loc,originalBody,gm);
+ const independentlyPresent=(!originalBody||originalBody.canOriginalLivingEncounter)&&
+  b.location===site&&
   (gm?(b.gmWild.source.regionId===loc.regionId&&
     !!world.ecosystems[loc.regionId]?.speciesWeb?.populations?.[b.species]?.index&&
     eco.forage>0&&eco.water>0):
@@ -586,16 +993,49 @@ function track(s,p={}){
  // RNG stream or affect future off-screen choices. Only an actual verified
  // local search can prompt the animal to decide whether it is seen.
  const creatureResponse=check.success&&independentlyPresent?draw(life):null,
-  found=creatureResponse!==null&&creatureResponse<availability;
+  found=discoveredPatient||
+   (creatureResponse!==null&&creatureResponse<availability);
  life.searchAttempts||=[];
  life.searchAttempts.push({day:Math.floor(s.world.minutes/DAY),site,
   beastId:id,worldMinute:s.world.minutes,found,
+  ...(discoveredPatient?{patientOnly:true,
+   noIndependentAnimalChoiceWhenImmobile:true}:{}),
   checkRollHash:rollHash,searchWitnessHash:witnessHash});
  if(life.searchAttempts.length>24)life.searchAttempts.shift();
  // No repetitive free checks: each further attempt requires actual field
  // time and stamina, and cannot erase the previous outcome.
  let message='No confirmed meeting with the remembered animal follows this search; its current whereabouts and intentions remain unknown.';
- if(found){
+ if(found&&discoveredPatient){
+  b.away=false;
+  b.habitatExposure||={};b.habitatExposure[site]=1;
+  // No invented precise range, animal mood, hostility or cooperation.
+  // This is an observed immobile patient, NOT an available target.
+  s.encounter={beastId:id,observed:false,approaches:0,
+   threat:false,patientOnly:true};
+  const mood='still',
+   wording='You find a wild '+E.SPECIES[b.species].name+
+    ' near '+loc.name+'. It appears '+mood+
+    '. It has not agreed to approach or partner with you.';
+  C.event(s,'encounter',wording,{
+   origin:SOURCE,beastId:id,species:b.species,location:site,
+   mood,previouslyWitnessed:true,patientOnly:true,
+   personallyFoundAtSameSite:true,noMeasuredDistanceInferred:true,
+   noMedicalAidOrConsentEstablished:true,
+   originalSearchWitnessHash:witnessHash,originalPlayerCheckHash:rollHash});
+  const ev=s.log.at(-1);
+  s.encounter.patientWitnessSeal=hash(ev);
+  const record={origin:'genuine-reencounter',beastId:id,
+    location:site,worldMinute:s.world.minutes,
+    originalSourceHash:life.sourceHash,
+    encounterHash:s.encounter.patientWitnessSeal,patientOnly:true,
+    searchWitnessHash:witnessHash,checkRollHash:rollHash,
+    originalEncounterEvent:structuredClone(ev)};
+  life.returnEncounters||=[];life.returnEncounters.push(record);
+  if(life.returnEncounters.length>20)life.returnEncounters.shift();
+  memory(life,{type:'observed-return',day:Math.floor(s.world.minutes/DAY),
+   location:site,observed:true,patientOnly:true,sourceHash:hash(record)});
+  message='The search reveals the same injured, motionless animal at this real place. Its presence is confirmed, but no touch, treatment, consent or immediate safety follows.';
+ }else if(found){
   const distanceMetres=2+Math.floor(draw(life)*16);
   const mood=eco.pressure>80?'wary':
    disposition==='independent'?'reserved':String(b.mood||'watchful');
@@ -629,14 +1069,33 @@ function track(s,p={}){
  }
  C.event(s,'beast',message,{origin:'remembered-wild-individual-search-result',
   beastId:id,found,searchWitnessHash:witnessHash,
-  checkRollHash:rollHash,noAutomaticPartnership:true,
+  checkRollHash:rollHash,
+  ...(s.mechanicsVersion===2?{
+   patientSighting:discoveredPatient,
+   noIndependentAnimalChoiceWhenImmobile:discoveredPatient,
+   noTreatmentOrConsentOnDiscovery:true
+  }:{}),
+  noAutomaticPartnership:true,
   noUnseenLocationDisclosure:true});
  return {searched:true,found,beastId:id,check,minutes:TRACK_MINUTES,
   staminaSpent:TRACK_STAMINA,message,encounterContinues:found&&!gm,
+  ...(s.mechanicsVersion===2?{
+   patientSighting:discoveredPatient,
+   noIndependentAnimalChoiceWhenImmobile:discoveredPatient,
+   noTreatmentOrConsentOnDiscovery:true
+  }:{}),
   ...(gm?{distantSightingOnly:found,noCombatOrBondEncounter:true}:{}),
   noGuaranteedReturn:true,noAutomaticBond:true,
   hiddenMovementNotRevealed:true};
 }
 
-module.exports={identitySpecies,SOURCE,WATCH_MINUTES,SIGNAL_MINUTES,OFFER_MINUTES,TRACK_MINUTES,TRACK_STAMINA,watch,giveSpace,offerFood,status,memories,track,sixday,
- _debug:{hash,originalEncounter,ensure,draw}};
+// Read-only actual presence bridge for the original canonical injury owner.
+function currentVerifiedWild(s,id){
+ if(typeof id!=='string'||s?.battle||s.encounter?.beastId!==id)return false;
+ try{return originalEncounter(s,{safetyAction:true}).b.id===id;}
+ catch{return false;}
+}
+module.exports={currentVerifiedWild,identitySpecies,SOURCE,WATCH_MINUTES,SIGNAL_MINUTES,OFFER_MINUTES,TRACK_MINUTES,TRACK_STAMINA,watch,giveSpace,offerFood,status,memories,track,sixday,offerWoundedWildFood,
+ _debug:{hash,originalEncounter,ensure,draw,sourcedSpaceResponse,
+  replayWatchAction,replayMeasuredWildRange,
+  possibleImmobilePatient,verifiedImmobilePatientEncounter}};

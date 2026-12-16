@@ -62,10 +62,22 @@ function validRecord(s,a){
   const {e,proofHash}=template(s,a.designId);
   if(proofHash!==a.proofHash||e.aspectMode!==a.mode||
      e.characterBasis.sourceHash!==a.sourceHash||
-     e.name!==a.name)
+     e.name!==a.name||e.candidateVariation&&(a.success&&a.endsMinute-a.beganMinute!==e.properties.durationMinutes||a.compositionSeal!==e.candidateVariation.sourceSeal||JSON.stringify(a.composition)!==JSON.stringify(e.properties))||!e.candidateVariation&&(a.compositionSeal!==undefined||a.composition!==undefined))
     return null;
   return {e,proofHash};
  }catch{return null;}
+}
+// Retained actual activation history, separate from the current active
+// condition. Replacing a method does not delete earlier demonstrated use.
+function verifiedActivations(s){
+ const history=s.table?.personalAspectHistory||[],current=s.table?.personalAspect;
+ if(!Array.isArray(history))throw Error('Invalid original aspect activation history');
+ let last=-1;const used=new Set(),out=[];
+ for(const a of [...history,...(current?[current]:[])]){
+  if(!validRecord(s,a)||a.beganMinute<last||a.beganMinute>s.world.minutes||used.has(a.originalRollHash))throw Error('Altered original aspect activation history');
+  used.add(a.originalRollHash);last=a.cooldownUntil;out.push(a);
+ }
+ return out;
 }
 function present(s){
  const a=s.table?.personalAspect;
@@ -115,6 +127,7 @@ function preflight(s,id,{combat=false}={}){
  const {e,proofHash}=template(s,id),old=s.table?.personalAspect;
  if(old&&!validRecord(s,old))
   throw Error('Unverified earlier active form state must be reconciled');
+ if(s.mechanicsVersion===2&&s.table?.personalAspectHistory)verifiedActivations(s);
  if(old&&present(s))throw Error('A living aspect cannot be stacked or extended');
  if(old&&s.world.minutes<old.cooldownUntil)
   throw Error('Real bodily recovery is required before another release');
@@ -123,7 +136,7 @@ function preflight(s,id,{combat=false}={}){
  if(!Number.isInteger(s.player.stamina)||s.player.stamina<ACTIVATION_STAMINA||
     here&&here.stamina<ACTIVATION_STAMINA)
   throw Error('The release requires two actual remaining Stamina');
- const duration=({round:1,'1min':1,'10min':3})[
+ const duration=e.candidateVariation?e.properties.durationMinutes:({round:1,'1min':1,'10min':3})[
   s.table.creationDesigns.records[id].proposal.duration];
  if(!duration)throw Error('The original aspect proposal needs a genuinely supported duration');
  return {e,proofHash,duration,now:s.world.minutes};
@@ -153,7 +166,7 @@ function activate(s,id,{combat=false}={}){
  const begins=now+(combat?0:1);
  const state={
   origin:ORIGIN,designId:id,name:e.name,mode:e.aspectMode,
-  proofHash,sourceHash:e.characterBasis.sourceHash,
+  proofHash,sourceHash:e.characterBasis.sourceHash,...(e.candidateVariation?{compositionSeal:e.candidateVariation.sourceSeal,composition:e.properties}:{}),
   beganMinute:begins,endsMinute:begins+(check.success?duration:1),
   cooldownUntil:begins+(check.success?duration:1)+COOLDOWN_MINUTES,
   activationStamina:ACTIVATION_STAMINA,activationRoll:check.roll,
@@ -161,7 +174,10 @@ function activate(s,id,{combat=false}={}){
   sourceCon:con,sourceSurvival:rank,originalRollEvent,originalRollHash,
   upkeepSpent:0,backlash
  };
- s.table||={};s.table.personalAspect=state;
+ s.table||={};
+ if(s.mechanicsVersion===2&&s.table.personalAspect)
+  (s.table.personalAspectHistory||=[]).push(structuredClone(s.table.personalAspect));
+ s.table.personalAspect=state;
  if(!combat){
   const before=s.world.minutes;
   E.advance(s,1);W.finalizeTime(s,before);
@@ -236,4 +252,4 @@ function defensiveEffect(s,targetId){
  return modeEffect(here.a.mode);
 }
 module.exports={ORIGIN,status,preflight,activate,revert,present,
- spendCombatUpkeep,defensiveEffect,modeEffect,ACTIVATION_STAMINA};
+ spendCombatUpkeep,defensiveEffect,modeEffect,verifiedActivations,ACTIVATION_STAMINA};

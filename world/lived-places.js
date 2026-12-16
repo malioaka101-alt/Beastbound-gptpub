@@ -213,9 +213,14 @@ function status(s,p={}){
  if(p.placeId!==undefined){
   const item=get(s,p.placeId);
   if(!item)throw Error('The place has not yet been introduced in this campaign');
-  return {place:publicPlace(item),current:s.world.location===item.id};
+  return {place:publicPlace(item),current:s.world.location===item.id,
+   ...(s.mechanicsVersion===2?{personallyWitnessedMaterialHistory:
+    require('../rules/tactical-material-observation').at(s,item.id)}:{})};
  }
- return {current:location(s),knownPlaces:records.map(x=>({
+ return {current:location(s),
+  ...(s.mechanicsVersion===2?{personallyWitnessedMaterialHistory:
+   require('../rules/tactical-material-observation').at(s,s.world.location)}:{}),
+  knownPlaces:records.map(x=>({
   id:x.id,name:x.name,region:Atlas.R[x.regionId].name,kind:x.kind})),
   note:'The GM expands the lived world only as it becomes established in play. A region is not a fixed menu of prepared settlements.'};
 }

@@ -36,11 +36,11 @@ function chance(p){
   throw Error('Source-verified independent choice requires original personal condition');
  return n-(p.fatigue>=55?15:0);
 }
-function effect(system,p,bodyBefore){
+function effect(system,p,bodyBefore,candidate=false){
  if(system==='soul'){
   const will=Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2),
    soul=Build.soulProfile(1,{will});
-  return {kind:'soul-phase-one',phase:1,soulReserve:soul.soulReserve,
+  return {kind:'soul-phase-one',phase:1,soulReserve:candidate?0:soul.soulReserve,
    maxSoulReserve:soul.soulReserve,perceptionRangeMetres:soul.perceptionRangeMetres,
    noUnlearnedSoulArt:true};
  }
@@ -49,11 +49,11 @@ function effect(system,p,bodyBefore){
    !Number.isInteger(bodyBefore.maxStamina)||!Number.isInteger(bodyBefore.offM))
    throw Error('Original Body refinement requires witnessed current human anatomy');
   return {kind:'body-muscle-tendon-cycle-one',completedCycle:'Muscle-Tendon Cycle',
-   naturalStrengthIncrease:1,
-   staminaBefore:bodyBefore.stamina,staminaAfter:bodyBefore.stamina+2,
+   naturalStrengthIncrease:candidate?0:1,
+   staminaBefore:bodyBefore.stamina,staminaAfter:bodyBefore.stamina+(candidate?0:2),
    maxStaminaBefore:bodyBefore.maxStamina,
    maxStaminaAfter:bodyBefore.maxStamina+2,
-   offMBefore:bodyBefore.offM,offMAfter:Math.max(bodyBefore.offM,1),
+   offMBefore:bodyBefore.offM,offMAfter:candidate?bodyBefore.offM:Math.max(bodyBefore.offM,1),
    originalBirthAttributesRemainImmutable:true};
  }
  if(system==='rift')
@@ -64,7 +64,9 @@ function effect(system,p,bodyBefore){
  throw Error('No original owner for this supernatural anatomy');
 }
 // Pure replay: no time, dice, injury or milestones mutate during validation.
-function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={}){
+function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false,candidateSkill,successfulMethods,candidateFacets}={}){
+ const candidate=s.mechanicsVersion===2;
+ if(candidate&&(!['soul','body','rift'].includes(q?.system)||!Early.candidateReady({target:q.target,points,successfulMethods,candidateFacets})))return null;
  const rule=TRACKS[q?.system];
  if(!rule||priorSuccess)return null;
  const sp=spec(q.system);
@@ -77,7 +79,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={
   !/^[a-f0-9]{64}$/.test(q.originalSceneHash||'')||
   q.sourceOwner!=='rules/disciplines.js'||
   q.noOtherSystemOrTechniqueGranted!==true||
-  q.originalSkillRankBonus!==0||
+  q.originalSkillRankBonus!==(candidate?2*candidateSkill.rank:0)||
   points!==sp.required||
   Object.keys(methods).filter(k=>methods[k]>0).length<2||
   q.pointsBefore!==points||
@@ -106,7 +108,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={
  }else{
   const natural=Math.floor((p.mechanicalFoundation.baselineAttributes[
     sp.attribute]-10)/2),
-   modifier=natural+q.originalPotentialBonus,
+   modifier=natural+(candidate?2*candidateSkill.rank:q.originalPotentialBonus),
    rolled=Core.die(roller,20),
    margin=rolled+modifier+Core.naturalAdjustment(rolled)-sp.dc,
    degree=Core.degree(margin),success=margin>=0;
@@ -130,8 +132,10 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={
     verifiedEffect=effect(q.system,p,{
      stamina:q.effect.staminaBefore,
      maxStamina:q.effect.maxStaminaBefore,
-     offM:q.effect.offMBefore});
-   }else verifiedEffect=effect(q.system,p);
+     offM:q.effect.offMBefore},candidate);
+    if(candidate&&(!Number.isInteger(q.effect.staminaBefore)||q.effect.staminaBefore<1||q.effect.staminaBefore>q.effect.maxStaminaBefore||q.effect.offMBefore!==body.offM))return null;
+   }else verifiedEffect=effect(q.system,p,undefined,candidate);
+   if(candidate&&q.system==='soul'&&verifiedEffect.maxSoulReserve<1)return null;
    if(JSON.stringify(q.effect)!==JSON.stringify(verifiedEffect)||
     q.woundsAfter.some((x,i)=>x!==q.woundsBefore[i])||
     q.originalPhysicalBacklash!==false)
@@ -141,7 +145,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={
   }else if(degree==='failure'){
    nextCooldown=q.day+24;expected='stalled';
   }else{
-   nextCooldown=q.day+30;nextPoints=Math.floor(points*.75);
+   nextCooldown=q.day+30;nextPoints=candidate?0:Math.floor(points*.75);if(candidate)nextMethods={};
    expected='backlash';
   }
   if(!success){
@@ -165,6 +169,7 @@ function replay(s,p,q,roller,{points,methods,cooldown,body,priorSuccess=false}={
   attained,effect:verifiedEffect,ownerSourceHash:attained?hash(q):null};
 }
 function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
+ const candidate=s.mechanicsVersion===2;
  if(Object.keys(untrusted).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Original independent first-milestone rite accepts actorId and power system only, never dice, rank, method or consent');
@@ -180,12 +185,11 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
  // An existing decision is final EVEN IF the failed rite injured them
  // or destroyed preparation. Never open a new roll by rechecking readiness.
  if(r?.lastAttemptDay>=today||
-  p.meridianTraining?.lastAttemptDay>=today||
+  p.meridianTraining?.lastAttemptDay>=today||candidate&&Early.candidateUsedDay(p)>=today||
   Object.entries(p.originalEarlyDisciplinePreparation||{}).
    some(([k,x])=>k!==system&&x.lastAttemptDay>=today))
   throw Error('This individual already made a discipline decision today');
- if(!r||r.target!==sp.target||r.points!==sp.required||
-  Object.keys(r.methods).filter(k=>r.methods[k]>0).length<2)
+ if(!r||r.target!==sp.target||(candidate?!Early.candidateReady(r):r.points!==sp.required||Object.keys(r.methods).filter(k=>r.methods[k]>0).length<2))
   throw Error('Real original '+system+' milestone requires '+sp.required+
    ' earned preparation points and two different original methods');
  if(today<r.cooldownUntil)
@@ -203,6 +207,7 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
  if(!sceneWitness&&!s.chatRuntime?.scene?.includes(
    p.name+' begins a prepared '+sp.label+' rite'))
   throw Error('A genuinely witnessed original '+system+' rite for this present individual is required');
+ if(candidate&&system==='soul'&&Build.soulProfile(1,{will:Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2)}).soulReserve<1)throw Error('Original Soul capacity must be positive');
  const start=s.world.minutes,initialRng=p.rngState,
   choiceChance=chance(p),choiceD100=Core.die(p,100),
   accepted=choiceD100<=choiceChance,
@@ -214,16 +219,18 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
  let check=null,outcome='declined',minutes=5,
   effectAfter=null,nextPoints=r.points,nextMethods=r.methods,
   cooldown=r.cooldownUntil,backlash=false;
+ if(candidate)r.candidateSkill=require('./independent-candidate-skills').at(p,system,start);
+ const rankBonus=candidate?2*r.candidateSkill.rank:0,spatial=candidate&&system==='rift'&&accepted?require('./rift-early-capability').npcSnapshot(s,p,today):undefined;
  if(accepted){
   minutes=180;
-  const actual=Core.check(s,{modifier:training.modifier,dc:sp.dc,
+  const actual=Core.check(s,{modifier:candidate?training.naturalModifier+rankBonus:training.modifier,dc:sp.dc,
    label:p.name+' original independent '+sp.label,
    independentRngOwner:p,privateDisplay:true});
   check={roll:actual.roll,modifier:actual.modifier,dc:actual.dc,
    degree:actual.degree,success:actual.success};
   if(actual.success){
    outcome='breakthrough';
-   effectAfter=effect(system,p,body);
+   effectAfter=effect(system,p,body,candidate);
    if(system==='body'){
     body.maxStamina=effectAfter.maxStaminaAfter;
     body.stamina=effectAfter.staminaAfter;
@@ -236,7 +243,7 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
    outcome='stalled';cooldown=today+24;
   }else{
    outcome='backlash';cooldown=today+30;
-   nextPoints=Math.floor(nextPoints*.75);
+   nextPoints=candidate?0:Math.floor(nextPoints*.75);if(candidate)nextMethods={};
    Combat.harm(s,body,2);backlash=true;
   }
  }
@@ -252,7 +259,8 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
   rngBefore:initialRng,rngAfter:p.rngState,
   personalityAtAttempt:p.personality,fatigueAtAttempt:p.fatigue,
   choiceD100,choiceChance,accepted,
-  originalRiteDC:sp.dc,originalSkillRankBonus:0,
+  originalRiteDC:sp.dc,originalSkillRankBonus:rankBonus,
+  ...(spatial?{candidateSpatialSnapshot:spatial}:{}),
   originalPotentialDimension:training.potential.dimension,
   originalPotentialBonus:training.potential.modifier,
   pointsBefore:originalPoints,
@@ -266,6 +274,7 @@ function practice(s,{actorId,system,witnessIndex,...untrusted}={}){
  r.sessions.push({source,seal:hash(source)});
  r.points=nextPoints;r.methods=nextMethods;r.cooldownUntil=cooldown;
  r.lastAttemptDay=today;
+ if(candidate&&['breakthrough','backlash'].includes(outcome)){r.successfulMethods=[];r.candidateFacets=Early.candidateFields(system).candidateFacets;}
  if(outcome==='breakthrough'){
   r.target='earned-first-milestone';
   p.originalFirstPowerMilestones||={};

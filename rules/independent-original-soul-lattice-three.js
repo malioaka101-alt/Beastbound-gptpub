@@ -13,6 +13,7 @@ const Crypto=require('node:crypto'),Core=require('./core'),
  Thread=require('./independent-original-soul-thread-two'),
  Law=require('./soul-shared-original-resonance-lattice'),
  ThreadLaw=require('./soul-shared-original-threading');
+const H=require('./independent-later-reserve-handoff');
 const ORIGIN='source-earned-independent-original-soul-lattice-three-v1',
  NIGHT='source-earned-independent-original-soul-lattice-three-night-v1',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -140,13 +141,25 @@ function verify(s,p){
   return false;
  const body=s.table?.combatants?.['npc_'+p.id];
  if(!body?.npcOrigin?.seal)return false;
+ const candidate=s.mechanicsVersion===2;
+ if(candidate?!H.validThirdSeed(s,p,'soul',r.candidateHandoff):r.candidateHandoff!==undefined)return false;
+ if(candidate&&(r.sessions[0].source?.origin!==ORIGIN||r.sessions[0].source.startMinute!==r.candidateHandoff.minute))return false;
  let reserve=base.reserve,maximum=base.max,stability=base.stability,
   points=0,strain=0,mapped=false,formed=false,plan=null,
-  completedSeal=null,lastDay=-1,lastEnd=0,diagnosis=null,
+  completedSeal=null,lastDay=-1,lastEnd=candidate?r.candidateHandoff.minute:0,diagnosis=null,
   countertest=null,structureSeal=null;
  const processedNights=new Set();
  for(const row of r.sessions){
   const q=row?.source;
+  if(candidate&&q?.origin===H.NIGHT){
+   if(row.seal!==hash(q)||!H.validNight(s,p,'soul',q,lastEnd,processedNights,reserve,maximum,3))return false;
+   reserve=q.after;lastEnd=q.completedMinute;continue;
+  }
+  if(candidate&&q?.origin==='candidate-independent-retained-early-soul-perception-v1'){
+   if(formed||!require('./independent-retained-early-soul-perception').validRow(s,p,row,{owner:'lattice',phase:2,formationSeal:base.source,reserve,capacity:maximum,lastDay,lastEnd}))return false;
+   reserve=q.reserveAfter;lastDay=q.day;lastEnd=q.completedMinute;continue;
+  }
+  if(candidate&&q?.origin!==ORIGIN)return false;
   if(q?.origin==='source-owned-independent-professional-energy-v1'){
    if(!require('./independent-original-civic-practice').validEnergy(s,p,row,'soul','lattice',reserve,maximum,lastEnd))return false;
    reserve=q.after;lastEnd=q.completedMinute;continue;
@@ -307,7 +320,7 @@ function verify(s,p){
   r.formed===formed&&r.originalFormationSourceHash===completedSeal&&
   JSON.stringify(r.earnedProof)===JSON.stringify(expectedProof);
 }
-function ensureLedger(s,p){
+function ensureLedger(s,p,minute=null){
  const base=initial(p);
  if(!base||!Thread.verify(s,p)||!Early.verify(s,p))
   throw Error('A truly source-earned own-soul Phase II thread is required before Phase III');
@@ -315,7 +328,9 @@ function ensureLedger(s,p){
   if(!verify(s,p))throw Error('Existing Phase III lattice history failed replay');
   return p.originalSoulLatticeThree;
  }
- p.originalSoulLatticeThree={origin:ORIGIN,
+ const seed=s.mechanicsVersion===2?H.thirdSeed(s,p,'soul',minute):null;
+ if(s.mechanicsVersion===2&&!seed)throw Error('Actual completed Soul Thread reserve handoff required');
+ p.originalSoulLatticeThree={origin:ORIGIN,...(seed?{candidateHandoff:seed}:{}),
   originalThreadSourceHash:base.source,
   sessions:[],lastAttemptDay:-1,reserveRemaining:base.reserve,
   maxReserve:base.max,soulStability:base.stability,
@@ -330,6 +345,7 @@ function privateStatus(s,p){
  return {privateToGM:true,
   originalOwner:'rules/soul-resonance-lattice.js',
   verifiedSoulPhase:r?.formed?3:2,
+  ...(s.mechanicsVersion===2?{intermediateStages:require('./soul-identity-depth').intermediates(p,s.world.minutes)}:{}),
   actuallyMappedPersonalLattice:r?.mapped||false,
   latticeProgress:r?.points||0,requiredStructuralProgress:Law.GOAL,
   sourceObservedInterference:r?.strain||0,
@@ -355,7 +371,8 @@ function afterDaily(s,ctx){
   Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay)||
   p.meridianTraining?.lastAttemptDay>=ctx.workDay)return null;
- const r=ensureLedger(s,p);
+ if(s.mechanicsVersion===2&&Early.candidateUsedDay(p)>=ctx.workDay)return null;
+ const r=ensureLedger(s,p,ctx.workDay*1440+600);
  if(r.sessions.length>=480||r.lastAttemptDay>=ctx.workDay||
   Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay)||
@@ -480,7 +497,13 @@ function afterDaily(s,ctx){
   soulBacklash:injury,sourceHash:seal,
   noUnlearnedSoulArtOrOtherMindReading:true,privateToGM:true};
 }
+function afterCandidateNight(s,p,night,sourceKind){
+ const r=p.originalSoulLatticeThree;if(s.mechanicsVersion!==2||!r||p.originalSoulHigherArchitecture!==undefined)return null;
+ const result=H.recover(s,p,night,sourceKind,{system:'soul',record:r,balanceKey:'reserveRemaining',capacity:r.maxReserve,rate:3,verify});
+ return result?{originalSoulReserveRestored:result.actualRestored,noAdditionalTime:true,noSecondReserve:true}:null;
+}
 function afterNight(s,p,nightRow){
+ if(s.mechanicsVersion===2)return afterCandidateNight(s,p,nightRow,'offscreen');
  const r=p?.originalSoulLatticeThree;
  if(!r)return null;
  if(!verify(s,p))throw Error('Original Phase III nightly Soul source failed replay');
@@ -504,4 +527,4 @@ function afterNight(s,p,nightRow){
  return {originalSoulReserveRestored:after-before,
   independentOriginalSoulNight:true};
 }
-module.exports={ORIGIN,NIGHT,verify,ensureLedger,privateStatus,afterDaily,afterNight,formationCountertestSpec};
+module.exports={ORIGIN,NIGHT,verify,ensureLedger,privateStatus,afterDaily,afterNight,afterCandidateNight,formationCountertestSpec};

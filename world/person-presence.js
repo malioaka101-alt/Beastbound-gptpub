@@ -144,6 +144,12 @@ function historicalEmergentShift(person,shift,site,minute){
   shift.originHash!==person.originHash||shift.location!==site||
   !Number.isInteger(shift.fromDay)||shift.fromDay>day||shift.throughDay<day||
   shift.throughDay-shift.fromDay!==5||shift.scheduledAtDay!==shift.fromDay)return false;
+ const General=require('../rules/independent-person-travel');
+ if(shift.source===General.ARRIVAL)
+  return General.historicalArrivalPresence(person,shift,site,minute);
+ const Aid=require('../rules/tactical-wild-patient-aid-journey');
+ if(shift.source===Aid.ARRIVAL)
+  return Aid.arrivalPresence(person,minute,site)?.hash===seal;
  const Journey=require('../rules/independent-sapient-terrestrial-journey');
  if(shift.source===Journey.VISITOR)
   return Journey.visitorPresence(person,minute,site)?.hash===seal;
@@ -154,6 +160,118 @@ function historicalEmergentShift(person,shift,site,minute){
  if(!position?.arrived)return true;
  const home=person.originalSapientTerrestrialJourneys.find(x=>x.source.departed)?.source.from;
  return position.location===site&&site===home&&day>Math.floor(position.arrivalMinute/1440);
+}
+// The original static named physician has no emergent personal RNG ledger.
+// A stable, source-salted independent *individual professional response*
+// is replayable without hijacking the player's d20 or inventing a new person.
+// Hearing an inquiry cannot be treated as accepting a wildlife case.
+const WILD_PATIENT_PHYSICIAN='original-local-physician-independent-inquiry-response-v2';
+function verifyWildPatientPhysicianResponse(w,q){
+ const clinician=Engine.NPCS[q?.physicianId];
+ if(!w||q?.origin!==WILD_PATIENT_PHYSICIAN||
+  clinician?.location!=='academy'||
+  clinician.profession!=='Origin-pattern physician'||
+  q.physicianName!==clinician.name||
+  q.originalSpecialty!==clinician.profession||
+  q.worldSeed!==w.worldSeed||
+  !/^[0-9a-f]{64}$/.test(q.requestSeal||'')||
+  !/^[0-9a-f]{64}$/.test(q.originalArrivalSeal||'')||
+  !Number.isInteger(q.minute)||q.minute<0||
+  typeof q.willingToHearInquiry!=='boolean'||
+  q.hasWildlifeEmergencyQualificationEstablished!==false||
+  q.noTreatmentConsentResourcesTransportOrReferral!==true||
+  q.clinicianChoiceType!=='only-willingness-to-hear-a-medical-inquiry')
+  return false;
+ const digest=hash({origin:WILD_PATIENT_PHYSICIAN,
+  worldSeed:w.worldSeed,physicianId:q.physicianId,
+  doctorSpecialty:clinician.profession,requestSeal:q.requestSeal,
+  originalArrivalSeal:q.originalArrivalSeal,minute:q.minute});
+ const draw=parseInt(digest.slice(0,8),16)/4294967296;
+ return q.individualChoiceDigest===digest&&
+  q.willingToHearInquiry===(draw<.63);
+}
+function considerWildPatientPhysicianInquiry(w,physicianId,requestSeal,originalArrivalSeal,minute){
+ const doctor=Engine.NPCS[physicianId];
+ if(!doctor||doctor.location!=='academy'||
+  doctor.profession!=='Origin-pattern physician'||
+  !/^[0-9a-f]{64}$/.test(requestSeal||'')||
+  !/^[0-9a-f]{64}$/.test(originalArrivalSeal||'')||
+  !Number.isInteger(minute)||minute<0||!Number.isInteger(w?.worldSeed))
+  throw Error('A real original named physician, arrived individual and request source are necessary');
+ const digest=hash({origin:WILD_PATIENT_PHYSICIAN,
+  worldSeed:w.worldSeed,physicianId,
+  doctorSpecialty:doctor.profession,requestSeal,
+  originalArrivalSeal,minute});
+ const source={origin:WILD_PATIENT_PHYSICIAN,physicianId,
+  physicianName:doctor.name,originalSpecialty:doctor.profession,
+  worldSeed:w.worldSeed,requestSeal,originalArrivalSeal,minute,
+  clinicianChoiceType:'only-willingness-to-hear-a-medical-inquiry',
+  individualChoiceDigest:digest,
+  willingToHearInquiry:parseInt(digest.slice(0,8),16)/4294967296<.63,
+  hasWildlifeEmergencyQualificationEstablished:false,
+  noTreatmentConsentResourcesTransportOrReferral:true};
+ if(!verifyWildPatientPhysicianResponse(w,source))
+  throw Error('Original physician willingness cannot replay');
+ return {willingToHearInquiry:source.willingToHearInquiry,source};
+}
+
+// GM-private, site-agnostic professional evidence. This never authors a
+// person, profession, appointment, availability to help, conversation or
+// licensed treatment; it only inspects an existing person's original work.
+// The GM decides ordinary dialogue and willingness from the lived context.
+function localMethodEvidence(s,{actorId,method,domain=null}={}){
+ if(s?.mechanicsVersion!==2||
+  typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId)||
+  typeof method!=='string'||typeof domain!=='string'&&domain!==null)
+  throw Error('An original person, open career method and real world are required');
+ const w=require('./simulation').peek(s),p=w?.emergentPeople?.
+  people?.[actorId.slice('emergent:'.length)],
+  site=s.world?.location,at=s.world?.minutes??-1,
+  day=Math.floor(at/1440),minute=at%1440,
+  present=p&&resolve(w,actorId,site,day,minute);
+ if(!p||!Emergent.verify(w,p)||p.actorId!==actorId||
+  !present?.presence||present.location!==site)
+  return {privateToGM:true,currentlyPersonallyPresent:false,
+   noRemoteWorkEvidenceOrPersonnelDisclosure:true,
+   noAutomaticDialogueConsentOrSkill:true};
+ const evidence=require('./person-careers').methodEvidence(p,{
+  method,domain,day}),
+  body=require('../rules/unified').currentNpcWoundCondition(s,actorId),
+  blocked=p.status!=='active'||body?.workAndOrdinaryPracticeBlocked===true;
+ // Source-verified presence and earned work are distinct from actual current
+ // bodily capacity. Unknown/unlinked anatomy must not become free fitness.
+ return {privateToGM:true,currentlyPersonallyPresent:true,actorId,
+  actualOriginalPresenceSeal:present.presence.hash,
+  originalMethodEvidence:evidence,
+  blockedByOriginalCurrentWorkCondition:blocked,
+  currentOriginalObservedCondition:body?.observed?.condition??null,
+  unlinkedPhysicalCapacityNotAssumed:body===null,
+  noAutomaticDecisionToHelpOrAcceptWork:true,
+  noLicenceServiceContractOrMedicalEffectInferred:true};
+}
+// Exact original method + independently issued attestation at a real local
+// place. Reuses existing Career evidence and the same local presence/condition
+// read for ANY professional domain: medicine, construction, craft or research.
+// This never authors a new medical procedure, licence, contract or agreement.
+// Absent people yield no remote private evidence; unlinked bodies remain unknown.
+function localScopedMethodEvidence(s,{actorId,method,domain,attestationId}={}){
+ if(s?.mechanicsVersion!==2||typeof domain!=='string'||
+  !domain.trim()||typeof method!=='string'||!method.trim()||
+  typeof attestationId!=='string'||
+  !/^[a-z][a-z0-9_-]{5,69}$/.test(attestationId))
+  throw Error('A real original local method and exact independent attestation are required');
+ const local=localMethodEvidence(s,{actorId,method,domain});
+ if(!local.currentlyPersonallyPresent)return local;
+ const w=require('./simulation').peek(s),
+  p=w.emergentPeople.people[actorId.slice('emergent:'.length)],
+  scoped=require('./person-careers').scopedMethodEvidence(p,{
+   method,domain,attestationId,day:Math.floor(s.world.minutes/1440)});
+ return {...local,originalScopedMethodEvidence:scoped,
+  originalLocalEvidenceAvailable:scoped.demonstratedExactMethod&&
+   scoped.independentlyAttestedExactMethod,
+  noIndependentAgreementOrActualWorkResult:true,
+  noInferredPatientOrMaterialCompatibility:true,
+  noLegalLicenceOrClinicalOutcomeGranted:true};
 }
 function localStatus(s,w){
  const day=Math.floor(s.world.minutes/1440),location=s.world.location;
@@ -178,4 +296,4 @@ function localStatus(s,w){
   }).concat(localResidents),
   note:'Only people established at this actual scene appear. Public fame, a family name or a remote professional directory does not establish physical presence or permission to join.'};
 }
-module.exports={SOURCE,EMERGENT_SOURCE:Emergent.SHIFT,hash,seed,ensure,plan,verified,identity,resolve,proof,historicalEmergentShift,localStatus};
+module.exports={SOURCE,EMERGENT_SOURCE:Emergent.SHIFT,hash,seed,ensure,plan,verified,identity,resolve,proof,historicalEmergentShift,localMethodEvidence,localScopedMethodEvidence,localStatus,considerWildPatientPhysicianInquiry,verifyWildPatientPhysicianResponse};

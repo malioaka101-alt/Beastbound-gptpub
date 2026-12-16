@@ -23,6 +23,10 @@ function observe(s,p={}){
   throw Error('Sapient individuals require a distinct person-aware interaction, not an animal survey check');
  if(encounter.threat===true)
   throw Error('A directly threatening animal requires a safety decision, not a free close-up examination');
+ const injured=s.mechanicsVersion===2?
+  require('./tactical-wildlife-condition').read(s,b):null;
+ if(injured&&!injured.canPerformGenericHealthyRoutine)
+  throw Error('The individual wild animal has a real canonical wound condition; patient or danger assessment requires its actual specialist owner');
  if(encounter.observed===true)
   throw Error('This individual beast has already been inspected during the encounter');
  const day=Math.floor(s.world.minutes/1440);

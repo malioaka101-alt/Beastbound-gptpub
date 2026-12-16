@@ -169,4 +169,4 @@ function converse(s,p={}){
   noRoll:true,noContract:true,noInventedPromise:true,
   knowledgeSource:result.source};
 }
-module.exports={converse,status};
+module.exports={converse,status,MINUTES,FOLLOWUP};

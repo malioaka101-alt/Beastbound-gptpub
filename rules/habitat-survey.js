@@ -129,6 +129,14 @@ function sourceProof(s,id,{habitat,mustSucceed=false,maxAgeMinutes=null,requireL
    s.table?.sceneCheckEventsUsed?.[a.eventHash]!==id||
    (maxAgeMinutes!==null&&s.world.minutes-a.checkedAtMinute>maxAgeMinutes))
   throw Error('A recent resolved source-authentic habitat observation and genuine check are required');
+ let actualDC=cfg.dc;
+ if(a.gmRuling?.version===2||f.contextualDifficulty!==undefined){
+  const q=f.contextualDifficulty;
+  if(s.mechanicsVersion!==2||!q||q.baseDC!==cfg.dc||JSON.stringify(q.evidence)!==JSON.stringify(a.gmRuling)||
+   !require('./gm-contextual-dc').fixedProof(q.evidence,{minute:a.checkedAtMinute,location:habitat,baseDC:cfg.dc,dc:q.dc}))
+   throw Error('Unverified original contextual habitat difficulty');
+  actualDC=q.dc;
+ }
  const observationLive=s.log[a.eventIndex],rollLive=s.log[f.rollEventIndex];
  if((a.observationEvent&&digest(a.observationEvent)!==a.eventHash)||
     (f.rollEvent&&digest(f.rollEvent)!==f.rollEventHash))
@@ -149,7 +157,7 @@ function sourceProof(s,id,{habitat,mustSucceed=false,maxAgeMinutes=null,requireL
    !roll.text.includes(a.label)||
    !r||!Array.isArray(r.dice)||r.dice.length!==1||
    !Number.isInteger(r.roll)||r.roll<1||r.roll>20||
-   r.dice[0]!==r.roll||r.dc!==cfg.dc||
+   r.dice[0]!==r.roll||r.dc!==actualDC||
    !Number.isInteger(r.modifier)||
    r.naturalBonus!==C.naturalAdjustment(r.roll)||
    !Number.isInteger(r.total)||

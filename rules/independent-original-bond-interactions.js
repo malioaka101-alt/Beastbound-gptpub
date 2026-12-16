@@ -9,6 +9,7 @@ const Crypto=require('node:crypto'),E=require('../engine'),C=require('./core'),B
  Agency=require('./beast-agency'),Realm=require('../world/simulation'),People=require('../world/emergent-people'),
  Presence=require('../world/person-presence'),Person=require('../world/sapient-beast-persons'),W=require('./world');
 const ContractLaw=require('./independent-original-bond-contract-law'),Sync=require('./bond-synchronisation'),Potential=require('./potential-mechanics'),Health=require('./unified'),Higher=require('./independent-original-higher-architectures');
+const Mirror=require('./mirror-thread-contact');
 const ORIGIN='source-earned-independent-original-pair-interaction-v1',
  WITNESS='gm-witnessed-independent-original-pair-friendly-opportunity-v1',
  SEAL='gm-witnessed-independent-original-exact-magical-contract-terms-v1',
@@ -51,13 +52,13 @@ function witnessValid(p,b,q){
   (q.approach!=='sync'||d.contractReceipt===q.contractReceipt&&d.targetStage===q.target&&d.focus===q.focus&&
    prose(d.actualPairExercise)&&prose(d.independentFeedbackLimit)&&d.noTechniqueOrCompelledPower===true);
 }
-function mode(p,b,r,q){
+function mode(p,b,r,q,mirror=null){
  if(q.approach==='seal')return {...q.contractInputs.spec,minutes:0};
  if(q.approach==='review')return {minutes:0};
  if(['drill','sync'].includes(q.approach)){
   const dex=p.mechanicalFoundation.baselineAttributes.dex,
    aptitude=Potential.bonus(p.mechanicalFoundation.unassessedPotential.synchronisation);
-  return {...Sync.practiceSpec(q.approach==='sync'?q.target:1,dex,0,r.coordination,aptitude),event:q.approach==='drill'?'training_week':null};
+  return {...Sync.practiceSpec(q.approach==='sync'?q.target:1,dex,0,r.coordination,aptitude,require('./congenital-origins').supportsCatalogue(p.birthSource?.constitutionCatalogueVersion,4)?p.mechanicalFoundation.congenitalPhenotype:null,mirror),event:q.approach==='drill'?'training_week':null};
  }
  return Original.interactionSpec(q.approach,p.mechanicalFoundation.baselineAttributes.cha,0,
   /wary|uneasy|agitated|fear|hostile|territorial/i.test(q.welfare.mood),r.willingness,b.sapience);
@@ -230,7 +231,9 @@ function replay(s,p,cutoff=Infinity){
   const energy=q.approach==='sync'?syncEnergyProof(s,p,b,q):null;
   const milestone=q.approach==='sync'?syncMilestone(s,p,q):true;
   if(energy===false||energy&&q.target!==2||milestone===false)return null;
-  const sp=mode(p,b,pair.bond,q),possible=q.approach==='review'?true:opportunity(s,b,pair.bond,q);
+  let mirror;try{mirror=Mirror.independent(s,p,q,prior);}catch{return null;}
+  if(mirror?!eq(q.mirrorThread,mirror):q.mirrorThread!==undefined)return null;
+  const sp=mode(p,b,pair.bond,q,mirror),possible=q.approach==='review'?true:opportunity(s,b,pair.bond,q);
   if(q.approach==='seal'&&!possible)return null;
   if(!eq(q.law,sp)||q.possible!==possible||q.minute+sp.minutes>s.world.minutes)return null;
   if(q.humanChoice.accepted&&possible){
@@ -251,7 +254,7 @@ function replay(s,p,cutoff=Infinity){
    const stamina=v.staminaBefore-(q.humanChoice.accepted?sp.humanCost:0),
     fatigue=v.beastFatigueBefore+(accepted?sp.fatigueCost:0),
     advanced=q.approach==='sync'&&q.target>=3,
-    feedback=advanced?Sync.feedbackSpec(q.target,check,stamina,fatigue):null;
+    feedback=advanced?Sync.feedbackSpec(q.target,check,stamina,fatigue,mirror):null;
    if(v.staminaAfter!==stamina-(feedback?.humanStaminaLoss||0)||
     v.beastFatigueAfter!==fatigue+(feedback?.beastFatigueIncrease||0))return null;
    if(advanced){
@@ -338,7 +341,8 @@ function interact(s,{actorId,beastId,witnessIndex,...extra}={},kind='friendly'){
   minute<pair.last||rows.length>=960||rows.some(x=>x.source.witnessHash===q.witnessHash||
    x.source.pairSeal===q.pairSeal&&x.source.day===day))
   throw Error('Fresh original pair opportunity or exact contract terms and unused independent pair day required');
- q.law=mode(p,b,pair.bond,q);q.possible=kind==='review'?true:opportunity(s,b,pair.bond,q);
+ const mirror=Mirror.independent(s,p,q,rows);if(mirror)q.mirrorThread=mirror;
+ q.law=mode(p,b,pair.bond,q,mirror);q.possible=kind==='review'?true:opportunity(s,b,pair.bond,q);
  if(kind==='seal'&&!q.possible)throw Error('Actual individual boundary or physical welfare prevents magical sealing');
  if(minute%1440+q.law.minutes>1440)throw Error('Complete original interaction within the witnessed day');
  let body=null;
@@ -368,7 +372,7 @@ function interact(s,{actorId,beastId,witnessIndex,...extra}={},kind='friendly'){
   if(q.check)b.needs.fatigue+=q.law.fatigueCost;
   if(kind==='sync'&&q.target>=3){
    if(q.check)b.energy-=q.law.energyCost;
-   const feedback=Sync.feedbackSpec(q.target,q.check,body.stamina,b.needs.fatigue);
+   const feedback=Sync.feedbackSpec(q.target,q.check,body.stamina,b.needs.fatigue,mirror);
    if(feedback){body.stamina-=feedback.humanStaminaLoss;b.needs.fatigue+=feedback.beastFatigueIncrease;}
    q.physical.beastEnergyAfter=b.energy;q.physical.feedback=feedback;
   }

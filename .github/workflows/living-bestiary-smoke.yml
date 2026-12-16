@@ -1,6 +1,7 @@
 name: Living Bestiary Safety
 on:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
     paths:
       - 'engine.js'
       - 'world/bestiary.js'
@@ -17,6 +18,8 @@ permissions:
   contents: read
 jobs:
   wildlife:
+    # Preserve this safety gate when final review begins, not on draft edits.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false }}
     name: wildlife
     runs-on: ubuntu-latest
     steps:

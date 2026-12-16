@@ -26,7 +26,11 @@ function expectedFoundation(w,actor){
     !/^emergent:person_[0-9]+$/.test(actor.actorId||'')||
     !/^[a-f0-9]{64}$/.test(actor.originHash||''))
   throw Error('An original source-sealed independent individual is required');
- const key=JSON.stringify([w.worldSeed,actor.actorId,actor.originHash]);
+ const version=actor.birthSource?.mechanicalFoundationVersion===2?2:1;
+ if(version===2&&(w.mechanicsVersion!==2||actor.originHash!==hash(actor.birthSource)||
+  actor.actorId!=='emergent:'+actor.birthSource.id))
+  throw Error('Original candidate independent-person founding source required');
+ const key=JSON.stringify([w.worldSeed,actor.actorId,actor.originHash,version,w.constitutionCatalogueVersion??1]);
  if(EXPECTED_CACHE.has(key))return EXPECTED_CACHE.get(key);
  const attributes={};
  for(const key of ATTRIBUTES){
@@ -37,18 +41,29 @@ function expectedFoundation(w,actor){
   attributes[key]=3+(h[0]%6)+(h[1]%6)+(h[2]%6);
  }
  const potential={};
+ const grouped=version===2?require('../rules/grouped-potential').founder({
+  seed:w.worldSeed,actorId:actor.actorId,originHash:actor.originHash}):null;
  for(const key of POTENTIAL){
-  const h=bytes(w,actor,'potential:'+key);
-  potential[key]=1+h[0]%9;
+  if(grouped)potential[key]=grouped.potential[key];
+  else{const h=bytes(w,actor,'potential:'+key);potential[key]=1+h[0]%9;}
  }
- const source={origin:ORIGIN,version:1,actorId:actor.actorId,
+ const source={origin:version===2?'independent-person-mechanical-foundation-v2':ORIGIN,version,actorId:actor.actorId,
   individualOriginHash:actor.originHash,
   worldSeedHash:hash(String(w.worldSeed)),
   baselineAttributes:attributes,unassessedPotential:potential,
   baselineNotLiveCombat:true,
   noAutomaticCultivationStage:true,
   noEarnedTechniqueOrBeastBond:true,
-  originalOwnersRetainCurrentSkillsPowersWoundsAndConsent:true};
+  originalOwnersRetainCurrentSkillsPowersWoundsAndConsent:true,
+  ...(grouped?{grouped,...(()=>{
+   const id={seed:w.worldSeed,actorId:actor.actorId,originHash:actor.originHash};
+   const catalogueVersion=actor.birthSource.constitutionCatalogueVersion??1;
+   if(!require('../rules/congenital-origins').supportsCatalogue(catalogueVersion)||catalogueVersion>=2&&w.constitutionCatalogueVersion!==catalogueVersion)
+    throw Error('Original individual constitutional catalogue source required');
+   const congenitalOrigin=require('../rules/congenital-origins').founder(id,grouped,catalogueVersion);
+   return {congenitalOrigin,congenitalPhenotype:require('../rules/congenital-phenotype').founder(id,grouped,congenitalOrigin,catalogueVersion),
+    physicalBaseline:require('../rules/individual-physical-baseline').record(id,grouped,attributes)};
+  })()}:{} )};
  const expected={...source,seal:hash(source)};
  if(EXPECTED_CACHE.size>=EXPECTED_CACHE_LIMIT)
   EXPECTED_CACHE.delete(EXPECTED_CACHE.keys().next().value);
@@ -717,7 +732,17 @@ function gmDossier(w,actorId,s=null){
  }
  if(actorId.startsWith('emergent:')){
   const actor=w?.emergentPeople?.people?.[actorId.slice('emergent:'.length)];
-  if(!actor||actor.actorId!==actorId)return {known:false};
+  if(!actor||actor.actorId!==actorId){
+   // Only the original GM-private view may inspect the natal identity.
+   // Never turn a child into an adult actor or a player-visible person.
+   if(!actor&&s?.table?.realm===w&&w.emergentPeople?.natal){
+    const child=require('./human-generations').privateChild(s,actorId);
+    if(child)return {known:true,kind:'original-native-born-human',actorId,
+     ...child,baselineAttributes:null,profession:null,
+     professionCompetence:null,noFreePowerOrRanks:true};
+   }
+   return {known:false};
+  }
   if(!actor.mechanicalFoundation)return {known:true,actorId,legacy:true,
    earnedEvidence:earnedEvidence(w,actorId,s),
    source:'Older witnessed individual: foundation has not been backfilled',

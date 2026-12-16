@@ -45,5 +45,7 @@ function adaptiveWindow(minute,duration,success){
 const releaseCooldown=minute=>minute+1+ADAPTIVE_COOLDOWN;
 function sustainSpec(con,survivalRank,strain){return {dc:18,cost:2,modifier:Math.floor((con-10)/2)+2*survivalRank-Math.floor(strain/3)};}
 const sustainedUntil=(minute,minutes,supported,success)=>success?minute+minutes+supported:null;
-module.exports={SPEC,GOAL,REPAIR_DC,checkSpec,workState,repaired,ready,
+function validSustainCheck(c,con,rank,strain){if(!Number.isInteger(c?.roll)||c.roll<1||c.roll>20)return false;const sp=sustainSpec(con,rank,strain),expected=Core.resolvedCheck(c.roll,sp.modifier,sp.dc);return Object.keys(expected).every(k=>c[k]===expected[k]);}
+function maintenanceScope(rows,minute){const done=rows.filter(x=>{const q=x.source;return q.kind==='sustain'&&q.accepted!==false&&q.minute+(q.actualMinutes??q.minutes)<=minute;});const last=done.filter(x=>x.source.check?.success).at(-1),q=last?.source;return {currentlyObserved:!!q&&minute<=q.maintainedUntil,completedCareAttempts:done.length,confirmedCareAttempts:done.filter(x=>x.source.check?.success).length,...(q?{lastSupportedMinute:q.minute+(q.actualMinutes??q.minutes),observedSupportUntil:q.maintainedUntil,sourceSeal:last.seal}:{}),noAutomaticHealing:true};}
+module.exports={SPEC,GOAL,REPAIR_DC,checkSpec,workState,repaired,ready,validSustainCheck,maintenanceScope,
  ADAPTIVE_COOLDOWN,ADAPTIVE_MENTAL,adaptiveSpec,adaptiveWindow,releaseCooldown,sustainSpec,sustainedUntil};

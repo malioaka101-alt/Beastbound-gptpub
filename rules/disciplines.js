@@ -37,7 +37,7 @@ function independentSite(s,system,{shortSession=false,independentPerson=false}={
  // Ordinary self-awareness, breathing and core-theory practice can occur
  // there; Rift sensing still needs an actual witnessed spatial anomaly.
  const supported=Object.hasOwn(E.LOCATIONS,site)?SELF_SITES[system]?.includes(site):
-  loc?.sceneType==='settlement'&&['meridian','arcane','soul','body'].includes(system);
+  loc?.sceneType==='settlement'&&['meridian','arcane','soul','body','rift'].includes(system);
  if(!loc||!supported)
   throw Error('This discipline requires a genuinely suitable existing practice environment; choose a different real location');
  if(s.battle||s.encounter)
@@ -86,8 +86,9 @@ function relevantPublicTheory(npc,system){
  return !!(rule.topic.test(npc.topic)&&
   (declared||rule.profession.test(npc.profession)));
 }
-function witnessedTheory(s,system,guideId){
+function witnessedTheory(s,system,guideId,atMinute=s.world.minutes){
  if(guideId===undefined)return null;
+ if(!Number.isSafeInteger(atMinute)||atMinute<0||atMinute>s.world.minutes)throw Error('Actual historical lesson time required');
  const npc=typeof guideId==='string'?E.NPCS[guideId]:null;
  if(!npc||!relevantPublicTheory(npc,system))
   throw Error('No source-backed relevant theoretical knowledge from that person is established');
@@ -100,7 +101,7 @@ function witnessedTheory(s,system,guideId){
  // teaching, nor may it erase the saved original sourced lesson.
  const row=ledger?.records?.slice().reverse().find(x=>
   x.npcId===guideId&&x.origin==='witnessed-npc-professional-topic'&&
-  x.heard===npc.topic);
+  x.heard===npc.topic&&Number.isInteger(x.worldMinute)&&x.worldMinute<=atMinute);
  const source='Direct in-person professional conversation with '+npc.name+
   ' at '+loc.name;
  if(!row||row.heard!==npc.topic||row.name!==npc.name||
@@ -176,7 +177,9 @@ function firstArcaneArchitecture(s){
   throw Error('Second Circle requires a genuinely earned, source-dated and internally consistent Mana Core and First Circle architecture');
  return {core,first,profile};
 }
-function arcaneCircleWork(s,params={}){
+function arcaneCircleWork(s,params={}){return s.mechanicsVersion===2?C.atomic(s,t=>arcaneCircleWorkOriginal(t,params)):arcaneCircleWorkOriginal(s,params);}
+function arcaneCircleWorkOriginal(s,params={}){
+ const H=require('./arcane-hollow-crown'),hollow=H.playerAnatomy(s);
  const circleLaw=require('./arcane-shared-original-circle-two');
  if(!params||typeof params!=='object'||Array.isArray(params)||
   Object.keys(params).some(k=>!['design','minutes','route','guidanceId'].includes(k)))
@@ -201,9 +204,12 @@ function arcaneCircleWork(s,params={}){
  const startMinute=s.world.minutes,from=a.geometry;
  const work=old||{target:2,originalGeometry:from,progress:0,attempts:[]};
  const designNote=design.trim();
+ const candidate=s.mechanicsVersion===2?require('./arcane-early-capability'):null,
+  snapshot=candidate?candidate.laterSnapshot(s,2,minutes,theory):null;
  const result=C.check(s,{modifier:modifier(s,'arcane')+
   circleLaw.stabilityBonus(a.coreStability)+(theory?.bonus||0),
   dc:circleLaw.DC,label:'Second Arcane Circle — dual-channel integration'});
+ const rollEvent=candidate?structuredClone(s.log.at(-1)):null;
  const effort=circleLaw.earned(result);
  // Consume actual mana only after all material/anatomical prerequisites were
  // met. The check remains the sole source of success and complications.
@@ -213,7 +219,7 @@ function arcaneCircleWork(s,params={}){
  if(result.degree==='severe failure'){
   backlash=true;a.coreStability=circleLaw.stabilityAfter(a.coreStability,result);
   U.ensurePlayer(s);Combat.harm(s,Combat.get(s,'player'),2);
-  U.sync(s,{source:'wounds'});
+  if(!candidate)U.sync(s,{source:'wounds'});
  }else if(result.success)a.coreStability=circleLaw.stabilityAfter(a.coreStability,result);
  const priorIndex=s.log.length-1,
   check=result,
@@ -237,7 +243,7 @@ function arcaneCircleWork(s,params={}){
   a.loadTolerance=next.loadTolerance;
   a.preparedCapacity=next.prepared;
   const oldMaximum=s.player.maxMana;
-  s.player.maxMana=Math.max(oldMaximum,next.mana);
+  s.player.maxMana=hollow?H.formedCapacity(hollow,2):Math.max(oldMaximum,next.mana);
   const witness={stage:'Second Circle — Dual Channeling',number:2,
    priorGeometry:from,integratedDesign:designNote,
    developedFromFirstCircleDay:first.day,completedMinute:startMinute+minutes,
@@ -251,8 +257,11 @@ function arcaneCircleWork(s,params={}){
    witnessSource:witness.originalSource});
   work.progress=circleLaw.REQUIRED;work.completed=true;constructed=true;
  }
+ if(candidate)candidate.laterRecord(s,snapshot,attempt,result,rollEvent,constructed);
  E.advance(s,minutes);W.finalizeTime(s,startMinute);
+ if(candidate&&backlash)U.sync(s,{source:'wounds'});
  U.sync(s,{source:'legacy'});
+ if(candidate)candidate.permanent(s);
  C.event(s,'progress',constructed?
   'The Second Arcane Circle is structurally integrated into two working channels.':
   backlash?'The Circle revision suffers genuine Arcane backlash.':
@@ -494,6 +503,7 @@ function originalActorSessionContext(s,{actorId='player',system,target,method,wi
   (!sceneWitness&&(typeof s.chatRuntime?.scene!=='string'||
    !s.chatRuntime.scene.includes(p.name))))
   throw Error('An actually present, witnessed independent human is required for a real discipline session');
+ if(s.mechanicsVersion===2)require('./independent-candidate-skills').assertCrossOwnerSources(s,p,system);
  return {actorId,system,target,training,
   person:p,life,w,condition,combatant,site,day,minute,
   presence:present,sceneWitness:sceneWitness?structuredClone(sceneWitness):null,currentStamina:combatant.stamina,
@@ -554,7 +564,16 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
  if(short&&(!Number.isInteger(s.player.stamina)||
     s.player.stamina<fatigue))
   throw Error('This real practice session requires available Stamina to sustain the effort');
+ const candidate=s.mechanicsVersion===2&&['meridian','arcane','soul','body','rift'].includes(system);
+ const Early=candidate?(system==='meridian'?require('./meridian-early-capability'):system==='arcane'?require('./arcane-early-capability'):system==='soul'?require('./soul-early-capability'):system==='body'?require('./body-early-capability'):require('./rift-early-capability')):null,
+  Response=candidate?require('./capability-response'):null;
+ if(candidate&&(!short||partTime||route!=='independent'||gmContext!==undefined&&gmContext.version!==2))
+  throw Error('Candidate early '+system+' work currently supports full short independent sessions');
+ if(candidate)Early.permanent(s);
+ const spatialSnapshot=candidate&&system==='rift'?Early.environment(s):undefined;
  const record=state(s,system),target=currentTarget(s,system);
+ const prep=candidate?Early.preparation(s,record,target):null;
+ const response=candidate&&system==='meridian'?Response.profile(s,'fineGate'):null;
  if(record.target!==target)throw Error('Training target does not match current anatomy; finish or reconcile earlier stage');
  if(completed(s)<record.cooldownUntil)throw Error('Physical/spiritual recovery is not yet complete');
  // The old established sixday course retains its known tuition. A brief
@@ -593,10 +612,13 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
   if(s.table?.combatants?.player)
    s.table.combatants.player.stamina=s.player.stamina;
  }
- const check=C.check(s,{modifier:actorTraining.modifier+(theory?.bonus||0),dc:actualDC,label:`${system} ${target} — ${method}`});
+ const check=C.check(s,{modifier:actorTraining.modifier-(candidate?aptitude.modifier:0)+(theory?.bonus||0),dc:actualDC,label:`${system} ${target} — ${method}`});
  // High aptitude improves useful progress after a genuine successful check.
  // Low aptitude makes the check harder but never forbids reaching the target.
- const earned=(check.progress+(check.success?Math.max(0,aptitude.modifier):0))*(partTime?0.5:1);record.points=cap(record.points+earned,0,length);
+ const capability=candidate?(system==='meridian'?Response.earlyMeridian(prep.next,length,check,response.score):Early.response(s,target,method,prep.next,check,prep.facets)):null;
+ const earned=candidate?capability.correction/1000:(check.progress+(check.success?Math.max(0,aptitude.modifier):0))*(partTime?0.5:1);
+ record.points=candidate?capability.next/1000:cap(record.points+earned,0,length);
+ if(candidate)Early.recordPractice(record,{target,method,started:startMinute,minutes,staminaSpent:fatigue,check,response:capability,snapshot:spatialSnapshot,...(difficulty.gmContext?.version===2?{contextualDifficulty:{gmContext:difficulty.gmContext,originalDifficulty:difficulty.originalDifficulty,dc:actualDC}}:{})});
  if(short){
   record.sessions=(record.sessions||0)+1;
   record.sessionMinutes=(record.sessionMinutes||0)+minutes;
@@ -611,18 +633,22 @@ function practice(s,{system,method,partTime=false,source,route=source===undefine
   if(d<=5)record.cooldownUntil=completed(s)+6;
   if(d===18||d===19)s.player.insightPoints=(s.player.insightPoints||0)+1;
  }
+ // Use the existing ordinary skill ledger once, from this exact resolved
+ // candidate practice check. No aptitude bonus to PP, additional roll or
+ // second currency. Failed attempts can teach without forming anatomy.
+ const skillPractice=candidate?require('./earned-practice').award(s,{skill:spec.skill,check,risky:true}):null;
  if(short){E.advance(s,minutes);W.finalizeTime(s,startMinute);}
  else W.advance(s,6);
  U.sync(s,{source:'legacy'});
  C.event(s,'progress',`${system} practice: ${method}; ${earned} training points.`,{
   system,target,earned,complication,route,source:learnedSource,actualDC,difficulty,
   theoreticalGuidance:theory,potentialAptitude:aptitude,location:s.world.location,
-  elapsedMinutes:actualMinutes,staminaSpent:fatigue
+  elapsedMinutes:actualMinutes,staminaSpent:fatigue,...(candidate?{capabilityResponse:capability,skillPractice}: {})
  });
  return {system,target,method,check,earned,progress:record.points,required:length,
   complication,difficulty,timeDays:actualMinutes/1440,elapsedMinutes:actualMinutes,
   staminaSpent:fatigue,feeTalons:fee,route,source:learnedSource,
-  theoreticalGuidance:theory,potentialAptitude:aptitude};
+  theoreticalGuidance:theory,potentialAptitude:aptitude,...(candidate?{capabilityResponse:capability,skillPractice}: {})};
 }
 function staminaGain(s,n){
  const c=s.table?.combatants?.player;if(!c)throw Error('Wound model required before changing body stamina');
@@ -632,30 +658,44 @@ function meridianQi(s){
  const m=s.player.meridian,phys=s.table?.powerPhysiology?.meridian;
  const grades=phys?.gateRecords||[],P=grades.filter(g=>g.quality==='Perfect').length,
   S=grades.filter(g=>g.quality==='Sound').length,F=grades.filter(g=>g.quality==='Flawed').length;
- const profile=Build.meridianProfile(m.stage,{meridians:12,gatesP:P,gatesS:S,gatesF:F,seaRings:m.dantianSea?.rings||0});
+ const profile=s.mechanicsVersion===2&&m.stage===4?
+  require('./meridian-sea-capability').profile(m.gates,s):
+  Build.meridianProfile(m.stage,{meridians:12,gatesP:P,gatesS:S,gatesF:F,seaRings:m.dantianSea?.rings||0});
  m.stableQiLimit=profile.qi;m.flow=profile.flow;m.recoveryRate=profile.recovery;
- if(profile.qi>s.player.maxQi){const diff=profile.qi-s.player.maxQi;s.player.maxQi=profile.qi;s.player.qi+=diff;}
+ if(profile.qi>s.player.maxQi){const diff=profile.qi-s.player.maxQi;s.player.maxQi=profile.qi;if(s.mechanicsVersion!==2)s.player.qi+=diff;}
  return profile;
 }
-function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source===undefined?'independent':'established',guidanceId}={}){
+function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source===undefined?'independent':'established',guidanceId,hollowCrownWitnessIndex}={}){
  const spec=KEYS[system];if(!spec)throw Error('Unknown discipline');
  if(!['established','independent'].includes(route))throw Error('Choose an actual supported breakthrough approach');
- const self=route==='independent'?independentSite(s,system):null;
+ // This candidate rite is an actual three-hour interval, not a sixday
+ // training absence. Preserve long-session partner care and v1 policy.
+ const self=route==='independent'?independentSite(s,system,{shortSession:s.mechanicsVersion===2}):null;
  if(!self&&!permitted(s,system))throw Error('No established safe rite location');
  if(!self&&(typeof source!=='string'||source.trim().length<18))
   throw Error('A witnessed breakthrough rite and its setting are required');
  if(self&&source!==undefined)
   throw Error('Independent breakthrough preparation is based on the real site and anatomy, not caller-written evidence');
  const theory=witnessedTheory(s,system,guidanceId);
+ const candidate=s.mechanicsVersion===2&&['meridian','arcane','soul','body','rift'].includes(system),
+  Early=candidate?(system==='meridian'?require('./meridian-early-capability'):system==='arcane'?require('./arcane-early-capability'):system==='soul'?require('./soul-early-capability'):system==='body'?require('./body-early-capability'):require('./rift-early-capability')):null;
+ if(candidate&&route!=='independent')throw Error('Candidate early rite currently supports independent work');
+ if(candidate)Early.permanent(s);
+ const spatialSnapshot=candidate&&system==='rift'?Early.environment(s):undefined;
  const record=state(s,system),target=currentTarget(s,system);
+ if(hollowCrownWitnessIndex!==undefined&&!(candidate&&system==='arcane'))throw Error('Only original candidate Hollow-Crown formation accepts this witness');
+ const hollowCrown=candidate&&system==='arcane'?require('./arcane-hollow-crown').formationWitness(s,target,hollowCrownWitnessIndex):null;
  if(record.target!==target)throw Error('Stage changed without reconciling the track');
  if(completed(s)<record.cooldownUntil)throw Error('Breakthrough is still on recovery cooldown');
+ const prep=candidate?Early.preparation(s,record,target):null;
+ if(candidate&&(!prep.ready||prep.methods.length<2))throw Error('Original '+(system==='meridian'?'Meridian':system==='arcane'?'Arcane':system==='soul'?'Soul':system==='body'?'Body':'Rift')+' preparation is incomplete');
  const [length,dc]=spec.tracks[target];if(record.points<length)throw Error(`Incomplete ${target} training track`);
  if(Object.keys(record.methods).filter(k=>record.methods[k]>0).length<2)throw Error('At least two distinct training methods are needed before this milestone');
  C.int(insightSpent,'Insight spent',0,2);
  if((s.player.insightPoints||0)<insightSpent)throw Error('Not enough earned Insight');
  if(system==='arcane'&&target==='circle1'&&(!geometry||typeof geometry!=='string'||geometry.trim().length<10))throw Error('First Circle requires an established structural geometry');
  if(system==='arcane'&&target==='core'&&s.player.arcane.circles!==0)throw Error('Mana Core condition inconsistent');
+ if(candidate&&system==='soul'&&Build.soulProfile(1,{will:Math.floor((s.player.attributes.wis-10)/2)}).soulReserve<1)throw Error('Positive supported Soul capacity required');
  const fee=self?0:(system==='arcane'?5:3);
  if(s.player.coins<fee)throw Error('Selected rite preparations and safeguards not funded');
  const actorTraining=originalActorTrainingProfile(s,{system,target});
@@ -670,7 +710,8 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
   });
  }
  s.player.coins-=fee;s.player.insightPoints-=insightSpent;
- const check=C.check(s,{modifier:actorTraining.modifier+2*insightSpent+(theory?.bonus||0),dc:actualDC,
+ const riteStarted=s.world.minutes;
+ const check=C.check(s,{modifier:actorTraining.modifier-(candidate?aptitude.modifier:0)+2*insightSpent+(theory?.bonus||0),dc:actualDC,
   label:`${system} ${target} breakthrough`});
  let outcome,change=null;
  if(check.success){
@@ -678,21 +719,56 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
    if(target==='foundation'){
     const quality=check.degree==='exceptional'?'Perfect':check.degree==='strong'?'Firm':'Sound';
     s.player.meridian.stage=1;s.player.meridian.foundation=20;staminaGain(s,2);
+    if(candidate){s.player.stamina-=2;s.table.combatants.player.stamina-=2;}
     (s.table.powerPhysiology ||= {}).meridian={foundationQuality:quality,primaryMapped:0,gateRecords:[],deviationHistory:[]};
+    if(candidate)s.table.powerPhysiology.meridian.candidateRites=[Early.rite(s,record,{target,check,quality,started:riteStarted})];
     change='Stage I Foundation Tempering; '+quality+' structural foundation';
    }else{
     s.player.meridian.stage=2;s.player.meridian.awareness=12;
     s.table.powerPhysiology ||= {};s.table.powerPhysiology.meridian ||= {gateRecords:[],deviationHistory:[]};
     s.table.powerPhysiology.meridian.primaryMapped=12;meridianQi(s);
+    if(candidate)s.table.powerPhysiology.meridian.candidateRites.push(Early.rite(s,record,{target,check,quality:check.degree,started:riteStarted}));
     change='Stage II Meridian Awakening; all 12 Primary Meridians consciously mapped';
    }
   }else if(system==='arcane'){
    if(target==='core'){s.player.arcane.coreIgnited=true;s.player.arcane.geometry='seeded core';s.player.arcane.structuredMana=Build.arcaneProfile(0).mana;change='Mana Core ignited, no Circle yet';}
    else{s.player.arcane.circles=1;s.player.arcane.geometry=geometry.trim().slice(0,100);const c=Build.arcaneProfile(1);s.player.arcane.structuredMana=c.mana;s.player.arcane.channels=c.channels;s.player.arcane.maxComplexity=c.maxComplexity;change='First Circle constructed; '+s.player.arcane.geometry;}
-  }else if(system==='soul'){s.player.soul.phase=1;const profile=Build.soulProfile(1,{will:Math.floor((s.player.attributes.wis-10)/2)});s.player.soul.reserve=profile.soulReserve;s.player.soul.maxReserve=profile.soulReserve;s.player.soul.perceptionRange=profile.perceptionRangeMetres;change='Phase I Soul Perception; first stable perception';}
+   if(candidate){
+    const a=s.player.arcane;
+    const phys=(s.table.powerPhysiology||={}).arcane||={};
+    const receipt=hollowCrown?require('./arcane-hollow-crown').formationReceipt(s,target,hollowCrown,s.player.mana,s.player.maxMana):null;
+    (phys.candidateRites||=[]).push(Early.rite(s,record,{target,check,started:riteStarted,geometry:a.geometry,hollowCrownFormation:receipt}));
+    // Ordinary architecture preserves reserve; unsupported detached stock
+    // disperses without credit to the environment.
+    if(receipt){s.player.maxMana=receipt.maxAfter;s.player.mana=receipt.manaAfter;}
+    else s.player.maxMana=Math.max(s.player.maxMana,a.structuredMana);
+   }
+  }else if(system==='soul'){
+   const will=Math.floor((s.player.attributes.wis-10)/2),profile=Build.soulProfile(1,{will});
+   const previousReserve=s.player.soul.reserve??0;
+   const receipt=candidate?Early.rite(s,record,{target,check,started:riteStarted,will}):null;
+   s.player.soul.phase=1;
+   s.player.soul.reserve=candidate?Math.min(previousReserve,profile.soulReserve):profile.soulReserve;
+   s.player.soul.maxReserve=profile.soulReserve;s.player.soul.perceptionRange=profile.perceptionRangeMetres;
+   if(candidate)((s.table.powerPhysiology||={}).soul||={}).candidateRites=[receipt];
+   change='Phase I Soul Perception; first stable perception';
+  }
   else if(system==='body'){
     U.ensurePlayer(s);
-    if(target==='cycle1'){
+    if(candidate){
+     const receipt=Early.rite(s,record,{target,check,started:riteStarted});
+     const phys=(s.table.powerPhysiology||={}).body||={};
+     s.player.body.cycles.push(Early.SPEC[target].name);
+     (phys.candidateRites||=[]).push(receipt);
+     if(target==='cycle1'){
+      staminaGain(s,2);
+      s.player.stamina-=2;s.table.combatants.player.stamina-=2;
+     }
+     // Candidate physiology is the relative source for future combat
+     // projection. Do not apply old abstract force/Toughness/box bonuses
+     // on top of it. Preserve existing actual wounds and reserve.
+     change=Early.SPEC[target].change;
+    }else if(target==='cycle1'){
      s.player.body.cycles.push('Muscle-Tendon Cycle');staminaGain(s,2);
      s.table.combatants.player.offM=Math.max(s.table.combatants.player.offM,1);
      s.player.attributes.str+=1;
@@ -709,14 +785,20 @@ function breakthrough(s,{system,source,insightSpent=0,geometry=null,route=source
      change='Completed Cycle II Bone-Marrow refinement; +1 Toughness, +1 Serious wound box';
     }
    }
-  else if(system==='rift'){s.player.rift.step=1;s.player.rift.sense={scope:'boundary weakness and spatial pressure only',requires:'Nearby anomaly or measured weak boundary',notTeleportation:true};change='Step I Rift Sense; bounded sensitivity to anomalies';}
+  else if(system==='rift'){
+   const receipt=candidate?Early.rite(s,record,{target,check,started:riteStarted,snapshot:spatialSnapshot}):null;
+   s.player.rift.step=1;s.player.rift.sense={scope:'boundary weakness and spatial pressure only',requires:'Nearby anomaly or measured weak boundary',notTeleportation:true};
+   if(candidate)((s.table.powerPhysiology||={}).rift||={}).candidateRites=[receipt];
+   change='Step I Rift Sense; bounded sensitivity to anomalies';
+  }
   record.history.push({day:E.day(s),target,quality:check.degree,change});record.points=0;record.methods={};record.target=currentTarget(s,system);
+  if(candidate)delete record.candidateSessions;
   outcome='breakthrough';
  }else{
   if(check.degree==='setback'){record.cooldownUntil=completed(s)+12;outcome='stalled; two sixdays of recovery';}
   else if(check.degree==='failure'){record.cooldownUntil=completed(s)+24;outcome='stalled; four sixdays of recovery';}
   else{
-   record.cooldownUntil=completed(s)+30;record.points=Math.floor(record.points*0.75);outcome='backlash; specialised medical review and a further rite required';
+   record.cooldownUntil=completed(s)+30;if(candidate)require('./cultivation-methods').retainDiscarded(s,system,record);record.points=candidate?0:Math.floor(record.points*0.75);if(candidate){record.candidateSessions=[];record.methods={};}outcome='backlash; specialised medical review and a further rite required';
    U.ensurePlayer(s);Combat.harm(s,Combat.get(s,'player'),2);U.sync(s,{source:'wounds'});
    record.complications.push({day:E.day(s),kind:'breakthrough backlash',system,target});
   }
@@ -780,23 +862,56 @@ function gatePractice(s,params={}){
   {transition,band,points:pts,baseDC:dc,actualDC}=originalLaw.gateSpec(next),
   gradeBonus=originalLaw.foundationBonus(phys.foundationQuality);
  const theory=witnessedTheory(s,'meridian',guidanceId);
- const stage=s.table.meridianGateTraining ||= {gate:next,progress:0,forced:false};
+ const candidate=s.mechanicsVersion===2;
+ // Original Gate 1–108 keeps its specific band length, genuine pressure,
+ // transition difficulty, established or independent source, and one
+ // historical d20. Candidate work provides an individually replayable
+ // correction without a universal calendar lock. Forced circulation is
+ // still gated in v2 pending full forced deviation physiology.
+ if(candidate&&force)
+  throw Error('Candidate forced-pressure opening needs distinct originally observed injury and failure support');
+ const Response=candidate?require('./capability-response'):null,
+  Early=candidate?require('./meridian-early-capability'):null,
+  response=candidate?Response.profile(s,'fineGate'):null;
+ // The complete earned sequence uses the actual prior rites. Older
+ // controlled prerequisite fixtures still exercise the opening owner but
+ // cannot project permanent anatomy without the earned rite evidence.
+ if(candidate&&phys.candidateRites)Early.permanent(s);
+ const gateEvidence=candidate?Early.gateEvidence(s,
+  next===1?phys.candidateFirstGate||[]:
+   next<=36?phys.candidateLowerGates?.[next]||[]:
+    phys.candidateBandGates?.[next]||[],phys.foundationQuality,next):null;
+ const stage=s.table.meridianGateTraining||{gate:next,progress:0,forced:false};
  if(stage.gate!==next||!Number.isInteger(stage.progress)||stage.progress<0||
    typeof stage.forced!=='boolean')
   throw Error('Unreconciled current Gate training');
  const actualSource=self?independentSource(s,'meridian','gate-'+next,self.site):source;
  // The structural boundary is real: its check is harder, but does NOT
  // require a pre-selected true flag, universal price or specific teacher.
+ const previous=candidate?(stage.candidatePreparation??0):0;
+ const preparationCeiling=pts===3?2700:Math.floor(pts*900);
+ if(candidate&&(!Number.isInteger(previous)||previous<0||
+  previous>preparationCeiling||
+  stage.progress!==Math.floor(previous/1000)||
+  stage.forced||gateEvidence.opened||gateEvidence.next!==previous))
+  throw Error('Candidate Gate preparation record conflicts with original owner');
+ s.table.meridianGateTraining=stage;
  const aptitude=Potential.read(s,'gateStability');
- const roll=C.check(s,{modifier:modifier(s,'meridian')+gradeBonus+aptitude.modifier+(theory?.bonus||0),
+ const roll=C.check(s,{modifier:modifier(s,'meridian')+gradeBonus+(candidate?0:aptitude.modifier)+(theory?.bonus||0),
   dc:actualDC,label:'Gate '+next+' ('+band+(transition?', structural transition':'')+')'});
- let gain=roll.progress+(roll.success?Math.max(0,aptitude.modifier):0),severe=roll.degree==='severe failure'||(force&&roll.margin<=-5);
+ const capability=candidate?(pts===3?
+  Response.firstGate(previous,roll,response.score):
+  Response.bandGate(previous,roll,response.score,pts)):null;
+ let gain=candidate?Math.floor(capability.next/1000)-stage.progress:
+  roll.progress+(roll.success?Math.max(0,aptitude.modifier):0),severe=roll.degree==='severe failure'||(force&&roll.margin<=-5);
  if(force){gain+=roll.success?2:1;stage.forced=true;}
  stage.progress+=gain;
- let deviation=null;
+ if(candidate)stage.candidatePreparation=capability.next;
+ let deviation=null,mitigation=null,conAtTime=null;
  if(severe){
   const base=band==='Lower'?0:band==='Middle'?1:2;
-  const mitigation=C.check(s,{modifier:Math.floor((s.player.attributes.con-10)/2),
+  if(candidate&&next>36)conAtTime=s.player.attributes.con;
+  mitigation=C.check(s,{modifier:Math.floor((s.player.attributes.con-10)/2),
    dc:15,label:'Resist Qi deviation, Gate '+next});
   const severity=cap(base+(force&&band==='High'?1:0)-
    (mitigation.success?1:0),0,4);
@@ -806,7 +921,10 @@ function gatePractice(s,params={}){
   if(severity>=2){
    U.ensurePlayer(s);Combat.harm(s,Combat.get(s,'player'),severity>=3?3:2);
    U.sync(s,{source:'wounds'});
-   stage.progress=Math.floor(stage.progress*.75);
+   if(candidate){
+    stage.candidatePreparation=Math.floor(stage.candidatePreparation*.75);
+    stage.progress=Math.floor(stage.candidatePreparation/1000);
+   }else stage.progress=Math.floor(stage.progress*.75);
   }
  }
  let opened=null;
@@ -822,8 +940,20 @@ function gatePractice(s,params={}){
   }
   p.stage=3;meridianQi(s);
   stage.gate=next+1;stage.progress=0;stage.forced=false;
+  if(candidate)delete stage.candidatePreparation;
  }
  const startMinute=s.world.minutes;
+ if(candidate){
+  const receipt=Early.gateReceipt({
+   gate:next,started:startMinute,minutes,check:roll,response:capability,opened,
+   ...(next>36?{pressure:{
+    severity:deviation,mitigation:mitigation?structuredClone(mitigation):null,
+    conAtTime,postPreparation:stage.gate===next?
+     stage.candidatePreparation:capability.next}}:{})});
+  if(next===1)(phys.candidateFirstGate||=[]).push(receipt);
+  else if(next<=36)((phys.candidateLowerGates||={})[next]||=[]).push(receipt);
+  else ((phys.candidateBandGates||={})[next]||=[]).push(receipt);
+ }
  E.advance(s,minutes);W.finalizeTime(s,startMinute);
  U.sync(s,{source:'legacy'});
  C.event(s,'progress',opened?
@@ -832,13 +962,15 @@ function gatePractice(s,params={}){
     gate:next,band,roll:roll.roll,opened,deviation,transition,
     route,source:actualSource,site:s.world.location,actualDC,
     compulsoryTeacher:false,tuitionTalons:0,
-    theoreticalGuidance:theory,potentialAptitude:aptitude,practiceMinutes:minutes
+    theoreticalGuidance:theory,potentialAptitude:aptitude,practiceMinutes:minutes,
+    ...(candidate?{capabilityResponse:{...capability,score:response.score,unit:'milli-preparation-point',legacyAptitudeBonusApplied:false}}:{})
    });
  return {gate:next,band,points:gain,required:pts,
   progress:opened?pts:stage.progress,opened,deviation,check:roll,
   route,source:actualSource,transition,actualDC,
   minutes,actualElapsedDays:minutes/1440,
-  tuitionTalons:0,theoreticalGuidance:theory,potentialAptitude:aptitude};
+  tuitionTalons:0,theoreticalGuidance:theory,potentialAptitude:aptitude,
+  ...(candidate?{capabilityResponse:{...capability,score:response.score,unit:'milli-preparation-point',legacyAptitudeBonusApplied:false}}:{})};
 }
 
 // Stage IV begins after the actual 108-Gate anatomy, not after a claimed
@@ -854,6 +986,16 @@ function seaPrerequisites(s){
     phys.gateRecords.length!==108||p.gates.length!==108)
   throw Error('All 108 individually recorded, anatomically consistent Meridian Gates are required');
  const history=s.table?.disciplineTraining?.meridian?.history||[];
+ // Candidate Stage-IV entry must not trust an imported 108-number
+ // array alone. Verify every original candidate independently signed
+ // Foundation/Awakening/Gate 1–108 practice check and pressure outcome.
+ // The legacy v1 Sea prerequisite/path stays byte-for-byte equivalent.
+ if(s.mechanicsVersion===2){
+  const actual=require('./meridian-early-capability').permanent(s);
+  if(actual.earnedGates.length!==108||
+   JSON.stringify(actual.earnedGates)!==JSON.stringify(p.gates))
+   throw Error('Dantian Sea needs all 108 genuinely earned and source-replayed individual Meridian Gates');
+ }
  if(!history.some(h=>h.target==='foundation'&&
       typeof h.change==='string'&&h.change.startsWith('Stage I Foundation Tempering; ')&&
       Number.isInteger(h.day)&&h.day>=1&&h.day<=E.day(s))||
@@ -895,10 +1037,12 @@ function seaPrerequisites(s){
 const SEA_METHODS=require('./meridian-shared-original-sea').METHODS;
 function seaStatus(s){
  const m=s.player.meridian,sea=m.dantianSea;
- if(m.stage>=4)return {stage:m.stage,formed:!!sea,
+ if(m.stage>=4){
+  if(s.mechanicsVersion===2)require('./meridian-early-capability').permanent(s);
+  return {stage:m.stage,formed:!!sea,
   sea:sea?{rings:sea.rings,density:sea.density,purity:sea.purity,
     stability:sea.stability,source:sea.source}:null,
-  note:'Structural Dantian capacity is not a free learned technique, human evolution or another discipline'};
+  note:'Structural Dantian capacity is not a free learned technique, human evolution or another discipline'};}
  let readiness=false,reason=null,quality=null;
  try{quality=seaPrerequisites(s);readiness=true;}catch(e){reason=e.message;}
  const work=s.table?.meridianSeaFormation;
@@ -911,6 +1055,10 @@ function seaStatus(s){
   note:'One attempted Stage IV formation is earned through a genuine independent check, with paid Qi/Stamina/time and setbacks. No free technique'};
 }
 function seaWork(s,params={}){
+ if(s.mechanicsVersion===2)return C.atomic(s,t=>seaWorkOriginal(t,params));
+ return seaWorkOriginal(s,params);
+}
+function seaWorkOriginal(s,params={}){
  if(!params||typeof params!=='object'||Array.isArray(params)||
     Object.keys(params).some(k=>!['method','minutes','guidanceId','approach'].includes(k)))
   throw Error('Dantian formation accepts only an actual method, duration, optional witnessed theory and descriptive approach; no chosen stage, dice, bonus or result');
@@ -922,23 +1070,33 @@ function seaWork(s,params={}){
   throw Error('An optional Dantian approach must describe an actual attempt, not a claimed result');
  const quality=seaPrerequisites(s);
  const self=independentSite(s,'meridian',{shortSession:true});
+ if(s.mechanicsVersion===2){const c=s.table?.combatants?.player;
+  if(!c||c.status!=='ok'||c.ward||c.stamina!==s.player.stamina)
+   throw Error('Actual original unwarded Dantian circulation body required');}
  const theory=witnessedTheory(s,'meridian',guidanceId);
  const seaLaw=require('./meridian-shared-original-sea'),
   plan=seaLaw.working({perfect:quality.perfect,flawed:quality.flawed,
    foundationQuality:quality.foundationQuality,
-   stability:s.player.meridian.stability,minutes}),
+   stability:s.player.meridian.stability,minutes},s,'player'),
   energySpent=plan.qiSpent,staminaSpent=plan.staminaSpent;
  if(s.player.qi<energySpent||s.player.stamina<staminaSpent)
-  throw Error('Dantian Sea formation requires eight available Qi and real Stamina');
+  throw Error('Dantian Sea formation requires '+energySpent+' available Qi and real Stamina');
  const record=s.table.meridianSeaFormation ||= {
   points:0,attempts:[],formedAtMinute:null
  };
  if(record.formedAtMinute!==null||s.player.meridian.dantianSea)
   throw Error('Dantian Sea already exists; the same formation cannot be awarded twice');
- if(!Number.isInteger(record.points)||record.points<0||record.points>5||
+ if(!(s.mechanicsVersion===2?Number.isSafeInteger(Math.round(record.points*1000))&&Number.isFinite(record.points):Number.isInteger(record.points))||record.points<0||record.points>5||
     !Array.isArray(record.attempts)||record.attempts.length>500)
   throw Error('Invalid Stage IV work ledger; no roll may be made');
- const now=s.world.minutes,oldCurrentQi=s.player.qi,
+ const candidate=s.mechanicsVersion===2,Sea=candidate?require('./meridian-sea-capability'):null,
+  now=s.world.minutes,oldCurrentQi=s.player.qi,
+  proof=candidate?{origin:Sea.ORIGIN,gateRoot:Sea.root(s),actorId:s.player.capabilityProfile.grouped.source.actorId,
+   method,started:now,finished:now+minutes,minutes,location:s.world.location,
+   wis:s.player.attributes.wis,rank:s.player.skills.cultivation.rank,
+   score:require('./capability-response').profile(s,'fineGate').score,
+   stabilityBefore:s.player.meridian.stability,rngBefore:s.rngState,
+   qiBefore:s.player.qi,staminaBefore:s.player.stamina,theory:theory||null,plan}:null,
   baseMod=modifier(s,'meridian'),
   foundationBonus=plan.foundationBonus,
   gateBonus=plan.gateBonus,dc=plan.actualDC;
@@ -950,14 +1108,21 @@ function seaWork(s,params={}){
   s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier:baseMod+foundationBonus+gateBonus+
    (theory?.bonus||0),dc,label:'Stage IV Dantian Sea '+method});
- const earned=seaLaw.progress(check.degree,check.progress);
- record.points=Math.min(5,record.points+earned);
- let backlash=null;
+ const candidateResponse=candidate?Sea.response(Math.round(record.points*1000),check,proof.score):null,
+  earned=candidate?candidateResponse.correction/1000:seaLaw.progress(check.degree,check.progress);
+ if(candidate){Object.assign(proof,{check:structuredClone(check),response:candidateResponse,
+  rngAfterCheck:s.rngState,qiAfter:s.player.qi,staminaAfter:s.player.stamina});
+  require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});}
+ record.points=candidate?candidateResponse.next/1000:Math.min(5,record.points+earned);
+ let backlash=null,pressure=null;
  if(check.degree==='severe failure'){
   backlash='Qi pressure injury';
   s.player.meridian.stability=Math.max(1,s.player.meridian.stability-4);
   U.ensurePlayer(s);
-  Combat.harm(s,Combat.get(s,'player'),2);
+  const body=Combat.get(s,'player'),before=candidate?structuredClone(body):null,
+   rngBefore=s.rngState,harm=Combat.harm(s,body,2);
+  if(candidate)pressure={bodyBefore:before,bodyAfter:structuredClone(body),
+   rngBefore,rngAfter:s.rngState,harm:structuredClone(harm)};
   U.sync(s,{source:'wounds'});
  }
  let formed=false,profile=null;
@@ -983,7 +1148,13 @@ function seaWork(s,params={}){
   ...(approach?{approach:approach.trim().slice(0,240)}:{}),
   progress:record.points,formed};
  record.attempts.push(result);
+ if(candidate){Object.assign(proof,{stabilityAfter:s.player.meridian.stability,
+  pressureInjurySteps:backlash?2:0,pressure,result:structuredClone(result),
+  formedSea:formed?structuredClone(s.player.meridian.dantianSea):null,
+  formedProfile:formed?structuredClone(profile):null});
+  (record.candidateAttempts||=[]).push(Sea.seal(proof));}
  E.advance(s,minutes);W.finalizeTime(s,now);
+ if(candidate)require('./meridian-early-capability').permanent(s);
  U.sync(s,{source:'legacy'});
  C.event(s,'progress',formed?
   'Stage IV Dantian Sea formed; a single structural sea ring now exists.':
@@ -1001,6 +1172,7 @@ function seaWork(s,params={}){
   progress:record.points,required:5,formed,
   qiSpent:energySpent,staminaSpent,minutes,
   route:'independent',feeTalons:0,backlash,
+  ...(candidate?{candidateResponse}:{}),
   ...(profile?{profile:{qiCapacity:s.player.maxQi,flow:profile.flow,
     recovery:profile.recovery,seaRings:1,learnedTechnique:false}}:{})
  };
@@ -1133,7 +1305,9 @@ function matrixStatus(s){
   ...(reason?{reason}:{}),
   note:'Earn a stable third resonance layer; no compound spell or formula is granted by rank alone'};
 }
-function matrixWork(s,params={}){
+function matrixWork(s,params={}){return s.mechanicsVersion===2?C.atomic(s,t=>matrixWorkOriginal(t,params)):matrixWorkOriginal(s,params);}
+function matrixWorkOriginal(s,params={}){
+ const H=require('./arcane-hollow-crown'),hollow=H.playerAnatomy(s);
  const matrixLaw=require('./arcane-shared-original-matrix');
  if(!params||typeof params!=='object'||Array.isArray(params)||
     Object.keys(params).some(k=>!['design','focus','minutes','guidanceId','route'].includes(k)))
@@ -1164,8 +1338,11 @@ function matrixWork(s,params={}){
   attempts:[],completed:false};
  const start=s.world.minutes,designNote=design.trim();
  const coreMod=matrixLaw.stabilityBonus(a.coreStability);
+ const candidate=s.mechanicsVersion===2?require('./arcane-early-capability'):null,
+  snapshot=candidate?candidate.laterSnapshot(s,3,minutes,theory):null;
  const check=C.check(s,{modifier:modifier(s,'arcane')+coreMod+(theory?.bonus||0),
   dc:matrixLaw.DC,label:'Third Circle — resonant matrix '+focus});
+ const rollEvent=candidate?structuredClone(s.log.at(-1)):null;
  const earned=matrixLaw.earned(check);
  s.player.mana-=manaSpent;s.player.stamina-=staminaSpent;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
@@ -1173,7 +1350,7 @@ function matrixWork(s,params={}){
  if(check.degree==='severe failure'){
   backlash=true;a.coreStability=matrixLaw.stabilityAfter(a.coreStability,check);
   U.ensurePlayer(s);Combat.harm(s,Combat.get(s,'player'),2);
-  U.sync(s,{source:'wounds'});
+  if(!candidate)U.sync(s,{source:'wounds'});
  }else if(check.success)a.coreStability=matrixLaw.stabilityAfter(a.coreStability,check);
  record.progress=Math.min(matrixLaw.REQUIRED,record.progress+earned);
  const entry={startedMinute:start,location:self.site,focus,design:designNote,
@@ -1188,7 +1365,7 @@ function matrixWork(s,params={}){
   a.maxComplexity=next.maxComplexity;a.intake=next.intake;
   a.loadTolerance=next.loadTolerance;a.preparedCapacity=next.prepared;
   a.matrixGeometry=designNote;a.matrixIntegrity=integrity;
-  s.player.maxMana=Math.max(s.player.maxMana,next.mana);
+  s.player.maxMana=hollow?H.formedCapacity(hollow,3):Math.max(s.player.maxMana,next.mana);
   const proof={stage:'Third Circle — Matrix Formation',number:3,
    source:MATRIX_SOURCE,secondCircleHash,
    earnedFromSecondCircleDay:chain.second.day,
@@ -1202,7 +1379,10 @@ function matrixWork(s,params={}){
    witnessSource:MATRIX_SOURCE});
   record.progress=matrixLaw.REQUIRED;record.completed=true;formed=true;
  }
- E.advance(s,minutes);W.finalizeTime(s,start);U.sync(s,{source:'legacy'});
+ if(candidate)candidate.laterRecord(s,snapshot,entry,check,rollEvent,formed);
+ E.advance(s,minutes);W.finalizeTime(s,start);
+ if(candidate&&backlash)U.sync(s,{source:'wounds'});
+ U.sync(s,{source:'legacy'});if(candidate)candidate.permanent(s);
  C.event(s,'progress',formed?
   'The third Mana Circle settles into a verified stable resonance matrix.':
   backlash?'Unstable matrix feedback strains the Mana Core.':
@@ -1236,10 +1416,12 @@ function organPrerequisites(s){
  if(!body||!Array.isArray(body.cycles)||body.cycles.length!==2||
     body.cycles[0]!=='Muscle-Tendon Cycle'||body.cycles[1]!=='Bone-Marrow Cycle')
   throw Error('Organ Cycle needs genuinely completed Muscle-Tendon and Bone-Marrow physiology');
+ const candidate=s.mechanicsVersion===2,early=candidate?require('./body-early-capability'):null;
+ if(candidate&&early.earlyProofs(s).length!==2)throw Error('Actual native Cycle I and II rite sources required');
  const first=h.find(x=>x?.target==='cycle1'&&
-   x.change==='Completed Cycle I Muscle-Tendon refinement; +2 stamina, Might +1, M1 natural force');
+   x.change===(candidate?early.SPEC.cycle1.change:'Completed Cycle I Muscle-Tendon refinement; +2 stamina, Might +1, M1 natural force'));
  const second=h.find(x=>x?.target==='cycle2'&&
-   x.change==='Completed Cycle II Bone-Marrow refinement; +1 Toughness, +1 Serious wound box');
+   x.change===(candidate?early.SPEC.cycle2.change:'Completed Cycle II Bone-Marrow refinement; +1 Toughness, +1 Serious wound box'));
  if(!first||!second||!Number.isInteger(first.day)||!Number.isInteger(second.day)||
     first.day<1||second.day<first.day||second.day>E.day(s))
   throw Error('Earlier Body refinement requires its original earned, dated Cycle I and II records');
@@ -1267,6 +1449,12 @@ function organEarned(s){
     !Number.isInteger(proof.completedMinute)||
     proof.completedMinute>s.world.minutes)
   throw Error('The Organ Cycle needs its original verified tissue-work history');
+ if(proof.candidateEarlySeals!==undefined){
+  if(s.mechanicsVersion!==2||JSON.stringify(proof.candidateEarlySeals)!==JSON.stringify(require('./body-early-capability').earlyProofs(s).map(x=>x.seal)))throw Error('Original Organ foundation rite provenance differs');
+ }
+ const native=proof.candidateOrganProtocol===1;
+ if(proof.candidateOrganProtocol!==undefined&&!native||native&&!proof.candidateEarlySeals)return false;
+ let last=native?require('./body-early-capability').earlyProofs(s).at(-1).source.started+180:0;
  const reconstructed=organPoints();
  let integrated=false;
  for(const x of work.attempts){
@@ -1277,6 +1465,7 @@ function organEarned(s){
      x.earned!==(x.degree==='exceptional'?3:
       x.degree==='strong'?2:x.degree==='success'?1:0))
    throw Error('Invalid earned organ refinement attempt');
+  if(native){const c=x.originalCheck;if(!c||x.minute<last||x.minute+x.minutes>s.world.minutes||c.roll!==x.originalRoll||c.degree!==x.degree||c.dc!==OrganLaw.DC||Object.keys(C.resolvedCheck(c.roll,c.modifier,c.dc)).some(k=>c[k]!==C.resolvedCheck(c.roll,c.modifier,c.dc)[k])||OrganLaw.formed(reconstructed,integrated))throw Error('Original native organ check or chronology differs');last=x.minute+x.minutes;}
   if(x.earned){
    if(x.focus==='integrated'){
     integrated=true;
@@ -1292,11 +1481,23 @@ function organEarned(s){
     proof.completedMinute<work.attempts.at(-1).minute+
       work.attempts.at(-1).minutes)
   throw Error('Organ Cycle is not an integrated, witnessed full-body transformation');
+ if(native&&proof.completedMinute!==last)throw Error('Original native Organ completion minute differs');
  return {cycle:3,systems:structuredClone(reconstructed),source:ORGAN_ORIGIN};
+}
+function organIntermediates(s,minute=s.world.minutes){
+ const proof=s.player?.body?.organAdaptation;
+ if(s.mechanicsVersion!==2||!proof?.candidateEarlySeals)return [];
+ organEarned(s);
+ if(proof.completedMinute>minute)return [];
+ const bone=require('./body-early-capability').earlyProofs(s)[1];
+ const methods=['bone','marrow'].map(k=>bone.source.preparation.find(x=>x.source.method===k&&x.source.check.success&&x.source.response.correction>0));
+ if(!methods.every(Boolean))return [];
+ return [{name:'Marrow-Tissue Harmonisation',after:2,completedMinute:proof.completedMinute,
+ sourceSeals:[...methods.map(x=>x.seal),bone.seal,organDigest(proof)],scope:{boneMarrowMethods:['bone','marrow'],organSupport:structuredClone(proof.systems)},noAdditionalCapacity:true}];
 }
 function organStatus(s){
  if(s.player?.body?.cycles?.includes('Organ Cycle')){
-  try{return {earned:true,...organEarned(s)};}
+  try{return {earned:true,...organEarned(s),...(s.mechanicsVersion===2?{intermediateStages:organIntermediates(s)}:{})};}
   catch(e){return {earned:false,reason:e.message};}
  }
  let ready=true,reason=null;
@@ -1351,7 +1552,7 @@ function organWork(s,params={}){
   U.sync(s,{source:'wounds'});
  }
  const record={minute:start,minutes,focus,degree:check.degree,
-  originalRoll:check.roll,earned,
+  originalRoll:check.roll,earned,...(s.mechanicsVersion===2?{originalCheck:structuredClone(check)}:{}),
   site:self.site,
   ...(approach?{approach:approach.trim()}:{}),
   source:independentSource(s,'body','organ-'+focus,self.site)};
@@ -1365,7 +1566,7 @@ function organWork(s,params={}){
   c.toughness+=OrganLaw.TOUGHNESS_GAIN;c.boxes[2]+=OrganLaw.CRITICAL_BOX_GAIN;
   p.body.organAdaptation={
    systems:structuredClone(work.systems),originalSource:ORGAN_ORIGIN,
-   completedMinute:start+minutes,attemptsHash:organDigest(work.attempts)};
+   completedMinute:start+minutes,attemptsHash:organDigest(work.attempts),...(s.mechanicsVersion===2?{candidateEarlySeals:require('./body-early-capability').earlyProofs(s).map(x=>x.seal),...(work.attempts.every(x=>x.originalCheck)?{candidateOrganProtocol:1}:{})}:{})};
   s.table.disciplineTraining.body.history.push({
    day:E.day(s),target:'cycle3',quality:check.degree,
    change:'Completed Cycle III Organ refinement; integrated heart, lungs, liver and kidneys',
@@ -1411,10 +1612,14 @@ function npcSessionChance(p){
 function verifyNpcMeridian(s,person){
  const rec=person?.meridianTraining;
  if(rec===undefined)return true;
+ const candidate=s.mechanicsVersion===2;
+ let skill={rank:0,xp:0};const successfulMethods=new Set();
+ let shared=null;try{shared=candidate?require('./independent-candidate-skills').timeline(person):null;}catch{return false;}
+ const score=candidate?require('./capability-response').profile(s,'fineGate',person.actorId).score:null;
  if(!rec||rec.origin!==NPC_MERIDIAN||
   !['foundation','awakening'].includes(rec.target)||
   (rec.earnedStage!==undefined&&rec.earnedStage!==1)||
-  rec.stageAtStart!==0||!Number.isInteger(rec.points)||
+  rec.stageAtStart!==0||!(candidate?Number.isSafeInteger(Math.round(rec.points*1000))&&rec.points===Math.round(rec.points*1000)/1000:Number.isInteger(rec.points))||
   rec.points<0||rec.points>KEYS.meridian.tracks.foundation[0]||
   !rec.methods||typeof rec.methods!=='object'||Array.isArray(rec.methods)||
   Object.keys(rec.methods).some(k=>!npcMethods.includes(k)||
@@ -1497,6 +1702,7 @@ function verifyNpcMeridian(s,person){
   return false;
  for(const row of rec.sessions){
   const q=row?.source;
+  if(candidate&&q)skill=shared.before('cultivation',q.startMinute);
   if(q?.gmSceneWitness!==undefined&&
    (q.offscreenOpportunity!==undefined||
     !disciplineSceneWitness(q.gmSceneWitness,person.actorId,'meridian','foundation',
@@ -1506,6 +1712,7 @@ function verifyNpcMeridian(s,person){
    !require('../world/independent-original-power-days').
     verifyEvidence(s,person,q))return false;
   if(q?.origin===NPC_MERIDIAN_RITE){
+   if(candidate&&(successfulMethods.size<2||q.originalSkillRankBonus!==2*skill.rank))return false;
    // An actual rite shares the SAME chronological discipline journal as
    // ordinary Foundation training; history cannot overwrite earned points.
    if(row.seal!==npcHash(q)||earntStage!==0||
@@ -1551,7 +1758,7 @@ function verifyNpcMeridian(s,person){
    if(q.accepted){
     if(q.actualMinutes!==180||
      !q.check||q.check.roll!==C.die(roller,20)||
-     q.check.modifier!==originalWis+apt||
+     q.check.modifier!==(candidate?originalWis+2*skill.rank:originalWis+apt)||
      q.check.dc!==q.originalRiteDC||
      !Number.isInteger(q.maxStaminaBefore)||
      q.maxStaminaBefore!==firstMaximum+bodyEarnedBefore(q.startMinute)||
@@ -1569,7 +1776,7 @@ function verifyNpcMeridian(s,person){
       q.day+(degree==='setback'?12:
        degree==='failure'?24:30),
      expectedPoints=successful?0:degree==='severe failure'?
-      Math.floor(points*.75):points,
+      (candidate?0:Math.floor(points*.75)):points,
      expectedQuality=successful?
       (degree==='exceptional'?'Perfect':
        degree==='strong'?'Firm':'Sound'):null,
@@ -1584,12 +1791,13 @@ function verifyNpcMeridian(s,person){
      q.foundationQuality!==expectedQuality||
      q.foundationIntegrityAfter!==(successful?20:null)||
      q.maxStaminaAfter!==q.maxStaminaBefore+staminaBenefit||
-     q.staminaAfter!==q.staminaBefore+staminaBenefit||
+     q.staminaAfter!==q.staminaBefore+(candidate?0:staminaBenefit)||
      !Array.isArray(q.woundsAfter)||
      JSON.stringify(q.woundsAfter)!==
       JSON.stringify(degree==='severe failure'?[1,0,0]:[0,0,0]))
      return false;
     points=expectedPoints;cooldown=expectedCooldown;
+    if(candidate&&(successful||degree==='severe failure')){successfulMethods.clear();for(const method of Object.keys(methods))delete methods[method];priorAcceptedWitnesses.length=0;}
     if(successful){
      earntStage=1;quality=expectedQuality;
      for(const method of Object.keys(methods))delete methods[method];
@@ -1615,7 +1823,7 @@ function verifyNpcMeridian(s,person){
    q.individualOriginHash!==person.originHash||
    q.originalCombatEntrySeal!==combatant.npcOrigin.seal||
    q.originalFoundationSeal!==person.mechanicalFoundation.seal||
-   q.target!=='foundation'||q.originalSkillRankBonus!==0||
+   q.target!=='foundation'||q.originalSkillRankBonus!==(candidate?2*skill.rank:0)||
    q.noAutomaticRankOrStage!==true||
    !Number.isInteger(q.day)||q.day<0||q.day<lastDay||
    q.day<cooldown||q.day<=lastPracticeDay||
@@ -1648,7 +1856,7 @@ function verifyNpcMeridian(s,person){
     !q.check||!Number.isInteger(q.check.roll)||
     !Number.isInteger(q.check.dc)||
     !Number.isInteger(q.check.modifier)||
-    !Number.isInteger(q.check.earned)||
+    !(candidate?Number.isFinite(q.check.earned)&&q.check.earned>=0:Number.isInteger(q.check.earned))||
     q.check.roll!==C.die(roller,20))
     return false;
    // Recompute the actual original DC and real method bonus, rather
@@ -1670,15 +1878,22 @@ function verifyNpcMeridian(s,person){
     apt=Potential.bonus(person.mechanicalFoundation.unassessedPotential[
      Potential.METHODS.meridian[q.method]]);
    if(q.check.dc!==expectedDC||
-    q.check.modifier!==originalWis+apt)return false;
+    q.check.modifier!==(candidate?originalWis+2*skill.rank:originalWis+apt))return false;
    const margin=q.check.roll+q.check.modifier+
     C.naturalAdjustment(q.check.roll)-q.check.dc,
     degree=C.degree(margin);
-   if(q.check.degree!==degree||
-    q.check.success!==(margin>=0)||
-    q.check.earned!==C.progress(degree)+
-     (margin>=0?Math.max(0,apt):0))
-    return false;
+   const resolved=C.resolvedCheck(q.check.roll,q.check.modifier,q.check.dc);
+   const correction=candidate?require('./capability-response').earlyMeridian(Math.round(points*1000),40,resolved,score):null;
+   if(q.check.degree!==degree||q.check.success!==(margin>=0)||
+    q.check.earned!==(candidate?correction.correction/1000:C.progress(degree)+(margin>=0?Math.max(0,apt):0)))return false;
+   if(candidate){
+    const before=structuredClone(skill);
+    E.applySkillPractice(skill,resolved.success?2:1,Math.floor(q.day/6));
+    if(JSON.stringify(q.candidateResponse)!==JSON.stringify(correction)||
+     JSON.stringify(q.skillBefore)!==JSON.stringify(before)||
+     JSON.stringify(q.skillAfter)!==JSON.stringify(skill))return false;
+    if(resolved.success)successfulMethods.add(q.method);
+   }
    if(degree==='severe failure'){
     if(q.complicationRoll!==C.die(roller,20))return false;
     if(q.cooldownUntil!==
@@ -1686,7 +1901,7 @@ function verifyNpcMeridian(s,person){
    }else if(q.complicationRoll!==null||q.cooldownUntil!==cooldown)
     return false;
    cooldown=q.cooldownUntil;
-   points=Math.min(KEYS.meridian.tracks.foundation[0],
+   points=candidate?correction.next/1000:Math.min(KEYS.meridian.tracks.foundation[0],
     points+q.check.earned);
    methods[q.method]=(methods[q.method]||0)+1;
    priorAcceptedWitnesses.push({system:'meridian',target:'foundation',
@@ -1721,7 +1936,7 @@ function verifyNpcMeridian(s,person){
    if(actual!==expected)return false;
   }
  }
- return rec.points===points&&rec.lastAttemptDay===lastPracticeDay&&
+ return (!candidate||(JSON.stringify(rec.candidateSkill)===JSON.stringify(skill)&&JSON.stringify(rec.successfulMethods)===JSON.stringify([...successfulMethods])))&&rec.points===points&&rec.lastAttemptDay===lastPracticeDay&&
   rec.cooldownUntil===cooldown&&
   rec.target===(earntStage===1?'awakening':'foundation')&&
   (rec.earnedStage===undefined?earntStage===0:rec.earnedStage===earntStage)&&
@@ -1778,6 +1993,7 @@ function npcMeridianPrivateStatus(s,actorId){
    ladder?.stage===2?2:rec?.earnedStage===1?1:null;
  return {actorId,originalOwner:'rules/disciplines.js',
   originalMeridianStageEarned:stage,
+  ...(s.mechanicsVersion===2?{intermediateStages:require('./independent-meridian-intermediates').at(p,s.world.minutes),scopedMastery:require('./independent-meridian-circulation').profiles(p,s.world.minutes),candidateLearnedTechniques:require('./independent-original-qi-strike').privateStatus(s,p)}:{}),
   originalStageTwoPrimaryMeridians:
    stage>=2?ladder.primaryMapped:null,
   originalStageThreeOpenedGates:stage>=3?gateWork.gates.length:null,
@@ -1815,8 +2031,10 @@ function npcMeridianPrivateStatus(s,actorId){
   originalRiteEligible:!!rec&&rec.earnedStage!==1&&
    rec.points>=KEYS.meridian.tracks.foundation[0]&&
    Object.keys(rec.methods).length>=2&&
+   (s.mechanicsVersion!==2||rec.successfulMethods.length>=2)&&
    Math.floor(s.world.minutes/1440)>=rec.cooldownUntil,
   originalBreakthroughPerformed:rec?.earnedStage===1,
+  ...(s.mechanicsVersion===2?{candidateSkill:structuredClone(rec?.candidateSkill||{rank:0,xp:0}),successfulMethods:[...(rec?.successfulMethods||[])]}:{}),
   noUnverifiedQiOrLearnedTechnique:true,privateToGM:true};
 }
 // This scene operation can OFFER practice, but does not FORCE the person.
@@ -1834,7 +2052,7 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
  if(body.stamina<1)throw Error('An original individual needs real physical Stamina for a 120-minute Meridian session');
  if(minute+120>=1440||minute<8*60||minute+120>18*60)
   throw Error('Actual independent Meridian practice requires a complete safe daylight session');
- const rec=p.meridianTraining;
+ const rec=p.meridianTraining,candidate=s.mechanicsVersion===2;
  if(rec?.earnedStage===1)
   throw Error('This independent person already earned Meridian Stage I; Foundation practice cannot grant a second stage');
  if(rec?.sessions?.some(row=>row.source.origin===NPC_MERIDIAN_RITE&&
@@ -1842,16 +2060,19 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
   throw Error('A completed independent rite decision cannot be rerolled as another practice today');
  if(rec&&rec.lastAttemptDay>=day)
   throw Error('This person already made their independent Meridian choice today; no reroll');
- if(rec&&rec.points>=KEYS.meridian.tracks.foundation[0])
+ if(rec&&rec.points>=KEYS.meridian.tracks.foundation[0]&&(!candidate||rec.successfulMethods.length>=2))
   throw Error('Original Foundation practice is complete; only a genuine separate rite can advance the stage');
  if(rec&&day<rec.cooldownUntil)
   throw Error('Original individual Meridian strain cooldown has not finished');
  const target=rec||{origin:NPC_MERIDIAN,target:'foundation',
   stageAtStart:0,points:0,methods:{},sessions:[],
-  lastAttemptDay:-1,cooldownUntil:0};
+  lastAttemptDay:-1,cooldownUntil:0,...(candidate?{candidateSkill:{rank:0,xp:0},successfulMethods:[]}: {})};
  if(target.sessions.length>=480)
   throw Error('Original personal session journal must be reviewed before continuing');
- const pointsBefore=target.points;
+ if(candidate&&require('./independent-original-discipline-preparation').candidateUsedDay(p)>=day)throw Error('This person already made their independent discipline choice today; no reroll');
+ if(candidate)target.candidateSkill=require('./independent-candidate-skills').at(p,'meridian',s.world.minutes);
+ const pointsBefore=target.points,skillBefore=candidate?structuredClone(target.candidateSkill):null;
+ let candidateResponse=null;
  const chance=npcSessionChance(p),start=s.world.minutes,
   rngBefore=p.rngState,physicalBefore=body.stamina,
   decision=C.die(p,100),accepted=decision<=chance;
@@ -1860,7 +2081,8 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
  let newCooldown=target.cooldownUntil,minutes=5;
  if(accepted){
   methodNumber=C.die(p,3);method=npcMethods[methodNumber-1];
-  const prior=target.sessions.filter(x=>x.source.origin===NPC_MERIDIAN&&
+  const reset=candidate?target.sessions.findLastIndex(x=>x.source.origin===NPC_MERIDIAN_RITE&&x.source.outcome==='backlash'):-1;
+  const prior=target.sessions.slice(reset+1).filter(x=>x.source.origin===NPC_MERIDIAN&&
     x.source.accepted).map(x=>({
    system:'meridian',target:'foundation',method:x.source.method,
    minutes:120,startMinute:x.source.startMinute,eventHash:x.seal}));
@@ -1873,10 +2095,16 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
   const training=originalActorTrainingProfile(s,{actorId,
    system:'meridian',target:'foundation',method}),
    aptitude=training.potential.modifier;
-  const actual=C.check(s,{modifier:training.modifier,dc:actualDC,
+  const actual=C.check(s,{modifier:candidate?training.naturalModifier+2*skillBefore.rank:training.modifier,dc:actualDC,
    label:p.name+' Meridian Foundation '+method,
    independentRngOwner:p,privateDisplay:true});
-  earned=actual.progress+(actual.success?Math.max(0,aptitude):0);
+  if(candidate){
+   const score=require('./capability-response').profile(s,'fineGate',actorId).score;
+   candidateResponse=require('./capability-response').earlyMeridian(Math.round(pointsBefore*1000),40,actual,score);
+   earned=candidateResponse.correction/1000;
+   E.applySkillPractice(target.candidateSkill,actual.success?2:1,Math.floor(day/6));
+   if(actual.success&&!target.successfulMethods.includes(method))target.successfulMethods.push(method);
+  }else earned=actual.progress+(actual.success?Math.max(0,aptitude):0);
   check={roll:actual.roll,dc:actual.dc,modifier:actual.modifier,
    degree:actual.degree,success:actual.success,earned};
   if(actual.degree==='severe failure'){
@@ -1885,7 +2113,7 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
     Combat.harm(s,body,2);
    if(complicationRoll<=5)newCooldown=day+6;
   }
-  target.points=Math.min(KEYS.meridian.tracks.foundation[0],target.points+earned);
+  target.points=candidate?candidateResponse.next/1000:Math.min(KEYS.meridian.tracks.foundation[0],target.points+earned);
   target.methods[method]=(target.methods[method]||0)+1;
  }
  const proof={origin:NPC_MERIDIAN,actorId,
@@ -1895,7 +2123,8 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
   originalShiftHash:present.presence.hash,
   originalSceneHash:npcHash(sceneWitness||s.chatRuntime.scene),
   ...(sceneWitness?{gmSceneWitness:sceneWitness}:{}),
-  target:'foundation',originalSkillRankBonus:0,
+  target:'foundation',originalSkillRankBonus:candidate?2*skillBefore.rank:0,
+  ...(candidate&&accepted?{candidateResponse,skillBefore,skillAfter:structuredClone(target.candidateSkill)}:{}),
   startMinute:start,day,rngBefore,rngAfter:p.rngState,
   choiceD100:decision,choiceChance:chance,accepted,
   personalityAtAttempt:p.personality,fatigueAtAttempt:p.fatigue,
@@ -1928,6 +2157,7 @@ function npcMeridianPractice(s,{actorId,witnessIndex,...untrusted}={}){
 // one real check, three hours and original setback/backlash consequences.
 // Unlike routine progress, this milestone may actually give Stage I.
 function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
+ const candidate=s.mechanicsVersion===2;
  if(Object.keys(untrusted).length||
   typeof actorId!=='string'||!/^emergent:person_[0-9]+$/.test(actorId))
   throw Error('Only a real independent actor can be offered a Meridian Foundation rite; never select its dice, result, stage or consent');
@@ -1942,7 +2172,7 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
   required=KEYS.meridian.tracks.foundation[0],
   day=Math.floor(s.world.minutes/1440);
  if(!rec||rec.points!==required||
-  Object.keys(rec.methods).filter(k=>rec.methods[k]>0).length<2)
+  Object.keys(rec.methods).filter(k=>rec.methods[k]>0).length<2||candidate&&rec.successfulMethods.length<2)
   throw Error('Original Stage I requires 40 genuinely earned Foundation points and two different methods');
  if(rec.earnedStage===1||rec.target!=='foundation')
   throw Error('An actually completed Stage I rite cannot award the same stage again');
@@ -1951,6 +2181,7 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
  if(rec.sessions.some(row=>row.source.origin===NPC_MERIDIAN_RITE&&
    row.source.day===day))
   throw Error('The independently resolved rite decision cannot be rerolled today');
+ if(candidate&&require('./independent-original-discipline-preparation').candidateUsedDay(preliminary)>=day)throw Error('An independent discipline decision cannot be rerolled today');
  if(rec.sessions.length>=480)
   throw Error('The existing original training journal must be reconciled before a rite');
  const ctx=originalActorSessionContext(s,{
@@ -1975,11 +2206,12 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
   beforePoints=rec.points,distinct=Object.keys(rec.methods).length,
   initialMax=c.maxStamina,initialStamina=c.stamina,
   initialWounds=[...c.wounds],oldCooldown=rec.cooldownUntil;
+ if(candidate)rec.candidateSkill=require('./independent-candidate-skills').at(p,'meridian',start);
  let check=null,outcome='declined',newCooldown=oldCooldown,
   quality=null,foundation=null,minutes=5;
  if(accepted){
   minutes=180;
-  const actual=C.check(s,{modifier:actorTraining.modifier,dc,
+  const actual=C.check(s,{modifier:candidate?originalWis+2*rec.candidateSkill.rank:actorTraining.modifier,dc,
    label:p.name+' independent Meridian Foundation rite',
    independentRngOwner:p,privateDisplay:true});
   check={roll:actual.roll,modifier:actual.modifier,dc:actual.dc,
@@ -1989,17 +2221,18 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
     actual.degree==='strong'?'Firm':'Sound';
    foundation=20;
    const sourceBonus=Build.meridianProfile(1).bonuses.stamina;
-   c.maxStamina+=sourceBonus;c.stamina+=sourceBonus;
+   c.maxStamina+=sourceBonus;if(!candidate)c.stamina+=sourceBonus;
    rec.earnedStage=1;rec.foundationQuality=quality;
    rec.foundationIntegrity=foundation;
-   rec.target='awakening';rec.points=0;rec.methods={};
+   rec.target='awakening';rec.points=0;rec.methods={};if(candidate)rec.successfulMethods=[];
    outcome='breakthrough';
   }else if(actual.degree==='setback'){
    newCooldown=day+12;outcome='stalled';
   }else if(actual.degree==='failure'){
    newCooldown=day+24;outcome='stalled';
   }else{
-   newCooldown=day+30;rec.points=Math.floor(rec.points*.75);
+   newCooldown=day+30;rec.points=candidate?0:Math.floor(rec.points*.75);
+   if(candidate){rec.methods={};rec.successfulMethods=[];}
    // Original failed rite: a genuine Light wound and lost preparation,
    // not an invented permanent curse or a forced stage.
    Combat.harm(s,c,2);
@@ -2014,6 +2247,7 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
   originalSceneHash:npcHash(sceneWitness||s.chatRuntime.scene),
   ...(sceneWitness?{gmSceneWitness:sceneWitness}:{}),
   originalAptitudeDimension:dimension,originalAptitudeBonus:aptitude,
+  ...(candidate?{originalSkillRankBonus:2*rec.candidateSkill.rank}:{}),
   originalRiteDC:dc,target:'foundation',
   pointsBefore:beforePoints,pointsAfter:rec.points,
   distinctMethodsBefore:distinct,
@@ -2057,4 +2291,4 @@ function npcMeridianStageOneRite(s,{actorId,witnessIndex,...untrusted}={}){
   privateDiceAndPotentialNotDisclosed:true,
   noFreeQiOrTechnique:true};
 }
-module.exports={originalActorTrainingProfile,originalActorSessionContext,disciplineSceneWitness,npcMeridianStageOneRite,npcMeridianPractice,npcMeridianPrivateStatus,verifyNpcMeridian,difficultyPreview,KEYS,currentTarget,status,practice,breakthrough,gatePractice,arcaneCircleWork,seaStatus,seaWork,matrixStatus,matrixWork,verifyThirdCircle,organStatus,organWork,organEarned};
+module.exports={MATRIX_FOCI,witnessedTheory,originalActorTrainingProfile,originalActorSessionContext,disciplineSceneWitness,NPC_DISCIPLINE_WITNESS,npcMeridianStageOneRite,npcMeridianPractice,npcMeridianPrivateStatus,verifyNpcMeridian,difficultyPreview,KEYS,currentTarget,status,practice,breakthrough,gatePractice,arcaneCircleWork,seaStatus,seaWork,matrixStatus,matrixWork,verifyThirdCircle,organStatus,organWork,organEarned,organIntermediates};

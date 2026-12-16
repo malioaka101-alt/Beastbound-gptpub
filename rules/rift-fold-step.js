@@ -87,6 +87,31 @@ function higherStageEarnedAt(s,stage,minute){
   !require('./rift-boundary-domain').verify(s)))return false;
  return stage>=4&&stage<=8;
 }
+// Adapt verified original player receipts to the existing local route mastery
+// fold. Old receipts cannot prove wound-free control. Protocol 2 records
+// actual reference-pattern execution using the same independent spatial law.
+const Mastery=require('./scoped-capability-mastery');
+function masteryRow(a,seal,anchorSeal){
+ const d=a.witness.details;
+ return {seal,source:{kind:'fold',anchorSeal,site:a.location,accepted:true,minute:a.minute,actualMinutes:a.minutes,
+  witness:{details:{fromObservedPosition:d.fromObservedPosition,toObservedPosition:d.toObservedPosition,segmentId:d.segmentId??null,measuredDistanceMetres:d.measuredDistanceMetres,...(a.masteryProtocol===2?{referencePattern:d.referencePattern}:{})}},
+  riskAdjustment:a.riskAdjustment,mitigation:Math.max(a.weaveMitigation||0,a.domainMitigation||0),
+  supportSeal:a.domainReceiptSeal||a.weaveReceiptSeal||null,before:{foldStrain:a.strainBefore},after:{foldStrain:a.strainAfter},
+  woundsBefore:a.masteryProtocol?a.woundsBefore:['unrecorded'],woundsAfter:a.masteryProtocol?a.woundsAfter:['unverified'],check:a.check,referenceResolution:a.referenceResolution}};
+}
+function masteryFor(rows,a,anchorSeal){
+ if(![1,2].includes(a.masteryProtocol)||Math.max(a.weaveMitigation||0,a.domainMitigation||0)!==0||
+  !Array.isArray(a.woundsBefore)||a.woundsBefore.some(x=>x!==0))return null;
+ return Mastery.foldControl(rows,masteryRow(a,null,anchorSeal).source);
+}
+function referenceFor(s,rows,a,anchorSeal){
+ if(a.masteryProtocol!==2)return undefined;
+ const q=masteryRow(a,null,anchorSeal).source;
+ if(!Mastery.reference(q)||a.domainMitigation||a.woundsBefore.some(x=>x!==0))return false;
+ const support=a.weaveMitigation===1?a.weaveReceiptSeal:null;
+ if(support&&(!a.segmentId||!require('./rift-boundary-weaving').supportProof(s,support,a.segmentId,a.minute+4)))return false;
+ return Mastery.referenceLaw(rows,q,support);
+}
 function verify(s){
  const r=s.table?.riftFoldSteps;
  if(!r)return !s.player?.rift?.foldProof;
@@ -95,10 +120,19 @@ function verify(s){
   !Array.isArray(r.formedPositions)||
   r.anchorProofHash!==digest(s.player?.rift?.anchorProof))
   return false;
- let step=2,prior=null,strain=0;
- const witnesses=new Set();
+ let step=2,prior=null,strain=0,masteryEnd=0;
+ const witnesses=new Set(),masteryRows=[];
  for(const receipt of r.attempts){
   const a=receipt?.source,e=a?.witness,d=e?.details;
+  if(!a||!d||!require('./functional-technique-composition').verify(s,'rift_fold',a,a.minute)||s.mechanicsVersion===2&&(!integer(a.minute,masteryEnd,s.world.minutes)||a.minute+a.minutes>s.world.minutes))return false;
+  if(a.masteryProtocol!==undefined&&(s.mechanicsVersion!==2||![1,2].includes(a.masteryProtocol)||!Array.isArray(a.woundsBefore)||!Array.isArray(a.woundsAfter)||a.woundsBefore.length!==3||a.woundsAfter.length!==3||!a.woundsBefore.every(x=>integer(x,0,100))||!a.woundsAfter.every(x=>integer(x,0,100))||!a.wounded&&digest(a.woundsBefore)!==digest(a.woundsAfter)))return false;
+  if(a.weaveEnvelopeProtocol!==undefined){if(s.mechanicsVersion!==2||a.weaveEnvelopeProtocol!==1)return false;const w=a.segmentId?require('./rift-boundary-weaving').scopedSupport(s,a.segmentId,a.minute,5,a.riskAdjustment):{mitigation:0,sourceSeal:null};if(w.mitigation!==a.weaveMitigation||w.sourceSeal!==a.weaveReceiptSeal)return false;}
+  if(a.domainEnvelopeProtocol!==undefined){if(s.mechanicsVersion!==2||a.domainEnvelopeProtocol!==1)return false;const d=a.segmentId?require('./rift-boundary-domain').scopedSupport(s,a.segmentId,a.minute,5,a.riskAdjustment):{mitigation:0,sourceSeal:null};if(d.mitigation!==a.domainMitigation||d.sourceSeal!==a.domainReceiptSeal)return false;}
+  const control=a.masteryProtocol?masteryFor(masteryRows,a,r.anchorProofHash):undefined;
+  const reference=referenceFor(s,masteryRows,a,r.anchorProofHash);
+  if(reference===false||JSON.stringify(reference)!==JSON.stringify(a.referenceResolution)||JSON.stringify(control)!==JSON.stringify(a.masteryControl))return false;
+  let voidAdjustment=0;try{if(d.voidLoadInterference!==undefined)voidAdjustment=require('./void-load-constitution').adjustment(require('./congenital-phenotype').playerProfile(s),e,a.minute,s.player.capabilityProfile?.grouped?.source?.actorId);}catch{return false;}
+  if(d.voidLoadInterference!==undefined&&(s.mechanicsVersion!==2||a.voidLoadAdjustment!==voidAdjustment)||d.voidLoadInterference===undefined&&a.voidLoadAdjustment!==undefined)return false;
   if(receipt?.origin!==SOURCE||receipt.seal!==digest(a)||
    a.origin!==SOURCE||a.kind!=='fold'||
    a.location!=='ruins'||a.anchorId!==Anchor.SITE||
@@ -110,13 +144,13 @@ function verify(s){
    !integer(a.strainBefore,0,100)||
    a.strainBefore!==strain||
    !integer(a.strainAdded,0,6)||
-   a.strainAdded!==(a.check?.degree==='severe failure'?6:0)||
+   a.strainAdded!==require('./congenital-phenotype').foldStrain(require('./congenital-phenotype').playerProfile(s),a.check,a.distance,a.riskAdjustment)||
    a.strainAfter!==Math.min(100,strain+a.strainAdded)||
    a.wounded!==(a.strainAdded>0)||
    !integer(a.dc,15,35)||
    a.dc!==16+Math.ceil(a.distance/4)+a.riskAdjustment+
     Math.floor(a.strainBefore/12)-
-     Math.max(a.weaveMitigation||0,a.domainMitigation||0)||
+     Math.max(a.weaveMitigation||0,a.domainMitigation||0)-(control?.controlDC??0)+(reference?.coordinationDC??0)||
    ![0,1].includes(a.weaveMitigation||0)||
    (a.weaveMitigation===1&&(
     !a.segmentId||!a.weaveReceiptSeal||
@@ -132,7 +166,7 @@ function verify(s){
    ![0,3,6].includes(a.riskAdjustment)||
    !integer(a.sourceInt,1,30)||
    !integer(a.sourceArcana,0,5)||
-   a.modifier!==Math.floor((a.sourceInt-10)/2)+2*a.sourceArcana||
+   a.modifier!==Math.floor((a.sourceInt-10)/2)+2*a.sourceArcana+voidAdjustment||
    !verifyCheck(a)||
    a.success!==a.check.success||
    (a.stepBefore!==step&&!(
@@ -161,6 +195,7 @@ function verify(s){
    a.positionAfter!==(a.success?a.to:a.from))
    return false;
   witnesses.add(a.witnessHash);
+  if(s.mechanicsVersion===2){masteryRows.push(masteryRow(a,receipt.seal,r.anchorProofHash));masteryEnd=a.minute+a.minutes;}
   if(a.success){prior=a.to;step=Math.max(3,a.stepBefore);}
   else if(prior===null)prior=a.from;
   strain=a.strainAfter;
@@ -180,6 +215,17 @@ function verify(s){
   return false;
  return true;
 }
+function intermediates(s,minute=s.world.minutes){
+ if(s.mechanicsVersion!==2)return [];
+ if(!verify(s))throw Error('Original Fold Step sources failed intermediate verification');
+ const rows=(s.table?.riftFoldSteps?.attempts||[]).filter(x=>x.source.success&&x.source.minute+x.source.minutes<=minute);
+ for(const a of rows){
+  const q=a.source,b=rows.find(x=>x.source.minute>=q.minute+q.minutes&&x.source.from===q.to&&x.source.to===q.from);
+  if(b)return [{name:'Anchored Fold Stabilisation',after:3,sourceSeals:[a.seal,b.seal],completedMinute:b.source.minute+b.source.minutes,
+   scope:{anchorSeal:s.table.riftFoldSteps.anchorProofHash,from:q.from,to:q.to}}];
+ }
+ return [];
+}
 function status(s){
  const r=s.table?.riftFoldSteps;
  if(r&&!verify(s))
@@ -187,7 +233,7 @@ function status(s){
  let ready=false,reason=null;
  try{
   const a=anchor(s);
-  if(s.world?.location!==a.location)
+  if(s.world?.location!==a.location||s.mechanicsVersion===2&&s.world.planeId&&s.world.planeId!=='mortal')
    throw Error('The original reference is not physically at this local scene');
   ready=!s.battle&&!s.encounter&&
    s.table?.combatants?.player?.status==='ok';
@@ -197,6 +243,7 @@ function status(s){
   recordedAttempts:r?.attempts?.length||0,
   lastConfirmedLocalPosition:r?.currentPosition||null,
   strain:r?.strain||0,
+  ...(s.mechanicsVersion===2?{scopedMastery:Mastery.foldScopes((r?.attempts||[]).map(x=>masteryRow(x.source,x.seal,r.anchorProofHash)),s.world.minutes),intermediateStages:intermediates(s)}:{}),
   noVaultEntry:true,noRealmTransit:true,
   ...(reason?{reason}:{}),
   note:'A real local Fold Step requires a fresh GM-measured line-of-effect and source-specific original position; no claimed coordinates or safe portal'};
@@ -205,7 +252,7 @@ function fold(s,p={}){
  if(!only(p,['witnessIndex'])||!integer(p.witnessIndex,0,s.log?.length-1))
   throw Error('A real prior observed individual scene geometry witness index is required');
  const a=anchor(s);
- if(s.world?.location!==a.location||s.battle||s.encounter||
+ if(s.world?.location!==a.location||s.battle||s.encounter||s.mechanicsVersion===2&&s.world.planeId&&s.world.planeId!=='mortal'||
   s.table?.combatants?.player?.status!=='ok')
   throw Error('The already earned spatial anchor and real stable scene must support this attempt');
  const cosmology=Cosmos.peek(s)||Cosmos.seed();
@@ -228,21 +275,32 @@ function fold(s,p={}){
   throw Error('An actual human Stamina pool must support the measured local displacement');
  const sourceInt=C.int(s.player.attributes.int,'earned Int',1,30),
   sourceArcana=C.int(s.player.skills.arcana.rank,'earned Arcana skill',0,5),
-  modifier=Math.floor((sourceInt-10)/2)+2*sourceArcana;
+  voidAdjustment=d.voidLoadInterference===undefined?0:require('./void-load-constitution').adjustment(require('./congenital-phenotype').playerProfile(s),witness,s.world.minutes,s.player.capabilityProfile?.grouped?.source?.actorId),
+  modifier=Math.floor((sourceInt-10)/2)+2*sourceArcana+voidAdjustment;
+ if(d.voidLoadInterference!==undefined&&s.mechanicsVersion!==2)throw Error('Prospective spatial conduit witness requires an isolated candidate');
  const segmentId=d.segmentId||null;
  const weave=segmentId?
-  require('./rift-boundary-weaving').support(s,segmentId):
+  (s.mechanicsVersion===2?require('./rift-boundary-weaving').scopedSupport(s,segmentId,s.world.minutes,5,risk.dcRisk):require('./rift-boundary-weaving').support(s,segmentId)):
   {mitigation:0,sourceSeal:null};
  const domain=segmentId?
-  require('./rift-boundary-domain').support(s,segmentId):
+  (s.mechanicsVersion===2?require('./rift-boundary-domain').scopedSupport(s,segmentId,s.world.minutes,5,risk.dcRisk):require('./rift-boundary-domain').support(s,segmentId)):
   {mitigation:0,sourceSeal:null};
  // Domain and local weave share the SAME physical frame; never add both.
- const dc=Local.foldSpec(d.measuredDistanceMetres,strain,risk.dcRisk,sourceInt,sourceArcana,weave.mitigation,domain.mitigation).dc;
- const start=s.world.minutes;
+ const start=s.world.minutes,candidate=s.mechanicsVersion===2,anchorSeal=digest(s.player.rift.anchorProof);
+ const woundsBefore=[...s.table.combatants.player.wounds];
+ const protocol=candidate&&d.referencePattern!==undefined?2:1;
+ const probe={masteryProtocol:protocol,location:s.world.location,minute:start,minutes:5,witness,segmentId,riskAdjustment:risk.dcRisk,
+  weaveMitigation:weave.mitigation,domainMitigation:domain.mitigation,weaveReceiptSeal:weave.sourceSeal,domainReceiptSeal:domain.sourceSeal,
+  strainBefore:strain,woundsBefore};
+ const history=(r?.attempts||[]).map(x=>masteryRow(x.source,x.seal,anchorSeal));
+ const control=candidate?masteryFor(history,probe,anchorSeal):undefined,reference=candidate?referenceFor(s,history,probe,anchorSeal):undefined;
+ if(reference===false)throw Error('Actual supported measured Fold reference pattern and prior route control required');
+ const dc=Local.foldSpec(d.measuredDistanceMetres,strain,risk.dcRisk,sourceInt,sourceArcana,weave.mitigation,domain.mitigation).dc-(control?.controlDC??0)+(reference?.coordinationDC??0);
+ const functional=require('./functional-technique-composition').match(s,'rift_fold',{witness,distance:d.measuredDistanceMetres,weaveMitigation:weave.mitigation,weaveReceiptSeal:weave.sourceSeal,domainMitigation:domain.mitigation,domainReceiptSeal:domain.sourceSeal},start);
  const check=C.check(s,{modifier,dc,
   label:'Original measured short Rift Fold Step'});
  const rollEvent=structuredClone(s.log.at(-1)),
-  added=Local.strainAdded(check);
+  added=require('./congenital-phenotype').foldStrain(require('./congenital-phenotype').playerProfile(s),check,d.measuredDistanceMetres,risk.dcRisk);
  if(added){Combat.harm(s,Combat.get(s,'player'),2);U.sync(s,{source:'wounds'});}
  s.player.stamina-=cost;s.table.combatants.player.stamina=s.player.stamina;
  const prev=s.player.rift.step;
@@ -256,15 +314,15 @@ function fold(s,p={}){
   positionAfter:check.success?d.toObservedPosition:d.fromObservedPosition,
   staminaSpent:cost,dc,riskAdjustment:risk.dcRisk,
   riskSourceHash:risk.identity,segmentId,
-  weaveMitigation:weave.mitigation,weaveReceiptSeal:weave.sourceSeal,
+  weaveMitigation:weave.mitigation,weaveReceiptSeal:weave.sourceSeal,...(candidate?{weaveEnvelopeProtocol:1,domainEnvelopeProtocol:1}:{}),
   domainMitigation:domain.mitigation,domainReceiptSeal:domain.sourceSeal,
-  sourceInt,sourceArcana,modifier,
+  sourceInt,sourceArcana,modifier,...(d.voidLoadInterference!==undefined?{voidLoadAdjustment:voidAdjustment}:{}),
   stepBefore:prev,stepAfter:s.player.rift.step,
   strainBefore:strain,strainAdded:added,
   strainAfter:Math.min(100,strain+added),wounded:added>0,
-  witness,witnessHash:wHash,check:structuredClone(check),
+  witness,witnessHash:wHash,...(functional?{personalFunctionalComposition:functional}:{}),check:structuredClone(check),
   rollEvent,rollEventHash:digest(rollEvent),
-  roll:check.roll,success:check.success};
+  roll:check.roll,success:check.success,...(candidate?{masteryProtocol:protocol,masteryControl:control,...(protocol===2?{referenceResolution:reference}:{}),woundsBefore,woundsAfter:[...s.table.combatants.player.wounds]}:{})};
  const receipt={origin:SOURCE,source:src,seal:digest(src)};
  const ledger=r||{source:SOURCE,anchorProofHash:digest(s.player.rift.anchorProof),
   attempts:[],formedPositions:[],currentPosition:null,strain:0};
@@ -285,7 +343,7 @@ function fold(s,p={}){
   step:s.player.rift.step,staminaSpent:cost,elapsedMinutes:5,
   backlash:added>0?'real spatial shear wound':null,
   localBoundarySupport:Math.max(weave.mitigation,domain.mitigation),
-  actuallyEarnedDomainSupport:domain.mitigation,
+  actuallyEarnedDomainSupport:domain.mitigation,...(functional?{personalFunctionalComposition:functional}:{}),
   noVaultAccess:true,noRealmTransit:true,noInventedDestination:true};
 }
-module.exports={SOURCE,WITNESS,status,fold,verify,evidence};
+module.exports={intermediates,SOURCE,WITNESS,status,fold:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>fold(t,p)):fold(s,p),verify,evidence};

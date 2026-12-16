@@ -22,6 +22,7 @@ function validScene(s){
  const loc=s.world?.location,c=s.table?.combatants?.player;
  if(loc!=='ruins'||Atlas.LOCATION_REGION[loc]!=='riftglass')
   throw Error('No authentic measurable Riftglass exterior ward reference exists at this location');
+ if(s.mechanicsVersion===2&&s.world.planeId&&s.world.planeId!=='mortal')throw Error('Actual mortal-plane Riftglass presence is required');
  if(s.battle||s.encounter)throw Error('Rift anchor work requires a safe real scene without unresolved combat or beasts');
  if(c&&c.status!=='ok')throw Error('An incapacitated person cannot mark a spatial anchor');
 }
@@ -37,6 +38,7 @@ function firstProof(s){
  return witness;
 }
 function validReading(s,x){
+ if(s.mechanicsVersion===2&&x?.readingProtocol!==undefined&&!require('./first-stage-senses').verifyRiftReading(s,x))return false;
  return !!(x?.origin==='earned-rift-sense-exterior'&&x.success===true&&
   ['success','strong','exceptional'].includes(x.degree)&&
   x.location==='ruins'&&x.siteId==='riftglass_vault'&&
@@ -84,6 +86,7 @@ function modifier(s){
 }
 function prerequisites(s){
  firstProof(s);validScene(s);
+ if(s.mechanicsVersion===2&&s.player.rift.step===1)require('./rift-early-capability').permanent(s);
  if(s.player.rift.step!==1)
   throw Error('Marking a new Step II anchor requires genuinely completed Step I, not a claimed higher rank');
  if(s.player.rift.anchorProof||
@@ -126,7 +129,11 @@ function earned(s){
  const evidence=work.originalObservation;
  if(!validReading(s,evidence)||digest(evidence)!==proof.readingHash)
   throw Error('The saved anchor references a missing or altered original Rift Sense measurement');
- const axes=initialAxes();let integrated=false;
+ const candidate=s.mechanicsVersion===2;
+ const replay=candidate?require('./rift-anchor-capability').replay(s,work):null;
+ const axes=candidate?replay.axes:initialAxes();let integrated=candidate?replay.integrated:false;
+ if(candidate&&(!replay.formed||proof.completedMinute!==replay.last||proof.integrity!==replay.integrity))
+  throw Error('Candidate Anchor formation proof differs from actual work');
  for(const x of work.attempts){
   if(!x||!FOCI.includes(x.focus)||!Number.isInteger(x.minute)||
      x.minute<evidence.worldMinute||x.minute>s.world.minutes||
@@ -136,7 +143,7 @@ function earned(s){
      x.gained!==(x.degree==='exceptional'?3:
        x.degree==='strong'?2:x.degree==='success'?1:0))
    throw Error('Rift Anchor history is not consistent with authentic measured practice');
-  if(x.gained){
+  if(!candidate&&x.gained){
    if(x.focus==='integrated'){
     integrated=true;
     for(const a of AXES)axes[a]=Math.min(2,axes[a]+
@@ -195,6 +202,16 @@ function mark(s,params={}){
   throw Error('Unreconciled earlier spatial-reference history cannot be silently rewritten');
  const work=old||{axes:initialAxes(),integrated:false,attempts:[],
   readingHash,originalObservation:structuredClone(previous),completed:false};
+ const candidate=s.mechanicsVersion===2,
+  Capability=candidate?require('./rift-anchor-capability'):null,
+  score=candidate?require('./capability-response').profile(s,'spatialBearing').score:null;
+ if(candidate){
+  if(old)Capability.replay(s,old);
+  else{
+   if((s.player.rift.anchorStrain||0)!==0)throw Error('Unreconciled original Anchor strain');
+   work.candidateAxes=Capability.empty();
+  }
+ }
  const cost=AnchorLaw.staminaCost(minutes);
  if(!Number.isInteger(s.player.stamina)||s.player.stamina<cost||
    s.table?.combatants?.player&&s.table.combatants.player.stamina<cost)
@@ -206,9 +223,12 @@ function mark(s,params={}){
   dc,label:'Rift Anchor II — '+focus+' spatial reference'});
  s.player.stamina-=cost;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
- const grown=AnchorLaw.grow(work.axes,work.integrated,focus,check.degree);
+ const grown=candidate?Capability.grow(work.candidateAxes,work.integrated,focus,check,score):
+  AnchorLaw.grow(work.axes,work.integrated,focus,check.degree);
  const gained=grown.earned;
- work.axes=grown.axes;work.integrated=grown.integrated;
+ if(candidate){work.candidateAxes=structuredClone(grown.next);work.axes=Capability.displayed(grown.next);}
+ else work.axes=grown.axes;
+ work.integrated=grown.integrated;
  let backlash=null;
  if(check.degree==='severe failure'){
   backlash='spatial vertigo and shear strain';
@@ -221,11 +241,13 @@ function mark(s,params={}){
   gained,staminaSpent:cost,roll:check.roll,
   readingHash,siteId:'riftglass_vault',
   source:'Personally measured exterior Riftglass ward geometry',
+  ...(candidate?{candidate:{snapshot:env.v,check,strainBefore:strain,
+   strainAfter:s.player.rift.anchorStrain||0,response:structuredClone(grown)}}:{}),
   ...(approach?{approach:approach.trim()}: {})};
  work.attempts.push(attempt);
  s.table||={};s.table.riftAnchorWork=work;
  let formed=false,integrity=null;
- if(AnchorLaw.formed(work.axes,work.integrated)){
+ if(candidate?grown.formed:AnchorLaw.formed(work.axes,work.integrated)){
   integrity=AnchorLaw.integrity(check.margin,s.player.rift.anchorStrain||0);
   const completedMinute=start+minutes;
   const proof={source:ORIGIN,siteId:SITE,readingHash,
@@ -255,22 +277,28 @@ function mark(s,params={}){
   axes:{...work.axes},formed,minutes,
   staminaSpent:cost,backlash,route:'independent',feeTalons:0,
   noTeleportation:true,noVaultEntry:true,
+  ...(candidate?{capabilityResponse:grown}:{}),
   ...(formed?{anchorId:SITE,integrity}: {})};
 }
 function orient(s,params={}){
- if(!params||typeof params!=='object'||Array.isArray(params)||Object.keys(params).length)
+ if(!params||typeof params!=='object'||Array.isArray(params)||Object.keys(params).some(k=>s.mechanicsVersion!==2||k!=='bearingDesign'))
   throw Error('Rift anchor orientation uses the earned present reference, not selected secret coordinates, bonus, safety or result');
  validScene(s);const a=earned(s),env=environment(s);
- if(s.player.rift.step!==2)
+ if(s.mechanicsVersion!==2&&s.player.rift.step!==2)
   throw Error('This verified orientation currently supports the earned Anchor Marking stage');
  const cost=1,minutes=10;
  if(!Number.isInteger(s.player.stamina)||s.player.stamina<cost||
     s.table?.combatants?.player&&s.table.combatants.player.stamina<cost)
   throw Error('Real stamina is required for spatial reorientation');
- const start=s.world.minutes,dc=env.risk==='unstable'?18:
-   env.risk==='elevated'?15:12;
- const check=C.check(s,{modifier:modifier(s),dc,
+ const start=s.world.minutes,dc=require('./rift-shared-original-exterior-sense').orientationDC(env.v);
+ const attr=s.player.attributes.int,rank=s.player.skills.arcana.rank;
+ const L=require('./rift-shared-original-exterior-sense'),formation={seal:digest(s.player.rift.anchorProof),end:a.completedMinute};
+ const design=params.bearingDesign===undefined?null:L.bearingPlan(formation,orientationRows(s),require('./first-stage-senses').riftReadingRows(s,start),start,env.v,params.bearingDesign);
+ if(params.bearingDesign!==undefined&&!design)throw Error('A personally demonstrated integrated bearing and distinct actual disturbance are required');
+ const check=C.check(s,{modifier:modifier(s)+
+  require('./congenital-phenotype').boundaryControl(require('./congenital-phenotype').playerProfile(s),'orient',env.v),dc,
   label:'Rift II — anchor reorientation at exterior wardline'});
+ const rollEvent=structuredClone(s.log.at(-1));
  s.player.stamina-=cost;
  if(s.table?.combatants?.player)s.table.combatants.player.stamina=s.player.stamina;
  let backlash=null;
@@ -285,8 +313,13 @@ function orient(s,params={}){
   source:ORIGIN,anchorId:a.id,anchorHash:digest(s.player.rift.anchorProof),
   boundarySampleHash:updated.hash,
   location:'ruins',establishedMinute:s.world.minutes,
-  expiresMinute:s.world.minutes+60,used:false
+  expiresMinute:s.world.minutes+60,used:false,
+  ...(s.mechanicsVersion===2?{protocol:1,evidence:{start,attribute:attr,rank,pre:env.v,post:updated.v,check,rollEvent,rollHash:digest(rollEvent)}}:{})
  }:null;
+ if(s.mechanicsVersion===2){
+  const evidence={start,attribute:attr,rank,pre:env.v,post:updated.v,check,rollEvent,rollHash:digest(rollEvent)},source={anchorHash:digest(s.player.rift.anchorProof),completedMinute:s.world.minutes,evidence,staminaSpent:cost,token:token?structuredClone(token):null,...(design?{bearingRequest:structuredClone(params.bearingDesign),bearingDesign:design}:{})};
+  (s.table.riftOrientationHistory||=[]).push({source,seal:digest(source)});
+ }
  s.table.riftOrientation=token;
  C.event(s,'progress',check.success?
    'The established exterior anchor provides a short-lived verified spatial bearing.':
@@ -300,11 +333,61 @@ function orient(s,params={}){
   warning:'The reference is local, time-limited and does not permit Fold Step or access to sealed sites',
   backlash,noTeleportation:true,noVaultEntry:true};
 }
+// Historical source check, independent of the current use flag and world day.
+function orientationEvidence(s,o,minute,sampleHash){
+ try{
+  const e=o?.evidence,L=require('./rift-shared-original-exterior-sense'),a=s.player?.rift?.anchorProof;
+  if(o?.protocol!==1||o.source!==ORIGIN||o.anchorId!==SITE||o.anchorHash!==digest(a)||o.location!=='ruins'||
+   !Number.isSafeInteger(e?.start)||e.start<a.completedMinute||o.establishedMinute!==e.start+10||
+   o.expiresMinute!==o.establishedMinute+60||minute<o.establishedMinute||minute>o.expiresMinute||
+   e.pre.worldSeed!==Realm.peek(s).worldSeed||e.post.worldSeed!==e.pre.worldSeed||
+   e.pre.day!==Math.floor(e.start/1440)||e.post.day!==Math.floor(o.establishedMinute/1440)||
+   L.digest(e.post)!==o.boundarySampleHash||o.boundarySampleHash!==sampleHash||
+   !Number.isInteger(e.attribute)||e.attribute<1||e.attribute>30||!Number.isInteger(e.rank)||e.rank<0||e.rank>5||
+   e.rollEvent?.type!=='roll'||digest(e.rollEvent)!==e.rollHash||digest(e.rollEvent.details)!==digest(e.check)||
+   !Number.isInteger(e.check?.roll)||e.check.roll<1||e.check.roll>20||digest(e.check.dice)!==digest([e.check.roll]))return false;
+  L.risk(e.post);
+  const dc=L.orientationDC(e.pre),modifier=Math.floor((e.attribute-10)/2)+2*e.rank+
+   require('./congenital-phenotype').boundaryControl(require('./congenital-phenotype').playerProfile(s),'orient',e.pre),
+   expected=C.resolvedCheck(e.check.roll,modifier,dc);
+  return expected.success&&Object.keys(expected).every(k=>e.check[k]===expected[k]);
+ }catch{return false;}
+}
+function orientationRows(s){
+ if(s.mechanicsVersion!==2||s.player?.rift?.step<2)return [];
+ const a=earned(s),L=require('./rift-shared-original-exterior-sense'),rows=[],formation={seal:digest(s.player.rift.anchorProof),end:a.completedMinute};
+ let last=a.completedMinute;
+ for(const row of s.table.riftOrientationHistory||[]){
+  try{
+   const q=row.source,e=q.evidence,check=e.check;
+   if(row.seal!==digest(q)||q.anchorHash!==digest(s.player.rift.anchorProof)||q.staminaSpent!==L.ORIENTATION_STAMINA||
+    !Number.isSafeInteger(e.start)||e.start<last||q.completedMinute!==e.start+L.ORIENTATION_MINUTES||q.completedMinute>s.world.minutes||
+    e.pre.worldSeed!==Realm.peek(s).worldSeed||e.post.worldSeed!==e.pre.worldSeed||e.pre.day!==Math.floor(e.start/1440)||e.post.day!==Math.floor(q.completedMinute/1440)||
+    !Number.isInteger(e.attribute)||e.attribute<1||e.attribute>30||!Number.isInteger(e.rank)||e.rank<0||e.rank>5||
+    e.rollEvent?.type!=='roll'||digest(e.rollEvent)!==e.rollHash||digest(e.rollEvent.details)!==digest(check)||!Number.isInteger(check.roll)||check.roll<1||check.roll>20||digest(check.dice)!==digest([check.roll]))continue;
+   const expected=C.resolvedCheck(check.roll,Math.floor((e.attribute-10)/2)+2*e.rank+
+    require('./congenital-phenotype').boundaryControl(require('./congenital-phenotype').playerProfile(s),'orient',e.pre),L.orientationDC(e.pre));
+   if(!Object.keys(expected).every(k=>check[k]===expected[k])||expected.success!==!!q.token||q.token&&(!orientationEvidence(s,q.token,q.completedMinute,L.digest(e.post))||digest(q.token.evidence)!==digest(e)))continue;
+   L.risk(e.post);
+   const design=q.bearingRequest===undefined?null:L.bearingPlan(formation,rows,require('./first-stage-senses').riftReadingRows(s,e.start),e.start,e.pre,q.bearingRequest);
+   if(q.bearingRequest===undefined?q.bearingDesign!==undefined:!design||digest(design)!==digest(q.bearingDesign))continue;
+   last=q.completedMinute;
+   rows.push({seal:q.token?digest(q.token):row.seal,minute:e.start,end:q.completedMinute,pressure:L.risk(e.pre),phase:e.pre.phase,check,...(design?{bearingDesign:design}:{})});
+  }catch{}
+ }
+ return rows;
+}
+function orientationMastery(s){
+ if(s.mechanicsVersion!==2||s.player?.rift?.step<2)return [];
+ const a=earned(s),L=require('./rift-shared-original-exterior-sense');
+ return L.anchorMastery({seal:digest(s.player.rift.anchorProof),end:a.completedMinute},orientationRows(s),require('./first-stage-senses').riftReadingRows(s),s.world.minutes);
+}
 // Read-only. The actual Rift Sense action must consume a verified token
 // before rolling, and must check its exact world pressure snapshot itself.
 function orientationBonus(s,currentBoundaryHash){
  let a;try{a=earned(s);}catch{return 0;}
  const o=s.table?.riftOrientation;
+ if(s.mechanicsVersion===2&&(!orientationEvidence(s,o,s.world.minutes,currentBoundaryHash)||s.world.planeId&&s.world.planeId!=='mortal'))return 0;
  if(!o||o.used||o.source!==ORIGIN||o.anchorId!==a.id||
   o.anchorHash!==digest(s.player.rift.anchorProof)||
   o.boundarySampleHash!==currentBoundaryHash||
@@ -320,5 +403,5 @@ function consumeOrientation(s,currentBoundaryHash){
  if(bonus)s.table.riftOrientation.used=true;
  return bonus;
 }
-module.exports={ORIGIN,SITE,FOCI,AXES,status,mark,orient,earned,
- orientationBonus,consumeOrientation};
+module.exports={ORIGIN,SITE,FOCI,AXES,status,mark,orient:(s,p)=>s.mechanicsVersion===2?C.atomic(s,t=>orient(t,p)):orient(s,p),earned,orientationEvidence,
+ orientationBonus,consumeOrientation,orientationMastery};

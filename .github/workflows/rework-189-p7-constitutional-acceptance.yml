@@ -1,0 +1,169 @@
+name: Beastbound P7 Constitutional Acceptance
+# Independent prospective processes; one failing package must not hide others.
+# No production registry promotion or campaign migration.
+# Batch C: reconcile the original elapsed calendar in Mirror-Thread refusal; retain all native packages.
+# Batch D: complete biological parent pattern replay and prospective cross-catalogue descent; retain all native packages.
+# Batch F: native child care, independent developmental evidence, age and private dossier replay; retain all 14 packages.
+# Batch G: real original personal material provision and independent refusal; retain all 14 packages.
+# Batch H: finite voluntary support arrangements and original chronological autonomous sixday provision; retain all 14 packages.
+# Batch I: shared contextual Beast-Origin integration, preserve previous packages.
+# Batch J: actual six-route Origin seeding and shared contextual mapping/screening; retain previous packages.
+# Batch K: completed trait and human form recognition, preserve existing beast continuity and source regressions.
+# Batch L: integrated original cultivation anatomy and human form law; test existing Body/Soul trajectory.
+# Batch M: separate IX independent formation and field acceptance; retain all prior native packages.
+# Batch N: targeted registration readiness and actual independent genetic founder coverage; do not relaunch the running M matrix.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - .github/workflows/rework-189-p7-constitutional-acceptance.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  batch-gate:
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'implementation/189-capability-rework') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/implementation/189-capability-rework')
+    runs-on: ubuntu-latest
+    outputs:
+      selected: ${{ steps.gate.outputs.selected }}
+      scope: ${{ steps.gate.outputs.scope }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Run one explicit batch per workflow revision or manual request
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          selected=false
+          if [ "$EVENT" = workflow_dispatch ]; then
+            selected=true
+          elif [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            if ! git diff --quiet "$BEFORE" HEAD -- .github/workflows/rework-189-p7-constitutional-acceptance.yml; then selected=true; fi
+          elif ! git diff --quiet HEAD^ HEAD -- .github/workflows/rework-189-p7-constitutional-acceptance.yml; then
+            selected=true
+          fi
+          echo "selected=$selected" >> "$GITHUB_OUTPUT"
+          echo "scope=registration-readiness" >> "$GITHUB_OUTPUT"
+  prospective:
+    needs: batch-gate
+    if: needs.batch-gate.outputs.selected == 'true' && needs.batch-gate.outputs.scope == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.package == 'IX-independent-field' && 180 || 60 }}
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - package: registered-regression
+            scripts: "rework-189-p1-congenital-origin rework-189-p1-congenital-phenotype rework-189-p1-constitutional-inheritance rework-189-p7-constitution-catalogue rework-189-p7-constitutional-functions rework-189-p7-deep-basin-calibration rework-189-p7-thousand-current"
+          - package: IX
+            scripts: "rework-189-p7-hollow-crown rework-189-p7-hollow-crown-formation"
+          - package: IX-independent
+            scripts: ""
+          - package: IX-independent-field
+            scripts: ""
+          - package: X
+            scripts: "rework-189-p7-quiet-horizon"
+          - package: XI
+            scripts: "rework-189-p7-mirror-thread"
+          - package: XII
+            scripts: "rework-189-p7-twin-current"
+          - package: XIII
+            scripts: "rework-189-p7-tidal-marrow"
+          - package: XIV
+            scripts: "rework-189-p7-lantern-blood"
+          - package: XV
+            scripts: "rework-189-p7-hollow-scale"
+          - package: XVI
+            scripts: "rework-189-p7-resonant-kin-archive"
+          - package: XVII
+            scripts: "rework-189-p7-twin-organ"
+          - package: XVIII
+            scripts: "rework-189-p7-void-load"
+          - package: independent-constitutional-founders
+            scripts: "rework-189-p7-independent-constitution-founders"
+          - package: D20-calibration
+            scripts: "rework-189-p7-supreme-calibration"
+          - package: witnessed-human-generations
+            scripts: "rework-189-p7-human-generations"
+          - package: Origin-context
+            scripts: "rework-189-p7-origin-context beast-origin-integration beast-origin-lineage-source-mapping rework-189-p7-evolution-continuity rework-189-p6-player-soul-body-formation"
+    name: "Constitution ${{ matrix.package }}"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Execute every original test in a fresh native process
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          TESTS: ${{ matrix.scripts }}
+          PACKAGE: ${{ matrix.package }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          failed=0
+          if [ "$PACKAGE" = IX-independent ] || [ "$PACKAGE" = IX-independent-field ]; then
+            variant=--hollow-crown
+            if [ "$PACKAGE" = IX-independent-field ]; then variant=--hollow-crown-field; fi
+            for variant in "$variant"; do
+              if node tests/rework-189-p2-autonomous-arcane.test.js "$variant"; then
+                echo "PASS $variant $EXPECTED_HEAD"
+              else
+                echo "::error::FAIL $variant $EXPECTED_HEAD"
+                failed=1
+              fi
+            done
+          fi
+          for script in $TESTS; do
+            echo "::group::$script"
+            if node "tests/$script.test.js"; then
+              echo "PASS $script $EXPECTED_HEAD"
+            else
+              echo "::error::FAIL $script $EXPECTED_HEAD"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
+
+  registration-readiness:
+    needs: batch-gate
+    if: needs.batch-gate.outputs.selected == 'true' && needs.batch-gate.outputs.scope == 'registration-readiness'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original catalogue and independent founder source boundaries
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          failed=0
+          for script in rework-189-p7-constitution-catalogue rework-189-p7-supreme-calibration rework-189-p7-independent-constitution-founders; do
+            if node "tests/$script.test.js"; then
+              echo "PASS $script $EXPECTED_HEAD"
+            else
+              echo "::error::FAIL $script $EXPECTED_HEAD"
+              failed=1
+            fi
+          done
+          exit "$failed"

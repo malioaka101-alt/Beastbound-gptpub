@@ -13,6 +13,14 @@ const Crypto=require('node:crypto'),Core=require('./core'),
 const ORIGIN='source-earned-individual-original-rift-anchor-two-v1';
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const blank=()=>({bearing:0,resonance:0,stability:0});
+const Candidate=require('./rift-anchor-capability'),Response=require('./capability-response');
+const skill=p=>p.originalEarlyDisciplinePreparation.rift.candidateSkill;
+function candidateFocus(p,axes,integrated){
+ const desired=PREFERENCE[p.personality];
+ if(!integrated&&axes[desired]===0)return desired;
+ if(!integrated)return 'integrated';
+ return Law.AXES.find(k=>axes[k]<2000)||'integrated';
+}
 const PREFERENCE=Object.freeze({
  curious:'resonance',steady:'stability',independent:'bearing',
  reserved:'bearing'});
@@ -52,10 +60,14 @@ function verify(s,p){
   Offscreen=require('../world/independent-original-power-days'),
   worldSeed=s.table?.realm?.worldSeed;
  if(!body?.npcOrigin?.seal||!Number.isInteger(worldSeed))return false;
+ const candidate=s.mechanicsVersion===2,score=candidate?Response.profile(s,'spatialBearing',p.actorId).score:null;
+ let milli=candidate?Candidate.empty():null,earnedSkill=candidate?structuredClone(skill(p)):null;
+ let shared=null;try{shared=candidate?require('./independent-candidate-skills').timeline(p):null;}catch{return false;}
  let axes=blank(),strain=0,integrated=false,completed=false,
   formedIntegrity=null,lastDay=-1,lastMinute=0;
  for(const row of r.attempts){
   const q=row?.source;
+  if(candidate&&q)earnedSkill=shared.before('arcana',q.startMinute);
   if(!q||row.seal!==hash(q)||completed||
    q.origin!==ORIGIN||q.actorId!==p.actorId||q.system!=='rift'||
    q.target!=='exterior-anchor-marking'||
@@ -91,13 +103,14 @@ function verify(s,p){
   const roller={rngState:q.rngBefore};
   if(q.choiceD100!==Core.die(roller,100)||
    q.accepted!==(q.choiceD100<=q.choiceChance)||
-   q.focus!==(q.accepted?focusFor(p,axes,integrated):null))
+   q.focus!==(q.accepted?(candidate?candidateFocus(p,milli,integrated):focusFor(p,axes,integrated)):null))
    return false;
+  if(candidate&&q.originalSkillRankBonus!==2*earnedSkill.rank)return false;
   let severe=false;
   if(!q.accepted){
    if(q.actualMinutes!==5||q.snapshot!==null||q.sampleHash!==null||
     q.check!==null||q.progressEarned!==0||q.staminaSpent!==0||
-    q.staminaAfter!==q.staminaBefore||q.originalSpatialBacklash!==false)
+    q.staminaAfter!==q.staminaBefore||q.originalSpatialBacklash!==false||candidate&&q.candidate!==undefined)
     return false;
   }else{
    const v=q.snapshot;
@@ -108,11 +121,14 @@ function verify(s,p){
    }catch{return false;}
    const dc=Law.dc(v),
     modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)-
-     Math.floor(strain/12),
+     Math.floor(strain/12)+(candidate?2*earnedSkill.rank:0),
     roll=Core.die(roller,20),margin=roll+modifier+
      Core.naturalAdjustment(roll)-dc,
     degree=Core.degree(margin),acceptedCheck=margin>=0,
-    grown=Law.grow(axes,integrated,q.focus,degree);
+    grown=candidate?Candidate.grow(milli,integrated,q.focus,Core.resolvedCheck(roll,modifier,dc),score):Law.grow(axes,integrated,q.focus,degree);
+   if(candidate){const before=structuredClone(earnedSkill);require('../engine').applySkillPractice(earnedSkill,acceptedCheck?2:1,Math.floor(q.day/6));
+    if(JSON.stringify(q.candidate)!==JSON.stringify({response:grown,skillBefore:before,skillAfter:earnedSkill}))return false;
+    milli=grown.next;}
    severe=degree==='severe failure';
    if(q.actualMinutes!==120||
     q.staminaSpent!==Law.staminaCost(120)||
@@ -123,8 +139,8 @@ function verify(s,p){
     q.progressEarned!==grown.earned||
     q.originalSpatialBacklash!==severe)return false;
    strain=Law.strainAfter(strain,degree,acceptedCheck);
-   axes=grown.axes;integrated=grown.integrated;
-   if(Law.formed(axes,integrated)){
+   axes=candidate?Candidate.displayed(milli):grown.axes;integrated=grown.integrated;
+   if(candidate?grown.formed:Law.formed(axes,integrated)){
     completed=true;formedIntegrity=Law.integrity(margin,strain);
    }
   }
@@ -144,7 +160,7 @@ function verify(s,p){
   originalReadingSnapshotHash:r.originalReadingSnapshotHash,
   completedDay:lastDay,integrity:formedIntegrity,
   axes:{...axes},noFoldStepVaultEntryOrPortalGranted:true}:null;
- return r.lastPracticeDay===lastDay&&
+ return (!candidate||(JSON.stringify(r.candidateAxes)===JSON.stringify(milli)&&JSON.stringify(r.candidateSkill)===JSON.stringify(earnedSkill)))&&r.lastPracticeDay===lastDay&&
   JSON.stringify(r.axes)===JSON.stringify(axes)&&
   r.integrated===integrated&&r.strain===strain&&
   r.completed===completed&&r.anchorIntegrity===formedIntegrity&&
@@ -161,7 +177,8 @@ function ensureLedger(s,p){
  const r={origin:ORIGIN,originalReadingSourceHash:reading.sourceHash,
   originalReadingSnapshotHash:reading.readingSnapshotHash,
   attempts:[],axes:blank(),integrated:false,strain:0,
-  lastPracticeDay:-1,completed:false,anchorIntegrity:null,anchor:null};
+  lastPracticeDay:-1,completed:false,anchorIntegrity:null,anchor:null,
+  ...(s.mechanicsVersion===2?{candidateAxes:Candidate.empty(),candidateSkill:structuredClone(skill(p))}:{})};
  p.originalRiftExteriorAnchor=r;
  return r;
 }
@@ -198,11 +215,12 @@ function privateStatus(s,p){
   hasActualVerifiedRiftglassSafeSleep:
    (p.originalOffscreenCombatNights||[]).some(row=>
     row?.source?.site===SenseLaw.LOCATION),
+  ...(s.mechanicsVersion===2?{activeApplications:require('./independent-original-rift-anchor-applications').privateStatus(s,p)}:{}),
   safeWildernessRestNotAssumed:true,
   noFoldOrVaultAccess:true};
 }
 function afterDaily(s,ctx){
- const p=ctx.actor,body=ctx.body,
+ const p=ctx.actor,body=ctx.body,candidate=s.mechanicsVersion===2,
   reading=sourceReading(p);
  if(!reading||!Sense.verify(s,p)||!Early.verify(s,p)||!verify(s,p)||
   ctx.site!==SenseLaw.LOCATION||ctx.actor.regionId!=='riftglass'||
@@ -213,37 +231,41 @@ function afterDaily(s,ctx){
  if(r.attempts.length>=480||r.lastPracticeDay>=ctx.workDay||
   Object.values(p.originalEarlyDisciplinePreparation||{}).
    some(x=>x.lastAttemptDay>=ctx.workDay)||
-  p.meridianTraining?.lastAttemptDay>=ctx.workDay)return null;
+  p.meridianTraining?.lastAttemptDay>=ctx.workDay||candidate&&Early.candidateUsedDay(p)>=ctx.workDay||candidate&&p.originalBodyCycleTwo?.lastAttemptDay>=ctx.workDay)return null;
  const chance=Early.chance(p),rngBefore=p.rngState,
   choiceD100=Core.die(p,100),accepted=choiceD100<=chance,
-  focus=focusFor(p,r.axes,r.integrated),
+  focus=candidate?candidateFocus(p,r.candidateAxes,r.integrated):focusFor(p,r.axes,r.integrated),
   staminaBefore=body.stamina,woundsBefore=[...body.wounds],
   originalOpportunity=require('../world/independent-original-power-days')
    .opportunityEvidence(ctx,'rift'),
   strainBefore=r.strain,axesBefore={...r.axes},
   integratedBefore=r.integrated;
  let snapshot=null,sampleHash=null,check=null,
-  progressEarned=0,backlash=false;
+  progressEarned=0,backlash=false,proof=null;
+ if(candidate)r.candidateSkill=require('./independent-candidate-skills').at(p,'rift',ctx.workDay*1440+600);
+ const rankBonus=candidate?2*r.candidateSkill.rank:0;
  if(accepted){
   const Realm=require('../world/simulation');
   snapshot=SenseLaw.snapshot(Realm.peek(s),ctx.workDay+1);
   sampleHash=SenseLaw.digest(snapshot);
   const modifier=Math.floor((p.mechanicalFoundation.baselineAttributes.int-10)/2)-
-   Math.floor(r.strain/12),
+   Math.floor(r.strain/12)+rankBonus,
    actual=safeCheck(s,{modifier,dc:Law.dc(snapshot),
     label:'Private original independent Rift Anchor exterior geometry',
     independentRngOwner:p});
   check={roll:actual.roll,modifier:actual.modifier,
    dc:actual.dc,degree:actual.degree,margin:actual.margin,
    success:actual.success};
-  const grown=Law.grow(r.axes,r.integrated,focus,actual.degree);
+  const grown=candidate?Candidate.grow(r.candidateAxes,r.integrated,focus,actual,Response.profile(s,'spatialBearing',p.actorId).score):Law.grow(r.axes,r.integrated,focus,actual.degree);
+  if(candidate){const before=structuredClone(r.candidateSkill);require('../engine').applySkillPractice(r.candidateSkill,actual.success?2:1,Math.floor(ctx.workDay/6));
+   proof={response:grown,skillBefore:before,skillAfter:structuredClone(r.candidateSkill)};r.candidateAxes=grown.next;}
   progressEarned=grown.earned;
-  r.axes=grown.axes;r.integrated=grown.integrated;
+  r.axes=candidate?Candidate.displayed(r.candidateAxes):grown.axes;r.integrated=grown.integrated;
   r.strain=Law.strainAfter(r.strain,actual.degree,actual.success);
   body.stamina-=Law.staminaCost(120);
   backlash=actual.degree==='severe failure';
   if(backlash)Combat.harm(s,body,2);
-  if(Law.formed(r.axes,r.integrated)){
+  if(candidate?grown.formed:Law.formed(r.axes,r.integrated)){
    r.completed=true;
    r.anchorIntegrity=Law.integrity(actual.margin,r.strain);
   }
@@ -273,6 +295,7 @@ function afterDaily(s,ctx){
   staminaAfter:body.stamina,woundsBefore,woundsAfter:[...body.wounds],
   originalSpatialBacklash:backlash,completedAfter:r.completed,
   anchorIntegrityAfter:r.anchorIntegrity,
+  ...(candidate?{originalSkillRankBonus:rankBonus,...(proof?{candidate:proof}:{})}:{}),
   noFoldOrVaultRouteByAnchorAlone:true};
  r.attempts.push({source,seal:hash(source)});
  r.lastPracticeDay=ctx.workDay;

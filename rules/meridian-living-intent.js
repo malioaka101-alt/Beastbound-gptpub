@@ -26,6 +26,7 @@ function sourceWitness(s,i,origin,formId,routeId){
  return structuredClone(e);
 }
 function prerequisite(s,{atStage=5}={}){
+ if(s.mechanicsVersion===2)require('./meridian-early-capability').permanent(s);
  const m=s.player?.meridian,net=s.table?.powerPhysiology?.meridian?.advancedNetwork;
  if(!m||m.stage!==atStage||!net||
   !Net.verify(s)||!net.integrationAttempts?.some(x=>x.source?.formed))
@@ -45,6 +46,7 @@ function routeReady(net,routeId){
  return route;
 }
 function verifySource(s){
+ if(s.mechanicsVersion===2){try{require('./meridian-early-capability').permanent(s);return true;}catch{return false;}}
  const net=s.table?.powerPhysiology?.meridian?.advancedNetwork,
   forms=net?.intentForms,tests=net?.intentTests;
  if(!forms&&!tests)return (s.player?.meridian?.stage||0)<6;
@@ -138,7 +140,8 @@ function ensure(s){
  if(!net.intentForms){net.intentForms={};net.intentTests=[];}
  return net;
 }
-function map(s,p={}){
+function map(s,p={}){if(s.mechanicsVersion===2)return C.atomic(s,t=>mapOriginal(t,p));return mapOriginal(s,p);}
+function mapOriginal(s,p={}){
  if(!fields(p,['id','routeId','name','movement','principle','automaticSignal',
   'limit','interference','witnessIndex'])||
   !id(p.id)||!id(p.routeId)||!prose(p.name,3,140)||
@@ -152,19 +155,25 @@ function map(s,p={}){
   throw Error('Source must show an already experienced bodily response and original training origin');
  if(net.intentForms?.[p.id])
   throw Error('This same intent form already has a preserved individual training history');
+ const candidate=s.mechanicsVersion===2,original=candidate?require('./meridian-early-capability').permanent(s):null,
+  capability=candidate?require('./meridian-intent-capability'):null;
  const source={origin:SOURCE,id:p.id,routeId:route.id,
   routeSourceHash:route.seal,createdMinute:s.world.minutes,
   name:p.name.trim(),movement:p.movement.trim(),
   principle:p.principle.trim(),automaticSignal:p.automaticSignal.trim(),
   limit:p.limit.trim(),interference:p.interference.trim(),
-  witness,witnessHash:h(witness),noNewTechnique:true};
+  witness,witnessHash:h(witness),noNewTechnique:true,
+  ...(candidate?{candidateRoot:capability.root(s,original.earnedWeb,route.id,s.world.minutes)}:{})};
+ if(candidate)capability.formProof(s,original.earnedWeb,source);
  const form={origin:SOURCE,id:p.id,source,seal:h(source),
   points:0,practices:[]};
  ensure(s).intentForms[p.id]=form;
+ if(candidate)require('./meridian-early-capability').permanent(s);
  return {mapped:true,id:p.id,routeId:route.id,
   learnedCombatArt:false,automaticallyEmbodied:false};
 }
-function practice(s,p={}){
+function practice(s,p={}){if(s.mechanicsVersion===2)return C.atomic(s,t=>practiceOriginal(t,p));return practiceOriginal(s,p);}
+function practiceOriginal(s,p={}){
  if(!fields(p,['id','witnessIndex','minutes'])||!id(p.id)||
   !int(p.minutes??60,15,480))
   throw Error('Intent practice needs a mapped living route and new witnessed physical repetition');
@@ -189,21 +198,32 @@ function practice(s,p={}){
  const start=s.world.minutes,modifier=Math.floor((s.player.attributes.wis-10)/2)+
   2*(s.player.skills?.cultivation?.rank||0)+
   Math.floor(s.player.meridian.stability/25)-2,
-  dc=15+route.source.load;
+  dc=15+route.source.load,candidate=s.mechanicsVersion===2,
+  Web=candidate?require('./meridian-web-capability'):null,proof=candidate?Web.snapshot(s,'cultivation'):null,
+  root=candidate?require('./meridian-intent-capability').root(s,require('./meridian-early-capability').permanent(s).earnedWeb,route.id,start):null;
+ if(candidate&&(!Web.witness(s,witness,PRACTICE,start,s.world.location)||witness.details.formSeal!==form.seal||witness.details.noAutomaticMindDamageOrTechnique!==true))throw Error('Current source-bound individual intent practice witness required');
  s.player.qi-=qiCost;s.player.stamina-=staminaCost;
+ if(candidate)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier,dc,label:'Individual living Meridian intent practice'});
  const checkEvent=structuredClone(s.log.at(-1));
- const gained=check.success?check.progress:0,
+ const score=candidate?require('./capability-response').profile(s,'fineGate').score:null,
+  delta=candidate?Web.response(Math.round(form.points*1000),pointsNeeded,check,score):null,
+  gained=candidate?delta.correction/1000:check.success?check.progress:0,
   stabilityLost=check.degree==='severe failure'?2:0;
  if(stabilityLost)s.player.meridian.stability=Math.max(1,
   s.player.meridian.stability-stabilityLost);
- form.points=Math.min(pointsNeeded,form.points+gained);
+ form.points=candidate?delta.next/1000:Math.min(pointsNeeded,form.points+gained);
  const source={origin:SOURCE,id:p.id,routeId:route.id,
   minute:start,minutes,qiSpent:qiCost,staminaSpent:staminaCost,
   witness,witnessHash,roll:check.roll,check:structuredClone(check),
   checkEvent,checkEventHash:h(checkEvent),earned:gained,total:form.points,
-  stabilityLost};
- form.practices.push({origin:SOURCE,source,seal:h(source)});
+  stabilityLost,...(candidate?{candidate:{...Web.finish(s,proof),root,formSeal:form.seal,score,response:delta}}:{})};
+ const receipt={origin:SOURCE,source,seal:h(source)};
+ form.practices.push(receipt);
+ if(candidate){
+  if(stabilityLost)(s.table.powerPhysiology.meridian.deviationHistory||=[]).push({origin:SOURCE,intentId:p.id,minute:start,stabilityLoss:stabilityLost,receiptHash:receipt.seal});
+  require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});
+ }
  E.advance(s,minutes);require('./world').finalizeTime(s,start);
  if(!verify(s))throw Error('Original intent practice and physical resource receipt failed verification');
  return {practised:true,id:p.id,check,earned:gained,points:form.points,
@@ -217,14 +237,17 @@ function profileAt(s,stage,intentDepth){
   extraordinary=previous?.source?.extraordinary;
  if(!int(extraordinary,1,8))
   throw Error('Real Stage V Extraordinary network coverage receipt is missing');
- return Build.meridianProfile(stage,{meridians:12,
+ const ordinary=Build.meridianProfile(stage,{meridians:12,
   gatesP:records.filter(x=>x.quality==='Perfect').length,
   gatesS:records.filter(x=>x.quality==='Sound').length,
   gatesF:records.filter(x=>x.quality==='Flawed').length,
   seaRings:s.player.meridian.dantianSea.rings,
   extraordinary,webComplete:true,intentDepth});
+ return s.mechanicsVersion===2&&s.campaign?.constitutionCatalogueVersion>=7?
+  require('./meridian-shared-original-sea').containmentFor(s,'player',ordinary):ordinary;
 }
-function embody(s,p={}){
+function embody(s,p={}){if(s.mechanicsVersion===2)return C.atomic(s,t=>embodyOriginal(t,p));return embodyOriginal(s,p);}
+function embodyOriginal(s,p={}){
  if(!fields(p,['id','witnessIndex','minutes'])||!id(p.id)||
   !int(p.minutes??90,30,480))
   throw Error('Stage VI Living Intent needs an already trained form, witnessed reflex and real test duration');
@@ -250,8 +273,12 @@ function embody(s,p={}){
   modifier=Math.floor((s.player.attributes.wis-10)/2)+
    2*(s.player.skills?.cultivation?.rank||0)+
    Math.floor(s.player.meridian.stability/25)-2,
-  dc=20+route.source.load;
+  dc=20+route.source.load,candidate=s.mechanicsVersion===2,
+  Web=candidate?require('./meridian-web-capability'):null,proof=candidate?Web.snapshot(s,'cultivation'):null,
+  root=candidate?require('./meridian-intent-capability').root(s,require('./meridian-early-capability').permanent(s).earnedWeb,route.id,before):null;
+ if(candidate&&(!Web.witness(s,witness,EMBODY,before,s.world.location)||witness.details.formSeal!==form.seal||witness.details.noAutomaticMindDamageOrTechnique!==true||witness.details.noUnboundedAutomaticAction!==true))throw Error('Current source-bound controllable embodied response and interruption required');
  s.player.qi-=qiCost;s.player.stamina-=staminaCost;
+ if(candidate)s.table.combatants.player.stamina=s.player.stamina;
  const check=C.check(s,{modifier,dc,label:'Stage VI Living Intent Embodiment'});
  const checkEvent=structuredClone(s.log.at(-1));
  let capacity=null;
@@ -268,8 +295,9 @@ function embody(s,p={}){
   witness,witnessHash,qiSpent:qiCost,staminaSpent:staminaCost,
   roll:check.roll,check:structuredClone(check),
   checkEvent,checkEventHash:h(checkEvent),formed:check.success,
-  pointsAtAttempt:form.points,capacity};
+  pointsAtAttempt:form.points,capacity,...(candidate?{candidate:{...Web.finish(s,proof),root,formSeal:form.seal}}:{})};
  net.intentTests.push({origin:SOURCE,source,seal:h(source)});
+ if(candidate)require('./earned-practice').award(s,{skill:'cultivation',check,risky:true});
  E.advance(s,minutes);require('./world').finalizeTime(s,before);
  if(!verify(s))throw Error('Stage VI source, physiology or stored Qi did not survive verification');
  return {attempted:true,formed:check.success,check,
@@ -290,6 +318,7 @@ function status(s){
    practicePoints:f.points,needed:pointsNeeded,
    limit:f.source.limit})),
   embodied:stage>=6,
+  ...(s.mechanicsVersion===2&&stage>=6?{learnedGuardResponses:Object.values(s.table?.meridianIntentGuardPractice!==undefined||s.table?.meridianIntentGuardResponses!==undefined?require('./meridian-intent-response').rows(s):{}).map(x=>({techniqueId:x.techniqueId,learned:true}))}:{}),
   noAutomaticTechniqueOrMindDamage:true};
 }
 module.exports={SOURCE,OBSERVE,PRACTICE,EMBODY,

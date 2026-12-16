@@ -129,7 +129,9 @@ function child(s,gestation,day,ordinal){
   youngEnergy=Math.max(1,Math.floor(spec.energy/3)+innateConduction);
  const lifetime={version:1,beastId:id,species:parent.species,
   source:{origin:ORIGIN,beastId:id,species:parent.species,
-   birthHash,initialDay:day},rngState:0,
+   birthHash,initialDay:day,
+   ...(s.mechanicsVersion===2&&s.table.realm.mechanicsVersion===2&&
+    require('./beast-grouped-potential').supported(parent.species)?{potentialVersion:2}:{})},rngState:0,
   sourceHash:null,lastTickDay:day,lastWatchMinute:-60,
   history:[],witnessed:[]};
  lifetime.sourceHash=hash(lifetime.source);
@@ -149,6 +151,7 @@ function child(s,gestation,day,ordinal){
   condition:90,location:bornAt,away:true,
   wildBirth:{origin:ORIGIN,source,birthHash},individualLife:lifetime,
   originPattern};
+ if(lifetime.source.potentialVersion===2)young.groupedPotential=require('./beast-grouped-potential').birth(s,young);
  s.beasts[id]=young;return id;
 }
 function updateAge(s,day){
@@ -164,6 +167,8 @@ function updateAge(s,day){
    b.originPattern.parentIds?.join('|')!==r.source.parentIds.join('|'))
    throw Error('Unverified native-born biological birthday or Origin Pattern inheritance');
   Heritage.origin({...b.originPattern,id:b.id,originSourceHash:r.birthHash});
+  if(b.individualLife?.source?.potentialVersion===2&&!require('./beast-grouped-potential').verify(s,b))
+   throw Error('Original grouped native birth potential failed verification');
   const days=day-r.source.bornDay,stage=days<p.dependentDays?'newborn':
    days<p.juvenileDays?'juvenile':days<p.adultDays?'adolescent':'young adult';
   if(b.age!==stage){b.age=stage;updated++;}

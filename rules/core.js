@@ -6,6 +6,17 @@ const int=(n,name,min=-Infinity,max=Infinity)=>{if(!Number.isInteger(n)||n<min||
 // One pure finite two-account conservation law for an ORIGINAL witnessed
 // transfer. Caller-owned systems still establish the real actors, physical
 // stock, consent, price, reason and immutable receipt; this grants none.
+// One original source-state transaction for any consequential domain:
+ // travel, medicine, craft, profession or combat. Failed downstream
+ // verification cannot leave a half-spent roll, time, resource or actor.
+ // This is NOT a result-authoring engine or a duplicate check/die owner.
+function atomic(s,act){
+  if(!s||typeof s!=='object'||Array.isArray(s)||typeof act!=='function')
+    throw Error('An original state and verified mechanical action are required');
+  const trial=structuredClone(s),result=act(trial);
+  Object.assign(s,trial);
+  return result;
+}
 function conservedTransfer({sourceBefore,sourceAfter,targetBefore,targetAfter,
  amount,maxBalance=Number.MAX_SAFE_INTEGER}={}){
  return [sourceBefore,sourceAfter,targetBefore,targetAfter,amount,maxBalance]
@@ -53,8 +64,13 @@ function roll(s,adv=0){
   const dice=adv?[die(s),die(s)]:[die(s)];
   return {dice,kept:adv===1?Math.max(...dice):adv===-1?Math.min(...dice):dice[0]};
 }
-function check(s,{modifier=0,dc=15,label='Check',risky=true,adv=0,takeTime=false,privateDisplay=false,independentRngOwner=null}={}){
-  int(modifier,'modifier',-100,100);int(dc,'DC',2,100);
+function check(s,{modifier=0,dc=15,label='Check',risky=true,adv=0,takeTime=false,privateDisplay=false,independentRngOwner=null,difficultyContext=undefined}={}){
+  int(modifier,'modifier',-100,100);
+  if(difficultyContext!==undefined){
+   if(s.mechanicsVersion!==2)throw Error('Situational difficulty extension is isolated candidate only');
+   dc=require('./situational-difficulty').derive(dc,difficultyContext).dc;
+  }
+  int(dc,'DC',2,100);
   // The ORIGINAL same die/check/degree owner may resolve a verified independent
   // actor using that actor's already persisted RNG, never the player's RNG.
   if(independentRngOwner!==null&&(!independentRngOwner||
@@ -129,4 +145,4 @@ function wardHit(target,severity){
   target.ward.steps=Math.max(0,target.ward.steps-severity);
   return {absorbed:true,remaining:target.ward.steps,collapsed:target.ward.steps===0};
 }
-module.exports={int,conservedTransfer,conservedScales,conservedItems,die,roll,degree,progress,naturalAdjustment,resolvedCheck,compactCheckRecord,event,check,opposed,assist,assistChecks,castAttack,wardHit};
+module.exports={atomic,int,conservedTransfer,conservedScales,conservedItems,die,roll,degree,progress,naturalAdjustment,resolvedCheck,compactCheckRecord,event,check,opposed,assist,assistChecks,castAttack,wardHit};

@@ -4,6 +4,61 @@
 // sealed world record. Rarity is NOT mapped to numerical Grade.
 const E=require('../engine.js'),C=require('./core'),BD=require('./bonds'),Agency=require('./beast-agency');
 const MINUTES=120,COOLDOWN=6*1440,PRICE=1;
+const Crypto=require('node:crypto'),CALIBRATION='witnessed-individual-capability-calibration-v1';
+const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+// Standardised demonstrated capability units, not rarity, level or potential.
+// Each test measures sustainable effective performance against a common baseline.
+// Grade doubles in capability units at each band; the strongest two domains
+// establish the effective tier, so one isolated talent does not set whole Grade.
+const DOMAINS=['force','durability','mobility','nativeOutput','control'];
+function measuredGrade(readings){
+ if(!readings||Object.keys(readings).length!==DOMAINS.length||
+  !DOMAINS.every(k=>Number.isFinite(readings[k])&&readings[k]>=0&&readings[k]<=1000000))
+  throw Error('Five actual standardised capability readings required');
+ const values=DOMAINS.map(k=>readings[k]).sort((a,b)=>b-a);
+ return Math.min(9,Math.max(1,1+Math.floor(Math.log2(Math.max(1,(values[0]+values[1])/2)))));
+}
+function verifyCalibration(s,b,x){
+ const q=x.measurement,w=q?.witness,d=w?.details;
+ if(!q||x.seal!==hash(q)||q.beastId!==b.id||q.species!==b.species||
+  q.form!==b.evolutionStage||q.minute!==x.worldMinute||
+  q.lifeHash!==(b.sapientLife||b.individualLife)?.sourceHash||
+  !q.lifeHash||!['crossing','academy'].includes(q.site)||
+  w?.type!=='story'||w.time!==E.clock({world:{minutes:q.minute}})||
+  w.day!==Math.floor(q.minute/1440)+1||d?.origin!==CALIBRATION||
+  d.beastId!==b.id||d.actorId!==q.actorId||d.site!==q.site||
+  d.voluntaryMeasuredTestsCompleted!==true||d.nonInvasive!==true||
+  typeof d.examiner!=='string'||d.examiner.trim().length<3||
+  !DOMAINS.every(k=>typeof d.evidence?.[k]==='string'&&d.evidence[k].trim().length>=20)||
+  !q.humanChoice?.accepted||q.beastChoice?.outcome!=='accepted')return false;
+ try{return x.grade===measuredGrade(d.readings);}catch{return false;}
+}
+// GM-only completion of a real witnessed assay. No caller-selected Grade.
+// The witness describes measured performance, not an inferred species profile.
+function calibrateIndependent(s,{actorId,beastId,witnessIndex,...extra}={}){
+ if(Object.keys(extra).length||!Number.isInteger(witnessIndex))throw Error('Exact individuals and actual measurement witness required');
+ const ready=require('./independent-original-beast-grade-preflight').calibrationSiteReadiness(s,{actorId,beastId});
+ const b=s.beasts?.[beastId],p=require('../world/simulation').peek(s)?.emergentPeople?.people?.[actorId.slice(9)];
+ const w=structuredClone(s.log?.[witnessIndex]),d=w?.details,minute=s.world.minutes;
+ if(!ready.calibrationSiteEligible||!p||!b?.sapientLife||b.gradeCalibration?.origin===CALIBRATION||
+  d?.origin!==CALIBRATION||d.actorId!==actorId||d.beastId!==beastId||d.site!==ready.site||
+  d.voluntaryMeasuredTestsCompleted!==true||d.nonInvasive!==true||
+  w.type!=='story'||w.day!==Math.floor(minute/1440)+1||w.time!==E.clock(s)||
+  typeof d.examiner!=='string'||d.examiner.trim().length<3||
+  !DOMAINS.every(k=>typeof d.evidence?.[k]==='string'&&d.evidence[k].trim().length>=20))
+  throw Error('Actual facility, fresh witnessed measured performance and safe voluntary assay required');
+ const grade=measuredGrade(d.readings);
+ const q={beastId,actorId,species:b.species,form:b.evolutionStage,minute,site:ready.site,
+  lifeHash:b.sapientLife.sourceHash,witness:w};
+ q.humanChoice=require('./independent-sapient-arrangements').humanChoice(p,hash(w));
+ q.beastChoice=q.humanChoice.accepted?require('./beast-social-arrangements').sapientChoice(b.sapientLife,Agency.profile(s,b).disposition):null;
+ if(!q.humanChoice.accepted||q.beastChoice?.outcome!=='accepted')return {calibrated:false,declined:true,privateToGM:true};
+ const x={origin:CALIBRATION,grade,worldMinute:minute,species:b.species,evolutionStage:b.evolutionStage,
+  individualGrade:b.individualGrade,source:'Accredited witnessed five-domain individual capability assay',measurement:q,seal:hash(q)};
+ if(!verifyCalibration(s,b,x))throw Error('Invalid measured individual calibration');
+ b.gradeCalibration=x;
+ return {calibrated:true,privateToGM:true,notFormalCertification:true};
+}
 function gradeReference(s,b){
  const x=b.gradeCalibration;
  if(!x||!Number.isInteger(x.grade)||x.grade<1||x.grade>9||
@@ -12,14 +67,8 @@ function gradeReference(s,b){
     x.species!==b.species||x.evolutionStage!==b.evolutionStage||
     x.individualGrade!==b.individualGrade)
   throw Error('A pre-established independent numeric Grade calibration for this individual and current form is required');
- // A structured string, timestamp and number are not the authenticated
- // independent biological measurement and institutional rubric required for
- // a sapient person's real Grade. No positive original calibration source
- // owner exists yet for such people. Fail closed rather than accepting an
- // attractive caller-authored 1..9 or quietly mapping species rarity/level.
- // This gate must only be opened by a future original source-owner verifier
- // that replays a real earlier measured specimen and accepted rubric.
- if(b.sapientLife)
+ if(x.origin===CALIBRATION){if(!verifyCalibration(s,b,x))throw Error('Invalid measured individual Grade calibration');}
+ else if(b.sapientLife||s.mechanicsVersion===2)
   throw Error('Independent sapient numeric Grade requires a verified original individual measurement and accredited rubric; a typed calibration is not source proof');
  return x;
 }
@@ -105,4 +154,4 @@ function status(s,p={}){
  return {assessed:current,grade:current?a.grade:null,
   source:current?a.source:null,examAttempts:knownAttempts};
 }
-module.exports={assessment,status,examSpec,gradeReference};
+module.exports={measuredGrade,calibrateIndependent,verifyCalibration,CALIBRATION,assessment,status,examSpec,gradeReference};

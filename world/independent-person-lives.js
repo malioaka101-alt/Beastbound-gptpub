@@ -25,6 +25,17 @@ function rngNext(n){let x=n>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;
 function draw(p){p.rngState=rngNext(p.rngState);return p.rngState/4294967296;}
 function initialRng(actor,profile){return Crypto.createHash('sha256').update(
  actor.originHash+'|'+hash(profile)+'|daily-independent-life').digest().readUInt32BE(0)||0x91e10da5;}
+// Pure original daily-source validation, usable after the rolling
+// ordinary-life history has retired a day. This is not a new life roll
+// or a cryptographic authentication of arbitrary caller-authored data.
+function verifyDailySource(q,e){
+ return !!e&&e.seal===hash(e.source)&&e.source.origin===ORIGIN&&
+  e.source.actorId===q.actorId&&e.source.identityHash===q.identityHash&&
+  positive(e.source.day)&&e.source.day>q.introducedDay&&e.source.day<=q.lastDay&&
+  ordinaryActions.has(e.source.action)&&trackKinds.has(e.source.focus)&&
+  positive(e.source.rngBefore)&&!!e.source.rngBefore&&
+  e.source.rngAfter===rngNext(rngNext(rngNext(e.source.rngBefore)));
+}
 function verifyEntry(w,q){
  if(!q||q.origin!==ORIGIN||!token(q.id)||q.actorId!=='emergent:'+q.id||
    q.identityHash!==q.foundationHash||!Array.isArray(q.interests)||!q.interests.length||
@@ -46,13 +57,7 @@ function verifyEntry(w,q){
    !subject(q.source.motivation)||!Array.isArray(q.history)||q.history.length>80||
    !q.metrics||typeof q.metrics!=='object'||Array.isArray(q.metrics)||
    Object.keys(q.metrics).some(k=>!trackKinds.has(k)||!positive(q.metrics[k]))||
-   q.history.some(e=>!e||e.seal!==hash(e.source)||
-    e.source.origin!==ORIGIN||e.source.actorId!==q.actorId||
-    !positive(e.source.day)||e.source.day<=q.introducedDay||
-    e.source.day>q.lastDay||!ordinaryActions.has(e.source.action)||
-    !trackKinds.has(e.source.focus)||e.source.identityHash!==q.identityHash||
-    !positive(e.source.rngBefore)||!e.source.rngBefore||
-    e.source.rngAfter!==rngNext(rngNext(rngNext(e.source.rngBefore)))))
+   q.history.some(e=>!verifyDailySource(q,e)))
    return false;
  const expected=[...q.interestsAtIntroduction,...q.discoveries.map(e=>e.source.track)];
  if(JSON.stringify(expected)!==JSON.stringify(q.interests))return false;
@@ -143,7 +148,9 @@ function daily(w,q,day,s){
  const actor=w.emergentPeople.people[q.id],candidates=q.interests;
  const work=actor.career?.authoredDuties?.some(d=>d.status==='available')||false;
  const offered=actor.career?.workOffers?.some(o=>o.status==='accepted')||false;
- const needsRest=q.fatigue>=62||actor.status!=='active'||
+ const fieldBody=s.mechanicsVersion===2&&actor.regionId==='riftglass'?s.table?.combatants?.[condition?.combatantId]:null;
+ const reserveForField=fieldBody&&fieldBody.stamina<=Math.max(3,Math.floor(fieldBody.maxStamina/2));
+ const needsRest=reserveForField||q.fatigue>=62||actor.status!=='active'||
   condition?.workAndOrdinaryPracticeBlocked===true;
  // People sometimes genuinely redirect their focus rather than always
  // training the first art they ever mentioned. All interests remain options.
@@ -247,4 +254,4 @@ function status(s,p={}){
    privateUnlessPersonallyLearned:true};
  }),note:'These are independent off-screen private lives. The player character does not automatically know them, and familiarity is never a source-owned cultivation level, skill award, qualification or income.'};
 }
-module.exports={ORIGIN,ensure,verifyEntry,enroll,daily,tick,status,_debug:{rngNext,practiceFocus}};
+module.exports={verifyDailySource,ORIGIN,ensure,verifyEntry,enroll,daily,tick,status,_debug:{rngNext,practiceFocus}};

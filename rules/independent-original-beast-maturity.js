@@ -28,12 +28,14 @@ function plan(s,r,b){
  if(!a||!r.branching||!r.originAssessment||r.branching.seal!==r.originAssessment.branchSeal)return null;
  try{const verified=Branch.validated(a,b);
   if(a.species!==b.species||a.evolutionStage!==b.evolutionStage){
-   // The immutable original branch can remain historical after one actual
-   // same-species transformation. This never grants a current opportunity.
-   const h=b.evolutionHistory?.find(x=>x.old?.species===a.species&&x.old.evolutionStage===a.evolutionStage),
-    winner=h&&s.table?.evolution?.[b.id+'/'+h.branchId];
+   // Historical branches retain their actual form-specific maturity
+   // after later linked transformations, never a current opportunity.
+   const chain=Branch.sameSpeciesHistory(s,b),entry=chain?.find(x=>x.history.old.species===a.species&&x.history.old.evolutionStage===a.evolutionStage);
+   const h=entry?.history??b.evolutionHistory?.find(x=>x.old?.species===a.species&&x.old.evolutionStage===a.evolutionStage),
+    winner=entry?.record??(h&&s.table?.evolution?.[b.id+'/'+h.branchId]);
    if(!h||!winner?.evolved||winner.appliedFormSummary?.newForm!==h.form||
     winner.appliedFormSummary?.newSpecies!==b.species||winner.branchAttemptOutcome?.seal!==h.branchWorldSource||
+    (s.mechanicsVersion===2&&b.evolutionHistory?.length>1&&!entry)||
     !(r===winner||r.blocked&&r.closedBy===b.id+'/'+h.branchId))return null;
   }
   if(!verified||verified.seal!==r.branching.seal||hash(r.branching.source)!==verified.seal)return null;

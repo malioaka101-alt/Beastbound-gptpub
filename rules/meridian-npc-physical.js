@@ -70,15 +70,15 @@ function verifiedBodyBonuses(s,p){
  if(two){
   if(!require('./independent-original-body-cycle-two').verify(s,p))
    throw Error('Original Body II gain failed source replay');
-  if(two.completed){const law=require('./body-shared-original-cycle-two');
+  if(two.completed&&s.mechanicsVersion!==2){const law=require('./body-shared-original-cycle-two');
    b.toughness+=law.toughGain;b.serious+=law.seriousBoxGain;}
  }
  if(three){
   if(!require('./independent-original-body-organ-cycle-three').verify(s,p))
    throw Error('Original Body III gain failed source replay');
   if(three.completed){const law=require('./body-shared-original-organ-cycle-three');
-   b.stamina+=law.STAMINA_GAIN;b.toughness+=law.TOUGHNESS_GAIN;
-   b.critical+=law.CRITICAL_BOX_GAIN;}
+   b.stamina+=law.STAMINA_GAIN;if(s.mechanicsVersion!==2){b.toughness+=law.TOUGHNESS_GAIN;
+   b.critical+=law.CRITICAL_BOX_GAIN;}}
  }
  if(four){
   if(!require('./independent-original-body-nerve-sense-four').verify(s,p))

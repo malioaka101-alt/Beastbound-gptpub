@@ -49,12 +49,23 @@ function validOpenAdmission(x){
   new Set(x.acceptedSourceOwners).size===x.acceptedSourceOwners.length&&
   x.acceptedSourceOwners.every(z=>ADMISSION_OWNERS.includes(z));
 }
+// Candidate local sporting rules are announced before entry; never
+// silently reinterpret the original work-only admission as combat consent.
+function validPhysicalContest(x){
+ return !!(x&&Object.keys(x).sort().join('|')==='boundaryRule|holdDurationMicroseconds|kind|laneMillimetres|maxExchanges|prohibitedStrikeRule|simultaneousTie|targetPoints|unarmedOnly|voluntarySurrender'&&
+  ['ring-out','first-touch','points','pin','disarm'].includes(x.kind)&&Number.isInteger(x.laneMillimetres)&&x.laneMillimetres>=2000&&x.laneMillimetres<=20000&&
+  Number.isInteger(x.maxExchanges)&&x.maxExchanges>=1&&x.maxExchanges<=12&&
+  Number.isInteger(x.targetPoints)&&(x.kind==='points'?x.targetPoints>=2&&x.targetPoints<=5:x.targetPoints===1)&&
+  x.holdDurationMicroseconds===(x.kind==='pin'?8000000:0)&&
+  x.boundaryRule==='whole-support-crosses-line'&&x.prohibitedStrikeRule==='disqualify-if-intercepted-before-contact'&&x.simultaneousTie==='draw'&&x.unarmedOnly===(x.kind!=='disarm')&&x.voluntarySurrender===true);
+}
 const publishedTerms=a=>({
  title:a.title,description:a.description,criteria:a.criteria,
  eligibility:a.eligibility,judging:a.judging,appeals:a.appeals,
  prizeTerms:a.prizeTerms,season:a.season,
  ...(a.openAdmission!==undefined?{openAdmission:a.openAdmission}:{}),
- ...(a.workReview!==undefined?{workReview:a.workReview}:{})
+ ...(a.workReview!==undefined?{workReview:a.workReview}:{}),
+ ...(a.physicalContest!==undefined?{physicalContest:a.physicalContest}:{})
 });
 
 function verify(s,row){
@@ -83,6 +94,7 @@ function verify(s,row){
   a.noAutomaticEntrantsOrConsent!==true||
   a.noAutomaticScoreRankOrReward!==true||
   (a.openAdmission!==undefined&&!validOpenAdmission(a.openAdmission))||
+  (a.physicalContest!==undefined&&(s.mechanicsVersion!==2||!validPhysicalContest(a.physicalContest)||a.openAdmission!==undefined||a.workReview!==undefined))||
   (a.workReview!==undefined&&(!validWorkReview(a.workReview)||
    !validOpenAdmission(a.openAdmission)))||
   !ev||seal!==hash(ev)||
@@ -227,12 +239,13 @@ function verifySubmittedWork(s,row,item){
  return true;
 }
 function announce(s,p={}){
- shape(p,['eventId','title','description','criteria','eligibility','judging','appeals','prizeTerms','season','eventDay','startsAtMinuteOfDay'],['openAdmission','workReview']);
+ shape(p,['eventId','title','description','criteria','eligibility','judging','appeals','prizeTerms','season','eventDay','startsAtMinuteOfDay'],['openAdmission','workReview','physicalContest']);
  if(!validId(p.eventId)||!prose(p.title,5,110)||
   !['description','criteria','eligibility','judging','appeals','prizeTerms'].every(k=>
     prose(p[k],k==='description'?20:k==='criteria'?16:k==='prizeTerms'?8:10,900))||
   !prose(p.season,3,120)||
   (p.openAdmission!==undefined&&!validOpenAdmission(p.openAdmission))||
+  (p.physicalContest!==undefined&&(s.mechanicsVersion!==2||!validPhysicalContest(p.physicalContest)||p.openAdmission!==undefined||p.workReview!==undefined))||
   (p.workReview!==undefined&&(!validWorkReview(p.workReview)||
    !validOpenAdmission(p.openAdmission)))||
   !Number.isInteger(p.eventDay)||
@@ -261,6 +274,7 @@ function announce(s,p={}){
    {openAdmission:structuredClone(p.openAdmission)}:{}),
   ...(p.workReview!==undefined?
    {workReview:structuredClone(p.workReview)}:{}),
+  ...(p.physicalContest!==undefined?{physicalContest:structuredClone(p.physicalContest)}:{}),
   noAutomaticInstitutionalAuthority:true,noAutomaticEntrantsOrConsent:true,
   noAutomaticScoreRankOrReward:true};
  // Establish GM-visible and reader-known observation in the original world.
@@ -285,6 +299,7 @@ function announce(s,p={}){
   season,announcedCriteria:criteria,
   registrationNotAutomatic:true,hasPublishedOpenAdmission:!!source.openAdmission,
   hasOriginalWorkBenchmark:!!source.workReview,
+  ...(source.physicalContest?{publishedPhysicalContest:structuredClone(source.physicalContest)}:{}),
   rankAndPrizesNotGranted:true,elapsedMinutes:5};
 }
 function record(s,row,choice){
@@ -447,7 +462,14 @@ function status(s,p={}){
    (p.eventId===undefined||x.id===p.eventId));
  return {seasonalWorkBoard:localSeasonBoard(notices),events:notices.map(row=>{
   const a=verify(s,row);
-  return {eventId:a.eventId,title:a.title,venue:a.venue,
+  const sport=a.physicalContest?(()=>{
+   const Arena=require('./tactical-arena'),Clock=require('./tactical-actions');
+   Arena.verifyEntryRecords(s,row,a.physicalContest);Clock.clockCarry(s);
+   return {physicalContest:structuredClone(a.physicalContest),localPhysicalEntries:(row.candidateArenaEntries||[]).map(x=>({actorId:x.source.actorId,accepted:x.source.accepted})),
+    localPhysicalResults:(s.table.tacticalEncounterHistory||[]).filter(x=>x.source.origin==='candidate-tactical-arena-completion-v2'&&x.source.battle.eventId===row.id)
+     .map(x=>({actorId:x.source.battle.actorId,outcome:structuredClone(x.source.outcome),elapsed:x.source.elapsed,noOfficialRankOrPrize:true}))};
+  })():null;
+  return {eventId:a.eventId,title:a.title,venue:a.venue,...(sport||{}),
    eventDay:a.eventDay,startsAtMinuteOfDay:a.startsAtMinuteOfDay,
    season:a.season,description:a.description,
    announcedCriteria:a.criteria,eligibility:a.eligibility,
@@ -468,9 +490,9 @@ function status(s,p={}){
     originalOutcome:x.source.originalWork.originalOutcome,
     preannouncedWork:x.source.preannouncedWork,
     noEligibilityOrJudgeDecision:true})),
-   noConfirmedEntrants:!(row.entrants||[]).some(x=>x.source.registered),
-   noJudgedResults:true, // Peer benchmark is not an official scored contest result.
+   noConfirmedEntrants:!(row.entrants||[]).some(x=>x.source.registered)&&!(row.candidateArenaEntries||[]).some(x=>x.source.accepted),
+   noJudgedResults:!(sport?.localPhysicalResults.length), // Peer benchmark is not an official scored contest result.
    noCreditedRankOrRewards:true};
  }),note:'The original local event may include a voluntary witnessed professional work benchmark. A peer observation does not create official contest scoring, institutional recognition, funded rewards, skill progress or qualifications.'};
 }
-module.exports={ORIGIN,INTEREST,WORK,ENTRY,validOpenAdmission,validWorkReview,originalWork,announce,interest,submitWork,enter,reviewWork,status,verify};
+module.exports={ORIGIN,INTEREST,WORK,ENTRY,validOpenAdmission,validWorkReview,validPhysicalContest,originalWork,announce,interest,submitWork,enter,reviewWork,status,verify};

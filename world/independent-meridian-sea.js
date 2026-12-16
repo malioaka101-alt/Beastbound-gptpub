@@ -15,6 +15,13 @@ const ORIGIN='original-independent-meridian-dantian-sea-v1',
  ATTEMPT='source-owned-independent-dantian-sea-attempt-v1',
  hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const n=(x,min=0,max=1e9)=>Number.isInteger(x)&&x>=min&&x<=max;
+const Sea=require('../rules/meridian-sea-capability');
+const end=q=>q.startMinute+q.actualMinutes;
+function handoff(s,p,ready,minute){
+ const g=ready.gates,last=Math.max(end(g.sessions.at(-1).source),g.rests?.at(-1)?.source.completedMinute??0);
+ if(!n(minute,0,s.world.minutes)||!n(last,0,minute))return null;
+ return {origin:'candidate-independent-gates-to-sea-v1',actorId:p.actorId,minute,gateFinal:ready.gateFinal,predecessorSeal:hash(g),energy:structuredClone(g.energy),historicalPredecessorOnly:true,noSecondReserve:true};
+}
 function stageThree(s,p){
  const r=p?.originalMeridianGates;
  if(!r||r.gates?.length!==108||r.stage!==3||
@@ -24,10 +31,12 @@ function stageThree(s,p){
   r.gates[i-1].sourceHash))return null;
  return {gates:r,qualities,gateFinal:r.gates[107].sourceHash};
 }
-function start(s,p,preverifiedStageThree=null){
+function start(s,p,preverifiedStageThree=null,minute=null){
  const ready=preverifiedStageThree||stageThree(s,p);
  if(!ready)throw Error('Real source-evidenced individual 108-Gate anatomy is required');
- return {origin:ORIGIN,gateFinalSourceHash:ready.gateFinal,
+ const seed=s.mechanicsVersion===2?handoff(s,p,ready,minute):null;
+ if(s.mechanicsVersion===2&&!seed)throw Error('Actual completed Gate reserve handoff required');
+ return {origin:ORIGIN,...(seed?{candidateHandoff:seed}:{}),gateFinalSourceHash:ready.gateFinal,
   originalStageThreeSourceHash:ready.gates.originalAwakeningSourceHash,
   originalCirculationBaseline:'engine.js:newGame:meridian.stability',
   originalBaselineStability:Shared.originalBaselineStability,
@@ -59,9 +68,9 @@ function proof(ctx,r,details){
   noInventedTechniqueOrStage:true,
   noAdditionalWorldTime:true,...details};
 }
-function verifyReady(s,p,ready){
+function verifyReady(s,p,ready,through=null){
  const r=p?.originalMeridianSea;
- if(r===undefined)return true;
+ if(r===undefined)return through===null;
  if(!ready||!r||r.origin!==ORIGIN||
   r.gateFinalSourceHash!==ready.gateFinal||
   r.originalStageThreeSourceHash!==
@@ -69,21 +78,28 @@ function verifyReady(s,p,ready){
   r.originalCirculationBaseline!=='engine.js:newGame:meridian.stability'||
   r.originalBaselineStability!==Shared.originalBaselineStability||
   ![3,4].includes(r.stage)||
-  !n(r.points,0,5)||!n(r.stability,1,100)||
+  !(s.mechanicsVersion===2?Number.isFinite(r.points)&&r.points>=0&&r.points<=5&&r.points===Math.round(r.points*1000)/1000:n(r.points,0,5))||!n(r.stability,1,100)||
   !Array.isArray(r.attempts)||r.attempts.length<1||
   r.attempts.length>500||
   !Number.isInteger(r.lastAttemptDay)||r.lastAttemptDay<0)
   return false;
+ const candidate=s.mechanicsVersion===2,seed=candidate?handoff(s,p,ready,r.candidateHandoff?.minute):null;
+ if(candidate?(!seed||JSON.stringify(seed)!==JSON.stringify(r.candidateHandoff)||r.attempts[0]?.source.startMinute!==seed.minute):r.candidateHandoff!==undefined)return false;
+ const score=candidate?require('../rules/capability-response').profile(s,'fineGate',p.actorId).score:null;
  let points=0,stability=Shared.originalBaselineStability,
   energy=structuredClone(ready.gates.energy),sea=null,
-  stage=3,lastDay=-1,lastEnd=0,completedAtMinute=null;
+  stage=3,lastDay=-1,lastEnd=seed?.minute??0,completedAtMinute=null;
  const personFoundation=p.mechanicalFoundation;
  let restIndex=0;
+ const rests=through===null?(r.rests||[]):s.mechanicsVersion===2?Night.circulationPrefix(r,through):null;
+ if(!rests)return false;
  for(const row of r.attempts){
-  const prior=Night.replayUntil(s,p,r.rests||[],restIndex,
+  const prior=Night.replayUntil(s,p,rests,restIndex,
    row?.source?.startMinute??0,energy,lastEnd,'sea');
   if(!prior)return false;
   energy=prior.energy;restIndex=prior.index;lastEnd=prior.end;
+  if(candidate&&lastDay===-1&&restIndex!==0)return false;
+  if(through!==null&&restIndex===rests.length)return true;
   const q=row?.source;
   if(!q||row.seal!==hash(q)||stage!==3||
    q.origin!==ATTEMPT||q.system!=='meridian'||
@@ -117,7 +133,7 @@ function verifyReady(s,p,ready){
   if(q.choiceD100!==choice||q.accepted!==accepted)return false;
   const law=Shared.working({...ready.qualities,
    foundationQuality:p.meridianTraining.foundationQuality,
-   stability,minutes:120}),
+   stability,minutes:120},s,p.actorId),
    originalWIS=Math.floor((personFoundation.baselineAttributes.wis-10)/2);
   let quality=null,pointsEarned=0,check=null,
    energyAfter=structuredClone(energy),stabilityAfter=stability,
@@ -140,8 +156,10 @@ function verifyReady(s,p,ready){
     degree=C.degree(margin);
    check={roll:q.check.roll,modifier:mod,dc:law.actualDC,
     degree,success:margin>=0};
-   pointsEarned=Shared.progress(degree,C.progress(degree));
-   points=Math.min(5,points+pointsEarned);
+   const response=candidate?Sea.response(Math.round(points*1000),C.resolvedCheck(q.check.roll,mod,law.actualDC),score):null;
+   if(candidate?JSON.stringify(q.candidateResponse)!==JSON.stringify(response):q.candidateResponse!==undefined)return false;
+   pointsEarned=candidate?response.correction/1000:Shared.progress(degree,C.progress(degree));
+   points=candidate?response.next/1000:Math.min(5,points+pointsEarned);
    energyAfter.currentQi-=law.qiSpent;
    if(degree==='severe failure'){
     stabilityAfter=Math.max(1,stability-4);
@@ -149,14 +167,14 @@ function verifyReady(s,p,ready){
    }
    if(points===5){
     const made=Shared.formation({...ready.qualities,
-     stability:stabilityAfter});
+     stability:stabilityAfter},s,p.actorId);
     stageAfter=4;
     formedSea={rings:1,density:made.density,purity:made.purity,
-     stability:stabilityAfter,formedAtMinute:q.startMinute,
+     stability:stabilityAfter,formedAtMinute:candidate?end(q):q.startMinute,
      originalSource:'rules/disciplines.js:seaWork'};
     energyAfter={maxQi:Math.max(energyAfter.maxQi,made.profile.qi),
      currentQi:energyAfter.currentQi,
-     flow:made.profile.flow,recovery:made.profile.recovery,
+     flow:candidate?Math.max(2,made.profile.flow):made.profile.flow,recovery:made.profile.recovery,
      originalCapacityOwner:'rules/build.js:meridianProfile'};
     quality=made;
    }
@@ -174,7 +192,7 @@ function verifyReady(s,p,ready){
    q.qiSpent!==0||q.staminaSpent!==0||
    q.staminaBefore!==null||q.staminaAfter!==null||
    q.maxStaminaAtAttempt!==null||q.woundsBefore!==null||
-   q.woundsAfter!==null||q.originalWoundSteps!==0)
+   q.woundsAfter!==null||q.originalWoundSteps!==0||q.candidateResponse!==undefined)
    return false;
   if(q.pointsEarned!==pointsEarned||
    q.pointsAfter!==points||
@@ -185,12 +203,13 @@ function verifyReady(s,p,ready){
    q.formed!==!!formedSea||roller.rngState!==q.rngAfter)
    return false;
   energy=energyAfter;stability=stabilityAfter;stage=stageAfter;
-  if(formedSea){sea=formedSea;completedAtMinute=q.startMinute;}
+  if(formedSea){sea=formedSea;completedAtMinute=formedSea.formedAtMinute;}
   lastDay=q.day;lastEnd=q.startMinute+q.actualMinutes;
  }
- const later=Night.replayUntil(s,p,r.rests||[],restIndex,
+ const later=Night.replayUntil(s,p,rests,restIndex,
   Number.POSITIVE_INFINITY,energy,lastEnd,'sea');
- if(!later||later.index!==(r.rests||[]).length)return false;
+ if(!later||later.index!==rests.length)return false;
+ if(through!==null)return true;
  energy=later.energy;
  return r.stage===stage&&r.points===points&&
   r.stability===stability&&r.lastAttemptDay===lastDay&&
@@ -198,12 +217,13 @@ function verifyReady(s,p,ready){
   JSON.stringify(r.sea)===JSON.stringify(sea)&&
   r.completedAtMinute===completedAtMinute;
 }
-function verify(s,p){
- return p?.originalMeridianSea===undefined?true:
-  verifyReady(s,p,stageThree(s,p));
+function verify(s,p,through=null){
+ return p?.originalMeridianSea===undefined?through===null:
+  verifyReady(s,p,stageThree(s,p),through);
 }
 function afterDaily(s,ctx){
- const p=ctx.actor,body=ctx.body,ready=stageThree(s,p);
+ const p=ctx.actor,body=ctx.body,candidate=s.mechanicsVersion===2,ready=stageThree(s,p);
+ if(candidate&&require('../rules/independent-original-discipline-preparation').candidateUsedDay(p)>=ctx.workDay)return null;
  if(!ready||body.status!=='ok'||body.stamina<1||
   body.wounds.some(x=>x>0)||
   ctx.workDay<=ready.gates.sessions.at(-1)?.source?.day)
@@ -213,17 +233,18 @@ function afterDaily(s,ctx){
  // the 108-Gate replay TWO more times before today's action.
  if(!verifyReady(s,p,ready))
   throw Error('A private Dantian Sea record cannot be replayed');
- let r=p.originalMeridianSea||start(s,p,ready);
- if(r.stage===4)
+ let r=p.originalMeridianSea;
+ if(r?.stage===4)
   return require('./independent-meridian-web').afterDaily(s,ctx);
- if(r.attempts.length>=500||r.energy.currentQi<8)return null;
+ const plan=Shared.working({...ready.qualities,
+  foundationQuality:p.meridianTraining.foundationQuality,
+  stability:r?.stability??Shared.originalBaselineStability,minutes:120},s,p.actorId);
+ if((r?.attempts.length??0)>=500||(r?.energy??ready.gates.energy).currentQi<plan.qiSpent)return null;
+ r ||= start(s,p,ready,ctx.workDay*1440+600);
  const chance=Meridian.chance(p),rngBefore=p.rngState,
   chosen=C.die(p,100),accepted=chosen<=chance,
-  qiBefore=structuredClone(r.energy),
-  plan=Shared.working({...ready.qualities,
-   foundationQuality:p.meridianTraining.foundationQuality,
-   stability:r.stability,minutes:120});
- let methodNumber=null,method=null,check=null,
+  qiBefore=structuredClone(r.energy);
+ let candidateResponse=null,methodNumber=null,method=null,check=null,
   earned=0,injury=0,stabilityAfter=r.stability,formation=null,
   staminaBefore=accepted?body.stamina:null,
   woundsBefore=accepted?[...body.wounds]:null,
@@ -239,23 +260,24 @@ function afterDaily(s,ctx){
   const wis=Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2),
    result=independentCheck(s,p,
     wis+plan.foundationBonus+plan.gateBonus,plan.actualDC,method);
+  candidateResponse=candidate?Sea.response(Math.round(r.points*1000),result,require('../rules/capability-response').profile(s,'fineGate',p.actorId).score):null;
   check={roll:result.roll,modifier:result.modifier,dc:result.dc,
    degree:result.degree,success:result.success,
-   earned:Shared.progress(result.degree,result.progress)};
-  earned=check.earned;r.points=Math.min(5,r.points+earned);
+   earned:candidate?candidateResponse.correction/1000:Shared.progress(result.degree,result.progress)};
+  earned=check.earned;r.points=candidate?candidateResponse.next/1000:Math.min(5,r.points+earned);
   if(result.degree==='severe failure'){
    injury=2;r.stability=Math.max(1,r.stability-4);
    Combat.harm(s,body,injury);
   }
   if(r.points===5){
    const made=Shared.formation({...ready.qualities,
-    stability:r.stability});
+    stability:r.stability},s,p.actorId);
    formation={rings:1,density:made.density,purity:made.purity,
-    stability:r.stability,formedAtMinute:ctx.workDay*1440+600,
+    stability:r.stability,formedAtMinute:ctx.workDay*1440+600+(candidate?minutes:0),
     originalSource:'rules/disciplines.js:seaWork'};
    r.stage=4;r.sea=formation;
    r.energy.maxQi=Math.max(r.energy.maxQi,made.profile.qi);
-   r.energy.flow=made.profile.flow;
+   r.energy.flow=candidate?Math.max(2,made.profile.flow):made.profile.flow;
    r.energy.recovery=made.profile.recovery;
    r.completedAtMinute=formation.formedAtMinute;
   }
@@ -269,7 +291,7 @@ function afterDaily(s,ctx){
   qiSpent,staminaSpent,woundsBefore,
   woundsAfter:accepted?[...body.wounds]:null,
   originalWoundSteps:injury,
-  check,pointsBefore,pointsEarned:earned,pointsAfter:r.points,
+  ...(candidate&&accepted?{candidateResponse}:{}),check,pointsBefore,pointsEarned:earned,pointsAfter:r.points,
   stabilityBefore,
   stabilityAfter:r.stability,
   energyBefore:qiBefore,energyAfter:structuredClone(r.energy),

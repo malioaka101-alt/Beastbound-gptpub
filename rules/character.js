@@ -20,6 +20,22 @@ const POTENTIAL=Object.freeze({
 const SCORE_MIN=1,SCORE_MAX=20;
 const cap=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 function hashN(s,label){const seed=(s.campaign?.startSeed??s.seed)>>>0;const tag=String(s.player.name||'Unknown');const d=crypto.createHash('sha256').update(`bb-capability-v1|${seed}|${tag}|${label}`).digest();return d.readUInt32BE(0);}
+// Fresh v2 candidate player origin: campaign identity, not display name or
+// family status. Same world seed as independently created people.
+function candidateIdentity(s){
+ const c=s?.campaign,w=s?.table?.realm;
+ if(s?.mechanicsVersion!==2||w?.mechanicsVersion!==2||
+  !c||typeof c.slug!=='string'||!/^[a-z0-9][a-z0-9_-]{4,79}$/.test(c.slug)||
+  !Number.isSafeInteger(c.startSeed)||c.startSeed<1||c.startSeed>0xffffffff||
+  c.startSeed!==s.seed)
+  throw Error('A genuine fresh candidate player founding identity is required');
+ const catalogueVersion=c.constitutionCatalogueVersion??1;
+ if(!require('./congenital-origins').supportsCatalogue(catalogueVersion)||catalogueVersion!==(w.constitutionCatalogueVersion??1))
+  throw Error('Original congenital catalogue differs from candidate founding world');
+ const originHash=crypto.createHash('sha256').update(JSON.stringify([
+  'beastbound:player-founding:v2',c.slug,String(c.startSeed),...(catalogueVersion>=2?['constitution-catalogue-'+catalogueVersion]:[])])).digest('hex');
+ return {seed:w.worldSeed,actorId:'player:'+c.slug,originHash};
+}
 function make(s){
  if(!s||!s.player||!s.player.attributes)throw Error('Player and original six attributes required');
  const domains={};
@@ -31,12 +47,30 @@ function make(s){
   }
  }
  const potential={};
+ if(s.mechanicsVersion===2){
+  const identity=candidateIdentity(s),grouped=require('./grouped-potential').founder(identity);
+  const catalogueVersion=s.campaign.constitutionCatalogueVersion??1,
+   congenitalOrigin=require('./congenital-origins').founder(identity,grouped,catalogueVersion);
+  const congenitalPhenotype=require('./congenital-phenotype').founder(identity,grouped,congenitalOrigin,catalogueVersion);
+  for(const key of Object.keys(POTENTIAL))potential[key]={latent:grouped.potential[key],assessments:[]};
+  const physicalBaseline=require('./individual-physical-baseline').record(identity,grouped,s.player.attributes,s.player.livedYears?.seal);
+  return {version:2,source:'Grouped innate founder potential; not an ability unlock',domains,potential,assessmentsMade:0,grouped,congenitalOrigin,congenitalPhenotype,physicalBaseline};
+ }
  for(const key of Object.keys(POTENTIAL))potential[key]={latent:1+(hashN(s,'potential:'+key)%9),assessments:[]};
  return {version:1,source:'Independent seeded character-creation profile; not an ability unlock',domains,potential,assessmentsMade:0};
 }
-function ensure(s){if(!s.player.capabilityProfile)s.player.capabilityProfile=make(s);validate(s.player.capabilityProfile);return s.player.capabilityProfile;}
-function validate(x){
- if(!x||x.version!==1)throw Error('Unsupported character capability profile');
+function ensure(s){if(!s.player.capabilityProfile)s.player.capabilityProfile=make(s);validate(s.player.capabilityProfile,s);return s.player.capabilityProfile;}
+function validate(x,s){
+ const version=s?.mechanicsVersion===2?2:1;
+ if(!x||x.version!==version)throw Error('Unsupported character capability profile; no automatic migration');
+ if(version===2&&!require('./grouped-potential').verifyFounder(x.grouped,candidateIdentity(s)))
+  throw Error('Original grouped player potential source is not verified');
+ if(version===2&&!require('./congenital-origins').verifyFounder(x.congenitalOrigin,candidateIdentity(s),x.grouped,s.campaign.constitutionCatalogueVersion??1))
+  throw Error('Original congenital player origin is not verified');
+ if(version===2&&JSON.stringify(x.congenitalPhenotype)!==JSON.stringify(
+  require('./congenital-phenotype').founder(candidateIdentity(s),x.grouped,x.congenitalOrigin,s.campaign.constitutionCatalogueVersion??1)))
+  throw Error('Original congenital player phenotype is not verified');
+ if(version===2)require('./individual-physical-baseline').player(s,candidateIdentity(s),x.grouped,x.physicalBaseline);
  for(const [domain,fields] of Object.entries(FACETS))for(const name of Object.keys(fields)){
   const v=x.domains?.[domain]?.[name];if(!v)throw Error('Missing '+domain+'/'+name);
   Core.int(v.current,domain+' '+name,1,20);Core.int(v.trained,domain+' '+name+' trained',0,20);
@@ -44,11 +78,12 @@ function validate(x){
  for(const k of Object.keys(POTENTIAL)){
   const p=x.potential?.[k];if(!p||!Array.isArray(p.assessments)||p.assessments.length>20)throw Error('Missing/invalid potential '+k);
   Core.int(p.latent,k+' sealed potential',1,9);
+  if(version===2&&p.latent!==x.grouped.potential[k])throw Error('Grouped potential value differs from original source');
  }
  return true;
 }
 function publicStatus(s){
- const x=s.player.capabilityProfile||make(s);validate(x);const domains={};
+ const x=s.player.capabilityProfile||make(s);validate(x,s);const domains={};
  for(const [domain,fields] of Object.entries(x.domains))domains[domain]=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.current]));
  // The owner may inspect their own seeded potential. Other people's
  // potentials remain unknown until earned assessment or consent.
@@ -94,4 +129,11 @@ function assess(s,{dimension,source,facility,minutes=120}={}){
  p.assessments.push(entry);x.assessmentsMade++;
  return {dimension,reading,confidence,source:entry.source,minutes,feeTalons:1,check,notAUniversalRank:true};
 }
-module.exports={FACETS,POTENTIAL,make,ensure,validate,publicStatus,assess};
+// Private source-only view for candidate mechanics. Never use publicStatus
+// to expose hidden congenital traits or infer remembered knowledge.
+function candidatePhenotype(s){
+ if(s?.mechanicsVersion!==2||!s.player?.capabilityProfile)
+  throw Error('Original isolated candidate player profile required');
+ const x=s.player.capabilityProfile;validate(x,s);return x.congenitalPhenotype;
+}
+module.exports={FACETS,POTENTIAL,make,ensure,validate,publicStatus,assess,candidatePhenotype};

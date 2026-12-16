@@ -197,3 +197,60 @@ for(const accept of [true,false]){
  A.equal(E.exportGame(s),before);
 }
 console.log('Actual NPC Meridian Foundation: autonomous independent practice/decline, original dice, biological aptitude, original DC and stamina, no free stage/Qi, preserved source and replay, forged-work and injury refusal PASS');
+
+// #189 actual versioned independently produced adult, not a synthetic
+// player clone. Offer genuine local practice to each of two consenting /
+// declining fixed source personalities using their own original RNG.
+for(const accept of [true,false]){
+ const N=require('../scripts/new-campaign'),U=require('../rules/unified'),R=require('../rules/capability-response');
+ const s=N.createIsolatedCandidate({seed:accept?930911:931012,slug:accept?'candidate_npc_accept':'candidate_npc_decline',
+  mode:'guided',age:18,path:'undecided'}).state;
+ const w=Realm.peek(s),people=People.ensure(w),region=Atlas.regions.find(x=>People.siteFor(x.id));
+ const eco=w.ecosystems[region.id],host=w.countries[region.polity];
+ eco.quality=75;eco.pressure=16;eco.water=75;eco.forage=80;host.prosperity=75;host.stability=78;
+ const demand=People.sourceDemand(w,region);A.ok(demand);
+ let p;
+ for(let i=0;i<70;i++){
+  const c=People._debug.make(w,people,0,demand),chance=({curious:66,steady:59,independent:51,reserved:39})[c.personality]-(c.fatigue>=55?15:0);
+  if(c.mechanicalFoundation.baselineAttributes.con>=7&&(Core.die({rngState:c.rngState},100)<=chance)===accept){p=c;break;}
+ }
+ A.ok(p);p.shift=People.shift(p,0,w);s.world.location=People.siteFor(p.regionId);s.world.minutes=600;
+ const witness=p.name+' is an uninjured, unarmed, unarmoured adult here at '+s.world.location+', directly witnessed in this present physical scene.';
+ s.chatRuntime={...s.chatRuntime,scene:witness};
+ Lives.enroll(s,{actorId:p.actorId,interests:['meridian'],motivation:'A personally chosen opportunity to practise ordinary Meridian preparation',witness});
+ const linked=U.linkWitnessedHuman(s,{npcId:p.actorId,witness}),body=Combat.get(s,linked.id);
+ A.equal(linked.created,true);
+ const profile=R.profile(s,'fineGate',p.actorId),before=s.world.minutes,stock=body.stamina,
+  playerRng=s.rngState,playerSkill=structuredClone(s.player.skills.cultivation),personRng=p.rngState;
+ const result=Disc.npcMeridianPractice(s,{actorId:p.actorId});
+ A.equal(result.independentChoice,accept?'practised':'declined');
+ A.equal(s.rngState,playerRng);A.notEqual(p.rngState,personRng);
+ A.deepEqual(s.player.skills.cultivation,playerSkill);
+ A.equal(s.world.minutes,before+(accept?120:5));A.equal(body.stamina,stock-(accept?1:0));
+ A.equal(Disc.verifyNpcMeridian(s,p),true);
+ const rec=p.meridianTraining,proof=rec.sessions[0].source;
+ if(accept){
+  const resolved=Core.resolvedCheck(proof.check.roll,proof.check.modifier,proof.check.dc);
+  A.deepEqual(proof.candidateResponse,R.earlyMeridian(0,40,resolved,profile.score));
+  A.equal(rec.points,proof.candidateResponse.next/1000);
+  A.equal(rec.candidateSkill.xp,resolved.success?2:1);
+  A.equal(proof.check.modifier,Math.floor((p.mechanicalFoundation.baselineAttributes.wis-10)/2));
+  const changed=structuredClone(s),bad=Realm.peek(changed).emergentPeople.people[p.id];
+  bad.meridianTraining.candidateSkill.xp++;
+  A.equal(Disc.verifyNpcMeridian(changed,bad),false);
+ }else {A.deepEqual(rec.candidateSkill,{rank:0,xp:0});A.equal(rec.points,0);}
+ const incomplete=JSON.stringify(s);
+ A.throws(()=>Disc.npcMeridianStageOneRite(s,{actorId:p.actorId}),/40 genuinely earned Foundation points/);
+ A.equal(JSON.stringify(s),incomplete);
+ const Phys=require('../rules/physical-capability'),Meridian=require('../rules/meridian-early-capability');
+ const prior=JSON.stringify(s),view=Phys.readNpc(s,p.actorId);
+ A.equal(JSON.stringify(s),prior);A.equal(view.exactAge,null);
+ A.deepEqual(view.contributions,{});A.deepEqual(view.overlapEnvelopePermille,Meridian.relative());
+ A.equal(view.condition.stamina,body.stamina);A.equal(view.operationalCapabilities,null);
+ A.deepEqual(view.matureReference,p.mechanicalFoundation.physicalBaseline.matureReference);
+ A.equal(Meridian.relative('Firm').force,1850);
+ A.equal(Meridian.relative('Sound').force,1650);
+ A.throws(()=>Meridian.relative(null,'strong'),/Original earned Meridian/);
+ A.equal(result.privateProgressNotDisclosed,true);A.equal(p.practicedDisciplines.length,0);
+}
+console.log('P2 independent candidate Meridian first witnessed practice PASS: same response/PP owner, genuine choice, private RNG and condition, no free progress or premature rite');

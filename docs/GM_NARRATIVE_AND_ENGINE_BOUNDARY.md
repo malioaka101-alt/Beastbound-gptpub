@@ -16,6 +16,9 @@ This replaces example-based restrictions at the **creative proposal boundary**, 
 
 **The relationship is complementary, not a handoff of authorship.** Mechanics constrain objective outcomes; the GM brings those outcomes to life. The original Master Prompt expressly says not to sacrifice prose for mechanics or mechanics for prose.
 
+**Situational judgment is not an exception to the rules; it is part of the rules.** A fixed baseline or prototype action-specific parameter is a starting point, not a global declaration about every person, environment, technique, teaching method, negotiation or fight. The GM establishes the real situation, including the difference between an inability to act and an ability to act in newly favourable or unfavourable conditions. The original engine owner then checks genuine feasibility, applicable constraints, resistance, costs and uncertain outcomes, and commits the result exactly once. Reuse stable assessments when the causal conditions remain stable; recompute the *relevant* factors when weather, knowledge, support, equipment, positioning, health, intention or opportunity actually changes. Do not require an elaborate physics worksheet for ordinary actions, and do not claim a real act is impossible merely because an existing prototype adapter has no supported command for it. Keep unsupported mechanical consequences unresolved until an appropriate source-backed adapter exists. This applies to cultivation and potential, beasts, education, professions, dialogue, institutions, exploration, medicine, combat and independent offscreen lives—not merely d20 combat checks. Fixed anatomy and true missing prerequisites, objective conservation and independent consent are not optional flavor; do not invent an outcome to make a story more flexible. Distinguish an **engine implementation limit** from an **in-world law**.
+
+
 ### Ordinary people are not engine spawn results
 
 The GM can author a credible local neighbour, choose an ordinary NPC's actions and voice, or establish a newly witnessed arrival at an existing accessible place. Such choices must follow independent motives, occupation, home, existing witnessed history, real accessibility and the hour—not the player's wishes or the narrative need for a convenient clue. Seeking someone does **not** make them appear. A door may go unanswered; a neighbour may be out, busy, unwilling to speak, or ignorant. But do not make an entire neighbourhood lifeless because no NPC ID is returned by a roster that never covered it.
@@ -77,3 +80,329 @@ Before answering a request to find a person, decide privately: **(1)** where the
 Before a narrated consequential claim, confirm the player actually could know it, the action genuinely happened, any involved independent individual could choose it, the power system supports its mechanism, and the exact engine result has been received. Never silently roll twice; never narrate a mechanical success before tool confirmation. Never let a rejected/unknown operation erase the player's creative attempt: keep agency alive by exploring authentic possibilities and requiring only real-world constraints. Never use engine code as an excuse for lifeless prose, and never use prose as an excuse to forge engine truth.
 
 **Implementation scope:** this document consolidates existing capabilities. It does not assert that all power stages, professions, living apex practitioners, advanced domains, every NPC conversation or every imagined action have executable mechanics already. Each gap remains honest and can motivate a source-backed addition when an actual story calls for it.
+
+## Standing rework-wide GM/engine contract — player directive, 22 November 2026
+
+This is a **mandatory acceptance criterion for every domain, not a combat feature**. The original Unified Master Prompt's Master Execution Directive and §§39–57 remain authoritative. The GM is game master, living-world creator/interpreter, narrator, rules arbiter, independent character actor, continuity manager, and administrator of the player's experience. The executable simulation is the authoritative mechanical ledger and source of verified objective consequences, not a replacement GM or menu of permitted imagination. Preserve both halves; the GM may establish plausible newly witnessed ordinary world facts without a spawn API, but cannot contradict established continuity or bypass independent agency, existing mechanical prerequisites, actual consent, real costs, source knowledge or one-world-clock results. Do not treat an absent engine feature as an in-world impossibility. Keep unsupported consequences explicitly unresolved while the scene can continue naturally.
+
+**Universal contextual resolution:** for every uncertain event in every original owner (combat, survival, travel, observation, teaching, learning/cultivation/rituals/evolution, craft, professions, trade, bargaining, relationships, institutions, research, medicine, beasts, ecology and independent offscreen life), decide feasibility, actual uncertainty, actor/approach, relevant environment, resources and independent resistance. Fixed objective structural requirements, conservation laws, actual social agency and learned ability prerequisites are not adjustable DCs. Routine and guaranteed facts need no roll; impossible acts cannot succeed by dice; uncertain possible acts use one original relevant resolution; a contested or interacting event may include genuinely distinct checks, never duplicate rolls for one uncertainty. DC 5/10/15/20/25/30/35+ are benchmarks, not a table assigning all tasks permanently. GM judgment can materially change resistance based on actual source context, not merely a small modifier. Consider the whole situation, avoid double-counting capabilities or already represented factors. Known source facts, private simulation truth and GM conjecture remain distinct. Never invent rewards, consent, knowledge, injury, progress, cost or roll. No player-selected final DC or success.
+
+**Two-way interface:** GM → engine: natural intent interpreted into the relevant original owner, exact actor/target/approach, current contextual facts or witnessed source, stakes and any GM difficulty assessment **before execution**, not an expected result. Engine → GM: resolved/blocked/unresolved, actual allowed/committed operation and relevant observed events, outcome/degree/check where used, changed resources/condition/time/relationship/position only as actually recorded, and the reason when blocked. Private data is GM-only, not player-facing. GM narrates fresh scene prose and appropriate consequences, retains player freedom and meaningful choices, updates continuity rather than parroting engine event text. One source-owned transaction, no speculative retries. Use the smallest adequate resolution depth. Ordinary dialogue and known facts remain tool-free; a new mechanically meaningful event is checkpointed only by its real owner. Do not require the player or GM to complete a physics questionnaire or repeated unnecessary validation calls. Reuse actual recorded context and invalidate only when conditions change. Support new freeform GM proposals via the original GM boundary; no arbitrary generic success fallback.
+
+**Development obligations:** apply this to new code AND audit existing prototype owners. No phase acceptance without a domain-specific check inventory, feasibility/no-roll review, source-backed contextual uncertainty, preserved independent actor decisions and costs, player-safe output, continuity/replay, and an actual positive/negative end-to-end regression. An explicitly intrinsic fixed threshold may remain, with its reason documented. A shared generic function alone does not mean every domain is integrated. Preserve v1/live historical outcomes; broad v2 contextual mechanisms must be adopted within original owners and proved without migration. No public release or live campaign modification. Review the original GM boundary, GM Compliance Gate, Table Rules and Master Prompt, not only the latest numerical implementation, before each implementation batch.
+
+
+## Rework #189 — two-way GM/context source in active implementation
+
+The GM's ordinary scene creativity remains open and its dialogue never
+requires a source transaction merely to exist. In the v2 contextual
+uncertainty adapter, independent witnessed *local story events* can now
+supply factors directly by referring to their actual existing event index,
+quote, place and current time. This supplements retained saved scene,
+known place and weather without inventing a new difficulty system or
+rerolling a check. Every stored pre-roll factor includes its original
+source event for archive verification even when rotating chat logs later
+drop the event. Nothing in the GM observation supplies an outcome,
+permission, NPC consent, numerical modifier or chosen final DC; the original
+system owner still establishes feasibility and real resistance. No
+extra GitHub call is needed to cite a present observed scene fact.
+
+A genuine three-body collision must not first pass the two-body
+"clear unimpeded path and no centre impulse" gate: that gate now routes
+supported contacts through the actual collision source, preserving the
+existing obstacle and open-lane paths. This is an implementation correction,
+not a claim that all real-world interactions are supported.
+
+
+## Rework #189 candidate GM consequence handoff
+
+Actual **v2** chat-turn transactions now return an optional
+`output.gmHandoff`, assembled from the **already loaded pre-action
+and genuinely committed post-action state**, without another engine
+call. It gives only player-visible source-controlled differences in
+elapsed time, place, owned inventory, personal stamina/Mana/Qi/money,
+and original visible player wounds/condition. It never reads or leaks
+unseen NPC schedules, thoughts, beast resources, secret progression or
+private intentions. The original rule result remains the authority for
+other effects; no generic GM consequence inference replaces source
+ownership. Idempotent turn receipts retain this identical handoff.
+
+**The GM remains free to choose the scene, voice, dialogue, implications,
+individual reactions and new ordinary witnessed possibilities.** A
+handed-off resource delta is not the prose of the scene; a source receipt
+is not automatic NPC consent, knowledge, cure or reward. Ordinary
+conversation/known information still runs without this engine operation.
+The handoff doesn't constrain natural player intentions to actions in a
+menu. As other disciplines and owner-specific contextual gates are built,
+use their original mechanical outputs alongside this single compact
+common observation, not a second story-engine simulation.
+
+
+## Contextual difficulty for human physical acts and independent livelihood
+
+The source-owned ordinary bounded physical work and the original
+independent-person civic or martial practical activity now accept
+**current, witnessed v2 GM situational evidence** before their existing
+single checks. A real actor's current anatomy, earned skill, proper
+instruments, source knowledge, workplace, schedule, physical costs and
+viable action remain mandatory. The GM does not choose an outcome or
+supply a raw DC; the original owner supplies baseline resistance, and
+the witnessed circumstances can change it materially. Source receipts
+and old-state replay verify every effective check. Independent people
+continue to make their own original consent/participation decisions on
+their own RNG before performance; a favourable situation does not
+compel a person to accept a job or create a rank, licence or payment.
+Autonomous off-screen practice is independent of present GM sightings,
+and all v1 and legacy receipts retain their previous calculations.
+
+
+### Creative technique research and personal invention
+
+Actual personal technique development under the original
+`creation.developPersonal` owner now accepts optional **v2** GM
+scene factors during a newly attempted technique experiment. A physically
+possible source-supported design and known technique, personally earned
+skill, actual resource reserves, individually chosen method, real time
+and separate authentic dice roll all remain necessary. GM-sourced actual
+circumstances influence only the check's resistance, not the degree of
+progress or new effect selected after seeing a roll. The source archive
+retains the observed difficulty source and exactly corresponding original
+roll event, so improved or worsened working conditions are replayable.
+Unsupported new effects and missing mechanisms remain pending original
+owner design, never banned in-world or silently granted mechanically.
+
+
+For a genuine witnessed wildlife re-engagement, the GM may describe the
+same independent pursuer physically closing range, and the original
+pursuit owner now authenticates the exact same previous animal before
+an actual `combat.begin`. Existing wounds, Stamina and RNG do not reset;
+identity is not decided by a narrative shortcut or an enemy's name.
+The original encounter dispatcher now accepts a real three-body contact
+through `combat.exchange` as one of the shared original combat actions.
+
+
+## Source-observed consequences in the original GM handoff
+
+The **same committed** v2 original rule result now contributes a small,
+source-owner-specific set of already publicly observed combat, pursuit,
+rescue and clinical outcomes to the existing compact GM consequence
+handoff. These are read directly from the original owner-published result;
+no general introspection of private NPCs, secret animal motivation,
+unwitnessed consent, hidden physiology or scene generation is allowed.
+The GM chooses the actual prose and each person's dialogue from witnessed
+knowledge and independent behaviour, **not** from the engine's generic
+event descriptions. A chosen guard, animal hold, observed warning or
+verified wound is not automatically a certain future success. The same
+original dice, inventory, world clock and checkpoint receipt are used;
+no second GM roll or side-channel search is needed.
+
+Archived independent bystander warnings also bind the true starting
+combat round (including actual pre-contact movement), so original replay
+does not misinterpret an observed warning as the first turn when the
+animal and player had already moved or acted.
+
+
+## Source-bound partner injury visibility and natural combat handoff
+
+The GM consequence handoff now includes only coarse, physically
+observable injury-condition changes of the player's **own present
+companions**. Hidden stranger wounds, future NPC plans, internal animal
+statistics and exact private injury-box values remain unavailable.
+Genuinely observed parley is relayed only from the original tactical
+source result; it cannot be used to override an independent attack.
+
+In a v2 tactical encounter, a player's spontaneous ordinary attack,
+guard, cover, withdrawal or parley description no longer invokes the
+incompatible historical HP-era combat shortcut. The intention is
+preserved as an unresolved scene act for the GM, whose actual current
+witness feeds one original `combat.exchange` resolution. It is not
+an action menu, automatic success, GM-selected roll, or engine-conjured
+fight. V1 natural action dispatch remains unchanged.
+
+New tactical action foundations seal the original animal's anatomical
+assessment at the beginning, allowing replay-verified true multi-body
+contact in subsequent rounds. Redundant witnessed opponent mass must
+agree with that source, not silently introduce additional energy.
+
+
+### Combat source custody for physical cover and powers
+
+After a genuinely witnessed lateral move, the engine keeps physical
+cover's effective timing, independently chosen opponent response and
+original combat effects consistent while the GM describes movement,
+learned powers, animal native abilities and the surrounding place.
+The GM is not required to narrate numeric cover bonuses. A real place
+may protect the player somewhat without becoming indestructible and
+without allowing the player to act twice during a one-turn power use.
+
+
+## Cover and interrupted rest in the single GM result handoff
+
+The GM can now see the original owner-published physical cover occupancy,
+actually struck barrier state and genuine interruption of source-owned
+sleep, alongside previously reported personal resources, elapsed time,
+nearby companion condition and objective combat effects. The ledger
+never narrates private wildlife decisions or declares a shelter
+universally safe. A cold, stormy or threatened night is a changed
+world circumstance; it does not retroactively heal the player's wounds,
+restore Mana/Qi, create an attacker, or discard the genuine time that
+passed. The GM writes the actual story from these witnessed consequences.
+
+
+GM-facing cover narration now respects individual structural identity:
+a previously damaged wall may give partial protection where an actual
+secondary layer still exists, but neither a vague reference to 'the
+wall' nor an imagined spell creates a fresh intact surface. A separate
+observed intact object may still be approached through its own real
+scene witness. The engine, never the GM's prose, determines how much
+of a real physical cover benefit is available.
+
+
+An interrupted candidate wilderness night cannot claim the older
+midnight Stamina award as completed sleep. The GM may narrate the actual
+elapsed hours and visible bad conditions, but not an unearned resource,
+medical recovery or guaranteed safe refuge. Real other source-backed
+Stamina events during that same interval are not silently overwritten.
+
+
+The engine's complete physical obstruction work-transfer ledger is
+private mechanical evidence. The GM consequence handoff receives an
+observed summary of the collision, interrupted movement and visibly
+fractured or surviving surface, without revealing exact impact energy
+or hidden structural capacities. A witnessed fracture is not proof of
+an accessible doorway, automatic player safety or inferred future
+barrier endurance.
+
+
+## Precisely sourced local cover and companion co-presence
+
+The read-only combat scene now reports the same original structural
+cover protection that the one authentic tactical action actually uses:
+full supported cover, damaged secondary-supported cover, or a physically
+exhausted barrier. The GM may describe the witnessed fractured face,
+not the hidden remaining work or a promise of future immunity. This
+corrects the former read-only +2 regardless of real cover deterioration.
+
+The compact GM handoff reuses the original independent partner-presence
+owner rather than a second homegrown location check. Only companions
+*actually certified present* have their already observed condition
+summarised; a missing recorded location is unconfirmed, never evidence
+that the creature is elsewhere or teleported back. Nearby partner
+presence is not proof of combat willingness, consent to intervention,
+intact wounds or strength. The GM can continue natural dialogue without
+copying mechanical interface text.
+
+
+The source-restricted wild patient view requires the original local
+encounter event or a sealed player-witnessed following trace. This
+prevents the GM from accidentally describing hidden injuries, offscreen
+survival or precise pathology from a remembered animal identity alone.
+No new medical skill roll is generated by merely looking.
+
+
+## GM remembers witnessed physical surroundings across scenes
+
+The regular source-backed place status now includes only material
+**appearance the player personally saw** during a previous actual
+barrier contact. The GM may naturally refer to an old visible fracture
+when the character revisits the area. The old contact does not grant
+knowledge of an unwitnessed repair, spontaneous passage through the
+barrier, remaining load capacity, NPC actions or safe shelter. Physical
+material receipts and their numerical fatigue remain in the original
+private action/encounter owner. No world tick or observation roll is
+needed merely to remember what was seen before.
+
+
+The GM can now resolve a respectful, genuinely species-compatible food
+offer to a currently observed **mobile Light-wounded** animal through
+its existing independent individual-choice and real carried-inventory
+owners. A wounded creature may eat, ignore the gesture or leave.
+Accepting food does not imply medical treatment, gratitude, bonding,
+spoken comprehension or permission to touch its injured body. The
+original player-owning wound ledger and physical injury remain intact.
+More severe patients and hazards remain narrative possibilities needing
+their proper medical, welfare and safety adjudication—not automatic
+impossibilities of the fictional world.
+
+
+## Wildlife read-only status distinguishes watched routine from food choice
+
+The living-world animal status no longer misreads the newest witnessed
+food offer as a routine watch with missing descriptive fields and an
+invalid day. The original most recent *actual routine* remains a
+separate player-known activity, while an original witnessed Light-wound
+food choice is displayed only as accepted/ignored/departed. That
+observed choice comes from the same sealed original individual owner;
+private hunger, wildlife RNG, acute injury boxes, emotion, future
+agreement and hidden animal movement never enter the status view.
+
+
+During a real, already witnessed peaceful wild-animal encounter, the
+GM can now describe the canonical **visible** injury without first
+starting combat. The source owner validates the original current
+encounter and does not expose historical animals remotely. A concerning
+wound is a lived-world circumstance, not permission to force veterinary
+handling or declare an unimplemented intervention impossible.
+
+
+### Injured wild animals may not perform physically impossible responses
+
+When the player gives an independent beast room, the GM may narrate the
+actual voluntary response **only if its original body can make one**.
+An incapacitated animal's stillness cannot be presented as cooperation,
+consent, a renewed attack or voluntary retreat. The engine preserves
+independent temperament for still-mobile animals, avoids a new animal
+RNG draw for inert patients and records only witnessed, local effects.
+This is an ordinary safety gesture, not a mandatory battle or veterinary
+interaction and not an assumption that a critically hurt creature is
+unreachable or unimportant in the wider world.
+
+
+### A field search may actually find an immobilized individual
+
+When a remembered animal's canonical Combat body makes independent
+movement impossible, the existing original field search can still
+establish an actual local patient **if the animal is there and the
+player's search check genuinely succeeds**. Do not turn this into an
+automatically available rescue, an extra enemy reaction, an exact private
+location readout, or a story that the creature has chosen to approach.
+The GM can now describe the visible distressed individual at the site,
+and the separate original wound status can report its coarse condition.
+The natural in-world decision about how to help still requires real
+safety, biological care, knowledge, physical contact and consent where
+applicable; unsupported medical outcomes remain unresolved.
+
+
+### Patient witness provenance persists after the story log rotates
+
+The GM may continue describing a genuinely found, immobile animal
+through its own actual successful local search witness, even if the
+rolling chat-event log later omits the original sighting line. The
+saved source-owned individual history must agree with the current
+encounter, player search and original animal identity. Merely naming
+an old beast or a different place cannot create current presence.
+Sapient beast people require their own genuine social and medical
+channels and do not become ordinary wild-animal handling targets.
+
+
+### A genuine report can be heard without guaranteeing a rescue
+
+With a source-confirmed immobile wildlife patient actually present,
+the GM may facilitate ordinary player speech to an independently
+present person. The engine verifies actual hearing/comprehension and
+lets that person choose whether to acknowledge, based on their own
+living individual source—not a stock profession personality, a roster
+spawn, a player-selected outcome or secret state. The person can retain
+the information as heard testimony. No subsequent medical aid is
+invented just because an NPC listened or spoke. Social initiative and
+veterinary care remain ordinary meaningful possibilities with their
+own actual world sources.
+
+
+The GM can recall which independently co-present people actually heard
+an injured-animal report and whether they acknowledged it, using the
+original witnessed person and patient receipts. This does not restart
+their decision, assert an unseen consultation, arrange rescue or turn
+ordinary speech into a compulsory medical task. Historical work shift
+verification keeps that genuine conversation source-backed even after
+the listener leaves the area.

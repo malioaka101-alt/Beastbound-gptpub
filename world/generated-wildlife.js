@@ -97,7 +97,9 @@ function maybeReturn(s,w,region,selector){
   b?.generatedWild&&b.location===s.world.location&&
   b.owner===null&&b.relationship==='wild'&&b.away===true&&
   s.world.minutes-b.generatedWild.lastSeenMinute>=60&&
-  verify(s,b)&&fit(w,region.id,Bestiary.lookup(b.species)))
+  verify(s,b)&&fit(w,region.id,Bestiary.lookup(b.species))&&
+  (!require('../rules/tactical-wildlife-condition').read(s,b)||
+   require('../rules/tactical-wildlife-condition').read(s,b).canOriginalLivingEncounter))
   .sort((a,b)=>a.id.localeCompare(b.id));
  if(!pool.length||selector%7!==0)return null;
  const b=pool[Math.floor(selector/7)%pool.length],life=b.individualLife;
@@ -127,8 +129,14 @@ function sixday(s,days){
    const life=b.individualLife;
    if(day<=life.lastTickDay)continue;
    const eco=w.ecosystems[b.generatedWild.source.regionId];
-   const choice=draw(life),shortage=eco.forage<35||eco.water<30;
-   const action=shortage?'searching-for-local-sustenance':
+   const injury=require('../rules/tactical-wildlife-condition').read(s,b),
+    restricted=!!injury&&!injury.canOriginalHabitatRelocate,
+    choice=restricted?null:draw(life),shortage=eco.forage<35||eco.water<30;
+   const action=restricted?injury.terminal?
+    'original-combat-terminal-no-living-routine':
+    injury.immobile?'original-canonical-immobility-in-habitat':
+     'original-injury-local-shelter-only':
+    shortage?'searching-for-local-sustenance':
     choice<.35?'independent-foraging':
     choice<.65?'sheltering':'local-territorial-routine';
    life.history.push({day,type:'offscreen-sixday',action,
@@ -179,7 +187,9 @@ function track(s,p={}){
  const check=C.check(s,{modifier:Math.floor((stat-10)/2)+2*skill,
   dc,label:'Find the original unclassified field beast',risky:false});
  const atSource=origin.regionId===regionId&&b.location===site;
- const possible=atSource&&fit(s.table.realm,regionId,Bestiary.lookup(b.species));
+ const injured=require('../rules/tactical-wildlife-condition').read(s,b);
+ const possible=atSource&&fit(s.table.realm,regionId,Bestiary.lookup(b.species))&&
+  (!injured||injured.canOriginalLivingEncounter);
  const life=b.individualLife;
  const accepted=check.success&&possible&&draw(life)<.58;
  life.history.push({day:Math.floor(s.world.minutes/DAY),

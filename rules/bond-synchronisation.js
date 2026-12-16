@@ -4,6 +4,7 @@ const Crypto=require('node:crypto'),E=require('../engine.js'),C=require('./core'
  Bonds=require('./bonds'),Agency=require('./beast-agency'),
  Sapient=require('../world/sapient-beast-persons'),
  Potential=require('./potential-mechanics');
+const Mirror=require('./mirror-thread-contact');
 const hash=x=>Crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const SOURCE='actual-earned-partnership-synchronisation-v1',
  SCENE='witnessed-partner-practical-coordination-v1',
@@ -84,6 +85,7 @@ function verify(s,b,r){
  let previous=l.archive?.head||l.sourceHash,
   minute=l.archive?.minute??l.source.created;
  if(!integer(minute,l.source.created))return false;
+ const prefix=[];
  for(const e of l.history){
   const v=e?.source;
   if(!v||v.source!==SOURCE||v.beastId!==b.id||
@@ -93,6 +95,25 @@ function verify(s,b,r){
   if(v.kind==='exercise'){
    if(v.potentialAptitude!==undefined&&
       !Potential.matches(s,v.potentialAptitude,'synchronisation'))return false;
+   if(v.constitutionalInputs!==undefined){
+    const q=v.constitutionalInputs,phenotype=require('./congenital-phenotype').playerProfile(s);
+    if(!require('./congenital-origins').supportsCatalogue(s.campaign?.constitutionCatalogueVersion,4)||!phenotype||v.decision!=='accepted'||
+     !integer(v.target,1,10)||!integer(q.dex,1,30)||!integer(q.rank,0,5)||!integer(q.coordination,0,100)||
+     !v.potentialAptitude||!v.checkEvent?.details)return false;
+    let mirror;
+    try{mirror=Mirror.player(s,v.witness,v.minute-v.minutes,v.target,b.id,prefix);}catch{return false;}
+    if(!eqMirror(v.mirrorThread,mirror))return false;
+    const sp=practiceSpec(v.target,q.dex,q.rank,q.coordination,v.potentialAptitude.modifier,phenotype,mirror);
+    if(mirror){
+     const basis=v.mirrorFeedbackBasis,check=v.checkEvent.details,expected=C.resolvedCheck(v.roll,sp.modifier,sp.dc);
+     if(!basis||!integer(basis.stamina)||!integer(basis.fatigue,0,100)||Object.keys(expected).some(k=>check[k]!==expected[k])||
+      JSON.stringify(v.feedback)!==JSON.stringify(feedbackSpec(v.target,check,basis.stamina,basis.fatigue,mirror)))return false;
+    }else if(v.mirrorFeedbackBasis!==undefined)return false;
+    if(v.checkEvent.details.modifier!==sp.modifier||v.checkEvent.details.dc!==sp.dc)return false;
+   }
+   if(v.decision==='accepted'&&v.witness?.details?.mirrorThread!==undefined&&v.constitutionalInputs===undefined||
+    v.decision!=='accepted'&&(v.mirrorThread!==undefined||v.mirrorFeedbackBasis!==undefined)||
+    v.constitutionalInputs===undefined&&(v.mirrorThread!==undefined||v.mirrorFeedbackBasis!==undefined))return false;
    if(!integer(v.target,1,10)||!v.witness||
     hash(v.witness)!==v.witnessHash||
     v.witness.details?.origin!==SCENE||
@@ -114,7 +135,7 @@ function verify(s,b,r){
       (v.target>=3&&v.checkEvent.details.success&&v.feedback!==null)||
       (v.target>=3&&!v.checkEvent.details.success&&
        (!v.feedback||v.feedback.origin!=='actual-bounded-pair-feedback-v1'||
-        !integer(v.feedback.humanStaminaLoss,0,2)||
+        !integer(v.feedback.humanStaminaLoss,0,v.mirrorThread?3:2)||
         !integer(v.feedback.beastFatigueIncrease,0,2))))))
     return false;
   }
@@ -130,7 +151,7 @@ function verify(s,b,r){
     hash(v.witness)!==v.witnessHash||!integer(v.humanCost,0,30)||
     !integer(v.beastEnergyCost,0,30)||
     (v.refused===true&&(v.humanCost!==0||v.beastEnergyCost!==0))))return false;
-  previous=e.seal;minute=v.minute;
+  previous=e.seal;minute=v.minute;prefix.push(e);
  }
  if(l.head!==previous)return false;
  for(const [key,m] of Object.entries(l.methods)){
@@ -141,6 +162,7 @@ function verify(s,b,r){
  }
  return true;
 }
+function eqMirror(record,proof){return proof===null?record===undefined:JSON.stringify(record)===JSON.stringify(proof);}
 function ensure(s,b,r){
  if(!r.syncPractice){
   const source=foundation(s,b,r);
@@ -154,7 +176,9 @@ function append(s,b,r,kind,detail){
  const l=ensure(s,b,r),source={source:SOURCE,beastId:b.id,minute:s.world.minutes,
   kind,...detail,previous:l.head},e={source,seal:hash(source)};
  l.history.push(e);l.head=e.seal;
- if(l.history.length>250){
+ // Familiarity is earned from an actual retained original contact, so
+ // do not discard the evidence needed by a Mirror-Thread descendant.
+ if(l.history.length>250&&!require('./congenital-phenotype').mirrorThread(require('./congenital-phenotype').playerProfile(s))){
   const retired=l.history.splice(0,90).at(-1);
   l.archive={head:retired.seal,minute:retired.source.minute};
  }
@@ -234,17 +258,17 @@ function breakthrough(s,b,r,target){
 }
 // Original bounded pair training law; actor-specific aptitude, available
 // energy, current relationship and freely accepted exercise are separate.
-function practiceSpec(target,dex,rank,coordination,aptitudeModifier){
+function practiceSpec(target,dex,rank,coordination,aptitudeModifier,phenotype=null,mirror=null){
  C.int(target,'target synchronisation stage',1,10);C.int(dex,'Dexterity',1,30);C.int(rank,'Beastcraft',0,5);
  return {humanCost:2+target,fatigueCost:2+Math.ceil(target/2),energyCost:target>=3?Math.ceil(target/2):0,
   minutes:25+5*target,dc:11+2*target,modifier:Math.floor((dex-10)/2)+2*rank+
-  Math.floor((coordination||0)/35)+aptitudeModifier};
+  Math.floor((coordination||0)/35)+aptitudeModifier+require('./congenital-phenotype').resonanceControl(phenotype,target)+(mirror?.modifier??0)};
 }
-function feedbackSpec(target,check,stamina,fatigue){
+function feedbackSpec(target,check,stamina,fatigue,mirror=null){
  if(target<3||!check||check.success)return null;
  const penalty=check.degree==='severe failure'?2:1;
  return {origin:'actual-bounded-pair-feedback-v1',
-  humanStaminaLoss:Math.min(penalty,stamina),beastFatigueIncrease:Math.min(penalty,100-fatigue),
+  humanStaminaLoss:Math.min(Math.max(0,penalty+(mirror?.humanFeedbackDelta??0)),stamina),beastFatigueIncrease:Math.min(penalty,100-fatigue),
   reason:'Failed joint energy flow strains both bodies without inventing an injury'};
 }
 function train(s,p={}){
@@ -268,8 +292,13 @@ function train(s,p={}){
   throw Error('Both individuals must have sufficient real exertion and energy for pairwork');
  if(target>=3&&!r.contract&&!validMedium(s,b))
   throw Error('Energy synchronisation requires a real mutual contract or documented compatible medium');
- const decision=choice(s,b,r,proof.digest),started=s.world.minutes;
+ const phenotype=require('./congenital-origins').supportsCatalogue(s.campaign?.constitutionCatalogueVersion,4)?require('./congenital-phenotype').playerProfile(s):null;
+ const started=s.world.minutes,mirror=Mirror.player(s,proof.event,started,target,b.id,life?.history??[]),body=s.table?.combatants?.player;
+ if(mirror&&(!body||body.status!=='ok'||body.stamina!==s.player.stamina||body.stamina<humanCost))
+  throw Error('Actual current conscious body and reconciled Stamina required for Mirror-Thread contact');
+ const decision=choice(s,b,r,proof.digest);
  s.player.stamina-=humanCost;
+ if(mirror)require('./unified').sync(s,{source:'legacy'});
  // An individual who refuses physical practice cannot be forced to spend
  // their energy or suffer fatigue for a player's rejected proposal.
  if(decision.yes){
@@ -277,6 +306,10 @@ function train(s,p={}){
   if(energyCost)b.energy-=energyCost;
  }
  E.advance(s,minutes);require('./world').finalizeTime(s,started);
+ // The original calendar may restore Stamina while a proposal elapses.
+ // Reconcile it even on refusal, before the early return (and before any
+ // accepted-contact feedback). This does not add a recovery, roll or tick.
+ if(mirror)require('./unified').sync(s,{source:'legacy'});
  if(!decision.yes){
   append(s,b,r,'exercise',{target,witness:structuredClone(proof.event),
    witnessHash:proof.digest,decision:'declined',choiceBasis:decision.basis,
@@ -289,7 +322,7 @@ function train(s,p={}){
  const dex=C.int(s.player.attributes.dex,'Dexterity',1,30),
   rank=C.int(s.player.skills?.beastcraft?.rank??0,'Beastcraft',0,5);
  const aptitude=Potential.read(s,'synchronisation');
- const sp=practiceSpec(target,dex,rank,r.coordination,aptitude.modifier);
+ const coordination=r.coordination,sp=practiceSpec(target,dex,rank,coordination,aptitude.modifier,phenotype,mirror);
  const check=C.check(s,{modifier:sp.modifier,dc:sp.dc,
   label:'Independent pairwork '+NAMES[target-1]});
  const checkEvent=structuredClone(s.log.at(-1));
@@ -297,17 +330,21 @@ function train(s,p={}){
  const points=check.success?C.progress(check.degree):0;
  // Real failed shared energy work causes bounded physical strain.
  // Do not invent wounds or permanent soul damage without medical proof.
- const feedback=feedbackSpec(target,check,s.player.stamina,b.needs.fatigue);
+ const mirrorFeedbackBasis=mirror?{stamina:s.player.stamina,fatigue:b.needs.fatigue}:null,
+  feedback=feedbackSpec(target,check,s.player.stamina,b.needs.fatigue,mirror);
  if(feedback){
   s.player.stamina-=feedback.humanStaminaLoss;
   b.needs.fatigue+=feedback.beastFatigueIncrease;
  }
+ if(mirror)require('./unified').sync(s,{source:'legacy'});
  if(focus==='advance')r.syncPoints=Math.min(1000000,r.syncPoints+points);
  else r.syncMasteryPoints=Math.min(1000000,(r.syncMasteryPoints||0)+points);
  append(s,b,r,'exercise',{target,witness:structuredClone(proof.event),
   witnessHash:proof.digest,decision:'accepted',choiceBasis:decision.basis,focus,
   humanCost,fatigueCost,energyCost,roll:check.roll,
-  potentialAptitude:aptitude,checkEvent,checkHash,feedback,points,minutes});
+  potentialAptitude:aptitude,checkEvent,checkHash,feedback,points,minutes,
+  ...(phenotype?{constitutionalInputs:{dex,rank,coordination}}:{}),
+  ...(mirror?{mirrorThread:mirror,mirrorFeedbackBasis}:{})});
  const readiness=Bonds.syncReadiness(r,target);
  // Canonical Stage 9/10 have no numerical threshold: the original bond
  // deliberately requires a personally witnessed exceptional milestone.

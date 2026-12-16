@@ -156,4 +156,56 @@ function homestead(){
   A.equal(FS.readFileSync(path,'utf8'),current);
  }finally{FS.rmSync(dir,{recursive:true,force:true});}
 }
+// Candidate household work: contextual task resistance must never change
+// the actual relative's independent decision whether to offer work.
+{
+ const House=require('../rules/household-work'),Places=require('../world/lived-places');
+ let accepted=false,declined=false;
+ for(let seed=836100;seed<836180&&!(accepted&&declined);seed++){
+  const s=New.createIsolatedCandidate({seed,slug:'candidate_gm_family_context',mode:'guided',age:10,homeRegion:'morrowfen_basin',originKind:'ordinary',startLocation:'crossing'}).state;
+  const person=Realm.ensure(s).originKin?.people?.kin_1;
+  if(!person)continue;
+  Places.establish(s,{placeId:'gm_family_worksite',name:'GM Family Worksite',kind:'family cottage',regionId:s.campaign.origin.birthRegionId,
+   sceneType:'settlement',description:'A dry courtyard with a familiar ordinary family bench and tools.',culture:'Ordinary chores and voluntary wages.'});
+  s.world.location='gm_family_worksite';
+  s.chatRuntime.scene='The familiar buckles are clearly sorted, but the remaining harness pieces are unusually awkward to inspect. '+person.name+' stands at the bench.';
+  const context=(level,quote)=>({version:2,kind:'adjust',observation:'The actual witnessed working conditions affect the difficulty of this ordinary task.',factors:[{axis:'task-complexity',level,source:'scene',quote,reason:'The real material access and complexity affect whether the original work is completed correctly.'}]});
+  const args={npcId:person.actorId,purpose:'Inspect and sort the household harness buckles',approach:'careful'},a=structuredClone(s),b=structuredClone(s);
+  const easy=House.perform(a,{...args,gmContext:context('major-advantage','familiar buckles are clearly sorted')}),
+   hard=House.perform(b,{...args,gmContext:context('extreme-obstacle','remaining harness pieces are unusually awkward to inspect')});
+  A.equal(easy.accepted,hard.accepted);A.equal(easy.minutes,hard.minutes);A.equal(easy.staminaSpent,hard.staminaSpent);
+  const ar=a.table.householdWork.records.at(-1).proof,br=b.table.householdWork.records.at(-1).proof;
+  A.equal(ar.independentRngBefore,br.independentRngBefore);A.equal(ar.independentRngAfter,br.independentRngAfter);
+  if(easy.accepted){
+   A.equal(easy.check.roll,hard.check.roll);A.ok(hard.check.dc-easy.check.dc>=26);
+   A.equal(ar.employerFundsBefore-ar.employerFundsAfter,easy.paidTalons);
+   A.equal(br.employerFundsBefore-br.employerFundsAfter,hard.paidTalons);
+   if(!accepted)console.log('Project-wide actual contextual accepted household work PASS: '+JSON.stringify({easy:easy.check.dc,hard:hard.check.dc,roll:easy.check.roll,easyPaid:easy.paidTalons,hardPaid:hard.paidTalons,independentConsentUnchanged:true}));
+   accepted=true;
+  }else{
+   A.equal(easy.check,undefined);A.equal(hard.check,undefined);A.equal(easy.paidTalons,0);A.equal(hard.paidTalons,0);A.equal(a.rngState,b.rngState);
+   if(!declined)console.log('Project-wide actual contextual refused household work PASS: '+JSON.stringify({minutes:easy.minutes,noWages:true,noWorkRoll:true,independentConsentUnchanged:true}));
+   declined=true;
+  }
+ }
+ A.ok(accepted&&declined,'Actual separately generated consenting and refusing family members required');
+}
 console.log('GM contextual DC: quoted scene evidence, original source baseline, bounded judgment, no-roll mundane scope, owner authority and replay passed');
+
+// Actual witnessed-story quote is valid on replay; exact original time and
+// event contents are required, and duplicate native axes remain rejected.
+{
+ const s=story(E.newGame({seed:835239,name:'Observed Context'}));s.mechanicsVersion=2;
+ const text='The measured reference is visible through the present open observation window.';
+ s.log.push({type:'story',text,day:E.day(s),time:E.clock(s),details:{location:s.world.location}});
+ const input={version:2,kind:'adjust',observation:'The current visible reference affects the practical observation uncertainty.',factors:[{axis:'visibility',level:'minor-advantage',source:'observed-story',eventIndex:s.log.length-1,quote:text,reason:'The actual reference is visible without additional searching or obstruction.'}]};
+ const proof=GM.witness(s,input),minute=s.world.minutes;
+ A.equal(GM.fixedProof(proof,{minute,location:s.world.location,baseDC:12,dc:9}),true);
+ const bad=structuredClone(proof);bad.factors[0].sourceEvent.time='00:01';bad.factors[0].sourceEventHash=require('node:crypto').createHash('sha256').update(JSON.stringify(bad.factors[0].sourceEvent)).digest('hex');
+ A.throws(()=>GM.verifyContextual(bad,minute),/contextual difficulty source quote/);
+ const D=require('../rules/situational-difficulty'),q={situationalProtocol:1,witness:{details:{difficultyContexts:{operation:proof.context}}}};
+ A.equal(D.witnessed(12,q,true),9);A.equal(D.witnessed(12,{witness:q.witness},true),12);
+ A.throws(()=>D.witnessed(12,q,false),/candidate/);A.throws(()=>D.witnessed(null,q,true),/uncertain/);
+ const duplicate=structuredClone(q);duplicate.witness.details.difficultyContexts.operation.factors[0].axis='environmental-stress';
+ A.throws(()=>D.witnessed(12,duplicate,true),/duplicate native/);
+}
